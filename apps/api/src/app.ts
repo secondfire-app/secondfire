@@ -791,12 +791,13 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sessionHandlers;
   // KOALA: web-alias-access
   const webAliasConfig = loadWebAliasAccessConfig(process.env, env.webOrigin);
+  const readWebAliasUserId = async (request: Request) => {
+    const session = await requestSession(request); // KOALA: web-alias-access
+    return session?.actor.userId ?? null;
+  };
   app.use(
     "*",
-    webAliasAccessMiddleware(webAliasConfig, clientIp.isTrustedProxy, async (request) => {
-      const session = await requestSession(request); // KOALA: web-alias-access
-      return session?.actor.userId ?? null;
-    }),
+    webAliasAccessMiddleware(webAliasConfig, clientIp.isTrustedProxy, readWebAliasUserId),
   );
   app.use("*", sendRenewedCookies);
   // KOALA: guests
@@ -984,11 +985,13 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       phoneHandlers.handleUpgrade,
       webAliasConfig,
       clientIp.isTrustedProxy,
+      readWebAliasUserId,
     ),
     handleInboundUpgrade: wrapUpgradeWithWebAliasDeny(
       phoneHandlers.handleInboundUpgrade,
       webAliasConfig,
       clientIp.isTrustedProxy,
+      readWebAliasUserId,
     ),
   };
   app.use("*", logRouteMiss);

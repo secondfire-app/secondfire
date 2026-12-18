@@ -89,9 +89,16 @@ describe("loadWebAliasAccessConfig", () => {
         KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS: "user_owner_test, user_secondfire",
       })?.fullAccessUserIds,
     ).toEqual(new Set(["user_owner_test", "user_secondfire"]));
-    expect(() =>
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(
       loadWebAliasAccessConfig({ KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS: "user_owner_test" }),
-    ).toThrow(/must all be set together/);
+    ).toBeNull();
+    expect(error).toHaveBeenCalledOnce();
+    const logged = String(error.mock.calls[0]?.[0]);
+    expect(logged).toContain("KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS");
+    expect(logged).toContain("ignored");
+    expect(logged).not.toContain("user_owner_test");
+    error.mockRestore();
   });
 });
 
@@ -392,7 +399,13 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
       ),
     ).toBe(true);
     expect(
-      webAliasFullAccessHttpAllowed(canonical, "GET", "/api/account/export", "user_secondfire"),
+      webAliasFullAccessHttpAllowed(canonical, "GET", "/api/v1/models", "user_owner_test"),
+    ).toBe(true);
+    expect(
+      webAliasFullAccessHttpAllowed(canonical, "GET", "/api/v1/models", "user_secondfire"),
+    ).toBe(false);
+    expect(
+      webAliasFullAccessHttpAllowed(secondary, "GET", "/api/v1/models", "user_owner_test"),
     ).toBe(false);
     expect(
       webAliasFullAccessHttpAllowed(empty, "GET", "/api/account/export", "user_owner_test"),

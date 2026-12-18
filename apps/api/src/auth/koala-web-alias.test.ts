@@ -1978,4 +1978,171 @@ describe("canonical full access", () => {
     expect(pinnedTicket.status).toBe(403);
     expect(connectScreen).not.toHaveBeenCalled();
   });
+
+  it("opens /api/v1 through the real session wiring once, and only for a listed canonical account", async () => {
+    const fixture = createMultiSpaceFixture(apex);
+    fixture.memberships.set(secondfire, new Set([apex.spaceId]));
+    fixture.aliasSessionMarkers.set(webAliasSessionMarkerId(`sess_${secondfire}`), {
+      value: webAliasSessionMarkerValue(apex, secondfire),
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    const getSession = vi.fn(async ({ headers }: { headers: Headers }) => {
+      const raw = headers.get("cookie") ?? "";
+      const uid = /(?:^|; )uid=([^;]+)/.exec(raw)?.[1] ?? "";
+      const sid = /(?:^|; )sid=([^;]+)/.exec(raw)?.[1] ?? (uid ? `sess_${uid}` : "");
+      if (!uid) return { headers: new Headers(), response: null };
+      return {
+        headers: new Headers(),
+        response: {
+          user: { id: uid, email: `${uid}@example.test` },
+          session: { id: sid },
+        },
+      };
+    });
+    const { requestSession } = requestSessions({
+      auth: { api: { getSession } } as never,
+      prisma: fixture.prisma as never,
+    });
+    const readUserId = async (request: Request) => {
+      const session = await requestSession(request);
+      return session?.actor.userId ?? null;
+    };
+    const app = new Hono();
+    app.use(
+      "*",
+      webAliasAccessMiddleware(apex, async () => true, readUserId),
+    );
+    app.get("/api/v1/models", async (c) => {
+      const session = await requestSession(c.req.raw);
+      return c.json({ userId: session?.actor.userId ?? null });
+    });
+    const host = {
+      "x-forwarded-host": apex.host,
+      host: "api:3001",
+      origin: apex.origin,
+    };
+
+    const anonymous = await app.request("/api/v1/models", { headers: host });
+    expect(anonymous.status).toBe(403);
+    expect(getSession).not.toHaveBeenCalled();
+
+    const opened = await app.request("/api/v1/models", {
+      headers: { ...host, cookie: `uid=${owner}` },
+    });
+    expect(opened.status).toBe(200);
+    expect(await opened.json()).toEqual({ userId: owner });
+    expect(getSession).toHaveBeenCalledTimes(1);
+
+    const guest = await app.request("/api/v1/models", {
+      headers: { ...host, cookie: `uid=${secondfire}` },
+    });
+    expect(guest.status).toBe(403);
+    expect(getSession).toHaveBeenCalledTimes(2);
+
+    const unmarked = await app.request("/api/v1/models", {
+      headers: { ...host, cookie: `uid=${owner}; sid=sess_missing` },
+    });
+    expect(unmarked.status).toBe(403);
+    expect(getSession).toHaveBeenCalledTimes(3);
+
+    fixture.memberships.get(owner)?.clear();
+    const noSpace = await app.request("/api/v1/models", {
+      headers: { ...host, cookie: `uid=${owner}` },
+    });
+    expect(noSpace.status).toBe(403);
+    expect(getSession).toHaveBeenCalledTimes(4);
+  });
+
+  it("admits a WebSocket upgrade only for a listed canonical account", async () => {
+    const fixture = createMultiSpaceFixture(apex);
+    fixture.memberships.set(secondfire, new Set([apex.spaceId]));
+    fixture.aliasSessionMarkers.set(webAliasSessionMarkerId(`sess_${secondfire}`), {
+      value: webAliasSessionMarkerValue(apex, secondfire),
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    const getSession = vi.fn(async ({ headers }: { headers: Headers }) => {
+      const raw = headers.get("cookie") ?? "";
+      const uid = /(?:^|; )uid=([^;]+)/.exec(raw)?.[1] ?? "";
+      if (!uid) return { headers: new Headers(), response: null };
+      return {
+        headers: new Headers(),
+        response: {
+          user: { id: uid, email: `${uid}@example.test` },
+          session: { id: `sess_${uid}` },
+        },
+      };
+    });
+    const { requestSession } = requestSessions({
+      auth: { api: { getSession } } as never,
+      prisma: fixture.prisma as never,
+    });
+    const readUserId = async (request: Request) => {
+      const session = await requestSession(request);
+      return session?.actor.userId ?? null;
+    };
+    const upstream = vi.fn(() => {
+      expect(currentWebAliasAccess()).toMatchObject({ isCanonicalOrigin: true });
+    });
+    const guarded = wrapUpgradeWithWebAliasDeny(upstream, apex, async () => true, readUserId)!;
+    const upgrade = (cookie?: string) => {
+      const sock = { write: vi.fn(), destroy: vi.fn() } as unknown as Duplex;
+      guarded(
+        {
+          headers: {
+            host: "api:3001",
+            "x-forwarded-host": apex.host,
+            ...(cookie ? { cookie } : {}),
+          },
+          socket: { remoteAddress: "127.0.0.1" },
+          url: "/api/voice/live",
+        } as unknown as IncomingMessage,
+        sock,
+        Buffer.alloc(0),
+      );
+      return sock;
+    };
+
+    const anonymous = upgrade();
+    await vi.waitFor(() => expect(anonymous.destroy).toHaveBeenCalledOnce());
+    expect(getSession).not.toHaveBeenCalled();
+    expect(upstream).not.toHaveBeenCalled();
+
+    const guest = upgrade(`uid=${secondfire}`);
+    await vi.waitFor(() => expect(guest.destroy).toHaveBeenCalledOnce());
+    expect(upstream).not.toHaveBeenCalled();
+
+    const opened = upgrade(`uid=${owner}`);
+    await vi.waitFor(() => expect(upstream).toHaveBeenCalledOnce());
+    expect(opened.destroy).not.toHaveBeenCalled();
+
+    const secondary: WebAliasAccessConfig = {
+      ...ALIAS_CONFIG,
+      allowedUserIds: new Set([owner]),
+      fullAccessUserIds: new Set([owner]),
+    };
+    const pinnedUpstream = vi.fn();
+    const pinnedRead = vi.fn(async () => owner);
+    const pinned = wrapUpgradeWithWebAliasDeny(
+      pinnedUpstream,
+      secondary,
+      async () => true,
+      pinnedRead,
+    )!;
+    const pinnedSock = { write: vi.fn(), destroy: vi.fn() } as unknown as Duplex;
+    pinned(
+      {
+        headers: {
+          host: "api:3001",
+          "x-forwarded-host": secondary.host,
+          cookie: `uid=${owner}`,
+        },
+        socket: { remoteAddress: "127.0.0.1" },
+      } as unknown as IncomingMessage,
+      pinnedSock,
+      Buffer.alloc(0),
+    );
+    await vi.waitFor(() => expect(pinnedSock.destroy).toHaveBeenCalledOnce());
+    expect(pinnedRead).not.toHaveBeenCalled();
+    expect(pinnedUpstream).not.toHaveBeenCalled();
+  });
 });

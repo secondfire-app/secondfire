@@ -135,6 +135,7 @@ function parseConfiguredOrigin(raw: string, varName: string): { origin: string; 
  * through a trusted proxy during transition. Optional
  * `KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS` lists accounts that receive the full
  * app on the canonical apex; unset or blank keeps today's restricted behaviour.
+ * Set alone, with no alias binding, it is logged and ignored.
  */
 export function loadWebAliasAccessConfig(
   source: NodeJS.ProcessEnv = process.env,
@@ -147,7 +148,13 @@ export function loadWebAliasAccessConfig(
   const rawTransitions = source.KOALA_WEB_ALIAS_TRANSITION_ORIGINS?.trim() ?? "";
   const rawFull = source.KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS?.trim() ?? "";
 
-  if (!rawOrigin && !organizationId && !spaceId && !rawUsers && !rawTransitions && !rawFull) {
+  if (!rawOrigin && !organizationId && !spaceId && !rawUsers && !rawTransitions) {
+    // The list does nothing without the alias binding. Stopping boot would hide an unused setting.
+    if (rawFull) {
+      console.error(
+        "KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS is set but the web alias binding is not. The list is ignored.",
+      );
+    }
     return null;
   }
 
@@ -726,13 +733,14 @@ export function isWebAliasHttpPathAllowed(
 
 /**
  * HTTP paths the restricted alias refuses, which a canonical full-access
- * account may call. Sign-up, deletion, bearer-only APIs, and WebSocket
- * upgrades are not in this set.
+ * account may call. Sign-up and account deletion are not in this set.
+ * WebSocket upgrades are decided on the upgrade listener, not here.
  */
 export function webAliasFullAccessHttpPath(method: string, pathname: string): boolean {
   const upper = method.toUpperCase();
   if (upper === "GET" && pathname === "/api/account/export") return true;
   if (upper === "POST" && pathname === "/api/account/import") return true;
+  if (pathname === "/api/v1" || pathname.startsWith("/api/v1/")) return true;
   return pathname === "/api/koala-pilot" || pathname.startsWith("/api/koala-pilot/");
 }
 

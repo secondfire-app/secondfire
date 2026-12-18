@@ -21,6 +21,7 @@ import {
   runWithWebAliasAccess,
   runWithWebAliasTransitionOrigin,
   selectWebAliasSpace,
+  webAliasCanonicalFullAccess,
   webAliasFullAccessHttpAllowed,
   webAliasFullAccessHttpPath,
   webAliasSessionMarkerId,
@@ -87,8 +88,11 @@ export function webAliasAccessMiddleware(
         return c.json({ error: "Request origin is not allowed." }, 403);
       }
       if (!isWebAliasHttpPathAllowed(c.req.method, c.req.path, config)) {
+        const credential = Boolean(
+          c.req.header("cookie")?.trim() || c.req.header("authorization")?.trim(),
+        );
         const userId =
-          readUserId && webAliasFullAccessHttpPath(c.req.method, c.req.path)
+          readUserId && credential && webAliasFullAccessHttpPath(c.req.method, c.req.path)
             ? await runWithWebAliasAccess(config, () => readUserId(c.req.raw))
             : null;
         if (!webAliasFullAccessHttpAllowed(config, c.req.method, c.req.path, userId)) {
@@ -214,34 +218,79 @@ export function resolveWebAliasPendingInviteUser(
 
 type UpgradeListener = (request: IncomingMessage, socket: Duplex, head: Buffer) => void;
 
+function headerText(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return value.join(";");
+  return value ?? "";
+}
+
+function upgradeHasCredential(request: IncomingMessage): boolean {
+  return Boolean(
+    headerText(request.headers.cookie).trim() || headerText(request.headers.authorization).trim(),
+  );
+}
+
+function upgradeRequest(request: IncomingMessage): Request {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (typeof value === "string") headers.set(name, value);
+    else if (Array.isArray(value)) {
+      for (const item of value) headers.append(name, item);
+    }
+  }
+  const host = headers.get("host") ?? "localhost";
+  const path = request.url?.startsWith("/") ? request.url : "/";
+  return new Request(`http://${host}${path}`, { headers });
+}
+
 /**
- * Denies WebSocket upgrades arriving on the restricted web alias host.
- * Canonical upgrades pass through untouched.
+ * Denies WebSocket upgrades on the restricted alias.
+ * A listed canonical account is admitted, then the upgrade handler applies Space permissions.
+ * Every other restricted upgrade is refused. Anonymous upgrades are refused before session lookup.
  */
 export function wrapUpgradeWithWebAliasDeny(
   handleUpgrade: UpgradeListener | undefined,
   config: WebAliasAccessConfig | null,
   isTrustedProxy: TrustedProxyCheck,
+  readUserId?: (request: Request) => Promise<string | null>,
 ): UpgradeListener | undefined {
   if (!handleUpgrade || !config) return handleUpgrade;
+  const refuse = (socket: Duplex) => {
+    socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+    socket.destroy();
+  };
   return (request, socket, head) => {
     const peer = request.socket?.remoteAddress;
     void isTrustedProxy(peer)
-      .then((trustedProxy) => {
+      .then(async (trustedProxy) => {
         const decision = classifyWebAliasRequest("UPGRADE", "/", request.headers, config, {
           trustedProxy,
           peer,
         });
-        if (decision === "restricted" || decision === "deny") {
-          socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
-          socket.destroy();
+        if (decision === "deny") {
+          refuse(socket);
           return;
         }
-        handleUpgrade(request, socket, head);
+        if (decision !== "restricted") {
+          handleUpgrade(request, socket, head);
+          return;
+        }
+        if (config.isCanonicalOrigin !== true || !readUserId || !upgradeHasCredential(request)) {
+          refuse(socket);
+          return;
+        }
+        const userId = await runWithWebAliasAccess(config, () =>
+          readUserId(upgradeRequest(request)),
+        );
+        if (!webAliasCanonicalFullAccess(config, userId)) {
+          refuse(socket);
+          return;
+        }
+        runWithWebAliasAccess(config, () => {
+          handleUpgrade(request, socket, head);
+        });
       })
       .catch(() => {
-        socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
-        socket.destroy();
+        refuse(socket);
       });
   };
 }
