@@ -65,10 +65,10 @@ export function webAliasAccessMiddleware(
       if (c.req.header("authorization")?.trim()) {
         return c.json({ error: "Bearer authentication is not available on this address." }, 403);
       }
-      if (!isWebAliasOriginAllowed(c.req.method, c.req.raw.headers, config)) {
+      if (!isWebAliasOriginAllowed(c.req.method, c.req.raw.headers, config, c.req.path)) {
         return c.json({ error: "Request origin is not allowed." }, 403);
       }
-      if (!isWebAliasHttpPathAllowed(c.req.method, c.req.path)) {
+      if (!isWebAliasHttpPathAllowed(c.req.method, c.req.path, config)) {
         return c.json({ error: "This surface is not available on this address." }, 403);
       }
     }
@@ -80,7 +80,7 @@ export function webAliasAccessMiddleware(
 export function createWebAliasAuthPolicy(prisma: PrismaClient): WebAliasAuthPolicy {
   return {
     current: () => currentWebAliasAccess(),
-    isAuthPathAllowed: (path: string) => isWebAliasAuthPathAllowed(path),
+    isAuthPathAllowed: (path, config) => isWebAliasAuthPathAllowed(path, config),
     sessionMarkerId: webAliasSessionMarkerId,
     sessionMarkerValue: (config, userId) => webAliasSessionMarkerValue(config, userId),
     isUserAdmitted: (user, config) => hasWebAliasAdmission(prisma, user, config),

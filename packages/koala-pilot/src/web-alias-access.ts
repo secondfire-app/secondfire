@@ -461,6 +461,7 @@ export function isWebAliasOriginAllowed(
   method: string,
   headers: HeaderReader,
   config: WebAliasAccessConfig,
+  pathname?: string,
 ): boolean {
   const upper = method.toUpperCase();
   if (upper === "OPTIONS") return true;
@@ -485,23 +486,51 @@ export function isWebAliasOriginAllowed(
     return URL.parse(origin)?.origin === config.origin;
   }
   if (readHeader(headers, "cookie") && site && site !== "same-origin" && site !== "none") {
-    return false;
+    const mode = readHeader(headers, "sec-fetch-mode")?.trim().toLowerCase();
+    const dest = readHeader(headers, "sec-fetch-dest")?.trim().toLowerCase();
+    const isEmailLinkNavigation =
+      config.isCanonicalOrigin === true &&
+      mode === "navigate" &&
+      dest === "document" &&
+      typeof pathname === "string" &&
+      (pathname === "/api/auth/verify-email" ||
+        /^\/api\/auth\/reset-password\/[^/]+$/.test(pathname));
+    if (!isEmailLinkNavigation) return false;
   }
   return true;
 }
 
 const ALLOWED_ALIAS_AUTH_PATHS = new Set(["/sign-in/email", "/get-session", "/sign-out"]);
+const ALLOWED_CANONICAL_ACCOUNT_AUTH_PATHS = new Set([
+  "/account-security",
+  "/confirm-identity",
+  "/change-email",
+  "/verify-email",
+  "/request-password-reset",
+  "/reset-password/:token",
+  "/reset-password",
+]);
 
-export function isWebAliasAuthPathAllowed(path: string): boolean {
-  return ALLOWED_ALIAS_AUTH_PATHS.has(path);
+export function isWebAliasAuthPathAllowed(
+  path: string,
+  config?: Pick<WebAliasAccessConfig, "isCanonicalOrigin"> | null,
+): boolean {
+  if (ALLOWED_ALIAS_AUTH_PATHS.has(path)) return true;
+  return config?.isCanonicalOrigin === true && ALLOWED_CANONICAL_ACCOUNT_AUTH_PATHS.has(path);
 }
 
 /**
- * Default-deny HTTP surface check for the restricted web alias.
+ * Default-deny HTTP surface check for the restricted domain.
  * Only web email/password auth, RPC, and verified Space-bound direct resources pass.
- * Async background send queues (`CHAT_QUEUE_PATH`) are excluded so a revoked actor cannot run later.
+ * When `config.isCanonicalOrigin` is true, also admits the minimal self-identity Account
+ * and password-recovery endpoints (change-email, verify-email, confirm-identity,
+ * account-security, and password reset). Exports, imports, and async send queues stay closed.
  */
-export function isWebAliasHttpPathAllowed(method: string, pathname: string): boolean {
+export function isWebAliasHttpPathAllowed(
+  method: string,
+  pathname: string,
+  config?: Pick<WebAliasAccessConfig, "isCanonicalOrigin"> | null,
+): boolean {
   const upper = method.toUpperCase();
   if (upper === "OPTIONS") return true;
   if (upper === "GET" && pathname === "/api/auth/capabilities") return true;
@@ -509,6 +538,20 @@ export function isWebAliasHttpPathAllowed(method: string, pathname: string): boo
     const sub = pathname.slice("/api/auth".length);
     if (upper === "POST" && (sub === "/sign-in/email" || sub === "/sign-out")) return true;
     if (upper === "GET" && sub === "/get-session") return true;
+    if (config?.isCanonicalOrigin === true) {
+      if (upper === "GET" && sub === "/account-security") return true;
+      if (upper === "GET" && sub === "/verify-email") return true;
+      if (upper === "GET" && /^\/reset-password\/[^/]+$/.test(sub)) return true;
+      if (
+        upper === "POST" &&
+        (sub === "/confirm-identity" ||
+          sub === "/change-email" ||
+          sub === "/request-password-reset" ||
+          sub === "/reset-password")
+      ) {
+        return true;
+      }
+    }
     return false;
   }
   if (pathname.startsWith("/rpc/")) return true;
@@ -717,14 +760,24 @@ export function assertWebAliasRpcInputAllowed(input: unknown, config: WebAliasAc
   visit(input, 0);
 }
 
-/** Restricts `/api/auth/capabilities` on the alias to web email/password sign-in only. */
-export function webAliasAuthCapabilities(capabilities: AuthCapabilities): AuthCapabilities {
+/**
+ * Restricts `/api/auth/capabilities` on the restricted domain to web email/password sign-in,
+ * keeping password recovery available only when the restricted domain is also the canonical origin.
+ */
+export function webAliasAuthCapabilities(
+  capabilities: AuthCapabilities,
+  config?: Pick<WebAliasAccessConfig, "isCanonicalOrigin" | "origin"> | null,
+): AuthCapabilities {
+  const canonical = config?.isCanonicalOrigin === true;
   return {
     ...capabilities,
     sso: null,
     providers: [],
-    passwordReset: false,
-    resetUrl: null,
+    passwordReset: canonical ? capabilities.passwordReset : false,
+    resetUrl:
+      canonical && capabilities.passwordReset
+        ? new URL("/reset-password", config.origin).href
+        : null,
     emailCode: false,
     registrationOpen: false,
     firstAccountSetup: undefined,

@@ -10,6 +10,7 @@ import { hasRecentIdentityConfirmation } from "./identity-confirmation.js";
 import { emailChangeVerificationEmail } from "./koala-email-change-email.js";
 
 const DEFAULT_CALLBACK_PATH = "/?settings=general";
+const DEFAULT_RESET_PASSWORD_PATH = "/reset-password";
 const TOKEN_MARKER_PREFIX = "koala-email-change:";
 const MAX_EMAIL_LENGTH = 254;
 const MAX_LOCAL_LENGTH = 64;
@@ -40,17 +41,21 @@ function emailChangeTokenMarkerId(token: string): string {
 }
 
 /**
- * Validates and normalizes an email-change callback URL to the canonical web origin only.
- * Rejects external origins, restricted web alias origins, protocol-relative URLs, backslashes,
+ * Validates and normalizes an account callback/redirect URL to the canonical web origin only.
+ * Rejects external origins, foreign/transition origins, protocol-relative URLs, backslashes,
  * credentials, control characters, and non-HTTP(S) schemes.
  */
-function resolveCanonicalEmailChangeCallbackUrl(raw: unknown, webOrigin: string): string | null {
+function resolveCanonicalAccountCallbackUrl(
+  raw: unknown,
+  webOrigin: string,
+  defaultPath: string = DEFAULT_CALLBACK_PATH,
+): string | null {
   const canonical = URL.parse(webOrigin);
   if (!canonical || (canonical.protocol !== "http:" && canonical.protocol !== "https:")) {
     return null;
   }
   if (raw === undefined || raw === "") {
-    return new URL(DEFAULT_CALLBACK_PATH, canonical.origin).href;
+    return new URL(defaultPath, canonical.origin).href;
   }
   if (typeof raw !== "string") return null;
   if (hasControlOrWhitespace(raw) || raw.includes("\\")) return null;
@@ -241,9 +246,10 @@ export async function sendKoalaEmailChangeVerification({
 
   const verificationUrl = new URL(url);
   const safeCallback =
-    resolveCanonicalEmailChangeCallbackUrl(
+    resolveCanonicalAccountCallbackUrl(
       verificationUrl.searchParams.get("callbackURL") ?? undefined,
       webOrigin,
+      DEFAULT_CALLBACK_PATH,
     ) ?? new URL(DEFAULT_CALLBACK_PATH, new URL(webOrigin).origin).href;
   verificationUrl.searchParams.set("callbackURL", safeCallback);
 
@@ -260,12 +266,43 @@ export async function sendKoalaEmailChangeVerification({
   return true;
 }
 
+type EmailChangeWebAliasScope = {
+  origin: string;
+  host: string;
+  organizationId: string;
+  spaceId: string;
+  allowedUserIds: ReadonlySet<string>;
+  isCanonicalOrigin?: boolean;
+};
+
+type EmailChangeWebAliasPolicy = {
+  current(): EmailChangeWebAliasScope | null;
+  isUserAdmitted?: (
+    user: { id: string; email: string; emailVerified?: boolean | null },
+    config: EmailChangeWebAliasScope,
+  ) => Promise<boolean>;
+};
+
+async function isAdmittedOnCanonicalScope(
+  user: { id: string; email: string; emailVerified?: boolean | null },
+  scope: EmailChangeWebAliasScope,
+  policy: EmailChangeWebAliasPolicy | undefined,
+): Promise<boolean> {
+  if (!scope.allowedUserIds.has(user.id)) return false;
+  if (policy?.isUserAdmitted) {
+    return policy.isUserAdmitted(user, scope);
+  }
+  return true;
+}
+
 /**
- * Better Auth plugin enforcing server-side policy for account email change:
- * - Opt-in activation (disabled unless flag + email transport are configured)
- * - Canonical origin only (refused on restricted web alias and foreign callback URLs)
+ * Better Auth plugin enforcing server-side policy for account email change and canonical password recovery:
+ * - Opt-in activation for email change (disabled unless flag + email transport are configured)
+ * - Canonical origin only (refused on secondary web alias and foreign callback URLs; admitted on
+ *   canonical restricted origin only for allowed/admitted identities)
  * - Server-side recent identity confirmation (`hasRecentIdentityConfirmation`)
  * - Destination validation, TOCTOU collision check, wrong-session protection, and single-use anti-replay
+ * - Canonical-only password recovery restricted to admitted identities with strict canonical `redirectTo`/`callbackURL`
  */
 export function koalaEmailChange({
   enabled,
@@ -276,7 +313,7 @@ export function koalaEmailChange({
   enabled: boolean;
   secret: string;
   webOrigin: string;
-  webAliasAccess?: { current(): unknown };
+  webAliasAccess?: EmailChangeWebAliasPolicy;
 }): BetterAuthPlugin {
   return {
     id: "koala-email-change",
@@ -291,7 +328,8 @@ export function koalaEmailChange({
                 message: "Change email is disabled",
               });
             }
-            if (webAliasAccess?.current()) {
+            const activeAlias = webAliasAccess?.current() ?? null;
+            if (activeAlias && !activeAlias.isCanonicalOrigin) {
               throw new APIError("FORBIDDEN", {
                 code: "WEB_ALIAS_ROUTE_FORBIDDEN",
                 message: "This operation is not available on this address.",
@@ -307,11 +345,21 @@ export function koalaEmailChange({
                 message: "This account is deactivated",
               });
             }
+            if (
+              activeAlias?.isCanonicalOrigin &&
+              !(await isAdmittedOnCanonicalScope(session.user, activeAlias, webAliasAccess))
+            ) {
+              throw new APIError("FORBIDDEN", {
+                code: "WEB_ALIAS_ACCOUNT_FORBIDDEN",
+                message: "This account cannot use this operation on this address.",
+              });
+            }
 
             const body = (ctx.body ?? {}) as { newEmail?: unknown; callbackURL?: unknown };
-            const safeCallback = resolveCanonicalEmailChangeCallbackUrl(
+            const safeCallback = resolveCanonicalAccountCallbackUrl(
               body.callbackURL,
               webOrigin,
+              DEFAULT_CALLBACK_PATH,
             );
             if (!safeCallback) {
               throw new APIError("FORBIDDEN", {
@@ -353,16 +401,33 @@ export function koalaEmailChange({
         {
           matcher: (ctx) => ctx.path === "/verify-email",
           handler: createAuthMiddleware(async (ctx) => {
+            const activeAlias = webAliasAccess?.current() ?? null;
+            if (activeAlias && !activeAlias.isCanonicalOrigin) {
+              throw new APIError("FORBIDDEN", {
+                code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+                message: "This operation is not available on this address.",
+              });
+            }
+
             const token = typeof ctx.query?.token === "string" ? ctx.query.token : "";
-            if (!token) return;
+            if (!token) {
+              if (activeAlias?.isCanonicalOrigin) {
+                throw new APIError("FORBIDDEN", {
+                  code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+                  message: "This operation is not available on this address.",
+                });
+              }
+              return;
+            }
 
             const verified = verifyHs256Jwt(token, secret);
             if (verified.status === "expired") {
               const decoded = parseChangeEmailPayload(verified.payload);
               if (decoded && ctx.query?.callbackURL !== undefined) {
-                const safe = resolveCanonicalEmailChangeCallbackUrl(
+                const safe = resolveCanonicalAccountCallbackUrl(
                   ctx.query.callbackURL,
                   webOrigin,
+                  DEFAULT_CALLBACK_PATH,
                 );
                 if (!safe) {
                   throw new APIError("FORBIDDEN", {
@@ -371,11 +436,33 @@ export function koalaEmailChange({
                   });
                 }
               }
+              if (activeAlias?.isCanonicalOrigin && !decoded) {
+                throw new APIError("FORBIDDEN", {
+                  code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+                  message: "This operation is not available on this address.",
+                });
+              }
               return;
             }
-            if (verified.status !== "valid") return;
+            if (verified.status !== "valid") {
+              if (activeAlias?.isCanonicalOrigin) {
+                throw new APIError("FORBIDDEN", {
+                  code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+                  message: "This operation is not available on this address.",
+                });
+              }
+              return;
+            }
             const payload = parseChangeEmailPayload(verified.payload);
-            if (!payload) return;
+            if (!payload) {
+              if (activeAlias?.isCanonicalOrigin) {
+                throw new APIError("FORBIDDEN", {
+                  code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+                  message: "This operation is not available on this address.",
+                });
+              }
+              return;
+            }
 
             if (!enabled) {
               throw new APIError("BAD_REQUEST", {
@@ -383,17 +470,11 @@ export function koalaEmailChange({
                 message: "Change email is disabled",
               });
             }
-            if (webAliasAccess?.current()) {
-              throw new APIError("FORBIDDEN", {
-                code: "WEB_ALIAS_ROUTE_FORBIDDEN",
-                message: "This operation is not available on this address.",
-              });
-            }
 
             const rawCallback = ctx.query?.callbackURL;
             const safeCallback =
               rawCallback !== undefined
-                ? resolveCanonicalEmailChangeCallbackUrl(rawCallback, webOrigin)
+                ? resolveCanonicalAccountCallbackUrl(rawCallback, webOrigin, DEFAULT_CALLBACK_PATH)
                 : null;
             if (rawCallback !== undefined && !safeCallback) {
               throw new APIError("FORBIDDEN", {
@@ -419,6 +500,15 @@ export function koalaEmailChange({
             const boundUser = await adapter.findUserById(payload.userId);
             if (!boundUser) fail("USER_NOT_FOUND", "UNAUTHORIZED");
             if (isDeactivatedUser(boundUser)) fail("ACCOUNT_DEACTIVATED", "FORBIDDEN");
+            if (
+              activeAlias?.isCanonicalOrigin &&
+              !(await isAdmittedOnCanonicalScope(boundUser, activeAlias, webAliasAccess))
+            ) {
+              throw new APIError("FORBIDDEN", {
+                code: "WEB_ALIAS_ACCOUNT_FORBIDDEN",
+                message: "This account cannot use this operation on this address.",
+              });
+            }
             if (boundUser.email.toLowerCase() !== payload.email) {
               fail("INVALID_TOKEN", "UNAUTHORIZED");
             }
@@ -446,6 +536,114 @@ export function koalaEmailChange({
               consumed.value !== expected
             ) {
               fail("INVALID_TOKEN", "UNAUTHORIZED");
+            }
+          }),
+        },
+        {
+          matcher: (ctx) => ctx.path === "/request-password-reset",
+          handler: createAuthMiddleware(async (ctx) => {
+            const activeAlias = webAliasAccess?.current() ?? null;
+            if (!activeAlias?.isCanonicalOrigin) return;
+
+            const body = (ctx.body ?? {}) as { email?: unknown; redirectTo?: unknown };
+            const safeRedirect = resolveCanonicalAccountCallbackUrl(
+              body.redirectTo,
+              webOrigin,
+              DEFAULT_RESET_PASSWORD_PATH,
+            );
+            if (!safeRedirect) {
+              throw new APIError("FORBIDDEN", {
+                code: "INVALID_CALLBACK_URL",
+                message: "Invalid redirectTo",
+              });
+            }
+
+            const rawEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+            if (!rawEmail) {
+              return ctx.json({ status: true });
+            }
+            const found = await ctx.context.internalAdapter.findUserByEmail(rawEmail);
+            if (
+              !found ||
+              isDeactivatedUser(found.user) ||
+              !(await isAdmittedOnCanonicalScope(found.user, activeAlias, webAliasAccess))
+            ) {
+              // Generic reply without issuing a token or sending email for out-of-scope identities.
+              return ctx.json({ status: true });
+            }
+
+            return {
+              context: {
+                body: {
+                  ...body,
+                  email: rawEmail,
+                  redirectTo: safeRedirect,
+                },
+              },
+            };
+          }),
+        },
+        {
+          matcher: (ctx) => ctx.path === "/reset-password/:token",
+          handler: createAuthMiddleware(async (ctx) => {
+            const activeAlias = webAliasAccess?.current() ?? null;
+            if (!activeAlias?.isCanonicalOrigin) return;
+
+            const rawCallback = ctx.query?.callbackURL;
+            if (rawCallback !== undefined) {
+              const safe = resolveCanonicalAccountCallbackUrl(
+                rawCallback,
+                webOrigin,
+                DEFAULT_RESET_PASSWORD_PATH,
+              );
+              if (!safe) {
+                throw new APIError("FORBIDDEN", {
+                  code: "INVALID_CALLBACK_URL",
+                  message: "Invalid callbackURL",
+                });
+              }
+            }
+
+            const token = typeof ctx.params?.token === "string" ? ctx.params.token : "";
+            if (!token) return;
+            const adapter = ctx.context.internalAdapter;
+            const record = await adapter.findVerificationValue(`reset-password:${token}`);
+            if (!record || record.expiresAt <= new Date()) return;
+            const user = await adapter.findUserById(record.value);
+            if (
+              !user ||
+              isDeactivatedUser(user) ||
+              !(await isAdmittedOnCanonicalScope(user, activeAlias, webAliasAccess))
+            ) {
+              throw new APIError("FORBIDDEN", {
+                code: "WEB_ALIAS_ACCOUNT_FORBIDDEN",
+                message: "This account cannot reset its password on this address.",
+              });
+            }
+          }),
+        },
+        {
+          matcher: (ctx) => ctx.path === "/reset-password",
+          handler: createAuthMiddleware(async (ctx) => {
+            const activeAlias = webAliasAccess?.current() ?? null;
+            if (!activeAlias?.isCanonicalOrigin) return;
+
+            const body = (ctx.body ?? {}) as { token?: unknown };
+            const token = typeof body.token === "string" ? body.token : "";
+            if (!token) return;
+            const adapter = ctx.context.internalAdapter;
+            const record = await adapter.findVerificationValue(`reset-password:${token}`);
+            if (!record || record.expiresAt <= new Date()) return;
+            const user = await adapter.findUserById(record.value);
+            if (
+              !user ||
+              isDeactivatedUser(user) ||
+              !(await isAdmittedOnCanonicalScope(user, activeAlias, webAliasAccess))
+            ) {
+              throw new APIError("FORBIDDEN", {
+                code: "WEB_ALIAS_ACCOUNT_FORBIDDEN",
+                message: "This account cannot reset its password on this address.",
+              });
             }
           }),
         },

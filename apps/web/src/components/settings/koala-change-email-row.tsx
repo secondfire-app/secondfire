@@ -4,7 +4,6 @@ import { errorCode } from "@rakazo/core";
 import { Button, Field, FieldError, FieldLabel, FormActions, Input, toast } from "@rakazo/ui-web";
 import { useEffect, useId, useState } from "react";
 import { authClient } from "../../lib/auth/auth";
-import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui";
 import { useSave } from "../../lib/query/query";
 import { authErrorText } from "../../lib/query/user-error";
 import { useIdentityConfirmation } from "../account/ConfirmIdentityDialog";
@@ -41,7 +40,6 @@ export function KoalaChangeEmailRow({
   enabled: boolean;
 }) {
   const { t } = useLingui();
-  const webAliasRestricted = useWebAliasRestricted();
   const { withIdentityConfirmation, identityDialog } = useIdentityConfirmation();
   const [open, setOpen] = useState(false);
   const [newEmail, setNewEmail] = useState("");
@@ -96,7 +94,7 @@ export function KoalaChangeEmailRow({
     },
   });
 
-  if (webAliasRestricted || !enabled) return null;
+  if (!enabled) return null;
 
   const trimmed = newEmail.trim();
   const pending = change.pending;

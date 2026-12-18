@@ -665,9 +665,29 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
     app.get("/ready", (c) => c.json({ ok: true }));
     app.get("/internal/health", (c) => c.json({ ok: true }));
     app.get("/api/account/export", (c) => c.json({ ok: true }));
+    app.get("/api/account/import", (c) => c.json({ ok: true }));
+    app.post("/api/auth/sign-up/email", (c) => c.json({ ok: true }));
+    app.post("/api/auth/delete-user", (c) => c.json({ ok: true }));
+    app.get("/api/auth/account-security", (c) => c.json({ ok: true }));
+    app.post("/api/auth/confirm-identity", (c) => c.json({ ok: true }));
     app.post("/api/auth/change-email", (c) => c.json({ ok: true }));
+    app.get("/api/auth/verify-email", (c) => c.json({ ok: true }));
     app.post("/api/auth/request-password-reset", (c) => c.json({ ok: true }));
+    app.get("/api/auth/reset-password/:token", (c) => c.json({ ok: true }));
+    app.post("/api/auth/reset-password", (c) => c.json({ ok: true }));
     app.get(CHAT_QUEUE_PATH, (c) => c.json({ ok: true }));
+    mountAuthCapabilities(app, {
+      env: canonicalEnv as never,
+      auth: {
+        registrationOpen: () => true,
+        ssoAvailability: () => "available",
+        emailCodeSignIn: true,
+        passkeyRpId: "apex.example.test",
+      } as never,
+      email: {} as never,
+      billing: undefined,
+      prisma: {} as never,
+    });
 
     const auth = {
       api: {
@@ -833,7 +853,59 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       json: { ok: true, userId: "user_invitee_test", hasActor: false },
     });
 
-    // 3. Unknown/ambiguous hosts, invalid proxy metadata, and protected routes -> 403
+    // 3. Canonical apex exposes only password recovery + self-identity Account paths (never export/signup/delete)
+    const apexCap = await app.request("/api/auth/capabilities", {
+      headers: { "x-forwarded-host": "apex.example.test", host: "api:3001" },
+    });
+    expect(apexCap.status).toBe(200);
+    await expect(apexCap.json()).resolves.toMatchObject({
+      passwordAuth: true,
+      passwordReset: true,
+      resetUrl: "https://apex.example.test/reset-password",
+      emailCode: false,
+      registrationOpen: false,
+      passkeyRpId: null,
+      providers: [],
+    });
+
+    for (const [label, method, path, headers] of [
+      ["account-security on apex", "GET", "/api/auth/account-security", apexHeaders],
+      ["confirm-identity on apex", "POST", "/api/auth/confirm-identity", apexHeaders],
+      ["change-email on apex", "POST", "/api/auth/change-email", apexHeaders],
+      ["request-password-reset on apex", "POST", "/api/auth/request-password-reset", apexHeaders],
+      ["reset-password POST on apex", "POST", "/api/auth/reset-password", apexHeaders],
+      [
+        "verify-email top-level webmail navigation on apex",
+        "GET",
+        "/api/auth/verify-email?token=tok_1",
+        {
+          "x-forwarded-host": "apex.example.test",
+          host: "api:3001",
+          cookie: "uid=user_owner_test",
+          "sec-fetch-site": "cross-site",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-dest": "document",
+        },
+      ],
+      [
+        "reset-password token link top-level navigation on apex",
+        "GET",
+        "/api/auth/reset-password/tok_1",
+        {
+          "x-forwarded-host": "apex.example.test",
+          host: "api:3001",
+          cookie: "uid=user_owner_test",
+          "sec-fetch-site": "cross-site",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-dest": "document",
+        },
+      ],
+    ] as const) {
+      const res = await app.request(path, { method, headers });
+      expect(res.status, label).toBe(200);
+    }
+
+    // Unknown/ambiguous hosts, invalid proxy metadata, and excluded routes -> 403
     for (const [label, method, path, headers] of [
       ["unknown dotted host", "GET", "/api/account/export", { host: "unknown.example.test" }],
       [
@@ -856,9 +928,22 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
         { ...transitionHeaders, origin: "https://apex.example.test" },
       ],
       ["protected export on apex", "GET", "/api/account/export", apexHeaders],
-      ["protected change-email on apex", "POST", "/api/auth/change-email", apexHeaders],
-      ["protected reset on apex", "POST", "/api/auth/request-password-reset", apexHeaders],
+      ["protected import on apex", "GET", "/api/account/import", apexHeaders],
+      ["protected sign-up on apex", "POST", "/api/auth/sign-up/email", apexHeaders],
+      ["protected delete-user on apex", "POST", "/api/auth/delete-user", apexHeaders],
       ["protected chat queue on apex", "GET", CHAT_QUEUE_PATH, apexHeaders],
+      [
+        "cross-site non-navigation GET on account-security rejected",
+        "GET",
+        "/api/auth/account-security",
+        {
+          "x-forwarded-host": "apex.example.test",
+          host: "api:3001",
+          cookie: "uid=user_owner_test",
+          "sec-fetch-site": "cross-site",
+          "sec-fetch-mode": "cors",
+        },
+      ],
       [
         "proxied health probe rejected",
         "GET",

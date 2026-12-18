@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui";
 
 const changeEmailMock = vi.fn();
 const confirmIdentityMock = vi.fn();
@@ -39,7 +38,6 @@ describe("KoalaChangeEmailRow", () => {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
-    setWebAliasRestricted(false);
     changeEmailMock.mockReset();
     confirmIdentityMock.mockReset();
     fetchAccountSecurityMock.mockReset();
@@ -57,7 +55,6 @@ describe("KoalaChangeEmailRow", () => {
   afterEach(async () => {
     await act(async () => root.unmount());
     container.remove();
-    setWebAliasRestricted(false);
   });
 
   function renderRow(props: { email?: string | null; enabled: boolean }) {
@@ -73,13 +70,12 @@ describe("KoalaChangeEmailRow", () => {
     });
   }
 
-  it("stays hidden when disabled or on the restricted web alias", async () => {
+  it("stays hidden when disabled by the server and renders when enabled", async () => {
     await renderRow({ email: "alice@example.test", enabled: false });
     expect(container.querySelector("[data-testid='change-email-button']")).toBeNull();
 
-    setWebAliasRestricted(true);
     await renderRow({ email: "alice@example.test", enabled: true });
-    expect(container.querySelector("[data-testid='change-email-button']")).toBeNull();
+    expect(container.querySelector("[data-testid='change-email-button']")).not.toBeNull();
   });
 
   it("prompts for identity confirmation on server refusal and retries changeEmail once", async () => {

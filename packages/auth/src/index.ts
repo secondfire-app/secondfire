@@ -132,8 +132,12 @@ export interface WebAliasAuthPolicy {
     organizationId: string;
     spaceId: string;
     allowedUserIds: ReadonlySet<string>;
+    isCanonicalOrigin?: boolean;
   } | null;
-  isAuthPathAllowed(path: string): boolean;
+  isAuthPathAllowed(
+    path: string,
+    config?: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>> | null,
+  ): boolean;
   sessionMarkerId(sessionId: string): string;
   sessionMarkerValue(
     config: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>>,
@@ -647,7 +651,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       before: createAuthMiddleware(async (ctx) => {
         // KOALA: web-alias-access
         const webAlias = env.webAliasAccess?.current();
-        if (webAlias && !env.webAliasAccess!.isAuthPathAllowed(ctx.path)) {
+        if (webAlias && !env.webAliasAccess!.isAuthPathAllowed(ctx.path, webAlias)) {
           throw new APIError("FORBIDDEN", {
             code: "WEB_ALIAS_ROUTE_FORBIDDEN",
             message: "This sign-in method is not available on this address.",

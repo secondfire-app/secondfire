@@ -41,15 +41,31 @@ const AUTH_SECRET = "offline-change-email-secret-at-least-32-chars";
 const BASE_URL = "https://auth.example.test";
 const WEB_ORIGIN = "https://app.example.test";
 const ALIAS_ORIGIN = "https://alias.example.test";
+const CANONICAL_APEX_ORIGIN = "https://apex.example.test";
+
+const CANONICAL_ACCOUNT_PATHS = new Set([
+  "/sign-in/email",
+  "/get-session",
+  "/sign-out",
+  "/account-security",
+  "/confirm-identity",
+  "/change-email",
+  "/verify-email",
+  "/request-password-reset",
+  "/reset-password/:token",
+  "/reset-password",
+]);
 
 function createFixture({
   emailChangeEnabled = true,
   delivery = true,
   aliasActive = false,
+  canonicalRestricted = false,
 }: {
   emailChangeEnabled?: boolean;
   delivery?: boolean;
   aliasActive?: boolean;
+  canonicalRestricted?: boolean;
 } = {}) {
   const data: Record<string, Record<string, unknown>[]> = {
     user: [],
@@ -60,7 +76,10 @@ function createFixture({
   };
   const messages: TransactionalEmail[] = [];
   const members = new Set<string>();
+  const admittedUserIds = new Set<string>();
   let currentAliasActive = aliasActive;
+  const activeBaseUrl = canonicalRestricted ? CANONICAL_APEX_ORIGIN : BASE_URL;
+  const activeWebOrigin = canonicalRestricted ? CANONICAL_APEX_ORIGIN : WEB_ORIGIN;
 
   const prisma = {
     authData: data,
@@ -92,27 +111,39 @@ function createFixture({
   const webAliasAccess: WebAliasAuthPolicy = {
     current: () =>
       currentAliasActive
-        ? {
-            origin: ALIAS_ORIGIN,
-            host: "alias.example.test",
-            organizationId: "org_alias_test",
-            spaceId: "space_alias_test",
-            allowedUserIds: new Set(data.user!.map((u) => String(u.id))),
-          }
+        ? canonicalRestricted
+          ? {
+              origin: CANONICAL_APEX_ORIGIN,
+              host: "apex.example.test",
+              organizationId: "org_sf_fake",
+              spaceId: "space_sf_fake",
+              allowedUserIds: admittedUserIds,
+              isCanonicalOrigin: true,
+            }
+          : {
+              origin: ALIAS_ORIGIN,
+              host: "alias.example.test",
+              organizationId: "org_alias_test",
+              spaceId: "space_alias_test",
+              allowedUserIds: new Set(data.user!.map((u) => String(u.id))),
+            }
         : null,
-    isAuthPathAllowed: (path) =>
-      path === "/sign-in/email" || path === "/get-session" || path === "/sign-out",
+    isAuthPathAllowed: (path, cfg) =>
+      cfg?.isCanonicalOrigin === true
+        ? CANONICAL_ACCOUNT_PATHS.has(path)
+        : path === "/sign-in/email" || path === "/get-session" || path === "/sign-out",
     sessionMarkerId: (sessionId) => `web-alias-session:${sessionId}`,
     sessionMarkerValue: (cfg, userId) =>
       `${cfg.host}:${cfg.organizationId}:${cfg.spaceId}:${userId}`,
-    isUserAdmitted: async () => true,
+    isUserAdmitted: async (user, cfg) =>
+      cfg.isCanonicalOrigin === true ? admittedUserIds.has(user.id) : true,
   };
 
   const auth = createAuth(prisma as never, {
     secret: AUTH_SECRET,
-    baseURL: BASE_URL,
-    webOrigin: WEB_ORIGIN,
-    extraOrigins: [ALIAS_ORIGIN],
+    baseURL: activeBaseUrl,
+    webOrigin: activeWebOrigin,
+    extraOrigins: canonicalRestricted ? [] : [ALIAS_ORIGIN],
     signupsEnabled: "true",
     signupAllowlist: "",
     emailChangeEnabled,
@@ -153,9 +184,9 @@ function createFixture({
     const headers = new Headers();
     if (options.body) headers.set("content-type", "application/json");
     if (options.cookie) headers.set("cookie", options.cookie);
-    if (method !== "GET") headers.set("origin", options.origin ?? WEB_ORIGIN);
+    if (method !== "GET") headers.set("origin", options.origin ?? activeWebOrigin);
     return auth.handler(
-      new Request(`${BASE_URL}/api/auth${path}`, {
+      new Request(`${activeBaseUrl}/api/auth${path}`, {
         method,
         headers,
         ...(options.body ? { body: JSON.stringify(options.body) } : {}),
@@ -200,6 +231,7 @@ function createFixture({
     auth,
     data,
     messages,
+    admittedUserIds,
     request,
     cookieFrom,
     createAccount,
@@ -597,5 +629,132 @@ describe("koala change-email flow", () => {
       expect(res.status, badEmail).toBe(400);
     }
     expect(fx.messages).toHaveLength(0);
+  });
+
+  it("allows verified email change and password recovery only for admitted identities on canonical restricted apex with apex-only links", async () => {
+    const fx = createFixture({ canonicalRestricted: true, aliasActive: false });
+    const alice = await fx.createAccount("alice@example.test");
+    const bob = await fx.createAccount("bob@example.test");
+    fx.admittedUserIds.add(alice.userId);
+    fx.setAliasActive(true);
+
+    // Sign in as admitted user on canonical apex to obtain an apex-bound session
+    const signInRes = await fx.request("/sign-in/email", {
+      body: { email: "alice@example.test", password: alice.password },
+      origin: CANONICAL_APEX_ORIGIN,
+    });
+    expect(signInRes.status).toBe(200);
+    const apexCookie = fx.cookieFrom(signInRes);
+
+    // 1. Account security reports emailChangeEnabled: true for admitted identity
+    const secRes = await fx.request("/account-security", { cookie: apexCookie });
+    expect(secRes.status).toBe(200);
+    await expect(secRes.json()).resolves.toMatchObject({ emailChangeEnabled: true });
+
+    // 2. Email change requires recent identity confirmation and rejects external callbacks
+    const unconfirmed = await fx.request("/change-email", {
+      body: { newEmail: "alice-new@example.test" },
+      cookie: apexCookie,
+    });
+    expect(unconfirmed.status).toBe(403);
+    await expect(unconfirmed.json()).resolves.toMatchObject({
+      code: IDENTITY_CONFIRMATION_REQUIRED,
+    });
+
+    const confirmRes = await fx.request("/confirm-identity", {
+      body: { password: alice.password },
+      cookie: apexCookie,
+    });
+    expect(confirmRes.status).toBe(200);
+
+    const badCallback = await fx.request("/change-email", {
+      body: { newEmail: "alice-new@example.test", callbackURL: "https://evil.example.test/steal" },
+      cookie: apexCookie,
+    });
+    expect(badCallback.status).toBe(403);
+    expect(fx.messages).toHaveLength(0);
+
+    // Valid email change emits link strictly on canonical apex
+    const changeRes = await fx.request("/change-email", {
+      body: { newEmail: "alice-new@example.test" },
+      cookie: apexCookie,
+    });
+    expect(changeRes.status).toBe(200);
+    expect(fx.messages).toHaveLength(1);
+    const verifyMatch = fx.messages[0]!.text.match(
+      /https:\/\/apex\.example\.test\/api\/auth\/verify-email[^\s]+/,
+    );
+    expect(verifyMatch).toBeTruthy();
+    const verifyUrl = new URL(verifyMatch![0]!);
+    expect(verifyUrl.origin).toBe(CANONICAL_APEX_ORIGIN);
+    expect(new URL(verifyUrl.searchParams.get("callbackURL")!).origin).toBe(CANONICAL_APEX_ORIGIN);
+
+    // Non-change-email verification token is refused on canonical restricted apex
+    const nonChangeVerify = await fx.request("/verify-email?token=not-a-change-email-jwt", {
+      cookie: apexCookie,
+    });
+    expect(nonChangeVerify.status).toBe(403);
+
+    // Completing verification updates email while preserving user ID and emailVerified
+    const verifyRes = await fx.request(`/verify-email${verifyUrl.search}`, { cookie: apexCookie });
+    expect(verifyRes.status).toBe(302);
+    expect(verifyRes.headers.get("location")).toBe(`${CANONICAL_APEX_ORIGIN}/?settings=general`);
+    const updatedAlice = fx.data.user!.find((u) => u.id === alice.userId);
+    expect(updatedAlice?.email).toBe("alice-new@example.test");
+    expect(updatedAlice?.emailVerified).toBe(true);
+
+    // 3. Password recovery: rejects external redirectTo, sends apex-only link for admitted user,
+    //    and silently drops requests for excluded user without emitting email or token.
+    const badResetRedirect = await fx.request("/request-password-reset", {
+      body: { email: "alice-new@example.test", redirectTo: "https://evil.example.test/reset" },
+    });
+    expect(badResetRedirect.status).toBe(403);
+
+    const excludedResetReq = await fx.request("/request-password-reset", {
+      body: { email: "bob@example.test" },
+    });
+    expect(excludedResetReq.status).toBe(200);
+    expect(fx.messages).toHaveLength(1);
+
+    const admittedResetReq = await fx.request("/request-password-reset", {
+      body: { email: "alice-new@example.test" },
+    });
+    expect(admittedResetReq.status).toBe(200);
+    await vi.waitFor(() => expect(fx.messages).toHaveLength(2));
+    const resetMatch = fx.messages[1]!.text.match(
+      /https:\/\/apex\.example\.test\/api\/auth\/reset-password\/([^?\s]+)\?[^\s]+/,
+    );
+    expect(resetMatch).toBeTruthy();
+    const resetLink = new URL(resetMatch![0]!);
+    const resetToken = resetMatch![1]!;
+    expect(resetLink.origin).toBe(CANONICAL_APEX_ORIGIN);
+    expect(new URL(resetLink.searchParams.get("callbackURL")!).origin).toBe(CANONICAL_APEX_ORIGIN);
+
+    // Tampered callbackURL on GET /reset-password/:token is rejected
+    const tamperedReset = await fx.request(
+      `/reset-password/${resetToken}?callbackURL=${encodeURIComponent("https://evil.example.test/pwn")}`,
+    );
+    expect(tamperedReset.status).toBe(403);
+
+    // Excluded user's reset token cannot be used on canonical apex
+    fx.data.verification!.push({
+      id: "ver_bob_reset",
+      identifier: "reset-password:bob-token",
+      value: bob.userId,
+      expiresAt: new Date(Date.now() + 3_600_000),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const bobResetAttempt = await fx.request("/reset-password", {
+      body: { token: "bob-token", newPassword: "NewPassword456!" },
+    });
+    expect(bobResetAttempt.status).toBe(403);
+
+    // Admitted user completes password reset and preserves user ID
+    const resetComplete = await fx.request("/reset-password", {
+      body: { token: resetToken, newPassword: "NewPassword456!" },
+    });
+    expect(resetComplete.status).toBe(200);
+    expect(fx.data.user!.find((u) => u.id === alice.userId)?.id).toBe(alice.userId);
   });
 });

@@ -58,7 +58,8 @@ export function mountAuthCapabilities(
       demoAccount: env.demoAccount ?? null,
     };
     // KOALA: web-alias-access
-    return c.json(currentWebAliasAccess() ? webAliasAuthCapabilities(capabilities) : capabilities);
+    const webAlias = currentWebAliasAccess();
+    return c.json(webAlias ? webAliasAuthCapabilities(capabilities, webAlias) : capabilities);
   });
   mountFirstAccount(app, { env, auth, prisma, onSetupClosed: setupAvailability.close });
 }
