@@ -4,6 +4,7 @@ import type { AuthCapabilities } from "@rakazo/contracts";
 import { BOT_AVATAR_FILE_PATH } from "@rakazo/contracts";
 import { isPrivateNetworkAddress } from "@rakazo/contracts/network-host";
 import { ClientError, isRecord } from "@rakazo/core";
+import { SCREEN_TARGET_ENDPOINT } from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
 import {
   GUEST_ROLE,
@@ -379,6 +380,16 @@ export function isInternalHealthProbe(
   const upper = method.toUpperCase();
   if (upper !== "GET" && upper !== "HEAD") return false;
   if (!INTERNAL_PROBE_PATHS.has(pathname)) return false;
+  return (
+    readHeader(headers, "authorization") === null && isDirectPrivateListener(headers, config, peer)
+  );
+}
+
+function isDirectPrivateListener(
+  headers: HeaderReader,
+  config: WebAliasAccessConfig,
+  peer?: string,
+): boolean {
   if (peer !== undefined && !isPrivateNetworkAddress(unmappedPeer(peer))) return false;
   if (readHeader(headers, "x-forwarded-host") !== null) return false;
   if (readHeader(headers, "x-forwarded-for") !== null) return false;
@@ -387,7 +398,6 @@ export function isInternalHealthProbe(
   if (readHeader(headers, "x-real-ip") !== null) return false;
   if (readHeader(headers, "origin") !== null) return false;
   if (readHeader(headers, "cookie") !== null) return false;
-  if (readHeader(headers, "authorization") !== null) return false;
   const rawHost = readHeader(headers, "host");
   if (rawHost !== null && rawHost.trim() !== "") {
     const host = parseValidHostHeader(rawHost);
@@ -399,6 +409,7 @@ export function isInternalHealthProbe(
 
 export type WebAliasRequestDecision =
   | "internal-probe"
+  | "internal-screen-target"
   | "restricted"
   | "transition"
   | "unrestricted"
@@ -435,6 +446,16 @@ export function resolveWebAliasRequest(
   options: { trustedProxy: boolean; peer?: string },
 ): WebAliasRequestClassification {
   if (!config) return { decision: "unrestricted" };
+  // The web proxy calls the API directly, not through either public origin. Only its
+  // own screen endpoint can use this route; that handler verifies the secret and capability.
+  if (config.isCanonicalOrigin && pathname === SCREEN_TARGET_ENDPOINT) {
+    const direct =
+      method.toUpperCase() === "POST" &&
+      options.peer !== undefined &&
+      readHeader(headers, "sec-fetch-site") === null &&
+      isDirectPrivateListener(headers, config, options.peer);
+    return { decision: direct ? "internal-screen-target" : "deny" };
+  }
   if (isInternalHealthProbe(method, pathname, headers, config, options.peer)) {
     return { decision: "internal-probe" };
   }
@@ -558,6 +579,7 @@ export function resolveWebAliasRequest(
  * Classifies an incoming request against the restricted-domain policy:
  * - `"unrestricted"`: policy disabled, or non-restricted canonical traffic in alias mode.
  * - `"internal-probe"`: verified direct private-network health/readiness probe.
+ * - `"internal-screen-target"`: direct private-network screen proxy authorization request.
  * - `"restricted"`: traffic targeting the restricted domain (enforces org/Space/identity scope).
  * - `"transition"`: traffic targeting an explicitly configured transition origin via a trusted proxy.
  * - `"deny"`: fail-closed refusal for unknown/ambiguous host or origin, or invalid/untrusted proxy metadata.

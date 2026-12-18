@@ -22,6 +22,8 @@ const folds = vi.hoisted(() => ({
 const screens = vi.hoisted(() => ({
   mounts: 0,
   error: undefined as undefined | (() => void),
+  // KOALA: agent-desktop
+  httpError: undefined as undefined | ((event: { nativeEvent: { statusCode: number } }) => void),
   onMessage: undefined as
     | ((event: { nativeEvent: { data: string; url?: string } }) => void)
     | undefined,
@@ -129,11 +131,14 @@ vi.mock("react-native-webview", () => {
       importantForAccessibility?: string;
       onMessage?: (event: { nativeEvent: { data: string; url?: string } }) => void;
       onError?: () => void;
+      // KOALA: agent-desktop
+      onHttpError?: (event: { nativeEvent: { statusCode: number } }) => void;
       source?: { uri: string };
       onLoadStart?: (event?: { nativeEvent: { url: string } }) => void;
     }) => {
       screens.onMessage = props.onMessage;
       screens.error = props.onError;
+      screens.httpError = props.onHttpError; // KOALA: agent-desktop
       screens.source = props.source?.uri ?? "";
       screens.onLoadStart = props.onLoadStart;
       useEffect(() => {
@@ -323,6 +328,76 @@ describe("computer screen", () => {
     );
   }
 
+  // KOALA: agent-desktop
+  it.each(["status", "screenUrl"])(
+    "keeps an RPC refusal for %s out of the WebView",
+    async (read) => {
+      respond(botWorking);
+      const original = rpc.getMockImplementation()!;
+      const denial = "This action is not available on this address.";
+      rpc.mockImplementation(async (method: string, ...args: unknown[]) => {
+        if (method === `computer/${read}`) throw Object.assign(new Error(denial), { status: 403 });
+        return original(method, ...args);
+      });
+      const view = await render();
+      expect(view.textContent).toContain(denial);
+      expect(view.textContent).not.toContain("Could not load the desktop.");
+      expect(view.textContent).not.toContain("Reconnect");
+      expect(view.querySelector("iframe")).toBeNull();
+      expect(calls("computer/boot")).toHaveLength(0);
+    },
+  );
+
+  // KOALA: agent-desktop
+  it("renews a connected preview twice and closes it when renewal is refused", async () => {
+    vi.useFakeTimers();
+    try {
+      const lifetime = 60 * 60_000;
+      let expires = Date.now() + lifetime;
+      const url = () =>
+        `https://screen.example.test/novnc/session/view/${expires}.ticket/embed.html`;
+      let response = { url: url() };
+      let denyRenewal = false;
+      respond(botWorking);
+      const original = rpc.getMockImplementation()!;
+      rpc.mockImplementation(async (method: string, ...args: unknown[]) => {
+        if (method !== "computer/screenUrl") return original(method, ...args);
+        if (denyRenewal)
+          throw Object.assign(new Error("This action is not available on this address."), {
+            status: 403,
+          });
+        return response;
+      });
+      const view = await render();
+      const connect = async () => {
+        expect(screens.source).toBe(response.url);
+        await act(async () => {
+          screens.onLoadStart?.({ nativeEvent: { url: response.url } });
+          screens.onMessage?.({
+            nativeEvent: { data: '{"rakazoScreen":"connected"}', url: response.url },
+          });
+        });
+        expect(view.textContent).not.toContain("Reconnect");
+      };
+      await connect();
+      for (let index = 0; index < 2; index++) {
+        vi.setSystemTime(expires - 10 * 60_000);
+        expires = Date.now() + lifetime;
+        response = { url: url() };
+        await act(async () => vi.advanceTimersByTimeAsync(2000));
+        await connect();
+      }
+      vi.setSystemTime(expires - 10 * 60_000);
+      denyRenewal = true;
+      await act(async () => vi.advanceTimersByTimeAsync(2000));
+      expect(view.querySelector("iframe")).toBeNull();
+      expect(view.textContent).toContain("This action is not available on this address.");
+      expect(view.textContent).not.toContain("Reconnect");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("offers Reconnect when the full-window page fails to load", async () => {
     respond(botWorking);
     const view = await render();
@@ -334,6 +409,69 @@ describe("computer screen", () => {
     const window = view.querySelector("section");
     expect(window?.textContent).toContain("Could not load the desktop.");
     expect(window?.textContent).toContain("Reconnect");
+  });
+
+  // KOALA: agent-desktop
+  it("loads a fresh link by itself after busy renewals left a revoked page refused", async () => {
+    vi.useFakeTimers();
+    try {
+      const expiresAt = Date.now() + 60 * 60_000;
+      let token = 0;
+      let busy = 0;
+      respond(botWorking);
+      const original = rpc.getMockImplementation()!;
+      rpc.mockImplementation(async (method: string, ...args: unknown[]) => {
+        if (method !== "computer/screenUrl") return original(method, ...args);
+        if (busy > 0) {
+          busy -= 1;
+          throw Object.assign(new Error("busy"), { status: 409, retryAfterMs: 5_000 });
+        }
+        token += 1;
+        return {
+          url: `https://screen.example.test/novnc/session/view/${expiresAt}.t${token}/embed.html`,
+        };
+      });
+      // The proxy refuses the revoked link's probe.
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({ status: 403, url: "", redirected: false, type: "basic" })),
+      );
+      const view = await render();
+      const report = (state: string) =>
+        act(() =>
+          screens.onMessage?.({
+            nativeEvent: { data: JSON.stringify({ rakazoScreen: state }), url: screens.source },
+          }),
+        );
+      await act(async () => screens.onLoadStart?.({ nativeEvent: { url: screens.source } }));
+      await report("connected");
+      // The last link handed out before renewal turned busy.
+      const revoked = `https://screen.example.test/novnc/session/view/${expiresAt}.t${token}/embed.html`;
+      const boots = calls("computer/boot").length;
+      // Renewal is busy twice, then the link is revoked and the page drops.
+      busy = 2;
+      await report("disconnected");
+      await act(async () => vi.advanceTimersByTimeAsync(1_000));
+      await settle();
+      // The reconnect could only reload the revoked link, and the proxy refuses it.
+      expect(screens.source).toBe(revoked);
+      await act(async () => screens.httpError?.({ nativeEvent: { statusCode: 403 } }));
+      expect(view.textContent).toContain("Could not load the desktop.");
+      for (let second = 0; second < 20; second += 1) {
+        await act(async () => vi.advanceTimersByTimeAsync(1_000));
+        await settle();
+      }
+      expect(busy).toBe(0);
+      expect(view.querySelector("iframe")).not.toBeNull();
+      expect(screens.source).not.toBe(revoked);
+      expect(screens.source).toContain(`.t${token}/`);
+      expect(view.textContent).not.toContain("Could not load the desktop.");
+      expect(view.textContent).not.toContain("Reconnect");
+      expect(calls("computer/boot")).toHaveLength(boots);
+      expect(calls("computer/takeover")).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps an unreachable screen's error while later reads rotate its token", async () => {

@@ -93,6 +93,13 @@ export function mountRpcRoute(
     // KOALA: web-alias-access
     let pendingAliasUser: PendingAliasUser | undefined;
     if (webAlias) {
+      // KOALA: web-alias-access
+      const refuse = () => {
+        const error = new ORPCError("FORBIDDEN", {
+          message: "This action is not available on this address.",
+        });
+        return c.json({ json: error.toJSON() }, 403);
+      };
       if (actor) {
         if (
           !isWebAliasRpcProcedureAllowed(
@@ -101,12 +108,12 @@ export function mountRpcRoute(
             webAliasCanonicalFullAccess(webAlias, actor.userId), // KOALA: web-alias-access
           )
         ) {
-          return c.json({ error: "This action is not available on this address." }, 403);
+          return refuse();
         }
       } else if (isWebAliasPendingInviteProcedure(procedure)) {
         pendingAliasUser = (await readPendingAliasUser?.(c.req.raw)) ?? undefined;
       } else if (!isWebAliasRpcProcedureAllowed(procedure, "member")) {
-        return c.json({ error: "This action is not available on this address." }, 403);
+        return refuse();
       }
     }
     const tooLarge = await limitRpcBody(c, actor !== null || pendingAliasUser !== undefined);

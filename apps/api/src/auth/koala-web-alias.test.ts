@@ -2065,8 +2065,8 @@ describe("canonical full access", () => {
     connectScreen.mockClear();
     const guest = await call(opened, apex, secondfire);
     expect(guest.status).toBe(403);
-    expect(await guest.json()).toEqual({
-      error: "This action is not available on this address.",
+    expect(await guest.json()).toMatchObject({
+      json: { code: "FORBIDDEN", message: "This action is not available on this address." },
     });
     expect(connectScreen).not.toHaveBeenCalled();
 

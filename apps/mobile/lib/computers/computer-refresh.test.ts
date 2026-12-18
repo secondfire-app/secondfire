@@ -15,7 +15,7 @@ function setup() {
     onStatus: vi.fn(),
     onScreen: vi.fn(),
     onReady: vi.fn(),
-    onInitialError: vi.fn(),
+    onReadError: vi.fn(), // KOALA: agent-desktop
   };
   return { ...options, controller: createComputerRefresh(options) };
 }
@@ -121,12 +121,12 @@ describe("computer refresh lifecycle", () => {
     fixture.readStatus.mockRejectedValueOnce(error);
     fixture.controller.start();
     await vi.advanceTimersByTimeAsync(0);
-    expect(fixture.onInitialError).toHaveBeenCalledWith(error);
-    expect(fixture.onReady).toHaveBeenCalledTimes(1);
+    expect(fixture.onReadError).toHaveBeenCalledWith(error); // KOALA: agent-desktop
+    expect(fixture.onReady).not.toHaveBeenCalled(); // KOALA: agent-desktop
     fixture.readScreen.mockRejectedValueOnce(new Error("screen failed"));
     await vi.advanceTimersByTimeAsync(2000);
     expect(fixture.onScreen).not.toHaveBeenCalled();
-    expect(fixture.onReady).toHaveBeenCalledTimes(2);
+    expect(fixture.onReady).toHaveBeenCalledTimes(1); // KOALA: agent-desktop
     fixture.readScreen.mockResolvedValue(null);
     await vi.advanceTimersByTimeAsync(2000);
     expect(fixture.onScreen).toHaveBeenCalledWith(null);
@@ -226,7 +226,7 @@ describe("computer action lifecycle", () => {
     expect(fixture.readScreen).toHaveBeenCalledExactlyOnceWith(5);
     hung.reject(new Error("obsolete poll failed"));
     await vi.advanceTimersByTimeAsync(1999);
-    expect(fixture.onInitialError).not.toHaveBeenCalled();
+    expect(fixture.onReadError).not.toHaveBeenCalled(); // KOALA: agent-desktop
     expect(fixture.readStatus).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(1);
     expect(fixture.readStatus).toHaveBeenCalledTimes(3);
@@ -370,6 +370,46 @@ describe("screen URL reuse", () => {
     expect(fixture.readScreen).toHaveBeenCalledTimes(2);
     fixture.controller.dispose();
   });
+
+  // KOALA: agent-desktop
+  it.each([400, 409, 426])(
+    "backs off after screen renewal returns %s and keeps the current link",
+    async (status) => {
+      vi.useFakeTimers();
+      const now = Date.now();
+      const current = `https://app.example/novnc/session/control/${now + 60 * 60_000}.old/embed.html`;
+      const renewed = `https://app.example/novnc/session/control/${now + 110 * 60_000}.new/embed.html`;
+      const fixture = setup();
+      fixture.readStatus.mockResolvedValue(controlled);
+      fixture.readScreen
+        .mockResolvedValueOnce(current)
+        .mockRejectedValueOnce(
+          Object.assign(new Error("Screen read failed"), { status, retryAfterMs: 6000 }),
+        )
+        .mockRejectedValueOnce(Object.assign(new Error("Screen read failed again"), { status }))
+        .mockResolvedValueOnce(renewed);
+      fixture.controller.start();
+      await vi.advanceTimersByTimeAsync(0);
+      vi.setSystemTime(now + SCREEN_URL_RENEW_MS);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(fixture.readScreen).toHaveBeenCalledTimes(2);
+      expect(fixture.onScreen).toHaveBeenCalledExactlyOnceWith(current);
+      expect(fixture.onReadError).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(fixture.readScreen).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(fixture.readScreen).toHaveBeenCalledTimes(3);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(fixture.readScreen).toHaveBeenCalledTimes(3);
+      expect(fixture.onScreen).toHaveBeenCalledExactlyOnceWith(current);
+
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(fixture.onScreen.mock.calls).toEqual([[current], [renewed]]);
+      expect(fixture.onReadError).not.toHaveBeenCalled();
+      fixture.controller.dispose();
+    },
+  );
 
   it("renews a reused seal before the original expiry", async () => {
     vi.useFakeTimers();

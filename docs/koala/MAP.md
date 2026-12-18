@@ -61,6 +61,8 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `infra/sandboxes/supervisor/src/koala-viewer-quality.test.ts`
 - `apps/web/src/pages/shell/computers/koala-screen-size.ts`
 - `apps/mobile/components/computers/koala-computer-preview.tsx`
+- `apps/mobile/lib/computers/koala-screen-retry.ts`
+- `apps/mobile/lib/computers/koala-screen-relink.ts`
 - `apps/web/src/components/computers/koala-computer-preview.tsx`
 - `packages/chat-ui/src/koala-computer-preview.ts`
 - `infra/sandboxes/computer/koala-desktop/`
@@ -79,8 +81,9 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `packages/adapters/src/payments/purchase-gate.ts` and `purchase-gate.test.ts` in the same directory — Check the physical point the desktop will receive.
 - `packages/adapters/src/runs/assembly/run-context.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Remember the run’s screen scale and apply it to desktop input. `packages/adapters/src/runs/executor/executor-loop-guard.test.ts` provides the screen size before the first click.
 - `packages/adapters/src/runs/turn/tool-loop.test.ts` and `packages/testkit/src/computers/computer-recording.ts` — Await image conversion before fingerprinting or recording tool results.
-- `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped.
-- `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover.
+- `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped. `computer.tsx` also hooks `koala-screen-relink.ts` to the screen WebView's HTTP errors.
+- `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover. Mobile also checks that an RPC refusal stays separate from a WebView error and that a connected preview renews before expiry. After busy renewals (409) and a revoke, a page the proxy refused loads the next fresh link by itself, up to three times until it connects.
+- `apps/mobile/lib/computers/computer-refresh.ts`, `computer-refresh.test.ts` and `use-computer-boot.ts` in the same directory — Report a refused status or screen read separately from navigation failures. Do not automatically start or keep a viewer open on a refused read (401, 403, 404). Other screen-link 4xx responses keep the current link and back off before asking again.
 - `apps/web/src/pages/shell/computers/computer-panel.tsx` and `apps/web/src/components/computers/ComputerCard.tsx` — Identify the side panel as a thumbnail even when widened and mark chat thumbnails as previews.
 - `packages/chat-ui/package.json` — Exposes the shared preview hint to web and mobile.
 - `apps/web/src/pages/shell/computers/computer-overlay.tsx` — Marks the read-only viewer and emphasizes the control action outside teaching.
@@ -1540,11 +1543,15 @@ An optional configured restricted domain (either a secondary alias or the deploy
 
 Pratiche room queries run under the bound member’s tenant context and include the designated Space filter, so room policies apply to detail, reading, and sending.
 
+When the restricted origin is canonical, the noVNC web proxy can call the screen target endpoint directly from the deployment’s private network. The endpoint stays closed to both public ingresses and still verifies the proxy secret and the screen capability on each check. This does not change access to computer RPCs.
+
+For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL sets the outbound `Host` on `/api/internal/screen-target`. In canonical restricted mode, use a direct private listener with a single-label service hostname (for example `http://api:3100`) or loopback (`127.0.0.1`, `[::1]`, or `localhost`). A bracketed private IPv6 literal without dots, such as `[fd00::5]`, also passes. A dotted internal name such as `api.internal.example.test` or a non-loopback IPv4 literal fails closed with 403 even when the socket peer is private. `RAKAZO_ALLOWED_HOSTS` admits public Host values at the web listener; it does not change this internal check. Do not route this target back through either public ingress.
+
 **Activation.** Set `KOALA_WEB_ALIAS_ORIGIN`, `KOALA_WEB_ALIAS_ORGANIZATION_ID`, `KOALA_WEB_ALIAS_SPACE_ID`, and `KOALA_WEB_ALIAS_ALLOWED_USER_IDS` together (all four are required when any is set; unset leaves the feature off). Optional `KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS` is a comma-separated list of user ids; unset, blank, or only commas means no account has full access. Set without the four binding variables, it is logged and ignored. Works both when `KOALA_WEB_ALIAS_ORIGIN` is a secondary alias (paired with `RAKAZO_ALLOWED_HOSTS` and `RAKAZO_EXTRA_AUTH_ORIGINS` while keeping `WEB_ORIGIN` and `BETTER_AUTH_URL` on another host) and when `KOALA_WEB_ALIAS_ORIGIN` equals the canonical `WEB_ORIGIN` (with any transition origins declared explicitly in optional `KOALA_WEB_ALIAS_TRANSITION_ORIGINS` and routed only through a trusted proxy).
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/koala-pilot/src/web-alias-access.test.ts apps/api/src/auth/koala-web-alias.test.ts packages/auth/src/phone-pairing.test.ts`.
+**Tests.** `pnpm exec vitest run packages/koala-pilot/src/web-alias-access.test.ts apps/api/src/auth/koala-web-alias.test.ts packages/auth/src/phone-pairing.test.ts apps/api/src/computers/koala-screen-ingress.test.ts`.
 
 **Decision.** Items 433, 440, 485, and 487. Enforce one shared server-side policy across auth session creation/lookup, request session resolution, RPC, SSE `stillAuthorized`, invitations, and direct resource routes while reusing `pilotCanEnterSpace`. On the canonical apex the policy follows the caller's existing memberships instead of hiding every organization except the designated one. Full access is an explicit user-id setting, not a consequence of belonging to two organizations. Webhooks and callbacks stay on the host that serves them today. Item 486 is the plan to give them a new home when the old entrance is retired; this change does not move them.
 
@@ -1552,6 +1559,7 @@ Pratiche room queries run under the bound member’s tenant context and include 
 
 - `apps/api/src/auth/koala-web-alias.test.ts`
 - `apps/api/src/auth/koala-web-alias.ts`
+- `apps/api/src/computers/koala-screen-ingress.test.ts`
 - `apps/web/src/lib/auth/koala-web-alias-ui.test.ts`
 - `apps/web/src/lib/auth/koala-web-alias-ui.ts`
 - `packages/koala-pilot/src/chat/http.ts` — On the canonical apex, chat follows the resolved membership. The alias refusal is lifted only for a listed canonical account. The bridge still answers not-found unless the account is the designated bridge account. A secondary alias stays refused.
@@ -1567,7 +1575,7 @@ Pratiche room queries run under the bound member’s tenant context and include 
 - `apps/api/src/bots/bot-avatar-file.ts` — Enforces the designated Space on a secondary alias. On the canonical apex, enforces the account allowlist, membership, and `pilotCanEnterSpace`.
 - `apps/api/src/content/page-app-routes.ts` — Refuses installed page-app token requests on the alias.
 - `apps/api/src/http/client-ip.ts` — Exposes `isTrustedProxy` on the client IP resolver for trusted `X-Forwarded-Host` verification.
-- `apps/api/src/http/rpc-route.ts` — Enforces the secondary-alias header Space check, procedure allowlist/denylist, pending-invite-only principal, and `stillAuthorized` for SSE streams. On the canonical apex the header selects a membership. A listed full-access account skips the member allowlist; a pending invitation does not. A stream recheck reads the session again.
+- `apps/api/src/http/rpc-route.ts` — Enforces the secondary-alias header Space check, procedure allowlist/denylist, pending-invite-only principal, and `stillAuthorized` for SSE streams. On the canonical apex the header selects a membership. A listed full-access account skips the member allowlist; a pending invitation does not. A stream recheck reads the session again. Denied procedures return the RPC error envelope to native and web clients.
 - `apps/api/src/http/rpc-route.test.ts` — A stream recheck calls session lookup again and stops after sign-out, revocation, Space removal, and pause.
 - `apps/api/src/routes/content.ts` — Pins `usage.breakdown` to the designated Space on a secondary alias. On the canonical apex the caller's Space stands.
 - `apps/api/src/routes/context.ts` — Rejects `spaceId`, `spaceIds`, and `organizationId` outside the designated target on a secondary alias, and outside the resolved membership on the canonical apex. Pending-invite principals stay on invitation preview/accept and the designated organization.
