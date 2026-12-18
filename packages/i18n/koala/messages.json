@@ -14,6 +14,40 @@
     }
   },
   "en": {
+    "rVY3Bx": {
+      "message": "Test command",
+      "translation": "Test command"
+    },
+    "ZjOawn": {
+      "message": "Proposed action",
+      "translation": "Proposed action"
+    },
+    "vPfEyt": {
+      "message": "Scroll down one screen",
+      "translation": "Scroll down one screen"
+    },
+    "vbkWQs": {
+      "message": "Scroll down",
+      "translation": "Scroll down"
+    },
+    "N0ARH1": {
+      "message": "Proposal cancelled",
+      "translation": "Proposal cancelled"
+    },
+    "8x7Ln9": {
+      "message": "Stop",
+      "context": "computer command preview",
+      "translation": "Stop"
+    },
+    "H+LZ9l": {
+      "message": "Confirm",
+      "context": "computer command preview",
+      "translation": "Confirm"
+    },
+    "baPD5G": {
+      "message": "Could not run command",
+      "translation": "Could not run command"
+    },
     "6Qf1x4": {
       "message": "Preview only",
       "translation": "Preview only"
@@ -464,6 +498,40 @@
     }
   },
   "it": {
+    "rVY3Bx": {
+      "message": "Test command",
+      "translation": "Comando di prova"
+    },
+    "ZjOawn": {
+      "message": "Proposed action",
+      "translation": "Azione proposta"
+    },
+    "vPfEyt": {
+      "message": "Scroll down one screen",
+      "translation": "Scorri giù di una schermata"
+    },
+    "vbkWQs": {
+      "message": "Scroll down",
+      "translation": "Scorri giù"
+    },
+    "N0ARH1": {
+      "message": "Proposal cancelled",
+      "translation": "Proposta annullata"
+    },
+    "8x7Ln9": {
+      "message": "Stop",
+      "context": "computer command preview",
+      "translation": "Stop"
+    },
+    "H+LZ9l": {
+      "message": "Confirm",
+      "context": "computer command preview",
+      "translation": "Conferma"
+    },
+    "baPD5G": {
+      "message": "Could not run command",
+      "translation": "Impossibile eseguire il comando"
+    },
     "6Qf1x4": {
       "message": "Preview only",
       "translation": "Solo anteprima"

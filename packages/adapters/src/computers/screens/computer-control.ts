@@ -1,6 +1,11 @@
 import type { AdapterContext, JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
 import { computerControlExpireJob, computerControlExpireJobKey } from "@rakazo/adapter-kit";
-import { COMPUTER_CONTROL_LEASE_MS, RELEASED_CONTROL, stoppedComputer } from "@rakazo/core";
+import {
+  COMPUTER_CONTROL_LEASE_MS,
+  isConfirmedCommandLease, // KOALA: command-lab
+  RELEASED_CONTROL,
+  stoppedComputer,
+} from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { recordComputerRunEnd } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -68,7 +73,8 @@ export async function revokeScreenControl(
   leaseId: string | undefined,
   opts?: { clearGoneRef?: boolean },
 ): Promise<void> {
-  if (!computer.providerRef) return;
+  // KOALA: command-lab
+  if (!computer.providerRef || isConfirmedCommandLease(leaseId)) return;
   try {
     await deps.sandbox?.setScreenControl?.(toComputerRef(computer), false, context, leaseId);
   } catch (error) {

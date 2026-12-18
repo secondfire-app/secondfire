@@ -34,6 +34,7 @@ import {
   ACTIVE_RUN_STATUSES,
   ClientError,
   controlAfterPause,
+  isConfirmedCommandLease, // KOALA: command-lab
   RELEASED_CONTROL,
   stoppedComputer,
 } from "@rakazo/core";
@@ -187,6 +188,7 @@ export function holdsComputerControl(
 ): boolean {
   return (
     hasActiveComputerControl(computer) &&
+    !isConfirmedCommandLease(computer.controlLeaseId) && // KOALA: command-lab
     computer.controlBotId === botId &&
     holdsUserControl(computer, actor.userId)
   );
@@ -240,6 +242,7 @@ export async function releaseComputerControl(
     return false;
   }
   if (expectedLeaseId !== undefined && expectedLeaseId !== leaseId) return false;
+  if (isConfirmedCommandLease(leaseId)) return false; // KOALA: command-lab
   if (!holdsUserControl(computer, actor.userId)) return false;
   const released = await releaseComputerControlLease(
     deps,

@@ -32,8 +32,41 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
+
+## `command-lab` — Computer command preview
+
+Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded scroll command on a running remote Secondfire team or private computer, confirm it, or cancel it immediately with Stop. Stop discards the proposal (and aborts an in-flight confirmation) for the current computer session across frame renewals, and resets on close, takeover, or bot/computer switch. On the simulated provider, the ordinary Take control flow still serves the local LUNA7 fixture. The [lab guide](COMMAND-LAB.md) covers setup, Safari on iPhone, a comparison with manual control and offline checks.
+
+**Activation.** Off by default. On the API set `KOALA_PILOT=1` and `KOALA_COMPUTER_LAB=1` for remote team and private computers (excludes user's own machine and unavailable providers; no dependency on `SANDBOX_PROVIDER=fake`). The fake LUNA7 fixture still requires `SANDBOX_PROVIDER=fake`, `AGENT_RUNTIME=scripted`, and `NODE_ENV=development` or `test`.
+
+**Migrations.** None.
+
+**Tests.** `KOALA_COMPUTER_LAB=0 pnpm exec vitest run apps/api/src/computers/koala-command-preview.test.ts apps/api/src/computers/koala-command-lab.test.ts apps/api/src/computers/screen-proxy.test.ts packages/adapters/src/providers/computer/fake/fake-screen.test.ts apps/web/src/pages/shell/computers/computer-overlay.test.tsx apps/mobile/lib/computers/computer-screen.test.tsx`.
+
+**Decision.** Reuse the Space-scoped status, private-member computer isolation, control checks, atomic control claim (checking `maintenanceId: null` and `controlHolder: "none"`), sealed screen URL and provider-neutral `sandbox.act` path. Confirmation runs one bounded scroll (`scroll_down`) on the server, appends a `computer.command.confirmed` audit event, and releases its short claim in `finally`. Stop cancels immediately in the UI and aborts the in-flight request best-effort, returning `cancelled` when aborted (an action already received by the guest may still scroll). Web and mobile share the pure state machine in `@rakazo/chat-ui/command-preview`.
+
+### Koala files
+
+- `docs/koala/COMMAND-LAB.md`
+- `packages/core/src/computers/koala-command-lease.ts`
+- `packages/chat-ui/src/koala-command-preview.ts`
+- `packages/adapters/src/providers/computer/fake/koala-command-lab.ts`
+- `apps/api/src/computers/koala-command-preview.ts`
+- `apps/api/src/computers/koala-command-preview.test.ts`
+- `apps/api/src/computers/koala-command-lab.test.ts`
+- `apps/web/src/pages/shell/computers/koala-command-lab.tsx`
+- `apps/web/src/pages/shell/computers/koala-command-lab.test-cases.ts`
+- `apps/mobile/components/computers/koala-command-preview.tsx`
+
+### Upstream hooks
+
+- `packages/chat-ui/package.json` — Exposes the shared command preview state machine to web and mobile.
+- `packages/adapters/src/providers/computer/fake/fake-sandbox.ts` and `fake-screen.ts` in the same folder — Mark a manual session inside its sealed target and serve the opted-in fixture.
+- `packages/core/src/index.ts`, `packages/adapters/src/computers/screens/computer-control.ts`, `apps/api/src/computers/computer-control.ts`, `apps/api/src/computers/computer-status.ts`, `packages/contracts/src/computers/computer.ts`, `packages/contracts/src/computers/computers-rpc.ts`, `packages/contracts/src/threads/events.ts`, `packages/db/src/threads/thread-takeover.ts` and `apps/api/src/routes/computer.ts` — Export the shared `cmd_` command-claim prefix, exclude `cmd_` claims from user control, status leases, provider screen revoke and `computer.takeover.released`, expose the provider-neutral capability on running remote computers, declare the `computer.command.confirmed` audit event, and wire the confirmed `confirmCommand` RPC.
+- `apps/web/src/pages/shell/computers/computer-overlay.tsx`, `computer-overlay.test.tsx` and `apps/web/src/pages/Shell.tsx` — Mount the desktop command bar, wire confirmed execution, and test it alongside manual control.
+- `apps/mobile/app/computer.tsx` and `apps/mobile/lib/computers/computer-screen.test.tsx` — Mount the native mobile command preview bar inside the computer modal and test confirmation, immediate Stop, reload persistence, and close reset. English and Italian messages use the Koala catalog under [translations](#translations--italian).
 
 ## `agent-desktop` — Linux agent desktop
 

@@ -4,6 +4,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
+    "./command-preview": "./src/koala-command-preview.ts",
     "./computer-preview": "./src/koala-computer-preview.ts",
     "./hooks": "./src/hooks.ts",
     "./image-markup": "./src/use-image-markup.ts",

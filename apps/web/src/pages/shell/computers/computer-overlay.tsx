@@ -27,6 +27,7 @@ import {
 } from "../../../lib/platform/desktop";
 import { ComputerReleaseActions } from "./computer-release-actions";
 import { DesktopKindEmptyState } from "./computer-view";
+import { CommandLab } from "./koala-command-lab"; // KOALA: command-lab
 
 type ComputerOverlayProps = {
   bot: Bot;
@@ -50,6 +51,7 @@ type ComputerOverlayProps = {
   onStopRun: () => void;
   onRelease: (reason?: ComputerReleaseReason) => Promise<void>;
   onTakeControl: () => void;
+  onConfirmCommand?: (signal: AbortSignal) => Promise<void>; // KOALA: command-lab
   onStart: () => void;
   onRefreshTeaching: () => Promise<void>;
   onClose: () => void;
@@ -76,6 +78,7 @@ export function ComputerOverlay({
   onStopRun,
   onRelease,
   onTakeControl,
+  onConfirmCommand, // KOALA: command-lab
   onStart,
   onRefreshTeaching,
   onClose,
@@ -203,6 +206,16 @@ export function ComputerOverlay({
             </Button>
           </div>
         </div>
+        {/* KOALA: command-lab */}
+        <CommandLab
+          active={preview && !heldScreen && !composerRunning && !booting && !teachBusy}
+          computer={computer}
+          botId={bot.id}
+          url={embeddedScreenUrl}
+          hasControl={hasControl}
+          frameKey={screenFrameKey}
+          onConfirm={onConfirmCommand}
+        />
         {sendError ? (
           <div
             role="alert"
