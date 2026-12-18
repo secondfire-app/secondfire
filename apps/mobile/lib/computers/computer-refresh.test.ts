@@ -371,6 +371,43 @@ describe("screen URL reuse", () => {
     fixture.controller.dispose();
   });
 
+  // KOALA: agent-desktop
+  it("keeps the current screen through busy renewals and backs off before accepting a new link", async () => {
+    vi.useFakeTimers();
+    const now = Date.now();
+    const current = `https://app.example/novnc/session/control/${now + 60 * 60_000}.old/embed.html`;
+    const renewed = `https://app.example/novnc/session/control/${now + 110 * 60_000}.new/embed.html`;
+    const fixture = setup();
+    fixture.readStatus.mockResolvedValue(controlled);
+    fixture.readScreen
+      .mockResolvedValueOnce(current)
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Screen busy"), { status: 409, retryAfterMs: 6000 }),
+      )
+      .mockRejectedValueOnce(Object.assign(new Error("Screen still busy"), { status: 409 }))
+      .mockResolvedValueOnce(renewed);
+    fixture.controller.start();
+    await vi.advanceTimersByTimeAsync(0);
+    vi.setSystemTime(now + SCREEN_URL_RENEW_MS);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(fixture.readScreen).toHaveBeenCalledTimes(2);
+    expect(fixture.onScreen).toHaveBeenCalledExactlyOnceWith(current);
+    expect(fixture.onReadError).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(fixture.readScreen).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(fixture.readScreen).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(fixture.readScreen).toHaveBeenCalledTimes(3);
+    expect(fixture.onScreen).toHaveBeenCalledExactlyOnceWith(current);
+
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(fixture.onScreen.mock.calls).toEqual([[current], [renewed]]);
+    expect(fixture.onReadError).not.toHaveBeenCalled();
+    fixture.controller.dispose();
+  });
+
   it("renews a reused seal before the original expiry", async () => {
     vi.useFakeTimers();
     const readAt = Date.now();

@@ -59,6 +59,7 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `infra/sandboxes/supervisor/src/koala-viewer-quality.test.ts`
 - `apps/web/src/pages/shell/computers/koala-screen-size.ts`
 - `apps/mobile/components/computers/koala-computer-preview.tsx`
+- `apps/mobile/lib/computers/koala-screen-retry.ts`
 - `apps/web/src/components/computers/koala-computer-preview.tsx`
 - `packages/chat-ui/src/koala-computer-preview.ts`
 - `infra/sandboxes/computer/koala-desktop/`
@@ -79,7 +80,7 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `packages/adapters/src/runs/turn/tool-loop.test.ts` and `packages/testkit/src/computers/computer-recording.ts` — Await image conversion before fingerprinting or recording tool results.
 - `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped.
 - `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover. Mobile also checks that an RPC refusal stays separate from a WebView error and that a connected preview renews before expiry.
-- `apps/mobile/lib/computers/computer-refresh.ts`, `computer-refresh.test.ts` and `use-computer-boot.ts` in the same directory — Report a refused status or screen read separately from navigation failures. Do not automatically start or keep a viewer open on a refused read; transient renewal errors can keep the last link.
+- `apps/mobile/lib/computers/computer-refresh.ts`, `computer-refresh.test.ts` and `use-computer-boot.ts` in the same directory — Report a refused status or screen read separately from navigation failures. Do not automatically start or keep a viewer open on a refused read (401, 403, 404). A busy screen (409) keeps its current link and backs off before asking again.
 - `apps/web/src/pages/shell/computers/computer-panel.tsx` and `apps/web/src/components/computers/ComputerCard.tsx` — Identify the side panel as a thumbnail even when widened and mark chat thumbnails as previews.
 - `packages/chat-ui/package.json` — Exposes the shared preview hint to web and mobile.
 - `apps/web/src/pages/shell/computers/computer-overlay.tsx` — Marks the read-only viewer and emphasizes the control action outside teaching.
@@ -1496,7 +1497,7 @@ Pratiche room queries run under the bound member’s tenant context and include 
 
 When the restricted origin is canonical, the noVNC web proxy can call the screen target endpoint directly from the deployment’s private network. The endpoint stays closed to both public ingresses and still verifies the proxy secret and the screen capability on each check. This does not change access to computer RPCs.
 
-For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL sets the outbound `Host` on `/api/internal/screen-target`. In canonical restricted mode, use a direct private listener with a single-label service hostname (for example `http://api:3100`) or loopback (`127.0.0.1`, `[::1]`, or `localhost`). A dotted internal name such as `api.internal.example.test` or a non-loopback IPv4 literal fails closed with 403 even when the socket peer is private. `RAKAZO_ALLOWED_HOSTS` admits public Host values at the web listener; it does not change this internal check. Do not route this target back through either public ingress.
+For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL sets the outbound `Host` on `/api/internal/screen-target`. In canonical restricted mode, use a direct private listener with a single-label service hostname (for example `http://api:3100`) or loopback (`127.0.0.1`, `[::1]`, or `localhost`). A bracketed private IPv6 literal without dots, such as `[fd00::5]`, also passes. A dotted internal name such as `api.internal.example.test` or a non-loopback IPv4 literal fails closed with 403 even when the socket peer is private. `RAKAZO_ALLOWED_HOSTS` admits public Host values at the web listener; it does not change this internal check. Do not route this target back through either public ingress.
 
 **Activation.** Set `KOALA_WEB_ALIAS_ORIGIN`, `KOALA_WEB_ALIAS_ORGANIZATION_ID`, `KOALA_WEB_ALIAS_SPACE_ID`, and `KOALA_WEB_ALIAS_ALLOWED_USER_IDS` together (all four are required when any is set; unset leaves the feature off). Works both when `KOALA_WEB_ALIAS_ORIGIN` is a secondary alias (paired with `RAKAZO_ALLOWED_HOSTS` and `RAKAZO_EXTRA_AUTH_ORIGINS` while keeping `WEB_ORIGIN` and `BETTER_AUTH_URL` on another host) and when `KOALA_WEB_ALIAS_ORIGIN` equals the canonical `WEB_ORIGIN` (with any transition origins declared explicitly in optional `KOALA_WEB_ALIAS_TRANSITION_ORIGINS` and routed only through a trusted proxy).
 

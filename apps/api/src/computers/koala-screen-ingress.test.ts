@@ -72,12 +72,15 @@ function setup() {
   return { app, request, findFirst, path, screenUrl };
 }
 
-it("lets the web screen proxy authorize the page and socket on its direct API connection", async () => {
+it.each([
+  ["api:3100", "172.18.0.3"],
+  ["[fd00::5]:3100", "fd00::3"],
+])("authorizes the page and socket over a direct API connection to %s", async (host, peer) => {
   const { request, path } = setup();
-  const page = await request();
+  const page = await request({ host }, peer);
   expect(page.status, await page.clone().text()).toBe(200);
   await expect(page.json()).resolves.toMatchObject({ interactive: false });
-  const socket = await request({}, "172.18.0.3", path.replace(/embed\.html$/, "websockify"));
+  const socket = await request({ host }, peer, path.replace(/embed\.html$/, "websockify"));
   expect(socket.status).toBe(200);
 });
 

@@ -1,6 +1,7 @@
 import type { ComputerStatus } from "@rakazo/contracts";
 import { isRetryableError } from "@rakazo/core";
 import { SCREEN_URL_RENEW_MS, screenRenewReadAt } from "./computer";
+import { createScreenBusyBackoff, isComputerReadRefusal } from "./koala-screen-retry"; // KOALA: agent-desktop
 
 export { SCREEN_URL_RENEW_MS };
 
@@ -48,6 +49,7 @@ export function createComputerRefresh(options: {
   let screenLoaded = false;
   let screenStatus: string | undefined;
   let screenReadAt = 0;
+  const screenBusy = createScreenBusyBackoff(); // KOALA: agent-desktop
 
   function screenStale(status: ComputerStatus, force: boolean) {
     return (
@@ -81,17 +83,20 @@ export function createComputerRefresh(options: {
       const status = await options.readStatus();
       if (!current()) return;
       options.onStatus(status);
-      if (screenStale(status, !poll)) {
+      if (screenStale(status, !poll) && (!poll || !screenBusy.waiting())) {
+        // KOALA: agent-desktop
         try {
           const url = await options.readScreen(screenAttempts);
           if (!current()) return;
+          screenBusy.reset(); // KOALA: agent-desktop
           screenLoaded = true;
           screenStatus = screenKey(status);
           screenReadAt = screenRenewReadAt(url, Date.now());
           options.onScreen(url);
         } catch (error) {
           // KOALA: agent-desktop
-          if (!isRetryableError(error)) throw error;
+          if (!current()) return;
+          if (!screenBusy.defer(error) && !isRetryableError(error)) throw error;
         }
       }
       if (!current()) return;
@@ -102,12 +107,12 @@ export function createComputerRefresh(options: {
       if (!current()) return;
       // KOALA: agent-desktop
       // An API refusal is not a WebView navigation failure.
-      const refused = !isRetryableError(error);
-      if (refused) {
+      if (isComputerReadRefusal(error)) {
         screenLoaded = false;
+        screenBusy.reset();
         options.onScreen(null);
       }
-      if (initial || refused) options.onReadError(error);
+      if (initial || !isRetryableError(error)) options.onReadError(error);
       throw error;
     } finally {
       if (pendingRevision === requestRevision) pendingRevision = undefined;
@@ -167,6 +172,7 @@ export function createComputerRefresh(options: {
       activeActions = 0;
       screenLoaded = false;
       screenStatus = undefined;
+      screenBusy.reset(); // KOALA: agent-desktop
       invalidate();
     },
   };
