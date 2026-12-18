@@ -7,13 +7,12 @@ import {
   redactSecrets,
 } from "@rakazo/core";
 import { isDatabaseUnavailable, recordUsage } from "@rakazo/db";
-import { bumpWorkSpent } from "@rakazo/koala-pilot/work-continuity"; // KOALA: work-continuity
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import { prepareRoutineScript } from "../../routines/routine-script.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
-import { createWorkContinuation } from "../../runtime/pi/koala-work-continuation.js"; // KOALA: work-continuity
+import { createRunWorkContinuation } from "../../runtime/pi/koala-work-continuation.js"; // KOALA: work-continuity
 import { backgroundHelpersAllowed, HELPER_RUN_LIMITS } from "../../tasks/background-helpers.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
 import { workContinuityInstruction } from "../assembly/koala-turn-continuity.prompt.js"; // KOALA: work-continuity
@@ -438,32 +437,20 @@ function modelTurnRequest(
       return audited;
     },
     // KOALA: work-continuity
-    continueOpenWork: createWorkContinuation({
+    continueOpenWork: createRunWorkContinuation({
+      prisma: deps.prisma,
+      events: deps.events,
+      spaceId: run.spaceId,
+      botId: bot.id,
+      runId,
+      threadId: thread.id,
+      memberUserId: turn.records.privateMemberUserId ?? null,
       trigger: run.trigger,
       guest: turn.records.spaceInsider === false,
-      threadId: thread.id,
       group: Boolean(thread.groupId),
       reserved: workReserved,
       quiet: allowSilentEmptyRun || groupReplyOptional,
       scratchpadOffered: tools.some((tool) => tool.name.startsWith("scratchpad_")),
-      loadItems: () =>
-        deps.prisma.scratchpadItem.findMany({
-          where: {
-            spaceId: run.spaceId,
-            botId: bot.id,
-            memberUserId: turn.records.privateMemberUserId ?? null,
-            status: { in: ["open", "parked"] },
-          },
-          select: { id: true, status: true, notes: true },
-        }),
-      noteSpent: async (rows) => {
-        for (const item of rows) {
-          if (!item.id) continue;
-          const notes = bumpWorkSpent(item.notes ?? "", thread.id);
-          if (!notes) continue;
-          await deps.prisma.scratchpadItem.update({ where: { id: item.id }, data: { notes } });
-        }
-      },
     }),
     claimSteering: async (seenIds) => {
       const messages = await claimRunSteering(

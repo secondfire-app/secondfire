@@ -1,15 +1,19 @@
 /** Active work recorded on a scratchpad item, without a new database status. */
 export type WorkPhase = "in_progress" | "waiting_user" | "waiting_bot" | "done";
 
+/** Continuation cap that paused an open item without marking it done. */
+export type WorkStopReason = "run_cap" | "item_cap";
+
 export type WorkMarker = {
   phase: WorkPhase;
   peer?: string;
   threadId?: string;
   spent: number;
+  stopReason?: WorkStopReason;
 };
 
 const MARKER =
-  /^work-continuity:\s*phase=(in_progress|waiting_user|waiting_bot|done)(?:\s+peer="([^"]*)")?(?:\s+thread="([^"]*)")?(?:\s+spent=(\d+))?\s*$/;
+  /^work-continuity:\s*phase=(in_progress|waiting_user|waiting_bot|done)(?:\s+peer="([^"]*)")?(?:\s+thread="([^"]*)")?(?:\s+spent=(\d+))?(?:\s+stop=(run_cap|item_cap))?\s*$/;
 
 export function parseWorkMarker(line: string): WorkMarker | null {
   const match = MARKER.exec(line.trim());
@@ -18,18 +22,20 @@ export function parseWorkMarker(line: string): WorkMarker | null {
   const marker: WorkMarker = { phase, spent: match[4] ? Number(match[4]) : 0 };
   if (match[2] !== undefined) marker.peer = match[2];
   if (match[3]) marker.threadId = match[3];
+  if (match[5]) marker.stopReason = match[5] as WorkStopReason;
   return marker;
 }
 
 export function markerLine(
   phase: WorkPhase,
   peer?: string,
-  extra?: { threadId?: string; spent?: number },
+  extra?: { threadId?: string; spent?: number; stopReason?: WorkStopReason },
 ): string {
   const parts = [`work-continuity: phase=${phase}`];
   if (phase === "waiting_bot" && peer) parts.push(`peer="${peer.replaceAll('"', "")}"`);
   if (extra?.threadId) parts.push(`thread="${extra.threadId.replaceAll('"', "")}"`);
   if (extra?.spent) parts.push(`spent=${extra.spent}`);
+  if (phase === "in_progress" && extra?.stopReason) parts.push(`stop=${extra.stopReason}`);
   return parts.join(" ");
 }
 
@@ -75,12 +81,13 @@ export function reopenWaitingBotNotes(notes: string | null | undefined, peer = "
   return lines.join("\n");
 }
 
-/** One more scheduled step for open work in this chat. Other chats and parked notes stay put. */
-export function bumpWorkSpent(notes: string, threadId: string): string | null {
+/** One more scheduled step for open work in this chat. Other chats, parked notes, and exhausted items stay put. */
+export function bumpWorkSpent(notes: string, threadId: string, maxSpent?: number): string | null {
   const lines = notes.split("\n");
   const parsed = parseWorkMarker(lines[0] ?? "");
   if (parsed?.phase !== "in_progress") return null;
   if (parsed.threadId && parsed.threadId !== threadId) return null;
+  if (maxSpent !== undefined && parsed.spent >= maxSpent) return null;
   lines[0] = markerLine("in_progress", undefined, {
     threadId: parsed.threadId,
     spent: parsed.spent + 1,
@@ -88,8 +95,28 @@ export function bumpWorkSpent(notes: string, threadId: string): string | null {
   return lines.join("\n");
 }
 
+/** Record why automatic continuation stopped on an open item, keeping it open and recoverable. */
+export function markWorkStopped(
+  notes: string,
+  threadId: string,
+  stopReason: WorkStopReason,
+): string | null {
+  const lines = notes.split("\n");
+  const parsed = parseWorkMarker(lines[0] ?? "");
+  if (parsed?.phase !== "in_progress") return null;
+  if (parsed.threadId && parsed.threadId !== threadId) return null;
+  if (parsed.stopReason === stopReason) return null;
+  if (stopReason === "run_cap" && parsed.stopReason === "item_cap") return null;
+  lines[0] = markerLine("in_progress", undefined, {
+    threadId: parsed.threadId,
+    spent: parsed.spent,
+    stopReason,
+  });
+  return lines.join("\n");
+}
+
 export type WorkStatus =
-  | { phase: "in_progress"; title: string }
+  | { phase: "in_progress"; title: string; stopReason?: WorkStopReason }
   | { phase: "waiting_bot"; title: string; peer: string }
   | { phase: "waiting_user"; title: string };
 
@@ -109,7 +136,11 @@ export function pickWorkStatus(
     const marker = firstMarker(item.notes);
     if (!marker || !showsInThread(marker, threadId)) continue;
     const phase = item.status === "done" ? "done" : marker.phase;
-    if (phase === "in_progress") return { phase, title: item.title };
+    if (phase === "in_progress") {
+      return marker.stopReason
+        ? { phase, title: item.title, stopReason: marker.stopReason }
+        : { phase, title: item.title };
+    }
     if (phase === "waiting_bot" && !waitingBot) {
       waitingBot = { phase, title: item.title, peer: marker.peer ?? "" };
     }
