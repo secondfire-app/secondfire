@@ -1493,11 +1493,13 @@ An optional configured restricted domain (either a secondary alias or the deploy
 
 Pratiche room queries run under the bound member’s tenant context and include the designated Space filter, so room policies apply to detail, reading, and sending.
 
+When the restricted origin is canonical, the noVNC web proxy can call the screen target endpoint directly from the deployment’s private network. The endpoint stays closed to both public ingresses and still verifies the proxy secret and the screen capability on each check. This does not change access to computer RPCs.
+
 **Activation.** Set `KOALA_WEB_ALIAS_ORIGIN`, `KOALA_WEB_ALIAS_ORGANIZATION_ID`, `KOALA_WEB_ALIAS_SPACE_ID`, and `KOALA_WEB_ALIAS_ALLOWED_USER_IDS` together (all four are required when any is set; unset leaves the feature off). Optional `KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS` is a comma-separated list of user ids; unset, blank, or only commas means no account has full access. Set without the four binding variables, it is logged and ignored. Works both when `KOALA_WEB_ALIAS_ORIGIN` is a secondary alias (paired with `RAKAZO_ALLOWED_HOSTS` and `RAKAZO_EXTRA_AUTH_ORIGINS` while keeping `WEB_ORIGIN` and `BETTER_AUTH_URL` on another host) and when `KOALA_WEB_ALIAS_ORIGIN` equals the canonical `WEB_ORIGIN` (with any transition origins declared explicitly in optional `KOALA_WEB_ALIAS_TRANSITION_ORIGINS` and routed only through a trusted proxy).
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/koala-pilot/src/web-alias-access.test.ts apps/api/src/auth/koala-web-alias.test.ts packages/auth/src/phone-pairing.test.ts`.
+**Tests.** `pnpm exec vitest run packages/koala-pilot/src/web-alias-access.test.ts apps/api/src/auth/koala-web-alias.test.ts packages/auth/src/phone-pairing.test.ts apps/api/src/computers/koala-screen-ingress.test.ts`.
 
 **Decision.** Items 433, 440, 485, and 487. Enforce one shared server-side policy across auth session creation/lookup, request session resolution, RPC, SSE `stillAuthorized`, invitations, and direct resource routes while reusing `pilotCanEnterSpace`. On the canonical apex the policy follows the caller's existing memberships instead of hiding every organization except the designated one. Full access is an explicit user-id setting, not a consequence of belonging to two organizations. Webhooks and callbacks stay on the host that serves them today. Item 486 is the plan to give them a new home when the old entrance is retired; this change does not move them.
 
@@ -1505,6 +1507,7 @@ Pratiche room queries run under the bound member’s tenant context and include 
 
 - `apps/api/src/auth/koala-web-alias.test.ts`
 - `apps/api/src/auth/koala-web-alias.ts`
+- `apps/api/src/computers/koala-screen-ingress.test.ts`
 - `apps/web/src/lib/auth/koala-web-alias-ui.test.ts`
 - `apps/web/src/lib/auth/koala-web-alias-ui.ts`
 - `packages/koala-pilot/src/chat/http.ts` — On the canonical apex, chat follows the resolved membership. The alias refusal is lifted only for a listed canonical account. The bridge still answers not-found unless the account is the designated bridge account. A secondary alias stays refused.
