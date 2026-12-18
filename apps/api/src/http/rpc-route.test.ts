@@ -1,4 +1,4 @@
-import { os } from "@orpc/server";
+import { os } from "@orpc/server"; // KOALA: web-alias-access
 import { isRetryableError } from "@rakazo/core";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
@@ -6,7 +6,7 @@ import { requestSessions } from "../auth/request-session.js"; // KOALA: web-alia
 import {
   crossSiteCookieGet,
   crossSiteCookieRequest,
-  mountRpcRoute,
+  mountRpcRoute, // KOALA: web-alias-access
   nativeDeviceRequest,
   streamStillAuthorized,
 } from "./rpc-route.js";
