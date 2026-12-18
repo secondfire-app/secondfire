@@ -29,31 +29,31 @@ export function CommandLab({
     hasControl ||
     Boolean(computer && computer.botId === botId && computer.controlHolder !== "none") ||
     proxiedScreenCapability(url)?.policy === "control";
+  const visible =
+    active &&
+    Boolean(computer?.commandPreviewLab) &&
+    Boolean(computerId) &&
+    computer?.controlHolder === "none" &&
+    !computer.busyBotName &&
+    !computer.takeoverRequested &&
+    proxiedScreenCapability(url)?.policy === "view";
   const [session, setSession] = useState<PreviewSession>(() => ({
     botId,
     computerId,
     frameKey,
     state: "ready",
   }));
-  const current = syncCommandPreview(session, { botId, computerId, frameKey, inControl });
+  const current = syncCommandPreview(session, { botId, computerId, frameKey, inControl, visible });
   if (current !== session) {
     setSession(current);
   }
-  if (
-    !active ||
-    !computer?.commandPreviewLab ||
-    !computerId ||
-    computer.controlHolder !== "none" ||
-    computer.busyBotName ||
-    computer.takeoverRequested ||
-    proxiedScreenCapability(url)?.policy !== "view"
-  ) {
+  if (!visible) {
     return null;
   }
 
   const dispatch = (event: "propose" | "stop") => {
     setSession((prev) => {
-      const synced = syncCommandPreview(prev, { botId, computerId, frameKey, inControl });
+      const synced = syncCommandPreview(prev, { botId, computerId, frameKey, inControl, visible });
       const nextState = commandPreview(synced.state, event);
       return nextState === synced.state ? synced : { ...synced, state: nextState };
     });

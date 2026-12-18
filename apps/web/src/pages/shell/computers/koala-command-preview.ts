@@ -13,8 +13,9 @@ export function commandPreview(state: PreviewState, event: "propose" | "stop"): 
   return state === "ready" ? "proposed" : state;
 }
 
-// Keeps "stopped" across frame renewals on the same bot and computer in the same overlay session;
-// resets on bot/computer switch or interactive control, and clears an unconfirmed proposal on frame change.
+// Keeps "stopped" across frame renewals or transient interruptions on the same bot and computer;
+// resets on bot/computer switch or interactive control, and discards an unconfirmed proposal when
+// the preview hides or the frame changes.
 export function syncCommandPreview(
   session: PreviewSession,
   next: {
@@ -22,6 +23,7 @@ export function syncCommandPreview(
     computerId: string | null;
     frameKey?: string;
     inControl: boolean;
+    visible: boolean;
   },
 ): PreviewSession {
   if (next.inControl) {
@@ -41,7 +43,7 @@ export function syncCommandPreview(
     };
   }
   if (next.computerId === null) {
-    return session;
+    return !next.visible && session.state === "proposed" ? { ...session, state: "ready" } : session;
   }
   if (session.computerId !== next.computerId) {
     return {
@@ -51,13 +53,19 @@ export function syncCommandPreview(
       state: "ready",
     };
   }
-  if (session.frameKey !== next.frameKey) {
-    return {
-      botId: next.botId,
-      computerId: next.computerId,
-      frameKey: next.frameKey,
-      state: session.state === "stopped" ? "stopped" : "ready",
-    };
+  const nextState =
+    session.frameKey !== next.frameKey || !next.visible
+      ? session.state === "stopped"
+        ? "stopped"
+        : "ready"
+      : session.state;
+  if (session.frameKey === next.frameKey && session.state === nextState) {
+    return session;
   }
-  return session;
+  return {
+    botId: next.botId,
+    computerId: next.computerId,
+    frameKey: next.frameKey,
+    state: nextState,
+  };
 }

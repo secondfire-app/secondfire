@@ -179,4 +179,37 @@ export function testCommandLab(
     await render(baseProps);
     expect(lab()?.dataset.commandPreview).toBe("ready");
   });
+
+  it("discards an unconfirmed proposal when the bot runs while keeping Stop across frame renewal", async () => {
+    const viewRenewed = "/novnc/session/view/9999999999999.renewed/embed.html";
+    const baseProps: Props = {
+      computer,
+      embeddedScreenUrl: view,
+      screenFrameKey: "0:0",
+    };
+
+    // Unconfirmed proposal disappears when composerRunning turns true and does not return on the same frame.
+    await render(baseProps);
+    await act(async () => action()!.click());
+    expect(lab()?.dataset.commandPreview).toBe("proposed");
+    await render({ ...baseProps, composerRunning: true });
+    expect(lab()).toBeNull();
+    await render({ ...baseProps, composerRunning: false });
+    expect(lab()?.dataset.commandPreview).toBe("ready");
+
+    // Once stopped, a bot run + frame renewal on the same computer still keeps "stopped".
+    await act(async () => action()!.click());
+    await act(async () => action()!.click());
+    expect(lab()?.dataset.commandPreview).toBe("stopped");
+    await render({ ...baseProps, composerRunning: true });
+    expect(lab()).toBeNull();
+    await render({
+      ...baseProps,
+      composerRunning: false,
+      embeddedScreenUrl: viewRenewed,
+      screenFrameKey: "0:1",
+    });
+    expect(lab()?.dataset.commandPreview).toBe("stopped");
+    expect(action()).toBeNull();
+  });
 }
