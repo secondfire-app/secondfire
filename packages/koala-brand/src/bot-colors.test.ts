@@ -15,7 +15,15 @@ it("keeps historical sender and bubble tints aligned with the portrait only in t
   vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
   const { color } = flameLook(value, "bot");
   expect(resolvePersonaColorDef("bot", value).hex).toBe(color);
-  expect(chatUserBubbleColors(value, "bot")).toEqual(originalBubble(color, "bot"));
+  expect(chatUserBubbleColors(value, "bot")).toEqual(chatUserBubbleColors(color, "bot"));
+  for (const { hex } of flames) {
+    const bubble = chatUserBubbleColors(hex, "bot");
+    if (hex === "#FFFFFF") {
+      expect(bubble).toBeUndefined();
+    } else {
+      expect(contrastRatio(bubble!.foreground, bubble!.background)).toBeGreaterThanOrEqual(4.5);
+    }
+  }
   vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "0");
   expect(resolvePersonaColorDef("bot", value).hex).toBe("#A97EFE");
   expect(chatUserBubbleColors(value, "bot")).toEqual(originalBubble(value, "bot"));

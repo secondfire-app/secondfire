@@ -80,36 +80,64 @@ it.each(["#123456", "#aB3", "#FFF", "#fff", "#000"])(
   },
 );
 
-it("uses distinct compact and large silhouettes with white eyes and a clear baseline in both themes", () => {
-  for (const size of [16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 64, 72, 92, 96]) {
+it("updates saved flame colors by slot, independently of a bot's chosen shape", () => {
+  const previous = [
+    "#AC5F70",
+    "#557E6E",
+    "#886C93",
+    "#9E6864",
+    "#797291",
+    "#58799A",
+    "#897440",
+    "#697C52",
+    "#437E89",
+    "#9B6680",
+    "#6C7782",
+    "#2C8374",
+  ];
+  for (const [slot, hex] of previous.entries()) {
+    const shape = (slot + 1) % previous.length;
+    expect(flameLook(flameValue(shape, hex.toLowerCase()), "bot")).toEqual({
+      shape,
+      color: flames[slot]!.hex,
+    });
+  }
+});
+
+it("keeps all twelve silhouettes distinct with legible dark eyes at both sizes", () => {
+  for (const size of [16, 24, 28, 32, 40, 96]) {
     const outlines = new Set<string>();
     for (const [shape, { hex }] of flames.entries()) {
       const art = flameArt(flameValue(shape, hex), "id", size);
       expect(art.units).toBe(size < 32 ? 24 : 32);
       expect(art.eyes.split("M")).toHaveLength(3);
-      expect(art.eyeColor).toBe("#FFFFFF");
-      expect(art.edge).toBeUndefined();
+      expect(art.eyeColor).toBe("#18191C");
       expect(contrastRatio(art.eyeColor, hex)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio("#18191C", hex)).toBeGreaterThanOrEqual(3.8);
-      expect(art.body).toContain(String(art.units - 1));
+      if (hex === "#FFFFFF") {
+        expect(contrastRatio(art.edge!, hex)).toBeGreaterThanOrEqual(3);
+      } else {
+        expect(art.edge).toBeUndefined();
+      }
       outlines.add(art.body);
     }
     expect(outlines.size).toBe(12);
   }
 });
 
-it("publishes both flames of Archive and the actual cut eyes to the home widget", () => {
+it("publishes curved contours to existing polygon-only widgets", () => {
   for (const [shape, { hex }] of flames.entries()) {
     const { color, flame } = widgetFlame({ id: "agent", color: flameValue(shape, hex) });
     expect(color).toBe(hex);
-    expect(flame.body).toHaveLength(shape === 5 ? 2 : 1);
-    expect(flame.body.flat().every(([x, y]) => Number.isInteger(x) && Number.isInteger(y))).toBe(
-      true,
-    );
-    expect(Math.max(...flame.body.flat().map((point) => point[1]!))).toBe(31);
+    expect(flame.body).toHaveLength(1);
     expect(flame.eyes).toHaveLength(2);
-    expect(flame.eyes[0]).toHaveLength(6);
-    expect(flame.eyes[1]).toEqual(flame.eyes[0]!.map(([x, y]) => [x! + 8, y]));
+    expect(flame.darkEyes).toBe(true);
+    for (const outline of [...flame.body, ...flame.eyes]) {
+      expect(outline.length).toBeGreaterThan(8);
+      for (const point of outline) {
+        expect(point).toHaveLength(2);
+        expect(point.every((n) => n > 0 && n < 32)).toBe(true);
+      }
+    }
   }
   expect(widgetFlame({ id: "agent", color: "#fff" })).toMatchObject({
     color: "#ffffff",

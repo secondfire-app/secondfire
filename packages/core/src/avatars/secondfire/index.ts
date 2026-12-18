@@ -28,7 +28,10 @@ for (const { id, hex, previousHex } of BOT_COLOR_LIST) {
   colors.set(hex, match.hex);
   if (previousHex) colors.set(previousHex, match.hex);
 }
-for (const { hex } of flames) colors.set(hex, hex);
+for (const { hex, previousHex } of flames) {
+  colors.set(previousHex, hex);
+  colors.set(hex, hex);
+}
 
 export function flameValue(shape: number, color: string) {
   return `${color}::shape_${legacyShapes.length + shape}`;
@@ -78,15 +81,17 @@ export function flameArt(value: string, identity: string | undefined, size: numb
   const { shape, color } = flameLook(value, identity);
   const drawing = flames[shape]!;
   const art = size < 32 ? drawing.compact : drawing.full;
-  // Only a custom color can need a keyline. Leave the approved silhouettes untouched.
-  const pale = contrastRatio(color, "#FFFFFF") < 3;
-  const deep = contrastRatio(color, "#18191C") < 3;
+  // Only white and custom colors need a neutral keyline. Leave saturated silhouettes flat.
+  const lightContrast = contrastRatio(color, "#FFFFFF");
+  const darkContrast = contrastRatio(color, "#18191C");
+  const outline =
+    color === "#FFFFFF" || (!colors.has(color) && Math.min(darkContrast, lightContrast) < 3);
   return {
     ...art,
     shape,
     color,
-    edge: pale || deep ? "#777980" : undefined,
-    eyeColor: pale ? "#18191C" : "#FFFFFF",
+    edge: outline ? "#777980" : undefined,
+    eyeColor: darkContrast >= lightContrast ? "#18191C" : "#FFFFFF",
   };
 }
 
