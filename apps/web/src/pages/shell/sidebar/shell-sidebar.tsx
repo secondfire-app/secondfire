@@ -134,6 +134,7 @@ export function ShellSidebar({
   activeSpaceId,
   openSettings,
   openIntegrations,
+  webAliasRestricted = false, // KOALA: web-alias-access
   openSkills,
   openTemplates,
   openSpaceChat,
@@ -157,7 +158,7 @@ export function ShellSidebar({
   navigate: (path: string) => void;
   openNewSection: () => void;
   setNewSpaceOpen: (open: boolean) => void;
-  openAgentImport: () => void;
+  openAgentImport?: () => void; // KOALA: web-alias-access
   setCreateBotOpen: (open: boolean) => void;
   chatMenu: ChatMenuState;
   pins?: {
@@ -176,7 +177,8 @@ export function ShellSidebar({
   // KOALA: pages
   activeSpaceId: string | undefined;
   openSettings: (section: SettingsSection) => void;
-  openIntegrations: () => void;
+  openIntegrations?: () => void; // KOALA: web-alias-access
+  webAliasRestricted?: boolean; // KOALA: web-alias-access
   openSkills?: () => void; // KOALA: guests
   openTemplates: () => void;
   openSpaceChat: (spaceId: string, path: string) => void;
@@ -266,8 +268,8 @@ export function ShellSidebar({
             setPanel={setPanel}
             navigate={navigate}
             openNewSection={openNewSection}
-            setNewSpaceOpen={setNewSpaceOpen}
-            openAgentImport={openAgentImport}
+            setNewSpaceOpen={webAliasRestricted ? undefined : setNewSpaceOpen} // KOALA: web-alias-access
+            openAgentImport={webAliasRestricted ? undefined : openAgentImport} // KOALA: web-alias-access
             setCreateBotOpen={setCreateBotOpen}
           />
           {mini ||
@@ -391,7 +393,7 @@ export function ShellSidebar({
                     }}
                   />
                 )}
-                {pins ? (
+                {pins && !webAliasRestricted ? ( // KOALA: web-alias-access
                   <SidebarPins
                     rpc={pins.rpc}
                     queries={pins.queries}
@@ -426,7 +428,7 @@ export function ShellSidebar({
                   onWriteMessage={() => setMobileOpen(false)}
                   onOpenIntegrations={() => {
                     setMobileOpen(false);
-                    openIntegrations();
+                    openIntegrations?.(); // KOALA: web-alias-access
                   }}
                   onOpenRoutines={() => {
                     setMobileOpen(false);
@@ -471,7 +473,7 @@ export function ShellSidebar({
                   }}
                   onOpenIntegrations={() => {
                     setMobileOpen(false);
-                    openIntegrations();
+                    openIntegrations?.(); // KOALA: web-alias-access
                   }}
                   onOpenSkills={() => {
                     setMobileOpen(false);
@@ -509,6 +511,7 @@ export function ShellSidebar({
             navigate={navigate}
             openSettings={openSettings}
             openIntegrations={openIntegrations}
+            webAliasRestricted={webAliasRestricted} // KOALA: web-alias-access
             openSkills={openSkills}
             openTemplates={openTemplates}
             openSpaceChat={openSpaceChat}
@@ -532,6 +535,7 @@ function ShellSidebarFooter({
   navigate,
   openSettings,
   openIntegrations,
+  webAliasRestricted = false, // KOALA: web-alias-access
   openSkills,
   openTemplates,
   openSpaceChat,
@@ -547,7 +551,8 @@ function ShellSidebarFooter({
   closeMobileSidebar: () => void;
   navigate: (path: string) => void;
   openSettings: (section: SettingsSection) => void;
-  openIntegrations: () => void;
+  openIntegrations?: () => void; // KOALA: web-alias-access
+  webAliasRestricted?: boolean; // KOALA: web-alias-access
   openSkills?: () => void; // KOALA: guests
   openTemplates: () => void;
   openSpaceChat: (spaceId: string, path: string) => void;
@@ -556,7 +561,7 @@ function ShellSidebarFooter({
   const userId = useQueryUserId();
   const { organizations, activeOrganizationId } = useOrganizations();
   const { status: billing } = useBilling();
-  const usage = useUsageHint();
+  const usage = useUsageHint(!webAliasRestricted); // KOALA: web-alias-access
   const [menuOpen, setMenuOpen] = useState(false);
   // KOALA: pages
   const menuStatus = useMenuStatus(menuOpen && hasPixelMenu(navLinks), activeSpaceId);
@@ -609,10 +614,14 @@ function ShellSidebarFooter({
           setMenuOpen(open);
           if (!open) setLogOutError(null);
         }}
-        onIntegrations={() => {
-          setMenuOpen(false);
-          openIntegrations();
-        }}
+        // KOALA: web-alias-access
+        onIntegrations={
+          openIntegrations &&
+          (() => {
+            setMenuOpen(false);
+            openIntegrations();
+          })
+        }
         onSkills={
           openSkills &&
           (() => {
@@ -657,10 +666,15 @@ function ShellSidebarFooter({
           openSettings("general");
         }}
         usage={usage}
-        onUsage={() => {
-          setMenuOpen(false);
-          openSettings("usage");
-        }}
+        // KOALA: web-alias-access
+        onUsage={
+          webAliasRestricted
+            ? undefined
+            : () => {
+                setMenuOpen(false);
+                openSettings("usage");
+              }
+        }
         onInvite={
           referral
             ? () => {

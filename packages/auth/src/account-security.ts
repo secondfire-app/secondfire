@@ -21,6 +21,7 @@ export function accountSecurity(
   ssoName?: string,
   ssoIssuer?: string,
   passwordChangeEnabled = true,
+  emailChangeEnabled = false, // KOALA: change-email
 ): BetterAuthPlugin {
   return {
     id: "account-security",
@@ -56,6 +57,7 @@ export function accountSecurity(
             hasPassword: Boolean(credential?.password),
             passwordChangeEnabled,
             emailDeletion: Boolean(email),
+            emailChangeEnabled, // KOALA: change-email
             sso: ssoName ? { name: ssoName } : null,
           });
         },

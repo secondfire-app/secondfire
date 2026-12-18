@@ -16,6 +16,7 @@ const NO_SPACE = { context: { spaceId: null } };
 type JoinState =
   | { kind: "loading" }
   | { kind: "ready"; preview: OrganizationInvitationPreview }
+  | { kind: "awaiting"; organizationName: string } // KOALA: web-alias-access
   | { kind: "refused"; message: string | null }
   | { kind: "error"; message: string };
 
@@ -56,7 +57,16 @@ export function JoinOrganizationPage() {
     save: (id: string, client) =>
       client.organizations.invitations.accept({ invitationId: id }, NO_SPACE),
     closesScreen: true,
-    onSaved: ({ spaceId }) => {
+    onSaved: ({ spaceId, awaitingSpaceAccess }) => {
+      // KOALA: web-alias-access
+      if (!spaceId || awaitingSpaceAccess) {
+        clearSpaceSelection();
+        setState((current) => ({
+          kind: "awaiting",
+          organizationName: current.kind === "ready" ? current.preview.organizationName : "",
+        }));
+        return;
+      }
       if (!selectSpace(spaceId)) clearSpaceSelection();
       navigate("/app", { replace: true });
     },
@@ -72,6 +82,35 @@ export function JoinOrganizationPage() {
       <div className="grid h-full place-items-center text-muted-foreground/80">
         <Trans>Loading…</Trans>
       </div>
+    );
+  }
+
+  // KOALA: web-alias-access
+  if (state.kind === "awaiting") {
+    return (
+      <AuthFrame
+        title={<Trans>Invitation accepted</Trans>}
+        onSubmit={(event) => {
+          event.preventDefault();
+          navigate("/app", { replace: true });
+        }}
+      >
+        <p className="-mt-6 text-center text-muted-foreground">
+          {state.organizationName ? (
+            <Trans>
+              You joined {state.organizationName}. Wait for an administrator to enable your Space
+              access, then open the app.
+            </Trans>
+          ) : (
+            <Trans>
+              Wait for an administrator to enable your Space access, then open the app.
+            </Trans>
+          )}
+        </p>
+        <Button type="submit" size="xl" className={cn(submitClass, "mt-6")}>
+          <Trans>Open app</Trans>
+        </Button>
+      </AuthFrame>
     );
   }
 

@@ -76,7 +76,13 @@ import {
 import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { pilotCatalog } from "@rakazo/koala-pilot/model-grants";
 import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
+// KOALA: web-alias-access
+import {
+  assertWebAliasRpcInputAllowed,
+  currentWebAliasAccess,
+} from "@rakazo/koala-pilot/web-alias-access";
 import { bestEffort } from "@rakazo/logging";
+import type { PendingAliasUser } from "../auth/koala-web-alias.js"; // KOALA: web-alias-access
 import { procedureSecurityEvent } from "../auth/security-audit.js";
 import { createAgentImportServices } from "../bots/agent-import-services.js";
 import { createAgentSkillsService } from "../bots/agent-skills.js";
@@ -124,6 +130,8 @@ export async function asTenant<T extends { output: unknown }>(
 export function createRouterContext(deps: RouterDeps) {
   const os = implement(appContract).$context<{
     actor: Actor | null;
+    // KOALA: web-alias-access
+    pendingAliasUser?: PendingAliasUser;
     /** Whether the actor's space was paused when membership was resolved, avoiding a second read. */
     spacePaused?: boolean;
     /** The signed-in user's labs flags from session auth, avoiding a second user read. */
@@ -713,9 +721,29 @@ export function createRouterContext(deps: RouterDeps) {
   });
   const agentSkills = createAgentSkillsService(deps.prisma, deps.events);
 
-  const signedIn = os.middleware(async ({ context, next, path }) => {
+  const signedIn = os.middleware(async ({ context, next, path }, input) => {
     const actor = context.actor;
     if (!actor) throw new ORPCError("UNAUTHORIZED");
+    // KOALA: web-alias-access
+    const webAlias = currentWebAliasAccess();
+    if (webAlias?.isCanonicalOrigin) {
+      const membership = await deps.prisma.spaceMember.findFirst({
+        where: {
+          userId: actor.userId,
+          spaceId: actor.spaceId,
+          space: { deletingAt: null },
+        },
+        select: { spaceId: true, organizationId: true },
+      });
+      if (!membership) {
+        throw new ORPCError("FORBIDDEN", {
+          message: "This Space is not available on this address.",
+        });
+      }
+      assertWebAliasRpcInputAllowed(input, webAlias, membership);
+    } else if (webAlias) {
+      assertWebAliasRpcInputAllowed(input, webAlias);
+    }
     const route = path.join(".");
     if (route === "spaces.list" || route === "organizations.list")
       return asTenant(actor, () => next({ context: { ...context, actor } }));
@@ -729,6 +757,18 @@ export function createRouterContext(deps: RouterDeps) {
       throw new SpacePausedError();
     return asTenant(actor, () => next({ context: { ...context, actor, spacePaused: paused } }));
   });
+
+  // KOALA: web-alias-access
+  const inviteActor = os.middleware(async ({ context, next }, input) => {
+    const webAlias = currentWebAliasAccess();
+    if (webAlias) assertWebAliasRpcInputAllowed(input, webAlias);
+    const actor = context.actor;
+    const inviteUserId = actor?.userId ?? (webAlias ? context.pendingAliasUser?.userId : undefined);
+    if (!inviteUserId) throw new ORPCError("UNAUTHORIZED");
+    const run = () => next({ context: { ...context, actor, inviteUserId } });
+    return actor ? asTenant(actor, run) : run();
+  });
+  const inviteAuthed = os.use(inviteActor);
 
   const authed = os.use(signedIn).use(async ({ context, next, path }, input) => {
     const result = await next();
@@ -829,6 +869,7 @@ export function createRouterContext(deps: RouterDeps) {
     taughtSkills,
     agentSkills,
     authed,
+    inviteAuthed, // KOALA: web-alias-access
     callsEnabled,
     boardEnabled,
     calendarEnabled,

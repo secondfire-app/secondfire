@@ -11,6 +11,7 @@ import { IsolationError, requireMembershipStatus, SpacePausedError, spacePaused 
 import { PilotPermissionError, pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { mountPilotPermissions } from "@rakazo/koala-pilot/permissions-routes";
 import { isJohnnyAccount } from "@rakazo/koala-pilot/runtime";
+import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
 import { noStore } from "../http/no-store.js";
@@ -18,6 +19,7 @@ import { noStore } from "../http/no-store.js";
 import type { createRouter, RouterDeps } from "../router.js";
 import { mountOrganizationMemory } from "../routes/koala-organization-memory.js"; // KOALA: memory
 import { mountChatSendQueue } from "../threads/koala-chat-send-queue-routes.js"; // KOALA: chat-send-queue
+import { resolveWebAliasPendingInviteUser, resolveWebAliasSession } from "./koala-web-alias.js"; // KOALA: web-alias-access
 
 export function preventSessionResponseCaching(app: Hono) {
   for (const path of ["/api/auth/*", "/rpc/*"]) {
@@ -44,6 +46,9 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
   // Reading a session here can renew it. The browser must get the renewed cookie too,
   // or it keeps the one from sign-in and is signed out when that one expires.
   const renewedSessionCookies = new WeakMap<Request, string[]>();
+  // KOALA: web-alias-access
+  // The alias gate and the route share one resolution, including refresh.
+  const aliasSessionByRequest = new WeakMap<Request, Map<string, Promise<unknown>>>();
   const readSession = async (request: Request, disableRefresh = false) => {
     const { headers, response } = await auth.api.getSession({
       headers: request.headers,
@@ -69,10 +74,11 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
       c.header("set-cookie", cookie, { append: true });
     }
   };
-  const requestSession = async (
+  const resolveRequestSession = async (
+    // KOALA: web-alias-access
     request: Request,
     disableRefresh = false,
-    spaceId = request.headers.get("x-rakazo-space-id"),
+    spaceId: string | null, // KOALA: web-alias-access
   ) => {
     // The bearer plugin turns a signed `Authorization: Bearer` into the session cookie.
     const session = await readSession(request, disableRefresh);
@@ -83,11 +89,16 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     // A background request may outlive the browser account that started it.
     const expectedUserId = request.headers.get("x-rakazo-expected-user-id");
     if (expectedUserId !== null && expectedUserId !== session.user.id) return null;
-    const membership = await actorFromMembership(
-      requireMembershipStatus(prisma, session.user, spaceId, session.session),
-    );
+    // KOALA: web-alias-access
+    const webAlias = currentWebAliasAccess();
+    const membership = webAlias
+      ? await resolveWebAliasSession(prisma, request, session, spaceId, webAlias)
+      : await actorFromMembership(
+          requireMembershipStatus(prisma, session.user, spaceId, session.session),
+        );
     // KOALA: guests
-    if (membership && !(await pilotCanEnterSpace(prisma, membership.actor))) return null;
+    if (membership && !webAlias && !(await pilotCanEnterSpace(prisma, membership.actor)))
+      return null;
     const rawLabs = (session.user as { labs?: unknown }).labs;
     const userLabs = Array.isArray(rawLabs) ? (rawLabs as string[]) : undefined;
     return (
@@ -98,6 +109,28 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
         userLabs,
       }
     );
+  };
+  // KOALA: web-alias-access
+  const requestSession = (
+    request: Request,
+    disableRefresh = false,
+    spaceId = request.headers.get("x-rakazo-space-id"),
+    fresh = false, // KOALA: web-alias-access
+  ) => {
+    // A stream recheck must see sign-out, revocation, removal, and pause.
+    // The cache stays for one request that reads the session twice.
+    if (fresh) return resolveRequestSession(request, disableRefresh, spaceId);
+    const key = `${disableRefresh ? "1" : "0"}\0${spaceId ?? ""}`;
+    let bucket = aliasSessionByRequest.get(request);
+    if (!bucket) {
+      bucket = new Map();
+      aliasSessionByRequest.set(request, bucket);
+    }
+    const cached = bucket.get(key);
+    if (cached) return cached as ReturnType<typeof resolveRequestSession>;
+    const pending = resolveRequestSession(request, disableRefresh, spaceId);
+    bucket.set(key, pending);
+    return pending;
   };
   /**
    * Adds a member to the request's log context and answers its actor, or null for no member,
@@ -120,7 +153,21 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
    */
   const sessionActor = async (request: Request, spaceId?: string | null) =>
     admit(await requestSession(request, false, spaceId ?? undefined));
-  return { readSession, sendRenewedCookies, requestSession, sessionActor, admit };
+  // KOALA: web-alias-access
+  const readPendingAliasUser = async (request: Request) => {
+    const webAlias = currentWebAliasAccess();
+    if (!webAlias) return null;
+    const session = await readSession(request, true);
+    return resolveWebAliasPendingInviteUser(request, session, webAlias);
+  };
+  return {
+    readSession,
+    sendRenewedCookies,
+    requestSession,
+    sessionActor,
+    admit,
+    readPendingAliasUser, // KOALA: web-alias-access
+  };
 }
 
 // KOALA: install

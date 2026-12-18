@@ -60,9 +60,10 @@ const phonePairingDisabled = () =>
  * atomically on exchange, require the issuing desktop session to remain active, and only issue
  * a session for the existing signed-in account.
  */
+// KOALA: web-alias-access
 export function phonePairing(
   prisma: PrismaClient,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; accountAdmitted?: (userId: string) => boolean } = {},
 ): BetterAuthPlugin {
   const enabled = options.enabled !== false;
   const revokedAtIdentifier = (userId: string) => `${REVOKED_AT_PREFIX}${userId}`;
@@ -190,6 +191,10 @@ export function phonePairing(
             },
           });
           if (!user || user.deactivatedAt) {
+            throw invalidPairingCode();
+          }
+          // KOALA: web-alias-access
+          if (options.accountAdmitted && !options.accountAdmitted(user.id)) {
             throw invalidPairingCode();
           }
           const session = await ctx.context.internalAdapter.createSession(user.id, false, {

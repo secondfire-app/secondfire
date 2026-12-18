@@ -21,7 +21,10 @@ type MemoryDb = Record<string, Array<Record<string, unknown>>> & {
   verification: Array<Record<string, unknown>>;
 };
 
-function createHarness(options: { enabled?: boolean } = {}) {
+// KOALA: web-alias-access
+function createHarness(
+  options: { enabled?: boolean; accountAdmitted?: (userId: string) => boolean } = {},
+) {
   const db: MemoryDb = { user: [], session: [], account: [], verification: [] };
   const deletedSessions: string[] = [];
 
@@ -506,5 +509,28 @@ describe("phone pairing auth plugin", () => {
     // Listing and revoking remain available so users can inspect or revoke existing sessions.
     expect((await desktopCall("/phone-pairing/list")).status).toBe(200);
     expect((await desktopCall("/phone-pairing/revoke", { all: true })).status).toBe(200);
+  });
+
+  // KOALA: web-alias-access
+  it("refuses exchange when the code's account is not admitted on this address", async () => {
+    const { desktopCall, mobileCall } = createHarness({ accountAdmitted: () => false });
+    await desktopCall("/sign-up/email", {
+      email: "owner@example.test",
+      password: "a-long-test-password",
+      name: "Owner",
+    });
+    const created = await desktopCall("/phone-pairing/create", {});
+    expect(created.status).toBe(200);
+    const exchanged = await mobileCall("/phone-pairing/exchange", {
+      body: { code: created.body.code, deviceName: "iPhone" },
+    });
+    expect(exchanged.status).toBe(400);
+    expect(exchanged.body).toMatchObject({
+      code: "INVALID_PAIRING_CODE",
+      message: "This pairing code is invalid or has expired. Create a new one on your computer.",
+    });
+    expect(exchanged.token).toBeFalsy();
+    const session = await mobileCall("/get-session", { token: exchanged.token ?? "" });
+    expect(session.body).toBeNull();
   });
 });

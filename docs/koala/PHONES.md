@@ -1,6 +1,6 @@
 # Secondfire on phones
 
-Build the app from the Secondfire checkout with `EXPO_PUBLIC_KOALA_PILOT=1`. Use a trial account already created on the server. Read the actual server origin from the operator's local deployment configuration and substitute it for `https://koala.example.test` in the build commands and on the phone. The repository requires Node `^24.15.0 || >=26.0.0` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time.
+Build the app from the Secondfire checkout with `EXPO_PUBLIC_KOALA_PILOT=1`. Use a trial account already created on the server. Default the server origin to `https://secondfire.app` (or substitute another operator-configured origin when targeting a separate environment). The repository requires Node `^24.15.0 || >=26.0.0` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time.
 
 ## Tools on the Mac
 
@@ -25,7 +25,7 @@ A clean Expo prebuild creates the `ios/Secondfire` project, `Secondfire.xcworksp
    ```sh
    export EXPO_PUBLIC_KOALA_PILOT=1
    export RAKAZO_IOS_BUNDLE_ID=com.example.koalateam.prova
-   KOALA_TRIAL_ORIGIN=https://koala.example.test
+   KOALA_TRIAL_ORIGIN=https://secondfire.app
    unset EXPO_PUBLIC_API_URL RAKAZO_PASSKEY_DEVELOPER_MODE RAKAZO_APPLE_TEAM_ID
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN EAS_BUILD_PROFILE
    export EXPO_NO_DOTENV=1
@@ -80,7 +80,7 @@ A clean Expo prebuild creates the `ios/Secondfire` project, `Secondfire.xcworksp
    export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
    export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
    export EXPO_PUBLIC_KOALA_PILOT=1
-   export EXPO_PUBLIC_API_URL=https://koala.example.test
+   export EXPO_PUBLIC_API_URL=https://secondfire.app
    export EXPO_NO_DOTENV=1
    export EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN GOOGLE_SERVICES_JSON EAS_BUILD_PROFILE
@@ -116,6 +116,15 @@ Use optional prebuilt artifacts provided by the operator if they match the candi
 Metro uses Python 3 to check the pilot Release bundles. Before you hand over the APK or try the iOS app, run the same check on the full package. Pass the APK path or the compiled `Secondfire.app` folder to `python3 apps/koala-pilot/check-mobile-package.py` from the repository root. The check rejects upstream destinations and flags previous product names in visible mobile text. It checks Metro JavaScript before Hermes compiles it, iOS display names and permission descriptions, localized strings, and Android resources including UTF-16. Keep the Metro check enabled. Packed bytecode alone cannot reliably separate labels from internal ids.
 
 After a clean build, use the Release product path Xcode shows. This command assumes you assigned the build’s derived data directory to `DERIVED_DATA`.
+
+## Release-cycle dependencies for signed packages on `secondfire.app`
+
+Personal Team iOS builds omit Associated Domains and passkeys. For signed release builds targeting `https://secondfire.app`, verify these external prerequisites during the release cycle (never simulated locally):
+
+1. **iOS Associated Domains & passkeys**: requires a paid Apple Developer Program Team ID, an App ID with `Associated Domains` (`webcredentials:secondfire.app`, `applinks:secondfire.app`) enabled, `PASSKEY_APPLE_APP_IDS=<TEAM_ID>.<BUNDLE_ID>` configured on the server, and Caddy serving `/.well-known/apple-app-site-association` on `https://secondfire.app`.
+2. **Android App Links & passkeys**: requires the release signing keystore's SHA-256 certificate fingerprint in `PASSKEY_ANDROID_CERT_SHA256` on the server and Caddy serving `/.well-known/assetlinks.json` on `https://secondfire.app`.
+3. **Passkey RP ID migration**: existing passkeys bound to an older RP ID cannot authenticate on `secondfire.app`; users must sign in with email/password on `https://secondfire.app` and register new passkeys once native passkey endpoints are enabled.
+4. **Profile migration on physical devices**: test both a clean install (defaults to `https://secondfire.app`) and an upgrade over an existing profile pointing to another origin (confirming server switch clears the old Bearer token, requires fresh sign-in on `https://secondfire.app`, and leaves saved profiles for other organizations untouched).
 
 ```sh
 python3 apps/koala-pilot/check-mobile-package.py "$DERIVED_DATA/Build/Products/Release-iphoneos/Secondfire.app"

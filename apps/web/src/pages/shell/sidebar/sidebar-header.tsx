@@ -47,8 +47,8 @@ export function SidebarHeader({
   setPanel: (panel: Panel) => void;
   navigate: (path: string) => void;
   openNewSection: () => void;
-  setNewSpaceOpen: (open: boolean) => void;
-  openAgentImport: () => void;
+  setNewSpaceOpen?: (open: boolean) => void; // KOALA: web-alias-access
+  openAgentImport?: () => void; // KOALA: web-alias-access
   setCreateBotOpen: (open: boolean) => void;
 }) {
   const { t } = useLingui();
@@ -165,11 +165,15 @@ export function SidebarHeader({
                   setMobileSidebarOpen(false);
                   setCreateBotOpen(true);
                 }}
-                onImportAgent={() => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  openAgentImport();
-                }}
+                // KOALA: web-alias-access
+                onImportAgent={
+                  openAgentImport &&
+                  (() => {
+                    setCreateMenuOpen(false);
+                    setMobileSidebarOpen(false);
+                    openAgentImport();
+                  })
+                }
                 onOpenBot={(id) => {
                   setCreateMenuOpen(false);
                   setMobileSidebarOpen(false);
@@ -185,11 +189,15 @@ export function SidebarHeader({
                   setMobileSidebarOpen(false);
                   openNewSection();
                 }}
-                onCreateSpace={() => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  setNewSpaceOpen(true);
-                }}
+                // KOALA: web-alias-access
+                onCreateSpace={
+                  setNewSpaceOpen &&
+                  (() => {
+                    setCreateMenuOpen(false);
+                    setMobileSidebarOpen(false);
+                    setNewSpaceOpen(true);
+                  })
+                }
               />
             </PopoverContent>
           ) : null}

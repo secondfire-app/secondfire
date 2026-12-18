@@ -1,8 +1,12 @@
+import { os } from "@orpc/server"; // KOALA: web-alias-access
 import { isRetryableError } from "@rakazo/core";
-import { describe, expect, it } from "vitest";
+import { Hono } from "hono";
+import { describe, expect, it, vi } from "vitest";
+import { requestSessions } from "../auth/request-session.js"; // KOALA: web-alias-access
 import {
   crossSiteCookieGet,
   crossSiteCookieRequest,
+  mountRpcRoute, // KOALA: web-alias-access
   nativeDeviceRequest,
   streamStillAuthorized,
 } from "./rpc-route.js";
@@ -125,6 +129,87 @@ describe("streamStillAuthorized", () => {
       );
     },
   );
+
+  // KOALA: web-alias-access
+  it("reads a fresh session on every recheck and stops after sign-out, revocation, removal, and pause", async () => {
+    type Phase = "live" | "signed-out" | "revoked" | "removed" | "paused";
+    let phase: Phase = "live";
+    const getSession = vi.fn(async () => {
+      if (phase === "signed-out" || phase === "revoked") {
+        return { headers: new Headers(), response: null };
+      }
+      return {
+        headers: new Headers(),
+        response: {
+          user: { id: "user_owner_test", email: "ada@example.test" },
+          session: { id: "sess_owner" },
+        },
+      };
+    });
+    const prisma = {
+      spaceMember: {
+        findFirst: vi.fn(async () => {
+          if (phase === "removed") return null;
+          return {
+            spaceId: "space_alias_test",
+            space: { pausedAt: phase === "paused" ? new Date("2026-01-01T00:00:00.000Z") : null },
+          };
+        }),
+      },
+    };
+    const { requestSession } = requestSessions({
+      auth: { api: { getSession } } as never,
+      prisma: prisma as never,
+    });
+    let stillAuthorized: (() => Promise<boolean>) | undefined;
+    const router = os.$context<{ stillAuthorized?: () => Promise<boolean> }>().router({
+      ping: os.$context<{ stillAuthorized?: () => Promise<boolean> }>().handler(({ context }) => {
+        stillAuthorized = context.stillAuthorized;
+        return { ok: true };
+      }),
+    });
+    const app = new Hono();
+    mountRpcRoute(app, router as never, requestSession, {
+      webOrigin: "https://app.example.test",
+      apiUrl: "https://api.example.test",
+      authUrl: "https://app.example.test",
+      nodeEnv: "test",
+      minimumClientBuilds: {},
+      maxUploadSizeBytes: 1024,
+    });
+    const opened = await app.request("/rpc/ping", {
+      method: "POST",
+      headers: {
+        origin: "https://app.example.test",
+        "content-type": "application/json",
+        cookie: "uid=user_owner_test",
+        "x-rakazo-space-id": "space_alias_test",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(opened.status).toBe(200);
+    expect(getSession).toHaveBeenCalledTimes(1);
+    expect(stillAuthorized).toBeTypeOf("function");
+
+    await expect(stillAuthorized!()).resolves.toBe(true);
+    expect(getSession).toHaveBeenCalledTimes(2);
+
+    phase = "signed-out";
+    await expect(stillAuthorized!()).resolves.toBe(false);
+    expect(getSession).toHaveBeenCalledTimes(3);
+
+    phase = "revoked";
+    await expect(stillAuthorized!()).resolves.toBe(false);
+    expect(getSession).toHaveBeenCalledTimes(4);
+
+    phase = "removed";
+    await expect(stillAuthorized!()).resolves.toBe(false);
+    expect(getSession).toHaveBeenCalledTimes(5);
+
+    phase = "paused";
+    await expect(stillAuthorized!()).rejects.toSatisfy(isRetryableError);
+    expect(getSession).toHaveBeenCalledTimes(6);
+  });
 
   it("reconnects when the server selects a different unpaused landing Space", () => {
     const previous = { actor, spacePaused: false };

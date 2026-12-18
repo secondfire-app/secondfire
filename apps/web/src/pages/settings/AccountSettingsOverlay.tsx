@@ -39,6 +39,7 @@ import {
 } from "../../components/computers/ComputersUnavailableHint";
 import { AccountDataSettings } from "../../components/settings/AccountDataSettings";
 import { ApiKeysSettings } from "../../components/settings/ApiKeysSettings";
+import { KoalaChangeEmailRow } from "../../components/settings/koala-change-email-row"; // KOALA: change-email
 import { KoalaChatSendSetting } from "../../components/settings/koala-chat-send-setting"; // KOALA: chat-send-queue
 import { McpClientsSettings } from "../../components/settings/McpClientsSettings";
 import {
@@ -319,6 +320,8 @@ export function GeneralSettingsPanels({
         {me?.serverAdminSetup ? (
           <ServerAdminRow setup={me.serverAdminSetup} email={me.email} />
         ) : null}
+        {/* KOALA: change-email */}
+        <KoalaChangeEmailRow email={email} enabled={accountSecurity?.emailChangeEnabled === true} />
       </SettingsGroup>
 
       <PointAskSettings onSectionChange={onSectionChange} callsEnabled={me?.phoneCallsEnabled} />

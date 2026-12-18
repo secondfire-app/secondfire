@@ -5,18 +5,23 @@ import type { Hono } from "hono";
 import type { ChatDependencies } from "./chat/http.js";
 import { chatPath, found, parseBody, pilotOriginAllowed } from "./chat/http.js";
 import { isJohnnyAccount } from "./runtime.js";
+import { currentWebAliasAccess } from "./web-alias-access.js";
 
 export function mountPilotAppearance(app: Hono, deps: ChatDependencies) {
   app.on(["GET", "PUT"], `${chatPath}/appearance`, async (c) => {
-    if (!pilotOriginAllowed(c, deps.origin)) return c.json({ error: "Origine non ammessa." }, 403);
+    const webAlias = currentWebAliasAccess();
+    if (!pilotOriginAllowed(c, webAlias ? webAlias.origin : deps.origin))
+      return c.json({ error: "Origine non ammessa." }, 403);
     const user = await deps.sessionUser(c.req.raw);
     if (!user || isJohnnyAccount(user.id)) return c.json({ error: "Accedi per continuare." }, 401);
     const { prisma } = deps;
     const change = c.req.method === "PUT" ? await parseBody(c, KoalaPreferenceChange) : undefined;
-    const actor =
-      change && "agentId" in change
+    const actor = webAlias
+      ? await deps.sessionActor(c.req.raw)
+      : change && "agentId" in change
         ? found((await deps.sessionActor(c.req.raw)) ?? undefined)
         : { userId: user.id, spaceId: "" };
+    if (!actor) return c.json({ error: "Accedi per continuare." }, 401);
 
     const preferences = await runAsTenant(actor, async (): Promise<KoalaPreferences> => {
       if (!change) {

@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { isIdentityConfirmationRequired } from "@rakazo/contracts";
 import { Button, Spinner, toast } from "@rakazo/ui-web";
 import { useRef } from "react";
+import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
 import { reportClientError } from "../../lib/platform/monitoring";
 import { useSave } from "../../lib/query/query";
 import { recheckSessionOnUnauthorized } from "../../lib/query/rpc";
@@ -19,6 +20,7 @@ export function AccountDataSettings({
   standalone?: "export" | "import";
 }) {
   const { t } = useLingui();
+  const webAliasRestricted = useWebAliasRestricted(); // KOALA: web-alias-access
   const { withIdentityConfirmation, identityDialog } = useIdentityConfirmation();
   const fileInput = useRef<HTMLInputElement>(null);
   const transfer = useSave({
@@ -69,6 +71,15 @@ export function AccountDataSettings({
   function start(action: "export" | File) {
     if (pending) return;
     transfer.run(action);
+  }
+
+  // KOALA: web-alias-access
+  if (webAliasRestricted) {
+    return standalone ? (
+      <p className="text-body-sm text-muted-foreground">
+        <Trans>Not available on this address.</Trans>
+      </p>
+    ) : null;
   }
 
   const exportButton = (

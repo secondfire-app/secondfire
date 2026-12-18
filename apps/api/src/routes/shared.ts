@@ -28,6 +28,7 @@ import type { ThreadEvents } from "@rakazo/db";
 import { chatPreferencesSelect } from "@rakazo/db";
 // KOALA: install
 import { pilotNavLinks, pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
+import { currentWebAliasAccess, webAliasRestrictedFor } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { adminSelect, hasServerAdmin, isVerifiedAdmin, serverAdminSetup } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
@@ -85,6 +86,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     inboundOrigin: deps.env.publishedInboundOrigin,
     phoneCallsEnabled: deps.env.phoneCallsEnabled === true,
     ...skillAccess, // KOALA: guests
+    ...(webAliasRestrictedFor(currentWebAliasAccess(), actor.userId)
+      ? { webAliasRestricted: true }
+      : {}), // KOALA: web-alias-access
     navLinks: (await organizationMemoryVisible(deps.prisma, actor)) // KOALA: memory
       ? (pilotNavLinks(deps.env.navLinks, { koalaMemory: true }) ?? [])
       : (deps.env.navLinks ?? []),

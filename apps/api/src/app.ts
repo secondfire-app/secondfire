@@ -109,6 +109,13 @@ import {
   withAuthLibraryFailures,
 } from "./auth/auth-library-failures.js";
 import { organizationEnrollment, scimDirectory } from "./auth/directory-route.js";
+// KOALA: web-alias-access
+import {
+  createWebAliasAuthPolicy,
+  loadWebAliasAccessConfig,
+  webAliasAccessMiddleware,
+  wrapUpgradeWithWebAliasDeny,
+} from "./auth/koala-web-alias.js";
 // KOALA: install
 import * as sessions from "./auth/request-session.js";
 import { createAuthResponseAudit } from "./auth/security-audit.js";
@@ -473,6 +480,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       ? undefined
       : await prepareMcpAuthorization(env, prisma);
   const auth = createAuth(prisma, {
+    webAliasAccess: createWebAliasAuthPolicy(prisma), // KOALA: web-alias-access
+    emailChangeEnabled: env.emailChangeEnabled, // KOALA: change-email
     enrollMember: organizationEnrollment(env.enrollmentOrganizationId, { prisma, events, billing }),
     mcpOAuthPlugins: mcpAuth?.plugins,
     directoryProvisioning: Boolean(directory),
@@ -753,7 +762,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     deploymentMessagingSettings:
       "deploymentSettings" in messagingSetup ? messagingSetup.deploymentSettings : undefined, // KOALA: install
     personalLinq: "personalLinq" in messagingSetup ? messagingSetup.personalLinq : undefined, // KOALA: install
-    messagingWebhookOrigin: env.inboundOrigin ?? env.apiUrl ?? env.webOrigin,
+    // KOALA: web-alias-access
+    // publishedInboundOrigin is the public ingress. inboundOrigin is not a field, so the old read always used API_URL.
+    messagingWebhookOrigin: env.publishedInboundOrigin ?? env.apiUrl,
     messagingDelivery,
     messaging: messagingRouterStatus(messaging, env.messagingOpenSignup, env.teamChatBotId),
     env: routerEnv(env),
@@ -778,7 +789,18 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   // KOALA: guests
   const sessionHandlers = sessions.requestSessions({ auth, prisma });
-  const { readSession, sendRenewedCookies, requestSession, sessionActor } = sessionHandlers;
+  const { readSession, sendRenewedCookies, requestSession, sessionActor, readPendingAliasUser } =
+    sessionHandlers;
+  // KOALA: web-alias-access
+  const webAliasConfig = loadWebAliasAccessConfig(process.env, env.webOrigin);
+  const readWebAliasUserId = async (request: Request) => {
+    const session = await requestSession(request); // KOALA: web-alias-access
+    return session?.actor.userId ?? null;
+  };
+  app.use(
+    "*",
+    webAliasAccessMiddleware(webAliasConfig, clientIp.isTrustedProxy, readWebAliasUserId),
+  );
   app.use("*", sendRenewedCookies);
   sessions.preventSessionResponseCaching(app); // KOALA: guests
   mountAppAssociation(app, env);
@@ -875,7 +897,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     });
   }
   if (messagingInstallations) mountSlackInstallCallback(app, env.webOrigin);
-  mountRpcRoute(app, router, requestSession, env);
+  mountRpcRoute(app, router, requestSession, env, readPendingAliasUser); // KOALA: web-alias-access
   // KOALA: install
   if (process.env.BOT_ACCESS_ENABLED !== "false")
     await mountBotAccess(app, { ...routerDeps, router, encryptionKey: env.encryptionKey }, mcpAuth);
@@ -960,6 +982,22 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ),
   );
   const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, watch.callActor, botUserDevices);
+  // KOALA: web-alias-access
+  const guardedPhoneHandlers = {
+    ...phoneHandlers,
+    handleUpgrade: wrapUpgradeWithWebAliasDeny(
+      phoneHandlers.handleUpgrade,
+      webAliasConfig,
+      clientIp.isTrustedProxy,
+      readWebAliasUserId,
+    ),
+    handleInboundUpgrade: wrapUpgradeWithWebAliasDeny(
+      phoneHandlers.handleInboundUpgrade,
+      webAliasConfig,
+      clientIp.isTrustedProxy,
+      readWebAliasUserId,
+    ),
+  };
   app.use("*", logRouteMiss);
 
   let stopped: Promise<void> | undefined;
@@ -978,7 +1016,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     warmPluginMarketplace: () => pluginMarketplace.warm(),
     awaitIdle: inMemoryJobs ? () => inMemoryJobs.awaitIdle() : undefined,
     backgroundFailures: inMemoryJobs ? () => inMemoryJobs.failureCounts() : undefined,
-    ...phoneHandlers,
+    ...guardedPhoneHandlers, // KOALA: web-alias-access
     stop: (options = {}) => {
       if (!options.letRunsFinish) runDrain.end();
       stopped ??= (async () => {

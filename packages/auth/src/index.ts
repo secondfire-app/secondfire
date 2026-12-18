@@ -64,6 +64,13 @@ import { emailLocale, passwordResetEmail, signInCodeEmail, verificationEmail } f
 import { EXACT_SIGN_IN_CODE_PREFIX, exactSignIn } from "./exact-sign-in.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
 import { koalaDesktopSsoReturn } from "./koala-desktop-sso.js"; // KOALA: distribution
+// KOALA: change-email
+import {
+  isEmailChangeEnabled,
+  koalaEmailChange,
+  rewriteKoalaTransitionAuthUrl,
+  sendKoalaEmailChangeVerification,
+} from "./koala-email-change.js";
 import type { mcpOAuthPlugins } from "./mcp-oauth.js";
 import { MOBILE_PASSKEY_CODE_PREFIX, mobilePasskeySignIn } from "./mobile-passkey.js";
 import type { OidcConfig } from "./oidc.js";
@@ -119,7 +126,42 @@ export type { SocialAuthConfig } from "./social.js";
 export { publicSignInProviders, socialAuthFromFields } from "./social.js";
 export { welcomeEmail } from "./welcome-email.js";
 
+// KOALA: web-alias-access
+export interface WebAliasAuthPolicy {
+  current(): {
+    origin: string;
+    host: string;
+    organizationId: string;
+    spaceId: string;
+    allowedUserIds: ReadonlySet<string>;
+    isCanonicalOrigin?: boolean;
+    // KOALA: web-alias-access
+    fullAccessUserIds?: ReadonlySet<string>;
+  } | null;
+  currentTransitionOrigin?: () => string | null;
+  // KOALA: web-alias-access
+  isAuthPathAllowed(
+    path: string,
+    config?: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>> | null,
+    userId?: string | null,
+  ): boolean;
+  // KOALA: web-alias-access
+  admitsListedAccount?: (userId: string) => boolean;
+  sessionMarkerId(sessionId: string): string;
+  sessionMarkerValue(
+    config: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>>,
+    userId: string,
+  ): string;
+  isUserAdmitted(
+    user: { id: string; email: string; emailVerified?: boolean | null },
+    config: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>>,
+  ): Promise<boolean>;
+}
+
 export interface AuthEnv {
+  // KOALA: web-alias-access
+  webAliasAccess?: WebAliasAuthPolicy;
+  emailChangeEnabled?: boolean; // KOALA: change-email
   mcpOAuthPlugins?: ReturnType<typeof mcpOAuthPlugins>;
   analytics?: ProductAnalytics;
   partnerProgram?: PartnerProgram;
@@ -261,6 +303,7 @@ export function authRateLimitOptions(
 
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
   const koalaReturn = koalaDesktopSsoReturn(); // KOALA: distribution
+  const emailChangeEnabled = isEmailChangeEnabled(env); // KOALA: change-email
   if (env.passwordAuth === false && !env.oidc)
     throw new Error("Password auth requires OIDC when disabled");
   // A failed lookup still sends the email, in the asking browser's language.
@@ -388,10 +431,18 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       resetPasswordTokenExpiresIn: 60 * 60,
       sendResetPassword: env.email
         ? async ({ user, url }, request) => {
+            // KOALA: web-alias-access
+            const resetLink = rewriteKoalaTransitionAuthUrl(
+              url,
+              env.webAliasAccess?.currentTransitionOrigin?.(),
+            );
             // Keep the response timing generic. Production providers track and retry the promise,
             // while the composition root drains accepted delivery during graceful shutdown.
             void emailLocaleOf({ id: user.id }, request?.headers)
-              .then(async (locale) => env.email?.send(await passwordResetEmail(user, url, locale)))
+              .then(
+                async (locale) =>
+                  env.email?.send(await passwordResetEmail(user, resetLink, locale)), // KOALA: web-alias-access
+              )
               .catch((error) => env.onEmailError?.(error));
           }
         : undefined,
@@ -402,7 +453,24 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       sendOnSignIn: true,
       autoSignInAfterVerification: false,
       sendVerificationEmail: env.email
-        ? async ({ user, url }, request) => {
+        ? async ({ user, url, token }, request) => {
+            // KOALA: change-email
+            if (
+              await sendKoalaEmailChangeVerification({
+                secret: env.secret,
+                webOrigin: env.webOrigin,
+                transitionOrigin: env.webAliasAccess?.currentTransitionOrigin?.() ?? null,
+                email: env.email!,
+                token,
+                url,
+                user,
+                request,
+                emailLocaleOf,
+                getAdapter: async () => (await auth.$context).internalAdapter,
+              })
+            ) {
+              return;
+            }
             const verificationUrl = new URL(url);
             verificationUrl.searchParams.set(
               "callbackURL",
@@ -416,6 +484,8 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         : undefined,
     },
     user: {
+      // KOALA: change-email
+      changeEmail: { enabled: emailChangeEnabled, updateEmailWithoutVerification: false },
       // Set by the directory; read with every session so a deactivated account is refused.
       additionalFields: {
         ...DEACTIVATED_AT_FIELD,
@@ -529,7 +599,16 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       expo(),
       // SSO-only deployments keep the identity provider as the only way in.
       ...(env.passwordAuth !== false
-        ? [phonePairing(prisma, { enabled: env.phonePairingEnabled === true })]
+        ? [
+            phonePairing(prisma, {
+              enabled: env.phonePairingEnabled === true,
+              accountAdmitted: (userId) => {
+                const active = env.webAliasAccess?.current();
+                if (!active) return true;
+                return env.webAliasAccess?.admitsListedAccount?.(userId) === true;
+              },
+            }), // KOALA: web-alias-access
+          ]
         : []),
       accountSwitching(),
       // After account switching, so an app's return carries the cookies it changed as well.
@@ -540,8 +619,16 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         env.oidc?.name,
         env.oidc?.issuer,
         env.passwordAuth !== false,
+        emailChangeEnabled, // KOALA: change-email
       ),
       identityConfirmation(env.email, emailLocaleOf),
+      // KOALA: change-email
+      koalaEmailChange({
+        enabled: emailChangeEnabled,
+        secret: env.secret,
+        webOrigin: env.webOrigin,
+        webAliasAccess: env.webAliasAccess,
+      }),
       ...(discovery ? [discovery.plugin] : []),
       ...(emailCodeSignIn
         ? [
@@ -586,6 +673,18 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     ],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // KOALA: web-alias-access
+        const webAlias = env.webAliasAccess?.current();
+        if (webAlias) {
+          const allowed = env.webAliasAccess!.isAuthPathAllowed(ctx.path, webAlias);
+          const userId = allowed ? null : ((await sessionForAuthHook(ctx))?.user.id ?? null);
+          if (!allowed && !env.webAliasAccess!.isAuthPathAllowed(ctx.path, webAlias, userId)) {
+            throw new APIError("FORBIDDEN", {
+              code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+              message: "This sign-in method is not available on this address.",
+            });
+          }
+        }
         const providerId = requestProviderId(ctx);
         if (
           (ctx.path === "/sign-in/social" || ctx.path === "/link-social") &&
@@ -763,6 +862,30 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                   const session = await findSession(token);
                   if (!session || isMessagingEmail(session.user.email)) return null;
                   if (deactivated(session.user)) return null;
+                  // KOALA: web-alias-access
+                  const activeAlias = env.webAliasAccess?.current();
+                  if (activeAlias) {
+                    if (!activeAlias.allowedUserIds.has(session.user.id)) return null;
+                    const marker = await ctx.context.internalAdapter.findVerificationValue(
+                      env.webAliasAccess!.sessionMarkerId(session.session.id),
+                    );
+                    if (
+                      !marker ||
+                      marker.expiresAt <= new Date() ||
+                      marker.value !==
+                        env.webAliasAccess!.sessionMarkerValue(activeAlias, session.user.id)
+                    ) {
+                      return null;
+                    }
+                    if (!(await env.webAliasAccess!.isUserAdmitted(session.user, activeAlias))) {
+                      return null;
+                    }
+                  } else if (env.webAliasAccess) {
+                    const aliasMarker = await ctx.context.internalAdapter.findVerificationValue(
+                      env.webAliasAccess.sessionMarkerId(session.session.id),
+                    );
+                    if (aliasMarker) return null;
+                  }
                   if (session.user.emailVerified) return session;
                   if (env.oidc?.allowSignupBypass) {
                     const accounts = await ctx.context.internalAdapter.findAccounts(
@@ -855,6 +978,17 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                 message: "Email verification required",
               });
             }
+            // KOALA: web-alias-access
+            const activeAlias = env.webAliasAccess?.current();
+            if (activeAlias) {
+              if (!(await env.webAliasAccess!.isUserAdmitted(user, activeAlias))) {
+                throw new APIError("FORBIDDEN", {
+                  code: "WEB_ALIAS_ACCOUNT_FORBIDDEN",
+                  message: "This account cannot sign in on this address.",
+                });
+              }
+              return { data: { ...session, activeOrganizationId: activeAlias.organizationId } };
+            }
             // Only admitted sessions provision a workspace; never assign administration.
             const membership = await prisma.spaceMember.findFirst({ where: { userId: user.id } });
             if (!membership) {
@@ -872,6 +1006,15 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             }
           },
           after: async (session, ctx) => {
+            // KOALA: web-alias-access
+            const activeAlias = env.webAliasAccess?.current();
+            if (activeAlias && ctx) {
+              await ctx.context.internalAdapter.createVerificationValue({
+                identifier: env.webAliasAccess!.sessionMarkerId(session.id),
+                value: env.webAliasAccess!.sessionMarkerValue(activeAlias, session.userId),
+                expiresAt: session.expiresAt,
+              });
+            }
             await env.afterSignIn?.(session.userId, ctx?.headers);
             env.analytics?.capture(
               session.userId,
@@ -916,19 +1059,44 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             const previous = replacedSession(ctx);
             if (previous) {
               await allThenThrow([
-                runAsSystem("move page apps to the replacing sign-in", () =>
-                  prisma.pageApp.updateMany({
-                    where: { sessionId: previous.id },
-                    data: { sessionId: session.id },
-                  }),
-                ),
+                // KOALA: web-alias-access
+                activeAlias
+                  ? undefined
+                  : runAsSystem("move page apps to the replacing sign-in", () =>
+                      prisma.pageApp.updateMany({
+                        where: { sessionId: previous.id },
+                        data: { sessionId: session.id },
+                      }),
+                    ),
                 env.afterReplaceSession?.(previous, session),
               ]);
             }
           },
         },
+        // KOALA: web-alias-access
+        update: {
+          after: async (session) => {
+            const activeAlias = env.webAliasAccess?.current();
+            if (activeAlias && env.webAliasAccess) {
+              await runAsSystem("sync alias session marker expiry", () =>
+                prisma.verification.updateMany({
+                  where: { identifier: env.webAliasAccess!.sessionMarkerId(session.id) },
+                  data: { expiresAt: session.expiresAt },
+                }),
+              );
+            }
+          },
+        },
         delete: {
           after: async (session, ctx) => {
+            // KOALA: web-alias-access
+            const removeAliasMarker = env.webAliasAccess
+              ? runAsSystem("remove alias session marker", () =>
+                  prisma.verification.deleteMany({
+                    where: { identifier: env.webAliasAccess!.sessionMarkerId(session.id) },
+                  }),
+                )
+              : undefined;
             if (ctx?.path === "/sign-out") {
               await recordSecurityEvent({ type: "auth.sign_out", userId: session.userId });
             } else if (ctx?.path && REVOCATION_PATHS.has(ctx.path)) {
@@ -941,11 +1109,14 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             if (replacedSession(ctx)?.id !== session.id) {
               // A page app ends with the sign-in it was installed through, as a paired computer does.
               await allThenThrow([
+                removeAliasMarker, // KOALA: web-alias-access
                 runAsSystem("end page apps with their sign-in", () =>
                   prisma.pageApp.deleteMany({ where: { sessionId: session.id } }),
                 ),
                 env.afterDeleteSession?.(session),
               ]);
+            } else if (removeAliasMarker) {
+              await removeAliasMarker; // KOALA: web-alias-access
             }
           },
         },

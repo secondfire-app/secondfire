@@ -61,7 +61,7 @@ type Props = {
   email?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onIntegrations: () => void;
+  onIntegrations?: () => void; // KOALA: web-alias-access
   onSkills?: () => void; // KOALA: guests
   onTemplates?: () => void;
   workspaceApps?: readonly WorkspaceAppDescriptor[];
@@ -215,7 +215,7 @@ export function SidebarFooter({
               onSwitch={onSwitchOrganization}
               onCreate={onCreateOrganization}
             />
-            {mini ? (
+            {mini && onIntegrations ? ( // KOALA: web-alias-access
               <Button
                 variant="ghost"
                 size="lg"
@@ -226,7 +226,7 @@ export function SidebarFooter({
                 <Trans>Connect apps</Trans>
               </Button>
             ) : null}
-            {usage ? (
+            {usage && onUsage ? ( // KOALA: web-alias-access
               <Button
                 variant="ghost"
                 size="lg"
@@ -414,7 +414,7 @@ export function SidebarFooter({
           </PopoverContent>
         ) : null}
       </Popover>
-      {!mini ? (
+      {!mini && onIntegrations ? ( // KOALA: web-alias-access
         <Button
           variant="secondary"
           ref={pillRef}

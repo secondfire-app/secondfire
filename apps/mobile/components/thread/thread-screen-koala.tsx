@@ -94,7 +94,9 @@ export function KoalaWorkStatusLine({
   const name = status.phase === "waiting_bot" ? status.peer : "";
   const label =
     status.phase === "in_progress"
-      ? t`At work: ${title}`
+      ? status.stopReason
+        ? t`Paused at limit: ${title}`
+        : t`At work: ${title}`
       : status.phase === "waiting_user"
         ? t`Waiting for you`
         : name

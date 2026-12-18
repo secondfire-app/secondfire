@@ -1,6 +1,7 @@
 export {
   bumpWorkSpent,
   markerLine,
+  markWorkStopped,
   parseWorkMarker,
   pickWorkStatus,
   reopenWaitingBotNotes,
@@ -9,9 +10,11 @@ export {
   type WorkMarker,
   type WorkPhase,
   type WorkStatus,
+  type WorkStopReason,
   workPhase,
 } from "@rakazo/koala-brand/work-continuity";
 
+import type { WorkStopReason } from "@rakazo/koala-brand/work-continuity";
 import { parseWorkMarker } from "@rakazo/koala-brand/work-continuity";
 
 /** Hard cap for one model loop. A later wake of the same run starts again at zero. */
@@ -52,6 +55,7 @@ export type WorkContinuationItem = {
   id?: string;
   status: string;
   notes: string | null;
+  updatedAt?: Date;
 };
 
 export function conversationalWorkTrigger(trigger: string): boolean {
@@ -97,11 +101,7 @@ function readItem(item: WorkContinuationItem, threadId: string) {
   return parsed;
 }
 
-/**
- * Whether a text-only stop should start another step.
- * `continuations` is how many restarts this run has already scheduled.
- */
-export function decideWorkContinuation(input: {
+type WorkContinuationInput = {
   trigger: string;
   guest: boolean;
   continuations: number;
@@ -115,7 +115,22 @@ export function decideWorkContinuation(input: {
   reserved: boolean;
   quiet: boolean;
   scratchpadOffered: boolean;
-}): "continue" | "mark-waiting" | null {
+};
+
+type WorkContinuationDecision =
+  | { action: "continue" | "mark-waiting" }
+  | {
+      action: "stop";
+      stopReason?: WorkStopReason;
+      openItemCount: number;
+      maxSpent: number;
+    };
+
+/**
+ * Evaluate whether a text-only stop should start another step, and report when a cap
+ * stopped open work that would otherwise have continued.
+ */
+export function evaluateWorkContinuation(input: WorkContinuationInput): WorkContinuationDecision {
   const tools = input.toolNames.filter((name) => name !== "use_tool");
   if (
     input.aborted ||
@@ -126,27 +141,46 @@ export function decideWorkContinuation(input: {
     input.quiet ||
     !input.scratchpadOffered ||
     !conversationalWorkTrigger(input.trigger) ||
-    input.continuations >= MAX_WORK_CONTINUATIONS_PER_RUN ||
     tools.some((name) => BLOCKING_TOOLS.has(name))
   ) {
-    return null;
+    return { action: "stop", openItemCount: 0, maxSpent: 0 };
   }
   const markers = input.items
     .map((item) => readItem(item, input.threadId))
     .filter((marker) => marker !== null);
   const progress = markers.filter((marker) => marker.phase === "in_progress");
-  if (
-    progress.length > 0 &&
-    progress.every((marker) => marker.spent >= MAX_WORK_CONTINUATIONS_PER_ITEM)
-  ) {
-    return null;
-  }
+  const openItemCount = progress.length;
+  const maxSpent = progress.reduce((max, marker) => Math.max(max, marker.spent), 0);
   const handedOff = tools.some((name) => HANDOFF_TOOLS.has(name));
-  if (progress.length > 0) return handedOff ? "mark-waiting" : "continue";
-  if (handedOff) return null;
-  if (markers.some((marker) => marker.phase === "waiting_user" || marker.phase === "waiting_bot")) {
-    return null;
+  if (progress.length > 0) {
+    if (progress.every((marker) => marker.spent >= MAX_WORK_CONTINUATIONS_PER_ITEM)) {
+      return { action: "stop", stopReason: "item_cap", openItemCount, maxSpent };
+    }
+    if (input.continuations >= MAX_WORK_CONTINUATIONS_PER_RUN) {
+      return { action: "stop", stopReason: "run_cap", openItemCount, maxSpent };
+    }
+    return { action: handedOff ? "mark-waiting" : "continue" };
   }
-  if (promisesMoreWork(input.text)) return "continue";
-  return null;
+  if (handedOff) return { action: "stop", openItemCount, maxSpent };
+  if (markers.some((marker) => marker.phase === "waiting_user" || marker.phase === "waiting_bot")) {
+    return { action: "stop", openItemCount, maxSpent };
+  }
+  if (promisesMoreWork(input.text)) {
+    if (input.continuations >= MAX_WORK_CONTINUATIONS_PER_RUN) {
+      return { action: "stop", stopReason: "run_cap", openItemCount, maxSpent };
+    }
+    return { action: "continue" };
+  }
+  return { action: "stop", openItemCount, maxSpent };
+}
+
+/**
+ * Whether a text-only stop should start another step.
+ * `continuations` is how many restarts this run has already scheduled.
+ */
+export function decideWorkContinuation(
+  input: WorkContinuationInput,
+): "continue" | "mark-waiting" | null {
+  const decision = evaluateWorkContinuation(input);
+  return decision.action === "stop" ? null : decision.action;
 }

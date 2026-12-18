@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   decideWorkContinuation,
+  evaluateWorkContinuation,
   MAX_WORK_CONTINUATIONS_PER_ITEM,
   MAX_WORK_CONTINUATIONS_PER_RUN,
   workToolName,
@@ -147,4 +148,46 @@ it("stops an item that has already spent its steps, including when the reply pro
   expect(
     decideWorkContinuation({ ...base, items: [spent(9, "other-thread")], text: "I'll continue." }),
   ).toBe("continue");
+});
+
+it("distinguishes run_cap, item_cap, and normal completion in evaluateWorkContinuation", () => {
+  expect(
+    evaluateWorkContinuation({
+      ...base,
+      items: [open],
+      continuations: MAX_WORK_CONTINUATIONS_PER_RUN,
+    }),
+  ).toEqual({ action: "stop", stopReason: "run_cap", openItemCount: 1, maxSpent: 0 });
+  expect(
+    evaluateWorkContinuation({
+      ...base,
+      items: [
+        {
+          status: "open",
+          notes: `work-continuity: phase=in_progress thread="thread-1" spent=${MAX_WORK_CONTINUATIONS_PER_ITEM}`,
+        },
+      ],
+      continuations: MAX_WORK_CONTINUATIONS_PER_RUN,
+    }),
+  ).toEqual({
+    action: "stop",
+    stopReason: "item_cap",
+    openItemCount: 1,
+    maxSpent: MAX_WORK_CONTINUATIONS_PER_ITEM,
+  });
+  expect(
+    evaluateWorkContinuation({
+      ...base,
+      items: [{ status: "done", notes: open.notes }],
+      continuations: MAX_WORK_CONTINUATIONS_PER_RUN,
+      text: "Done.",
+    }),
+  ).toEqual({ action: "stop", openItemCount: 0, maxSpent: 0 });
+  expect(
+    evaluateWorkContinuation({
+      ...base,
+      continuations: MAX_WORK_CONTINUATIONS_PER_RUN,
+      text: "Ora procedo da solo.",
+    }),
+  ).toEqual({ action: "stop", stopReason: "run_cap", openItemCount: 0, maxSpent: 0 });
 });

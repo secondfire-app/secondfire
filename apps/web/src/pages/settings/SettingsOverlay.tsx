@@ -54,6 +54,7 @@ import { PaymentWalletSettingsPanel } from "./PaymentWalletSettingsPanel";
 import { SpaceSettingsPanel } from "./SpaceSettingsPanel";
 import { SpacesSettingsPanel } from "./SpacesSettingsPanel";
 import { useSettingsNavItems } from "./settings-nav";
+import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
 import { useSettingsSearch } from "./settings-search";
 import { UsageSettingsPanel } from "./UsageSettingsPanel";
 import { VoiceSettingsOverlay } from "./VoiceSettingsOverlay";
@@ -172,6 +173,7 @@ export function SettingsOverlay({
     thisComputer !== null ||
     plainHttp;
   const showUpdates = Boolean(desktopBridge()?.update);
+  const webAliasRestricted = useWebAliasRestricted(); // KOALA: web-alias-access
   const { navItems, hasPhoneAccess } = useSettingsNavItems({
     messaging: messagingEnabled,
     wallet: Boolean(paymentWalletProvider),
@@ -179,6 +181,7 @@ export function SettingsOverlay({
     billing: billingEnabled,
     updates: showUpdates,
     labs: labsAvailable.length > 0,
+    usage: !webAliasRestricted, // KOALA: web-alias-access
   });
 
   const computerTab = navItems.find((item) => item.id === "computer");
@@ -189,7 +192,8 @@ export function SettingsOverlay({
     (requestedSection === "messaging" && !messagingEnabled) ||
     (requestedSection === "wallet" && !paymentWalletProvider) ||
     (requestedSection === "updates" && !showUpdates) ||
-    (requestedSection === "labs" && labsAvailable.length === 0)
+    (requestedSection === "labs" && labsAvailable.length === 0) ||
+    (requestedSection === "usage" && webAliasRestricted) // KOALA: web-alias-access
       ? "general"
       : requestedSection;
   const search = useSettingsSearch(
@@ -525,7 +529,9 @@ export function SettingsOverlay({
                     <SpacesSettingsPanel
                       spaces={spaces}
                       onOpenSpace={(spaceId) => onOpenSpace?.(spaceId)}
-                      onNewSpace={onNewSpace && (() => leaveSettings(onNewSpace))}
+                      onNewSpace={
+                        webAliasRestricted ? undefined : onNewSpace && (() => leaveSettings(onNewSpace))
+                      } // KOALA: web-alias-access
                     />
                   ) : null}
                   {section === "space" && space ? (

@@ -10,26 +10,38 @@ const NO_AGENT_SKILLS: AgentSkillCatalogEntry[] = [];
 const NO_PROVIDERS: string[] = [];
 
 /** What the space has set up that the shell offers around the chat: skills, messaging and voice. */
-export function useShellStatus(queries: SpaceQueries, signedIn: boolean) {
-  const agentSkills = useQuery(queries.agentSkills.list.queryOptions()).data ?? NO_AGENT_SKILLS;
+export function useShellStatus(
+  queries: SpaceQueries,
+  signedIn: boolean,
+  webAliasRestricted = false, // KOALA: web-alias-access
+) {
+  const agentSkills =
+    useQuery({
+      ...queries.agentSkills.list.queryOptions(),
+      enabled: !webAliasRestricted, // KOALA: web-alias-access
+    }).data ?? NO_AGENT_SKILLS;
   const refreshAgentSkills = useCallback(() => {
+    if (webAliasRestricted) return; // KOALA: web-alias-access
     void queryClient.invalidateQueries({ queryKey: queries.agentSkills.list.queryKey() });
-  }, [queries]);
+  }, [queries, webAliasRestricted]);
   const messagingStatus = useQuery({
     ...queries.messaging.status.queryOptions(),
-    enabled: signedIn,
+    enabled: signedIn && !webAliasRestricted, // KOALA: web-alias-access
   }).data;
   // Workspaces answer as one of the person's bots too, so their messages can start its routines.
   const installations = useQuery({
     ...queries.messaging.installations.list.queryOptions(),
-    enabled: signedIn && Boolean(messagingStatus?.enabled),
+    enabled: signedIn && !webAliasRestricted && Boolean(messagingStatus?.enabled), // KOALA: web-alias-access
   }).data?.installations;
   const chatConnections = useMemo<BotChatConnection[]>(
     () => chatConnectionsFrom(messagingStatus, installations),
     [messagingStatus, installations],
   );
   const voiceStatus: VoiceStatus | null =
-    useQuery(queries.voice.status.queryOptions()).data ?? null;
+    useQuery({
+      ...queries.voice.status.queryOptions(),
+      enabled: !webAliasRestricted, // KOALA: web-alias-access
+    }).data ?? null;
   return {
     agentSkills,
     refreshAgentSkills,

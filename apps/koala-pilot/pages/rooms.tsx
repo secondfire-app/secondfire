@@ -105,6 +105,7 @@ function Sources({
 }
 
 export function Projects({ page, workspace }: PageProps) {
+  const aliasRestricted = workspace.restrictedWebAlias === true;
   const read = usePilotRead<{ projects: Project[] }>(page, "projects");
   const [selected, select] = useState<string>();
   const project = read.data?.projects.find(({ id }) => id === selected);
@@ -128,11 +129,11 @@ export function Projects({ page, workspace }: PageProps) {
           <Sources
             page={page}
             scope={{ projectId: project.id }}
-            editable={workspace.access.member}
+            editable={!aliasRestricted && workspace.access.member}
           />
         </div>
       )}
-      {workspace.access.member && (
+      {!aliasRestricted && workspace.access.member && (
         <details>
           <summary className="cursor-pointer font-medium">Nuovo progetto</summary>
           <div className="mt-3">
@@ -268,6 +269,7 @@ export function Teams({ page, workspace }: PageProps) {
 }
 
 function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
+  const aliasRestricted = workspace.restrictedWebAlias === true;
   const path = `chats/${room.id}`;
   const messages = usePilotRead<{
     messages: { id: string; author: string; body: string; replyTo: string | null }[];
@@ -279,7 +281,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
   const invites = usePilotRead<{ invites: Invite[] }>(
     page,
     `${path}/invites`,
-    room.canManageInvites,
+    !aliasRestricted && room.canManageInvites,
   );
   const [replyTo, setReply] = useState<string>();
   const [inviteStatus, setInviteStatus] = useState("");
@@ -296,7 +298,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
   const models = usePilotRead<{ models: { id: string; label: string }[] }>(
     page,
     `models?botId=${encodeURIComponent(selectedAgent ?? "")}`,
-    Boolean(selectedAgent && (!room.practice || workspace.access.manage)),
+    !aliasRestricted && Boolean(selectedAgent && (!room.practice || workspace.access.manage)),
   );
   const modelOptions = (models.data?.models ?? []).map(({ id, label }) => ({ value: id, label }));
   const canAsk = room.practice ? details.data?.canAskPractice : modelOptions.length > 0;
@@ -368,7 +370,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
         )}
         <BodyField label="Messaggio" />
       </ActionForm>
-      {selectedAgent && canAsk && (
+      {!aliasRestricted && selectedAgent && canAsk && (
         <details>
           <summary className="cursor-pointer">Chiedi all’agente</summary>
           <div className="mt-3">
@@ -413,7 +415,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
           </div>
         </details>
       )}
-      {room.practice && workspace.access.manage && selectedAgent && (
+      {!aliasRestricted && room.practice && workspace.access.manage && selectedAgent && (
         <details>
           <summary className="cursor-pointer">Modello per la pratica</summary>
           <div className="mt-3">
@@ -441,7 +443,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
           </div>
         </details>
       )}
-      {room.canManageInvites && (
+      {!aliasRestricted && room.canManageInvites && (
         <details>
           <summary className="cursor-pointer">Inviti alla pratica</summary>
           <div className="mt-3 space-y-3">
@@ -514,15 +516,34 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
           </div>
         </details>
       )}
-      <Sources page={page} scope={{ chatId: room.id }} editable={workspace.access.member} />
+      {aliasRestricted && (
+        <p className="text-sm text-muted-foreground">
+          Creazione di pratiche, inviti, modelli e nuove fonti non sono disponibili su questo
+          indirizzo.
+        </p>
+      )}
+      <Sources
+        page={page}
+        scope={{ chatId: room.id }}
+        editable={!aliasRestricted && workspace.access.member}
+      />
     </section>
   );
 }
 
 export function Chats({ page, workspace, practiceId }: PageProps & { practiceId: string | null }) {
+  const aliasRestricted = workspace.restrictedWebAlias === true;
   const read = usePilotRead<{ chats: Room[] }>(page, "chats");
-  const projects = usePilotRead<{ projects: Project[] }>(page, "projects", workspace.access.member);
-  const teams = usePilotRead<{ teams: Team[] }>(page, "teams", workspace.access.member);
+  const projects = usePilotRead<{ projects: Project[] }>(
+    page,
+    "projects",
+    !aliasRestricted && workspace.access.member,
+  );
+  const teams = usePilotRead<{ teams: Team[] }>(
+    page,
+    "teams",
+    !aliasRestricted && workspace.access.member,
+  );
   const [selected, select] = useState(practiceId);
   const acceptInvite = useMutation({ mutationFn: page.save });
   const [projectId, setProject] = useState<string | null>(null);
@@ -551,7 +572,7 @@ export function Chats({ page, workspace, practiceId }: PageProps & { practiceId:
         />
       )}
       {room && <RoomDetail page={page} workspace={workspace} room={room} key={room.id} />}
-      {pendingInvite && (
+      {!aliasRestricted && pendingInvite && (
         <div className="space-y-2">
           <Button
             disabled={acceptInvite.isPending}
@@ -564,7 +585,7 @@ export function Chats({ page, workspace, practiceId }: PageProps & { practiceId:
           <Result pending={false} error={acceptInvite.error} />
         </div>
       )}
-      {workspace.access.member && (
+      {!aliasRestricted && workspace.access.member && (
         <details>
           <summary className="cursor-pointer font-medium">Nuova conversazione</summary>
           <div className="mt-3">

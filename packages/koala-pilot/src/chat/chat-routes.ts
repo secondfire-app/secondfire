@@ -6,6 +6,7 @@ import { PilotPermissionError, requireManager } from "../data-levels.js";
 import type { JohnnyEvents } from "../johnny/cases.js";
 import { changed, johnnyMessageKind, openCase } from "../johnny/cases.js";
 import { canUsePilotModel } from "../model-grants.js";
+import { currentWebAliasAccess } from "../web-alias-access.js";
 import { mountPilotAnswers, practiceModel } from "./answers.js";
 import { chatContent } from "./content.js";
 import type { ChatDependencies } from "./http.js";
@@ -52,14 +53,26 @@ export function mountPilotChats(
   app.get(
     `${chatPath}/chats`,
     participant(async (c) => {
-      const chats = await prisma.$queryRaw`
+      const webAlias = currentWebAliasAccess();
+      const chats = await prisma.$queryRaw<
+        {
+          id: string;
+          name: string;
+          practice: boolean;
+          projectId: string | null;
+          teamId: string | null;
+          canManageInvites: boolean;
+        }[]
+      >`
       SELECT id, name, practice,
         CASE WHEN koala_pilot_project_reader(project_id) THEN project_id END AS "projectId",
         CASE WHEN koala_pilot_insider(space_id) THEN team_id END AS "teamId",
         (practice AND koala_pilot_chat_manager(id)) AS "canManageInvites"
       FROM koala_pilot_chats ORDER BY name, id LIMIT 200
     `;
-      return c.json({ chats });
+      return c.json({
+        chats: webAlias ? chats.map((chat) => ({ ...chat, canManageInvites: false })) : chats,
+      });
     }),
   );
   app.post(

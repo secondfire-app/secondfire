@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
 import type { Bot, BotAvatarSet, LabFeature, Me, Space } from "@rakazo/contracts";
 import { parseLabs, withLab } from "@rakazo/contracts";
 import type { connectedAppMarks } from "@rakazo/core";
@@ -80,6 +81,7 @@ export function AppOverlays({
   onOpenBot: (bot: Bot) => void;
 }) {
   const { t } = useLingui();
+  const webAliasRestricted = useWebAliasRestricted(); // KOALA: web-alias-access
   const openTemplates = () => setOverlay({ kind: "templates" });
   const activeDraftKey = activeGroupId
     ? `group:${activeGroupId}`
@@ -88,7 +90,7 @@ export function AppOverlays({
       : null;
   return (
     <>
-      {overlay?.kind === "integrations" ? (
+      {overlay?.kind === "integrations" && !webAliasRestricted ? ( // KOALA: web-alias-access
         <PluginsOverlay
           onConnectedAppsChange={onConnectedAppsChange}
           activeBotId={activeBotId}
@@ -125,7 +127,7 @@ export function AppOverlays({
           }}
         />
       ) : null}
-      {overlay?.kind === "import" ? (
+      {overlay?.kind === "import" && !webAliasRestricted ? ( // KOALA: web-alias-access
         <AgentImportDialog
           onClose={() => setOverlay(null)}
           onCreated={(bot) => {
@@ -134,7 +136,7 @@ export function AppOverlays({
           }}
         />
       ) : null}
-      {overlay?.kind === "mcp" ? (
+      {overlay?.kind === "mcp" && !webAliasRestricted ? ( // KOALA: web-alias-access
         <McpServersOverlay
           editServerId={overlay.serverId}
           stdioEnabled={stdioEnabled}
