@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { koalaAuthCopy, visibleKoalaAuthMode } from "./auth-copy.js";
+import {
+  koalaAuthCopy,
+  koalaPairingLinkPlaceholder,
+  visibleKoalaAuthMode,
+} from "./auth-copy.js";
 
 it("keeps English and Italian Koala sign-in copy together", () => {
   expect(koalaAuthCopy("en")).toEqual({
@@ -14,6 +18,11 @@ it("keeps English and Italian Koala sign-in copy together", () => {
     reset: "Reimposta la password di Secondfire",
     welcome: "Benvenuto su Secondfire",
   });
+});
+
+it("provides localized Secondfire pairing link placeholders", () => {
+  expect(koalaPairingLinkPlaceholder("en")).toBe("Secondfire pairing link");
+  expect(koalaPairingLinkPlaceholder("it-IT")).toBe("Link di associazione Secondfire");
 });
 
 it("routes sign-up to sign-in while registration is closed", () => {

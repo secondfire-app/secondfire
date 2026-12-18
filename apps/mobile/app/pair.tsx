@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { parsePhonePairingParams, parsePhonePairingUrl } from "@rakazo/contracts";
+import { koalaPairingLinkPlaceholder } from "@rakazo/koala-brand/auth-copy"; // KOALA: brand
 import { Stack, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { CommonActions } from "expo-router/react-navigation";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -32,7 +33,7 @@ function defaultPhoneDeviceName(): string {
 export default function PairScreen() {
   const call = useContext(CallKeyboardContext);
   const sideInsets = useSideInsets();
-  const { t } = useLingui();
+  const { t, i18n } = useLingui(); // KOALA: brand
   const tokens = useMobileTokens();
   const router = useRouter();
   const navigation = useNavigation();
@@ -170,7 +171,12 @@ export default function PairScreen() {
                 onSubmitEditing={() => {
                   if (parsed?.ok) connect.run({ server: parsed.server, code: parsed.code });
                 }}
-                placeholder="rakazo://pair?…"
+                // KOALA: brand
+                placeholder={
+                  process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
+                    ? koalaPairingLinkPlaceholder(i18n.locale)
+                    : "rakazo://pair?…"
+                }
                 placeholderTextColor={tokens.mutedForeground}
                 returnKeyType="go"
                 style={{

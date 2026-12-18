@@ -31,6 +31,10 @@ JS_LABEL = re.compile(
     r"""(?:title|children|label|accessibilityLabel|placeholder|message|text|alert|setTitle)["']?\s*[:=(]\s*$""",
     re.IGNORECASE,
 )
+VISIBLE_SCHEME = re.compile(
+    r"""(?:title|children|label|accessibilityLabel|placeholder|message|text|alert|setTitle)["']?\s*[:=(]\s*["'`][^"'`]*\brakazo://""",
+    re.IGNORECASE | re.ASCII,
+)
 
 
 # These two complete sentences are Lingui lookup ids. The credits error is also
@@ -48,6 +52,8 @@ def visible_in_script(text):
             f'HOSTED_MODEL_CREDITS_REQUIRED_ERROR="{key}"',
         ):
             text = text.replace(encoded, "")
+    if VISIBLE_SCHEME.search(text):
+        yield "rakazo"
     for match in PREVIOUS_NAME.finditer(text):
         start, end = match.span()
         # A bare token is also a stored enum, a slug, a registry name or an MCP id.

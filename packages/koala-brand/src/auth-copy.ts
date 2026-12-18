@@ -18,6 +18,12 @@ export function koalaAuthCopy(locale: string) {
   return locale.split("-")[0] === "it" ? italian : english;
 }
 
+export function koalaPairingLinkPlaceholder(locale: string): string {
+  return locale.split("-")[0] === "it"
+    ? "Link di associazione Secondfire"
+    : "Secondfire pairing link";
+}
+
 export function koalaAuthTitle(locale: string, mode: AuthMode, chooser: boolean): string {
   const copy = koalaAuthCopy(locale);
   if (chooser) return copy.welcome;

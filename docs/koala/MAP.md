@@ -722,6 +722,8 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `docs/koala/secondfire-setup.md`
 - `packages/adapters/src/runs/assembly/koala-identity.test.ts`
 - `packages/adapters/src/tools/koala-help.prompt.ts`
+- `packages/contracts/src/clients/koala-phone-pairing.ts`
+- `packages/contracts/src/clients/koala-phone-pairing.test.ts`
 - `packages/core/src/primitives/koala-identity.prompt.ts`
 - `packages/core/src/primitives/koala-published-copy.ts`
 - `packages/core/src/primitives/koala-published-copy.test.ts`
@@ -757,6 +759,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/app/(settings)/app-icon.tsx` — Redirects older icon links to General before mounting the native picker.
 - `apps/web/src/pages/settings/AppIconPicker.tsx` — Keeps the row out of web and Electron settings before accessing the desktop bridge, including when mounted outside `AccountSettingsOverlay.tsx`.
 - `apps/mobile/app/_layout.tsx` — Mounts appearance preferences in the mobile layout.
+- `apps/mobile/app/pair.tsx` — Shows a Secondfire pairing link placeholder in Secondfire builds while keeping upstream pairing links valid.
 - `apps/mobile/app/sign-in.tsx` — Uses one mark for the loading and sign-in views. The mobile heading names Secondfire below the symbol.
 - `apps/mobile/app/(settings)/signup-survey.tsx` — Selects the walkthrough artwork once, with the original slide graphic as a fallback.
 - `apps/mobile/components/bots/bot-avatar.tsx` — Uses the Koala avatar for agents on the phone.
@@ -769,6 +772,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `packages/core/src/integrations/mcp-source-presets.ts` — Suggests GitHub MCP as the name for new personal access tokens.
 - `apps/web/src/pages/settings/AppearancePicker.tsx` — Connects the general theme picker to the Koala preferences.
 - `packages/contracts/src/clients/desktop-point-ask.ts` — Names the event and variable shown in Linux keyboard shortcut instructions.
+- `packages/contracts/src/clients/phone-pairing.ts` — Accepts Secondfire and Koala Team pairing link schemes alongside the upstream `rakazo://` technical link.
 - `apps/desktop/src/main/point-ask/point-trigger.test.ts` and `apps/web/src/pages/settings/PointAskSettings.test.ts` — Check the shortcut command and event.
 - `packages/ui-web/src/bot-avatar.tsx` — Renders the Koala avatar in the shared renderer, with agent state and reduced motion.
 - `packages/ui-web/src/logo-avatar.tsx` — Renders the Koala logo on surfaces that use the shared logo.
