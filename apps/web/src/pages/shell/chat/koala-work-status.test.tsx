@@ -10,7 +10,7 @@ import { KoalaWorkStatus } from "./koala-work-status";
 
 const rpcMock = vi.hoisted(() => ({
   scratchpad: { list: vi.fn() },
-  threads: { pins: vi.fn() },
+  threads: { pins: vi.fn(), cart: vi.fn() },
 }));
 vi.mock("../../../lib/query/rpc", () => ({
   rpc: rpcMock,
