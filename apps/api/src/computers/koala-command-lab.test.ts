@@ -5,6 +5,7 @@ import {
   addScreenProxyCapability,
   openScreenCapability,
 } from "@rakazo/core/node/screen-capability";
+import { releaseUserControl } from "@rakazo/db";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { appHandler, handle } from "../router-test-support.js";
@@ -209,4 +210,33 @@ it("routes computer.confirmCommand using process.env when deps.env is structured
     }),
   );
   expect(updateMany).toHaveBeenCalledTimes(3);
+});
+
+it("skips computer.takeover.released when expiring a cmd: command claim", async () => {
+  const createEvent = vi.fn();
+  const updateMany = vi.fn(async () => ({ count: 1 }));
+  const queryRaw = vi
+    .fn()
+    .mockResolvedValueOnce([{ bypass: null, key: null, login: "test" }])
+    .mockResolvedValue([]);
+  const prisma = {
+    $transaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
+      fn({
+        $queryRaw: queryRaw,
+        $executeRaw: async () => 0,
+        computer: { updateMany },
+        bot: { findFirst: vi.fn(async () => ({ thread: { id: "thread-1" } })) },
+        event: { create: createEvent },
+      }),
+  } as unknown as RouterDeps["prisma"];
+  const released = await releaseUserControl(prisma, {
+    computerId: "computer-1",
+    spaceId: "space-1",
+    botId: "bot-1",
+    leaseId: "cmd:1234",
+    reason: "expired",
+  });
+  expect(released).toBe(true);
+  expect(updateMany).toHaveBeenCalledOnce();
+  expect(createEvent).not.toHaveBeenCalled();
 });

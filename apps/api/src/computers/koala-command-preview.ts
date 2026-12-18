@@ -8,10 +8,15 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { Actor, ComputerState } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging";
 
 export const CONFIRMED_COMPUTER_COMMANDS = ["scroll_down"] as const;
 export type ConfirmedComputerCommand = (typeof CONFIRMED_COMPUTER_COMMANDS)[number];
 export type ConfirmedCommandStatus = "completed" | "cancelled";
+export type ConfirmedCommandAuditStatus = ConfirmedCommandStatus | "failed";
+
+/** Prefix distinguishing a short command claim from an interactive user takeover lease. */
+export const CONFIRMED_COMMAND_LEASE_PREFIX = "cmd:";
 
 /** Short-lived exclusive claim while a single confirmed command runs. */
 const CONFIRMED_COMMAND_LEASE_MS = 15_000;
@@ -95,7 +100,7 @@ export interface ConfirmedCommandDeps {
     computerId: string;
     command: ConfirmedComputerCommand;
     userId: string;
-    status: ConfirmedCommandStatus;
+    status: ConfirmedCommandAuditStatus;
   }) => Promise<void>;
   touchComputer: (computerId: string) => Promise<void>;
   scheduleSleep: (computerId: string) => void;
@@ -119,19 +124,39 @@ export async function executeConfirmedComputerCommand(
     bot = await deps.getBot(actor, input.botId);
   }
   const computer = bot.computer;
+  const audit = async (status: ConfirmedCommandAuditStatus) => {
+    if (!bot.thread || !computer || !deps.recordAudit) return;
+    await deps.recordAudit({
+      spaceId: actor.spaceId,
+      threadId: bot.thread.id,
+      botId: bot.id,
+      computerId: computer.id,
+      command: input.command,
+      userId: actor.userId,
+      status,
+    });
+  };
+  const fail = async (error: unknown): Promise<never> => {
+    await bestEffort("audit failed confirmed command", audit("failed"));
+    throw error;
+  };
   if (computer?.state !== "running" || !computer.providerRef) {
-    throw new ClientError("CONFLICT", "Computer is not running.");
+    return fail(new ClientError("CONFLICT", "Computer is not running."));
   }
   if (computer.maintenanceId) {
-    throw new ClientError("CONFLICT", "Computer is updating.");
+    return fail(new ClientError("CONFLICT", "Computer is updating."));
   }
   const capabilities = deps.capabilitiesOf(computer.kind);
   if (capabilities.runsOnUserMachine || capabilities.unavailable) {
-    throw new ClientError("CONFLICT", "Computer does not support remote screen commands.");
+    return fail(new ClientError("CONFLICT", "Computer does not support remote screen commands."));
   }
-  deps.assertNotAnotherPersonsControl(computer, actor);
+  try {
+    deps.assertNotAnotherPersonsControl(computer, actor);
+  } catch (error) {
+    return fail(error);
+  }
   if (computer.controlHolder !== "none") {
-    throw new ClientError("CONFLICT", "Computer is currently controlled.");
+    return fail(new ClientError("CONFLICT", "Computer is currently controlled."));
   }
   const work = await deps.resolveWork({
     computer,
@@ -139,12 +164,12 @@ export async function executeConfirmedComputerCommand(
     botName: bot.name,
   });
   if (work.busyBotName || work.takeoverRequested) {
-    throw new ClientError("CONFLICT", "Computer is busy.");
+    return fail(new ClientError("CONFLICT", "Computer is busy."));
   }
   if (signal?.aborted) {
     return { status: "cancelled" as const };
   }
-  const leaseId = randomUUID();
+  const leaseId = `${CONFIRMED_COMMAND_LEASE_PREFIX}${randomUUID()}`;
   const claimed = await deps.claimControl({
     computerId: computer.id,
     botId: bot.id,
@@ -153,9 +178,11 @@ export async function executeConfirmedComputerCommand(
     expiresAt: new Date(Date.now() + CONFIRMED_COMMAND_LEASE_MS),
   });
   if (!claimed) {
-    throw new ClientError("CONFLICT", "Computer is busy.");
+    return fail(new ClientError("CONFLICT", "Computer is busy."));
   }
   let status: ConfirmedCommandStatus = "cancelled";
+  let runError: unknown;
+  let failed = false;
   try {
     if (!signal?.aborted) {
       const ref = await deps.wakeableRef(computer);
@@ -171,28 +198,28 @@ export async function executeConfirmedComputerCommand(
           );
           status = signal?.aborted ? "cancelled" : "completed";
         } catch (error) {
-          if (!signal?.aborted) throw error;
-          status = "cancelled";
+          if (!signal?.aborted) {
+            failed = true;
+            runError = error;
+          } else {
+            status = "cancelled";
+          }
         }
       }
     }
+  } catch (error) {
+    failed = true;
+    runError = error;
   } finally {
-    await deps.releaseClaim(computer.id, leaseId);
+    await bestEffort("release confirmed command claim", deps.releaseClaim(computer.id, leaseId));
+  }
+  if (failed) {
+    return fail(runError);
   }
   if (status === "completed") {
     await deps.touchComputer(computer.id);
     deps.scheduleSleep(computer.id);
   }
-  if (bot.thread && deps.recordAudit) {
-    await deps.recordAudit({
-      spaceId: actor.spaceId,
-      threadId: bot.thread.id,
-      botId: bot.id,
-      computerId: computer.id,
-      command: input.command,
-      userId: actor.userId,
-      status,
-    });
-  }
+  await audit(status);
   return { status };
 }

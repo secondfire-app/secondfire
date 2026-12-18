@@ -279,4 +279,62 @@ describe("executeConfirmedComputerCommand", () => {
     expect(inFlight.touchComputer).not.toHaveBeenCalled();
     expect(inFlight.scheduleSleep).not.toHaveBeenCalled();
   });
+
+  it("keeps completed result and audit when releaseClaim fails, and audits failed attempts", async () => {
+    const releaseFails = makeDeps(makeComputer(), {
+      releaseClaim: vi.fn(async () => {
+        throw new Error("db release failed");
+      }),
+    });
+    const completed = await executeConfirmedComputerCommand(releaseFails.deps, actor, {
+      botId: "bot-1",
+      command: "scroll_down",
+    });
+    expect(completed).toEqual({ status: "completed" });
+    expect(releaseFails.claimControl.mock.calls[0]?.[0]?.leaseId).toMatch(/^cmd:/);
+    expect(releaseFails.recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "completed", command: "scroll_down" }),
+    );
+
+    const actFails = makeDeps(makeComputer(), {
+      sandbox: {
+        act: vi.fn(async () => {
+          throw new Error("sandbox error");
+        }),
+      },
+    });
+    await expect(
+      executeConfirmedComputerCommand(actFails.deps, actor, {
+        botId: "bot-1",
+        command: "scroll_down",
+      }),
+    ).rejects.toThrow("sandbox error");
+    expect(actFails.releaseClaim).toHaveBeenCalledOnce();
+    expect(actFails.recordAudit).toHaveBeenCalledWith({
+      spaceId: "space-1",
+      threadId: "thread-1",
+      botId: "bot-1",
+      computerId: "computer-1",
+      command: "scroll_down",
+      userId: "user-1",
+      status: "failed",
+    });
+
+    const refused = makeDeps(makeComputer({ maintenanceId: "maint-1" }));
+    await expect(
+      executeConfirmedComputerCommand(refused.deps, actor, {
+        botId: "bot-1",
+        command: "scroll_down",
+      }),
+    ).rejects.toBeInstanceOf(ClientError);
+    expect(refused.recordAudit).toHaveBeenCalledWith({
+      spaceId: "space-1",
+      threadId: "thread-1",
+      botId: "bot-1",
+      computerId: "computer-1",
+      command: "scroll_down",
+      userId: "user-1",
+      status: "failed",
+    });
+  });
 });
