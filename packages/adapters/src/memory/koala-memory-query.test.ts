@@ -3,7 +3,7 @@ import { searchMemoryNotes } from "./memory-query.js";
 
 afterEach(() => vi.unstubAllEnvs());
 
-it.each(["local", "enclave"] as const)(
+it.each(["local", "enclave", undefined] as const)(
   "keeps %s memory on keyword search even with a deployment embedding service",
   async (modelLocation) => {
     vi.stubEnv("RAKAZO_EMBEDDING_MODEL", "vector");

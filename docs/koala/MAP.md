@@ -903,7 +903,8 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/api/src/routes/memory.ts` — Routes note settings and the Markdown export through the organization store, and hides notes of restricted bots the member cannot see.
 - `apps/api/src/routes/koala-memory-documents.test.ts` — Checks that a selected bot's notes stay hidden.
 - `apps/mobile/app/(settings)/memory-note.tsx` — Displays document write outcomes.
-- `packages/adapters/src/memory/memory-query.ts` — Keeps local and enclave organization notes and queries on keyword search. A separately configured embedding endpoint has no such location guarantee.
+- `packages/adapters/src/memory/memory-query.ts` — Sends notes and queries to the embedding endpoint only on turns classified external. Local, enclave and unclassified turns, including Spaces without organization memory, stay on keyword search. A separately configured embedding endpoint has no location guarantee.
+- `packages/adapters/src/memory/memory-query.test.ts` — Marks the upstream semantic search cases as external turns.
 - `packages/adapters/src/memory/memory-context.ts` — Reports temporary note unavailability and missing consent to the turn.
 - `packages/adapters/src/memory/memory-suggestions.ts` — Directs organization proposals to Memory.
 - `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` — Provides the live-turn notices for memory outages and missing consent.

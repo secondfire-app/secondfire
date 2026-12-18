@@ -79,7 +79,7 @@ export async function searchMemoryNotes(
   let matches = lexical;
   let weakMatch: number | undefined;
   // KOALA: memory
-  if (rows.length && (!context.modelLocation || context.modelLocation === "external")) {
+  if (rows.length && context.modelLocation === "external") {
     try {
       const connection = resolveDeploymentEmbedding();
       if (connection) {

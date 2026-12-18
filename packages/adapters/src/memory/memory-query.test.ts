@@ -39,7 +39,13 @@ it("combines meaning and exact matches using only current, redacted notes and re
       [{ scope: "bot", path: "MEMORY.md", revision: 1, content }],
       "A7",
       (s) => s.replaceAll("secret", "hidden"),
-      { spaceId: "space", userId, botId: "bot", signal: new AbortController().signal },
+      {
+        spaceId: "space",
+        userId,
+        botId: "bot",
+        signal: new AbortController().signal,
+        modelLocation: "external",
+      }, // KOALA: memory
       send,
     );
   const [first] = await Promise.all([
@@ -68,7 +74,7 @@ it("falls back to keyword results on missing vectors and propagates cancellation
       [{ scope: "bot", path: "MEMORY.md", revision: 1, content: "map 93\nother note" }],
       "93",
       (s) => s,
-      { spaceId: "space", userId: "one", signal },
+      { spaceId: "space", userId: "one", signal, modelLocation: "external" }, // KOALA: memory
       async () => Response.json({ data: [] }),
     );
   expect(await lookup(new AbortController().signal)).toMatchObject([{ memory: "map 93" }]);
@@ -86,7 +92,12 @@ it("requires an explicit endpoint and keeps the embedding credentials separate f
       [{ scope: "bot", path: "MEMORY.md", revision: 1, content: "subway" }],
       "metro",
       (v) => v,
-      { spaceId: "demo", userId: "user", signal: new AbortController().signal },
+      {
+        spaceId: "demo",
+        userId: "user",
+        signal: new AbortController().signal,
+        modelLocation: "external",
+      }, // KOALA: memory
       async (url, init) => {
         requests.push([
           String(url),
@@ -125,7 +136,12 @@ it("keeps the best weak semantic candidate without promoting a field of unrelate
       [{ scope: "bot", path: "MEMORY.md", revision: 1, content: "A\nB\nC" }],
       query,
       (s) => s,
-      { spaceId: "test", userId: "reader", signal: new AbortController().signal },
+      {
+        spaceId: "test",
+        userId: "reader",
+        signal: new AbortController().signal,
+        modelLocation: "external",
+      }, // KOALA: memory
       async (_, init) => {
         const input: string[] = JSON.parse(String(init?.body)).input;
         const vectors: Record<string, number[]> = {
@@ -157,7 +173,7 @@ it("shares a cold index until the last waiting search is cancelled", async () =>
       [{ scope: "bot", path: "MEMORY.md", revision: 1, content: "one note" }],
       "query",
       (s) => s,
-      { spaceId: "shared", userId: "reader", signal },
+      { spaceId: "shared", userId: "reader", signal, modelLocation: "external" }, // KOALA: memory
       async (_, init) => {
         if (JSON.parse(String(init?.body)).input[0] === "one note") {
           builds++;
