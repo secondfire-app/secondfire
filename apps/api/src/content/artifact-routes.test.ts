@@ -8,6 +8,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountArtifactHttpRoutes } from "./artifact-routes.js";
+import { testWorkFileUploads } from "./koala-work-files.test-support.js"; // KOALA: work-files
 
 const ARTIFACT_HTTP_PATH = "/api/artifacts";
 
@@ -129,6 +130,7 @@ function createHarness(maxUploadSizeBytes = 64) {
 }
 
 describe("artifact streaming HTTP routes", () => {
+  testWorkFileUploads(() => createHarness().setup()); // KOALA: work-files
   it("stores a screen crop only for a chat no one else reads", async () => {
     const { setup, rows, prisma } = createHarness();
     const { app, artifacts } = await setup();

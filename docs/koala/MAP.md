@@ -32,7 +32,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `agent-desktop` — Linux agent desktop
@@ -1298,6 +1298,35 @@ The mobile Koala pages share the pathless `(koala)` route group inside Settings,
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Connects internal pages to the menu on Electron too and shows the Workshop when it is available.
 - `apps/web/src/styles.css` — Includes the Koala panels in the Tailwind scan.
 - `packages/contracts/src/spaces/space.ts` — Declares the content-free signals for panels, Johnny and computer preferences.
+
+## `work-files` — Work attachments
+
+People can attach XML, TSV, YAML, OpenDocument text, sheets and presentations, RTF, P7M, calendar and vCard files. Web, Electron and Expo use the same file types. XML opens as plain text. Files without a preview keep their download action. When a message has no caption, the chat list shows 📎 and the first named attachment. Hidden deliveries stay hidden.
+
+**Activation.** Built in. **Migrations.** None.
+
+**Decision.** Accept known extensions when a picker reports a missing or generic type. Normalize aliases before upload validation and keep the original bytes. Do not parse XML or verify signatures. Keep existing access checks, size and count limits, and download headers.
+
+**Tests.** Run `pnpm exec vitest run --maxWorkers=1 koala-attachment-preview.test.ts thread-listing.test.ts koala-work-files.test.ts artifact-routes.test.ts artifacts.test.ts attachment-picker-accept.test.ts pick-attachments.test.ts packages/core/src/messages/attachments.test.ts packages/contracts/src/threads/attachments.test.ts`.
+
+### Koala files
+
+- `packages/db/src/threads/koala-attachment-preview.ts`
+- `packages/db/src/threads/koala-attachment-preview.test.ts`
+- `packages/contracts/src/threads/koala-work-files.ts`
+- `packages/core/src/messages/koala-work-files.test.ts`
+- `apps/api/src/content/koala-work-files.test-support.ts`
+
+### Upstream hooks
+
+- `packages/db/src/threads/thread-listing.ts` — Fall back to the attachment name in shared chat previews.
+- `packages/contracts/src/threads/attachments.ts` — Include the shared file types.
+- `packages/core/src/messages/attachments.ts` — Resolve picker metadata and file names for downloads and the computer.
+- `apps/web/src/lib/composer/attachment-picker-accept.ts` — Offer the extensions in the desktop file picker.
+- `apps/web/src/lib/composer/attachment-picker-accept.test.ts` — Check the XML filter.
+- `apps/api/src/content/artifacts.ts` — Normalize work files for streamed and base64 uploads.
+- `apps/api/src/content/artifact-routes.test.ts` — Exercise protected downloads through the HTTP harness.
+- `apps/api/src/content/artifacts.test.ts` — Check the base64 upload path.
 
 ## `chat-send-queue` — Queued chat messages
 
