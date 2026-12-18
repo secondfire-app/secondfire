@@ -35,31 +35,36 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 ## `command-lab` — Computer command preview
 
-Signed-in viewers can preview one fixed scroll command and cancel it on the simulated computer. Stop discards the proposal for that preview. The ordinary Take control flow opens a second page with the local LUNA7 exercise. The [lab guide](COMMAND-LAB.md) covers setup, Safari on iPhone, a comparison with manual control and offline checks.
+Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded scroll command on a running remote Secondfire team or private computer, confirm it, or cancel it immediately with Stop. Stop discards the proposal (and aborts an in-flight confirmation) for the current computer session across frame renewals, and resets on close, takeover, or bot/computer switch. On the simulated provider, the ordinary Take control flow still serves the local LUNA7 fixture. The [lab guide](COMMAND-LAB.md) covers setup, Safari on iPhone, a comparison with manual control and offline checks.
 
-**Activation.** Off by default. On the API set `KOALA_PILOT=1`, `KOALA_COMPUTER_LAB=1`, `SANDBOX_PROVIDER=fake`, `AGENT_RUNTIME=scripted` and `NODE_ENV=development` or `test`. Only the fake provider advertises the capability. The full web viewer hosts the controls. The native app is unchanged.
+**Activation.** Off by default. On the API set `KOALA_PILOT=1` and `KOALA_COMPUTER_LAB=1` for remote team and private computers (excludes user's own machine and unavailable providers; no dependency on `SANDBOX_PROVIDER=fake`). The fake LUNA7 fixture still requires `SANDBOX_PROVIDER=fake`, `AGENT_RUNTIME=scripted`, and `NODE_ENV=development` or `test`.
 
 **Migrations.** None.
 
-**Tests.** `KOALA_COMPUTER_LAB=0 pnpm exec vitest run apps/api/src/computers/koala-command-lab.test.ts apps/api/src/computers/screen-proxy.test.ts packages/adapters/src/providers/computer/fake/fake-screen.test.ts apps/web/src/pages/shell/computers/computer-overlay.test.tsx`.
+**Tests.** `KOALA_COMPUTER_LAB=0 pnpm exec vitest run apps/api/src/computers/koala-command-preview.test.ts apps/api/src/computers/koala-command-lab.test.ts apps/api/src/computers/screen-proxy.test.ts packages/adapters/src/providers/computer/fake/fake-screen.test.ts apps/web/src/pages/shell/computers/computer-overlay.test.tsx apps/mobile/lib/computers/computer-screen.test.tsx`.
 
-**Decision.** Reuse the Space-scoped status and sealed screen URL. The preview has no execution step, input transport, model or delayed work. The provider includes the local field only for a control request with a lease token and an interactive proxy policy. The fixture has no submission or persistence. This measures cancellation and manual handoff only.
+**Decision.** Reuse the Space-scoped status, private-member computer isolation, control checks, sealed screen URL and provider-neutral `sandbox.act` path. Confirmation runs one bounded scroll (`scroll_down`) on the server without leaking a control lease; Stop is immediate both before confirmation and while in flight. Web and mobile share the pure state machine in `@rakazo/chat-ui/command-preview`.
 
 ### Koala files
 
 - `docs/koala/COMMAND-LAB.md`
+- `packages/chat-ui/src/koala-command-preview.ts`
 - `packages/adapters/src/providers/computer/fake/koala-command-lab.ts`
+- `apps/api/src/computers/koala-command-preview.ts`
+- `apps/api/src/computers/koala-command-preview.test.ts`
 - `apps/api/src/computers/koala-command-lab.test.ts`
 - `apps/web/src/pages/shell/computers/koala-command-lab.tsx`
 - `apps/web/src/pages/shell/computers/koala-command-preview.ts`
 - `apps/web/src/pages/shell/computers/koala-command-lab.test-cases.ts`
+- `apps/mobile/components/computers/koala-command-preview.tsx`
 
 ### Upstream hooks
 
-- `packages/adapter-kit/src/computers.ts` and `packages/adapters/src/providers/computer/fake/fake-computer.ts` — Declare the optional lab capability on the simulated provider.
+- `packages/chat-ui/package.json` — Exposes the shared command preview state machine to web and mobile.
 - `packages/adapters/src/providers/computer/fake/fake-sandbox.ts` and `fake-screen.ts` in the same folder — Mark a manual session inside its sealed target and serve the opted-in fixture.
-- `apps/api/src/computers/computer-status.ts` and `packages/contracts/src/computers/computer.ts` — Expose the capability on the running computer’s status.
-- `apps/web/src/pages/shell/computers/computer-overlay.tsx` and `computer-overlay.test.tsx` in the same folder — Mount the preview and test it alongside the existing manual control. English and Italian messages use the Koala catalog under [translations](#translations--italian).
+- `apps/api/src/computers/computer-status.ts`, `packages/contracts/src/computers/computer.ts`, `packages/contracts/src/computers/computers-rpc.ts` and `apps/api/src/routes/computer.ts` — Expose the provider-neutral capability on running remote computers and wire the confirmed `confirmCommand` RPC.
+- `apps/web/src/pages/shell/computers/computer-overlay.tsx`, `computer-overlay.test.tsx` and `apps/web/src/pages/Shell.tsx` — Mount the desktop command bar, wire confirmed execution, and test it alongside manual control.
+- `apps/mobile/app/computer.tsx` and `apps/mobile/lib/computers/computer-screen.test.tsx` — Mount the native mobile command preview bar inside the computer modal and test confirmation, immediate Stop, reload persistence, and close reset. English and Italian messages use the Koala catalog under [translations](#translations--italian).
 
 ## `agent-desktop` — Linux agent desktop
 

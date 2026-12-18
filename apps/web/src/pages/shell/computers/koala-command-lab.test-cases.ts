@@ -212,4 +212,83 @@ export function testCommandLab(
     expect(lab()?.dataset.commandPreview).toBe("stopped");
     expect(action()).toBeNull();
   });
+
+  it("runs a confirmed action on team and private computers and aborts immediately on Stop", async () => {
+    const confirmButton = () =>
+      lab()?.querySelector<HTMLButtonElement>('[data-command-action="confirm"]');
+    const stopButton = () =>
+      lab()?.querySelector<HTMLButtonElement>('[data-command-action="stop"]');
+    const viewRenewed = "/novnc/session/view/9999999999999.renewed/embed.html";
+
+    // Team and private (dedicated) computers both execute on explicit Confirm and stay read-only.
+    for (const mode of ["team", "dedicated"] as const) {
+      let resolveRun!: () => void;
+      const signals: AbortSignal[] = [];
+      const onConfirmCommand = vi.fn(
+        (signal: AbortSignal) =>
+          new Promise<void>((resolve) => {
+            signals.push(signal);
+            resolveRun = resolve;
+          }),
+      );
+      const take = vi.fn();
+      const props: Props = {
+        computer: { ...computer, kind: "docker", mode },
+        embeddedScreenUrl: view,
+        screenFrameKey: "0:0",
+        onTakeControl: take,
+        onConfirmCommand,
+      };
+      await render(props);
+      await act(async () => action()!.click());
+      expect(lab()?.dataset.commandPreview).toBe("proposed");
+      expect(onConfirmCommand).not.toHaveBeenCalled();
+
+      await act(async () => confirmButton()!.click());
+      expect(lab()?.dataset.commandPreview).toBe("running");
+      expect(onConfirmCommand).toHaveBeenCalledOnce();
+      expect(signals[0]?.aborted).toBe(false);
+      expect(take).not.toHaveBeenCalled();
+      expect(document.querySelector("iframe")?.style.pointerEvents).toBe("none");
+
+      await act(async () => {
+        resolveRun();
+        await Promise.resolve();
+      });
+      expect(lab()?.dataset.commandPreview).toBe("ready");
+      await close();
+    }
+
+    // Immediate Stop while a confirmed action is in flight aborts the signal and survives frame renewal.
+    let resolveInFlight!: () => void;
+    let inFlightSignal: AbortSignal | undefined;
+    const onConfirmCommand = vi.fn(
+      (signal: AbortSignal) =>
+        new Promise<void>((resolve) => {
+          inFlightSignal = signal;
+          resolveInFlight = resolve;
+        }),
+    );
+    const props: Props = {
+      computer: { ...computer, kind: "docker", mode: "dedicated" },
+      embeddedScreenUrl: view,
+      screenFrameKey: "0:0",
+      onConfirmCommand,
+    };
+    await render(props);
+    await act(async () => action()!.click());
+    await act(async () => confirmButton()!.click());
+    expect(lab()?.dataset.commandPreview).toBe("running");
+    await act(async () => stopButton()!.click());
+    expect(inFlightSignal?.aborted).toBe(true);
+    expect(lab()?.dataset.commandPreview).toBe("stopped");
+    await act(async () => {
+      resolveInFlight();
+      await Promise.resolve();
+    });
+    expect(lab()?.dataset.commandPreview).toBe("stopped");
+    await render({ ...props, embeddedScreenUrl: viewRenewed, screenFrameKey: "0:1" });
+    expect(lab()?.dataset.commandPreview).toBe("stopped");
+    expect(action()).toBeNull();
+  });
 }

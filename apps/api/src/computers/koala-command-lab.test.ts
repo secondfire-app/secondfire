@@ -17,28 +17,26 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-it("advertises the lab only for a running simulated computer on an opted-in test server", () => {
-  const status = (kind = "fake", state = "running") =>
+it("advertises command preview for running remote team and private computers when enabled", () => {
+  const status = (kind = "docker", state = "running", scope = "team") =>
     ComputerStatusSchema.parse(
       toComputerStatus("bot", {
         id: "computer",
         kind,
         state,
-        scope: "team",
+        scope,
         controlHolder: "none",
         homeRevision: "empty",
       }),
     );
-  expect(status().commandPreviewLab).toBe(true);
+  expect(status("docker", "running", "team").commandPreviewLab).toBe(true);
+  expect(status("docker", "running", "member").commandPreviewLab).toBe(true);
+  expect(status("fake", "running", "team").commandPreviewLab).toBe(true);
   expect(status("desktop").commandPreviewLab).toBeUndefined();
-  expect(status("docker").commandPreviewLab).toBeUndefined();
-  expect(status("fake", "stopped").commandPreviewLab).toBeUndefined();
+  expect(status("docker", "stopped").commandPreviewLab).toBeUndefined();
   for (const [key, disabled] of [
     ["KOALA_COMPUTER_LAB", undefined],
     ["KOALA_PILOT", "0"],
-    ["AGENT_RUNTIME", "pi"],
-    ["SANDBOX_PROVIDER", "docker"],
-    ["NODE_ENV", "production"],
   ] as const) {
     const previous = process.env[key];
     vi.stubEnv(key, disabled);

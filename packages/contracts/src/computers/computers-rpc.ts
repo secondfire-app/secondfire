@@ -100,6 +100,10 @@ export const computersRpc = {
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
+    // KOALA: command-lab
+    confirmCommand: oc
+      .input(z.object({ botId: Id, command: z.enum(["scroll_down"]) }))
+      .output(z.object({ ok: z.literal(true) })),
     files: oc
       .input(z.object({ botId: Id, path: z.string().default("/") }))
       .output(

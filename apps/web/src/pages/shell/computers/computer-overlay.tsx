@@ -51,6 +51,7 @@ type ComputerOverlayProps = {
   onStopRun: () => void;
   onRelease: (reason?: ComputerReleaseReason) => Promise<void>;
   onTakeControl: () => void;
+  onConfirmCommand?: (signal: AbortSignal) => Promise<void>; // KOALA: command-lab
   onStart: () => void;
   onRefreshTeaching: () => Promise<void>;
   onClose: () => void;
@@ -77,6 +78,7 @@ export function ComputerOverlay({
   onStopRun,
   onRelease,
   onTakeControl,
+  onConfirmCommand, // KOALA: command-lab
   onStart,
   onRefreshTeaching,
   onClose,
@@ -212,6 +214,7 @@ export function ComputerOverlay({
           url={embeddedScreenUrl}
           hasControl={hasControl}
           frameKey={screenFrameKey}
+          onConfirm={onConfirmCommand}
         />
         {sendError ? (
           <div

@@ -8,6 +8,7 @@ import type { ComputerStatus } from "@rakazo/contracts";
 import { ACTIVE_RUN_STATUSES } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { runsOnComputer } from "@rakazo/db";
+import { commandPreviewAvailable } from "./koala-command-preview.js"; // KOALA: command-lab
 
 /** What this bot is doing with its computer: which run holds it, and whether one waits for a person. */
 export async function resolveComputerWork(
@@ -138,9 +139,7 @@ export function toComputerStatus(
     terminalAvailable: capabilities.terminal,
     ...(capabilities.runsOnUserMachine ? { runsOnUserMachine: true } : {}),
     // KOALA: command-lab
-    ...(computer?.id && state === "running" && capabilities.commandPreviewLab
-      ? { commandPreviewLab: true }
-      : {}),
+    ...(commandPreviewAvailable(computer, state, capabilities) ? { commandPreviewLab: true } : {}),
     ...(diskFull ? { diskFullPercent: diskPercent } : {}),
   };
 }

@@ -39,6 +39,11 @@
       "context": "computer command preview",
       "translation": "Stop"
     },
+    "H+LZ9l": {
+      "message": "Confirm",
+      "context": "computer command preview",
+      "translation": "Confirm"
+    },
     "6Qf1x4": {
       "message": "Preview only",
       "translation": "Preview only"
@@ -493,6 +498,11 @@
       "message": "Stop",
       "context": "computer command preview",
       "translation": "Stop"
+    },
+    "H+LZ9l": {
+      "message": "Confirm",
+      "context": "computer command preview",
+      "translation": "Conferma"
     },
     "6Qf1x4": {
       "message": "Preview only",

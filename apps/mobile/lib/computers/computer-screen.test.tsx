@@ -1477,4 +1477,108 @@ describe("computer screen", () => {
       }
     });
   });
+
+  // KOALA: command-lab
+  describe("command preview on mobile", () => {
+    const labStatus = (mode: "team" | "dedicated"): ComputerStatus => ({
+      botId: "bot-1",
+      computerId: "computer-1",
+      mode,
+      kind: "docker",
+      state: "running",
+      controlHolder: "none",
+      controlBotId: null,
+      takeoverRequested: false,
+      screenAvailable: true,
+      screenWidth: 1280,
+      screenHeight: 800,
+      homeRevision: null,
+      busyBotName: null,
+      canUpdate: false,
+      terminalAvailable: false,
+      commandPreviewLab: true,
+    });
+
+    const buttonByLabel = (view: HTMLElement, label: string) =>
+      [...view.querySelectorAll("button")].find((button) => button.textContent === label);
+
+    it("confirms scroll, aborts immediately on Stop, keeps Stop across reload, and resets on close", async () => {
+      const viewUrl = "https://api.example.test/novnc/session/view/token-1/embed.html";
+      const renewedUrl = "https://api.example.test/novnc/session/view/token-2/embed.html";
+      let currentUrl = viewUrl;
+      let currentStatus = labStatus("dedicated");
+      const confirmRequests: Array<{ signal?: AbortSignal; resolve: () => void }> = [];
+      rpc.mockImplementation(
+        (method: string, _input?: unknown, opts?: { signal?: AbortSignal }) => {
+          if (method === "computer/status" || method === "computer/boot") {
+            return Promise.resolve(currentStatus);
+          }
+          if (method === "computer/screenUrl") return Promise.resolve({ url: currentUrl });
+          if (method === "computer/confirmCommand") {
+            return new Promise<Record<string, unknown>>((resolve) => {
+              confirmRequests.push({ signal: opts?.signal, resolve: () => resolve({ ok: true }) });
+            });
+          }
+          return Promise.resolve({});
+        },
+      );
+
+      const view = await render();
+      await act(async () =>
+        view.querySelector<HTMLButtonElement>('[aria-label="Open computer"]')?.click(),
+      );
+      await settle();
+
+      // Propose -> Confirm executes computer/confirmCommand without taking control.
+      expect(view.textContent).toContain("Test command");
+      await act(async () => buttonByLabel(view, "Scroll down")?.click());
+      expect(view.textContent).toContain("Proposed action");
+      expect(calls("computer/confirmCommand")).toHaveLength(0);
+      expect(calls("computer/takeover")).toHaveLength(0);
+
+      await act(async () => buttonByLabel(view, "Confirm")?.click());
+      expect(calls("computer/confirmCommand")).toHaveLength(1);
+      expect(calls("computer/takeover")).toHaveLength(0);
+      await act(async () => {
+        confirmRequests[0]?.resolve();
+        await Promise.resolve();
+      });
+      await settle();
+      expect(view.textContent).toContain("Test command");
+
+      // Propose -> Confirm -> immediate Stop aborts signal and survives background/reload renewal.
+      await act(async () => buttonByLabel(view, "Scroll down")?.click());
+      await act(async () => buttonByLabel(view, "Confirm")?.click());
+      await act(async () => buttonByLabel(view, "Stop")?.click());
+      expect(confirmRequests[1]?.signal?.aborted).toBe(true);
+      expect(view.textContent).toContain("Proposal cancelled");
+      await act(async () => {
+        confirmRequests[1]?.resolve();
+        await Promise.resolve();
+      });
+
+      // Returning from background reloads the WebView with a renewed screen URL: Stop stays.
+      currentUrl = renewedUrl;
+      foreground.value = false;
+      await render();
+      foreground.value = true;
+      await render();
+      await settle();
+      expect(view.textContent).toContain("Proposal cancelled");
+      expect(buttonByLabel(view, "Scroll down")).toBeUndefined();
+
+      // Closing and reopening the full-screen modal resets to ready.
+      await act(async () =>
+        view.querySelector<HTMLButtonElement>('[aria-label="Close computer"]')?.click(),
+      );
+      await settle();
+      currentStatus = labStatus("team");
+      await act(async () =>
+        view.querySelector<HTMLButtonElement>('[aria-label="Open computer"]')?.click(),
+      );
+      await settle();
+      expect(view.textContent).toContain("Test command");
+      expect(buttonByLabel(view, "Scroll down")).toBeDefined();
+    });
+  });
 });

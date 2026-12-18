@@ -39,6 +39,7 @@ import {
 import { WebView } from "react-native-webview";
 import { ComputerKeyboardBar } from "../components/computers/computer-keyboard-bar";
 import { ComputerModePicker } from "../components/computers/computer-mode-picker";
+import { MobileCommandPreview } from "../components/computers/koala-command-preview"; // KOALA: command-lab
 import { PreviewBadge, PreviewSurface } from "../components/computers/koala-computer-preview"; // KOALA: agent-desktop
 import { GlassIconButton } from "../components/native/glass-icon-button";
 import { NativeActionButton } from "../components/native/native-action-button";
@@ -727,6 +728,24 @@ export default function Computer() {
               >
                 {t`Sites you sign in to stay signed in for everyone in this space`}
               </Text>
+            ) : null}
+            {/* KOALA: command-lab */}
+            {botId ? (
+              <MobileCommandPreview
+                active={preview && !booting && !switching && !releasing}
+                computer={computer}
+                botId={botId}
+                url={loadedScreenUrl}
+                hasControl={hasControl}
+                frameKey={String(screenReload)}
+                onConfirm={(signal) =>
+                  rpc(
+                    "computer/confirmCommand",
+                    { botId, command: "scroll_down" },
+                    { signal },
+                  ).then(() => undefined)
+                }
+              />
             ) : null}
             <View style={{ flex: 1, backgroundColor: tokens.card }}>
               {foreground && loadedScreenUrl ? (

@@ -1014,6 +1014,12 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           onStopRun={() => void stopRun()}
           onRelease={computerControls.releaseComputer}
           onTakeControl={() => void openComputer(computerBot.id, true)}
+          // KOALA: command-lab
+          onConfirmCommand={(signal) =>
+            rpc.computer
+              .confirmCommand({ botId: computerBot.id, command: "scroll_down" }, { signal })
+              .then(() => undefined)
+          }
           onStart={() => void openComputer(computerBot.id)}
           onRefreshTeaching={refreshActiveTeaching}
           onClose={() => setComputerOpen(false)}

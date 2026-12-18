@@ -92,6 +92,9 @@ import {
   withViewOnly,
 } from "../computers/computer-control.js";
 import { scrollPoint } from "../computers/computer-input.js";
+import { resolveComputerWork } from "../computers/computer-status.js"; // KOALA: command-lab
+// KOALA: command-lab
+import { executeConfirmedComputerCommand } from "../computers/koala-command-preview.js";
 // KOALA: bot-computer-defaults
 import { koalaComputerDefaultRoutes } from "../computers/koala-computer-default-routes.js";
 import { recordTeachingInputBatch } from "../computers/koala-teaching-input.js"; // KOALA: teach-fast-input
@@ -610,6 +613,35 @@ export function computerRoutes(ctx: RouterContext) {
         scheduleComputerSleep(deps.jobs, computer.id);
         return { ok: true as const };
       }),
+      // KOALA: command-lab
+      confirmCommand: authed.computer.confirmCommand.handler(({ context, input, signal }) =>
+        executeConfirmedComputerCommand(
+          {
+            env: deps.env,
+            getBot: (actor, botId) => getComputerBot(deps, actor, botId),
+            expireStaleControl: (computer) => expireStaleComputerControl(deps, computer),
+            assertNotAnotherPersonsControl,
+            resolveWork: (work) => resolveComputerWork(deps.prisma, work),
+            capabilitiesOf: sandboxKindCapabilities,
+            wakeableRef: (computer) => wakeableComputerRef(deps.prisma, computer),
+            sandbox: deps.sandbox,
+            actionContext: (actor, botId, abortSignal) => ({
+              ...computerContext(actor, botId, "input"),
+              ...(abortSignal ? { signal: abortSignal } : {}),
+            }),
+            touchComputer: async (computerId) => {
+              await deps.prisma.computer.updateMany({
+                where: { id: computerId, state: "running" },
+                data: { updatedAt: new Date() },
+              });
+            },
+            scheduleSleep: (computerId) => scheduleComputerSleep(deps.jobs, computerId),
+          },
+          context.actor,
+          input,
+          signal,
+        ),
+      ),
       files: authed.computer.files.handler(async ({ context, input }) => {
         const bot = await getComputerBot(deps, context.actor, input.botId);
         // A member's own computer that nothing has used yet has no files.

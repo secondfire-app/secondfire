@@ -1,0 +1,128 @@
+import { ORPCError } from "@orpc/server";
+import type {
+  AdapterContext,
+  ComputerRef,
+  SandboxKindCapabilities,
+  SandboxProvider,
+} from "@rakazo/adapter-kit";
+import type { Actor, ComputerState } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
+
+export const CONFIRMED_COMPUTER_COMMANDS = ["scroll_down"] as const;
+export type ConfirmedComputerCommand = (typeof CONFIRMED_COMPUTER_COMMANDS)[number];
+
+export function commandPreviewEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.KOALA_PILOT === "1" && env.KOALA_COMPUTER_LAB === "1";
+}
+
+/**
+ * Provider-neutral availability for Secondfire team and private remote computers.
+ * Excludes the user's own machine (no remote screen) and unavailable providers.
+ */
+export function commandPreviewAvailable(
+  computer: { id?: string | null } | null | undefined,
+  state: ComputerState,
+  capabilities: Pick<SandboxKindCapabilities, "runsOnUserMachine" | "unavailable">,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return Boolean(
+    computer?.id &&
+      state === "running" &&
+      !capabilities.runsOnUserMachine &&
+      !capabilities.unavailable &&
+      commandPreviewEnabled(env),
+  );
+}
+
+export interface ConfirmedCommandComputer {
+  id: string;
+  homeKey: string;
+  kind: string;
+  state: string;
+  scope: string;
+  providerRef: string | null;
+  controlHolder: string;
+  controlBotId: string | null;
+  controlUserId: string | null;
+  controlLeaseId: string | null;
+}
+
+export interface ConfirmedCommandDeps {
+  env: NodeJS.ProcessEnv;
+  getBot: (
+    actor: Actor,
+    botId: string,
+  ) => Promise<{ id: string; name: string; computer: ConfirmedCommandComputer | null }>;
+  expireStaleControl: (computer: ConfirmedCommandComputer | null) => Promise<boolean>;
+  assertNotAnotherPersonsControl: (computer: ConfirmedCommandComputer, actor: Actor) => void;
+  resolveWork: (input: {
+    computer: ConfirmedCommandComputer;
+    botId: string;
+    botName: string;
+  }) => Promise<{ busyBotName: string | null; takeoverRequested: boolean }>;
+  capabilitiesOf: (
+    kind: string,
+  ) => Pick<SandboxKindCapabilities, "runsOnUserMachine" | "unavailable">;
+  wakeableRef: (computer: ConfirmedCommandComputer) => Promise<ComputerRef>;
+  sandbox: Pick<SandboxProvider, "act">;
+  actionContext: (actor: Actor, botId: string, signal?: AbortSignal) => AdapterContext;
+  touchComputer: (computerId: string) => Promise<void>;
+  scheduleSleep: (computerId: string) => void;
+}
+
+/**
+ * Executes one bounded, explicitly confirmed command on a running remote team or private computer,
+ * reusing the existing Space/private-bot permissions, control checks and provider-neutral sandbox.
+ */
+export async function executeConfirmedComputerCommand(
+  deps: ConfirmedCommandDeps,
+  actor: Actor,
+  input: { botId: string; command: ConfirmedComputerCommand },
+  signal?: AbortSignal,
+): Promise<{ ok: true }> {
+  if (!commandPreviewEnabled(deps.env)) {
+    throw new ORPCError("NOT_FOUND");
+  }
+  let bot = await deps.getBot(actor, input.botId);
+  if (await deps.expireStaleControl(bot.computer)) {
+    bot = await deps.getBot(actor, input.botId);
+  }
+  const computer = bot.computer;
+  if (computer?.state !== "running" || !computer.providerRef) {
+    throw new ClientError("CONFLICT", "Computer is not running.");
+  }
+  const capabilities = deps.capabilitiesOf(computer.kind);
+  if (capabilities.runsOnUserMachine || capabilities.unavailable) {
+    throw new ClientError("CONFLICT", "Computer does not support remote screen commands.");
+  }
+  deps.assertNotAnotherPersonsControl(computer, actor);
+  if (computer.controlHolder !== "none") {
+    throw new ClientError("CONFLICT", "Computer is currently controlled.");
+  }
+  const work = await deps.resolveWork({
+    computer,
+    botId: bot.id,
+    botName: bot.name,
+  });
+  if (work.busyBotName || work.takeoverRequested) {
+    throw new ClientError("CONFLICT", "Computer is busy.");
+  }
+  if (signal?.aborted) {
+    return { ok: true as const };
+  }
+  const ref = await deps.wakeableRef(computer);
+  if (signal?.aborted) {
+    return { ok: true as const };
+  }
+  await deps.sandbox.act(
+    ref,
+    {
+      actions: [{ kind: "scroll", direction: "down", amount: 3 }],
+      observe: false,
+    },
+    deps.actionContext(actor, bot.id, signal),
+  );
+  await deps.touchComputer(computer.id);
+  deps.scheduleSleep(computer.id);
+  return { ok: true as const };
+}
