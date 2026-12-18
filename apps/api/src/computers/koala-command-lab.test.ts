@@ -1,10 +1,13 @@
 import { FakeSandboxProvider } from "@rakazo/adapters";
+import type { Actor } from "@rakazo/contracts";
 import { ComputerStatusSchema } from "@rakazo/contracts";
 import {
   addScreenProxyCapability,
   openScreenCapability,
 } from "@rakazo/core/node/screen-capability";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { RouterDeps } from "../router.js";
+import { appHandler, handle } from "../router-test-support.js";
 import { withViewOnly } from "./computer-control.js";
 import { toComputerStatus } from "./computer-status.js";
 
@@ -95,4 +98,98 @@ it("only serves the local code field to a control screen issued with a lease", a
   } finally {
     provider.close();
   }
+});
+
+it("routes computer.confirmCommand using process.env when deps.env is structured", async () => {
+  const actor: Actor = {
+    userId: "user-1",
+    spaceId: "space-1",
+    email: "user@example.test",
+    isDeploymentOwner: false,
+  };
+  const computer = {
+    id: "computer-1",
+    homeKey: "home-1",
+    kind: "docker",
+    state: "running",
+    scope: "team",
+    providerRef: "container-1",
+    maintenanceId: null,
+    userId: "user-1",
+    memberBotId: null,
+    controlHolder: "none",
+    controlBotId: null,
+    controlUserId: null,
+    controlLeaseId: null,
+    controlLeaseExpiresAt: null,
+    spaceId: "space-1",
+    homeRevision: "rev-1",
+    updatedAt: new Date(),
+  };
+  const bot = {
+    id: "bot-1",
+    name: "Chief",
+    spaceId: "space-1",
+    userId: "user-1",
+    visibility: "space",
+    archivedAt: null,
+    computerId: computer.id,
+    computer,
+    thread: { id: "thread-1" },
+  };
+  const act = vi.fn(async () => ({ completed: 1 }));
+  const deps = {
+    env: {
+      defaultProvider: "fake",
+      defaultModel: "fake-model",
+      webOrigin: "http://127.0.0.1:5173",
+      screenProxySecret: "fake-test-secret",
+      sandboxProvider: "docker",
+    },
+    dataDir: "/tmp/rakazo-command-lab-test",
+    prisma: {
+      bot: {
+        findFirst: vi.fn(async () => bot),
+        findUnique: vi.fn(async () => bot),
+      },
+      computer: {
+        findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+      },
+      computerExecutionLease: {
+        findUnique: vi.fn(async () => null),
+      },
+      run: {
+        findFirst: vi.fn(async () => null),
+      },
+      spaceMember: {
+        findFirst: vi.fn(async () => ({ role: "owner" })),
+        findUnique: vi.fn(async () => ({ role: "owner" })),
+      },
+    },
+    sandbox: {
+      describe: () => ({ id: "docker" }),
+      act,
+    },
+    events: {
+      append: vi.fn(async () => undefined),
+    },
+    jobs: {
+      enqueue: vi.fn(async () => undefined),
+      cancel: vi.fn(async () => undefined),
+    },
+  } as unknown as RouterDeps;
+
+  const handler = appHandler(deps);
+  const response = await handle(
+    handler,
+    new Request("http://127.0.0.1/rpc/computer/confirmCommand", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ json: { botId: "bot-1", command: "scroll_down" } }),
+    }),
+    { prefix: "/rpc", context: { actor } },
+  );
+  expect(response.status).toBe(200);
+  expect(act).toHaveBeenCalledOnce();
 });

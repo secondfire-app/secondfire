@@ -41,14 +41,18 @@ export interface ConfirmedCommandComputer {
   state: string;
   scope: string;
   providerRef: string | null;
+  maintenanceId: string | null;
+  userId: string;
+  memberBotId: string | null;
   controlHolder: string;
   controlBotId: string | null;
   controlUserId: string | null;
   controlLeaseId: string | null;
+  controlLeaseExpiresAt: Date | null;
 }
 
 export interface ConfirmedCommandDeps {
-  env: NodeJS.ProcessEnv;
+  env?: NodeJS.ProcessEnv;
   getBot: (
     actor: Actor,
     botId: string,
@@ -80,7 +84,7 @@ export async function executeConfirmedComputerCommand(
   input: { botId: string; command: ConfirmedComputerCommand },
   signal?: AbortSignal,
 ): Promise<{ ok: true }> {
-  if (!commandPreviewEnabled(deps.env)) {
+  if (!commandPreviewEnabled(deps.env ?? process.env)) {
     throw new ORPCError("NOT_FOUND");
   }
   let bot = await deps.getBot(actor, input.botId);

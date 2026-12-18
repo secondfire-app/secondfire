@@ -70,7 +70,7 @@ Per una verifica ridotta con il solo Node, senza dipendenze del progetto, esegui
 ```bash
 node --input-type=module -e '
 import assert from "node:assert/strict";
-import { commandPreview } from "./apps/web/src/pages/shell/computers/koala-command-preview.ts";
+import { commandPreview } from "./packages/chat-ui/src/koala-command-preview.ts";
 import { commandLabScreen } from "./packages/adapters/src/providers/computer/fake/koala-command-lab.ts";
 let calls = 0;
 globalThis.fetch = globalThis.postMessage = () => { calls++; };

@@ -617,7 +617,6 @@ export function computerRoutes(ctx: RouterContext) {
       confirmCommand: authed.computer.confirmCommand.handler(({ context, input, signal }) =>
         executeConfirmedComputerCommand(
           {
-            env: deps.env,
             getBot: (actor, botId) => getComputerBot(deps, actor, botId),
             expireStaleControl: (computer) => expireStaleComputerControl(deps, computer),
             assertNotAnotherPersonsControl,

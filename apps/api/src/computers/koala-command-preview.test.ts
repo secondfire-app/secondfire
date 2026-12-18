@@ -9,7 +9,12 @@ import {
   executeConfirmedComputerCommand,
 } from "./koala-command-preview.js";
 
-const actor: Actor = { userId: "user-1", spaceId: "space-1", email: "user@example.test" };
+const actor: Actor = {
+  userId: "user-1",
+  spaceId: "space-1",
+  email: "user@example.test",
+  isDeploymentOwner: false,
+};
 
 function makeComputer(overrides: Partial<ConfirmedCommandComputer> = {}): ConfirmedCommandComputer {
   return {
@@ -19,10 +24,14 @@ function makeComputer(overrides: Partial<ConfirmedCommandComputer> = {}): Confir
     state: "running",
     scope: "team",
     providerRef: "container-1",
+    maintenanceId: null,
+    userId: "user-1",
+    memberBotId: null,
     controlHolder: "none",
     controlBotId: null,
     controlUserId: null,
     controlLeaseId: null,
+    controlLeaseExpiresAt: null,
     ...overrides,
   };
 }

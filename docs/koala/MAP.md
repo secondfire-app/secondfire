@@ -54,7 +54,6 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `apps/api/src/computers/koala-command-preview.test.ts`
 - `apps/api/src/computers/koala-command-lab.test.ts`
 - `apps/web/src/pages/shell/computers/koala-command-lab.tsx`
-- `apps/web/src/pages/shell/computers/koala-command-preview.ts`
 - `apps/web/src/pages/shell/computers/koala-command-lab.test-cases.ts`
 - `apps/mobile/components/computers/koala-command-preview.tsx`
 

@@ -1,9 +1,9 @@
+import { commandPreview } from "@rakazo/chat-ui/command-preview";
 import type { Bot, ComputerStatus } from "@rakazo/contracts";
 import type { ComponentProps } from "react";
 import { act } from "react";
 import { expect, it, vi } from "vitest";
 import type { ComputerOverlay } from "./computer-overlay";
-import { commandPreview } from "./koala-command-preview";
 
 type Props = Partial<ComponentProps<typeof ComputerOverlay>>;
 
