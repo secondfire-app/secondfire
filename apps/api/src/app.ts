@@ -786,7 +786,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }),
   );
   // KOALA: web-alias-access
-  const webAliasConfig = loadWebAliasAccessConfig(process.env);
+  const webAliasConfig = loadWebAliasAccessConfig(process.env, env.webOrigin);
   app.use("*", webAliasAccessMiddleware(webAliasConfig, clientIp.isTrustedProxy));
   // KOALA: guests
   const sessionHandlers = sessions.requestSessions({ auth, prisma });

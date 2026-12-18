@@ -2,10 +2,10 @@ import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { ORPCError, os } from "@orpc/server";
 import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH, PAGE_APP_API_PATH } from "@rakazo/contracts";
+import type { WebAliasAccessConfig } from "@rakazo/koala-pilot/web-alias-access";
 import {
   assertWebAliasRpcInputAllowed,
   currentWebAliasAccess,
-  type WebAliasAccessConfig,
   webAliasSessionMarkerId,
   webAliasSessionMarkerValue,
 } from "@rakazo/koala-pilot/web-alias-access";
@@ -152,7 +152,10 @@ function createMultiSpaceFixture() {
 describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorized, direct resources, and canonical equivalence", () => {
   it("enforces default-deny HTTP surfaces, fail-closed Origin/CSRF, async queue exclusion, and Bearer rejection on alias while keeping canonical intact", async () => {
     const app = new Hono();
-    app.use("*", webAliasAccessMiddleware(ALIAS_CONFIG, async () => true));
+    app.use(
+      "*",
+      webAliasAccessMiddleware(ALIAS_CONFIG, async () => true),
+    );
     mountAuthCapabilities(app, {
       env: ENV as never,
       auth: {
@@ -264,7 +267,10 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
     let capturedPendingActor: unknown = "unset";
 
     const app = new Hono();
-    app.use("*", webAliasAccessMiddleware(ALIAS_CONFIG, async () => true));
+    app.use(
+      "*",
+      webAliasAccessMiddleware(ALIAS_CONFIG, async () => true),
+    );
 
     const parseCookie = (request: Request) => {
       const raw = request.headers.get("cookie") ?? "";
@@ -477,7 +483,10 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
     vi.stubEnv("KOALA_PILOT", "1");
     const fixture = createMultiSpaceFixture();
     const app = new Hono();
-    app.use("*", webAliasAccessMiddleware(ALIAS_CONFIG, async () => true));
+    app.use(
+      "*",
+      webAliasAccessMiddleware(ALIAS_CONFIG, async () => true),
+    );
 
     // Real requestSessions({ auth, prisma }) path: auth.api.getSession applies the alias marker
     // bidirectionally (rejecting canonical sessions on alias and alias sessions on canonical).
@@ -525,11 +534,7 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       async (req) => (await readSession(req, true))?.user.id,
     );
     mountPageWebApp(app, { prisma: fixture.prisma as never, sessionActor });
-    mountPageAppRoutes(
-      app,
-      { prisma: fixture.prisma, sessionActor } as never,
-      () => "127.0.0.1",
-    );
+    mountPageAppRoutes(app, { prisma: fixture.prisma, sessionActor } as never, () => "127.0.0.1");
 
     const aliasHeaders = {
       "x-forwarded-host": "alias.example.test",
@@ -538,10 +543,9 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
     };
 
     // Bot avatar for foreign Space on alias -> 404 even without Space header
-    const foreignAvatar = await app.request(
-      `${BOT_AVATAR_FILE_PATH}/space_other_test/bot_1/ver1`,
-      { headers: aliasHeaders },
-    );
+    const foreignAvatar = await app.request(`${BOT_AVATAR_FILE_PATH}/space_other_test/bot_1/ver1`, {
+      headers: aliasHeaders,
+    });
     expect(foreignAvatar.status).toBe(404);
 
     // Pre-existing / canonical session on alias avatar -> 401 via real readSession
@@ -622,5 +626,401 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       Buffer.alloc(0),
     );
     await vi.waitFor(() => expect(upstreamUpgrade).toHaveBeenCalledOnce());
+  });
+
+  it("keeps org, Space, identity, session, and protected-route isolation when the restricted domain is the canonical origin", async () => {
+    vi.stubEnv("KOALA_PILOT", "1");
+    const CANONICAL_SF_CONFIG: WebAliasAccessConfig = {
+      origin: "https://apex.example.test",
+      host: "apex.example.test",
+      organizationId: "org_sf_fake",
+      spaceId: "space_sf_fake",
+      allowedUserIds: new Set(["user_owner_fake", "user_invitee_fake"]),
+      isCanonicalOrigin: true,
+    };
+    const CANONICAL_SF_ENV = {
+      ...ENV,
+      webOrigin: "https://apex.example.test",
+      apiUrl: "https://apex.example.test",
+      authUrl: "https://apex.example.test",
+      extraAuthOrigins: ["https://legacy.example.test"],
+    };
+
+    // Dummy multi-org owner (in both Secondfire and another org), nominated invitee (no Space yet),
+    // and excluded identity (even with membership in Secondfire Space).
+    const memberships = new Map<string, Set<string>>([
+      ["user_owner_fake", new Set(["space_sf_fake", "space_other_fake"])],
+      ["user_invitee_fake", new Set()],
+      ["user_excluded_fake", new Set(["space_sf_fake", "space_other_fake"])],
+    ]);
+    const spaceOrgs = new Map<string, string>([
+      ["space_sf_fake", "org_sf_fake"],
+      ["space_other_fake", "org_other_fake"],
+    ]);
+    const sessionMarkers = new Map<string, { value: string; expiresAt: Date }>([
+      [
+        webAliasSessionMarkerId("sess_owner_apex"),
+        {
+          value: webAliasSessionMarkerValue(CANONICAL_SF_CONFIG, "user_owner_fake"),
+          expiresAt: new Date(Date.now() + 3_600_000),
+        },
+      ],
+      [
+        webAliasSessionMarkerId("sess_invitee_apex"),
+        {
+          value: webAliasSessionMarkerValue(CANONICAL_SF_CONFIG, "user_invitee_fake"),
+          expiresAt: new Date(Date.now() + 3_600_000),
+        },
+      ],
+    ]);
+
+    const prisma = {
+      verification: {
+        findFirst: vi.fn(
+          async ({
+            where,
+          }: {
+            where: { identifier: string; value: string; expiresAt?: { gt: Date } };
+          }) => {
+            const stored = sessionMarkers.get(where.identifier);
+            if (!stored || stored.value !== where.value) return null;
+            if (where.expiresAt?.gt && !(stored.expiresAt > where.expiresAt.gt)) return null;
+            return { id: `ver_${where.identifier}` };
+          },
+        ),
+      },
+      spaceMember: {
+        findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+          const userId = where.userId as string;
+          const spaceId = where.spaceId as string | undefined;
+          const orgId = where.organizationId as string | undefined;
+          const userSpaces = memberships.get(userId) ?? new Set<string>();
+          const target = spaceId
+            ? userSpaces.has(spaceId)
+              ? spaceId
+              : undefined
+            : [...userSpaces][0];
+          if (!target) return null;
+          if (orgId && spaceOrgs.get(target) !== orgId) return null;
+          return { id: `sm_${userId}_${target}`, spaceId: target, space: { pausedAt: null } };
+        }),
+      },
+      invitation: {
+        findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+          if (
+            where.organizationId === "org_sf_fake" &&
+            where.email === "invitee@example.test" &&
+            where.status === "pending"
+          ) {
+            return { id: "inv_sf_fake" };
+          }
+          return null;
+        }),
+      },
+      bot: {
+        findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+          const spaceId = where.spaceId as string;
+          const spaceWhere = where.space as { organizationId?: string } | undefined;
+          if (spaceWhere?.organizationId && spaceOrgs.get(spaceId) !== spaceWhere.organizationId) {
+            return null;
+          }
+          return { color: "data:image/png;base64,iVBORw0KGgo=" };
+        }),
+      },
+      $queryRaw: vi.fn(async () => [{ visible: true }]),
+    };
+
+    const app = new Hono();
+    app.use(
+      "*",
+      webAliasAccessMiddleware(CANONICAL_SF_CONFIG, async () => true),
+    );
+    app.get("/health", (c) => c.json({ ok: true }));
+    app.get("/ready", (c) => c.json({ ok: true }));
+    app.get("/api/account/export", (c) => c.json({ ok: true }));
+    app.post("/api/auth/change-email", (c) => c.json({ ok: true }));
+    app.post("/api/auth/request-password-reset", (c) => c.json({ ok: true }));
+    app.get(CHAT_QUEUE_PATH, (c) => c.json({ ok: true }));
+
+    const parseCookie = (request: Request) => {
+      const raw = request.headers.get("cookie") ?? "";
+      const [uidPart = "", sidPart = ""] = raw.split(";").map((part) => part.trim());
+      const userId = uidPart.replace("uid=", "");
+      const sessionId = sidPart ? sidPart.replace("sid=", "") : `sess_${userId}`;
+      return userId ? { userId, sessionId } : null;
+    };
+
+    const auth = {
+      api: {
+        getSession: vi.fn(async ({ headers }: { headers: Headers }) => {
+          const raw = headers.get("cookie") ?? "";
+          const [uidPart = "", sidPart = ""] = raw.split(";").map((part) => part.trim());
+          const userId = uidPart.replace("uid=", "");
+          const sessionId = sidPart ? sidPart.replace("sid=", "") : `sess_${userId}`;
+          if (!userId) return { headers: new Headers(), response: null };
+          const restricted = currentWebAliasAccess();
+          const marker = sessionMarkers.get(webAliasSessionMarkerId(sessionId));
+          if (restricted) {
+            if (
+              !restricted.allowedUserIds.has(userId) ||
+              !marker ||
+              marker.expiresAt <= new Date() ||
+              marker.value !== webAliasSessionMarkerValue(restricted, userId)
+            ) {
+              return { headers: new Headers(), response: null };
+            }
+          } else if (marker) {
+            return { headers: new Headers(), response: null };
+          }
+          const email =
+            userId === "user_invitee_fake" ? "invitee@example.test" : `${userId}@example.test`;
+          return {
+            headers: new Headers(),
+            response: {
+              user: { id: userId, email, emailVerified: true },
+              session: { id: sessionId },
+            },
+          };
+        }),
+      },
+    };
+    const { readSession, readPendingAliasUser } = requestSessions({
+      auth: auth as never,
+      prisma: prisma as never,
+    });
+
+    const requestSession = async (request: Request) => {
+      const parsed = parseCookie(request);
+      if (!parsed) return null;
+      const email =
+        parsed.userId === "user_invitee_fake"
+          ? "invitee@example.test"
+          : `${parsed.userId}@example.test`;
+      const session = {
+        user: { id: parsed.userId, email, emailVerified: true },
+        session: { id: parsed.sessionId },
+      };
+      const restricted = currentWebAliasAccess();
+      const requestedSpace = request.headers.get("x-rakazo-space-id");
+      if (restricted) {
+        const resolved = await resolveWebAliasSession(
+          prisma as never,
+          request,
+          session,
+          requestedSpace,
+          restricted,
+        );
+        return resolved
+          ? { actor: resolved.actor, sessionId: session.session.id, spacePaused: false }
+          : null;
+      }
+      if (sessionMarkers.has(webAliasSessionMarkerId(parsed.sessionId))) return null;
+      const userSpaces = memberships.get(parsed.userId) ?? new Set<string>();
+      const chosen = requestedSpace
+        ? userSpaces.has(requestedSpace)
+          ? requestedSpace
+          : null
+        : ([...userSpaces][0] ?? null);
+      if (!chosen) return null;
+      return {
+        actor: {
+          userId: parsed.userId,
+          spaceId: chosen,
+          email,
+          isDeploymentOwner: false,
+        },
+        sessionId: session.session.id,
+        spacePaused: false,
+      };
+    };
+
+    let capturedPendingActor: unknown = "unset";
+    const base = os.$context<{
+      actor: { userId: string; spaceId: string } | null;
+      pendingAliasUser?: { userId: string };
+    }>();
+    const miniRouter = base.router({
+      bootstrap: base
+        .input(
+          z
+            .object({ spaceId: z.string().optional(), organizationId: z.string().optional() })
+            .optional(),
+        )
+        .handler(({ context, input }) => {
+          const restricted = currentWebAliasAccess();
+          if (restricted) assertWebAliasRpcInputAllowed(input, restricted);
+          if (!context.actor) throw new ORPCError("UNAUTHORIZED");
+          return { userId: context.actor.userId, spaceId: context.actor.spaceId };
+        }),
+      organizations: {
+        invitations: {
+          preview: base.input(z.object({ invitationId: z.string() })).handler(({ context }) => {
+            capturedPendingActor = context.actor;
+            const userId = context.actor?.userId ?? context.pendingAliasUser?.userId;
+            if (!userId) throw new ORPCError("UNAUTHORIZED");
+            return { ok: true, userId };
+          }),
+        },
+      },
+    });
+    mountRpcRoute(
+      app,
+      miniRouter as never,
+      requestSession as never,
+      CANONICAL_SF_ENV,
+      readPendingAliasUser,
+    );
+    mountBotAvatarFiles(
+      app,
+      prisma as never,
+      async (req) => (await readSession(req, true))?.user.id,
+    );
+
+    const apexHeaders = {
+      "x-forwarded-host": "apex.example.test",
+      host: "api:3001",
+      origin: "https://apex.example.test",
+      "content-type": "application/json",
+    };
+    const legacyHeaders = {
+      "x-forwarded-host": "legacy.example.test",
+      host: "api:3001",
+      origin: "https://legacy.example.test",
+      "content-type": "application/json",
+    };
+
+    // 1. Multi-org owner on canonical apex stays strictly within space_sf_fake; ID & other org preserved
+    const ownerApex = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { ...apexHeaders, cookie: "uid=user_owner_fake; sid=sess_owner_apex" },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(ownerApex.status).toBe(200);
+    await expect(ownerApex.json()).resolves.toEqual({
+      json: { userId: "user_owner_fake", spaceId: "space_sf_fake" },
+    });
+
+    const ownerForeignHeader = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...apexHeaders,
+        cookie: "uid=user_owner_fake; sid=sess_owner_apex",
+        "x-rakazo-space-id": "space_other_fake",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(ownerForeignHeader.status).toBe(403);
+
+    const ownerForeignInput = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { ...apexHeaders, cookie: "uid=user_owner_fake; sid=sess_owner_apex" },
+      body: JSON.stringify({ json: { organizationId: "org_other_fake" } }),
+    });
+    expect(ownerForeignInput.status).toBe(403);
+
+    const ownerForeignAvatar = await app.request(
+      `${BOT_AVATAR_FILE_PATH}/space_other_fake/bot_1/v1`,
+      {
+        headers: {
+          "x-forwarded-host": "apex.example.test",
+          host: "api:3001",
+          cookie: "uid=user_owner_fake; sid=sess_owner_apex",
+        },
+      },
+    );
+    expect(ownerForeignAvatar.status).toBe(404);
+
+    // 2. Pre-existing session (no apex marker) rejected on canonical apex, still works on legacy host
+    const preExistingOnApex = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { ...apexHeaders, cookie: "uid=user_owner_fake; sid=sess_preexisting_legacy" },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(preExistingOnApex.status).toBe(401);
+
+    const preExistingOnLegacy = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...legacyHeaders,
+        cookie: "uid=user_owner_fake; sid=sess_preexisting_legacy",
+        "x-rakazo-space-id": "space_other_fake",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(preExistingOnLegacy.status).toBe(200);
+    await expect(preExistingOnLegacy.json()).resolves.toEqual({
+      json: { userId: "user_owner_fake", spaceId: "space_other_fake" },
+    });
+
+    // Apex-issued session cannot cross over to the legacy host
+    const apexSessionOnLegacy = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...legacyHeaders,
+        cookie: "uid=user_owner_fake; sid=sess_owner_apex",
+        "x-rakazo-space-id": "space_other_fake",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(apexSessionOnLegacy.status).toBe(401);
+
+    // 3. Nominated invitee without Space membership: admitted only for invitation preview/accept
+    const authPolicy = createWebAliasAuthPolicy(prisma as never);
+    await expect(
+      authPolicy.isUserAdmitted(
+        { id: "user_invitee_fake", email: "invitee@example.test", emailVerified: true },
+        CANONICAL_SF_CONFIG,
+      ),
+    ).resolves.toBe(true);
+
+    const inviteeBootstrap = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { ...apexHeaders, cookie: "uid=user_invitee_fake; sid=sess_invitee_apex" },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(inviteeBootstrap.status).toBe(401);
+
+    const inviteePreview = await app.request("/rpc/organizations/invitations/preview", {
+      method: "POST",
+      headers: { ...apexHeaders, cookie: "uid=user_invitee_fake; sid=sess_invitee_apex" },
+      body: JSON.stringify({ json: { invitationId: "inv_sf_fake" } }),
+    });
+    expect(inviteePreview.status).toBe(200);
+    expect(capturedPendingActor).toBeNull();
+
+    // 4. Excluded identity (even if member of space_sf_fake) is refused everywhere on canonical apex
+    await expect(
+      authPolicy.isUserAdmitted(
+        { id: "user_excluded_fake", email: "user_excluded_fake@example.test", emailVerified: true },
+        CANONICAL_SF_CONFIG,
+      ),
+    ).resolves.toBe(false);
+    const excludedBootstrap = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { ...apexHeaders, cookie: "uid=user_excluded_fake; sid=sess_excluded" },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(excludedBootstrap.status).toBe(401);
+
+    // 5. Protected routes remain 403 on canonical apex and on missing external host, while /health & /ready stay 200
+    for (const [method, path] of [
+      ["GET", "/api/account/export"],
+      ["POST", "/api/auth/change-email"],
+      ["POST", "/api/auth/request-password-reset"],
+      ["GET", CHAT_QUEUE_PATH],
+    ] as const) {
+      const apexRes = await app.request(path, { method, headers: apexHeaders });
+      expect(apexRes.status, `${method} ${path} on canonical apex`).toBe(403);
+    }
+
+    const missingHostExport = await app.request("/api/account/export", {
+      headers: { host: "api:3001", cookie: "uid=user_owner_fake; sid=sess_owner_apex" },
+    });
+    expect(missingHostExport.status).toBe(403);
+
+    const healthRes = await app.request("/health", { headers: { host: "127.0.0.1:3001" } });
+    expect(healthRes.status).toBe(200);
+    const readyRes = await app.request("/ready", { headers: { host: "api:3001" } });
+    expect(readyRes.status).toBe(200);
   });
 });

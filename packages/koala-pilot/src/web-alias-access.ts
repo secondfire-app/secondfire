@@ -14,24 +14,27 @@ import { pilotCanEnterSpace } from "./data-levels.js";
 import { pilotEnabled } from "./runtime.js";
 
 export interface WebAliasAccessConfig {
-  /** Normalized public origin of the restricted web alias, e.g. `https://alias.example.test`. */
+  /** Normalized public origin of the restricted domain, e.g. `https://alias.example.test`. */
   origin: string;
   /** Lowercased `host` (`hostname[:port]` without default port), e.g. `alias.example.test`. */
   host: string;
-  /** Designated organization ID reachable on this alias. */
+  /** Designated organization ID reachable on this domain. */
   organizationId: string;
-  /** Designated Space ID reachable on this alias. */
+  /** Designated Space ID reachable on this domain. */
   spaceId: string;
-  /** Account IDs explicitly admitted to sign in and use this alias. */
+  /** Account IDs explicitly admitted to sign in and use this domain. */
   allowedUserIds: ReadonlySet<string>;
+  /**
+   * True when the restricted origin is also the deployment's canonical `WEB_ORIGIN`.
+   * Keeps organization/Space/identity isolation active as a server rule even when
+   * external host headers are absent or an untrusted peer spoofs `X-Forwarded-Host`.
+   */
+  isCanonicalOrigin?: boolean;
 }
 
 const aliasScope = new AsyncLocalStorage<WebAliasAccessConfig | null>();
 
-export function runWithWebAliasAccess<T>(
-  config: WebAliasAccessConfig | null,
-  fn: () => T,
-): T {
+export function runWithWebAliasAccess<T>(config: WebAliasAccessConfig | null, fn: () => T): T {
   return aliasScope.run(config, fn);
 }
 
@@ -53,12 +56,16 @@ export function webAliasSessionMarkerValue(
 }
 
 /**
- * Loads the optional restricted web-alias binding from environment variables.
+ * Loads the optional restricted web-domain binding from environment variables.
  * Returns `null` when none of the `KOALA_WEB_ALIAS_*` variables are set.
  * Throws if partially or invalidly configured so a misconfiguration fails closed.
+ * When `canonicalWebOrigin` (or `source.WEB_ORIGIN`) matches the configured origin,
+ * `isCanonicalOrigin` is set to `true` so isolation remains enforced independently
+ * of whether the domain is an alias or the canonical origin.
  */
 export function loadWebAliasAccessConfig(
   source: NodeJS.ProcessEnv = process.env,
+  canonicalWebOrigin?: string,
 ): WebAliasAccessConfig | null {
   const rawOrigin = source.KOALA_WEB_ALIAS_ORIGIN?.trim() ?? "";
   const organizationId = source.KOALA_WEB_ALIAS_ORGANIZATION_ID?.trim() ?? "";
@@ -96,12 +103,17 @@ export function loadWebAliasAccessConfig(
     throw new Error("KOALA_WEB_ALIAS_ALLOWED_USER_IDS must list at least one user id");
   }
 
+  const rawCanonical = (canonicalWebOrigin ?? source.WEB_ORIGIN ?? "").trim();
+  const parsedCanonical = rawCanonical ? URL.parse(rawCanonical) : null;
+  const isCanonicalOrigin = Boolean(parsedCanonical && parsedCanonical.origin === parsed.origin);
+
   return {
     origin: parsed.origin,
     host: parsed.host.toLowerCase(),
     organizationId,
     spaceId,
     allowedUserIds,
+    ...(isCanonicalOrigin ? { isCanonicalOrigin: true } : {}),
   };
 }
 
@@ -137,11 +149,54 @@ function readHeader(headers: HeaderReader, name: string): string | null {
   return typeof value === "string" ? value : null;
 }
 
+function stripHostPort(host: string): string {
+  if (!host) return "";
+  if (host.startsWith("[")) {
+    const end = host.indexOf("]");
+    return end === -1 ? host : host.slice(0, end + 1);
+  }
+  const colon = host.indexOf(":");
+  return colon === -1 ? host : host.slice(0, colon);
+}
+
+function isInternalOrMissingHost(host: string): boolean {
+  const name = stripHostPort(host);
+  if (!name) return true;
+  if (name === "localhost" || name === "127.0.0.1" || name === "[::1]") return true;
+  return !name.includes(".");
+}
+
 /**
- * Determines whether a request targets the configured restricted web alias.
+ * Allows unauthenticated internal container liveness/readiness probes (`/health`, `/ready`)
+ * to bypass canonical-origin fail-closed enforcement when no external host, origin, or auth
+ * headers are present.
+ */
+export function isInternalHealthProbe(
+  method: string,
+  pathname: string,
+  headers: HeaderReader,
+  config: WebAliasAccessConfig,
+): boolean {
+  if (!config.isCanonicalOrigin) return false;
+  const upper = method.toUpperCase();
+  if (upper !== "GET" && upper !== "HEAD") return false;
+  if (pathname !== "/health" && pathname !== "/ready") return false;
+  const host = normalizeHostHeader(readHeader(headers, "host"));
+  if (host === config.host || !isInternalOrMissingHost(host)) return false;
+  if (readHeader(headers, "x-forwarded-host")?.trim()) return false;
+  if (readHeader(headers, "origin")?.trim()) return false;
+  if (readHeader(headers, "cookie")?.trim()) return false;
+  if (readHeader(headers, "authorization")?.trim()) return false;
+  return true;
+}
+
+/**
+ * Determines whether a request targets the configured restricted domain.
  * Fail-closed: matches `Host`, `Origin`, or `X-Forwarded-Host` (when from a trusted
- * proxy, or when an untrusted peer claims the alias host without a canonical `Origin`).
- * Untrusted peers sending a canonical `Host` and `Origin` stay canonical.
+ * proxy, or when an untrusted peer claims the restricted host without another `Origin`).
+ * When `config.isCanonicalOrigin` is true, requests without an explicit external host
+ * identifying a separate transition origin (or with an untrusted `X-Forwarded-Host`)
+ * also fail closed to the restricted policy.
  */
 export function isWebAliasRequest(
   headers: HeaderReader,
@@ -149,7 +204,8 @@ export function isWebAliasRequest(
   options: { trustedProxy: boolean },
 ): boolean {
   if (!config) return false;
-  if (normalizeHostHeader(readHeader(headers, "host")) === config.host) return true;
+  const normalizedHost = normalizeHostHeader(readHeader(headers, "host"));
+  if (normalizedHost === config.host) return true;
   const origin = readHeader(headers, "origin");
   if (origin) {
     const parsed = URL.parse(origin);
@@ -159,12 +215,20 @@ export function isWebAliasRequest(
   }
   const forwardedHost = readHeader(headers, "x-forwarded-host");
   if (forwardedHost) {
-    const matchesAlias = forwardedHost
+    const forwardedEntries = forwardedHost
       .split(",")
-      .some((entry) => normalizeHostHeader(entry) === config.host);
+      .map((entry) => normalizeHostHeader(entry))
+      .filter(Boolean);
+    const matchesAlias = forwardedEntries.some((entry) => entry === config.host);
     if (matchesAlias && (options.trustedProxy || !origin)) {
       return true;
     }
+    if (config.isCanonicalOrigin && options.trustedProxy && forwardedEntries.length > 0) {
+      return false;
+    }
+  }
+  if (config.isCanonicalOrigin) {
+    return isInternalOrMissingHost(normalizedHost);
   }
   return false;
 }
@@ -399,10 +463,7 @@ export function isWebAliasRpcProcedureAllowed(
  * Recursively rejects any RPC input parameter naming a Space or Organization
  * other than the alias's designated target.
  */
-export function assertWebAliasRpcInputAllowed(
-  input: unknown,
-  config: WebAliasAccessConfig,
-): void {
+export function assertWebAliasRpcInputAllowed(input: unknown, config: WebAliasAccessConfig): void {
   const visit = (value: unknown, depth: number) => {
     if (depth > 8 || value === null || typeof value !== "object") return;
     if (Array.isArray(value)) {
@@ -514,9 +575,7 @@ export async function hasWebAliasAdmission(
     const canEnter =
       options.canEnterSpace ??
       ((actor: { userId: string; spaceId: string }) =>
-        pilotEnabled()
-          ? pilotCanEnterSpace(prisma as PrismaClient, actor)
-          : Promise.resolve(true));
+        pilotEnabled() ? pilotCanEnterSpace(prisma as PrismaClient, actor) : Promise.resolve(true));
     return canEnter({ userId: user.id, spaceId: config.spaceId });
   }
 
@@ -630,9 +689,7 @@ export async function acceptWebAliasOrganizationInvitation(
   const canEnter =
     input.canEnterSpace ??
     ((actor: { userId: string; spaceId: string }) =>
-      pilotEnabled()
-        ? pilotCanEnterSpace(prisma as PrismaClient, actor)
-        : Promise.resolve(true));
+      pilotEnabled() ? pilotCanEnterSpace(prisma as PrismaClient, actor) : Promise.resolve(true));
 
   const { organizationId, spaceMemberCreated } = await prisma.$transaction(async (tx) => {
     const invitation = await findAliasInvitation(tx, { ...input, now });

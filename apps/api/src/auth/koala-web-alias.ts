@@ -6,16 +6,17 @@ import type { PrismaClient } from "@rakazo/db";
 import { requireMembershipStatus } from "@rakazo/db";
 import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import type { WebAliasAccessConfig } from "@rakazo/koala-pilot/web-alias-access";
 import {
   currentWebAliasAccess,
   hasWebAliasAdmission,
+  isInternalHealthProbe,
   isWebAliasAuthPathAllowed,
   isWebAliasHttpPathAllowed,
   isWebAliasOriginAllowed,
   isWebAliasRequest,
   loadWebAliasAccessConfig,
   runWithWebAliasAccess,
-  type WebAliasAccessConfig,
   webAliasSessionMarkerId,
   webAliasSessionMarkerValue,
 } from "@rakazo/koala-pilot/web-alias-access";
@@ -47,6 +48,10 @@ export function webAliasAccessMiddleware(
     };
   }
   return async (c, next) => {
+    if (isInternalHealthProbe(c.req.method, c.req.path, c.req.raw.headers, config)) {
+      await next();
+      return;
+    }
     const peer = socketPeer(c);
     // In-process test requests have no socket peer; real sockets must be in TRUSTED_PROXIES.
     const trustedProxy = peer === undefined ? true : await isTrustedProxy(peer);
@@ -90,7 +95,10 @@ export function createWebAliasAuthPolicy(prisma: PrismaClient): WebAliasAuthPoli
 export async function resolveWebAliasSession(
   prisma: PrismaClient,
   request: Request,
-  session: { user: { id: string; email: string }; session: { id: string; activeOrganizationId?: string | null } },
+  session: {
+    user: { id: string; email: string };
+    session: { id: string; activeOrganizationId?: string | null };
+  },
   requestedSpaceId: string | null | undefined,
   alias: WebAliasAccessConfig,
 ): Promise<{ actor: Actor; spacePaused?: boolean } | null> {

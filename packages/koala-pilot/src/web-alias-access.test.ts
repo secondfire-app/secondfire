@@ -3,10 +3,12 @@ import { currentDbContext } from "@rakazo/db";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatRequest } from "./chat/http.js";
+import type { WebAliasAccessConfig } from "./web-alias-access.js";
 import {
   acceptWebAliasOrganizationInvitation,
   assertWebAliasRpcInputAllowed,
   hasWebAliasAdmission,
+  isInternalHealthProbe,
   isWebAliasAuthPathAllowed,
   isWebAliasHttpPathAllowed,
   isWebAliasOriginAllowed,
@@ -15,7 +17,6 @@ import {
   loadWebAliasAccessConfig,
   previewWebAliasOrganizationInvitation,
   runWithWebAliasAccess,
-  type WebAliasAccessConfig,
   webAliasAuthCapabilities,
   webAliasInvitationUrl,
   webAliasSessionMarkerId,
@@ -392,13 +393,7 @@ describe("alias admission and invitation lifecycle fixtures", () => {
           };
         }),
         updateMany: vi.fn(
-          async ({
-            where,
-            data,
-          }: {
-            where: Record<string, unknown>;
-            data: { status: string };
-          }) => {
+          async ({ where, data }: { where: Record<string, unknown>; data: { status: string } }) => {
             const gt = (where.expiresAt as { gt?: Date } | undefined)?.gt;
             if (
               where.id === "inv_1" &&
@@ -785,5 +780,107 @@ describe("chatRequest confinement on the restricted web alias", () => {
     await expect(okRes.json()).resolves.toEqual({ ok: true, spaceId: "space_alias_test" });
     expect(sessionActor).toHaveBeenCalledTimes(2);
     expect(handlerReached).toHaveBeenCalledOnce();
+  });
+
+  it("enforces the same isolation policy when the restricted domain is also the canonical WEB_ORIGIN", () => {
+    const canonicalConfig = loadWebAliasAccessConfig(
+      {
+        WEB_ORIGIN: "https://apex.example.test",
+        KOALA_WEB_ALIAS_ORIGIN: "https://apex.example.test",
+        KOALA_WEB_ALIAS_ORGANIZATION_ID: "org_sf_fake",
+        KOALA_WEB_ALIAS_SPACE_ID: "space_sf_fake",
+        KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_fake,user_invitee_fake",
+      },
+      "https://apex.example.test",
+    );
+    expect(canonicalConfig).not.toBeNull();
+    expect(canonicalConfig!.isCanonicalOrigin).toBe(true);
+
+    const aliasOnlyConfig = loadWebAliasAccessConfig(
+      {
+        WEB_ORIGIN: "https://legacy.example.test",
+        KOALA_WEB_ALIAS_ORIGIN: "https://apex.example.test",
+        KOALA_WEB_ALIAS_ORGANIZATION_ID: "org_sf_fake",
+        KOALA_WEB_ALIAS_SPACE_ID: "space_sf_fake",
+        KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_fake,user_invitee_fake",
+      },
+      "https://legacy.example.test",
+    );
+    expect(aliasOnlyConfig!.isCanonicalOrigin).toBeUndefined();
+
+    // Direct or proxied requests to the canonical restricted origin match
+    expect(
+      isWebAliasRequest({ host: "apex.example.test" }, canonicalConfig, { trustedProxy: true }),
+    ).toBe(true);
+    expect(
+      isWebAliasRequest(
+        { host: "api:3001", "x-forwarded-host": "apex.example.test" },
+        canonicalConfig,
+        { trustedProxy: true },
+      ),
+    ).toBe(true);
+
+    // Missing external host or untrusted spoofed X-Forwarded-Host fails closed when canonical
+    expect(isWebAliasRequest({ host: "api:3001" }, canonicalConfig, { trustedProxy: true })).toBe(
+      true,
+    );
+    expect(
+      isWebAliasRequest({ host: "127.0.0.1:3001" }, canonicalConfig, { trustedProxy: false }),
+    ).toBe(true);
+    expect(
+      isWebAliasRequest(
+        { host: "api:3001", "x-forwarded-host": "legacy.example.test" },
+        canonicalConfig,
+        { trustedProxy: false },
+      ),
+    ).toBe(true);
+    expect(
+      isWebAliasRequest(
+        { host: "api:3001", origin: "https://evil.example.test" },
+        canonicalConfig,
+        { trustedProxy: false },
+      ),
+    ).toBe(true);
+
+    // Separate transition host stays distinct when routed by a trusted proxy or direct Host
+    expect(
+      isWebAliasRequest(
+        { host: "api:3001", "x-forwarded-host": "legacy.example.test" },
+        canonicalConfig,
+        { trustedProxy: true },
+      ),
+    ).toBe(false);
+    expect(
+      isWebAliasRequest({ host: "legacy.example.test" }, canonicalConfig, { trustedProxy: true }),
+    ).toBe(false);
+
+    // Internal unauthenticated health/readiness probes pass through; external or cookie-bearing do not
+    expect(
+      isInternalHealthProbe("GET", "/health", { host: "127.0.0.1:3001" }, canonicalConfig!),
+    ).toBe(true);
+    expect(isInternalHealthProbe("GET", "/ready", { host: "api:3001" }, canonicalConfig!)).toBe(
+      true,
+    );
+    expect(
+      isInternalHealthProbe("GET", "/health", { host: "apex.example.test" }, canonicalConfig!),
+    ).toBe(false);
+    expect(
+      isInternalHealthProbe(
+        "GET",
+        "/health",
+        { host: "127.0.0.1:3001", cookie: "s=1" },
+        canonicalConfig!,
+      ),
+    ).toBe(false);
+
+    // Invitations for the designated organization point to the canonical apex
+    expect(
+      webAliasInvitationUrl(
+        "org_sf_fake",
+        "inv_canonical_1",
+        "https://apex.example.test",
+        canonicalConfig,
+      ),
+    ).toBe("https://apex.example.test/join/inv_canonical_1");
   });
 });
