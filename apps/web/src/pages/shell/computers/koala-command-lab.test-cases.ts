@@ -291,4 +291,27 @@ export function testCommandLab(
     expect(lab()?.dataset.commandPreview).toBe("stopped");
     expect(action()).toBeNull();
   });
+
+  it("shows an error when Confirm fails and clears it on the next action", async () => {
+    const confirmButton = () =>
+      lab()?.querySelector<HTMLButtonElement>('[data-command-action="confirm"]');
+    const props: Props = {
+      computer: { ...computer, kind: "docker", mode: "team" },
+      embeddedScreenUrl: view,
+      screenFrameKey: "0:0",
+      onConfirmCommand: vi.fn(async () => {
+        throw new Error("Computer is updating.");
+      }),
+    };
+    await render(props);
+    await act(async () => action()!.click());
+    await act(async () => {
+      confirmButton()!.click();
+      await Promise.resolve();
+    });
+    expect(lab()?.dataset.commandPreview).toBe("ready");
+    expect(lab()?.querySelector('[role="alert"]')?.textContent).toBe("Computer is updating.");
+    await act(async () => action()!.click());
+    expect(lab()?.querySelector('[role="alert"]')).toBeNull();
+  });
 }

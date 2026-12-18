@@ -44,6 +44,10 @@
       "context": "computer command preview",
       "translation": "Confirm"
     },
+    "baPD5G": {
+      "message": "Could not run command",
+      "translation": "Could not run command"
+    },
     "6Qf1x4": {
       "message": "Preview only",
       "translation": "Preview only"
@@ -503,6 +507,10 @@
       "message": "Confirm",
       "context": "computer command preview",
       "translation": "Conferma"
+    },
+    "baPD5G": {
+      "message": "Could not run command",
+      "translation": "Impossibile eseguire il comando"
     },
     "6Qf1x4": {
       "message": "Preview only",

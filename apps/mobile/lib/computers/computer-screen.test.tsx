@@ -1580,5 +1580,31 @@ describe("computer screen", () => {
       expect(view.textContent).toContain("Test command");
       expect(buttonByLabel(view, "Scroll down")).toBeDefined();
     });
+
+    it("shows an error message on mobile when Confirm fails", async () => {
+      const viewUrl = "https://api.example.test/novnc/session/view/token-1/embed.html";
+      const currentStatus = labStatus("team");
+      rpc.mockImplementation((method: string) => {
+        if (method === "computer/status" || method === "computer/boot") {
+          return Promise.resolve(currentStatus);
+        }
+        if (method === "computer/screenUrl") return Promise.resolve({ url: viewUrl });
+        if (method === "computer/confirmCommand") {
+          return Promise.reject(new Error("Computer is updating."));
+        }
+        return Promise.resolve({});
+      });
+
+      const view = await render();
+      await act(async () =>
+        view.querySelector<HTMLButtonElement>('[aria-label="Open computer"]')?.click(),
+      );
+      await settle();
+
+      await act(async () => buttonByLabel(view, "Scroll down")?.click());
+      await act(async () => buttonByLabel(view, "Confirm")?.click());
+      await settle();
+      expect(view.textContent).toContain("Computer is updating.");
+    });
   });
 });

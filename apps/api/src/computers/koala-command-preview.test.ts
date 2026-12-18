@@ -181,6 +181,7 @@ describe("executeConfirmedComputerCommand", () => {
 
     for (const bad of [
       makeDeps(makeComputer({ state: "stopped" })),
+      makeDeps(makeComputer({ maintenanceId: "maint-1" })),
       makeDeps(makeComputer({ kind: "desktop" })),
       makeDeps(makeComputer({ kind: "unavailable" })),
       makeDeps(makeComputer({ controlHolder: "user", controlUserId: "user-2" })),

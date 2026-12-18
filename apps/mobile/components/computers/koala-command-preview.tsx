@@ -4,6 +4,7 @@ import { commandPreview, syncCommandPreview } from "@rakazo/chat-ui/command-prev
 import type { ComputerStatus } from "@rakazo/contracts";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
+import { errorText } from "../../lib/api/user-error";
 import { useMobileTokens } from "../../lib/native/native";
 import { NativeActionButton } from "../native/native-action-button";
 
@@ -72,10 +73,12 @@ export function MobileCommandPreview({
     frameKey,
     state: "ready",
   }));
+  const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const current = syncCommandPreview(session, { botId, computerId, frameKey, inControl, visible });
   if (current !== session) {
     setSession(current);
+    if (error !== null) setError(null);
   }
   useEffect(() => {
     if (current.state !== "running" && abortRef.current) {
@@ -103,6 +106,7 @@ export function MobileCommandPreview({
   const stop = () => {
     abortRef.current?.abort();
     abortRef.current = null;
+    setError(null);
     dispatch("stop");
   };
   const confirm = () => {
@@ -110,21 +114,30 @@ export function MobileCommandPreview({
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    setError(null);
     dispatch("confirm");
-    void onConfirm(controller.signal)
-      .catch(() => undefined)
-      .finally(() => {
+    void onConfirm(controller.signal).then(
+      () => {
         if (abortRef.current === controller) {
           abortRef.current = null;
           dispatch("complete");
         }
-      });
+      },
+      (err: unknown) => {
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+          if (!controller.signal.aborted) {
+            setError(errorText(err, t`Could not run command`));
+          }
+          dispatch("complete");
+        }
+      },
+    );
   };
   const { state } = current;
   return (
     <View
       testID="command-preview-bar"
-      accessibilityLabel={state}
       style={{
         flexDirection: "row",
         alignItems: "center",
@@ -155,13 +168,19 @@ export function MobileCommandPreview({
             {t`Test command`}
           </Text>
         )}
+        {error ? (
+          <Text style={{ color: tokens.destructive, fontSize: 12, marginTop: 2 }}>{error}</Text>
+        ) : null}
       </View>
       {state === "ready" ? (
         <NativeActionButton
           label={t`Scroll down`}
           prominence="secondary"
           fill={false}
-          onPress={() => dispatch("propose")}
+          onPress={() => {
+            setError(null);
+            dispatch("propose");
+          }}
         />
       ) : state === "proposed" || state === "running" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

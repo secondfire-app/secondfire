@@ -95,6 +95,9 @@ export async function executeConfirmedComputerCommand(
   if (computer?.state !== "running" || !computer.providerRef) {
     throw new ClientError("CONFLICT", "Computer is not running.");
   }
+  if (computer.maintenanceId) {
+    throw new ClientError("CONFLICT", "Computer is updating.");
+  }
   const capabilities = deps.capabilitiesOf(computer.kind);
   if (capabilities.runsOnUserMachine || capabilities.unavailable) {
     throw new ClientError("CONFLICT", "Computer does not support remote screen commands.");
