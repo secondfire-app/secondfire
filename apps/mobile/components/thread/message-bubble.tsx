@@ -3,7 +3,12 @@ import { ChatMarkdown, MarkdownLongPressContext, withBlockMentions } from "@raka
 import type { LoginFieldInput, MessageBlock } from "@rakazo/contracts";
 import { isAttachmentAudioMimeType } from "@rakazo/contracts";
 import type { ChildBotBlock, PeerExchange } from "@rakazo/core";
-import { isApprovalAskBlock, isQuestionAskBlock, messagingProviderLabel } from "@rakazo/core";
+import {
+  isApprovalAskBlock,
+  isQuestionAskBlock,
+  messagingProviderLabel,
+  productOffset,
+} from "@rakazo/core";
 import { senderTint } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import type { ComponentProps, ReactNode } from "react";
@@ -177,6 +182,10 @@ function MessageBubbleBody(props: ComponentProps<typeof MessageBubbleContent>) {
           items={first.items}
           actionProps={props.actionProps}
           target={target}
+          cart={{
+            messageId: message.id,
+            offset: productOffset(message.blocks, message.blocks.indexOf(first)),
+          }}
         />
       );
     if (first.kind === "app")

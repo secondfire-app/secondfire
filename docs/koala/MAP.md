@@ -26,7 +26,7 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
-The December 2026 integration moves the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0. Installation and service activation remain separate.
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, and then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag. Installation and service activation remain separate.
 
 ## Features
 
@@ -608,7 +608,7 @@ Opening panels mounts the pages. Guests checks the tools in the team turn.
 
 Whoever uses Koala opens the Guide and reads the News the install published. The agent can read them too.
 
-The Guide covers queued chat messages, voice calls from the composer, live calls that stop when the caller speaks, messaging voice notes, tool search limits, page routine buttons, memory archive download, the managed Linux desktop (clean desktop, centered bottom bar, preview-only hint and double-density display), temporary Linux computers for space members, teaching on the computer, Mac app updates when configured, saved servers in the computer app, Point and Ask on the computer app, customizable avatars, who can use or edit an agent (including sharing private-per-member bots on web, desktop and mobile), automatic organization member enrollment and guest restrictions in Organization policies, agent and routine models with company model policies and fallbacks in Settings, and app connection cards. A local program in the model list is described only when that install shows it. Send feedback stays out because the account menu hides it.
+The Guide covers queued chat messages, voice calls from the composer, live calls that stop when the caller speaks, messaging voice notes, tool search limits, page routine buttons, routines paused after bot events were removed, memory archive download, the managed Linux desktop (clean desktop, centered bottom bar, preview-only hint and double-density display), temporary Linux computers for space members, teaching on the computer, Mac app updates when configured, saved servers in the computer app, Point and Ask on the computer app, customizable avatars, who can use or edit an agent (including sharing private-per-member bots on web, desktop and mobile), automatic organization member enrollment and guest restrictions in Organization policies, agent and routine models with company model policies and fallbacks in Settings, and app connection cards. A local program in the model list is described only when that install shows it. Send feedback stays out because the account menu hides it.
 
 **Activation.** `KOALA_PILOT=1` exposes the menu entries. `KOALA_NEWS_FILE` supplies the news and enables the `read_news` tool. Tickets belong to upstream, are translated, and are limited to insiders by the Guests hooks.
 

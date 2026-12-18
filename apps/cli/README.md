@@ -5,7 +5,7 @@ Chat with your [Secondfire](https://secondfire.app) bots and delegate tasks from
 
 ## Install
 
-Requires Node.js 24 or later.
+Requires Node.js 24.24.0 or newer in the 24.x line, or Node.js 26.15.1 or newer.
 
 ```sh
 npm install --global @rakazo/cli

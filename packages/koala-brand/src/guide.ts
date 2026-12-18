@@ -190,12 +190,8 @@ Una routine che usa il tuo computer non parte da quel pulsante. Avviala da **Rou
   [
     "routine",
     "Routine",
-    `## Avviare più routine con un evento
-Chiedi a un tuo agente di inviare un evento quando termina un controllo. Chiedi agli altri di avviare le loro routine quando ricevono quell’evento. Per esempio, un agente può registrare ogni esito e un altro avvisarti solo se il controllo fallisce.
-
-Gli agenti devono essere tuoi, nello stesso spazio e con la stessa modalità di privacy della chat. Un agente può inviare eventi solo dalla chat diretta con te o da una routine periodica. Un evento non può generarne un altro. Ogni routine può ascoltare fino a 10 eventi.
-
-Sul web, nell’app per computer e sul telefono trovi **Evento del bot** nell’elenco delle routine. Apri la routine per vedere l’elenco degli eventi e i filtri. Puoi rimuovere un evento alla volta. Per salvare, lascia almeno una condizione di avvio.
+    `## Routine avviate da un evento del bot
+Gli agenti non inviano più eventi alle routine. Una routine che partiva solo da un evento del bot ora è in pausa. Aggiungi un’altra condizione di avvio, per esempio un orario, poi riattivala. Gli orari, gli altri avvii, i messaggi diretti e i passaggi di lavoro fra agenti funzionano come prima.
 
 Per controllare le istruzioni di una routine lunga, chiedi all’agente che la esegue di leggerle per intero.`,
   ],
