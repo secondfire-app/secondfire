@@ -76,15 +76,21 @@ export function createWindowWatch<P>(
 
     /**
      * Only the newest proposal can run. A newer one dismisses the older question, aborts its
-     * input if it is acting, and acts only after it has finished.
+     * input if it is acting, and acts only after it has finished. Cancelling the request
+     * dismisses its question and input too.
      */
-    async propose(proposal: P): Promise<WindowWatchOutcome> {
+    async propose(proposal: P, request?: AbortSignal): Promise<WindowWatchOutcome> {
       const target = current();
       if (!target) return "stopped";
       latest?.abort();
       const mine = new AbortController();
       latest = mine;
-      const signal = AbortSignal.any([mine.signal, halted, target.signal]);
+      const signal = AbortSignal.any([
+        mine.signal,
+        halted,
+        target.signal,
+        ...(request ? [request] : []),
+      ]);
       const yes = await deps.confirm(share.app, proposal, signal).catch(() => false);
       if (mine.signal.aborted) return "superseded";
       if (!current()) return "stopped";

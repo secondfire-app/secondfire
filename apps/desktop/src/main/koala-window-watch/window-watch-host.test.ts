@@ -34,7 +34,9 @@ function fakeMac(options: { allowWatch?: boolean; allowProposal?: boolean } = {}
     close: async () => undefined,
   };
   const confirmWatch = vi.fn(async () => options.allowWatch ?? true);
-  const confirmProposal = vi.fn(async () => options.allowProposal ?? true);
+  const confirmProposal = vi.fn(
+    async (_app: string, _proposal: unknown, _signal: AbortSignal) => options.allowProposal ?? true,
+  );
   const host = createDesktopWindowWatch({
     share: () => share,
     target: (grant): LiveWindowTarget | undefined =>
@@ -119,6 +121,24 @@ describe("desktop window watch", () => {
         { snapshot: "s", width: 101, height: 51 },
       ),
     ).toEqual([{ kind: "scroll", direction: "up", amount: 3, x: 0, y: 50 }]);
+  });
+
+  it("dismisses the Mac question when the phone cancels its proposal", async () => {
+    const mac = fakeMac();
+    await phone(mac.host.watch("space-a", never()), 1);
+    let question: AbortSignal | undefined;
+    mac.confirmProposal.mockImplementationOnce(async (_app, _proposal, signal: AbortSignal) => {
+      question = signal;
+      await new Promise((resolve) => signal.addEventListener("abort", resolve));
+      return false;
+    });
+    const request = new AbortController();
+    const outcome = mac.host.propose("space-a", click, request.signal);
+    await vi.waitFor(() => expect(question).toBeDefined());
+    request.abort();
+    expect(await outcome).not.toBe("applied");
+    expect(question?.aborted).toBe(true);
+    expect(mac.acted).toEqual([]);
   });
 
   it("ends on Stop from the phone or the Mac, and a new share asks again", async () => {

@@ -26,7 +26,7 @@ export default function KoalaWindowWatch() {
   const [deviceId, setDeviceId] = useState<string>();
   const [frame, setFrame] = useState<string>();
   const [shown, setShown] = useState({ width: 0, height: 0 });
-  const [ratio, setRatio] = useState(16 / 10);
+  const [image, setImage] = useState({ width: 16, height: 10 });
   const [status, setStatus] = useState<string>();
   const watching = useRef<AbortController | undefined>(undefined);
   useSpaceChanges("windowWatch", () => refetch(), !deviceId);
@@ -132,6 +132,7 @@ export default function KoalaWindowWatch() {
               const point = tapPoint(
                 { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY },
                 shown,
+                image,
               );
               if (point) void propose({ kind: "click", ...point });
             }}
@@ -140,9 +141,9 @@ export default function KoalaWindowWatch() {
               source={{ uri: `data:image/jpeg;base64,${frame}` }}
               onLoad={(event) => {
                 const { width, height } = event.nativeEvent.source;
-                if (width > 0 && height > 0) setRatio(width / height);
+                if (width > 0 && height > 0) setImage({ width, height });
               }}
-              style={{ width: "100%", aspectRatio: ratio, borderRadius: 10 }}
+              style={{ width: "100%", aspectRatio: image.width / image.height, borderRadius: 10 }}
               resizeMode="contain"
             />
           </Pressable>

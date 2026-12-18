@@ -122,8 +122,8 @@ export function createDesktopWindowWatch(deps: DesktopWindowWatchDeps): WindowWa
       }
       yield* current.watch.frames(signal);
     },
-    async propose(spaceId, proposal) {
-      return (await live(spaceId)?.watch.propose(proposal)) ?? "stopped";
+    async propose(spaceId, proposal, signal) {
+      return (await live(spaceId)?.watch.propose(proposal, signal)) ?? "stopped";
     },
     stop(spaceId) {
       if (session?.watch.spaceId !== spaceId) return;
