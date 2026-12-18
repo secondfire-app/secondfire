@@ -3,23 +3,46 @@ import { Trans } from "@lingui/react/macro";
 import type { ComputerStatus } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { ArrowDown, Square } from "lucide-react";
-import { useReducer } from "react";
+import { useState } from "react";
 import { proxiedScreenCapability } from "../../../lib/computers/computer-screen";
-import { commandPreview } from "./koala-command-preview";
+import type { PreviewSession } from "./koala-command-preview";
+import { commandPreview, syncCommandPreview } from "./koala-command-preview";
 
+// This component has no reference to the frame, control request or input transport.
 export function CommandLab({
+  active,
   computer,
   botId,
   url,
+  hasControl,
+  frameKey,
 }: {
-  computer: ComputerStatus;
+  active: boolean;
+  computer: ComputerStatus | null;
   botId: string;
   url: string | null;
+  hasControl: boolean;
+  frameKey?: string;
 }) {
+  const computerId = computer && computer.botId === botId ? (computer.computerId ?? null) : null;
+  const inControl =
+    hasControl ||
+    Boolean(computer && computer.botId === botId && computer.controlHolder !== "none") ||
+    proxiedScreenCapability(url)?.policy === "control";
+  const [session, setSession] = useState<PreviewSession>(() => ({
+    botId,
+    computerId,
+    frameKey,
+    state: "ready",
+  }));
+  const current = syncCommandPreview(session, { botId, computerId, frameKey, inControl });
+  if (current !== session) {
+    setSession(current);
+  }
   if (
-    !computer.commandPreviewLab ||
-    !computer.computerId ||
-    computer.botId !== botId ||
+    !active ||
+    !computer?.commandPreviewLab ||
+    !computerId ||
     computer.controlHolder !== "none" ||
     computer.busyBotName ||
     computer.takeoverRequested ||
@@ -27,12 +50,15 @@ export function CommandLab({
   ) {
     return null;
   }
-  return <CommandPreview key={`${botId}:${computer.computerId}`} />;
-}
 
-// This component has no reference to the frame, control request or input transport.
-function CommandPreview() {
-  const [state, dispatch] = useReducer(commandPreview, "ready");
+  const dispatch = (event: "propose" | "stop") => {
+    setSession((prev) => {
+      const synced = syncCommandPreview(prev, { botId, computerId, frameKey, inControl });
+      const nextState = commandPreview(synced.state, event);
+      return nextState === synced.state ? synced : { ...synced, state: nextState };
+    });
+  };
+  const { state } = current;
   return (
     <div
       data-command-preview={state}

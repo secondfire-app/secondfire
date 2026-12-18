@@ -205,14 +205,14 @@ export function ComputerOverlay({
           </div>
         </div>
         {/* KOALA: command-lab */}
-        {preview && computer && !heldScreen && !composerRunning && !booting && !teachBusy ? (
-          <CommandLab
-            key={screenFrameKey}
-            computer={computer}
-            botId={bot.id}
-            url={embeddedScreenUrl}
-          />
-        ) : null}
+        <CommandLab
+          active={preview && !heldScreen && !composerRunning && !booting && !teachBusy}
+          computer={computer}
+          botId={bot.id}
+          url={embeddedScreenUrl}
+          hasControl={hasControl}
+          frameKey={screenFrameKey}
+        />
         {sendError ? (
           <div
             role="alert"

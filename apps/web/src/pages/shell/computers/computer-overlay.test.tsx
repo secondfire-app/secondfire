@@ -123,7 +123,11 @@ afterEach(async () => {
 });
 
 // KOALA: command-lab
-testCommandLab(computer("running"), (props) => render("running", undefined, {}, undefined, props));
+testCommandLab(
+  computer("running"),
+  (props) => render("running", undefined, {}, undefined, props),
+  () => act(async () => root.render(null)),
+);
 
 it("offers Start for a stopped computer instead of a bare label", async () => {
   const onStart = await render("stopped");
