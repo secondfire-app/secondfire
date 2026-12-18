@@ -45,7 +45,8 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
   // Reading a session here can renew it. The browser must get the renewed cookie too,
   // or it keeps the one from sign-in and is signed out when that one expires.
   const renewedSessionCookies = new WeakMap<Request, string[]>();
-  // KOALA: web-alias-access. The alias gate and the route share one resolution, including refresh.
+  // KOALA: web-alias-access
+  // The alias gate and the route share one resolution, including refresh.
   const aliasSessionByRequest = new WeakMap<Request, Map<string, Promise<unknown>>>();
   const readSession = async (request: Request, disableRefresh = false) => {
     const { headers, response } = await auth.api.getSession({
@@ -73,9 +74,10 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     }
   };
   const resolveRequestSession = async (
+    // KOALA: web-alias-access
     request: Request,
     disableRefresh = false,
-    spaceId: string | null,
+    spaceId: string | null, // KOALA: web-alias-access
   ) => {
     // The bearer plugin turns a signed `Authorization: Bearer` into the session cookie.
     const session = await readSession(request, disableRefresh);
