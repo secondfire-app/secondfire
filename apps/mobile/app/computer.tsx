@@ -65,6 +65,7 @@ import {
   isComputerKeyboardReadyMessage,
   NATIVE_COMPUTER_KEYBOARD_BOOT,
 } from "../lib/computers/computer-keyboard";
+import { createScreenRelink } from "../lib/computers/koala-screen-relink"; // KOALA: agent-desktop
 import { useComputerBoot } from "../lib/computers/use-computer-boot";
 import { tabletopLayout } from "../lib/layout/fold-layout";
 import { useFoldRegions } from "../lib/layout/fold-regions";
@@ -238,12 +239,20 @@ export default function Computer() {
   // commits, such as a suspended transition toward another bot that is then cancelled,
   // leaves the screen on screen with its budget.
   const screenReconnect = useMemo(() => createScreenReconnect(), [botId]);
+  // KOALA: agent-desktop
+  const screenRelink = useMemo(() => createScreenRelink(), [botId]);
+  useEffect(() => {
+    if (!screenRelink.take(embeddedScreenUrl)) return;
+    setScreenOriginError(false);
+    setScreenError(null);
+  }, [embeddedScreenUrl, screenRelink]);
   const screenReconnectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const screenReconnectWait = useRef<AbortController | null>(null);
   const currentScreenUrl = useRef<string | null>(null);
   currentScreenUrl.current = loadedScreenUrl ?? embeddedScreenUrl;
   const onScreenState = useCallback(
     (state: ScreenPageState) => {
+      if (state === "connected") screenRelink.reset(); // KOALA: agent-desktop
       const next = screenReconnect.report(state);
       if (next !== "reconnect") {
         // A drop that won't reconnect by itself shows why, with Retry.
@@ -285,7 +294,7 @@ export default function Computer() {
         });
       }, delay);
     },
-    [reloadScreen, screenReconnect, t],
+    [reloadScreen, screenReconnect, screenRelink, t], // KOALA: agent-desktop
   );
   const onScreenLoadStart = useCallback(() => {
     screenReconnecting.current = false;
@@ -467,6 +476,7 @@ export default function Computer() {
       onPress={() => {
         // A pressed retry starts the screen's reconnects over, with their whole budget.
         screenReconnect.reset();
+        screenRelink.reset(); // KOALA: agent-desktop
         void reloadScreen();
       }}
     />
@@ -543,6 +553,7 @@ export default function Computer() {
             onScreenState={onScreenState}
             onLoadStart={onScreenLoadStart}
             onRendererLost={() => void reloadScreen()}
+            onAnswer={screenRelink.answered} // KOALA: agent-desktop
             onError={() => {
               refreshController.invalidateScreen();
               setScreenOriginError(true);
@@ -745,6 +756,7 @@ export default function Computer() {
                   onScreenState={onScreenState}
                   onLoadStart={onScreenLoadStart}
                   onRendererLost={() => void reloadScreen()}
+                  onAnswer={screenRelink.answered} // KOALA: agent-desktop
                   onError={() => {
                     refreshController.invalidateScreen();
                     setScreenOriginError(true);
@@ -830,6 +842,7 @@ function ScreenWebView({
   onScreenState,
   onLoadStart,
   onRendererLost,
+  onAnswer, // KOALA: agent-desktop
   onError,
 }: {
   url: string;
@@ -841,6 +854,7 @@ function ScreenWebView({
   onScreenState?: (state: ScreenPageState) => void;
   onLoadStart?: () => void;
   onRendererLost?: () => void;
+  onAnswer?: (url: string, status: number | undefined) => void; // KOALA: agent-desktop
   onError: () => void;
 }) {
   const tokens = useMobileTokens();
@@ -910,7 +924,10 @@ function ScreenWebView({
       scrollEnabled={false}
       overScrollMode="never"
       onError={onError}
-      onHttpError={onError}
+      onHttpError={(event) => {
+        onAnswer?.(sourceUrl.current, event?.nativeEvent?.statusCode); // KOALA: agent-desktop
+        onError();
+      }}
       onRenderProcessGone={onRendererLost}
       onContentProcessDidTerminate={onRendererLost}
     />

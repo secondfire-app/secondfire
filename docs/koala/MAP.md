@@ -60,6 +60,7 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `apps/web/src/pages/shell/computers/koala-screen-size.ts`
 - `apps/mobile/components/computers/koala-computer-preview.tsx`
 - `apps/mobile/lib/computers/koala-screen-retry.ts`
+- `apps/mobile/lib/computers/koala-screen-relink.ts`
 - `apps/web/src/components/computers/koala-computer-preview.tsx`
 - `packages/chat-ui/src/koala-computer-preview.ts`
 - `infra/sandboxes/computer/koala-desktop/`
@@ -78,8 +79,8 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `packages/adapters/src/payments/purchase-gate.ts` and `purchase-gate.test.ts` in the same directory — Check the physical point the desktop will receive.
 - `packages/adapters/src/runs/assembly/run-context.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Remember the run’s screen scale and apply it to desktop input. `packages/adapters/src/runs/executor/executor-loop-guard.test.ts` provides the screen size before the first click.
 - `packages/adapters/src/runs/turn/tool-loop.test.ts` and `packages/testkit/src/computers/computer-recording.ts` — Await image conversion before fingerprinting or recording tool results.
-- `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped.
-- `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover. Mobile also checks that an RPC refusal stays separate from a WebView error and that a connected preview renews before expiry.
+- `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped. `computer.tsx` also hooks `koala-screen-relink.ts` to the screen WebView's HTTP errors.
+- `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover. Mobile also checks that an RPC refusal stays separate from a WebView error and that a connected preview renews before expiry. After busy renewals (409) and a revoke, a page the proxy refused loads the next fresh link by itself, up to three times until it connects.
 - `apps/mobile/lib/computers/computer-refresh.ts`, `computer-refresh.test.ts` and `use-computer-boot.ts` in the same directory — Report a refused status or screen read separately from navigation failures. Do not automatically start or keep a viewer open on a refused read (401, 403, 404). Other screen-link 4xx responses keep the current link and back off before asking again.
 - `apps/web/src/pages/shell/computers/computer-panel.tsx` and `apps/web/src/components/computers/ComputerCard.tsx` — Identify the side panel as a thumbnail even when widened and mark chat thumbnails as previews.
 - `packages/chat-ui/package.json` — Exposes the shared preview hint to web and mobile.
