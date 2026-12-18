@@ -389,3 +389,224 @@ it("does not wake, count, or signal when noteSpent conflicts with a concurrent c
   ).toBeNull();
   expect(store.row.notes).toContain('phase=in_progress thread="thread-1" spent=4 stop=run_cap');
 });
+
+it("aborts without cap_reached or restart when noteStopped or noteSpent throws, keeping items recoverable", async () => {
+  const sink = createTestSink();
+  installLogger(createLogger({ service: "test", sinks: [sink] }));
+  const t0 = new Date("2026-12-18T10:00:00.000Z");
+
+  const stopStore = createScopedStore({
+    id: "pad-stop-err",
+    spaceId: "space-1",
+    botId: "bot-1",
+    memberUserId: null,
+    status: "open",
+    notes: 'work-continuity: phase=in_progress thread="thread-1" spent=9\nBody',
+    updatedAt: t0,
+  });
+  stopStore.prisma.scratchpadItem.updateMany.mockRejectedValueOnce(new Error("db timeout"));
+  const stopRunner = createRunWorkContinuation({
+    prisma: stopStore.prisma,
+    events: stopStore.events,
+    spaceId: "space-1",
+    botId: "bot-1",
+    runId: "run-err-stop",
+    threadId: "thread-1",
+    memberUserId: null,
+    trigger: "user",
+    guest: false,
+    group: false,
+    reserved: false,
+    quiet: false,
+    scratchpadOffered: true,
+  });
+
+  expect(
+    await stopRunner({ text: "Done.", toolNames: [], aborted: false, pausePending: false }),
+  ).toBeNull();
+  expect(stopStore.prisma.scratchpadItem.updateMany).toHaveBeenCalledTimes(1);
+  expect(stopStore.published).toEqual([]);
+  expect(sink.events.map((event) => event.message)).toEqual(["work_continuity.stop_note_failed"]);
+  expect(stopStore.row.status).toBe("open");
+
+  // Later explicit call still recovers cleanly when the database is back.
+  expect(
+    await stopRunner({ text: "Done.", toolNames: [], aborted: false, pausePending: false }),
+  ).toBeNull();
+  expect(stopStore.row.notes).toContain("spent=9 stop=item_cap");
+
+  sink.events.length = 0;
+  const spentRows = [
+    {
+      id: "pad-a",
+      spaceId: "space-1",
+      botId: "bot-1",
+      memberUserId: null,
+      status: "open",
+      notes: 'work-continuity: phase=in_progress thread="thread-1" spent=1\nA',
+      updatedAt: t0,
+    },
+    {
+      id: "pad-b",
+      spaceId: "space-1",
+      botId: "bot-1",
+      memberUserId: null,
+      status: "open",
+      notes: 'work-continuity: phase=in_progress thread="thread-1" spent=1\nB',
+      updatedAt: t0,
+    },
+  ];
+  const published: Array<{ spaceId: string; kind: string }> = [];
+  const updateMany = vi.fn(
+    async ({ where, data }: { where: { id: string }; data: { notes: string } }) => {
+      if (where.id === "pad-b") throw new Error("write failed on second row");
+      const target = spentRows.find((row) => row.id === where.id)!;
+      target.notes = data.notes;
+      target.updatedAt = new Date(target.updatedAt.getTime() + 1);
+      return { count: 1 };
+    },
+  );
+  const spentRunner = createRunWorkContinuation({
+    prisma: {
+      scratchpadItem: {
+        findMany: vi.fn(async () =>
+          spentRows.map(({ id, status, notes, updatedAt }) => ({ id, status, notes, updatedAt })),
+        ),
+        updateMany,
+      },
+    },
+    events: {
+      publishSpaceChange: vi.fn(async (spaceId: string, kind: string) => {
+        published.push({ spaceId, kind });
+      }),
+    },
+    spaceId: "space-1",
+    botId: "bot-1",
+    runId: "run-err-spent",
+    threadId: "thread-1",
+    memberUserId: null,
+    trigger: "user",
+    guest: false,
+    group: false,
+    reserved: false,
+    quiet: false,
+    scratchpadOffered: true,
+  });
+
+  // Partial write on pad-a commits and signals, pad-b throws: no restart, no retry, only spent_failed.
+  expect(
+    await spentRunner({ text: "Done.", toolNames: [], aborted: false, pausePending: false }),
+  ).toBeNull();
+  expect(updateMany).toHaveBeenCalledTimes(2);
+  expect(spentRows[0]!.notes).toContain("spent=2");
+  expect(spentRows[1]!.notes).toContain("spent=1");
+  expect(published).toEqual([{ spaceId: "space-1", kind: "scratchpad" }]);
+  expect(sink.events.map((event) => event.message)).toEqual(["work_continuity.spent_failed"]);
+});
+
+it("ignores exhausted items in a mixed batch and only wakes when an available item updates", async () => {
+  const sink = createTestSink();
+  installLogger(createLogger({ service: "test", sinks: [sink] }));
+  const t0 = new Date("2026-12-18T10:00:00.000Z");
+  const rows = [
+    {
+      id: "pad-exhausted",
+      spaceId: "space-1",
+      botId: "bot-1",
+      memberUserId: null,
+      status: "open",
+      notes: 'work-continuity: phase=in_progress thread="thread-1" spent=9\nExhausted',
+      updatedAt: t0,
+    },
+    {
+      id: "pad-available",
+      spaceId: "space-1",
+      botId: "bot-1",
+      memberUserId: null,
+      status: "open",
+      notes: 'work-continuity: phase=in_progress thread="thread-1" spent=2\nAvailable',
+      updatedAt: t0,
+    },
+  ];
+  const published: Array<{ spaceId: string; kind: string }> = [];
+  let conflictAvailable = true;
+  const updateMany = vi.fn(
+    async ({
+      where,
+      data,
+    }: {
+      where: { id: string; status: string; notes: string; updatedAt?: Date };
+      data: { notes: string };
+    }) => {
+      if (where.id === "pad-available" && conflictAvailable) {
+        conflictAvailable = false;
+        rows[1]!.status = "done";
+        rows[1]!.notes = 'work-continuity: phase=done thread="thread-1" spent=2\nFinished';
+        rows[1]!.updatedAt = new Date(t0.getTime() + 100);
+        return { count: 0 };
+      }
+      const target = rows.find((row) => row.id === where.id);
+      if (
+        !target ||
+        target.status !== where.status ||
+        target.notes !== where.notes ||
+        (where.updatedAt && target.updatedAt.getTime() !== where.updatedAt.getTime())
+      ) {
+        return { count: 0 };
+      }
+      target.notes = data.notes;
+      target.updatedAt = new Date(target.updatedAt.getTime() + 1);
+      return { count: 1 };
+    },
+  );
+  const continueOpenWork = createRunWorkContinuation({
+    prisma: {
+      scratchpadItem: {
+        findMany: vi.fn(async () =>
+          rows
+            .filter((row) => ["open", "parked"].includes(row.status))
+            .map(({ id, status, notes, updatedAt }) => ({ id, status, notes, updatedAt })),
+        ),
+        updateMany,
+      },
+    },
+    events: {
+      publishSpaceChange: vi.fn(async (spaceId: string, kind: string) => {
+        published.push({ spaceId, kind });
+      }),
+    },
+    spaceId: "space-1",
+    botId: "bot-1",
+    runId: "run-mixed",
+    threadId: "thread-1",
+    memberUserId: null,
+    trigger: "user",
+    guest: false,
+    group: false,
+    reserved: false,
+    quiet: false,
+    scratchpadOffered: true,
+  });
+
+  // Available item loses the race: exhausted item is never touched or bumped past 9, and no wake runs.
+  expect(
+    await continueOpenWork({ text: "Done.", toolNames: [], aborted: false, pausePending: false }),
+  ).toBeNull();
+  expect(updateMany).toHaveBeenCalledTimes(1);
+  expect(updateMany.mock.calls[0]![0].where.id).toBe("pad-available");
+  expect(rows[0]!.notes).toContain("spent=9");
+  expect(rows[1]!.status).toBe("done");
+  expect(published).toEqual([]);
+  expect(sink.events.map((event) => event.message)).toEqual(["work_continuity.spent_conflict"]);
+
+  // Reopen the available item without conflict: only the available item bumps, exhausted stays at 9.
+  rows[1]!.status = "open";
+  rows[1]!.notes = 'work-continuity: phase=in_progress thread="thread-1" spent=2\nAvailable';
+  rows[1]!.updatedAt = new Date(t0.getTime() + 200);
+  expect(
+    await continueOpenWork({ text: "Done.", toolNames: [], aborted: false, pausePending: false }),
+  ).toContain("The work is still open");
+  expect(rows[0]!.notes).toContain("spent=9");
+  expect(rows[1]!.notes).toContain("spent=3");
+  expect(published).toEqual([{ spaceId: "space-1", kind: "scratchpad" }]);
+});

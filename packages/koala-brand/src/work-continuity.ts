@@ -81,12 +81,13 @@ export function reopenWaitingBotNotes(notes: string | null | undefined, peer = "
   return lines.join("\n");
 }
 
-/** One more scheduled step for open work in this chat. Other chats and parked notes stay put. */
-export function bumpWorkSpent(notes: string, threadId: string): string | null {
+/** One more scheduled step for open work in this chat. Other chats, parked notes, and exhausted items stay put. */
+export function bumpWorkSpent(notes: string, threadId: string, maxSpent?: number): string | null {
   const lines = notes.split("\n");
   const parsed = parseWorkMarker(lines[0] ?? "");
   if (parsed?.phase !== "in_progress") return null;
   if (parsed.threadId && parsed.threadId !== threadId) return null;
+  if (maxSpent !== undefined && parsed.spent >= maxSpent) return null;
   lines[0] = markerLine("in_progress", undefined, {
     threadId: parsed.threadId,
     spent: parsed.spent + 1,
@@ -105,6 +106,7 @@ export function markWorkStopped(
   if (parsed?.phase !== "in_progress") return null;
   if (parsed.threadId && parsed.threadId !== threadId) return null;
   if (parsed.stopReason === stopReason) return null;
+  if (stopReason === "run_cap" && parsed.stopReason === "item_cap") return null;
   lines[0] = markerLine("in_progress", undefined, {
     threadId: parsed.threadId,
     spent: parsed.spent,

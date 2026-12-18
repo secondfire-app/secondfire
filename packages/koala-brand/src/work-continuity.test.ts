@@ -126,6 +126,20 @@ it("records, hides, surfaces, and clears cap stop reasons without closing the it
     'work-continuity: phase=in_progress thread="chat-1" spent=4\nInvoice',
   );
   expect(
+    bumpWorkSpent(
+      'work-continuity: phase=in_progress thread="chat-1" spent=9\nInvoice',
+      "chat-1",
+      9,
+    ),
+  ).toBeNull();
+  expect(
+    markWorkStopped(
+      'work-continuity: phase=in_progress thread="chat-1" spent=9 stop=item_cap\nInvoice',
+      "chat-1",
+      "run_cap",
+    ),
+  ).toBeNull();
+  expect(
     pickWorkStatus(
       [
         {

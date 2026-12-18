@@ -83,7 +83,12 @@ export function createWorkContinuation(input: {
         try {
           stopWrite = (await input.noteStopped?.(items, decision.stopReason)) ?? undefined;
         } catch (error) {
-          getLogger().warn("work_continuity.stop_note_failed", { error });
+          getLogger().warn("work_continuity.stop_note_failed", {
+            ...baseLogFields,
+            "work_continuity.stop_reason": decision.stopReason,
+            error,
+          });
+          return null;
         }
         if (stopWrite && stopWrite.updated < stopWrite.attempted) {
           getLogger().warn("work_continuity.stop_conflict", {
@@ -110,7 +115,12 @@ export function createWorkContinuation(input: {
     try {
       spentWrite = (await input.noteSpent?.(items)) ?? undefined;
     } catch (error) {
-      getLogger().warn("work_continuity.spent_failed", { error });
+      getLogger().warn("work_continuity.spent_failed", {
+        ...baseLogFields,
+        "work_continuity.continuations": continuations,
+        error,
+      });
+      return null;
     }
     if (spentWrite && spentWrite.updated < spentWrite.attempted) {
       getLogger().warn("work_continuity.spent_conflict", {
@@ -171,26 +181,29 @@ async function updateScopedWorkNotes(
 ): Promise<WorkWriteResult> {
   let attempted = 0;
   let updated = 0;
-  for (const item of rows) {
-    if (!item.id) continue;
-    const notes = nextNotes(item);
-    if (!notes) continue;
-    attempted += 1;
-    const { count } = await input.prisma.scratchpadItem.updateMany({
-      where: {
-        id: item.id,
-        spaceId: input.spaceId,
-        botId: input.botId,
-        memberUserId: input.memberUserId,
-        status: item.status,
-        notes: item.notes ?? "",
-        ...(item.updatedAt !== undefined ? { updatedAt: item.updatedAt } : {}),
-      },
-      data: { notes },
-    });
-    if (count > 0) updated += count;
+  try {
+    for (const item of rows) {
+      if (!item.id) continue;
+      const notes = nextNotes(item);
+      if (!notes) continue;
+      attempted += 1;
+      const { count } = await input.prisma.scratchpadItem.updateMany({
+        where: {
+          id: item.id,
+          spaceId: input.spaceId,
+          botId: input.botId,
+          memberUserId: input.memberUserId,
+          status: item.status,
+          notes: item.notes ?? "",
+          ...(item.updatedAt !== undefined ? { updatedAt: item.updatedAt } : {}),
+        },
+        data: { notes },
+      });
+      if (count > 0) updated += count;
+    }
+  } finally {
+    if (updated > 0) signalScratchpadChange(input.events, input.spaceId);
   }
-  if (updated > 0) signalScratchpadChange(input.events, input.spaceId);
   return { attempted, updated };
 }
 
@@ -231,7 +244,9 @@ export function createRunWorkContinuation(input: {
         select: { id: true, status: true, notes: true, updatedAt: true },
       }),
     noteSpent: (rows) =>
-      updateScopedWorkNotes(input, rows, (item) => bumpWorkSpent(item.notes ?? "", input.threadId)),
+      updateScopedWorkNotes(input, rows, (item) =>
+        bumpWorkSpent(item.notes ?? "", input.threadId, MAX_WORK_CONTINUATIONS_PER_ITEM),
+      ),
     noteStopped: (rows, stopReason) =>
       updateScopedWorkNotes(input, rows, (item) =>
         markWorkStopped(item.notes ?? "", input.threadId, stopReason),
