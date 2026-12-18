@@ -195,10 +195,7 @@ export function phonePairing(
           }
           // KOALA: web-alias-access
           if (options.accountAdmitted && !options.accountAdmitted(user.id)) {
-            throw new APIError("FORBIDDEN", {
-              code: "WEB_ALIAS_ROUTE_FORBIDDEN",
-              message: "This sign-in method is not available on this address.",
-            });
+            throw invalidPairingCode();
           }
           const session = await ctx.context.internalAdapter.createSession(user.id, false, {
             userAgent: formatPairedPhoneUserAgent(deviceName),

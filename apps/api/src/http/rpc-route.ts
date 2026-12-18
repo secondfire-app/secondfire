@@ -142,7 +142,7 @@ export function mountRpcRoute(
           const check = (async () => {
             // KOALA: web-alias-access
             const current = await runWithWebAliasAccess(webAlias, () =>
-              requestSession(c.req.raw, true),
+              requestSession(c.req.raw, true, undefined, true),
             );
             return streamStillAuthorized(
               { actor, spacePaused: session?.spacePaused },

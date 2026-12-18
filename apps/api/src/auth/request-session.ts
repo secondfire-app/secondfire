@@ -119,7 +119,11 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     request: Request,
     disableRefresh = false,
     spaceId = request.headers.get("x-rakazo-space-id"),
+    fresh = false, // KOALA: web-alias-access
   ) => {
+    // A stream recheck must see sign-out, revocation, removal, and pause.
+    // The cache stays for one request that reads the session twice.
+    if (fresh) return resolveRequestSession(request, disableRefresh, spaceId);
     const key = `${disableRefresh ? "1" : "0"}\0${spaceId ?? ""}`;
     let bucket = aliasSessionByRequest.get(request);
     if (!bucket) {

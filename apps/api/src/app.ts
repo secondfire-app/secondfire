@@ -762,7 +762,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     deploymentMessagingSettings:
       "deploymentSettings" in messagingSetup ? messagingSetup.deploymentSettings : undefined, // KOALA: install
     personalLinq: "personalLinq" in messagingSetup ? messagingSetup.personalLinq : undefined, // KOALA: install
-    messagingWebhookOrigin: env.inboundOrigin ?? env.apiUrl ?? env.webOrigin,
+    // KOALA: web-alias-access
+    // publishedInboundOrigin is the public ingress. inboundOrigin is not a field, so the old read always used API_URL.
+    messagingWebhookOrigin: env.publishedInboundOrigin ?? env.apiUrl,
     messagingDelivery,
     messaging: messagingRouterStatus(messaging, env.messagingOpenSignup, env.teamChatBotId),
     env: routerEnv(env),

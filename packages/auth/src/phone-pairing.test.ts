@@ -524,8 +524,11 @@ describe("phone pairing auth plugin", () => {
     const exchanged = await mobileCall("/phone-pairing/exchange", {
       body: { code: created.body.code, deviceName: "iPhone" },
     });
-    expect(exchanged.status).toBe(403);
-    expect(exchanged.body).toMatchObject({ code: "WEB_ALIAS_ROUTE_FORBIDDEN" });
+    expect(exchanged.status).toBe(400);
+    expect(exchanged.body).toMatchObject({
+      code: "INVALID_PAIRING_CODE",
+      message: "This pairing code is invalid or has expired. Create a new one on your computer.",
+    });
     expect(exchanged.token).toBeFalsy();
     const session = await mobileCall("/get-session", { token: exchanged.token ?? "" });
     expect(session.body).toBeNull();
