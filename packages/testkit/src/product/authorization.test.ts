@@ -703,6 +703,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["computer/takeover", { botId: "missing-bot" }],
       ["computer/release", { botId: "missing-bot" }],
       ["computer/input", { botId: "missing-bot", kind: "key", payload: { key: "A" } }],
+      ["computer/confirmCommand", { botId: "missing-bot", command: "scroll_down" }],
       ["computer/files", { botId: "missing-bot", path: "/" }],
       ["computer/readFile", { botId: "missing-bot", path: "MEMORY.md" }],
       ["computer/screenUrl", { botId: "missing-bot" }],
