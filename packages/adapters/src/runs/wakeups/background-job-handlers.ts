@@ -410,7 +410,7 @@ export function createBackgroundJobHandlers(deps: {
       );
     }),
     "computer.sleep": asOwner(computer, async (payload) => {
-      await sleepComputerIfIdle(deps, payload.computerId);
+      await sleepComputerIfIdle(deps, payload.computerId, payload.renewHold);
     }),
     "computer.control-expire": asOwner(computer, async ({ computerId, leaseId }) => {
       try {

@@ -209,10 +209,6 @@
       "message": "Could not save the setting",
       "translation": "Could not save the setting"
     },
-    "8wu9lr": {
-      "message": "Queued",
-      "translation": "Queued"
-    },
     "bKg50a": {
       "message": "Clear",
       "context": "chat queue",
@@ -413,21 +409,9 @@
       "message": "Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you can restore it from the encrypted archive.",
       "translation": "Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and you can restore it from the encrypted archive."
     },
-    "BBgsvW": {
-      "message": "Choose Point and Ask from the Rakazo tray icon.",
-      "translation": "Choose Point and Ask from the Secondfire tray icon."
-    },
-    "7suIv0": {
-      "message": "Click the Rakazo icon near the clock and choose Point and Ask.",
-      "translation": "Click the Secondfire icon near the clock and choose Point and Ask."
-    },
     "OJ0rSM": {
       "message": "Connect {calendarLabel} with an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
       "translation": "Connect {calendarLabel} with an app password made for Secondfire. Secondfire reads your upcoming meetings, and you choose which ones your bot joins."
-    },
-    "1I-5pu": {
-      "message": "Screen selections need a private chat. Click a bot’s name in Rakazo, then choose Settings → Conversations → Private per member.",
-      "translation": "Screen selections need a private chat. Click a bot’s name in Secondfire, then choose Settings → Conversations → Private per member."
     },
     "4VtFo_": {
       "message": "Use an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
@@ -524,6 +508,10 @@
     "978Vfm": {
       "message": "Watch a shared window",
       "translation": "Watch a shared window"
+    },
+    "rV6Xf_": {
+      "message": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu.",
+      "translation": "Point and Ask needs a private chat. For voice control, choose Live control from the Secondfire menu."
     }
   },
   "es": {
@@ -1981,10 +1969,6 @@
       "message": "Could not save the setting",
       "translation": "Non è stato possibile salvare l'impostazione"
     },
-    "8wu9lr": {
-      "message": "Queued",
-      "translation": "In coda"
-    },
     "bKg50a": {
       "message": "Clear",
       "context": "chat queue",
@@ -2382,21 +2366,9 @@
       "message": "Retrying the model request…",
       "translation": "Nuovo tentativo di richiesta al modello…"
     },
-    "BBgsvW": {
-      "message": "Choose Point and Ask from the Rakazo tray icon.",
-      "translation": "Scegli Indica e chiedi dall'icona di Secondfire nell'area di notifica."
-    },
-    "7suIv0": {
-      "message": "Click the Rakazo icon near the clock and choose Point and Ask.",
-      "translation": "Fai clic sull'icona di Secondfire vicino all'orologio e scegli Indica e chiedi."
-    },
     "OJ0rSM": {
       "message": "Connect {calendarLabel} with an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
       "translation": "Collega {calendarLabel} con una password per l'app creata per Secondfire. Secondfire legge le tue prossime riunioni e tu scegli a quali partecipa il tuo bot."
-    },
-    "1I-5pu": {
-      "message": "Screen selections need a private chat. Click a bot’s name in Rakazo, then choose Settings → Conversations → Private per member.",
-      "translation": "Le selezioni dello schermo richiedono una chat privata. Fai clic sul nome di un bot in Secondfire, poi scegli Impostazioni → Conversazioni → Privato per membro."
     },
     "4VtFo_": {
       "message": "Use an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
@@ -2493,6 +2465,10 @@
     "978Vfm": {
       "message": "Watch a shared window",
       "translation": "Guarda una finestra condivisa"
+    },
+    "rV6Xf_": {
+      "message": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu.",
+      "translation": "Indica e chiedi richiede una chat privata. Per il controllo vocale, scegli Controllo Live dal menu di Secondfire."
     }
   },
   "ja": {

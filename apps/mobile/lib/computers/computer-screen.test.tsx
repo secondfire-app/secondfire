@@ -39,7 +39,6 @@ const picker = vi.hoisted(() => ({
 }));
 
 vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
-vi.mock("../billing/store-billing", () => ({ usePurchasesAllowed: () => true }));
 vi.mock("react-native", () => {
   function MockView(props: {
     children?: ReactNode;
@@ -95,6 +94,7 @@ vi.mock("react-native", () => {
   }
 
   return {
+    Platform: { OS: "ios" },
     ActivityIndicator: (props: { size?: string }) =>
       createElement("progress", { "data-size": props.size }),
     AppState: {

@@ -40,6 +40,9 @@ export type MobileBot = Pick<
   | "crossSpaceCommunication"
   | "dailyCheckIns"
   | "meetingsEnabled"
+  | "meetingVoiceAvailable"
+  | "speakInInternalMeetings"
+  | "speakInExternalMeetings"
 > &
   Partial<
     Pick<
@@ -72,6 +75,7 @@ export type MobileMe = Pick<
   // KOALA: guests
   | "canCreateSkills"
   | "needsModel"
+  | "starterCredits"
   | "isDeploymentOwner"
   | "needsSignupSurvey"
   | "billingEnabled"

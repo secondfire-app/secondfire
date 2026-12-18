@@ -42,10 +42,7 @@
     "iQCVjE": "What do you most want Rakazo to help with?",
     "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
     "uabBNF": "Open in Rakazo",
-    "BBgsvW": "Choose Point and Ask from the Rakazo tray icon.",
-    "7suIv0": "Click the Rakazo icon near the clock and choose Point and Ask.",
     "OJ0rSM": "Connect {calendarLabel} with an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
-    "1I-5pu": "Screen selections need a private chat. Click a bot’s name in Rakazo, then choose Settings → Conversations → Private per member.",
     "4VtFo_": "Use an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
     "4J9XkR": "Let Rakazo include a picture when you select an area. You can still pick text without this permission.",
     "6QZnLy": "Allow Rakazo to identify the text and controls you point to in other apps.",
@@ -53,7 +50,8 @@
     "mG4zBA": "Try with Rakazo credits",
     "-VnHuW": "Use your own AI account or API key. You can also try Rakazo with free starter credits, then connect your AI or buy more credits.",
     "bkWiOe": "You can try Rakazo with your credits. When they run out, connect your own AI or buy more credits.",
-    "1F-DNi": "Your plan requires your own AI. Rakazo credits are billed immediately and your current plan won’t renew."
+    "1F-DNi": "Your plan requires your own AI. Rakazo credits are billed immediately and your current plan won’t renew.",
+    "rV6Xf_": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu."
   },
   "it": {
     "E8fH_i": "Avatar Studio",
@@ -198,10 +196,7 @@
     "PrVuUo": "Consenti connessioni personali ai modelli",
     "p5VvqS": "Aggiungi automaticamente i membri dell'organizzazione",
     "N1ySyt": "Nuovo tentativo della richiesta al modello…",
-    "BBgsvW": "Scegli Indica e chiedi dall'icona di Rakazo nell'area di notifica.",
-    "7suIv0": "Fai clic sull'icona di Rakazo vicino all'orologio e scegli Indica e chiedi.",
     "OJ0rSM": "Collega {calendarLabel} con una password per l'app creata per Rakazo. Rakazo legge le tue prossime riunioni e tu scegli a quali partecipa il tuo bot.",
-    "1I-5pu": "Le selezioni dello schermo richiedono una chat privata. Fai clic sul nome di un bot in Rakazo, poi scegli Impostazioni → Conversazioni → Privato per membro.",
     "4VtFo_": "Usa una password per l'app creata per Rakazo. Rakazo legge le tue prossime riunioni e tu scegli a quali partecipa il tuo bot.",
     "4J9XkR": "Consenti a Rakazo di includere un'immagine quando selezioni un'area. Puoi comunque selezionare il testo senza questa autorizzazione.",
     "6QZnLy": "Consenti a Rakazo di identificare il testo e i controlli che indichi in altre app.",
@@ -209,7 +204,8 @@
     "mG4zBA": "Prova con i crediti Rakazo",
     "-VnHuW": "Usa il tuo account AI o la tua chiave API. Puoi anche provare Rakazo con i crediti iniziali gratuiti, poi collegare la tua AI o acquistare altri crediti.",
     "bkWiOe": "Puoi provare Rakazo con i tuoi crediti. Quando finiscono, collega la tua AI o acquista altri crediti.",
-    "1F-DNi": "Il tuo piano richiede la tua AI. I crediti Rakazo vengono fatturati subito e il tuo piano attuale non verrà rinnovato."
+    "1F-DNi": "Il tuo piano richiede la tua AI. I crediti Rakazo vengono fatturati subito e il tuo piano attuale non verrà rinnovato.",
+    "rV6Xf_": "Point and Ask richiede una chat privata. Per il controllo vocale, scegli Controllo Live dal menu di Rakazo."
   },
   "ar": {},
   "de": {},

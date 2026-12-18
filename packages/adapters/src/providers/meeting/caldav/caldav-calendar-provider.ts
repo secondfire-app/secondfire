@@ -358,6 +358,7 @@ export class CalDavCalendarProvider implements MeetingCalendarProvider {
       meetingUrl: occurrence.meetingUrl,
       cancelled: occurrence.cancelled,
       declined: occurrence.declined,
+      participantEmails: occurrence.participantEmails,
     };
   }
 

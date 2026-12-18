@@ -18,7 +18,6 @@ describe("guestRestrictedTools", () => {
       "scratchpad_list",
       "scratchpad_add",
       "scratchpad_update",
-      "scratchpad_complete",
       "scratchpad_remove",
       "skill_create",
       "skill_update",

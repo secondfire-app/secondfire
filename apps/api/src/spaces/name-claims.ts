@@ -21,7 +21,7 @@ export function userAddedAvailability(actor: Pick<Actor, "spaceId">): SpaceAvail
   return { allSpaces: true, spaceIds: [actor.spaceId] };
 }
 
-async function assertOwnSpaces(
+export async function assertOwnSpaces(
   tx: Prisma.TransactionClient,
   actor: Pick<Actor, "userId">,
   spaceIds: string[],

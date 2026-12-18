@@ -1,6 +1,7 @@
 import type { BuiltinToolName } from "@rakazo/contracts";
 
-const GUEST_DISABLED_TOOLS: readonly BuiltinToolName[] = [
+// A retired name that still guards past memory notes.
+const GUEST_DISABLED_TOOLS: readonly (BuiltinToolName | "read_memory_archive")[] = [
   "remember",
   "recall_memory",
   "reflect_memory",
@@ -12,7 +13,6 @@ const GUEST_DISABLED_TOOLS: readonly BuiltinToolName[] = [
   "scratchpad_list",
   "scratchpad_add",
   "scratchpad_update",
-  "scratchpad_complete",
   "scratchpad_remove",
   "skill_create",
   "skill_update",

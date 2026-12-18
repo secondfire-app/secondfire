@@ -1,3 +1,4 @@
+import * as z from "zod";
 import type { PointSourceInput } from "../threads/point-sources.js";
 
 // KOALA: brand
@@ -52,12 +53,16 @@ export interface RakazoDesktopPointAskState {
   sources: RakazoDesktopPointSource[];
   botId: string | null;
   typed?: string;
+  startLive?: boolean;
+  localSpeech?: boolean;
   liveDeviceId?: string;
   liveApp?: string;
   liveAlternate?: string;
 }
 
 export interface RakazoDesktopPointAskPrefs {
+  liveShortcut?: boolean;
+  localSpeech?: boolean;
   shortcut: boolean;
   accelerator: string;
   tray: boolean;
@@ -66,6 +71,7 @@ export interface RakazoDesktopPointAskPrefs {
 export interface RakazoDesktopPointAskSettings extends RakazoDesktopPointAskPrefs {
   setup?: "dismissed" | "intro" | "permissions" | "done";
   permissions?: { accessibility: boolean; screen: boolean };
+  liveRemembered?: boolean;
   registered: boolean;
   command?: string;
 }
@@ -83,11 +89,31 @@ export function isPointAccelerator(value: unknown): value is string {
   return new Set(modifiers).size === modifiers.length;
 }
 
+export const LiveConsentSchema = z.object({
+  scope: z.string().regex(/^[a-f0-9]{64}$/),
+  version: z.string().min(1).max(64),
+  recipients: z
+    .array(
+      z.object({
+        key: z.string().regex(/^[a-f0-9]{64}$/),
+        name: z.string().min(1).max(512),
+        allowed: z.boolean(),
+      }),
+    )
+    .max(8),
+});
+export type LiveConsent = z.infer<typeof LiveConsentSchema>;
+
 export interface RakazoDesktopPointAsk {
   state: () => Promise<RakazoDesktopPointAskState | null>;
   onState: (listener: (state: RakazoDesktopPointAskState) => void) => () => void;
   setBots: (bots: RakazoDesktopPointBot[], current: string | null, owner: string) => Promise<void>;
-  shareWindow?: (session: number, enabled: boolean) => Promise<string | undefined>;
+  transcribe?: (language: string, pcm: Uint8Array) => Promise<string | null>;
+  shareWindow?: (
+    session: number,
+    enabled: boolean,
+    consent?: LiveConsent,
+  ) => Promise<string | undefined>;
   highlight?: (session: number, label: string, window?: string) => Promise<void>;
   layout: (height: number) => Promise<void>;
   sent: (session: number) => Promise<void>;

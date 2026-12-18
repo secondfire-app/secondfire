@@ -164,6 +164,19 @@ final class Session {
 }
 
 let arguments = CommandLine.arguments
+if arguments.count == 3 && arguments[1] == "--live" {
+  #if compiler(>=6.2)
+  if #available(macOS 26, *) {
+    Task {
+      guard let text = try? await transcribeLive(arguments[2]) else { exit(1) }
+      print(text)
+      exit(0)
+    }
+    dispatchMain()
+  }
+  #endif
+  exit(1)
+}
 // KOALA: local-voice
 let localOnly = arguments.count == 3 && arguments[2] == "--local-only"
 guard arguments.count == 2 || localOnly, let speech = recognizer(for: arguments[1]) else {

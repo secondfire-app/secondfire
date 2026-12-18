@@ -31,6 +31,7 @@ import { DesktopUpdateSection } from "../../components/DesktopUpdates";
 import { ApprovalRulesSettings } from "../../components/settings/ApprovalRulesSettings";
 import { SETTINGS_CONTENT_WIDTH } from "../../components/settings/SettingsRows";
 import { VaultSettings } from "../../components/vault/VaultSettings";
+import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
 import { canChooseOwnComputer } from "../../lib/computers/computer-sandbox";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useQueryUserId } from "../../lib/query/query";
@@ -51,10 +52,10 @@ import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
 import type { OrganizationPage } from "./OrganizationSettingsPanel";
 import { OrganizationOptionsMenu, OrganizationSettingsPanel } from "./OrganizationSettingsPanel";
 import { PaymentWalletSettingsPanel } from "./PaymentWalletSettingsPanel";
+import { PointAskSettings } from "./PointAskSettings";
 import { SpaceSettingsPanel } from "./SpaceSettingsPanel";
 import { SpacesSettingsPanel } from "./SpacesSettingsPanel";
 import { useSettingsNavItems } from "./settings-nav";
-import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
 import { useSettingsSearch } from "./settings-search";
 import { UsageSettingsPanel } from "./UsageSettingsPanel";
 import { VoiceSettingsOverlay } from "./VoiceSettingsOverlay";
@@ -187,6 +188,7 @@ export function SettingsOverlay({
   const computerTab = navItems.find((item) => item.id === "computer");
   // A section that isn't available yet (billing before its flag loads) shows General until it is.
   const section =
+    (requestedSection === "live" && !desktopBridge()?.pointAskSettings) ||
     (requestedSection === "computer" && !computerTab) ||
     (requestedSection === "billing" && !billingEnabled) ||
     (requestedSection === "messaging" && !messagingEnabled) ||
@@ -510,9 +512,11 @@ export function SettingsOverlay({
                       <KoalaMemoryPrivacySettings spaceId={parentSpaceId} />
                     </div>
                   )}
+                  {section === "live" ? (
+                    <PointAskSettings onSectionChange={onSectionChange} />
+                  ) : null}
                   {section === "general" ? (
                     <GeneralSettingsPanels
-                      onSectionChange={onSectionChange}
                       email={email}
                       name={name}
                       onNameSaved={onNameSaved}
@@ -530,7 +534,9 @@ export function SettingsOverlay({
                       spaces={spaces}
                       onOpenSpace={(spaceId) => onOpenSpace?.(spaceId)}
                       onNewSpace={
-                        webAliasRestricted ? undefined : onNewSpace && (() => leaveSettings(onNewSpace))
+                        webAliasRestricted
+                          ? undefined
+                          : onNewSpace && (() => leaveSettings(onNewSpace))
                       } // KOALA: web-alias-access
                     />
                   ) : null}

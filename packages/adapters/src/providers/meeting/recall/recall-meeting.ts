@@ -109,7 +109,7 @@ export function buildRecallBotConfig(input: MeetingJoinRequest) {
   // KOALA: brand
   const recordingNotice = "Secondfire is capturing audio to create a meeting transcript.";
   const liveNotice =
-    " It also processes speech in real time with AI services and may reply aloud when addressed by name.";
+    " If enabled, it also processes speech in real time with AI services and may reply aloud when addressed by name.";
   return {
     meeting_url: input.meetingUrl,
     bot_name: input.botName.slice(0, 100),

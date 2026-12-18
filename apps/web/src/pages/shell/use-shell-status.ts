@@ -47,6 +47,7 @@ export function useShellStatus(
     refreshAgentSkills,
     messagingEnabled: messagingStatus?.enabled ?? false,
     messagingProviders: messagingStatus?.providers ?? NO_PROVIDERS,
+    messagingIdentities: messagingStatus?.identities,
     chatConnections,
     voiceStatus,
   };

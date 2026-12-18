@@ -256,6 +256,7 @@ function sourceRecords(): AccountExportRecord[] {
       timezone: "UTC",
       active: true,
       notify: true,
+      sendToMessagingApp: true,
       inChat: false,
       messageProvider: "slack",
       eventFilters: {
