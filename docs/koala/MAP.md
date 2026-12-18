@@ -26,7 +26,7 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
-The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, and then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag. Installation and service activation remain separate.
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, and then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main. Installation and service activation remain separate.
 
 ## Features
 
@@ -1621,7 +1621,7 @@ Item 459. The person watches, from their phone, the one window they shared on th
 - `apps/api/src/routes/account.ts` — Delivers the `windowWatch` signal on the preferences topic.
 - `apps/api/src/routes/computer.ts` — Mounts the watch routes.
 - `apps/desktop/src/main/main.ts` — Starts the computer side once the screen driver exists.
-- `apps/desktop/src/main/point-ask/point-controller.ts` — Keeps the shared app's name and exposes the current share.
+- `apps/desktop/src/main/point-ask/point-controller.ts` — Keeps the shared app's name, follows a Live app switch, and exposes the current share.
 - `apps/mobile/app/(settings)/computers.tsx` — Shows the entry row.
 - `apps/mobile/lib/api/api-live.ts` — Exports the event stream reader.
 - `apps/mobile/lib/settings/settings-sheet.ts` — Opens the screen inside settings.
