@@ -31,7 +31,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | --- | --- | --- |
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
-| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa `14f1e2340b` (17/12: originale v0.32.0, solo sul Mac); sul server `1b623ad249` dal 16/12 |
+| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa `5049178e1c` (18/12, originale v0.33.0 e dieci commit successivi, solo sul Mac); ultima versione confermata sul server `1b623ad249` |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/koala/`:
 
@@ -46,6 +46,8 @@ I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida
 Dal 10/12 i vecchi rapporti in italiano di `docs/koala-nuovo/` (rapporti dei giri, strada A, misura, agganci) non sono più nel repository: stanno negli artefatti, cartella `docs-koala-nuovo-archivio`. Le lezioni che li citano come fonte si leggono lì. L'indagine del 7/12 sulla separazione sta in `artifacts/koala-manager/separazione-modifiche/`; i rapporti della separazione del 10/12 in `artifacts/koala-manager/differenze-originale/`.
 
 ## Aggiornamenti dall'originale
+
+Il 18/12, sul Mac, l’unione `5049178e1c` porta l’originale alla v0.33.0 e ai dieci commit successivi, fino a `8276a2bec3`. Le novità nel codice includono sottotitoli durante la voce dal vivo, citazioni di più passaggi in un messaggio, più competenze dal menu `/` e scorrimento in avanti dopo il salto a un messaggio vecchio. La disponibilità dipende dalle impostazioni dell’installazione. La Guida include già le novità fino alla v0.32.0 dal commit `d385edad68`. [Come si prova](./come-si-prova.md)
 
 Dal 9/12 il ramo segue sempre l'ultima versione dell'originale ([decisioni](./decisioni.md)). Ogni notte alle 00:30 un controllo automatico guarda se l'originale ha commit nuovi; l'unione la fanno i worker sul ramo, con una rilettura di un'altra famiglia. Installare sul server resta un sì dell'owner. Unioni fatte:
 

@@ -11,6 +11,8 @@ Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Ko
 
 ## Koala nuovo
 
+- 18/12/2026 — Il laboratorio Freefall ha verificato anteprima e Stop in Chromium con schermo da iPhone 15. Per dichiarare riuscita una prova su iPhone, aprire Safari sul dispositivo fisico e ripetere i passaggi. [Come si prova](./come-si-prova.md)
+
 - 16/12/2026 — Due prove sul server non si potevano fare con i dati che c'erano: gli account finti non hanno un modello collegato, quindi i bot che non si fermano non si vedono lavorare dal vivo; e per l'invito alla pratica mancava uno studio con una pratica. Regola: prima di chiedere una prova sul server, controllare che ci siano i dati inventati e il modello che servono; se mancano, chiedere all'owner di crearli (dati finti) o di fare lui la prova con un bot vero.
 
 - 15/12/2026 — «Riavvia» nell'app per Mac non faceva nulla: l'app ricordava come pronto un aggiornamento il cui file non c'era più nella cache, e il programma di aggiornamento riceveva zero byte senza errore visibile. Le prove fatte prima usavano copie fuori da Applicazioni. Regola: la prova dell'aggiornamento si fa con due versioni lanciate da Applicazioni, partendo dalla versione che l'owner ha davvero installata.

@@ -10,6 +10,11 @@ updated_at: 2026-12-17T03:30:00Z
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
+## 18/12/2026 — Freefall sui computer di Secondfire e sui dispositivi personali
+
+- Decisione dell’owner, voce 459. Freefall è previsto per i computer di Secondfire e come funzione dell’app su computer e telefono. La prima prova riguarda un computer gestito da Secondfire, con accesso da iPhone.
+- Il prototipo mostra l’anteprima di «Scorri giù» e consente di interromperla con «Stop». È disponibile nel solo laboratorio con dati inventati. La prova in Safari su iPhone fisico è ancora da fare. [Come si prova](./come-si-prova.md)
+
 ## 16/12/2026 — Invito del commercialista alla pratica anche con gli ospiti spenti
 
 - Parole dell'owner, voce 222 del bot, 16/12/2026, dopo la prova di Server con dati finti: «Sì, è un invito a parte». Prima, alla domanda se creare dati finti per la prova: «Sì, con dati finti».
