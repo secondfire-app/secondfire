@@ -758,7 +758,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         navLinks={bootstrapMe?.navLinks ?? []}
         activeSpaceId={bootstrapMe?.spaceId}
         openSettings={openSettings}
-        openIntegrations={webAliasRestricted ? undefined : () => setOverlay({ kind: "integrations" })} // KOALA: web-alias-access
+        openIntegrations={
+          webAliasRestricted ? undefined : () => setOverlay({ kind: "integrations" })
+        } // KOALA: web-alias-access
         webAliasRestricted={webAliasRestricted} // KOALA: web-alias-access
         // KOALA: guests
         openSkills={
@@ -780,26 +782,25 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         onCloseFind={closeFind}
         pointAsk={composer.pointAsk}
         header={
-          <>
-            <ChatHeader
-              inGroup={inGroup}
-              active={active}
-              activeGroup={activeGroup}
-              activeSnapshot={activeSnapshot}
-              panelOpen={chatPanelOpen}
-              onOpenNavigation={() => setMobileSidebarOpen(true)}
-              onTogglePanel={toggleChatPanel}
+          <ChatHeader
+            inGroup={inGroup}
+            active={active}
+            activeGroup={activeGroup}
+            activeSnapshot={activeSnapshot}
+            panelOpen={chatPanelOpen}
+            onOpenNavigation={() => setMobileSidebarOpen(true)}
+            onTogglePanel={toggleChatPanel}
+          />
+        }
+        // KOALA: work-continuity
+        workStatus={
+          !inGroup && active && canCreateSkills && !webAliasRestricted ? ( // KOALA: web-alias-access
+            <KoalaWorkStatus
+              botId={active.id}
+              revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
+              threadId={activeSnapshot?.threadId ?? ""}
             />
-            {/* KOALA: work-continuity */}
-            {!inGroup && active ? (
-              <KoalaWorkStatus
-                botId={active.id}
-                revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
-                threadId={activeSnapshot?.threadId ?? ""}
-                enabled={canCreateSkills && !webAliasRestricted} // KOALA: web-alias-access
-              />
-            ) : null}
-          </>
+          ) : null
         }
         composer={
           <ChatComposerArea

@@ -27,6 +27,7 @@ export function ChatColumn({
   onOpenMemoryPrivacy, // KOALA: memory
   children,
   composer,
+  workStatus, // KOALA: work-continuity
   pointAsk,
 }: {
   /** The phone drawer is open over the chat. */
@@ -43,6 +44,7 @@ export function ChatColumn({
   onOpenMemoryPrivacy?: () => void; // KOALA: memory
   children: ReactNode;
   composer: ReactNode;
+  workStatus?: ReactNode; // KOALA: work-continuity
   pointAsk?: PointAsk | null;
 }) {
   const chatColumnRef = useRef<HTMLDivElement>(null);
@@ -92,7 +94,8 @@ export function ChatColumn({
           className="chat-top-fade pointer-events-none absolute inset-x-0 top-0 z-[5] print:hidden"
         />
         {findOpen ? (
-          <div className="absolute end-3 top-14 z-20">
+          // KOALA: work-continuity
+          <div className="absolute end-3 top-14 z-20 max-w-[calc(100%-1.5rem)]">
             <ChatFindBar scope={chatColumnRef} inputRef={findInputRef} onClose={onCloseFind} />
           </div>
         ) : null}
@@ -117,6 +120,8 @@ export function ChatColumn({
       <CartComposerContext value={cartComposer}>
         <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
       </CartComposerContext>
+      {/* KOALA: work-continuity */}
+      {workStatus}
     </main>
   );
 }

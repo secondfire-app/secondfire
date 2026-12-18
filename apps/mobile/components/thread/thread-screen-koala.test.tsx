@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { useKoalaThreadScreen } from "./use-koala-thread-screen";
+import { useKoalaThreadScreen, useKoalaWorkStatus } from "./use-koala-thread-screen";
 
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
@@ -23,6 +23,64 @@ vi.mock("../../lib/query/screen-query", () => ({ useScreenQuery: mocks.read }));
 afterEach(() => {
   vi.resetAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+it("reads work only for members in direct chats, including when access or the bot changes", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  mocks.read.mockReturnValue({
+    data: [
+      {
+        title: "Invoice",
+        status: "parked",
+        notes: 'work-continuity: phase=waiting_bot peer="Accounting" thread="shared"',
+      },
+    ],
+    refetch: mocks.refetch,
+  });
+  const member = { canCreateSkills: true };
+  const guest = { canCreateSkills: false };
+  function Screen({
+    botId,
+    thread = "shared",
+    me,
+  }: {
+    botId?: string;
+    thread?: string;
+    me?: typeof member;
+  }) {
+    return useKoalaWorkStatus(botId, thread, "1:done", me);
+  }
+  try {
+    act(() => root.render(<Screen botId="bot-a" />));
+    expect(mocks.read.mock.lastCall?.[1].enabled).toBe(false);
+    expect(host.textContent).toBe("");
+    act(() => root.render(<Screen botId="bot-a" me={guest} />));
+    expect(mocks.read.mock.lastCall?.[1].enabled).toBe(false);
+    expect(mocks.spaceChanges).toHaveBeenLastCalledWith("scratchpad", mocks.refetch, false);
+    expect(mocks.refetch).not.toHaveBeenCalled();
+    expect(host.textContent).toBe("");
+    act(() => root.render(<Screen botId="bot-a" me={member} />));
+    expect(mocks.read.mock.lastCall?.[1].enabled).toBe(true);
+    expect(mocks.spaceChanges).toHaveBeenLastCalledWith("scratchpad", mocks.refetch, true);
+    expect(host.textContent).toContain("Accounting");
+    act(() => root.render(<Screen botId="bot-a" thread="private" me={member} />));
+    expect(host.textContent).toBe("");
+    expect(mocks.refetch).toHaveBeenCalledTimes(1);
+    act(() => root.render(<Screen botId="bot-b" me={member} />));
+    expect(mocks.refetch).toHaveBeenCalledTimes(2);
+    act(() => root.render(<Screen botId="bot-b" me={guest} />));
+    expect(mocks.read.mock.lastCall?.[1].enabled).toBe(false);
+    expect(host.textContent).toBe("");
+    act(() => root.render(<Screen me={member} />));
+    expect(host.textContent).toBe("");
+    expect(mocks.refetch).toHaveBeenCalledTimes(2);
+  } finally {
+    act(() => root.unmount());
+  }
 });
 
 it("keeps the review notice and voice controls scoped to the chat on screen", async () => {

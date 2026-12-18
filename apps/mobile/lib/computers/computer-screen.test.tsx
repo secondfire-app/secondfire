@@ -4,8 +4,8 @@ import type { ComputerStatus } from "@rakazo/contracts";
 import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
-import type { ReactNode } from "react";
-import { act, createElement, Fragment, useEffect } from "react";
+import type { ReactNode, Ref } from "react";
+import { act, createElement, Fragment, useEffect, useImperativeHandle } from "react"; // KOALA: agent-desktop
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Computer from "../../app/computer";
 
 const rpc = vi.hoisted(() => vi.fn());
+const injectJavaScript = vi.hoisted(() => vi.fn()); // KOALA: agent-desktop
 const textScale = vi.hoisted(() => ({ fontScale: 1 }));
 const appState = vi.hoisted(() => ({ listeners: new Set<(state: string) => void>() }));
 const foreground = vi.hoisted(() => ({ value: true }));
@@ -127,6 +128,8 @@ vi.mock("../../components/computers/computer-keyboard-bar", () => ({
 vi.mock("react-native-webview", () => {
   return {
     WebView: (props: {
+      pointerEvents?: string; // KOALA: agent-desktop
+      ref?: Ref<{ injectJavaScript: (script: string) => void }>;
       accessibilityElementsHidden?: boolean;
       importantForAccessibility?: string;
       onMessage?: (event: { nativeEvent: { data: string; url?: string } }) => void;
@@ -136,6 +139,7 @@ vi.mock("react-native-webview", () => {
       source?: { uri: string };
       onLoadStart?: (event?: { nativeEvent: { url: string } }) => void;
     }) => {
+      useImperativeHandle(props.ref, () => ({ injectJavaScript }), []); // KOALA: agent-desktop
       screens.onMessage = props.onMessage;
       screens.error = props.onError;
       screens.httpError = props.onHttpError; // KOALA: agent-desktop
@@ -146,6 +150,7 @@ vi.mock("react-native-webview", () => {
       }, []);
       return createElement("iframe", {
         title: "screen",
+        "data-pointer-events": props.pointerEvents, // KOALA: agent-desktop
         "data-elements-hidden": String(Boolean(props.accessibilityElementsHidden)),
         "data-important": props.importantForAccessibility ?? "auto",
       });
@@ -178,6 +183,7 @@ vi.mock("../../components/native/native-action-button", () => {
     NativeActionButton: (props: {
       label: string;
       onPress: () => void;
+      fill?: boolean; // KOALA: agent-desktop
       prominence?: string;
       size?: string;
       disabled?: boolean;
@@ -186,6 +192,7 @@ vi.mock("../../components/native/native-action-button", () => {
         "button",
         {
           type: "button",
+          "data-fill": props.fill, // KOALA: agent-desktop
           "data-prominence": props.prominence,
           "data-size": props.size,
           disabled: props.disabled,
@@ -278,6 +285,7 @@ describe("computer screen", () => {
 
   beforeEach(() => {
     rpc.mockReset();
+    injectJavaScript.mockClear(); // KOALA: agent-desktop
     routeParams.botId = "bot-1";
     textScale.fontScale = 1;
     picker.mounts = 0;
@@ -691,6 +699,7 @@ describe("computer screen", () => {
     const view = await render();
     expect(view.querySelector("section")).toBeNull();
 
+    expect(view.querySelector("iframe")?.dataset.pointerEvents).toBe("none");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); // KOALA: agent-desktop
     await act(async () => preview(view).click());
     await settle();
@@ -719,7 +728,12 @@ describe("computer screen", () => {
       '[aria-label="Bot screen preview"]',
     );
     expect(surface).toBeTruthy();
+    // KOALA: agent-desktop
+    expect(screens[0]?.dataset.pointerEvents).toBe("none");
+    const callsBefore = rpc.mock.calls.length;
     await act(async () => surface?.click());
+    expect(rpc.mock.calls).toHaveLength(callsBefore); // KOALA: agent-desktop
+    expect(injectJavaScript).not.toHaveBeenCalled();
     expect(calls("computer/takeover")).toEqual([]);
     expect(headerTakeControl?.dataset.prominence).toBe("primary");
     expect(view.querySelector("[data-keyboard-bar]")).toBeNull();
@@ -728,6 +742,8 @@ describe("computer screen", () => {
     await settle();
 
     expect(calls("computer/takeover")).toEqual([["computer/takeover", { botId: "bot-1" }]]);
+    expect(fullWindow?.querySelector("iframe")?.dataset.pointerEvents).toBe("auto"); // KOALA: agent-desktop
+    expect(injectJavaScript).toHaveBeenCalled();
     expect(fullWindow?.querySelector("iframe")?.getAttribute("data-elements-hidden")).toBe("false");
     expect(fullWindow?.querySelector("iframe")?.getAttribute("data-important")).toBe("auto");
     expect(fullWindow?.querySelector("[data-keyboard-bar]")).not.toBeNull();
@@ -771,6 +787,7 @@ describe("computer screen", () => {
     expect(statusLabel(view).parentElement?.dataset.direction).toBe("row");
     expect(statusLabel(view).dataset.flex).toBe("1");
     expect(statusLabel(view).dataset.alignSelf).toBeUndefined();
+    expect(takeControlButtons(view)[0]?.dataset.fill).toBe("false"); // KOALA: agent-desktop
   });
 
   it("puts Take control under the status once text reaches its largest size", async () => {
@@ -785,6 +802,7 @@ describe("computer screen", () => {
     expect(statusLabel(view).dataset.flex).toBeUndefined();
     expect(statusLabel(view).dataset.alignSelf).toBe("stretch");
     expect(row?.lastElementChild?.textContent).toBe("Take control");
+    expect(takeControlButtons(view)[0]?.dataset.fill).toBe("true"); // KOALA: agent-desktop
   });
 
   it("remounts the mode picker when the status row restacks, without side effects", async () => {

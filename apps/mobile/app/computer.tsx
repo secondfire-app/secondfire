@@ -598,13 +598,14 @@ export default function Computer() {
           flexDirection: stacked ? "column" : "row",
           alignItems: stacked ? "flex-start" : "center",
           justifyContent: "space-between",
+          flexWrap: stacked ? "nowrap" : "wrap", // KOALA: agent-desktop
           gap: 12,
         }}
       >
         <Text
           style={{
             color: tokens.mutedForeground,
-            ...(stacked ? { alignSelf: "stretch" } : { flex: 1 }),
+            ...(stacked ? { alignSelf: "stretch" } : { flex: 1, minWidth: 88 }), // KOALA: agent-desktop
           }}
         >
           {controlLabel(computer, name)}
@@ -619,8 +620,9 @@ export default function Computer() {
           <NativeActionButton
             label={t`Take control`}
             prominence={thumbnail ? "primary" : "secondary"} // KOALA: agent-desktop
+            fill={stacked}
             disabled={bootPending}
-            style={{ alignSelf: "center" }}
+            style={stacked ? undefined : { alignSelf: "center" }}
             onPress={() => void openComputer({ takeControl: true })}
           />
         )}
