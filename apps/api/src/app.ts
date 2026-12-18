@@ -785,13 +785,19 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       exposeHeaders: [SERVER_BUILD_HEADER, "x-voice-id"],
     }),
   );
-  // KOALA: web-alias-access
-  const webAliasConfig = loadWebAliasAccessConfig(process.env, env.webOrigin);
-  app.use("*", webAliasAccessMiddleware(webAliasConfig, clientIp.isTrustedProxy));
   // KOALA: guests
   const sessionHandlers = sessions.requestSessions({ auth, prisma });
   const { readSession, sendRenewedCookies, requestSession, sessionActor, readPendingAliasUser } =
     sessionHandlers;
+  // KOALA: web-alias-access
+  const webAliasConfig = loadWebAliasAccessConfig(process.env, env.webOrigin);
+  app.use(
+    "*",
+    webAliasAccessMiddleware(webAliasConfig, clientIp.isTrustedProxy, async (request) => {
+      const session = await requestSession(request); // KOALA: web-alias-access
+      return session?.actor.userId ?? null;
+    }),
+  );
   app.use("*", sendRenewedCookies);
   // KOALA: guests
   sessions.preventSessionResponseCaching(app);

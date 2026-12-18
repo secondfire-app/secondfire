@@ -21,10 +21,14 @@ import {
   runWithWebAliasAccess,
   runWithWebAliasTransitionOrigin,
   webAliasAuthCapabilities,
+  webAliasCanonicalFullAccess,
+  webAliasFullAccessHttpAllowed,
   webAliasInvitationUrl,
+  webAliasRestrictedFor,
   webAliasSessionMarkerId,
   webAliasSessionMarkerValue,
 } from "./web-alias-access.js";
+import { mountPilotWorkspace } from "./workspace-routes.js";
 
 const ALIAS_CONFIG: WebAliasAccessConfig = {
   origin: "https://alias.example.test",
@@ -66,6 +70,28 @@ describe("loadWebAliasAccessConfig", () => {
       KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_test, user_invitee_test",
     });
     expect(config).toEqual(ALIAS_CONFIG);
+  });
+
+  it("keeps full access empty unless user ids are listed", () => {
+    const base = {
+      KOALA_WEB_ALIAS_ORIGIN: "https://alias.example.test",
+      KOALA_WEB_ALIAS_ORGANIZATION_ID: "org_alias_test",
+      KOALA_WEB_ALIAS_SPACE_ID: "space_alias_test",
+      KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_test",
+    };
+    expect(loadWebAliasAccessConfig(base)).not.toHaveProperty("fullAccessUserIds");
+    expect(
+      loadWebAliasAccessConfig({ ...base, KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS: " , " }),
+    ).not.toHaveProperty("fullAccessUserIds");
+    expect(
+      loadWebAliasAccessConfig({
+        ...base,
+        KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS: "user_owner_test, user_secondfire",
+      })?.fullAccessUserIds,
+    ).toEqual(new Set(["user_owner_test", "user_secondfire"]));
+    expect(() =>
+      loadWebAliasAccessConfig({ KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS: "user_owner_test" }),
+    ).toThrow(/must all be set together/);
   });
 });
 
@@ -268,6 +294,32 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
     expect(isWebAliasRpcProcedureAllowed("messaging/list", "member")).toBe(false);
     expect(isWebAliasRpcProcedureAllowed("devices/list", "member")).toBe(false);
     expect(isWebAliasRpcProcedureAllowed("unknown/futureProcedure", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("computer/status", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("computer/screenUrl", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("agentSkills/list", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("messaging/status", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("connections/list", "member")).toBe(false);
+
+    const opened = [
+      "agentSkills/list",
+      "messaging/status",
+      "messaging/installations/list",
+      "voice/status",
+      "connections/list",
+      "connections/catalog",
+      "trustedLinkSites/list",
+      "export/accountPage",
+      "export/accountToken",
+      "computer/status",
+      "computer/screenUrl",
+      "spaces/create",
+    ];
+    for (const procedure of opened) {
+      expect(isWebAliasRpcProcedureAllowed(procedure, "member", true), procedure).toBe(true);
+      expect(isWebAliasRpcProcedureAllowed(procedure, "pending-invite", true), procedure).toBe(
+        false,
+      );
+    }
 
     expect(() =>
       assertWebAliasRpcInputAllowed({ spaceId: "space_alias_test" }, ALIAS_CONFIG),
@@ -287,9 +339,9 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
 
     const canonical = { ...ALIAS_CONFIG, isCanonicalOrigin: true as const };
     const activeOther = { spaceId: "space_other_test", organizationId: "org_other_test" };
-    expect(() =>
-      assertWebAliasRpcInputAllowed({ spaceId: "space_other_test" }, canonical),
-    ).toThrow(/not available/);
+    expect(() => assertWebAliasRpcInputAllowed({ spaceId: "space_other_test" }, canonical)).toThrow(
+      /not available/,
+    );
     expect(() =>
       assertWebAliasRpcInputAllowed({ spaceId: "space_other_test" }, canonical, activeOther),
     ).not.toThrow();
@@ -302,6 +354,112 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
     expect(() =>
       assertWebAliasRpcInputAllowed({ spaceId: "space_third_test" }, canonical, activeOther),
     ).toThrow(/not available/);
+    const listed = { ...canonical, fullAccessUserIds: new Set(["user_owner_test"]) };
+    expect(() =>
+      assertWebAliasRpcInputAllowed({ spaceId: "space_third_test" }, listed, activeOther),
+    ).toThrow(/not available/);
+  });
+
+  it("grants canonical full access only to a listed account", () => {
+    const canonical = {
+      ...ALIAS_CONFIG,
+      isCanonicalOrigin: true as const,
+      fullAccessUserIds: new Set(["user_owner_test"]),
+    };
+    const empty = { ...ALIAS_CONFIG, isCanonicalOrigin: true as const };
+    const secondary = { ...ALIAS_CONFIG, fullAccessUserIds: new Set(["user_owner_test"]) };
+    expect(webAliasCanonicalFullAccess(canonical, "user_owner_test")).toBe(true);
+    expect(webAliasCanonicalFullAccess(canonical, "user_secondfire")).toBe(false);
+    expect(webAliasCanonicalFullAccess(empty, "user_owner_test")).toBe(false);
+    expect(webAliasCanonicalFullAccess(secondary, "user_owner_test")).toBe(false);
+    expect(webAliasRestrictedFor(canonical, "user_owner_test")).toBe(false);
+    expect(webAliasRestrictedFor(canonical, "user_secondfire")).toBe(true);
+    expect(webAliasRestrictedFor(empty, "user_owner_test")).toBe(true);
+    expect(webAliasRestrictedFor(secondary, "user_owner_test")).toBe(true);
+    expect(webAliasRestrictedFor(null, "user_owner_test")).toBe(false);
+    expect(
+      webAliasFullAccessHttpAllowed(canonical, "GET", "/api/account/export", "user_owner_test"),
+    ).toBe(true);
+    expect(
+      webAliasFullAccessHttpAllowed(canonical, "POST", "/api/account/import", "user_owner_test"),
+    ).toBe(true);
+    expect(
+      webAliasFullAccessHttpAllowed(
+        canonical,
+        "POST",
+        "/api/koala-pilot/sources",
+        "user_owner_test",
+      ),
+    ).toBe(true);
+    expect(
+      webAliasFullAccessHttpAllowed(canonical, "GET", "/api/account/export", "user_secondfire"),
+    ).toBe(false);
+    expect(
+      webAliasFullAccessHttpAllowed(empty, "GET", "/api/account/export", "user_owner_test"),
+    ).toBe(false);
+    expect(
+      webAliasFullAccessHttpAllowed(secondary, "GET", "/api/account/export", "user_owner_test"),
+    ).toBe(false);
+    expect(
+      webAliasFullAccessHttpAllowed(
+        canonical,
+        "POST",
+        "/api/auth/sign-up/email",
+        "user_owner_test",
+      ),
+    ).toBe(false);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/account/export", canonical)).toBe(false);
+    expect(isWebAliasHttpPathAllowed("GET", CHAT_QUEUE_PATH, canonical)).toBe(false);
+  });
+
+  it("omits the workspace restriction only for a canonical full-access account", async () => {
+    let userId = "user_owner_test";
+    const app = new Hono();
+    mountPilotWorkspace(app, {
+      prisma: {
+        $queryRaw: async () => [{ manage: false, member: false }],
+        bot: { findMany: async () => [] },
+      } as never,
+      origin: "https://apex.example.test",
+      sessionActor: async () => ({ userId, spaceId: "space_alias_test" }),
+      sessionUser: async () => ({ id: userId, name: "Ada" }),
+    });
+    const read = (config: WebAliasAccessConfig) =>
+      runWithWebAliasAccess(config, () =>
+        app.request("https://apex.example.test/api/koala-pilot/workspace", {
+          headers: { origin: config.origin, cookie: "session=1" },
+        }),
+      );
+    const canonical = {
+      ...ALIAS_CONFIG,
+      origin: "https://apex.example.test",
+      host: "apex.example.test",
+      allowedUserIds: new Set(["user_owner_test", "user_secondfire"]),
+      isCanonicalOrigin: true as const,
+      fullAccessUserIds: new Set(["user_owner_test"]),
+    };
+    const opened = await read(canonical);
+    expect(opened.status).toBe(200);
+    expect(await opened.json()).not.toHaveProperty("restrictedWebAlias");
+
+    userId = "user_secondfire";
+    const secondfire = await read(canonical);
+    expect(secondfire.status).toBe(200);
+    expect((await secondfire.json()).restrictedWebAlias).toBe(true);
+
+    userId = "user_owner_test";
+    const empty = { ...canonical };
+    delete empty.fullAccessUserIds;
+    const closed = await read(empty);
+    expect((await closed.json()).restrictedWebAlias).toBe(true);
+
+    const secondary = await read({
+      ...ALIAS_CONFIG,
+      allowedUserIds: new Set(["user_owner_test", "user_secondfire"]),
+      fullAccessUserIds: new Set(["user_owner_test"]),
+    });
+    expect(secondary.status).toBe(200);
+    expect((await secondary.json()).restrictedWebAlias).toBe(true);
   });
 
   it("strips non-password auth capabilities with contract-valid nativePasskeys and routes reserved invitation URLs", () => {
@@ -838,7 +996,8 @@ describe("chatRequest confinement on the restricted web alias", () => {
             const userId = new URL(request.url).searchParams.get("user");
             return userId ? { id: userId, name: "Member" } : null;
           },
-          sessionActor: async (request) => actors.get(new URL(request.url).searchParams.get("user") ?? "") ?? null,
+          sessionActor: async (request) =>
+            actors.get(new URL(request.url).searchParams.get("user") ?? "") ?? null,
         },
         true,
       )(async (c, actor) => c.json({ ok: true, spaceId: actor.spaceId })),

@@ -8,7 +8,8 @@ import {
   isWebAliasPendingInviteProcedure,
   isWebAliasRpcProcedureAllowed,
   runWithWebAliasAccess,
-  webAliasConfinesToDesignatedSpace, // KOALA: web-alias-access
+  webAliasCanonicalFullAccess, // KOALA: web-alias-access
+  webAliasConfinesToDesignatedSpace,
 } from "@rakazo/koala-pilot/web-alias-access";
 import { enrichLogContext } from "@rakazo/logging";
 import type { Hono } from "hono";
@@ -93,7 +94,13 @@ export function mountRpcRoute(
     let pendingAliasUser: PendingAliasUser | undefined;
     if (webAlias) {
       if (actor) {
-        if (!isWebAliasRpcProcedureAllowed(procedure, "member")) {
+        if (
+          !isWebAliasRpcProcedureAllowed(
+            procedure,
+            "member",
+            webAliasCanonicalFullAccess(webAlias, actor.userId), // KOALA: web-alias-access
+          )
+        ) {
           return c.json({ error: "This action is not available on this address." }, 403);
         }
       } else if (isWebAliasPendingInviteProcedure(procedure)) {

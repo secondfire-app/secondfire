@@ -38,6 +38,11 @@ export interface WebAliasAccessConfig {
   transitionOrigins?: ReadonlySet<string>;
   /** Lowercased hosts corresponding to `transitionOrigins`. */
   transitionHosts?: ReadonlySet<string>;
+  /**
+   * Accounts that receive the full app on the canonical apex. Empty means the
+   * restricted alias behaviour. A secondary alias ignores this set.
+   */
+  fullAccessUserIds?: ReadonlySet<string>;
 }
 
 const aliasScope = new AsyncLocalStorage<WebAliasAccessConfig | null>();
@@ -64,6 +69,30 @@ export function webAliasConfinesToDesignatedSpace(
   config: WebAliasAccessConfig | null | undefined,
 ): config is WebAliasAccessConfig {
   return config != null && config.isCanonicalOrigin !== true;
+}
+
+/**
+ * True only for a listed account on the canonical apex. Membership in more
+ * than one organization does not grant this.
+ */
+export function webAliasCanonicalFullAccess(
+  config: WebAliasAccessConfig | null | undefined,
+  userId: string | null | undefined,
+): boolean {
+  return (
+    config?.isCanonicalOrigin === true &&
+    typeof userId === "string" &&
+    userId.length > 0 &&
+    config.fullAccessUserIds?.has(userId) === true
+  );
+}
+
+/** Restricted shell flags stay on unless this account has canonical full access. */
+export function webAliasRestrictedFor(
+  config: WebAliasAccessConfig | null | undefined,
+  userId: string | null | undefined,
+): boolean {
+  return config != null && !webAliasCanonicalFullAccess(config, userId);
 }
 
 /** Verification identifier binding a session created on the restricted alias. */
@@ -103,7 +132,9 @@ function parseConfiguredOrigin(raw: string, varName: string): { origin: string; 
  * `isCanonicalOrigin` is set to `true` so isolation remains enforced independently
  * of whether the domain is an alias or the canonical origin. Optional
  * `KOALA_WEB_ALIAS_TRANSITION_ORIGINS` lists explicit separate origins admitted
- * through a trusted proxy during transition.
+ * through a trusted proxy during transition. Optional
+ * `KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS` lists accounts that receive the full
+ * app on the canonical apex; unset or blank keeps today's restricted behaviour.
  */
 export function loadWebAliasAccessConfig(
   source: NodeJS.ProcessEnv = process.env,
@@ -114,8 +145,11 @@ export function loadWebAliasAccessConfig(
   const spaceId = source.KOALA_WEB_ALIAS_SPACE_ID?.trim() ?? "";
   const rawUsers = source.KOALA_WEB_ALIAS_ALLOWED_USER_IDS?.trim() ?? "";
   const rawTransitions = source.KOALA_WEB_ALIAS_TRANSITION_ORIGINS?.trim() ?? "";
+  const rawFull = source.KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS?.trim() ?? "";
 
-  if (!rawOrigin && !organizationId && !spaceId && !rawUsers && !rawTransitions) return null;
+  if (!rawOrigin && !organizationId && !spaceId && !rawUsers && !rawTransitions && !rawFull) {
+    return null;
+  }
 
   if (!rawOrigin || !organizationId || !spaceId || !rawUsers) {
     throw new Error(
@@ -125,15 +159,11 @@ export function loadWebAliasAccessConfig(
 
   const parsed = parseConfiguredOrigin(rawOrigin, "KOALA_WEB_ALIAS_ORIGIN");
 
-  const allowedUserIds = new Set(
-    rawUsers
-      .split(",")
-      .map((entry) => entry.trim())
-      .filter(Boolean),
-  );
+  const allowedUserIds = configuredUserIds(rawUsers);
   if (allowedUserIds.size === 0) {
     throw new Error("KOALA_WEB_ALIAS_ALLOWED_USER_IDS must list at least one user id");
   }
+  const fullAccessUserIds = configuredUserIds(rawFull);
 
   const transitionOrigins = new Set<string>();
   const transitionHosts = new Set<string>();
@@ -166,7 +196,17 @@ export function loadWebAliasAccessConfig(
     allowedUserIds,
     ...(isCanonicalOrigin ? { isCanonicalOrigin: true } : {}),
     ...(transitionOrigins.size > 0 ? { transitionOrigins, transitionHosts } : {}),
+    ...(fullAccessUserIds.size > 0 ? { fullAccessUserIds } : {}),
   };
+}
+
+function configuredUserIds(raw: string): Set<string> {
+  return new Set(
+    raw
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean),
+  );
 }
 
 /** Normalizes a Host or X-Forwarded-Host token for comparison against `URL.host`. */
@@ -684,6 +724,29 @@ export function isWebAliasHttpPathAllowed(
   return false;
 }
 
+/**
+ * HTTP paths the restricted alias refuses, which a canonical full-access
+ * account may call. Sign-up, deletion, bearer-only APIs, and WebSocket
+ * upgrades are not in this set.
+ */
+export function webAliasFullAccessHttpPath(method: string, pathname: string): boolean {
+  const upper = method.toUpperCase();
+  if (upper === "GET" && pathname === "/api/account/export") return true;
+  if (upper === "POST" && pathname === "/api/account/import") return true;
+  return pathname === "/api/koala-pilot" || pathname.startsWith("/api/koala-pilot/");
+}
+
+export function webAliasFullAccessHttpAllowed(
+  config: WebAliasAccessConfig | null | undefined,
+  method: string,
+  pathname: string,
+  userId: string | null | undefined,
+): boolean {
+  return (
+    webAliasFullAccessHttpPath(method, pathname) && webAliasCanonicalFullAccess(config, userId)
+  );
+}
+
 const PENDING_INVITE_PROCEDURES = new Set([
   "organizations/invitations/preview",
   "organizations/invitations/accept",
@@ -805,8 +868,10 @@ export function isWebAliasPendingInviteProcedure(procedure: string): boolean {
 export function isWebAliasRpcProcedureAllowed(
   procedure: string,
   mode: "member" | "pending-invite",
+  fullAccess = false,
 ): boolean {
   if (mode === "pending-invite") return PENDING_INVITE_PROCEDURES.has(procedure);
+  if (fullAccess) return true;
   return ALLOWED_ALIAS_MEMBER_RPC_PROCEDURES.has(procedure);
 }
 
@@ -1017,13 +1082,7 @@ export async function hasWebAliasAdmission(
 ): Promise<boolean> {
   if (!config.allowedUserIds.has(user.id)) return false;
 
-  const choice = await selectWebAliasSpace(
-    prisma,
-    user.id,
-    config,
-    null,
-    options.canEnterSpace,
-  );
+  const choice = await selectWebAliasSpace(prisma, user.id, config, null, options.canEnterSpace);
   if (choice.spaceId) return true;
   if (choice.membership === "denied") return false;
 

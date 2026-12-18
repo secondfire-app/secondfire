@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import { onError, ORPCError, os } from "@orpc/server";
+import { ORPCError, onError, os } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import type { Actor } from "@rakazo/contracts";
 import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH, PAGE_APP_API_PATH } from "@rakazo/contracts";
+import { openScreenCapability } from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
 import type { WebAliasAccessConfig } from "@rakazo/koala-pilot/web-alias-access";
 import {
@@ -18,12 +19,13 @@ import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { mountBotAvatarFiles } from "../bots/bot-avatar-file.js";
-import type { RouterDeps } from "../router.js";
-import { createRouter } from "../router.js";
-import { handleRpcError } from "../rpc-errors.js";
 import { mountPageAppRoutes } from "../content/page-app-routes.js";
 import { mountPageWebApp } from "../content/page-web-app.js";
 import { mountRpcRoute } from "../http/rpc-route.js";
+import type { RouterDeps } from "../router.js";
+import { createRouter } from "../router.js";
+import { createRouter as buildRouter } from "../router-test-support.js";
+import { handleRpcError } from "../rpc-errors.js";
 import { mountAuthCapabilities } from "./auth-capabilities.js";
 import {
   createWebAliasAuthPolicy,
@@ -1269,17 +1271,15 @@ describe("resolveWebAliasSession with mixed pilotCanEnterSpace outcomes", () => 
     const allowedSet = new Set(allowed);
     return {
       verification: {
-        findFirst: vi.fn(
-          async ({ where }: { where: { identifier: string; value: string } }) => {
-            if (
-              where.identifier === webAliasSessionMarkerId(sessionId) &&
-              where.value === webAliasSessionMarkerValue(config, userId)
-            ) {
-              return { id: "ver_mixed" };
-            }
-            return null;
-          },
-        ),
+        findFirst: vi.fn(async ({ where }: { where: { identifier: string; value: string } }) => {
+          if (
+            where.identifier === webAliasSessionMarkerId(sessionId) &&
+            where.value === webAliasSessionMarkerValue(config, userId)
+          ) {
+            return { id: "ver_mixed" };
+          }
+          return null;
+        }),
       },
       spaceMember: {
         findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
@@ -1471,7 +1471,8 @@ describe("canonical apex route visibility for both memberships and a Secondfire-
     const branches = where.OR as Array<Record<string, unknown>> | undefined;
     if (branches) {
       const hit = branches.some((branch) => {
-        if (typeof branch.organizationId === "string") return branch.organizationId === row.organizationId;
+        if (typeof branch.organizationId === "string")
+          return branch.organizationId === row.organizationId;
         const orgIn = (branch.organizationId as { in?: string[] } | undefined)?.in;
         if (orgIn) return orgIn.includes(row.organizationId);
         const guest = (branch.member as { role?: string } | undefined)?.role;
@@ -1492,18 +1493,27 @@ describe("canonical apex route visibility for both memberships and a Secondfire-
         ),
         findFirst: vi.fn(async ({ where }: { where?: Record<string, unknown> }) => {
           const row = memberships.find((candidate) => matches(candidate, where));
-          return row ? { spaceId: row.spaceId, organizationId: row.organizationId, role: row.role } : null;
+          return row
+            ? { spaceId: row.spaceId, organizationId: row.organizationId, role: row.role }
+            : null;
         }),
-        findUnique: vi.fn(async ({ where }: { where: { spaceId_userId: { spaceId: string; userId: string } } }) => {
-          const key = where.spaceId_userId;
-          return memberships.find((row) => row.spaceId === key.spaceId && row.userId === key.userId) ?? null;
-        }),
+        findUnique: vi.fn(
+          async ({ where }: { where: { spaceId_userId: { spaceId: string; userId: string } } }) => {
+            const key = where.spaceId_userId;
+            return (
+              memberships.find((row) => row.spaceId === key.spaceId && row.userId === key.userId) ??
+              null
+            );
+          },
+        ),
         groupBy: vi.fn(async () => []),
       },
       organization: {
         findMany: vi.fn(async ({ where }: { where: { members: { some: { userId: string } } } }) => {
           const seen = new Map<string, string>();
-          for (const row of memberships.filter((candidate) => candidate.userId === where.members.some.userId)) {
+          for (const row of memberships.filter(
+            (candidate) => candidate.userId === where.members.some.userId,
+          )) {
             seen.set(row.organizationId, row.organizationId === ORG_SF ? "Secondfire" : "North");
           }
           return [...seen].map(([id, name]) => ({
@@ -1527,13 +1537,21 @@ describe("canonical apex route visibility for both memberships and a Secondfire-
         })),
       },
       member: {
-        findFirst: vi.fn(async ({ where }: { where: { userId?: string; organizationId?: string; user?: { email?: string } } }) => {
-          if (where.user?.email) return null;
-          const row = memberships.find(
-            (candidate) => candidate.userId === userOf(where) && candidate.organizationId === where.organizationId,
-          );
-          return row ? { role: row.member.role } : null;
-        }),
+        findFirst: vi.fn(
+          async ({
+            where,
+          }: {
+            where: { userId?: string; organizationId?: string; user?: { email?: string } };
+          }) => {
+            if (where.user?.email) return null;
+            const row = memberships.find(
+              (candidate) =>
+                candidate.userId === userOf(where) &&
+                candidate.organizationId === where.organizationId,
+            );
+            return row ? { role: row.member.role } : null;
+          },
+        ),
         findMany: vi.fn(async () => []),
         groupBy: vi.fn(async ({ where }: { where: { organizationId: { in: string[] } } }) =>
           where.organizationId.in.map((organizationId) => ({
@@ -1544,7 +1562,11 @@ describe("canonical apex route visibility for both memberships and a Secondfire-
       },
       user: {
         findUnique: vi.fn(async () => ({ timezone: "UTC", name: "Ada", emailVerified: true })),
-        findUniqueOrThrow: vi.fn(async () => ({ timezone: "UTC", name: "Ada", emailVerified: true })),
+        findUniqueOrThrow: vi.fn(async () => ({
+          timezone: "UTC",
+          name: "Ada",
+          emailVerified: true,
+        })),
       },
       invitation: {
         findFirst: vi.fn(async () => null),
@@ -1573,7 +1595,9 @@ describe("canonical apex route visibility for both memberships and a Secondfire-
         const sql = Array.isArray(query)
           ? (query as string[]).join(" ")
           : ((query as { strings?: string[] }).strings ?? []).join(" ");
-        const values = Array.isArray(query) ? rest : ((query as { values?: unknown[] }).values ?? []);
+        const values = Array.isArray(query)
+          ? rest
+          : ((query as { values?: unknown[] }).values ?? []);
         if (sql.includes("koala_pilot_space_visible")) {
           const spaceId = String(values[0]);
           return [{ visible: belongs(routeUser, spaceId) }];
@@ -1637,7 +1661,9 @@ describe("canonical apex route visibility for both memberships and a Secondfire-
       dataDir: "/tmp/rakazo-alias-route-test",
     } as unknown as RouterDeps),
     {
-      clientInterceptors: [onError((error, { path, signal }) => handleRpcError(error, path, signal))],
+      clientInterceptors: [
+        onError((error, { path, signal }) => handleRpcError(error, path, signal)),
+      ],
     },
   );
 
@@ -1746,5 +1772,210 @@ describe("canonical apex route visibility for both memberships and a Secondfire-
     expect(only.status).not.toBe(200);
     expect(only.text).toContain("This organization is not available on this address.");
     expect(only.text).not.toContain("/join/");
+  });
+});
+
+describe("canonical full access", () => {
+  const owner = "user_owner_test";
+  const secondfire = "user_secondfire";
+  const apex: WebAliasAccessConfig = {
+    origin: "https://apex.example.test",
+    host: "apex.example.test",
+    organizationId: "org_alias_test",
+    spaceId: "space_alias_test",
+    allowedUserIds: new Set([owner, secondfire]),
+    isCanonicalOrigin: true,
+    fullAccessUserIds: new Set([owner]),
+  };
+  const apexEnv = {
+    ...ENV,
+    webOrigin: apex.origin,
+    apiUrl: apex.origin,
+    authUrl: apex.origin,
+  };
+
+  function screenDeps() {
+    const connectScreen = vi.fn(async () => ({ url: "https://screen.example/vnc.html" }));
+    const prisma = {
+      bot: {
+        findFirst: vi.fn(async () => ({
+          id: "bot-1",
+          screenGeneration: 2,
+          thread: { id: "thread-1" },
+          computer: {
+            id: "computer-1",
+            screenGeneration: 3,
+            kind: "e2b",
+            scope: "team",
+            state: "running",
+            providerRef: "sandbox-ref-1",
+            homeKey: "home-1",
+            controlHolder: "none",
+            controlLeaseId: null,
+            controlLeaseExpiresAt: null,
+            controlBotId: null,
+          },
+        })),
+      },
+      computer: {
+        updateMany: vi.fn(async () => ({ count: 1 })),
+        findUnique: vi.fn(async () => null),
+      },
+      $executeRaw: vi.fn(async () => 1),
+      computerExecutionLease: { findUnique: vi.fn(async () => null) },
+      spaceMember: {
+        findFirst: vi.fn(async () => ({
+          spaceId: "space_alias_test",
+          organizationId: "org_alias_test",
+        })),
+      },
+    };
+    const deps = {
+      prisma,
+      sandbox: { connectScreen },
+      events: { releaseUserControl: vi.fn(async () => true), append: vi.fn(async () => undefined) },
+      jobs: { enqueue: vi.fn(async () => undefined), cancel: vi.fn(async () => undefined) },
+      env: {
+        defaultProvider: "fake",
+        defaultModel: "fake-model",
+        webOrigin: apex.origin,
+        screenProxySecret: "fake-test-secret",
+        sandboxProvider: "e2b",
+      },
+      dataDir: "/tmp/rakazo-router-test",
+    } as unknown as RouterDeps;
+    return { deps, connectScreen };
+  }
+
+  function appFor(config: WebAliasAccessConfig, deps: RouterDeps) {
+    const app = new Hono();
+    const readUserId = async (request: Request) => {
+      const match = /(?:^|; )uid=([^;]+)/.exec(request.headers.get("cookie") ?? "");
+      return match?.[1] ?? null;
+    };
+    app.use(
+      "*",
+      webAliasAccessMiddleware(config, async () => true, readUserId),
+    );
+    app.get("/api/account/export", (c) => c.json({ ok: true }));
+    app.post("/api/account/import", (c) => c.json({ ok: true }));
+    app.post("/api/koala-pilot/sources", (c) => c.json({ ok: true }));
+    app.get("/api/koala-pilot/chats/:chat/invites", (c) => c.json({ ok: true }));
+    const requestSession = async (request: Request) => {
+      const userId = await readUserId(request);
+      if (!userId) return null;
+      return {
+        actor: {
+          userId,
+          spaceId: config.spaceId,
+          email: "ada@example.test",
+          isDeploymentOwner: false,
+        },
+        sessionId: `sess_${userId}`,
+        spacePaused: false,
+      };
+    };
+    mountRpcRoute(app, buildRouter(deps) as never, requestSession as never, apexEnv);
+    return app;
+  }
+
+  function headers(config: WebAliasAccessConfig, userId: string) {
+    return {
+      "x-forwarded-host": config.host,
+      host: "api:3001",
+      origin: config.origin,
+      cookie: `uid=${userId}`,
+      "content-type": "application/json",
+    };
+  }
+
+  it("opens the hidden HTTP surfaces for a listed account on the canonical apex only", async () => {
+    const { deps } = screenDeps();
+    const opened = appFor(apex, deps);
+    const ownerHeaders = headers(apex, owner);
+    for (const [method, path] of [
+      ["GET", "/api/account/export"],
+      ["POST", "/api/account/import"],
+      ["POST", "/api/koala-pilot/sources"],
+      ["GET", "/api/koala-pilot/chats/room-1/invites"],
+    ] as const) {
+      const response = await opened.request(path, { method, headers: ownerHeaders });
+      expect(response.status, `${method} ${path}`).toBe(200);
+    }
+
+    const guestHeaders = headers(apex, secondfire);
+    const refused = await opened.request("/api/account/export", {
+      method: "GET",
+      headers: guestHeaders,
+    });
+    expect(refused.status).toBe(403);
+
+    const emptyConfig = { ...apex };
+    delete emptyConfig.fullAccessUserIds;
+    const empty = appFor(emptyConfig, deps);
+    const today = await empty.request("/api/account/export", {
+      method: "GET",
+      headers: ownerHeaders,
+    });
+    expect(today.status).toBe(403);
+
+    const secondary: WebAliasAccessConfig = {
+      ...ALIAS_CONFIG,
+      allowedUserIds: new Set([owner, secondfire]),
+      fullAccessUserIds: new Set([owner]),
+    };
+    const pinned = appFor(secondary, deps);
+    const pinnedExport = await pinned.request("/api/account/export", {
+      method: "GET",
+      headers: headers(secondary, owner),
+    });
+    expect(pinnedExport.status).toBe(403);
+  });
+
+  it("mints a computer screen ticket only for a canonical full-access account", async () => {
+    const { deps, connectScreen } = screenDeps();
+    const opened = appFor(apex, deps);
+    const call = (app: Hono, config: WebAliasAccessConfig, userId: string) =>
+      app.request("/rpc/computer/screenUrl", {
+        method: "POST",
+        headers: headers(config, userId),
+        body: JSON.stringify({ json: { botId: "bot-1", preview: true } }),
+      });
+    const ticket = await call(opened, apex, owner);
+    expect(ticket.status).toBe(200);
+    const body = (await ticket.json()) as { json: { url: string } };
+    const parsed = openScreenCapability(new URL(body.json.url).pathname, "fake-test-secret");
+    expect(parsed?.target).toBeTruthy();
+    expect(connectScreen).toHaveBeenCalledOnce();
+
+    const status = await opened.request("/rpc/computer/status", {
+      method: "POST",
+      headers: headers(apex, secondfire),
+      body: JSON.stringify({ json: { botId: "bot-1" } }),
+    });
+    expect(status.status).toBe(403);
+
+    connectScreen.mockClear();
+    const guest = await call(opened, apex, secondfire);
+    expect(guest.status).toBe(403);
+    expect(await guest.json()).toEqual({
+      error: "This action is not available on this address.",
+    });
+    expect(connectScreen).not.toHaveBeenCalled();
+
+    const emptyConfig = { ...apex };
+    delete emptyConfig.fullAccessUserIds;
+    const emptyTicket = await call(appFor(emptyConfig, deps), emptyConfig, owner);
+    expect(emptyTicket.status).toBe(403);
+    expect(connectScreen).not.toHaveBeenCalled();
+
+    const secondary: WebAliasAccessConfig = {
+      ...ALIAS_CONFIG,
+      allowedUserIds: new Set([owner, secondfire]),
+      fullAccessUserIds: new Set([owner]),
+    };
+    const pinnedTicket = await call(appFor(secondary, deps), secondary, owner);
+    expect(pinnedTicket.status).toBe(403);
+    expect(connectScreen).not.toHaveBeenCalled();
   });
 });

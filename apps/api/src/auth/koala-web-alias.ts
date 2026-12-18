@@ -12,7 +12,6 @@ import {
   currentWebAliasAccess,
   currentWebAliasTransitionOrigin,
   hasWebAliasAdmission,
-  selectWebAliasSpace,
   isCanonicalNativeMobileRequest,
   isWebAliasAuthPathAllowed,
   isWebAliasHttpPathAllowed,
@@ -21,6 +20,9 @@ import {
   resolveWebAliasRequest,
   runWithWebAliasAccess,
   runWithWebAliasTransitionOrigin,
+  selectWebAliasSpace,
+  webAliasFullAccessHttpAllowed,
+  webAliasFullAccessHttpPath,
   webAliasSessionMarkerId,
   webAliasSessionMarkerValue,
 } from "@rakazo/koala-pilot/web-alias-access";
@@ -45,6 +47,7 @@ export interface PendingAliasUser {
 export function webAliasAccessMiddleware(
   config: WebAliasAccessConfig | null,
   isTrustedProxy: TrustedProxyCheck,
+  readUserId?: (request: Request) => Promise<string | null>,
 ): MiddlewareHandler {
   if (!config) {
     return async (_c, next) => {
@@ -84,7 +87,13 @@ export function webAliasAccessMiddleware(
         return c.json({ error: "Request origin is not allowed." }, 403);
       }
       if (!isWebAliasHttpPathAllowed(c.req.method, c.req.path, config)) {
-        return c.json({ error: "This surface is not available on this address." }, 403);
+        const userId =
+          readUserId && webAliasFullAccessHttpPath(c.req.method, c.req.path)
+            ? await runWithWebAliasAccess(config, () => readUserId(c.req.raw))
+            : null;
+        if (!webAliasFullAccessHttpAllowed(config, c.req.method, c.req.path, userId)) {
+          return c.json({ error: "This surface is not available on this address." }, 403);
+        }
       }
     }
     await runWithWebAliasAccess(config, () => next());
