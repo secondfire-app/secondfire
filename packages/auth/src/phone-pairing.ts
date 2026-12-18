@@ -60,6 +60,7 @@ const phonePairingDisabled = () =>
  * atomically on exchange, require the issuing desktop session to remain active, and only issue
  * a session for the existing signed-in account.
  */
+// KOALA: web-alias-access
 export function phonePairing(
   prisma: PrismaClient,
   options: { enabled?: boolean; accountAdmitted?: (userId: string) => boolean } = {},
