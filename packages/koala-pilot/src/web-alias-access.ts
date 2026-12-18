@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import type { AuthCapabilities } from "@rakazo/contracts";
 import { BOT_AVATAR_FILE_PATH } from "@rakazo/contracts";
+import { isPrivateNetworkAddress } from "@rakazo/contracts/network-host";
 import { ClientError, isRecord } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -26,10 +27,17 @@ export interface WebAliasAccessConfig {
   allowedUserIds: ReadonlySet<string>;
   /**
    * True when the restricted origin is also the deployment's canonical `WEB_ORIGIN`.
-   * Keeps organization/Space/identity isolation active as a server rule even when
-   * external host headers are absent or an untrusted peer spoofs `X-Forwarded-Host`.
+   * Keeps organization/Space/identity isolation active as a server rule and denies
+   * unknown/ambiguous hosts, origins, and invalid proxy metadata fail-closed.
    */
   isCanonicalOrigin?: boolean;
+  /**
+   * Explicit HTTP(S) origins allowed to remain separate during transition when
+   * `isCanonicalOrigin` is true and traffic arrives through a trusted proxy.
+   */
+  transitionOrigins?: ReadonlySet<string>;
+  /** Lowercased hosts corresponding to `transitionOrigins`. */
+  transitionHosts?: ReadonlySet<string>;
 }
 
 const aliasScope = new AsyncLocalStorage<WebAliasAccessConfig | null>();
@@ -55,32 +63,8 @@ export function webAliasSessionMarkerValue(
   return `${config.host}:${config.organizationId}:${config.spaceId}:${userId}`;
 }
 
-/**
- * Loads the optional restricted web-domain binding from environment variables.
- * Returns `null` when none of the `KOALA_WEB_ALIAS_*` variables are set.
- * Throws if partially or invalidly configured so a misconfiguration fails closed.
- * When `canonicalWebOrigin` (or `source.WEB_ORIGIN`) matches the configured origin,
- * `isCanonicalOrigin` is set to `true` so isolation remains enforced independently
- * of whether the domain is an alias or the canonical origin.
- */
-export function loadWebAliasAccessConfig(
-  source: NodeJS.ProcessEnv = process.env,
-  canonicalWebOrigin?: string,
-): WebAliasAccessConfig | null {
-  const rawOrigin = source.KOALA_WEB_ALIAS_ORIGIN?.trim() ?? "";
-  const organizationId = source.KOALA_WEB_ALIAS_ORGANIZATION_ID?.trim() ?? "";
-  const spaceId = source.KOALA_WEB_ALIAS_SPACE_ID?.trim() ?? "";
-  const rawUsers = source.KOALA_WEB_ALIAS_ALLOWED_USER_IDS?.trim() ?? "";
-
-  if (!rawOrigin && !organizationId && !spaceId && !rawUsers) return null;
-
-  if (!rawOrigin || !organizationId || !spaceId || !rawUsers) {
-    throw new Error(
-      "KOALA_WEB_ALIAS_ORIGIN, KOALA_WEB_ALIAS_ORGANIZATION_ID, KOALA_WEB_ALIAS_SPACE_ID, and KOALA_WEB_ALIAS_ALLOWED_USER_IDS must all be set together",
-    );
-  }
-
-  const parsed = URL.parse(rawOrigin);
+function parseConfiguredOrigin(raw: string, varName: string): { origin: string; host: string } {
+  const parsed = URL.parse(raw);
   if (
     !parsed ||
     (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
@@ -90,8 +74,40 @@ export function loadWebAliasAccessConfig(
     parsed.search ||
     parsed.hash
   ) {
-    throw new Error("KOALA_WEB_ALIAS_ORIGIN must be an HTTP(S) origin without path or credentials");
+    throw new Error(`${varName} must be an HTTP(S) origin without path or credentials`);
   }
+  return { origin: parsed.origin, host: parsed.host.toLowerCase() };
+}
+
+/**
+ * Loads the optional restricted web-domain binding from environment variables.
+ * Returns `null` when none of the `KOALA_WEB_ALIAS_*` variables are set.
+ * Throws if partially or invalidly configured so a misconfiguration fails closed.
+ * When `canonicalWebOrigin` (or `source.WEB_ORIGIN`) matches the configured origin,
+ * `isCanonicalOrigin` is set to `true` so isolation remains enforced independently
+ * of whether the domain is an alias or the canonical origin. Optional
+ * `KOALA_WEB_ALIAS_TRANSITION_ORIGINS` lists explicit separate origins admitted
+ * through a trusted proxy during transition.
+ */
+export function loadWebAliasAccessConfig(
+  source: NodeJS.ProcessEnv = process.env,
+  canonicalWebOrigin?: string,
+): WebAliasAccessConfig | null {
+  const rawOrigin = source.KOALA_WEB_ALIAS_ORIGIN?.trim() ?? "";
+  const organizationId = source.KOALA_WEB_ALIAS_ORGANIZATION_ID?.trim() ?? "";
+  const spaceId = source.KOALA_WEB_ALIAS_SPACE_ID?.trim() ?? "";
+  const rawUsers = source.KOALA_WEB_ALIAS_ALLOWED_USER_IDS?.trim() ?? "";
+  const rawTransitions = source.KOALA_WEB_ALIAS_TRANSITION_ORIGINS?.trim() ?? "";
+
+  if (!rawOrigin && !organizationId && !spaceId && !rawUsers && !rawTransitions) return null;
+
+  if (!rawOrigin || !organizationId || !spaceId || !rawUsers) {
+    throw new Error(
+      "KOALA_WEB_ALIAS_ORIGIN, KOALA_WEB_ALIAS_ORGANIZATION_ID, KOALA_WEB_ALIAS_SPACE_ID, and KOALA_WEB_ALIAS_ALLOWED_USER_IDS must all be set together",
+    );
+  }
+
+  const parsed = parseConfiguredOrigin(rawOrigin, "KOALA_WEB_ALIAS_ORIGIN");
 
   const allowedUserIds = new Set(
     rawUsers
@@ -103,17 +119,37 @@ export function loadWebAliasAccessConfig(
     throw new Error("KOALA_WEB_ALIAS_ALLOWED_USER_IDS must list at least one user id");
   }
 
+  const transitionOrigins = new Set<string>();
+  const transitionHosts = new Set<string>();
+  if (rawTransitions) {
+    for (const entry of rawTransitions.split(",")) {
+      const trimmed = entry.trim();
+      if (!trimmed) {
+        throw new Error("KOALA_WEB_ALIAS_TRANSITION_ORIGINS must not contain empty origin entries");
+      }
+      const transition = parseConfiguredOrigin(trimmed, "KOALA_WEB_ALIAS_TRANSITION_ORIGINS");
+      if (transition.origin === parsed.origin || transition.host === parsed.host) {
+        throw new Error(
+          "KOALA_WEB_ALIAS_TRANSITION_ORIGINS must not include KOALA_WEB_ALIAS_ORIGIN",
+        );
+      }
+      transitionOrigins.add(transition.origin);
+      transitionHosts.add(transition.host);
+    }
+  }
+
   const rawCanonical = (canonicalWebOrigin ?? source.WEB_ORIGIN ?? "").trim();
   const parsedCanonical = rawCanonical ? URL.parse(rawCanonical) : null;
   const isCanonicalOrigin = Boolean(parsedCanonical && parsedCanonical.origin === parsed.origin);
 
   return {
     origin: parsed.origin,
-    host: parsed.host.toLowerCase(),
+    host: parsed.host,
     organizationId,
     spaceId,
     allowedUserIds,
     ...(isCanonicalOrigin ? { isCanonicalOrigin: true } : {}),
+    ...(transitionOrigins.size > 0 ? { transitionOrigins, transitionHosts } : {}),
   };
 }
 
@@ -149,6 +185,85 @@ function readHeader(headers: HeaderReader, name: string): string | null {
   return typeof value === "string" ? value : null;
 }
 
+const INTERNAL_PROBE_PATHS = new Set(["/health", "/ready", "/internal/health"]);
+
+function unmappedPeer(address: string): string {
+  return address.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, "");
+}
+
+function parseValidHostHeader(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed || /[\s/\\@?#]/.test(trimmed)) return null;
+  const parsed = URL.parse(`http://${trimmed}`);
+  if (
+    !parsed ||
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== "/" ||
+    parsed.search ||
+    parsed.hash ||
+    parsed.hostname.endsWith(".")
+  ) {
+    return null;
+  }
+  return normalizeHostHeader(parsed.host);
+}
+
+function parseStrictHttpOrigin(
+  value: string | null | undefined,
+): { origin: string; host: string } | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === "null" || /[\s\\]/.test(trimmed)) return null;
+  const parsed = URL.parse(trimmed);
+  if (
+    !parsed ||
+    (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== "/" ||
+    parsed.search ||
+    parsed.hash ||
+    trimmed.endsWith("/")
+  ) {
+    return null;
+  }
+  return { origin: parsed.origin, host: parsed.host.toLowerCase() };
+}
+
+function parseForwardedHostHeader(value: string): {
+  hosts: Set<string>;
+  invalid: boolean;
+} {
+  const hosts = new Set<string>();
+  const trimmed = value.trim();
+  if (!trimmed) return { hosts, invalid: true };
+  for (const element of trimmed.split(",")) {
+    const part = element.trim();
+    if (!part) return { hosts, invalid: true };
+    for (const directive of part.split(";")) {
+      const segment = directive.trim();
+      if (!segment) continue;
+      const eq = segment.indexOf("=");
+      if (eq <= 0) return { hosts, invalid: true };
+      const key = segment.slice(0, eq).trim().toLowerCase();
+      if (key !== "host") continue;
+      let rawHost = segment.slice(eq + 1).trim();
+      if (rawHost.startsWith('"')) {
+        if (!rawHost.endsWith('"') || rawHost.length < 2 || rawHost.includes("\\")) {
+          return { hosts, invalid: true };
+        }
+        rawHost = rawHost.slice(1, -1);
+      }
+      const valid = parseValidHostHeader(rawHost);
+      if (!valid) return { hosts, invalid: true };
+      hosts.add(valid);
+    }
+  }
+  return { hosts, invalid: false };
+}
+
 function stripHostPort(host: string): string {
   if (!host) return "";
   if (host.startsWith("[")) {
@@ -159,7 +274,7 @@ function stripHostPort(host: string): string {
   return colon === -1 ? host : host.slice(0, colon);
 }
 
-function isInternalOrMissingHost(host: string): boolean {
+function isLocalListenerHost(host: string): boolean {
   const name = stripHostPort(host);
   if (!name) return true;
   if (name === "localhost" || name === "127.0.0.1" || name === "[::1]") return true;
@@ -167,70 +282,172 @@ function isInternalOrMissingHost(host: string): boolean {
 }
 
 /**
- * Allows unauthenticated internal container liveness/readiness probes (`/health`, `/ready`)
- * to bypass canonical-origin fail-closed enforcement when no external host, origin, or auth
- * headers are present.
+ * Verifies a direct, unauthenticated internal liveness/readiness probe
+ * (`/health`, `/ready`, `/internal/health`). Rejects any proxied request,
+ * public network peer, browser/auth header, or non-local host.
  */
 export function isInternalHealthProbe(
   method: string,
   pathname: string,
   headers: HeaderReader,
   config: WebAliasAccessConfig,
+  peer?: string,
 ): boolean {
   if (!config.isCanonicalOrigin) return false;
   const upper = method.toUpperCase();
   if (upper !== "GET" && upper !== "HEAD") return false;
-  if (pathname !== "/health" && pathname !== "/ready") return false;
-  const host = normalizeHostHeader(readHeader(headers, "host"));
-  if (host === config.host || !isInternalOrMissingHost(host)) return false;
-  if (readHeader(headers, "x-forwarded-host")?.trim()) return false;
-  if (readHeader(headers, "origin")?.trim()) return false;
-  if (readHeader(headers, "cookie")?.trim()) return false;
-  if (readHeader(headers, "authorization")?.trim()) return false;
+  if (!INTERNAL_PROBE_PATHS.has(pathname)) return false;
+  if (peer !== undefined && !isPrivateNetworkAddress(unmappedPeer(peer))) return false;
+  if (readHeader(headers, "x-forwarded-host") !== null) return false;
+  if (readHeader(headers, "x-forwarded-for") !== null) return false;
+  if (readHeader(headers, "x-forwarded-proto") !== null) return false;
+  if (readHeader(headers, "forwarded") !== null) return false;
+  if (readHeader(headers, "x-real-ip") !== null) return false;
+  if (readHeader(headers, "origin") !== null) return false;
+  if (readHeader(headers, "cookie") !== null) return false;
+  if (readHeader(headers, "authorization") !== null) return false;
+  const rawHost = readHeader(headers, "host");
+  if (rawHost !== null && rawHost.trim() !== "") {
+    const host = parseValidHostHeader(rawHost);
+    if (!host || host === config.host || config.transitionHosts?.has(host)) return false;
+    if (!isLocalListenerHost(host)) return false;
+  }
   return true;
 }
 
+export type WebAliasRequestDecision =
+  | "internal-probe"
+  | "restricted"
+  | "transition"
+  | "unrestricted"
+  | "deny";
+
 /**
- * Determines whether a request targets the configured restricted domain.
- * Fail-closed: matches `Host`, `Origin`, or `X-Forwarded-Host` (when from a trusted
- * proxy, or when an untrusted peer claims the restricted host without another `Origin`).
- * When `config.isCanonicalOrigin` is true, requests without an explicit external host
- * identifying a separate transition origin (or with an untrusted `X-Forwarded-Host`)
- * also fail closed to the restricted policy.
+ * Classifies an incoming request against the restricted-domain policy:
+ * - `"unrestricted"`: policy disabled, or non-restricted canonical traffic in alias mode.
+ * - `"internal-probe"`: verified direct private-network health/readiness probe.
+ * - `"restricted"`: traffic targeting the restricted domain (enforces org/Space/identity scope).
+ * - `"transition"`: traffic targeting an explicitly configured transition origin via a trusted proxy.
+ * - `"deny"`: fail-closed refusal for unknown/ambiguous host or origin, or invalid/untrusted proxy metadata.
+ */
+export function classifyWebAliasRequest(
+  method: string,
+  pathname: string,
+  headers: HeaderReader,
+  config: WebAliasAccessConfig | null,
+  options: { trustedProxy: boolean; peer?: string },
+): WebAliasRequestDecision {
+  if (!config) return "unrestricted";
+  if (isInternalHealthProbe(method, pathname, headers, config, options.peer)) {
+    return "internal-probe";
+  }
+
+  const rawHost = readHeader(headers, "host");
+  const hasHost = rawHost !== null && rawHost.trim() !== "";
+  const validHost = hasHost ? parseValidHostHeader(rawHost) : null;
+
+  const rawOrigin = readHeader(headers, "origin");
+  const parsedOrigin = rawOrigin !== null ? parseStrictHttpOrigin(rawOrigin) : null;
+
+  const rawXfh = readHeader(headers, "x-forwarded-host");
+  const xfhHosts = new Set<string>();
+  let xfhInvalid = false;
+  if (rawXfh !== null) {
+    const parts = rawXfh.split(",");
+    if (parts.length === 0 || rawXfh.trim() === "") {
+      xfhInvalid = true;
+    } else {
+      for (const part of parts) {
+        const parsed = parseValidHostHeader(part);
+        if (!parsed) {
+          xfhInvalid = true;
+        } else {
+          xfhHosts.add(parsed);
+        }
+      }
+    }
+  }
+  const xfhAmbiguous = xfhHosts.size > 1;
+  const xfhHost = !xfhInvalid && xfhHosts.size === 1 ? [...xfhHosts][0]! : null;
+
+  const rawForwarded = readHeader(headers, "forwarded");
+  const forwarded = rawForwarded !== null ? parseForwardedHostHeader(rawForwarded) : null;
+  const forwardedInvalid = Boolean(forwarded && (forwarded.invalid || forwarded.hosts.size > 1));
+  const forwardedHost =
+    forwarded && !forwardedInvalid && forwarded.hosts.size === 1 ? [...forwarded.hosts][0]! : null;
+
+  if (config.isCanonicalOrigin) {
+    if (hasHost && validHost === null) return "deny";
+    if (rawOrigin !== null && parsedOrigin === null) return "deny";
+    if (xfhInvalid || xfhAmbiguous || forwardedInvalid) return "deny";
+    if (!options.trustedProxy && (rawXfh !== null || rawForwarded !== null)) return "deny";
+    if (xfhHost && forwardedHost && xfhHost !== forwardedHost) return "deny";
+
+    const proxyHost = xfhHost ?? forwardedHost;
+    if (proxyHost) {
+      if (proxyHost === config.host) {
+        if (parsedOrigin && parsedOrigin.origin !== config.origin) return "deny";
+        return "restricted";
+      }
+      if (config.transitionHosts?.has(proxyHost)) {
+        if (
+          parsedOrigin &&
+          (!config.transitionOrigins?.has(parsedOrigin.origin) || parsedOrigin.host !== proxyHost)
+        ) {
+          return "deny";
+        }
+        return "transition";
+      }
+      return "deny";
+    }
+
+    if (validHost === config.host) {
+      if (parsedOrigin && parsedOrigin.origin !== config.origin) return "deny";
+      return "restricted";
+    }
+    if (validHost && config.transitionHosts?.has(validHost)) {
+      if (!options.trustedProxy) return "deny";
+      if (
+        parsedOrigin &&
+        (!config.transitionOrigins?.has(parsedOrigin.origin) || parsedOrigin.host !== validHost)
+      ) {
+        return "deny";
+      }
+      return "transition";
+    }
+    return "deny";
+  }
+
+  // Secondary alias mode (`config.origin !== WEB_ORIGIN`)
+  if (validHost === config.host) return "restricted";
+  if (
+    parsedOrigin &&
+    (parsedOrigin.origin === config.origin || parsedOrigin.host === config.host)
+  ) {
+    return "restricted";
+  }
+  if (rawXfh !== null) {
+    const mentionsAlias = rawXfh
+      .split(",")
+      .some((entry) => normalizeHostHeader(entry) === config.host);
+    if (mentionsAlias && (options.trustedProxy || rawOrigin === null)) {
+      return xfhInvalid || xfhAmbiguous ? "deny" : "restricted";
+    }
+  }
+  return "unrestricted";
+}
+
+/**
+ * Boolean helper indicating whether the request must be governed (restricted or denied)
+ * by the configured restricted-domain policy.
  */
 export function isWebAliasRequest(
   headers: HeaderReader,
   config: WebAliasAccessConfig | null,
-  options: { trustedProxy: boolean },
+  options: { trustedProxy: boolean; peer?: string },
 ): boolean {
-  if (!config) return false;
-  const normalizedHost = normalizeHostHeader(readHeader(headers, "host"));
-  if (normalizedHost === config.host) return true;
-  const origin = readHeader(headers, "origin");
-  if (origin) {
-    const parsed = URL.parse(origin);
-    if (parsed && (parsed.origin === config.origin || parsed.host.toLowerCase() === config.host)) {
-      return true;
-    }
-  }
-  const forwardedHost = readHeader(headers, "x-forwarded-host");
-  if (forwardedHost) {
-    const forwardedEntries = forwardedHost
-      .split(",")
-      .map((entry) => normalizeHostHeader(entry))
-      .filter(Boolean);
-    const matchesAlias = forwardedEntries.some((entry) => entry === config.host);
-    if (matchesAlias && (options.trustedProxy || !origin)) {
-      return true;
-    }
-    if (config.isCanonicalOrigin && options.trustedProxy && forwardedEntries.length > 0) {
-      return false;
-    }
-  }
-  if (config.isCanonicalOrigin) {
-    return isInternalOrMissingHost(normalizedHost);
-  }
-  return false;
+  const decision = classifyWebAliasRequest("GET", "/", headers, config, options);
+  return decision === "restricted" || decision === "deny";
 }
 
 /**

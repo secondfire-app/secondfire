@@ -7,6 +7,7 @@ import type { WebAliasAccessConfig } from "./web-alias-access.js";
 import {
   acceptWebAliasOrganizationInvitation,
   assertWebAliasRpcInputAllowed,
+  classifyWebAliasRequest,
   hasWebAliasAdmission,
   isInternalHealthProbe,
   isWebAliasAuthPathAllowed,
@@ -782,8 +783,24 @@ describe("chatRequest confinement on the restricted web alias", () => {
     expect(handlerReached).toHaveBeenCalledOnce();
   });
 
-  it("enforces the same isolation policy when the restricted domain is also the canonical WEB_ORIGIN", () => {
+  it("enforces fail-closed origin classification, explicit transition origins, and verified internal probes when canonical", () => {
     const canonicalConfig = loadWebAliasAccessConfig(
+      {
+        WEB_ORIGIN: "https://apex.example.test",
+        KOALA_WEB_ALIAS_ORIGIN: "https://apex.example.test",
+        KOALA_WEB_ALIAS_ORGANIZATION_ID: "org_sf_fake",
+        KOALA_WEB_ALIAS_SPACE_ID: "space_sf_fake",
+        KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_fake,user_invitee_fake",
+        KOALA_WEB_ALIAS_TRANSITION_ORIGINS: "https://legacy.example.test",
+      },
+      "https://apex.example.test",
+    );
+    expect(canonicalConfig).not.toBeNull();
+    expect(canonicalConfig!.isCanonicalOrigin).toBe(true);
+    expect(canonicalConfig!.transitionOrigins).toEqual(new Set(["https://legacy.example.test"]));
+    expect(canonicalConfig!.transitionHosts).toEqual(new Set(["legacy.example.test"]));
+
+    const canonicalWithoutTransition = loadWebAliasAccessConfig(
       {
         WEB_ORIGIN: "https://apex.example.test",
         KOALA_WEB_ALIAS_ORIGIN: "https://apex.example.test",
@@ -793,8 +810,32 @@ describe("chatRequest confinement on the restricted web alias", () => {
       },
       "https://apex.example.test",
     );
-    expect(canonicalConfig).not.toBeNull();
-    expect(canonicalConfig!.isCanonicalOrigin).toBe(true);
+    expect(canonicalWithoutTransition!.transitionOrigins).toBeUndefined();
+
+    // Invalid transition origin configurations fail closed
+    expect(() =>
+      loadWebAliasAccessConfig({
+        KOALA_WEB_ALIAS_ORIGIN: "https://apex.example.test",
+        KOALA_WEB_ALIAS_ORGANIZATION_ID: "org_sf_fake",
+        KOALA_WEB_ALIAS_SPACE_ID: "space_sf_fake",
+        KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_fake",
+        KOALA_WEB_ALIAS_TRANSITION_ORIGINS: "https://apex.example.test",
+      }),
+    ).toThrow(/must not include KOALA_WEB_ALIAS_ORIGIN/);
+    expect(() =>
+      loadWebAliasAccessConfig({
+        KOALA_WEB_ALIAS_ORIGIN: "https://apex.example.test",
+        KOALA_WEB_ALIAS_ORGANIZATION_ID: "org_sf_fake",
+        KOALA_WEB_ALIAS_SPACE_ID: "space_sf_fake",
+        KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_fake",
+        KOALA_WEB_ALIAS_TRANSITION_ORIGINS: "https://legacy.example.test/path",
+      }),
+    ).toThrow(/KOALA_WEB_ALIAS_TRANSITION_ORIGINS/);
+    expect(() =>
+      loadWebAliasAccessConfig({
+        KOALA_WEB_ALIAS_TRANSITION_ORIGINS: "https://legacy.example.test",
+      }),
+    ).toThrow(/must all be set together/);
 
     const aliasOnlyConfig = loadWebAliasAccessConfig(
       {
@@ -808,70 +849,267 @@ describe("chatRequest confinement on the restricted web alias", () => {
     );
     expect(aliasOnlyConfig!.isCanonicalOrigin).toBeUndefined();
 
-    // Direct or proxied requests to the canonical restricted origin match
+    // Legitimate canonical flows -> "restricted"
     expect(
-      isWebAliasRequest({ host: "apex.example.test" }, canonicalConfig, { trustedProxy: true }),
-    ).toBe(true);
-    expect(
-      isWebAliasRequest(
-        { host: "api:3001", "x-forwarded-host": "apex.example.test" },
+      classifyWebAliasRequest(
+        "POST",
+        "/rpc/bootstrap",
+        {
+          host: "api:3001",
+          "x-forwarded-host": "apex.example.test",
+          origin: "https://apex.example.test",
+        },
         canonicalConfig,
-        { trustedProxy: true },
+        { trustedProxy: true, peer: "172.18.0.2" },
       ),
-    ).toBe(true);
+    ).toBe("restricted");
+    expect(
+      classifyWebAliasRequest(
+        "GET",
+        "/api/auth/capabilities",
+        { host: "apex.example.test" },
+        canonicalConfig,
+        { trustedProxy: false, peer: "198.51.100.9" },
+      ),
+    ).toBe("restricted");
 
-    // Missing external host or untrusted spoofed X-Forwarded-Host fails closed when canonical
-    expect(isWebAliasRequest({ host: "api:3001" }, canonicalConfig, { trustedProxy: true })).toBe(
-      true,
-    );
+    // Legitimate explicit transition flows via trusted proxy -> "transition"
     expect(
-      isWebAliasRequest({ host: "127.0.0.1:3001" }, canonicalConfig, { trustedProxy: false }),
-    ).toBe(true);
-    expect(
-      isWebAliasRequest(
-        { host: "api:3001", "x-forwarded-host": "legacy.example.test" },
+      classifyWebAliasRequest(
+        "POST",
+        "/rpc/bootstrap",
+        {
+          host: "api:3001",
+          "x-forwarded-host": "legacy.example.test",
+          origin: "https://legacy.example.test",
+        },
         canonicalConfig,
-        { trustedProxy: false },
+        { trustedProxy: true, peer: "172.18.0.2" },
       ),
-    ).toBe(true);
+    ).toBe("transition");
     expect(
-      isWebAliasRequest(
-        { host: "api:3001", origin: "https://evil.example.test" },
+      classifyWebAliasRequest(
+        "GET",
+        "/api/auth/get-session",
+        { host: "legacy.example.test" },
         canonicalConfig,
-        { trustedProxy: false },
+        { trustedProxy: true, peer: "172.18.0.2" },
       ),
-    ).toBe(true);
+    ).toBe("transition");
 
-    // Separate transition host stays distinct when routed by a trusted proxy or direct Host
+    // Without explicit KOALA_WEB_ALIAS_TRANSITION_ORIGINS, legacy.example.test is denied
     expect(
-      isWebAliasRequest(
-        { host: "api:3001", "x-forwarded-host": "legacy.example.test" },
-        canonicalConfig,
-        { trustedProxy: true },
+      classifyWebAliasRequest(
+        "POST",
+        "/rpc/bootstrap",
+        {
+          host: "api:3001",
+          "x-forwarded-host": "legacy.example.test",
+          origin: "https://legacy.example.test",
+        },
+        canonicalWithoutTransition,
+        { trustedProxy: true, peer: "172.18.0.2" },
       ),
-    ).toBe(false);
-    expect(
-      isWebAliasRequest({ host: "legacy.example.test" }, canonicalConfig, { trustedProxy: true }),
-    ).toBe(false);
+    ).toBe("deny");
 
-    // Internal unauthenticated health/readiness probes pass through; external or cookie-bearing do not
-    expect(
-      isInternalHealthProbe("GET", "/health", { host: "127.0.0.1:3001" }, canonicalConfig!),
-    ).toBe(true);
-    expect(isInternalHealthProbe("GET", "/ready", { host: "api:3001" }, canonicalConfig!)).toBe(
-      true,
-    );
-    expect(
-      isInternalHealthProbe("GET", "/health", { host: "apex.example.test" }, canonicalConfig!),
-    ).toBe(false);
+    // Synthetic invalid, unknown, ambiguous, or untrusted inputs -> "deny"
+    const deniedCases: Array<{
+      label: string;
+      method?: string;
+      pathname?: string;
+      headers: Record<string, string>;
+      trustedProxy: boolean;
+      peer?: string;
+    }> = [
+      {
+        label: "unknown multi-label host (shape never frees a host)",
+        headers: { host: "unknown.example.test" },
+        trustedProxy: true,
+      },
+      {
+        label: "unknown X-Forwarded-Host even from trusted proxy",
+        headers: { host: "api:3001", "x-forwarded-host": "unknown.example.test" },
+        trustedProxy: true,
+      },
+      {
+        label: "internal host without forwarding on non-probe route",
+        headers: { host: "api:3001" },
+        trustedProxy: true,
+      },
+      {
+        label: "missing Host and forwarding headers",
+        headers: {},
+        trustedProxy: true,
+      },
+      {
+        label: "untrusted peer claiming transition host via X-Forwarded-Host",
+        headers: { host: "api:3001", "x-forwarded-host": "legacy.example.test" },
+        trustedProxy: false,
+      },
+      {
+        label: "untrusted peer claiming transition host directly via Host",
+        headers: { host: "legacy.example.test" },
+        trustedProxy: false,
+      },
+      {
+        label: "untrusted peer sending Forwarded header",
+        headers: { host: "api:3001", forwarded: "host=legacy.example.test" },
+        trustedProxy: false,
+      },
+      {
+        label: "ambiguous multi-host X-Forwarded-Host",
+        headers: { host: "api:3001", "x-forwarded-host": "legacy.example.test, apex.example.test" },
+        trustedProxy: true,
+      },
+      {
+        label: "malformed X-Forwarded-Host",
+        headers: { host: "api:3001", "x-forwarded-host": "bad host/path" },
+        trustedProxy: true,
+      },
+      {
+        label: "empty X-Forwarded-Host",
+        headers: { host: "api:3001", "x-forwarded-host": "   " },
+        trustedProxy: true,
+      },
+      {
+        label: "malformed Host header",
+        headers: { host: "apex.example.test/evil" },
+        trustedProxy: true,
+      },
+      {
+        label: "trailing-dot Host header",
+        headers: { host: "apex.example.test." },
+        trustedProxy: true,
+      },
+      {
+        label: "opaque Origin: null",
+        headers: { host: "api:3001", "x-forwarded-host": "apex.example.test", origin: "null" },
+        trustedProxy: true,
+      },
+      {
+        label: "Origin with path",
+        headers: {
+          host: "api:3001",
+          "x-forwarded-host": "apex.example.test",
+          origin: "https://apex.example.test/app",
+        },
+        trustedProxy: true,
+      },
+      {
+        label: "conflicting X-Forwarded-Host (apex) and Origin (transition)",
+        headers: {
+          host: "api:3001",
+          "x-forwarded-host": "apex.example.test",
+          origin: "https://legacy.example.test",
+        },
+        trustedProxy: true,
+      },
+      {
+        label: "conflicting X-Forwarded-Host (transition) and Origin (apex)",
+        headers: {
+          host: "api:3001",
+          "x-forwarded-host": "legacy.example.test",
+          origin: "https://apex.example.test",
+        },
+        trustedProxy: true,
+      },
+      {
+        label: "conflicting X-Forwarded-Host and Forwarded host",
+        headers: {
+          host: "api:3001",
+          "x-forwarded-host": "apex.example.test",
+          forwarded: "host=legacy.example.test",
+        },
+        trustedProxy: true,
+      },
+      {
+        label: "malformed Forwarded header",
+        headers: {
+          host: "api:3001",
+          "x-forwarded-host": "apex.example.test",
+          forwarded: 'host="unclosed',
+        },
+        trustedProxy: true,
+      },
+    ];
+    for (const tc of deniedCases) {
+      expect(
+        classifyWebAliasRequest(
+          tc.method ?? "GET",
+          tc.pathname ?? "/api/account/export",
+          tc.headers,
+          canonicalConfig,
+          { trustedProxy: tc.trustedProxy, peer: tc.peer },
+        ),
+        tc.label,
+      ).toBe("deny");
+    }
+
+    // Verified direct internal probes vs public/proxied traffic
+    for (const [method, path, host, peer] of [
+      ["GET", "/health", "127.0.0.1:3001", "127.0.0.1"],
+      ["HEAD", "/health", "localhost:3001", "::ffff:127.0.0.1"],
+      ["GET", "/ready", "api:3001", "172.18.0.5"],
+      ["GET", "/internal/health", "127.0.0.1:3001", undefined],
+    ] as const) {
+      expect(
+        classifyWebAliasRequest(method, path, { host }, canonicalConfig, {
+          trustedProxy: false,
+          peer,
+        }),
+        `direct probe ${method} ${path}`,
+      ).toBe("internal-probe");
+    }
+
+    // Public peer, proxied headers, auth/origin headers, or external Host are NOT internal probes
     expect(
       isInternalHealthProbe(
         "GET",
         "/health",
-        { host: "127.0.0.1:3001", cookie: "s=1" },
+        { host: "127.0.0.1:3001" },
         canonicalConfig!,
+        "198.51.100.7",
       ),
     ).toBe(false);
+    expect(
+      classifyWebAliasRequest("GET", "/health", { host: "127.0.0.1:3001" }, canonicalConfig, {
+        trustedProxy: false,
+        peer: "198.51.100.7",
+      }),
+    ).toBe("deny");
+    expect(
+      classifyWebAliasRequest(
+        "GET",
+        "/health",
+        { host: "api:3001", "x-forwarded-for": "198.51.100.7" },
+        canonicalConfig,
+        { trustedProxy: true, peer: "172.18.0.2" },
+      ),
+    ).toBe("deny");
+    expect(
+      classifyWebAliasRequest(
+        "GET",
+        "/health",
+        { host: "api:3001", "x-forwarded-host": "apex.example.test" },
+        canonicalConfig,
+        { trustedProxy: true, peer: "172.18.0.2" },
+      ),
+    ).toBe("restricted");
+    expect(
+      classifyWebAliasRequest(
+        "GET",
+        "/internal/health",
+        { host: "127.0.0.1:3001", cookie: "s=1" },
+        canonicalConfig,
+        { trustedProxy: false, peer: "127.0.0.1" },
+      ),
+    ).toBe("deny");
+    expect(
+      classifyWebAliasRequest("POST", "/health", { host: "127.0.0.1:3001" }, canonicalConfig, {
+        trustedProxy: false,
+        peer: "127.0.0.1",
+      }),
+    ).toBe("deny");
 
     // Invitations for the designated organization point to the canonical apex
     expect(

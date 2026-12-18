@@ -8,13 +8,12 @@ import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import type { WebAliasAccessConfig } from "@rakazo/koala-pilot/web-alias-access";
 import {
+  classifyWebAliasRequest,
   currentWebAliasAccess,
   hasWebAliasAdmission,
-  isInternalHealthProbe,
   isWebAliasAuthPathAllowed,
   isWebAliasHttpPathAllowed,
   isWebAliasOriginAllowed,
-  isWebAliasRequest,
   loadWebAliasAccessConfig,
   runWithWebAliasAccess,
   webAliasSessionMarkerId,
@@ -48,14 +47,17 @@ export function webAliasAccessMiddleware(
     };
   }
   return async (c, next) => {
-    if (isInternalHealthProbe(c.req.method, c.req.path, c.req.raw.headers, config)) {
-      await next();
-      return;
-    }
     const peer = socketPeer(c);
     // In-process test requests have no socket peer; real sockets must be in TRUSTED_PROXIES.
     const trustedProxy = peer === undefined ? true : await isTrustedProxy(peer);
-    if (!isWebAliasRequest(c.req.raw.headers, config, { trustedProxy })) {
+    const decision = classifyWebAliasRequest(c.req.method, c.req.path, c.req.raw.headers, config, {
+      trustedProxy,
+      peer,
+    });
+    if (decision === "deny") {
+      return c.json({ error: "Request host or origin is not allowed." }, 403);
+    }
+    if (decision !== "restricted") {
       await next();
       return;
     }
@@ -178,7 +180,11 @@ export function wrapUpgradeWithWebAliasDeny(
     const peer = request.socket?.remoteAddress;
     void isTrustedProxy(peer)
       .then((trustedProxy) => {
-        if (isWebAliasRequest(request.headers, config, { trustedProxy })) {
+        const decision = classifyWebAliasRequest("UPGRADE", "/", request.headers, config, {
+          trustedProxy,
+          peer,
+        });
+        if (decision === "restricted" || decision === "deny") {
           socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
           socket.destroy();
           return;
