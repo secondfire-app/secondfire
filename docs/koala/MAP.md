@@ -30,7 +30,7 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `agent-desktop` — Linux agent desktop
@@ -1486,6 +1486,24 @@ The API binds each batch to the recording and its current driver lease. A commit
 - `packages/contracts/src/skills/taught-skills.ts` — Preserves modifiers in recorded steps.
 - `packages/core/src/skills/teach-playbook.ts` — Includes recorded modifiers in the playbook.
 - `packages/db/prisma/schema.prisma` — Declares sequence receipts beside the recording.
+
+## `own-window-watch` — Watch a shared Mac window
+
+Item 459, first step. Another of the person's devices, starting with their phone, watches the one Mac window shared with Point and Ask live. The watcher only proposes input. The person at the Mac confirms each proposal, and only the newest one can run. Stop, the end of the share or a locked screen drops frames and pending proposals. This is separate from guidance on the phone's own screen.
+
+**Activation.** Not wired yet. The module takes the existing Point and Ask grant, the window frames the desktop already produces for `screenWatch`, a confirmation on the Mac and the host screen's `act`. The phone route and its relay are described in [OWN-WINDOW-WATCH.md](OWN-WINDOW-WATCH.md).
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run --root . apps/desktop/src/main/koala-window-watch` uses a fake test window and no real capture.
+
+**Decision.** Reuse the single-window share, its grant, Stop and the JPEG frame limit of the live call. Keep input on the Mac behind an explicit confirmation instead of trusting the remote device. The phone only displays frames, so it needs no capture permission of its own.
+
+### Koala files
+
+- `apps/desktop/src/main/koala-window-watch/window-watch.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch.test.ts`
+- `docs/koala/OWN-WINDOW-WATCH.md`
 
 ## `web-alias-access` — Restricted web alias access
 
