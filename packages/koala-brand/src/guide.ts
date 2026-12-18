@@ -89,17 +89,35 @@ Premi **Interrompi insegnamento** quando hai finito. Secondfire attende i gesti 
   [
     "chat",
     "Chat",
-    `Apri la chat di un agente, scrivi e invia. Puoi rispondere a un messaggio preciso. Prima di allegare un documento, controlla chi può leggerlo e quale livello ha.
+    `Apri la chat di un agente, scrivi e invia. Prima di allegare un documento, controlla chi può leggerlo e quale livello ha.
 
 Sul telefono, se un messaggio contiene più foto, aprine una e scorri di lato per vedere le altre. Se la chat non si aggiorna, puoi leggere gli ultimi messaggi caricati e premere **Riprova**.
 
+Se sul telefono leggi **Non inviato. Tocca per riprovare**, tocca il messaggio. Sotto il messaggio vedi se il nuovo tentativo è in corso, in coda o fallito.
+
+Sul web e nell’app per computer, dopo un salto a un vecchio messaggio, scorri verso il basso per leggere i successivi. Per tornare in fondo premi **Vai ai più recenti**.
+
+## Citare più passaggi
+Per rispondere a un messaggio intero usa **Rispondi**. Per citarne una parte sul web o nell’app per computer, seleziona il testo e premi **Cita**. Sul telefono apri il menu del messaggio, scegli **Cita**, seleziona il passaggio e conferma con **Cita**.
+
+Puoi aggiungere un commento a ogni passaggio. Premi **Salva** e ripeti la selezione anche su altri messaggi della stessa chat. Invia tutto in una sola risposta, con un massimo di 10 citazioni da 2.000 caratteri ciascuna e 500 caratteri per commento.
+
+## Usare più competenze
+Scrivi **/** a inizio riga e scegli una competenza. Ripeti per aggiungerne altre allo stesso messaggio. Quelle già scelte spariscono dal menu. A metà frase, dopo uno spazio, scrivi **/** seguito dalle prime lettere del nome. In una routine puoi richiamare una sola competenza con **/**.
+
+## Scegliere il modello
 Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima di inviare.
 
 Se in quel selettore, o nella scheda dell’agente, compare un programma già sul tuo computer, la riga mostra **Connetti**. Lo vedi sull’app installata sul computer, con un solo account, e solo se **Abbonamenti e chiavi personali** è acceso.
 
+## Dettare o chiamare l’agente
 Usa il microfono nel campo del messaggio per dettare. Su web e nell’app per computer, nella chat di un agente, **Avvia chat vocale** avvia una chiamata con lui. Se le chiamate non sono ancora pronte, lo stesso pulsante apre le impostazioni **Voce**. Se la chiamata con quell’agente è già aperta, **Apri chiamata** la riporta in vista.
 
-Se il servizio vocale lo consente e la chat non deve restare sul dispositivo, la chiamata è dal vivo: parli e l’agente risponde senza attendere il turno. Se parli mentre l’agente parla, la sua voce si ferma. Se la chat è Riservata, o se la voce dal vivo non c’è, la chiamata resta a turni.
+Nella chat diretta puoi anche rispondere dal vivo a una chiamata dell’agente, sul computer o sul telefono, se il servizio lo consente. Se parli mentre l’agente parla, la sua voce si ferma. Se il servizio invia la trascrizione in tempo reale, vedi le parole mentre parlate. Il testo può cambiare fino alla fine della frase.
+
+Quando avvii una chiamata dal vivo, l’agente può riprendere il filo dagli ultimi due messaggi di testo visibili tra te e lui nella chat corrente. Riceve al massimo i primi 800 caratteri di ciascuno, senza allegati.
+
+Nelle chat Riservate o di livello ignoto la voce deve restare sul dispositivo. Per parlare a turni, il dispositivo deve poter riconoscere la tua lingua e leggere le risposte senza servizi esterni. Se il collegamento dal vivo non riesce, la chiamata può proseguire a turni solo se la configurazione lo permette. Altrimenti si chiude.
 
 ## Seguire un lavoro
 Nella chat diretta, una riga sopra i messaggi indica a cosa lavora l’agente o da chi aspetta una risposta.
@@ -158,7 +176,7 @@ Se fermi l’agente con il quadrato accanto al campo di scrittura, o se l’ulti
 In **Impostazioni → Generale**, sotto **Preferenze**, la voce **Mentre il bot lavora** sceglie che cosa fa l’invio mentre l’agente lavora: **Metti in coda**, la scelta iniziale, o **Invia subito**. Se Invio manda il messaggio, Cmd o Ctrl+Invio fa l’altra scelta.
 
 ## Consegnare un lavoro
-Scrivi il risultato che ti serve e le fonti che l’agente può usare. Per esempio: «Dal riepilogo Acero ricava le scadenze di dicembre, con l’origine di ciascuna data». Se la risposta riguarda un passaggio preciso, usa **Rispondi** sul messaggio. Controlla la fonte prima di usare la risposta.`,
+Scrivi il risultato che ti serve e le fonti che l’agente può usare. Per esempio: «Dal riepilogo Acero ricava le scadenze di dicembre, con l’origine di ciascuna data». Controlla la fonte prima di usare la risposta.`,
   ],
   [
     "pagine",
@@ -235,6 +253,15 @@ In **Impostazioni → Utilizzo**, un **+** dopo il costo indica che il totale è
 
 ## Dare e ritirare una concessione
 Apri **Nuova concessione**, scegli modello, persona e agente e premi **Concedi modello**. Per ritirare il diritto a una persona o a un agente, apri **Gestisci revoche**. La revoca ha effetto sui turni successivi. Se il modello è assegnato a una pratica, controlla l’assegnazione prima di cambiare il collegamento.
+
+## Avviare più routine con un evento
+Chiedi a un tuo agente di inviare un evento quando termina un controllo. Chiedi agli altri di avviare le loro routine quando ricevono quell’evento. Per esempio, un agente può registrare ogni esito e un altro avvisarti solo se il controllo fallisce.
+
+Gli agenti devono essere tuoi, nello stesso spazio e con la stessa modalità di privacy della chat. Un agente può inviare eventi solo dalla chat diretta con te o da una routine periodica. Un evento non può generarne un altro. Ogni routine può ascoltare fino a 10 eventi.
+
+Sul web e nell’app per computer trovi **Evento del bot** nell’elenco delle routine. Apri la routine per vedere gli eventi e i filtri. Puoi rimuovere un evento alla volta, anche sul telefono. Per salvare, lascia almeno una condizione di avvio.
+
+Per controllare le istruzioni di una routine lunga, chiedi all’agente che la esegue di leggerle per intero.
 
 ## Modelli degli agenti e delle routine
 In **Impostazioni → Modelli**, sul web e nell’app desktop, apri **Modelli dei bot**. Vedi gli agenti e, sotto ciascuno, le routine che puoi cambiare. Premi il nome del modello per cambiarlo. I modelli specializzati sono raccolti sotto **Altri modelli**.
