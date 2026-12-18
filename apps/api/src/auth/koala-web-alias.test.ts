@@ -502,7 +502,10 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
     const auth = {
       api: {
         getSession: vi.fn(async ({ headers }: { headers: Headers }) => {
-          const raw = headers.get("cookie") ?? "";
+          const authHeader = headers.get("authorization") ?? "";
+          const raw = authHeader.startsWith("Bearer ")
+            ? authHeader.slice("Bearer ".length)
+            : (headers.get("cookie") ?? "");
           const [uidPart = "", sidPart = ""] = raw.split(";").map((part) => part.trim());
           const userId = uidPart.replace("uid=", "");
           const sessionId = sidPart ? sidPart.replace("sid=", "") : `sess_${userId}`;
@@ -692,7 +695,10 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
     const auth = {
       api: {
         getSession: vi.fn(async ({ headers }: { headers: Headers }) => {
-          const raw = headers.get("cookie") ?? "";
+          const authHeader = headers.get("authorization") ?? "";
+          const raw = authHeader.startsWith("Bearer ")
+            ? authHeader.slice("Bearer ".length)
+            : (headers.get("cookie") ?? "");
           const [uidPart = "", sidPart = ""] = raw.split(";").map((part) => part.trim());
           const userId = uidPart.replace("uid=", "");
           const sessionId = sidPart ? sidPart.replace("sid=", "") : `sess_${userId}`;
@@ -852,6 +858,98 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
     await expect(inviteePreview.json()).resolves.toEqual({
       json: { ok: true, userId: "user_invitee_test", hasActor: false },
     });
+
+    // 2b. Supported native mobile flow (Origin: rakazo:// + Bearer) on canonical apex:
+    //     same single-Space confinement, cross-host token isolation, and anti-spoofing guards
+    const mobileApexHeaders = {
+      "x-forwarded-host": "apex.example.test",
+      host: "api:3001",
+      origin: "rakazo://",
+      "content-type": "application/json",
+    };
+    const mobileOwnerApex = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { ...mobileApexHeaders, authorization: "Bearer uid=user_owner_test" },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(mobileOwnerApex.status).toBe(200);
+    await expect(mobileOwnerApex.json()).resolves.toEqual({
+      json: { userId: "user_owner_test", spaceId: "space_alias_test" },
+    });
+
+    // Foreign Space header on native mobile -> 403
+    const mobileForeignSpace = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...mobileApexHeaders,
+        authorization: "Bearer uid=user_owner_test",
+        "x-rakazo-space-id": "space_other_test",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(mobileForeignSpace.status).toBe(403);
+
+    // Pre-existing legacy Bearer token (without apex marker) -> 401 on canonical apex
+    const mobileLegacyTokenOnApex = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...mobileApexHeaders,
+        authorization: "Bearer uid=user_owner_test; sid=sess_preexisting",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(mobileLegacyTokenOnApex.status).toBe(401);
+
+    // Apex Bearer token replayed on transition origin -> 401; legacy Bearer token still works on transition
+    const mobileTransitionHeaders = {
+      "x-forwarded-host": "legacy.example.test",
+      host: "api:3001",
+      origin: "rakazo://",
+      "content-type": "application/json",
+    };
+    const mobileApexTokenOnTransition = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...mobileTransitionHeaders,
+        authorization: "Bearer uid=user_owner_test",
+        "x-rakazo-space-id": "space_other_test",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(mobileApexTokenOnTransition.status).toBe(401);
+
+    const mobileLegacyTokenOnTransition = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...mobileTransitionHeaders,
+        authorization: "Bearer uid=user_owner_test; sid=sess_preexisting",
+        "x-rakazo-space-id": "space_other_test",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(mobileLegacyTokenOnTransition.status).toBe(200);
+    await expect(mobileLegacyTokenOnTransition.json()).resolves.toEqual({
+      json: { userId: "user_owner_test", spaceId: "space_other_test" },
+    });
+
+    // Cookie+Bearer mix or non-Bearer Authorization on canonical apex -> 403
+    const mobileCookieMix = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...mobileApexHeaders,
+        authorization: "Bearer uid=user_owner_test",
+        cookie: "uid=user_owner_test",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(mobileCookieMix.status).toBe(403);
+
+    const mobileBasicAuth = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { ...mobileApexHeaders, authorization: "Basic dXNlcjpwYXNz" },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(mobileBasicAuth.status).toBe(403);
 
     // 3. Canonical apex exposes only password recovery + self-identity Account paths (never export/signup/delete)
     const apexCap = await app.request("/api/auth/capabilities", {

@@ -83,6 +83,7 @@ export function signInNext(next: string | null): string | null {
     next === "/onboarding/model" ||
     // The agent-import email opens the import.
     next === "/app?import" ||
+    next === "/app?settings=general" || // KOALA: change-email
     isPlansDestination(next) ||
     isMcpConsentDestination(next) ||
     next.startsWith(`${MCP_OAUTH_CALLBACK_PATH}?`) ||

@@ -328,7 +328,7 @@ describe("koala change-email flow", () => {
 
     // Session 1 succeeds and sends localized verification email to the new address.
     const allowed = await fx.request("/change-email", {
-      body: { newEmail: "alice-new@example.test", callbackURL: "/?settings=general" },
+      body: { newEmail: "alice-new@example.test", callbackURL: "/app?settings=general" },
       cookie: user.cookie,
     });
     expect(allowed.status).toBe(200);
@@ -348,7 +348,7 @@ describe("koala change-email flow", () => {
       cookie: user.cookie,
     });
     const changeRes = await fx.request("/change-email", {
-      body: { newEmail: "alice.updated@example.test", callbackURL: "/?settings=general" },
+      body: { newEmail: "alice.updated@example.test", callbackURL: "/app?settings=general" },
       cookie: user.cookie,
     });
     expect(changeRes.status).toBe(200);
@@ -366,10 +366,10 @@ describe("koala change-email flow", () => {
 
     // Click the verification link while signed in as the same user.
     const link = fx.extractVerifyLink(fx.messages[0]!);
-    expect(link.searchParams.get("callbackURL")).toBe(`${WEB_ORIGIN}/?settings=general`);
+    expect(link.searchParams.get("callbackURL")).toBe(`${WEB_ORIGIN}/app?settings=general`);
     const verifyRes = await fx.request(`/verify-email${link.search}`, { cookie: user.cookie });
     expect(verifyRes.status).toBe(302);
-    expect(verifyRes.headers.get("location")).toBe(`${WEB_ORIGIN}/?settings=general`);
+    expect(verifyRes.headers.get("location")).toBe(`${WEB_ORIGIN}/app?settings=general`);
 
     // User ID and verified status are preserved; email is updated.
     const stored = fx.data.user!.find((u) => u.id === user.userId)!;
@@ -410,7 +410,7 @@ describe("koala change-email flow", () => {
 
     // Verification-time TOCTOU collision: target becomes taken after request was issued.
     const pendingRes = await fx.request("/change-email", {
-      body: { newEmail: "shared-target@example.test", callbackURL: "/?settings=general" },
+      body: { newEmail: "shared-target@example.test", callbackURL: "/app?settings=general" },
       cookie: alice.cookie,
     });
     expect(pendingRes.status).toBe(200);
@@ -424,7 +424,7 @@ describe("koala change-email flow", () => {
     });
     expect(verifyCollision.status).toBe(302);
     expect(verifyCollision.headers.get("location")).toBe(
-      `${WEB_ORIGIN}/?settings=general&error=EMAIL_ALREADY_EXISTS`,
+      `${WEB_ORIGIN}/app?settings=general&error=EMAIL_ALREADY_EXISTS`,
     );
     expect(fx.data.user!.find((u) => u.id === alice.userId)?.email).toBe("alice@example.test");
   });
@@ -438,7 +438,7 @@ describe("koala change-email flow", () => {
     });
 
     await fx.request("/change-email", {
-      body: { newEmail: "alice-2@example.test", callbackURL: "/?settings=general" },
+      body: { newEmail: "alice-2@example.test", callbackURL: "/app?settings=general" },
       cookie: alice.cookie,
     });
     const firstLink = fx.extractVerifyLink(fx.messages[0]!);
@@ -447,7 +447,7 @@ describe("koala change-email flow", () => {
       cookie: alice.cookie,
     });
     expect(firstVerify.status).toBe(302);
-    expect(firstVerify.headers.get("location")).toBe(`${WEB_ORIGIN}/?settings=general`);
+    expect(firstVerify.headers.get("location")).toBe(`${WEB_ORIGIN}/app?settings=general`);
 
     // Immediate replay fails.
     const immediateReplay = await fx.request(`/verify-email${firstLink.search}`, {
@@ -455,13 +455,13 @@ describe("koala change-email flow", () => {
     });
     expect(immediateReplay.status).toBe(302);
     expect(immediateReplay.headers.get("location")).toBe(
-      `${WEB_ORIGIN}/?settings=general&error=INVALID_TOKEN`,
+      `${WEB_ORIGIN}/app?settings=general&error=INVALID_TOKEN`,
     );
 
     // Even if Alice changes back to alice@example.test, replaying the first link STILL fails!
     fx.messages.length = 0;
     await fx.request("/change-email", {
-      body: { newEmail: "alice@example.test", callbackURL: "/?settings=general" },
+      body: { newEmail: "alice@example.test", callbackURL: "/app?settings=general" },
       cookie: alice.cookie,
     });
     const revertLink = fx.extractVerifyLink(fx.messages[0]!);
@@ -469,7 +469,7 @@ describe("koala change-email flow", () => {
       cookie: alice.cookie,
     });
     expect(revertVerify.status).toBe(302);
-    expect(revertVerify.headers.get("location")).toBe(`${WEB_ORIGIN}/?settings=general`);
+    expect(revertVerify.headers.get("location")).toBe(`${WEB_ORIGIN}/app?settings=general`);
     expect(fx.data.user!.find((u) => u.id === alice.userId)?.email).toBe("alice@example.test");
 
     const replayAfterRevert = await fx.request(`/verify-email${firstLink.search}`, {
@@ -477,7 +477,7 @@ describe("koala change-email flow", () => {
     });
     expect(replayAfterRevert.status).toBe(302);
     expect(replayAfterRevert.headers.get("location")).toBe(
-      `${WEB_ORIGIN}/?settings=general&error=INVALID_TOKEN`,
+      `${WEB_ORIGIN}/app?settings=general&error=INVALID_TOKEN`,
     );
     expect(fx.data.user!.find((u) => u.id === alice.userId)?.email).toBe("alice@example.test");
 
@@ -496,12 +496,12 @@ describe("koala change-email flow", () => {
     const expiredToken = `${header}.${body}.${sig}`;
 
     const expiredRes = await fx.request(
-      `/verify-email?token=${encodeURIComponent(expiredToken)}&callbackURL=${encodeURIComponent(`${WEB_ORIGIN}/?settings=general`)}`,
+      `/verify-email?token=${encodeURIComponent(expiredToken)}&callbackURL=${encodeURIComponent(`${WEB_ORIGIN}/app?settings=general`)}`,
       { cookie: alice.cookie },
     );
     expect(expiredRes.status).toBe(302);
     expect(expiredRes.headers.get("location")).toBe(
-      `${WEB_ORIGIN}/?settings=general&error=TOKEN_EXPIRED`,
+      `${WEB_ORIGIN}/app?settings=general&error=TOKEN_EXPIRED`,
     );
 
     const expiredUntrusted = await fx.request(
@@ -521,7 +521,7 @@ describe("koala change-email flow", () => {
       cookie: alice.cookie,
     });
     await fx.request("/change-email", {
-      body: { newEmail: "alice-new@example.test", callbackURL: "/?settings=general" },
+      body: { newEmail: "alice-new@example.test", callbackURL: "/app?settings=general" },
       cookie: alice.cookie,
     });
     const link = fx.extractVerifyLink(fx.messages[0]!);
@@ -532,7 +532,7 @@ describe("koala change-email flow", () => {
     });
     expect(wrongSessionRes.status).toBe(302);
     expect(wrongSessionRes.headers.get("location")).toBe(
-      `${WEB_ORIGIN}/?settings=general&error=INVALID_USER`,
+      `${WEB_ORIGIN}/app?settings=general&error=INVALID_USER`,
     );
     expect(fx.data.user!.find((u) => u.id === alice.userId)?.email).toBe("alice@example.test");
     expect(fx.data.user!.find((u) => u.id === bob.userId)?.email).toBe("bob@example.test");
@@ -540,7 +540,7 @@ describe("koala change-email flow", () => {
     // Alice can still complete her own verification because Bob did not burn the token.
     const aliceVerify = await fx.request(`/verify-email${link.search}`, { cookie: alice.cookie });
     expect(aliceVerify.status).toBe(302);
-    expect(aliceVerify.headers.get("location")).toBe(`${WEB_ORIGIN}/?settings=general`);
+    expect(aliceVerify.headers.get("location")).toBe(`${WEB_ORIGIN}/app?settings=general`);
     expect(fx.data.user!.find((u) => u.id === alice.userId)?.email).toBe("alice-new@example.test");
   });
 
@@ -554,7 +554,7 @@ describe("koala change-email flow", () => {
 
     for (const badCallback of [
       "https://evil.example.test/phish",
-      `${ALIAS_ORIGIN}/?settings=general`,
+      `${ALIAS_ORIGIN}/app?settings=general`,
       "//evil.example.test/path",
       "/\\evil.example.test",
       "javascript:alert(1)",
@@ -571,13 +571,13 @@ describe("koala change-email flow", () => {
 
     // Even if someone tampers with callbackURL on the verification link, verify-email refuses it.
     await fx.request("/change-email", {
-      body: { newEmail: "alice-new@example.test", callbackURL: "/?settings=general" },
+      body: { newEmail: "alice-new@example.test", callbackURL: "/app?settings=general" },
       cookie: alice.cookie,
     });
     const link = fx.extractVerifyLink(fx.messages[0]!);
     for (const badCallback of [
       "https://evil.example.test/steal",
-      `${ALIAS_ORIGIN}/?settings=general`,
+      `${ALIAS_ORIGIN}/app?settings=general`,
     ]) {
       const tampered = new URL(link.href);
       tampered.searchParams.set("callbackURL", badCallback);
@@ -698,7 +698,7 @@ describe("koala change-email flow", () => {
     // Completing verification updates email while preserving user ID and emailVerified
     const verifyRes = await fx.request(`/verify-email${verifyUrl.search}`, { cookie: apexCookie });
     expect(verifyRes.status).toBe(302);
-    expect(verifyRes.headers.get("location")).toBe(`${CANONICAL_APEX_ORIGIN}/?settings=general`);
+    expect(verifyRes.headers.get("location")).toBe(`${CANONICAL_APEX_ORIGIN}/app?settings=general`);
     const updatedAlice = fx.data.user!.find((u) => u.id === alice.userId);
     expect(updatedAlice?.email).toBe("alice-new@example.test");
     expect(updatedAlice?.emailVerified).toBe(true);

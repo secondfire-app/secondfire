@@ -1111,6 +1111,65 @@ describe("chatRequest confinement on the restricted web alias", () => {
       }),
     ).toBe("deny");
 
+    // Native mobile requests (`Origin: rakazo://`) are governed by canonical apex or explicit transition
+    expect(
+      classifyWebAliasRequest(
+        "POST",
+        "/rpc/bootstrap",
+        {
+          host: "api:3001",
+          "x-forwarded-host": "apex.example.test",
+          origin: "rakazo://",
+          authorization: "Bearer signed-session-token",
+        },
+        canonicalConfig,
+        { trustedProxy: true, peer: "172.18.0.2" },
+      ),
+    ).toBe("restricted");
+    expect(
+      classifyWebAliasRequest(
+        "POST",
+        "/rpc/bootstrap",
+        {
+          host: "api:3001",
+          "x-forwarded-host": "legacy.example.test",
+          origin: "rakazo://",
+          authorization: "Bearer legacy-token",
+        },
+        canonicalConfig,
+        { trustedProxy: true, peer: "172.18.0.2" },
+      ),
+    ).toBe("transition");
+    // Browser Sec-Fetch-Site or Cookie mixed with rakazo:// is rejected
+    expect(
+      classifyWebAliasRequest(
+        "POST",
+        "/rpc/bootstrap",
+        {
+          host: "api:3001",
+          "x-forwarded-host": "apex.example.test",
+          origin: "rakazo://",
+          "sec-fetch-site": "cross-site",
+        },
+        canonicalConfig,
+        { trustedProxy: true, peer: "172.18.0.2" },
+      ),
+    ).toBe("deny");
+    expect(
+      classifyWebAliasRequest(
+        "POST",
+        "/rpc/bootstrap",
+        {
+          host: "api:3001",
+          "x-forwarded-host": "apex.example.test",
+          origin: "rakazo://",
+          cookie: "s=1",
+        },
+        canonicalConfig,
+        { trustedProxy: true, peer: "172.18.0.2" },
+      ),
+    ).toBe("deny");
+
     // Invitations for the designated organization point to the canonical apex
     expect(
       webAliasInvitationUrl(

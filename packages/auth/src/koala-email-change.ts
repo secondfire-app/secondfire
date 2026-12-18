@@ -9,7 +9,7 @@ import type { EmailLocaleOf } from "./email.js";
 import { hasRecentIdentityConfirmation } from "./identity-confirmation.js";
 import { emailChangeVerificationEmail } from "./koala-email-change-email.js";
 
-const DEFAULT_CALLBACK_PATH = "/?settings=general";
+const DEFAULT_CALLBACK_PATH = "/app?settings=general";
 const DEFAULT_RESET_PASSWORD_PATH = "/reset-password";
 const TOKEN_MARKER_PREFIX = "koala-email-change:";
 const MAX_EMAIL_LENGTH = 254;

@@ -67,7 +67,7 @@ export function KoalaChangeEmailRow({
 
   const change = useSave({
     save: async (targetEmail: string) => {
-      const callbackURL = new URL("/?settings=general", window.location.origin).href;
+      const callbackURL = new URL("/app?settings=general", window.location.origin).href;
       await withIdentityConfirmation(async () => {
         const result = await authClient
           .changeEmail({ newEmail: targetEmail, callbackURL })

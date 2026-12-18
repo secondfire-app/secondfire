@@ -126,7 +126,7 @@ describe("KoalaChangeEmailRow", () => {
     expect(changeEmailMock).toHaveBeenCalledTimes(2);
     expect(changeEmailMock).toHaveBeenLastCalledWith({
       newEmail: "alice-new@example.test",
-      callbackURL: `${window.location.origin}/?settings=general`,
+      callbackURL: `${window.location.origin}/app?settings=general`,
     });
     expect(container.textContent).toContain("alice-new@example.test");
   });

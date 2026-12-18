@@ -186,6 +186,25 @@ function readHeader(headers: HeaderReader, name: string): string | null {
 }
 
 const INTERNAL_PROBE_PATHS = new Set(["/health", "/ready", "/internal/health"]);
+export const NATIVE_MOBILE_ORIGIN = "rakazo://";
+
+/**
+ * Returns true for native mobile app requests (`Origin: rakazo://`) on a canonical
+ * restricted origin when carrying no browser `Sec-Fetch-Site` or `Cookie` headers
+ * (and, if `Authorization` is present, strictly `Bearer ` session auth).
+ */
+export function isCanonicalNativeMobileRequest(
+  headers: HeaderReader,
+  config: Pick<WebAliasAccessConfig, "isCanonicalOrigin"> | null,
+): boolean {
+  if (!config?.isCanonicalOrigin) return false;
+  if (readHeader(headers, "origin")?.trim() !== NATIVE_MOBILE_ORIGIN) return false;
+  if (readHeader(headers, "sec-fetch-site") !== null) return false;
+  if (readHeader(headers, "cookie")?.trim()) return false;
+  const authHeader = readHeader(headers, "authorization")?.trim();
+  if (authHeader && !authHeader.startsWith("Bearer ")) return false;
+  return true;
+}
 
 function unmappedPeer(address: string): string {
   return address.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, "");
@@ -347,7 +366,13 @@ export function classifyWebAliasRequest(
   const validHost = hasHost ? parseValidHostHeader(rawHost) : null;
 
   const rawOrigin = readHeader(headers, "origin");
-  const parsedOrigin = rawOrigin !== null ? parseStrictHttpOrigin(rawOrigin) : null;
+  const isNativeMobileOrigin =
+    config.isCanonicalOrigin === true &&
+    rawOrigin?.trim() === NATIVE_MOBILE_ORIGIN &&
+    readHeader(headers, "sec-fetch-site") === null &&
+    !readHeader(headers, "cookie")?.trim();
+  const parsedOrigin =
+    rawOrigin !== null && !isNativeMobileOrigin ? parseStrictHttpOrigin(rawOrigin) : null;
 
   const rawXfh = readHeader(headers, "x-forwarded-host");
   const xfhHosts = new Set<string>();
@@ -378,7 +403,7 @@ export function classifyWebAliasRequest(
 
   if (config.isCanonicalOrigin) {
     if (hasHost && validHost === null) return "deny";
-    if (rawOrigin !== null && parsedOrigin === null) return "deny";
+    if (rawOrigin !== null && !isNativeMobileOrigin && parsedOrigin === null) return "deny";
     if (xfhInvalid || xfhAmbiguous || forwardedInvalid) return "deny";
     if (!options.trustedProxy && (rawXfh !== null || rawForwarded !== null)) return "deny";
     if (xfhHost && forwardedHost && xfhHost !== forwardedHost) return "deny";
@@ -386,11 +411,14 @@ export function classifyWebAliasRequest(
     const proxyHost = xfhHost ?? forwardedHost;
     if (proxyHost) {
       if (proxyHost === config.host) {
-        if (parsedOrigin && parsedOrigin.origin !== config.origin) return "deny";
+        if (!isNativeMobileOrigin && parsedOrigin && parsedOrigin.origin !== config.origin) {
+          return "deny";
+        }
         return "restricted";
       }
       if (config.transitionHosts?.has(proxyHost)) {
         if (
+          !isNativeMobileOrigin &&
           parsedOrigin &&
           (!config.transitionOrigins?.has(parsedOrigin.origin) || parsedOrigin.host !== proxyHost)
         ) {
@@ -402,12 +430,15 @@ export function classifyWebAliasRequest(
     }
 
     if (validHost === config.host) {
-      if (parsedOrigin && parsedOrigin.origin !== config.origin) return "deny";
+      if (!isNativeMobileOrigin && parsedOrigin && parsedOrigin.origin !== config.origin) {
+        return "deny";
+      }
       return "restricted";
     }
     if (validHost && config.transitionHosts?.has(validHost)) {
       if (!options.trustedProxy) return "deny";
       if (
+        !isNativeMobileOrigin &&
         parsedOrigin &&
         (!config.transitionOrigins?.has(parsedOrigin.origin) || parsedOrigin.host !== validHost)
       ) {
@@ -476,6 +507,9 @@ export function isWebAliasOriginAllowed(
     if (distinctHosts.size > 1) return false;
   }
   const origin = readHeader(headers, "origin");
+  if (isCanonicalNativeMobileRequest(headers, config)) {
+    return true;
+  }
   const site = readHeader(headers, "sec-fetch-site")?.trim().toLowerCase();
   if (upper !== "GET" && upper !== "HEAD") {
     if (origin === null || URL.parse(origin)?.origin !== config.origin) return false;

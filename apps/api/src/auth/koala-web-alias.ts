@@ -11,6 +11,7 @@ import {
   classifyWebAliasRequest,
   currentWebAliasAccess,
   hasWebAliasAdmission,
+  isCanonicalNativeMobileRequest,
   isWebAliasAuthPathAllowed,
   isWebAliasHttpPathAllowed,
   isWebAliasOriginAllowed,
@@ -62,7 +63,10 @@ export function webAliasAccessMiddleware(
       return;
     }
     if (c.req.method.toUpperCase() !== "OPTIONS") {
-      if (c.req.header("authorization")?.trim()) {
+      if (
+        c.req.header("authorization")?.trim() &&
+        !isCanonicalNativeMobileRequest(c.req.raw.headers, config)
+      ) {
         return c.json({ error: "Bearer authentication is not available on this address." }, 403);
       }
       if (!isWebAliasOriginAllowed(c.req.method, c.req.raw.headers, config, c.req.path)) {
@@ -104,7 +108,12 @@ export async function resolveWebAliasSession(
   requestedSpaceId: string | null | undefined,
   alias: WebAliasAccessConfig,
 ): Promise<{ actor: Actor; spacePaused?: boolean } | null> {
-  if (request.headers.get("authorization")?.trim()) return null;
+  if (
+    request.headers.get("authorization")?.trim() &&
+    !isCanonicalNativeMobileRequest(request.headers, alias)
+  ) {
+    return null;
+  }
   if (!alias.allowedUserIds.has(session.user.id)) return null;
   if (requestedSpaceId && requestedSpaceId !== alias.spaceId) return null;
 
@@ -154,7 +163,12 @@ export function resolveWebAliasPendingInviteUser(
   alias: WebAliasAccessConfig,
 ): PendingAliasUser | null {
   if (!session?.user) return null;
-  if (request.headers.get("authorization")?.trim()) return null;
+  if (
+    request.headers.get("authorization")?.trim() &&
+    !isCanonicalNativeMobileRequest(request.headers, alias)
+  ) {
+    return null;
+  }
   if (!alias.allowedUserIds.has(session.user.id)) return null;
   return {
     userId: session.user.id,
