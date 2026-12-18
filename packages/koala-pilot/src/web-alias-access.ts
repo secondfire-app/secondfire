@@ -923,6 +923,77 @@ export type WebAliasAdmissionPrisma = Pick<
   "spaceMember" | "invitation" | "$queryRaw"
 >;
 
+export type WebAliasSpaceChoice =
+  | { spaceId: string }
+  | { spaceId: null; membership: "none" | "denied" };
+
+/**
+ * Picks the Space a restricted-web session may use.
+ * A secondary alias stays on the designated Space.
+ * The canonical apex keeps every live Space whose `pilotCanEnterSpace` outcome is allowed.
+ * The designated Space is the default only when it is one of those; otherwise the default is
+ * the lexicographically first enterable Space id, so row order cannot change the result.
+ * A requested Space the account may not enter is refused.
+ * `membership: "none"` means there is no live Space membership (a designated invitation may still admit).
+ * `membership: "denied"` means a membership exists and none of the candidate Spaces may be entered.
+ */
+export async function selectWebAliasSpace(
+  prisma: WebAliasAdmissionPrisma,
+  userId: string,
+  config: WebAliasAccessConfig,
+  requestedSpaceId: string | null | undefined,
+  canEnterSpace?: (actor: { userId: string; spaceId: string }) => Promise<boolean>,
+): Promise<WebAliasSpaceChoice> {
+  const canonical = config.isCanonicalOrigin === true;
+  if (!canonical && requestedSpaceId && requestedSpaceId !== config.spaceId) {
+    return { spaceId: null, membership: "denied" };
+  }
+
+  const rows = canonical
+    ? await prisma.spaceMember.findMany({
+        where: { userId, space: { deletingAt: null } },
+        select: { spaceId: true },
+      })
+    : [
+        await prisma.spaceMember.findFirst({
+          where: {
+            userId,
+            spaceId: config.spaceId,
+            organizationId: config.organizationId,
+            space: { deletingAt: null },
+          },
+          select: { spaceId: true },
+        }),
+      ].filter((row) => row !== null);
+
+  if (rows.length === 0) return { spaceId: null, membership: "none" };
+
+  const canEnter =
+    canEnterSpace ??
+    ((actor: { userId: string; spaceId: string }) =>
+      pilotEnabled() ? pilotCanEnterSpace(prisma as PrismaClient, actor) : Promise.resolve(true));
+  const enterable: string[] = [];
+  for (const spaceId of [...new Set(rows.map((row) => row.spaceId))].sort()) {
+    if (await canEnter({ userId, spaceId: canonical ? spaceId : config.spaceId })) {
+      enterable.push(canonical ? spaceId : config.spaceId);
+    }
+  }
+  const unique = [...new Set(enterable)].sort();
+  if (!canonical) {
+    return unique.includes(config.spaceId)
+      ? { spaceId: config.spaceId }
+      : { spaceId: null, membership: "denied" };
+  }
+  if (requestedSpaceId) {
+    return unique.includes(requestedSpaceId)
+      ? { spaceId: requestedSpaceId }
+      : { spaceId: null, membership: "denied" };
+  }
+  if (unique.includes(config.spaceId)) return { spaceId: config.spaceId };
+  const fallback = unique[0];
+  return fallback ? { spaceId: fallback } : { spaceId: null, membership: "denied" };
+}
+
 /**
  * Checks whether an account may create or continue a session on the restricted web alias.
  * Admits only explicitly listed user IDs who either:
@@ -932,7 +1003,8 @@ export type WebAliasAdmissionPrisma = Pick<
  *
  * Organization membership alone never grants admission, so revoking Space membership
  * immediately blocks re-entry, `get-session`, and session renewal. A pending invitation
- * to any other organization does not admit on the apex.
+ * to any other organization does not admit on the apex. Memberships that all fail
+ * `pilotCanEnterSpace` do not fall through to that invitation.
  */
 export async function hasWebAliasAdmission(
   prisma: WebAliasAdmissionPrisma,
@@ -945,31 +1017,15 @@ export async function hasWebAliasAdmission(
 ): Promise<boolean> {
   if (!config.allowedUserIds.has(user.id)) return false;
 
-  const canonical = config.isCanonicalOrigin === true;
-  const spaceMembership = await prisma.spaceMember.findFirst({
-    where: canonical
-      ? {
-          userId: user.id,
-          space: { deletingAt: null },
-        }
-      : {
-          userId: user.id,
-          spaceId: config.spaceId,
-          organizationId: config.organizationId,
-          space: { deletingAt: null },
-        },
-    select: { id: true, spaceId: true },
-  });
-  if (spaceMembership) {
-    const canEnter =
-      options.canEnterSpace ??
-      ((actor: { userId: string; spaceId: string }) =>
-        pilotEnabled() ? pilotCanEnterSpace(prisma as PrismaClient, actor) : Promise.resolve(true));
-    return canEnter({
-      userId: user.id,
-      spaceId: canonical ? spaceMembership.spaceId : config.spaceId,
-    });
-  }
+  const choice = await selectWebAliasSpace(
+    prisma,
+    user.id,
+    config,
+    null,
+    options.canEnterSpace,
+  );
+  if (choice.spaceId) return true;
+  if (choice.membership === "denied") return false;
 
   if (!user.emailVerified) return false;
   const now = options.now ?? (() => new Date());

@@ -803,6 +803,73 @@ describe("chatRequest confinement on the restricted web alias", () => {
     expect(handlerReached).toHaveBeenCalledOnce();
   });
 
+  it("on the canonical apex follows each resolved membership and keeps a Secondfire-only account out of the other Space", async () => {
+    const canonical: WebAliasAccessConfig = {
+      ...ALIAS_CONFIG,
+      origin: "https://apex.example.test",
+      host: "apex.example.test",
+      isCanonicalOrigin: true,
+      allowedUserIds: new Set(["user_both", "user_secondfire"]),
+    };
+    const actors = new Map([
+      ["user_both", { userId: "user_both", spaceId: "space_other_test" }],
+      ["user_secondfire", { userId: "user_secondfire", spaceId: "space_alias_test" }],
+    ]);
+    const prisma = {
+      $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+        const sql = strings.join("?");
+        if (!sql.includes("koala_pilot_chats")) return [];
+        const [chatId, spaceId] = values;
+        const rooms: Record<string, string> = {
+          [ROOM_IN_ALIAS]: "space_alias_test",
+          [ROOM_IN_OTHER]: "space_other_test",
+        };
+        return rooms[String(chatId)] === spaceId ? [{ id: chatId }] : [];
+      }),
+    };
+    const app = new Hono();
+    app.post(
+      "/api/koala-pilot/chats/:chat/messages",
+      chatRequest(
+        {
+          prisma: prisma as never,
+          origin: "https://apex.example.test",
+          sessionUser: async (request) => {
+            const userId = new URL(request.url).searchParams.get("user");
+            return userId ? { id: userId, name: "Member" } : null;
+          },
+          sessionActor: async (request) => actors.get(new URL(request.url).searchParams.get("user") ?? "") ?? null,
+        },
+        true,
+      )(async (c, actor) => c.json({ ok: true, spaceId: actor.spaceId })),
+    );
+    const post = (user: string, spaceId: string, room: string) =>
+      runWithWebAliasAccess(canonical, () =>
+        app.request(`/api/koala-pilot/chats/${room}/messages?user=${user}`, {
+          method: "POST",
+          headers: {
+            origin: "https://apex.example.test",
+            cookie: "s=1",
+            "x-rakazo-space-id": spaceId,
+          },
+        }),
+      );
+
+    const both = await post("user_both", "space_other_test", ROOM_IN_OTHER);
+    expect(both.status).toBe(200);
+    await expect(both.json()).resolves.toEqual({ ok: true, spaceId: "space_other_test" });
+
+    const deniedHeader = await post("user_secondfire", "space_other_test", ROOM_IN_OTHER);
+    expect(deniedHeader.status).toBe(401);
+
+    const otherRoom = await post("user_secondfire", "space_alias_test", ROOM_IN_OTHER);
+    expect(otherRoom.status).toBe(404);
+
+    const ownRoom = await post("user_secondfire", "space_alias_test", ROOM_IN_ALIAS);
+    expect(ownRoom.status).toBe(200);
+    await expect(ownRoom.json()).resolves.toEqual({ ok: true, spaceId: "space_alias_test" });
+  });
+
   it("enforces fail-closed origin classification, explicit transition origins, and verified internal probes when canonical", () => {
     const canonicalConfig = loadWebAliasAccessConfig(
       {
@@ -1244,5 +1311,109 @@ describe("chatRequest confinement on the restricted web alias", () => {
         { trustedProxy: true, peer: "172.18.0.2" },
       ),
     ).toEqual({ decision: "transition", transitionOrigin: "https://legacy.example.test" });
+  });
+});
+
+describe("mixed pilotCanEnterSpace outcomes for one account", () => {
+  const user = { id: "user_mixed", email: "mixed@example.test", emailVerified: true };
+  const canonical: WebAliasAccessConfig = {
+    ...ALIAS_CONFIG,
+    origin: "https://apex.example.test",
+    host: "apex.example.test",
+    isCanonicalOrigin: true,
+    allowedUserIds: new Set([user.id]),
+  };
+  const secondary: WebAliasAccessConfig = {
+    ...ALIAS_CONFIG,
+    allowedUserIds: new Set([user.id]),
+  };
+
+  function membershipPrisma(
+    spaces: Array<{ spaceId: string; organizationId: string }>,
+    order: "given" | "reversed",
+  ) {
+    const rows = order === "reversed" ? [...spaces].reverse() : [...spaces];
+    return {
+      spaceMember: {
+        findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+          const spaceId = where.spaceId as string | undefined;
+          const organizationId = where.organizationId as string | undefined;
+          const match = rows.find(
+            (row) =>
+              (!spaceId || row.spaceId === spaceId) &&
+              (!organizationId || row.organizationId === organizationId),
+          );
+          return match ? { id: `sm_${match.spaceId}`, spaceId: match.spaceId } : null;
+        }),
+        findMany: vi.fn(async () =>
+          rows.map((row) => ({
+            id: `sm_${row.spaceId}`,
+            spaceId: row.spaceId,
+            organizationId: row.organizationId,
+          })),
+        ),
+      },
+      invitation: {
+        findFirst: vi.fn(async () => ({ id: "inv_should_not_override_membership" })),
+      },
+      $queryRaw: vi.fn(async () => [{ visible: true }]),
+    };
+  }
+
+  function admit(
+    spaces: Array<{ spaceId: string; organizationId: string }>,
+    allowed: string[],
+    config: WebAliasAccessConfig,
+    order: "given" | "reversed",
+  ) {
+    return hasWebAliasAdmission(membershipPrisma(spaces, order) as never, user, config, {
+      canEnterSpace: async (actor) => allowed.includes(actor.spaceId),
+    });
+  }
+
+  const sameOrg = [
+    { spaceId: "space_denied_same", organizationId: "org_alias_test" },
+    { spaceId: "space_allowed_same", organizationId: "org_alias_test" },
+  ];
+  const twoOrgs = [
+    { spaceId: "space_alias_test", organizationId: "org_alias_test" },
+    { spaceId: "space_other_test", organizationId: "org_other_test" },
+  ];
+
+  it("admits on the canonical apex when another Space in the same organization is enterable, in either order", async () => {
+    for (const order of ["given", "reversed"] as const) {
+      await expect(admit(sameOrg, ["space_allowed_same"], canonical, order), order).resolves.toBe(
+        true,
+      );
+    }
+  });
+
+  it("admits on the canonical apex when an enterable Space is in another organization, in either order", async () => {
+    for (const order of ["given", "reversed"] as const) {
+      await expect(admit(twoOrgs, ["space_other_test"], canonical, order), order).resolves.toBe(
+        true,
+      );
+    }
+  });
+
+  it("refuses the canonical apex when every Space is denied, and does not fall through to an invitation", async () => {
+    for (const order of ["given", "reversed"] as const) {
+      await expect(admit(twoOrgs, [], canonical, order), order).resolves.toBe(false);
+      await expect(admit(sameOrg, [], canonical, order), order).resolves.toBe(false);
+    }
+  });
+
+  it("keeps a secondary alias pinned to the designated Space", async () => {
+    for (const order of ["given", "reversed"] as const) {
+      await expect(
+        admit(twoOrgs, ["space_other_test"], secondary, order),
+        `${order} other only`,
+      ).resolves.toBe(false);
+      await expect(
+        admit(twoOrgs, ["space_alias_test"], secondary, order),
+        `${order} designated`,
+      ).resolves.toBe(true);
+      await expect(admit(twoOrgs, [], secondary, order), `${order} none`).resolves.toBe(false);
+    }
   });
 });

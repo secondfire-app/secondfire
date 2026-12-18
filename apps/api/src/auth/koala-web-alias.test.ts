@@ -1,11 +1,16 @@
+import { createHash } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import { ORPCError, os } from "@orpc/server";
+import { onError, ORPCError, os } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
+import type { Actor } from "@rakazo/contracts";
 import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH, PAGE_APP_API_PATH } from "@rakazo/contracts";
+import type { PrismaClient } from "@rakazo/db";
 import type { WebAliasAccessConfig } from "@rakazo/koala-pilot/web-alias-access";
 import {
   assertWebAliasRpcInputAllowed,
   currentWebAliasAccess,
+  runWithWebAliasAccess,
   webAliasSessionMarkerId,
   webAliasSessionMarkerValue,
 } from "@rakazo/koala-pilot/web-alias-access";
@@ -13,6 +18,9 @@ import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { mountBotAvatarFiles } from "../bots/bot-avatar-file.js";
+import type { RouterDeps } from "../router.js";
+import { createRouter } from "../router.js";
+import { handleRpcError } from "../rpc-errors.js";
 import { mountPageAppRoutes } from "../content/page-app-routes.js";
 import { mountPageWebApp } from "../content/page-web-app.js";
 import { mountRpcRoute } from "../http/rpc-route.js";
@@ -109,6 +117,20 @@ function createMultiSpaceFixture(config: WebAliasAccessConfig = ALIAS_CONFIG) {
         if (!target) return null;
         if (orgId && spaceOrgs.get(target) !== orgId) return null;
         return { id: `sm_${userId}_${target}`, spaceId: target, space: { pausedAt: null } };
+      }),
+      findMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+        const userId = where.userId as string;
+        const spaceId = where.spaceId as string | undefined;
+        const orgId = where.organizationId as string | undefined;
+        const userSpaces = memberships.get(userId) ?? new Set<string>();
+        return [...userSpaces]
+          .filter((id) => (!spaceId || id === spaceId) && (!orgId || spaceOrgs.get(id) === orgId))
+          .map((id) => ({
+            id: `sm_${userId}_${id}`,
+            spaceId: id,
+            organizationId: spaceOrgs.get(id),
+            space: { pausedAt: null },
+          }));
       }),
     },
     invitation: {
@@ -1219,5 +1241,510 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       Buffer.alloc(0),
     );
     await vi.waitFor(() => expect(upstreamUpgrade).toHaveBeenCalledOnce());
+  });
+});
+
+describe("resolveWebAliasSession with mixed pilotCanEnterSpace outcomes", () => {
+  const userId = "user_mixed";
+  const sessionId = "sess_mixed";
+  const canonical: WebAliasAccessConfig = {
+    ...ALIAS_CONFIG,
+    origin: "https://apex.example.test",
+    host: "apex.example.test",
+    isCanonicalOrigin: true,
+    allowedUserIds: new Set([userId, "user_owner_test"]),
+  };
+  const secondary: WebAliasAccessConfig = {
+    ...ALIAS_CONFIG,
+    allowedUserIds: new Set([userId]),
+  };
+
+  function sessionPrisma(
+    spaces: Array<{ spaceId: string; organizationId: string }>,
+    allowed: string[],
+    order: "given" | "reversed",
+    config: WebAliasAccessConfig,
+  ) {
+    const rows = order === "reversed" ? [...spaces].reverse() : [...spaces];
+    const allowedSet = new Set(allowed);
+    return {
+      verification: {
+        findFirst: vi.fn(
+          async ({ where }: { where: { identifier: string; value: string } }) => {
+            if (
+              where.identifier === webAliasSessionMarkerId(sessionId) &&
+              where.value === webAliasSessionMarkerValue(config, userId)
+            ) {
+              return { id: "ver_mixed" };
+            }
+            return null;
+          },
+        ),
+      },
+      spaceMember: {
+        findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+          const spaceId = where.spaceId as string | undefined;
+          const organizationId = where.organizationId as string | undefined;
+          const match = rows.find(
+            (row) =>
+              (!spaceId || row.spaceId === spaceId) &&
+              (!organizationId || row.organizationId === organizationId),
+          );
+          if (!match) return null;
+          return {
+            id: `sm_${match.spaceId}`,
+            spaceId: match.spaceId,
+            organizationId: match.organizationId,
+            space: { pausedAt: null },
+          };
+        }),
+        findMany: vi.fn(async () =>
+          rows.map((row) => ({
+            id: `sm_${row.spaceId}`,
+            spaceId: row.spaceId,
+            organizationId: row.organizationId,
+          })),
+        ),
+      },
+      $queryRaw: vi.fn(async (_query: TemplateStringsArray, ...values: unknown[]) => {
+        const spaceId = values.find((value) => typeof value === "string");
+        return [{ visible: typeof spaceId === "string" && allowedSet.has(spaceId) }];
+      }),
+    };
+  }
+
+  async function resolve(
+    spaces: Array<{ spaceId: string; organizationId: string }>,
+    allowed: string[],
+    order: "given" | "reversed",
+    config: WebAliasAccessConfig,
+    requested?: string,
+  ) {
+    vi.stubEnv("KOALA_PILOT", "1");
+    const resolved = await resolveWebAliasSession(
+      sessionPrisma(spaces, allowed, order, config) as never,
+      new Request(config.origin),
+      {
+        user: { id: userId, email: "mixed@example.test" },
+        session: { id: sessionId },
+      },
+      requested,
+      config,
+    );
+    return resolved?.actor.spaceId ?? null;
+  }
+
+  const sameOrg = [
+    { spaceId: ALIAS_CONFIG.spaceId, organizationId: ALIAS_CONFIG.organizationId },
+    { spaceId: "space_sibling_test", organizationId: ALIAS_CONFIG.organizationId },
+  ];
+  const twoOrgs = [
+    { spaceId: ALIAS_CONFIG.spaceId, organizationId: ALIAS_CONFIG.organizationId },
+    { spaceId: "space_other_test", organizationId: "org_other_test" },
+  ];
+  const twoAllowed = [
+    { spaceId: "space_z_allowed", organizationId: "org_other_test" },
+    { spaceId: "space_a_allowed", organizationId: "org_alias_test" },
+  ];
+
+  it("binds an enterable Space on the canonical apex when the designated Space is denied, independent of row order", async () => {
+    for (const order of ["given", "reversed"] as const) {
+      await expect(
+        resolve(sameOrg, ["space_sibling_test"], order, canonical),
+        `same org ${order}`,
+      ).resolves.toBe("space_sibling_test");
+      await expect(
+        resolve(twoOrgs, ["space_other_test"], order, canonical),
+        `two orgs ${order}`,
+      ).resolves.toBe("space_other_test");
+      await expect(
+        resolve(twoAllowed, ["space_a_allowed", "space_z_allowed"], order, canonical),
+        `smallest ${order}`,
+      ).resolves.toBe("space_a_allowed");
+    }
+  });
+
+  it("refuses the canonical apex when every Space is denied, including a requested Space the account may not enter", async () => {
+    for (const order of ["given", "reversed"] as const) {
+      await expect(resolve(twoOrgs, [], order, canonical), order).resolves.toBeNull();
+      await expect(
+        resolve(twoOrgs, ["space_other_test"], order, canonical, ALIAS_CONFIG.spaceId),
+        `requested denied ${order}`,
+      ).resolves.toBeNull();
+    }
+  });
+
+  it("keeps the requested enterable Space and the designated Space when that Space is enterable", async () => {
+    for (const order of ["given", "reversed"] as const) {
+      await expect(
+        resolve(twoOrgs, ["space_other_test"], order, canonical, "space_other_test"),
+        `requested ${order}`,
+      ).resolves.toBe("space_other_test");
+      await expect(
+        resolve(twoOrgs, [ALIAS_CONFIG.spaceId], order, canonical),
+        `designated ${order}`,
+      ).resolves.toBe(ALIAS_CONFIG.spaceId);
+    }
+  });
+
+  it("keeps a secondary alias pinned to the designated Space", async () => {
+    for (const order of ["given", "reversed"] as const) {
+      await expect(
+        resolve(twoOrgs, ["space_other_test"], order, secondary),
+        `other only ${order}`,
+      ).resolves.toBeNull();
+      await expect(
+        resolve(twoOrgs, [ALIAS_CONFIG.spaceId], order, secondary),
+        `designated ${order}`,
+      ).resolves.toBe(ALIAS_CONFIG.spaceId);
+      await expect(resolve(twoOrgs, [], order, secondary), `none ${order}`).resolves.toBeNull();
+      await expect(
+        resolve(
+          twoOrgs,
+          ["space_other_test", ALIAS_CONFIG.spaceId],
+          order,
+          secondary,
+          "space_other_test",
+        ),
+        `foreign header ${order}`,
+      ).resolves.toBeNull();
+    }
+  });
+});
+
+describe("canonical apex route visibility for both memberships and a Secondfire-only account", () => {
+  const BOTH = "user_both";
+  const ONLY = "user_secondfire";
+  const ORG_SF = "org_alias_test";
+  const SPACE_SF = "space_alias_test";
+  const ORG_OTHER = "org_other_test";
+  const SPACE_OTHER = "space_other_test";
+  const AVATAR = "data:image/png;base64,iVBORw0KGgo=";
+  const canonical: WebAliasAccessConfig = {
+    ...ALIAS_CONFIG,
+    origin: "https://apex.example.test",
+    host: "apex.example.test",
+    isCanonicalOrigin: true,
+    allowedUserIds: new Set([BOTH, ONLY]),
+    transitionOrigins: new Set(["https://legacy.example.test"]),
+    transitionHosts: new Set(["legacy.example.test"]),
+  };
+  const memberships = [
+    {
+      userId: BOTH,
+      spaceId: SPACE_SF,
+      organizationId: ORG_SF,
+      role: "owner",
+      member: { role: "owner" },
+      space: { name: "Secondfire", isDefault: true, deletingAt: null, pausedAt: null },
+    },
+    {
+      userId: BOTH,
+      spaceId: SPACE_OTHER,
+      organizationId: ORG_OTHER,
+      role: "owner",
+      member: { role: "owner" },
+      space: { name: "North", isDefault: true, deletingAt: null, pausedAt: null },
+    },
+    {
+      userId: ONLY,
+      spaceId: SPACE_SF,
+      organizationId: ORG_SF,
+      role: "member",
+      member: { role: "member" },
+      space: { name: "Secondfire", isDefault: true, deletingAt: null, pausedAt: null },
+    },
+  ];
+
+  function belongs(userId: string, spaceId: string) {
+    return memberships.some((row) => row.userId === userId && row.spaceId === spaceId);
+  }
+
+  function matches(row: (typeof memberships)[number], where: Record<string, unknown> | undefined) {
+    if (!where) return true;
+    if (typeof where.userId === "string" && where.userId !== row.userId) return false;
+    if (typeof where.spaceId === "string" && where.spaceId !== row.spaceId) return false;
+    const spaceIn = (where.spaceId as { in?: string[] } | undefined)?.in;
+    if (spaceIn && !spaceIn.includes(row.spaceId)) return false;
+    if (typeof where.organizationId === "string" && where.organizationId !== row.organizationId)
+      return false;
+    const branches = where.OR as Array<Record<string, unknown>> | undefined;
+    if (branches) {
+      const hit = branches.some((branch) => {
+        if (typeof branch.organizationId === "string") return branch.organizationId === row.organizationId;
+        const orgIn = (branch.organizationId as { in?: string[] } | undefined)?.in;
+        if (orgIn) return orgIn.includes(row.organizationId);
+        const guest = (branch.member as { role?: string } | undefined)?.role;
+        return guest === "guest" && row.member.role === "guest";
+      });
+      if (!hit) return false;
+    }
+    return true;
+  }
+
+  function routePrisma(usageSpaceIds: string[][]) {
+    const userOf = (where: { user?: { email?: unknown }; userId?: string }) =>
+      where.user?.email ? undefined : where.userId;
+    const prisma = {
+      spaceMember: {
+        findMany: vi.fn(async ({ where }: { where?: Record<string, unknown> }) =>
+          memberships.filter((row) => matches(row, where)),
+        ),
+        findFirst: vi.fn(async ({ where }: { where?: Record<string, unknown> }) => {
+          const row = memberships.find((candidate) => matches(candidate, where));
+          return row ? { spaceId: row.spaceId, organizationId: row.organizationId, role: row.role } : null;
+        }),
+        findUnique: vi.fn(async ({ where }: { where: { spaceId_userId: { spaceId: string; userId: string } } }) => {
+          const key = where.spaceId_userId;
+          return memberships.find((row) => row.spaceId === key.spaceId && row.userId === key.userId) ?? null;
+        }),
+        groupBy: vi.fn(async () => []),
+      },
+      organization: {
+        findMany: vi.fn(async ({ where }: { where: { members: { some: { userId: string } } } }) => {
+          const seen = new Map<string, string>();
+          for (const row of memberships.filter((candidate) => candidate.userId === where.members.some.userId)) {
+            seen.set(row.organizationId, row.organizationId === ORG_SF ? "Secondfire" : "North");
+          }
+          return [...seen].map(([id, name]) => ({
+            id,
+            name,
+            allowGuests: false,
+            allowPersonalMcp: false,
+            allowCustomApis: false,
+            allowPersonalPlugins: false,
+            allowPersonalModels: false,
+            allowNeverAsk: false,
+            allowPermanentApprovals: false,
+            spaces: [{ id: id === ORG_SF ? SPACE_SF : SPACE_OTHER }],
+            members: [{ role: "member" }],
+          }));
+        }),
+        findFirst: vi.fn(async () => null),
+        findUniqueOrThrow: vi.fn(async ({ where }: { where: { id: string } }) => ({
+          name: where.id === ORG_SF ? "Secondfire" : "North",
+          allowedDomains: [],
+        })),
+      },
+      member: {
+        findFirst: vi.fn(async ({ where }: { where: { userId?: string; organizationId?: string; user?: { email?: string } } }) => {
+          if (where.user?.email) return null;
+          const row = memberships.find(
+            (candidate) => candidate.userId === userOf(where) && candidate.organizationId === where.organizationId,
+          );
+          return row ? { role: row.member.role } : null;
+        }),
+        findMany: vi.fn(async () => []),
+        groupBy: vi.fn(async ({ where }: { where: { organizationId: { in: string[] } } }) =>
+          where.organizationId.in.map((organizationId) => ({
+            organizationId,
+            _count: { _all: 1 },
+          })),
+        ),
+      },
+      user: {
+        findUnique: vi.fn(async () => ({ timezone: "UTC", name: "Ada", emailVerified: true })),
+        findUniqueOrThrow: vi.fn(async () => ({ timezone: "UTC", name: "Ada", emailVerified: true })),
+      },
+      invitation: {
+        findFirst: vi.fn(async () => null),
+        count: vi.fn(async () => 0),
+        updateMany: vi.fn(async () => ({ count: 0 })),
+        create: vi.fn(async ({ data }: { data: { id: string } }) => data),
+      },
+      securityEvent: {
+        count: vi.fn(async () => 0),
+        create: vi.fn(async () => ({ id: "security_event" })),
+      },
+      bot: {
+        findMany: vi.fn(async () => []),
+        findFirst: vi.fn(async ({ where }: { where: { id?: string; spaceId?: string } }) =>
+          where.id === "bot_photo" && where.spaceId && belongs(routeUser, where.spaceId)
+            ? { color: AVATAR }
+            : null,
+        ),
+        groupBy: vi.fn(async () => []),
+      },
+      space: {
+        findUnique: vi.fn(async () => null),
+        findMany: vi.fn(async () => []),
+      },
+      $queryRaw: vi.fn(async (query: unknown, ...rest: unknown[]) => {
+        const sql = Array.isArray(query)
+          ? (query as string[]).join(" ")
+          : ((query as { strings?: string[] }).strings ?? []).join(" ");
+        const values = Array.isArray(query) ? rest : ((query as { values?: unknown[] }).values ?? []);
+        if (sql.includes("koala_pilot_space_visible")) {
+          const spaceId = String(values[0]);
+          return [{ visible: belongs(routeUser, spaceId) }];
+        }
+        for (const value of values) {
+          if (Array.isArray(value) && value.some((id) => id === SPACE_SF || id === SPACE_OTHER)) {
+            usageSpaceIds.push(value.filter((id): id is string => typeof id === "string"));
+          }
+        }
+        if (sql.includes("usage_records") || sql.includes("WITH RECURSIVE")) {
+          return [
+            {
+              totals: { modelCalls: 0 },
+              days: [],
+              models: [],
+              routines: [],
+              bots: [],
+              modelOptions: [],
+            },
+          ];
+        }
+        return [];
+      }),
+      $executeRaw: vi.fn(async () => 0),
+      $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+    };
+    const client = new Proxy(prisma, {
+      get(target, prop) {
+        if (prop in target) return target[prop as keyof typeof target];
+        if (prop === "then") return undefined;
+        return {
+          findMany: async () => [],
+          findFirst: async () => null,
+          findUnique: async () => null,
+          groupBy: async () => [],
+          count: async () => 0,
+          create: async () => ({ id: "row" }),
+          updateMany: async () => ({ count: 0 }),
+          deleteMany: async () => ({ count: 0 }),
+        };
+      },
+    });
+    return client;
+  }
+
+  let routeUser = BOTH;
+  const usageSpaceIds: string[][] = [];
+  const prisma = routePrisma(usageSpaceIds);
+  const handler = new RPCHandler(
+    createRouter({
+      prisma: prisma as unknown as PrismaClient,
+      env: {
+        defaultProvider: "fake",
+        defaultModel: "fake-model",
+        webOrigin: "https://apex.example.test",
+        screenProxySecret: "fake-test-secret",
+        sandboxProvider: "fake",
+        agentRuntime: "fake",
+        invitationRecipientKey: "invitation-recipient-test-key",
+      },
+      dataDir: "/tmp/rakazo-alias-route-test",
+    } as unknown as RouterDeps),
+    {
+      clientInterceptors: [onError((error, { path, signal }) => handleRpcError(error, path, signal))],
+    },
+  );
+
+  function actor(userId: string, spaceId: string): Actor {
+    return { userId, spaceId, email: "ada@example.test", isDeploymentOwner: false };
+  }
+
+  async function rpc(path: string, current: Actor, json: unknown = {}) {
+    routeUser = current.userId;
+    const handled = await runWithWebAliasAccess(canonical, () =>
+      handler.handle(
+        new Request(`http://127.0.0.1/rpc/${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ json }),
+        }),
+        { prefix: "/rpc", context: { actor: current } },
+      ),
+    );
+    if (!handled.response) throw new Error(`${path} did not match`);
+    const text = await handled.response.text();
+    return { status: handled.response.status, text };
+  }
+
+  function organizationIds(text: string) {
+    return [...text.matchAll(/"id":"(org_[^"]+)"/g)].map((match) => match[1]);
+  }
+
+  function spaceIds(text: string) {
+    return [...text.matchAll(/"id":"(space_[^"]+)"/g)].map((match) => match[1]);
+  }
+
+  it("lists both organizations for a member of both and only Secondfire for the other account", async () => {
+    const both = await rpc("organizations/list", actor(BOTH, SPACE_SF));
+    expect(both.status).toBe(200);
+    expect(organizationIds(both.text).sort()).toEqual([ORG_OTHER, ORG_SF].sort());
+    expect(both.text).toContain(SPACE_OTHER);
+
+    const only = await rpc("organizations/list", actor(ONLY, SPACE_SF));
+    expect(only.status).toBe(200);
+    expect(organizationIds(only.text)).toEqual([ORG_SF]);
+    expect(only.text).not.toContain(ORG_OTHER);
+    expect(only.text).not.toContain(SPACE_OTHER);
+  });
+
+  it("lists the active organization's Spaces and never the other organization for a Secondfire-only account", async () => {
+    const both = await rpc("spaces/list", actor(BOTH, SPACE_OTHER), {});
+    expect(both.status).toBe(200);
+    expect(spaceIds(both.text)).toContain(SPACE_OTHER);
+    expect(spaceIds(both.text)).not.toContain(SPACE_SF);
+
+    const only = await rpc("spaces/list", actor(ONLY, SPACE_SF), {});
+    expect(only.status).toBe(200);
+    expect(spaceIds(only.text)).toContain(SPACE_SF);
+    expect(only.text).not.toContain(SPACE_OTHER);
+    expect(only.text).not.toContain(ORG_OTHER);
+  });
+
+  it("counts usage in every Space a dual member may enter and never in the other Space for a Secondfire-only account", async () => {
+    usageSpaceIds.length = 0;
+    const both = await rpc("usage/breakdown", actor(BOTH, SPACE_SF), {});
+    expect(both.status).toBe(200);
+    expect(usageSpaceIds.flat()).toEqual(expect.arrayContaining([SPACE_SF, SPACE_OTHER]));
+
+    usageSpaceIds.length = 0;
+    const only = await rpc("usage/breakdown", actor(ONLY, SPACE_SF), {});
+    expect(only.status).toBe(200);
+    expect(usageSpaceIds.flat()).toContain(SPACE_SF);
+    expect(usageSpaceIds.flat()).not.toContain(SPACE_OTHER);
+  });
+
+  it("serves an avatar in the other Space only to an account that may enter it", async () => {
+    vi.stubEnv("KOALA_PILOT", "1");
+    const version = createHash("sha256").update(AVATAR).digest("hex").slice(0, 32);
+    const app = new Hono();
+    mountBotAvatarFiles(app, prisma as unknown as PrismaClient, async () => routeUser);
+    const get = (userId: string, spaceId: string) => {
+      routeUser = userId;
+      return runWithWebAliasAccess(canonical, () =>
+        app.request(`${BOT_AVATAR_FILE_PATH}/${spaceId}/bot_photo/${version}`),
+      );
+    };
+    expect((await get(BOTH, SPACE_OTHER)).status).toBe(200);
+    expect((await get(ONLY, SPACE_OTHER)).status).toBe(404);
+    expect((await get(ONLY, SPACE_SF)).status).toBe(200);
+  });
+
+  it("lets a dual member invite the other organization and refuses that invite for a Secondfire-only account", async () => {
+    vi.stubEnv("KOALA_WEB_ALIAS_ORIGIN", "https://apex.example.test");
+    vi.stubEnv("KOALA_WEB_ALIAS_ORGANIZATION_ID", ORG_SF);
+    vi.stubEnv("KOALA_WEB_ALIAS_SPACE_ID", SPACE_SF);
+    vi.stubEnv("KOALA_WEB_ALIAS_ALLOWED_USER_IDS", `${BOTH},${ONLY}`);
+    vi.stubEnv("KOALA_WEB_ALIAS_TRANSITION_ORIGINS", "https://legacy.example.test");
+    const both = await rpc("organizations/invitations/create", actor(BOTH, SPACE_OTHER), {
+      organizationId: ORG_OTHER,
+      email: "guest@example.test",
+    });
+    expect(both.status).toBe(200);
+    expect(both.text).toContain("https://legacy.example.test/join/");
+    expect(both.text).not.toContain("https://apex.example.test/join/");
+
+    const only = await rpc("organizations/invitations/create", actor(ONLY, SPACE_SF), {
+      organizationId: ORG_OTHER,
+      email: "guest@example.test",
+    });
+    expect(only.status).not.toBe(200);
+    expect(only.text).toContain("This organization is not available on this address.");
+    expect(only.text).not.toContain("/join/");
   });
 });
