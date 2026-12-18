@@ -39,16 +39,28 @@ function face(body: Contour) {
   };
 }
 
-// Pure white already identifies the legacy slate slot in saved bot colors.
-export const cloudWhite = "#FAFBFF";
+// Drawings and saved colors refer to the same hues independently of picker order.
+export const palette = {
+  violet: "#9963FF",
+  skyBlue: "#389BFF",
+  emerald: "#00D582",
+  tangerine: "#FF8029",
+  graphite: "#98999F",
+  cloudWhite: "#FAFBFF",
+  sunYellow: "#FFCE21",
+  lime: "#AAE52A",
+  orchid: "#E555FF",
+  coralRed: "#FF514D",
+  hotPink: "#FF3096",
+  turquoise: "#04D7DC",
+} as const;
 
 // Translation ids identify the original slots, even when the shape or hue changes.
 export const flames = [
   {
     shapeLabel: { id: "secondfire.flame.calendar", message: "Rounded square" },
     colorLabel: { id: "secondfire.color.antique-rose", message: "Violet" },
-    previousHex: "#AC5F70",
-    hex: "#9963FF",
+    hex: palette.violet,
     ...face([
       [2.4, 14.8],
       [1, 10.1, 2.4, 7.3, 6.7, 5.7],
@@ -63,8 +75,7 @@ export const flames = [
   {
     shapeLabel: { id: "secondfire.flame.accounting", message: "Circle" },
     colorLabel: { id: "secondfire.color.sage", message: "Sky blue" },
-    previousHex: "#557E6E",
-    hex: "#389BFF",
+    hex: palette.skyBlue,
     ...face([
       [1.5, 16],
       [1.5, 8, 8, 1.5, 16, 1.5],
@@ -76,8 +87,7 @@ export const flames = [
   {
     shapeLabel: { id: "secondfire.flame.clients", message: "Five-point star" },
     colorLabel: { id: "secondfire.color.mauve", message: "Emerald green" },
-    previousHex: "#886C93",
-    hex: "#00D582",
+    hex: palette.emerald,
     ...face([
       [11.5, 5.4],
       [13.3, -0.4, 18.7, -0.4, 20.5, 5.4],
@@ -95,8 +105,7 @@ export const flames = [
   {
     shapeLabel: { id: "secondfire.flame.deadlines", message: "Rounded triangle" },
     colorLabel: { id: "secondfire.color.terracotta", message: "Tangerine" },
-    previousHex: "#9E6864",
-    hex: "#FF8029",
+    hex: palette.tangerine,
     ...face([
       [7.6, 6.6],
       [9.7, 0.9, 13.9, 0.1, 18.4, 4.1],
@@ -110,8 +119,7 @@ export const flames = [
   {
     shapeLabel: { id: "secondfire.flame.contracts", message: "Arch" },
     colorLabel: { id: "secondfire.color.lavender", message: "Graphite gray" },
-    previousHex: "#797291",
-    hex: "#98999F",
+    hex: palette.graphite,
     ...face([
       [2.6, 24.2],
       [2.2, 17.1, 1.5, 3.4, 13.2, 1.9],
@@ -124,8 +132,7 @@ export const flames = [
   {
     shapeLabel: { id: "secondfire.flame.archive", message: "Cloud" },
     colorLabel: { id: "secondfire.color.denim", message: "White" },
-    previousHex: "#58799A",
-    hex: cloudWhite,
+    hex: palette.cloudWhite,
     ...face([
       [1, 20.9],
       [0.2, 16.4, 2.1, 12.9, 5.9, 11.1],
@@ -139,8 +146,7 @@ export const flames = [
   {
     shapeLabel: { id: "secondfire.flame.mail", message: "Four-point star" },
     colorLabel: { id: "secondfire.color.ochre", message: "Sun yellow" },
-    previousHex: "#897440",
-    hex: "#FFCE21",
+    hex: palette.sunYellow,
     ...face([
       [9.1, 9],
       [11.2, 5, 10.3, 1.7, 13.7, 1.1],
@@ -156,8 +162,7 @@ export const flames = [
   {
     shapeLabel: { id: "secondfire.flame.purchasing", message: "Bean" },
     colorLabel: { id: "secondfire.color.olive", message: "Lime" },
-    previousHex: "#697C52",
-    hex: "#AAE52A",
+    hex: palette.lime,
     ...face([
       [3.4, 16.8],
       [0.5, 8.6, 4.7, 1.5, 12.2, 1.5],
@@ -168,10 +173,9 @@ export const flames = [
   },
   {
     shapeLabel: { id: "secondfire.flame.quotes", message: "Drop" },
-    // The petrol key now labels orchid. Keep it for the existing translation catalogs.
+    // The petrol key labels orchid in the picker. Saved petrol resolves to turquoise.
     colorLabel: { id: "secondfire.color.petrol", message: "Orchid" },
-    previousHex: "#437E89",
-    hex: "#E555FF",
+    hex: palette.orchid,
     ...face([
       [2.1, 18.4],
       [2, 10.1, 13.1, 4.4, 21.7, 1.8],
@@ -183,8 +187,7 @@ export const flames = [
   {
     shapeLabel: { id: "secondfire.flame.staff", message: "Flower" },
     colorLabel: { id: "secondfire.color.heather", message: "Coral red" },
-    previousHex: "#9B6680",
-    hex: "#FF514D",
+    hex: palette.coralRed,
     ...face([
       [6.1, 9.2],
       [5.4, 2.1, 14.2, -2.3, 18.6, 4.5],
@@ -197,10 +200,9 @@ export const flames = [
   },
   {
     shapeLabel: { id: "secondfire.flame.projects", message: "Vertical capsule" },
-    // The slate key now labels hot pink. Its original hex still selects this slot.
+    // The slate key labels hot pink in the picker. Saved slate resolves to graphite.
     colorLabel: { id: "secondfire.color.slate", message: "Hot pink" },
-    previousHex: "#6C7782",
-    hex: "#FF3096",
+    hex: palette.hotPink,
     ...face([
       [6, 10.8],
       [6, 5.3, 10.5, 0.8, 16, 0.8],
@@ -213,8 +215,7 @@ export const flames = [
   {
     shapeLabel: { id: "secondfire.flame.support", message: "Rounded plus sign" },
     colorLabel: { id: "secondfire.color.jade", message: "Turquoise" },
-    previousHex: "#2C8374",
-    hex: "#04D7DC",
+    hex: palette.turquoise,
     ...face([
       [9.9, 9.6],
       [7.5, 1.5, 19.2, -2.4, 22.2, 5.9],

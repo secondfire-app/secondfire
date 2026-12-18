@@ -42,20 +42,7 @@ it("uses all twelve profiles before a repeat and honors a manual choice on a spa
   expect(newFlameInput(manual, bots)).toEqual(bots[0]);
 });
 
-it("uses the same profile for old and current indices and maps both legacy palettes", () => {
-  expect(Array.from({ length: 8 }, (_, i) => flameLook(`#8B5CF6::shape_${i}`).shape)).toEqual([
-    10, 4, 1, 2, 11, 3, 0, 6,
-  ]);
-  const palette = new Set<string>(flames.map(({ hex }) => hex));
-  // The original white and the later slate belong to the same saved color slot.
-  expect(flameLook("#FFFFFF", "agent")).toEqual(flameLook("#6C7782", "agent"));
-  for (const { id, hex, previousHex } of BOT_COLOR_LIST) {
-    const mapped = flameLook(hex, "agent");
-    expect(palette.has(mapped.color)).toBe(true);
-    expect(flameLook(id, "agent")).toEqual(mapped);
-    if (previousHex) expect(flameLook(previousHex, "agent")).toEqual(mapped);
-  }
-  expect(palette.has(flameLook("#FFDB38").color)).toBe(true);
+it("keeps identity-based fallbacks and the tint of a saved outfit", () => {
   for (let i = 0; i < 256; i++) {
     const id = `bot-${i}`;
     const fallback = flameLook("", id);
@@ -83,28 +70,56 @@ it.each(["#123456", "#aB3", "#FFF", "#fff", "#000"])(
   },
 );
 
-it("updates saved flame colors by slot, independently of a bot's chosen shape", () => {
-  const previous = [
-    "#AC5F70",
-    "#557E6E",
-    "#886C93",
-    "#9E6864",
-    "#797291",
-    "#58799A",
-    "#897440",
-    "#697C52",
-    "#437E89",
-    "#9B6680",
-    "#6C7782",
-    "#2C8374",
-  ];
-  for (const [slot, hex] of previous.entries()) {
-    const shape = (slot + 1) % previous.length;
-    expect(flameLook(flameValue(shape, hex.toLowerCase()), "bot")).toEqual({
-      shape,
-      color: flames[slot]!.hex,
-    });
+function expectSavedHue(hex: string, color: string) {
+  const identity = "agent";
+  expect(flameLook(hex, identity)).toEqual({ shape: flameLook("", identity).shape, color });
+  const savedShapes = [10, 4, 1, 2, 11, 3, 0, 6, ...flames.keys()];
+  for (const [index, shape] of savedShapes.entries()) {
+    const saved = `${hex.toLowerCase()}::shape_${index}`;
+    expect(flameLook(saved, identity)).toEqual({ shape, color });
   }
+}
+
+it.each(BOT_COLOR_LIST)(
+  "keeps the original $id hue for names and both generations of hex values",
+  ({ id, name, hex, previousHex }) => {
+    const expected: Record<string, string> = {
+      white: "#FAFBFF",
+      violet: "#9963FF",
+      green: "#00D582",
+      orange: "#FF8029",
+      cyan: "#04D7DC",
+      blue: "#389BFF",
+      yellow: "#FFCE21",
+      brown: "#FF8029",
+      red: "#FF514D",
+      magenta: "#E555FF",
+      gray: "#98999F",
+    };
+    const color = expected[id]!;
+    expect(flameLook(id, "agent").color).toBe(color);
+    expect(flameLook(name, "agent").color).toBe(color);
+    expectSavedHue(hex, color);
+    if (previousHex) expectSavedHue(previousHex, color);
+    if (id === "yellow") expectSavedHue("#FFDB38", color);
+  },
+);
+
+it.each([
+  ["antique rose", "#AC5F70", "#FF3096"],
+  ["sage", "#557E6E", "#00D582"],
+  ["mauve", "#886C93", "#9963FF"],
+  ["terracotta", "#9E6864", "#FF514D"],
+  ["lavender", "#797291", "#9963FF"],
+  ["denim", "#58799A", "#389BFF"],
+  ["ochre", "#897440", "#FFCE21"],
+  ["olive", "#697C52", "#AAE52A"],
+  ["petrol", "#437E89", "#04D7DC"],
+  ["heather", "#9B6680", "#FF3096"],
+  ["slate", "#6C7782", "#98999F"],
+  ["jade", "#2C8374", "#04D7DC"],
+])("keeps the December 16 %s hue on every shape", (_name, hex, color) => {
+  expectSavedHue(hex, color);
 });
 
 it("keeps all twelve silhouettes distinct with legible dark eyes at both sizes", () => {

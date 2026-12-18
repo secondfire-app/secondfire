@@ -1,36 +1,38 @@
-import { BOT_COLOR_LIST, parseBotAvatarValue } from "@rakazo/contracts";
+import { botPaletteColor, parseBotAvatarValue } from "@rakazo/contracts";
 import type { ExistingBotLook, NewBotLook } from "../../bots/bot-look.js";
 import { pickLeastUsed } from "../../bots/bot-look.js";
 import { contrastRatio, shippedHash, shippedRandom } from "../bot-avatar-colors.js";
-import { cloudWhite, flames } from "./art.js";
+import { flames, palette } from "./art.js";
 
-export { cloudWhite, flames };
+export { flames };
+export const cloudWhite = palette.cloudWhite;
 
 // Keep the previous eight mappings and the twelve explicit indices stable across upgrades.
 const legacyShapes = [10, 4, 1, 2, 11, 3, 0, 6];
-const legacyColors: Record<string, number> = {
-  white: 10,
-  violet: 2,
-  green: 1,
-  orange: 3,
-  cyan: 11,
-  blue: 5,
-  yellow: 6,
-  brown: 7,
-  red: 0,
-  magenta: 9,
-  gray: 4,
-};
-const colors = new Map<string, string>([["#FFDB38", flames[6].hex]]);
-for (const { id, hex, previousHex } of BOT_COLOR_LIST) {
-  const match = flames[legacyColors[id] ?? -1];
-  if (!match) continue;
-  colors.set(hex, match.hex);
-  if (previousHex) colors.set(previousHex, match.hex);
-}
-for (const { hex, previousHex } of flames) {
-  colors.set(previousHex, hex);
-  colors.set(hex, hex);
+
+// Original palette names cover both generations of hex values. The remaining aliases
+// are the early yellow and the December 16 flame colors, which can occur on any shape.
+const colors = new Map<string, string>();
+for (const [hue, ...aliases] of [
+  [palette.cloudWhite, "white"],
+  [palette.violet, "violet", "#886C93", "#797291"],
+  [palette.emerald, "green", "#557E6E"],
+  [palette.tangerine, "orange", "brown"],
+  [palette.turquoise, "cyan", "#437E89", "#2C8374"],
+  [palette.skyBlue, "blue", "#58799A"],
+  [palette.sunYellow, "yellow", "#FFDB38", "#897440"],
+  [palette.coralRed, "red", "#9E6864"],
+  [palette.orchid, "magenta"],
+  [palette.graphite, "gray", "#6C7782"],
+  [palette.hotPink, "#AC5F70", "#9B6680"],
+  [palette.lime, "#697C52"],
+] as const) {
+  colors.set(hue, hue);
+  for (const alias of aliases) {
+    const original = botPaletteColor(alias);
+    colors.set(original?.hex ?? alias, hue);
+    if (original?.previousHex) colors.set(original.previousHex, hue);
+  }
 }
 
 export function flameValue(shape: number, color: string) {
