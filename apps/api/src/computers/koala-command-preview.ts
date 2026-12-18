@@ -7,16 +7,14 @@ import type {
   SandboxProvider,
 } from "@rakazo/adapter-kit";
 import type { Actor, ComputerState } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, CONFIRMED_COMMAND_LEASE_PREFIX } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 
+export { CONFIRMED_COMMAND_LEASE_PREFIX };
 export const CONFIRMED_COMPUTER_COMMANDS = ["scroll_down"] as const;
 export type ConfirmedComputerCommand = (typeof CONFIRMED_COMPUTER_COMMANDS)[number];
 export type ConfirmedCommandStatus = "completed" | "cancelled";
 export type ConfirmedCommandAuditStatus = ConfirmedCommandStatus | "failed";
-
-/** Prefix distinguishing a short command claim from an interactive user takeover lease. */
-export const CONFIRMED_COMMAND_LEASE_PREFIX = "cmd:";
 
 /** Short-lived exclusive claim while a single confirmed command runs. */
 const CONFIRMED_COMMAND_LEASE_MS = 15_000;

@@ -1,4 +1,4 @@
-import { FakeSandboxProvider } from "@rakazo/adapters";
+import { FakeSandboxProvider, releaseComputerControlLease } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { ComputerStatusSchema } from "@rakazo/contracts";
 import {
@@ -212,9 +212,13 @@ it("routes computer.confirmCommand using process.env when deps.env is structured
   expect(updateMany).toHaveBeenCalledTimes(3);
 });
 
-it("skips computer.takeover.released when expiring a cmd: command claim", async () => {
+it("fully releases an expired cmd_ command claim without provider revoke or takeover.released", async () => {
   const createEvent = vi.fn();
   const updateMany = vi.fn(async () => ({ count: 1 }));
+  const setScreenControl = vi.fn(async () => {
+    throw new Error("should not call provider revoke for command claim");
+  });
+  const cancelJob = vi.fn(async () => undefined);
   const queryRaw = vi
     .fn()
     .mockResolvedValueOnce([{ bypass: null, key: null, login: "test" }])
@@ -229,14 +233,40 @@ it("skips computer.takeover.released when expiring a cmd: command claim", async 
         event: { create: createEvent },
       }),
   } as unknown as RouterDeps["prisma"];
-  const released = await releaseUserControl(prisma, {
-    computerId: "computer-1",
-    spaceId: "space-1",
-    botId: "bot-1",
-    leaseId: "cmd:1234",
-    reason: "expired",
-  });
+  const leaseId = "cmd_12345678-1234-4234-8234-1234567890ab";
+  expect(leaseId).toMatch(/^[A-Za-z0-9_-]{1,128}$/);
+  const released = await releaseComputerControlLease(
+    {
+      prisma,
+      sandbox: { setScreenControl } as unknown as RouterDeps["sandbox"],
+      jobs: { cancel: cancelJob } as unknown as RouterDeps["jobs"],
+      events: {
+        releaseUserControl: (input: Parameters<typeof releaseUserControl>[1]) =>
+          releaseUserControl(prisma, input),
+      } as unknown as RouterDeps["events"],
+    },
+    {
+      id: "computer-1",
+      spaceId: "space-1",
+      homeKey: "home-1",
+      kind: "docker",
+      providerRef: "container-1",
+    },
+    "bot-1",
+    leaseId,
+    {
+      botId: "bot-1",
+      operationId: "expire",
+      traceId: "trace-1",
+      spaceId: "space-1",
+      userId: "user-1",
+      signal: new AbortController().signal,
+    },
+    "expired",
+  );
   expect(released).toBe(true);
+  expect(setScreenControl).not.toHaveBeenCalled();
   expect(updateMany).toHaveBeenCalledOnce();
   expect(createEvent).not.toHaveBeenCalled();
+  expect(cancelJob).toHaveBeenCalledOnce();
 });

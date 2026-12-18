@@ -291,7 +291,9 @@ describe("executeConfirmedComputerCommand", () => {
       command: "scroll_down",
     });
     expect(completed).toEqual({ status: "completed" });
-    expect(releaseFails.claimControl.mock.calls[0]?.[0]?.leaseId).toMatch(/^cmd:/);
+    const leaseId = releaseFails.claimControl.mock.calls[0]?.[0]?.leaseId ?? "";
+    expect(leaseId).toMatch(/^cmd_/);
+    expect(leaseId).toMatch(/^[A-Za-z0-9_-]{1,128}$/);
     expect(releaseFails.recordAudit).toHaveBeenCalledWith(
       expect.objectContaining({ status: "completed", command: "scroll_down" }),
     );
