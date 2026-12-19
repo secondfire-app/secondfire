@@ -1352,7 +1352,7 @@
   "scripts/checks/koala-map.test.mjs": 23,
   "scripts/checks/koala-translation-overrides.test.mjs": 9,
   "scripts/checks/koala-visible-brand.test.mjs": 17,
-  "scripts/koala/check-compose-env.mjs": 37,
+  "scripts/koala/check-compose-env.mjs": 29,
   "scripts/koala/check-map.mjs": 14,
   "scripts/setup-worktree.test.mjs": 7,
   "vitest.processes.json": 2

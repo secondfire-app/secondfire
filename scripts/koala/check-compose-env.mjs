@@ -6,28 +6,40 @@ const baseEnv = {
   HOME: process.env.HOME ?? "",
   RAKAZO_IMAGE: "koala/app",
   RAKAZO_IMAGE_TAG: "test",
+  POSTGRES_APP_PASSWORD: "placeholder-app-password",
+  POSTGRES_PASSWORD: "placeholder-owner-password",
+  SANDBOX_SUPERVISOR_TOKEN: "placeholder-supervisor-token",
+  SCREEN_PROXY_SECRET: "placeholder-screen-secret",
 };
 
-function composeConfig(file, extraEnv = {}) {
-  return spawnSync("docker", ["compose", "-f", file, "config", "--format", "json"], {
+function composeConfig(files, extraEnv = {}) {
+  const args = ["compose", ...files.flatMap((file) => ["-f", file]), "config", "--format", "json"];
+  return spawnSync("docker", args, {
     env: { ...baseEnv, ...extraEnv },
     encoding: "utf8",
   });
 }
 
-function render(file, extraEnv = {}) {
-  const result = composeConfig(file, extraEnv);
+function render(files, extraEnv = {}) {
+  const result = composeConfig(files, extraEnv);
   assert.equal(
     result.status,
     0,
-    `docker compose config failed for ${file}:\n${result.stderr || result.stdout}`,
+    `docker compose config failed for ${files.join(" + ")}:\n${result.stderr || result.stdout}`,
   );
   return JSON.parse(result.stdout);
 }
 
+const PILOT_STACK = [
+  "infra/compose/docker-compose.images.yml",
+  "apps/koala-pilot/docker-compose.pilot.yml",
+];
+const ARKBRAIN_STACK = [...PILOT_STACK, "apps/koala-pilot/docker-compose.arkbrain-socket.yml"];
+const DOWNLOADS_STACK = [...PILOT_STACK, "apps/koala-pilot/docker-compose.desktop-downloads.yml"];
+
 // 1. docker-compose.pilot.yml: unset, empty vs unset (-), old-only, new-only, both-set.
 {
-  const unset = render("apps/koala-pilot/docker-compose.pilot.yml");
+  const unset = render(PILOT_STACK);
   assert.equal(unset.services.api.environment.SECONDFIRE_PILOT, "1");
   assert.equal(unset.services.api.environment.KOALA_PILOT, "1");
   assert.equal(
@@ -41,7 +53,7 @@ function render(file, extraEnv = {}) {
   assert.equal(unset.services.api.environment.SECONDFIRE_JOHNNY_ENABLED, "");
   assert.equal(unset.services.api.environment.KOALA_JOHNNY_ENABLED, "");
 
-  const oldEmpty = render("apps/koala-pilot/docker-compose.pilot.yml", {
+  const oldEmpty = render(PILOT_STACK, {
     KOALA_DISABLED_WORKSPACE_APPS: "",
     KOALA_JOHNNY_ENABLED: "true",
   });
@@ -50,7 +62,7 @@ function render(file, extraEnv = {}) {
   assert.equal(oldEmpty.services.api.environment.SECONDFIRE_JOHNNY_ENABLED, "true");
   assert.equal(oldEmpty.services.api.environment.KOALA_JOHNNY_ENABLED, "true");
 
-  const newOnly = render("apps/koala-pilot/docker-compose.pilot.yml", {
+  const newOnly = render(PILOT_STACK, {
     SECONDFIRE_DISABLED_WORKSPACE_APPS: "",
     SECONDFIRE_JOHNNY_ENABLED: "true",
   });
@@ -59,7 +71,7 @@ function render(file, extraEnv = {}) {
   assert.equal(newOnly.services.api.environment.SECONDFIRE_JOHNNY_ENABLED, "true");
   assert.equal(newOnly.services.api.environment.KOALA_JOHNNY_ENABLED, "true");
 
-  const both = render("apps/koala-pilot/docker-compose.pilot.yml", {
+  const both = render(PILOT_STACK, {
     SECONDFIRE_DISABLED_WORKSPACE_APPS: "mail",
     KOALA_DISABLED_WORKSPACE_APPS: "calendar",
     SECONDFIRE_JOHNNY_ENABLED: "false",
@@ -74,14 +86,15 @@ function render(file, extraEnv = {}) {
 // 2. docker-compose.arkbrain-socket.yml: nested :? must fail when neither is set,
 //    and must succeed when ONLY SECONDFIRE_* or ONLY KOALA_* or both are set.
 {
-  const missing = composeConfig("apps/koala-pilot/docker-compose.arkbrain-socket.yml");
+  const missing = composeConfig(ARKBRAIN_STACK);
   assert.notEqual(
     missing.status,
     0,
     "Expected arkbrain overlay to fail when required variables are unset",
   );
+  assert.match(missing.stderr, /Set the allowed Arkbrain socket paths/);
 
-  const oldOnly = render("apps/koala-pilot/docker-compose.arkbrain-socket.yml", {
+  const oldOnly = render(ARKBRAIN_STACK, {
     KOALA_ARKBRAIN_ALLOWED_SOCKETS: "/run/arkbrain/old.sock",
     KOALA_ARKBRAIN_SOCKET_GID: "999",
     KOALA_ARKBRAIN_SOCKET_DIR: "/run/arkbrain",
@@ -95,9 +108,9 @@ function render(file, extraEnv = {}) {
     "/run/arkbrain/old.sock",
   );
   assert.deepEqual(oldOnly.services.api.group_add, ["999"]);
-  assert.equal(oldOnly.services.api.volumes[0].source, "/run/arkbrain");
+  assert.ok(oldOnly.services.api.volumes.some((v) => v.source === "/run/arkbrain"));
 
-  const newOnly = render("apps/koala-pilot/docker-compose.arkbrain-socket.yml", {
+  const newOnly = render(ARKBRAIN_STACK, {
     SECONDFIRE_ARKBRAIN_ALLOWED_SOCKETS: "/run/arkbrain/new.sock",
     SECONDFIRE_ARKBRAIN_SOCKET_GID: "998",
     SECONDFIRE_ARKBRAIN_SOCKET_DIR: "/run/secondfire-arkbrain",
@@ -111,9 +124,9 @@ function render(file, extraEnv = {}) {
     "/run/arkbrain/new.sock",
   );
   assert.deepEqual(newOnly.services.api.group_add, ["998"]);
-  assert.equal(newOnly.services.api.volumes[0].source, "/run/secondfire-arkbrain");
+  assert.ok(newOnly.services.api.volumes.some((v) => v.source === "/run/secondfire-arkbrain"));
 
-  const both = render("apps/koala-pilot/docker-compose.arkbrain-socket.yml", {
+  const both = render(ARKBRAIN_STACK, {
     SECONDFIRE_ARKBRAIN_ALLOWED_SOCKETS: "/run/arkbrain/new.sock",
     KOALA_ARKBRAIN_ALLOWED_SOCKETS: "/run/arkbrain/old.sock",
     SECONDFIRE_ARKBRAIN_SOCKET_GID: "998",
@@ -133,22 +146,23 @@ function render(file, extraEnv = {}) {
 
 // 3. docker-compose.desktop-downloads.yml: nested :? must fail when unset, succeed with old or new.
 {
-  const missing = composeConfig("apps/koala-pilot/docker-compose.desktop-downloads.yml");
+  const missing = composeConfig(DOWNLOADS_STACK);
   assert.notEqual(
     missing.status,
     0,
     "Expected desktop-downloads overlay to fail when directory is unset",
   );
+  assert.match(missing.stderr, /Set the desktop downloads directory/);
 
-  const oldOnly = render("apps/koala-pilot/docker-compose.desktop-downloads.yml", {
+  const oldOnly = render(DOWNLOADS_STACK, {
     KOALA_DESKTOP_DOWNLOADS_DIR: "/srv/old-downloads",
   });
-  assert.equal(oldOnly.services.caddy.volumes[1].source, "/srv/old-downloads");
+  assert.ok(oldOnly.services.caddy.volumes.some((v) => v.source === "/srv/old-downloads"));
 
-  const newOnly = render("apps/koala-pilot/docker-compose.desktop-downloads.yml", {
+  const newOnly = render(DOWNLOADS_STACK, {
     SECONDFIRE_DESKTOP_DOWNLOADS_DIR: "/srv/new-downloads",
   });
-  assert.equal(newOnly.services.caddy.volumes[1].source, "/srv/new-downloads");
+  assert.ok(newOnly.services.caddy.volumes.some((v) => v.source === "/srv/new-downloads"));
 }
 
 console.log("All real docker compose config dual-read checks passed.");
