@@ -7,7 +7,7 @@ services:
     image: caddy:2.11.9
     container_name: secondfire-app
     restart: unless-stopped
-    command: ["run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
     user: "10001:10001"
     read_only: true
     cap_drop: [ALL]
