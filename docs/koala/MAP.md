@@ -232,6 +232,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
 - `apps/api/src/cli/migrate-database.ts` — Stages the pilot migrations beside the upstream migrations when running from a checkout.
 - `apps/api/src/routes/account.ts` — Blocks workspace apps the install turned off.
+- `infra/compose/Dockerfile` — Copies the Secondfire workspace package manifests (`apps/koala-pilot`, `packages/koala-brand`, `packages/koala-pilot`) before `pnpm install` so `Validate app image` resolves workspace dependencies.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/shared.ts` — Filters experimental workspace features from the install.
 - `apps/mobile/app/sign-in.tsx` — Uses the server's registration capability to select the sign-in form and show the mode switch.
