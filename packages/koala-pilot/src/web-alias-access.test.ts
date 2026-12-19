@@ -19,6 +19,7 @@ import {
   loadWebAliasAccessConfig,
   previewWebAliasOrganizationInvitation,
   resolveWebAliasRequest,
+  resolveWebAliasSpaceInviteUrl,
   runWithWebAliasAccess,
   runWithWebAliasTransitionOrigin,
   webAliasAuthCapabilities,
@@ -1114,7 +1115,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
     await expect(ownRoom.json()).resolves.toEqual({ ok: true, spaceId: "space_alias_test" });
   });
 
-  it("enforces fail-closed origin classification, explicit transition origins, and verified internal probes when canonical", () => {
+  it("enforces fail-closed origin classification, explicit transition origins, and verified internal probes when canonical", async () => {
     const canonicalConfig = loadWebAliasAccessConfig(
       {
         WEB_ORIGIN: "https://apex.example.test",
@@ -1590,6 +1591,62 @@ describe("chatRequest confinement on the restricted web alias", () => {
         multiTransition,
       ),
     ).toBe("https://primary.example.test/invite/tok_other");
+    // Secondary alias mode: spaces/invites/* is forbidden on the alias, so reserved-org Space invites stay on canonicalWebOrigin
+    expect(
+      webAliasSpaceInviteUrl(
+        "org_alias_test",
+        "tok_secondary",
+        "https://canonical.example.test",
+        ALIAS_CONFIG,
+      ),
+    ).toBe("https://canonical.example.test/invite/tok_secondary");
+
+    // resolveWebAliasSpaceInviteUrl skips DB when disabled and uses space.organizationId when active
+    const findUnique = vi.fn(async ({ where }: { where: { id: string } }) =>
+      where.id === "space_other"
+        ? { organizationId: "org_other_fake" }
+        : where.id === "space_sf"
+          ? { organizationId: "org_sf_fake" }
+          : null,
+    );
+    const fakePrisma = { space: { findUnique } } as never;
+    expect(
+      await resolveWebAliasSpaceInviteUrl(
+        fakePrisma,
+        "space_other",
+        "tok_off",
+        "https://apex.example.test",
+        null,
+      ),
+    ).toBe("https://apex.example.test/invite/tok_off");
+    expect(findUnique).not.toHaveBeenCalled();
+    expect(
+      await resolveWebAliasSpaceInviteUrl(
+        fakePrisma,
+        "space_other",
+        "tok_on",
+        "https://apex.example.test",
+        multiTransition,
+      ),
+    ).toBe("https://primary.example.test/invite/tok_on");
+    expect(
+      await resolveWebAliasSpaceInviteUrl(
+        fakePrisma,
+        "space_sf",
+        "tok_sf_on",
+        "https://apex.example.test",
+        multiTransition,
+      ),
+    ).toBe("https://apex.example.test/invite/tok_sf_on");
+    expect(
+      await resolveWebAliasSpaceInviteUrl(
+        fakePrisma,
+        "space_missing",
+        "tok_missing",
+        "https://apex.example.test",
+        multiTransition,
+      ),
+    ).toBe("https://apex.example.test/invite/tok_missing");
 
     // resolveWebAliasRequest returns exact server-configured transitionOrigin only for trusted transition traffic
     expect(

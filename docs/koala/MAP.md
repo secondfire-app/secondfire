@@ -197,7 +197,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 **Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/koala-pilot/src/runtime.test.ts`.
 
-**Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including `/computer-screen/*` and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. On the server, recreate it from that folder with `docker compose up -d --force-recreate`. Set `SECONDFIRE_SITE_DIR` to the public site folder when `./public` does not exist there.
+**Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. On the server, recreate it from that folder with `docker compose up -d --force-recreate`. Set `SECONDFIRE_SITE_DIR` to the public site folder when `./public` does not exist there.
 
 **Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Keep the upstream code and turn off from configuration what the pilot does not use.
 

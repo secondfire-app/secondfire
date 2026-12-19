@@ -1018,15 +1018,11 @@ export function webAliasAuthCapabilities(
   };
 }
 
-function webAliasInviteOrigin(
-  organizationId: string,
+function webAliasTransitionFallbackOrigin(
   canonicalWebOrigin: string,
   config: WebAliasAccessConfig | null,
   transitionOrigin: string | null,
 ): string {
-  if (config && organizationId === config.organizationId) {
-    return config.origin;
-  }
   const validatedTransition =
     config?.isCanonicalOrigin && transitionOrigin && config.transitionOrigins?.has(transitionOrigin)
       ? transitionOrigin
@@ -1050,12 +1046,19 @@ export function webAliasInvitationUrl(
   config: WebAliasAccessConfig | null = loadWebAliasAccessConfig(process.env, canonicalWebOrigin),
   transitionOrigin: string | null = currentWebAliasTransitionOrigin(),
 ): string {
-  const base = webAliasInviteOrigin(organizationId, canonicalWebOrigin, config, transitionOrigin);
+  const base =
+    config && organizationId === config.organizationId
+      ? config.origin
+      : webAliasTransitionFallbackOrigin(canonicalWebOrigin, config, transitionOrigin);
   return new URL(`/join/${invitationId}`, base).toString();
 }
 
 /**
- * Selects the public origin for a Space invite link using the same rules as `webAliasInvitationUrl`.
+ * Selects the public origin for a Space invite link:
+ * - For the reserved organization, always keeps `canonicalWebOrigin` (a secondary alias refuses
+ *   `spaces/invites/*`, whereas on a canonical apex `canonicalWebOrigin` equals `config.origin`).
+ * - For other organizations, emits on the validated request transition origin or the first
+ *   configured transition origin when canonical, keeping `canonicalWebOrigin` otherwise.
  */
 export function webAliasSpaceInviteUrl(
   organizationId: string,
@@ -1064,8 +1067,36 @@ export function webAliasSpaceInviteUrl(
   config: WebAliasAccessConfig | null = loadWebAliasAccessConfig(process.env, canonicalWebOrigin),
   transitionOrigin: string | null = currentWebAliasTransitionOrigin(),
 ): string {
-  const base = webAliasInviteOrigin(organizationId, canonicalWebOrigin, config, transitionOrigin);
+  const base =
+    config && organizationId === config.organizationId
+      ? canonicalWebOrigin
+      : webAliasTransitionFallbackOrigin(canonicalWebOrigin, config, transitionOrigin);
   return new URL(`/invite/${token}`, base).toString();
+}
+
+/** Looks up the Space's organization only when web-alias access is active and formats its invite URL. */
+export async function resolveWebAliasSpaceInviteUrl(
+  prisma: Pick<PrismaClient, "space">,
+  spaceId: string,
+  token: string,
+  canonicalWebOrigin: string,
+  config: WebAliasAccessConfig | null = loadWebAliasAccessConfig(process.env, canonicalWebOrigin),
+  transitionOrigin: string | null = currentWebAliasTransitionOrigin(),
+): Promise<string> {
+  if (!config) return new URL(`/invite/${token}`, canonicalWebOrigin).toString();
+  const space = await prisma.space.findUnique({
+    where: { id: spaceId },
+    select: { organizationId: true },
+  });
+  return space
+    ? webAliasSpaceInviteUrl(
+        space.organizationId,
+        token,
+        canonicalWebOrigin,
+        config,
+        transitionOrigin,
+      )
+    : new URL(`/invite/${token}`, canonicalWebOrigin).toString();
 }
 
 function normalizeEmail(email: string): string {
