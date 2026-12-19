@@ -24,6 +24,8 @@ x-koala-runtime: &koala-runtime
   KOALA_WEB_ALIAS_TRANSITION_ORIGINS:
   # KOALA: change-email
   KOALA_EMAIL_CHANGE_ENABLED:
+  # KOALA: local-voice
+  KOALA_LIVE_WITHOUT_CHAT:
   MESSAGING_ENABLED: ${MESSAGING_ENABLED:-false}
   MESSAGING_OPEN_SIGNUP: "false"
   BILLING_EMULATOR: "false"

@@ -28,6 +28,11 @@ import {
   userDeviceServerMessage,
 } from "../../computers/host/user-device-protocol.js";
 import type { HostScreen } from "../../computers/screens/host-screen.js";
+
+// KOALA: own-window-watch
+export type { WindowWatchHost } from "../../computers/host/koala-window-watch-host.js";
+export { setWindowWatchHost } from "../../computers/host/koala-window-watch-host.js";
+
 import { bridgeBrowserEgressStreams, openBrowserEgressSocket } from "./browser-egress-relay.js";
 
 /** One frame or request plus its small envelope, in either direction. */

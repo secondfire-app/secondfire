@@ -25,7 +25,12 @@ class MobilePackageTest(unittest.TestCase):
         self.check(data=b'const app = {slug:"rakazo",title:"Secondfire"};let k="rakazo.session_token";')
         self.check(data=b'let id="com.rakazo.app",h="x-rakazo-space-id",s="rakazo://sign-in";')
         self.check(data=b'const choices=["graphic","matte","birds","rakazo"];')
-        for label in ['title:"rakazo"', 'children:"Sign in to Rakazo"', 'alert("Koala Team")']:
+        for label in [
+            'title:"rakazo"',
+            'children:"Sign in to Rakazo"',
+            'alert("Koala Team")',
+            'placeholder:"rakazo://pair?…"',
+        ]:
             self.check(data=label.encode(), reject=True)
 
     def test_lingui_id_is_allowed_but_its_visible_value_is_checked(self):

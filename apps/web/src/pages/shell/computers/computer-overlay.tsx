@@ -7,6 +7,7 @@ import { computerLabel } from "@rakazo/i18n/computer-usage";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
 import {
   PreviewStatus,
   PreviewSurface,
@@ -27,6 +28,7 @@ import {
 } from "../../../lib/platform/desktop";
 import { ComputerReleaseActions } from "./computer-release-actions";
 import { DesktopKindEmptyState } from "./computer-view";
+import { CommandLab } from "./koala-command-lab"; // KOALA: command-lab
 
 type ComputerOverlayProps = {
   bot: Bot;
@@ -36,7 +38,7 @@ type ComputerOverlayProps = {
   teachBusy: boolean;
   hasControl: boolean;
   composerRunning: boolean;
-  sending: boolean;
+  stopping: boolean;
   booting: boolean;
   sendError: string | null;
   embeddedScreenUrl: string | null;
@@ -50,8 +52,10 @@ type ComputerOverlayProps = {
   onStopRun: () => void;
   onRelease: (reason?: ComputerReleaseReason) => Promise<void>;
   onTakeControl: () => void;
+  onConfirmCommand?: (signal: AbortSignal) => Promise<void>; // KOALA: command-lab
   onStart: () => void;
   onRefreshTeaching: () => Promise<void>;
+  onComputerRestarted?: () => Promise<void>;
   onClose: () => void;
 };
 
@@ -63,7 +67,7 @@ export function ComputerOverlay({
   teachBusy,
   hasControl,
   composerRunning,
-  sending,
+  stopping,
   booting,
   sendError,
   embeddedScreenUrl,
@@ -76,8 +80,10 @@ export function ComputerOverlay({
   onStopRun,
   onRelease,
   onTakeControl,
+  onConfirmCommand, // KOALA: command-lab
   onStart,
   onRefreshTeaching,
+  onComputerRestarted,
   onClose,
 }: ComputerOverlayProps) {
   // The picture is taken on the server from the running computer, so it does not wait for the frame
@@ -111,7 +117,7 @@ export function ComputerOverlay({
               : undefined
           }
         >
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex min-w-10 flex-1 items-center gap-3">
             <BotAvatar
               avatarSet={bot.avatarSet}
               color={bot.color}
@@ -128,7 +134,10 @@ export function ComputerOverlay({
                 variant="overlay"
               />
             ) : (
-              <span className="truncate text-body-lg font-medium text-foreground" dir="auto">
+              <span
+                className="truncate text-body-lg font-medium text-foreground max-sm:sr-only"
+                dir="auto"
+              >
                 {computerLabel(computer?.mode, bot.name)}
               </span>
             )}
@@ -137,7 +146,7 @@ export function ComputerOverlay({
             {!recordingSkill && hasControl && computer?.shared ? (
               <span
                 data-testid="computer-shared-browser"
-                className="min-w-0 truncate text-body-sm text-muted-foreground"
+                className="min-w-0 truncate text-body-sm text-muted-foreground max-sm:sr-only"
               >
                 <Trans>Sites you sign in to stay signed in for everyone in this space</Trans>
               </span>
@@ -153,7 +162,7 @@ export function ComputerOverlay({
                 aria-label={t`Stop`}
                 data-testid="computer-overlay-stop"
                 onClick={() => void onStopRun()}
-                disabled={sending}
+                disabled={stopping}
               >
                 <Trans>Stop</Trans>
               </Button>
@@ -191,18 +200,38 @@ export function ComputerOverlay({
             {canSaveScreenshot ? (
               <SaveScreenshotButton key={`screenshot-${bot.id}`} botId={bot.id} />
             ) : null}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground"
-              data-computer-close=""
-              aria-label={t`Close computer`}
-              onClick={() => onClose()}
-            >
-              <X size={16} strokeWidth={1.8} />
-            </Button>
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+              {onComputerRestarted && !computerScreenError && computer?.state === "running" ? (
+                <ComputerRestartButton
+                  botId={bot.id}
+                  computer={computer}
+                  onChanged={onComputerRestarted}
+                  variant="menu"
+                />
+              ) : null}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground"
+                data-computer-close=""
+                aria-label={t`Close computer`}
+                onClick={() => onClose()}
+              >
+                <X size={16} strokeWidth={1.8} />
+              </Button>
+            </div>
           </div>
         </div>
+        {/* KOALA: command-lab */}
+        <CommandLab
+          active={preview && !heldScreen && !composerRunning && !booting && !teachBusy}
+          computer={computer}
+          botId={bot.id}
+          url={embeddedScreenUrl}
+          hasControl={hasControl}
+          frameKey={screenFrameKey}
+          onConfirm={onConfirmCommand}
+        />
         {sendError ? (
           <div
             role="alert"

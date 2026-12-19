@@ -21,6 +21,10 @@ const modelScope = new AsyncLocalStorage<{
 
 export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
 
+/** Live control without a bot chat has no data level, so the pilot needs the installation to allow it. */
+export const pilotLiveWithoutChatAllowed = () =>
+  !pilotEnabled() || process.env.KOALA_LIVE_WITHOUT_CHAT === "1";
+
 const OFF_CATALOG_VALUES = new Set(["off", "false", "none", "0", "no"]);
 
 export function pilotPublicMcpDirectoryAllowed(source: NodeJS.ProcessEnv = process.env): boolean {

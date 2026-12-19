@@ -6,6 +6,7 @@ import type {
   AgentRuntime,
   ArtifactStore,
 } from "@rakazo/adapter-kit";
+import { RESERVED_REPLY_PAGE_ERROR_CODE } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -53,6 +54,7 @@ export function maximumDataLevel(values: Iterable<DataLevel>): DataLevel {
 }
 
 export function pilotCanEnterSpace(prisma: PrismaClient, actor: PilotActor) {
+  if (!pilotEnabled()) return Promise.resolve(true);
   return runAsTenant(actor, async () => {
     const [row] = await prisma.$queryRaw<{ visible: boolean }[]>`
       SELECT koala_pilot_space_visible(${actor.spaceId}) AS visible
@@ -78,6 +80,16 @@ export async function requireInsider(
 ) {
   if (!(await pilotWorkspaceInsider(prisma, actor))) {
     throw new ClientError("FORBIDDEN", message);
+  }
+}
+
+export async function requireBotEditor(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  actor: PilotActor,
+  bot: { userId: string },
+) {
+  if (bot.userId !== actor.userId) {
+    await requireInsider(prisma, actor, "Only internal Space members can change bots.");
   }
 }
 
@@ -237,6 +249,22 @@ export async function assertPilotThreadExportAllowed(
       throw new PilotPermissionError("FORBIDDEN", "Un documento riservato resta nell’azienda.");
     }
   });
+}
+
+/** A page cannot carry a data level, so a reply from a Reserved chat stays in that chat. */
+export async function assertPilotReplyPageAllowed(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  threadId: string,
+) {
+  if (!pilotEnabled()) return;
+  if (await runAsTenant(actor, () => pilotRunHasRestrictedData(prisma, { threadId }))) {
+    throw new ClientError(
+      "FORBIDDEN",
+      "A reply from a Reserved chat stays in that chat, so it cannot become a page.",
+      RESERVED_REPLY_PAGE_ERROR_CODE,
+    );
+  }
 }
 
 export async function assertPilotMeetingTranscriptExportAllowed(

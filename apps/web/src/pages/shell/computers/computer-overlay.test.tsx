@@ -35,6 +35,7 @@ vi.mock("../../../components/teach/TeachRecordingChrome", () => ({
 }));
 
 import { ComputerOverlay } from "./computer-overlay";
+import { testCommandLab } from "./koala-command-lab.test-cases"; // KOALA: command-lab
 
 let container: HTMLDivElement;
 let root: Root;
@@ -65,6 +66,7 @@ async function render(
   onStart = vi.fn(),
   options: { hasControl?: boolean; shared?: boolean; error?: string; ownMachine?: boolean } = {},
   onTakeControl?: () => void, // KOALA: agent-desktop
+  overrides?: Partial<ComponentProps<typeof ComputerOverlay>>, // KOALA: command-lab
 ) {
   await act(async () => {
     root.render(
@@ -80,7 +82,7 @@ async function render(
         teachBusy={false}
         hasControl={options.hasControl ?? false}
         composerRunning={false}
-        sending={false}
+        stopping={false}
         booting={false}
         sendError={null}
         embeddedScreenUrl={onTakeControl ? "about:blank" : null} // KOALA: agent-desktop
@@ -94,6 +96,7 @@ async function render(
         onStart={onStart}
         onRefreshTeaching={async () => undefined}
         onClose={() => undefined}
+        {...overrides} // KOALA: command-lab
       />,
     );
   });
@@ -118,6 +121,13 @@ afterEach(async () => {
   container.remove();
   vi.unstubAllGlobals();
 });
+
+// KOALA: command-lab
+testCommandLab(
+  computer("running"),
+  (props) => render("running", undefined, {}, undefined, props),
+  () => act(async () => root.render(null)),
+);
 
 it("offers Start for a stopped computer instead of a bare label", async () => {
   const onStart = await render("stopped");

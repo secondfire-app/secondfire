@@ -1,34 +1,39 @@
-import { BOT_COLOR_LIST, parseBotAvatarValue } from "@rakazo/contracts";
+import { botPaletteColor, parseBotAvatarValue } from "@rakazo/contracts";
 import type { ExistingBotLook, NewBotLook } from "../../bots/bot-look.js";
 import { pickLeastUsed } from "../../bots/bot-look.js";
 import { contrastRatio, shippedHash, shippedRandom } from "../bot-avatar-colors.js";
-import { flames } from "./art.js";
+import { flames, palette } from "./art.js";
 
 export { flames };
+export const cloudWhite = palette.cloudWhite;
 
 // Keep the previous eight mappings and the twelve explicit indices stable across upgrades.
 const legacyShapes = [10, 4, 1, 2, 11, 3, 0, 6];
-const legacyColors: Record<string, number> = {
-  white: 10,
-  violet: 2,
-  green: 1,
-  orange: 3,
-  cyan: 11,
-  blue: 5,
-  yellow: 6,
-  brown: 7,
-  red: 0,
-  magenta: 9,
-  gray: 4,
-};
-const colors = new Map<string, string>([["#FFDB38", flames[6].hex]]);
-for (const { id, hex, previousHex } of BOT_COLOR_LIST) {
-  const match = flames[legacyColors[id] ?? -1];
-  if (!match) continue;
-  colors.set(hex, match.hex);
-  if (previousHex) colors.set(previousHex, match.hex);
+
+// Original palette names cover both generations of hex values. The remaining aliases
+// are the early yellow and the December 16 flame colors, which can occur on any shape.
+const colors = new Map<string, string>();
+for (const [hue, ...aliases] of [
+  [palette.cloudWhite, "white"],
+  [palette.violet, "violet", "#886C93", "#797291"],
+  [palette.emerald, "green", "#557E6E"],
+  [palette.tangerine, "orange", "brown"],
+  [palette.turquoise, "cyan", "#437E89", "#2C8374"],
+  [palette.skyBlue, "blue", "#58799A"],
+  [palette.sunYellow, "yellow", "#FFDB38", "#897440"],
+  [palette.coralRed, "red", "#9E6864"],
+  [palette.orchid, "magenta"],
+  [palette.graphite, "gray", "#6C7782"],
+  [palette.hotPink, "#AC5F70", "#9B6680"],
+  [palette.lime, "#697C52"],
+] as const) {
+  colors.set(hue, hue);
+  for (const alias of aliases) {
+    const original = botPaletteColor(alias);
+    colors.set(original?.hex ?? alias, hue);
+    if (original?.previousHex) colors.set(original.previousHex, hue);
+  }
 }
-for (const { hex } of flames) colors.set(hex, hex);
 
 export function flameValue(shape: number, color: string) {
   return `${color}::shape_${legacyShapes.length + shape}`;
@@ -78,15 +83,17 @@ export function flameArt(value: string, identity: string | undefined, size: numb
   const { shape, color } = flameLook(value, identity);
   const drawing = flames[shape]!;
   const art = size < 32 ? drawing.compact : drawing.full;
-  // Only a custom color can need a keyline. Leave the approved silhouettes untouched.
-  const pale = contrastRatio(color, "#FFFFFF") < 3;
-  const deep = contrastRatio(color, "#18191C") < 3;
+  // Only white and custom colors need a neutral keyline. Leave saturated silhouettes flat.
+  const lightContrast = contrastRatio(color, "#FFFFFF");
+  const darkContrast = contrastRatio(color, "#18191C");
+  const outline =
+    color === cloudWhite || (!colors.has(color) && Math.min(darkContrast, lightContrast) < 3);
   return {
     ...art,
     shape,
     color,
-    edge: pale || deep ? "#777980" : undefined,
-    eyeColor: pale ? "#18191C" : "#FFFFFF",
+    edge: outline ? "#777980" : undefined,
+    eyeColor: darkContrast >= lightContrast ? "#18191C" : "#FFFFFF",
   };
 }
 

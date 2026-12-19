@@ -56,7 +56,8 @@ jobs:
 
   dependency-review:
     name: Dependency review
-    if: github.event_name == 'pull_request'
+    # KOALA: install
+    if: github.event_name == 'pull_request' && vars.CODE_SECURITY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -70,8 +71,9 @@ jobs:
   codeql:
     name: CodeQL (${{ matrix.language }})
     needs: changes
+    # KOALA: install
     if: >-
-      !cancelled() &&
+      !cancelled() && vars.CODE_SECURITY == 'true' &&
       (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.languages != '[]')
     runs-on: ubuntu-latest
     timeout-minutes: 30

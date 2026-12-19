@@ -476,7 +476,10 @@ describe("open work continues through a real turn", () => {
               calls: [
                 {
                   name: "use_tool",
-                  args: { name: "scratchpad_complete", arguments: { itemId: "pad-1" } },
+                  args: {
+                    name: "scratchpad_update",
+                    arguments: { itemId: "pad-1", status: "done" },
+                  },
                 },
               ],
             }

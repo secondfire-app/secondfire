@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import type { CodexLiveCatalog } from "@rakazo/adapters";
-import { nativeCalendarDeviceDigest } from "@rakazo/adapters";
+import { isStopMessage, nativeCalendarDeviceDigest } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { AttachmentValidationError, ClientError, MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
@@ -18,7 +18,6 @@ import { assertShownThread } from "./chat-moved.js";
 // KOALA: chat-send-queue
 import { settleQueuedSend } from "./koala-chat-send-queue.js";
 import { sendThreadMessage } from "./thread-dispatch.js";
-import { isStopMessage } from "./thread-stop.js";
 import { takeoverReleaser } from "./thread-takeover.js";
 import { replyParentBotId, resolveThreadTarget, sendTargetBotIds } from "./thread-target.js";
 

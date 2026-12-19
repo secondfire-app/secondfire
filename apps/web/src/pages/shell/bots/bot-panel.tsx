@@ -25,6 +25,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from 
 import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../../components/BotEmailAddressField";
+import { ComputerAwake } from "../../../components/computers/ComputerAwake";
 import { ComputerHomeVersions } from "../../../components/computers/ComputerHomeVersions";
 import { ErrorBoundary, lazyOverlay, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { PagesList } from "../../../components/pages/PagesList";
@@ -53,6 +54,7 @@ import { BrowserRoutingSetting } from "./browser-routing-setting";
 import { InstructionSettings } from "./instruction-settings";
 // KOALA: bot-computer-defaults
 import { KoalaComputerModeSwitch } from "./koala-computer-mode-switch";
+import { MeetingSpeechSettings } from "./meeting-speech-settings";
 import { MemorySuggestionsSection } from "./memory-suggestions-section";
 
 const ScratchpadSection = lazyComponent(() =>
@@ -184,7 +186,6 @@ export function BotSettings({
     readAloud: bot.autoSpeak || Boolean(bot.voiceId),
     dailyCheckIns: bot.dailyCheckIns === false,
     crossSpaceCommunication: bot.crossSpaceCommunication === false,
-    fleetManagement: !bot.fleetManagement,
     tools: (bot.disabledBuiltinTools ?? []).length > 0,
     replyMode: bot.replyMode === "messages",
   };
@@ -195,7 +196,6 @@ export function BotSettings({
     dailyCheckIns: changedBefore.dailyCheckIns || changedNow.dailyCheckIns,
     crossSpaceCommunication:
       changedBefore.crossSpaceCommunication || changedNow.crossSpaceCommunication,
-    fleetManagement: changedBefore.fleetManagement || changedNow.fleetManagement,
     tools: changedBefore.tools || changedNow.tools,
     replyMode: changedBefore.replyMode || changedNow.replyMode,
   };
@@ -779,6 +779,7 @@ export function BotSettings({
                 onChange={(checked) => setComputerMode(checked ? "dedicated" : "team")}
               />
               {/* Read only once the settings are open: listing versions reads object storage. */}
+              {settingsOpen && canEdit ? <ComputerAwake botId={bot.id} /> : null}
               {settingsOpen ? <ComputerHomeVersions botId={bot.id} /> : null}
               {settingsOpen ? <BrowserRoutingSetting key={bot.id} botId={bot.id} /> : null}
               {changed.readAloud ? (
@@ -823,18 +824,16 @@ export function BotSettings({
                   }}
                 />
               ) : null}
-              {changed.fleetManagement ? (
-                <SwitchRow
-                  id={`${ids}-fleet-management`}
-                  label={<Trans>Manage other bots</Trans>}
-                  checked={fleetManagement}
-                  disabled={saving || !canEdit}
-                  onChange={(checked) => {
-                    setFleetManagement(checked);
-                    void enqueueSave({ fleetManagement: checked });
-                  }}
-                />
-              ) : null}
+              <SwitchRow
+                id={`${ids}-fleet-management`}
+                label={<Trans>Manage other bots</Trans>}
+                checked={fleetManagement}
+                disabled={saving || !canEdit}
+                onChange={(checked) => {
+                  setFleetManagement(checked);
+                  void enqueueSave({ fleetManagement: checked });
+                }}
+              />
               {changed.replyMode || briefUpdatesLab ? (
                 <SwitchRow
                   id={`${ids}-brief-updates`}
@@ -861,6 +860,7 @@ export function BotSettings({
                 />
               ) : null}
             </SettingsCard>
+            {settingsOpen ? <MeetingSpeechSettings botId={bot.id} canEdit={canEdit} /> : null}
             {canManageAccess && settingsOpen ? (
               <BotAccessSection
                 botId={bot.id}

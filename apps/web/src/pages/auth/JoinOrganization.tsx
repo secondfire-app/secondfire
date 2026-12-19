@@ -102,9 +102,7 @@ export function JoinOrganizationPage() {
               access, then open the app.
             </Trans>
           ) : (
-            <Trans>
-              Wait for an administrator to enable your Space access, then open the app.
-            </Trans>
+            <Trans>Wait for an administrator to enable your Space access, then open the app.</Trans>
           )}
         </p>
         <Button type="submit" size="xl" className={cn(submitClass, "mt-6")}>

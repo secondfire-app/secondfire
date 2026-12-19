@@ -3,7 +3,7 @@ import type { Actor, SettingsScope, VoiceStatus } from "@rakazo/contracts";
 import { AppLocaleSchema, Id } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotEnabled, pilotLiveWithoutChatAllowed } from "@rakazo/koala-pilot/runtime";
 import type { SpeechSummarizer } from "./speech-summary.js";
 
 export type VoiceThread = { threadId?: string };
@@ -12,8 +12,13 @@ export type VoicePreviewOptions = VoiceThread & { locale?: string };
 
 export function withVoiceThreadRequirement(
   status: VoiceStatus,
-): VoiceStatus & { threadRequired?: true } {
-  return pilotEnabled() ? { ...status, threadRequired: true } : status;
+): VoiceStatus & { threadRequired?: true; liveChatRequired?: true } {
+  if (!pilotEnabled()) return status;
+  return {
+    ...status,
+    threadRequired: true,
+    ...(pilotLiveWithoutChatAllowed() ? {} : { liveChatRequired: true }),
+  };
 }
 
 export async function assertVoiceSourceAllowed(

@@ -1,0 +1,26 @@
+# Front door for secondfire.app: the public site from ./public, the app paths to the stack's Caddy.
+# Start from this folder: docker compose up -d --force-recreate
+name: secondfire-app
+
+services:
+  secondfire-app:
+    image: caddy:2.11.9
+    container_name: secondfire-app
+    restart: unless-stopped
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    ports:
+      - "127.0.0.1:5381:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${SECONDFIRE_SITE_DIR:-./public}:/srv/static:ro
+    networks: [default, stack-edge]
+
+networks:
+  # The stack's edge network, where its Caddy answers as koala-team-caddy-1.
+  stack-edge:
+    external: true
+    name: koala-team_edge

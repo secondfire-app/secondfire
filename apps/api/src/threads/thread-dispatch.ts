@@ -5,7 +5,12 @@ import type {
   ProductAnalytics,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
-import { notifyMemberMessage } from "@rakazo/adapters";
+import {
+  cancelThreadRuns,
+  finishThreadStop,
+  isStopMessage,
+  notifyMemberMessage,
+} from "@rakazo/adapters";
 import type {
   Actor,
   MessageBlock,
@@ -57,7 +62,7 @@ import {
   resolveSendAttachments,
 } from "../content/artifacts.js";
 import { assertQueuedSendSawQuestions } from "./koala-chat-send-queue.js"; // KOALA: chat-send-queue
-import { personCallResult } from "./koala-person-call.js"; // KOALA: johnny
+import { keepPersonCall, personCallResult } from "./koala-person-call.js"; // KOALA: johnny
 import { assertPointChat, PointSourcesNeedPrivateChatError } from "./point-chat.js";
 import { pickReplyQuotes, verifiedQuote } from "./reply-quotes.js";
 import {
@@ -68,7 +73,6 @@ import {
 } from "./send-receipt.js";
 import type { ImageAdmissionRun } from "./thread-image-admission.js";
 import { assertThreadImageInput } from "./thread-image-admission.js";
-import { cancelThreadRuns, finishThreadStop, isStopMessage } from "./thread-stop.js";
 
 import type { MentionTargetInput, ThreadTarget } from "./thread-target.js";
 import {
@@ -407,32 +411,13 @@ export async function sendThreadMessage(
         )?.id;
 
       // KOALA: johnny
-      const keepPersonCall = async (
-        message: Awaited<ReturnType<typeof createThreadMessageInTransaction>>,
-        blocks: MessageBlock[],
-      ) => {
-        if (target.kind === "group") await touchGroupUpdatedAt(tx, target.groupId);
-        const event = await appendEventInTransaction(tx, {
-          spaceId: actor.spaceId,
-          threadId: target.threadId,
-          botId: target.kind === "bot" ? target.botId : target.groupId,
-          type: "thread.message.created",
-          payload: {
-            messageId: message.id,
-            seq: message.seq,
-            role: "user",
-            blocks,
-            author,
-            callId,
-            runIds: [],
-            personCallOnly: true,
-            replyToMessageId,
-            replyQuote,
-            replyQuotes,
-            replyPreview,
-          },
-        });
-        return { message, runs: [], routineRuns, eventSeq: event.seq };
+      const callDetails = {
+        author,
+        callId,
+        replyToMessageId,
+        replyQuote,
+        replyQuotes,
+        replyPreview,
       };
 
       if (target.kind === "bot") {
@@ -511,7 +496,9 @@ export async function sendThreadMessage(
           nativeCalendarSessionId: input.nativeCalendarSessionId,
           nativeCalendarDeviceDigest: input.nativeCalendarDeviceDigest,
         });
-        if (input.personCallOnly) return keepPersonCall(message, blocks); // KOALA: johnny
+        if (input.personCallOnly)
+          // KOALA: johnny
+          return keepPersonCall(tx, actor, target, message, blocks, routineRuns, callDetails);
         // A bare "stop" from the owner while work is active is the Stop button, not a reply.
         const stopping =
           activeRuns.length > 0 &&
@@ -777,7 +764,9 @@ export async function sendThreadMessage(
         replyQuotes,
         clientNonce: input.clientNonce,
       });
-      if (input.personCallOnly) return keepPersonCall(message, blocks); // KOALA: johnny
+      if (input.personCallOnly)
+        // KOALA: johnny
+        return keepPersonCall(tx, actor, target, message, blocks, routineRuns, callDetails);
       // A bare "stop" while any member, or a helper it started, works is the Stop button,
       // as in a bot's own chat.
       const working =

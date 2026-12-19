@@ -287,6 +287,7 @@ export async function createMeetingServices(input: {
     events,
     provider,
     spaceIds: provider && configuredMeetingSpaces(provider),
+    liveVoice: media?.voice,
     buildJoin: media?.buildJoin,
   });
   const calendar =

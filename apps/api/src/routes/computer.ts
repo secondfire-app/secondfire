@@ -48,11 +48,10 @@ import {
 } from "@rakazo/contracts";
 import { COMPUTER_SCREEN_PATH } from "@rakazo/contracts/content-security-policy";
 import {
-  ACTIVE_RUN_STATUSES,
   ClientError,
-  computerUsingRuns,
   controlAfterPause,
   deadlineSignal,
+  RELEASED_CONTROL, // KOALA: command-lab
   scrollDirection,
   stoppedComputer,
   withAbort,
@@ -83,18 +82,25 @@ import {
   holdsComputerControl,
   holdsExpectedComputerControl,
   keepComputerAwake,
+  otherActiveRunOnComputer,
   recordUnavailableSandbox,
   releaseComputerControl,
   renewComputerControl,
   runComputerReplace,
+  setComputerWake,
   takeComputerControl,
   waitingTakeoverRun,
   withViewOnly,
 } from "../computers/computer-control.js";
+import { restartComputer } from "../computers/computer-force-restart.js";
 import { scrollPoint } from "../computers/computer-input.js";
+import { resolveComputerWork } from "../computers/computer-status.js"; // KOALA: command-lab
+// KOALA: command-lab
+import { executeConfirmedComputerCommand } from "../computers/koala-command-preview.js";
 // KOALA: bot-computer-defaults
 import { koalaComputerDefaultRoutes } from "../computers/koala-computer-default-routes.js";
 import { recordTeachingInputBatch } from "../computers/koala-teaching-input.js"; // KOALA: teach-fast-input
+import { koalaWindowWatchRoutes } from "../computers/koala-window-watch-routes.js"; // KOALA: own-window-watch
 import type { RouterContext } from "./context.js";
 import { computerContext } from "./shared.js";
 
@@ -194,8 +200,40 @@ export function computerRoutes(ctx: RouterContext) {
     const paused = await checkPause(ref, computerContext(actor, botId, "boot"));
     return paused ? recordUnavailableSandbox(deps, current, error) : "stale";
   }
+  /** Boots (or reuses) the bot's computer under a fresh manual boot lease. */
+  async function bootNow(actor: Actor, bot: Awaited<ReturnType<typeof computerBot>>) {
+    if (!bot.computer) throw new IsolationError();
+    const ctx = computerContext(actor, bot.id, "boot");
+    const manualRunId = `boot:${randomUUID()}`;
+    const { lease, owned } = await acquireBootLease(deps.prisma, {
+      computerId: bot.computer.id,
+      runId: manualRunId,
+      botId: bot.id,
+    });
+    const computerId = bot.computer.id;
+    try {
+      await getLogger().withContext({ reason: "manual" }, () =>
+        provisionComputer(deps, computerId, {
+          ...ctx,
+          screenLeaseId: screenLeaseIdForRun(lease, manualRunId),
+        }),
+      );
+      scheduleComputerSleep(deps.jobs, bot.computer.id);
+    } catch (error) {
+      // The bot was deleted or moved to another computer while this boot waited.
+      if (isRecordNotFound(error)) {
+        throw new ClientError("NOT_FOUND", "Computer no longer exists");
+      }
+      throw error;
+    } finally {
+      if (owned) await releaseComputerExecutionLease(deps.prisma, lease);
+      await deps.events.publishSpaceChange?.(actor.spaceId, "computerUpdates");
+    }
+    return computerStatus(deps, actor, bot.id);
+  }
   return {
     computerDefaults: koalaComputerDefaultRoutes(ctx), // KOALA: bot-computer-defaults
+    windowWatch: koalaWindowWatchRoutes(ctx), // KOALA: own-window-watch
     computer: {
       status: authed.computer.status.handler(async ({ context, input }) =>
         computerStatus(deps, context.actor, input.botId),
@@ -219,33 +257,11 @@ export function computerRoutes(ctx: RouterContext) {
               return computerStatus(deps, context.actor, input.botId);
           }
         }
-        const manualRunId = `boot:${randomUUID()}`;
-        const { lease, owned } = await acquireBootLease(deps.prisma, {
-          computerId: bot.computer.id,
-          runId: manualRunId,
-          botId: bot.id,
-        });
-        const computerId = bot.computer.id;
-        try {
-          await getLogger().withContext({ reason: "manual" }, () =>
-            provisionComputer(deps, computerId, {
-              ...ctx,
-              screenLeaseId: screenLeaseIdForRun(lease, manualRunId),
-            }),
-          );
-          scheduleComputerSleep(deps.jobs, bot.computer.id);
-        } catch (error) {
-          // The bot was deleted or moved to another computer while this boot waited.
-          if (isRecordNotFound(error)) {
-            throw new ClientError("NOT_FOUND", "Computer no longer exists");
-          }
-          throw error;
-        } finally {
-          if (owned) await releaseComputerExecutionLease(deps.prisma, lease);
-          await deps.events.publishSpaceChange?.(context.actor.spaceId, "computerUpdates");
-        }
-        return computerStatus(deps, context.actor, input.botId);
+        return bootNow(context.actor, bot);
       }),
+      keepAwake: authed.computer.keepAwake.handler(({ context, input }) =>
+        setComputerWake(deps, context.actor, input),
+      ),
       stop: authed.computer.stop.handler(async ({ context, input }) => {
         const bot = await getComputerBot(deps, context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
@@ -281,17 +297,7 @@ export function computerRoutes(ctx: RouterContext) {
             message: "Computer is busy",
           });
         }
-        const otherRun = await deps.prisma.run.findFirst({
-          where: {
-            botId: { not: bot.id },
-            status: { in: [...ACTIVE_RUN_STATUSES] },
-            bot: { computerId: bot.computer.id },
-            // A private chat's run works on its member's own computer, never a shared one.
-            thread: { memberUserId: null },
-            ...computerUsingRuns(),
-          },
-          select: { id: true },
-        });
+        const otherRun = await otherActiveRunOnComputer(deps.prisma, bot.computer.id, bot.id);
         if (otherRun) {
           await deps.prisma.computer.updateMany({
             where: { id: bot.computer.id, state: "suspending" },
@@ -370,6 +376,12 @@ export function computerRoutes(ctx: RouterContext) {
           computerControlExpireJobKey(bot.computer.id, controlLeaseId ?? undefined),
         );
         return computerStatus(deps, context.actor, input.botId);
+      }),
+      restart: authed.computer.restart.handler(async ({ context, input }) => {
+        const bot = await getComputerBot(deps, context.actor, input.botId);
+        return restartComputer(deps, context.actor, bot, input.expectedComputerId, () =>
+          bootNow(context.actor, bot),
+        );
       }),
       recover: authed.computer.recover.handler(async ({ context, input }) => {
         const bot = await computerBot(context.actor, input.botId);
@@ -605,11 +617,90 @@ export function computerRoutes(ctx: RouterContext) {
         }
         await deps.prisma.computer.updateMany({
           where: { id: computer.id, state: "running" },
-          data: { updatedAt: new Date() },
+          data: { updatedAt: new Date(), lastForegroundAt: new Date() },
         });
         scheduleComputerSleep(deps.jobs, computer.id);
         return { ok: true as const };
       }),
+      // KOALA: command-lab
+      confirmCommand: authed.computer.confirmCommand.handler(({ context, input, signal }) =>
+        executeConfirmedComputerCommand(
+          {
+            getBot: (actor, botId) => getComputerBot(deps, actor, botId),
+            expireStaleControl: (computer) => expireStaleComputerControl(deps, computer),
+            assertNotAnotherPersonsControl,
+            resolveWork: (work) => resolveComputerWork(deps.prisma, work),
+            capabilitiesOf: sandboxKindCapabilities,
+            claimControl: async ({ computerId, botId, userId, leaseId, expiresAt }) => {
+              const claimed = await deps.prisma.computer.updateMany({
+                where: {
+                  id: computerId,
+                  state: "running",
+                  maintenanceId: null,
+                  controlHolder: "none",
+                  controlLeaseId: null,
+                },
+                data: {
+                  controlHolder: "user",
+                  controlLeaseId: leaseId,
+                  controlLeaseExpiresAt: expiresAt,
+                  controlBotId: botId,
+                  controlUserId: userId,
+                  controlFence: { increment: 1 },
+                },
+              });
+              return claimed.count === 1;
+            },
+            renewClaim: async (computerId, leaseId, expiresAt) => {
+              const renewed = await deps.prisma.computer.updateMany({
+                where: { id: computerId, controlLeaseId: leaseId },
+                data: { controlLeaseExpiresAt: expiresAt },
+              });
+              return renewed.count === 1;
+            },
+            releaseClaim: async (computerId, leaseId) => {
+              await deps.prisma.computer.updateMany({
+                where: { id: computerId, controlLeaseId: leaseId },
+                data: RELEASED_CONTROL,
+              });
+            },
+            wakeableRef: (computer) => wakeableComputerRef(deps.prisma, computer),
+            sandbox: deps.sandbox,
+            actionContext: (actor, botId, stepSignal) => ({
+              ...computerContext(actor, botId, "input"),
+              signal: stepSignal,
+            }),
+            recordAudit: async ({
+              spaceId,
+              threadId,
+              botId,
+              computerId,
+              command,
+              userId,
+              status,
+              completedSteps,
+            }) => {
+              await deps.events.append({
+                spaceId,
+                threadId,
+                botId,
+                type: "computer.command.confirmed",
+                payload: { computerId, command, userId, status, completedSteps },
+              });
+            },
+            touchComputer: async (computerId) => {
+              await deps.prisma.computer.updateMany({
+                where: { id: computerId, state: "running" },
+                data: { updatedAt: new Date() },
+              });
+            },
+            scheduleSleep: (computerId) => scheduleComputerSleep(deps.jobs, computerId),
+          },
+          context.actor,
+          input,
+          signal,
+        ),
+      ),
       files: authed.computer.files.handler(async ({ context, input }) => {
         const bot = await getComputerBot(deps, context.actor, input.botId);
         // A member's own computer that nothing has used yet has no files.
@@ -971,22 +1062,19 @@ export function computerRoutes(ctx: RouterContext) {
         }
         if (bot.computer?.state === "running" && bot.computer.providerRef) {
           await deps.prisma.computer.updateMany({
-            where: { id: bot.computer.id, state: "running" },
-            data: { updatedAt: new Date() },
-          });
-          await touchRunningComputer(
-            { sandbox: deps.sandbox, jobs: deps.jobs },
-            {
+            where: {
               id: bot.computer.id,
-              homeKey: bot.computer.homeKey,
-              providerRef: bot.computer.providerRef,
-              kind: bot.computer.kind,
-              runningSince: bot.computer.runningSince,
-              controlHolder: bot.computer.controlHolder,
+              state: "running",
               controlLeaseId: bot.computer.controlLeaseId,
-              controlLeaseExpiresAt: bot.computer.controlLeaseExpiresAt,
             },
-          ).catch(() => undefined);
+            data: {
+              updatedAt: new Date(),
+              ...(holder && input.controlLeaseId && input.userInput
+                ? { lastForegroundAt: new Date() }
+                : {}),
+            },
+          });
+          await touchRunningComputer(deps, bot.computer).catch(() => undefined);
         }
         return { ok: true as const };
       }),

@@ -61,10 +61,11 @@ import {
   voicePreferenceTarget,
 } from "@rakazo/db";
 import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime"; // KOALA: install
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { getLogger } from "@rakazo/logging";
 import { aiConsentStatus, allowAiConsent, declineAiConsent } from "../account/ai-consent.js";
 import { desktopPresence, registerDesktopPush } from "../account/desktop-push.js";
 import { submitFeedback } from "../account/feedback.js";
+import { analyticsRoutes } from "../analytics/analytics-routes.js";
 import {
   createAccessGrant,
   listAccessGrants,
@@ -95,11 +96,7 @@ import {
   updateVoiceRealtimeModel,
   updateVoiceSpeechModel,
 } from "../calls/voice-models.js";
-import {
-  recordCreditsChoice,
-  recordSignInStep,
-  startModelConnect,
-} from "../models/model-connect-analytics.js";
+import { recordCreditsChoice, startModelConnect } from "../models/model-connect-analytics.js";
 import type { RouterDeps } from "../router.js";
 import { updaterRoutes } from "../updater/updater-routes.js";
 import type { RouterContext } from "./context.js";
@@ -161,24 +158,7 @@ export function accountRoutes(ctx: RouterContext) {
         return aiConsentStatus(deps, context.actor);
       }),
     },
-    analytics: {
-      screen: authed.analytics.screen.handler(async ({ context, input }) => {
-        deps.analytics?.capture(context.actor.userId, { name: "screen_viewed", ...input });
-        return { ok: true as const };
-      }),
-      changelog: authed.analytics.changelog.handler(async ({ context, input }) => {
-        deps.analytics?.capture(context.actor.userId, { name: "product_changelog", ...input });
-        return { ok: true as const };
-      }),
-      modelSignInStep: authed.analytics.modelSignInStep.handler(async ({ context, input }) => {
-        const signIn = await bestEffort(
-          "model sign-in step",
-          deps.oauthLogins.pendingSignIn(input.loginId, context.actor),
-        );
-        if (signIn) recordSignInStep(deps.analytics, signIn, input.step);
-        return { ok: true as const };
-      }),
-    },
+    analytics: analyticsRoutes(ctx),
     health: os.health.handler(async () => ({ ok: true as const, version: "0.1.0" })),
     me: authed.me.handler(async ({ context }): Promise<Me> => meDto(deps, context.actor)),
     feedback: {
@@ -251,6 +231,16 @@ export function accountRoutes(ctx: RouterContext) {
       }),
       checkout: authed.billing.checkout.handler(async ({ context, input }) =>
         requireBilling(deps).checkout(context.actor, input?.client, input?.interval, input?.tier),
+      ),
+      startStorePurchase: authed.billing.startStorePurchase.handler(({ context }) =>
+        requireBilling(deps).startStorePurchase(context.actor),
+      ),
+      verifyStorePurchase: authed.billing.verifyStorePurchase.handler(
+        async ({ context, input }) => {
+          const billing = requireBilling(deps);
+          await billing.verifyStorePurchase(context.actor, input.purchaseToken);
+          return billing.status(context.actor);
+        },
       ),
       portal: authed.billing.portal.handler(async ({ context, input }) =>
         requireBilling(deps).portal(context.actor, input?.client),
@@ -585,6 +575,7 @@ export function accountRoutes(ctx: RouterContext) {
                   ? spaceChange === special ||
                     (special === "preferences" && spaceChange === "memory") ||
                     (special === "preferences" && spaceChange === "chatQueue") || // KOALA: chat-send-queue
+                    (special === "preferences" && spaceChange === "windowWatch") || // KOALA: own-window-watch
                     (special === "deploymentModel" && spaceChange === "botTemplates")
                   : spaceChange !== "meetingCalendar" &&
                     spaceChange !== "nativeCalendar" &&

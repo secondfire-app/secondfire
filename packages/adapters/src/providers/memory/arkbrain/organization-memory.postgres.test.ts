@@ -629,9 +629,10 @@ it.skipIf(!enabled || !url || !keyFile)(
         },
         agent,
       );
-      await expect(
-        loadAgentMemory(notes, bot.id, agent, { today: "2026-12-03" }),
-      ).resolves.toMatchObject({ hasArchive: true });
+      const current = await loadAgentMemory(notes, bot.id, agent, { today: "2026-12-03" });
+      expect(current.documents.map((doc) => doc.content).join("\n")).not.toContain(
+        "old Acero checklist",
+      );
       expect(
         (await notes.read({ ...index, path: "ARCHIVE.md" }, agent)).documents[0]?.content,
       ).toContain("old Acero checklist");

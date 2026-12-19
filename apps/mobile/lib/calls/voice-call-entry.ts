@@ -1,15 +1,21 @@
 import { displayName } from "@rakazo/core";
-// KOALA: local-voice
 export type VoiceCallStatus = {
   ready: boolean;
   transcribe: boolean;
-  threadRequired?: true;
+  threadRequired?: true; // KOALA: local-voice
   realtime?: boolean;
+  realtimeOnly?: boolean;
 };
 
 export type VoiceCallPlan =
   | { kind: "device"; transcribe: boolean; threadRequired?: true } // KOALA: local-voice
-  | { kind: "provider"; transcribe: boolean; threadRequired?: true; realtime?: boolean } // KOALA: local-voice
+  | {
+      kind: "provider";
+      transcribe: boolean;
+      threadRequired?: true;
+      realtime?: boolean;
+      realtimeOnly?: boolean;
+    } // KOALA: local-voice
   | { kind: "settings" }
   | { kind: "dictation" };
 
@@ -63,7 +69,7 @@ export async function resolveVoiceCallPlan(
     kind: "provider",
     transcribe: status.transcribe,
     ...threadScope, // KOALA: local-voice
-    ...(status.realtime ? { realtime: true } : {}),
+    ...(status.realtime ? { realtime: true, realtimeOnly: status.realtimeOnly } : {}),
   };
 }
 

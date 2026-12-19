@@ -1148,7 +1148,7 @@ export async function hasWebAliasAdmission(
   if (!config.allowedUserIds.has(user.id)) return false;
 
   const choice = await selectWebAliasSpace(prisma, user.id, config, null, options.canEnterSpace);
-  if (choice.spaceId) return true;
+  if (choice.spaceId !== null) return true;
   if (choice.membership === "denied") return false;
 
   if (!user.emailVerified) return false;

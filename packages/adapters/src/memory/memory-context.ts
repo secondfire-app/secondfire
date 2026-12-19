@@ -18,7 +18,6 @@ export async function loadAgentMemory(
   options: { today?: string; maxBytes?: number; memberUserId?: string | null } = {},
 ): Promise<{
   documents: MemoryPromptDocument[];
-  hasArchive: boolean;
   unavailable?: true;
   consentRequired?: true;
 }> {
@@ -35,15 +34,10 @@ export async function loadAgentMemory(
     // KOALA: memory
     return {
       documents: [],
-      hasArchive: false,
       unavailable: true,
       ...(stored instanceof MemoryConsentRequiredError && { consentRequired: true as const }),
     };
   const { today } = options;
-  let archivedNow = false;
-  const markArchived = () => {
-    archivedNow = true;
-  };
   if (today) {
     await Promise.all([
       ...(memberUserId
@@ -56,34 +50,21 @@ export async function loadAgentMemory(
                 stored.member,
                 today,
                 context,
-                markArchived,
               ),
             ),
           ]
         : []),
       bestEffort(
         "archive ended memory entries",
-        archiveEndedEntries(
-          memory,
-          { scope: "bot", botId },
-          stored.bot,
-          today,
-          context,
-          markArchived,
-        ),
+        archiveEndedEntries(memory, { scope: "bot", botId }, stored.bot, today, context),
       ),
       bestEffort(
         "archive ended shared memory entries",
-        archiveEndedEntries(memory, { scope: "user" }, stored.user, today, context, markArchived),
+        archiveEndedEntries(memory, { scope: "user" }, stored.user, today, context),
       ),
     ]);
   }
-  const hasArchive =
-    archivedNow ||
-    [...stored.member, ...stored.bot, ...stored.user].some(
-      (document) => document.path === MEMORY_ARCHIVE_PATH && document.content.trim().length > 0,
-    );
-  return { documents: promptDocuments(stored, options.today), hasArchive };
+  return { documents: promptDocuments(stored, options.today) };
 }
 
 export async function loadAgentMemoryContext(
@@ -159,7 +140,6 @@ async function archiveEndedEntries(
   documents: StoredDocument[],
   today: string,
   context: AdapterContext,
-  onArchived?: () => void,
 ): Promise<void> {
   const moves = documents
     .filter((document) => document.path !== MEMORY_ARCHIVE_PATH)
@@ -176,7 +156,6 @@ async function archiveEndedEntries(
     },
     context,
   );
-  onArchived?.();
   for (const { document, current } of moves) {
     await memory.commit(
       {

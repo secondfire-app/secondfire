@@ -24,6 +24,7 @@ export * from "./artifacts/pages.js";
 export * from "./artifacts/sidebar-pins.js";
 export * from "./billing/access-grants.js";
 export * from "./billing/billing.js";
+export * from "./billing/google-play.js";
 export * from "./billing/partner-click.js";
 export * from "./billing/payments.js";
 export * from "./billing/usage.js";
@@ -40,6 +41,7 @@ export * from "./bots/bot-template.js";
 export * from "./bots/builtin-tools.js";
 export * from "./bots/external-credentials.js";
 export * from "./bots/scratchpad.js";
+export * from "./bots/update-bot.js";
 export * from "./clients/app-icons.js";
 export * from "./clients/client-build.js";
 export * from "./clients/desktop.js";
@@ -55,7 +57,9 @@ export * from "./computers/computer.js";
 export * from "./computers/computer-command.js";
 export * from "./computers/koala-computer-defaults.js"; // KOALA: bot-computer-defaults
 export * from "./computers/koala-teaching-input.js"; // KOALA: teach-fast-input
+export * from "./computers/koala-window-watch.js"; // KOALA: own-window-watch
 export * from "./computers/terminal.js";
+export * from "./content/koala-reply-page.js"; // KOALA: data-levels
 export * from "./devices/device-actions.js";
 export * from "./devices/devices-rpc.js";
 export * from "./devices/paired-device.js";

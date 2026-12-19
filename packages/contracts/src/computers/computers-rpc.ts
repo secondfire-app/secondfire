@@ -4,6 +4,7 @@ import { Id } from "../ids.js";
 import { botId } from "../rpc/inputs.js";
 import { SettingsScopeSchema } from "../settings-scope.js";
 import {
+  AWAKE_HOURS,
   ComputerHomeVersionSchema,
   ComputerProviderSettingsSchema,
   ComputerProviderUpdateSchema,
@@ -18,11 +19,14 @@ import {
 import { ComputerCommandSchema } from "./computer-command.js";
 // KOALA: bot-computer-defaults
 import { koalaComputerDefaultsRpc } from "./koala-computer-defaults.js";
+import { koalaWindowWatchRpc } from "./koala-window-watch.js"; // KOALA: own-window-watch
 
 const repairTarget = botId.extend({ expectedComputerId: Id.optional() });
+const restartTarget = botId.extend({ expectedComputerId: Id });
 
 export const computersRpc = {
   computerDefaults: koalaComputerDefaultsRpc, // KOALA: bot-computer-defaults
+  windowWatch: koalaWindowWatchRpc, // KOALA: own-window-watch
   /** Admin choice of where new computers run, with that provider's connection settings. */
   computerProvider: {
     get: oc.output(ComputerProviderSettingsSchema),
@@ -60,9 +64,14 @@ export const computersRpc = {
   computer: {
     status: oc.input(botId).output(ComputerStatusSchema),
     boot: oc.input(botId).output(ComputerStatusSchema),
+    keepAwake: oc
+      .input(botId.extend({ computerId: Id, hours: z.literal(AWAKE_HOURS) }))
+      .output(ComputerStatusSchema),
     stop: oc.input(botId).output(ComputerStatusSchema),
     recover: oc.input(repairTarget).output(ComputerUpdateSchema),
     reset: oc.input(repairTarget).output(ComputerStatusSchema),
+    /** Force-stops the computer without saving, then boots it again; recovers a wedged one. */
+    restart: oc.input(restartTarget).output(ComputerStatusSchema),
     update: oc.input(botId).output(ComputerUpdateSchema),
     updates: oc.output(z.array(ComputerUpdateSchema)),
     releaseInterrupted: oc
@@ -100,6 +109,10 @@ export const computersRpc = {
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
+    // KOALA: command-lab
+    confirmCommand: oc
+      .input(z.object({ botId: Id, command: z.enum(["scroll_down"]) }))
+      .output(z.object({ status: z.enum(["completed", "stopped", "cancelled"]) })),
     files: oc
       .input(z.object({ botId: Id, path: z.string().default("/") }))
       .output(
@@ -147,7 +160,7 @@ export const computersRpc = {
       )
       .output(z.object({ image: z.string().nullable() })),
     heartbeat: oc
-      .input(botId.extend({ controlLeaseId: Id.optional() }))
+      .input(botId.extend({ controlLeaseId: Id.optional(), userInput: z.boolean().optional() }))
       .output(z.object({ ok: z.literal(true) })),
   },
 };

@@ -38,11 +38,11 @@ import {
   spaceSettingOverrides,
   teamComputerUserId,
 } from "@rakazo/db";
-import { hasChatHistory } from "../account/first-bot.js";
 import {
   currentWebAliasAccess,
   webAliasConfinesToDesignatedSpace,
 } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
+import { hasChatHistory } from "../account/first-bot.js";
 import { rosterAvatarFile } from "../bots/bot-avatar-file.js";
 import { otherSpaceOfBot, otherSpaceOfGroup } from "../bots/bot-space.js";
 import { invitationRecipientKey, sendInvitationEmail } from "../email/invitation-email.js";

@@ -4,12 +4,13 @@ import { createRouterClient } from "@orpc/server";
 import type { AgentRuntime } from "@rakazo/adapter-kit";
 import { organizationDocuments, wakeRun } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
+import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, requireMembershipStatus, SpacePausedError, spacePaused } from "@rakazo/db";
 // KOALA: guests
 import { PilotPermissionError, pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { mountPilotPermissions } from "@rakazo/koala-pilot/permissions-routes";
-import { isJohnnyAccount, pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { isJohnnyAccount } from "@rakazo/koala-pilot/runtime";
 import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
@@ -96,12 +97,7 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
           requireMembershipStatus(prisma, session.user, spaceId, session.session),
         );
     // KOALA: guests
-    if (
-      membership &&
-      !webAlias &&
-      pilotEnabled() &&
-      !(await pilotCanEnterSpace(prisma, membership.actor))
-    )
+    if (membership && !webAlias && !(await pilotCanEnterSpace(prisma, membership.actor)))
       return null;
     const rawLabs = (session.user as { labs?: unknown }).labs;
     const userLabs = Array.isArray(rawLabs) ? (rawLabs as string[]) : undefined;
@@ -137,25 +133,26 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     return pending;
   };
   /**
-   * The signed-in member, added to the request's log context; null answers 401. A request the
-   * browser makes itself carries no Space header, so its route may name the Space instead. A
-   * paused Space answers 403, as its RPC procedures do.
+   * Adds a member to the request's log context and answers its actor, or null for no member,
+   * which is a 401. A paused Space answers 403, as its RPC procedures do.
    */
-  const sessionActor = async (request: Request, spaceId?: string | null) => {
-    const resolved = await requestSession(request, false, spaceId ?? undefined);
-    const actor = resolved?.actor ?? null;
-    if (actor) enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
-    if (
-      actor &&
-      (resolved?.spacePaused === true ||
-        (resolved?.spacePaused === undefined && (await spacePaused(prisma, actor.spaceId))))
-    ) {
+  const admit = async (member: { actor: Actor; spacePaused?: boolean } | null) => {
+    if (!member) return null;
+    const { actor } = member;
+    enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
+    if (member.spacePaused ?? (await spacePaused(prisma, actor.spaceId))) {
       const refusal = new SpacePausedError();
       warnExpectedFailure("session refused: space paused", refusal);
       throw refusal;
     }
     return actor;
   };
+  /**
+   * The signed-in member. A request the browser makes itself carries no Space header, so its
+   * route may name the Space instead.
+   */
+  const sessionActor = async (request: Request, spaceId?: string | null) =>
+    admit(await requestSession(request, false, spaceId ?? undefined));
   // KOALA: web-alias-access
   const readPendingAliasUser = async (request: Request) => {
     const webAlias = currentWebAliasAccess();
@@ -163,7 +160,14 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     const session = await readSession(request, true);
     return resolveWebAliasPendingInviteUser(request, session, webAlias);
   };
-  return { readSession, sendRenewedCookies, requestSession, sessionActor, readPendingAliasUser };
+  return {
+    readSession,
+    sendRenewedCookies,
+    requestSession,
+    sessionActor,
+    admit,
+    readPendingAliasUser, // KOALA: web-alias-access
+  };
 }
 
 // KOALA: install

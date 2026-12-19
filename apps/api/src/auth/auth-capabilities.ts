@@ -37,7 +37,9 @@ export function mountAuthCapabilities(
     const registrationOpen = !env.firstAccountSetup && auth.registrationOpen(c.req.raw.headers);
     // KOALA: web-alias-access
     const webAlias = currentWebAliasAccess();
-    const resetOrigin = webAlias ? webAlias.origin : (currentWebAliasTransitionOrigin() ?? env.webOrigin);
+    const resetOrigin = webAlias
+      ? webAlias.origin
+      : (currentWebAliasTransitionOrigin() ?? env.webOrigin);
     const capabilities: AuthCapabilities = {
       sso: env.oidc
         ? { name: env.oidc.name, availability: auth.ssoAvailability() ?? "checking" }
@@ -46,9 +48,7 @@ export function mountAuthCapabilities(
       passwordAuth: env.passwordAuth !== false,
       passwordReset: env.passwordAuth !== false && Boolean(email),
       resetUrl:
-        env.passwordAuth !== false && email
-          ? new URL("/reset-password", resetOrigin).href
-          : null, // KOALA: web-alias-access
+        env.passwordAuth !== false && email ? new URL("/reset-password", resetOrigin).href : null, // KOALA: web-alias-access
       emailCode: auth.emailCodeSignIn,
       // Desktop admission can vary by request. Other deployments only need to signal closure.
       registrationOpen: env.desktopStackToken || !registrationOpen ? registrationOpen : undefined,

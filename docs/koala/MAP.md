@@ -26,12 +26,47 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, and then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main. Installation and service activation remain separate.
+
 ## Features
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
+
+## `command-lab` — Computer command preview
+
+Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded scroll command on a running remote Secondfire team or private computer, confirm it, or cancel it immediately with Stop. Stop discards the proposal (and aborts an in-flight confirmation) for the current computer session across frame renewals, and resets on close, takeover, or bot/computer switch. On the simulated provider, the ordinary Take control flow still serves the local LUNA7 fixture. The [lab guide](COMMAND-LAB.md) covers setup, Safari on iPhone, a comparison with manual control and offline checks.
+
+**Activation.** Off by default. On the API set `KOALA_PILOT=1` and `KOALA_COMPUTER_LAB=1` for remote team and private computers (excludes user's own machine and unavailable providers; no dependency on `SANDBOX_PROVIDER=fake`). The fake LUNA7 fixture still requires `SANDBOX_PROVIDER=fake`, `AGENT_RUNTIME=scripted`, and `NODE_ENV=development` or `test`.
+
+**Migrations.** None.
+
+**Tests.** `KOALA_COMPUTER_LAB=0 pnpm exec vitest run apps/api/src/computers/koala-command-preview.test.ts apps/api/src/computers/koala-command-lab.test.ts apps/api/src/computers/screen-proxy.test.ts packages/adapters/src/providers/computer/fake/fake-screen.test.ts apps/web/src/pages/shell/computers/computer-overlay.test.tsx apps/mobile/lib/computers/computer-screen.test.tsx`.
+
+**Decision.** Reuse the Space-scoped status, private-member computer isolation, control checks, atomic control claim (checking `maintenanceId: null` and `controlHolder: "none"`), sealed screen URL and provider-neutral `sandbox.act` path. Confirmation runs bounded single-tick scroll steps (`scroll_down`) with a 30 s per-step deadline while renewing and verifying its short `cmd_` claim (aborting the step and stopping if the claim is lost or the deadline expires). Stop cancels immediately in the UI and prevents remaining steps from starting while letting any in-flight tick settle under the claim before `finally` releases it, and appends a `computer.command.confirmed` audit event with the real outcome (`completed`, `stopped`, `cancelled`, or `failed`) and `completedSteps`. Web and mobile share the pure state machine in `@rakazo/chat-ui/command-preview`.
+
+### Koala files
+
+- `docs/koala/COMMAND-LAB.md`
+- `packages/core/src/computers/koala-command-lease.ts`
+- `packages/chat-ui/src/koala-command-preview.ts`
+- `packages/adapters/src/providers/computer/fake/koala-command-lab.ts`
+- `apps/api/src/computers/koala-command-preview.ts`
+- `apps/api/src/computers/koala-command-preview.test.ts`
+- `apps/api/src/computers/koala-command-lab.test.ts`
+- `apps/web/src/pages/shell/computers/koala-command-lab.tsx`
+- `apps/web/src/pages/shell/computers/koala-command-lab.test-cases.ts`
+- `apps/mobile/components/computers/koala-command-preview.tsx`
+
+### Upstream hooks
+
+- `packages/chat-ui/package.json` — Exposes the shared command preview state machine to web and mobile.
+- `packages/adapters/src/providers/computer/fake/fake-sandbox.ts` and `fake-screen.ts` in the same folder — Mark a manual session inside its sealed target and serve the opted-in fixture.
+- `packages/core/src/index.ts`, `packages/adapters/src/computers/screens/computer-control.ts`, `apps/api/src/computers/computer-control.ts`, `apps/api/src/computers/computer-status.ts`, `packages/contracts/src/computers/computer.ts`, `packages/contracts/src/computers/computers-rpc.ts`, `packages/contracts/src/threads/events.ts`, `packages/db/src/threads/thread-takeover.ts` and `apps/api/src/routes/computer.ts` — Export the shared `cmd_` command-claim prefix, exclude `cmd_` claims from user control, status leases, provider screen revoke and `computer.takeover.released`, expose the provider-neutral capability on running remote computers, declare the `computer.command.confirmed` audit event, and wire the confirmed `confirmCommand` RPC.
+- `apps/web/src/pages/shell/computers/computer-overlay.tsx`, `computer-overlay.test.tsx` and `apps/web/src/pages/Shell.tsx` — Mount the desktop command bar, wire confirmed execution, and test it alongside manual control.
+- `apps/mobile/app/computer.tsx` and `apps/mobile/lib/computers/computer-screen.test.tsx` — Mount the native mobile command preview bar inside the computer modal and test confirmation, immediate Stop, reload persistence, and close reset. English and Italian messages use the Koala catalog under [translations](#translations--italian).
 
 ## `agent-desktop` — Linux agent desktop
 
@@ -51,6 +86,8 @@ The viewer, attachments and live teaching use physical X pixels. Model screensho
 
 Teaching uses the connected frame’s reported dimensions, with the provider default for older images. Web, Electron and mobile mark computer thumbnails and the read-only viewer as previews. Opening the viewer or pressing its preview highlights Take control without requesting control or forwarding input. Check this before and after taking control and while teaching.
 
+On phones, Take control uses its intrinsic width beside the status. The primary button normally asks Yoga for a width and reports only its height, leaving its SwiftUI host zero points wide in this row. The button wraps below the status if the status would get less than 88 pt. At large text sizes the button fills the column. Check the preview, status and mode picker at 320, 375 and 430 pt in both themes and with enlarged text.
+
 ### Koala files
 
 - `packages/core/src/skills/koala-screen-coordinates.ts`
@@ -59,6 +96,8 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `infra/sandboxes/supervisor/src/koala-viewer-quality.test.ts`
 - `apps/web/src/pages/shell/computers/koala-screen-size.ts`
 - `apps/mobile/components/computers/koala-computer-preview.tsx`
+- `apps/mobile/lib/computers/koala-screen-retry.ts`
+- `apps/mobile/lib/computers/koala-screen-relink.ts`
 - `apps/web/src/components/computers/koala-computer-preview.tsx`
 - `packages/chat-ui/src/koala-computer-preview.ts`
 - `infra/sandboxes/computer/koala-desktop/`
@@ -77,8 +116,9 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `packages/adapters/src/payments/purchase-gate.ts` and `purchase-gate.test.ts` in the same directory — Check the physical point the desktop will receive.
 - `packages/adapters/src/runs/assembly/run-context.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Remember the run’s screen scale and apply it to desktop input. `packages/adapters/src/runs/executor/executor-loop-guard.test.ts` provides the screen size before the first click.
 - `packages/adapters/src/runs/turn/tool-loop.test.ts` and `packages/testkit/src/computers/computer-recording.ts` — Await image conversion before fingerprinting or recording tool results.
-- `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped.
-- `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover.
+- `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped. `computer.tsx` also hooks `koala-screen-relink.ts` to the screen WebView's HTTP errors.
+- `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover. Mobile also checks the action’s sizing mode, that preview taps send no desktop input, that an RPC refusal stays separate from a WebView error and that a connected preview renews before expiry. After busy renewals (409) and a revoke, a page the proxy refused loads the next fresh link by itself, up to three times until it connects.
+- `apps/mobile/lib/computers/computer-refresh.ts`, `computer-refresh.test.ts` and `use-computer-boot.ts` in the same directory — Report a refused status or screen read separately from navigation failures. Do not automatically start or keep a viewer open on a refused read (401, 403, 404). Other screen-link 4xx responses keep the current link and back off before asking again.
 - `apps/web/src/pages/shell/computers/computer-panel.tsx` and `apps/web/src/components/computers/ComputerCard.tsx` — Identify the side panel as a thumbnail even when widened and mark chat thumbnails as previews.
 - `packages/chat-ui/package.json` — Exposes the shared preview hint to web and mobile.
 - `apps/web/src/pages/shell/computers/computer-overlay.tsx` — Marks the read-only viewer and emphasizes the control action outside teaching.
@@ -102,6 +142,7 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `infra/sandboxes/supervisor/src/exec.ts`, `supervisor-logic.ts` and `screens.ts` in the same directory — Use the private mount, the image's configured command environment and neutral display runtime paths.
 - `infra/sandboxes/computer/control.py` — Allows the stable profile path and resolves the image's compatibility commands in its restricted search path.
 - `packages/core/src/node/desktop-runtime.test.ts` — Checks both VNC servers use the same capture options with compatible defaults.
+- `packages/core/src/node/control-x11vnc.ts` — Keeps the desktop capture options and log directory alongside keypad handling.
 - `packages/core/src/node/desktop-runtime.ts` and `packages/core/src/node/terminal-server.ts` — Start additional displays, share fast capture settings between view and control, and pass the desktop identity to interactive shells. Assigned browser profiles are scanned under the Koala runtime root.
 - `packages/adapters/src/computers/sandbox/exec-computer.ts`, `packages/adapters/src/computers/screens/computer-support.ts` and `packages/adapters/src/computers/screens/linux-desktop.ts` — Resolve alias paths for image-backed file and shell operations and desktop actions.
 - `packages/adapters/src/providers/computer/docker/docker-sandbox.ts` and `packages/adapters/src/providers/computer/railway/railway-sandbox.ts` — Preserve or translate alias paths at the provider boundary.
@@ -156,12 +197,16 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 **Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/koala-pilot/src/runtime.test.ts`.
 
+**Front door.** `infra/secondfire-app/` holds the Caddy that answers for secondfire.app. It serves the public site and passes only the app paths (`@app`, including `/computer-screen/*` and `/novnc/*`) to the stack's Caddy. On the server, recreate it from that folder with `docker compose up -d --force-recreate`. Set `SECONDFIRE_SITE_DIR` to the public site folder when `./public` does not exist there.
+
 **Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Keep the upstream code and turn off from configuration what the pilot does not use.
 
 ### Koala files
 
 - `apps/api/src/auth/auth-capabilities.test.ts`
 - `apps/api/src/account/koala-onboarding.test-cases.ts`
+- `apps/api/src/cli/koala-migrations.test.ts`
+- `apps/api/src/cli/koala-migrations.ts`
 - `apps/koala-pilot/check-egress.mjs`
 - `apps/koala-pilot/deployment.sh`
 - `apps/koala-pilot/docker-compose.pilot.yml`
@@ -170,6 +215,8 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `docs/koala/CUTOVER.md`
 - `docs/koala/LOCAL-DATABASE.md`
 - `docs/koala/PRESET.md`
+- `infra/secondfire-app/Caddyfile`
+- `infra/secondfire-app/docker-compose.yml`
 - `packages/adapters/src/server/messaging-startup.test.ts`
 - `packages/koala-pilot/package.json`
 - `packages/koala-pilot/src/runtime.test.ts`
@@ -177,10 +224,13 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 ### Upstream hooks
 
+- `.github/workflows/preview-build.yml` — Generates the Secondfire Dockerfile so preview builds include `packages/koala-pilot`, `packages/koala-brand`, and the pilot migrations.
+- `.github/workflows/security.yml` — Gates Dependency review and CodeQL behind the `CODE_SECURITY` repository variable.
 - `apps/api/src/account/onboarding.test.ts` — Runs the Koala focus cases with the existing fixtures.
 - `apps/api/src/account/onboarding.ts` — Removes the mail choice from the first entry when mail is off.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
+- `apps/api/src/cli/migrate-database.ts` — Stages the pilot migrations beside the upstream migrations when running from a checkout.
 - `apps/api/src/routes/account.ts` — Blocks workspace apps the install turned off.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/shared.ts` — Filters experimental workspace features from the install.
@@ -206,12 +256,15 @@ For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lif
 
 For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/koala-public-task.test.ts`.
 
+A reply from a Reserved chat cannot become a page, because a page cannot carry a data level. Replies queued for an external messaging app, including routine replies, and bot email use the same Reserved rule as export and pages: a memory mark or a Reserved document in the chat, quoted, or produced by one of its runs. Run `pnpm exec vitest run apps/api/src/content/koala-reply-page.test.ts packages/adapters/src/messaging/koala-outbound-source.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts packages/adapters/src/runs/tools/run-tools-email.test.ts -t "Reserved"`.
+
 Decision-model approval checkers share the model authorization and audit policy at the HTTP call. Run `pnpm exec vitest run packages/adapters/src/runs/turn/koala-decision-review.test.ts`.
 
 **Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
 
 ### Koala files
 
+- `apps/api/src/content/koala-reply-page.test.ts`
 - `apps/api/src/threads/koala-chat-export.test.ts`
 - `apps/api/src/threads/koala-thread-notice-event.ts`
 - `apps/api/src/threads/koala-thread-notice-event.test.ts`
@@ -233,6 +286,8 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `apps/api/src/meetings/meeting-koala.test.ts`
 - `apps/koala-pilot/pages/levels.tsx`
 - `packages/adapters/src/messaging/koala-outbound-source.ts`
+- `packages/adapters/src/messaging/koala-outbound-source.test.ts`
+- `packages/adapters/src/runs/tools/koala-email-level.ts`
 - `packages/adapters/src/memory/koala-conversation-memory.test.ts`
 - `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
 - `packages/adapters/src/tasks/koala-public-task.test.ts`
@@ -243,9 +298,15 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/koala-pilot/src/data-levels.ts`
 - `packages/koala-pilot/src/deliveries.ts`
 - `packages/koala-pilot/src/permissions-routes.ts`
+- `packages/contracts/src/content/koala-reply-page.ts`
+- `packages/i18n/src/koala/data-levels.ts`
 
 ### Upstream hooks
 
+- `apps/api/src/content/reply-page.ts` — Refuses a page from a Reserved chat's reply before the page is written.
+- `packages/contracts/src/index.ts` — Exports the Reserved reply page error code.
+- `packages/i18n/src/user-error.ts` — Shows the translated refusal for a Reserved reply page.
+- `packages/adapters/src/messaging/messaging-delivery.test.ts` — Checks that a routine reply from a Reserved thread never reaches the linked chat.
 - `packages/adapters/src/runs/tools/run-tool-search.test.ts` — Supplies a thread for the data-level check in tool search.
 - `apps/api/src/bots/bot-export.ts` — Refuses archives of bots with Reserved histories.
 - `apps/api/src/content/search.ts` — Excludes protected message and link hits before pagination.
@@ -261,6 +322,8 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/messaging/bot-messages.ts` — Keeps protected automatic peer replies and wait notices in their originating chat.
 - `packages/adapters/src/messaging/messaging-delivery.ts` — Blocks copying a protected reply into a channel's peer chats.
 - `packages/adapters/src/messaging/messaging-outbound-queue.ts` — Checks the source before sending queued chat replies to external messaging services.
+- `packages/adapters/src/runs/tools/run-tools-email.ts` — Refuses bot email from a Reserved chat.
+- `packages/adapters/src/runs/tools/run-tools-email.test.ts` — Checks that a chat with a Reserved document sends no email and an ordinary chat still does.
 - `packages/adapters/src/runs/lifecycle/run-notifications.ts` — Protects notices before publishing to open apps and push providers.
 - `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` — Keeps the database exports the notice guard uses.
 - `packages/adapters/src/runs/lifecycle/work-activity.ts` — Checks the thread marker after reading progress and before starting or updating the Live Activity.
@@ -291,7 +354,7 @@ For calls and synthesis, see also Voice and dictation.
 
 ## `guests` — Guests and internal members
 
-A guest uses the assigned chat, with limited tools and limited space access.
+A guest uses the assigned chat, with limited tools and limited space access. A guest never reads or writes memory: memory recall tools are off and the turn gets no memory connection, even when organization memory is connected and the model location would allow it.
 
 Only internal members can use the `sandbox` tool for temporary Linux environments and their templates, even when the space provides the connection. The app chat test checks both roles with sandbox support enabled.
 
@@ -301,7 +364,7 @@ Web, Electron, and mobile hide the Skills menu entry and the New skill action us
 
 **Migrations.** `20270130010000_koala_space_permissions`. Chat and invites use `20270130050000_koala_chat_projects_teams`. Memory and scratchpad row policies use `20270130160000_koala_base_memory`.
 
-**Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. Follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md), then run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.postgres.test.ts` to check the policy for guests and members using the application login.
+**Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/runs/assembly/koala-guest-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. Follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md), then run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.postgres.test.ts` to check the policy for guests and members using the application login.
 
 **Decision.** Wiki `decisioni.md`, 30 November 2026, the three access circles, and 9 December 2026, replies to guests without access to the space notes.
 
@@ -311,6 +374,8 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 
 ### Koala files
 
+- `apps/api/src/auth/koala-watch-call-access.test.ts`
+- `apps/api/src/bots/koala-checks.ts` — Gathers the guest and computer-choice checks under short names so the bot routes import them in one line.
 - `apps/api/src/integrations/koala-memory-provider-config.ts`
 - `apps/api/src/integrations/koala-skill-installs.ts`
 - `apps/api/src/routes/koala-memory-insiders.postgres.test.ts`
@@ -326,6 +391,8 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/web/src/pages/shell/skill-palette-action-koala.ts`
 - `apps/web/src/pages/shell/use-shell-account-koala.ts`
 - `packages/adapters/src/memory/koala-conversation-memory.test.ts`
+- `packages/adapters/src/runs/assembly/koala-guest-memory.test.ts`
+- `packages/adapters/src/runs/assembly/koala-guest-memory.ts`
 - `packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts`
 - `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
 - `packages/koala-pilot/migrations/20270130010000_koala_space_permissions/migration.sql`
@@ -338,6 +405,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 
 ### Upstream hooks
 
+- `apps/api/src/auth/watch-call-access.ts` — Rechecks Space visibility when the watch uses an existing call credential.
 - `apps/api/src/account/account-import.ts` — Leaves skills out of a guest's account restore.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
@@ -346,7 +414,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/api/src/integrations/memory-provider-config.ts` — Hides Space provider settings and labels from guests.
 - `apps/api/src/integrations/plugin-installs.ts` — Guards adding and removing plugin skills.
 - `apps/api/src/routes/bot-templates.ts` — Lets only internal members send a bot for listing as a server-wide template.
-- `apps/api/src/routes/bots.ts` — Requires an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
+- `apps/api/src/routes/bots.ts` — Imports its Koala checks from `bots/koala-checks.ts`. Uses the shared bot editor check to require an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
 - `apps/api/src/routes/capabilities.ts` — Guards installation and removal of skill capabilities.
 - `apps/api/src/routes/context.ts` — Excludes guests from Tasks, Calendar and Collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/memory.ts` — Mounts the Koala check on scratchpad creation and on taught and reusable skill writes. The private-memory list returns an empty list to guests.
@@ -373,7 +441,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `packages/adapters/src/runs/tools/run-tools-memory.ts` — Refuses my_chats when the run is not an insider.
 - `packages/adapters/src/runs/tools/koala-history-grant.test.ts` — Checks that a guest cannot use my_chats.
 - `packages/db/src/history/history-retrieval.ts` — Requires an insider before my_chats search reads other chats.
-- `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
+- `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; gives a guest turn no memory connection through `turnSemanticMemory`; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points.
 - `packages/contracts/src/account/me.ts` — Declares the optional capability in the account contract.
 
@@ -406,6 +474,8 @@ The company grants models to people and to agents and can block personal connect
 
 ### Upstream hooks
 
+- `apps/api/src/calls/voice-model-connection.ts` and `apps/api/src/calls/voice-models.ts` — Apply the company switch to the voice catalog and to saving a call model.
+- `packages/adapters/src/voice/voice-model-connection.ts` — Rechecks the switch before using a personal model connection for voice, including an existing subscription.
 - `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
 - `apps/api/src/bots/model-pins.ts` — Checks a routine model with the same grant, level and effort rules as an agent.
 - `apps/api/src/bots/model-pins.test.ts` — Checks a granted company model and a refused personal model on a routine.
@@ -601,7 +671,7 @@ Opening panels mounts the pages. Guests checks the tools in the team turn.
 
 Whoever uses Koala opens the Guide and reads the News the install published. The agent can read them too.
 
-The Guide covers queued chat messages, voice calls from the composer, live calls that stop when the caller speaks, messaging voice notes, tool search limits, page routine buttons, memory archive download, the managed Linux desktop (clean desktop, centered bottom bar, preview-only hint and double-density display), temporary Linux computers for space members, teaching on the computer, Mac app updates when configured, saved servers in the computer app, Point and Ask on the computer app, customizable avatars, who can use or edit an agent (including sharing private-per-member bots on web, desktop and mobile), automatic organization member enrollment and guest restrictions in Organization policies, agent and routine models with company model policies and fallbacks in Settings, and app connection cards. A local program in the model list is described only when that install shows it. Send feedback stays out because the account menu hides it.
+The Guide covers queued chat messages, voice calls from the composer, live calls that stop when the caller speaks, messaging voice notes, tool search limits, page routine buttons, routines paused after bot events were removed, memory archive download, the managed Linux desktop (clean desktop, centered bottom bar, preview-only hint and double-density display), temporary Linux computers for space members, teaching on the computer, Mac app updates when configured, saved servers in the computer app, Point and Ask on the computer app, customizable avatars, who can use or edit an agent (including sharing private-per-member bots on web, desktop and mobile), automatic organization member enrollment and guest restrictions in Organization policies, agent and routine models with company model policies and fallbacks in Settings, and app connection cards. A local program in the model list is described only when that install shows it. Send feedback stays out because the account menu hides it.
 
 **Activation.** `KOALA_PILOT=1` exposes the menu entries. `KOALA_NEWS_FILE` supplies the news and enables the `read_news` tool. Tickets belong to upstream, are translated, and are limited to insiders by the Guests hooks.
 
@@ -633,13 +703,13 @@ The Guide covers queued chat messages, voice calls from the composer, live calls
 
 ## `flames` — Secondfire avatars
 
-Every bot in the preset uses a flame in the picker, roster, transcript, home widget and notification artwork. The product mark is the two-cut white flame on blue (#4F5BD5 on white, #6571E1 on #18191C). Use the outlined wordmark at 160 px or wider, the symbol from 24 px and the dedicated compact favicon in browser tabs.
+Every bot in the preset uses a soft shape with two short eyes in the picker, roster, transcript, home widget and notification artwork. The product mark is the two-cut white flame on blue (#4F5BD5 on white, #6571E1 on #18191C). Use the outlined wordmark at 160 px or wider, the symbol from 24 px and the dedicated compact favicon in browser tabs.
 
 **Activation.** The web and desktop preset uses `KOALA_PILOT=1`. Expo uses `EXPO_PUBLIC_KOALA_PILOT=1`. The website publishes the same artwork. App identifiers, profile, Safe Storage, update feed and the installed Mac bundle filename stay unchanged.
 
-**Migrations.** None. Read the stored suffix before the original eight-shape parser folds it. Indices 0 through 7 select profiles 11, 5, 2, 3, 12, 4, 1 and 7 in the one-based catalog. Indices 8 through 19 select profiles 1 through 12 directly. Remaining looks use the stable bot id. Both historical palettes map to muted tints for display. Other three- or six-digit custom colors survive a change of shape. Reading a bot writes nothing. New bots use the least common shape in the chosen space. Prefer its own tint, balance repeats with the reserved id and keep manual picks.
+**Migrations.** None. Read the stored suffix before the original eight-shape parser folds it. Indices 0 through 7 select profiles 11, 5, 2, 3, 12, 4, 1 and 7 in the one-based catalog. Indices 8 through 19 select profiles 1 through 12 directly. Remaining looks use the stable bot id. Resolve the original palette names, both generations of hex values, the early yellow and all December 16 flame colors by hue. The picker order and the saved shape do not determine the tint. White maps to cloud white, sage to emerald, denim to sky blue, petrol to turquoise and slate to graphite. Keep the existing picker ids. The English and Italian accessible names describe the silhouettes and colors, independently of the original role keys. Other three- or six-digit custom colors survive a change of shape. Reading a bot writes nothing. New bots use the least common shape in the chosen space. Prefer its own tint, balance repeats with the reserved id and keep manual picks.
 
-**Artwork.** Keep two masters per face. Vary only the straight tips, notches and sides. On the 32-unit grid put the base at 31 and the white 3 × 6 eyes eight units apart between centers. Clip opposite corners and leave three units of color around them. Below 32 px use the 24-unit master, baseline 23, eyes 2 × 5 six units apart and two units of color around them. Check silhouettes in one color before assigning a tint. The widget and notifications derive their paths from the same masters.
+**Artwork.** The twelve profiles share a 32-unit grid and two upright rounded bars, centered nine units apart just below the midline. Below 32 px the 24-unit drawing gives the eyes extra weight. The first three profiles are a violet square, a sky blue circle and an emerald five-point star. The cloud uses cool white (`#FAFBFF`). Both this tint and the original white (`#FFFFFF`) keep neutral message bubbles and a thin outline on every shape. The vertical capsule defaults to hot pink. Graphite eyes contrast with every preset color. Custom fills take the more legible ink. Low-contrast custom fills also have a thin outline. SVG paths and the existing WidgetKit polygons come from the same line and cubic segments. Keep the site avatar SVGs, onboarding examples and welcome image in `packages/koala-brand/assets/site/` in sync. The original `flames` key, picker ids, public SVG filenames and widget format stay stable.
 
 **Motion.** The preview lights up in three diagonal cuts over 380 ms. A settled shape folds down in the first third of a change. Rapid picks skip unfinished faces. A color change keeps the pose. Reading, thinking, work, completion and attention each have a separate gesture. Visible active avatars share one frame request, with updates capped at 24 fps. Resting and sub-24 px portraits use no clock. Reduced motion stops the gestures, hover and the two-part loading mark. The phone shares one live system subscription and runs the loading mark on the UI thread.
 
@@ -680,14 +750,16 @@ Every bot in the preset uses a flame in the picker, roster, transcript, home wid
 ### Upstream hooks
 
 - `packages/core/src/index.ts` exports the catalog, look, creation and notification helpers. The brand package owns the clock, shared symbol and web drawing.
-- `packages/ui-web/src/bot-avatar.tsx` and `packages/ui-web/src/logo-avatar.tsx` select the preset artwork. Sender names, mentions and bubble tints resolve the displayed color. Small labels keep the hue and raise contrast to 4.5:1 on the message surface.
-- `apps/mobile/lib/models/chat-model-picker.test.tsx` and `apps/mobile/lib/voice/bot-settings-voice.test.tsx` stub the native flame picker alongside the bot avatar.
+- `packages/ui-web/src/bot-avatar.tsx` and `packages/ui-web/src/logo-avatar.tsx` select the preset artwork. Sender names, mentions and bubble tints resolve the displayed color. Labels and message bubbles retain the avatar hue with at least 4.5:1 text contrast.
+- `apps/mobile/components/messages/message-text-card.tsx` — Applies the shared sender tint after the upstream message card split.
+- `apps/mobile/plugins/with-app-intents.js` and `apps/mobile/plugins/with-apple-watch.js` — Include the avatar drawing alongside Page widgets and use the preset icons for watch complications. The native brand helper updates copied Page and watch call labels.
+- `apps/mobile/lib/models/chat-model-picker.test.tsx` and `apps/mobile/lib/voice/bot-settings-voice.test.tsx` stub the native shape picker alongside the bot avatar.
 - Web avatar studio, creation and account settings, mobile creation, settings and avatar components select the same picker. Both platforms use the reserved bot id while creating a bot.
 - `apps/web/src/lib/platform/notification-icon.ts` and `packages/adapters/src/notifications/notification-identity.ts` draw the same static portrait.
 - The Vite and Astro integrations publish the brand assets and keep older launcher, app icon, onboarding, welcome email and brand-kit URLs working. The built-in brand kit serves the existing link when the optional marketing checkout is absent. The mobile walkthrough draws the same examples from the catalog. Metro replaces unused static imports of the old artwork in the preset. Public pages, authentication and loading states use the shared mark. The desktop build embeds it in setup and offline pages.
 - Expo uses the supplied launcher icons, adaptive layers and splash marks. The widget plugin includes the Swift drawing and both app mark variants. `packages/core/src/bots/home-bots.ts` supplies the preset contours to `apps/mobile/ios-widgets/HomeBots.swift`. The widget uses them in place of the photo while keeping status badges.
 - `apps/web/src/components/ai/primitives.tsx` selects the loading mark for reconnecting. `apps/web/src/components/computers/ComputerUpdateProgress.tsx` keeps the supplied spinner and fits the progress banner below the chat controls.
-- `apps/www/src/components/ProductHuntBadge.astro` omits the upstream award everywhere on the Secondfire site. Each demo color and its matching job share a single flame index.
+- `apps/www/src/components/ProductHuntBadge.astro` omits the upstream award everywhere on the Secondfire site. Each demo color and its matching job share a single avatar index.
 - Auth email templates use remote light and dark PNGs with the blue plate included. The product name remains live text when images are blocked. Editable names and links stay intact.
 
 ## `brand` — Brand and appearance
@@ -722,6 +794,8 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `docs/koala/secondfire-setup.md`
 - `packages/adapters/src/runs/assembly/koala-identity.test.ts`
 - `packages/adapters/src/tools/koala-help.prompt.ts`
+- `packages/contracts/src/clients/koala-phone-pairing.ts`
+- `packages/contracts/src/clients/koala-phone-pairing.test.ts`
 - `packages/core/src/primitives/koala-identity.prompt.ts`
 - `packages/core/src/primitives/koala-published-copy.ts`
 - `packages/core/src/primitives/koala-published-copy.test.ts`
@@ -732,6 +806,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/components/koala/appearance.tsx`
 - `apps/mobile/components/koala/preferences.tsx`
 - `apps/web/src/lib/preferences/koala-preferences.tsx`
+- `apps/web/src/pages/auth/koala-auth.tsx`
 - `apps/web/src/pages/auth/koala-auth-preset.test.ts`
 - `apps/web/src/pages/settings/secondfire-app-icon.test.tsx`
 - `packages/koala-brand/`
@@ -757,18 +832,24 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/app/(settings)/app-icon.tsx` — Redirects older icon links to General before mounting the native picker.
 - `apps/web/src/pages/settings/AppIconPicker.tsx` — Keeps the row out of web and Electron settings before accessing the desktop bridge, including when mounted outside `AccountSettingsOverlay.tsx`.
 - `apps/mobile/app/_layout.tsx` — Mounts appearance preferences in the mobile layout.
+- `apps/mobile/app/pair.tsx` — Shows a Secondfire pairing link placeholder in Secondfire builds while keeping upstream pairing links valid.
 - `apps/mobile/app/sign-in.tsx` — Uses one mark for the loading and sign-in views. The mobile heading names Secondfire below the symbol.
+- `apps/web/e2e/account/first-account-setup.spec.ts` — Expects the Secondfire setup and sign-in headings.
+- `apps/web/e2e/account/onboarding-model-required.spec.ts` — Expects the Secondfire starter credits button label.
+- `apps/web/e2e/settings/integration-setup.spec.ts` — Expects the Secondfire troubleshooting link.
 - `apps/mobile/app/(settings)/signup-survey.tsx` — Selects the walkthrough artwork once, with the original slide graphic as a fallback.
 - `apps/mobile/components/bots/bot-avatar.tsx` — Uses the Koala avatar for agents on the phone.
 - `apps/mobile/components/ui/app-mark.tsx` — Uses the Koala mark on mobile screens.
 - `apps/web/src/App.tsx` — Keeps the invite path through sign-in; also mounts appearance preferences.
 - `apps/web/src/main.tsx` — Applies the Koala name, favicon and renderer variant at web bootstrap.
+- `apps/api/src/integrations/plugin-submissions.ts` — Shows the product name on link previews and preserves the original technical registry in plugin IDs.
 - `apps/web/src/pages/auth/Auth.tsx` — Shows the wordmark once. The sign-in heading remains available to screen readers and stays visible when the button alone does not identify the action.
 - `apps/web/src/components/integrations/skills-dialog.tsx` — Uses the optional plugin format link.
 - `apps/web/src/pages/plugins/github-import.tsx` — Uses the optional plugin format link.
 - `packages/core/src/integrations/mcp-source-presets.ts` — Suggests GitHub MCP as the name for new personal access tokens.
 - `apps/web/src/pages/settings/AppearancePicker.tsx` — Connects the general theme picker to the Koala preferences.
 - `packages/contracts/src/clients/desktop-point-ask.ts` — Names the event and variable shown in Linux keyboard shortcut instructions.
+- `packages/contracts/src/clients/phone-pairing.ts` — Accepts Secondfire and Koala Team pairing link schemes alongside the upstream `rakazo://` technical link.
 - `apps/desktop/src/main/point-ask/point-trigger.test.ts` and `apps/web/src/pages/settings/PointAskSettings.test.ts` — Check the shortcut command and event.
 - `packages/ui-web/src/bot-avatar.tsx` — Renders the Koala avatar in the shared renderer, with agent state and reduced motion.
 - `packages/ui-web/src/logo-avatar.tsx` — Renders the Koala logo on surfaces that use the shared logo.
@@ -858,6 +939,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `packages/adapters/src/memory/koala-conversation-retention.ts`
 - `packages/adapters/src/memory/koala-memory-errors.ts`
 - `packages/adapters/src/memory/koala-memory-http.ts`
+- `packages/adapters/src/memory/koala-memory-query.test.ts`
 - `packages/adapters/src/memory/koala-memory-tools.ts`
 - `packages/adapters/src/memory/koala-memory-tools.prompt.ts`
 - `packages/adapters/src/memory/routing-memory-store.ts`
@@ -891,6 +973,8 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/api/src/routes/memory.ts` — Routes note settings and the Markdown export through the organization store, and hides notes of restricted bots the member cannot see.
 - `apps/api/src/routes/koala-memory-documents.test.ts` — Checks that a selected bot's notes stay hidden.
 - `apps/mobile/app/(settings)/memory-note.tsx` — Displays document write outcomes.
+- `packages/adapters/src/memory/memory-query.ts` — Sends notes and queries to the embedding endpoint only on turns classified external. Local, enclave and unclassified turns, including Spaces without organization memory, stay on keyword search. A separately configured embedding endpoint has no location guarantee.
+- `packages/adapters/src/memory/memory-query.test.ts` — Marks the upstream semantic search cases as external turns.
 - `packages/adapters/src/memory/memory-context.ts` — Reports temporary note unavailability and missing consent to the turn.
 - `packages/adapters/src/memory/memory-suggestions.ts` — Directs organization proposals to Memory.
 - `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` — Provides the live-turn notices for memory outages and missing consent.
@@ -926,7 +1010,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `packages/adapters/src/models/model-connect.ts` — Exports location serialization for managed model setup.
 - `packages/adapters/src/models/model-secret.ts` — Reads and seals an explicit model location.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Hides note tools when level blocks apply or the note store is unavailable.
-- `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Skips loading notes when their level is blocked.
+- `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Skips hidden notes and keeps native recall and archive lookup off for hidden, unavailable or unconsented notes.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Carries room and model information into recall.
 - `packages/adapters/src/runs/assembly/run-assembly.ts` — Verifies model selection and fallbacks before linked memory loads.
 - `packages/adapters/src/runs/assembly/run-model-fallbacks.ts` — Allows fallback loading before capabilities are finalized.
@@ -949,17 +1033,23 @@ Whoever uses the microphone, calls or read-aloud keeps recognition on the device
 
 The voice test covers the Reserved memory marker in a thread without document candidates and rereads the levels of quoted attachments.
 
-**Activation.** `KOALA_PILOT=1` in the APIs and the renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone. Voice settings and `PHONE_CALLS_ENABLED` govern services and phone calls. Dictation in a protected thread needs a language the device supports. If it is missing, typing remains. The browser can read when the server has no ready voice.
+Live control from the desktop menu asks for a bot chat first, so that chat's level decides as for any live session. Without a chat the level is unknown and screen frames would reach the cloud voice provider, so the server refuses it.
+
+**Activation.** `KOALA_PILOT=1` in the APIs and the renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone. `KOALA_LIVE_WITHOUT_CHAT=1` lets an installation allow Live control without a bot chat; it is off by default. Voice settings and `PHONE_CALLS_ENABLED` govern services and phone calls. Dictation in a protected thread needs a language the device supports. If it is missing, typing remains. The browser can read when the server has no ready voice.
 
 **Migration.** `20270130140000_koala_thread_voice_candidates`.
 
-**Tests.** `pnpm exec vitest run apps/api/src/calls/voice-koala.test.ts apps/desktop/src/main/system/system-speech-koala.test.ts apps/desktop/src/preload/preload-koala.test.ts apps/web/src/lib/calls/dictation-koala.test.ts apps/web/src/lib/calls/call-session-koala.test.ts apps/web/src/pages/shell/chat/use-read-aloud-koala.test.tsx apps/mobile/lib/calls/local-call-koala.test.ts apps/mobile/lib/calls/call-session-koala.test.ts apps/mobile/lib/calls/incoming-calls-koala.test.ts apps/mobile/lib/composer/composer-dictation-koala.test.tsx apps/mobile/lib/thread/thread-voice-koala.test.tsx apps/mobile/lib/voice/dictation-koala.test.ts apps/mobile/lib/voice/voice-koala.test.ts packages/koala-pilot/src/thread-voice.test.ts`.
+**Tests.** `pnpm exec vitest run apps/api/src/calls/voice-koala.test.ts apps/desktop/src/main/system/system-speech-koala.test.ts apps/desktop/src/preload/preload-koala.test.ts apps/web/src/lib/calls/dictation-koala.test.ts apps/web/src/lib/calls/call-session-koala.test.ts apps/web/src/pages/shell/chat/use-read-aloud-koala.test.tsx apps/mobile/lib/calls/local-call-koala.test.ts apps/mobile/lib/calls/call-session-koala.test.ts apps/mobile/lib/calls/incoming-calls-koala.test.ts apps/mobile/lib/composer/composer-dictation-koala.test.tsx apps/mobile/lib/thread/thread-voice-koala.test.tsx apps/mobile/lib/voice/dictation-koala.test.ts apps/mobile/lib/voice/voice-koala.test.ts packages/koala-pilot/src/thread-voice.test.ts apps/api/src/calls/koala-voice-live-chat.test.ts packages/adapters/src/calls/koala-live-without-chat.test.ts apps/web/src/pages/shell/point-ask/koala-live-chat.test.tsx`.
 
 **Decision.** Wiki `decisioni.md`, both Voice entries of 8 December 2026. Local dictation in Reserved chats, browser voice available, and phone voice kept.
 
 ### Koala files
 
+- `apps/api/src/calls/koala-voice-live-chat.test.ts`
 - `apps/api/src/calls/voice-koala.test.ts`
+- `apps/web/src/pages/shell/point-ask/koala-live-chat.tsx`
+- `apps/web/src/pages/shell/point-ask/koala-live-chat.test.tsx`
+- `packages/adapters/src/calls/koala-live-without-chat.test.ts`
 - `apps/api/src/calls/voice-koala.ts`
 - `apps/desktop/src/main/system/system-speech-koala.test.ts`
 - `apps/desktop/src/preload/preload-koala.test.ts`
@@ -988,8 +1078,14 @@ The voice test covers the Reserved memory marker in a thread without document ca
 
 ### Upstream hooks
 
-- `packages/adapters/src/calls/live-voice-bridge.ts` — Rechecks the thread after delegation before sharing the reply with the voice provider.
+The upstream live voice bridge now calls the same thread resolver before delivering delayed replies. The separate post-delegation hook is retired.
+
 - `apps/api/src/calls/app-live-voice.ts` — Applies the thread export policy before opening a live voice session.
+- `packages/adapters/src/calls/live-voice-bridge.ts` — Refuses Live control without a bot chat unless the installation allows it.
+- `apps/koala-pilot/docker-compose.pilot.yml` — Forwards the optional `KOALA_LIVE_WITHOUT_CHAT` variable.
+- `apps/web/src/pages/shell/point-ask/point-ask-layout.tsx` — Asks for a bot chat before Live control from the menu starts.
+- `apps/web/src/pages/shell/point-ask/use-point-ask.ts` — Passes on whether Live control needs a bot chat.
+- `apps/web/src/pages/shell/use-shell-status.ts` — Keeps the bot chat requirement for Live control in the voice status.
 - `apps/api/src/calls/speech-summary.ts` — Checks the thread before summarizing text for reading.
 - `apps/api/src/calls/voice.ts` — Binds synthesis and transcription to the thread, handles the preview and separates meeting streams.
 - `apps/api/src/meetings/media/meeting-media.ts` — Separates the signed meeting audio session from a thread's voice.
@@ -1008,8 +1104,9 @@ The voice test covers the Reserved memory marker in a thread without document ca
 - `apps/mobile/components/composer/thread-composer.tsx` — Passes the thread to the mobile composer microphone.
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
 - `apps/mobile/lib/calls/call-deps.ts` — Prepares call transcription and reading with the thread constraint.
+- `apps/mobile/lib/calls/call-state.ts` — Carries the local microphone and playback requirement on the shared call start type.
 - `apps/mobile/lib/calls/call-session.ts` — Applies the local requirement and reports when the call microphone is unavailable.
-- `apps/mobile/lib/calls/incoming-calls.ts` — Loads the thread for a call received from the system screen.
+- `apps/mobile/lib/calls/incoming-calls.ts` — Classifies the thread before answering from the system screen. Reserved and unclassified calls skip provider setup and live audio.
 - `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan.
 - `apps/mobile/lib/composer/composer-dictation.ts` — Checks the thread level before starting mobile dictation.
 - `apps/mobile/lib/thread/thread-voice.ts` — Delegates on-device call startup and call thread selection to the Koala hook.
@@ -1021,14 +1118,14 @@ The voice test covers the Reserved memory marker in a thread without document ca
 - `apps/web/src/lib/calls/desktop-speech.ts` — Uses Electron's local IPC in the web recognizer when needed.
 - `apps/web/src/lib/calls/dictation.ts` — Checks the thread and local support before dictating on web or desktop.
 - `apps/web/src/lib/calls/tts.ts` — Passes the thread and the language to web prepare and read requests.
-- `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels.
+- `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels, and tells Point and Ask whether Live control needs a bot chat.
 - `apps/web/src/pages/shell/chat/use-read-aloud.ts` — Connects browser reading and the local constraint to the read command.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows case status and follow-up; checks the thread level before dictation.
 - `apps/web/src/pages/shell/composer/composer.tsx` — Passes the thread reference and check to the composer microphone.
 - `apps/web/src/pages/shell/composer/hold-to-talk.tsx` — Pins the thread and applies the local constraint to hold-to-talk.
 - `packages/adapters/src/phone-calls/phone-call-bridge.ts` — Passes the phone-call thread to the new voice session.
 - `packages/contracts/src/clients/desktop.ts` — Declares the optional on-device dictation method in Electron.
-- `packages/contracts/src/models/models-rpc.ts` — Declares the thread, the language and the local requirement in the voice contract.
+- `packages/contracts/src/models/models-rpc.ts` — Declares the thread, the language, the local requirement and the bot chat requirement for Live control in the voice contract.
 - `packages/contracts/src/threads/thread.ts` — Declares the field that forces local voice in the thread snapshot.
 - `packages/core/src/calls/call-thread-guard.ts` — Exposes the thread the call pinned to clients.
 - `pnpm-workspace.yaml` — Applies the Expo patch that blocks remote iOS recognition when local recognition is required.
@@ -1066,7 +1163,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
 - `apps/api/src/threads/thread-send.ts` — Recognizes the mention and saves the request or the receipt without a model turn when that is expected.
-- `apps/api/src/threads/thread-dispatch.ts` — Records messages sent to a person.
+- `apps/api/src/threads/thread-dispatch.ts` — Delegates recording messages sent to a person to the person-call helper inside the same transaction.
 - `apps/api/src/threads/send-receipt.ts` — Replays the receipt for a person-only message without starting a run.
 - `apps/api/src/threads/thread-target.test.ts` — Returns every waiting run when a replayed receipt includes its sequence.
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
@@ -1080,7 +1177,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 Whoever installs Koala receives packages with the icons, permissions, updates and addresses of their own distribution.
 
-**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. Electron packages default to `https://app.koalamanager.com`. Set `KOALA_DESKTOP_CLOUD_URL` in the operator's local build configuration to use a different server origin. Electron also uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
+**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. On first launch Electron opens `https://secondfire.app/app` directly. The public website stays at `/`. Setup pre-fills the origin `https://secondfire.app` when no profile is saved. Saved profiles take precedence. Set `KOALA_DESKTOP_CLOUD_URL` in the operator's local build configuration to use a different server origin. Electron also uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
 
 **Migrations.** None.
 
@@ -1092,6 +1189,8 @@ When both the feed and signing are configured, macOS packages use the generic El
 
 On Mac, Restart checks whether the downloaded ZIP still exists. If it disappeared, the app checks the feed again and downloads the current release before restarting. A normal quit skips the missing ZIP. The menu reports late staging failures. Run `pnpm exec vitest run apps/desktop/src/main/updates/koala-desktop-update.test.ts apps/desktop/src/main/updates/auto-update.test.ts apps/desktop/src/main/windows/app-menu.test.ts`.
 
+To check normal startup, use the packaged app in a disposable OS account with synthetic profiles, no startup overrides and a local HTTPS fixture for the configured domain. Keep external traffic blocked. Start with no profile and verify the first document is `/app` while a browser at `/` sees the public site. Open setup, check the suggested origin, switch to a second test origin and relaunch. Check that the selected server and its test headers survive. Switch back, disconnect and reconnect the fixture and verify recovery at `/app`. In both themes check that the status below the composer wraps and clears without covering the last message. Leave updates off when no test feed exists.
+
 After building the desktop bundle, run `node apps/koala-pilot/package-mac.mjs` to package the arm64 DMG and ZIP. For local Apple Development builds set only `KOALA_MAC_APPLE_DEVELOPMENT_SHA1` to the certificate's 40-digit hexadecimal fingerprint. The app and DMG use the login keychain. The wrapper leaves it unlocked or locked as the user configured it. For self-signed builds set `KOALA_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `KOALA_MAC_SIGNING_IDENTITY` to the signing identity. Only this mode reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Mixed settings or a blank Apple Development fingerprint fail the build. Without these settings and without a feed, the preset signs ad hoc. Run `node --test apps/koala-pilot/mac-signing.test.mjs`.
 
 The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Secondfire`.
@@ -1102,7 +1201,7 @@ Before distribution, test signed old and new builds in a disposable macOS accoun
 
 For a change of signing identity, install the new DMG over the trial copy in that isolated account. At first launch macOS may request access to `Koala Team Safe Storage`. Confirm the expected signer and verify that the dummy value still decrypts after allowing access and restarting. Test denial separately on a disposable snapshot. Denial may make existing encrypted data unreadable. Never reset the item to work around a failed read. Record the result before handing off a differently signed build.
 
-The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site block. The pinned Caddy image validates the base config with a warning when the glob has no match. The desktop downloads Compose overlay mounts the matching route fragment and a read-only release directory. The route strips `/downloads/desktop/` and serves the files on that origin before the web catch-all. It sets `Cache-Control: no-cache` on `latest-mac.yml` and `Koala-Team.dmg`. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time.
+The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site block. The pinned Caddy image validates the base config with a warning when the glob has no match. The desktop downloads Compose overlay mounts the matching route fragment and a read-only release directory. The route strips `/downloads/desktop/` and serves the files on that origin before the web catch-all. It sets `Cache-Control: no-cache` on `latest-mac.yml` and `Koala-Team.dmg`. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time. Use `https://secondfire.app/downloads/desktop/` only if that overlay serves the signed release there.
 
 **Decision.** Wiki `decisioni.md`, 8 December 2026, the pilot and the Apple account, and 9 December 2026 on a separate yes for the install.
 
@@ -1113,6 +1212,8 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/scripts/koala-build.mjs`
 - `apps/desktop/scripts/koala-build.test.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
+- `apps/desktop/src/main/koala-document-url.ts`
+- `apps/desktop/src/main/koala-document-url.test.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.test.ts`
 - `apps/desktop/src/main/page-apps/koala-page-app-names.ts` clears the parent app’s localized names when cloning a page.
@@ -1142,6 +1243,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 
 ### Upstream hooks
 
+- `apps/desktop/src/main/setup/probe-server.ts` and `apps/desktop/src/main/windows/app-window.ts` — Probe and load `/app` on Secondfire, including reconnects. Profiles and health checks keep the origin.
 - `apps/desktop/scripts/build.mjs` — Wraps the two Electron bundles with the desktop preset and keeps only the Italian catalog in a Koala package.
 - `apps/desktop/scripts/build-helpers.mjs` — Links Secondfire permission prompts into the dictation and Mac apps helpers in the preset. The Electron builder includes all three helpers and verifies their architectures.
 - `apps/desktop/scripts/copy-static.mjs` — Leaves the original setup page out of the pilot package.
@@ -1281,6 +1383,35 @@ The mobile Koala pages share the pathless `(koala)` route group inside Settings,
 - `apps/web/src/styles.css` — Includes the Koala panels in the Tailwind scan.
 - `packages/contracts/src/spaces/space.ts` — Declares the content-free signals for panels, Johnny and computer preferences.
 
+## `work-files` — Work attachments
+
+People can attach XML, TSV, YAML, OpenDocument text, sheets and presentations, RTF, P7M, calendar and vCard files. Web, Electron and Expo use the same file types. XML opens as plain text. Files without a preview keep their download action. When a message has no caption, the chat list shows 📎 and the first named attachment. Hidden deliveries stay hidden.
+
+**Activation.** Built in. **Migrations.** None.
+
+**Decision.** Accept known extensions when a picker reports a missing or generic type. Normalize aliases before upload validation and keep the original bytes. Do not parse XML or verify signatures. Keep existing access checks, size and count limits, and download headers.
+
+**Tests.** Run `pnpm exec vitest run --maxWorkers=1 koala-attachment-preview.test.ts thread-listing.test.ts koala-work-files.test.ts artifact-routes.test.ts artifacts.test.ts attachment-picker-accept.test.ts pick-attachments.test.ts packages/core/src/messages/attachments.test.ts packages/contracts/src/threads/attachments.test.ts`.
+
+### Koala files
+
+- `packages/db/src/threads/koala-attachment-preview.ts`
+- `packages/db/src/threads/koala-attachment-preview.test.ts`
+- `packages/contracts/src/threads/koala-work-files.ts`
+- `packages/core/src/messages/koala-work-files.test.ts`
+- `apps/api/src/content/koala-work-files.test-support.ts`
+
+### Upstream hooks
+
+- `packages/db/src/threads/thread-listing.ts` — Fall back to the attachment name in shared chat previews.
+- `packages/contracts/src/threads/attachments.ts` — Include the shared file types.
+- `packages/core/src/messages/attachments.ts` — Resolve picker metadata and file names for downloads and the computer.
+- `apps/web/src/lib/composer/attachment-picker-accept.ts` — Offer the extensions in the desktop file picker.
+- `apps/web/src/lib/composer/attachment-picker-accept.test.ts` — Check the XML filter.
+- `apps/api/src/content/artifacts.ts` — Normalize work files for streamed and base64 uploads.
+- `apps/api/src/content/artifact-routes.test.ts` — Exercise protected downloads through the HTTP harness.
+- `apps/api/src/content/artifacts.test.ts` — Check the base64 upload path.
+
 ## `chat-send-queue` — Queued chat messages
 
 Whoever writes while the bot is still answering sees the message wait as a card above the composer, on web and Electron, and every tab and window shows the same cards: the queue lives on the server, per chat thread and per sender. When a turn ends the server sends the first card, and each card waits for the turn before it. Each card can be edited in place, reordered by drag or arrow keys, sent now into the running turn, or deleted; the queue can be sent all at once while the bot is idle, or cleared. The design and the mapping to Orca's queue are in [chat-send-queue.md](chat-send-queue.md). The new English and Italian copy is in the Koala catalog, `packages/i18n/koala/messages.json`.
@@ -1323,6 +1454,10 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 - `apps/api/src/routes/account.ts` — Lets the queue's signal through to the person's preference stream.
 - `apps/api/src/threads/thread-send.ts` — Hands Johnny's path for followed chats the queue's step, so a message it stores removes its queued cards and clears the pause in the same transaction.
 - `apps/api/src/threads/thread-dispatch.ts` — Refuses a queued message that would answer a question that was not on its sender's screen, or hand back a computer waiting for its sender, removes the server queue's cards in the transaction that stores their message, and there clears the sender's pause when a new message of theirs lands.
+- `apps/web/e2e/approvals/consequential-approval.spec.ts` — Accepts the chat queue submit route alongside `threads/send` when waiting for a plain send.
+- `apps/web/e2e/chat/peer-messages.spec.ts` — Uses Cmd/Ctrl+Enter to steer directly into the running peer turn.
+- `apps/web/e2e/chat/stop-by-message.spec.ts` — Uses Cmd/Ctrl+Enter to send the stop message directly into the running turn.
+- `apps/web/e2e/golden.spec.ts` — Checks that a message sent while the bot works lands in the chat send queue.
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the queue on the queue's signal from the Shell's notification stream.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the "While the bot is working" setting under Preferences.
 - `apps/web/src/pages/shell/chat/use-thread-sync.ts` — Re-reads the queue when the chat on screen, a bot's or a group's, is cleared. A head check that answers after the chat was left returns at once: it touches neither the computer state nor the side data of the chat open now.
@@ -1336,20 +1471,21 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 
 ## `work-continuity` — Open work keeps going
 
-A bot with open work in this chat does not stop on a plain text reply. The scratchpad keeps that state on the first line of an item's notes: the phase, an optional peer, an optional thread, how many times that item has already continued, and an optional stop reason when a continuation cap pauses it. The item uses a status that already exists: open while the work is in progress (including when paused at a continuation cap, so it stays recoverable and never looks finished), parked while it waits, and done when it is finished. A direct chat shows one quiet line above the transcript, and that line updates when the scratchpad changes. Writing with no tool call still ends the turn, except when this chat has an item in progress or the reply promised more work. Saving a correction does not start the turn again on its own. One run starts again at most three times, and one item continues at most nine times. When either cap stops open work, the runtime logs a structured `work_continuity.cap_reached` warning without private content, records `stop=run_cap` or `stop=item_cap` on the open item's marker line, signals a scratchpad refresh so the quiet line shows it paused at the limit, and clears the stop marker if a later step resumes. Both spent and stop marker updates run as a single Prisma transaction of scoped conditional writes matched on the read status, notes, and timestamp so concurrent edits or newer phases are never overwritten, exhausted items stay out of spent batches, and any batch failure rolls back cleanly without notifying or scheduling a continuation. The scratchpad change signal and the runtime's follow-up queue sit outside that Prisma transaction and run only after the transaction commits with at least one updated row. Only a person's message, a follow-up, a resume, another bot's message, or a helper's result can start it. A group, a reserved chat, a quiet reply, a guest, a question to the person, a takeover, or Stop does not. A result for this bot's own request tells it to continue the open work, and a note that was waiting on that sender becomes in progress again. A helper's return does the same for a note waiting on that helper.
+A bot with open work in this chat does not stop on a plain text reply. The scratchpad keeps that state on the first line of an item's notes: the phase, an optional peer, an optional thread, how many times that item has already continued, and an optional stop reason when a continuation cap pauses it. The item uses a status that already exists: open while the work is in progress (including when paused at a continuation cap, so it stays recoverable and never looks finished), parked while it waits, and done when it is finished. A direct chat shows the work status in a quiet footer below the composer, outside the scrolling transcript. It updates when the scratchpad changes and takes no space when idle. Writing with no tool call still ends the turn, except when this chat has an item in progress or the reply promised more work. Saving a correction does not start the turn again on its own. One run starts again at most three times, and one item continues at most nine times. When either cap stops open work, the runtime logs a structured `work_continuity.cap_reached` warning without private content, records `stop=run_cap` or `stop=item_cap` on the open item's marker line, signals a scratchpad refresh so the footer shows it paused at the limit, and clears the stop marker if a later step resumes. Both spent and stop marker updates run as a single Prisma transaction of scoped conditional writes matched on the read status, notes, and timestamp so concurrent edits or newer phases are never overwritten, exhausted items stay out of spent batches, and any batch failure rolls back cleanly without notifying or scheduling a continuation. The scratchpad change signal and the runtime's follow-up queue sit outside that Prisma transaction and run only after the transaction commits with at least one updated row. Only a person's message, a follow-up, a resume, another bot's message, or a helper's result can start it. A group, a reserved chat, a quiet reply, a guest, a question to the person, a takeover, or Stop does not. A result for this bot's own request tells it to continue the open work, and a note that was waiting on that sender becomes in progress again. A helper's return does the same for a note waiting on that helper.
 
 **Activation.** No switch.
 
 **Migrations.** None. The state lives in the notes of the existing scratchpad items.
 
-**Tests.** `pnpm exec vitest run packages/koala-brand/src/work-continuity.test.ts packages/koala-pilot/src/work-continuity.test.ts packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/koala-work-continuation.test.ts apps/web/src/pages/shell/chat/koala-work-status.test.tsx packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/tasks/background-helpers.test.ts packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`.
+**Tests.** `pnpm exec vitest run packages/koala-brand/src/work-continuity.test.ts packages/koala-pilot/src/work-continuity.test.ts packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/koala-work-continuation.test.ts apps/web/src/pages/shell/chat/koala-work-status.test.tsx apps/mobile/components/thread/thread-screen-koala.test.tsx packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/tasks/background-helpers.test.ts packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`.
 
-**Decision.** Owner request, Secondfire item 402, 16 December 2026: the complete behaviour, which is the continuity instruction, a wake that continues the work, and an end-of-turn restart. The same day's re-read keeps that restart inside one chat and one item.
+**Decision.** Owner request, Secondfire item 402, 16 December 2026: the complete behaviour, which is the continuity instruction, a wake that continues the work, and an end-of-turn restart. The same day's re-read keeps that restart inside one chat and one item. Item 443 places the status below the composer so the header, search and message anchors stay clear. Use up to two lines with the full label available to screen readers. On phones the footer follows the keyboard and clears the home indicator.
 
 ### Koala files
 
 - `apps/mobile/components/thread/thread-screen-koala.tsx`
-- `apps/web/src/pages/shell/chat/koala-work-status.css`
+- `apps/mobile/components/thread/thread-screen-koala.test.tsx`
+- `apps/mobile/components/thread/use-koala-thread-screen.ts`
 - `apps/web/src/pages/shell/chat/koala-work-status.test.tsx`
 - `apps/web/src/pages/shell/chat/koala-work-status.tsx`
 - `packages/adapters/src/messaging/koala-reopen-waiting-work.ts`
@@ -1368,10 +1504,15 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 
 - `apps/api/src/routes/memory.ts` — Signals a scratchpad change after a note is created, updated, or removed.
 - `apps/mobile/components/bots/bot-context-cards.tsx` — Hides the machine line when a note is shown.
-- `apps/mobile/components/thread/thread-screen.tsx` — Shows the status line on a direct chat, under the header, and clears the header when the line is present.
+- `apps/mobile/components/thread/thread-composer-dock.tsx` — Leaves the bottom safe area to the footer while it is visible.
+- `apps/mobile/components/thread/thread-screen.tsx` — Passes the account capability so guests skip the work read and see no cached status. Places the status below the dock, includes its height for overlays, preserves the native list origin and leaves bottom spacing to the call controls during a call.
 - `apps/mobile/lib/api/roster-signals.ts` — Re-reads the scratchpad when its signal arrives.
+- `apps/web/e2e/golden.spec.ts` — Allows aborted in-flight `scratchpad/list` refetches during bot switches.
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the scratchpad when its signal arrives.
-- `apps/web/src/pages/Shell.tsx` — Shows the status line above a direct chat, for the thread on screen, and skips it for a guest.
+- `apps/web/src/pages/Shell.tsx` — Supplies work status for the current direct chat and skips the read for guests and restricted aliases.
+- `apps/web/src/pages/shell/chat/chat-column.tsx` — Renders the status after the composer and confines search to the chat width.
+- `apps/web/src/pages/shell/chat/chat-find-bar.tsx` — Allows a long match count to wrap beside the search input.
+- `apps/web/src/pages/shell/chat/transcript.tsx` — Runs its alignment through `useKoalaAlignedTranscript`, which reuses the existing scroll and reply anchors when the footer changes the available height.
 - `apps/web/src/pages/space/ScratchpadSection.tsx` — Hides the machine line when a note is shown.
 - `packages/adapter-kit/src/agent-runtime.ts` — Lets a turn ask whether open work should continue.
 - `packages/adapters/src/messaging/bot-messages.test.ts` — Covers that wake and the reopened note.
@@ -1487,6 +1628,57 @@ The API binds each batch to the recording and its current driver lease. A commit
 - `packages/core/src/skills/teach-playbook.ts` — Includes recorded modifiers in the playbook.
 - `packages/db/prisma/schema.prisma` — Declares sequence receipts beside the recording.
 
+## `own-window-watch` — Watch a shared Mac window
+
+Item 459. The person watches, from their phone, the one window they shared on their own Mac or Windows computer with Point and Ask live. The phone only proposes a click or a scroll. The computer asks before watching starts and before every proposal; only the newest proposal can act, one at a time. Stop on either side, the end of the share or a locked screen ends frames, questions and running input. The watch stays inside the account the computer is paired with and the Space it started in. Sharing the phone's own screen is a separate guide.
+
+**Activation.** Settings › Computers › Watch a shared window on the phone, shown while one of the person's computers is connected. The computer needs screen control and must allow requests for the account. Details in [OWN-WINDOW-WATCH.md](OWN-WINDOW-WATCH.md); the phone-screen guide is [PHONE-SCREEN-SHARE.md](PHONE-SCREEN-SHARE.md); the device test plan is [OWN-WINDOW-WATCH-TEST-PLAN.md](OWN-WINDOW-WATCH-TEST-PLAN.md).
+
+**Migrations.** None. No rows are stored; the `windowWatch` change kind is new.
+
+**Tests.** `pnpm exec vitest run --root . apps/desktop/src/main/koala-window-watch apps/api/src/computers/koala-window-watch-relay.test.ts apps/mobile/lib/computers/koala-window-point.test.ts` with a fake window, fake screen lock and fake phone; no real capture. `node --test scripts/checks/koala-translation-overrides.test.mjs` for the phone copy, which lives in `packages/i18n/koala/messages.json`; the Mac questions add their Italian to `apps/desktop/src/main/locales/koala-catalog.ts`.
+
+**Decision.** Reuse the single-window share, its grant, Stop and the JPEG frame limit of the live call, and the user device gateway that already reaches only the person's own computers. Keep input on the computer behind an explicit confirmation instead of trusting the remote device. One proposal acts at a time: a newer one dismisses the older question and aborts its input. A locked screen ends frames and running input at once. Proposals are fractions of the window, so the phone never needs the computer's pixel sizes; a tap on the bars around the contained frame proposes nothing. Cancelling a proposal request dismisses its question on the computer and reports it as cancelled, not declined. On macOS the questions use the main window as parent, because Electron can dismiss only those and a parentless box blocks the main process.
+
+### Koala files
+
+- `apps/api/src/computers/koala-window-watch-relay.ts`
+- `apps/api/src/computers/koala-window-watch-relay.test.ts`
+- `apps/api/src/computers/koala-window-watch-routes.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch.test.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-dialogs.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-electron.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-host.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-host.test.ts`
+- `apps/mobile/app/(settings)/(koala)/koala-window-watch.tsx`
+- `apps/mobile/components/computers/koala-window-watch-row.tsx`
+- `apps/mobile/lib/computers/koala-window-point.ts`
+- `apps/mobile/lib/computers/koala-window-point.test.ts`
+- `apps/mobile/lib/computers/koala-window-watch.ts`
+- `docs/koala/OWN-WINDOW-WATCH.md`
+- `docs/koala/PHONE-SCREEN-SHARE.md`
+- `packages/adapters/src/computers/host/koala-window-watch-host.ts`
+- `packages/contracts/src/computers/koala-window-watch.ts`
+
+### Upstream hooks
+
+- `apps/api/src/app.ts` and `apps/api/src/router.ts` — Pass the device gateway to the watch routes.
+- `apps/api/src/routes/account.ts` — Delivers the `windowWatch` signal on the preferences topic.
+- `apps/api/src/routes/computer.ts` — Mounts the watch routes.
+- `apps/desktop/src/main/main.ts` — Starts the computer side once the screen driver exists.
+- `apps/desktop/src/main/point-ask/point-controller.ts` — Keeps the shared app's name, follows a Live app switch, and exposes the current share.
+- `apps/mobile/app/(settings)/computers.tsx` — Shows the entry row.
+- `apps/mobile/lib/api/api-live.ts` — Exports the event stream reader.
+- `apps/mobile/lib/settings/settings-sheet.ts` — Opens the screen inside settings.
+- `apps/web/src/lib/query/space-changes.ts` — Re-reads the computer list on the signal.
+- `packages/adapters/src/computers/host/host-computer-protocol.ts` — Accepts the three watch requests.
+- `packages/adapters/src/computers/host/host-computer-runner.ts` — Dispatches them to the computer side.
+- `packages/adapters/src/devices/transport/user-device-client.ts` — Exports the computer-side registry to the desktop app.
+- `packages/contracts/src/computers/computers-rpc.ts` — Mounts the watch contract.
+- `packages/contracts/src/index.ts` — Exposes the window watch contract.
+- `packages/contracts/src/spaces/space.ts` — Adds the `windowWatch` change kind.
+
 ## `web-alias-access` — Restricted web alias access
 
 An optional configured restricted domain (either a secondary alias or the deployment's canonical `WEB_ORIGIN`) admits password web login only for explicitly listed account IDs. A secondary alias binds sessions, RPC procedures (via an explicit allowlist), SSE streams, and direct resources to one designated organization and Space. On the canonical apex, an allowlisted account is admitted to each live Space membership `pilotCanEnterSpace` allows, including Spaces in another organization. The designated Space stays the default only when they may enter it; otherwise the default is the lexicographically first enterable Space id, and the order of membership rows does not change the result. A requested Space they may not enter is refused. Memberships that all fail `pilotCanEnterSpace` do not fall through to the designated invitation. A pending invitation still admits only for the designated organization, and only when the account has no live Space membership. A secondary alias stays pinned to the designated Space. Both modes keep default-deny on excluded surfaces (exports, public share links, token exports, async background send queues, webhooks and callbacks, device channels, browser Bearer auth, missing-Origin or ambiguous-context requests, and WebSocket upgrades) for every account that is not on the canonical full-access list. A listed account on the canonical apex may use WebSocket upgrades, cookie-authenticated `/api/v1` (including shared-page reads), voice speak and transcribe, the user-device gateway, bot export, and audit export, only when that request's admitted session is the listed account. Installed page-app token requests stay closed on every alias, including for a listed account. A bot key is browser Bearer, so the Bot Access API stays closed on the apex. A share link with no listed session stays closed. Phone pairing create, list, and revoke use that same session. Phone pairing exchange stays reachable without a session on the canonical apex so a phone can redeem a code, and the exchange creates a session only when the code's account is on the full-access list. Account switching uses the same listed session. Unlisted accounts, Secondfire-only accounts, and a secondary alias stay refused. Browser Bearer stays closed. Canonical native mobile Bearer (`Origin: rakazo://`, session Bearer, no cookies or browser fetch headers) is full access for a listed account and stays on the restricted membership path for every other account. Optional `KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS` names accounts that receive the full app on the canonical apex only. The list is not derived from belonging to two organizations, and an empty or unset list keeps today's restricted behaviour for every account. For a listed account the server omits `webAliasRestricted` and `restrictedWebAlias` and skips the member procedure allowlist, including computer status and screen tickets, account export and import, WebSocket upgrades, `/api/v1`, and the koala-pilot HTTP writes the alias otherwise refuses. A secondary alias ignores the list and stays pinned to the designated Space. Space and organization permissions still apply, so a listed account cannot read a Space it cannot enter. Browser Bearer, public sign-up, first-account, and account deletion stay closed for every account. The alias refusal on the chat bridge is lifted only for a listed canonical account. The bridge still answers not-found unless the account is the designated bridge account. Every other account and a secondary alias stay on the alias refusal. WebSocket upgrades and `/api/v1` stay closed except for a listed canonical account. Webhooks and provider callbacks stay closed on the apex. Setting `KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS` without the four alias variables logs an error and leaves the feature off, the same as an empty list. When the restricted origin equals the canonical `WEB_ORIGIN`, `resolveWebAliasRequest` / `classifyWebAliasRequest` enforces fail-closed denial on unknown or ambiguous hosts/origins and invalid or untrusted proxy metadata (`X-Forwarded-Host`, `Forwarded`), admitting only the restricted origin, explicitly configured `KOALA_WEB_ALIAS_TRANSITION_ORIGINS` routed via a trusted proxy (binding that validated server-configured transition origin in request context so non-Secondfire invitations, capabilities `resetUrl`, password recovery, and email-change links emit and complete strictly on the transition origin while Secondfire links stay on the apex), and verified direct private-network internal probes (`/health`, `/ready`, `/internal/health`) with no forwarding, origin, or auth headers; on the canonical restricted origin alone, admitted identities also get the minimal self-identity Account and password-recovery endpoints (`account-security`, `confirm-identity`, `change-email`, `verify-email`, `request-password-reset`, `reset-password`) with canonical-only callbacks and email links, and supported native mobile requests (`Origin: rakazo://` with session Bearer auth and no cookies or browser fetch headers) follow the same membership resolution, identity, and cross-host session isolation while public sign-up and account deletion stay closed. A listed account on that native path receives the same full access as on the web, including exports, imports, WebSocket upgrades, and `/api/v1`. The transition host does not accept an apex session. `/theme.js` and `/computer-screen/screen.html` are static files on the web origin. Caddy serves them from the web container, and the macOS update feed from `/downloads/desktop/latest-mac.yml`, before a request reaches this gate. The desktop updater reads that feed from its build-time URL. This feature does not add an API route for them and does not change the desktop package. Alias sessions carry a per-session verification marker bound to `(host, organizationId, spaceId, userId)` that expires with the session and is removed on sign-out, revocation, or replacement; canonical/pre-existing sessions are refused on the restricted origin, and restricted sessions are refused on separate origins without transferring page apps across origins. Session lookup (`get-session` and renewal) re-checks active Space membership (never admitting on organization membership alone) or a valid pending invitation. An invited account without Space membership can sign in without provisioning a personal Space, preview and accept only their own nominated invitation without receiving a Space actor, and is assigned only the `member` role on the active designated Space in the same acceptance transaction (preserving any existing role and leaving canonical invitations unchanged).
@@ -1494,6 +1686,8 @@ An optional configured restricted domain (either a secondary alias or the deploy
 Pratiche room queries run under the bound member’s tenant context and include the designated Space filter, so room policies apply to detail, reading, and sending.
 
 When the restricted origin is canonical, the noVNC web proxy can call the screen target endpoint directly from the deployment’s private network. The endpoint stays closed to both public ingresses and still verifies the proxy secret and the screen capability on each check. This does not change access to computer RPCs.
+
+For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL sets the outbound `Host` on `/api/internal/screen-target`. In canonical restricted mode, use a direct private listener with a single-label service hostname (for example `http://api:3100`) or loopback (`127.0.0.1`, `[::1]`, or `localhost`). A bracketed private IPv6 literal without dots, such as `[fd00::5]`, also passes. A dotted internal name such as `api.internal.example.test` or a non-loopback IPv4 literal fails closed with 403 even when the socket peer is private. `RAKAZO_ALLOWED_HOSTS` admits public Host values at the web listener; it does not change this internal check. Do not route this target back through either public ingress.
 
 **Activation.** Set `KOALA_WEB_ALIAS_ORIGIN`, `KOALA_WEB_ALIAS_ORGANIZATION_ID`, `KOALA_WEB_ALIAS_SPACE_ID`, and `KOALA_WEB_ALIAS_ALLOWED_USER_IDS` together (all four are required when any is set; unset leaves the feature off). Optional `KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS` is a comma-separated list of user ids; unset, blank, or only commas means no account has full access. Set without the four binding variables, it is logged and ignored. Works both when `KOALA_WEB_ALIAS_ORIGIN` is a secondary alias (paired with `RAKAZO_ALLOWED_HOSTS` and `RAKAZO_EXTRA_AUTH_ORIGINS` while keeping `WEB_ORIGIN` and `BETTER_AUTH_URL` on another host) and when `KOALA_WEB_ALIAS_ORIGIN` equals the canonical `WEB_ORIGIN` (with any transition origins declared explicitly in optional `KOALA_WEB_ALIAS_TRANSITION_ORIGINS` and routed only through a trusted proxy).
 
@@ -1523,7 +1717,7 @@ When the restricted origin is canonical, the noVNC web proxy can call the screen
 - `apps/api/src/bots/bot-avatar-file.ts` — Enforces the designated Space on a secondary alias. On the canonical apex, enforces the account allowlist, membership, and `pilotCanEnterSpace`.
 - `apps/api/src/content/page-app-routes.ts` — Refuses installed page-app token requests on the alias.
 - `apps/api/src/http/client-ip.ts` — Exposes `isTrustedProxy` on the client IP resolver for trusted `X-Forwarded-Host` verification.
-- `apps/api/src/http/rpc-route.ts` — Enforces the secondary-alias header Space check, procedure allowlist/denylist, pending-invite-only principal, and `stillAuthorized` for SSE streams. On the canonical apex the header selects a membership. A listed full-access account skips the member allowlist; a pending invitation does not. A stream recheck reads the session again.
+- `apps/api/src/http/rpc-route.ts` — Enforces the secondary-alias header Space check, procedure allowlist/denylist, pending-invite-only principal, and `stillAuthorized` for SSE streams. On the canonical apex the header selects a membership. A listed full-access account skips the member allowlist; a pending invitation does not. A stream recheck reads the session again. Denied procedures return the RPC error envelope to native and web clients.
 - `apps/api/src/http/rpc-route.test.ts` — A stream recheck calls session lookup again and stops after sign-out, revocation, Space removal, and pause.
 - `apps/api/src/routes/content.ts` — Pins `usage.breakdown` to the designated Space on a secondary alias. On the canonical apex the caller's Space stands.
 - `apps/api/src/routes/context.ts` — Rejects `spaceId`, `spaceIds`, and `organizationId` outside the designated target on a secondary alias, and outside the resolved membership on the canonical apex. Pending-invite principals stay on invitation preview/accept and the designated organization.

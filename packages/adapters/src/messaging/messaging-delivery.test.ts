@@ -1520,6 +1520,47 @@ describe("deliverRun to a 1:1 chat", () => {
     expect(t.sendToThread).not.toHaveBeenCalled();
     expect(t.world.outbound.map((row) => row.status)).toEqual(["failed", "failed"]);
   });
+
+  // KOALA: data-levels
+  afterEach(() => vi.unstubAllEnvs());
+  it.each([
+    [false, ["sent"]],
+    [true, ["failed"]],
+  ])(
+    "sends a routine reply to the linked chat only outside a Reserved thread (Reserved: %s)",
+    async (restricted, expected) => {
+      vi.stubEnv("KOALA_PILOT", "1");
+      const t = setup();
+      addRun(t.world, { trigger: "routine", replies: [text("m-1", "The garden is watered")] });
+      Object.assign(t.world.runs[0]!, {
+        routineReplyMessageId: "m-1",
+        routineReplyIdentityId: "mi-1",
+      });
+      // The send rechecks that the routine still sends its replies to this chat.
+      Object.assign(t.prisma.run, { findFirst: vi.fn(async () => ({ id: "run-1" })) });
+      const query = t.prisma.$queryRaw.getMockImplementation()!;
+      t.prisma.$queryRaw.mockImplementation(async (strings, ...values) =>
+        strings.join("").includes("AS restricted")
+          ? ([{ restricted }] as never)
+          : query(strings, ...values),
+      );
+
+      await t.delivery.deliverRun("run-1");
+
+      expect(statuses(t)).toEqual(expected);
+      expect(requests(t)).toEqual(
+        restricted
+          ? []
+          : [
+              {
+                threadId: "sendblue:dm-1",
+                body: "The garden is watered",
+                idempotencyKey: "routine:m-1",
+              },
+            ],
+      );
+    },
+  );
 });
 
 describe("independent subagent delivery", () => {

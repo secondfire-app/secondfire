@@ -467,6 +467,8 @@ export function createRepos(
         canManageAccess,
         ...(options.detail && {
           ...botHistory(bot),
+          speakInExternalMeetings: bot.speakInExternalMeetings,
+          speakInInternalMeetings: bot.speakInInternalMeetings,
           avatarSetPinned: bot.avatarSetPinned,
           defaultAvatarSet: avatarOwner ? resolveBotAvatarSet(avatarOwner.botAvatarSet) : undefined,
         }),

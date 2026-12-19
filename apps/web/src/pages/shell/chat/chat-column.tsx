@@ -1,11 +1,14 @@
 import type { ReactNode, RefObject } from "react";
 import { useRef, useState } from "react";
 import { CallReturnBar } from "../../../components/call/CallCard";
+import type { CartComposer } from "../../../lib/composer/cart-composer";
+import { CartComposerContext } from "../../../lib/composer/cart-composer";
 import { AttachmentPlaybackPausedContext } from "../../../lib/pages/attachment-playback-context";
 import type { ChatTarget } from "../../../lib/query/query";
 import { KoalaMemoryConsentRequest } from "../../settings/koala-memory-privacy"; // KOALA: memory
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import type { PointAsk } from "../point-ask/use-point-ask";
+import { ChatCartProvider } from "./chat-cart";
 import { ChatFindBar } from "./chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
 import "./chat-top-fade.css";
@@ -19,10 +22,12 @@ export function ChatColumn({
   onCloseFind,
   header,
   pinTarget,
+  cartThreadId,
   onJumpToMessage,
   onOpenMemoryPrivacy, // KOALA: memory
   children,
   composer,
+  workStatus, // KOALA: work-continuity
   pointAsk,
 }: {
   /** The phone drawer is open over the chat. */
@@ -34,13 +39,16 @@ export function ChatColumn({
   onCloseFind: () => void;
   header: ReactNode;
   pinTarget?: ChatTarget;
+  cartThreadId?: string;
   onJumpToMessage?: (messageId: string) => void;
   onOpenMemoryPrivacy?: () => void; // KOALA: memory
   children: ReactNode;
   composer: ReactNode;
+  workStatus?: ReactNode; // KOALA: work-continuity
   pointAsk?: PointAsk | null;
 }) {
   const chatColumnRef = useRef<HTMLDivElement>(null);
+  const cartComposer = useRef<CartComposer | null>(null);
   const [dropZone, setDropZone] = useState<HTMLElement | null>(null);
   if (pointAsk)
     return pointAsk.Column ? (
@@ -86,22 +94,34 @@ export function ChatColumn({
           className="chat-top-fade pointer-events-none absolute inset-x-0 top-0 z-[5] print:hidden"
         />
         {findOpen ? (
-          <div className="absolute end-3 top-14 z-20">
+          // KOALA: work-continuity
+          <div className="absolute end-3 top-14 z-20 max-w-[calc(100%-1.5rem)]">
             <ChatFindBar scope={chatColumnRef} inputRef={findInputRef} onClose={onCloseFind} />
           </div>
         ) : null}
         <MessagePinsProvider target={pinTarget} onJump={onJumpToMessage}>
-          {header}
-          <AttachmentPlaybackPausedContext value={drawerOpen || covered}>
-            {children}
-          </AttachmentPlaybackPausedContext>
+          <ChatCartProvider
+            key={cartThreadId}
+            target={pinTarget}
+            threadId={cartThreadId}
+            composer={cartComposer}
+          >
+            {header}
+            <AttachmentPlaybackPausedContext value={drawerOpen || covered}>
+              {children}
+            </AttachmentPlaybackPausedContext>
+          </ChatCartProvider>
         </MessagePinsProvider>
       </div>
       {/* KOALA: memory */}
       {import.meta.env.KOALA_PILOT && pinTarget && onOpenMemoryPrivacy && (
         <KoalaMemoryConsentRequest onOpen={onOpenMemoryPrivacy} />
       )}
-      <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
+      <CartComposerContext value={cartComposer}>
+        <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
+      </CartComposerContext>
+      {/* KOALA: work-continuity */}
+      {workStatus}
     </main>
   );
 }

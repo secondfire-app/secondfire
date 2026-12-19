@@ -15,6 +15,7 @@ import {
   organizationPolicyForSpace,
   personalModelIn,
 } from "@rakazo/db";
+import { personalConnectionsEnabled } from "@rakazo/koala-pilot/model-grants"; // KOALA: model-grants
 import { getLogger } from "@rakazo/logging";
 import type { VoiceDeps } from "./voice.js";
 
@@ -28,9 +29,16 @@ export async function accountVoiceCatalog(
 ): Promise<VoiceCatalogEntry[]> {
   const catalog = listVoiceCatalog({ allowPrivateEndpoint: deps.env?.mcpAllowPrivateEndpoint });
   const allowlist = modelProviderAllowlist();
-  const { allowPersonalModels } = await organizationPolicyForSpace(deps.prisma, actor.spaceId);
+  const policy = await organizationPolicyForSpace(deps.prisma, actor.spaceId);
+  const allowPersonalModels =
+    policy.allowPersonalModels && (await personalConnectionsEnabled(deps.prisma, actor)); // KOALA: model-grants
   return Promise.all(
-    catalog.map(async ({ modelConnection, ...entry }) => {
+    catalog.map(async ({ modelConnection, ...listed }) => {
+      const realtimeModels = listed.realtimeModels?.filter(
+        ({ modelProvider }) =>
+          !modelProvider || (allowPersonalModels && modelProviderAllowed(allowlist, modelProvider)),
+      );
+      const entry = { ...listed, ...(realtimeModels ? { realtimeModels } : {}) };
       // A model provider the deployment refuses can't lend voice a connection or a sign-in.
       if (!allowPersonalModels || !modelConnection || !modelProviderAllowed(allowlist, entry.id))
         return entry;

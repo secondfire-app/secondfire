@@ -176,6 +176,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     refreshAgentSkills,
     messagingEnabled: messagingSurfaceEnabled,
     messagingProviders,
+    messagingIdentities,
     chatConnections,
     voiceStatus,
   } = useShellStatus(queries, Boolean(session.data?.user), webAliasRestricted); // KOALA: web-alias-access
@@ -254,8 +255,16 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   );
   useDesktopMacApps(rpc, shellSpaceId, inGroup ? undefined : active?.id);
   const live = voiceStatus?.realtime && voiceStatus.ready;
-  const pointAsk = usePointAsk({ bots, activeBotId: active?.id, navigate, me: bootstrapMe, live });
+  const pointAsk = usePointAsk({
+    bots,
+    activeBotId: active?.id,
+    navigate,
+    me: bootstrapMe,
+    live,
+    liveChatRequired: voiceStatus?.liveChatRequired, // KOALA: local-voice
+  });
   const read = useChatRead({
+    snapshot: searchParams.get("m") ? null : snapshot,
     rpc,
     active,
     groupId,
@@ -271,8 +280,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     refreshThreadRef,
     refreshGroupThreadRef,
     refreshActiveThread,
-    loadOlder,
-    loadingOlder,
+    paging,
     terminalRunReceipts,
   } = useThreadSync({
     rpc,
@@ -290,9 +298,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     searchParamsRef,
     refreshBots,
     notifyBrowserForEvent,
-    markBotReadIfVisible: read.markBotReadIfVisible,
-    markGroupReadOnReply: read.markGroupReadOnReply,
-    meId: userId,
   });
   const {
     editorProps: routineEditorProps,
@@ -301,6 +306,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     restoreRoutine,
     editRoutine,
     startRoutine,
+    runFromList,
     resetRoutineTarget,
     leaveRoutine,
     addSkillRoutine,
@@ -314,6 +320,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     refreshThread,
     openGroup: (id) => navigate(`/app/g/${id}`),
     setPanel,
+    messagingIdentities,
     chatConnections,
     messagingProviders,
   });
@@ -505,7 +512,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     clearReadBoundary: read.clearReadBoundary,
     flushPendingBrowserNotifications,
   });
-  const { sending, sendError, stopRun } = composer;
+  const { stopping, sendError, stopRun } = composer;
   // KOALA: local-voice
   const { speakingMessageId, speakMessage, callHoldsSpeaker, browserVoiceReady } = useReadAloud({
     active,
@@ -532,6 +539,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     activeBotId,
     refreshThread,
     startRoutine,
+    runFromList,
     stopRun,
     setSendError: composer.setSendError,
   });
@@ -703,6 +711,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         roster={
           <SidebarRoster
             mini={sidebar.mini}
+            searching={Boolean(search.query.trim())}
             inbox={sidebar.inbox}
             setFilter={inbox.setFilter}
             sidebarGroups={sidebar.sidebarGroups}
@@ -760,7 +769,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         navLinks={bootstrapMe?.navLinks ?? []}
         activeSpaceId={bootstrapMe?.spaceId}
         openSettings={openSettings}
-        openIntegrations={webAliasRestricted ? undefined : () => setOverlay({ kind: "integrations" })} // KOALA: web-alias-access
+        openIntegrations={
+          webAliasRestricted ? undefined : () => setOverlay({ kind: "integrations" })
+        } // KOALA: web-alias-access
         webAliasRestricted={webAliasRestricted} // KOALA: web-alias-access
         // KOALA: guests
         openSkills={
@@ -773,6 +784,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       <ChatColumn
         onOpenMemoryPrivacy={() => openSettings("general")} // KOALA: memory
         pinTarget={groupId ? { groupId } : active ? { botId: active.id } : undefined}
+        cartThreadId={view.shownThreadId}
         onJumpToMessage={jumpToReplyMessage}
         drawerOpen={mobileSidebarOpen}
         covered={panelCoversChat}
@@ -781,26 +793,25 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         onCloseFind={closeFind}
         pointAsk={composer.pointAsk}
         header={
-          <>
-            <ChatHeader
-              inGroup={inGroup}
-              active={active}
-              activeGroup={activeGroup}
-              activeSnapshot={activeSnapshot}
-              panelOpen={chatPanelOpen}
-              onOpenNavigation={() => setMobileSidebarOpen(true)}
-              onTogglePanel={toggleChatPanel}
+          <ChatHeader
+            inGroup={inGroup}
+            active={active}
+            activeGroup={activeGroup}
+            activeSnapshot={activeSnapshot}
+            panelOpen={chatPanelOpen}
+            onOpenNavigation={() => setMobileSidebarOpen(true)}
+            onTogglePanel={toggleChatPanel}
+          />
+        }
+        // KOALA: work-continuity
+        workStatus={
+          !inGroup && active && canCreateSkills && !webAliasRestricted ? ( // KOALA: web-alias-access
+            <KoalaWorkStatus
+              botId={active.id}
+              revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
+              threadId={activeSnapshot?.threadId ?? ""}
             />
-            {/* KOALA: work-continuity */}
-            {!inGroup && active ? (
-              <KoalaWorkStatus
-                botId={active.id}
-                revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
-                threadId={activeSnapshot?.threadId ?? ""}
-                enabled={canCreateSkills && !webAliasRestricted} // KOALA: web-alias-access
-              />
-            ) : null}
-          </>
+          ) : null
         }
         composer={
           <ChatComposerArea
@@ -849,10 +860,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             markedUnreadMessageId={read.markedUnreadMessageId}
             showToolActivity={showToolActivity}
             unreadAfterSeq={read.unreadAfterSeq}
-            loadingOlder={loadingOlder}
+            {...paging}
             userBubble={userBubble}
             onCallBack={onCallBack}
-            onLoadOlder={loadOlder}
             onOpenBot={openBot}
             onAnswer={composer.answerMessage}
             onReply={replyToMessage}
@@ -884,7 +894,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       <LazyIncomingCall
         {...voice}
         bots={!pointAsk && bootstrapMe?.phoneCallsEnabled ? bots : []}
-        transcribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
         onAnswered={(botId) => navigate(`/app/${botId}`)}
       />
       <ShellSidePanel
@@ -1008,12 +1017,18 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           teachBusy={teachBusy}
           hasControl={computerControls.hasControl}
           composerRunning={composerRunning}
-          sending={sending}
+          stopping={stopping}
           sendError={sendError}
           onStopTeaching={stopTeaching}
           onStopRun={() => void stopRun()}
           onRelease={computerControls.releaseComputer}
           onTakeControl={() => void openComputer(computerBot.id, true)}
+          // KOALA: command-lab
+          onConfirmCommand={(signal) =>
+            rpc.computer
+              .confirmCommand({ botId: computerBot.id, command: "scroll_down" }, { signal })
+              .then(() => undefined)
+          }
           onStart={() => void openComputer(computerBot.id)}
           onRefreshTeaching={refreshActiveTeaching}
           onClose={() => setComputerOpen(false)}

@@ -12,7 +12,7 @@ const local = vi.hoisted(() => ({
 
 vi.mock("expo-modules-core", () => ({ requireOptionalNativeModule: () => null }));
 vi.mock("expo-notifications", () => ({}));
-vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
+vi.mock("react-native", () => ({ AppState: { currentState: "active" }, Platform: { OS: "ios" } }));
 vi.mock("../notifications/push", () => ({}));
 vi.mock("../api/api-live", () => ({}));
 vi.mock("../api/api", () => ({
@@ -87,7 +87,7 @@ it("passes the thread required by the voice provider when answering", async () =
       botId: "bot-1",
       threadId: "thread-1",
       greeting: "Hello",
-      answered: { callId: "call-1" },
+      answered: expect.objectContaining({ callId: "call-1" }),
     }),
   );
 });
@@ -102,7 +102,8 @@ it.each([
     vi.mocked(rpc).mockImplementation((async (path: string) => {
       if (path === "threads/get") return { threadId: "thread-1", voiceLocalOnly: true };
       if (path === "threads/answerCall") return { opening: "Ciao" };
-      if (path === "voice/status") return { ready: providerReady, transcribe: providerReady };
+      if (path === "voice/status")
+        return { ready: providerReady, transcribe: providerReady, realtime: providerReady };
       throw new Error(path);
     }) as typeof rpc);
 
@@ -114,6 +115,7 @@ it.each([
         botId: "bot-1",
         threadId: "thread-1",
         localOnly: true,
+        realtime: false,
         transcribe: false,
         autoLanguage: false,
         greeting: "Ciao",

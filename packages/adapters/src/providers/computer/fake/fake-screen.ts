@@ -1,5 +1,6 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { commandLabEnabled, commandLabScreen } from "./koala-command-lab.js"; // KOALA: command-lab
 
 /**
  * A still desktop: the real computer's wallpaper with a browser window open. The root's
@@ -40,9 +41,10 @@ export class FakeScreenServer {
   private server: http.Server | null = null;
   private listening: Promise<number> | null = null;
 
-  async url(computerId: string, screen: string): Promise<string> {
+  async url(computerId: string, screen: string, manual = false): Promise<string> {
     const port = await this.start();
     const query = new URLSearchParams({ computer: computerId, screen });
+    if (manual && commandLabEnabled()) query.set("manual", "1"); // KOALA: command-lab
     return `http://127.0.0.1:${port}/embed.html?${query}`;
   }
 
@@ -65,7 +67,11 @@ export class FakeScreenServer {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-store",
         });
-        res.end(req.method === "HEAD" ? undefined : FAKE_SCREEN_HTML);
+        // KOALA: command-lab
+        const html = commandLabEnabled()
+          ? commandLabScreen(new URLSearchParams(req.url?.split("?")[1]))
+          : FAKE_SCREEN_HTML;
+        res.end(req.method === "HEAD" ? undefined : html);
       });
       server.once("error", reject);
       server.listen(0, "127.0.0.1", () => {

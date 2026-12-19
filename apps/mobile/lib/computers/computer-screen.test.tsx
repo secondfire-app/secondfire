@@ -4,8 +4,8 @@ import type { ComputerStatus } from "@rakazo/contracts";
 import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
-import type { ReactNode } from "react";
-import { act, createElement, Fragment, useEffect } from "react";
+import type { ReactNode, Ref } from "react";
+import { act, createElement, Fragment, useEffect, useImperativeHandle } from "react"; // KOALA: agent-desktop
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Computer from "../../app/computer";
 
 const rpc = vi.hoisted(() => vi.fn());
+const injectJavaScript = vi.hoisted(() => vi.fn()); // KOALA: agent-desktop
 const textScale = vi.hoisted(() => ({ fontScale: 1 }));
 const appState = vi.hoisted(() => ({ listeners: new Set<(state: string) => void>() }));
 const foreground = vi.hoisted(() => ({ value: true }));
@@ -22,6 +23,8 @@ const folds = vi.hoisted(() => ({
 const screens = vi.hoisted(() => ({
   mounts: 0,
   error: undefined as undefined | (() => void),
+  // KOALA: agent-desktop
+  httpError: undefined as undefined | ((event: { nativeEvent: { statusCode: number } }) => void),
   onMessage: undefined as
     | ((event: { nativeEvent: { data: string; url?: string } }) => void)
     | undefined,
@@ -91,6 +94,7 @@ vi.mock("react-native", () => {
   }
 
   return {
+    Platform: { OS: "ios" },
     ActivityIndicator: (props: { size?: string }) =>
       createElement("progress", { "data-size": props.size }),
     AppState: {
@@ -124,15 +128,21 @@ vi.mock("../../components/computers/computer-keyboard-bar", () => ({
 vi.mock("react-native-webview", () => {
   return {
     WebView: (props: {
+      pointerEvents?: string; // KOALA: agent-desktop
+      ref?: Ref<{ injectJavaScript: (script: string) => void }>;
       accessibilityElementsHidden?: boolean;
       importantForAccessibility?: string;
       onMessage?: (event: { nativeEvent: { data: string; url?: string } }) => void;
       onError?: () => void;
+      // KOALA: agent-desktop
+      onHttpError?: (event: { nativeEvent: { statusCode: number } }) => void;
       source?: { uri: string };
       onLoadStart?: (event?: { nativeEvent: { url: string } }) => void;
     }) => {
+      useImperativeHandle(props.ref, () => ({ injectJavaScript }), []); // KOALA: agent-desktop
       screens.onMessage = props.onMessage;
       screens.error = props.onError;
+      screens.httpError = props.onHttpError; // KOALA: agent-desktop
       screens.source = props.source?.uri ?? "";
       screens.onLoadStart = props.onLoadStart;
       useEffect(() => {
@@ -140,6 +150,7 @@ vi.mock("react-native-webview", () => {
       }, []);
       return createElement("iframe", {
         title: "screen",
+        "data-pointer-events": props.pointerEvents, // KOALA: agent-desktop
         "data-elements-hidden": String(Boolean(props.accessibilityElementsHidden)),
         "data-important": props.importantForAccessibility ?? "auto",
       });
@@ -172,6 +183,7 @@ vi.mock("../../components/native/native-action-button", () => {
     NativeActionButton: (props: {
       label: string;
       onPress: () => void;
+      fill?: boolean; // KOALA: agent-desktop
       prominence?: string;
       size?: string;
       disabled?: boolean;
@@ -180,6 +192,7 @@ vi.mock("../../components/native/native-action-button", () => {
         "button",
         {
           type: "button",
+          "data-fill": props.fill, // KOALA: agent-desktop
           "data-prominence": props.prominence,
           "data-size": props.size,
           disabled: props.disabled,
@@ -272,6 +285,7 @@ describe("computer screen", () => {
 
   beforeEach(() => {
     rpc.mockReset();
+    injectJavaScript.mockClear(); // KOALA: agent-desktop
     routeParams.botId = "bot-1";
     textScale.fontScale = 1;
     picker.mounts = 0;
@@ -322,6 +336,76 @@ describe("computer screen", () => {
     );
   }
 
+  // KOALA: agent-desktop
+  it.each(["status", "screenUrl"])(
+    "keeps an RPC refusal for %s out of the WebView",
+    async (read) => {
+      respond(botWorking);
+      const original = rpc.getMockImplementation()!;
+      const denial = "This action is not available on this address.";
+      rpc.mockImplementation(async (method: string, ...args: unknown[]) => {
+        if (method === `computer/${read}`) throw Object.assign(new Error(denial), { status: 403 });
+        return original(method, ...args);
+      });
+      const view = await render();
+      expect(view.textContent).toContain(denial);
+      expect(view.textContent).not.toContain("Could not load the desktop.");
+      expect(view.textContent).not.toContain("Reconnect");
+      expect(view.querySelector("iframe")).toBeNull();
+      expect(calls("computer/boot")).toHaveLength(0);
+    },
+  );
+
+  // KOALA: agent-desktop
+  it("renews a connected preview twice and closes it when renewal is refused", async () => {
+    vi.useFakeTimers();
+    try {
+      const lifetime = 60 * 60_000;
+      let expires = Date.now() + lifetime;
+      const url = () =>
+        `https://screen.example.test/novnc/session/view/${expires}.ticket/embed.html`;
+      let response = { url: url() };
+      let denyRenewal = false;
+      respond(botWorking);
+      const original = rpc.getMockImplementation()!;
+      rpc.mockImplementation(async (method: string, ...args: unknown[]) => {
+        if (method !== "computer/screenUrl") return original(method, ...args);
+        if (denyRenewal)
+          throw Object.assign(new Error("This action is not available on this address."), {
+            status: 403,
+          });
+        return response;
+      });
+      const view = await render();
+      const connect = async () => {
+        expect(screens.source).toBe(response.url);
+        await act(async () => {
+          screens.onLoadStart?.({ nativeEvent: { url: response.url } });
+          screens.onMessage?.({
+            nativeEvent: { data: '{"rakazoScreen":"connected"}', url: response.url },
+          });
+        });
+        expect(view.textContent).not.toContain("Reconnect");
+      };
+      await connect();
+      for (let index = 0; index < 2; index++) {
+        vi.setSystemTime(expires - 10 * 60_000);
+        expires = Date.now() + lifetime;
+        response = { url: url() };
+        await act(async () => vi.advanceTimersByTimeAsync(2000));
+        await connect();
+      }
+      vi.setSystemTime(expires - 10 * 60_000);
+      denyRenewal = true;
+      await act(async () => vi.advanceTimersByTimeAsync(2000));
+      expect(view.querySelector("iframe")).toBeNull();
+      expect(view.textContent).toContain("This action is not available on this address.");
+      expect(view.textContent).not.toContain("Reconnect");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("offers Reconnect when the full-window page fails to load", async () => {
     respond(botWorking);
     const view = await render();
@@ -333,6 +417,69 @@ describe("computer screen", () => {
     const window = view.querySelector("section");
     expect(window?.textContent).toContain("Could not load the desktop.");
     expect(window?.textContent).toContain("Reconnect");
+  });
+
+  // KOALA: agent-desktop
+  it("loads a fresh link by itself after busy renewals left a revoked page refused", async () => {
+    vi.useFakeTimers();
+    try {
+      const expiresAt = Date.now() + 60 * 60_000;
+      let token = 0;
+      let busy = 0;
+      respond(botWorking);
+      const original = rpc.getMockImplementation()!;
+      rpc.mockImplementation(async (method: string, ...args: unknown[]) => {
+        if (method !== "computer/screenUrl") return original(method, ...args);
+        if (busy > 0) {
+          busy -= 1;
+          throw Object.assign(new Error("busy"), { status: 409, retryAfterMs: 5_000 });
+        }
+        token += 1;
+        return {
+          url: `https://screen.example.test/novnc/session/view/${expiresAt}.t${token}/embed.html`,
+        };
+      });
+      // The proxy refuses the revoked link's probe.
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({ status: 403, url: "", redirected: false, type: "basic" })),
+      );
+      const view = await render();
+      const report = (state: string) =>
+        act(() =>
+          screens.onMessage?.({
+            nativeEvent: { data: JSON.stringify({ rakazoScreen: state }), url: screens.source },
+          }),
+        );
+      await act(async () => screens.onLoadStart?.({ nativeEvent: { url: screens.source } }));
+      await report("connected");
+      // The last link handed out before renewal turned busy.
+      const revoked = `https://screen.example.test/novnc/session/view/${expiresAt}.t${token}/embed.html`;
+      const boots = calls("computer/boot").length;
+      // Renewal is busy twice, then the link is revoked and the page drops.
+      busy = 2;
+      await report("disconnected");
+      await act(async () => vi.advanceTimersByTimeAsync(1_000));
+      await settle();
+      // The reconnect could only reload the revoked link, and the proxy refuses it.
+      expect(screens.source).toBe(revoked);
+      await act(async () => screens.httpError?.({ nativeEvent: { statusCode: 403 } }));
+      expect(view.textContent).toContain("Could not load the desktop.");
+      for (let second = 0; second < 20; second += 1) {
+        await act(async () => vi.advanceTimersByTimeAsync(1_000));
+        await settle();
+      }
+      expect(busy).toBe(0);
+      expect(view.querySelector("iframe")).not.toBeNull();
+      expect(screens.source).not.toBe(revoked);
+      expect(screens.source).toContain(`.t${token}/`);
+      expect(view.textContent).not.toContain("Could not load the desktop.");
+      expect(view.textContent).not.toContain("Reconnect");
+      expect(calls("computer/boot")).toHaveLength(boots);
+      expect(calls("computer/takeover")).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps an unreachable screen's error while later reads rotate its token", async () => {
@@ -552,6 +699,7 @@ describe("computer screen", () => {
     const view = await render();
     expect(view.querySelector("section")).toBeNull();
 
+    expect(view.querySelector("iframe")?.dataset.pointerEvents).toBe("none");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); // KOALA: agent-desktop
     await act(async () => preview(view).click());
     await settle();
@@ -580,7 +728,12 @@ describe("computer screen", () => {
       '[aria-label="Bot screen preview"]',
     );
     expect(surface).toBeTruthy();
+    // KOALA: agent-desktop
+    expect(screens[0]?.dataset.pointerEvents).toBe("none");
+    const callsBefore = rpc.mock.calls.length;
     await act(async () => surface?.click());
+    expect(rpc.mock.calls).toHaveLength(callsBefore); // KOALA: agent-desktop
+    expect(injectJavaScript).not.toHaveBeenCalled();
     expect(calls("computer/takeover")).toEqual([]);
     expect(headerTakeControl?.dataset.prominence).toBe("primary");
     expect(view.querySelector("[data-keyboard-bar]")).toBeNull();
@@ -589,6 +742,8 @@ describe("computer screen", () => {
     await settle();
 
     expect(calls("computer/takeover")).toEqual([["computer/takeover", { botId: "bot-1" }]]);
+    expect(fullWindow?.querySelector("iframe")?.dataset.pointerEvents).toBe("auto"); // KOALA: agent-desktop
+    expect(injectJavaScript).toHaveBeenCalled();
     expect(fullWindow?.querySelector("iframe")?.getAttribute("data-elements-hidden")).toBe("false");
     expect(fullWindow?.querySelector("iframe")?.getAttribute("data-important")).toBe("auto");
     expect(fullWindow?.querySelector("[data-keyboard-bar]")).not.toBeNull();
@@ -632,6 +787,7 @@ describe("computer screen", () => {
     expect(statusLabel(view).parentElement?.dataset.direction).toBe("row");
     expect(statusLabel(view).dataset.flex).toBe("1");
     expect(statusLabel(view).dataset.alignSelf).toBeUndefined();
+    expect(takeControlButtons(view)[0]?.dataset.fill).toBe("false"); // KOALA: agent-desktop
   });
 
   it("puts Take control under the status once text reaches its largest size", async () => {
@@ -646,6 +802,7 @@ describe("computer screen", () => {
     expect(statusLabel(view).dataset.flex).toBeUndefined();
     expect(statusLabel(view).dataset.alignSelf).toBe("stretch");
     expect(row?.lastElementChild?.textContent).toBe("Take control");
+    expect(takeControlButtons(view)[0]?.dataset.fill).toBe("true"); // KOALA: agent-desktop
   });
 
   it("remounts the mode picker when the status row restacks, without side effects", async () => {
@@ -1475,6 +1632,136 @@ describe("computer screen", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  // KOALA: command-lab
+  describe("command preview on mobile", () => {
+    const labStatus = (mode: "team" | "dedicated"): ComputerStatus => ({
+      botId: "bot-1",
+      computerId: "computer-1",
+      mode,
+      kind: "docker",
+      state: "running",
+      controlHolder: "none",
+      controlBotId: null,
+      takeoverRequested: false,
+      screenAvailable: true,
+      screenWidth: 1280,
+      screenHeight: 800,
+      homeRevision: null,
+      busyBotName: null,
+      canUpdate: false,
+      terminalAvailable: false,
+      commandPreviewLab: true,
+    });
+
+    const buttonByLabel = (view: HTMLElement, label: string) =>
+      [...view.querySelectorAll("button")].find((button) => button.textContent === label);
+
+    it("confirms scroll, aborts immediately on Stop, keeps Stop across reload, and resets on close", async () => {
+      const viewUrl = "https://api.example.test/novnc/session/view/token-1/embed.html";
+      const renewedUrl = "https://api.example.test/novnc/session/view/token-2/embed.html";
+      let currentUrl = viewUrl;
+      let currentStatus = labStatus("dedicated");
+      const confirmRequests: Array<{ signal?: AbortSignal; resolve: () => void }> = [];
+      rpc.mockImplementation(
+        (method: string, _input?: unknown, opts?: { signal?: AbortSignal }) => {
+          if (method === "computer/status" || method === "computer/boot") {
+            return Promise.resolve(currentStatus);
+          }
+          if (method === "computer/screenUrl") return Promise.resolve({ url: currentUrl });
+          if (method === "computer/confirmCommand") {
+            return new Promise<Record<string, unknown>>((resolve) => {
+              confirmRequests.push({ signal: opts?.signal, resolve: () => resolve({ ok: true }) });
+            });
+          }
+          return Promise.resolve({});
+        },
+      );
+
+      const view = await render();
+      await act(async () =>
+        view.querySelector<HTMLButtonElement>('[aria-label="Open computer"]')?.click(),
+      );
+      await settle();
+
+      // Propose -> Confirm executes computer/confirmCommand without taking control.
+      expect(view.textContent).toContain("Test command");
+      await act(async () => buttonByLabel(view, "Scroll down")?.click());
+      expect(view.textContent).toContain("Proposed action");
+      expect(calls("computer/confirmCommand")).toHaveLength(0);
+      expect(calls("computer/takeover")).toHaveLength(0);
+
+      await act(async () => buttonByLabel(view, "Confirm")?.click());
+      expect(calls("computer/confirmCommand")).toHaveLength(1);
+      expect(calls("computer/takeover")).toHaveLength(0);
+      await act(async () => {
+        confirmRequests[0]?.resolve();
+        await Promise.resolve();
+      });
+      await settle();
+      expect(view.textContent).toContain("Test command");
+
+      // Propose -> Confirm -> immediate Stop aborts signal and survives background/reload renewal.
+      await act(async () => buttonByLabel(view, "Scroll down")?.click());
+      await act(async () => buttonByLabel(view, "Confirm")?.click());
+      await act(async () => buttonByLabel(view, "Stop")?.click());
+      expect(confirmRequests[1]?.signal?.aborted).toBe(true);
+      expect(view.textContent).toContain("Proposal cancelled");
+      await act(async () => {
+        confirmRequests[1]?.resolve();
+        await Promise.resolve();
+      });
+
+      // Returning from background reloads the WebView with a renewed screen URL: Stop stays.
+      currentUrl = renewedUrl;
+      foreground.value = false;
+      await render();
+      foreground.value = true;
+      await render();
+      await settle();
+      expect(view.textContent).toContain("Proposal cancelled");
+      expect(buttonByLabel(view, "Scroll down")).toBeUndefined();
+
+      // Closing and reopening the full-screen modal resets to ready.
+      await act(async () =>
+        view.querySelector<HTMLButtonElement>('[aria-label="Close computer"]')?.click(),
+      );
+      await settle();
+      currentStatus = labStatus("team");
+      await act(async () =>
+        view.querySelector<HTMLButtonElement>('[aria-label="Open computer"]')?.click(),
+      );
+      await settle();
+      expect(view.textContent).toContain("Test command");
+      expect(buttonByLabel(view, "Scroll down")).toBeDefined();
+    });
+
+    it("shows an error message on mobile when Confirm fails", async () => {
+      const viewUrl = "https://api.example.test/novnc/session/view/token-1/embed.html";
+      const currentStatus = labStatus("team");
+      rpc.mockImplementation((method: string) => {
+        if (method === "computer/status" || method === "computer/boot") {
+          return Promise.resolve(currentStatus);
+        }
+        if (method === "computer/screenUrl") return Promise.resolve({ url: viewUrl });
+        if (method === "computer/confirmCommand") {
+          return Promise.reject(new Error("Computer is updating."));
+        }
+        return Promise.resolve({});
+      });
+
+      const view = await render();
+      await act(async () =>
+        view.querySelector<HTMLButtonElement>('[aria-label="Open computer"]')?.click(),
+      );
+      await settle();
+
+      await act(async () => buttonByLabel(view, "Scroll down")?.click());
+      await act(async () => buttonByLabel(view, "Confirm")?.click());
+      await settle();
+      expect(view.textContent).toContain("Computer is updating.");
     });
   });
 });

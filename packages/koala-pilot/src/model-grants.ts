@@ -128,14 +128,20 @@ export async function companyModelIds(prisma: PrismaClient, actor: Scope, botId?
 }
 
 /** A personal connect or CLI probe stops when the company has turned personal models off. */
-export async function assertPersonalConnectionAllowed(prisma: PrismaClient, actor: Scope) {
-  if (!pilotEnabled()) return;
+export async function assertPersonalConnectionAllowed(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  actor: Scope,
+) {
   if (await personalConnectionsEnabled(prisma, actor)) return;
   throw new ClientError("FORBIDDEN", "L’azienda ha disattivato i modelli personali.");
 }
 
 /** Missing row means personal connections stay available. A hidden space is not a company block. */
-export async function personalConnectionsEnabled(prisma: PrismaClient, actor: Scope) {
+export async function personalConnectionsEnabled(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  actor: Scope,
+) {
+  if (!pilotEnabled()) return true;
   const [row] = await prisma.$queryRaw<{ enabled: boolean }[]>`
     SELECT d.organization_id IS NULL AS enabled
     FROM spaces s

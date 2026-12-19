@@ -22,14 +22,14 @@
     "./work-continuity": "./src/work-continuity.ts"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.11",
+    "@hono/node-server": "2.1.13",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@rakazo/adapter-kit": "workspace:*",
     "@rakazo/contracts": "workspace:*",
     "@rakazo/core": "workspace:*",
     "@rakazo/db": "workspace:*",
     "@rakazo/koala-brand": "workspace:*",
-    "hono": "4.13.24",
+    "hono": "4.13.27",
     "zod": "4.6.7"
   }
 }

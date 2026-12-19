@@ -35,8 +35,12 @@ exports.widget = (widget, app, files) => {
   );
   label(path.join(widget, "Info.plist"));
   label(path.join(widget, "HomeBots.swift"));
+  label(path.join(widget, "PageWidget.swift"));
   for (const file of files) label(path.join(app, file));
 };
+
+exports.watchAssets = (original) =>
+  process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? assets : original;
 
 exports.complications = (directory) => {
   if (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1") return;
@@ -51,4 +55,5 @@ exports.watch = (directory) => {
     path.join(directory, "WatchAssets.xcassets/AppIcon.appiconset/app-icon.png"),
   );
   label(path.join(directory, "RakazoWatch.swift"));
+  label(path.join(directory, "WatchCallScreen.swift"));
 };

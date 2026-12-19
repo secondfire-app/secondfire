@@ -14,6 +14,40 @@
     }
   },
   "en": {
+    "rVY3Bx": {
+      "message": "Test command",
+      "translation": "Test command"
+    },
+    "ZjOawn": {
+      "message": "Proposed action",
+      "translation": "Proposed action"
+    },
+    "vPfEyt": {
+      "message": "Scroll down one screen",
+      "translation": "Scroll down one screen"
+    },
+    "vbkWQs": {
+      "message": "Scroll down",
+      "translation": "Scroll down"
+    },
+    "N0ARH1": {
+      "message": "Proposal cancelled",
+      "translation": "Proposal cancelled"
+    },
+    "8x7Ln9": {
+      "message": "Stop",
+      "context": "computer command preview",
+      "translation": "Stop"
+    },
+    "H-LZ9l": {
+      "message": "Confirm",
+      "context": "computer command preview",
+      "translation": "Confirm"
+    },
+    "baPD5G": {
+      "message": "Could not run command",
+      "translation": "Could not run command"
+    },
     "6Qf1x4": {
       "message": "Preview only",
       "translation": "Preview only"
@@ -175,10 +209,6 @@
       "message": "Could not save the setting",
       "translation": "Could not save the setting"
     },
-    "8wu9lr": {
-      "message": "Queued",
-      "translation": "Queued"
-    },
     "bKg50a": {
       "message": "Clear",
       "context": "chat queue",
@@ -191,10 +221,6 @@
     "gDMCF2": {
       "message": "A subscription is required to use Rakazo.",
       "translation": "A subscription is required to use Secondfire."
-    },
-    "qefk2w": {
-      "message": "AI included with Rakazo",
-      "translation": "AI included with Secondfire"
     },
     "eP3GOS": {
       "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
@@ -383,21 +409,9 @@
       "message": "Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you can restore it from the encrypted archive.",
       "translation": "Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and you can restore it from the encrypted archive."
     },
-    "BBgsvW": {
-      "message": "Choose Point and Ask from the Rakazo tray icon.",
-      "translation": "Choose Point and Ask from the Secondfire tray icon."
-    },
-    "7suIv0": {
-      "message": "Click the Rakazo icon near the clock and choose Point and Ask.",
-      "translation": "Click the Secondfire icon near the clock and choose Point and Ask."
-    },
     "OJ0rSM": {
       "message": "Connect {calendarLabel} with an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
       "translation": "Connect {calendarLabel} with an app password made for Secondfire. Secondfire reads your upcoming meetings, and you choose which ones your bot joins."
-    },
-    "1I-5pu": {
-      "message": "Screen selections need a private chat. Click a bot’s name in Rakazo, then choose Settings → Conversations → Private per member.",
-      "translation": "Screen selections need a private chat. Click a bot’s name in Secondfire, then choose Settings → Conversations → Private per member."
     },
     "4VtFo_": {
       "message": "Use an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
@@ -410,6 +424,106 @@
     "6QZnLy": {
       "message": "Allow Rakazo to identify the text and controls you point to in other apps.",
       "translation": "Allow Secondfire to identify the text and controls you point to in other apps."
+    },
+    "ajUFrl": {
+      "message": "On your Home Screen, touch and hold, then choose Edit → Add Widget → Rakazo → Page. Edit the widget to select this page.",
+      "translation": "On your Home Screen, touch and hold, then choose Edit → Add Widget → Secondfire → Page. Edit the widget to select this page."
+    },
+    "mG4zBA": {
+      "message": "Try with Rakazo credits",
+      "translation": "Try with Secondfire credits"
+    },
+    "-VnHuW": {
+      "message": "Use your own AI account or API key. You can also try Rakazo with free starter credits, then connect your AI or buy more credits.",
+      "translation": "Use your own AI account or API key. You can also try Secondfire with free starter credits, then connect your AI or buy more credits."
+    },
+    "bkWiOe": {
+      "message": "You can try Rakazo with your credits. When they run out, connect your own AI or buy more credits.",
+      "translation": "You can try Secondfire with your credits. When they run out, connect your own AI or buy more credits."
+    },
+    "1F-DNi": {
+      "message": "Your plan requires your own AI. Rakazo credits are billed immediately and your current plan won’t renew.",
+      "translation": "Your plan requires your own AI. Secondfire credits are billed immediately and your current plan won’t renew."
+    },
+    "H18HXd": {
+      "message": "Done on your computer.",
+      "translation": "Done on your computer."
+    },
+    "9iTqeR": {
+      "message": "Declined on your computer.",
+      "translation": "Declined on your computer."
+    },
+    "K0aTjL": {
+      "message": "Proposal cancelled.",
+      "translation": "Proposal cancelled."
+    },
+    "ApCzFK": {
+      "message": "Replaced by your newer proposal.",
+      "translation": "Replaced by your newer proposal."
+    },
+    "JyLH/b": {
+      "message": "Watching has stopped.",
+      "translation": "Watching has stopped."
+    },
+    "ogar81": {
+      "message": "Could not watch this window.",
+      "translation": "Could not watch this window."
+    },
+    "EA3fqx": {
+      "message": "Waiting for a yes on your computer…",
+      "translation": "Waiting for a yes on your computer…"
+    },
+    "WEbNLL": {
+      "message": "Could not send that proposal.",
+      "translation": "Could not send that proposal."
+    },
+    "CG5oPl": {
+      "message": "Watch your computer",
+      "translation": "Watch your computer"
+    },
+    "qevw46": {
+      "message": "No computer is connected. Open the app on your computer first.",
+      "translation": "No computer is connected. Open the app on your computer first."
+    },
+    "s1CDLv": {
+      "message": "Your computers",
+      "translation": "Your computers"
+    },
+    "S24d1v": {
+      "message": "Confirm on your computer to start watching.",
+      "translation": "Confirm on your computer to start watching."
+    },
+    "pZTp7Y": {
+      "message": "Shared window",
+      "translation": "Shared window"
+    },
+    "Z43TDT": {
+      "message": "Tap to propose a click there. Your computer asks before doing it.",
+      "translation": "Tap to propose a click there. Your computer asks before doing it."
+    },
+    "2AejyA": {
+      "message": "Scroll up",
+      "translation": "Scroll up"
+    },
+    "978Vfm": {
+      "message": "Watch a shared window",
+      "translation": "Watch a shared window"
+    },
+    "rV6Xf_": {
+      "message": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu.",
+      "translation": "Point and Ask needs a private chat. For voice control, choose Live control from the Secondfire menu."
+    },
+    "3p-9XB": {
+      "message": "A reply from a Reserved chat stays in that chat, so it cannot become a page.",
+      "translation": "A reply from a Reserved chat stays in that chat, so it cannot become a page."
+    },
+    "-huo8y": {
+      "message": "Choose a bot chat for Live control.",
+      "translation": "Choose a bot chat for Live control."
+    },
+    "DMvuZ-": {
+      "message": "Live control needs a private chat with a bot.",
+      "translation": "Live control needs a private chat with a bot."
     }
   },
   "es": {
@@ -448,6 +562,40 @@
     }
   },
   "it": {
+    "rVY3Bx": {
+      "message": "Test command",
+      "translation": "Comando di prova"
+    },
+    "ZjOawn": {
+      "message": "Proposed action",
+      "translation": "Azione proposta"
+    },
+    "vPfEyt": {
+      "message": "Scroll down one screen",
+      "translation": "Scorri giù di una schermata"
+    },
+    "vbkWQs": {
+      "message": "Scroll down",
+      "translation": "Scorri in basso"
+    },
+    "N0ARH1": {
+      "message": "Proposal cancelled",
+      "translation": "Proposta annullata"
+    },
+    "8x7Ln9": {
+      "message": "Stop",
+      "context": "computer command preview",
+      "translation": "Stop"
+    },
+    "H-LZ9l": {
+      "message": "Confirm",
+      "context": "computer command preview",
+      "translation": "Conferma"
+    },
+    "baPD5G": {
+      "message": "Could not run command",
+      "translation": "Impossibile eseguire il comando"
+    },
     "6Qf1x4": {
       "message": "Preview only",
       "translation": "Solo anteprima"
@@ -1833,10 +1981,6 @@
       "message": "Could not save the setting",
       "translation": "Non è stato possibile salvare l'impostazione"
     },
-    "8wu9lr": {
-      "message": "Queued",
-      "translation": "In coda"
-    },
     "bKg50a": {
       "message": "Clear",
       "context": "chat queue",
@@ -1926,10 +2070,6 @@
       "message": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
       "translation": "L’abbinamento serve per usare Secondfire sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
     },
-    "qefk2w": {
-      "message": "AI included with Rakazo",
-      "translation": "IA inclusa con Secondfire"
-    },
     "E8fH_i": {
       "message": "Avatar Studio",
       "translation": "Studio avatar"
@@ -1957,10 +2097,6 @@
     "nZxY9J": {
       "message": "Email submitter",
       "translation": "Invia un’email a chi ha inviato la proposta"
-    },
-    "THVpUI": {
-      "message": "Generate a matching set",
-      "translation": "Genera una serie coordinata"
     },
     "Globe": {
       "message": "Globe",
@@ -2127,100 +2263,100 @@
       "translation": "Leggi e invia messaggi di Google Chat"
     },
     "secondfire.flame.calendar": {
-      "message": "Calendar",
-      "translation": "Agenda"
+      "message": "Rounded square",
+      "translation": "Quadrato arrotondato"
     },
     "secondfire.color.antique-rose": {
-      "message": "Antique rose",
-      "translation": "Rosa antico"
+      "message": "Violet",
+      "translation": "Viola"
     },
     "secondfire.flame.accounting": {
-      "message": "Accounting",
-      "translation": "Contabilità"
+      "message": "Circle",
+      "translation": "Cerchio"
     },
     "secondfire.color.sage": {
-      "message": "Sage",
-      "translation": "Salvia"
+      "message": "Sky blue",
+      "translation": "Azzurro"
     },
     "secondfire.flame.clients": {
-      "message": "Clients",
-      "translation": "Clienti"
+      "message": "Five-point star",
+      "translation": "Stella a cinque punte"
     },
     "secondfire.color.mauve": {
-      "message": "Mauve",
-      "translation": "Malva"
+      "message": "Emerald green",
+      "translation": "Verde smeraldo"
     },
     "secondfire.flame.deadlines": {
-      "message": "Deadlines",
-      "translation": "Scadenze"
+      "message": "Rounded triangle",
+      "translation": "Triangolo arrotondato"
     },
     "secondfire.color.terracotta": {
-      "message": "Terracotta",
-      "translation": "Terracotta"
+      "message": "Tangerine",
+      "translation": "Mandarino"
     },
     "secondfire.flame.contracts": {
-      "message": "Contracts",
-      "translation": "Contratti"
+      "message": "Arch",
+      "translation": "Arco"
     },
     "secondfire.color.lavender": {
-      "message": "Lavender",
-      "translation": "Lavanda"
+      "message": "Graphite gray",
+      "translation": "Grigio grafite"
     },
     "secondfire.flame.archive": {
-      "message": "Archive",
-      "translation": "Archivio"
+      "message": "Cloud",
+      "translation": "Nuvola"
     },
     "secondfire.color.denim": {
-      "message": "Denim",
-      "translation": "Denim"
+      "message": "White",
+      "translation": "Bianco"
     },
     "secondfire.flame.mail": {
-      "message": "Mail",
-      "translation": "Posta"
+      "message": "Four-point star",
+      "translation": "Stella a quattro punte"
     },
     "secondfire.color.ochre": {
-      "message": "Ochre",
-      "translation": "Ocra"
+      "message": "Sun yellow",
+      "translation": "Giallo sole"
     },
     "secondfire.flame.purchasing": {
-      "message": "Purchasing",
-      "translation": "Acquisti"
+      "message": "Bean",
+      "translation": "Fagiolo"
     },
     "secondfire.color.olive": {
-      "message": "Olive",
-      "translation": "Oliva"
+      "message": "Lime",
+      "translation": "Verde lime"
     },
     "secondfire.flame.quotes": {
-      "message": "Quotes",
-      "translation": "Preventivi"
+      "message": "Drop",
+      "translation": "Goccia"
     },
     "secondfire.color.petrol": {
-      "message": "Petrol",
-      "translation": "Petrolio"
+      "message": "Orchid",
+      "translation": "Orchidea"
     },
     "secondfire.flame.staff": {
-      "message": "Staff",
-      "translation": "Personale"
+      "message": "Flower",
+      "translation": "Fiore"
     },
     "secondfire.color.heather": {
-      "message": "Heather",
-      "translation": "Erica"
+      "message": "Coral red",
+      "translation": "Rosso corallo"
     },
     "secondfire.flame.projects": {
-      "message": "Projects",
-      "translation": "Progetti"
+      "message": "Vertical capsule",
+      "translation": "Capsula verticale"
     },
     "secondfire.color.slate": {
-      "message": "Slate",
-      "translation": "Ardesia"
+      "message": "Hot pink",
+      "translation": "Rosa acceso"
     },
     "secondfire.flame.support": {
-      "message": "Support",
-      "translation": "Assistenza"
+      "message": "Rounded plus sign",
+      "translation": "Segno più arrotondato"
     },
     "secondfire.color.jade": {
-      "message": "Jade",
-      "translation": "Giada"
+      "message": "Turquoise",
+      "translation": "Turchese"
     },
     "CF3BnG": {
       "message": "Organization members",
@@ -2242,21 +2378,9 @@
       "message": "Retrying the model request…",
       "translation": "Nuovo tentativo di richiesta al modello…"
     },
-    "BBgsvW": {
-      "message": "Choose Point and Ask from the Rakazo tray icon.",
-      "translation": "Scegli Indica e chiedi dall'icona di Secondfire nell'area di notifica."
-    },
-    "7suIv0": {
-      "message": "Click the Rakazo icon near the clock and choose Point and Ask.",
-      "translation": "Fai clic sull'icona di Secondfire vicino all'orologio e scegli Indica e chiedi."
-    },
     "OJ0rSM": {
       "message": "Connect {calendarLabel} with an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
       "translation": "Collega {calendarLabel} con una password per l'app creata per Secondfire. Secondfire legge le tue prossime riunioni e tu scegli a quali partecipa il tuo bot."
-    },
-    "1I-5pu": {
-      "message": "Screen selections need a private chat. Click a bot’s name in Rakazo, then choose Settings → Conversations → Private per member.",
-      "translation": "Le selezioni dello schermo richiedono una chat privata. Fai clic sul nome di un bot in Secondfire, poi scegli Impostazioni → Conversazioni → Privato per membro."
     },
     "4VtFo_": {
       "message": "Use an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
@@ -2269,6 +2393,106 @@
     "6QZnLy": {
       "message": "Allow Rakazo to identify the text and controls you point to in other apps.",
       "translation": "Consenti a Secondfire di riconoscere il testo e i controlli che indichi nelle altre app."
+    },
+    "ajUFrl": {
+      "message": "On your Home Screen, touch and hold, then choose Edit → Add Widget → Rakazo → Page. Edit the widget to select this page.",
+      "translation": "Nella schermata Home, tieni premuto, poi scegli Modifica → Aggiungi widget → Secondfire → Pagina. Modifica il widget per selezionare questa pagina."
+    },
+    "mG4zBA": {
+      "message": "Try with Rakazo credits",
+      "translation": "Prova con i crediti Secondfire"
+    },
+    "-VnHuW": {
+      "message": "Use your own AI account or API key. You can also try Rakazo with free starter credits, then connect your AI or buy more credits.",
+      "translation": "Usa il tuo account AI o la tua chiave API. Puoi anche provare Secondfire con i crediti iniziali gratuiti, poi collegare la tua AI o acquistare altri crediti."
+    },
+    "bkWiOe": {
+      "message": "You can try Rakazo with your credits. When they run out, connect your own AI or buy more credits.",
+      "translation": "Puoi provare Secondfire con i tuoi crediti. Quando finiscono, collega la tua AI o acquista altri crediti."
+    },
+    "1F-DNi": {
+      "message": "Your plan requires your own AI. Rakazo credits are billed immediately and your current plan won’t renew.",
+      "translation": "Il tuo piano richiede la tua AI. I crediti Secondfire vengono fatturati subito e il tuo piano attuale non verrà rinnovato."
+    },
+    "H18HXd": {
+      "message": "Done on your computer.",
+      "translation": "Fatto sul computer."
+    },
+    "9iTqeR": {
+      "message": "Declined on your computer.",
+      "translation": "Rifiutato sul computer."
+    },
+    "K0aTjL": {
+      "message": "Proposal cancelled.",
+      "translation": "Proposta annullata."
+    },
+    "ApCzFK": {
+      "message": "Replaced by your newer proposal.",
+      "translation": "Sostituita dalla tua proposta più recente."
+    },
+    "JyLH/b": {
+      "message": "Watching has stopped.",
+      "translation": "Visione terminata."
+    },
+    "ogar81": {
+      "message": "Could not watch this window.",
+      "translation": "Impossibile guardare questa finestra."
+    },
+    "EA3fqx": {
+      "message": "Waiting for a yes on your computer…",
+      "translation": "In attesa del sì sul computer…"
+    },
+    "WEbNLL": {
+      "message": "Could not send that proposal.",
+      "translation": "Impossibile inviare la proposta."
+    },
+    "CG5oPl": {
+      "message": "Watch your computer",
+      "translation": "Guarda il computer"
+    },
+    "qevw46": {
+      "message": "No computer is connected. Open the app on your computer first.",
+      "translation": "Nessun computer collegato. Apri prima l’app sul computer."
+    },
+    "s1CDLv": {
+      "message": "Your computers",
+      "translation": "I tuoi computer"
+    },
+    "S24d1v": {
+      "message": "Confirm on your computer to start watching.",
+      "translation": "Conferma sul computer per iniziare a guardare."
+    },
+    "pZTp7Y": {
+      "message": "Shared window",
+      "translation": "Finestra condivisa"
+    },
+    "Z43TDT": {
+      "message": "Tap to propose a click there. Your computer asks before doing it.",
+      "translation": "Tocca per proporre un clic in quel punto. Il computer chiede conferma prima di farlo."
+    },
+    "2AejyA": {
+      "message": "Scroll up",
+      "translation": "Scorri in alto"
+    },
+    "978Vfm": {
+      "message": "Watch a shared window",
+      "translation": "Guarda una finestra condivisa"
+    },
+    "rV6Xf_": {
+      "message": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu.",
+      "translation": "Indica e chiedi richiede una chat privata. Per il controllo vocale, scegli Controllo Live dal menu di Secondfire."
+    },
+    "3p-9XB": {
+      "message": "A reply from a Reserved chat stays in that chat, so it cannot become a page.",
+      "translation": "Una risposta di una chat Riservata resta in quella chat, quindi non può diventare una pagina."
+    },
+    "-huo8y": {
+      "message": "Choose a bot chat for Live control.",
+      "translation": "Scegli la chat di un agente per il Controllo Live."
+    },
+    "DMvuZ-": {
+      "message": "Live control needs a private chat with a bot.",
+      "translation": "Il Controllo Live richiede una chat privata con un agente."
     }
   },
   "ja": {

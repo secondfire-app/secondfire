@@ -2,6 +2,7 @@ import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
 import {
+  activeThreadRuns,
   buildComposerMentionOptions,
   // KOALA: flames
   isRunWaitingOnUser,
@@ -18,7 +19,9 @@ import {
 } from "@rakazo/core";
 import { cronLabels } from "@rakazo/i18n/cron";
 import { imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
+import { replyPageDescription } from "@rakazo/i18n/page-review";
 import { modelRetryLabel } from "@rakazo/i18n/run-error";
+import { workingFallback } from "@rakazo/i18n/working-label";
 import { chatUserBubbleColors, resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
@@ -103,6 +106,8 @@ import { FailedSendBubble } from "./failed-send-bubble";
 import { createThreadHeaderStyles } from "./header/thread-header-styles";
 import { QuoteSheet } from "./quote-sheet";
 import { SelectionBar } from "./selection-bar";
+import { useThreadCart } from "./thread-cart";
+import { ThreadCartContext } from "./thread-cart-context";
 import { ThreadComposerDock } from "./thread-composer-dock";
 import { ThreadEdgeFade } from "./thread-edge-fade";
 import { ThreadErrorNotice, ThreadFetchErrorNotice } from "./thread-error-notice";
@@ -113,13 +118,8 @@ import { useThreadPins } from "./thread-pins";
 import { useLatestRowActions, useThreadRows } from "./thread-rows";
 import { useThreadRunError } from "./thread-run-error";
 // KOALA: work-continuity
-import {
-  KoalaThreadNotice,
-  KoalaWorkStatusLine,
-  koalaHeaderClearance,
-  koalaWorkStatusTop,
-} from "./thread-screen-koala"; // KOALA: johnny
-import { useKoalaThreadScreen } from "./use-koala-thread-screen"; // KOALA: johnny
+import { KoalaThreadNotice, KoalaWorkStatusLine } from "./thread-screen-koala"; // KOALA: johnny
+import { useKoalaThreadScreen, useKoalaWorkStatus } from "./use-koala-thread-screen"; // KOALA: johnny
 
 function isActiveStatus(status: string | undefined): boolean {
   return isRunWorking(status) || isRunWaitingOnUser(status);
@@ -144,7 +144,10 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const { inboxShown, contentWidth: windowWidth } = useSplitView();
   const nativeHeaderHeight = useHeaderHeight();
   const headerHeight = threadHeaderFloats() ? nativeHeaderHeight : 0;
-  let headerClearance = threadHeaderClearance(headerHeight); // KOALA: work-continuity
+  const call = useCallSession();
+  const headerClearance = threadHeaderClearance(
+    headerHeight + (call && Platform.OS === "ios" ? 88 : 0),
+  );
   const insets = useSafeAreaInsets();
   // An unfolded or tablet window keeps messages and the composer in a centred reading column.
   const columnInsets = readableGutters(windowWidth, {
@@ -174,9 +177,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const readOnly = readOnlyParam === "1";
   const requestedThreadId = typeof threadId === "string" && threadId ? threadId : undefined;
   const inGroup = Boolean(groupId);
-  headerClearance = koalaHeaderClearance(headerHeight, !inGroup); // KOALA: work-continuity
   useLiveStream(focused);
-  const call = useCallSession();
   const rootAvoidsKeyboard = useContext(CallKeyboardContext);
   const contentBottomInset = useContentBottomInset();
   const onCall = Boolean(botId) && call?.botId === botId;
@@ -184,19 +185,23 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   // The composer floats over the list, which scrolls underneath; this keeps the newest message
   // clear of it. A read-only chat has no composer.
   const [dockHeight, setDockHeight] = useState(0);
+  // KOALA: work-continuity
+  const [statusHeight, setStatusHeight] = useState(0);
+  const statusInset = rootAvoidsKeyboard ? 0 : Math.max(contentBottomInset, 8);
+  const controlsHeight = dockHeight + (statusHeight ? statusHeight + statusInset : 0);
   const activeDockHeight = useContext(ThreadDockHeightContext);
   useLayoutEffect(() => {
     if (!focused || !activeDockHeight) return;
-    activeDockHeight.value = dockHeight;
+    activeDockHeight.value = controlsHeight; // KOALA: work-continuity
     return () => {
       activeDockHeight.value = 0;
     };
-  }, [activeDockHeight, dockHeight, focused]);
+  }, [activeDockHeight, controlsHeight, focused]); // KOALA: work-continuity
   const keyboard = useThreadKeyboard({ restoreOnFocus: Platform.OS === "android" });
   const keyboardPadding = useAnimatedStyle(() => ({
     paddingBottom: rootAvoidsKeyboard ? 0 : keyboard.height.value,
   }));
-  const bottomInset = Math.max(dockHeight, readOnly ? contentBottomInset : 0);
+  const bottomInset = Math.max(dockHeight, readOnly && !statusHeight ? contentBottomInset : 0); // KOALA: work-continuity
   const activeBotId = useRef(botId);
   activeBotId.current = botId;
   const activeGroupId = useRef(groupId);
@@ -238,6 +243,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     readOnly,
     displayedSeq,
     snapshotReady: snap !== null,
+    hasNewerMessages: pinnedNewerCursor !== null,
   });
   const markCaughtUp = () => setReadBoundary({ visit: readVisit.current.visit, seq: null });
   const artifactTarget: MobileArtifactTarget | undefined = groupId
@@ -281,6 +287,13 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       currentBot?.threadId);
   // The bot's thread on screen; switching between its shared and private chats changes it.
   const shownThreadId = groupId ? undefined : shownBotThreadId(botId, snap, chatThreadId);
+  // KOALA: work-continuity
+  const workStatus = useKoalaWorkStatus(
+    !inGroup && typeof botId === "string" ? botId : undefined,
+    shownThreadId ?? "",
+    `${snap?.messages.length ?? 0}:${snap?.run?.status ?? ""}`,
+    uploadConfig,
+  );
   const shownThreadIdRef = useRef(shownThreadId);
   shownThreadIdRef.current = shownThreadId;
   const draftScope = useMemo(
@@ -370,7 +383,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   useEffect(() => {
     if (focused && retryLabel) announceToScreenReader(retryLabel);
   }, [focused, retryLabel]);
-  const workingRoutine = workingRoutineName(snap?.activeRuns ?? (snap?.run ? [snap.run] : []));
+  const workingRuns = activeThreadRuns(snap ?? null).filter((run) => isRunWorking(run.status));
+  const workingRoutine = workingRoutineName(workingRuns);
   const userBubble = useMemo(
     () => (!inGroup && titleBot ? chatUserBubbleColors(titleBot.color, titleBot.id) : undefined),
     [inGroup, titleBot?.color, titleBot?.id],
@@ -560,6 +574,16 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     readOnly,
     jump,
   });
+  const cart = useThreadCart({
+    target: groupId ? { groupId } : { botId },
+    expectedThreadId:
+      snap && (groupId ? snap.groupId === groupId : botId && snap.botId === botId)
+        ? snap.threadId
+        : undefined,
+    focused: focused && foreground,
+    readOnly,
+    checkoutComposer: showingSaved || selection.ids ? undefined : composer.checkoutComposer,
+  });
 
   const headerOptions = useThreadHeader({
     threadId: shownThreadId,
@@ -575,6 +599,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     canManageAccess: currentBot?.canManageAccess,
     composingBots,
     onShowPins: pins.show,
+    onShowCart: cart.show,
+    cartCount: cart.count,
     onCleared: history.clear,
   });
 
@@ -582,12 +608,23 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     save: () => refresh(),
     onFailed: (err) => setFetchError(errorText(err)),
   });
+  const replyPage = useSave({
+    save: (messageId: string, send) =>
+      send("threads/createReplyPage", { ...(groupId ? { groupId } : { botId }), messageId }),
+    onSaved: ({ pageId }) => router.push({ pathname: "/page-share", params: { pageId } }),
+    onFailed: (error) => Alert.alert(t`Could not create page`, errorText(error, t`Try again.`)),
+  });
   const skipImage = useSave<{ messageId: string; artifactId: string }>({
     save: (input, send) =>
       send("threads/skipImage", { ...(groupId ? { groupId } : { botId }), ...input }),
     onFailed: (error) => Alert.alert(imageSkipFailedLabel(), errorText(error, t`Try again.`)),
   });
   const rowActions = useLatestRowActions({
+    sharePage: (id, hasChart) =>
+      Alert.alert(t`Create a private page?`, replyPageDescription(hasChart), [
+        { text: t`Cancel`, style: "cancel" },
+        { text: t`Create page`, onPress: () => replyPage.run(id) },
+      ]),
     skipImage: skipImage.run,
     helperToggle: scroll.helperToggle,
     reply: replyToMessage,
@@ -689,15 +726,13 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         : [];
   const workingFooter = (
     <ThreadWorkingFooter
+      startedAt={workingRuns.length === 1 ? workingRuns[0]?.startedAt : undefined}
       bots={workingBots.map((bot) => ({
         ...bot,
         composing: composingBots.split(",").includes(bot.id),
       }))}
       atBottom={!scroll.state.detached}
-      label={
-        activityLine ??
-        (workingRoutine ? t`Running ${ph({ name: workingRoutine })}…` : t`Thinking…`)
-      }
+      label={activityLine ?? workingFallback(snap?.messages ?? [], workingRoutine)}
     />
   );
 
@@ -714,7 +749,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       key={attempt.clientNonce}
       attempt={attempt}
       needsModel={needsModel}
-      onRetry={() => composer.retry(attempt)}
+      onRetry={readOnly ? undefined : () => composer.retry(attempt)}
       onDelete={() => feedback.discard(attempt)}
       userBubble={userBubble}
     />
@@ -735,150 +770,159 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   );
 
   return (
-    <Animated.View style={[{ flex: 1, backgroundColor: tokens.background }, keyboardPadding]}>
-      <Stack.Screen options={headerOptions} />
-      {/* The keyboard's padding shrinks this, so the floating composer rides above it. */}
-      <View style={{ flex: 1 }}>
-        <NewestPageCards.Provider value={newestPages}>
-          <ThreadMessageList
-            scroll={scroll}
-            pinnedListHandlers={paging.pinnedListHandlers}
-            threadKey={threadKey}
-            headerClearance={headerClearance}
-            bottomInset={bottomInset}
-            columnPadding={columnPadding}
-            visibleMessages={visibleMessages}
-            liveItems={liveItems}
-            renderItem={renderItem}
-            renderMessageRow={renderMessageRow}
-            extraData={listExtraData}
-            loadEarlierControl={loadEarlierControl}
-            failedSendBubbles={failedSendBubbles}
-            // KOALA: johnny
-            errorNotice={
-              <KoalaThreadNotice showReview={koala.showReview} color={tokens.mutedForeground}>
-                {errorNotice}
-              </KoalaThreadNotice>
-            }
-            workingFooter={workingFooter}
-            loadingNewer={paging.loadingNewer}
-            showLatest={showLatest}
-          />
-        </NewestPageCards.Provider>
-        {/* KOALA: work-continuity */}
-        {typeof botId === "string" && botId && !groupId ? (
-          <KoalaWorkStatusLine
-            botId={botId}
-            threadId={shownThreadId ?? ""}
-            revision={`${snap?.messages.length ?? 0}:${snap?.run?.status ?? ""}`}
-            top={koalaWorkStatusTop(headerHeight)} // KOALA: work-continuity
-          />
-        ) : null}
-        {headerHeight > 0 ? (
-          // Ends halfway down the floating header's 44pt pills.
-          <ThreadEdgeFade
-            edge="top"
-            style={{ height: headerHeight - THREAD_HEADER_PILL_BOTTOM_INSET - 22 }}
-          />
-        ) : null}
-        {/* Shrinks (the suggestion lists scroll) so the input and Send stay above the keyboard. */}
-        <ThreadComposerDock
-          hidden={readOnly}
-          keyboardProgress={keyboard.progress}
-          columnPadding={columnPadding}
-          notice={
-            <ThreadFetchErrorNotice
-              error={error}
-              showingSaved={showingSaved && errorFromFetch}
-              retry={
-                errorFromFetch && (showingSaved || !snap)
-                  ? { onPress: () => retryRefresh.run(), busy: retryRefresh.pending }
-                  : undefined
+    <ThreadCartContext value={cart.context}>
+      <Animated.View style={[{ flex: 1, backgroundColor: tokens.background }, keyboardPadding]}>
+        <Stack.Screen options={headerOptions} />
+        {/* The keyboard's padding shrinks this, so the floating composer rides above it. */}
+        <View style={{ flex: 1 }}>
+          <NewestPageCards.Provider value={newestPages}>
+            <ThreadMessageList
+              scroll={scroll}
+              pinnedListHandlers={paging.pinnedListHandlers}
+              threadKey={threadKey}
+              headerClearance={headerClearance}
+              bottomInset={bottomInset}
+              columnPadding={columnPadding}
+              visibleMessages={visibleMessages}
+              liveItems={liveItems}
+              renderItem={renderItem}
+              renderMessageRow={renderMessageRow}
+              extraData={listExtraData}
+              loadEarlierControl={loadEarlierControl}
+              failedSendBubbles={failedSendBubbles}
+              // KOALA: johnny
+              errorNotice={
+                <KoalaThreadNotice showReview={koala.showReview} color={tokens.mutedForeground}>
+                  {errorNotice}
+                </KoalaThreadNotice>
               }
+              workingFooter={workingFooter}
+              loadingNewer={paging.loadingNewer}
+              showLatest={showLatest}
             />
-          }
-          onHeight={setDockHeight}
-          replyTarget={replyTarget}
-          authorOf={(message) =>
-            messageAuthorName(
-              message ?? {},
-              userId,
-              (replyBotId) => botDisplayName(snap?.members, mentionBots, replyBotId) ?? displayName,
-              { you: t`You`, bot: t`Bot` },
-            )
-          }
-          replyQuotes={replyQuotes}
-          onRemoveQuote={composer.removeQuote}
-          onCommentQuote={composer.setQuoteComment}
-          threadTarget={artifactTarget}
-          onDismissReply={() => replyToMessage(null)}
-          attachmentNotice={attachments.attachmentNotice}
-          attachments={attachments.activePendingAttachments}
-          selectionBar={
-            selection.ids ? (
-              <SelectionBar
-                count={selection.count}
-                onCancel={selection.cancel}
-                onCopy={() => void selection.copy()}
+          </NewestPageCards.Provider>
+          {headerHeight > 0 ? (
+            // Ends halfway down the floating header's 44pt pills.
+            <ThreadEdgeFade
+              edge="top"
+              style={{ height: headerHeight - THREAD_HEADER_PILL_BOTTOM_INSET - 22 }}
+            />
+          ) : null}
+          {/* Shrinks (the suggestion lists scroll) so the input and Send stay above the keyboard. */}
+          <ThreadComposerDock
+            hidden={readOnly}
+            hasFooter={Boolean(workStatus)} // KOALA: work-continuity
+            keyboardProgress={keyboard.progress}
+            columnPadding={columnPadding}
+            notice={
+              <ThreadFetchErrorNotice
+                error={error}
+                showingSaved={showingSaved && errorFromFetch}
+                retry={
+                  errorFromFetch && (showingSaved || !snap)
+                    ? { onPress: () => retryRefresh.run(), busy: retryRefresh.pending }
+                    : undefined
+                }
               />
-            ) : undefined
-          }
-          onRemoveAttachment={(id) =>
-            attachments.setPendingAttachments((current) => current.filter((item) => item.id !== id))
-          }
-        >
-          <ThreadComposer
-            key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}
-            ref={composer.composerRef}
-            draftScope={draftScope}
-            // KOALA: local-voice
-            {...koala.voice}
-            agentSkills={agentSkills}
-            composerMentionTargets={composerMentionTargets}
-            onMentionRequested={handleMentionRequested}
-            composerPrompt={composerPrompt}
-            replyTargetId={replyTarget?.id}
-            replyQuotes={replyQuotes.map(({ message, text, comment }) => ({
-              messageId: message.id,
-              text,
-              ...(comment ? { comment } : {}),
-            }))}
-            attachmentIds={attachments.activePendingAttachments.map((attachment) => attachment.id)}
-            botId={botId}
-            onCall={call !== null}
-            // Until the bot's chat is known, a send could land in a chat a mode switch replaced.
-            sending={attachments.shareImporting || Boolean(botId && !shownThreadId)}
-            styles={styles}
-            attachActions={attachments.attachActions}
-            attachFrom={attachments.attachFrom}
-            send={composer.send}
-            startVoiceCall={startVoiceCall}
-            onSlashAction={composer.runSlashAction}
-            onEmptied={composer.composerEmptied}
-            model={composerModel}
-          />
-        </ThreadComposerDock>
-      </View>
-      {selectableText !== null ? (
-        <SelectTextSheet text={selectableText} onClose={() => setSelectableText(null)} />
-      ) : null}
-      <RunErrorSheet
-        details={detailsOpen ? runError : null}
-        summary={normalizedRunError?.summary}
-        onClose={() => setDetailsOpen(false)}
-        action={runErrorAction}
-        retry={visibleRetry}
-      />
-      {quoteTarget ? (
-        <QuoteSheet
-          message={quoteTarget}
-          onCancel={() => setQuoteTarget(null)}
-          onQuote={(excerpt) => {
-            composer.addQuote(quoteTarget, excerpt);
-            setQuoteTarget(null);
-          }}
+            }
+            onHeight={setDockHeight}
+            replyTarget={replyTarget}
+            authorOf={(message) =>
+              messageAuthorName(
+                message ?? {},
+                userId,
+                (replyBotId) =>
+                  botDisplayName(snap?.members, mentionBots, replyBotId) ?? displayName,
+                { you: t`You`, bot: t`Bot` },
+              )
+            }
+            replyQuotes={replyQuotes}
+            onRemoveQuote={composer.removeQuote}
+            onCommentQuote={composer.setQuoteComment}
+            threadTarget={artifactTarget}
+            onDismissReply={() => replyToMessage(null)}
+            attachmentNotice={attachments.attachmentNotice}
+            attachments={attachments.activePendingAttachments}
+            selectionBar={
+              selection.ids ? (
+                <SelectionBar
+                  count={selection.count}
+                  onCancel={selection.cancel}
+                  onCopy={() => void selection.copy()}
+                />
+              ) : undefined
+            }
+            onRemoveAttachment={(id) =>
+              attachments.setPendingAttachments((current) =>
+                current.filter((item) => item.id !== id),
+              )
+            }
+          >
+            <ThreadComposer
+              key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}
+              ref={composer.composerRef}
+              draftScope={draftScope}
+              // KOALA: local-voice
+              {...koala.voice}
+              agentSkills={agentSkills}
+              composerMentionTargets={composerMentionTargets}
+              onMentionRequested={handleMentionRequested}
+              composerPrompt={composerPrompt}
+              replyTargetId={replyTarget?.id}
+              replyQuotes={replyQuotes.map(({ message, text, comment }) => ({
+                messageId: message.id,
+                text,
+                ...(comment ? { comment } : {}),
+              }))}
+              attachmentIds={attachments.activePendingAttachments.map(
+                (attachment) => attachment.id,
+              )}
+              botId={botId}
+              onCall={call !== null}
+              // Until the bot's chat is known, a send could land in a chat a mode switch replaced.
+              sending={attachments.shareImporting || Boolean(botId && !shownThreadId)}
+              styles={styles}
+              attachActions={attachments.attachActions}
+              attachFrom={attachments.attachFrom}
+              send={composer.send}
+              startVoiceCall={startVoiceCall}
+              onSlashAction={composer.runSlashAction}
+              onEmptied={composer.composerEmptied}
+              model={composerModel}
+            />
+          </ThreadComposerDock>
+        </View>
+        {/* KOALA: work-continuity */}
+        <KoalaWorkStatusLine
+          label={workStatus}
+          focused={focused && foreground}
+          columnPadding={columnPadding}
+          keyboardProgress={keyboard.progress}
+          restingInset={statusInset}
+          onHeight={setStatusHeight}
         />
-      ) : null}
-    </Animated.View>
+        {selectableText !== null ? (
+          <SelectTextSheet text={selectableText} onClose={() => setSelectableText(null)} />
+        ) : null}
+        <RunErrorSheet
+          details={detailsOpen ? runError : null}
+          summary={normalizedRunError?.summary}
+          onClose={() => setDetailsOpen(false)}
+          action={runErrorAction}
+          retry={visibleRetry}
+        />
+        {quoteTarget ? (
+          <QuoteSheet
+            message={quoteTarget}
+            onCancel={() => setQuoteTarget(null)}
+            quotes={replyQuotes}
+            onQuote={(excerpt, comment) => {
+              composer.addQuote(quoteTarget, excerpt, comment);
+              setQuoteTarget(null);
+            }}
+          />
+        ) : null}
+      </Animated.View>
+    </ThreadCartContext>
   );
 }

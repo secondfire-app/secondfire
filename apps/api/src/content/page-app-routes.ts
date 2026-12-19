@@ -13,6 +13,7 @@ import { abortableDelay, ClientError } from "@rakazo/core";
 import { assertSpaceNotPaused, IsolationError, pageChangesScope, runAsTenant } from "@rakazo/db";
 import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { bestEffort } from "@rakazo/logging";
+import { widgetValues } from "@rakazo/page-kit/compile";
 import type { Context, Hono } from "hono";
 import { clientErrorStatus } from "../client-error-status.js";
 import { readBoundedBody } from "../http/http-body.js";
@@ -35,7 +36,7 @@ import {
   storedPageBinding,
 } from "./page-source.js";
 import { mountPageWebApp, PAGE_APP_HEADERS } from "./page-web-app.js";
-import { getPage } from "./pages.js";
+import { getPage, getPageSummary, storedWidget } from "./pages.js";
 
 const MINUTE_MS = 60_000;
 const REQUESTS_PER_APP_PER_MINUTE = 600;
@@ -69,7 +70,11 @@ export function mountPageAppRoutes(
   ): Promise<Response> {
     // KOALA: web-alias-access
     if (currentWebAliasAccess()) {
-      return c.json({ error: "This surface is not available on this address." }, 403, PAGE_APP_HEADERS);
+      return c.json(
+        { error: "This surface is not available on this address." },
+        403,
+        PAGE_APP_HEADERS,
+      );
     }
     if (addresses(throttleKey(clientIp(c))) > REQUESTS_PER_IP_PER_MINUTE)
       return c.json({ error: "Too many requests" }, 429, {
@@ -128,6 +133,38 @@ export function mountPageAppRoutes(
       });
       const view: PageAppView = { appId: access.appId, page, approved: access.abilities };
       return c.json(view, 200, PAGE_APP_HEADERS);
+    }),
+  );
+
+  app.get(`${PAGE_APP_API_PATH}/widget`, (c) =>
+    withApp(c, async (access, stillAuthorized) => {
+      const { actor, pageId } = access;
+      const page = await getPageSummary(deps.prisma, actor, pageId);
+      const version = page.currentVersion;
+      const stored =
+        page.visibility === "private" &&
+        (await deps.prisma.pageVersion.findUnique({
+          where: { pageId_version: { pageId, version } },
+          select: { source: true },
+        }));
+      const widget = stored && storedWidget(stored.source);
+      if (!widget || widget.binding !== c.req.query("binding"))
+        return c.json({ error: "Update widget in Rakazo" }, 409, PAGE_APP_HEADERS);
+      const reading = widget.live
+        ? await pageSourceReader(deps)(actor, { pageId, version, sourceId: widget.id })
+        : { value: widget.snapshot, asOf: page.updatedAt };
+      if (!(await stillAuthorized()))
+        return c.json({ error: "Unauthorized" }, 401, PAGE_APP_HEADERS);
+      return c.json(
+        {
+          title: page.title,
+          layout: widget.layout,
+          items: widgetValues(widget, reading.value),
+          asOf: reading.asOf,
+        },
+        200,
+        PAGE_APP_HEADERS,
+      );
     }),
   );
 

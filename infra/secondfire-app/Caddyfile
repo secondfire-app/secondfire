@@ -1,0 +1,48 @@
+{
+    admin off
+    auto_https off
+    persist_config off
+}
+
+:8080 {
+    @secondfire host secondfire.app
+    handle @secondfire {
+        @desktopSetupProbe {
+            method POST
+            path /rpc/health
+        }
+        handle @desktopSetupProbe {
+            header Content-Type "application/json; charset=utf-8"
+            header Cache-Control "no-store"
+            respond "{\"json\":{\"ok\":true,\"version\":\"0.32.0\"}}" 200
+        }
+
+        header {
+            X-Robots-Tag "noindex, nofollow"
+            Cache-Control "no-store"
+            Referrer-Policy "no-referrer"
+        }
+
+        @public path / /en/ /_astro/* /secondfire/* /robots.txt /sitemap-index.xml /sitemap-0.xml
+        handle @public {
+            @write not method GET HEAD
+            respond @write 405
+            root * /srv/static
+            file_server
+        }
+
+        @app path /app /app/* /sign-in /sign-in/email /forgot-password /reset-password /join/* /assets/* /api/* /rpc/* /computer-screen/* /novnc/* /downloads/desktop/*
+        handle @app {
+            reverse_proxy koala-team-caddy-1:5173 {
+                header_up Host secondfire.app
+                header_up X-Forwarded-Host secondfire.app
+                header_up X-Forwarded-Proto https
+                header_up -Forwarded
+            }
+        }
+
+        respond 404
+    }
+
+    respond 404
+}

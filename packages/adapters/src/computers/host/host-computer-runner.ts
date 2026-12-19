@@ -18,6 +18,7 @@ import {
   hostComputerRequestPool,
   isHostComputerLifecycle,
 } from "./host-computer-protocol.js";
+import { dispatchWindowWatch } from "./koala-window-watch-host.js"; // KOALA: own-window-watch
 
 /** Where one request's frames go. A write may wait for the transport to drain. */
 export interface HostComputerSink {
@@ -91,12 +92,22 @@ export function createHostComputerRunner(options: {
     const computer = ref(input.botId);
     const scope = { botId: input.botId, signal: context.signal };
     switch (input.method) {
+      // KOALA: own-window-watch
+      case "windowWatch":
+      case "windowWatchPropose":
+      case "windowWatchStop":
+        yield* dispatchWindowWatch(input, context.signal);
+        break;
       case "browserEgressStatus":
         yield (await options.browserEgressStatus?.(input)) ?? null;
         break;
       case "browserEgress":
         if (!options.browserEgress) throw new Error("Browser routing is unavailable");
         await options.browserEgress(input, context.signal);
+        break;
+      case "screenSession":
+        yield (await screen().liveSession?.(input.liveGrant, context.signal, input.switchTo)) ??
+          null;
         break;
       case "screenCheck":
         yield screen().hasLiveGrant?.(input.liveGrant, input.app) === true;

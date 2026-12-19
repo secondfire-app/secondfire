@@ -1,3 +1,7 @@
+import { WORK_FILE_TYPES } from "./koala-work-files.js"; // KOALA: work-files
+
+export * from "./koala-work-files.js"; // KOALA: work-files
+
 /** Default for deployments and clients connected to older servers. */
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const ATTACHMENT_MAX_COUNT = 4;
@@ -8,6 +12,8 @@ export const ATTACHMENT_IMAGE_MAX_EDGE = 1_600;
 export const ATTACHMENT_IMAGE_QUALITY = 0.7;
 export const ARTIFACT_NAME_MAX_LENGTH = 255;
 export const ARTIFACT_DESCRIPTION_MAX_LENGTH = 280;
+/** Files one bulk delete removes. */
+export const ARTIFACT_REMOVE_MANY_MAX = 100;
 /** Base64 expands payload by 4/3; cap before decode to reject oversize uploads cheaply. */
 export const ATTACHMENT_MAX_BASE64_LENGTH = Math.ceil(ATTACHMENT_MAX_BYTES / 3) * 4;
 
@@ -58,6 +64,7 @@ export const ATTACHMENT_ARCHIVE_MIME_TYPES = [
 
 export const ATTACHMENT_FILE_MIME_TYPES = [
   ...ATTACHMENT_AUDIO_MIME_TYPES,
+  ...WORK_FILE_TYPES, // KOALA: work-files
   "video/mp4",
   "video/quicktime",
   "video/3gpp",

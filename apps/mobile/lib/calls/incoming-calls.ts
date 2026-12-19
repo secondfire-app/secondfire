@@ -5,11 +5,13 @@ import {
   abortableDelay,
   callIsRinging,
   isRetryableError,
+  newClientId,
   nextIncomingCall,
   reconnectDelayMs,
   respondToIncomingCall,
   retryDelayMs,
 } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
@@ -28,9 +30,15 @@ import {
   autoLanguageNeedsTranscription,
   setupWithCallAutoLanguage,
 } from "./call-language-preference";
-import { endCall, getSnapshot, startCall, subscribe as subscribeCall } from "./call-session";
+import {
+  endCall,
+  getSnapshot,
+  setMuted,
+  startCall,
+  subscribe as subscribeCall,
+} from "./call-session";
 // KOALA: local-voice
-import { localCallUnavailableReason, resolveLocalCallThread } from "./local-call-koala";
+import { localIncomingVoice, resolveLocalCallThread } from "./local-call-koala";
 
 type Ringing = NonNullable<ReturnType<typeof ringingCall>>;
 export function usesNativeIncomingCallRingtone() {
@@ -38,7 +46,12 @@ export function usesNativeIncomingCallRingtone() {
 }
 export type { IncomingBotCall } from "@rakazo/contracts";
 
-type NativeAction = { action: "answer" | "end"; callId: string; botId: string; expiresAt: string };
+type NativeAction = {
+  action: "answer" | "end" | "mute" | "unmute";
+  callId: string;
+  botId: string;
+  expiresAt: string;
+};
 type NativeCalls = {
   configureIncomingSession?(base: string, headers: Record<string, string>): Promise<void>;
   reportIncomingCall(call: Record<string, string>): Promise<void>;
@@ -49,6 +62,9 @@ type NativeCalls = {
   }>;
   finishAnswer(id: string, success: boolean): Promise<void>;
   endIncomingCall(id: string): Promise<void>;
+  /** iOS: resolves when CallKit gives the app the sound, or at once for a call it does not hold. */
+  callAudioReady?(id: string): Promise<void>;
+  setCallMuted?(id: string, muted: boolean): Promise<void>;
   clearIncomingCalls(): Promise<void>;
   addListener(name: string, callback: () => void): { remove(): void };
 };
@@ -66,6 +82,8 @@ let responding = false;
 let activeNativeCall: string | undefined;
 /** Native calls that ended while their answer was still joining. */
 let nativeEnded = new Set<string>();
+/** The latest mute known to both the app and the system call screen; it can come before the join. */
+let nativeMute: { callId: string; muted: boolean } | undefined;
 /** The calls the latest snapshot lists as ringing, with the time each stops ringing. */
 let streamCalls = new Map<string, number>();
 /**
@@ -83,6 +101,8 @@ let streamSnapshot: Promise<void> | undefined;
 let snapshotArrived: (() => void) | undefined;
 /** Cold-start waits for that snapshot, cancelled by stopIncomingCalls so none outlives its feed. */
 const snapshotWaiters = new Set<() => void>();
+/** How long a live call taken outside the app may take to start: nobody sees a prompt it waits on. */
+const BACKGROUND_START_MS = 15_000;
 /** How long a native or notification answer waits for that snapshot on a cold start. */
 const SNAPSHOT_WAIT_MS = 5_000;
 
@@ -274,6 +294,28 @@ async function callerFor(
   return null;
 }
 
+/** Turn-by-turn speech needs the app on screen. Waits for it at most until the call rings out. */
+async function appOnScreen(expiresAt: string): Promise<void> {
+  if (Platform.OS !== "ios" || AppState.currentState === "active") return;
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      app.remove();
+      resolve();
+    };
+    const timer = setTimeout(done, Math.max(0, Date.parse(expiresAt) - Date.now()));
+    const app = AppState.addEventListener("change", (state) => {
+      if (state === "active") done();
+    });
+  });
+}
+
+/** An answer or decline tapped in the app: a fresh try, even after one from the lock screen failed. */
+export function respondInApp(call: IncomingBotCall, action: "answer" | "decline") {
+  if (!responding) nativeEnded.delete(call.incomingCall.callId);
+  return respondToMobileCall(call, action);
+}
+
 export async function respondToMobileCall(call: IncomingBotCall, action: "answer" | "decline") {
   if (responding) return;
   responding = true;
@@ -300,44 +342,53 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
               call.threadId,
             )
           : undefined;
-      let autoLanguage = false;
-      let autoLanguageChoices: number | undefined;
-      let transcribe = false;
-      let threadRequired: true | undefined;
-      if (localCall?.localOnly) {
-        const unavailable = await localCallUnavailableReason();
-        if (unavailable) throw new Error(unavailable);
-      } else {
-        const setup = await setupWithCallAutoLanguage(() =>
-          Promise.all([
-            rpc("voice/status", {}, { requestContext: context }),
-            loadDeviceVoiceEnabled().catch(() => true),
-          ]),
-        );
-        const [voice, deviceVoice] = setup.result;
-        autoLanguage = setup.autoLanguage;
-        autoLanguageChoices = setup.autoLanguageChoices;
-        transcribe = voice.transcribe;
-        threadRequired = voice.threadRequired;
-        if (autoLanguage && !voice.transcribe) throw new Error(autoLanguageNeedsTranscription());
-        if (!voice.ready && !deviceVoice)
-          throw new Error(t`Add a voice provider in Voice settings.`);
-      }
-      if (generation !== currentSessionGeneration())
-        throw new Error(t`Something went wrong. Try again.`);
-      if (nativeEnded.has(target.callId)) throw new Error(t`This call is no longer ringing.`);
-      const result = await respondToIncomingCall(call.incomingCall, () =>
-        rpc("threads/answerCall", target, { requestContext: context }),
-      );
-      answered = true;
+      const {
+        autoLanguage,
+        autoLanguageChoices,
+        result: [voice, deviceVoice],
+      } = localCall?.localOnly // KOALA: local-voice
+        ? await localIncomingVoice()
+        : await setupWithCallAutoLanguage(() =>
+            Promise.all([
+              rpc("voice/status", {}, { requestContext: context }),
+              loadDeviceVoiceEnabled().catch(() => true),
+            ]),
+          );
+      if (autoLanguage && !voice.transcribe) throw new Error(autoLanguageNeedsTranscription());
+      if (!voice.ready && !deviceVoice) throw new Error(t`Add a voice provider in Voice settings.`);
+      const realtime = !deviceVoice && voice.realtime === true;
       // KOALA: local-voice
       const threadId =
         call.threadId ??
         localCall?.threadId ??
-        (threadRequired
+        (voice.threadRequired
           ? (await rpc("threads/get", { botId: target.botId }, { requestContext: context }))
               .threadId
           : undefined);
+      if (!realtime) await appOnScreen(call.incomingCall.expiresAt);
+      if (generation !== currentSessionGeneration())
+        throw new Error(t`Something went wrong. Try again.`);
+      if (nativeEnded.has(target.callId)) throw new Error(t`This call is no longer ringing.`);
+      const requestContext = context;
+      const result = await respondToIncomingCall(call.incomingCall, () =>
+        rpc("threads/answerCall", { ...target, answerKey: newClientId() }, { requestContext }),
+      );
+      answered = true;
+      const { answerKey } = result;
+      let settled = false;
+      const settle = (started: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (!answerKey) return;
+        void bestEffort(
+          "settle an answered call",
+          rpc(
+            started ? "threads/confirmCallAnswer" : "threads/releaseCallAnswer",
+            { ...target, answerKey },
+            { requestContext },
+          ),
+        );
+      };
       // The session changed mid-answer: rpc drops the hang-up below locally, because its
       // context belongs to the old generation, so the server keeps the call answered.
       if (generation !== currentSessionGeneration())
@@ -351,19 +402,32 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         botName: call.name,
         botColor: call.color,
         botAvatarSet: call.avatarSet,
-        // KOALA: local-voice
-        transcribe,
+        transcribe: voice.transcribe,
+        realtime,
+        realtimeOnly: voice.realtimeOnly,
         autoLanguage,
         autoLanguageChoices,
         // KOALA: local-voice
         localOnly: localCall?.localOnly,
         greeting: result.opening,
-        answered: { callId: target.callId },
+        answered: {
+          muted: nativeMute?.callId === target.callId && nativeMute.muted,
+          callId: target.callId,
+          settle,
+          audioReady: async () => native?.callAudioReady?.(target.callId),
+        },
         session: generation,
         requestContext: context,
         // KOALA: local-voice
         threadId,
       });
+      if (realtime && AppState.currentState !== "active")
+        setTimeout(() => {
+          if (settled || activeNativeCall !== target.callId || AppState.currentState === "active")
+            return;
+          settle(false);
+          endCall();
+        }, BACKGROUND_START_MS);
       await native?.finishAnswer(target.callId, true);
     }
     handled.add(target.callId);
@@ -401,6 +465,11 @@ async function drainNative() {
       if (action.action === "end") {
         nativeEnded.add(action.callId);
         if (activeNativeCall === action.callId) endCall();
+        continue;
+      }
+      if (action.action !== "answer") {
+        nativeMute = { callId: action.callId, muted: action.action === "mute" };
+        if (activeNativeCall === action.callId) setMuted(nativeMute.muted);
         continue;
       }
       if (!callIsRinging(action)) {
@@ -489,6 +558,7 @@ export function stopIncomingCalls() {
   calls = [];
   handled = new Set();
   nativeEnded = new Set();
+  nativeMute = undefined;
   clearTimeout(expiry);
   snapshot = null;
   activeNativeCall = undefined;
@@ -497,7 +567,14 @@ export function stopIncomingCalls() {
 }
 registerSessionDiskCache(stopIncomingCalls);
 subscribeCall(() => {
-  if (!getSnapshot()) finishMobileNativeCall();
+  const call = getSnapshot();
+  if (!call) finishMobileNativeCall();
+  else if (activeNativeCall) {
+    const shown = nativeMute?.callId === activeNativeCall && nativeMute.muted;
+    if (call.muted === shown) return;
+    nativeMute = { callId: activeNativeCall, muted: call.muted };
+    void native?.setCallMuted?.(activeNativeCall, call.muted);
+  }
 });
 
 export function startIncomingCalls() {

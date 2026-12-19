@@ -180,7 +180,8 @@ export async function* pageSourceTicks(
 const threadEventFrame = (json: ThreadEvent) =>
   json.type && json.type !== "heartbeat" ? json : null;
 
-async function subscribeRpcEvents<Event = ThreadEvent>(
+// KOALA: own-window-watch
+export async function subscribeRpcEvents<Event = ThreadEvent>(
   procedure: string,
   input: Record<string, unknown>,
   onEvent: (event: Event) => void,

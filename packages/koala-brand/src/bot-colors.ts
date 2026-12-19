@@ -1,5 +1,6 @@
 import {
   botNameColor,
+  cloudWhite,
   flameLook,
   chatUserBubbleColors as originalBubble,
   resolvePersonaColorDef as originalColor,
@@ -22,7 +23,16 @@ export function resolvePersonaColorDef(identity: string, value?: string | null) 
 }
 
 export function chatUserBubbleColors(value: string, identity: string) {
-  return originalBubble(usesFlames() ? flameLook(value, identity).color : value, identity);
+  if (!usesFlames()) return originalBubble(value, identity);
+  const { color } = flameLook(value, identity);
+  if (color === cloudWhite) return;
+  const bubble = originalBubble(color, identity);
+  if (!bubble) return;
+  // Keep the bright fill on the avatar and the same hue behind normal-sized white text.
+  return {
+    ...bubble,
+    background: botNameColor(color, { muted: bubble.foreground, foreground: "#000000" }),
+  };
 }
 
 export function senderTint(

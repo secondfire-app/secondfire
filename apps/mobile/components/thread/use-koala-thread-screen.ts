@@ -1,8 +1,13 @@
+import { useLingui } from "@lingui/react/macro";
 import type { NavLink } from "@rakazo/contracts";
+import { pickWorkStatus } from "@rakazo/koala-brand/work-continuity";
+import { useEffect } from "react";
 import { captureApiRequestContext, fetchMobileJson } from "../../lib/api/api";
+import type { MobileMe } from "../../lib/api/mobile-types";
 import { useSpaceChanges } from "../../lib/api/roster-signals";
 import { rpcQuery } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
+import { canCreateSkills } from "../../lib/settings/skill-access-koala";
 
 export function useKoalaThreadScreen({
   focused,
@@ -46,4 +51,36 @@ export function useKoalaThreadScreen({
     showReview: enabled && review.data === true,
     voice: { threadId: threadId ?? shownThreadId, groupId },
   };
+}
+
+export function useKoalaWorkStatus(
+  directBotId: string | undefined,
+  threadId: string,
+  revision: string,
+  me: Pick<MobileMe, "canCreateSkills"> | undefined,
+): string | null {
+  const { t } = useLingui();
+  const botId = canCreateSkills(me) ? directBotId : undefined;
+  const enabled = Boolean(botId);
+  const read = rpcQuery("scratchpad/list", { botId: botId ?? "" });
+  const query = useScreenQuery(read, { enabled });
+  const { refetch } = query;
+  useEffect(() => {
+    if (botId) void refetch();
+  }, [botId, revision, refetch]);
+  useSpaceChanges("scratchpad", refetch, enabled);
+  const status = enabled ? pickWorkStatus(query.data ?? [], threadId) : null;
+  if (!status) return null;
+  // Keep these templates in this function. A helper that receives `t` compiles to an empty string.
+  const title = status.title;
+  const name = status.phase === "waiting_bot" ? status.peer : "";
+  return status.phase === "in_progress"
+    ? status.stopReason
+      ? t`Paused at limit: ${title}`
+      : t`At work: ${title}`
+    : status.phase === "waiting_user"
+      ? t`Waiting for you`
+      : name
+        ? t`Waiting for ${name}`
+        : t`Waiting for another agent`;
 }

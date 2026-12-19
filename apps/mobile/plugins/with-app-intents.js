@@ -16,6 +16,8 @@ const WIDGET_FILES = [
   "RakazoWidgets.swift",
   "HomeBots.swift",
   "SecondfireFlame.swift", // KOALA: flames
+  "PageWidget.swift",
+  "PageWidgetStore.swift",
   "WorkLiveActivity.swift",
   "VoiceMessageActivity.swift",
   "WorkActivityAttributes.swift",
@@ -66,6 +68,10 @@ function withAppIntents(config) {
     fs.copyFileSync(
       path.join(NOTIFICATIONS, "WorkActivityAttributes.swift"),
       path.join(widgetDir, "WorkActivityAttributes.swift"),
+    );
+    fs.copyFileSync(
+      path.join(NOTIFICATIONS, "PageWidgetStore.swift"),
+      path.join(widgetDir, "PageWidgetStore.swift"),
     );
     if (!project.pbxTargetByName(WIDGET_TARGET)) addWidgetTarget(config, project);
     // Also on an existing project, so a source added since its prebuild joins the widget.

@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Scadenze">
-  <path fill="#9E6864" d="M1 18L9 10H14L21 3H28L22 9L31 18V26L26 31H6L1 26Z"/>
-  <g fill="#FFFFFF"><path d="M11 19l1-1h2v5l-1 1h-2Z"/><path d="M19 19l1-1h2v5l-1 1h-2Z"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Triangolo arrotondato">
+  <!-- Keep the original coral.svg URL for the tangerine rounded triangle. -->
+  <path fill="#FF8029" d="M7.6 6.6C9.7 0.9 13.9 0.1 18.4 4.1C22.3 7.6 26.4 12.1 29.3 16.8C32.5 22 30.8 25.5 25.2 27.2C19.4 29 13.4 30 7.9 30C2.7 30 0.8 26.9 1.9 21.8C3 16.7 5.4 11.6 7.6 6.6Z"/>
+  <path fill="#18191C" d="M9.8 16.3C9.8 14.03 13.2 14.03 13.2 16.3L13.2 18.1C13.2 20.37 9.8 20.37 9.8 18.1ZM18.8 16.3C18.8 14.03 22.2 14.03 22.2 16.3L22.2 18.1C22.2 20.37 18.8 20.37 18.8 18.1Z"/>
 </svg>

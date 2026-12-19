@@ -63,10 +63,8 @@ import {
   resolveDeploymentModel,
   ScriptedAgentRuntime,
   SpaceMemoryProviderResolver,
-  StripeBillingProvider,
   startOrganizationMemorySync, // KOALA: memory
   startServerFoundation,
-  stripeBillingConfigFromEnv,
   UserDevices,
   verifyModelServesAgents,
   withHostComputerScreen,
@@ -124,9 +122,10 @@ import { createAuthResponseAudit } from "./auth/security-audit.js";
 import { accountLifecycleHooks } from "./auth/session-hooks.js";
 import { isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";
 import { mountUserDeviceRoutes } from "./auth/user-devices.js";
+import { mountWatchCallRoute, watchCallAccess } from "./auth/watch-call-access.js";
 import { createBillingService } from "./billing/billing.js";
 import { mountBillingRoutes } from "./billing/billing-webhook.js";
-import { localBillingProvider } from "./billing/provider.js";
+import { billingProviders } from "./billing/provider.js";
 import { migratedSeatPool, startSeatWorker } from "./billing/seat-count.js";
 import { mountBotAccess, prepareMcpAuthorization } from "./bot-access/public-api-routes.js";
 import { mountBotAvatarFiles } from "./bots/bot-avatar-file.js";
@@ -273,10 +272,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const runtimeEnv: RunRuntimeEnv = { ...env, inboundEmailDomain: env.inboundEmail?.domain };
   const logger = loggerOverride ?? createServiceLogger({ service: SERVICE_NAMES.api });
   installLogger(logger);
-  const stripeBilling = stripeBillingConfigFromEnv(env);
-  const billingProvider =
-    billingOverride ??
-    (stripeBilling ? new StripeBillingProvider(stripeBilling) : localBillingProvider(env));
+  const { store, billingProvider } = billingProviders(env, billingOverride);
   // Graphile holds one LISTEN connection for the lifetime of the billing worker.
   const seatUrl = env.realtimeDatabaseUrl === env.databaseUrl ? undefined : env.realtimeDatabaseUrl;
   const seatListener = billingProvider && !seatUrl ? 1 : 0;
@@ -387,6 +383,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ? createBillingService({
         prisma,
         provider: billingProvider,
+        experiments,
+        ...(store && { store }),
         seatBackups: Boolean(seatPool),
         sandbox,
         mediaGeneration,
@@ -499,6 +497,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     webOrigin: env.webOrigin,
     signupsEnabled: env.signupsEnabled,
     signupAllowlist: env.signupAllowlist,
+    blockDisposableEmails: env.blockDisposableEmails,
     admitsSignup: env.desktopStackToken ? localSignupAdmitter(env.desktopStackToken) : undefined,
     phonePairingEnabled: env.desktopPhonePairing === true,
     email,
@@ -567,6 +566,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       billingEnabled: modelCreditsEnabled,
       phoneCalls: phoneCalls.service,
       analytics,
+      experiments,
       mediaGeneration,
       meetingWork: meetingProvider && meetings.work.bind(meetings),
       meetingCalendar,
@@ -695,6 +695,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
     // The server's own screen is independent of a routine's paired-computer approval.
     userDevices: userDevicesOverride ?? userDevices,
+    windowWatchDevices: userDevicesOverride ?? userDevices, // KOALA: own-window-watch
     browserEgressEnabled,
     mediaGeneration,
     pageRevisions,
@@ -802,8 +803,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     webAliasAccessMiddleware(webAliasConfig, clientIp.isTrustedProxy, readWebAliasUserId),
   );
   app.use("*", sendRenewedCookies);
-  // KOALA: guests
-  sessions.preventSessionResponseCaching(app);
+  sessions.preventSessionResponseCaching(app); // KOALA: guests
   mountAppAssociation(app, env);
   if (localEmailEmulator && env.nodeEnv === "development") {
     app.get(
@@ -905,6 +905,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   mountExportRoutes(app, { prisma, auth, artifacts, home, sessionActor, env });
   mountArtifactHttpRoutes(app, routerDeps, sessionActor, env);
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, (c) => sessionActor(c.req.raw), env);
+  const watch = watchCallAccess({ prisma, authSecret: env.authSecret, sessions: sessionHandlers }); // KOALA: guests
+  if (env.phoneCallsEnabled) mountWatchCallRoute(app, watch, env);
   mountAccountImportRoute(
     app,
     { ...spaceDeletionDeps, maxArtifactBytes: env.maxUploadSizeBytes, realtime },
@@ -932,6 +934,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     mountBillingRoutes(app, {
       billing,
       provider: billingProvider,
+      ...(store && { store: { provider: store, sync: billing.syncStorePurchase } }),
       webOrigin: env.webOrigin,
       authenticate: sessionActor,
     });
@@ -979,7 +982,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       databaseProbe(prisma),
     ),
   );
-  const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, sessionActor, botUserDevices);
+  const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, watch.callActor, botUserDevices);
   // KOALA: web-alias-access
   const guardedPhoneHandlers = {
     ...phoneHandlers,

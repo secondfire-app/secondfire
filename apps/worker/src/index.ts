@@ -122,7 +122,7 @@ async function main() {
     encryptionKey: resolveEncryptionKey(process.env),
     runningExperiments: process.env.EXPERIMENTS,
   });
-  const { prisma, realtime, secrets, analytics, events } = foundation;
+  const { prisma, realtime, secrets, analytics, experiments, events } = foundation;
   await startOrganizationMemorySync({ prisma, secrets }, realtime); // KOALA: memory
   // Fail at boot rather than on the first catalog read, which would fail a run.
   liveModelCatalogEnabled(process.env);
@@ -228,6 +228,7 @@ async function main() {
   const phoneCalls = await configuredPhoneCalls({ prisma, events, jobs, realtime, notifications });
   const { executor, jobHandlers, messagingDelivery, teamChat } = createRunRuntime(env, connectors, {
     analytics,
+    experiments,
     phoneCalls,
     pageRevisionRuntime: new PiAgentRuntime(),
     mediaGeneration,

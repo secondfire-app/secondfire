@@ -5,9 +5,10 @@ import {
   sandboxKindCapabilities,
 } from "@rakazo/adapters";
 import type { ComputerStatus } from "@rakazo/contracts";
-import { ACTIVE_RUN_STATUSES } from "@rakazo/core";
+import { ACTIVE_RUN_STATUSES, isConfirmedCommandLease } from "@rakazo/core"; // KOALA: command-lab
 import type { PrismaClient } from "@rakazo/db";
 import { runsOnComputer } from "@rakazo/db";
+import { commandPreviewAvailable } from "./koala-command-preview.js"; // KOALA: command-lab
 
 /** What this bot is doing with its computer: which run holds it, and whether one waits for a person. */
 export async function resolveComputerWork(
@@ -56,6 +57,19 @@ export interface ComputerWork {
   takeoverUserId?: string | null;
 }
 
+/** Only an explicit null confirms a first boot with no machine to stop. */
+export function providerAllowsForceRestart(computer: {
+  kind: string;
+  providerRef?: string | null;
+}): boolean {
+  const capabilities = sandboxKindCapabilities(computer.kind);
+  return (
+    !capabilities.unavailable &&
+    !capabilities.runsOnUserMachine &&
+    (capabilities.forceRestart || computer.providerRef === null)
+  );
+}
+
 export function toComputerStatus(
   botId: string,
   computer: {
@@ -66,6 +80,7 @@ export function toComputerStatus(
     controlHolder: string;
     controlBotId?: string | null;
     homeRevision: string;
+    providerRef?: string | null;
     maintenanceId?: string | null;
     diskUsedBytes?: bigint | null;
     diskFreeBytes?: bigint | null;
@@ -78,11 +93,16 @@ export function toComputerStatus(
   shared = false,
   viewerId?: string,
 ): ComputerStatus {
+  const commandClaim = isConfirmedCommandLease(computer?.controlLeaseId); // KOALA: command-lab
   const controlledByOther = Boolean(
-    viewerId && computer?.controlHolder === "user" && !holdsUserControl(computer, viewerId),
+    !commandClaim && // KOALA: command-lab
+      viewerId &&
+      computer?.controlHolder === "user" &&
+      !holdsUserControl(computer, viewerId),
   );
   // Only the holder learns their lease, the one their screen hands back when it closes.
   const ownLeaseId =
+    !commandClaim && // KOALA: command-lab
     viewerId &&
     computer?.controlHolder === "user" &&
     computer.controlBotId === botId &&
@@ -112,6 +132,11 @@ export function toComputerStatus(
     diskPercent !== null &&
     diskPercent >= DISK_WARNING_PERCENT &&
     diskPercent > (computer?.diskDismissedPercent ?? 0);
+  const forceRestartUnavailable =
+    !computer ||
+    !providerAllowsForceRestart(computer) ||
+    computer.state === "quarantined" ||
+    Boolean(computer.maintenanceId);
   return {
     botId,
     ...(computer?.id ? { computerId: computer.id } : {}),
@@ -121,8 +146,11 @@ export function toComputerStatus(
     mode: computer && computer.scope !== "team" ? "dedicated" : "team",
     kind,
     state,
-    controlHolder: (computer?.controlHolder ?? "none") as ComputerStatus["controlHolder"],
-    controlBotId: computer?.controlBotId ?? null,
+    // KOALA: command-lab
+    controlHolder: (commandClaim
+      ? "none"
+      : (computer?.controlHolder ?? "none")) as ComputerStatus["controlHolder"],
+    controlBotId: commandClaim ? null : (computer?.controlBotId ?? null), // KOALA: command-lab
     // Skip and I'm done are answered only by the person the bot asked, so anyone else is told
     // nothing is pending for them and offers Hand back control instead.
     takeoverRequested: work.takeoverRequested && (!viewerId || work.takeoverUserId === viewerId),
@@ -135,8 +163,11 @@ export function toComputerStatus(
     ...(capabilities.inPlaceUpdate && computer?.state === "suspending"
       ? { repairBlocked: true }
       : {}),
+    ...(forceRestartUnavailable ? { forceRestartUnavailable: true } : {}),
     terminalAvailable: capabilities.terminal,
     ...(capabilities.runsOnUserMachine ? { runsOnUserMachine: true } : {}),
+    // KOALA: command-lab
+    ...(commandPreviewAvailable(computer, state, capabilities) ? { commandPreviewLab: true } : {}),
     ...(diskFull ? { diskFullPercent: diskPercent } : {}),
   };
 }

@@ -149,10 +149,18 @@ async function sendDestinationWrite(page: Page, prompt: string) {
   const composer = page.getByPlaceholder(/Message/);
   await composer.fill(prompt);
   const sent = page.waitForResponse(
-    (response) => response.url().includes("/rpc/threads/send") && response.ok(),
+    (response) =>
+      // KOALA: chat-send-queue
+      (response.url().includes("/rpc/threads/send") ||
+        response.url().includes("/api/koala-pilot/chat-queue/submit")) &&
+      response.ok(),
   );
   await page.keyboard.press("Enter");
-  await sent;
+  const response = await sent;
+  // KOALA: chat-send-queue
+  if (response.url().includes("/api/koala-pilot/chat-queue/submit")) {
+    expect(await response.json()).toMatchObject({ queued: false });
+  }
 }
 
 async function expectComposerReady(page: Page) {

@@ -39,12 +39,14 @@ import {
 import { WebView } from "react-native-webview";
 import { ComputerKeyboardBar } from "../components/computers/computer-keyboard-bar";
 import { ComputerModePicker } from "../components/computers/computer-mode-picker";
+import { MobileCommandPreview } from "../components/computers/koala-command-preview"; // KOALA: command-lab
 import { PreviewBadge, PreviewSurface } from "../components/computers/koala-computer-preview"; // KOALA: agent-desktop
 import { GlassIconButton } from "../components/native/glass-icon-button";
 import { NativeActionButton } from "../components/native/native-action-button";
 import { currentApiBase, rpc } from "../lib/api/api";
 import { errorText } from "../lib/api/user-error";
 import { stacksAtTextScale } from "../lib/appearance/text-scale";
+import { allowsWebCheckout } from "../lib/billing/store-billing";
 import {
   COMPUTER_LIFECYCLE_TIMEOUT_MS,
   controlLabel,
@@ -65,6 +67,7 @@ import {
   isComputerKeyboardReadyMessage,
   NATIVE_COMPUTER_KEYBOARD_BOOT,
 } from "../lib/computers/computer-keyboard";
+import { createScreenRelink } from "../lib/computers/koala-screen-relink"; // KOALA: agent-desktop
 import { useComputerBoot } from "../lib/computers/use-computer-boot";
 import { tabletopLayout } from "../lib/layout/fold-layout";
 import { useFoldRegions } from "../lib/layout/fold-regions";
@@ -79,6 +82,7 @@ export default function Computer() {
   const { t } = useLingui();
   const tokens = useMobileTokens();
   const router = useRouter();
+  const webCheckout = allowsWebCheckout();
   const windowSize = useWindowDimensions();
   const stacked = stacksAtTextScale(windowSize.fontScale);
   const folds = useFoldRegions();
@@ -116,6 +120,7 @@ export default function Computer() {
     session: 0,
     bridge: createComputerKeyboardBridge(),
   });
+  const inputLease = useRef<string | undefined>(undefined);
   const heldScreenUrl = useRef<string | null>(null);
   // Bumped to load the screen page again after the app returns from the background or the
   // WebView loses its renderer; either can leave the stream black until it reconnects.
@@ -176,6 +181,7 @@ export default function Computer() {
   function injectKeyboardCommands(commands: ComputerKeyboardCommand[]) {
     const webView = screenWebViewRef.current;
     if (!webView) return;
+    if (hasControl && commands.length) inputLease.current = computer.controlLeaseId;
     for (const command of commands) webView.injectJavaScript(computerKeyboardScript(command));
   }
 
@@ -238,12 +244,20 @@ export default function Computer() {
   // commits, such as a suspended transition toward another bot that is then cancelled,
   // leaves the screen on screen with its budget.
   const screenReconnect = useMemo(() => createScreenReconnect(), [botId]);
+  // KOALA: agent-desktop
+  const screenRelink = useMemo(() => createScreenRelink(), [botId]);
+  useEffect(() => {
+    if (!screenRelink.take(embeddedScreenUrl)) return;
+    setScreenOriginError(false);
+    setScreenError(null);
+  }, [embeddedScreenUrl, screenRelink]);
   const screenReconnectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const screenReconnectWait = useRef<AbortController | null>(null);
   const currentScreenUrl = useRef<string | null>(null);
   currentScreenUrl.current = loadedScreenUrl ?? embeddedScreenUrl;
   const onScreenState = useCallback(
     (state: ScreenPageState) => {
+      if (state === "connected") screenRelink.reset(); // KOALA: agent-desktop
       const next = screenReconnect.report(state);
       if (next !== "reconnect") {
         // A drop that won't reconnect by itself shows why, with Retry.
@@ -285,7 +299,7 @@ export default function Computer() {
         });
       }, delay);
     },
-    [reloadScreen, screenReconnect, t],
+    [reloadScreen, screenReconnect, screenRelink, t], // KOALA: agent-desktop
   );
   const onScreenLoadStart = useCallback(() => {
     screenReconnecting.current = false;
@@ -323,10 +337,17 @@ export default function Computer() {
   useEffect(() => {
     if (!botId || !foreground || computer?.state !== "running") return;
     // A refused heartbeat (403, 404, 426...) stops until the computer's state changes.
-    const ping = () =>
-      void rpc("computer/heartbeat", { botId }).catch((error: unknown) => {
+    const ping = () => {
+      const lease = inputLease.current;
+      inputLease.current = undefined;
+      const activity =
+        hasControl && lease && lease === computer.controlLeaseId
+          ? { controlLeaseId: lease, userInput: true }
+          : {};
+      void rpc("computer/heartbeat", { botId, ...activity }).catch((error: unknown) => {
         if (!isRetryableError(error)) clearInterval(timer);
       });
+    };
     // Control lasts only while the app checks in, so the person holding it checks in often.
     const timer = setInterval(
       ping,
@@ -334,7 +355,7 @@ export default function Computer() {
     );
     ping();
     return () => clearInterval(timer);
-  }, [botId, computer?.state, foreground, hasControl]);
+  }, [botId, computer?.state, computer?.controlLeaseId, foreground, hasControl]);
 
   // Control ends with the screen: closing it, switching bots, or leaving hands it back. The
   // server tells the holder their lease, and the hand back names it, so a late one from an old
@@ -467,6 +488,7 @@ export default function Computer() {
       onPress={() => {
         // A pressed retry starts the screen's reconnects over, with their whole budget.
         screenReconnect.reset();
+        screenRelink.reset(); // KOALA: agent-desktop
         void reloadScreen();
       }}
     />
@@ -499,7 +521,7 @@ export default function Computer() {
         </Text>
       ) : null}
       {retryScreenAction}
-      {allowanceUsed ? (
+      {allowanceUsed && webCheckout ? (
         <NativeActionButton
           label={t`Upgrade`}
           prominence="primary"
@@ -543,6 +565,7 @@ export default function Computer() {
             onScreenState={onScreenState}
             onLoadStart={onScreenLoadStart}
             onRendererLost={() => void reloadScreen()}
+            onAnswer={screenRelink.answered} // KOALA: agent-desktop
             onError={() => {
               refreshController.invalidateScreen();
               setScreenOriginError(true);
@@ -584,13 +607,14 @@ export default function Computer() {
           flexDirection: stacked ? "column" : "row",
           alignItems: stacked ? "flex-start" : "center",
           justifyContent: "space-between",
+          flexWrap: stacked ? "nowrap" : "wrap", // KOALA: agent-desktop
           gap: 12,
         }}
       >
         <Text
           style={{
             color: tokens.mutedForeground,
-            ...(stacked ? { alignSelf: "stretch" } : { flex: 1 }),
+            ...(stacked ? { alignSelf: "stretch" } : { flex: 1, minWidth: 88 }), // KOALA: agent-desktop
           }}
         >
           {controlLabel(computer, name)}
@@ -605,8 +629,9 @@ export default function Computer() {
           <NativeActionButton
             label={t`Take control`}
             prominence={thumbnail ? "primary" : "secondary"} // KOALA: agent-desktop
+            fill={stacked}
             disabled={bootPending}
-            style={{ alignSelf: "center" }}
+            style={stacked ? undefined : { alignSelf: "center" }}
             onPress={() => void openComputer({ takeControl: true })}
           />
         )}
@@ -728,12 +753,33 @@ export default function Computer() {
                 {t`Sites you sign in to stay signed in for everyone in this space`}
               </Text>
             ) : null}
+            {/* KOALA: command-lab */}
+            {botId ? (
+              <MobileCommandPreview
+                active={preview && !booting && !switching && !releasing}
+                computer={computer}
+                botId={botId}
+                url={loadedScreenUrl}
+                hasControl={hasControl}
+                frameKey={String(screenReload)}
+                onConfirm={(signal) =>
+                  rpc(
+                    "computer/confirmCommand",
+                    { botId, command: "scroll_down" },
+                    { signal },
+                  ).then(() => undefined)
+                }
+              />
+            ) : null}
             <View style={{ flex: 1, backgroundColor: tokens.card }}>
               {foreground && loadedScreenUrl ? (
                 <ScreenWebView
                   key={screenReload}
                   url={loadedScreenUrl}
                   interactive={hasControl}
+                  onInput={() => {
+                    inputLease.current = computer?.controlLeaseId;
+                  }}
                   nativeKeyboard={hasControl}
                   keyboardSession={keyboardSession}
                   webViewRef={screenWebViewRef}
@@ -745,6 +791,7 @@ export default function Computer() {
                   onScreenState={onScreenState}
                   onLoadStart={onScreenLoadStart}
                   onRendererLost={() => void reloadScreen()}
+                  onAnswer={screenRelink.answered} // KOALA: agent-desktop
                   onError={() => {
                     refreshController.invalidateScreen();
                     setScreenOriginError(true);
@@ -827,9 +874,11 @@ function ScreenWebView({
   keyboardSession,
   webViewRef,
   onKeyboardMessage,
+  onInput,
   onScreenState,
   onLoadStart,
   onRendererLost,
+  onAnswer, // KOALA: agent-desktop
   onError,
 }: {
   url: string;
@@ -838,9 +887,11 @@ function ScreenWebView({
   keyboardSession?: string;
   webViewRef?: RefObject<WebView<object> | null>;
   onKeyboardMessage?: (data: string) => void;
+  onInput?: () => void;
   onScreenState?: (state: ScreenPageState) => void;
   onLoadStart?: () => void;
   onRendererLost?: () => void;
+  onAnswer?: (url: string, status: number | undefined) => void; // KOALA: agent-desktop
   onError: () => void;
 }) {
   const tokens = useMobileTokens();
@@ -877,13 +928,16 @@ function ScreenWebView({
         nativeKeyboard && keyboardSession ? computerKeyboardReadyProbe(keyboardSession) : undefined
       }
       onMessage={(event) => {
-        const state = fromScreenPage(
+        const trusted = fromScreenPage(
           event.nativeEvent.url,
           sourceUrl.current,
           loadedPageUrl.current,
-        )
-          ? screenPageState(event.nativeEvent.data)
-          : null;
+        );
+        if (trusted && interactive && event.nativeEvent.data === '{"rakazoScreen":"input"}') {
+          onInput?.();
+          return;
+        }
+        const state = trusted ? screenPageState(event.nativeEvent.data) : null;
         if (state) {
           if (state !== "loading") reportStarted.current = true;
           onScreenState?.(state);
@@ -910,7 +964,10 @@ function ScreenWebView({
       scrollEnabled={false}
       overScrollMode="never"
       onError={onError}
-      onHttpError={onError}
+      onHttpError={(event) => {
+        onAnswer?.(sourceUrl.current, event?.nativeEvent?.statusCode); // KOALA: agent-desktop
+        onError();
+      }}
       onRenderProcessGone={onRendererLost}
       onContentProcessDidTerminate={onRendererLost}
     />

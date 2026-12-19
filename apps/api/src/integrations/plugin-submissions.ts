@@ -39,6 +39,7 @@ import {
   McpRemoteEndpointSchema,
   PLUGIN_SUBMISSION_PREVIEW_PATH,
   PLUGIN_SUBMISSIONS_PATH,
+  PluginCategorySchema,
   PluginSubmissionInputSchema,
   PluginSubmissionPreviewInputSchema,
   PluginSubmissionPreviewSchema,
@@ -46,6 +47,7 @@ import {
   pluginSharePath,
 } from "@rakazo/contracts";
 import { ClientError, deadlineSignal, pluginCategory } from "@rakazo/core";
+import { hostSite, isPublicSuffix } from "@rakazo/core/egress";
 import type { PluginSubmission as PluginSubmissionRow, Prisma, PrismaClient } from "@rakazo/db";
 import { readJsonColumn } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -54,13 +56,12 @@ import { Hono } from "hono";
 import { adminRecipients } from "../auth/admins.js";
 import { readBoundedBody } from "../http/http-body.js";
 import { throttleKey, windowCounter } from "../http/window-counter.js";
-import { productName } from "../koala-brand.js"; // KOALA: brand
+import { PLUGIN_REGISTRY, productName } from "../koala-brand.js"; // KOALA: brand
 import type { RouterDeps } from "../router.js";
 import { assertMcpRemoteEndpoint } from "./mcp-servers.js";
 import { rethrowUnlessPluginSourceFailed } from "./plugin-installs.js";
-import { pluginShareBadges, renderPluginShareImage } from "./plugin-share-image.js";
+import { pluginShareBadges, renderPluginShareImage } from "./plugin-share-image.js"; // KOALA: brand
 
-const PLUGIN_REGISTRY = "Rakazo";
 const MAX_BODY_BYTES = 32 * 1024;
 const HOUR_MS = 60 * 60_000;
 const EMAIL_WINDOW_MS = 24 * HOUR_MS;
@@ -185,12 +186,11 @@ function pluginSlug(name: string): string {
 /** A claimant who reads mail at the website's domain speaks for the app. */
 function emailMatchesWebsite(email: string, website: string): boolean {
   const domain = email.slice(email.lastIndexOf("@") + 1).toLowerCase();
-  const host = websiteHost(website);
+  const hostname = new URL(website).hostname.toLowerCase();
+  if (isPublicSuffix(domain) || isPublicSuffix(hostname) || hostSite(domain) !== hostSite(hostname))
+    return false;
+  const host = hostname.replace(/^www\./, "");
   return domain === host || domain.endsWith(`.${host}`) || host.endsWith(`.${domain}`);
-}
-
-function websiteHost(website: string): string {
-  return new URL(website).hostname.toLowerCase().replace(/^www\./, "");
 }
 
 const escapeHtml = (text: string) =>
@@ -214,6 +214,7 @@ function pluginSubmissionDto(
     id: row.id,
     email: row.email,
     name: row.name,
+    category: row.category ? PluginCategorySchema.parse(row.category) : undefined,
     website: row.website,
     logo: row.logo,
     claim: row.claim,
@@ -281,6 +282,7 @@ function submissionData(body: unknown) {
   try {
     const listing = {
       ...input,
+      category: input.category ?? null,
       website: input.website ?? null,
       logo: input.logo ?? null,
       testing: input.testing || null,
@@ -598,8 +600,7 @@ export function pluginSubmissionRoutes(
   app.get(pluginSharePath(":id"), async (c) => {
     const plugin = await sharedPlugin(c.req.param("id"));
     if (!plugin) return c.notFound();
-    // KOALA: brand
-    const title = escapeHtml(`${plugin.name} is now on ${productName}`);
+    const title = escapeHtml(`${plugin.name} is now on ${productName}`); // KOALA: brand
     const url = escapeHtml(new URL(pluginSharePath(plugin.id), deps.env.webOrigin).href);
     const image = escapeHtml(new URL(pluginShareImagePath(plugin.id), deps.env.webOrigin).href);
     const directory = escapeHtml(INTEGRATIONS_DIRECTORY_URL);
@@ -828,7 +829,7 @@ export async function approvedPluginEntries(
         displayName: row.name,
         description: row.description,
         keywords: [],
-        category: pluginCategory({ name, category: null }),
+        category: row.category ?? pluginCategory({ name, category: null }),
         logo: row.logo,
         homepage: row.website,
         domains: [],
@@ -974,7 +975,7 @@ async function approvedPublicPluginListings(
         description: row.description,
         logo: row.logo,
         website: row.website,
-        category: pluginCategory({ name: slug, category: null }),
+        category: row.category ?? pluginCategory({ name: slug, category: null }),
         hasConnector: row.hasConnector,
         skillCount: row.skillCount,
         actions,

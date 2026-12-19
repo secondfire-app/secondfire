@@ -544,6 +544,7 @@ describe("claim_email_address", () => {
         semanticMemoryEnabled: false,
         messagingChannelRun: false,
         emailClaimable: options.emailClaimable,
+        emailSend: true,
       }).map((tool) => tool.name);
 
     expect(names({ trigger: "user", emailClaimable: true })).toContain("claim_email_address");
@@ -556,6 +557,7 @@ describe("claim_email_address", () => {
     );
     // A bot that claims its address in this chat can read the sign-up mail that follows.
     expect(names({ trigger: "user", emailClaimable: true })).toContain("read_email");
+    expect(names({ trigger: "user", emailClaimable: true })).toContain("send_email");
     expect(names({ trigger: "webhook", emailClaimable: true })).not.toContain("read_email");
     expect(toolRequiresExplicitApproval("claim_email_address")).toBe(true);
     // Its result is the bot's own address, so a later preference change in the run still works.
@@ -584,6 +586,7 @@ describe("send_email", () => {
       fail?: boolean;
       original?: Record<string, unknown>;
       secrets?: string[];
+      reservedDocument?: boolean; // KOALA: data-levels
     } = {},
   ) {
     const saved: Saved[] = [];
@@ -675,6 +678,18 @@ describe("send_email", () => {
       run: { userId: "owner-1" },
       secrets: options.secrets ?? ["hunter2-secret", "line-one\nline-two"],
     };
+    // KOALA: data-levels
+    Object.assign(ctx, { runId: "run-1", thread: { id: "thread-1" } });
+    Object.assign(ctx.deps.prisma, {
+      // A document in the chat, classified Reserved only when the option says so.
+      message: {
+        findMany: async () => [
+          { id: "m-1", blocks: [{ kind: "file", artifactId: "doc-1" }], replyToMessageId: null },
+        ],
+      },
+      $queryRaw: async (_strings: TemplateStringsArray, artifacts: string[]) =>
+        options.reservedDocument && artifacts.includes("doc-1") ? [{ level: "riservato" }] : [],
+    });
     const call = (args: Record<string, unknown>, effectKey = "effect-1") =>
       emailTools.send_email!(
         ctx as never,
@@ -717,6 +732,119 @@ describe("send_email", () => {
     expect(saved).toEqual([
       expect.objectContaining({ sent: true, fromAddress: "scout@bots.test", key: "sent:effect-1" }),
     ]);
+  });
+
+  // KOALA: data-levels
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "sends from a chat with a Reserved document only when it is not Reserved (Reserved: %s)",
+    async (reservedDocument, sent) => {
+      vi.stubEnv("KOALA_PILOT", "1");
+      try {
+        const { call, send } = sendRun({ ownerEmail: "support@shop.test", reservedDocument });
+
+        const result = await call({ to: "support@shop.test", subject: "Plan", text: "The plan" });
+
+        expect(result.sent === true).toBe(sent);
+        expect(send).toHaveBeenCalledTimes(sent ? 1 : 0);
+        if (!sent) expect(result.error).toContain("Reserved");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
+  it("adds an HTML part drawn from the Markdown, without the secrets the text loses", async () => {
+    const { call, send } = sendRun();
+
+    await call({
+      to: ["a@shop.test"],
+      subject: "Stock",
+      text: "| Item | Key |\n| -- | -- |\n| Tea | hunter2-secret |",
+      markdown: true,
+    });
+
+    expect(send.mock.calls[0]?.[0]).toMatchObject({
+      text: expect.stringContaining("| Tea |"),
+      html: expect.stringContaining("<td"),
+    });
+    const html = send.mock.calls[0]?.[0].html;
+    expect(html).toContain("</body>");
+    expect(html).not.toContain("hunter2-secret");
+  });
+
+  it("keeps a secret spelled with character references out of the HTML part", async () => {
+    const { call, send } = sendRun();
+
+    await call({
+      to: ["a@shop.test"],
+      subject: "Key",
+      text: "Key: &#104;unter2-secret, [site](https://shop.test/?k=&#104;unter2-secret)\n\n```&#104;unter2-secret\nx\n```",
+      markdown: true,
+    });
+
+    const html = send.mock.calls[0]?.[0].html;
+    expect(html).toContain("</body>");
+    expect(html).not.toContain("hunter2-secret");
+  });
+
+  it("drops a link that redaction leaves without a web or mail address", async () => {
+    const { call, send } = sendRun({ secrets: ["https://shop.test/k"] });
+
+    await call({
+      to: ["a@shop.test"],
+      subject: "Link",
+      text: "[site](&#104;ttps://shop.test/k)",
+      markdown: true,
+    });
+
+    const html = send.mock.calls[0]?.[0].html;
+    expect(html).toContain("site");
+    expect(html).not.toContain("<a ");
+  });
+
+  it("refuses formatted email that would show a secret split by formatting", async () => {
+    const { call, send } = sendRun();
+
+    const result = await call({
+      to: ["a@shop.test"],
+      subject: "Key",
+      text: "Key: hunter2-**secret**",
+      markdown: true,
+    });
+
+    expect(result).toEqual({ error: "The formatted email would show a secret. Don't send it." });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("refuses Markdown nested too deeply to format, without failing the run", async () => {
+    const { call, send } = sendRun();
+
+    const result = await call({
+      to: ["a@shop.test"],
+      subject: "Quotes",
+      text: `${">".repeat(19_000)} x`,
+      markdown: true,
+    });
+
+    expect(result).toEqual({ error: "This email can't be formatted. Simplify its Markdown." });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("refuses formatted email that reference links make too long", async () => {
+    const { call, send } = sendRun();
+
+    const result = await call({
+      to: ["a@shop.test"],
+      subject: "Links",
+      text: `${"[a] ".repeat(3_000)}\n\n[a]: https://shop.test/${"x".repeat(5_000)}`,
+      markdown: true,
+    });
+
+    expect(result).toEqual({ error: "The formatted email is too long. Shorten it." });
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("keeps a reply's subject within the limit", async () => {

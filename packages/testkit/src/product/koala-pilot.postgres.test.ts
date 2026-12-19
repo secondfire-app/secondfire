@@ -1676,9 +1676,23 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         {
           expect(request) {
             expect(offeredTools(request)).toEqual(
-              expect.arrayContaining(["remember", "suggest_team_learning"]),
+              expect.arrayContaining(["remember", "find_tool", "use_tool"]),
             );
             expect(offeredTools(request)).not.toContain("cerca_memoria");
+          },
+          // Team learning is a deferred tool: the private chat finds it through find_tool.
+          response: {
+            type: "tool",
+            id: "ada-find-team-learning",
+            name: "find_tool",
+            arguments: { names: ["suggest_team_learning"] },
+          },
+        },
+        {
+          expect(request) {
+            expect(JSON.parse(lastTool(request))).toMatchObject({
+              tools: [{ name: "suggest_team_learning", next: "use_tool" }],
+            });
           },
           response: {
             type: "tool",
