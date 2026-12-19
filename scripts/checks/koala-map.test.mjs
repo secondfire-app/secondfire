@@ -123,6 +123,29 @@ test("recognizes a trailing comment and counts the code line", (t) => {
   assert.match(stdout, /pages {2}\+1 \/ −1/);
 });
 
+test("accepts SECONDFIRE block, JSX, and trailing markers alongside legacy markers", (t) => {
+  const repo = fixture(t);
+  repo.write(
+    "upstream with spaces.tsx",
+    "{/* SECONDFIRE: pages */}\n<p>after</p>\n\nexport const text = 2; // SECONDFIRE: voice\n",
+  );
+  repo.commit();
+  const { status, stderr, stdout } = repo.check();
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /voice {2}\+2 \/ −2/);
+  assert.match(stdout, /pages {2}\+1 \/ −1/);
+  assert.match(stdout, /2 upstream files changed, 2 markers, 1 exception/);
+});
+
+test("rejects unknown features in SECONDFIRE markers", (t) => {
+  const repo = fixture(t);
+  repo.write("upstream with spaces.tsx", "// SECONDFIRE: unknown\n<p>after</p>\n");
+  repo.commit();
+  const { status, stderr } = repo.check();
+  assert.equal(status, 1);
+  assert.match(stderr, /upstream with spaces\.tsx:1: unknown .* feature "unknown"/);
+});
+
 test("rejects a distant block even when another block in the file has a marker", (t) => {
   const original = [
     "export const one = 1;",
