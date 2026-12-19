@@ -221,7 +221,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 ### Upstream hooks
 
 - `.github/workflows/preview-build.yml` — Generates the Secondfire Dockerfile so preview builds include `packages/koala-pilot`, `packages/koala-brand`, and the pilot migrations.
-- `.github/workflows/security.yml` — Skips Dependency review and CodeQL on private repositories without GitHub Code Security.
+- `.github/workflows/security.yml` — Gates Dependency review and CodeQL behind the `CODE_SECURITY` repository variable.
 - `apps/api/src/account/onboarding.test.ts` — Runs the Koala focus cases with the existing fixtures.
 - `apps/api/src/account/onboarding.ts` — Removes the mail choice from the first entry when mail is off.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
