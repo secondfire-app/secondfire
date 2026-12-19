@@ -1814,7 +1814,7 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 
 - `packages/db/prisma/schema.prisma` — Changes `User.unifiedInbox` default from `true` to `false`.
 - `packages/core/src/index.ts` — Re-exports the shared inbox organization scope helpers.
-- `apps/web/src/pages/Shell.tsx` — Persists the organization filter scope across Space remounts and wires `useWebScopedInboxFilter` into the sidebar and roster.
+- `apps/web/src/pages/Shell.tsx` — Persists the organization filter scope across Space remounts and wires `useWebInboxFilter` into the sidebar and roster.
 - `apps/web/src/pages/shell/sidebar/use-sidebar-view.ts` — Applies the organization filter in collapsed mini sidebar mode as well.
 - `apps/mobile/app/index.tsx` — Persists the organization filter scope across inbox remounts, wires `useScopedInbox` into `Home`, and removes the stale `setFilter(null)` reset effect handled by the hook.
 - `apps/api/src/spaces/organizations.postgres.test.ts` — Verifies the default `false` value of `unifiedInbox` before opting in to test unified inbox listing.

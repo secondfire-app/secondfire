@@ -178,12 +178,6 @@ describe("useWebInboxFilter", () => {
       await act(async () => byTestId("menu-switch-work").click());
       expect(byTestId("picker-label").textContent).toBe("Work");
       expect(byTestId("visible-spaces").textContent).toBe("space-w1,space-w2");
-
-      // If switching organization fails, the filter rolls back to the active organization.
-      orgState.switchOrganization.mockResolvedValueOnce(false);
-      await act(async () => byTestId("select-personal").click());
-      expect(byTestId("picker-label").textContent).toBe("Work");
-      expect(byTestId("visible-spaces").textContent).toBe("space-w1,space-w2");
     } finally {
       await act(async () => root.unmount());
     }

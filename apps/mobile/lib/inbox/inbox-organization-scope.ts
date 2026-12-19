@@ -5,6 +5,7 @@ import {
   resolveInboxOrganizationFilter,
   shouldResetInboxOrganizationChoice,
 } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { selectedSpaceId } from "../api/api";
 import { activeOrganization, switchOrganization, useOrganizations } from "../spaces/organizations";
@@ -53,14 +54,15 @@ export function useScopedInbox(
       if (!organizationId || !organizationList) return;
       const target = organizationList.organizations.find((org) => org.id === organizationId);
       if (!target) return;
-      void switchOrganization(target, organizationList.organizations)
-        .catch(() => false)
-        .then((switched) => {
-          if (!switched) {
-            setChoice((current) => (current === next ? FOLLOW_ACTIVE_ORGANIZATION : current));
-            onSwitchFailed?.();
-          }
-        });
+      void bestEffort(
+        "switch organization from inbox filter",
+        switchOrganization(target, organizationList.organizations),
+      ).then((switched) => {
+        if (!switched) {
+          setChoice((current) => (current === next ? FOLLOW_ACTIVE_ORGANIZATION : current));
+          onSwitchFailed?.();
+        }
+      });
     },
     [activeOrgId, effectiveSpaceId, onSwitchFailed, organizationList, setChoice],
   );

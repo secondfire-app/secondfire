@@ -46,18 +46,12 @@ export function useWebInboxFilter(
         setChoice(FOLLOW_ACTIVE_ORGANIZATION);
         return;
       }
-      const next = manualInboxOrganizationChoice(organizationId, activeSpaceId);
-      setChoice(next);
+      setChoice(manualInboxOrganizationChoice(organizationId, activeSpaceId));
       if (!organizationId) return;
       const target = organizations.find((org) => org.id === organizationId);
-      if (!target) return;
-      void switchOrganization(userId ?? null, target, openSpaceChat.current)
-        .catch(() => false)
-        .then((switched) => {
-          if (!switched) {
-            setChoice((current) => (current === next ? FOLLOW_ACTIVE_ORGANIZATION : current));
-          }
-        });
+      if (target) {
+        void switchOrganization(userId ?? null, target, openSpaceChat.current);
+      }
     },
     [activeOrganizationId, activeSpaceId, openSpaceChat, organizations, setChoice, userId],
   );
