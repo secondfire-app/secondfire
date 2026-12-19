@@ -94,11 +94,12 @@ node apps/mobile/scripts/publish-update.mjs --platform ios --channel pilot \
   --rollback-to <path-to-previous-release-dir>
 ```
 
-To revert all iPhones on that runtime version back to the bundle installed with Xcode, publish a signed `rollBackToEmbedded` directive:
+To revert all iPhones on that runtime version back to the bundle installed with Xcode, publish a signed `rollBackToEmbedded` directive (if native code changed after that build was installed, pass `--runtime-version <fingerprint>` matching the installed build's runtime version):
 
 ```sh
 node apps/mobile/scripts/publish-update.mjs --platform ios --channel pilot \
   --bundle-id "$RAKAZO_IOS_BUNDLE_ID" \
+  --runtime-version <installed-build-fingerprint> \
   --rollback-to-embedded
 ```
 

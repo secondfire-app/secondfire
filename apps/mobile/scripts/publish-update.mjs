@@ -138,9 +138,31 @@ export function verifyManifestSignature(
     .verify(certificatePem, sigMatch[1], "base64");
 }
 
+export function parseKeepCount(raw) {
+  const text = String(raw ?? "").trim();
+  if (!/^[1-9]\d*$/.test(text)) {
+    throw new Error(`Invalid --keep value "${raw}": must be a positive integer.`);
+  }
+  const value = Number.parseInt(text, 10);
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`Invalid --keep value "${raw}": must be a positive integer.`);
+  }
+  return value;
+}
+
+function releaseSortKey(name) {
+  return name.replace(/^rollback-/, "");
+}
+
 export function selectReleasesToPrune(releaseNames, activeRelease, keep = DEFAULT_KEEP_RELEASES) {
-  const sorted = [...new Set(releaseNames)].sort().reverse();
-  const retained = new Set(sorted.slice(0, Math.max(1, keep)));
+  if (!Number.isInteger(keep) || keep < 1) {
+    throw new Error(`Invalid keep count "${keep}": must be a positive integer.`);
+  }
+  const sorted = [...new Set(releaseNames)].sort((a, b) => {
+    const keyDiff = releaseSortKey(b).localeCompare(releaseSortKey(a));
+    return keyDiff !== 0 ? keyDiff : b.localeCompare(a);
+  });
+  const retained = new Set(sorted.slice(0, keep));
   if (activeRelease) retained.add(activeRelease);
   return sorted.filter((name) => !retained.has(name));
 }
@@ -568,7 +590,7 @@ export function buildRollbackToEmbeddedDirective({
   const normalizedBaseUrl = validateBaseUrl(baseUrl);
 
   const commitTime = now.toISOString();
-  const effectiveReleaseId = releaseId ?? `rollback-${formatReleaseId(now)}`;
+  const effectiveReleaseId = releaseId ?? `${formatReleaseId(now)}-rollback`;
   assertSafeSegment(effectiveReleaseId, "releaseId");
 
   const runtimeDir = path.join(path.resolve(outputDir), channel, platform, runtimeVersion);
@@ -625,7 +647,7 @@ export function buildRollbackToEmbeddedDirective({
   };
 }
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const opts = {
     platform: DEFAULT_PLATFORM,
     channel: DEFAULT_CHANNEL,
@@ -662,7 +684,7 @@ function parseArgs(argv) {
     else if (arg === "--private-key") opts.privateKeyPath = next();
     else if (arg === "--certificate") opts.certificatePath = next();
     else if (arg === "--key-id") opts.keyId = next();
-    else if (arg === "--keep") opts.keepReleases = Number.parseInt(next(), 10);
+    else if (arg === "--keep") opts.keepReleases = parseKeepCount(next());
     else if (arg === "--export-dir") opts.exportDir = next();
     else if (arg === "--rollback-to") opts.rollbackTo = next();
     else if (arg === "--rollback-to-embedded") opts.rollbackToEmbedded = true;
