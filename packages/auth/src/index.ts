@@ -476,7 +476,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             const verificationUrl = new URL(rewriteKoalaTransitionAuthUrl(url, transitionOrigin));
             verificationUrl.searchParams.set(
               "callbackURL",
-              new URL("/sign-in", transitionOrigin ?? env.webOrigin).href,
+              new URL("/sign-in", transitionOrigin ?? env.webOrigin).href, // KOALA: web-alias-access
             );
             const locale = await emailLocaleOf({ id: user.id }, request?.headers);
             await env.email!.send(
