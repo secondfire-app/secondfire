@@ -1,4 +1,4 @@
-# Front door for secondfire.app: the public site from ./public, the app paths to the stack's Caddy.
+# Front door for secondfire.app (public site from ./public + app paths) and doctorbed.secondfire.app (full app) to the stack's Caddy.
 # Start from this folder: docker compose up -d --force-recreate
 name: secondfire-app
 

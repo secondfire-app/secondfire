@@ -19,6 +19,7 @@ import {
   loadWebAliasAccessConfig,
   previewWebAliasOrganizationInvitation,
   resolveWebAliasRequest,
+  resolveWebAliasSpaceInviteUrl,
   runWithWebAliasAccess,
   runWithWebAliasTransitionOrigin,
   webAliasAuthCapabilities,
@@ -28,6 +29,7 @@ import {
   webAliasRestrictedFor,
   webAliasSessionMarkerId,
   webAliasSessionMarkerValue,
+  webAliasSpaceInviteUrl,
 } from "./web-alias-access.js";
 import { mountPilotWorkspace } from "./workspace-routes.js";
 
@@ -1113,7 +1115,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
     await expect(ownRoom.json()).resolves.toEqual({ ok: true, spaceId: "space_alias_test" });
   });
 
-  it("enforces fail-closed origin classification, explicit transition origins, and verified internal probes when canonical", () => {
+  it("enforces fail-closed origin classification, explicit transition origins, and verified internal probes when canonical", async () => {
     const canonicalConfig = loadWebAliasAccessConfig(
       {
         WEB_ORIGIN: "https://apex.example.test",
@@ -1539,6 +1541,112 @@ describe("chatRequest confinement on the restricted web alias", () => {
         "https://evil.example.test",
       ),
     ).toBe("https://apex.example.test/join/inv_other_2");
+
+    // Multiple transition origins: first configured entry is the default for non-reserved invites from the apex
+    const multiTransition = loadWebAliasAccessConfig(
+      {
+        KOALA_WEB_ALIAS_ORIGIN: "https://apex.example.test",
+        KOALA_WEB_ALIAS_ORGANIZATION_ID: "org_sf_fake",
+        KOALA_WEB_ALIAS_SPACE_ID: "space_sf_fake",
+        KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_fake",
+        KOALA_WEB_ALIAS_TRANSITION_ORIGINS:
+          "https://primary.example.test,https://legacy.example.test",
+      },
+      "https://apex.example.test",
+    );
+    expect(
+      webAliasInvitationUrl(
+        "org_other_fake",
+        "inv_multi_1",
+        "https://apex.example.test",
+        multiTransition,
+      ),
+    ).toBe("https://primary.example.test/join/inv_multi_1");
+    expect(
+      webAliasInvitationUrl(
+        "org_other_fake",
+        "inv_multi_2",
+        "https://apex.example.test",
+        multiTransition,
+        "https://legacy.example.test",
+      ),
+    ).toBe("https://legacy.example.test/join/inv_multi_2");
+    expect(
+      webAliasInvitationUrl(
+        "org_other_fake",
+        "inv_multi_3",
+        "https://apex.example.test",
+        multiTransition,
+        "https://evil.example.test",
+      ),
+    ).toBe("https://primary.example.test/join/inv_multi_3");
+    expect(
+      webAliasSpaceInviteUrl("org_sf_fake", "tok_sf", "https://apex.example.test", multiTransition),
+    ).toBe("https://apex.example.test/invite/tok_sf");
+    expect(
+      webAliasSpaceInviteUrl(
+        "org_other_fake",
+        "tok_other",
+        "https://apex.example.test",
+        multiTransition,
+      ),
+    ).toBe("https://primary.example.test/invite/tok_other");
+    // Secondary alias mode: spaces/invites/* is forbidden on the alias, so reserved-org Space invites stay on canonicalWebOrigin
+    expect(
+      webAliasSpaceInviteUrl(
+        "org_alias_test",
+        "tok_secondary",
+        "https://canonical.example.test",
+        ALIAS_CONFIG,
+      ),
+    ).toBe("https://canonical.example.test/invite/tok_secondary");
+
+    // resolveWebAliasSpaceInviteUrl skips DB when disabled and uses space.organizationId when active
+    const findUnique = vi.fn(async ({ where }: { where: { id: string } }) =>
+      where.id === "space_other"
+        ? { organizationId: "org_other_fake" }
+        : where.id === "space_sf"
+          ? { organizationId: "org_sf_fake" }
+          : null,
+    );
+    const fakePrisma = { space: { findUnique } } as never;
+    expect(
+      await resolveWebAliasSpaceInviteUrl(
+        fakePrisma,
+        "space_other",
+        "tok_off",
+        "https://apex.example.test",
+        null,
+      ),
+    ).toBe("https://apex.example.test/invite/tok_off");
+    expect(findUnique).not.toHaveBeenCalled();
+    expect(
+      await resolveWebAliasSpaceInviteUrl(
+        fakePrisma,
+        "space_other",
+        "tok_on",
+        "https://apex.example.test",
+        multiTransition,
+      ),
+    ).toBe("https://primary.example.test/invite/tok_on");
+    expect(
+      await resolveWebAliasSpaceInviteUrl(
+        fakePrisma,
+        "space_sf",
+        "tok_sf_on",
+        "https://apex.example.test",
+        multiTransition,
+      ),
+    ).toBe("https://apex.example.test/invite/tok_sf_on");
+    expect(
+      await resolveWebAliasSpaceInviteUrl(
+        fakePrisma,
+        "space_missing",
+        "tok_missing",
+        "https://apex.example.test",
+        multiTransition,
+      ),
+    ).toBe("https://apex.example.test/invite/tok_missing");
 
     // resolveWebAliasRequest returns exact server-configured transitionOrigin only for trusted transition traffic
     expect(
