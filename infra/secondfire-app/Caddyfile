@@ -31,7 +31,7 @@
             file_server
         }
 
-        @app path /app /app/* /sign-in /sign-in/email /forgot-password /reset-password /join/* /assets/* /api/* /rpc/* /computer-screen/* /novnc/*
+        @app path /app /app/* /sign-in /sign-in/email /forgot-password /reset-password /join/* /assets/* /api/* /rpc/* /computer-screen/* /novnc/* /downloads/desktop/*
         handle @app {
             reverse_proxy koala-team-caddy-1:5173 {
                 header_up Host secondfire.app
