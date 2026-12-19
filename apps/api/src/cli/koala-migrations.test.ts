@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -50,7 +58,28 @@ describe("stageKoalaMigrations", () => {
     expect(existsSync(staged!.migrationsDir)).toBe(false);
   });
 
-  it("returns undefined when all koala-pilot migrations are already copied into prisma/migrations", () => {
+  it("lets koala-pilot win when a migration name exists in both directories with different SQL", () => {
+    const { dbDir, baseMigrations, koalaMigrations } = createWorkspace();
+    mkdirSync(path.join(baseMigrations, "20270130180000_shared"), { recursive: true });
+    writeFileSync(
+      path.join(baseMigrations, "20270130180000_shared", "migration.sql"),
+      "SELECT 'base';\n",
+    );
+    mkdirSync(path.join(koalaMigrations, "20270130180000_shared"), { recursive: true });
+    writeFileSync(
+      path.join(koalaMigrations, "20270130180000_shared", "migration.sql"),
+      "SELECT 'koala';\n",
+    );
+
+    const staged = stageKoalaMigrations(dbDir);
+    expect(staged).toBeDefined();
+    expect(
+      readFileSync(path.join(staged!.migrationsDir, "20270130180000_shared", "migration.sql"), "utf8"),
+    ).toBe("SELECT 'koala';\n");
+    staged!.cleanup();
+  });
+
+  it("returns undefined when all koala-pilot migrations are already identical in prisma/migrations", () => {
     const { dbDir, baseMigrations, koalaMigrations } = createWorkspace();
     for (const dir of [baseMigrations, koalaMigrations]) {
       mkdirSync(path.join(dir, "20270130180000_koala_bot_computer_defaults"), { recursive: true });

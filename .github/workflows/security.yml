@@ -57,7 +57,7 @@ jobs:
   dependency-review:
     name: Dependency review
     # KOALA: install
-    if: github.event_name == 'pull_request' && !github.event.repository.private
+    if: github.event_name == 'pull_request' && vars.CODE_SECURITY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -73,7 +73,7 @@ jobs:
     needs: changes
     # KOALA: install
     if: >-
-      !cancelled() && !github.event.repository.private &&
+      !cancelled() && vars.CODE_SECURITY == 'true' &&
       (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.languages != '[]')
     runs-on: ubuntu-latest
     timeout-minutes: 30

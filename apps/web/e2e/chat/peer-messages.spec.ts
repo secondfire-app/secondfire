@@ -354,7 +354,7 @@ test("answers a message sent while the bot works on another bot's request", asyn
   });
   await page.reload();
   const chief = page.getByRole("combobox", { name: "Message Chief" });
-  await chief.fill("message the bot named Researcher saying work for 8 seconds");
+  await chief.fill("message the bot named Researcher saying work for 20 seconds"); // KOALA: chat-send-queue
   await chief.press("Enter");
 
   // Researcher is busy with Chief's request when the user writes to it.

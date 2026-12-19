@@ -156,7 +156,11 @@ async function sendDestinationWrite(page: Page, prompt: string) {
       response.ok(),
   );
   await page.keyboard.press("Enter");
-  await sent;
+  const response = await sent;
+  // KOALA: chat-send-queue
+  if (response.url().includes("/api/koala-pilot/chat-queue/submit")) {
+    expect(await response.json()).toMatchObject({ queued: false });
+  }
 }
 
 async function expectComposerReady(page: Page) {
