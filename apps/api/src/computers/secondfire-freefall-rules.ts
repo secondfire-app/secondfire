@@ -1,5 +1,9 @@
 import { isFreefallEnabled } from "@rakazo/core";
-import { listFreefallAllowRules, removeFreefallAllowRule } from "@rakazo/db";
+import {
+  accountPreferencesChangesScope,
+  listFreefallAllowRules,
+  removeFreefallAllowRule,
+} from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
 
 export function secondfireFreefallRuleRoutes({ authed, deps }: RouterContext) {
@@ -21,6 +25,10 @@ export function secondfireFreefallRuleRoutes({ authed, deps }: RouterContext) {
           botId: input.botId,
           actionKind: input.actionKind,
         });
+        await deps.events.publishSpaceChange?.(
+          accountPreferencesChangesScope(context.actor.userId),
+          "preferences",
+        );
       }
       return { ok: true as const };
     }),

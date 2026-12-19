@@ -56,7 +56,7 @@ import {
   RUN_TURN_CHECKPOINT_KIND,
   retireIntroTurnCheckpoint,
 } from "../runs/run-turn-checkpoint.js";
-import { publishSpaceChange } from "../spaces/space-changes.js";
+import { accountPreferencesChangesScope, publishSpaceChange } from "../spaces/space-changes.js"; // SECONDFIRE: command-lab
 import { notifyCommittedEvent, notifyRealtime } from "./event-stream.js";
 import type { FinalizeRunResult } from "./events.js";
 import { appendEventInTransaction, transientRunEventsWhere } from "./events.js";
@@ -237,6 +237,7 @@ async function commitAnswerRunInput(
 ): Promise<{
   threadId: string;
   seq: number;
+  freefallRuleSaved?: boolean; // SECONDFIRE: command-lab
   approval?: { decision: string; effectKind: string; effectId: string };
 } | null> {
   // Thread row first, then run rows — the same order as clearThread and finalizeRun, so a
@@ -633,6 +634,7 @@ async function commitAnswerRunInput(
   return {
     threadId: updated.threadId,
     seq: updated.seq,
+    freefallRuleSaved: Boolean(freefallActionKind), // SECONDFIRE: command-lab
     ...(approvalEffect
       ? {
           approval: {
@@ -680,6 +682,14 @@ export async function answerRunInput(
   }
   await notifyRealtime(realtime, committed.threadId, committed.seq);
   await publishSpaceChange(realtime, input.spaceId, "runs");
+  // SECONDFIRE: command-lab
+  if (committed.freefallRuleSaved) {
+    await publishSpaceChange(
+      realtime,
+      accountPreferencesChangesScope(input.answeredByUserId),
+      "preferences",
+    );
+  }
   return true;
 }
 
