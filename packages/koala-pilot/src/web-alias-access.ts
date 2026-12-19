@@ -1018,11 +1018,30 @@ export function webAliasAuthCapabilities(
   };
 }
 
+function webAliasInviteOrigin(
+  organizationId: string,
+  canonicalWebOrigin: string,
+  config: WebAliasAccessConfig | null,
+  transitionOrigin: string | null,
+): string {
+  if (config && organizationId === config.organizationId) {
+    return config.origin;
+  }
+  const validatedTransition =
+    config?.isCanonicalOrigin && transitionOrigin && config.transitionOrigins?.has(transitionOrigin)
+      ? transitionOrigin
+      : config?.isCanonicalOrigin && config.transitionOrigins && config.transitionOrigins.size > 0
+        ? [...config.transitionOrigins][0]!
+        : null;
+  return validatedTransition ?? canonicalWebOrigin;
+}
+
 /**
  * Selects the public origin for an organization invitation using only server-configured origins:
  * - Invitations to the reserved organization always emit on `config.origin` (e.g. `https://secondfire.app`).
- * - Invitations to other organizations emit on the validated transition origin when the restricted
- *   domain is canonical and a configured transition origin applies, keeping `canonicalWebOrigin` otherwise.
+ * - Invitations to other organizations emit on the validated request transition origin when present,
+ *   or on the first configured transition origin when the restricted domain is canonical, keeping
+ *   `canonicalWebOrigin` otherwise.
  */
 export function webAliasInvitationUrl(
   organizationId: string,
@@ -1031,17 +1050,22 @@ export function webAliasInvitationUrl(
   config: WebAliasAccessConfig | null = loadWebAliasAccessConfig(process.env, canonicalWebOrigin),
   transitionOrigin: string | null = currentWebAliasTransitionOrigin(),
 ): string {
-  if (config && organizationId === config.organizationId) {
-    return new URL(`/join/${invitationId}`, config.origin).toString();
-  }
-  const validatedTransition =
-    config?.isCanonicalOrigin && transitionOrigin && config.transitionOrigins?.has(transitionOrigin)
-      ? transitionOrigin
-      : config?.isCanonicalOrigin && config.transitionOrigins?.size === 1
-        ? [...config.transitionOrigins][0]!
-        : null;
-  const base = validatedTransition ?? canonicalWebOrigin;
+  const base = webAliasInviteOrigin(organizationId, canonicalWebOrigin, config, transitionOrigin);
   return new URL(`/join/${invitationId}`, base).toString();
+}
+
+/**
+ * Selects the public origin for a Space invite link using the same rules as `webAliasInvitationUrl`.
+ */
+export function webAliasSpaceInviteUrl(
+  organizationId: string,
+  token: string,
+  canonicalWebOrigin: string,
+  config: WebAliasAccessConfig | null = loadWebAliasAccessConfig(process.env, canonicalWebOrigin),
+  transitionOrigin: string | null = currentWebAliasTransitionOrigin(),
+): string {
+  const base = webAliasInviteOrigin(organizationId, canonicalWebOrigin, config, transitionOrigin);
+  return new URL(`/invite/${token}`, base).toString();
 }
 
 function normalizeEmail(email: string): string {

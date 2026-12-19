@@ -44,5 +44,21 @@
         respond 404
     }
 
+    @doctorbed host doctorbed.secondfire.app
+    handle @doctorbed {
+        header {
+            X-Robots-Tag "noindex, nofollow"
+            Cache-Control "no-store"
+            Referrer-Policy "no-referrer"
+        }
+
+        reverse_proxy koala-team-caddy-1:5173 {
+            header_up Host doctorbed.secondfire.app
+            header_up X-Forwarded-Host doctorbed.secondfire.app
+            header_up X-Forwarded-Proto https
+            header_up -Forwarded
+        }
+    }
+
     respond 404
 }

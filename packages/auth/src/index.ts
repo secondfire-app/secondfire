@@ -471,10 +471,12 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             ) {
               return;
             }
-            const verificationUrl = new URL(url);
+            // KOALA: web-alias-access
+            const transitionOrigin = env.webAliasAccess?.currentTransitionOrigin?.() ?? null;
+            const verificationUrl = new URL(rewriteKoalaTransitionAuthUrl(url, transitionOrigin));
             verificationUrl.searchParams.set(
               "callbackURL",
-              new URL("/sign-in", env.webOrigin).href,
+              new URL("/sign-in", transitionOrigin ?? env.webOrigin).href,
             );
             const locale = await emailLocaleOf({ id: user.id }, request?.headers);
             await env.email!.send(

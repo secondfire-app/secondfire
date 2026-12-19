@@ -28,6 +28,7 @@ import {
   webAliasRestrictedFor,
   webAliasSessionMarkerId,
   webAliasSessionMarkerValue,
+  webAliasSpaceInviteUrl,
 } from "./web-alias-access.js";
 import { mountPilotWorkspace } from "./workspace-routes.js";
 
@@ -1539,6 +1540,56 @@ describe("chatRequest confinement on the restricted web alias", () => {
         "https://evil.example.test",
       ),
     ).toBe("https://apex.example.test/join/inv_other_2");
+
+    // Multiple transition origins: first configured entry is the default for non-reserved invites from the apex
+    const multiTransition = loadWebAliasAccessConfig(
+      {
+        KOALA_WEB_ALIAS_ORIGIN: "https://apex.example.test",
+        KOALA_WEB_ALIAS_ORGANIZATION_ID: "org_sf_fake",
+        KOALA_WEB_ALIAS_SPACE_ID: "space_sf_fake",
+        KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_fake",
+        KOALA_WEB_ALIAS_TRANSITION_ORIGINS:
+          "https://primary.example.test,https://legacy.example.test",
+      },
+      "https://apex.example.test",
+    );
+    expect(
+      webAliasInvitationUrl(
+        "org_other_fake",
+        "inv_multi_1",
+        "https://apex.example.test",
+        multiTransition,
+      ),
+    ).toBe("https://primary.example.test/join/inv_multi_1");
+    expect(
+      webAliasInvitationUrl(
+        "org_other_fake",
+        "inv_multi_2",
+        "https://apex.example.test",
+        multiTransition,
+        "https://legacy.example.test",
+      ),
+    ).toBe("https://legacy.example.test/join/inv_multi_2");
+    expect(
+      webAliasInvitationUrl(
+        "org_other_fake",
+        "inv_multi_3",
+        "https://apex.example.test",
+        multiTransition,
+        "https://evil.example.test",
+      ),
+    ).toBe("https://primary.example.test/join/inv_multi_3");
+    expect(
+      webAliasSpaceInviteUrl("org_sf_fake", "tok_sf", "https://apex.example.test", multiTransition),
+    ).toBe("https://apex.example.test/invite/tok_sf");
+    expect(
+      webAliasSpaceInviteUrl(
+        "org_other_fake",
+        "tok_other",
+        "https://apex.example.test",
+        multiTransition,
+      ),
+    ).toBe("https://primary.example.test/invite/tok_other");
 
     // resolveWebAliasRequest returns exact server-configured transitionOrigin only for trusted transition traffic
     expect(

@@ -40,7 +40,9 @@ import {
 } from "@rakazo/db";
 import {
   currentWebAliasAccess,
+  loadWebAliasAccessConfig,
   webAliasConfinesToDesignatedSpace,
+  webAliasSpaceInviteUrl,
 } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { hasChatHistory } from "../account/first-bot.js";
 import { rosterAvatarFile } from "../bots/bot-avatar-file.js";
@@ -370,7 +372,22 @@ export function spacesRoutes(ctx: RouterContext) {
                 actor: { type: "user", id: context.actor.userId },
                 spaceId: input.spaceId,
               });
-              const url = new URL(`/invite/${invite.token}`, deps.env.webOrigin).toString();
+              // KOALA: web-alias-access
+              const webAliasConfig = loadWebAliasAccessConfig(process.env, deps.env.webOrigin);
+              const spaceOrg = webAliasConfig
+                ? await deps.prisma.space.findUnique({
+                    where: { id: input.spaceId },
+                    select: { organizationId: true },
+                  })
+                : null;
+              const url = spaceOrg
+                ? webAliasSpaceInviteUrl(
+                    spaceOrg.organizationId,
+                    invite.token,
+                    deps.env.webOrigin,
+                    webAliasConfig,
+                  )
+                : new URL(`/invite/${invite.token}`, deps.env.webOrigin).toString();
               const { email } = invite;
               const emailed = email
                 ? await sendInvitationEmail(deps, context.actor.userId, email.to, (locale) =>
