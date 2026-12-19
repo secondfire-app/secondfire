@@ -37,7 +37,7 @@ function migrationDirs() {
 
 /** Sets Secondfire's Electron identity (isolated in dev) and migrates legacy Mac data. */
 export function configureIdentity() {
-  if (process.env.KOALA_PILOT !== "1") return;
+  if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) !== "1") return;
   const profileName = app.isPackaged ? "Secondfire" : "Secondfire Dev";
   if (app.getName() !== profileName) {
     app.setName(profileName);
