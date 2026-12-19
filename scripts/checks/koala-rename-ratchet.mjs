@@ -62,11 +62,7 @@ const SELF_FILES = new Set([
   "scripts/checks/secondfire-rename-ratchet.baseline.json",
 ]);
 
-const MARKER_LINE =
-  /(?:^\s*(?:\/\/|#|--|<!--|\/\*|\{\/\*)\s*KOALA:\s*[^\s*<>}]+|\S[ \t]+\/\/\s*KOALA:\s*[a-z0-9]+(?:-[a-z0-9]+)*$)/;
 const KOALA_TOKEN = /koala/gi;
-
-export const FAMILIES = ["paths", "markers", "contentFiles", "contentOccurrences"];
 
 export function isApprovedMigrationPath(filePath) {
   const match = MIGRATION_PATH.exec(filePath);
@@ -85,10 +81,8 @@ export function stripApprovedPhrases(text) {
   return result;
 }
 
-const UNTRACKED = process.env.CI ? [] : ["--others", "--exclude-standard"];
-
 export function listRepoFiles(root = repoRoot) {
-  return execFileSync("git", ["ls-files", "-z", "--cached", ...UNTRACKED], {
+  return execFileSync("git", ["ls-files", "-z", "--cached"], {
     cwd: root,
     encoding: "utf8",
     maxBuffer: 1 << 28,
@@ -103,46 +97,32 @@ function isLikelyBinary(buffer) {
 }
 
 /**
- * Scans a list of files and counts non-exempt `koala` references per family.
- * Accepts an optional `readContent(file)` reader for deterministic unit testing.
+ * Counts non-exempt `koala` hits in a single file:
+ * - +1 if the repository-relative path contains `koala`
+ * - +N for each `koala` occurrence in text content after stripping approved phrases
+ */
+export function countFileKoala(filePath, content) {
+  if (isExemptFile(filePath)) return 0;
+  let count = /koala/i.test(filePath) ? 1 : 0;
+  if (content !== null) {
+    const cleaned = stripApprovedPhrases(content);
+    const matches = cleaned.match(KOALA_TOKEN);
+    if (matches) count += matches.length;
+  }
+  return count;
+}
+
+/**
+ * Scans a list of files and returns a per-file map `Record<filePath, count>` containing only
+ * non-exempt files with at least 1 hit. Accepts `readContent(file)` for deterministic tests.
  */
 export function scanKoalaUsage(files, readContent) {
-  const counts = {
-    paths: 0,
-    markers: 0,
-    contentFiles: 0,
-    contentOccurrences: 0,
-  };
-
+  const counts = {};
   for (const file of files) {
     if (isExemptFile(file)) continue;
-
-    if (/koala/i.test(file)) {
-      counts.paths += 1;
-    }
-
-    const content = readContent(file);
-    if (content === null) continue;
-
-    const cleaned = stripApprovedPhrases(content);
-    let fileHasKoala = false;
-
-    for (const line of cleaned.split("\n")) {
-      if (MARKER_LINE.test(line.trimEnd())) {
-        counts.markers += 1;
-      }
-      const matches = line.match(KOALA_TOKEN);
-      if (matches) {
-        fileHasKoala = true;
-        counts.contentOccurrences += matches.length;
-      }
-    }
-
-    if (fileHasKoala) {
-      counts.contentFiles += 1;
-    }
+    const count = countFileKoala(file, readContent(file));
+    if (count > 0) counts[file] = count;
   }
-
   return counts;
 }
 
@@ -165,28 +145,46 @@ export function readBaseline(baselinePath = BASELINE_PATH) {
   return JSON.parse(readFileSync(baselinePath, "utf8"));
 }
 
+/** Sorted keys, one entry per line, so parallel PRs rarely touch the same lines. */
 export function formatBaseline(counts) {
-  const ordered = Object.fromEntries(FAMILIES.map((family) => [family, counts[family] ?? 0]));
-  return `${JSON.stringify(ordered, null, 2)}\n`;
+  const sorted = Object.fromEntries(
+    Object.entries(counts)
+      .filter(([, count]) => count > 0)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  return `${JSON.stringify(sorted, null, 2)}\n`;
 }
 
-/** Returns a list of family violations where `current[family] > baseline[family]`. */
+/** Files whose current count exceeds the baseline; files absent from the baseline are allowed 0. */
 export function checkKoalaRatchet(baseline, current) {
   const violations = [];
-  for (const family of FAMILIES) {
-    const allowed = baseline[family] ?? 0;
-    const found = current[family] ?? 0;
+  for (const [file, found] of Object.entries(current)) {
+    const allowed = baseline[file] ?? 0;
     if (found > allowed) {
-      violations.push({ family, found, allowed, delta: found - allowed });
+      violations.push({ file, found, allowed, delta: found - allowed });
     }
   }
-  return violations;
+  return violations.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 }
 
+/** Baseline entries that allow more than the file currently has (deleted, cleaned, or reduced). */
+export function findBaselineSlack(baseline, current) {
+  const loose = [];
+  for (const [file, allowed] of Object.entries(baseline)) {
+    const found = current[file] ?? 0;
+    if (allowed > found) {
+      loose.push({ file, found, allowed });
+    }
+  }
+  return loose.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+}
+
+/** Lowers each entry to its current count and drops files that are gone or clean. Never raises. */
 export function tightenBaseline(baseline, current) {
   const next = {};
-  for (const family of FAMILIES) {
-    next[family] = Math.min(baseline[family] ?? 0, current[family] ?? 0);
+  for (const [file, allowed] of Object.entries(baseline)) {
+    const found = current[file] ?? 0;
+    if (found > 0) next[file] = Math.min(allowed, found);
   }
   return next;
 }
@@ -196,26 +194,35 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (mode === "--freeze") {
     const current = scanRepoKoalaUsage();
     writeFileSync(BASELINE_PATH, formatBaseline(current));
-    console.log("Froze koala-rename-ratchet baseline:", current);
+    console.log(`Froze koala-rename-ratchet baseline (${Object.keys(current).length} files).`);
   } else if (mode === "--tighten") {
     const current = scanRepoKoalaUsage();
     const next = tightenBaseline(readBaseline(), current);
     writeFileSync(BASELINE_PATH, formatBaseline(next));
-    console.log("Tightened koala-rename-ratchet baseline:", next);
+    console.log(`Tightened koala-rename-ratchet baseline (${Object.keys(next).length} files).`);
   } else {
     const current = scanRepoKoalaUsage();
     const baseline = readBaseline();
     const violations = checkKoalaRatchet(baseline, current);
+    const slack = findBaselineSlack(baseline, current);
     if (violations.length > 0) {
       console.error(
         "koala-rename-ratchet failed: new non-exempt 'koala' references were introduced.",
       );
       for (const v of violations) {
-        console.error(`  ${v.family}: ${v.found} found, ${v.allowed} allowed (+${v.delta})`);
+        console.error(`  ${v.file}: ${v.found} found, ${v.allowed} allowed (+${v.delta})`);
+      }
+      process.exitCode = 1;
+    } else if (slack.length > 0) {
+      console.error(
+        "koala-rename-ratchet failed: baseline allows more than the code has. Run node scripts/checks/koala-rename-ratchet.mjs --tighten",
+      );
+      for (const s of slack) {
+        console.error(`  ${s.file}: ${s.found} found, ${s.allowed} allowed`);
       }
       process.exitCode = 1;
     } else {
-      console.log("koala-rename-ratchet passed:", current);
+      console.log(`koala-rename-ratchet passed (${Object.keys(current).length} files).`);
     }
   }
 }

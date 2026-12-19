@@ -170,6 +170,7 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 ### Koala files
 
+- `.github/workflows/koala-checks.yml`
 - `docs/koala/`
 - `packages/testkit/src/git-test-env.ts`
 - `scripts/checks/koala-map.test.mjs`
@@ -177,6 +178,7 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 - `scripts/checks/koala-rename-ratchet.mjs`
 - `scripts/checks/koala-rename-ratchet.test.mjs`
 - `scripts/git-environment.mjs`
+- `scripts/koala/check-compose-env.mjs`
 - `scripts/koala/check-map.mjs`
 
 ### Upstream hooks
