@@ -1,16 +1,30 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  renameSync,
+  rmdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-// Derive the legacy name from the single allowed technical string so the package
+// Derive legacy names from the single allowed technical string so the package
 // scanner continues to block any accidental "Koala Team" copy elsewhere.
 const LEGACY_KEYCHAIN_SERVICE = "Koala Team Safe Storage";
 const LEGACY_APP_NAME = LEGACY_KEYCHAIN_SERVICE.replace(/ Safe Storage$/, "");
 const LEGACY_KEYCHAIN_ACCOUNT = `${LEGACY_APP_NAME} Key`;
+const LEGACY_PAGE_APPS_FOLDER = `${LEGACY_APP_NAME} Apps`;
 const TARGET_APP_NAME = "Secondfire";
 const TARGET_KEYCHAIN_SERVICE = `${TARGET_APP_NAME} Safe Storage`;
 const TARGET_KEYCHAIN_ACCOUNT = `${TARGET_APP_NAME} Key`;
-const MIGRATION_MARKER = ".koala-profile-migrated";
+const TARGET_PAGE_APPS_FOLDER = `${TARGET_APP_NAME} Apps`;
+const MIGRATION_MARKER = ".profile-migrated";
 
 const SKIPPED_ENTRIES = new Set([
   "SingletonLock",
@@ -32,11 +46,18 @@ export interface MacKeychainBridge {
 }
 
 export type KeychainMigrationResult = "already-present" | "migrated" | "missing" | "failed";
-export type UserDataMigrationResult = "migrated" | "skipped" | "failed";
+export type DirectoryMigrationResult = "migrated" | "skipped" | "deferred-running" | "failed";
 
 export interface MacProfileMigrationResult {
   keychain: KeychainMigrationResult;
-  userData: UserDataMigrationResult;
+  userData: DirectoryMigrationResult;
+  pageAppsData: DirectoryMigrationResult;
+  pageAppsBundles: DirectoryMigrationResult;
+}
+
+export interface DirectoryCopyOptions {
+  copyDir?: (source: string, destination: string) => void;
+  isProcessAlive?: (pid: number) => boolean;
 }
 
 interface KoffiModule {
@@ -136,36 +157,201 @@ export function migrateLegacyKeychain(bridge: MacKeychainBridge | null): Keychai
   }
 }
 
-export function migrateLegacyUserData(appDataDir: string): UserDataMigrationResult {
-  const legacyDir = path.join(appDataDir, LEGACY_APP_NAME);
-  const targetDir = path.join(appDataDir, TARGET_APP_NAME);
+function defaultIsProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+function isLegacyAppRunning(
+  legacyDir: string,
+  isProcessAlive: (pid: number) => boolean = defaultIsProcessAlive,
+): boolean {
+  const lock = path.join(legacyDir, "SingletonLock");
+  try {
+    const target = readlinkSync(lock);
+    const match = /-(\d+)$/.exec(target);
+    if (!match) return false;
+    const pid = Number(match[1]);
+    return Number.isInteger(pid) && pid > 0 && isProcessAlive(pid);
+  } catch {
+    return false;
+  }
+}
+
+function defaultCopyDir(source: string, destination: string) {
+  cpSync(source, destination, {
+    recursive: true,
+    force: false,
+    errorOnExist: false,
+    filter: (entry) => {
+      if (entry === source) return true;
+      const name = path.basename(entry);
+      if (SKIPPED_ENTRIES.has(name)) return false;
+      try {
+        const stat = lstatSync(entry);
+        return stat.isFile() || stat.isDirectory() || stat.isSymbolicLink();
+      } catch {
+        return false;
+      }
+    },
+  });
+}
+
+function cleanupStaleStaging(parentDir: string, prefix: string) {
+  try {
+    for (const entry of readdirSync(parentDir)) {
+      if (entry.startsWith(prefix)) {
+        rmSync(path.join(parentDir, entry), { recursive: true, force: true });
+      }
+    }
+  } catch {
+    // Best-effort cleanup of abandoned staging directories.
+  }
+}
+
+function atomicCopyDirectory(
+  parentDir: string,
+  legacyName: string,
+  targetName: string,
+  alreadyPopulated: (targetDir: string) => boolean,
+  options: DirectoryCopyOptions = {},
+): DirectoryMigrationResult {
+  const legacyDir = path.join(parentDir, legacyName);
+  const targetDir = path.join(parentDir, targetName);
   const marker = path.join(targetDir, MIGRATION_MARKER);
-  if (
-    !existsSync(legacyDir) ||
-    existsSync(marker) ||
-    existsSync(path.join(targetDir, "setup.json"))
-  ) {
+  if (!existsSync(legacyDir) || existsSync(marker) || alreadyPopulated(targetDir)) {
     return "skipped";
   }
+  if (isLegacyAppRunning(legacyDir, options.isProcessAlive)) {
+    return "deferred-running";
+  }
+
+  const stagingPrefix = `.${targetName}.migrating-`;
+  cleanupStaleStaging(parentDir, stagingPrefix);
+  const stagingDir = path.join(parentDir, `${stagingPrefix}${process.pid}-${Date.now()}`);
+  const copyDir = options.copyDir ?? defaultCopyDir;
+  let backupDir: string | null = null;
   try {
-    mkdirSync(targetDir, { recursive: true });
-    cpSync(legacyDir, targetDir, {
-      recursive: true,
-      force: false,
-      errorOnExist: false,
-      filter: (source) => {
-        if (source === legacyDir) return true;
-        const name = path.basename(source);
-        if (SKIPPED_ENTRIES.has(name)) return false;
-        try {
-          const stat = lstatSync(source);
-          return stat.isFile() || stat.isDirectory() || stat.isSymbolicLink();
-        } catch {
-          return false;
-        }
-      },
+    mkdirSync(stagingDir, { recursive: true });
+    copyDir(legacyDir, stagingDir);
+    writeFileSync(path.join(stagingDir, MIGRATION_MARKER), "1\n", "utf8");
+
+    if (existsSync(targetDir)) {
+      const existing = readdirSync(targetDir);
+      if (existing.length === 0) {
+        rmdirSync(targetDir);
+      } else {
+        backupDir = path.join(
+          parentDir,
+          `.${targetName}.pre-migration-${process.pid}-${Date.now()}`,
+        );
+        renameSync(targetDir, backupDir);
+      }
+    }
+
+    try {
+      renameSync(stagingDir, targetDir);
+    } catch (error) {
+      if (backupDir && existsSync(backupDir) && !existsSync(targetDir)) {
+        renameSync(backupDir, targetDir);
+      }
+      throw error;
+    }
+
+    if (backupDir) rmSync(backupDir, { recursive: true, force: true });
+    return "migrated";
+  } catch {
+    rmSync(stagingDir, { recursive: true, force: true });
+    return "failed";
+  }
+}
+
+export function migrateLegacyUserData(
+  appDataDir: string,
+  options: DirectoryCopyOptions = {},
+): DirectoryMigrationResult {
+  return atomicCopyDirectory(
+    appDataDir,
+    LEGACY_APP_NAME,
+    TARGET_APP_NAME,
+    (targetDir) => existsSync(path.join(targetDir, "setup.json")),
+    options,
+  );
+}
+
+export function migrateLegacyPageAppsData(
+  appDataDir: string,
+  options: DirectoryCopyOptions = {},
+): DirectoryMigrationResult {
+  return atomicCopyDirectory(
+    appDataDir,
+    LEGACY_PAGE_APPS_FOLDER,
+    TARGET_PAGE_APPS_FOLDER,
+    (targetDir) => existsSync(targetDir) && readdirSync(targetDir).length > 0,
+    options,
+  );
+}
+
+function rewritePageAppsRegistryPaths(
+  userDataDir: string,
+  legacyFolder: string,
+  targetFolder: string,
+) {
+  const file = path.join(userDataDir, "page-apps.json");
+  if (!existsSync(file)) return;
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as {
+      apps?: Array<{ bundlePath?: unknown } & Record<string, unknown>>;
+    };
+    if (!Array.isArray(parsed.apps)) return;
+    const prefix = `${legacyFolder}${path.sep}`;
+    let changed = false;
+    const apps = parsed.apps.map((entry) => {
+      if (typeof entry.bundlePath === "string" && entry.bundlePath.startsWith(prefix)) {
+        changed = true;
+        return {
+          ...entry,
+          bundlePath: path.join(targetFolder, entry.bundlePath.slice(prefix.length)),
+        };
+      }
+      return entry;
     });
-    writeFileSync(marker, "1\n", "utf8");
+    if (!changed) return;
+    const next = `${file}.${process.pid}.tmp`;
+    writeFileSync(next, `${JSON.stringify({ ...parsed, apps }, null, 2)}\n`, {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+    renameSync(next, file);
+  } catch {
+    // Registry recovery rebuilds from installed bundles on startup if unreadable.
+  }
+}
+
+export function migrateLegacyPageAppsBundles(
+  homeDir: string,
+  userDataDir: string,
+): DirectoryMigrationResult {
+  const applicationsDir = path.join(homeDir, "Applications");
+  const legacyFolder = path.join(applicationsDir, LEGACY_PAGE_APPS_FOLDER);
+  const targetFolder = path.join(applicationsDir, TARGET_PAGE_APPS_FOLDER);
+  if (!existsSync(legacyFolder)) return "skipped";
+  try {
+    if (!existsSync(targetFolder)) {
+      renameSync(legacyFolder, targetFolder);
+    } else {
+      for (const entry of readdirSync(legacyFolder)) {
+        const from = path.join(legacyFolder, entry);
+        const to = path.join(targetFolder, entry);
+        if (!existsSync(to)) renameSync(from, to);
+      }
+      if (readdirSync(legacyFolder).length === 0) rmdirSync(legacyFolder);
+    }
+    rewritePageAppsRegistryPaths(userDataDir, legacyFolder, targetFolder);
     return "migrated";
   } catch {
     return "failed";
@@ -174,9 +360,16 @@ export function migrateLegacyUserData(appDataDir: string): UserDataMigrationResu
 
 export function migrateLegacyMacProfile(
   appDataDir: string,
+  homeDir: string,
   bridge: MacKeychainBridge | null = createDarwinKeychainBridge(),
+  options: DirectoryCopyOptions = {},
 ): MacProfileMigrationResult {
   const keychain = migrateLegacyKeychain(bridge);
-  const userData = migrateLegacyUserData(appDataDir);
-  return { keychain, userData };
+  const userData = migrateLegacyUserData(appDataDir, options);
+  const pageAppsData = migrateLegacyPageAppsData(appDataDir, options);
+  const pageAppsBundles = migrateLegacyPageAppsBundles(
+    homeDir,
+    path.join(appDataDir, TARGET_APP_NAME),
+  );
+  return { keychain, userData, pageAppsData, pageAppsBundles };
 }

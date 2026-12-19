@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -6,6 +15,8 @@ import type { MacKeychainBridge } from "./koala-mac-profile-migration.js";
 import {
   migrateLegacyKeychain,
   migrateLegacyMacProfile,
+  migrateLegacyPageAppsBundles,
+  migrateLegacyPageAppsData,
   migrateLegacyUserData,
 } from "./koala-mac-profile-migration.js";
 
@@ -56,7 +67,7 @@ function memoryKeychain(initial: Record<string, string> = {}): {
 }
 
 describe("macOS legacy profile migration", () => {
-  it("copies the legacy Safe Storage secret to Secondfire Safe Storage and zeroes the buffer", () => {
+  it("copies the legacy Safe Storage secret to Secondfire Safe Storage", () => {
     const { bridge, entries, reads } = memoryKeychain({
       "Koala Team Safe Storage::Koala Team Key": "secret-key-bytes",
     });
@@ -65,7 +76,6 @@ describe("macOS legacy profile migration", () => {
     expect(
       Buffer.from(entries.get("Secondfire Safe Storage::Secondfire Key") ?? []).toString("utf8"),
     ).toBe("secret-key-bytes");
-    // Keeps the legacy keychain item intact for rollback.
     expect(entries.has("Koala Team Safe Storage::Koala Team Key")).toBe(true);
   });
 
@@ -78,12 +88,34 @@ describe("macOS legacy profile migration", () => {
     expect(reads).toEqual([]);
   });
 
+  it("still migrates userData when Secondfire Safe Storage already exists", () => {
+    const root = makeTempDir();
+    const appData = path.join(root, "Application Support");
+    const home = path.join(root, "home");
+    const legacy = path.join(appData, "Koala Team");
+    mkdirSync(legacy, { recursive: true });
+    writeFileSync(path.join(legacy, "setup.json"), '{"serverUrl":"https://secondfire.app"}');
+    const { bridge } = memoryKeychain({
+      "Secondfire Safe Storage::Secondfire Key": "already-there",
+    });
+
+    expect(migrateLegacyMacProfile(appData, home, bridge)).toEqual({
+      keychain: "already-present",
+      userData: "migrated",
+      pageAppsData: "skipped",
+      pageAppsBundles: "skipped",
+    });
+    expect(readFileSync(path.join(appData, "Secondfire", "setup.json"), "utf8")).toBe(
+      '{"serverUrl":"https://secondfire.app"}',
+    );
+  });
+
   it("returns missing when neither keychain item exists", () => {
     const { bridge } = memoryKeychain();
     expect(migrateLegacyKeychain(bridge)).toBe("missing");
   });
 
-  it("copies legacy userData without locks or caches and preserves existing Secondfire data", () => {
+  it("atomically copies legacy userData without locks or caches and uses .profile-migrated", () => {
     const appData = makeTempDir();
     const legacy = path.join(appData, "Koala Team");
     mkdirSync(path.join(legacy, "Partitions", "main"), { recursive: true });
@@ -101,10 +133,47 @@ describe("macOS legacy profile migration", () => {
     expect(readFileSync(path.join(target, "Partitions", "main", "Cookies"), "utf8")).toBe(
       "encrypted-cookies",
     );
+    expect(existsSync(path.join(target, ".profile-migrated"))).toBe(true);
     expect(existsSync(path.join(target, "SingletonLock"))).toBe(false);
     expect(existsSync(path.join(target, "Cache"))).toBe(false);
-    // Second run is a no-op.
     expect(migrateLegacyUserData(appData)).toBe("skipped");
+  });
+
+  it("leaves target untouched when a copy fails mid-way so the next launch retries cleanly", () => {
+    const appData = makeTempDir();
+    const legacy = path.join(appData, "Koala Team");
+    mkdirSync(legacy, { recursive: true });
+    writeFileSync(path.join(legacy, "setup.json"), '{"serverUrl":"https://secondfire.app"}');
+    writeFileSync(path.join(legacy, "Cookies"), "cookies-data");
+
+    const failed = migrateLegacyUserData(appData, {
+      copyDir: (_src, dst) => {
+        writeFileSync(path.join(dst, "setup.json"), '{"serverUrl":"https://secondfire.app"}');
+        throw new Error("ENOSPC");
+      },
+    });
+    expect(failed).toBe("failed");
+    expect(existsSync(path.join(appData, "Secondfire"))).toBe(false);
+    expect(readdirSync(appData)).toEqual(["Koala Team"]);
+
+    expect(migrateLegacyUserData(appData)).toBe("migrated");
+    expect(readFileSync(path.join(appData, "Secondfire", "Cookies"), "utf8")).toBe("cookies-data");
+  });
+
+  it("defers migration while the legacy app's SingletonLock points to a live process", () => {
+    const appData = makeTempDir();
+    const legacy = path.join(appData, "Koala Team");
+    mkdirSync(legacy, { recursive: true });
+    writeFileSync(path.join(legacy, "setup.json"), '{"serverUrl":"https://secondfire.app"}');
+    symlinkSync("MacBook.local-42424", path.join(legacy, "SingletonLock"));
+
+    expect(migrateLegacyUserData(appData, { isProcessAlive: (pid) => pid === 42424 })).toBe(
+      "deferred-running",
+    );
+    expect(existsSync(path.join(appData, "Secondfire"))).toBe(false);
+
+    expect(migrateLegacyUserData(appData, { isProcessAlive: () => false })).toBe("migrated");
+    expect(existsSync(path.join(appData, "Secondfire", "setup.json"))).toBe(true);
   });
 
   it("skips userData migration when Secondfire already has setup.json", () => {
@@ -122,18 +191,45 @@ describe("macOS legacy profile migration", () => {
     );
   });
 
-  it("runs keychain and userData migration together", () => {
-    const appData = makeTempDir();
-    const legacy = path.join(appData, "Koala Team");
-    mkdirSync(legacy, { recursive: true });
-    writeFileSync(path.join(legacy, "setup.json"), '{"serverUrl":"https://secondfire.app"}');
-    const { bridge } = memoryKeychain({
-      "Koala Team Safe Storage::Koala Team Key": "key-123",
-    });
+  it("migrates Koala Team Apps data, bundles, and registry bundlePath entries", () => {
+    const root = makeTempDir();
+    const appData = path.join(root, "Application Support");
+    const home = path.join(root, "home");
+    const legacyAppsData = path.join(appData, "Koala Team Apps", "app-1");
+    const legacyBundles = path.join(home, "Applications", "Koala Team Apps");
+    const targetUserData = path.join(appData, "Secondfire");
+    mkdirSync(legacyAppsData, { recursive: true });
+    mkdirSync(path.join(legacyBundles, "Sales.app"), { recursive: true });
+    mkdirSync(targetUserData, { recursive: true });
+    writeFileSync(path.join(legacyAppsData, "token"), "tok-secret");
+    writeFileSync(
+      path.join(targetUserData, "page-apps.json"),
+      JSON.stringify({
+        apps: [
+          {
+            appId: "app-1",
+            pageId: "page-1",
+            title: "Sales",
+            server: "https://secondfire.app",
+            bundlePath: path.join(legacyBundles, "Sales.app"),
+          },
+        ],
+      }),
+    );
 
-    expect(migrateLegacyMacProfile(appData, bridge)).toEqual({
-      keychain: "migrated",
-      userData: "migrated",
-    });
+    expect(migrateLegacyPageAppsData(appData)).toBe("migrated");
+    expect(readFileSync(path.join(appData, "Secondfire Apps", "app-1", "token"), "utf8")).toBe(
+      "tok-secret",
+    );
+
+    expect(migrateLegacyPageAppsBundles(home, targetUserData)).toBe("migrated");
+    expect(existsSync(legacyBundles)).toBe(false);
+    expect(existsSync(path.join(home, "Applications", "Secondfire Apps", "Sales.app"))).toBe(true);
+    const registry = JSON.parse(
+      readFileSync(path.join(targetUserData, "page-apps.json"), "utf8"),
+    ) as { apps: Array<{ bundlePath: string }> };
+    expect(registry.apps[0]?.bundlePath).toBe(
+      path.join(home, "Applications", "Secondfire Apps", "Sales.app"),
+    );
   });
 });

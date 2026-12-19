@@ -23,6 +23,7 @@ async function checkExecutable(contents, info, expected) {
 export async function assertMacExecutables(bundle) {
   const contents = path.join(bundle, "Contents");
   const info = bundleInfo(contents);
+  // ShipIt uses the new executable name to rename Koala Team.app into Secondfire.app on update.
   await checkExecutable(contents, info, "Secondfire");
   if (info.CFBundleName !== "Secondfire")
     throw new Error("Expected Secondfire as the Mac bundle name");

@@ -21,20 +21,24 @@ export function unavailableMessage(): string | undefined {
     : undefined;
 }
 
-/** Sets Secondfire as Electron's app name (including dev runs) and migrates legacy Mac data. */
+/** Sets Secondfire's Electron identity (isolated in dev) and migrates legacy Mac data. */
 export function configureIdentity() {
   if (process.env.KOALA_PILOT !== "1") return;
-  if (app.getName() !== "Secondfire") {
-    app.setName("Secondfire");
+  const profileName = app.isPackaged ? "Secondfire" : "Secondfire Dev";
+  if (app.getName() !== profileName) {
+    app.setName(profileName);
   }
   if (!process.env.RAKAZO_PERFORMANCE_USER_DATA) {
     const appData = app.getPath("appData");
-    const targetUserData = path.join(appData, "Secondfire");
+    const targetUserData = path.join(appData, profileName);
     if (app.getPath("userData") !== targetUserData) {
       app.setPath("userData", targetUserData);
     }
     if (process.platform === "darwin" && app.isPackaged) {
-      migrateLegacyMacProfile(appData);
+      const result = migrateLegacyMacProfile(appData, app.getPath("home"));
+      console.info(
+        `[secondfire] mac profile migration: keychain=${result.keychain} userData=${result.userData} pageAppsData=${result.pageAppsData} pageAppsBundles=${result.pageAppsBundles}`,
+      );
     }
   }
 }
