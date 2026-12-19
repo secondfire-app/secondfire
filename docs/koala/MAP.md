@@ -220,6 +220,8 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 ### Upstream hooks
 
+- `.github/workflows/preview-build.yml` — Generates the Secondfire Dockerfile so preview builds include `packages/koala-pilot`, `packages/koala-brand`, and the pilot migrations.
+- `.github/workflows/security.yml` — Skips Dependency review and CodeQL on private repositories without GitHub Code Security.
 - `apps/api/src/account/onboarding.test.ts` — Runs the Koala focus cases with the existing fixtures.
 - `apps/api/src/account/onboarding.ts` — Removes the mail choice from the first entry when mail is off.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
@@ -828,6 +830,9 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/app/_layout.tsx` — Mounts appearance preferences in the mobile layout.
 - `apps/mobile/app/pair.tsx` — Shows a Secondfire pairing link placeholder in Secondfire builds while keeping upstream pairing links valid.
 - `apps/mobile/app/sign-in.tsx` — Uses one mark for the loading and sign-in views. The mobile heading names Secondfire below the symbol.
+- `apps/web/e2e/account/first-account-setup.spec.ts` — Expects the Secondfire setup and sign-in headings.
+- `apps/web/e2e/account/onboarding-model-required.spec.ts` — Expects the Secondfire starter credits button label.
+- `apps/web/e2e/settings/integration-setup.spec.ts` — Expects the Secondfire troubleshooting link.
 - `apps/mobile/app/(settings)/signup-survey.tsx` — Selects the walkthrough artwork once, with the original slide graphic as a fallback.
 - `apps/mobile/components/bots/bot-avatar.tsx` — Uses the Koala avatar for agents on the phone.
 - `apps/mobile/components/ui/app-mark.tsx` — Uses the Koala mark on mobile screens.
@@ -1445,6 +1450,10 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 - `apps/api/src/routes/account.ts` — Lets the queue's signal through to the person's preference stream.
 - `apps/api/src/threads/thread-send.ts` — Hands Johnny's path for followed chats the queue's step, so a message it stores removes its queued cards and clears the pause in the same transaction.
 - `apps/api/src/threads/thread-dispatch.ts` — Refuses a queued message that would answer a question that was not on its sender's screen, or hand back a computer waiting for its sender, removes the server queue's cards in the transaction that stores their message, and there clears the sender's pause when a new message of theirs lands.
+- `apps/web/e2e/approvals/consequential-approval.spec.ts` — Accepts the chat queue submit route alongside `threads/send` when waiting for a plain send.
+- `apps/web/e2e/chat/peer-messages.spec.ts` — Uses Cmd/Ctrl+Enter to steer directly into the running peer turn.
+- `apps/web/e2e/chat/stop-by-message.spec.ts` — Uses Cmd/Ctrl+Enter to send the stop message directly into the running turn.
+- `apps/web/e2e/golden.spec.ts` — Checks that a message sent while the bot works lands in the chat send queue.
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the queue on the queue's signal from the Shell's notification stream.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the "While the bot is working" setting under Preferences.
 - `apps/web/src/pages/shell/chat/use-thread-sync.ts` — Re-reads the queue when the chat on screen, a bot's or a group's, is cleared. A head check that answers after the chat was left returns at once: it touches neither the computer state nor the side data of the chat open now.

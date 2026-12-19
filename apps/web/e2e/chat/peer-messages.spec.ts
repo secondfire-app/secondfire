@@ -380,7 +380,7 @@ test("answers a message sent while the bot works on another bot's request", asyn
   const stored = page.waitForResponse(
     (response) => response.url().includes("/rpc/threads/send") && response.ok(),
   );
-  await composer.press("Enter");
+  await composer.press("ControlOrMeta+Enter"); // KOALA: chat-send-queue
   await stored;
 
   const transcript = page.getByTestId("transcript");

@@ -12,7 +12,7 @@ test("typing stop while the bot works stops it and says so", async ({ page }, te
   await expect(stopButton).toBeVisible({ timeout: 30_000 });
 
   await composer.fill("Stop now");
-  await page.keyboard.press("Enter");
+  await composer.press("ControlOrMeta+Enter"); // KOALA: chat-send-queue
   const transcript = page.getByTestId("transcript");
   await expect(transcript.getByText("Stop now", { exact: true })).toBeVisible();
   await expect(
