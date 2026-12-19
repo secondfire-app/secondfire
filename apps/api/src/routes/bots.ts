@@ -82,6 +82,7 @@ import { enqueueBotIntroRun } from "../bots/bot-intro.js";
 import { validateBotModelUpdate } from "../bots/bot-model-update.js";
 import { loadBotForRemoval, memberComputersOnModeSwitch } from "../bots/bot-removal.js";
 import { anySharedAsTemplate } from "../bots/bot-template-shares.js";
+import { checkBotComputer, duplicateComputerMode, requireBotEditor } from "../bots/koala-checks.js"; // KOALA: guests
 import {
   botEmailAddress,
   botEmailAddresses,
@@ -95,7 +96,6 @@ import { loadMessagePage } from "../threads/thread-message-pages.js";
 import { botDetailsRoutes } from "./bot-details.js";
 import { botTemplateRoutes } from "./bot-templates.js";
 import type { RouterContext } from "./context.js";
-import { checkBotComputer, duplicateComputerMode, requireBotEditor } from "./koala-bot-checks.js"; // KOALA: guests
 import { computerContext, THREAD_MESSAGE_PAGE_SIZE } from "./shared.js";
 
 function vaultScope(actor: Actor, vault?: SettingsScope, everySpace?: boolean) {
