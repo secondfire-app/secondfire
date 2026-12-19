@@ -658,7 +658,10 @@ export function computerRoutes(ctx: RouterContext) {
             },
             wakeableRef: (computer) => wakeableComputerRef(deps.prisma, computer),
             sandbox: deps.sandbox,
-            actionContext: (actor, botId) => computerContext(actor, botId, "input"),
+            actionContext: (actor, botId, stepSignal) => ({
+              ...computerContext(actor, botId, "input"),
+              signal: stepSignal,
+            }),
             recordAudit: async ({
               spaceId,
               threadId,
@@ -667,13 +670,14 @@ export function computerRoutes(ctx: RouterContext) {
               command,
               userId,
               status,
+              completedSteps,
             }) => {
               await deps.events.append({
                 spaceId,
                 threadId,
                 botId,
                 type: "computer.command.confirmed",
-                payload: { computerId, command, userId, status },
+                payload: { computerId, command, userId, status, completedSteps },
               });
             },
             touchComputer: async (computerId) => {

@@ -206,10 +206,11 @@ it("routes computer.confirmCommand using process.env when deps.env is structured
         command: "scroll_down",
         userId: "user-1",
         status: "completed",
+        completedSteps: 3,
       }),
     }),
   );
-  expect(updateMany).toHaveBeenCalledTimes(3);
+  expect(updateMany).toHaveBeenCalledTimes(5);
 });
 
 it("fully releases an expired cmd_ command claim without provider revoke or takeover.released", async () => {

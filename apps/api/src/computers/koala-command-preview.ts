@@ -7,7 +7,12 @@ import type {
   SandboxProvider,
 } from "@rakazo/adapter-kit";
 import type { Actor, ComputerState } from "@rakazo/contracts";
-import { ClientError, CONFIRMED_COMMAND_LEASE_PREFIX } from "@rakazo/core";
+import {
+  ClientError,
+  CONFIRMED_COMMAND_LEASE_PREFIX,
+  deadlineSignal,
+  withAbort,
+} from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 
 export { CONFIRMED_COMMAND_LEASE_PREFIX };
@@ -18,6 +23,9 @@ export type ConfirmedCommandAuditStatus = ConfirmedCommandStatus | "failed";
 
 /** Number of single-tick scroll steps so Stop can interrupt between steps. */
 export const CONFIRMED_SCROLL_STEPS = 3;
+
+/** Per-step deadline so a hung supervisor never holds the computer indefinitely. */
+export const CONFIRMED_COMMAND_STEP_TIMEOUT_MS = 30_000;
 
 /** Short-lived exclusive claim TTL, renewed while the command is still running. */
 const CONFIRMED_COMMAND_LEASE_MS = 15_000;
@@ -65,6 +73,7 @@ export interface ConfirmedCommandComputer {
 
 export interface ConfirmedCommandDeps {
   env?: NodeJS.ProcessEnv;
+  stepTimeoutMs?: number;
   getBot: (
     actor: Actor,
     botId: string,
@@ -95,7 +104,7 @@ export interface ConfirmedCommandDeps {
   releaseClaim: (computerId: string, leaseId: string) => Promise<void>;
   wakeableRef: (computer: ConfirmedCommandComputer) => Promise<ComputerRef>;
   sandbox: Pick<SandboxProvider, "act">;
-  actionContext: (actor: Actor, botId: string) => AdapterContext;
+  actionContext: (actor: Actor, botId: string, signal: AbortSignal) => AdapterContext;
   recordAudit?: (input: {
     spaceId: string;
     threadId: string;
@@ -104,6 +113,7 @@ export interface ConfirmedCommandDeps {
     command: ConfirmedComputerCommand;
     userId: string;
     status: ConfirmedCommandAuditStatus;
+    completedSteps: number;
   }) => Promise<void>;
   touchComputer: (computerId: string) => Promise<void>;
   scheduleSleep: (computerId: string) => void;
@@ -111,8 +121,8 @@ export interface ConfirmedCommandDeps {
 
 /**
  * Executes one bounded, explicitly confirmed command on a running remote team or private computer.
- * Runs in single-tick steps so Stop interrupts before remaining steps, keeps the cmd_ claim
- * renewed until any in-flight step settles, and audits the real outcome.
+ * Runs in single-tick steps with a per-step deadline, aborts the in-flight step on Stop or claim
+ * loss, renews the cmd_ claim while running, and audits the real outcome and completed steps.
  */
 export async function executeConfirmedComputerCommand(
   deps: ConfirmedCommandDeps,
@@ -128,6 +138,7 @@ export async function executeConfirmedComputerCommand(
     bot = await deps.getBot(actor, input.botId);
   }
   const computer = bot.computer;
+  let completedSteps = 0;
   const audit = async (status: ConfirmedCommandAuditStatus) => {
     if (!bot.thread || !computer || !deps.recordAudit) return;
     await deps.recordAudit({
@@ -138,6 +149,7 @@ export async function executeConfirmedComputerCommand(
       command: input.command,
       userId: actor.userId,
       status,
+      completedSteps,
     });
   };
   const fail = async (error: unknown): Promise<never> => {
@@ -185,32 +197,58 @@ export async function executeConfirmedComputerCommand(
   if (!claimed) {
     return fail(new ClientError("CONFLICT", "Computer is busy."));
   }
-  const renewTimer = setInterval(() => {
-    void bestEffort(
+  let claimLost = false;
+  const claimAbort = new AbortController();
+  const verifyClaim = async (): Promise<boolean> => {
+    const renewed = await bestEffort(
       "renew confirmed command claim",
       deps.renewClaim(computer.id, leaseId, new Date(Date.now() + CONFIRMED_COMMAND_LEASE_MS)),
     );
+    if (renewed !== true) {
+      claimLost = true;
+      claimAbort.abort(new Error("Confirmed command claim lost"));
+      return false;
+    }
+    return true;
+  };
+  const renewTimer = setInterval(() => {
+    void verifyClaim();
   }, CONFIRMED_COMMAND_RENEW_MS);
-  let completedSteps = 0;
+  const stepTimeoutMs = deps.stepTimeoutMs ?? CONFIRMED_COMMAND_STEP_TIMEOUT_MS;
+  let sentSteps = 0;
   let runError: unknown;
   let failed = false;
   try {
-    if (!signal?.aborted) {
+    if (!signal?.aborted && !claimLost) {
       const ref = await deps.wakeableRef(computer);
       for (let step = 0; step < CONFIRMED_SCROLL_STEPS; step += 1) {
-        if (signal?.aborted) break;
-        // Wait for the in-flight single tick to settle before releasing the claim so the computer
-        // never becomes free while the guest is still scrolling.
-        await deps.sandbox.act(
-          ref,
-          {
-            actions: [{ kind: "scroll", direction: "down", amount: 1 }],
-            observe: false,
-          },
-          deps.actionContext(actor, bot.id),
-        );
-        completedSteps += 1;
-        if (signal?.aborted) break;
+        if (signal?.aborted || claimLost) break;
+        if (step > 0 && !(await verifyClaim())) break;
+        if (signal?.aborted || claimLost) break;
+        const signals: AbortSignal[] = [deadlineSignal(stepTimeoutMs), claimAbort.signal];
+        if (signal) signals.push(signal);
+        const stepSignal = AbortSignal.any(signals);
+        sentSteps += 1;
+        try {
+          await withAbort(
+            deps.sandbox.act(
+              ref,
+              {
+                actions: [{ kind: "scroll", direction: "down", amount: 1 }],
+                observe: false,
+              },
+              deps.actionContext(actor, bot.id, stepSignal),
+            ),
+            stepSignal,
+          );
+          completedSteps += 1;
+        } catch (error) {
+          if (signal?.aborted || claimLost) break;
+          failed = true;
+          runError = error;
+          break;
+        }
+        if (signal?.aborted || claimLost) break;
       }
     }
   } catch (error) {
@@ -226,7 +264,7 @@ export async function executeConfirmedComputerCommand(
   const status: ConfirmedCommandStatus =
     completedSteps === CONFIRMED_SCROLL_STEPS
       ? "completed"
-      : completedSteps > 0
+      : sentSteps > 0 || claimLost
         ? "stopped"
         : "cancelled";
   if (completedSteps > 0) {
