@@ -3,13 +3,15 @@ title: Lezioni
 description: "Una riga per lezione: che cosa è successo, la regola da seguire, la data."
 tags:
   - lezioni
-updated_at: 2026-12-15T03:30:00Z
+updated_at: 2026-12-19T03:05:00Z
 ---
 # Lezioni
 
 Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Koala nuovo è in [Koala nuovo](./koala-nuovo.md).
 
 ## Koala nuovo
+
+- 19/12/2026 — L'owner ha chiesto che tutto ciò che vede sia in italiano semplice: risposte, titoli, voci, commenti e messaggi ai bot. In inglese restano codice, comandi e nomi tecnici. Regola: prima di scrivere all'owner, controllare che non resti una frase in inglese.
 
 - 18/12/2026 — Il laboratorio Freefall ha verificato anteprima e Stop in Chromium con schermo da iPhone 15. Per dichiarare riuscita una prova su iPhone, aprire Safari sul dispositivo fisico e ripetere i passaggi. [Come si prova](./come-si-prova.md)
 

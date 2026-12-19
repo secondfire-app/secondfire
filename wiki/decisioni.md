@@ -4,11 +4,27 @@ description: "Ogni decisione dell'owner che riguarda Koala Manager: data, parole
 tags:
   - koala-manager
   - decisioni
-updated_at: 2026-12-17T03:30:00Z
+updated_at: 2026-12-19T03:05:00Z
 ---
 # Decisioni
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
+
+## 19/12/2026 — Avatar nuovi approvati, non ancora sul server
+
+L'owner ha detto «Sì, vanno bene» (voce 513). Dodici forme originali, due occhi semplici, colori vivi: rosa, smeraldo, viola, mandarino, grigio, azzurro, giallo, lime, orchidea, corallo, bianco, turchese. I bot già presenti tengono la tinta e la rendono solo più viva. Il codice è sul Mac, riletto da Claude. Non è sul server di prova: entra nella prossima installazione, dopo il controllo completo. Sul server resta l'avatar a fiamma del 16/12.
+
+## 19/12/2026 — Ingresso completo su secondfire.app solo per l'account dell'owner
+
+L'owner ha detto di installare subito la correzione del computer, insieme all'ingresso completo su secondfire.app solo per il suo account (voci 485 e 512). Server ha installato questo pezzo sopra la versione già sul server (`1b623ad249`), con una copia di sicurezza prima. Il vecchio ingresso non cambia. Iscrizione pubblica e cancellazione dell'account restano chiuse. Le altre organizzazioni restano distinte. Lo schermo del computer non si apre: si ferma all'ingresso perché mancano due percorsi. Se aggiungerli è una domanda ancora aperta. Il resto del candidato, compresa la v0.35.0, non è sul server.
+
+## 18/12/2026 — Pulizia della cache Docker sul server di prova
+
+L'owner ha detto «Sì, cache e immagini inutilizzate» (voce 464). Server ha tolto 27,19 GB di cache di costruzione Docker. Nessuna immagine in uso e nessun volume sono stati tolti. Disco al 73%, circa 39 GB liberi. I siti in servizio rispondono.
+
+## 18/12/2026 — Ritiro della copia di prova dell'originale
+
+L'owner ha detto sì a togliere la copia privata usata solo per provare l'originale, dopo un archivio locale verificato (voce 492). Il servizio di prova a parte e il suo tunnel sono spenti. Secondfire e gli altri siti sullo stesso server restano accesi. Il controllo notturno legge l'originale direttamente.
 
 ## 18/12/2026 — Freefall sui computer di Secondfire e sui dispositivi personali
 

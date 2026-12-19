@@ -4,7 +4,7 @@ description: Come è fatto il Koala nuovo, su quali rami sta, e come si prova.
 tags:
   - koala-nuovo
   - prova
-updated_at: 2026-12-12T04:30:00Z
+updated_at: 2026-12-19T03:05:00Z
 ---
 # Koala nuovo
 
@@ -21,7 +21,7 @@ Dal 10/12 valgono due regole dell'owner per il codice ([decisioni](./decisioni.m
 
 La mappa `docs/koala/MAP.md` elenca ogni funzione nostra, i file dell'originale che tocca e le prove. Il controllo `pnpm koala:check-map` (o `node scripts/koala/check-map.mjs`) verifica che ogni modifica nei file dell'originale sia segnata. Il 12/12 dice: 346 file dell'originale toccati, 1.519 segni, 14 eccezioni. Le traduzioni italiane nostre stanno in cataloghi nostri, uniti a quelli dell'originale al momento della costruzione: i cataloghi dell'originale restano identici a monte.
 
-Dal 16/12 il nome definitivo del prodotto è Secondfire (decisione dell'owner in [decisioni](./decisioni.md); dal 15/12 era il provvisorio Pixel). Cambia solo ciò che vede l'utente: logo «Tagli netti» (fiamma a lati diritti con la S, bianco su blu #4F5BD5), avatar a fiamma in colori tenui al posto delle forme Morbide, Koala Manager come editore nelle email e nel sito, scrivania del computer del bot minimal con la selezione blu. Identificativi, tabelle, cartella dei dati e chiave del portachiavi dell'app per Mac restano come prima: la sostituzione di «koala» nel codice è un giro a parte, dopo.
+Dal 16/12 il nome definitivo del prodotto è Secondfire (decisione dell'owner in [decisioni](./decisioni.md); dal 15/12 era il provvisorio Pixel). Cambia solo ciò che vede l'utente: logo «Tagli netti» (fiamma a lati diritti con la S, bianco su blu #4F5BD5), avatar a fiamma in colori tenui al posto delle forme Morbide, Koala Manager come editore nelle email e nel sito, scrivania del computer del bot minimal con la selezione blu. Identificativi, tabelle, cartella dei dati e chiave del portachiavi dell'app per Mac restano come prima: la sostituzione di «koala» nel codice è un giro a parte, dopo. Il 19/12 l'owner ha approvato avatar nuovi (dodici forme originali, due occhi semplici, colori vivi). Non sono sul server: oggi resta l'avatar a fiamma. Entrano con la prossima installazione, dopo il controllo completo.
 
 Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. Il ramo `main` di questo repository resta impianto, wiki, design e piano. Il codice del Koala nuovo non è su `main`.
 
@@ -31,7 +31,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | --- | --- | --- |
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
-| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa `5049178e1c` (18/12, originale v0.33.0 e dieci commit successivi, solo sul Mac); ultima versione confermata sul server `1b623ad249` |
+| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa `96a771ef35` (18/12, solo la Guida sopra l'unione v0.33.0 `5049178e1c`, solo sul Mac); base confermata sul server `1b623ad249` |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/koala/`:
 
@@ -47,7 +47,7 @@ Dal 10/12 i vecchi rapporti in italiano di `docs/koala-nuovo/` (rapporti dei gir
 
 ## Aggiornamenti dall'originale
 
-Il 18/12, sul Mac, l’unione `5049178e1c` porta l’originale alla v0.33.0 e ai dieci commit successivi, fino a `8276a2bec3`. Le novità nel codice includono sottotitoli durante la voce dal vivo, citazioni di più passaggi in un messaggio, più competenze dal menu `/` e scorrimento in avanti dopo il salto a un messaggio vecchio. La disponibilità dipende dalle impostazioni dell’installazione. La Guida include già le novità fino alla v0.32.0 dal commit `d385edad68`. [Come si prova](./come-si-prova.md)
+Il 18/12, sul Mac, l'unione `5049178e1c` porta l'originale alla v0.33.0 e ai dieci commit successivi, fino a `8276a2bec3`. Le novità nel codice includono sottotitoli durante la voce dal vivo, citazioni di più passaggi in un messaggio, più competenze dal menu `/` e scorrimento in avanti dopo il salto a un messaggio vecchio. La disponibilità dipende dalle impostazioni dell'installazione. Sopra, `96a771ef35` aggiorna solo la Guida: citazioni, più competenze, scorrimento ai più recenti, contesto e sottotitoli della chiamata dal vivo, e un capitolo sulle routine avviate da un evento (web, app per computer e telefono). La mappa non cambia: 663 file, 2.438 segni, 21 eccezioni. Solo sul Mac. [Come si prova](./come-si-prova.md)
 
 Dal 9/12 il ramo segue sempre l'ultima versione dell'originale ([decisioni](./decisioni.md)). Ogni notte alle 00:30 un controllo automatico guarda se l'originale ha commit nuovi; l'unione la fanno i worker sul ramo, con una rilettura di un'altra famiglia. Installare sul server resta un sì dell'owner. Unioni fatte:
 
@@ -129,7 +129,7 @@ Dal passo 4a (sul server dall'11/12) nessun testo di una chat Riservata esce dal
 
 I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Sul server l'indirizzo è https://test.koalamanager.com. Solo dati inventati. L'azienda di prova si chiama Studio Acero.
 
-Dal 16/12 sera sul server c'è `1b623ad249`: originale fino a `304fcc1544` (dopo v0.30.0), nome Secondfire con logo e avatar a fiamma, scelta dell'icona dell'app nascosta, bot che non si fermano a metà lavoro con la riga di stato sopra la chat, scrivania minimal del computer del bot con la selezione blu, menu laterale riordinato, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, computer privato dei bot, scrivania XFCE, insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale.
+Dal 16/12 sera sul server la base è `1b623ad249`: originale fino a `304fcc1544` (dopo v0.30.0), nome Secondfire con logo e avatar a fiamma, scelta dell'icona dell'app nascosta, bot che non si fermano a metà lavoro con la riga di stato sopra la chat, scrivania minimal del computer del bot con la selezione blu, menu laterale riordinato, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, computer privato dei bot, scrivania XFCE, insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale. Il 19/12, con il sì dell'owner, sopra questa base è stato installato solo l'ingresso completo su secondfire.app per il suo account e la correzione dello schermo del computer. Il vecchio ingresso non cambia. Lo schermo non si apre ancora: mancano due percorsi e la domanda è aperta. Il candidato con la v0.35.0 (`5a5db7e29e`) resta solo sul Mac, sotto controllo completo, e non è il ramo che va avanti.
 
 La voce, in tre punti da non mescolare:
 
