@@ -45,7 +45,7 @@ export function rewriteKoalaSetupPage(html, exampleUrl) {
   if (!page.includes(placeholder)) {
     throw new Error("Expected the example server placeholder in setup.html");
   }
-  page = page.replace(placeholder, `placeholder="${exampleUrl}"`);
+  page = page.replace(placeholder, `placeholder="${exampleUrl}" value="${exampleUrl}"`);
   if (/rakazo\.example\.com|Rakazo Cloud|mode-cloud/i.test(page)) {
     throw new Error("Setup page still offers the original cloud choice or example address");
   }

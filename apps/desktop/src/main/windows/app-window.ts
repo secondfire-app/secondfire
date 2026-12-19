@@ -16,6 +16,7 @@ import { appWindowTargets, desktop } from "../desktop-state.js";
 import { t, withDetail } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
 import { desktopDisplayName, developmentIcons } from "../koala-desktop.js"; // KOALA: brand
+import { desktopDocumentUrl } from "../koala-document-url.js"; // KOALA: distribution
 import { macAppsHelperPath } from "../mac-apps/mac-apps-ipc.js";
 import { PAGE_APPS_ARGUMENT, pageAppsSupported } from "../page-apps/page-apps-support.js";
 import { installServerHeaders } from "../setup/server-request-headers.js";
@@ -356,7 +357,7 @@ async function defaultSessionHasOriginData(
   probe.once("closed", () => cancel.abort());
   const deadline = requestDeadline(PROBE_TIMEOUT_MS, "Session probe timed out.", cancel.signal);
   try {
-    await withAbort(probe.loadURL(origin), deadline.signal);
+    await withAbort(probe.loadURL(desktopDocumentUrl(origin)), deadline.signal); // KOALA: distribution
     if (probe.isDestroyed()) return "unknown";
     const loadedUrl = probe.webContents.getURL?.();
     if (loadedUrl && safeOrigin(loadedUrl) !== origin) return "unknown";
@@ -856,7 +857,8 @@ export function loadAppUrl(
 
     contents.on("did-fail-load", onFail);
     contents.on("render-process-gone", onGone);
-    void contents.loadURL(url).then(
+    // KOALA: distribution
+    void contents.loadURL(desktopDocumentUrl(url)).then(
       async () => {
         // onCompleted can lag loadURL; wait briefly for the main-frame status.
         const deadline = Date.now() + 500;

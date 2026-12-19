@@ -1122,6 +1122,8 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/src/main/page-apps/koala-page-apps-folder.ts`
 - `apps/desktop/src/main/this-computer/koala-screen-permission.ts`
 - `packages/adapters/src/computers/screens/koala-host-screen-copy.ts`
+- `apps/desktop/src/main/koala-document-url.test.ts`
+- `apps/desktop/src/main/koala-document-url.ts`
 - `apps/desktop/src/main/updates/koala-update-messages.ts`
 - `apps/koala-pilot/assets/it.lproj/InfoPlist.strings`
 - `apps/koala-pilot/check-desktop-package.mjs`
