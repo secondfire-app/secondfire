@@ -35,7 +35,9 @@ span{display:block;margin-top:.75rem}
   <small>Computer di prova · 1 / 2</small>
   <strong>Codice a pagina 2</strong>
 </section>
-${manual ? `<section>
+${
+  manual
+    ? `<section>
   <small>Computer di prova · 2 / 2</small>
   <strong>LUNA7</strong>
   <div>
@@ -44,7 +46,9 @@ ${manual ? `<section>
       autocorrect="off" spellcheck="false" autocapitalize="characters">
     <span role="status">Codice corretto</span>
   </div>
-</section>` : ""}
+</section>`
+    : ""
+}
 </main>
 </body></html>`;
 }

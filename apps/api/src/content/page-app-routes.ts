@@ -70,7 +70,11 @@ export function mountPageAppRoutes(
   ): Promise<Response> {
     // KOALA: web-alias-access
     if (currentWebAliasAccess()) {
-      return c.json({ error: "This surface is not available on this address." }, 403, PAGE_APP_HEADERS);
+      return c.json(
+        { error: "This surface is not available on this address." },
+        403,
+        PAGE_APP_HEADERS,
+      );
     }
     if (addresses(throttleKey(clientIp(c))) > REQUESTS_PER_IP_PER_MINUTE)
       return c.json({ error: "Too many requests" }, 429, {

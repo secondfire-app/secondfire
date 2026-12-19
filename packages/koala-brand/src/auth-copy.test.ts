@@ -1,9 +1,5 @@
 import { expect, it } from "vitest";
-import {
-  koalaAuthCopy,
-  koalaPairingLinkPlaceholder,
-  visibleKoalaAuthMode,
-} from "./auth-copy.js";
+import { koalaAuthCopy, koalaPairingLinkPlaceholder, visibleKoalaAuthMode } from "./auth-copy.js";
 
 it("keeps English and Italian Koala sign-in copy together", () => {
   expect(koalaAuthCopy("en")).toEqual({

@@ -1,5 +1,4 @@
 import { useLingui } from "@lingui/react/macro";
-import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
 import type { Bot, BotAvatarSet, LabFeature, Me, Space } from "@rakazo/contracts";
 import { parseLabs, withLab } from "@rakazo/contracts";
 import type { connectedAppMarks } from "@rakazo/core";
@@ -7,6 +6,7 @@ import { chatThreadKey } from "@rakazo/core";
 import type { ComponentProps, RefObject } from "react";
 import { Suspense } from "react";
 import { lazyOverlay } from "../../components/ErrorBoundary";
+import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
 import { setLabs } from "../../lib/bootstrap";
 import { invalidateVoiceConsent } from "../../lib/calls/voice-consent";
 import { appendComposerDraftText } from "../../lib/composer/composer-draft";

@@ -162,7 +162,8 @@ export function ChatComposerArea({
         </div>
       ) : null}
       {/* KOALA: chat-send-queue */}
-      {!queueDisabled && <KoalaChatQueue queue={queue} disabled={recordingSkill} />} {/* KOALA: web-alias-access */}
+      {/* KOALA: web-alias-access */}
+      {!queueDisabled && <KoalaChatQueue queue={queue} disabled={recordingSkill} />}
       <Composer
         key={draftKey}
         draftKey={point ? "" : draftKey}
