@@ -819,8 +819,35 @@ describe("Freefall real-bot computer action proposals", () => {
         { id: "deny", label: "Stop" },
       ],
     });
+    // schedule_create with watch.kind: "command" as JSON string ALSO pauses in Never ask mode.
+    const watchJsonPaused = await applyTool(
+      h.makeCtx(),
+      "schedule_create",
+      {
+        name: "Check disk json",
+        prompt: "Report low space",
+        watch: JSON.stringify({ kind: "command", command: "uptime && df -h /", everyMinutes: 10 }),
+      },
+      "watch-cmd-json",
+    );
+    expect(isApprovalPausedResult(watchJsonPaused)).toBe(true);
+    expect(h.pausedMessages[2]?.blocks[0]).toMatchObject({
+      kind: "ask",
+      computerProposal: true,
+      text: "Programma il comando automatico: uptime && df -h /",
+      detailFormat: "code",
+      actions: [
+        { id: "allow", label: "Confirm" },
+        { id: "deny", label: "Stop" },
+      ],
+    });
+    expect(h.pausedMessages[2]?.blocks[0]).toEqual(
+      expect.objectContaining({
+        detail: expect.stringContaining("Frequenza: ogni 10 minuti"),
+      }),
+    );
     const expireJobs = h.scheduledJobs.filter((job) => job.name === "approval.expire");
-    expect(expireJobs).toHaveLength(2);
+    expect(expireJobs).toHaveLength(3);
   });
 
   it("ignores Always-allow rules and Auto Review for Freefall proposals", async () => {

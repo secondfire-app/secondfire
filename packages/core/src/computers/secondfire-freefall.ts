@@ -1,3 +1,5 @@
+import type { RoutineWatch } from "@rakazo/contracts";
+import { RoutineWatchSchema } from "@rakazo/contracts";
 import { isSecondfirePilot, readSecondfireEnv } from "../deployment/secondfire-env.js";
 import { redactSecrets } from "../messages/events.js";
 import { sliceWellFormed } from "../primitives/slice-well-formed.js";
@@ -49,20 +51,27 @@ export function isFreefallEnabled(env: NodeJS.ProcessEnv = process.env): boolean
   return isSecondfirePilot(env) && readSecondfireEnv("COMPUTER_LAB", env) === "1";
 }
 
+function parseWatchInput(value: unknown): RoutineWatch | undefined {
+  let raw = value;
+  if (typeof raw === "string") {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return undefined;
+    }
+  }
+  const parsed = RoutineWatchSchema.safeParse(raw);
+  return parsed.success ? parsed.data : undefined;
+}
+
 function isCommandWatchArgs(args: Record<string, unknown> | undefined): boolean {
-  const watch = args?.watch;
-  return Boolean(
-    watch &&
-      typeof watch === "object" &&
-      !Array.isArray(watch) &&
-      (watch as { kind?: unknown }).kind === "command",
-  );
+  return parseWatchInput(args?.watch)?.kind === "command";
 }
 
 function isRenderPlotWriteArgs(args: Record<string, unknown> | undefined): boolean {
   if (!args) return false;
   if (args.charts !== undefined || args.help === true) return false;
-  return Boolean(args.spec && typeof args.spec === "object" && !Array.isArray(args.spec));
+  return Boolean(args.spec && typeof args.spec === "object");
 }
 
 /**
@@ -127,26 +136,65 @@ function truncateText(value: string, maxLength: number): string {
   return value.length > maxLength ? `${sliceWellFormed(value, maxLength)}…` : value;
 }
 
+function isInvisibleOrControlCodePoint(cp: number): boolean {
+  return (
+    (cp >= 0x00 && cp <= 0x08) ||
+    cp === 0x0b ||
+    cp === 0x0c ||
+    (cp >= 0x0e && cp <= 0x1f) ||
+    (cp >= 0x7f && cp <= 0x9f) ||
+    cp === 0xad ||
+    cp === 0x061c ||
+    (cp >= 0x200b && cp <= 0x200f) ||
+    (cp >= 0x202a && cp <= 0x202e) ||
+    (cp >= 0x2060 && cp <= 0x2069) ||
+    cp === 0xfeff
+  );
+}
+
+function escapeInvisibleChars(value: string): string {
+  let out = "";
+  let changed = false;
+  for (const char of value) {
+    const cp = char.codePointAt(0)!;
+    if (isInvisibleOrControlCodePoint(cp)) {
+      out += `[U+${cp.toString(16).toUpperCase().padStart(4, "0")}]`;
+      changed = true;
+    } else {
+      out += char;
+    }
+  }
+  return changed ? out : value;
+}
+
+function redactAndShowInvisible(value: string, secrets: readonly string[]): string {
+  return escapeInvisibleChars(redactSecrets(value, secrets));
+}
+
 function cleanSingleLine(value: unknown, secrets: readonly string[], maxLength: number): string {
   if (typeof value !== "string") return "";
-  const collapsed = redactSecrets(value, secrets).replace(/\s+/g, " ").trim();
+  const collapsed = redactAndShowInvisible(value, secrets).replace(/\s+/g, " ").trim();
   return collapsed ? truncateText(collapsed, maxLength) : "";
 }
 
 function formatVisibleInline(value: string, secrets: readonly string[]): string {
-  return redactSecrets(value, secrets)
+  return redactAndShowInvisible(value, secrets)
     .replace(/\r\n|\r|\n/g, "↵")
     .replace(/\t/g, "⇥");
 }
 
 function formatVisibleMultiline(value: string, secrets: readonly string[]): string {
-  return redactSecrets(value, secrets)
+  return redactAndShowInvisible(value, secrets)
     .replace(/\r\n|\r|\n/g, "↵\n")
     .replace(/\t/g, "⇥");
 }
 
-function hasControlWhitespace(value: string): boolean {
-  return /\r|\n|\t/.test(value);
+function hasSpecialVisibleChars(value: string): boolean {
+  if (/\r|\n|\t/.test(value)) return true;
+  for (const char of value) {
+    if (isInvisibleOrControlCodePoint(char.codePointAt(0)!)) return true;
+  }
+  return false;
 }
 
 function formatCoords(x: unknown, y: unknown): string {
@@ -199,7 +247,7 @@ function formatKeyCombo(key: unknown, modifiers: unknown, secrets: readonly stri
   const keyLower = keyRaw.toLowerCase();
   const keyLabel =
     KEY_LABELS[keyLower] ??
-    (keyRaw.length === 1 ? keyRaw.toUpperCase() : cleanSingleLine(keyRaw, secrets, 24));
+    (keyRaw.length === 1 ? keyRaw.toUpperCase() : redactAndShowInvisible(keyRaw, secrets));
   const mods = Array.isArray(modifiers)
     ? modifiers
         .map((mod) => {
@@ -237,7 +285,7 @@ function describeBrowserStep(
       const redacted = redactSecrets(rawText, secrets);
       const visibleInline = formatVisibleInline(rawText, secrets);
       const preview = visibleInline ? truncateText(visibleInline, SHORT_PREVIEW_CHARS) : "";
-      const needsDetail = redacted.length > SHORT_PREVIEW_CHARS || hasControlWhitespace(redacted);
+      const needsDetail = redacted.length > SHORT_PREVIEW_CHARS || hasSpecialVisibleChars(redacted);
       const title =
         quotedLabel && preview
           ? `Scrivi «${preview}» in ${quotedLabel}`
@@ -321,7 +369,7 @@ function describeDesktopStep(raw: unknown, secrets: readonly string[]): Describe
       const redacted = redactSecrets(rawText, secrets);
       const visibleInline = formatVisibleInline(rawText, secrets);
       const preview = visibleInline ? truncateText(visibleInline, SHORT_PREVIEW_CHARS) : "";
-      const needsDetail = redacted.length > SHORT_PREVIEW_CHARS || hasControlWhitespace(redacted);
+      const needsDetail = redacted.length > SHORT_PREVIEW_CHARS || hasSpecialVisibleChars(redacted);
       const title = preview ? `Scrivi «${preview}»` : "Scrivi sullo schermo";
       const full = needsDetail
         ? `Scrivi sullo schermo:\n${formatVisibleMultiline(rawText, secrets)}`
@@ -526,31 +574,33 @@ function describeFreefallActionUnbounded(
           : typeof args.cmd === "string"
             ? args.cmd
             : "";
-      const redactedCmd = redactSecrets(rawCommand, secrets);
+      const redactedCmd = redactAndShowInvisible(rawCommand, secrets);
       const trimmedCmd = redactedCmd.trim();
       const visibleInline = formatVisibleInline(rawCommand, secrets).trim();
       const shortCmd = truncateText(visibleInline, SHORT_CMD_CHARS);
-      const cwd = typeof args.cwd === "string" ? redactSecrets(args.cwd.trim(), secrets) : "";
+      const cwd =
+        typeof args.cwd === "string" ? redactAndShowInvisible(args.cwd.trim(), secrets) : "";
       const title = shortCmd ? `Esegui il comando: ${shortCmd}` : "Esegui un comando sul computer";
       const needsDetail =
         Boolean(cwd) ||
-        (Boolean(trimmedCmd) && (trimmedCmd !== shortCmd || hasControlWhitespace(redactedCmd)));
+        (Boolean(trimmedCmd) && (trimmedCmd !== shortCmd || hasSpecialVisibleChars(rawCommand)));
       const detail = needsDetail ? `${cwd ? `cd ${cwd}\n` : ""}${redactedCmd}` : undefined;
       return detail ? { title, detail, detailFormat: "code" } : { title };
     }
     case "write_file": {
-      const rawPath = typeof args.path === "string" ? redactSecrets(args.path.trim(), secrets) : "";
+      const rawPath =
+        typeof args.path === "string" ? redactAndShowInvisible(args.path.trim(), secrets) : "";
       const base = baseNameFromPath(args.path, secrets);
       const title = base ? `Salva il file ${base}` : "Salva un file";
       let content: string;
       if (args.content === undefined || args.content === null) {
         content = "";
       } else if (typeof args.content === "string") {
-        content = redactSecrets(args.content, secrets);
+        content = redactAndShowInvisible(args.content, secrets);
       } else {
         const serialized = safeJson(args.content, secrets);
         if (serialized === null) return { title, unshowable: true };
-        content = serialized;
+        content = escapeInvisibleChars(serialized);
       }
       const target = rawPath || "notes/result.txt";
       const body = content.length > 0 ? content : "(file vuoto)";
@@ -587,28 +637,24 @@ function describeFreefallActionUnbounded(
     }
     case "schedule_create":
     case "schedule_update": {
-      const watch =
-        args.watch && typeof args.watch === "object" ? (args.watch as Record<string, unknown>) : {};
-      const rawCmd = typeof watch.command === "string" ? watch.command : "";
-      const redactedCmd = redactSecrets(rawCmd, secrets);
+      const watch = parseWatchInput(args.watch);
+      const rawCmd = watch?.kind === "command" ? (watch.command ?? "") : "";
+      const redactedCmd = redactAndShowInvisible(rawCmd, secrets);
       const shortCmd = truncateText(formatVisibleInline(rawCmd, secrets).trim(), SHORT_CMD_CHARS);
       const verb =
         toolName === "schedule_update"
           ? "Aggiorna il comando automatico"
           : "Programma il comando automatico";
       const title = shortCmd ? `${verb}: ${shortCmd}` : verb;
-      const everyMinutes =
-        typeof watch.everyMinutes === "number" && Number.isFinite(watch.everyMinutes)
-          ? watch.everyMinutes
-          : 15;
+      const everyMinutes = watch?.everyMinutes ?? 15;
       const lines: string[] = [];
       if (typeof args.name === "string" && args.name.trim()) {
-        lines.push(`Routine: ${redactSecrets(args.name.trim(), secrets)}`);
+        lines.push(`Routine: ${redactAndShowInvisible(args.name.trim(), secrets)}`);
       }
       lines.push(`Frequenza: ogni ${everyMinutes} minuti`);
       lines.push(`Comando:\n${redactedCmd}`);
       if (typeof args.prompt === "string" && args.prompt.trim()) {
-        lines.push(`Istruzioni:\n${redactSecrets(args.prompt, secrets)}`);
+        lines.push(`Istruzioni:\n${redactAndShowInvisible(args.prompt, secrets)}`);
       }
       return {
         title,

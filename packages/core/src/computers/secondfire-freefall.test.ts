@@ -35,6 +35,7 @@ describe("secondfire freefall", () => {
       expect(SECONDFIRE_FREEFALL_READ_ONLY_TOOLS.has(tool)).toBe(true);
     }
     expect(isFreefallProposedAction("render_plot", { spec: { type: "bar" } })).toBe(true);
+    expect(isFreefallProposedAction("render_plot", { spec: [] })).toBe(true);
     expect(isFreefallProposedAction("render_plot", { help: true })).toBe(false);
     expect(isFreefallProposedAction("render_plot", { charts: "bar" })).toBe(false);
     expect(
@@ -43,10 +44,26 @@ describe("secondfire freefall", () => {
       }),
     ).toBe(true);
     expect(
+      isFreefallProposedAction("schedule_create", {
+        watch: JSON.stringify({ kind: "command", command: "ls -la", everyMinutes: 10 }),
+      }),
+    ).toBe(true);
+    expect(
       isFreefallProposedAction("schedule_update", {
         watch: { kind: "command", command: "ls -la" },
       }),
     ).toBe(true);
+    expect(
+      isFreefallProposedAction("schedule_update", {
+        watch: JSON.stringify({ kind: "command", command: "ls -la" }),
+      }),
+    ).toBe(true);
+    expect(
+      isFreefallProposedAction("schedule_create", {
+        watch: JSON.stringify({ kind: "http", url: "https://example.com" }),
+      }),
+    ).toBe(false);
+    expect(isFreefallProposedAction("schedule_create", { watch: "{not-json" })).toBe(false);
     expect(
       isFreefallProposedAction("schedule_create", {
         cron: "0 9 * * *",
@@ -173,7 +190,7 @@ describe("secondfire freefall", () => {
     expect(plot.detail).toContain("Percorso: reports/sales.png");
     expect(plot.detail).toContain('"month": "Gen"');
 
-    // schedule_create command watch shows frequency, full command, and prompt.
+    // schedule_create command watch shows frequency, full command, and prompt (object or JSON text).
     const watchDesc = describeFreefallAction("schedule_create", {
       name: "Controllo disco",
       prompt: "Avvisa se lo spazio cala",
@@ -184,6 +201,21 @@ describe("secondfire freefall", () => {
     expect(watchDesc.detail).toContain("Frequenza: ogni 30 minuti");
     expect(watchDesc.detail).toContain("df -h / && ls -la");
     expect(watchDesc.detail).toContain("Avvisa se lo spazio cala");
+    expect(
+      describeFreefallAction("schedule_create", {
+        name: "Controllo disco",
+        prompt: "Avvisa se lo spazio cala",
+        watch: JSON.stringify({ kind: "command", command: "df -h / && ls -la", everyMinutes: 30 }),
+      }),
+    ).toEqual(watchDesc);
+
+    // Bidirectional overrides and zero-width characters are escaped visibly.
+    const bidiShell = describeFreefallAction("shell", {
+      command: "echo ok\u202E && rm -rf /tmp/test\u200B",
+    });
+    expect(bidiShell.title).toContain("[U+202E]");
+    expect(bidiShell.detail).toContain("[U+202E]");
+    expect(bidiShell.detail).toContain("[U+200B]");
 
     expect(describeFreefallAction("open_path", { path: "docs/report.pdf" })).toEqual({
       title: "Apri il file report.pdf",
