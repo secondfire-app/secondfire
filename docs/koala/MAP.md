@@ -1494,7 +1494,7 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 - `apps/web/src/pages/Shell.tsx` — Supplies work status for the current direct chat and skips the read for guests and restricted aliases.
 - `apps/web/src/pages/shell/chat/chat-column.tsx` — Renders the status after the composer and confines search to the chat width.
 - `apps/web/src/pages/shell/chat/chat-find-bar.tsx` — Allows a long match count to wrap beside the search input.
-- `apps/web/src/pages/shell/chat/transcript.tsx` — Reuses the existing scroll and reply anchors when the footer changes the available height.
+- `apps/web/src/pages/shell/chat/transcript.tsx` — Runs its alignment through `useKoalaAlignedTranscript`, which reuses the existing scroll and reply anchors when the footer changes the available height.
 - `apps/web/src/pages/space/ScratchpadSection.tsx` — Hides the machine line when a note is shown.
 - `packages/adapter-kit/src/agent-runtime.ts` — Lets a turn ask whether open work should continue.
 - `packages/adapters/src/messaging/bot-messages.test.ts` — Covers that wake and the reopened note.

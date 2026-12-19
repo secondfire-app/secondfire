@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { pickWorkStatus } from "@rakazo/koala-brand/work-continuity";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { RefObject } from "react";
+import type { DependencyList, RefObject } from "react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { useSpaceQueries } from "../../../lib/query/query";
 
@@ -54,8 +54,18 @@ export function KoalaWorkStatus(props: WorkStatusProps) {
   );
 }
 
+/** Runs the transcript's own alignment as its layout effect, and again when the footer resizes it. */
+export function useKoalaAlignedTranscript(
+  scrollRef: RefObject<HTMLElement | null>,
+  align: () => void,
+  deps: DependencyList,
+) {
+  useLayoutEffect(align, deps);
+  useKoalaWorkViewport(scrollRef, align);
+}
+
 /** The footer can appear or wrap without a new message. Keep the transcript's own follow rules. */
-export function useKoalaWorkViewport(scrollRef: RefObject<HTMLElement | null>, align: () => void) {
+function useKoalaWorkViewport(scrollRef: RefObject<HTMLElement | null>, align: () => void) {
   const realign = useEffectEvent(align);
   useLayoutEffect(() => {
     const list = scrollRef.current;
