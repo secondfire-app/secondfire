@@ -586,6 +586,7 @@ describe("send_email", () => {
       fail?: boolean;
       original?: Record<string, unknown>;
       secrets?: string[];
+      reservedDocument?: boolean; // KOALA: data-levels
     } = {},
   ) {
     const saved: Saved[] = [];
@@ -677,6 +678,18 @@ describe("send_email", () => {
       run: { userId: "owner-1" },
       secrets: options.secrets ?? ["hunter2-secret", "line-one\nline-two"],
     };
+    // KOALA: data-levels
+    Object.assign(ctx, { runId: "run-1", thread: { id: "thread-1" } });
+    Object.assign(ctx.deps.prisma, {
+      // A document in the chat, classified Reserved only when the option says so.
+      message: {
+        findMany: async () => [
+          { id: "m-1", blocks: [{ kind: "file", artifactId: "doc-1" }], replyToMessageId: null },
+        ],
+      },
+      $queryRaw: async (_strings: TemplateStringsArray, artifacts: string[]) =>
+        options.reservedDocument && artifacts.includes("doc-1") ? [{ level: "riservato" }] : [],
+    });
     const call = (args: Record<string, unknown>, effectKey = "effect-1") =>
       emailTools.send_email!(
         ctx as never,
@@ -720,6 +733,28 @@ describe("send_email", () => {
       expect.objectContaining({ sent: true, fromAddress: "scout@bots.test", key: "sent:effect-1" }),
     ]);
   });
+
+  // KOALA: data-levels
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "sends from a chat with a Reserved document only when it is not Reserved (Reserved: %s)",
+    async (reservedDocument, sent) => {
+      vi.stubEnv("KOALA_PILOT", "1");
+      try {
+        const { call, send } = sendRun({ ownerEmail: "support@shop.test", reservedDocument });
+
+        const result = await call({ to: "support@shop.test", subject: "Plan", text: "The plan" });
+
+        expect(result.sent === true).toBe(sent);
+        expect(send).toHaveBeenCalledTimes(sent ? 1 : 0);
+        if (!sent) expect(result.error).toContain("Reserved");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 
   it("adds an HTML part drawn from the Markdown, without the secrets the text loses", async () => {
     const { call, send } = sendRun();

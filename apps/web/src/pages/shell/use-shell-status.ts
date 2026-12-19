@@ -37,7 +37,7 @@ export function useShellStatus(
     () => chatConnectionsFrom(messagingStatus, installations),
     [messagingStatus, installations],
   );
-  const voiceStatus: VoiceStatus | null =
+  const voiceStatus: (VoiceStatus & { liveChatRequired?: true }) | null = // KOALA: local-voice
     useQuery({
       ...queries.voice.status.queryOptions(),
       enabled: !webAliasRestricted, // KOALA: web-alias-access

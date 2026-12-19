@@ -1540,7 +1540,7 @@ describe("deliverRun to a 1:1 chat", () => {
       Object.assign(t.prisma.run, { findFirst: vi.fn(async () => ({ id: "run-1" })) });
       const query = t.prisma.$queryRaw.getMockImplementation()!;
       t.prisma.$queryRaw.mockImplementation(async (strings, ...values) =>
-        strings.join("").includes("koala_restricted_memory_threads")
+        strings.join("").includes("AS restricted")
           ? ([{ restricted }] as never)
           : query(strings, ...values),
       );

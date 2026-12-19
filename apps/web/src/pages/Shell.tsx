@@ -255,7 +255,14 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   );
   useDesktopMacApps(rpc, shellSpaceId, inGroup ? undefined : active?.id);
   const live = voiceStatus?.realtime && voiceStatus.ready;
-  const pointAsk = usePointAsk({ bots, activeBotId: active?.id, navigate, me: bootstrapMe, live });
+  const pointAsk = usePointAsk({
+    bots,
+    activeBotId: active?.id,
+    navigate,
+    me: bootstrapMe,
+    live,
+    liveChatRequired: voiceStatus?.liveChatRequired, // KOALA: local-voice
+  });
   const read = useChatRead({
     snapshot: searchParams.get("m") ? null : snapshot,
     rpc,

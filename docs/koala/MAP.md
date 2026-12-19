@@ -247,7 +247,7 @@ For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lif
 
 For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/koala-public-task.test.ts`.
 
-A reply from a Reserved chat cannot become a page, because a page cannot carry a data level. Routine replies to the linked messaging app stop at the send check for protected sources. Run `pnpm exec vitest run apps/api/src/content/koala-reply-page.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts -t "Reserved"`.
+A reply from a Reserved chat cannot become a page, because a page cannot carry a data level. Replies queued for an external messaging app, including routine replies, and bot email use the same Reserved rule as export and pages: a memory mark or a Reserved document in the chat, quoted, or produced by one of its runs. Run `pnpm exec vitest run apps/api/src/content/koala-reply-page.test.ts packages/adapters/src/messaging/koala-outbound-source.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts packages/adapters/src/runs/tools/run-tools-email.test.ts -t "Reserved"`.
 
 Decision-model approval checkers share the model authorization and audit policy at the HTTP call. Run `pnpm exec vitest run packages/adapters/src/runs/turn/koala-decision-review.test.ts`.
 
@@ -277,6 +277,8 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `apps/api/src/meetings/meeting-koala.test.ts`
 - `apps/koala-pilot/pages/levels.tsx`
 - `packages/adapters/src/messaging/koala-outbound-source.ts`
+- `packages/adapters/src/messaging/koala-outbound-source.test.ts`
+- `packages/adapters/src/runs/tools/koala-email-level.ts`
 - `packages/adapters/src/memory/koala-conversation-memory.test.ts`
 - `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
 - `packages/adapters/src/tasks/koala-public-task.test.ts`
@@ -311,6 +313,8 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/messaging/bot-messages.ts` — Keeps protected automatic peer replies and wait notices in their originating chat.
 - `packages/adapters/src/messaging/messaging-delivery.ts` — Blocks copying a protected reply into a channel's peer chats.
 - `packages/adapters/src/messaging/messaging-outbound-queue.ts` — Checks the source before sending queued chat replies to external messaging services.
+- `packages/adapters/src/runs/tools/run-tools-email.ts` — Refuses bot email from a Reserved chat.
+- `packages/adapters/src/runs/tools/run-tools-email.test.ts` — Checks that a chat with a Reserved document sends no email and an ordinary chat still does.
 - `packages/adapters/src/runs/lifecycle/run-notifications.ts` — Protects notices before publishing to open apps and push providers.
 - `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` — Keeps the database exports the notice guard uses.
 - `packages/adapters/src/runs/lifecycle/work-activity.ts` — Checks the thread marker after reading progress and before starting or updating the Live Activity.
@@ -1016,17 +1020,23 @@ Whoever uses the microphone, calls or read-aloud keeps recognition on the device
 
 The voice test covers the Reserved memory marker in a thread without document candidates and rereads the levels of quoted attachments.
 
-**Activation.** `KOALA_PILOT=1` in the APIs and the renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone. Voice settings and `PHONE_CALLS_ENABLED` govern services and phone calls. Dictation in a protected thread needs a language the device supports. If it is missing, typing remains. The browser can read when the server has no ready voice.
+Live control from the desktop menu asks for a bot chat first, so that chat's level decides as for any live session. Without a chat the level is unknown and screen frames would reach the cloud voice provider, so the server refuses it.
+
+**Activation.** `KOALA_PILOT=1` in the APIs and the renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone. `KOALA_LIVE_WITHOUT_CHAT=1` lets an installation allow Live control without a bot chat; it is off by default. Voice settings and `PHONE_CALLS_ENABLED` govern services and phone calls. Dictation in a protected thread needs a language the device supports. If it is missing, typing remains. The browser can read when the server has no ready voice.
 
 **Migration.** `20270130140000_koala_thread_voice_candidates`.
 
-**Tests.** `pnpm exec vitest run apps/api/src/calls/voice-koala.test.ts apps/desktop/src/main/system/system-speech-koala.test.ts apps/desktop/src/preload/preload-koala.test.ts apps/web/src/lib/calls/dictation-koala.test.ts apps/web/src/lib/calls/call-session-koala.test.ts apps/web/src/pages/shell/chat/use-read-aloud-koala.test.tsx apps/mobile/lib/calls/local-call-koala.test.ts apps/mobile/lib/calls/call-session-koala.test.ts apps/mobile/lib/calls/incoming-calls-koala.test.ts apps/mobile/lib/composer/composer-dictation-koala.test.tsx apps/mobile/lib/thread/thread-voice-koala.test.tsx apps/mobile/lib/voice/dictation-koala.test.ts apps/mobile/lib/voice/voice-koala.test.ts packages/koala-pilot/src/thread-voice.test.ts`.
+**Tests.** `pnpm exec vitest run apps/api/src/calls/voice-koala.test.ts apps/desktop/src/main/system/system-speech-koala.test.ts apps/desktop/src/preload/preload-koala.test.ts apps/web/src/lib/calls/dictation-koala.test.ts apps/web/src/lib/calls/call-session-koala.test.ts apps/web/src/pages/shell/chat/use-read-aloud-koala.test.tsx apps/mobile/lib/calls/local-call-koala.test.ts apps/mobile/lib/calls/call-session-koala.test.ts apps/mobile/lib/calls/incoming-calls-koala.test.ts apps/mobile/lib/composer/composer-dictation-koala.test.tsx apps/mobile/lib/thread/thread-voice-koala.test.tsx apps/mobile/lib/voice/dictation-koala.test.ts apps/mobile/lib/voice/voice-koala.test.ts packages/koala-pilot/src/thread-voice.test.ts apps/api/src/calls/koala-voice-live-chat.test.ts packages/adapters/src/calls/koala-live-without-chat.test.ts apps/web/src/pages/shell/point-ask/koala-live-chat.test.tsx`.
 
 **Decision.** Wiki `decisioni.md`, both Voice entries of 8 December 2026. Local dictation in Reserved chats, browser voice available, and phone voice kept.
 
 ### Koala files
 
+- `apps/api/src/calls/koala-voice-live-chat.test.ts`
 - `apps/api/src/calls/voice-koala.test.ts`
+- `apps/web/src/pages/shell/point-ask/koala-live-chat.tsx`
+- `apps/web/src/pages/shell/point-ask/koala-live-chat.test.tsx`
+- `packages/adapters/src/calls/koala-live-without-chat.test.ts`
 - `apps/api/src/calls/voice-koala.ts`
 - `apps/desktop/src/main/system/system-speech-koala.test.ts`
 - `apps/desktop/src/preload/preload-koala.test.ts`
@@ -1058,6 +1068,10 @@ The voice test covers the Reserved memory marker in a thread without document ca
 The upstream live voice bridge now calls the same thread resolver before delivering delayed replies. The separate post-delegation hook is retired.
 
 - `apps/api/src/calls/app-live-voice.ts` — Applies the thread export policy before opening a live voice session.
+- `packages/adapters/src/calls/live-voice-bridge.ts` — Refuses Live control without a bot chat unless the installation allows it.
+- `apps/web/src/pages/shell/point-ask/point-ask-layout.tsx` — Asks for a bot chat before Live control from the menu starts.
+- `apps/web/src/pages/shell/point-ask/use-point-ask.ts` — Passes on whether Live control needs a bot chat.
+- `apps/web/src/pages/shell/use-shell-status.ts` — Keeps the bot chat requirement for Live control in the voice status.
 - `apps/api/src/calls/speech-summary.ts` — Checks the thread before summarizing text for reading.
 - `apps/api/src/calls/voice.ts` — Binds synthesis and transcription to the thread, handles the preview and separates meeting streams.
 - `apps/api/src/meetings/media/meeting-media.ts` — Separates the signed meeting audio session from a thread's voice.
@@ -1090,14 +1104,14 @@ The upstream live voice bridge now calls the same thread resolver before deliver
 - `apps/web/src/lib/calls/desktop-speech.ts` — Uses Electron's local IPC in the web recognizer when needed.
 - `apps/web/src/lib/calls/dictation.ts` — Checks the thread and local support before dictating on web or desktop.
 - `apps/web/src/lib/calls/tts.ts` — Passes the thread and the language to web prepare and read requests.
-- `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels.
+- `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels, and tells Point and Ask whether Live control needs a bot chat.
 - `apps/web/src/pages/shell/chat/use-read-aloud.ts` — Connects browser reading and the local constraint to the read command.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows case status and follow-up; checks the thread level before dictation.
 - `apps/web/src/pages/shell/composer/composer.tsx` — Passes the thread reference and check to the composer microphone.
 - `apps/web/src/pages/shell/composer/hold-to-talk.tsx` — Pins the thread and applies the local constraint to hold-to-talk.
 - `packages/adapters/src/phone-calls/phone-call-bridge.ts` — Passes the phone-call thread to the new voice session.
 - `packages/contracts/src/clients/desktop.ts` — Declares the optional on-device dictation method in Electron.
-- `packages/contracts/src/models/models-rpc.ts` — Declares the thread, the language and the local requirement in the voice contract.
+- `packages/contracts/src/models/models-rpc.ts` — Declares the thread, the language, the local requirement and the bot chat requirement for Live control in the voice contract.
 - `packages/contracts/src/threads/thread.ts` — Declares the field that forces local voice in the thread snapshot.
 - `packages/core/src/calls/call-thread-guard.ts` — Exposes the thread the call pinned to clients.
 - `pnpm-workspace.yaml` — Applies the Expo patch that blocks remote iOS recognition when local recognition is required.

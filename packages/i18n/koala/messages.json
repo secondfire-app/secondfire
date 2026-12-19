@@ -516,6 +516,14 @@
     "3p-9XB": {
       "message": "A reply from a Reserved chat stays in that chat, so it cannot become a page.",
       "translation": "A reply from a Reserved chat stays in that chat, so it cannot become a page."
+    },
+    "-huo8y": {
+      "message": "Choose a bot chat for Live control.",
+      "translation": "Choose a bot chat for Live control."
+    },
+    "DMvuZ-": {
+      "message": "Live control needs a private chat with a bot.",
+      "translation": "Live control needs a private chat with a bot."
     }
   },
   "es": {
@@ -2477,6 +2485,14 @@
     "3p-9XB": {
       "message": "A reply from a Reserved chat stays in that chat, so it cannot become a page.",
       "translation": "Una risposta di una chat Riservata resta in quella chat, quindi non può diventare una pagina."
+    },
+    "-huo8y": {
+      "message": "Choose a bot chat for Live control.",
+      "translation": "Scegli la chat di un agente per il Controllo Live."
+    },
+    "DMvuZ-": {
+      "message": "Live control needs a private chat with a bot.",
+      "translation": "Il Controllo Live richiede una chat privata con un agente."
     }
   },
   "ja": {

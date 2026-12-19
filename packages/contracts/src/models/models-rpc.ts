@@ -232,9 +232,12 @@ export const modelsRpc = {
   voice: {
     catalog: oc.output(z.array(VoiceCatalogEntrySchema)),
     // KOALA: local-voice
-    status: oc
-      .input(settingsScopeInput.optional())
-      .output(VoiceStatusSchema.extend({ threadRequired: z.literal(true).optional() })),
+    status: oc.input(settingsScopeInput.optional()).output(
+      VoiceStatusSchema.extend({
+        threadRequired: z.literal(true).optional(),
+        liveChatRequired: z.literal(true).optional(),
+      }),
+    ),
     credentials: oc.input(settingsScopeInput.optional()).output(z.array(VoiceCredentialSchema)),
     connect: oc
       .input(

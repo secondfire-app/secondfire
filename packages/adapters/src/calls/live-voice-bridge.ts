@@ -20,6 +20,7 @@ import {
   createThreadMessageInTransaction,
   runAsTenant,
 } from "@rakazo/db";
+import { pilotLiveWithoutChatAllowed } from "@rakazo/koala-pilot/runtime"; // KOALA: local-voice
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
@@ -162,6 +163,11 @@ export class LiveVoiceBridge {
     // Disconnecting must stop screen control, even if a client requests call recovery.
     if ((!botId && !screen) || (screen && parsed.searchParams.has("resume"))) {
       rejectUpgrade(socket, 400, "Bad Request");
+      return true;
+    }
+    // KOALA: local-voice
+    if (!botId && !pilotLiveWithoutChatAllowed()) {
+      rejectUpgrade(socket, 403, "Forbidden");
       return true;
     }
     const rawCallId = parsed.searchParams.get("callId")?.trim();
