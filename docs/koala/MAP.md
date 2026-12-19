@@ -203,6 +203,8 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 - `apps/api/src/auth/auth-capabilities.test.ts`
 - `apps/api/src/account/koala-onboarding.test-cases.ts`
+- `apps/api/src/cli/koala-migrations.test.ts`
+- `apps/api/src/cli/koala-migrations.ts`
 - `apps/koala-pilot/check-egress.mjs`
 - `apps/koala-pilot/deployment.sh`
 - `apps/koala-pilot/docker-compose.pilot.yml`
@@ -222,6 +224,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `apps/api/src/account/onboarding.ts` — Removes the mail choice from the first entry when mail is off.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
+- `apps/api/src/cli/migrate-database.ts` — Stages the pilot migrations beside the upstream migrations when running from a checkout.
 - `apps/api/src/routes/account.ts` — Blocks workspace apps the install turned off.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/shared.ts` — Filters experimental workspace features from the install.

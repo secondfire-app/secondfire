@@ -14,6 +14,7 @@ import {
   RUNTIME_ROLE,
   SINGLE_DATABASE_URL_WARNING,
 } from "@rakazo/db";
+import { stageKoalaMigrations } from "./koala-migrations.js"; // KOALA: install
 
 loadRootEnv();
 await unwrapEnvFromKeyManager();
@@ -21,18 +22,25 @@ const urls = databaseUrls(process.env);
 // In a checkout, this file (source or built) sits four folders below the root, next to packages/db.
 // Finding the folder directly also works on Windows, where pnpm has no `pwd` to run.
 const sourceDbPackageDir = fileURLToPath(new URL("../../../../packages/db/", import.meta.url));
-await deployMigrations({
-  migrationUrl: urls.migrationUrl,
-  previousMigrations: process.env.RAKAZO_DEPLOYED_MIGRATIONS?.split(","),
-  // A packaged server has no pnpm, so it names the database package's folder itself.
-  dbPackageDir: process.env.RAKAZO_DB_PACKAGE_DIR
-    ? path.resolve(process.env.RAKAZO_DB_PACKAGE_DIR)
-    : existsSync(path.join(sourceDbPackageDir, "prisma", "migrations"))
-      ? sourceDbPackageDir
-      : execFileSync("pnpm", ["--filter", "@rakazo/db", "exec", "pwd"], {
-          encoding: "utf8",
-        }).trim(),
-});
+// A packaged server has no pnpm, so it names the database package's folder itself.
+const dbPackageDir = process.env.RAKAZO_DB_PACKAGE_DIR // KOALA: install
+  ? path.resolve(process.env.RAKAZO_DB_PACKAGE_DIR)
+  : existsSync(path.join(sourceDbPackageDir, "prisma", "migrations"))
+    ? sourceDbPackageDir
+    : execFileSync("pnpm", ["--filter", "@rakazo/db", "exec", "pwd"], {
+        encoding: "utf8",
+      }).trim();
+const stagedMigrations = stageKoalaMigrations(dbPackageDir); // KOALA: install
+try {
+  await deployMigrations({
+    migrationUrl: urls.migrationUrl,
+    previousMigrations: process.env.RAKAZO_DEPLOYED_MIGRATIONS?.split(","),
+    dbPackageDir,
+    migrationsDir: stagedMigrations?.migrationsDir, // KOALA: install
+  });
+} finally {
+  stagedMigrations?.cleanup(); // KOALA: install
+}
 await migrateJobQueue(urls.migrationUrl);
 
 if (!urls.separate) {
