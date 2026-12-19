@@ -5,15 +5,14 @@ import { downloadUpdate, reloadBundle } from "./client-update";
 export type ManualUpdateResult =
   | { status: "up-to-date" }
   | { status: "ready" }
-  | { status: "unavailable" }
   | { status: "error"; reason: "signature" | "network" };
 
 const SIGNATURE_ERROR =
   /\b(?:code[\s-]?sign(?:ing)?|signature|certificate|verification|invalid\s+key|rsa-v1_5)\b/i;
 
-/** Whether the manual update control should appear in Settings (pilot iPhone builds for all accounts). */
+/** Whether the manual update control should appear in Settings (pilot iPhone builds with updates enabled). */
 export function showManualUpdateControl(): boolean {
-  return process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && Platform.OS === "ios";
+  return process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && Platform.OS === "ios" && Updates.isEnabled;
 }
 
 export function isSignatureFailure(error: unknown): boolean {
@@ -23,7 +22,7 @@ export function isSignatureFailure(error: unknown): boolean {
 
 /** Check for and stage a signed OTA update from Settings without restarting under the user. */
 export async function checkForManualUpdate(): Promise<ManualUpdateResult> {
-  if (!Updates.isEnabled) return { status: "unavailable" };
+  if (!Updates.isEnabled) return { status: "up-to-date" };
   try {
     const outcome = await downloadUpdate();
     if (outcome === "update" || outcome === "rollback") {

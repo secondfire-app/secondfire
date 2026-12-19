@@ -1,13 +1,16 @@
-import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { afterEach, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const { withKoalaMobileConfig } = require("./koala-app-config.cjs");
+const mobileRoot = path.resolve(import.meta.dirname, "../..");
+const { withKoalaMobileConfig } = require(path.join(mobileRoot, "koala-app-config.cjs")) as {
+  withKoalaMobileConfig: (
+    root: string,
+    configure: (context: { config: Record<string, unknown> }) => Record<string, unknown>,
+  ) => (context: { config: Record<string, unknown> }) => Record<string, unknown>;
+};
 
-const mobileRoot = path.dirname(fileURLToPath(import.meta.url));
 const originalEnv = { ...process.env };
 
 function restoreEnv() {
@@ -22,6 +25,7 @@ function detachedBaseConfig() {
     name: "Rakazo",
     slug: "rakazo",
     version: "1.0.32",
+    runtimeVersion: { policy: "appVersion" },
     ios: { bundleIdentifier: "com.example.secondfire.personal" },
     updates: { enabled: false },
     locales: {},
@@ -32,7 +36,7 @@ function detachedBaseConfig() {
 afterEach(restoreEnv);
 
 describe("withKoalaMobileConfig OTA updates", () => {
-  it("enables signed updates targeting secondfire.app when RAKAZO_UPDATES_URL is set", () => {
+  it("enables signed updates targeting secondfire.app with fingerprint runtimeVersion", () => {
     process.env.EXPO_PUBLIC_KOALA_PILOT = "1";
     process.env.RAKAZO_UPDATES_URL = "https://secondfire.app/api/mobile-updates/manifest";
     delete process.env.RAKAZO_UPDATES_CHANNEL;
@@ -40,7 +44,8 @@ describe("withKoalaMobileConfig OTA updates", () => {
     const configure = withKoalaMobileConfig(mobileRoot, () => detachedBaseConfig());
     const result = configure({ config: {} });
 
-    assert.deepEqual(result.updates, {
+    expect(result.runtimeVersion).toEqual({ policy: "fingerprint" });
+    expect(result.updates).toEqual({
       enabled: true,
       url: "https://secondfire.app/api/mobile-updates/manifest",
       checkAutomatically: "ON_LOAD",
@@ -62,19 +67,22 @@ describe("withKoalaMobileConfig OTA updates", () => {
     process.env.RAKAZO_UPDATES_CHANNEL = "pilot-prova";
 
     const configure = withKoalaMobileConfig(mobileRoot, () => detachedBaseConfig());
-    const result = configure({ config: {} });
+    const result = configure({ config: {} }) as {
+      updates: { requestHeaders: Record<string, string> };
+    };
 
-    assert.equal(result.updates.requestHeaders["expo-channel-name"], "pilot-prova");
+    expect(result.updates.requestHeaders["expo-channel-name"]).toBe("pilot-prova");
   });
 
-  it("keeps updates disabled when RAKAZO_UPDATES_URL is not set", () => {
+  it("keeps updates disabled and runtimeVersion unchanged when RAKAZO_UPDATES_URL is unset", () => {
     process.env.EXPO_PUBLIC_KOALA_PILOT = "1";
     delete process.env.RAKAZO_UPDATES_URL;
 
     const configure = withKoalaMobileConfig(mobileRoot, () => detachedBaseConfig());
     const result = configure({ config: {} });
 
-    assert.deepEqual(result.updates, { enabled: false });
+    expect(result.updates).toEqual({ enabled: false });
+    expect(result.runtimeVersion).toEqual({ policy: "appVersion" });
   });
 
   it("rejects non-HTTPS and upstream update URLs", () => {
@@ -87,7 +95,7 @@ describe("withKoalaMobileConfig OTA updates", () => {
       "https://rakazo.com/api/mobile-updates/manifest",
     ]) {
       process.env.RAKAZO_UPDATES_URL = badUrl;
-      assert.throws(() => configure({ config: {} }));
+      expect(() => configure({ config: {} })).toThrow();
     }
   });
 });

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Hono } from "hono";
@@ -46,14 +47,38 @@ function protocolHeaders(extra: Record<string, string> = {}): Record<string, str
   };
 }
 
+function buildMultipartDirectiveResponse(directiveBytes: Buffer, signature: string): Response {
+  const boundary = `secondfire-${randomBytes(12).toString("hex")}`;
+  const head = Buffer.from(
+    [
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="directive"',
+      "Content-Type: application/json; charset=utf-8",
+      `expo-signature: ${signature}`,
+      "",
+      "",
+    ].join("\r\n"),
+    "utf8",
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`, "utf8");
+  const body = Buffer.concat([head, directiveBytes, tail]);
+  return new Response(new Uint8Array(body), {
+    status: 200,
+    headers: protocolHeaders({
+      "content-type": `multipart/mixed; boundary=${boundary}`,
+    }),
+  });
+}
+
 export type MobileUpdatesOptions = {
   /** Override `KOALA_MOBILE_UPDATES_DIR` (primarily for tests). */
   rootDir?: string;
 };
 
 /**
- * Serves pre-signed Expo Updates v1 manifests from disk without holding a private key.
- * Static bundles and assets referenced by the manifest are served separately under `/downloads/mobile/*`.
+ * Serves pre-signed Expo Updates v1 manifests and rollback directives from disk without holding
+ * a private key. Static bundles and assets referenced by the manifest are served separately
+ * under `/downloads/mobile/*`.
  */
 export function mountPilotMobileUpdates(app: Hono, options: MobileUpdatesOptions = {}): void {
   app.get(MOBILE_UPDATES_MANIFEST_PATH, async (c) => {
@@ -115,9 +140,15 @@ export function mountPilotMobileUpdates(app: Hono, options: MobileUpdatesOptions
     }
 
     let release: string | undefined;
+    let isDirective = false;
     try {
-      const parsed = JSON.parse(pointerRaw) as { release?: unknown };
+      const parsed = JSON.parse(pointerRaw) as {
+        release?: unknown;
+        kind?: unknown;
+        directive?: unknown;
+      };
       if (typeof parsed.release === "string") release = parsed.release.trim();
+      isDirective = parsed.kind === "directive" || parsed.directive === "rollBackToEmbedded";
     } catch {
       return c.json({ error: "Invalid update pointer." }, 500, protocolHeaders());
     }
@@ -131,20 +162,22 @@ export function mountPilotMobileUpdates(app: Hono, options: MobileUpdatesOptions
       return c.json({ error: "Invalid update pointer." }, 500, protocolHeaders());
     }
 
-    const manifestPath = resolveInside(releaseDir, "manifest.json");
-    const signaturePath = resolveInside(releaseDir, "manifest.sig");
-    if (!manifestPath || !signaturePath) {
+    const payloadFile = isDirective ? "directive.json" : "manifest.json";
+    const signatureFile = isDirective ? "directive.sig" : "manifest.sig";
+    const payloadPath = resolveInside(releaseDir, payloadFile);
+    const signaturePath = resolveInside(releaseDir, signatureFile);
+    if (!payloadPath || !signaturePath) {
       return c.json({ error: "Invalid update pointer." }, 500, protocolHeaders());
     }
 
-    let manifestBytes: Buffer;
+    let payloadBytes: Buffer;
     let signature: string;
     try {
-      const [rawManifest, rawSignature] = await Promise.all([
-        readFile(manifestPath),
+      const [rawPayload, rawSignature] = await Promise.all([
+        readFile(payloadPath),
         readFile(signaturePath, "utf8"),
       ]);
-      manifestBytes = rawManifest;
+      payloadBytes = rawPayload;
       signature = rawSignature.trim();
     } catch (error) {
       if (isEnoent(error)) {
@@ -153,11 +186,15 @@ export function mountPilotMobileUpdates(app: Hono, options: MobileUpdatesOptions
       throw error;
     }
 
-    if (manifestBytes.length === 0 || !signature) {
+    if (payloadBytes.length === 0 || !signature) {
       return c.json({ error: "Mobile update release is incomplete." }, 500, protocolHeaders());
     }
 
-    return new Response(new Uint8Array(manifestBytes), {
+    if (isDirective) {
+      return buildMultipartDirectiveResponse(payloadBytes, signature);
+    }
+
+    return new Response(new Uint8Array(payloadBytes), {
       status: 200,
       headers: protocolHeaders({
         "content-type": "application/expo+json; charset=utf-8",

@@ -118,6 +118,76 @@ describe("mountPilotMobileUpdates", () => {
     ).toBe(true);
   });
 
+  it("serves a signed rollBackToEmbedded directive as multipart/mixed and fails closed if unsigned", async () => {
+    const rootDir = await makeTempDir();
+    const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const releaseDir = path.join(rootDir, "pilot", "ios", "fp-1234", "rollback-2026-12-20");
+    await mkdir(releaseDir, { recursive: true });
+
+    const directiveText = `${JSON.stringify(
+      {
+        type: "rollBackToEmbedded",
+        parameters: { commitTime: "2026-12-20T12:00:00.000Z" },
+      },
+      null,
+      2,
+    )}\n`;
+    const sigBase64 = createSign("RSA-SHA256")
+      .update(directiveText, "utf8")
+      .sign(privateKey, "base64");
+    const sigHeader = `sig="${sigBase64}", keyid="main", alg="rsa-v1_5-sha256"`;
+
+    await writeFile(path.join(releaseDir, "directive.json"), directiveText, "utf8");
+    await writeFile(path.join(releaseDir, "directive.sig"), `${sigHeader}\n`, "utf8");
+    await writeFile(
+      path.join(rootDir, "pilot", "ios", "fp-1234", "current.json"),
+      JSON.stringify({
+        kind: "directive",
+        directive: "rollBackToEmbedded",
+        release: "rollback-2026-12-20",
+      }),
+      "utf8",
+    );
+
+    const app = new Hono();
+    mountPilotMobileUpdates(app, { rootDir });
+
+    const res = await app.request(MOBILE_UPDATES_MANIFEST_PATH, {
+      headers: {
+        "expo-protocol-version": "1",
+        "expo-platform": "ios",
+        "expo-runtime-version": "fp-1234",
+        "expo-channel-name": "pilot",
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toMatch(/^multipart\/mixed; boundary=/);
+    expect(res.headers.get("expo-protocol-version")).toBe("1");
+    expect(res.headers.get("expo-sfv-version")).toBe("0");
+
+    const raw = await res.text();
+    expect(raw).toContain('Content-Disposition: form-data; name="directive"');
+    expect(raw).toContain(`expo-signature: ${sigHeader}`);
+    expect(raw).toContain(directiveText);
+
+    const partBody = raw.split("\r\n\r\n")[1]?.split("\r\n--")[0] ?? "";
+    expect(partBody).toBe(directiveText);
+    expect(
+      createVerify("RSA-SHA256").update(partBody, "utf8").verify(publicKey, sigBase64, "base64"),
+    ).toBe(true);
+
+    // Removing directive.sig must fail closed with 500.
+    await rm(path.join(releaseDir, "directive.sig"));
+    const unsigned = await app.request(MOBILE_UPDATES_MANIFEST_PATH, {
+      headers: {
+        "expo-protocol-version": "1",
+        "expo-platform": "ios",
+        "expo-runtime-version": "fp-1234",
+      },
+    });
+    expect(unsigned.status).toBe(500);
+  });
+
   it("rejects traversal headers, non-ios platforms, unsupported protocol versions, and unsigned releases", async () => {
     const rootDir = await makeTempDir();
     const app = new Hono();

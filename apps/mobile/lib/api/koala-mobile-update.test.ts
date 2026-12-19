@@ -48,10 +48,15 @@ afterEach(() => {
 });
 
 describe("koala manual mobile updates", () => {
-  it("shows the update control only on pilot iOS builds", () => {
+  it("shows the update control only on pilot iOS builds with expo-updates enabled", () => {
     process.env.EXPO_PUBLIC_KOALA_PILOT = "1";
     rn.Platform.OS = "ios";
+    updates.isEnabled = true;
     expect(showManualUpdateControl()).toBe(true);
+
+    updates.isEnabled = false;
+    expect(showManualUpdateControl()).toBe(false);
+    updates.isEnabled = true;
 
     rn.Platform.OS = "android";
     expect(showManualUpdateControl()).toBe(false);
@@ -89,9 +94,9 @@ describe("koala manual mobile updates", () => {
     expect(await checkForManualUpdate()).toEqual({ status: "ready" });
   });
 
-  it("reports unavailable when expo-updates is disabled", async () => {
+  it("treats disabled expo-updates as up-to-date without calling native APIs", async () => {
     updates.isEnabled = false;
-    expect(await checkForManualUpdate()).toEqual({ status: "unavailable" });
+    expect(await checkForManualUpdate()).toEqual({ status: "up-to-date" });
     expect(updates.checkForUpdateAsync).not.toHaveBeenCalled();
   });
 

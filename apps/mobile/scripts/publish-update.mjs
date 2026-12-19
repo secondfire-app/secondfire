@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Build, verify, and sign an Expo Updates v1 release for Secondfire iOS builds.
- * Produces a self-contained staging directory ready to upload to /srv/mobile-updates/
+ * Build, verify, and sign an Expo Updates v1 release or rollback directive for Secondfire iOS
+ * builds. Produces a self-contained staging directory ready to upload to /srv/mobile-updates/
  * on secondfire.app. Never prints private key material and never touches the server directly.
  */
 
@@ -26,10 +26,20 @@ const DEFAULT_BASE_URL = "https://secondfire.app";
 const DEFAULT_CHANNEL = "pilot";
 const DEFAULT_KEY_ID = "main";
 const DEFAULT_PLATFORM = "ios";
+const DEFAULT_KEEP_RELEASES = 10;
 const SUPPORTED_PLATFORMS = new Set(["ios"]);
 const SAFE_CHANNEL = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const SAFE_SEGMENT = /^[A-Za-z0-9._-]{1,128}$/;
 const DISALLOWED_HOSTS = new Set(["u.expo.dev", "rakazo.com"]);
+const ALLOWED_XCODE_ENV_KEYS = new Set([
+  "EXPO_PUBLIC_API_URL",
+  "EXPO_PUBLIC_KOALA_PILOT",
+  "RAKAZO_IOS_BUNDLE_ID",
+  "RAKAZO_UPDATES_URL",
+  "RAKAZO_UPDATES_CHANNEL",
+  "RAKAZO_APPLE_TEAM_ID",
+  "RAKAZO_PASSKEY_DEVELOPER_MODE",
+]);
 
 const MIME_BY_EXT = {
   ".js": "application/javascript",
@@ -101,7 +111,7 @@ function toPosixPath(relPath) {
 }
 
 export function formatReleaseId(now = new Date(), id = randomUUID()) {
-  const stamp = now.toISOString().replace(/[:.]/g, "-").replace(/Z$/, "Z");
+  const stamp = now.toISOString().replace(/[:.]/g, "-");
   const short = id.replace(/-/g, "").slice(0, 8);
   return `${stamp}-${short}`;
 }
@@ -128,11 +138,117 @@ export function verifyManifestSignature(
     .verify(certificatePem, sigMatch[1], "base64");
 }
 
-export function selectReleasesToPrune(releaseNames, activeRelease, keep = 10) {
+export function selectReleasesToPrune(releaseNames, activeRelease, keep = DEFAULT_KEEP_RELEASES) {
   const sorted = [...new Set(releaseNames)].sort().reverse();
   const retained = new Set(sorted.slice(0, Math.max(1, keep)));
   if (activeRelease) retained.add(activeRelease);
   return sorted.filter((name) => !retained.has(name));
+}
+
+export function pruneStagingReleases(runtimeDir, activeRelease, keep = DEFAULT_KEEP_RELEASES) {
+  if (!existsSync(runtimeDir)) return [];
+  const entries = readdirSync(runtimeDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  const toPrune = selectReleasesToPrune(entries, activeRelease, keep);
+  for (const name of toPrune) {
+    rmSync(path.join(runtimeDir, name), { recursive: true, force: true });
+  }
+  return toPrune;
+}
+
+export function parseXcodeEnvLocal(filePath) {
+  if (!existsSync(filePath)) return {};
+  const parsed = {};
+  for (const rawLine of readFileSync(filePath, "utf8").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const match = line.match(/^(?:export\s+)?([A-Z0-9_]+)=(.*)$/);
+    if (!match) continue;
+    const key = match[1];
+    if (!ALLOWED_XCODE_ENV_KEYS.has(key)) continue;
+    let value = match[2].trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (value) parsed[key] = value;
+  }
+  return parsed;
+}
+
+export function buildPilotExportEnv({
+  baseUrl,
+  channel,
+  bundleId,
+  xcodeEnvPath = path.join(mobileDir, "ios", ".xcode.env.local"),
+  baseEnv = process.env,
+}) {
+  const fromXcode = parseXcodeEnvLocal(xcodeEnvPath);
+  const resolvedBundleId =
+    bundleId?.trim() ||
+    baseEnv.RAKAZO_IOS_BUNDLE_ID?.trim() ||
+    fromXcode.RAKAZO_IOS_BUNDLE_ID?.trim();
+  if (!resolvedBundleId) {
+    throw new Error(
+      "Missing RAKAZO_IOS_BUNDLE_ID. Pass --bundle-id, set RAKAZO_IOS_BUNDLE_ID, or ensure apps/mobile/ios/.xcode.env.local exists.",
+    );
+  }
+
+  const normalizedBaseUrl = validateBaseUrl(baseUrl);
+  const env = {
+    ...baseEnv,
+    ...fromXcode,
+    EXPO_PUBLIC_KOALA_PILOT: "1",
+    EXPO_PUBLIC_API_URL: normalizedBaseUrl,
+    RAKAZO_IOS_BUNDLE_ID: resolvedBundleId,
+    RAKAZO_UPDATES_URL: `${normalizedBaseUrl}/api/mobile-updates/manifest`,
+    RAKAZO_UPDATES_CHANNEL: channel,
+    EXPO_NO_DOTENV: "1",
+    EXPO_OFFLINE: "1",
+    EXPO_NO_TELEMETRY: "1",
+  };
+  delete env.RAKAZO_EXPO_PROJECT_ID;
+  delete env.RAKAZO_EXPO_OWNER;
+  delete env.SENTRY_AUTH_TOKEN;
+  delete env.EAS_BUILD_PROFILE;
+  return env;
+}
+
+export function loadPublicExpoClient({ env, runtimeVersion, platform = DEFAULT_PLATFORM }) {
+  const stdout = execFileSync("pnpm", ["exec", "expo", "config", "--type", "public", "--json"], {
+    cwd: mobileDir,
+    env,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const config = JSON.parse(stdout);
+  return {
+    ...config,
+    runtimeVersion,
+    platforms: [platform],
+  };
+}
+
+export function computeRuntimeFingerprint(platform, env) {
+  const stdout = execFileSync(
+    "pnpm",
+    ["exec", "expo-updates", "fingerprint:generate", "--platform", platform],
+    {
+      cwd: mobileDir,
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  const parsed = JSON.parse(stdout);
+  const hash = typeof parsed?.hash === "string" ? parsed.hash.trim() : "";
+  if (!hash) {
+    throw new Error("Could not compute runtime fingerprint via expo-updates fingerprint:generate.");
+  }
+  return hash;
 }
 
 function readPreviousRelease(pointerPath) {
@@ -159,6 +275,20 @@ function assertPrivateKeySafe(privateKeyPath) {
   }
 }
 
+function signAndVerifyPayload({ payloadBytes, privateKeyPath, certificatePath, keyId, label }) {
+  assertPrivateKeySafe(privateKeyPath);
+  if (!existsSync(certificatePath)) {
+    throw new Error(`Public certificate not found at ${certificatePath}.`);
+  }
+  const privateKeyPem = readFileSync(privateKeyPath, "utf8");
+  const certificatePem = readFileSync(certificatePath, "utf8");
+  const signatureHeader = signManifest(payloadBytes, privateKeyPem, keyId);
+  if (!verifyManifestSignature(payloadBytes, signatureHeader, certificatePem, keyId)) {
+    throw new Error(`Generated ${label} signature failed verification against certificate.pem.`);
+  }
+  return signatureHeader;
+}
+
 function writeSignedReleaseFiles({
   runtimeDir,
   releaseDir,
@@ -168,19 +298,14 @@ function writeSignedReleaseFiles({
   certificatePath,
   keyId,
 }) {
-  assertPrivateKeySafe(privateKeyPath);
-  if (!existsSync(certificatePath)) {
-    throw new Error(`Public certificate not found at ${certificatePath}.`);
-  }
-
   const manifestBytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, "utf8");
-  const privateKeyPem = readFileSync(privateKeyPath, "utf8");
-  const certificatePem = readFileSync(certificatePath, "utf8");
-  const signatureHeader = signManifest(manifestBytes, privateKeyPem, keyId);
-
-  if (!verifyManifestSignature(manifestBytes, signatureHeader, certificatePem, keyId)) {
-    throw new Error("Generated manifest signature failed verification against certificate.pem.");
-  }
+  const signatureHeader = signAndVerifyPayload({
+    payloadBytes: manifestBytes,
+    privateKeyPath,
+    certificatePath,
+    keyId,
+    label: "manifest",
+  });
 
   writeFileSync(path.join(releaseDir, "manifest.json"), manifestBytes);
   writeFileSync(path.join(releaseDir, "manifest.sig"), `${signatureHeader}\n`, "utf8");
@@ -211,7 +336,7 @@ export function buildSignedRelease({
   platform = DEFAULT_PLATFORM,
   channel = DEFAULT_CHANNEL,
   runtimeVersion,
-  appVersion,
+  expoClient,
   baseUrl = DEFAULT_BASE_URL,
   privateKeyPath,
   certificatePath = path.join(mobileDir, "certs", "certificate.pem"),
@@ -226,6 +351,11 @@ export function buildSignedRelease({
     throw new Error(`Invalid channel: ${channel}`);
   }
   assertSafeSegment(runtimeVersion, "runtimeVersion");
+  if (!expoClient || typeof expoClient !== "object") {
+    throw new Error(
+      "Missing public expoClient config; generate it from the installed build configuration.",
+    );
+  }
   const normalizedBaseUrl = validateBaseUrl(baseUrl);
 
   const metadataPath = path.join(exportDir, "metadata.json");
@@ -290,9 +420,7 @@ export function buildSignedRelease({
     metadata: {},
     extra: {
       expoClient: {
-        name: "Secondfire",
-        slug: "rakazo",
-        version: appVersion ?? runtimeVersion,
+        ...expoClient,
         runtimeVersion,
         platforms: [platform],
       },
@@ -317,6 +445,7 @@ export function buildSignedRelease({
     channel,
     platform,
     runtimeVersion,
+    runtimeDir,
     releaseDir,
     pointerPath,
     manifestUrl: `${normalizedBaseUrl}/api/mobile-updates/manifest`,
@@ -410,19 +539,90 @@ export function buildRollbackRelease({
     channel,
     platform,
     runtimeVersion,
+    runtimeDir,
     releaseDir,
     pointerPath,
     manifestUrl: `${normalizedBaseUrl}/api/mobile-updates/manifest`,
   };
 }
 
-function readAppVersion() {
-  const appJson = JSON.parse(readFileSync(path.join(mobileDir, "app.json"), "utf8"));
-  const version = appJson?.expo?.version;
-  if (typeof version !== "string" || !version.trim()) {
-    throw new Error("Could not read expo.version from apps/mobile/app.json.");
+export function buildRollbackToEmbeddedDirective({
+  outputDir,
+  platform = DEFAULT_PLATFORM,
+  channel = DEFAULT_CHANNEL,
+  runtimeVersion,
+  baseUrl = DEFAULT_BASE_URL,
+  privateKeyPath,
+  certificatePath = path.join(mobileDir, "certs", "certificate.pem"),
+  keyId = DEFAULT_KEY_ID,
+  releaseId,
+  now = new Date(),
+}) {
+  if (!SUPPORTED_PLATFORMS.has(platform)) {
+    throw new Error(`Unsupported platform: ${platform}. Only ios is enabled.`);
   }
-  return version.trim();
+  if (!SAFE_CHANNEL.test(channel)) {
+    throw new Error(`Invalid channel: ${channel}`);
+  }
+  assertSafeSegment(runtimeVersion, "runtimeVersion");
+  const normalizedBaseUrl = validateBaseUrl(baseUrl);
+
+  const commitTime = now.toISOString();
+  const effectiveReleaseId = releaseId ?? `rollback-${formatReleaseId(now)}`;
+  assertSafeSegment(effectiveReleaseId, "releaseId");
+
+  const runtimeDir = path.join(path.resolve(outputDir), channel, platform, runtimeVersion);
+  const releaseDir = path.join(runtimeDir, effectiveReleaseId);
+  mkdirSync(releaseDir, { recursive: true });
+
+  const directive = {
+    type: "rollBackToEmbedded",
+    parameters: { commitTime },
+  };
+  const directiveBytes = Buffer.from(`${JSON.stringify(directive, null, 2)}\n`, "utf8");
+  const signatureHeader = signAndVerifyPayload({
+    payloadBytes: directiveBytes,
+    privateKeyPath,
+    certificatePath,
+    keyId,
+    label: "directive",
+  });
+
+  writeFileSync(path.join(releaseDir, "directive.json"), directiveBytes);
+  writeFileSync(path.join(releaseDir, "directive.sig"), `${signatureHeader}\n`, "utf8");
+
+  const pointerPath = path.join(runtimeDir, "current.json");
+  const previousRelease = readPreviousRelease(pointerPath);
+  writeFileSync(
+    pointerPath,
+    `${JSON.stringify(
+      {
+        kind: "directive",
+        directive: "rollBackToEmbedded",
+        release: effectiveReleaseId,
+        commitTime,
+        ...(previousRelease ? { previousRelease } : {}),
+      },
+      null,
+      2,
+    )}\n`,
+    "utf8",
+  );
+
+  return {
+    kind: "directive",
+    directive: "rollBackToEmbedded",
+    release: effectiveReleaseId,
+    commitTime,
+    previousRelease,
+    channel,
+    platform,
+    runtimeVersion,
+    runtimeDir,
+    releaseDir,
+    pointerPath,
+    manifestUrl: `${normalizedBaseUrl}/api/mobile-updates/manifest`,
+  };
 }
 
 function parseArgs(argv) {
@@ -436,11 +636,14 @@ function parseArgs(argv) {
       process.env.SECONDFIRE_MOBILE_UPDATE_KEY?.trim() ||
       path.join(homedir(), ".secondfire", "mobile-update-keys", "private-key.pem"),
     certificatePath: path.join(mobileDir, "certs", "certificate.pem"),
+    bundleId: undefined,
     runtimeVersion: undefined,
+    keepReleases: DEFAULT_KEEP_RELEASES,
     skipExport: false,
     skipPackageCheck: false,
     exportDir: undefined,
     rollbackTo: undefined,
+    rollbackToEmbedded: false,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -452,14 +655,17 @@ function parseArgs(argv) {
     };
     if (arg === "--platform") opts.platform = next();
     else if (arg === "--channel") opts.channel = next();
+    else if (arg === "--bundle-id") opts.bundleId = next();
     else if (arg === "--runtime-version") opts.runtimeVersion = next();
     else if (arg === "--base-url") opts.baseUrl = next();
     else if (arg === "--output-dir") opts.outputDir = next();
     else if (arg === "--private-key") opts.privateKeyPath = next();
     else if (arg === "--certificate") opts.certificatePath = next();
     else if (arg === "--key-id") opts.keyId = next();
+    else if (arg === "--keep") opts.keepReleases = Number.parseInt(next(), 10);
     else if (arg === "--export-dir") opts.exportDir = next();
     else if (arg === "--rollback-to") opts.rollbackTo = next();
+    else if (arg === "--rollback-to-embedded") opts.rollbackToEmbedded = true;
     else if (arg === "--skip-export") opts.skipExport = true;
     else if (arg === "--skip-package-check") opts.skipPackageCheck = true;
     else if (arg === "--help" || arg === "-h") {
@@ -468,14 +674,17 @@ function parseArgs(argv) {
           "Usage: node apps/mobile/scripts/publish-update.mjs [options]",
           "  --platform ios             Target platform (default: ios)",
           "  --channel <name>           Update channel (default: pilot)",
-          "  --runtime-version <ver>    Runtime version (default: app.json expo.version)",
+          "  --bundle-id <id>           Installed iOS bundle ID (or RAKAZO_IOS_BUNDLE_ID / ios/.xcode.env.local)",
+          "  --runtime-version <hash>   Runtime version override (default: expo-updates fingerprint)",
           "  --base-url <url>           Origin URL (default: https://secondfire.app)",
           "  --output-dir <dir>         Staging output directory (default: apps/mobile/.ota-staging)",
           "  --private-key <path>       RSA private key PEM (default: ~/.secondfire/mobile-update-keys/private-key.pem)",
           "  --certificate <path>       Public X.509 cert PEM (default: apps/mobile/certs/certificate.pem)",
+          "  --keep <n>                 Number of recent releases to retain in staging (default: 10)",
           "  --skip-export              Reuse an existing Expo export directory",
           "  --export-dir <dir>         Path to existing Expo export directory",
           "  --rollback-to <dir>        Re-sign an existing release directory with a new update ID",
+          "  --rollback-to-embedded     Sign a rollBackToEmbedded directive to revert to the Xcode build",
         ].join("\n"),
       );
       process.exit(0);
@@ -486,26 +695,11 @@ function parseArgs(argv) {
   return opts;
 }
 
-function runExpoExport(platform, channel, baseUrl, exportDir) {
-  const env = {
-    ...process.env,
-    EXPO_PUBLIC_KOALA_PILOT: "1",
-    EXPO_PUBLIC_API_URL: baseUrl,
-    EXPO_NO_DOTENV: "1",
-    EXPO_OFFLINE: "1",
-    EXPO_NO_TELEMETRY: "1",
-    RAKAZO_UPDATES_URL: `${baseUrl}/api/mobile-updates/manifest`,
-    RAKAZO_UPDATES_CHANNEL: channel,
-  };
-  delete env.RAKAZO_EXPO_PROJECT_ID;
-  delete env.RAKAZO_EXPO_OWNER;
-  delete env.SENTRY_AUTH_TOKEN;
-  delete env.EAS_BUILD_PROFILE;
-
+function runExpoExport(platform, exportEnv, exportDir) {
   execFileSync(
     "pnpm",
     ["exec", "expo", "export", "--platform", platform, "--output-dir", exportDir],
-    { cwd: mobileDir, env, stdio: "inherit" },
+    { cwd: mobileDir, env: exportEnv, stdio: "inherit" },
   );
 }
 
@@ -516,9 +710,33 @@ function runPackageCheck(bundlePath) {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const appVersion = readAppVersion();
-  const runtimeVersion = opts.runtimeVersion ?? appVersion;
   const baseUrl = validateBaseUrl(opts.baseUrl);
+  const exportEnv = buildPilotExportEnv({
+    baseUrl,
+    channel: opts.channel,
+    bundleId: opts.bundleId,
+  });
+  const runtimeVersion = opts.runtimeVersion ?? computeRuntimeFingerprint(opts.platform, exportEnv);
+
+  if (opts.rollbackToEmbedded) {
+    const result = buildRollbackToEmbeddedDirective({
+      outputDir: opts.outputDir,
+      platform: opts.platform,
+      channel: opts.channel,
+      runtimeVersion,
+      baseUrl,
+      privateKeyPath: opts.privateKeyPath,
+      certificatePath: opts.certificatePath,
+      keyId: opts.keyId,
+    });
+    const prunedReleases = pruneStagingReleases(
+      result.runtimeDir,
+      result.release,
+      opts.keepReleases,
+    );
+    console.log(JSON.stringify({ ...result, prunedReleases }, null, 2));
+    return;
+  }
 
   if (opts.rollbackTo) {
     const result = buildRollbackRelease({
@@ -532,7 +750,12 @@ function main() {
       certificatePath: opts.certificatePath,
       keyId: opts.keyId,
     });
-    console.log(JSON.stringify(result, null, 2));
+    const prunedReleases = pruneStagingReleases(
+      result.runtimeDir,
+      result.release,
+      opts.keepReleases,
+    );
+    console.log(JSON.stringify({ ...result, prunedReleases }, null, 2));
     return;
   }
 
@@ -547,7 +770,7 @@ function main() {
 
   try {
     if (!opts.skipExport) {
-      runExpoExport(opts.platform, opts.channel, baseUrl, exportDir);
+      runExpoExport(opts.platform, exportEnv, exportDir);
     }
 
     if (!opts.skipPackageCheck) {
@@ -557,20 +780,31 @@ function main() {
       runPackageCheck(path.resolve(exportDir, bundleRel));
     }
 
+    const expoClient = loadPublicExpoClient({
+      env: exportEnv,
+      runtimeVersion,
+      platform: opts.platform,
+    });
+
     const result = buildSignedRelease({
       exportDir,
       outputDir: opts.outputDir,
       platform: opts.platform,
       channel: opts.channel,
       runtimeVersion,
-      appVersion,
+      expoClient,
       baseUrl,
       privateKeyPath: opts.privateKeyPath,
       certificatePath: opts.certificatePath,
       keyId: opts.keyId,
     });
 
-    console.log(JSON.stringify(result, null, 2));
+    const prunedReleases = pruneStagingReleases(
+      result.runtimeDir,
+      result.release,
+      opts.keepReleases,
+    );
+    console.log(JSON.stringify({ ...result, prunedReleases }, null, 2));
   } finally {
     if (tempExportDir) {
       rmSync(tempExportDir, { recursive: true, force: true });

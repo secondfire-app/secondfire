@@ -534,13 +534,13 @@
       "message": "Update rejected: invalid signature.",
       "translation": "Update rejected: invalid signature."
     },
-    "6CH1oY": {
-      "message": "Could not reach secondfire.app. Try again later.",
-      "translation": "Could not reach secondfire.app. Try again later."
+    "48Vv5z": {
+      "message": "Could not check for updates. Try again later.",
+      "translation": "Could not check for updates. Try again later."
     },
-    "Jowben": {
-      "message": "Updates are not enabled in this build.",
-      "translation": "Updates are not enabled in this build."
+    "yk7Dj8": {
+      "message": "Could not restart. Close and reopen the app.",
+      "translation": "Could not restart. Close and reopen the app."
     }
   },
   "es": {
@@ -2520,13 +2520,13 @@
       "message": "Update rejected: invalid signature.",
       "translation": "Aggiornamento rifiutato: firma non valida."
     },
-    "6CH1oY": {
-      "message": "Could not reach secondfire.app. Try again later.",
-      "translation": "Non riesco a raggiungere secondfire.app. Riprova più tardi."
+    "48Vv5z": {
+      "message": "Could not check for updates. Try again later.",
+      "translation": "Non riesco a cercare aggiornamenti. Riprova più tardi."
     },
-    "Jowben": {
-      "message": "Updates are not enabled in this build.",
-      "translation": "Aggiornamenti non attivi in questa build."
+    "yk7Dj8": {
+      "message": "Could not restart. Close and reopen the app.",
+      "translation": "Non riesco a riavviare. Chiudi e riapri l’app."
     }
   },
   "ja": {

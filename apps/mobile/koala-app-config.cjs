@@ -89,6 +89,7 @@ function applyKoalaMobileConfig(result, projectRoot) {
     }),
   );
   const updates = resolveKoalaUpdates(result.updates, projectRoot);
+  const otaEnabled = Boolean(process.env.RAKAZO_UPDATES_URL?.trim());
   return {
     ...result,
     name: "Secondfire",
@@ -96,6 +97,7 @@ function applyKoalaMobileConfig(result, projectRoot) {
     icon: `${assets}/icon.png`,
     web: { ...result.web, favicon: `${assets}/app-mark.png` },
     locales,
+    ...(otaEnabled ? { runtimeVersion: { policy: "fingerprint" } } : {}),
     ...(updates !== undefined ? { updates } : {}),
     ios: {
       ...result.ios,

@@ -15,8 +15,7 @@ type UpdateUiState =
   | { kind: "up-to-date" }
   | { kind: "ready" }
   | { kind: "restarting" }
-  | { kind: "unavailable" }
-  | { kind: "error"; reason: "signature" | "network" };
+  | { kind: "error"; reason: "signature" | "network" | "reload" };
 
 export function KoalaMobileUpdateControl() {
   const { t } = useLingui();
@@ -34,14 +33,13 @@ export function KoalaMobileUpdateControl() {
     if (ready) {
       setState({ kind: "restarting" });
       const reloaded = await restartForManualUpdate();
-      if (!reloaded) setState({ kind: "error", reason: "network" });
+      if (!reloaded) setState({ kind: "error", reason: "reload" });
       return;
     }
     setState({ kind: "checking" });
     const result = await checkForManualUpdate();
     if (result.status === "ready") setState({ kind: "ready" });
     else if (result.status === "up-to-date") setState({ kind: "up-to-date" });
-    else if (result.status === "unavailable") setState({ kind: "unavailable" });
     else setState({ kind: "error", reason: result.reason });
   };
 
@@ -51,14 +49,15 @@ export function KoalaMobileUpdateControl() {
     statusText = t({ message: "Checking…", context: "mobile update" });
   } else if (state.kind === "up-to-date") {
     statusText = t`Up to date`;
-  } else if (state.kind === "unavailable") {
-    statusText = t`Updates are not enabled in this build.`;
   } else if (state.kind === "error") {
     isError = true;
-    statusText =
-      state.reason === "signature"
-        ? t`Update rejected: invalid signature.`
-        : t`Could not reach secondfire.app. Try again later.`;
+    if (state.reason === "signature") {
+      statusText = t`Update rejected: invalid signature.`;
+    } else if (state.reason === "reload") {
+      statusText = t`Could not restart. Close and reopen the app.`;
+    } else {
+      statusText = t`Could not check for updates. Try again later.`;
+    }
   }
 
   return (
