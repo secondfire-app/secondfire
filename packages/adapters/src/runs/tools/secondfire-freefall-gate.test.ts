@@ -1,8 +1,10 @@
-import type { MessageBlock } from "@rakazo/contracts";
+import type { ActionApprovalRule, MessageBlock } from "@rakazo/contracts";
 import {
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
+  SECONDFIRE_FREEFALL_MAX_DETAIL_CHARS,
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
+  SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
 import { APPROVAL_EXPIRED_RESULT } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -40,7 +42,13 @@ type StoredEffect = {
 };
 
 function createHarness(
-  options: { freefall: boolean; computerKind?: string; approvalMode?: "ask" | "auto" | "never" } = {
+  options: {
+    freefall: boolean;
+    computerKind?: string;
+    approvalMode?: "ask" | "auto" | "never";
+    approvalRules?: ActionApprovalRule[];
+    autoReview?: ReturnType<typeof vi.fn>;
+  } = {
     freefall: true,
   },
 ) {
@@ -97,6 +105,8 @@ function createHarness(
   ]);
   const sandboxReadFile = vi.fn(async () => new TextEncoder().encode("ciao"));
   const sandboxWriteFile = vi.fn(async () => undefined);
+  const userComputerShell = vi.fn(async () => ({ code: 0, stdout: "ok\n", stderr: "" }));
+  const routineFindMany = vi.fn(async () => []);
 
   const prisma = {
     $queryRaw: vi.fn(async () => []),
@@ -200,6 +210,9 @@ function createHarness(
     },
     auditEvent: { create: vi.fn(async () => ({})) },
     securityEvent: { create: vi.fn(async () => ({})) },
+    routine: { findMany: routineFindMany },
+    steeringMessage: { findFirst: vi.fn(async () => null) },
+    attempt: { count: vi.fn(async () => 1) },
   };
 
   const jobs = {
@@ -271,6 +284,14 @@ function createHarness(
         },
         secretStore: {
           get: vi.fn(async () => null),
+        },
+        ...(options.autoReview ? { autoReview: options.autoReview } : {}),
+        userDevices: {
+          pairedSince: vi.fn(async () => new Date("2026-01-01T00:00:00Z")),
+          listConnected: vi.fn(async () => [
+            { id: "dev-1", name: "MacBook", platform: "darwin", bound: true },
+          ]),
+          call: userComputerShell,
         },
       },
       run: {
@@ -344,6 +365,10 @@ function createHarness(
           { name: "list_files" },
           { name: "read_file" },
           { name: "write_file" },
+          { name: "render_plot" },
+          { name: "schedule_create" },
+          { name: "schedule_update" },
+          { name: "user_computer_shell" },
         ],
         builtins: [
           { name: "computer_observe" },
@@ -357,6 +382,10 @@ function createHarness(
           { name: "list_files" },
           { name: "read_file" },
           { name: "write_file" },
+          { name: "render_plot" },
+          { name: "schedule_create" },
+          { name: "schedule_update" },
+          { name: "user_computer_shell" },
         ],
         connector: new Map(),
         connectedPlugins: [],
@@ -421,13 +450,14 @@ function createHarness(
         searchResultUrls: new Set(),
         loadTrustedSites: async () => new Set(),
         loadTrustedConnectors: async () => new Set(),
-        loadApprovalRules: async () => [],
+        loadApprovalRules: async () => options.approvalRules ?? [],
         loadAutoReviewPreference: async () => ({
           enabled: options.approvalMode === "auto",
           skipApprovals: options.approvalMode === "never",
         }),
         loadApprovalModel: async () => null,
         routineNamesNewSite: async () => false,
+        receivedOutsideMessage: async () => false,
       },
       settleRunningHelpers: vi.fn(async () => undefined),
     }) as unknown as RunContext;
@@ -501,7 +531,7 @@ describe("Freefall real-bot computer action proposals", () => {
     expect(isApprovalPausedResult(confirmedResult)).toBe(false);
     expect(h.mocks.browserNavigate).toHaveBeenCalledOnce();
 
-    // 3) Next mutating action (clicking element e12 learned from navigate) proposes "Clicca su Invia".
+    // 3) Next mutating action (clicking element e12 learned from navigate) proposes "Clicca su “Invia”".
     const nextPaused = await applyTool(
       ctx2,
       "browser_act",
@@ -513,7 +543,7 @@ describe("Freefall real-bot computer action proposals", () => {
     expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
       kind: "ask",
       computerProposal: true,
-      text: "Clicca su Invia",
+      text: "Clicca su “Invia”",
     });
   });
 
@@ -617,46 +647,206 @@ describe("Freefall real-bot computer action proposals", () => {
     expect(h.mocks.sandboxReadFile).toHaveBeenCalledOnce();
   });
 
-  it("runs all computer tools immediately when Freefall is off or on user's own machine", async () => {
-    for (const cfg of [
-      { freefall: false, computerKind: "docker" },
-      { freefall: true, computerKind: "desktop" },
-    ]) {
-      const h = createHarness(cfg);
-      const ctx = h.makeCtx();
+  it("runs all computer tools immediately when Freefall is off and skips capturing element labels", async () => {
+    const h = createHarness({ freefall: false, computerKind: "docker" });
+    const ctx = h.makeCtx();
 
-      expect(
-        isApprovalPausedResult(
-          await applyTool(ctx, "browser_navigate", { url: "https://example.com" }, "off-1"),
+    expect(
+      isApprovalPausedResult(
+        await applyTool(ctx, "browser_navigate", { url: "https://example.com" }, "off-1"),
+      ),
+    ).toBe(false);
+    expect(ctx.state.pageElementLabels).toBeUndefined();
+    expect(
+      isApprovalPausedResult(
+        await applyTool(
+          ctx,
+          "computer_act",
+          { actions: [{ kind: "scroll", direction: "down", amount: 2 }] },
+          "off-2",
         ),
-      ).toBe(false);
-      expect(
-        isApprovalPausedResult(
-          await applyTool(
-            ctx,
-            "computer_act",
-            { actions: [{ kind: "scroll", direction: "down", amount: 2 }] },
-            "off-2",
-          ),
+      ),
+    ).toBe(false);
+    expect(
+      isApprovalPausedResult(await applyTool(ctx, "open_path", { path: "docs/a.pdf" }, "off-3")),
+    ).toBe(false);
+    expect(
+      isApprovalPausedResult(
+        await applyTool(ctx, "launch_app", { application: "Chromium" }, "off-4"),
+      ),
+    ).toBe(false);
+    expect(
+      isApprovalPausedResult(await applyTool(ctx, "shell", { command: "echo ok" }, "off-5")),
+    ).toBe(false);
+    expect(
+      isApprovalPausedResult(
+        await applyTool(ctx, "write_file", { path: "notes.txt", content: "hi" }, "off-6"),
+      ),
+    ).toBe(false);
+    expect(h.pausedMessages).toHaveLength(0);
+  });
+
+  it("gates desktop bot computers under Freefall while keeping user's own paired computer tools excluded", async () => {
+    const h = createHarness({ freefall: true, computerKind: "desktop", approvalMode: "never" });
+    const ctx = h.makeCtx();
+
+    // Bot's own `desktop` computer MUST propose before running shell.
+    const paused = await applyTool(ctx, "shell", { command: "echo on-desktop" }, "desk-1");
+    expect(isApprovalPausedResult(paused)).toBe(true);
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      kind: "ask",
+      computerProposal: true,
+      text: "Esegui il comando: echo on-desktop",
+    });
+
+    // User's own paired machine (`user_computer_shell`) stays outside Freefall.
+    const ctx2 = h.makeCtx();
+    const userRes = await applyTool(
+      ctx2,
+      "user_computer_shell",
+      { command: "echo on-user-mac" },
+      "user-dev-1",
+    );
+    expect(isApprovalPausedResult(userRes)).toBe(false);
+  });
+
+  it("shows full content for long shell commands, write_file, open_path, launch_app and stops oversized actions without proposing", async () => {
+    const h = createHarness({ freefall: true, approvalMode: "never" });
+
+    // Long shell command (> 800 chars) appears completely in detail.
+    const tail = "echo END_OF_LONG_CMD";
+    const longCmd = `${"echo chunk && ".repeat(70)}${tail}`;
+    expect(longCmd.length).toBeGreaterThan(800);
+    const pausedShell = await applyTool(h.makeCtx(), "shell", { command: longCmd }, "full-1");
+    expect(isApprovalPausedResult(pausedShell)).toBe(true);
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      kind: "ask",
+      computerProposal: true,
+      detail: longCmd,
+      detailFormat: "code",
+    });
+
+    // write_file shows full path and complete content.
+    const pausedWrite = await applyTool(
+      h.makeCtx(),
+      "write_file",
+      { path: "notes/plan.txt", content: "linea uno\nlinea due completa" },
+      "full-2",
+    );
+    expect(isApprovalPausedResult(pausedWrite)).toBe(true);
+    expect(h.mocks.sandboxWriteFile).not.toHaveBeenCalled();
+    expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
+      kind: "ask",
+      computerProposal: true,
+      text: "Salva il file plan.txt",
+      detail: "Percorso: notes/plan.txt\n\nlinea uno\nlinea due completa",
+      detailFormat: "code",
+    });
+
+    // open_path and launch_app also pause with proposals.
+    expect(
+      isApprovalPausedResult(
+        await applyTool(h.makeCtx(), "open_path", { path: "docs/report.pdf" }, "full-3"),
+      ),
+    ).toBe(true);
+    expect(
+      isApprovalPausedResult(
+        await applyTool(
+          h.makeCtx(),
+          "launch_app",
+          { application: "Chromium", uri: "https://example.com/a" },
+          "full-4",
         ),
-      ).toBe(false);
-      expect(
-        isApprovalPausedResult(await applyTool(ctx, "open_path", { path: "docs/a.pdf" }, "off-3")),
-      ).toBe(false);
-      expect(
-        isApprovalPausedResult(
-          await applyTool(ctx, "launch_app", { application: "Chromium" }, "off-4"),
-        ),
-      ).toBe(false);
-      expect(
-        isApprovalPausedResult(await applyTool(ctx, "shell", { command: "echo ok" }, "off-5")),
-      ).toBe(false);
-      expect(
-        isApprovalPausedResult(
-          await applyTool(ctx, "write_file", { path: "notes.txt", content: "hi" }, "off-6"),
-        ),
-      ).toBe(false);
-      expect(h.pausedMessages).toHaveLength(0);
-    }
+      ),
+    ).toBe(true);
+
+    // Oversized shell command (> 32,000 chars) is stopped immediately without proposing or executing.
+    const countBefore = h.pausedMessages.length;
+    const hugeCmd = "x".repeat(SECONDFIRE_FREEFALL_MAX_DETAIL_CHARS + 100);
+    const refused = await applyTool(h.makeCtx(), "shell", { command: hugeCmd }, "full-5");
+    expect(isApprovalPausedResult(refused)).toBe(false);
+    expect(refused).toMatchObject({
+      error: SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
+    });
+    expect(h.pausedMessages).toHaveLength(countBefore);
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+  });
+
+  it("gates render_plot writes and command-watch routines under Freefall while keeping render_plot help free", async () => {
+    const h = createHarness({ freefall: true, approvalMode: "never" });
+
+    // render_plot help stays free.
+    const helpRes = await applyTool(h.makeCtx(), "render_plot", { help: true }, "plot-help");
+    expect(isApprovalPausedResult(helpRes)).toBe(false);
+    expect(h.pausedMessages).toHaveLength(0);
+
+    // render_plot with spec proposes before writing a PNG.
+    const plotPaused = await applyTool(
+      h.makeCtx(),
+      "render_plot",
+      { path: "charts/revenue.png", spec: { mark: "line", encoding: {} } },
+      "plot-write",
+    );
+    expect(isApprovalPausedResult(plotPaused)).toBe(true);
+    expect(h.mocks.sandboxWriteFile).not.toHaveBeenCalled();
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      kind: "ask",
+      computerProposal: true,
+      text: "Salva il grafico revenue.png",
+      detailFormat: "code",
+    });
+
+    // schedule_create with watch.kind: "command" pauses as a Freefall proposal with 10-minute expiry.
+    const watchPaused = await applyTool(
+      h.makeCtx(),
+      "schedule_create",
+      {
+        name: "Check disk",
+        prompt: "Report low space",
+        watch: { kind: "command", command: "df -h /", everyMinutes: 15 },
+      },
+      "watch-cmd",
+    );
+    expect(isApprovalPausedResult(watchPaused)).toBe(true);
+    expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
+      kind: "ask",
+      computerProposal: true,
+      text: "Programma il comando automatico: df -h /",
+      detailFormat: "code",
+      actions: [
+        { id: "allow", label: "Confirm" },
+        { id: "deny", label: "Stop" },
+      ],
+    });
+    const expireJobs = h.scheduledJobs.filter((job) => job.name === "approval.expire");
+    expect(expireJobs).toHaveLength(2);
+  });
+
+  it("ignores Always-allow rules and Auto Review for Freefall proposals", async () => {
+    const autoReview = vi.fn(async () => ({ decision: "allow" as const, reason: "looks fine" }));
+    const h = createHarness({
+      freefall: true,
+      approvalMode: "auto",
+      approvalRules: [
+        {
+          id: "rule-1",
+          matchKind: "tool",
+          matchValue: "shell",
+          effect: "always_allow",
+          createdAt: "2026-01-01T00:00:00Z",
+        },
+      ],
+      autoReview,
+    });
+
+    const paused = await applyTool(h.makeCtx(), "shell", { command: "echo hi" }, "bypass-1");
+    expect(isApprovalPausedResult(paused)).toBe(true);
+    expect(autoReview).not.toHaveBeenCalled();
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      kind: "ask",
+      computerProposal: true,
+    });
   });
 });

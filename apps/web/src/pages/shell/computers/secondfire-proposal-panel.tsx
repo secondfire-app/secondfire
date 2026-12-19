@@ -4,12 +4,14 @@ import { activeBotProposal, syncBotProposalSession } from "@rakazo/chat-ui/comma
 import type { ComputerProposal, ComputerStatus } from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button } from "@rakazo/ui-web";
-import { Check, Square } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Square } from "lucide-react";
 import { useState } from "react";
 import { Notice } from "../../../components/Notice";
-import { runsOnUserMachine } from "../../../lib/computers/computer-sandbox";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
+
+const EXPANDABLE_DETAIL_CHARS = 240;
+const EXPANDABLE_DETAIL_LINES = 4;
 
 /** Answers a pending Freefall proposal via threads.answer and refreshes the view. */
 export async function answerWebComputerProposal(
@@ -30,6 +32,46 @@ export async function answerWebComputerProposal(
   await bestEffort(
     "refresh computer after proposal answer",
     refresh().then(() => undefined),
+  );
+}
+
+/**
+ * Renders a Freefall proposal's complete detail without line clamping or truncation.
+ * Long details scroll immediately and offer a toggle to expand in place.
+ */
+export function SecondfireProposalDetail({
+  detail,
+  detailFormat,
+}: {
+  detail: string;
+  detailFormat?: "text" | "code";
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const longDetail =
+    detail.length > EXPANDABLE_DETAIL_CHARS || detail.split("\n").length > EXPANDABLE_DETAIL_LINES;
+  return (
+    <div className="mt-1 min-w-0">
+      <pre
+        data-testid="computer-proposal-detail"
+        className={`overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5 text-label leading-[1.45] text-foreground/90 ${
+          detailFormat === "code" ? "font-mono" : "font-sans"
+        } ${expanded ? "max-h-[60vh]" : "max-h-36"}`}
+      >
+        {detail}
+      </pre>
+      {longDetail ? (
+        <button
+          type="button"
+          data-proposal-detail-toggle=""
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+          className="mt-1 inline-flex items-center gap-1 text-label font-medium text-muted-foreground hover:text-foreground"
+        >
+          {expanded ? <ChevronUp aria-hidden size={13} /> : <ChevronDown aria-hidden size={13} />}
+          {expanded ? t`Compact` : t`Show all`}
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -68,7 +110,7 @@ export function SecondfireProposalPanel({
     setSession(current);
     if (error !== null) setError(null);
   }
-  const allowed = !computerOpen && !inControl && !runsOnUserMachine(computer);
+  const allowed = !computerOpen && !inControl;
   const liveProposal = allowed ? activeBotProposal(pendingProposal, current) : undefined;
   const stopped = !liveProposal && allowed && current.stoppedProposalId !== null;
   if (!liveProposal && !stopped) return null;
@@ -119,9 +161,11 @@ export function SecondfireProposalPanel({
               {liveProposal.text}
             </div>
             {liveProposal.detail ? (
-              <div className="mt-0.5 truncate text-label text-muted-foreground">
-                {liveProposal.detail}
-              </div>
+              <SecondfireProposalDetail
+                key={liveProposal.approvalEffectId}
+                detail={liveProposal.detail}
+                detailFormat={liveProposal.detailFormat}
+              />
             ) : null}
           </>
         ) : (

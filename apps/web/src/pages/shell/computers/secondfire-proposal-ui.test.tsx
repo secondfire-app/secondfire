@@ -116,6 +116,8 @@ const IT_MESSAGES = {
   "8x7Ln9": "Stop",
   "H-LZ9l": "Conferma",
   N6oHir: "Aspetta te",
+  "w/5f6D": "Mostra tutto",
+  m5w0Q0: "Compatta",
 };
 
 beforeEach(() => {
@@ -266,6 +268,65 @@ describe("Secondfire Freefall proposal UI on web", () => {
 
     await renderPanel(true);
     expect(container.querySelector('[data-testid="computer-panel-proposal"]')).toBeNull();
+  });
+
+  it("renders full multi-line proposal details without truncation and supports desktop bot computers", async () => {
+    const longDetail = [
+      "Percorso: notes/report.txt",
+      "Riga 1 del contenuto",
+      "Riga 2 del contenuto",
+      "Riga 3 del contenuto",
+      "Riga 4 del contenuto",
+      "Riga 5 finale completa",
+    ].join("\n");
+    const longProposal: ComputerProposal = {
+      approvalEffectId: "eff-long",
+      runId: "run-1",
+      threadId: "thread-1",
+      messageId: "msg-long",
+      text: "Salva il file report.txt",
+      detail: longDetail,
+      detailFormat: "code",
+    };
+
+    await act(async () => {
+      root.render(
+        <I18nProvider i18n={i18n}>
+          <ComputerPanel
+            bot={bot}
+            computer={makeComputer({
+              kind: "desktop",
+              runsOnUserMachine: true,
+              pendingProposal: longProposal,
+            })}
+            computerOpen={false}
+            embeddedScreenUrl={null}
+            screenFrameRef={() => {}}
+            computerScreenError={null}
+            computerBooting={null}
+            booting={false}
+            showingRecoveryHint={false}
+            showComputerRecoveryHint={false}
+            onRecovered={() => {}}
+            onRecoveryDismissed={() => {}}
+            onOpen={() => {}}
+            onAnswerProposal={vi.fn(async () => undefined)}
+          />
+        </I18nProvider>,
+      );
+    });
+
+    const detailEl = container.querySelector<HTMLElement>(
+      '[data-testid="computer-proposal-detail"]',
+    );
+    expect(detailEl?.textContent).toBe(longDetail);
+    const toggle = container.querySelector<HTMLButtonElement>("[data-proposal-detail-toggle]");
+    expect(toggle).not.toBeNull();
+    expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => {
+      toggle!.click();
+    });
+    expect(toggle?.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("renders a Freefall proposal in chat AskCard with Aspetta te, Conferma, and Stop", async () => {

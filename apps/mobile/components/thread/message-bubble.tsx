@@ -54,6 +54,7 @@ import {
   isSettledApproval,
   SettledApprovalRow,
 } from "../cards/SettledApprovalRow";
+import { SecondfireAskProposalBadge } from "../cards/secondfire-ask-proposal-badge"; // SECONDFIRE: command-lab
 import { ToolQuestionCard } from "../cards/ToolQuestionCard";
 import { AttachmentFile } from "../media/attachment-file";
 import { AudioAttachment } from "../media/audio-attachment";
@@ -506,6 +507,8 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
               <ChangeUndo block={askBlock} />
             ) : (
               <>
+                {/* SECONDFIRE: command-lab */}
+                <SecondfireAskProposalBadge block={askBlock} />
                 {askBlock.text ? (
                   <AskTitle
                     block={askBlock}

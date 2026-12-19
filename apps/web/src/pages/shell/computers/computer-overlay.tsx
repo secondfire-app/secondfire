@@ -233,7 +233,7 @@ export function ComputerOverlay({
         {/* KOALA: command-lab */}
         <CommandLab
           active={preview && !heldScreen && !composerRunning && !booting && !teachBusy}
-          botProposalAllowed={!hasControl && !recordingSkill && !runsOnUserMachine(computer)} // SECONDFIRE: command-lab
+          botProposalAllowed={!hasControl && !recordingSkill} // SECONDFIRE: command-lab
           computer={computer}
           botId={bot.id}
           url={embeddedScreenUrl}

@@ -9,5 +9,6 @@ export const ComputerProposalSchema = z.object({
   messageId: Id,
   text: z.string(),
   detail: z.string().optional(),
+  detailFormat: z.enum(["text", "code"]).optional(),
 });
 export type ComputerProposal = z.infer<typeof ComputerProposalSchema>;

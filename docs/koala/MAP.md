@@ -37,9 +37,9 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 ## `command-lab` — Computer command preview
 
-Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded scroll command on a running remote Secondfire team or private computer, confirm it, or cancel it immediately with Stop. When Freefall is active, every mutating bot action on its remote computer (`computer_act`, `open_path`, `launch_app`, `shell`, `browser_navigate`, `browser_act`, `write_file`) pauses as a plain-Italian proposal with Confirm and Stop in both chat ("Waiting for you" / "Aspetta te") and the Computer panel (even while the bot is working); read-only computer tools (`computer_observe`, `browser_snapshot`, `list_files`, `read_file`) stay free. Confirm executes only that action, Stop cancels it without executing and blocks self-retries, and unanswered proposals expire after 10 minutes. Stop discards the proposal (and aborts an in-flight confirmation) for the current computer session across frame renewals, and resets on close, takeover, or bot/computer switch. On the simulated provider, the ordinary Take control flow still serves the local LUNA7 fixture. The [lab guide](COMMAND-LAB.md) covers setup, Safari on iPhone, a comparison with manual control and offline checks.
+Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded scroll command on a running remote Secondfire team or private computer, confirm it, or cancel it immediately with Stop. When Freefall is active, every mutating bot action on its computer — including `desktop` bot computers, while the user's own paired machine (`user_computer_*`) stays excluded and `sandbox` runs on disposable machines — (`computer_act`, `open_path`, `launch_app`, `shell`, `browser_navigate`, `browser_act`, `write_file`, `render_plot` when writing a file, and `schedule_create`/`schedule_update` with `watch.kind: "command"`) pauses as a full-disclosure plain-Italian proposal with Confirm and Stop in both chat ("Waiting for you" / "Aspetta te") and the Computer panel (even while the bot is working); read-only computer tools (`computer_observe`, `browser_snapshot`, `list_files`, `read_file`, and `render_plot` help/catalog calls) stay free. Proposals show the full action (commands, file contents, typed text with visible line breaks, desktop click coordinates, quoted page element labels) without silent truncation, and actions too large to display completely are refused instead of proposed. Confirm executes only that action, Stop cancels it without executing and blocks self-retries, and unanswered proposals expire after 10 minutes. Stop discards the proposal (and aborts an in-flight confirmation) for the current computer session across frame renewals, and resets on close, takeover, or bot/computer switch. On the simulated provider, the ordinary Take control flow still serves the local LUNA7 fixture. The [lab guide](COMMAND-LAB.md) covers setup, Safari on iPhone, a comparison with manual control and offline checks.
 
-**Activation.** Off by default. On the API set `KOALA_PILOT=1` and `KOALA_COMPUTER_LAB=1` (or `SECONDFIRE_PILOT=1` and `SECONDFIRE_COMPUTER_LAB=1`) for remote team and private computers (excludes user's own machine and unavailable providers; no dependency on `SANDBOX_PROVIDER=fake`). The fake LUNA7 fixture still requires `SANDBOX_PROVIDER=fake`, `AGENT_RUNTIME=scripted`, and `NODE_ENV=development` or `test`.
+**Activation.** Off by default. Set `SECONDFIRE_PILOT=1` and `SECONDFIRE_COMPUTER_LAB=1` (or legacy `KOALA_PILOT=1` and `KOALA_COMPUTER_LAB=1`) on **both API and worker** (both inherit the shared pilot Compose runtime environment). Bot computer proposals cover every available computer kind (including `desktop` bot computers), excluding unavailable providers (`none`) and the user's own paired machine (`user_computer_*`). The manual scroll preview bar requires a remote screen. The fake LUNA7 fixture still requires `SANDBOX_PROVIDER=fake`, `AGENT_RUNTIME=scripted`, and `NODE_ENV=development` or `test`.
 
 **Migrations.** None.
 
@@ -51,6 +51,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 - `docs/koala/COMMAND-LAB.md`
 - `packages/core/src/computers/koala-command-lease.ts`
+- `packages/core/src/computers/secondfire-freefall.prompt.ts`
 - `packages/core/src/computers/secondfire-freefall.ts`
 - `packages/core/src/computers/secondfire-freefall.test.ts`
 - `packages/contracts/src/computers/secondfire-computer-proposal.ts`
@@ -69,6 +70,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `apps/web/src/pages/shell/computers/koala-command-lab.test-cases.ts`
 - `apps/web/src/pages/shell/computers/secondfire-proposal-panel.tsx`
 - `apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx`
+- `apps/mobile/components/cards/secondfire-ask-proposal-badge.tsx`
 - `apps/mobile/components/computers/koala-command-preview.tsx`
 - `apps/mobile/components/computers/secondfire-proposal-card.tsx`
 - `apps/mobile/lib/computers/secondfire-proposal-answer.ts`

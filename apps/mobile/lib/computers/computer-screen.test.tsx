@@ -1773,7 +1773,9 @@ describe("computer screen", () => {
         runId: "run-1",
         threadId: "thread-1",
         messageId: "msg-1",
-        text: "Apri la pagina example.com",
+        text: "Salva il file report.txt",
+        detail: "Percorso: notes/report.txt\n\nriga 1\nriga 2\nriga 3\nriga 4 finale",
+        detailFormat: "code" as const,
       };
       let currentUrl = viewUrl;
       let currentStatus: ComputerStatus = {
@@ -1791,7 +1793,8 @@ describe("computer screen", () => {
       });
 
       const view = await render();
-      expect(view.textContent).toContain("Apri la pagina example.com");
+      expect(view.textContent).toContain("Salva il file report.txt");
+      expect(view.textContent).toContain("riga 4 finale");
       await act(async () => buttonByLabel(view, "Confirm")?.click());
       await settle();
       expect(calls("threads/answer")[0]?.[1]).toMatchObject({
@@ -1807,7 +1810,8 @@ describe("computer screen", () => {
         view.querySelector<HTMLButtonElement>('[aria-label="Open computer"]')?.click(),
       );
       await settle();
-      expect(view.textContent).toContain("Apri la pagina example.com");
+      expect(view.textContent).toContain("Salva il file report.txt");
+      expect(view.textContent).toContain("riga 4 finale");
 
       // Tapping Stop answers deny and persists Proposal cancelled across reload.
       currentStatus = { ...labStatus("team"), busyBotName: "Ada", pendingProposal: undefined };

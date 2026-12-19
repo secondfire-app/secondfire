@@ -46,6 +46,7 @@ describe("secondfire pending computer proposal", () => {
               computerProposal: true,
               text: "Apri la pagina example.com",
               detail: "https://example.com/pricing",
+              detailFormat: "text",
               status: "pending",
               actions: [
                 { id: "allow", label: "Confirm" },
@@ -65,6 +66,7 @@ describe("secondfire pending computer proposal", () => {
       messageId: "msg-1",
       text: "Apri la pagina example.com",
       detail: "https://example.com/pricing",
+      detailFormat: "text",
     });
 
     // Hidden from other viewers and when Freefall is off.
@@ -173,11 +175,22 @@ describe("secondfire pending computer proposal", () => {
       ).pendingProposal,
     ).toEqual(pendingProposal);
 
-    // Excluded on the user's own machine.
+    // Included on desktop bot computers too.
     expect(
       toComputerStatus(
         "bot-1",
         { ...baseComputer, kind: "desktop" },
+        { busyBotName: null, takeoverRequested: false, pendingProposal },
+        false,
+        "user-1",
+      ).pendingProposal,
+    ).toEqual(pendingProposal);
+
+    // Excluded when computer provider is unavailable ("none").
+    expect(
+      toComputerStatus(
+        "bot-1",
+        { ...baseComputer, kind: "none" },
         { busyBotName: null, takeoverRequested: false, pendingProposal },
         false,
         "user-1",

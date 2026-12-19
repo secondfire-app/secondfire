@@ -170,10 +170,7 @@ export function toComputerStatus(
     // KOALA: command-lab
     ...(commandPreviewAvailable(computer, state, capabilities) ? { commandPreviewLab: true } : {}),
     // SECONDFIRE: command-lab
-    ...(work.pendingProposal &&
-    isFreefallEnabled() &&
-    !capabilities.runsOnUserMachine &&
-    !capabilities.unavailable
+    ...(work.pendingProposal && isFreefallEnabled() && !capabilities.unavailable
       ? { pendingProposal: work.pendingProposal }
       : {}),
     ...(diskFull ? { diskFullPercent: diskPercent } : {}),

@@ -351,7 +351,8 @@ export async function gateToolCall(
   const { purchase, cardUse, loginUse } = request;
   // Saved logins that ask first require the owner on every use, like saved cards.
   const paying = Boolean(purchase) || Boolean(cardUse) || Boolean(loginUse);
-  const freefall = freefallGate.isFreefallComputerAction(ctx, name); // SECONDFIRE: command-lab
+  const freefall = freefallGate.checkFreefallAction(ctx, name, args); // SECONDFIRE: command-lab
+  if (typeof freefall === "object") return { result: freefall }; // SECONDFIRE: command-lab
   const requiresApprovalByDefault =
     freefall ||
     request.heldForApproval ||

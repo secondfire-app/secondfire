@@ -22,6 +22,7 @@ function extractProposalFromBlocks(
         messageId: meta.messageId,
         text: block.text,
         ...(block.detail ? { detail: block.detail } : {}),
+        ...(block.detailFormat ? { detailFormat: block.detailFormat } : {}),
       };
     }
   }

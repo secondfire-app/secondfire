@@ -91,7 +91,7 @@ export function buildApprovalAskBlock(
     ? outgoingDraftForApproval(options, args, secrets)
     : undefined;
   // SECONDFIRE: command-lab
-  if (options?.freefallProposal && !draft && !options.summary) {
+  if (options?.freefallProposal && !draft) {
     return buildFreefallProposalAskBlock(effectId, toolName, args, secrets, options.elementLabels);
   }
   if (draft) {

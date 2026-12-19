@@ -2,40 +2,69 @@ import type { MessageBlock } from "@rakazo/contracts";
 import {
   describeFreefallAction,
   isFreefallEnabled,
-  isFreefallProposedTool,
+  isFreefallProposedAction,
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
+  SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
 import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunContext } from "../assembly/run-context.js";
+import { refusal } from "../turn/tool-refusal.js";
 
 export { SECONDFIRE_FREEFALL_EXPIRY_MS, SECONDFIRE_FREEFALL_STOPPED_ERROR };
 
 const MAX_REMEMBERED_ELEMENTS = 500;
-const MAX_PROPOSAL_TITLE_LENGTH = 500;
-const MAX_PROPOSAL_DETAIL_LENGTH = 4_000;
 
 /**
  * Returns true when Freefall requires this tool call to become an explicit Confirm/Stop proposal
- * before executing on the bot's remote computer. Read-only tools and user-machine tools stay free.
+ * before executing on the bot's computer (including `desktop` bot computers, while read-only
+ * tools and the user's own local-machine `user_computer_*` tools stay free).
  */
-export function isFreefallComputerAction(
+function isFreefallComputerAction(
   ctx: Pick<RunContext, "computer">,
   toolName: string,
+  args?: Record<string, unknown>,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  if (!isFreefallEnabled(env) || !isFreefallProposedTool(toolName)) return false;
+  if (!isFreefallEnabled(env) || !isFreefallProposedAction(toolName, args)) return false;
   if (!ctx.computer || ctx.computer.available === false) return false;
   const kind = ctx.computer.kind ?? ctx.computer.stored?.kind;
   if (!kind) return false;
   const capabilities = sandboxKindCapabilities(kind);
-  return !capabilities.runsOnUserMachine && !capabilities.unavailable;
+  return !capabilities.unavailable;
 }
 
-/** Captures element ref labels from page browser results so Freefall proposals avoid raw ref ids. */
-export function rememberBrowserElementLabels(ctx: RunContext, result: unknown): void {
+/**
+ * Evaluates whether Freefall gates this call:
+ * - `false` when Freefall does not apply;
+ * - a refusal payload when the action cannot be displayed in full (stops without proposing);
+ * - `true` when the action must pause as a Confirm/Stop proposal.
+ */
+export function checkFreefallAction(
+  ctx: Pick<RunContext, "computer" | "secrets" | "state">,
+  toolName: string,
+  args: Record<string, unknown>,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean | ReturnType<typeof refusal> {
+  if (!isFreefallComputerAction(ctx, toolName, args, env)) return false;
+  const described = describeFreefallAction(toolName, args, ctx.secrets, {
+    elementLabels: ctx.state.pageElementLabels,
+  });
+  if (described.unshowable) {
+    return refusal("freefall_action_too_large", SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR);
+  }
+  return true;
+}
+
+/** Captures element ref labels from page browser results when Freefall is enabled. */
+export function rememberBrowserElementLabels(
+  ctx: RunContext,
+  result: unknown,
+  env: NodeJS.ProcessEnv = process.env,
+): void {
+  if (!isFreefallEnabled(env)) return;
   if (!result || typeof result !== "object") return;
   const elements = (result as { elements?: unknown }).elements;
   if (!Array.isArray(elements)) return;
@@ -51,11 +80,7 @@ export function rememberBrowserElementLabels(ctx: RunContext, result: unknown): 
   ctx.state.pageElementLabels = labels;
 }
 
-function clamp(text: string, maxLength: number): string {
-  return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
-}
-
-/** Builds the chat ask block for a Freefall bot computer proposal. */
+/** Builds the chat ask block for a Freefall bot computer proposal without truncating detail. */
 export function buildFreefallProposalAskBlock(
   effectId: string,
   toolName: string,
@@ -68,10 +93,10 @@ export function buildFreefallProposalAskBlock(
     kind: "ask",
     approvalEffectId: effectId,
     computerProposal: true,
-    text: clamp(described.title, MAX_PROPOSAL_TITLE_LENGTH),
+    text: described.title,
     ...(described.detail
       ? {
-          detail: clamp(described.detail, MAX_PROPOSAL_DETAIL_LENGTH),
+          detail: described.detail,
           detailFormat: described.detailFormat,
         }
       : {}),

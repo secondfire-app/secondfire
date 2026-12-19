@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { Notice } from "../../../components/Notice";
 import { proxiedScreenCapability } from "../../../lib/computers/computer-screen";
 import { errorText } from "../../../lib/query/user-error";
+import { SecondfireProposalDetail } from "./secondfire-proposal-panel";
 
 // This component has no reference to the frame, control request or input transport.
 export function CommandLab({
@@ -146,7 +147,7 @@ export function CommandLab({
       <div
         data-command-preview={barState}
         data-bot-proposal={liveProposal?.approvalEffectId}
-        className="flex items-center justify-between gap-3 border-b border-sidebar-border px-3 py-2"
+        className="flex flex-wrap items-start justify-between gap-3 border-b border-sidebar-border px-3 py-2"
       >
         <div role="status" className="flex min-h-12 min-w-0 flex-1 flex-col justify-center">
           {liveProposal ? (
@@ -154,13 +155,15 @@ export function CommandLab({
               <div className="text-label font-medium text-muted-foreground">
                 {t`Proposed action`}
               </div>
-              <div className="truncate text-body font-medium text-foreground">
+              <div className="break-words text-body font-medium text-foreground">
                 {liveProposal.text}
               </div>
               {liveProposal.detail ? (
-                <div className="truncate text-label text-muted-foreground">
-                  {liveProposal.detail}
-                </div>
+                <SecondfireProposalDetail
+                  key={liveProposal.approvalEffectId}
+                  detail={liveProposal.detail}
+                  detailFormat={liveProposal.detailFormat}
+                />
               ) : null}
             </>
           ) : (
