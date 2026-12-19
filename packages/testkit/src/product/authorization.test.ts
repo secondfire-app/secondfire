@@ -733,6 +733,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["computerProvider/account/signIn/complete", { state: "fake-state", code: "fake-code" }],
       ["computerDefaults/get", { scope: "space" }], // KOALA: bot-computer-defaults
       ["computerDefaults/set", { scope: "space", mode: null }], // KOALA: bot-computer-defaults
+      ["freefallRules/list", {}], // SECONDFIRE: command-lab
+      ["freefallRules/remove", { botId: "missing-bot", actionKind: "shell" }], // SECONDFIRE: command-lab
       ["windowWatch/computers"], // KOALA: own-window-watch
       ["windowWatch/frames", { deviceId: "missing-device" }], // KOALA: own-window-watch
       [

@@ -1,7 +1,23 @@
+import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id } from "../ids.js";
 
-/** Pending bot computer action awaiting explicit Confirm or Stop in Freefall mode. */
+export const SecondfireFreefallActionKindSchema = z.enum([
+  "shell",
+  "write_file",
+  "computer_act",
+  "open_path",
+  "launch_app",
+  "browser_navigate",
+  "browser_act",
+  "render_plot",
+]);
+export type SecondfireFreefallActionKind = z.infer<typeof SecondfireFreefallActionKindSchema>;
+
+const ComputerProposalAnswerSchema = z.enum(["allow", "always", "deny"]);
+export type ComputerProposalAnswer = z.infer<typeof ComputerProposalAnswerSchema>;
+
+/** Pending bot computer action awaiting explicit Confirm, Always allow, or Stop in Freefall mode. */
 export const ComputerProposalSchema = z.object({
   approvalEffectId: Id,
   runId: Id,
@@ -10,5 +26,23 @@ export const ComputerProposalSchema = z.object({
   text: z.string(),
   detail: z.string().optional(),
   detailFormat: z.enum(["text", "code"]).optional(),
+  allowAlways: z.boolean().optional(),
 });
 export type ComputerProposal = z.infer<typeof ComputerProposalSchema>;
+
+const SecondfireFreefallAllowRuleSchema = z.object({
+  botId: Id,
+  botName: z.string(),
+  actionKind: SecondfireFreefallActionKindSchema,
+  createdAt: z.string(),
+});
+export type SecondfireFreefallAllowRule = z.infer<typeof SecondfireFreefallAllowRuleSchema>;
+
+export const secondfireFreefallRulesRpc = {
+  list: oc
+    .input(z.object({ botId: Id.optional() }).optional())
+    .output(z.array(SecondfireFreefallAllowRuleSchema)),
+  remove: oc
+    .input(z.object({ botId: Id, actionKind: SecondfireFreefallActionKindSchema }))
+    .output(z.object({ ok: z.literal(true) })),
+};

@@ -1,10 +1,10 @@
-import type { ComputerProposal } from "@rakazo/contracts";
+import type { ComputerProposal, ComputerProposalAnswer } from "@rakazo/contracts";
 
 export type BotProposalSession = {
   botId: string | null;
   computerId: string | null;
   stoppedProposalId: string | null;
-  inFlight: "allow" | "deny" | null;
+  inFlight: ComputerProposalAnswer | null;
 };
 
 /**

@@ -1,4 +1,4 @@
-import type { ComputerProposal } from "@rakazo/contracts";
+import type { ComputerProposal, ComputerProposalAnswer } from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { rpc } from "../api/api";
 
@@ -6,7 +6,7 @@ import { rpc } from "../api/api";
 export async function answerMobileComputerProposal(
   botId: string,
   proposal: ComputerProposal,
-  answer: "allow" | "deny",
+  answer: ComputerProposalAnswer,
   refresh: () => Promise<unknown>,
 ): Promise<void> {
   await rpc("threads/answer", {

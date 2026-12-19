@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { BotProposalSession } from "@rakazo/chat-ui/command-preview";
 import { activeBotProposal, syncBotProposalSession } from "@rakazo/chat-ui/command-preview";
-import type { ComputerProposal, ComputerStatus } from "@rakazo/contracts";
+import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
@@ -23,7 +23,7 @@ export function SecondfireProposalCard({
   computer: ComputerStatus | null;
   hasControl: boolean;
   hidden: boolean;
-  onAnswerProposal: (proposal: ComputerProposal, answer: "allow" | "deny") => Promise<void>;
+  onAnswerProposal: (proposal: ComputerProposal, answer: ComputerProposalAnswer) => Promise<void>;
 }) {
   const { t } = useLingui();
   const tokens = useMobileTokens();
@@ -63,7 +63,7 @@ export function SecondfireProposalCard({
         liveProposal.detail.split("\n").length > EXPANDABLE_DETAIL_LINES),
   );
 
-  const submit = (answer: "allow" | "deny") => {
+  const submit = (answer: ComputerProposalAnswer) => {
     if (!liveProposal || current.inFlight !== null) return;
     setError(null);
     setSession({
@@ -163,7 +163,7 @@ export function SecondfireProposalCard({
         ) : null}
       </View>
       {liveProposal ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <NativeActionButton
             label={t({ message: "Confirm", context: "computer command preview" })}
             prominence="primary"
@@ -172,6 +172,16 @@ export function SecondfireProposalCard({
             busy={current.inFlight === "allow"}
             onPress={() => submit("allow")}
           />
+          {liveProposal.allowAlways ? (
+            <NativeActionButton
+              label={t({ message: "Always allow", context: "computer command preview" })}
+              prominence="secondary"
+              fill={false}
+              disabled={current.inFlight !== null}
+              busy={current.inFlight === "always"}
+              onPress={() => submit("always")}
+            />
+          ) : null}
           <NativeActionButton
             label={t({ message: "Stop", context: "computer command preview" })}
             prominence="secondary"

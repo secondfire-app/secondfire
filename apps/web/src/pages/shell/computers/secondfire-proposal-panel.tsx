@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
 import type { BotProposalSession } from "@rakazo/chat-ui/command-preview";
 import { activeBotProposal, syncBotProposalSession } from "@rakazo/chat-ui/command-preview";
-import type { ComputerProposal, ComputerStatus } from "@rakazo/contracts";
+import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button } from "@rakazo/ui-web";
 import { Check, ChevronDown, ChevronUp, Square } from "lucide-react";
@@ -18,7 +18,7 @@ export async function answerWebComputerProposal(
   rpc: RpcClient,
   botId: string,
   proposal: ComputerProposal,
-  answer: "allow" | "deny",
+  answer: ComputerProposalAnswer,
   refresh: () => Promise<unknown>,
 ): Promise<void> {
   await rpc.threads.answer({
@@ -85,7 +85,7 @@ export function SecondfireProposalPanel({
   botId: string;
   computer: ComputerStatus | null;
   computerOpen: boolean;
-  onAnswerProposal?: (proposal: ComputerProposal, answer: "allow" | "deny") => Promise<void>;
+  onAnswerProposal?: (proposal: ComputerProposal, answer: ComputerProposalAnswer) => Promise<void>;
 }) {
   const computerId = computer && computer.botId === botId ? (computer.computerId ?? null) : null;
   const inControl = Boolean(
@@ -115,7 +115,7 @@ export function SecondfireProposalPanel({
   const stopped = !liveProposal && allowed && current.stoppedProposalId !== null;
   if (!liveProposal && !stopped) return null;
 
-  const submit = (answer: "allow" | "deny") => {
+  const submit = (answer: ComputerProposalAnswer) => {
     if (!liveProposal || !onAnswerProposal || current.inFlight !== null) return;
     setError(null);
     setSession({
@@ -149,7 +149,11 @@ export function SecondfireProposalPanel({
     <div
       data-testid="computer-panel-proposal"
       data-command-preview={
-        liveProposal ? (current.inFlight === "allow" ? "running" : "proposed") : "stopped"
+        liveProposal
+          ? current.inFlight === "allow" || current.inFlight === "always"
+            ? "running"
+            : "proposed"
+          : "stopped"
       }
       className="mt-2 flex flex-col gap-2 rounded-[14px] border border-sidebar-border px-3 py-2.5"
     >
@@ -190,6 +194,18 @@ export function SecondfireProposalPanel({
             <Check aria-hidden data-icon="inline-start" />
             {t({ message: "Confirm", context: "computer command preview" })}
           </Button>
+          {liveProposal.allowAlways ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              data-command-action="always"
+              disabled={current.inFlight !== null}
+              onClick={() => submit("always")}
+            >
+              {t({ message: "Always allow", context: "computer command preview" })}
+            </Button>
+          ) : null}
           <Button
             type="button"
             size="sm"

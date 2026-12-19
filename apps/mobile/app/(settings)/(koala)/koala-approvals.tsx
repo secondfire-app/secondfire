@@ -7,6 +7,7 @@ import {
   ApprovalModeRow,
   ApprovalRulesRow,
 } from "../../../components/settings/approval-settings-rows";
+import { SecondfireFreefallRules } from "../../../components/settings/secondfire-freefall-rules"; // SECONDFIRE: command-lab
 import { SettingsGroup } from "../../../components/settings/settings-group";
 import { SettingsScreen } from "../../../components/settings/settings-screen";
 import { ACCOUNT_SETTINGS } from "../../../lib/query/settings-target";
@@ -28,6 +29,8 @@ export default function PixelApprovals() {
           <ApprovalRulesRow count={approvals.ruleCount} onPress={() => router.push("/approvals")} />
         )}
       </SettingsGroup>
+      {/* SECONDFIRE: command-lab */}
+      <SecondfireFreefallRules />
     </SettingsScreen>
   );
 }

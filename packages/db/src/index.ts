@@ -41,6 +41,7 @@ export * from "./bots/teaching-recordings.js";
 export * from "./computers/computer-runs.js";
 export * from "./computers/computers.js";
 export * from "./computers/koala-computer-defaults.js"; // KOALA: bot-computer-defaults
+export * from "./computers/secondfire-freefall-rules.js"; // SECONDFIRE: command-lab
 export * from "./database/client.js";
 export * from "./database/database-access.js";
 export * from "./database/database-outage.js";

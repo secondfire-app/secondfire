@@ -40,6 +40,7 @@ import type { RpcClient } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
 import { SpendingLimitSettings } from "../billing/SpendingLimitSettings";
 import { Notice } from "../Notice";
+import { SecondfireFreefallRules } from "./SecondfireFreefallRules"; // SECONDFIRE: command-lab
 import { SettingsGroup, SettingsRow } from "./SettingsRows";
 
 type Change =
@@ -217,6 +218,8 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
               </div>
             );
           })}
+          {/* SECONDFIRE: command-lab */}
+          <SecondfireFreefallRules />
         </div>
       </section>
       {loadFailed ? (

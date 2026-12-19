@@ -4,6 +4,7 @@ import type {
   LoginFieldInput,
   MessageBlock,
   OneTimeCodeTarget,
+  SecondfireFreefallActionKind, // SECONDFIRE: command-lab
 } from "@rakazo/contracts";
 import {
   ALLOW_ANY_SITE_ANSWER,
@@ -37,6 +38,10 @@ import {
   storedBatchActions,
 } from "../bots/approval-settings.js";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
+import {
+  freefallStandingActionKindForEffect,
+  saveFreefallAllowRule,
+} from "../computers/secondfire-freefall-rules.js"; // SECONDFIRE: command-lab
 import type { Prisma, PrismaClient } from "../database/client.js";
 import {
   JsonColumnMismatchError,
@@ -51,7 +56,7 @@ import {
   RUN_TURN_CHECKPOINT_KIND,
   retireIntroTurnCheckpoint,
 } from "../runs/run-turn-checkpoint.js";
-import { publishSpaceChange } from "../spaces/space-changes.js";
+import { accountPreferencesChangesScope, publishSpaceChange } from "../spaces/space-changes.js"; // SECONDFIRE: command-lab
 import { notifyCommittedEvent, notifyRealtime } from "./event-stream.js";
 import type { FinalizeRunResult } from "./events.js";
 import { appendEventInTransaction, transientRunEventsWhere } from "./events.js";
@@ -232,6 +237,7 @@ async function commitAnswerRunInput(
 ): Promise<{
   threadId: string;
   seq: number;
+  freefallRuleSaved?: boolean; // SECONDFIRE: command-lab
   approval?: { decision: string; effectKind: string; effectId: string };
 } | null> {
   // Thread row first, then run rows — the same order as clearThread and finalizeRun, so a
@@ -343,6 +349,7 @@ async function commitAnswerRunInput(
   let standingApproval:
     | { site: string | undefined; tools: NonNullable<ReturnType<typeof storedBatchActions>> }
     | undefined;
+  let freefallActionKind: SecondfireFreefallActionKind | null = null; // SECONDFIRE: command-lab
 
   if (approvalAsk) {
     if (pendingAsk.outgoingDraft && input.answer !== "deny") approvalAnswer = "allow";
@@ -371,7 +378,12 @@ async function commitAnswerRunInput(
       )
         return null;
     }
-    if (input.answer === "always" || input.answer === ALLOW_ANY_SITE_ANSWER) {
+    // SECONDFIRE: command-lab
+    if (pendingAsk.computerProposal && input.answer === "always") {
+      if (run.userId !== input.answeredByUserId) return null;
+      freefallActionKind = freefallStandingActionKindForEffect(approvalEffect);
+      if (!freefallActionKind) approvalAnswer = "allow";
+    } else if (input.answer === "always" || input.answer === ALLOW_ANY_SITE_ANSWER) {
       if (run.userId !== input.answeredByUserId) return null;
       // A request to a site allows only that site. A batch allows its individual actions.
       const site = standingApprovalSite(approvalEffect, input.answer);
@@ -518,6 +530,15 @@ async function commitAnswerRunInput(
         );
       }
     }
+    // SECONDFIRE: command-lab
+    if (freefallActionKind) {
+      await saveFreefallAllowRule(tx, {
+        spaceId: input.spaceId,
+        userId: input.answeredByUserId,
+        botId: run.botId,
+        actionKind: freefallActionKind,
+      });
+    }
   } else if (dismissed) {
     // Nothing is stored. The bot's request_secret call returns the dismissal, and the resumed
     // run is told why.
@@ -613,6 +634,7 @@ async function commitAnswerRunInput(
   return {
     threadId: updated.threadId,
     seq: updated.seq,
+    freefallRuleSaved: Boolean(freefallActionKind), // SECONDFIRE: command-lab
     ...(approvalEffect
       ? {
           approval: {
@@ -660,6 +682,14 @@ export async function answerRunInput(
   }
   await notifyRealtime(realtime, committed.threadId, committed.seq);
   await publishSpaceChange(realtime, input.spaceId, "runs");
+  // SECONDFIRE: command-lab
+  if (committed.freefallRuleSaved) {
+    await publishSpaceChange(
+      realtime,
+      accountPreferencesChangesScope(input.answeredByUserId),
+      "preferences",
+    );
+  }
   return true;
 }
 

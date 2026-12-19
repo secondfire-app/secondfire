@@ -76,6 +76,7 @@ export type ApprovalCardOptions = {
   allowOutgoingDraft?: boolean;
   // SECONDFIRE: command-lab
   freefallProposal?: boolean;
+  freefallAllowAlways?: boolean;
   elementLabels?: ReadonlyMap<string, string>;
 };
 
@@ -92,7 +93,14 @@ export function buildApprovalAskBlock(
     : undefined;
   // SECONDFIRE: command-lab
   if (options?.freefallProposal && !draft) {
-    return buildFreefallProposalAskBlock(effectId, toolName, args, secrets, options.elementLabels);
+    return buildFreefallProposalAskBlock(
+      effectId,
+      toolName,
+      args,
+      secrets,
+      options.elementLabels,
+      Boolean(options.freefallAllowAlways),
+    );
   }
   if (draft) {
     const reviewReason = options?.reviewReason?.trim();

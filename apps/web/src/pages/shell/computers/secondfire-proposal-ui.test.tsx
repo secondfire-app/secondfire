@@ -367,4 +367,77 @@ describe("Secondfire Freefall proposal UI on web", () => {
     });
     expect(onAnswer).toHaveBeenCalledWith("deny");
   });
+
+  it("renders Always allow on AskCard and ComputerPanel when allowAlways is set, and Always allowed when settled", async () => {
+    i18n.loadAndActivate({
+      locale: "it",
+      messages: {
+        "8x7Ln9": "Stop",
+        "H-LZ9l": "Conferma",
+        otZjA0: "Consenti sempre",
+        OJjbmD: "Consentito sempre",
+        N6oHir: "Aspetta te",
+      },
+    });
+    const onAnswer = vi.fn(async () => undefined);
+    await act(async () => {
+      root.render(
+        <I18nProvider i18n={i18n}>
+          <AskCard
+            block={{
+              kind: "ask",
+              approvalEffectId: "eff-always",
+              computerProposal: true,
+              text: "Apri la pagina example.com",
+              status: "pending",
+              actions: [
+                { id: "allow", label: "Confirm" },
+                { id: "always", label: "Always allow" },
+                { id: "deny", label: "Stop" },
+              ],
+            }}
+            canAnswer={true}
+            canDismiss={false}
+            onAnswer={onAnswer}
+            onDismiss={async () => undefined}
+          />
+        </I18nProvider>,
+      );
+    });
+
+    const buttons = [...container.querySelectorAll("button")].map((b) => b.textContent);
+    expect(buttons).toEqual(["Conferma", "Consenti sempre", "Stop"]);
+    await act(async () => {
+      container.querySelectorAll("button")[1]!.click();
+      await Promise.resolve();
+    });
+    expect(onAnswer).toHaveBeenCalledWith("always");
+
+    await act(async () => {
+      root.render(
+        <I18nProvider i18n={i18n}>
+          <AskCard
+            block={{
+              kind: "ask",
+              approvalEffectId: "eff-always",
+              computerProposal: true,
+              text: "Apri la pagina example.com",
+              status: "answered",
+              answer: "always",
+              actions: [
+                { id: "allow", label: "Confirm" },
+                { id: "always", label: "Always allow" },
+                { id: "deny", label: "Stop" },
+              ],
+            }}
+            canAnswer={false}
+            canDismiss={false}
+            onAnswer={onAnswer}
+            onDismiss={async () => undefined}
+          />
+        </I18nProvider>,
+      );
+    });
+    expect(container.textContent).toContain("Consentito sempre");
+  });
 });

@@ -44,6 +44,61 @@
       "context": "computer command preview",
       "translation": "Confirm"
     },
+    "otZjA0": {
+      "message": "Always allow",
+      "context": "computer command preview",
+      "translation": "Always allow"
+    },
+    "OJjbmD": {
+      "message": "Always allowed",
+      "context": "computer command preview",
+      "translation": "Always allowed"
+    },
+    "cSfflb": {
+      "message": "Bot computer actions",
+      "context": "computer command preview",
+      "translation": "Bot computer actions"
+    },
+    "zVRmUW": {
+      "message": "Run commands",
+      "context": "computer command preview",
+      "translation": "Run commands"
+    },
+    "0x6Eny": {
+      "message": "Write files",
+      "context": "computer command preview",
+      "translation": "Write files"
+    },
+    "Sd3Zz0": {
+      "message": "Control the screen",
+      "context": "computer command preview",
+      "translation": "Control the screen"
+    },
+    "F8JWVD": {
+      "message": "Open files and links",
+      "context": "computer command preview",
+      "translation": "Open files and links"
+    },
+    "VxBIx8": {
+      "message": "Open apps",
+      "context": "computer command preview",
+      "translation": "Open apps"
+    },
+    "RTAuh7": {
+      "message": "Open web pages",
+      "context": "computer command preview",
+      "translation": "Open web pages"
+    },
+    "Mn0eSD": {
+      "message": "Use the browser",
+      "context": "computer command preview",
+      "translation": "Use the browser"
+    },
+    "dqRMav": {
+      "message": "Create charts",
+      "context": "computer command preview",
+      "translation": "Create charts"
+    },
     "baPD5G": {
       "message": "Could not run command",
       "translation": "Could not run command"
@@ -608,6 +663,61 @@
       "message": "Confirm",
       "context": "computer command preview",
       "translation": "Conferma"
+    },
+    "otZjA0": {
+      "message": "Always allow",
+      "context": "computer command preview",
+      "translation": "Consenti sempre"
+    },
+    "OJjbmD": {
+      "message": "Always allowed",
+      "context": "computer command preview",
+      "translation": "Consentito sempre"
+    },
+    "cSfflb": {
+      "message": "Bot computer actions",
+      "context": "computer command preview",
+      "translation": "Azioni del bot sul computer"
+    },
+    "zVRmUW": {
+      "message": "Run commands",
+      "context": "computer command preview",
+      "translation": "Eseguire comandi"
+    },
+    "0x6Eny": {
+      "message": "Write files",
+      "context": "computer command preview",
+      "translation": "Scrivere file"
+    },
+    "Sd3Zz0": {
+      "message": "Control the screen",
+      "context": "computer command preview",
+      "translation": "Usare schermo e tastiera"
+    },
+    "F8JWVD": {
+      "message": "Open files and links",
+      "context": "computer command preview",
+      "translation": "Aprire file e link"
+    },
+    "VxBIx8": {
+      "message": "Open apps",
+      "context": "computer command preview",
+      "translation": "Aprire app"
+    },
+    "RTAuh7": {
+      "message": "Open web pages",
+      "context": "computer command preview",
+      "translation": "Aprire pagine web"
+    },
+    "Mn0eSD": {
+      "message": "Use the browser",
+      "context": "computer command preview",
+      "translation": "Usare il browser"
+    },
+    "dqRMav": {
+      "message": "Create charts",
+      "context": "computer command preview",
+      "translation": "Creare grafici"
     },
     "baPD5G": {
       "message": "Could not run command",

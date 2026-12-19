@@ -45,6 +45,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["mcpClients", "list"],
     ["approvalRules", "list"],
     ["approvalRules", "effective"],
+    ["freefallRules", "list"], // SECONDFIRE: command-lab
     ["autoReview", "get"],
     ["spaceSettings", "overrides"],
     ["models", "credentials"],

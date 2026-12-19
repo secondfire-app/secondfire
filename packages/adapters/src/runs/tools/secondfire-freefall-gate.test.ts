@@ -48,6 +48,10 @@ function createHarness(
     approvalMode?: "ask" | "auto" | "never";
     approvalRules?: ActionApprovalRule[];
     autoReview?: ReturnType<typeof vi.fn>;
+    allowPermanentApprovals?: boolean;
+    ownerStartedRun?: boolean;
+    tainted?: boolean;
+    freefallRules?: Array<{ spaceId: string; userId: string; botId: string; actionKind: string }>;
   } = {
     freefall: true,
   },
@@ -108,10 +112,35 @@ function createHarness(
   const userComputerShell = vi.fn(async () => ({ code: 0, stdout: "ok\n", stderr: "" }));
   const routineFindMany = vi.fn(async () => []);
 
+  const freefallRules = new Set(
+    (options.freefallRules ?? []).map((r) => `${r.spaceId}:${r.userId}:${r.botId}:${r.actionKind}`),
+  );
+  let allowPermanentApprovals = options.allowPermanentApprovals ?? true;
+
   const prisma = {
-    $queryRaw: vi.fn(async () => []),
+    $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const sql = Array.isArray(strings) ? strings.join("?") : "";
+      if (sql.includes("secondfire_freefall_allow_rules")) {
+        const key = values.slice(0, 4).map(String).join(":");
+        return freefallRules.has(key) ? [{ found: 1 }] : [];
+      }
+      return [];
+    }),
     organization: { findFirst: vi.fn(async () => null) },
-    space: { findUnique: vi.fn(async () => ({ organizationId: null })) },
+    space: {
+      findUnique: vi.fn(async () => ({ organizationId: null })),
+      findUniqueOrThrow: vi.fn(async () => ({
+        organization: {
+          allowPermanentApprovals,
+          allowNeverAsk: true,
+          allowGuests: true,
+          allowPersonalMcp: true,
+          allowCustomApis: true,
+          allowPersonalPlugins: true,
+          allowPersonalModels: true,
+        },
+      })),
+    },
     run: {
       findUnique: vi.fn(async () => ({
         id: "run-1",
@@ -268,8 +297,13 @@ function createHarness(
 
   const makeCtx = (
     replays: Array<{ kind: string; request: unknown; idempotencyKey?: string }> = [],
-  ): RunContext =>
-    ({
+    overrides?: { botId?: string; userId?: string; tainted?: boolean; ownerStartedRun?: boolean },
+  ): RunContext => {
+    const botId = overrides?.botId ?? "bot-1";
+    const userId = overrides?.userId ?? "user-1";
+    const ownerStartedRun = overrides?.ownerStartedRun ?? options.ownerStartedRun ?? true;
+    const tainted = overrides?.tainted ?? options.tainted ?? false;
+    return {
       deps: {
         prisma,
         jobs,
@@ -297,16 +331,16 @@ function createHarness(
       run: {
         id: "run-1",
         spaceId: "space-1",
-        userId: "user-1",
-        botId: "bot-1",
+        userId,
+        botId,
         threadId: "thread-1",
-        trigger: "user",
+        trigger: ownerStartedRun ? "user" : "webhook",
       },
       runId: "run-1",
       attempt: { id: "attempt-1" },
       workerId: "worker-1",
       fence: 1,
-      bot: { id: "bot-1", name: "Ada" },
+      bot: { id: botId, name: botId === "bot-1" ? "Ada" : "Bruno" },
       thread: { id: "thread-1", groupId: null },
       replyMode: "chat",
       secrets: [],
@@ -346,7 +380,7 @@ function createHarness(
         checkpoint: { markDirty: vi.fn(), flush: vi.fn(async () => undefined) },
       },
       source: {
-        ownerStartedRun: true,
+        ownerStartedRun,
         meetingChat: false,
         messagingChannelRun: false,
         ownerComputerRoutine: false,
@@ -392,7 +426,7 @@ function createHarness(
         approvedReplays: createApprovedEffectReplayQueue(replays),
       },
       state: {
-        tainted: false,
+        tainted,
         outsideText: "",
         handedOff: false,
         walletHosts: new Set(),
@@ -460,7 +494,8 @@ function createHarness(
         receivedOutsideMessage: async () => false,
       },
       settleRunningHelpers: vi.fn(async () => undefined),
-    }) as unknown as RunContext;
+    } as unknown as RunContext;
+  };
 
   return {
     prisma,
@@ -469,6 +504,10 @@ function createHarness(
     effects,
     pausedMessages,
     scheduledJobs,
+    freefallRules,
+    setAllowPermanentApprovals: (value: boolean) => {
+      allowPermanentApprovals = value;
+    },
     makeCtx,
     mocks: {
       browserNavigate,
@@ -507,6 +546,7 @@ describe("Freefall real-bot computer action proposals", () => {
       status: "pending",
       actions: [
         { id: "allow", label: "Confirm" },
+        { id: "always", label: "Always allow" },
         { id: "deny", label: "Stop" },
       ],
     });
@@ -875,5 +915,127 @@ describe("Freefall real-bot computer action proposals", () => {
       kind: "ask",
       computerProposal: true,
     });
+  });
+
+  it("applies a per-user, per-bot standing rule only to that bot, user, and action kind, and pauses again after revoke", async () => {
+    const h = createHarness({
+      freefall: true,
+      approvalMode: "never",
+      freefallRules: [
+        { spaceId: "space-1", userId: "user-1", botId: "bot-1", actionKind: "browser_navigate" },
+      ],
+    });
+
+    // Allowed immediately for user-1 on bot-1 for browser_navigate.
+    const allowed = await applyTool(
+      h.makeCtx([], { botId: "bot-1", userId: "user-1" }),
+      "browser_navigate",
+      { url: "https://example.com" },
+      "rule-ok-1",
+    );
+    expect(isApprovalPausedResult(allowed)).toBe(false);
+    expect(h.mocks.browserNavigate).toHaveBeenCalledOnce();
+
+    // Another action kind (shell) on bot-1 still pauses.
+    const otherAction = await applyTool(
+      h.makeCtx([], { botId: "bot-1", userId: "user-1" }),
+      "shell",
+      { command: "echo hi" },
+      "rule-other-action",
+    );
+    expect(isApprovalPausedResult(otherAction)).toBe(true);
+
+    // Another bot (bot-2) for the same user still pauses for browser_navigate.
+    const otherBot = await applyTool(
+      h.makeCtx([], { botId: "bot-2", userId: "user-1" }),
+      "browser_navigate",
+      { url: "https://example.org" },
+      "rule-other-bot",
+    );
+    expect(isApprovalPausedResult(otherBot)).toBe(true);
+
+    // Another user (user-2) on bot-1 still pauses for browser_navigate.
+    const otherUser = await applyTool(
+      h.makeCtx([], { botId: "bot-1", userId: "user-2" }),
+      "browser_navigate",
+      { url: "https://example.net" },
+      "rule-other-user",
+    );
+    expect(isApprovalPausedResult(otherUser)).toBe(true);
+
+    // After revoking the rule, bot-1 pauses again for user-1.
+    h.freefallRules.delete("space-1:user-1:bot-1:browser_navigate");
+    const afterRevoke = await applyTool(
+      h.makeCtx([], { botId: "bot-1", userId: "user-1" }),
+      "browser_navigate",
+      { url: "https://example.edu" },
+      "rule-revoked",
+    );
+    expect(isApprovalPausedResult(afterRevoke)).toBe(true);
+  });
+
+  it("never offers or applies Always allow on tainted runs, non-owner runs, disabled org policy, or unshowable actions", async () => {
+    const h = createHarness({
+      freefall: true,
+      approvalMode: "never",
+      freefallRules: [
+        { spaceId: "space-1", userId: "user-1", botId: "bot-1", actionKind: "shell" },
+      ],
+    });
+
+    // 1) Tainted run: ignores saved rule and omits Always allow.
+    const taintedPaused = await applyTool(
+      h.makeCtx([], { tainted: true }),
+      "shell",
+      { command: "echo tainted" },
+      "guard-tainted",
+    );
+    expect(isApprovalPausedResult(taintedPaused)).toBe(true);
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      actions: [
+        { id: "allow", label: "Confirm" },
+        { id: "deny", label: "Stop" },
+      ],
+    });
+
+    // 2) Run not started by the owner: ignores saved rule and omits Always allow.
+    const nonOwnerPaused = await applyTool(
+      h.makeCtx([], { ownerStartedRun: false }),
+      "shell",
+      { command: "echo webhook" },
+      "guard-non-owner",
+    );
+    expect(isApprovalPausedResult(nonOwnerPaused)).toBe(true);
+    expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
+      actions: [
+        { id: "allow", label: "Confirm" },
+        { id: "deny", label: "Stop" },
+      ],
+    });
+
+    // 3) Organization policy allowPermanentApprovals = false: ignores saved rule and omits Always allow.
+    h.setAllowPermanentApprovals(false);
+    const policyPaused = await applyTool(
+      h.makeCtx(),
+      "shell",
+      { command: "echo policy" },
+      "guard-policy",
+    );
+    expect(isApprovalPausedResult(policyPaused)).toBe(true);
+    expect(h.pausedMessages[2]?.blocks[0]).toMatchObject({
+      actions: [
+        { id: "allow", label: "Confirm" },
+        { id: "deny", label: "Stop" },
+      ],
+    });
+
+    // 4) Unshowable oversized action is still refused even when policy is on and a rule exists.
+    h.setAllowPermanentApprovals(true);
+    const hugeCmd = "x".repeat(SECONDFIRE_FREEFALL_MAX_DETAIL_CHARS + 100);
+    const refused = await applyTool(h.makeCtx(), "shell", { command: hugeCmd }, "guard-oversized");
+    expect(refused).toMatchObject({
+      error: SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
+    });
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
   });
 });

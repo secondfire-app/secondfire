@@ -23,6 +23,7 @@ function extractProposalFromBlocks(
         text: block.text,
         ...(block.detail ? { detail: block.detail } : {}),
         ...(block.detailFormat ? { detailFormat: block.detailFormat } : {}),
+        ...(block.actions?.some((action) => action.id === "always") ? { allowAlways: true } : {}),
       };
     }
   }
