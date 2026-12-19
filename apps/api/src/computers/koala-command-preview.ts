@@ -121,8 +121,8 @@ export interface ConfirmedCommandDeps {
 
 /**
  * Executes one bounded, explicitly confirmed command on a running remote team or private computer.
- * Runs in single-tick steps with a per-step deadline, aborts the in-flight step on Stop or claim
- * loss, renews the cmd_ claim while running, and audits the real outcome and completed steps.
+ * Runs in single-tick steps with a per-step deadline, aborts on deadline or claim loss, lets an
+ * in-flight tick settle under the claim on Stop before releasing, and audits the real outcome.
  */
 export async function executeConfirmedComputerCommand(
   deps: ConfirmedCommandDeps,
@@ -225,9 +225,9 @@ export async function executeConfirmedComputerCommand(
         if (signal?.aborted || claimLost) break;
         if (step > 0 && !(await verifyClaim())) break;
         if (signal?.aborted || claimLost) break;
-        const signals: AbortSignal[] = [deadlineSignal(stepTimeoutMs), claimAbort.signal];
-        if (signal) signals.push(signal);
-        const stepSignal = AbortSignal.any(signals);
+        // Leave the Stop request signal out of stepSignal so an in-flight tick settles under the
+        // claim before release; Stop prevents the remaining steps from starting.
+        const stepSignal = AbortSignal.any([deadlineSignal(stepTimeoutMs), claimAbort.signal]);
         sentSteps += 1;
         try {
           await withAbort(
@@ -243,7 +243,7 @@ export async function executeConfirmedComputerCommand(
           );
           completedSteps += 1;
         } catch (error) {
-          if (signal?.aborted || claimLost) break;
+          if (claimLost) break;
           failed = true;
           runError = error;
           break;

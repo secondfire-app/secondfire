@@ -453,7 +453,7 @@ describe("executeConfirmedComputerCommand", () => {
     );
   });
 
-  it("2) aborts a hanging step at the per-step deadline and aborts an in-flight step on Stop", async () => {
+  it("2) aborts a hanging step at the per-step deadline, and on Stop waits for the in-flight tick to settle before release", async () => {
     // Per-step deadline aborts a hanging sandbox.act and releases the claim.
     let observedDeadlineSignal: AbortSignal | undefined;
     const hanging = makeDeps(makeComputer(), {
@@ -480,24 +480,32 @@ describe("executeConfirmedComputerCommand", () => {
       expect.objectContaining({ status: "failed", completedSteps: 0 }),
     );
 
-    // Stop aborts the in-flight step's signal immediately and returns stopped.
+    // When act ignores its signal, Stop must wait for the in-flight tick to finish before releasing
+    // the claim, and skip all remaining steps.
+    const order: string[] = [];
     const stopController = new AbortController();
     let observedStopSignal: AbortSignal | undefined;
     let stepStarted!: () => void;
+    let finishTick!: () => void;
     const started = new Promise<void>((resolve) => {
       stepStarted = resolve;
     });
+    const actIgnoringSignal = vi.fn(
+      (_ref, _req, ctx) =>
+        new Promise<{ completed: number }>((resolve) => {
+          observedStopSignal = ctx.signal;
+          stepStarted();
+          finishTick = () => {
+            order.push("tick-done");
+            resolve({ completed: 1 });
+          };
+        }),
+    );
     const stopping = makeDeps(makeComputer(), {
-      sandbox: {
-        act: vi.fn(
-          (_ref, _req, ctx) =>
-            new Promise<{ completed: number }>((_resolve, reject) => {
-              observedStopSignal = ctx.signal;
-              stepStarted();
-              ctx.signal.addEventListener("abort", () => reject(ctx.signal.reason), { once: true });
-            }),
-        ),
-      },
+      sandbox: { act: actIgnoringSignal },
+      releaseClaim: vi.fn(async () => {
+        order.push("release");
+      }),
     });
     const runPromise = executeConfirmedComputerCommand(
       stopping.deps,
@@ -507,12 +515,17 @@ describe("executeConfirmedComputerCommand", () => {
     );
     await started;
     stopController.abort();
+    await Promise.resolve();
+    expect(observedStopSignal?.aborted).toBe(false);
+    expect(order).toEqual([]);
+
+    finishTick();
     const stoppedResult = await runPromise;
-    expect(observedStopSignal?.aborted).toBe(true);
+    expect(order).toEqual(["tick-done", "release"]);
+    expect(actIgnoringSignal).toHaveBeenCalledTimes(1);
     expect(stoppedResult).toEqual({ status: "stopped" });
-    expect(stopping.releaseClaim).toHaveBeenCalledOnce();
     expect(stopping.recordAudit).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "stopped", completedSteps: 0 }),
+      expect.objectContaining({ status: "stopped", completedSteps: 1 }),
     );
   });
 
