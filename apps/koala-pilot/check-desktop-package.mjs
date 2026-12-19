@@ -39,14 +39,7 @@ export async function assertNoRakazoInAbout(entry) {
     return;
   }
   if (!aboutFile.test(path.basename(entry))) return;
-  // ShipIt needs the original executable, Finder needs the filename as the base display name.
-  const raw = aboutText(entry);
-  const text = entry.endsWith("/Koala Team.app/Contents/Info.plist")
-    ? raw.replace(
-        /<key>CFBundle(?:DisplayName|Executable)<\/key>\s*<string>Koala Team<\/string>/g,
-        "",
-      )
-    : raw;
+  const text = aboutText(entry);
   const match = visibleName.exec(text);
   if (match) throw new Error(`Visible name "${match[0]}" in ${entry}`);
 }
@@ -129,8 +122,8 @@ export async function assertMacProfile(bundle) {
   const manifest = files.find((entry) => entry.path === "package.json");
   if (!manifest) throw new Error("Missing packaged package.json");
   const metadata = JSON.parse((await readAsarFile(file, headerSize, manifest)).toString("utf8"));
-  if (metadata.productName !== "Koala Team") {
-    throw new Error("Changing the Mac profile and Safe Storage service requires a migration");
+  if (metadata.productName !== "Secondfire") {
+    throw new Error("Expected Secondfire as the packaged Mac productName");
   }
 }
 
@@ -165,12 +158,7 @@ function assertEnglishMessages(sourceText, source) {
 }
 
 // Lookup ids and internal names. A capital product sentence is not in this set.
-const invisibleExact = new Set([
-  "open page in Rakazo",
-  "Koala Team Apps",
-  "Koala Team Safe Storage",
-  "Koala Team.app",
-]);
+const invisibleExact = new Set(["open page in Rakazo", "Koala Team Safe Storage"]);
 
 function previousCodeChar(source, index) {
   for (let i = index - 1; i >= 0; i--) {

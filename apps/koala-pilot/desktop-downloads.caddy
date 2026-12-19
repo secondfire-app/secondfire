@@ -1,6 +1,6 @@
 handle_path /downloads/desktop/* {
 	root * /srv/koala-desktop-downloads
-	@latest path /latest-mac.yml /Koala-Team.dmg
+	@latest path /latest-mac.yml /Secondfire.dmg /Koala-Team.dmg
 	header @latest Cache-Control "no-cache"
 	file_server
 }

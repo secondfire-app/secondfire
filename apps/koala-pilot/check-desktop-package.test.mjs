@@ -77,7 +77,8 @@ test("checks the app's own profile name even when a dependency still has the old
         "node_modules/example/package.json": JSON.stringify({ productName: "Koala Team" }),
         "package.json": JSON.stringify({ productName }),
       });
-      if (productName === "Secondfire") await assert.rejects(assertMacProfile(bundle), /migration/);
+      if (productName === "Koala Team")
+        await assert.rejects(assertMacProfile(bundle), /productName/);
       else await assertMacProfile(bundle);
     }
   } finally {
@@ -277,9 +278,9 @@ test("rejects a ShipIt rename or a missing Electron helper after packaging", {
     await writeFile(path.join(directory, "MacOS", name), "", { mode: 0o755 });
   }
   try {
-    await executable(contents, "Secondfire");
-    await assert.rejects(assertMacExecutables(bundle), /CFBundleExecutable/);
     await executable(contents, "Koala Team");
+    await assert.rejects(assertMacExecutables(bundle), /CFBundleExecutable/);
+    await executable(contents, "Secondfire");
     for (const name of [
       "Secondfire Helper",
       "Secondfire Helper (GPU)",

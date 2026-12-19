@@ -10,24 +10,23 @@ function path(contour: Contour, scale: number) {
   return `${segments.join("")}Z`;
 }
 
-// Keep the same centered gaze on all twelve silhouettes. Widen the bars on the 24 px grid.
-function eyes(radius: number): Contour[] {
-  const cap = (4 * radius) / 3;
-  return [11.5, 20.5].map((x) => {
-    const left = x - radius;
-    const right = x + radius;
+// Keep the same centered gaze on all twelve silhouettes. Widen the ovals on the 24 px grid.
+function eyes(radiusX: number, radiusY: number): Contour[] {
+  const cap = (4 * radiusY) / 3;
+  return [12, 20].map((x) => {
+    const left = x - radiusX;
+    const right = x + radiusX;
     return [
-      [left, 16.3],
-      [left, 16.3 - cap, right, 16.3 - cap, right, 16.3],
-      [right, 18.1],
-      [right, 18.1 + cap, left, 18.1 + cap, left, 18.1],
+      [left, 16],
+      [left, 16 - cap, right, 16 - cap, right, 16],
+      [right, 16 + cap, left, 16 + cap, left, 16],
     ];
   });
 }
 
-const eyeContours = eyes(1.7);
+const eyeContours = eyes(1.8, 2.3);
 const fullEyes = eyeContours.map((eye) => path(eye, 1)).join("");
-const compactEyes = eyes(1.9)
+const compactEyes = eyes(2.1, 2.6)
   .map((eye) => path(eye, 0.75))
   .join("");
 
@@ -39,7 +38,8 @@ function face(body: Contour) {
   };
 }
 
-// Drawings and saved colors refer to the same hues independently of picker order.
+// Drawings and saved colors refer to the same swatches independently of picker order.
+// Keep the persisted hex keys stable when changing the displayed fills.
 export const palette = {
   violet: "#9963FF",
   skyBlue: "#389BFF",
@@ -61,114 +61,115 @@ export const flames = [
     shapeLabel: { id: "secondfire.flame.calendar", message: "Rounded square" },
     colorLabel: { id: "secondfire.color.antique-rose", message: "Violet" },
     hex: palette.violet,
+    fill: "#9480C2",
     ...face([
-      [2.4, 14.8],
-      [1, 10.1, 2.4, 7.3, 6.7, 5.7],
-      [17.6, 2],
-      [22.1, 0.5, 25.2, 1.9, 26.7, 6.4],
-      [30, 17.6],
-      [31.3, 22.3, 29.6, 25.4, 25.3, 26.7],
-      [13.6, 30],
-      [9, 31.3, 6.1, 29.4, 4.9, 25.3],
+      [16, 2],
+      [26.8, 2, 30, 5.2, 30, 16],
+      [30, 26.8, 26.8, 30, 16, 30],
+      [5.2, 30, 2, 26.8, 2, 16],
+      [2, 5.2, 5.2, 2, 16, 2],
     ]),
   },
   {
-    shapeLabel: { id: "secondfire.flame.accounting", message: "Circle" },
+    shapeLabel: { id: "secondfire.flame.accounting", message: "Pebble" },
     colorLabel: { id: "secondfire.color.sage", message: "Sky blue" },
     hex: palette.skyBlue,
+    fill: "#548DC7",
     ...face([
-      [1.5, 16],
-      [1.5, 8, 8, 1.5, 16, 1.5],
-      [24, 1.5, 30.5, 8, 30.5, 16],
-      [30.5, 24, 24, 30.5, 16, 30.5],
-      [8, 30.5, 1.5, 24, 1.5, 16],
+      [2, 18.3],
+      [2, 9.5, 10.2, 2.4, 19, 2.4],
+      [25.6, 2.4, 30.2, 7.2, 30.2, 14.2],
+      [30.2, 23.2, 22.4, 29.7, 13.7, 29.7],
+      [6.4, 29.7, 2, 25.4, 2, 18.3],
     ]),
   },
   {
-    shapeLabel: { id: "secondfire.flame.clients", message: "Five-point star" },
-    colorLabel: { id: "secondfire.color.mauve", message: "Emerald green" },
+    shapeLabel: { id: "secondfire.flame.clients", message: "Five-lobed blob" },
+    colorLabel: { id: "secondfire.color.mauve", message: "Teal" },
     hex: palette.emerald,
+    fill: "#419B8E",
     ...face([
-      [11.5, 5.4],
-      [13.3, -0.4, 18.7, -0.4, 20.5, 5.4],
-      [21.4, 8.3, 22.6, 9, 26.1, 9.2],
-      [32.5, 9.6, 33.6, 14.4, 28.5, 18.1],
-      [25.7, 20.1, 25.4, 21.4, 26.3, 24.6],
-      [28.2, 31, 24, 33.2, 18.8, 29.3],
-      [16.6, 27.7, 15.4, 27.7, 13.2, 29.3],
-      [8, 33.2, 3.8, 31, 5.7, 24.6],
-      [6.6, 21.4, 6.3, 20.1, 3.5, 18.1],
-      [-1.6, 14.4, -0.5, 9.6, 5.9, 9.2],
-      [9.4, 9, 10.6, 8.3, 11.5, 5.4],
+      [16, 1.5],
+      [19.9, 1.5, 22.7, 4.2, 23.8, 7.2],
+      [31.9, 8.2, 33.2, 18.1, 27.1, 22.1],
+      [27.2, 29.9, 19.5, 32.6, 14.6, 28],
+      [7.5, 31.9, 1.1, 26.9, 3.8, 19.5],
+      [-1.4, 13.7, 2.1, 5.8, 9.2, 6.3],
+      [10.4, 3.4, 12.7, 1.5, 16, 1.5],
     ]),
   },
   {
     shapeLabel: { id: "secondfire.flame.deadlines", message: "Rounded triangle" },
-    colorLabel: { id: "secondfire.color.terracotta", message: "Tangerine" },
+    colorLabel: { id: "secondfire.color.terracotta", message: "Dusty rose" },
     hex: palette.tangerine,
+    fill: "#BB7695",
     ...face([
-      [7.6, 6.6],
-      [9.7, 0.9, 13.9, 0.1, 18.4, 4.1],
-      [22.3, 7.6, 26.4, 12.1, 29.3, 16.8],
-      [32.5, 22, 30.8, 25.5, 25.2, 27.2],
-      [19.4, 29, 13.4, 30, 7.9, 30],
-      [2.7, 30, 0.8, 26.9, 1.9, 21.8],
-      [3, 16.7, 5.4, 11.6, 7.6, 6.6],
+      [16, 2.2],
+      [21.5, 2.2, 30.7, 17, 30.7, 22.8],
+      [30.7, 28.2, 25.4, 29.2, 16, 29.2],
+      [6.6, 29.2, 1.3, 28.2, 1.3, 22.8],
+      [1.3, 17, 10.5, 2.2, 16, 2.2],
     ]),
   },
   {
     shapeLabel: { id: "secondfire.flame.contracts", message: "Arch" },
-    colorLabel: { id: "secondfire.color.lavender", message: "Graphite gray" },
+    colorLabel: { id: "secondfire.color.lavender", message: "Slate blue" },
     hex: palette.graphite,
+    fill: "#768EA5",
     ...face([
-      [2.6, 24.2],
-      [2.2, 17.1, 1.5, 3.4, 13.2, 1.9],
-      [24.9, 0.4, 28.6, 13.5, 30.1, 21.6],
-      [30.9, 25.9, 29.1, 27.7, 25, 28.2],
-      [9.5, 30.1],
-      [5.1, 30.6, 2.8, 28.9, 2.6, 24.2],
+      [3.1, 24.3],
+      [3.1, 15.2],
+      [3.1, 7.6, 8.6, 1.8, 16, 1.8],
+      [23.4, 1.8, 28.9, 7.6, 28.9, 15.2],
+      [28.9, 24.3],
+      [28.9, 28.2, 27.3, 29.7, 23.5, 29.7],
+      [8.5, 29.7],
+      [4.7, 29.7, 3.1, 28.2, 3.1, 24.3],
     ]),
   },
   {
     shapeLabel: { id: "secondfire.flame.archive", message: "Cloud" },
-    colorLabel: { id: "secondfire.color.denim", message: "White" },
+    colorLabel: { id: "secondfire.color.denim", message: "Ice blue" },
     hex: palette.cloudWhite,
+    fill: "#DEEAF2",
     ...face([
-      [1, 20.9],
-      [0.2, 16.4, 2.1, 12.9, 5.9, 11.1],
-      [5.8, 5.5, 11.2, 1.6, 16.5, 4.7],
-      [23, 0.9, 29.6, 5.7, 28.2, 12.6],
-      [33.9, 17.8, 30.6, 26.3, 24, 26.7],
-      [11.4, 28.6],
-      [5.4, 29.5, 1.9, 25.9, 1, 20.9],
+      [10.1, 27.9],
+      [4.4, 27.9, 1.2, 24.4, 1.2, 19.7],
+      [1.2, 15.9, 3.2, 13, 6.3, 11.8],
+      [6.9, 6.6, 10.5, 3.1, 15.8, 3.1],
+      [19.8, 3.1, 22.9, 5.4, 24, 9],
+      [28, 9.9, 30.8, 13.3, 30.8, 18.4],
+      [30.8, 24.3, 27, 27.9, 21.5, 27.9],
     ]),
   },
   {
-    shapeLabel: { id: "secondfire.flame.mail", message: "Four-point star" },
-    colorLabel: { id: "secondfire.color.ochre", message: "Sun yellow" },
+    shapeLabel: { id: "secondfire.flame.mail", message: "Rounded diamond" },
+    colorLabel: { id: "secondfire.color.ochre", message: "Periwinkle" },
     hex: palette.sunYellow,
+    fill: "#7886C4",
     ...face([
-      [9.1, 9],
-      [11.2, 5, 10.3, 1.7, 13.7, 1.1],
-      [17.1, 0.5, 18.3, 5, 22.1, 7.5],
-      [25.9, 10, 30.6, 9.4, 31, 13.3],
-      [31.4, 17.2, 26.6, 18.3, 24.2, 22.1],
-      [21.8, 25.9, 22, 30.2, 18.5, 30.9],
-      [15, 31.6, 13.6, 27.2, 9.8, 24.8],
-      [6, 22.4, 1.4, 22.3, 1, 18.8],
-      [0.6, 15.3, 7, 13, 9.1, 9],
+      [16, 1],
+      [19.6, 1, 22.2, 4.4, 26.4, 8.9],
+      [29, 11.7, 31, 13.6, 31, 16],
+      [31, 18.4, 29, 20.3, 26.4, 23.1],
+      [22.2, 27.6, 19.6, 31, 16, 31],
+      [12.4, 31, 9.8, 27.6, 5.6, 23.1],
+      [3, 20.3, 1, 18.4, 1, 16],
+      [1, 13.6, 3, 11.7, 5.6, 8.9],
+      [9.8, 4.4, 12.4, 1, 16, 1],
     ]),
   },
   {
     shapeLabel: { id: "secondfire.flame.purchasing", message: "Bean" },
-    colorLabel: { id: "secondfire.color.olive", message: "Lime" },
+    colorLabel: { id: "secondfire.color.olive", message: "Sage green" },
     hex: palette.lime,
+    fill: "#69987E",
     ...face([
-      [3.4, 16.8],
-      [0.5, 8.6, 4.7, 1.5, 12.2, 1.5],
-      [21.8, 1.5, 30.6, 13.4, 29.2, 21.3],
-      [27.9, 29.1, 19.6, 33.7, 12.2, 28.6],
-      [7.7, 25.5, 6.1, 24.5, 3.4, 16.8],
+      [2, 13.3],
+      [2, 5.8, 7, 1.7, 12.9, 1.7],
+      [20.7, 1.7, 20.1, 8.2, 25.2, 11],
+      [32.9, 15.2, 31.8, 29.8, 20.7, 30.2],
+      [10, 30.6, 2, 23.5, 2, 13.3],
     ]),
   },
   {
@@ -176,59 +177,59 @@ export const flames = [
     // The petrol key labels orchid in the picker. Saved petrol resolves to turquoise.
     colorLabel: { id: "secondfire.color.petrol", message: "Orchid" },
     hex: palette.orchid,
+    fill: "#AE79B5",
     ...face([
-      [2.1, 18.4],
-      [2, 10.1, 13.1, 4.4, 21.7, 1.8],
-      [25, 0.8, 27.1, 2.2, 27.9, 5.4],
-      [30.2, 14.5, 32.2, 24.1, 23.7, 28.7],
-      [15.2, 33.3, 2.2, 28.7, 2.1, 18.4],
+      [2.6, 18.8],
+      [2.6, 10.4, 12.2, 4.2, 24.3, 1.9],
+      [26.6, 1.5, 27.7, 2.4, 28.1, 4.9],
+      [30.1, 17, 28.8, 30.2, 15.6, 30.2],
+      [8, 30.2, 2.6, 25.5, 2.6, 18.8],
     ]),
   },
   {
-    shapeLabel: { id: "secondfire.flame.staff", message: "Flower" },
-    colorLabel: { id: "secondfire.color.heather", message: "Coral red" },
+    shapeLabel: { id: "secondfire.flame.staff", message: "Clover" },
+    colorLabel: { id: "secondfire.color.heather", message: "Coral pink" },
     hex: palette.coralRed,
+    fill: "#C57580",
     ...face([
-      [6.1, 9.2],
-      [5.4, 2.1, 14.2, -2.3, 18.6, 4.5],
-      [24.8, 0.1, 32, 6.6, 28.5, 13.2],
-      [35.1, 17.8, 30, 26.5, 23.6, 24.9],
-      [23.3, 32, 13.4, 33.6, 10.8, 26.9],
-      [3.8, 29.7, -1.5, 21.8, 3.8, 16.8],
-      [0.3, 14.9, 1.7, 10.3, 6.1, 9.2],
+      [16, 5.1],
+      [24, -2.5, 34.4, 7.5, 27, 16],
+      [34.4, 24.5, 24, 34.5, 16, 26.9],
+      [8, 34.5, -2.4, 24.5, 5, 16],
+      [-2.4, 7.5, 8, -2.5, 16, 5.1],
     ]),
   },
   {
     shapeLabel: { id: "secondfire.flame.projects", message: "Vertical capsule" },
-    // The slate key labels hot pink in the picker. Saved slate resolves to graphite.
-    colorLabel: { id: "secondfire.color.slate", message: "Hot pink" },
+    // The slate key labels the hot pink slot in the picker. Saved slate resolves to graphite.
+    colorLabel: { id: "secondfire.color.slate", message: "Pink" },
     hex: palette.hotPink,
+    fill: "#C16FA7",
     ...face([
-      [6, 10.8],
-      [6, 5.3, 10.5, 0.8, 16, 0.8],
-      [21.5, 0.8, 26, 5.3, 26, 10.8],
-      [26, 21.2],
-      [26, 26.7, 21.5, 31.2, 16, 31.2],
-      [10.5, 31.2, 6, 26.7, 6, 21.2],
+      [16, 1.1],
+      [22.5, 1.1, 26.8, 5.8, 26.8, 12.7],
+      [26.8, 19.3],
+      [26.8, 26.2, 22.5, 30.9, 16, 30.9],
+      [9.5, 30.9, 5.2, 26.2, 5.2, 19.3],
+      [5.2, 12.7],
+      [5.2, 5.8, 9.5, 1.1, 16, 1.1],
     ]),
   },
   {
-    shapeLabel: { id: "secondfire.flame.support", message: "Rounded plus sign" },
-    colorLabel: { id: "secondfire.color.jade", message: "Turquoise" },
+    shapeLabel: { id: "secondfire.flame.support", message: "Slanted lozenge" },
+    colorLabel: { id: "secondfire.color.jade", message: "Cyan" },
     hex: palette.turquoise,
+    fill: "#4097B0",
     ...face([
-      [9.9, 9.6],
-      [7.5, 1.5, 19.2, -2.4, 22.2, 5.9],
-      [22.7, 7.5],
-      [24.2, 7.1],
-      [32.1, 4.9, 34.5, 17.2, 26.3, 19.3],
-      [24.6, 19.8],
-      [25, 21.4],
-      [27.3, 29.7, 15.6, 34, 12.7, 25.3],
-      [12.1, 23.5],
-      [9.9, 24.1],
-      [1.4, 26.5, -2.4, 14.2, 6.4, 11.2],
-      [10, 10],
+      [12.7, 4],
+      [23.7, 4],
+      [29.5, 4, 32.2, 7.8, 30.2, 13.1],
+      [26.9, 22.2],
+      [25.5, 26.2, 23.2, 28, 19.3, 28],
+      [8.3, 28],
+      [2.5, 28, -0.2, 24.2, 1.8, 18.9],
+      [5.1, 9.8],
+      [6.5, 5.8, 8.8, 4, 12.7, 4],
     ]),
   },
 ] as const;
