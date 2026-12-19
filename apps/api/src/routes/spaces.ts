@@ -40,6 +40,7 @@ import {
 } from "@rakazo/db";
 import {
   currentWebAliasAccess,
+  resolveWebAliasSpaceInviteUrl,
   webAliasConfinesToDesignatedSpace,
 } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { hasChatHistory } from "../account/first-bot.js";
@@ -370,7 +371,13 @@ export function spacesRoutes(ctx: RouterContext) {
                 actor: { type: "user", id: context.actor.userId },
                 spaceId: input.spaceId,
               });
-              const url = new URL(`/invite/${invite.token}`, deps.env.webOrigin).toString();
+              // KOALA: web-alias-access
+              const url = await resolveWebAliasSpaceInviteUrl(
+                deps.prisma,
+                input.spaceId,
+                invite.token,
+                deps.env.webOrigin,
+              );
               const { email } = invite;
               const emailed = email
                 ? await sendInvitationEmail(deps, context.actor.userId, email.to, (locale) =>

@@ -2288,60 +2288,60 @@
       "translation": "Viola"
     },
     "secondfire.flame.accounting": {
-      "message": "Circle",
-      "translation": "Cerchio"
+      "message": "Pebble",
+      "translation": "Ciottolo"
     },
     "secondfire.color.sage": {
       "message": "Sky blue",
       "translation": "Azzurro"
     },
     "secondfire.flame.clients": {
-      "message": "Five-point star",
-      "translation": "Stella a cinque punte"
+      "message": "Five-lobed blob",
+      "translation": "Macchia a cinque lobi"
     },
     "secondfire.color.mauve": {
-      "message": "Emerald green",
-      "translation": "Verde smeraldo"
+      "message": "Teal",
+      "translation": "Verde petrolio"
     },
     "secondfire.flame.deadlines": {
       "message": "Rounded triangle",
       "translation": "Triangolo arrotondato"
     },
     "secondfire.color.terracotta": {
-      "message": "Tangerine",
-      "translation": "Mandarino"
+      "message": "Dusty rose",
+      "translation": "Rosa antico"
     },
     "secondfire.flame.contracts": {
       "message": "Arch",
       "translation": "Arco"
     },
     "secondfire.color.lavender": {
-      "message": "Graphite gray",
-      "translation": "Grigio grafite"
+      "message": "Slate blue",
+      "translation": "Blu ardesia"
     },
     "secondfire.flame.archive": {
       "message": "Cloud",
       "translation": "Nuvola"
     },
     "secondfire.color.denim": {
-      "message": "White",
-      "translation": "Bianco"
+      "message": "Ice blue",
+      "translation": "Azzurro ghiaccio"
     },
     "secondfire.flame.mail": {
-      "message": "Four-point star",
-      "translation": "Stella a quattro punte"
+      "message": "Rounded diamond",
+      "translation": "Rombo arrotondato"
     },
     "secondfire.color.ochre": {
-      "message": "Sun yellow",
-      "translation": "Giallo sole"
+      "message": "Periwinkle",
+      "translation": "Pervinca"
     },
     "secondfire.flame.purchasing": {
       "message": "Bean",
       "translation": "Fagiolo"
     },
     "secondfire.color.olive": {
-      "message": "Lime",
-      "translation": "Verde lime"
+      "message": "Sage green",
+      "translation": "Verde salvia"
     },
     "secondfire.flame.quotes": {
       "message": "Drop",
@@ -2352,28 +2352,28 @@
       "translation": "Orchidea"
     },
     "secondfire.flame.staff": {
-      "message": "Flower",
-      "translation": "Fiore"
+      "message": "Clover",
+      "translation": "Quadrifoglio"
     },
     "secondfire.color.heather": {
-      "message": "Coral red",
-      "translation": "Rosso corallo"
+      "message": "Coral pink",
+      "translation": "Rosa corallo"
     },
     "secondfire.flame.projects": {
       "message": "Vertical capsule",
       "translation": "Capsula verticale"
     },
     "secondfire.color.slate": {
-      "message": "Hot pink",
-      "translation": "Rosa acceso"
+      "message": "Pink",
+      "translation": "Rosa"
     },
     "secondfire.flame.support": {
-      "message": "Rounded plus sign",
-      "translation": "Segno più arrotondato"
+      "message": "Slanted lozenge",
+      "translation": "Losanga inclinata"
     },
     "secondfire.color.jade": {
-      "message": "Turquoise",
-      "translation": "Turchese"
+      "message": "Cyan",
+      "translation": "Ciano"
     },
     "CF3BnG": {
       "message": "Organization members",
