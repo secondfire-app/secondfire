@@ -7,6 +7,13 @@ import { flames, palette } from "./art.js";
 export { flames };
 export const cloudWhite = palette.cloudWhite;
 
+const fills = new Map<string, string>(flames.map(({ hex, fill }) => [hex, fill]));
+
+/** Keep the saved swatch independent of its ink on screen. */
+export function flameFill(color: string) {
+  return fills.get(color) ?? color;
+}
+
 // Keep the previous eight mappings and the twelve explicit indices stable across upgrades.
 const legacyShapes = [10, 4, 1, 2, 11, 3, 0, 6];
 
@@ -80,14 +87,15 @@ export function newFlameInput(look: NewBotLook, existing: readonly ExistingBotLo
 }
 
 export function flameArt(value: string, identity: string | undefined, size: number) {
-  const { shape, color } = flameLook(value, identity);
+  const { shape, color: swatch } = flameLook(value, identity);
+  const color = flameFill(swatch);
   const drawing = flames[shape]!;
   const art = size < 32 ? drawing.compact : drawing.full;
-  // Only white and custom colors need a neutral keyline. Leave saturated silhouettes flat.
+  // Only the white slot (now ice blue) and low-contrast custom colors need a neutral keyline.
+  // Leave the other silhouettes flat in both themes.
   const lightContrast = contrastRatio(color, "#FFFFFF");
   const darkContrast = contrastRatio(color, "#18191C");
-  const outline =
-    color === cloudWhite || (!colors.has(color) && Math.min(darkContrast, lightContrast) < 3);
+  const outline = Math.min(darkContrast, lightContrast) < 3;
   return {
     ...art,
     shape,

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Stella a quattro punte">
-  <!-- Keep the original orange.svg URL for the sun yellow four-point star. -->
-  <path fill="#FFCE21" d="M9.1 9C11.2 5 10.3 1.7 13.7 1.1C17.1 0.5 18.3 5 22.1 7.5C25.9 10 30.6 9.4 31 13.3C31.4 17.2 26.6 18.3 24.2 22.1C21.8 25.9 22 30.2 18.5 30.9C15 31.6 13.6 27.2 9.8 24.8C6 22.4 1.4 22.3 1 18.8C0.6 15.3 7 13 9.1 9Z"/>
-  <path fill="#18191C" d="M9.8 16.3C9.8 14.03 13.2 14.03 13.2 16.3L13.2 18.1C13.2 20.37 9.8 20.37 9.8 18.1ZM18.8 16.3C18.8 14.03 22.2 14.03 22.2 16.3L22.2 18.1C22.2 20.37 18.8 20.37 18.8 18.1Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Rombo arrotondato">
+  <!-- Keep the original orange.svg URL for the sun yellow four-point star. Its slot now shows a periwinkle diamond. -->
+  <path fill="#7886C4" d="M16 1C19.6 1 22.2 4.4 26.4 8.9C29 11.7 31 13.6 31 16C31 18.4 29 20.3 26.4 23.1C22.2 27.6 19.6 31 16 31C12.4 31 9.8 27.6 5.6 23.1C3 20.3 1 18.4 1 16C1 13.6 3 11.7 5.6 8.9C9.8 4.4 12.4 1 16 1Z"/>
+  <path fill="#18191C" d="M10.2 16C10.2 12.93 13.8 12.93 13.8 16C13.8 19.07 10.2 19.07 10.2 16ZM18.2 16C18.2 12.93 21.8 12.93 21.8 16C21.8 19.07 18.2 19.07 18.2 16Z"/>
 </svg>

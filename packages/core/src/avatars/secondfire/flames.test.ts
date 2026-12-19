@@ -15,9 +15,10 @@ import { widgetFlame } from "./widget.js";
 it("keeps all 144 combinations across a save, including the last four shapes", () => {
   const values = new Set<string>();
   for (const [shape] of flames.entries()) {
-    for (const { hex: color } of flames) {
+    for (const { hex: color, fill } of flames) {
       const raw = flameValue(shape, color);
       expect(flameLook(BotAvatarValueSchema.parse(raw), "agent")).toEqual({ shape, color });
+      expect(flameArt(raw, "agent", 22).color).toBe(fill);
       values.add(raw);
     }
   }
@@ -123,18 +124,19 @@ it.each([
 });
 
 it("keeps all twelve silhouettes distinct with legible dark eyes at both sizes", () => {
-  for (const size of [16, 24, 28, 32, 40, 96]) {
+  for (const size of [14, 16, 20, 22, 24, 28, 32, 40, 96]) {
     const outlines = new Set<string>();
     for (const [shape, { hex }] of flames.entries()) {
       const art = flameArt(flameValue(shape, hex), "id", size);
       expect(art.units).toBe(size < 32 ? 24 : 32);
       expect(art.eyes.split("M")).toHaveLength(3);
       expect(art.eyeColor).toBe("#18191C");
-      expect(contrastRatio(art.eyeColor, hex)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(art.eyeColor, art.color)).toBeGreaterThanOrEqual(5);
       if (hex === cloudWhite) {
-        expect(contrastRatio(art.edge!, hex)).toBeGreaterThanOrEqual(3);
+        expect(contrastRatio(art.edge!, art.color)).toBeGreaterThanOrEqual(3);
       } else {
         expect(art.edge).toBeUndefined();
+        expect(contrastRatio(art.color, "#F5F5F5")).toBeGreaterThanOrEqual(3);
       }
       outlines.add(art.body);
     }
@@ -142,10 +144,12 @@ it("keeps all twelve silhouettes distinct with legible dark eyes at both sizes",
   }
 });
 
-it("publishes curved contours to existing polygon-only widgets", () => {
-  for (const [shape, { hex }] of flames.entries()) {
-    const { color, flame } = widgetFlame({ id: "agent", color: flameValue(shape, hex) });
-    expect(color).toBe(hex);
+it("uses the display tint in notifications and curved contours in polygon-only widgets", () => {
+  for (const [shape, { hex, fill }] of flames.entries()) {
+    const bot = { id: "agent", color: flameValue(shape, hex) };
+    expect(decodeURIComponent(flameNotification(bot))).toContain(`fill="${fill}"`);
+    const { color, flame } = widgetFlame(bot);
+    expect(color).toBe(fill);
     expect(flame.body).toHaveLength(1);
     expect(flame.eyes).toHaveLength(2);
     expect(flame.darkEyes).toBe(true);
