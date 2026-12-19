@@ -498,6 +498,7 @@ type JobReconcilerDeps = Parameters<typeof createJobReconciler>[0];
 export function createRunReconciler(
   deps: Pick<
     ExecutorDeps,
+    | "analytics"
     | "phoneCalls"
     | "prisma"
     | "jobs"
@@ -541,6 +542,7 @@ export function createRunReconciler(
           }
         : undefined,
     reconcileModelCredits: createModelCreditReconciler({
+      analytics: deps.analytics,
       prisma,
       lookup: deploymentModelUsageLookup(),
       lookupForOffering: (offering) => modelCreditUsageLookup(prisma, deps.secretStore, offering),

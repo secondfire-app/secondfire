@@ -30,6 +30,7 @@ import {
   showManualUpdateControl,
 } from "./koala-mobile-update";
 
+const originalSecondfirePilot = process.env.EXPO_PUBLIC_SECONDFIRE_PILOT;
 const originalPilot = process.env.EXPO_PUBLIC_KOALA_PILOT;
 
 afterEach(() => {
@@ -42,6 +43,8 @@ afterEach(() => {
     .mockReset()
     .mockResolvedValue({ isNew: true, isRollBackToEmbedded: false });
   updates.reloadAsync.mockReset().mockResolvedValue(undefined);
+  if (originalSecondfirePilot === undefined) delete process.env.EXPO_PUBLIC_SECONDFIRE_PILOT;
+  else process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = originalSecondfirePilot;
   if (originalPilot === undefined) delete process.env.EXPO_PUBLIC_KOALA_PILOT;
   else process.env.EXPO_PUBLIC_KOALA_PILOT = originalPilot;
   vi.clearAllMocks();
@@ -49,11 +52,16 @@ afterEach(() => {
 
 describe("koala manual mobile updates", () => {
   it("shows the update control only on pilot iOS builds with expo-updates enabled", () => {
+    delete process.env.EXPO_PUBLIC_SECONDFIRE_PILOT;
     process.env.EXPO_PUBLIC_KOALA_PILOT = "1";
     rn.Platform.OS = "ios";
     updates.isEnabled = true;
     expect(showManualUpdateControl()).toBe(true);
 
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "0";
+    expect(showManualUpdateControl()).toBe(false);
+
+    delete process.env.EXPO_PUBLIC_SECONDFIRE_PILOT;
     updates.isEnabled = false;
     expect(showManualUpdateControl()).toBe(false);
     updates.isEnabled = true;
@@ -64,6 +72,9 @@ describe("koala manual mobile updates", () => {
     rn.Platform.OS = "ios";
     delete process.env.EXPO_PUBLIC_KOALA_PILOT;
     expect(showManualUpdateControl()).toBe(false);
+
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
+    expect(showManualUpdateControl()).toBe(true);
   });
 
   it("reports up-to-date when no update is available", async () => {
