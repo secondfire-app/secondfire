@@ -12,7 +12,11 @@ const SIGNATURE_ERROR =
 
 /** Whether the manual update control should appear in Settings (pilot iPhone builds with updates enabled). */
 export function showManualUpdateControl(): boolean {
-  return process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && Platform.OS === "ios" && Updates.isEnabled;
+  return (
+    (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1" &&
+    Platform.OS === "ios" &&
+    Updates.isEnabled
+  );
 }
 
 export function isSignatureFailure(error: unknown): boolean {
