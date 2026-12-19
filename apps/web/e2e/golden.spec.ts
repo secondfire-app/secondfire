@@ -491,7 +491,10 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByTestId("transcript").getByText("Use the newer report and keep the answer short."),
+    // KOALA: chat-send-queue
+    page
+      .getByTestId("koala-chat-queue")
+      .getByText("Use the newer report and keep the answer short."),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "14-active-bot-work");
