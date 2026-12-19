@@ -39,7 +39,7 @@ Non è più il giro in uso. Il flusso attuale è quello del 5/12: il bot mostra 
 
 Chiusa il 5/12/2026 insieme a Koala Update. Fino a quella data il giro partiva da solo: automazione Orca `koala-aggiornamento-rakazo` (`c4a484f8-6630-4425-9b66-66a10c4140f0`), ogni giorno alle 03:30 ora di Roma, costruttore Codex `gpt-6-astra`, spazio nuovo a ogni giro dal fork.
 
-- Precontrollo `/Users/matteolavoro/orca/artifacts/koala-manager/aggiornamenti-rakazo/precontrollo.sh`: se l'originale non ha commit nuovi il giro si salta.
+- Precontrollo `aggiornamenti-rakazo/precontrollo.sh` (nell'archivio locale sul Mac, fuori dal repository): se l'originale non ha commit nuovi il giro si salta.
 - Incarico: `.../aggiornamenti-rakazo/incarico-giornaliero.md` (passi 1, 2 e 3 di questa pagina, più la serie completa con `.../aggiornamenti-rakazo/verifica.sh`).
 - Il costruttore non pubblica nulla. Lascia `.../aggiornamenti-rakazo/<data>-esito.md` («PRONTO PER LA VERIFICA», «NESSUNA NOVITÀ» o «FERMO») e prova ad avvisare la chat che guida.
 - **Chi guida, a ogni apertura di chat, guarda quella cartella**: per ogni esito «PRONTO» non ancora nel registro fa i passi 4–8 (rilettura indipendente, pubblicazione, installazione sul server di prova, novità all'owner, registro, chiusura dello spazio).

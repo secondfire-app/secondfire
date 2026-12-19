@@ -8,7 +8,7 @@ tags:
 ---
 # Misura sui file Word ed Excel (30/11/2026)
 
-Chiesta dall'owner il 30/11/2026, «subito» e poi intera ([decisioni](../decisioni.md)). L'ha guidata Koala Coordinator. Il rapporto intero sta fuori da git: `/Users/matteolavoro/orca/artifacts/koala-manager/misura-office/RISULTATO.md`.
+Chiesta dall'owner il 30/11/2026, «subito» e poi intera ([decisioni](../decisioni.md)). L'ha guidata Koala Coordinator. Il rapporto intero sta fuori da git, nell'archivio locale sul Mac (`misura-office/RISULTATO.md`).
 
 ## Esito, secondo la soglia scritta prima di eseguire
 

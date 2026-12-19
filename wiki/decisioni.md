@@ -238,8 +238,8 @@ L'owner ha detto sì a togliere la copia privata usata solo per provare l'origin
 
 ## 08/12/2026 — Il Koala nuovo va sul server di prova; per Apple basta l'account gratuito
 
-- Come è registrato: il Koala nuovo si installa su `sandbox-eu-01` al posto del Koala di oggi, con database vuoto e una copia di sicurezza prima. Il Koala di oggi si spegne; volumi e immagini restano finché l'owner non dice di cancellarli. Per le prove sui telefoni si usa l'account Apple gratuito. Developer ID e notarizzazione riguardano l'app desktop e restano aperti.
-- Fonte: memoria del bot, 8/12/2026. L'installazione è registrata nella nota del server di prova: https://test.koalamanager.com, vecchio spento e intatto, commit annotato alle 09:00 `db7147f011`. I pacchetti telefono e i passi con l'account gratuito sono in `docs/koala-nuovo/telefoni.md` sul ramo `koala-nuovo/unione-2`.
+- Come è registrato: il Koala nuovo si installa sul server di prova al posto del Koala di oggi, con database vuoto e una copia di sicurezza prima. Il Koala di oggi si spegne; volumi e immagini restano finché l'owner non dice di cancellarli. Per le prove sui telefoni si usa l'account Apple gratuito. Developer ID e notarizzazione riguardano l'app desktop e restano aperti.
+- Fonte: memoria del bot, 8/12/2026. L'installazione è registrata nella nota del server di prova: indirizzo del server di prova, vecchio spento e intatto, commit annotato alle 09:00 `db7147f011`. I pacchetti telefono e i passi con l'account gratuito sono in `docs/koala-nuovo/telefoni.md` sul ramo `koala-nuovo/unione-2`.
 - Cambia: il prodotto in prova sull'indirizzo di test è il Koala nuovo. La prova su un telefono fisico non risulta fatta.
 
 ## 08/12/2026 — La PR 9 è chiusa, senza unione
@@ -253,11 +253,11 @@ L'owner ha detto sì a togliere la copia privata usata solo per provare l'origin
 - Fonte: memoria del bot, 7/12/2026. L'indagine sta in `artifacts/koala-manager/separazione-modifiche/`. I rami locali sono `koala-nuovo/pilota`, `koala-nuovo/unione-1` e `koala-nuovo/unione-2`. Il commit `f28c3ee2b` esiste ed è del 5/12/2026.
 - Cambia: non si porta più l'originale dentro il fork di oggi. Il lavoro nuovo sta sui rami `koala-nuovo`.
 
-## 07/12/2026 — Il server di prova si chiama sandbox-eu-01
+## 07/12/2026 — Nome unico per il server di prova
 
-- Come è registrato: il server Hetzner delle prove si chiama `sandbox-eu-01` (prima koala-test), per tutti i prodotti, anche Weft. Un server solo finché non c'è un cliente vero. La produzione futura sta su un server a parte.
+- Come è registrato: il server di prova presso il fornitore ha un nome dedicato per tutti i prodotti, anche Weft. Un server solo finché non c'è un cliente vero. La produzione futura sta su un server a parte.
 - Fonte: memoria del bot, 7/12/2026, voce 203 chiusa lo stesso giorno; nota del server di prova.
-- Cambia: nei testi si usa `sandbox-eu-01`. Alcuni nomi interni (tunnel, istantanea, commenti negli script) restano koala-test.
+- Cambia: nei testi operativi si usa il nome dedicato del server di prova. Alcuni riferimenti interni (tunnel, istantanea, commenti negli script) restano invariati.
 
 ## 07/12/2026 — I gruppi del Koala nuovo vanno avanti di fila; ogni installazione resta un sì
 
@@ -455,7 +455,7 @@ L'owner ha detto sì a togliere la copia privata usata solo per provare l'origin
 ## 02/12/2026 — Il server di prova passa a cpx42, subito
 - Parole: «Si confermo puoi passare a cpx42»; poi, sull'orario, «Hai la mia autorizzazione a farlo subito»
 - Fonte: chat Home del bot Koala Build, 02/12/2026 alle 01:55 UTC (segnalazione `60cb950a`); chat Home del bot Secretary, 02/12/2026 alle 02:05 UTC, risposta alla domanda dell'elemento 66 «Va bene giovedì 3 dicembre alle 7:30, con questo avviso ai fondatori?» (segnalazione `80370704`).
-- Cambia: il server di prova `koala-test` (Hetzner, Helsinki) passa da cpx32 a cpx42, solo processori e memoria, con il disco di 160 GB invariato e la possibilità di tornare indietro, e con i salvataggi di Hetzner accesi. Spesa approvata: 101,73 USD al mese con IVA, secondo Koala Build. Si fa subito, non giovedì 3/12 alle 7:30. Lo esegue Koala Server un passo alla volta, con il sì dell'owner per ogni scrittura su Hetzner. Koala vero, sito e copia si fermano per 5-15 minuti. Non è detto chi avvisa i fondatori.
+- Cambia: il server di prova presso il fornitore passa da cpx32 a cpx42, solo processori e memoria, con il disco di 160 GB invariato e la possibilità di tornare indietro, e con i salvataggi del fornitore accesi. Spesa approvata: 101,73 USD al mese con IVA, secondo Koala Build. Si fa subito, non giovedì 3/12 alle 7:30. Lo esegue Koala Server un passo alla volta, con il sì dell'owner per ogni scrittura sull'account del fornitore. Koala vero, sito e copia si fermano per 5-15 minuti. Non è detto chi avvisa i fondatori.
 - Tocca: regola dell'owner «Le tre fermate», punto 2: la spesa è approvata dall'owner.
 - Applicata in: fatto da Koala Server il 02/12/2026: cpx42 con 8 CPU e 16 GB, salvataggi accesi; primo tentativo fallito per un suo errore (fermo 9 minuti, nessun cambio), secondo riuscito (fermo 5 minuti); Koala vero, sito e tunnel sani (segnalazione `04a91d1d`). Restano un'istantanea e una copia della banca dati, da cancellare solo su richiesta dell'owner.
 
@@ -637,7 +637,7 @@ Le fonti sono STATO, cioè `wiki/STATO.md` di Koala Manager com'era il 29/11/202
 | 22/11/2026 | STATO riga 116, telefono | «Gli spazi sono da rivedere totalmente inoltre se sto scrivendo e scrollo la chat in Grok bot giustamente si rimpicciolisce la chat. Se tengo premuto un messaggio sparisce lo sfondo e rimane solo il modal. Non so se mi sono spiegato. vorrei migliorare tutti questi dettagli in tutte le parti dell'app» |
 | 22/11/2026 | STATO riga 116, tastiera e difetto D | «1 si 2 difetto di koala» |
 | 22/11/2026 | STATO riga 117, conversazioni e voce | «anche gli agenti dovrebbero poter usare le emoticon e simulare una conversazione come chatti su whatsapp. È possibile introdurre una chat vocale pseudo realistica come quella su chat gpt e poter selezionare voce, sesso e altri dettagli?» |
-| 22/11/2026 | STATO riga 120, sei risposte di Matteo nella chat prodotto | «1. No 2. Non lo bloccherei a meno che sia un agente con dei vincoli tipo legale 3 non ho capito la domanda 4 no 5 tempo e errori 6 si» |
+| 22/11/2026 | STATO riga 120, sei risposte dell'owner nella chat prodotto | «1. No 2. Non lo bloccherei a meno che sia un agente con dei vincoli tipo legale 3 non ho capito la domanda 4 no 5 tempo e errori 6 si» |
 | 22/11/2026 | STATO riga 123, risposta a un messaggio. Estratto. | «dobbiamo assolutamente migliorare il modo di rispondere ai messaggi […] trascinando la nuvoletta del messaggio verso dx fare un rispondi […] se tengo premuto è molto scomodo tende a selezionare il testo vorrei introdurre un menu come questo sii pure critico» |
 | 21/11/2026 | STATO riga 198, intervento concluso sul Mac | «Elimina la copia del server che avevamo sul Mac» |
 | 21/11/2026 | STATO riga 200, Johnny revisore | «Johnny legga tutta la chat per valutare i comportamenti e trovare gli errori» |
@@ -681,7 +681,7 @@ Sono la fotografia del 29/11, non il server dell'8/12. L'8/12 la nota del server
 | 88 | Doppioni e fatti superati escono dalla memoria attiva. La storia resta recuperabile. Sostituisce «la memoria non perde niente». |
 | 94 | Il primo pezzo di Officina ha sezione in cima, doppio koala e tasto per creare il tavolo. La riga fissa dentro la chat è stata bocciata. |
 | 97 | L'owner vuole essere avvisato in chat a ogni linea guida di Koala toccata, anche se conservata: regola, che cosa cambia per le persone, proposta; se la regola deve cambiare, la scelta è sua. |
-| 117, 120, 130 | Per «I dipendenti Koala» si costruisce dopo l'accordo di Matteo e Jack. La voce a consumo richiede una decisione di spesa. |
+| 117, 120, 130 | Per «I dipendenti Koala» si costruisce dopo l'accordo dei fondatori. La voce a consumo richiede una decisione di spesa. |
 | 32, 48, 139–141, 232 | Decisione di Jack. Tre livelli, Pubblico, Privato e Riservato, al posto di C0-C3; sconosciuto uguale a Privato; sceglie chi carica. Il livello della chiamata è il massimo fra i dati inviati. Il testo della chat vale Privato. I livelli decidono verso quali fornitori di modelli può andare un dato, non chi lo vede. |
 | 32, 44, 144–147, 234–235 | Il commercialista usa il proprio account e i propri modelli nella pratica dedicata. L'agente vede solo la pratica; il titolare vede tutto; la revoca chiude subito l'accesso. Le chat private sono un'altra cosa: una chat è privata finché non la si condivide, e la leggono la persona e, secondo le regole dello spazio, il titolare o il titolare e gli amministratori. |
 | 156, 161 | Il prodotto esce con i computer degli agenti. Per i dati veri valgono macchine europee proprie oppure il servizio esterno con accordo firmato, se Jack lo decide. |

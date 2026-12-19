@@ -35,7 +35,7 @@ Difetti trovati dalle riletture e chiusi:
 
 Ultime prove di chi guida, su `e466db858`: tipi 24 su 24, lint 0 errori, 21.593 prove passate e 1 fallita (instabile, passata da sola 3 volte su 3), aggiornatore 182 su 182, sei controlli dell'installatore.
 
-Giudizio finale di Leonardo: «va bene tutto». Suoi file: `/Users/matteolavoro/ArtCraft-Progetti/koala-manager/logo-nel-prodotto-20261113/`.
+Giudizio finale di Leonardo: «va bene tutto». Suoi file nell'archivio locale sul Mac, fuori dal repository (`logo-nel-prodotto-20261113/`).
 
 ## Rimandato, da fare prima di mettere Koala in rete
 
