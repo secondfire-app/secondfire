@@ -1,0 +1,243 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { OrganizationApprovalError } from "../bots/approval-settings.js";
+import { createDb } from "../database/client.js";
+import { runAsSystem, runAsTenant } from "../database/row-security.js";
+import {
+  hasFreefallAllowRule,
+  listFreefallAllowRules,
+  removeFreefallAllowRule,
+  saveFreefallAllowRule,
+} from "./secondfire-freefall-rules.js";
+
+const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
+
+describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () => {
+  const suffix = randomUUID();
+  const orgId = `ff-org-${suffix}`;
+  const space1 = `ff-space1-${suffix}`;
+  const space2 = `ff-space2-${suffix}`;
+  const userA = `ff-userA-${suffix}`;
+  const userB = `ff-userB-${suffix}`;
+  const bot1 = `ff-bot1-${suffix}`;
+  const bot2 = `ff-bot2-${suffix}`;
+  let db: ReturnType<typeof createDb>;
+
+  beforeAll(async () => {
+    db = createDb(process.env.DATABASE_URL!);
+    await runAsSystem("seed Freefall allow rules test data", async () => {
+      await db.prisma.organization.create({
+        data: {
+          id: orgId,
+          name: "Freefall Test Org",
+          slug: orgId,
+          allowPermanentApprovals: true,
+          createdAt: new Date(),
+        },
+      });
+      await db.prisma.space.createMany({
+        data: [
+          { id: space1, organizationId: orgId, name: "Space 1" },
+          { id: space2, organizationId: orgId, name: "Space 2" },
+        ],
+      });
+      for (const userId of [userA, userB]) {
+        await db.prisma.user.create({
+          data: { id: userId, name: userId, email: `${userId}@example.test`, emailVerified: true },
+        });
+        await db.prisma.member.create({
+          data: {
+            id: userId,
+            organizationId: orgId,
+            userId,
+            role: "member",
+            createdAt: new Date(),
+          },
+        });
+        for (const spaceId of [space1, space2]) {
+          await db.prisma.spaceMember.create({
+            data: {
+              id: `${spaceId}-${userId}`,
+              organizationId: orgId,
+              spaceId,
+              userId,
+              role: "member",
+              createdAt: new Date(),
+            },
+          });
+        }
+      }
+      await db.prisma.bot.createMany({
+        data: [
+          { id: bot1, spaceId: space1, userId: userA, name: "Ada", color: "#4F5BD5" },
+          { id: bot2, spaceId: space1, userId: userA, name: "Bruno", color: "#4F5BD5" },
+        ],
+      });
+    });
+  });
+
+  afterAll(async () => {
+    if (!db) return;
+    await runAsSystem("cleanup Freefall allow rules test data", async () => {
+      await db.prisma.organization.deleteMany({ where: { id: orgId } });
+      await db.prisma.user.deleteMany({ where: { id: { in: [userA, userB] } } });
+    });
+    await db.prisma.$disconnect();
+    await db.pool.end();
+  });
+
+  it("enforces RLS isolation across users, spaces, and bots, and supports revocation", async () => {
+    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+      await db.prisma.$transaction((tx) =>
+        saveFreefallAllowRule(tx, {
+          spaceId: space1,
+          userId: userA,
+          botId: bot1,
+          actionKind: "browser_navigate",
+        }),
+      );
+      expect(
+        await hasFreefallAllowRule(db.prisma, {
+          spaceId: space1,
+          userId: userA,
+          botId: bot1,
+          actionKind: "browser_navigate",
+        }),
+      ).toBe(true);
+      expect(
+        await hasFreefallAllowRule(db.prisma, {
+          spaceId: space1,
+          userId: userA,
+          botId: bot2,
+          actionKind: "browser_navigate",
+        }),
+      ).toBe(false);
+      expect(
+        await listFreefallAllowRules(db.prisma, { spaceId: space1, userId: userA }),
+      ).toMatchObject([{ botId: bot1, botName: "Ada", actionKind: "browser_navigate" }]);
+    });
+
+    // Another user in the same Space cannot see or delete userA's rule under RLS.
+    await runAsTenant({ spaceId: space1, userId: userB }, async () => {
+      const leaked = await db.prisma.$queryRaw<{ bot_id: string }[]>`
+        SELECT bot_id FROM secondfire_freefall_allow_rules
+      `;
+      expect(leaked).toEqual([]);
+      await removeFreefallAllowRule(db.prisma, {
+        spaceId: space1,
+        userId: userA,
+        botId: bot1,
+        actionKind: "browser_navigate",
+      });
+    });
+
+    // Another Space for the same user cannot see space1's rule under RLS.
+    await runAsTenant({ spaceId: space2, userId: userA }, async () => {
+      const leaked = await db.prisma.$queryRaw<{ bot_id: string }[]>`
+        SELECT bot_id FROM secondfire_freefall_allow_rules
+      `;
+      expect(leaked).toEqual([]);
+    });
+
+    // userA's rule is still present and can be revoked by userA.
+    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+      expect(
+        await hasFreefallAllowRule(db.prisma, {
+          spaceId: space1,
+          userId: userA,
+          botId: bot1,
+          actionKind: "browser_navigate",
+        }),
+      ).toBe(true);
+      await removeFreefallAllowRule(db.prisma, {
+        spaceId: space1,
+        userId: userA,
+        botId: bot1,
+        actionKind: "browser_navigate",
+      });
+      expect(
+        await hasFreefallAllowRule(db.prisma, {
+          spaceId: space1,
+          userId: userA,
+          botId: bot1,
+          actionKind: "browser_navigate",
+        }),
+      ).toBe(false);
+    });
+  });
+
+  it("refuses saving and hides rules when allowPermanentApprovals is false", async () => {
+    await runAsSystem("disable allowPermanentApprovals", async () => {
+      await db.prisma.organization.update({
+        where: { id: orgId },
+        data: { allowPermanentApprovals: false },
+      });
+    });
+    try {
+      await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+        await expect(
+          db.prisma.$transaction((tx) =>
+            saveFreefallAllowRule(tx, {
+              spaceId: space1,
+              userId: userA,
+              botId: bot1,
+              actionKind: "shell",
+            }),
+          ),
+        ).rejects.toBeInstanceOf(OrganizationApprovalError);
+        expect(await listFreefallAllowRules(db.prisma, { spaceId: space1, userId: userA })).toEqual(
+          [],
+        );
+      });
+    } finally {
+      await runAsSystem("re-enable allowPermanentApprovals", async () => {
+        await db.prisma.organization.update({
+          where: { id: orgId },
+          data: { allowPermanentApprovals: true },
+        });
+      });
+    }
+  });
+
+  it("enforces CHECK on action_kind and cascades on bot and membership deletion", async () => {
+    const tempBot = `ff-tempbot-${suffix}`;
+    await runAsSystem("seed temp bot and verify check + cascade", async () => {
+      await db.prisma.bot.create({
+        data: { id: tempBot, spaceId: space1, userId: userB, name: "Temp", color: "#4F5BD5" },
+      });
+      await expect(
+        db.prisma.$executeRaw`
+          INSERT INTO secondfire_freefall_allow_rules (space_id, user_id, bot_id, action_kind)
+          VALUES (${space1}, ${userB}, ${tempBot}, 'schedule_create')
+        `,
+      ).rejects.toThrow();
+
+      await saveFreefallAllowRule(db.prisma, {
+        spaceId: space1,
+        userId: userB,
+        botId: tempBot,
+        actionKind: "shell",
+      });
+      await db.prisma.bot.delete({ where: { id: tempBot } });
+      const afterBotDelete = await db.prisma.$queryRaw<{ bot_id: string }[]>`
+        SELECT bot_id FROM secondfire_freefall_allow_rules WHERE bot_id = ${tempBot}
+      `;
+      expect(afterBotDelete).toEqual([]);
+
+      await saveFreefallAllowRule(db.prisma, {
+        spaceId: space1,
+        userId: userB,
+        botId: bot2,
+        actionKind: "write_file",
+      });
+      await db.prisma.spaceMember.delete({
+        where: { spaceId_userId: { spaceId: space1, userId: userB } },
+      });
+      const afterLeave = await db.prisma.$queryRaw<{ bot_id: string }[]>`
+        SELECT bot_id FROM secondfire_freefall_allow_rules
+        WHERE space_id = ${space1} AND user_id = ${userB}
+      `;
+      expect(afterLeave).toEqual([]);
+    });
+  });
+});

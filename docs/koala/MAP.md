@@ -57,6 +57,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/contracts/src/computers/secondfire-computer-proposal.ts`
 - `packages/db/src/computers/secondfire-freefall-rules.ts`
 - `packages/db/src/computers/secondfire-freefall-rules.test.ts`
+- `packages/db/src/computers/secondfire-freefall-rules.postgres.test.ts`
 - `packages/i18n/src/secondfire-freefall-actions.ts`
 - `packages/koala-pilot/migrations/20270131020000_secondfire_freefall_allow_rules/migration.sql`
 - `packages/chat-ui/src/koala-command-preview.ts`
