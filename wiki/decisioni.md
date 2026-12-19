@@ -253,11 +253,11 @@ L'owner ha detto sì a togliere la copia privata usata solo per provare l'origin
 - Fonte: memoria del bot, 7/12/2026. L'indagine sta in `artifacts/koala-manager/separazione-modifiche/`. I rami locali sono `koala-nuovo/pilota`, `koala-nuovo/unione-1` e `koala-nuovo/unione-2`. Il commit `f28c3ee2b` esiste ed è del 5/12/2026.
 - Cambia: non si porta più l'originale dentro il fork di oggi. Il lavoro nuovo sta sui rami `koala-nuovo`.
 
-## 07/12/2026 — Nome unico per il server di prova
+## 07/12/2026 — Il server di prova si chiama sandbox-eu-01
 
-- Come è registrato: il server di prova presso il fornitore ha un nome dedicato per tutti i prodotti, anche Weft. Un server solo finché non c'è un cliente vero. La produzione futura sta su un server a parte.
+- Come è registrato: il server di prova presso il fornitore si chiama `sandbox-eu-01` per tutti i prodotti, anche Weft. Un server solo finché non c'è un cliente vero. La produzione futura sta su un server a parte.
 - Fonte: memoria del bot, 7/12/2026, voce 203 chiusa lo stesso giorno; nota del server di prova.
-- Cambia: nei testi operativi si usa il nome dedicato del server di prova. Alcuni riferimenti interni (tunnel, istantanea, commenti negli script) restano invariati.
+- Cambia: nei testi operativi si usa `sandbox-eu-01`. Alcuni riferimenti interni (tunnel, istantanea, commenti negli script) restano invariati.
 
 ## 07/12/2026 — I gruppi del Koala nuovo vanno avanti di fila; ogni installazione resta un sì
 
