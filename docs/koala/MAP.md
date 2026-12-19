@@ -1070,6 +1070,7 @@ The upstream live voice bridge now calls the same thread resolver before deliver
 
 - `apps/api/src/calls/app-live-voice.ts` — Applies the thread export policy before opening a live voice session.
 - `packages/adapters/src/calls/live-voice-bridge.ts` — Refuses Live control without a bot chat unless the installation allows it.
+- `apps/koala-pilot/docker-compose.pilot.yml` — Forwards the optional `KOALA_LIVE_WITHOUT_CHAT` variable.
 - `apps/web/src/pages/shell/point-ask/point-ask-layout.tsx` — Asks for a bot chat before Live control from the menu starts.
 - `apps/web/src/pages/shell/point-ask/use-point-ask.ts` — Passes on whether Live control needs a bot chat.
 - `apps/web/src/pages/shell/use-shell-status.ts` — Keeps the bot chat requirement for Live control in the voice status.
