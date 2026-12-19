@@ -39,7 +39,7 @@
       "context": "computer command preview",
       "translation": "Stop"
     },
-    "H+LZ9l": {
+    "H-LZ9l": {
       "message": "Confirm",
       "context": "computer command preview",
       "translation": "Confirm"
@@ -503,7 +503,7 @@
       "context": "computer command preview",
       "translation": "Stop"
     },
-    "H+LZ9l": {
+    "H-LZ9l": {
       "message": "Confirm",
       "context": "computer command preview",
       "translation": "Conferma"
