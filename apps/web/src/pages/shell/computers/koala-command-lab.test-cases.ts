@@ -1,5 +1,8 @@
+import { i18n } from "@lingui/core";
+import { t } from "@lingui/core/macro";
 import { commandPreview } from "@rakazo/chat-ui/command-preview";
 import type { Bot, ComputerStatus } from "@rakazo/contracts";
+import catalog from "@rakazo/i18n/koala-catalog";
 import type { ComponentProps } from "react";
 import { act } from "react";
 import { expect, it, vi } from "vitest";
@@ -313,5 +316,56 @@ export function testCommandLab(
     expect(lab()?.querySelector('[role="alert"]')?.textContent).toBe("Computer is updating.");
     await act(async () => action()!.click());
     expect(lab()?.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("D: translates Confirm and all Freefall strings using the Italian Koala catalog", async () => {
+    const previousLocale = i18n.locale;
+    i18n.loadAndActivate({
+      locale: "it",
+      messages: Object.fromEntries(
+        Object.entries(catalog.it).map(([id, entry]) => [id, entry.translation]),
+      ),
+    });
+    try {
+      for (const [message, context, expected] of [
+        ["Test command", undefined, "Comando di prova"],
+        ["Proposed action", undefined, "Azione proposta"],
+        ["Scroll down one screen", undefined, "Scorri giù di una schermata"],
+        ["Scroll down", undefined, "Scorri giù"],
+        ["Proposal cancelled", undefined, "Proposta annullata"],
+        ["Stop", "computer command preview", "Stop"],
+        ["Confirm", "computer command preview", "Conferma"],
+        ["Could not run command", undefined, "Impossibile eseguire il comando"],
+      ] as const) {
+        expect(t({ message, ...(context ? { context } : {}) })).toBe(expected);
+      }
+
+      const confirmButton = () =>
+        lab()?.querySelector<HTMLButtonElement>('[data-command-action="confirm"]');
+      const stopButton = () =>
+        lab()?.querySelector<HTMLButtonElement>('[data-command-action="stop"]');
+      const props: Props = {
+        computer: { ...computer, kind: "docker", mode: "team" },
+        embeddedScreenUrl: view,
+        screenFrameKey: "0:0",
+        onConfirmCommand: vi.fn(async () => {
+          throw new Error("");
+        }),
+      };
+      await render(props);
+      await act(async () => action()!.click());
+      expect(confirmButton()?.textContent).toBe("Conferma");
+      expect(stopButton()?.textContent).toBe("Stop");
+
+      await act(async () => {
+        confirmButton()!.click();
+        await Promise.resolve();
+      });
+      expect(lab()?.querySelector('[role="alert"]')?.textContent).toBe(
+        "Impossibile eseguire il comando",
+      );
+    } finally {
+      i18n.activate(previousLocale || "en");
+    }
   });
 }

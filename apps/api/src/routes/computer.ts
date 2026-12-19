@@ -651,6 +651,13 @@ export function computerRoutes(ctx: RouterContext) {
               });
               return claimed.count === 1;
             },
+            renewClaim: async (computerId, leaseId, expiresAt) => {
+              const renewed = await deps.prisma.computer.updateMany({
+                where: { id: computerId, controlLeaseId: leaseId },
+                data: { controlLeaseExpiresAt: expiresAt },
+              });
+              return renewed.count === 1;
+            },
             releaseClaim: async (computerId, leaseId) => {
               await deps.prisma.computer.updateMany({
                 where: { id: computerId, controlLeaseId: leaseId },
@@ -659,9 +666,9 @@ export function computerRoutes(ctx: RouterContext) {
             },
             wakeableRef: (computer) => wakeableComputerRef(deps.prisma, computer),
             sandbox: deps.sandbox,
-            actionContext: (actor, botId, abortSignal) => ({
+            actionContext: (actor, botId, stepSignal) => ({
               ...computerContext(actor, botId, "input"),
-              ...(abortSignal ? { signal: abortSignal } : {}),
+              signal: stepSignal,
             }),
             recordAudit: async ({
               spaceId,
@@ -671,13 +678,14 @@ export function computerRoutes(ctx: RouterContext) {
               command,
               userId,
               status,
+              completedSteps,
             }) => {
               await deps.events.append({
                 spaceId,
                 threadId,
                 botId,
                 type: "computer.command.confirmed",
-                payload: { computerId, command, userId, status },
+                payload: { computerId, command, userId, status, completedSteps },
               });
             },
             touchComputer: async (computerId) => {

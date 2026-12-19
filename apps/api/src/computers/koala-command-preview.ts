@@ -7,17 +7,29 @@ import type {
   SandboxProvider,
 } from "@rakazo/adapter-kit";
 import type { Actor, ComputerState } from "@rakazo/contracts";
-import { ClientError, CONFIRMED_COMMAND_LEASE_PREFIX } from "@rakazo/core";
+import {
+  ClientError,
+  CONFIRMED_COMMAND_LEASE_PREFIX,
+  deadlineSignal,
+  withAbort,
+} from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 
 export { CONFIRMED_COMMAND_LEASE_PREFIX };
 export const CONFIRMED_COMPUTER_COMMANDS = ["scroll_down"] as const;
 export type ConfirmedComputerCommand = (typeof CONFIRMED_COMPUTER_COMMANDS)[number];
-export type ConfirmedCommandStatus = "completed" | "cancelled";
+export type ConfirmedCommandStatus = "completed" | "stopped" | "cancelled";
 export type ConfirmedCommandAuditStatus = ConfirmedCommandStatus | "failed";
 
-/** Short-lived exclusive claim while a single confirmed command runs. */
+/** Number of single-tick scroll steps so Stop can interrupt between steps. */
+export const CONFIRMED_SCROLL_STEPS = 3;
+
+/** Per-step deadline so a hung supervisor never holds the computer indefinitely. */
+export const CONFIRMED_COMMAND_STEP_TIMEOUT_MS = 30_000;
+
+/** Short-lived exclusive claim TTL, renewed while the command is still running. */
 const CONFIRMED_COMMAND_LEASE_MS = 15_000;
+const CONFIRMED_COMMAND_RENEW_MS = 5_000;
 
 export function commandPreviewEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.KOALA_PILOT === "1" && env.KOALA_COMPUTER_LAB === "1";
@@ -61,6 +73,7 @@ export interface ConfirmedCommandComputer {
 
 export interface ConfirmedCommandDeps {
   env?: NodeJS.ProcessEnv;
+  stepTimeoutMs?: number;
   getBot: (
     actor: Actor,
     botId: string,
@@ -87,10 +100,11 @@ export interface ConfirmedCommandDeps {
     leaseId: string;
     expiresAt: Date;
   }) => Promise<boolean>;
+  renewClaim: (computerId: string, leaseId: string, expiresAt: Date) => Promise<boolean>;
   releaseClaim: (computerId: string, leaseId: string) => Promise<void>;
   wakeableRef: (computer: ConfirmedCommandComputer) => Promise<ComputerRef>;
   sandbox: Pick<SandboxProvider, "act">;
-  actionContext: (actor: Actor, botId: string, signal?: AbortSignal) => AdapterContext;
+  actionContext: (actor: Actor, botId: string, signal: AbortSignal) => AdapterContext;
   recordAudit?: (input: {
     spaceId: string;
     threadId: string;
@@ -99,14 +113,16 @@ export interface ConfirmedCommandDeps {
     command: ConfirmedComputerCommand;
     userId: string;
     status: ConfirmedCommandAuditStatus;
+    completedSteps: number;
   }) => Promise<void>;
   touchComputer: (computerId: string) => Promise<void>;
   scheduleSleep: (computerId: string) => void;
 }
 
 /**
- * Executes one bounded, explicitly confirmed command on a running remote team or private computer,
- * reusing the existing Space/private-bot permissions, control checks, atomic claim and sandbox.act.
+ * Executes one bounded, explicitly confirmed command on a running remote team or private computer.
+ * Runs in single-tick steps with a per-step deadline, aborts on deadline or claim loss, lets an
+ * in-flight tick settle under the claim on Stop before releasing, and audits the real outcome.
  */
 export async function executeConfirmedComputerCommand(
   deps: ConfirmedCommandDeps,
@@ -122,6 +138,7 @@ export async function executeConfirmedComputerCommand(
     bot = await deps.getBot(actor, input.botId);
   }
   const computer = bot.computer;
+  let completedSteps = 0;
   const audit = async (status: ConfirmedCommandAuditStatus) => {
     if (!bot.thread || !computer || !deps.recordAudit) return;
     await deps.recordAudit({
@@ -132,6 +149,7 @@ export async function executeConfirmedComputerCommand(
       command: input.command,
       userId: actor.userId,
       status,
+      completedSteps,
     });
   };
   const fail = async (error: unknown): Promise<never> => {
@@ -165,6 +183,7 @@ export async function executeConfirmedComputerCommand(
     return fail(new ClientError("CONFLICT", "Computer is busy."));
   }
   if (signal?.aborted) {
+    await audit("cancelled");
     return { status: "cancelled" as const };
   }
   const leaseId = `${CONFIRMED_COMMAND_LEASE_PREFIX}${randomUUID()}`;
@@ -178,43 +197,77 @@ export async function executeConfirmedComputerCommand(
   if (!claimed) {
     return fail(new ClientError("CONFLICT", "Computer is busy."));
   }
-  let status: ConfirmedCommandStatus = "cancelled";
+  let claimLost = false;
+  const claimAbort = new AbortController();
+  const verifyClaim = async (): Promise<boolean> => {
+    const renewed = await bestEffort(
+      "renew confirmed command claim",
+      deps.renewClaim(computer.id, leaseId, new Date(Date.now() + CONFIRMED_COMMAND_LEASE_MS)),
+    );
+    if (renewed !== true) {
+      claimLost = true;
+      claimAbort.abort(new Error("Confirmed command claim lost"));
+      return false;
+    }
+    return true;
+  };
+  const renewTimer = setInterval(() => {
+    void verifyClaim();
+  }, CONFIRMED_COMMAND_RENEW_MS);
+  const stepTimeoutMs = deps.stepTimeoutMs ?? CONFIRMED_COMMAND_STEP_TIMEOUT_MS;
+  let sentSteps = 0;
   let runError: unknown;
   let failed = false;
   try {
-    if (!signal?.aborted) {
+    if (!signal?.aborted && !claimLost) {
       const ref = await deps.wakeableRef(computer);
-      if (!signal?.aborted) {
+      for (let step = 0; step < CONFIRMED_SCROLL_STEPS; step += 1) {
+        if (signal?.aborted || claimLost) break;
+        if (step > 0 && !(await verifyClaim())) break;
+        if (signal?.aborted || claimLost) break;
+        // Leave the Stop request signal out of stepSignal so an in-flight tick settles under the
+        // claim before release; Stop prevents the remaining steps from starting.
+        const stepSignal = AbortSignal.any([deadlineSignal(stepTimeoutMs), claimAbort.signal]);
+        sentSteps += 1;
         try {
-          await deps.sandbox.act(
-            ref,
-            {
-              actions: [{ kind: "scroll", direction: "down", amount: 3 }],
-              observe: false,
-            },
-            deps.actionContext(actor, bot.id, signal),
+          await withAbort(
+            deps.sandbox.act(
+              ref,
+              {
+                actions: [{ kind: "scroll", direction: "down", amount: 1 }],
+                observe: false,
+              },
+              deps.actionContext(actor, bot.id, stepSignal),
+            ),
+            stepSignal,
           );
-          status = signal?.aborted ? "cancelled" : "completed";
+          completedSteps += 1;
         } catch (error) {
-          if (!signal?.aborted) {
-            failed = true;
-            runError = error;
-          } else {
-            status = "cancelled";
-          }
+          if (claimLost) break;
+          failed = true;
+          runError = error;
+          break;
         }
+        if (signal?.aborted || claimLost) break;
       }
     }
   } catch (error) {
     failed = true;
     runError = error;
   } finally {
+    clearInterval(renewTimer);
     await bestEffort("release confirmed command claim", deps.releaseClaim(computer.id, leaseId));
   }
   if (failed) {
     return fail(runError);
   }
-  if (status === "completed") {
+  const status: ConfirmedCommandStatus =
+    completedSteps === CONFIRMED_SCROLL_STEPS
+      ? "completed"
+      : sentSteps > 0 || claimLost
+        ? "stopped"
+        : "cancelled";
+  if (completedSteps > 0) {
     await deps.touchComputer(computer.id);
     deps.scheduleSleep(computer.id);
   }
