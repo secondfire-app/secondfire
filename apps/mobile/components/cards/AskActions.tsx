@@ -27,6 +27,7 @@ export function AskActions({
   actions,
   site,
   approval,
+  computerProposal, // SECONDFIRE: command-lab
   instructions,
   routineUpdate,
   disabled,
@@ -39,6 +40,7 @@ export function AskActions({
   actions: AskAction[];
   site?: string;
   approval: boolean;
+  computerProposal?: boolean; // SECONDFIRE: command-lab
   instructions?: string;
   routineUpdate?: boolean;
   disabled?: boolean;
@@ -146,7 +148,7 @@ export function AskActions({
             );
           const label =
             (routineUpdate && routineApprovalActionLabel(action.id)) ||
-            askActionLabel(action, { approval, site });
+            askActionLabel(action, { approval, site, computerProposal }); // SECONDFIRE: command-lab
           if (approval)
             return (
               <NativeActionButton

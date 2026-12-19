@@ -54,6 +54,7 @@ import {
   isSettledApproval,
   SettledApprovalRow,
 } from "../cards/SettledApprovalRow";
+import { SecondfireAskProposalBadge } from "../cards/secondfire-ask-proposal-badge"; // SECONDFIRE: command-lab
 import { ToolQuestionCard } from "../cards/ToolQuestionCard";
 import { AttachmentFile } from "../media/attachment-file";
 import { AudioAttachment } from "../media/audio-attachment";
@@ -474,7 +475,12 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
         {isSettledApproval(askBlock) ? (
           <SettledApprovalRow
             askBlock={askBlock}
-            statusLabel={formatApprovalAnswer(askBlock.answer, askBlock.actions, true)}
+            statusLabel={formatApprovalAnswer(
+              askBlock.answer,
+              askBlock.actions,
+              true,
+              askBlock.computerProposal, // SECONDFIRE: command-lab
+            )}
             tokens={tokens}
             actionProps={actionProps}
           />
@@ -501,6 +507,8 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
               <ChangeUndo block={askBlock} />
             ) : (
               <>
+                {/* SECONDFIRE: command-lab */}
+                <SecondfireAskProposalBadge block={askBlock} />
                 {askBlock.text ? (
                   <AskTitle
                     block={askBlock}
@@ -576,6 +584,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                             askBlock.answer,
                             askBlock.actions,
                             isApprovalAskBlock(askBlock),
+                            askBlock.computerProposal, // SECONDFIRE: command-lab
                           )}
                   </Text>
                 ) : question && canAnswer ? null : canAnswer && onAnswer ? (
@@ -583,6 +592,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                     actions={askBlock.actions}
                     site={askBlock.site}
                     approval={isApprovalAskBlock(askBlock)}
+                    computerProposal={askBlock.computerProposal} // SECONDFIRE: command-lab
                     instructions={askBlock.instructionUpdate?.after}
                     routineUpdate={Boolean(askBlock.routineUpdate)}
                     accessibilityActions={actionProps.accessibilityActions}

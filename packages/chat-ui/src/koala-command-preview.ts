@@ -1,3 +1,9 @@
+export {
+  activeBotProposal,
+  type BotProposalSession,
+  syncBotProposalSession,
+} from "./secondfire-computer-proposal.js";
+
 export type PreviewState = "ready" | "proposed" | "running" | "stopped";
 
 export type PreviewEvent = "propose" | "confirm" | "complete" | "stop";

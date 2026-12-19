@@ -40,8 +40,7 @@ import {
   approvalRequestRoute,
   approvalRoutesMatch,
   boundDirectApprovalDetails,
-  DENIED_ACTION_ERROR,
-  resolveDuplicateEffectGate,
+  resolveDuplicateEffectGate, // SECONDFIRE: command-lab
   settleUncertainEffect,
   uncertainEffectResult,
 } from "../../approvals/approval-effect.js";
@@ -98,6 +97,7 @@ import {
   userComputerCallRefusal,
   userComputerGate,
 } from "./run-tools-user-computer.js";
+import * as freefallGate from "./secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
 
 export type AppliedEffect = Awaited<ReturnType<typeof recordEffect>>;
 
@@ -351,7 +351,10 @@ export async function gateToolCall(
   const { purchase, cardUse, loginUse } = request;
   // Saved logins that ask first require the owner on every use, like saved cards.
   const paying = Boolean(purchase) || Boolean(cardUse) || Boolean(loginUse);
+  const freefall = freefallGate.checkFreefallAction(ctx, name, args); // SECONDFIRE: command-lab
+  if (typeof freefall === "object") return { result: freefall }; // SECONDFIRE: command-lab
   const requiresApprovalByDefault =
+    freefall ||
     request.heldForApproval ||
     paying ||
     unattendedWatch ||
@@ -373,7 +376,7 @@ export async function gateToolCall(
   // A reviewed call still fails closed when its review errors, and keeps its approval key.
   const gated = requiresApprovalByDefault || reviewOnly;
   // In Ask and Auto these ask a person every time, whatever started the run.
-  const mandatoryInAnyRun = paying || unattendedWatch || explicitApproval;
+  const mandatoryInAnyRun = paying || unattendedWatch || explicitApproval || freefall; // SECONDFIRE: command-lab
   // Outside text may have asked for these, so an Always allow rule saved for calls the owner asked
   // for does not skip them; they still go through the approval mode.
   const ignoresAllowRules = routineWrittenAfterOutside || request.ignoresAllowRules;
@@ -454,7 +457,7 @@ export async function gateToolCall(
         // A suggested rule changes what the owner approves, so it waits for them even in Never ask.
         mode: name === SUGGEST_APPROVAL_RULE && mode === "never" ? "ask" : mode,
         mandatory: mandatoryInAnyRun,
-        everyMode: toolAsksInEveryMode(name),
+        everyMode: toolAsksInEveryMode(name) || freefall, // SECONDFIRE: command-lab
         steerable:
           mode === "never" &&
           (outsideScreenshot ||
@@ -631,7 +634,7 @@ export async function gateToolCall(
           select: { request: true, result: true },
         })
       ).flatMap((effect) =>
-        effect.result == null &&
+        freefallGate.freefallRepeatDenied(freefall, effect.result) && // SECONDFIRE: command-lab
         (!pageAction ||
           purchaseApprovalOf(
             (effect.request as { purchaseApproval?: unknown } | null)?.purchaseApproval,
@@ -651,7 +654,7 @@ export async function gateToolCall(
       where: { id: applied.effect.id, status: approvalEffectStatusSources("denied") },
       data: { status: "denied", result: { refused: "repeat" } },
     });
-    return { result: refusal("action_denied_repeat", DENIED_ACTION_ERROR) };
+    return { result: refusal("action_denied_repeat", freefallGate.freefallRepeatError(freefall)) }; // SECONDFIRE: command-lab
   }
 
   // The effect pins the prompt used for the preview. Auto Review and the eventual write must
@@ -734,13 +737,14 @@ export async function gateToolCall(
     summary: request.fleetSummary,
     batch: connectorTool?.batch,
     // A standing rule from this card would allow attachments without changing screen permissions.
-    onceOnly: asksEveryTime || explicitApproval || attachesScreenshot,
+    onceOnly: asksEveryTime || explicitApproval || attachesScreenshot || freefall, // SECONDFIRE: command-lab
     outgoingDraft: connectorTool?.outgoingDraft,
     allowOutgoingDraft:
       Boolean(connectorTool?.outgoingDraft || connectorTool?.batch?.outgoingDrafts) &&
       ctx.source.ownerStartedRun &&
       !ctx.source.messagingChannelRun &&
       !ctx.thread.groupId,
+    ...freefallGate.freefallCardOptions(freefall, ctx), // SECONDFIRE: command-lab
   };
 
   if (applied?.duplicate) {
@@ -772,7 +776,7 @@ export async function gateToolCall(
           return { result: gate.result, replayed: true };
         }
       } else {
-        return { result: gate.result, replayed: true };
+        return { result: freefallGate.mapDenied(freefall, gate.result), replayed: true }; // SECONDFIRE: command-lab
       }
     }
     if (gate.action === "paused") {
@@ -957,6 +961,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
         trigger: run.trigger,
         runId,
         effectId: applied!.effect.id,
+        expireAfterMs: freefallGate.freefallExpiryMs(card.freefallProposal), // SECONDFIRE: command-lab
       });
     },
     blocks: [

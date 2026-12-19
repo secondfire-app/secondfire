@@ -24,6 +24,7 @@ import {
   USER_COMPUTER_SCREEN_TOOLS,
   userComputerAppName,
 } from "../computers/host/user-computer-tools.js";
+import { buildFreefallProposalAskBlock } from "../runs/tools/secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
 
 export const MAX_APPROVAL_SUMMARY_LENGTH = 500;
 export const MAX_APPROVAL_DETAIL_LENGTH = 4_000;
@@ -73,6 +74,9 @@ export type ApprovalCardOptions = {
   onceOnly?: boolean;
   outgoingDraft?: ConnectorTool["outgoingDraft"];
   allowOutgoingDraft?: boolean;
+  // SECONDFIRE: command-lab
+  freefallProposal?: boolean;
+  elementLabels?: ReadonlyMap<string, string>;
 };
 
 export function buildApprovalAskBlock(
@@ -86,6 +90,10 @@ export function buildApprovalAskBlock(
   const draft = options?.allowOutgoingDraft
     ? outgoingDraftForApproval(options, args, secrets)
     : undefined;
+  // SECONDFIRE: command-lab
+  if (options?.freefallProposal && !draft) {
+    return buildFreefallProposalAskBlock(effectId, toolName, args, secrets, options.elementLabels);
+  }
   if (draft) {
     const reviewReason = options?.reviewReason?.trim();
     return {
@@ -124,6 +132,7 @@ export function buildApprovalAskBlock(
     return {
       kind: "ask",
       approvalEffectId: effectId,
+      ...(options.freefallProposal ? { computerProposal: true as const } : {}), // SECONDFIRE: command-lab
       text: truncate(redactSecrets(options.summary.title, secrets), MAX_APPROVAL_SUMMARY_LENGTH),
       detail: reason ? `${reason}\n${lines}` : lines,
       detailFormat: toolName === "set_child_instructions" ? "code" : "text",

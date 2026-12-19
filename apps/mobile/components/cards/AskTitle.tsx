@@ -54,6 +54,7 @@ export function AskTitle({
     onAnswer &&
     block.status !== "answered" &&
     !block.instructionUpdate &&
+    !block.computerProposal && // SECONDFIRE: command-lab
     isApprovalAskBlock(block);
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 4 }}>

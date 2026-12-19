@@ -56,6 +56,7 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import type { RouterDeps } from "../router.js";
 import { computerContext } from "../routes/shared.js";
 import { resolveComputerWork, toComputerStatus } from "./computer-status.js";
+import { loadPendingComputerProposal } from "./secondfire-pending-proposal.js"; // SECONDFIRE: command-lab
 
 /** What changing who controls a screen needs. */
 type ControlDeps = Pick<RouterDeps, "prisma" | "events" | "jobs" | "sandbox">;
@@ -158,7 +159,8 @@ export async function computerStatus(
         controlHolder: "none",
         homeRevision: "empty",
       });
-  const [work, shared, repairWork] = await Promise.all([
+  // SECONDFIRE: command-lab
+  const [work, shared, repairWork, pendingProposal] = await Promise.all([
     resolveComputerWork(deps.prisma, {
       computer: bot.computer,
       botId,
@@ -172,8 +174,21 @@ export async function computerStatus(
         botId,
         sandboxKindCapabilities(bot.computer.kind).inPlaceUpdate,
       ),
+    // SECONDFIRE: command-lab
+    loadPendingComputerProposal(deps.prisma, {
+      botId,
+      spaceId: actor.spaceId,
+      viewerId: actor.userId,
+    }),
   ]);
-  const status = toComputerStatus(botId, computer, work, shared, actor.userId);
+  // SECONDFIRE: command-lab
+  const status = toComputerStatus(
+    botId,
+    computer,
+    pendingProposal ? { ...work, pendingProposal } : work,
+    shared,
+    actor.userId,
+  );
   if (
     bot.computer?.state === "running" &&
     bot.computer.providerRef &&

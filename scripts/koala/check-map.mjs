@@ -4,9 +4,9 @@ import { gitEnvironment } from "../git-environment.mjs";
 const mapPath = "docs/koala/MAP.md";
 const upstreamPath = "docs/koala/UPSTREAM";
 const marker =
-  /^\s*(?:\/\/|#|--|<!--|\/\*|\{\/\*)\s*KOALA:\s*([^\s*<>}]+)(?:\s*(?:\*\/\}|\*\/|-->)\s*)?$/;
+  /^\s*(?:\/\/|#|--|<!--|\/\*|\{\/\*)\s*(?:KOALA|SECONDFIRE):\s*([^\s*<>}]+)(?:\s*(?:\*\/\}|\*\/|-->)\s*)?$/;
 const diffOptions = ["--no-renames", "--no-color", "--no-ext-diff", "--no-textconv"];
-const trailingMarker = /\S[ \t]+\/\/\s*KOALA:\s*([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const trailingMarker = /\S[ \t]+\/\/\s*(?:KOALA|SECONDFIRE):\s*([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const markerDistance = 3;
 const env = gitEnvironment();
 
@@ -55,7 +55,10 @@ function tree(ref) {
 
 function readMarkers(features, errors) {
   const byPath = new Map();
-  const output = git(["grep", "-I", "-n", "-z", "-F", "KOALA:", "HEAD", "--"], [0, 1]);
+  const output = git(
+    ["grep", "-I", "-n", "-z", "-F", "-e", "KOALA:", "-e", "SECONDFIRE:", "HEAD", "--"],
+    [0, 1],
+  );
   // With -z the path may contain spaces, tabs, or newlines.
   for (const [, path, line, content] of output.matchAll(/HEAD:([^\0]+)\0(\d+)\0([^\n]*)\n/g)) {
     const text = content.trimEnd();

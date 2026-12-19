@@ -84,6 +84,7 @@ import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { screenOpeningTool } from "./run-tool-selection.js";
 import { shellCwdMissingError, shellNoDisplayNotice } from "./run-tools-computer.prompt.js";
+import { rememberBrowserElementLabels } from "./secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
 
 function appendComputerCommand(ctx: RunContext, payload: ComputerCommand) {
   const { deps, run, runId, bot, thread } = ctx;
@@ -277,6 +278,7 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
     if (result.url) ctx.state.pageUrl = result.url;
     if (unsure) ctx.state.pageUrlUncertain = true;
     else if (result.url) ctx.state.pageUrlUncertain = false;
+    rememberBrowserElementLabels(ctx, result); // SECONDFIRE: command-lab
     return result;
   };
   const pageUrlTrackingBrowser: BrowserProvider = {

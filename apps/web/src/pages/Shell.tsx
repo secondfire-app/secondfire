@@ -46,6 +46,7 @@ import { useComposerActions } from "./shell/composer/use-composer-actions";
 import { useComposerMentions } from "./shell/composer/use-composer-mentions";
 import { useComposerModelShortcuts } from "./shell/composer/use-composer-model-shortcuts";
 import { ComputerPanel } from "./shell/computers/computer-panel";
+import { answerWebComputerProposal } from "./shell/computers/secondfire-proposal-panel"; // SECONDFIRE: command-lab
 import { useComputerControls, useComputerState } from "./shell/computers/use-computer";
 import { HostComputerPrompt } from "./shell/host-computer-prompt";
 import { usePointAsk } from "./shell/point-ask/use-point-ask";
@@ -932,6 +933,10 @@ function SpaceShell({
                 setBootstrapMe((prev) => (prev ? { ...prev, sandboxProvider } : prev));
                 computerControls.holdComputerRecovery();
               }}
+              // SECONDFIRE: command-lab
+              onAnswerProposal={(p, a) =>
+                answerWebComputerProposal(rpc, active.id, p, a, () => refreshThread(active.id))
+              }
               onOpenComputerSettings={
                 bootstrapMe?.computerSettingsEnabled === true
                   ? () => openSettings("computer")
@@ -1038,6 +1043,17 @@ function SpaceShell({
             rpc.computer
               .confirmCommand({ botId: computerBot.id, command: "scroll_down" }, { signal })
               .then(() => undefined)
+          }
+          // SECONDFIRE: command-lab
+          onAnswerProposal={(p, a) =>
+            answerWebComputerProposal(rpc, computerBot.id, p, a, () =>
+              active?.id === computerBot.id
+                ? refreshThread(computerBot.id)
+                : rpc.computer.status({ botId: computerBot.id }).then((s) => {
+                    computerState.commitComputer(s);
+                    computerState.cacheComputerFor(computerBot.id, { computer: s });
+                  }),
+            )
           }
           onStart={() => void openComputer(computerBot.id)}
           onRefreshTeaching={refreshActiveTeaching}

@@ -1,7 +1,13 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useComputerPreviewHint } from "@rakazo/chat-ui/computer-preview"; // KOALA: agent-desktop
-import type { Bot, ComputerReleaseReason, ComputerStatus, TaughtSkill } from "@rakazo/contracts";
+import type {
+  Bot,
+  ComputerProposal,
+  ComputerReleaseReason,
+  ComputerStatus,
+  TaughtSkill,
+} from "@rakazo/contracts"; // SECONDFIRE: command-lab
 import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
 import { computerLabel } from "@rakazo/i18n/computer-usage";
 import { BotAvatar, Button } from "@rakazo/ui-web";
@@ -53,6 +59,7 @@ type ComputerOverlayProps = {
   onRelease: (reason?: ComputerReleaseReason) => Promise<void>;
   onTakeControl: () => void;
   onConfirmCommand?: (signal: AbortSignal) => Promise<void>; // KOALA: command-lab
+  onAnswerProposal?: (proposal: ComputerProposal, answer: "allow" | "deny") => Promise<void>; // SECONDFIRE: command-lab
   onStart: () => void;
   onRefreshTeaching: () => Promise<void>;
   onComputerRestarted?: () => Promise<void>;
@@ -81,6 +88,7 @@ export function ComputerOverlay({
   onRelease,
   onTakeControl,
   onConfirmCommand, // KOALA: command-lab
+  onAnswerProposal, // SECONDFIRE: command-lab
   onStart,
   onRefreshTeaching,
   onComputerRestarted,
@@ -225,12 +233,14 @@ export function ComputerOverlay({
         {/* KOALA: command-lab */}
         <CommandLab
           active={preview && !heldScreen && !composerRunning && !booting && !teachBusy}
+          botProposalAllowed={!hasControl && !recordingSkill} // SECONDFIRE: command-lab
           computer={computer}
           botId={bot.id}
           url={embeddedScreenUrl}
           hasControl={hasControl}
           frameKey={screenFrameKey}
           onConfirm={onConfirmCommand}
+          onAnswerProposal={onAnswerProposal} // SECONDFIRE: command-lab
         />
         {sendError ? (
           <div

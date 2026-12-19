@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import type { Bot, ComputerStatus } from "@rakazo/contracts";
+import type { Bot, ComputerProposal, ComputerStatus } from "@rakazo/contracts"; // SECONDFIRE: command-lab
 import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { HardDrive, Maximize2, X } from "lucide-react";
@@ -11,6 +11,7 @@ import { PreviewStatus } from "../../../components/computers/koala-computer-prev
 import { runsOnUserMachine } from "../../../lib/computers/computer-sandbox";
 import { screenFrames, screenIframeSandbox } from "../../../lib/computers/computer-screen";
 import { DesktopKindEmptyState } from "./computer-view";
+import { SecondfireProposalPanel } from "./secondfire-proposal-panel"; // SECONDFIRE: command-lab
 
 type ComputerPanelProps = {
   bot: Bot;
@@ -35,12 +36,14 @@ type ComputerPanelProps = {
   cleaningUpDisk?: boolean;
   onCleanUpDisk?: () => void;
   onDismissDiskWarning?: () => void;
+  onAnswerProposal?: (proposal: ComputerProposal, answer: "allow" | "deny") => Promise<void>; // SECONDFIRE: command-lab
 };
 
 export function ComputerPanel({
   cleaningUpDisk,
   onCleanUpDisk,
   onDismissDiskWarning,
+  onAnswerProposal, // SECONDFIRE: command-lab
   ...props
 }: ComputerPanelProps) {
   const percent = props.computer?.diskFullPercent;
@@ -49,6 +52,13 @@ export function ComputerPanel({
   return (
     <>
       <ComputerPreview {...props} />
+      {/* SECONDFIRE: command-lab */}
+      <SecondfireProposalPanel
+        botId={props.bot.id}
+        computer={props.computer}
+        computerOpen={props.computerOpen}
+        onAnswerProposal={onAnswerProposal}
+      />
       {warn && (
         <div
           data-testid="computer-disk-warning"

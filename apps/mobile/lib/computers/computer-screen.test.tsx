@@ -1763,5 +1763,73 @@ describe("computer screen", () => {
       await settle();
       expect(view.textContent).toContain("Computer is updating.");
     });
+
+    // SECONDFIRE: command-lab
+    it("shows a live bot proposal inline and in the modal on iPhone, answers via threads/answer, and keeps Stop across reload", async () => {
+      const viewUrl = "https://api.example.test/novnc/session/view/token-1/embed.html";
+      const renewedUrl = "https://api.example.test/novnc/session/view/token-2/embed.html";
+      const proposal = {
+        approvalEffectId: "eff-1",
+        runId: "run-1",
+        threadId: "thread-1",
+        messageId: "msg-1",
+        text: "Salva il file report.txt",
+        detail: "Percorso: notes/report.txt\n\nriga 1\nriga 2\nriga 3\nriga 4 finale",
+        detailFormat: "code" as const,
+      };
+      let currentUrl = viewUrl;
+      let currentStatus: ComputerStatus = {
+        ...labStatus("team"),
+        busyBotName: "Ada",
+        pendingProposal: proposal,
+      };
+      rpc.mockImplementation((method: string) => {
+        if (method === "computer/status" || method === "computer/boot") {
+          return Promise.resolve(currentStatus);
+        }
+        if (method === "computer/screenUrl") return Promise.resolve({ url: currentUrl });
+        if (method === "threads/answer") return Promise.resolve({ ok: true });
+        return Promise.resolve({});
+      });
+
+      const view = await render();
+      expect(view.textContent).toContain("Salva il file report.txt");
+      expect(view.textContent).toContain("riga 4 finale");
+      await act(async () => buttonByLabel(view, "Confirm")?.click());
+      await settle();
+      expect(calls("threads/answer")[0]?.[1]).toMatchObject({
+        botId: "bot-1",
+        runId: "run-1",
+        messageId: "msg-1",
+        approvalEffectId: "eff-1",
+        answer: "allow",
+      });
+
+      // Open full-screen modal while bot is busy -> proposal appears with Confirm and Stop.
+      await act(async () =>
+        view.querySelector<HTMLButtonElement>('[aria-label="Open computer"]')?.click(),
+      );
+      await settle();
+      expect(view.textContent).toContain("Salva il file report.txt");
+      expect(view.textContent).toContain("riga 4 finale");
+
+      // Tapping Stop answers deny and persists Proposal cancelled across reload.
+      currentStatus = { ...labStatus("team"), busyBotName: "Ada", pendingProposal: undefined };
+      await act(async () => buttonByLabel(view, "Stop")?.click());
+      await settle();
+      expect(calls("threads/answer")[1]?.[1]).toMatchObject({
+        approvalEffectId: "eff-1",
+        answer: "deny",
+      });
+      expect(view.textContent).toContain("Proposal cancelled");
+
+      currentUrl = renewedUrl;
+      foreground.value = false;
+      await render();
+      foreground.value = true;
+      await render();
+      await settle();
+      expect(view.textContent).toContain("Proposal cancelled");
+    });
   });
 });

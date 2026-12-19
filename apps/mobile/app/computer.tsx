@@ -41,6 +41,7 @@ import { ComputerKeyboardBar } from "../components/computers/computer-keyboard-b
 import { ComputerModePicker } from "../components/computers/computer-mode-picker";
 import { MobileCommandPreview } from "../components/computers/koala-command-preview"; // KOALA: command-lab
 import { PreviewBadge, PreviewSurface } from "../components/computers/koala-computer-preview"; // KOALA: agent-desktop
+import { SecondfireProposalCard } from "../components/computers/secondfire-proposal-card"; // SECONDFIRE: command-lab
 import { GlassIconButton } from "../components/native/glass-icon-button";
 import { NativeActionButton } from "../components/native/native-action-button";
 import { currentApiBase, rpc } from "../lib/api/api";
@@ -68,6 +69,7 @@ import {
   NATIVE_COMPUTER_KEYBOARD_BOOT,
 } from "../lib/computers/computer-keyboard";
 import { createScreenRelink } from "../lib/computers/koala-screen-relink"; // KOALA: agent-desktop
+import { answerMobileComputerProposal } from "../lib/computers/secondfire-proposal-answer"; // SECONDFIRE: command-lab
 import { useComputerBoot } from "../lib/computers/use-computer-boot";
 import { tabletopLayout } from "../lib/layout/fold-layout";
 import { useFoldRegions } from "../lib/layout/fold-regions";
@@ -601,6 +603,16 @@ export default function Computer() {
           style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
         />
       </View>
+      {/* SECONDFIRE: command-lab */}
+      {botId ? (
+        <SecondfireProposalCard
+          botId={botId}
+          computer={computer}
+          hasControl={hasControl}
+          hidden={computerOpen}
+          onAnswerProposal={(p, a) => answerMobileComputerProposal(botId, p, a, refresh)}
+        />
+      ) : null}
       <View
         style={{
           marginTop: 16,
@@ -757,6 +769,7 @@ export default function Computer() {
             {botId ? (
               <MobileCommandPreview
                 active={preview && !booting && !switching && !releasing}
+                botProposalAllowed={!hasControl && !computer?.runsOnUserMachine} // SECONDFIRE: command-lab
                 computer={computer}
                 botId={botId}
                 url={loadedScreenUrl}
@@ -769,6 +782,7 @@ export default function Computer() {
                     { signal },
                   ).then(() => undefined)
                 }
+                onAnswerProposal={(p, a) => answerMobileComputerProposal(botId, p, a, refresh)} // SECONDFIRE: command-lab
               />
             ) : null}
             <View style={{ flex: 1, backgroundColor: tokens.card }}>
