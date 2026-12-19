@@ -1115,6 +1115,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/native/mac-apps/koala-Info.plist`
 - `apps/desktop/scripts/koala-build.mjs`
 - `apps/desktop/scripts/koala-build.test.mjs`
+- `apps/desktop/scripts/koala-verify-mac-release.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.test.ts`
