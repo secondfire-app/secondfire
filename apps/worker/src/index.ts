@@ -287,6 +287,7 @@ async function main() {
 
   const reconciler = createRunReconciler(
     {
+      analytics,
       prisma,
       secretStore: secrets,
       phoneCalls,
