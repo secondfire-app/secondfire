@@ -22,7 +22,10 @@ import { chunksOrIdle, IDLE_MS, idleAfter } from "./flusso.mjs";
 import { createReviewer } from "./revisione.mjs";
 
 // launchd sets it for this script alone.
-const DIR = process.env.KOALA_JOHNNY_DIR || join(homedir(), ".koala-manager", "johnny");
+const DIR =
+  process.env.SECONDFIRE_JOHNNY_DIR ||
+  process.env.KOALA_JOHNNY_DIR ||
+  join(homedir(), ".koala-manager", "johnny");
 const config = JSON.parse(readFileSync(join(DIR, "config.json"), "utf8"));
 const ORIGIN = new URL(config.origin).origin;
 const SPACE = String(config.spaceId);

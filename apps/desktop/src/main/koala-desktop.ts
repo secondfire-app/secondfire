@@ -6,9 +6,11 @@ import { migrateLegacyMacProfile } from "./koala-mac-profile-migration.js";
 let legacyMigrationDeferred = false;
 
 /** Package switches that turn off desktop services the Koala demo build does not ship. */
-export const updatesOff = () =>
-  process.env.KOALA_DESKTOP_UPDATES === "0" ||
-  (process.env.KOALA_DESKTOP_UPDATES === "1" && process.platform !== "darwin");
+export const updatesOff = () => {
+  const desktopUpdates =
+    process.env.SECONDFIRE_DESKTOP_UPDATES || process.env.KOALA_DESKTOP_UPDATES;
+  return desktopUpdates === "0" || (desktopUpdates === "1" && process.platform !== "darwin");
+};
 export const nativeStackOff = () => process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK === "1";
 export const localStackOff = () => process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK === "1";
 
@@ -104,10 +106,12 @@ export async function awaitLegacyAppClosed(): Promise<boolean> {
 }
 
 export function desktopDisplayName() {
-  return process.env.KOALA_PILOT === "1" ? "Secondfire" : app.name;
+  return (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"
+    ? "Secondfire"
+    : app.name;
 }
 export function configureAbout() {
-  if (process.env.KOALA_PILOT === "1")
+  if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1")
     app.setAboutPanelOptions({
       applicationName: desktopDisplayName(),
       applicationVersion: app.getVersion(),
@@ -116,7 +120,7 @@ export function configureAbout() {
 }
 
 export function developmentIcons() {
-  return process.env.KOALA_PILOT === "1"
+  return (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"
     ? path.resolve(app.getAppPath(), "../../packages/koala-brand/assets/desktop")
     : path.join(app.getAppPath(), "assets", "app-icons");
 }

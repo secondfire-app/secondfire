@@ -326,7 +326,8 @@ export function GeneralSettingsPanels({
         {/* KOALA: chat-send-queue */}
         <KoalaChatSendSetting />
         {/* KOALA: flames */}
-        {!import.meta.env.KOALA_PILOT && onBotAvatarSetChange ? (
+        {!(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
+        onBotAvatarSetChange ? (
           <SettingsRow
             label={<Trans>Bot style</Trans>}
             control={

@@ -9,7 +9,7 @@ export function PageLoading(props: React.ComponentPropsWithoutRef<"div">) {
     <div className="grid h-full place-items-center bg-background" {...props}>
       <span className="animate-in fade-in-0 fill-mode-both delay-500 duration-300 motion-reduce:animate-none">
         {/* KOALA: brand */}
-        {import.meta.env.KOALA_PILOT ? (
+        {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) ? (
           <SecondfireLogo size={48} loading label={t`Loading…`} />
         ) : (
           <Spinner

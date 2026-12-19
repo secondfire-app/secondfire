@@ -1,4 +1,4 @@
-import { ClientError } from "@rakazo/core";
+import { ClientError, isSecondfirePilot } from "@rakazo/core";
 import type { HeldLease } from "@rakazo/db";
 import { assertLeaseHeld, newSpaceMemoryContent, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -395,7 +395,7 @@ export async function eraseArkbrainAccount(
   userId: string,
   signal: AbortSignal,
 ) {
-  if (process.env.KOALA_PILOT !== "1") return;
+  if (!isSecondfirePilot()) return;
   const { prisma } = deps;
   try {
     await runAsSystem("erase the account's people from Arkbrain", async () => {

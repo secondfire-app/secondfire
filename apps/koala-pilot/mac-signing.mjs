@@ -6,9 +6,13 @@ import { promisify } from "node:util";
 const exec = promisify(execFile);
 
 export function signingIdentity(env = process.env) {
-  const keychain = env.KOALA_MAC_SIGNING_KEYCHAIN?.trim();
-  const identity = env.KOALA_MAC_SIGNING_IDENTITY?.trim();
-  const development = env.KOALA_MAC_APPLE_DEVELOPMENT_SHA1?.trim();
+  const keychain = (env.SECONDFIRE_MAC_SIGNING_KEYCHAIN || env.KOALA_MAC_SIGNING_KEYCHAIN)?.trim();
+  const identity = (env.SECONDFIRE_MAC_SIGNING_IDENTITY || env.KOALA_MAC_SIGNING_IDENTITY)?.trim();
+  const rawDev =
+    env.SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1 !== undefined
+      ? env.SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1
+      : env.KOALA_MAC_APPLE_DEVELOPMENT_SHA1;
+  const development = rawDev?.trim();
   if (development !== undefined) {
     if (keychain || identity || !/^[a-f0-9]{40}$/i.test(development)) {
       throw new Error(

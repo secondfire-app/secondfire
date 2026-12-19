@@ -76,7 +76,8 @@ export default function NewBot() {
   const modelCheck = useRef<Promise<boolean>>(Promise.resolve(false));
   const trimmed = name.trim();
   // KOALA: flames
-  const pilot = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
+  const pilot =
+    (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1";
   const identity = pilot ? look.id : newBotPreviewIdentity(avatarSet, look);
   const appearance = useMemo(
     () => (pilot ? newFlameInput(look, targetBots) : newBotLookInput(avatarSet, look)),

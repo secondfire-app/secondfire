@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { AdapterContext } from "@rakazo/adapter-kit";
+import { readSecondfireEnv } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { restrictedMemoryThreadIds, storedMessageBlocks } from "@rakazo/db";
 import { chatContent } from "../chat/content.js";
@@ -246,7 +247,7 @@ export async function searchMemory(
     scope ? [] : personalSources(prisma, actor, remote !== undefined),
   ]);
   const fingerprint =
-    process.env.KOALA_PILOT_FAKE_FINGERPRINTS === "1"
+    readSecondfireEnv("PILOT_FAKE_FINGERPRINTS") === "1"
       ? fakeFingerprint
       : (terms: string[]) => new Set(terms);
   const wanted = [...fingerprint(queryTerms)];

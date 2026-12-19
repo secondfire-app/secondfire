@@ -8,7 +8,9 @@ import { englishKoalaUpdateMessages } from "./updates/koala-update-messages.js";
 
 export type DesktopLocale = "en" | DesktopCatalogTag;
 const ENGLISH_MESSAGES: DesktopMessages =
-  process.env.KOALA_PILOT === "1" ? englishKoalaUpdateMessages : {}; // KOALA: distribution
+  (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"
+    ? englishKoalaUpdateMessages
+    : {}; // KOALA: distribution
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/;
 
 let activeLocale: DesktopLocale = "en";

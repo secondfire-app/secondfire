@@ -58,7 +58,7 @@ export function BotLookPicker({
   onChange: (value: string, identity?: string) => void;
 }) {
   // KOALA: flames
-  if (import.meta.env.KOALA_PILOT)
+  if (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)
     return <FlamePicker value={value} identity={identity} onChange={(v) => onChange(v)} />;
   const {
     photo,
@@ -234,7 +234,7 @@ export function AvatarStudioPopover({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // KOALA: flames
-  if (import.meta.env.KOALA_PILOT)
+  if (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)
     return <FlameEditor {...{ value, identity, status, size, onChange, disabled }} />;
 
   function generatePortrait() {

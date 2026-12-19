@@ -1,3 +1,4 @@
+import { isSecondfirePilot } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
 import { runAsSystemInTransaction } from "../database/row-security.js";
 
@@ -6,7 +7,7 @@ export async function stageClearedArkbrainMemory(
   target: { spaceId: string; threadId: string },
   generation: number,
 ) {
-  if (process.env.KOALA_PILOT !== "1") return;
+  if (!isSecondfirePilot()) return;
   await runAsSystemInTransaction(
     tx,
     "stage cleanup for the cleared Arkbrain conversation",

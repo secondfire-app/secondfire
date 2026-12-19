@@ -138,7 +138,8 @@ export default function General() {
     stale: [meRead.queryKey],
     onFailed: () => Alert.alert(t`Could not save`),
   });
-  const showAppIconPicker = process.env.EXPO_PUBLIC_KOALA_PILOT !== "1"; // KOALA: brand
+  const showAppIconPicker =
+    (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1"; // KOALA: brand
   const { data: appIcon } = useScreenQuery(appIconRead, { enabled: showAppIconPicker });
   const appearance = getCachedAppearancePreference();
   const saveTheme = useSaveTheme(); // KOALA: brand
@@ -291,7 +292,8 @@ export default function General() {
       </View>
 
       {/* KOALA: flames */}
-      {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && me ? (
+      {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1" &&
+      me ? (
         <View style={styles.section}>
           <AvatarPackPicker
             label={t`Bot style`}

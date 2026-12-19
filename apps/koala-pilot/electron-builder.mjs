@@ -18,7 +18,9 @@ const mark = "../../packages/koala-brand/assets/mobile/icon.png";
 // Electron uses this for the bundle filename, profile and Safe Storage service.
 const productName = "Secondfire";
 const scheme = KOALA_DESKTOP_SCHEME;
-const stack = process.env.KOALA_DESKTOP_STACK_DIR?.trim();
+const stack = (
+  process.env.SECONDFIRE_DESKTOP_STACK_DIR || process.env.KOALA_DESKTOP_STACK_DIR
+)?.trim();
 const stackFiles = ["docker-compose.images.yml", ".env.images.example"];
 if (stack) {
   if (!path.isAbsolute(stack)) throw new Error("KOALA_DESKTOP_STACK_DIR must be an absolute path.");
@@ -32,10 +34,13 @@ if (stack) {
 }
 
 export const desktopCloudUrl =
-  process.env.KOALA_DESKTOP_CLOUD_URL?.trim() || "https://secondfire.app";
+  (process.env.SECONDFIRE_DESKTOP_CLOUD_URL || process.env.KOALA_DESKTOP_CLOUD_URL)?.trim() ||
+  "https://secondfire.app";
 
 export const desktopComputerImage = process.env.RAKAZO_COMPUTER_IMAGE?.trim() ?? "";
-const updateUrl = desktopUpdateUrl(process.env.KOALA_DESKTOP_UPDATE_URL);
+const updateUrl = desktopUpdateUrl(
+  process.env.SECONDFIRE_DESKTOP_UPDATE_URL || process.env.KOALA_DESKTOP_UPDATE_URL,
+);
 const signing = signingIdentity();
 if (updateUrl && !signing) {
   throw new Error(
@@ -65,7 +70,9 @@ function desktopUpdateUrl(value) {
 }
 
 export const desktopDefines = {
+  "process.env.SECONDFIRE_PILOT": JSON.stringify("1"),
   "process.env.KOALA_PILOT": JSON.stringify("1"),
+  "process.env.SECONDFIRE_DESKTOP_UPDATES": JSON.stringify(updateUrl ? "1" : "0"),
   "process.env.KOALA_DESKTOP_UPDATES": JSON.stringify(updateUrl ? "1" : "0"),
   "process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK": JSON.stringify(nativeStack ? "" : "1"),
   "process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK": JSON.stringify(stack || nativeStack ? "" : "1"),

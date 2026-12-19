@@ -173,6 +173,9 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 - `docs/koala/`
 - `packages/testkit/src/git-test-env.ts`
 - `scripts/checks/koala-map.test.mjs`
+- `scripts/checks/koala-rename-ratchet.baseline.json`
+- `scripts/checks/koala-rename-ratchet.mjs`
+- `scripts/checks/koala-rename-ratchet.test.mjs`
 - `scripts/git-environment.mjs`
 - `scripts/koala/check-map.mjs`
 
@@ -218,9 +221,12 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `infra/secondfire-app/Caddyfile`
 - `infra/secondfire-app/docker-compose.yml`
 - `packages/adapters/src/server/messaging-startup.test.ts`
+- `packages/core/src/deployment/secondfire-env.test.ts`
+- `packages/core/src/deployment/secondfire-env.ts`
 - `packages/koala-pilot/package.json`
 - `packages/koala-pilot/src/runtime.test.ts`
 - `packages/koala-pilot/src/runtime.ts`
+- `packages/koala-pilot/src/secondfire-env-compose.test.ts`
 
 ### Upstream hooks
 
@@ -232,16 +238,17 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
 - `apps/api/src/cli/migrate-database.ts` — Stages the pilot migrations beside the upstream migrations when running from a checkout.
 - `apps/api/src/routes/account.ts` — Blocks workspace apps the install turned off.
-- `infra/compose/Dockerfile` — Copies the Secondfire workspace package manifests (`apps/koala-pilot`, `packages/koala-brand`, `packages/koala-pilot`) before `pnpm install` so `Validate app image` resolves workspace dependencies.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/shared.ts` — Filters experimental workspace features from the install.
 - `apps/mobile/app/sign-in.tsx` — Uses the server's registration capability to select the sign-in form and show the mode switch.
+- `infra/compose/Dockerfile` — Copies the Secondfire workspace package manifests (`apps/koala-pilot`, `packages/koala-brand`, `packages/koala-pilot`) before `pnpm install` so `Validate app image` resolves workspace dependencies.
 - `infra/compose/docker-compose.images.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.prod.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.yml` — Passes the install switches to the API.
 - `infra/updater/src/compose-env.test.ts` — Accounts for the pilot and optional Arkbrain overlays when checking the base stacks.
 - `packages/adapters/src/server/server-foundation.ts` — Honors the messaging switch when the server is built.
+- `packages/core/src/index.ts` — Exports the `SECONDFIRE_*` / `KOALA_*` dual-read environment helpers.
 
 ## `data-levels` — Data levels and approvals
 

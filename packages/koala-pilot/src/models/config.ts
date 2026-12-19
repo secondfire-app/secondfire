@@ -1,4 +1,5 @@
 import { canonicalPiProviderId } from "@rakazo/contracts";
+import { readSecondfireEnv } from "@rakazo/core";
 import * as z from "zod";
 
 export function loopbackEndpoint(raw: string, pathname?: string) {
@@ -50,7 +51,7 @@ export const configuredReasoningModels = () =>
     .filter(Boolean);
 
 export function gatewayModels() {
-  const raw = process.env.KOALA_GATEWAY_MODELS;
+  const raw = readSecondfireEnv("GATEWAY_MODELS");
   return raw ? z.record(z.string().min(1), connection).parse(JSON.parse(raw)) : undefined;
 }
 
@@ -74,7 +75,7 @@ export function pilotModelConfigured(id: string) {
   const providers = gatewayProviders();
   return (
     configuredLocalModels().includes(id) &&
-    (!process.env.KOALA_GATEWAY_MODELS ||
+    (!readSecondfireEnv("GATEWAY_MODELS") ||
       (model !== undefined && (!providers || providers.has(model.provider))))
   );
 }

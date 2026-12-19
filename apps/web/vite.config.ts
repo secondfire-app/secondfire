@@ -32,7 +32,11 @@ export default defineConfig(({ command, mode }) => {
   const buildId = command === "build" ? buildIdAt(new Date()) : "";
   const rootEnv = loadEnv(mode, path.resolve(import.meta.dirname, "../.."), "");
   // KOALA: distribution
-  const pilot = (process.env.KOALA_PILOT ?? rootEnv.KOALA_PILOT) === "1";
+  const pilot =
+    (process.env.SECONDFIRE_PILOT ||
+      process.env.KOALA_PILOT ||
+      rootEnv.SECONDFIRE_PILOT ||
+      rootEnv.KOALA_PILOT) === "1";
   const webPort = Number(process.env.WEB_PORT ?? rootEnv.WEB_PORT ?? 5173);
   const settings = webServerSettings(
     (name) => process.env[name] ?? rootEnv[name],
@@ -66,6 +70,7 @@ export default defineConfig(({ command, mode }) => {
     // KOALA: distribution
     define: {
       "import.meta.env.RAKAZO_BUILD": JSON.stringify(buildId),
+      "import.meta.env.SECONDFIRE_PILOT": JSON.stringify(pilot),
       "import.meta.env.KOALA_PILOT": JSON.stringify(pilot),
     },
     plugins: [

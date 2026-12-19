@@ -336,7 +336,7 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
     else {
       // KOALA: local-voice
       const localCall =
-        process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
+        (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
           ? await resolveLocalCallThread(
               () => rpc("threads/get", { botId: target.botId }, { requestContext: context }),
               call.threadId,

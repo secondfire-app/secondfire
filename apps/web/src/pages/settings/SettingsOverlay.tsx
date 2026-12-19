@@ -507,11 +507,12 @@ export function SettingsOverlay({
                   {/* KOALA: pages */}
                   <PixelAccess section={section} workspace={pixelWorkspace} />
                   {/* KOALA: memory */}
-                  {import.meta.env.KOALA_PILOT && section === "general" && (
-                    <div className="mb-8 empty:hidden">
-                      <KoalaMemoryPrivacySettings spaceId={parentSpaceId} />
-                    </div>
-                  )}
+                  {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
+                    section === "general" && (
+                      <div className="mb-8 empty:hidden">
+                        <KoalaMemoryPrivacySettings spaceId={parentSpaceId} />
+                      </div>
+                    )}
                   {section === "live" ? (
                     <PointAskSettings onSectionChange={onSectionChange} />
                   ) : null}

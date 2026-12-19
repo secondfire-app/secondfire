@@ -1,7 +1,7 @@
 import { lstat, realpath } from "node:fs/promises";
 import { posix } from "node:path";
 import { ipVersion, isLoopbackAddress, normalizeHost } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, readSecondfireEnv } from "@rakazo/core";
 import type { LocalServiceTrust } from "../../../network/local-service-endpoint.js";
 import {
   localServiceTrustSettings,
@@ -58,7 +58,7 @@ function privateEndpointRequired(): ClientError {
 }
 
 export async function assertAllowedArkbrainSocket(socketPath: string): Promise<void> {
-  if (!includesEndpoint(process.env.KOALA_ARKBRAIN_ALLOWED_SOCKETS, socketPath)) {
+  if (!includesEndpoint(readSecondfireEnv("ARKBRAIN_ALLOWED_SOCKETS"), socketPath)) {
     throw privateEndpointRequired();
   }
   const resolved = await realpath(socketPath).catch(() => undefined);
@@ -85,7 +85,7 @@ export async function pinArkbrainEndpoint(
     // A DNS change cannot grant private access to a listed name.
     if (
       ipVersion(host) === 0 ||
-      !includesEndpoint(process.env.KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS, baseUrl)
+      !includesEndpoint(readSecondfireEnv("ARKBRAIN_ALLOWED_PRIVATE_URLS"), baseUrl)
     ) {
       throw egressRefused(host, privateEndpointRequired());
     }

@@ -1,5 +1,7 @@
+import { isSecondfirePilot } from "@rakazo/core";
+
 export function SecondfireEmailTheme() {
-  if (process.env.KOALA_PILOT !== "1") return null;
+  if (!isSecondfirePilot()) return null;
   return (
     <style>{`@media (prefers-color-scheme: dark) {
       .email-card { background-color: #18191C !important; }
@@ -9,7 +11,7 @@ export function SecondfireEmailTheme() {
 
 /** Both PNGs include the plate. The product name remains live text when images are blocked. */
 export function SecondfireEmailMark() {
-  if (process.env.KOALA_PILOT !== "1") return null;
+  if (!isSecondfirePilot()) return null;
   return (
     <>
       <picture>

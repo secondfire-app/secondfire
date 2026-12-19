@@ -1,4 +1,5 @@
 import type { SpaceChangeKind } from "@rakazo/contracts";
+import { isSecondfirePilot } from "@rakazo/core";
 import { Prisma, reservedThreadSql } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 
@@ -11,7 +12,7 @@ export async function workThreadIsReserved(
   prisma: ReservedLookup,
   threadId: string,
 ): Promise<boolean> {
-  if (process.env.KOALA_PILOT !== "1") return false;
+  if (!isSecondfirePilot()) return false;
   try {
     const rows = await prisma.$queryRaw<{ reserved: boolean }[]>(
       Prisma.sql`SELECT ${reservedThreadSql(Prisma.sql`${threadId}`)} AS reserved`,

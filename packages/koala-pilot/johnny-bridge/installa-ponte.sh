@@ -12,8 +12,8 @@ HERE="${0:A:h}"
 DIR="$HOME/.koala-manager/johnny"
 LABEL="com.koalamanager.johnny-ponte"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-NODE="${KOALA_JOHNNY_NODE:-$(command -v node)}"
-ORCA="${KOALA_JOHNNY_ORCA:-$(command -v orca)}"
+NODE="${SECONDFIRE_JOHNNY_NODE:-${KOALA_JOHNNY_NODE:-$(command -v node)}}"
+ORCA="${SECONDFIRE_JOHNNY_ORCA:-${KOALA_JOHNNY_ORCA:-$(command -v orca)}}"
 mkdir -p "$DIR" && chmod 700 "$DIR"
 install -m 0600 "$HERE/ponte.mjs" "$DIR/ponte.mjs"
 install -m 0600 "$HERE/revisione.mjs" "$DIR/revisione.mjs"
@@ -35,7 +35,7 @@ cat > "$PLIST" <<PL
   <key>ProgramArguments</key>
   <array><string>$NODE</string><string>$DIR/ponte.mjs</string></array>
   <key>EnvironmentVariables</key>
-  <dict><key>KOALA_JOHNNY_DIR</key><string>$DIR</string></dict>
+  <dict><key>SECONDFIRE_JOHNNY_DIR</key><string>$DIR</string><key>KOALA_JOHNNY_DIR</key><string>$DIR</string></dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>10</integer>

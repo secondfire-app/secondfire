@@ -40,16 +40,20 @@ exports.widget = (widget, app, files) => {
 };
 
 exports.watchAssets = (original) =>
-  process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? assets : original;
+  (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
+    ? assets
+    : original;
 
 exports.complications = (directory) => {
-  if (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1") return;
+  if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1")
+    return;
   label(path.join(directory, "Info.plist"));
   label(path.join(directory, "RakazoComplications.swift"));
 };
 
 exports.watch = (directory) => {
-  if (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1") return;
+  if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1")
+    return;
   fs.copyFileSync(
     path.join(assets, "icon.png"),
     path.join(directory, "WatchAssets.xcassets/AppIcon.appiconset/app-icon.png"),

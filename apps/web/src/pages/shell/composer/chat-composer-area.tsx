@@ -172,13 +172,14 @@ export function ChatComposerArea({
         // KOALA: local-voice
         localVoice={{
           threadId,
-          localOnly: import.meta.env.KOALA_PILOT
-            ? () =>
-                needsLocalVoice(
-                  () => createSpaceRpc(space?.spaceId ?? null).threads.get(artifactTarget),
-                  threadId,
-                )
-            : undefined,
+          localOnly:
+            (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)
+              ? () =>
+                  needsLocalVoice(
+                    () => createSpaceRpc(space?.spaceId ?? null).threads.get(artifactTarget),
+                    threadId,
+                  )
+              : undefined,
         }}
         enterToSend={enterToSend}
         sendColors={sendColors}

@@ -964,7 +964,10 @@ function BotSettings() {
               </View>
             ) : null}
             {/* KOALA: flames */}
-            {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && bot && botLookState(color).photo ? (
+            {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !==
+              "1" &&
+            bot &&
+            botLookState(color).photo ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setColor(botLookState(bot.color).color)}
@@ -976,7 +979,8 @@ function BotSettings() {
               </Pressable>
             ) : null}
             {/* KOALA: flames */}
-            {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && (
+            {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !==
+              "1" && (
               <AvatarPackPicker
                 label={t`Icon set`}
                 value={avatarSet}

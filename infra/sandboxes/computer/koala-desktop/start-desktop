@@ -2,7 +2,7 @@
 set -eu
 
 desktop=/opt/koala-desktop
-unset KOALA_DESKTOP_CONTROL_DIGEST RAKAZO_COMPUTER_CONTROL_TOKEN
+unset SECONDFIRE_DESKTOP_CONTROL_DIGEST KOALA_DESKTOP_CONTROL_DIGEST RAKAZO_COMPUTER_CONTROL_TOKEN
 . "$desktop/session-home.sh"
 if [[ "${1:-}" = --xfce-session ]]; then
   # Activate xfconf with private settings before other D-Bus services can start.
@@ -35,7 +35,8 @@ for launcher in "$desktop"/xfce/xfce4/panel/launcher-*; do
   mkdir -p "$target"
   cp --update=none "$launcher"/koala-*.desktop "$target/"
 done
-export KOALA_DESKTOP_APP_BUS="${DBUS_SESSION_BUS_ADDRESS:-}"
+export SECONDFIRE_DESKTOP_APP_BUS="${DBUS_SESSION_BUS_ADDRESS:-}"
+export KOALA_DESKTOP_APP_BUS="$SECONDFIRE_DESKTOP_APP_BUS"
 . "$desktop/save-app-environment.sh"
 . "$desktop/desktop-locale.sh"
 dbus-run-session -- "$0" --xfce-session "$config"

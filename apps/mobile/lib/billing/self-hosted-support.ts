@@ -18,15 +18,18 @@ export function selfHosted(): boolean {
   // KOALA: distribution
   return (
     usesCustomApiBase(currentApiBase()) &&
-    (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" ||
-      Boolean(process.env.EXPO_PUBLIC_KOALA_SUPPORT_URL))
+    ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1" ||
+      Boolean(
+        process.env.EXPO_PUBLIC_SECONDFIRE_SUPPORT_URL || process.env.EXPO_PUBLIC_KOALA_SUPPORT_URL,
+      ))
   );
 }
 
 export function showSelfHostedSupport(): void {
   // KOALA: distribution
-  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
-    const support = process.env.EXPO_PUBLIC_KOALA_SUPPORT_URL;
+  if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1") {
+    const support =
+      process.env.EXPO_PUBLIC_SECONDFIRE_SUPPORT_URL || process.env.EXPO_PUBLIC_KOALA_SUPPORT_URL;
     if (support) void openExternalUrl(support);
     return;
   }

@@ -412,8 +412,9 @@ if [ -d "$ACTUAL_PROFILE" ]; then
   lock_pid=$(profile_lock_pid "$ACTUAL_PROFILE" || true)
   if ! profile_lock_is_live "$ACTUAL_PROFILE" && [ -z "$live_pid" ]; then
     # KOALA: agent-desktop
-    if [ -n "${KOALA_AGENT_DISPLAY_NAME:-}" ]; then
-      /usr/bin/python3 -I /opt/koala-desktop/identity-state.py profile "$ACTUAL_PROFILE" "$KOALA_AGENT_DISPLAY_NAME" "$HOME" || true
+    agent_display="${SECONDFIRE_AGENT_DISPLAY_NAME:-${KOALA_AGENT_DISPLAY_NAME:-}}"
+    if [ -n "$agent_display" ]; then
+      /usr/bin/python3 -I /opt/koala-desktop/identity-state.py profile "$ACTUAL_PROFILE" "$agent_display" "$HOME" || true
     fi
     rm -f "$ACTUAL_PROFILE/SingletonLock" "$ACTUAL_PROFILE/SingletonCookie" "$ACTUAL_PROFILE/SingletonSocket" 2>/dev/null || true
     find "$ACTUAL_PROFILE" \( -name Preferences -o -name 'Local State' \) -type f 2>/dev/null |

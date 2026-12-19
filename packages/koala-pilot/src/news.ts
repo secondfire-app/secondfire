@@ -1,5 +1,6 @@
 import { open } from "node:fs/promises";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import { readSecondfireEnv } from "@rakazo/core";
 import type { Hono } from "hono";
 import * as z from "zod";
 import type { ChatDependencies } from "./chat/http.js";
@@ -21,7 +22,7 @@ const newsSchema = z
   .max(100)
   .refine((entries) => new Set(entries.map(({ key }) => key)).size === entries.length);
 
-export async function readPilotNews(file = process.env.KOALA_NEWS_FILE, now = Date.now()) {
+export async function readPilotNews(file = readSecondfireEnv("NEWS_FILE"), now = Date.now()) {
   if (!file) return [];
   const handle = await open(file, "r");
   try {
@@ -49,7 +50,7 @@ export function mountPilotNews(app: Hono, { sessionUser }: ChatDependencies) {
 
 export function withNewsTool(request: AgentRunRequest): AgentRunRequest {
   const tools = request.tools.filter(({ name }) => name !== readNewsTool.name);
-  if (!process.env.KOALA_NEWS_FILE) return { ...request, tools };
+  if (!readSecondfireEnv("NEWS_FILE")) return { ...request, tools };
   return {
     ...request,
     tools: [...tools, readNewsTool],

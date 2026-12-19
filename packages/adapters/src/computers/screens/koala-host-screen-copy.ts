@@ -1,6 +1,8 @@
+import { isSecondfirePilot } from "@rakazo/core";
+
 /** Product name in a screen-control error. Tests keep the original name. */
 function screenProductName(): string {
-  return process.env.KOALA_PILOT === "1" ? "Secondfire" : "Rakazo";
+  return isSecondfirePilot() ? "Secondfire" : "Rakazo";
 }
 
 /** Shown when screen control would target the desktop app's own window. */

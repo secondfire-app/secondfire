@@ -34,7 +34,7 @@ export function I18nBootstrap({ children }: { children: ReactNode }) {
         data-rakazo-app-state="i18n-pending"
       >
         {/* KOALA: brand */}
-        {import.meta.env.KOALA_PILOT && (
+        {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) && (
           <SecondfireLogo
             size={48}
             loading

@@ -195,7 +195,9 @@ export default function SignIn() {
 
   // KOALA: brand
   const koalaTitle =
-    process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && !resetSent && !codeStep
+    (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1" &&
+    !resetSent &&
+    !codeStep
       ? koalaAuthTitle(i18n.locale, mode, chooser)
       : undefined;
 

@@ -1,3 +1,4 @@
+import { isSecondfirePilot } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
 
@@ -5,7 +6,7 @@ export function organizationOwnsSpaceMemory(
   db: Pick<Prisma.TransactionClient, "$queryRaw">,
   spaceId: string,
 ) {
-  if (process.env.KOALA_PILOT !== "1" || !db.$queryRaw) return Promise.resolve(false);
+  if (!isSecondfirePilot() || !db.$queryRaw) return Promise.resolve(false);
   return runAsSystem("read the organization memory switch before bootstrapping", () =>
     db.$queryRaw<{ connected: boolean }[]>`
     SELECT EXISTS (
@@ -21,7 +22,7 @@ export async function stageOrganizationBotMemory(
   actor: { spaceId: string; userId: string },
   botId: string,
 ) {
-  if (process.env.KOALA_PILOT !== "1") return false;
+  if (!isSecondfirePilot()) return false;
   return runAsSystemInTransaction(
     tx,
     "stage new bot memory at the organization provider",

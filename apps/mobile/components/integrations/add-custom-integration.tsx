@@ -136,7 +136,8 @@ export function AddCustomForm({
             {t`Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files.`}
           </Text>
           {/* KOALA: brand */}
-          {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" ? (
+          {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !==
+          "1" ? (
             <NativeActionButton
               fill={false}
               label={t`Plugin format`}

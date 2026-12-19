@@ -16,7 +16,8 @@ export function callVoicePolicy(
   threadId: () => string | undefined,
   load: (botId: string, signal: AbortSignal) => Promise<MobileSnapshot>,
 ) {
-  const enabled = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
+  const enabled =
+    (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1";
   let required = localOnly === true;
   const check: CallDeps["localOnly"] = async (botId, signal) => {
     if (!required && (await needsLocalVoice(() => load(botId, signal), threadId())))

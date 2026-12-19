@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { AuthCapabilities } from "@rakazo/contracts";
 import { BOT_AVATAR_FILE_PATH } from "@rakazo/contracts";
 import { isPrivateNetworkAddress } from "@rakazo/contracts/network-host";
-import { ClientError, isRecord } from "@rakazo/core";
+import { ClientError, isRecord, readSecondfireEnv } from "@rakazo/core";
 import { SCREEN_TARGET_ENDPOINT } from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -142,12 +142,12 @@ export function loadWebAliasAccessConfig(
   source: NodeJS.ProcessEnv = process.env,
   canonicalWebOrigin?: string,
 ): WebAliasAccessConfig | null {
-  const rawOrigin = source.KOALA_WEB_ALIAS_ORIGIN?.trim() ?? "";
-  const organizationId = source.KOALA_WEB_ALIAS_ORGANIZATION_ID?.trim() ?? "";
-  const spaceId = source.KOALA_WEB_ALIAS_SPACE_ID?.trim() ?? "";
-  const rawUsers = source.KOALA_WEB_ALIAS_ALLOWED_USER_IDS?.trim() ?? "";
-  const rawTransitions = source.KOALA_WEB_ALIAS_TRANSITION_ORIGINS?.trim() ?? "";
-  const rawFull = source.KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS?.trim() ?? "";
+  const rawOrigin = readSecondfireEnv("WEB_ALIAS_ORIGIN", source)?.trim() ?? "";
+  const organizationId = readSecondfireEnv("WEB_ALIAS_ORGANIZATION_ID", source)?.trim() ?? "";
+  const spaceId = readSecondfireEnv("WEB_ALIAS_SPACE_ID", source)?.trim() ?? "";
+  const rawUsers = readSecondfireEnv("WEB_ALIAS_ALLOWED_USER_IDS", source)?.trim() ?? "";
+  const rawTransitions = readSecondfireEnv("WEB_ALIAS_TRANSITION_ORIGINS", source)?.trim() ?? "";
+  const rawFull = readSecondfireEnv("WEB_ALIAS_FULL_ACCESS_USER_IDS", source)?.trim() ?? "";
 
   if (!rawOrigin && !organizationId && !spaceId && !rawUsers && !rawTransitions) {
     // The list does nothing without the alias binding. Stopping boot would hide an unused setting.

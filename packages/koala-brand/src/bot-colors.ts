@@ -14,7 +14,8 @@ export function isKoalaRenderer() {
 function usesFlames() {
   return (
     isKoalaRenderer() ||
-    (typeof process !== "undefined" && process.env.EXPO_PUBLIC_KOALA_PILOT === "1")
+    (typeof process !== "undefined" &&
+      (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1")
   );
 }
 

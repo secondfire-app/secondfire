@@ -143,7 +143,7 @@ export function AvatarArtwork({ xml, size }: { xml: string; size: number }) {
 export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
   // KOALA: flames
   const portrait =
-    process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" &&
+    (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1" &&
     illustratedAvatar(props.avatarSet, props.color, props.identity || props.color);
   if (portrait) {
     const { size = 54, muted = false, status } = props;
@@ -158,7 +158,7 @@ export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
     );
   }
   // KOALA: brand
-  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
+  if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1") {
     const { size = 54, status, muted = false } = props;
     return (
       <View style={{ width: size, height: size }}>

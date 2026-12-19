@@ -72,7 +72,9 @@ export function useReadAloud({
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   // KOALA: local-voice
   const browser = useBrowserReadAloud({
-    enabled: Boolean(import.meta.env.KOALA_PILOT) && serverVoiceReady === false,
+    enabled:
+      Boolean(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
+      serverVoiceReady === false,
     blocked: callBotId !== undefined || speakingMessageId !== null,
     snapshot,
     loadVoiceThread,

@@ -12,8 +12,8 @@ if [[ $# -ne 2 || -z "$1" || -z "$2" ]]; then
   echo "Usage: johnny-scrivi.sh [--quiet] <chat id> \"<text>\"" >&2
   exit 2
 fi
-DIR="${KOALA_JOHNNY_DIR:-$HOME/.koala-manager/johnny}"
-NODE="${KOALA_JOHNNY_NODE:-$(command -v node)}"
+DIR="${SECONDFIRE_JOHNNY_DIR:-${KOALA_JOHNNY_DIR:-$HOME/.koala-manager/johnny}}"
+NODE="${SECONDFIRE_JOHNNY_NODE:-${KOALA_JOHNNY_NODE:-$(command -v node)}}"
 "$NODE" - "$DIR" "$1" "$2" "$QUIET" <<'JS'
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
