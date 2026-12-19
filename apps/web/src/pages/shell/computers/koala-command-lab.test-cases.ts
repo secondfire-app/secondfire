@@ -331,7 +331,7 @@ export function testCommandLab(
         ["Test command", undefined, "Comando di prova"],
         ["Proposed action", undefined, "Azione proposta"],
         ["Scroll down one screen", undefined, "Scorri giù di una schermata"],
-        ["Scroll down", undefined, "Scorri giù"],
+        ["Scroll down", undefined, "Scorri in basso"],
         ["Proposal cancelled", undefined, "Proposta annullata"],
         ["Stop", "computer command preview", "Stop"],
         ["Confirm", "computer command preview", "Conferma"],
