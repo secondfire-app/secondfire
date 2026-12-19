@@ -415,6 +415,7 @@ export function migrateLegacyMacProfile(
   bridge: MacKeychainBridge | null = createDarwinKeychainBridge(),
   options: DirectoryCopyOptions = {},
 ): MacProfileMigrationResult {
+  const targetUserData = path.join(appDataDir, TARGET_APP_NAME);
   const keychain = migrateLegacyKeychain(bridge);
   const userData = migrateLegacyUserData(appDataDir, options);
   if (userData === "deferred-running") {
@@ -434,9 +435,6 @@ export function migrateLegacyMacProfile(
       pageAppsBundles: "deferred-running",
     };
   }
-  const pageAppsBundles = migrateLegacyPageAppsBundles(
-    homeDir,
-    path.join(appDataDir, TARGET_APP_NAME),
-  );
+  const pageAppsBundles = migrateLegacyPageAppsBundles(homeDir, targetUserData);
   return { keychain, userData, pageAppsData, pageAppsBundles };
 }
