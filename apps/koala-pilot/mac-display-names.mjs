@@ -23,8 +23,8 @@ async function checkExecutable(contents, info, expected) {
 export async function assertMacExecutables(bundle) {
   const contents = path.join(bundle, "Contents");
   const info = bundleInfo(contents);
-  // ShipIt uses the new executable name to decide whether to move the installed bundle.
-  await checkExecutable(contents, info, "Koala Team");
+  // ShipIt uses the new executable name to rename Koala Team.app into Secondfire.app on update.
+  await checkExecutable(contents, info, "Secondfire");
   if (info.CFBundleName !== "Secondfire")
     throw new Error("Expected Secondfire as the Mac bundle name");
   for (const suffix of ["", " (GPU)", " (Plugin)", " (Renderer)"]) {
@@ -48,6 +48,7 @@ export async function localizeMacName(bundle, label) {
 // electron-builder derives helper display names from productName, ignoring mac.extendInfo.
 // Electron resolves both helper paths from the main bundle's raw CFBundleName.
 export async function labelMacHelpers(appOutDir, productName, label) {
+  if (productName === label) return;
   const frameworks = path.join(appOutDir, `${productName}.app`, "Contents", "Frameworks");
   for (const entry of await readdir(frameworks, { withFileTypes: true })) {
     if (!entry.isDirectory() || !entry.name.startsWith(`${productName} Helper`)) continue;

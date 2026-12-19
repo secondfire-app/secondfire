@@ -47,7 +47,7 @@ export function FlamePicker({ value, identity, onChange }: PickerProps) {
           >
             <span
               className="size-7 rounded-full border border-border"
-              style={{ backgroundColor: c.hex }}
+              style={{ backgroundColor: c.fill }}
             />
           </Button>
         ))}

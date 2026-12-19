@@ -107,7 +107,7 @@ export function FlamePicker({
                     <View
                       style={[
                         styles.swatch,
-                        { backgroundColor: item.hex, borderColor: tokens.border },
+                        { backgroundColor: item.fill, borderColor: tokens.border },
                       ]}
                     />
                   )}

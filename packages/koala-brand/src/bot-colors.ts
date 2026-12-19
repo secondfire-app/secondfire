@@ -1,6 +1,7 @@
 import {
   botNameColor,
   cloudWhite,
+  flameFill,
   flameLook,
   chatUserBubbleColors as originalBubble,
   resolvePersonaColorDef as originalColor,
@@ -19,16 +20,19 @@ function usesFlames() {
 
 /** Resolve at the point of display. Editing a name or message never writes a converted color. */
 export function resolvePersonaColorDef(identity: string, value?: string | null) {
-  return originalColor(identity, usesFlames() ? flameLook(value ?? "", identity).color : value);
+  if (!usesFlames()) return originalColor(identity, value);
+  const { color } = flameLook(value ?? "", identity);
+  return originalColor(identity, flameFill(color));
 }
 
 export function chatUserBubbleColors(value: string, identity: string) {
   if (!usesFlames()) return originalBubble(value, identity);
-  const { color } = flameLook(value, identity);
-  if (color === cloudWhite) return;
+  const { color: swatch } = flameLook(value, identity);
+  if (swatch === cloudWhite) return;
+  const color = flameFill(swatch);
   const bubble = originalBubble(color, identity);
   if (!bubble) return;
-  // Keep the bright fill on the avatar and the same hue behind normal-sized white text.
+  // Keep the muted fill on the avatar and the same hue behind normal-sized white text.
   return {
     ...bubble,
     background: botNameColor(color, { muted: bubble.foreground, foreground: "#000000" }),

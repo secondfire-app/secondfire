@@ -188,6 +188,7 @@ const updaterEnvironment = {
 let hostScreen: HostScreen | undefined;
 markOnce("rk:main:module-evaluated");
 chooseLinuxKeyring();
+koalaDesktop.configureIdentity(); // KOALA: brand
 if (PERFORMANCE_USER_DATA) {
   app.setPath("userData", PERFORMANCE_USER_DATA);
   app.setPath("sessionData", path.join(PERFORMANCE_USER_DATA, "session"));
@@ -604,6 +605,7 @@ const deepLinks = hasSingleInstanceLock
   : undefined;
 if (!hasSingleInstanceLock) app.quit();
 app.whenReady().then(async () => {
+  if (await koalaDesktop.awaitLegacyAppClosed()) return; // KOALA: brand
   if (!hasSingleInstanceLock) return;
   if (app.isPackaged) app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
   installPermissions(session.defaultSession);
