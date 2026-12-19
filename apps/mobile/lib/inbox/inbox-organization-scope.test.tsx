@@ -9,15 +9,6 @@ const state = vi.hoisted(() => ({
   selectedSpaceId: "space-p1" as string | null,
   organizations: undefined as OrganizationList | undefined,
   switchOrganization: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
-  alert: vi.fn(),
-}));
-
-vi.mock("@lingui/core/macro", () => ({
-  t: (strings: TemplateStringsArray) => strings.join(""),
-}));
-
-vi.mock("react-native", () => ({
-  Alert: { alert: (...args: unknown[]) => state.alert(...args) },
 }));
 
 vi.mock("../api/api", () => ({
@@ -35,7 +26,7 @@ vi.mock("../spaces/organizations", () => ({
   switchOrganization: (...args: unknown[]) => state.switchOrganization(...args),
 }));
 
-import { useInboxOrganizationScope, useMobileScopedInboxFilter } from "./inbox-organization-scope";
+import { useInboxScope, useScopedInbox } from "./inbox-organization-scope";
 
 const personalOrg = {
   id: "org-personal",
@@ -43,6 +34,8 @@ const personalOrg = {
   defaultSpaceId: "space-p1",
   spaceIds: ["space-p1", "space-p2"],
   role: "owner" as const,
+  canManage: true,
+  memberCount: 1,
 };
 
 const workOrg = {
@@ -51,6 +44,8 @@ const workOrg = {
   defaultSpaceId: "space-w1",
   spaceIds: ["space-w1", "space-w2"],
   role: "owner" as const,
+  canManage: true,
+  memberCount: 1,
 };
 
 const unifiedSpaces = [
@@ -60,7 +55,7 @@ const unifiedSpaces = [
   { id: "space-w2", name: "Projects", inboxOrganization: { id: workOrg.id, name: "Work" } },
 ];
 
-describe("useMobileScopedInboxFilter", () => {
+describe("useScopedInbox", () => {
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     state.selectedSpaceId = "space-p1";
@@ -70,7 +65,6 @@ describe("useMobileScopedInboxFilter", () => {
     };
     state.switchOrganization.mockReset();
     state.switchOrganization.mockResolvedValue(true);
-    state.alert.mockReset();
   });
 
   afterEach(() => {
@@ -80,15 +74,18 @@ describe("useMobileScopedInboxFilter", () => {
   it("keeps the mobile inbox filter and organization menu aligned in both directions", async () => {
     const container = document.createElement("div");
     const root = createRoot(container);
+    const onSwitchFailed = vi.fn();
 
     function Harness() {
       const [activeSpaceId, setActiveSpaceId] = useState("space-p1");
-      const scope = useInboxOrganizationScope();
-      const { filter, setFilter } = useMobileScopedInboxFilter({
-        spaces: unifiedSpaces,
+      const scope = useInboxScope();
+      const [filter, setFilter] = useScopedInbox(
+        unifiedSpaces,
         activeSpaceId,
         scope,
-      });
+        true,
+        onSwitchFailed,
+      );
       const inbox = inboxView(unifiedSpaces, filter);
       const picker = inboxFilterPicker(inbox, "All organizations");
       return (
@@ -132,7 +129,8 @@ describe("useMobileScopedInboxFilter", () => {
       );
     }
 
-    const byTestId = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement;
+    const byTestId = (id: string) =>
+      container.querySelector(`[data-testid="${id}"]`) as HTMLElement;
 
     try {
       await act(async () => root.render(<Harness />));
@@ -164,6 +162,13 @@ describe("useMobileScopedInboxFilter", () => {
       await act(async () => byTestId("menu-switch-work").click());
       expect(byTestId("picker-label").textContent).toBe("Work");
       expect(byTestId("visible-spaces").textContent).toBe("space-w1,space-w2");
+
+      // If switching organization fails, the filter rolls back to the active organization and alerts.
+      state.switchOrganization.mockResolvedValueOnce(false);
+      await act(async () => byTestId("select-personal").click());
+      expect(byTestId("picker-label").textContent).toBe("Work");
+      expect(byTestId("visible-spaces").textContent).toBe("space-w1,space-w2");
+      expect(onSwitchFailed).toHaveBeenCalledTimes(1);
     } finally {
       await act(async () => root.unmount());
     }

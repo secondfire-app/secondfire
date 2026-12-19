@@ -1796,7 +1796,7 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 
 **Migrations.** `packages/db/prisma/migrations/20270223000000_unified_inbox_default_false/migration.sql` changes only the column default of `"user"."unifiedInbox"` to `false` without updating existing rows.
 
-**Tests.** `pnpm exec vitest run packages/core/src/account/inbox-scope.test.ts packages/core/src/account/inbox.test.ts packages/db/src/account/unified-inbox-default.test.ts apps/web/src/pages/shell/sidebar/inbox-organization-scope.test.tsx apps/web/src/pages/shell/sidebar/use-sidebar-scroll.test.tsx apps/mobile/lib/inbox/inbox-organization-scope.test.tsx`.
+**Tests.** `pnpm exec vitest run packages/core/src/account/inbox-scope.test.ts packages/core/src/account/inbox.test.ts apps/web/src/pages/shell/sidebar/inbox-organization-scope.test.tsx apps/web/src/pages/shell/sidebar/use-sidebar-scroll.test.tsx apps/mobile/lib/inbox/inbox-organization-scope.test.tsx`.
 
 **Decision.** Owner decision: keep the organization menu and the inbox filter select box aligned in both directions on web/desktop and mobile, and default Unified Inbox to off for new accounts while preserving existing users' saved values.
 
@@ -1805,7 +1805,6 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `packages/core/src/account/inbox-scope.ts`
 - `packages/core/src/account/inbox-scope.test.ts`
 - `packages/db/prisma/migrations/20270223000000_unified_inbox_default_false/migration.sql`
-- `packages/db/src/account/unified-inbox-default.test.ts`
 - `apps/web/src/pages/shell/sidebar/inbox-organization-scope.ts`
 - `apps/web/src/pages/shell/sidebar/inbox-organization-scope.test.tsx`
 - `apps/mobile/lib/inbox/inbox-organization-scope.ts`
@@ -1817,7 +1816,7 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `packages/core/src/index.ts` — Re-exports the shared inbox organization scope helpers.
 - `apps/web/src/pages/Shell.tsx` — Persists the organization filter scope across Space remounts and wires `useWebScopedInboxFilter` into the sidebar and roster.
 - `apps/web/src/pages/shell/sidebar/use-sidebar-view.ts` — Applies the organization filter in collapsed mini sidebar mode as well.
-- `apps/mobile/app/index.tsx` — Persists the organization filter scope across inbox remounts and wires `useMobileScopedInboxFilter` into `Home`.
+- `apps/mobile/app/index.tsx` — Persists the organization filter scope across inbox remounts, wires `useScopedInbox` into `Home`, and removes the stale `setFilter(null)` reset effect handled by the hook.
 - `apps/api/src/spaces/organizations.postgres.test.ts` — Verifies the default `false` value of `unifiedInbox` before opting in to test unified inbox listing.
 - `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
 - `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.

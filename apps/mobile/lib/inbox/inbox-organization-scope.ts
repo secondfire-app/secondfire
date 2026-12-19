@@ -1,4 +1,3 @@
-import { t } from "@lingui/core/macro";
 import type { InboxFilterChoice, InboxScopeSpace } from "@rakazo/core";
 import {
   FOLLOW_ACTIVE_ORGANIZATION,
@@ -7,12 +6,11 @@ import {
   shouldResetInboxOrganizationChoice,
 } from "@rakazo/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import { selectedSpaceId } from "../api/api";
 import { activeOrganization, switchOrganization, useOrganizations } from "../spaces/organizations";
 
 /** Persists the organization filter choice across inbox remounts for the current account. */
-export function useInboxOrganizationScope() {
+export function useInboxScope() {
   const [choice, setChoice] = useState<InboxFilterChoice>(FOLLOW_ACTIVE_ORGANIZATION);
   return { choice, setChoice };
 }
@@ -23,17 +21,13 @@ export function useInboxOrganizationScope() {
  * - Choosing an organization from the filter menu filters immediately and switches the active
  *   organization so the organization menu follows.
  */
-export function useMobileScopedInboxFilter({
-  spaces,
-  activeSpaceId,
-  scope,
+export function useScopedInbox(
+  spaces: readonly InboxScopeSpace[],
+  activeSpaceId: string | null | undefined,
+  scope: ReturnType<typeof useInboxScope>,
   enabled = true,
-}: {
-  spaces: readonly InboxScopeSpace[];
-  activeSpaceId: string | null | undefined;
-  scope: ReturnType<typeof useInboxOrganizationScope>;
-  enabled?: boolean;
-}) {
+  onSwitchFailed?: () => void,
+) {
   const { data: organizationList } = useOrganizations(enabled);
   const effectiveSpaceId = activeSpaceId ?? selectedSpaceId();
   const activeOrgId = activeOrganization(organizationList)?.id ?? null;
@@ -54,17 +48,22 @@ export function useMobileScopedInboxFilter({
         setChoice(FOLLOW_ACTIVE_ORGANIZATION);
         return;
       }
-      setChoice(manualInboxOrganizationChoice(organizationId, effectiveSpaceId));
+      const next = manualInboxOrganizationChoice(organizationId, effectiveSpaceId);
+      setChoice(next);
       if (!organizationId || !organizationList) return;
       const target = organizationList.organizations.find((org) => org.id === organizationId);
-      if (target) {
-        void switchOrganization(target, organizationList.organizations).then((switched) => {
-          if (!switched) Alert.alert(t`Could not switch spaces`, t`Try again.`);
+      if (!target) return;
+      void switchOrganization(target, organizationList.organizations)
+        .catch(() => false)
+        .then((switched) => {
+          if (!switched) {
+            setChoice((current) => (current === next ? FOLLOW_ACTIVE_ORGANIZATION : current));
+            onSwitchFailed?.();
+          }
         });
-      }
     },
-    [activeOrgId, effectiveSpaceId, organizationList, setChoice],
+    [activeOrgId, effectiveSpaceId, onSwitchFailed, organizationList, setChoice],
   );
 
-  return { filter, setFilter };
+  return [filter, setFilter] as const;
 }

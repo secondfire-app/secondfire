@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";
 
 /** Persists the organization filter choice across Space remounts inside the shell. */
-export function useInboxOrganizationScope() {
+export function useInboxScope() {
   const [choice, setChoice] = useState<InboxFilterChoice>(FOLLOW_ACTIVE_ORGANIZATION);
   return { choice, setChoice };
 }
@@ -21,19 +21,13 @@ export function useInboxOrganizationScope() {
  * - Choosing an organization in the filter select box filters the sidebar and switches the active
  *   organization so the left menu follows.
  */
-export function useWebScopedInboxFilter({
-  spaces,
-  activeSpaceId,
-  scope,
-  userId,
-  openSpaceChat,
-}: {
-  spaces: readonly InboxScopeSpace[];
-  activeSpaceId: string | null | undefined;
-  scope: ReturnType<typeof useInboxOrganizationScope>;
-  userId: string | undefined;
-  openSpaceChat: RefObject<(spaceId: string, path: string) => void>;
-}) {
+export function useWebInboxFilter(
+  spaces: readonly InboxScopeSpace[],
+  activeSpaceId: string | null | undefined,
+  scope: ReturnType<typeof useInboxScope>,
+  userId: string | undefined,
+  openSpaceChat: RefObject<(spaceId: string, path: string) => void>,
+) {
   const { organizations, activeOrganizationId } = useOrganizations();
   const { choice, setChoice } = scope;
   const filter = useMemo(
@@ -52,12 +46,18 @@ export function useWebScopedInboxFilter({
         setChoice(FOLLOW_ACTIVE_ORGANIZATION);
         return;
       }
-      setChoice(manualInboxOrganizationChoice(organizationId, activeSpaceId));
+      const next = manualInboxOrganizationChoice(organizationId, activeSpaceId);
+      setChoice(next);
       if (!organizationId) return;
       const target = organizations.find((org) => org.id === organizationId);
-      if (target) {
-        void switchOrganization(userId ?? null, target, openSpaceChat.current);
-      }
+      if (!target) return;
+      void switchOrganization(userId ?? null, target, openSpaceChat.current)
+        .catch(() => false)
+        .then((switched) => {
+          if (!switched) {
+            setChoice((current) => (current === next ? FOLLOW_ACTIVE_ORGANIZATION : current));
+          }
+        });
     },
     [activeOrganizationId, activeSpaceId, openSpaceChat, organizations, setChoice, userId],
   );

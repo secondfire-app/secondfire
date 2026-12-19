@@ -8,7 +8,7 @@ import type { Organization } from "../../../lib/spaces/organizations";
 const orgState = vi.hoisted(() => ({
   organizations: [] as Organization[],
   activeOrganizationId: null as string | null,
-  switchOrganization: vi.fn(),
+  switchOrganization: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
 }));
 
 vi.mock("../../../lib/spaces/organizations", () => ({
@@ -19,7 +19,7 @@ vi.mock("../../../lib/spaces/organizations", () => ({
   switchOrganization: (...args: unknown[]) => orgState.switchOrganization(...args),
 }));
 
-import { useInboxOrganizationScope, useWebScopedInboxFilter } from "./inbox-organization-scope";
+import { useInboxScope, useWebInboxFilter } from "./inbox-organization-scope";
 
 const personalOrg: Organization = {
   id: "org-personal",
@@ -27,6 +27,8 @@ const personalOrg: Organization = {
   defaultSpaceId: "space-p1",
   spaceIds: ["space-p1", "space-p2"],
   role: "owner",
+  canManage: true,
+  memberCount: 1,
 };
 
 const workOrg: Organization = {
@@ -35,6 +37,8 @@ const workOrg: Organization = {
   defaultSpaceId: "space-w1",
   spaceIds: ["space-w1", "space-w2"],
   role: "owner",
+  canManage: true,
+  memberCount: 1,
 };
 
 const unifiedSpaces = [
@@ -64,12 +68,13 @@ const unifiedSpaces = [
   },
 ];
 
-describe("useWebScopedInboxFilter", () => {
+describe("useWebInboxFilter", () => {
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     orgState.organizations = [personalOrg, workOrg];
     orgState.activeOrganizationId = personalOrg.id;
     orgState.switchOrganization.mockReset();
+    orgState.switchOrganization.mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -83,15 +88,15 @@ describe("useWebScopedInboxFilter", () => {
 
     function Harness() {
       const [activeSpaceId, setActiveSpaceId] = useState("space-p1");
-      const scope = useInboxOrganizationScope();
+      const scope = useInboxScope();
       const openSpaceChatRef = useRef(openSpaceChat);
-      const { filter, setFilter } = useWebScopedInboxFilter({
-        spaces: unifiedSpaces,
+      const { filter, setFilter } = useWebInboxFilter(
+        unifiedSpaces,
         activeSpaceId,
         scope,
-        userId: "user-1",
-        openSpaceChat: openSpaceChatRef,
-      });
+        "user-1",
+        openSpaceChatRef,
+      );
       const inbox = inboxView(unifiedSpaces, filter);
       const picker = inboxFilterPicker(inbox, "All organizations");
       return (
@@ -135,7 +140,8 @@ describe("useWebScopedInboxFilter", () => {
       );
     }
 
-    const byTestId = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement;
+    const byTestId = (id: string) =>
+      container.querySelector(`[data-testid="${id}"]`) as HTMLElement;
 
     try {
       await act(async () => root.render(<Harness />));
@@ -159,13 +165,23 @@ describe("useWebScopedInboxFilter", () => {
       await act(async () => byTestId("select-personal").click());
       expect(byTestId("picker-label").textContent).toBe("Personal");
       expect(byTestId("visible-spaces").textContent).toBe("space-p1,space-p2");
-      expect(orgState.switchOrganization).toHaveBeenCalledWith("user-1", personalOrg, openSpaceChat);
+      expect(orgState.switchOrganization).toHaveBeenCalledWith(
+        "user-1",
+        personalOrg,
+        openSpaceChat,
+      );
 
       // Once the active space settles on Personal and the user later switches back to Work via menu,
       // no stale manual choice pulls the filter back to Personal.
       await act(async () => byTestId("menu-switch-personal").click());
       expect(byTestId("picker-label").textContent).toBe("Personal");
       await act(async () => byTestId("menu-switch-work").click());
+      expect(byTestId("picker-label").textContent).toBe("Work");
+      expect(byTestId("visible-spaces").textContent).toBe("space-w1,space-w2");
+
+      // If switching organization fails, the filter rolls back to the active organization.
+      orgState.switchOrganization.mockResolvedValueOnce(false);
+      await act(async () => byTestId("select-personal").click());
       expect(byTestId("picker-label").textContent).toBe("Work");
       expect(byTestId("visible-spaces").textContent).toBe("space-w1,space-w2");
     } finally {

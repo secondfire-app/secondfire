@@ -1,5 +1,4 @@
 import type { Space } from "@rakazo/contracts";
-import { inboxView } from "./inbox.js";
 
 export type InboxScopeSpace = Pick<Space, "id" | "name" | "inboxOrganization"> & {
   inHomeOrganization?: boolean;
@@ -54,7 +53,12 @@ export function resolveInboxOrganizationFilter<T extends InboxScopeSpace>(
   const activeOrgId = activeInboxOrganizationId(spaces, activeSpaceId, fallbackOrganizationId);
   if (!activeOrgId) return null;
   if (choice.kind === "manual" && choice.spaceId === (activeSpaceId ?? null)) {
-    return choice.organizationId;
+    if (
+      choice.organizationId === null ||
+      spaces.some((space) => space.inboxOrganization?.id === choice.organizationId)
+    ) {
+      return choice.organizationId;
+    }
   }
   return activeOrgId;
 }
@@ -85,16 +89,4 @@ export function shouldResetInboxOrganizationChoice<T extends InboxScopeSpace>(
     return true;
   }
   return false;
-}
-
-export function scopedInboxView<T extends InboxScopeSpace>(
-  spaces: T[],
-  activeSpaceId: string | null | undefined,
-  choice: InboxFilterChoice,
-  fallbackOrganizationId?: string | null,
-) {
-  return inboxView(
-    spaces,
-    resolveInboxOrganizationFilter(spaces, activeSpaceId, choice, fallbackOrganizationId),
-  );
 }

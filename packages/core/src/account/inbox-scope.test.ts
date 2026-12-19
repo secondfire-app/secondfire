@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { inboxView } from "./inbox.js";
 import {
   activeInboxOrganizationId,
   FOLLOW_ACTIVE_ORGANIZATION,
   manualInboxOrganizationChoice,
   resolveInboxOrganizationFilter,
-  scopedInboxView,
   shouldResetInboxOrganizationChoice,
 } from "./inbox-scope.js";
 
@@ -21,18 +21,27 @@ const multiOrgSpaces = [
 
 describe("inbox organization scope", () => {
   it("follows the active Space's organization by default so only its Spaces are shown", () => {
-    const personalView = scopedInboxView(multiOrgSpaces, "space-p1", FOLLOW_ACTIVE_ORGANIZATION);
+    const personalView = inboxView(
+      multiOrgSpaces,
+      resolveInboxOrganizationFilter(multiOrgSpaces, "space-p1", FOLLOW_ACTIVE_ORGANIZATION),
+    );
     expect(personalView.selected?.value).toBe(personal.id);
     expect(personalView.spaces.map((space) => space.id)).toEqual(["space-p1", "space-p2"]);
 
-    const workView = scopedInboxView(multiOrgSpaces, "space-w2", FOLLOW_ACTIVE_ORGANIZATION);
+    const workView = inboxView(
+      multiOrgSpaces,
+      resolveInboxOrganizationFilter(multiOrgSpaces, "space-w2", FOLLOW_ACTIVE_ORGANIZATION),
+    );
     expect(workView.selected?.value).toBe(work.id);
     expect(workView.spaces.map((space) => space.id)).toEqual(["space-w1", "space-w2"]);
   });
 
   it("keeps a manual All organizations choice on the same Space and follows again after switching Space", () => {
     const manualAll = manualInboxOrganizationChoice(null, "space-p1");
-    const allView = scopedInboxView(multiOrgSpaces, "space-p1", manualAll);
+    const allView = inboxView(
+      multiOrgSpaces,
+      resolveInboxOrganizationFilter(multiOrgSpaces, "space-p1", manualAll),
+    );
     expect(allView.selected).toBeUndefined();
     expect(allView.spaces.map((space) => space.id)).toEqual([
       "space-p1",
@@ -44,21 +53,32 @@ describe("inbox organization scope", () => {
     expect(shouldResetInboxOrganizationChoice(multiOrgSpaces, "space-p1", manualAll)).toBe(false);
 
     // Selecting another Space or organization immediately follows that choice.
-    const switchedToWork = scopedInboxView(multiOrgSpaces, "space-w1", manualAll);
+    const switchedToWork = inboxView(
+      multiOrgSpaces,
+      resolveInboxOrganizationFilter(multiOrgSpaces, "space-w1", manualAll),
+    );
     expect(switchedToWork.selected?.value).toBe(work.id);
     expect(switchedToWork.spaces.map((space) => space.id)).toEqual(["space-w1", "space-w2"]);
     expect(shouldResetInboxOrganizationChoice(multiOrgSpaces, "space-w1", manualAll)).toBe(true);
 
     // Selecting another Space in the same organization also restores that organization's scope.
-    const switchedToSecondPersonal = scopedInboxView(multiOrgSpaces, "space-p2", manualAll);
+    const switchedToSecondPersonal = inboxView(
+      multiOrgSpaces,
+      resolveInboxOrganizationFilter(multiOrgSpaces, "space-p2", manualAll),
+    );
     expect(switchedToSecondPersonal.selected?.value).toBe(personal.id);
     expect(shouldResetInboxOrganizationChoice(multiOrgSpaces, "space-p2", manualAll)).toBe(true);
   });
 
   it("resets a manual organization choice when that organization disappears", () => {
+    const third = { id: "org-third", name: "Third" };
+    const remaining = [
+      ...multiOrgSpaces.slice(0, 2),
+      { id: "space-t1", name: "Third", inboxOrganization: third, inHomeOrganization: false },
+    ];
     const manualWork = manualInboxOrganizationChoice(work.id, "space-p1");
-    const onlyPersonal = multiOrgSpaces.slice(0, 2);
-    expect(shouldResetInboxOrganizationChoice(onlyPersonal, "space-p1", manualWork)).toBe(true);
+    expect(resolveInboxOrganizationFilter(remaining, "space-p1", manualWork)).toBe(personal.id);
+    expect(shouldResetInboxOrganizationChoice(remaining, "space-p1", manualWork)).toBe(true);
   });
 
   it("falls back to home or active organization when viewing a guest Space", () => {
@@ -82,7 +102,12 @@ describe("inbox organization scope", () => {
     ];
     expect(activeInboxOrganizationId(singleOrg, "space-p1", personal.id)).toBeNull();
     expect(
-      resolveInboxOrganizationFilter(singleOrg, "space-p1", FOLLOW_ACTIVE_ORGANIZATION, personal.id),
+      resolveInboxOrganizationFilter(
+        singleOrg,
+        "space-p1",
+        FOLLOW_ACTIVE_ORGANIZATION,
+        personal.id,
+      ),
     ).toBeNull();
 
     const unifiedOff = [{ id: "space-p1", name: "Personal" }];
