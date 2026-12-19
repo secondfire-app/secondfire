@@ -12,6 +12,7 @@ export * from "./account/auth-flow.js";
 export { filterDisposableDomains } from "./account/email-domains.js";
 export * from "./account/email-typo.js";
 export * from "./account/inbox.js";
+export * from "./account/inbox-scope.js"; // KOALA: space-inbox-scope
 export * from "./account/organization-domains.js";
 export * from "./account/organizations.js";
 export * from "./account/passkey-offer.js";

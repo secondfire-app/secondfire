@@ -55,6 +55,7 @@ import { AppOverlays, ComputerOverlay, SettingsOverlays } from "./shell/shell-ov
 import { isApplePlatform } from "./shell/shell-shortcuts";
 import { ShellSidePanel } from "./shell/side-panel";
 import { ArchivedChats } from "./shell/sidebar/archived-chats";
+import { useInboxScope, useWebInboxFilter } from "./shell/sidebar/inbox-organization-scope"; // KOALA: space-inbox-scope
 import { ShellSidebar } from "./shell/sidebar/shell-sidebar";
 import { BotsSidebarLayout } from "./shell/sidebar/sidebar-layout";
 import { SidebarRoster } from "./shell/sidebar/sidebar-roster";
@@ -94,10 +95,17 @@ import { useOpenSpaceChat } from "./shell/use-space-switch";
 export function ShellPage() {
   const spaceEpoch = useSpaceEpoch();
   const inbox = useInboxNavigation();
-  return <SpaceShell key={spaceEpoch} inbox={inbox} />;
+  const orgScope = useInboxScope(); // KOALA: space-inbox-scope
+  return <SpaceShell key={spaceEpoch} inbox={inbox} orgScope={orgScope} />; // KOALA: space-inbox-scope
 }
 
-function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> }) {
+function SpaceShell({
+  inbox,
+  orgScope, // KOALA: space-inbox-scope
+}: {
+  inbox: ReturnType<typeof useInboxNavigation>;
+  orgScope: ReturnType<typeof useInboxScope>; // KOALA: space-inbox-scope
+}) {
   const { botId, groupId } = useParams();
   const [shellSpaceId] = useState(selectedSpaceId);
   const [landingRpc] = useState(() => createSpaceRpc(shellSpaceId));
@@ -186,9 +194,11 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   const [panelOverlays, setPanelOverlays] = useState(false);
   const pages = usePagesForChat();
   const openSpaceChatRef = useRef<(spaceId: string, path: string) => void>(() => {});
+  // KOALA: space-inbox-scope
+  const scoped = useWebInboxFilter(spaces, openSpaceId, orgScope, userId, openSpaceChatRef);
   const sidebar = useSidebarView({
-    filter: inbox.filter,
-    setFilter: inbox.setFilter,
+    filter: scoped.filter, // KOALA: space-inbox-scope
+    setFilter: scoped.setFilter, // KOALA: space-inbox-scope
     userId,
     isMobile: isMobileSidebar,
     bootstrapMe,
@@ -713,7 +723,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             mini={sidebar.mini}
             searching={Boolean(search.query.trim())}
             inbox={sidebar.inbox}
-            setFilter={inbox.setFilter}
+            setFilter={scoped.setFilter} // KOALA: space-inbox-scope
             sidebarGroups={sidebar.sidebarGroups}
             collapsedSidebarSections={collapsedSidebarSections}
             bootstrapMe={bootstrapMe}

@@ -230,6 +230,11 @@ describePostgres("organizations (PostgreSQL)", () => {
       (await client(asUser(ada, work.id)).spaces.list()).spaces.map((space) => space.id),
     ).toEqual([work.id, side.id]);
 
+    // KOALA: space-inbox-scope
+    expect(
+      (await client(ada).spaces.list({ inbox: true })).spaces.map((space) => space.id),
+    ).toEqual([ada.spaceId]);
+    await client(ada).preferences.update({ chatPreferences: { unifiedInbox: true } });
     const inbox = await client(ada).spaces.list({ inbox: true });
     expect(inbox.spaces.map((space) => space.id)).toEqual([ada.spaceId, work.id, side.id]);
     expect(inbox.spaces[2]?.canDelete).toBe(true);
