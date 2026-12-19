@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -59,6 +60,7 @@ export interface MacProfileMigrationResult {
 export interface DirectoryCopyOptions {
   copyDir?: (source: string, destination: string) => void;
   isProcessAlive?: (pid: number) => boolean;
+  ignoreRunningLock?: boolean;
 }
 
 interface KoffiModule {
@@ -158,18 +160,26 @@ export function migrateLegacyKeychain(bridge: MacKeychainBridge | null): Keychai
   }
 }
 
-function defaultIsProcessAlive(pid: number): boolean {
+function defaultIsLegacyProcessRunning(pid: number): boolean {
   try {
     process.kill(pid, 0);
-    return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
+    if ((error as NodeJS.ErrnoException).code !== "EPERM") return false;
+  }
+  try {
+    const command = execFileSync("/bin/ps", ["-p", String(pid), "-o", "command="], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    return command.includes(LEGACY_APP_NAME);
+  } catch {
+    return false;
   }
 }
 
 function hasLiveSingletonLock(
   dir: string,
-  isProcessAlive: (pid: number) => boolean = defaultIsProcessAlive,
+  isProcessAlive: (pid: number) => boolean = defaultIsLegacyProcessRunning,
 ): boolean {
   const lock = path.join(dir, "SingletonLock");
   try {
@@ -185,7 +195,7 @@ function hasLiveSingletonLock(
 
 function hasLiveNestedSingletonLock(
   dir: string,
-  isProcessAlive: (pid: number) => boolean = defaultIsProcessAlive,
+  isProcessAlive: (pid: number) => boolean = defaultIsLegacyProcessRunning,
 ): boolean {
   if (hasLiveSingletonLock(dir, isProcessAlive)) return true;
   try {
@@ -258,7 +268,7 @@ function atomicCopyDirectory(
   if (!pending && alreadyPopulated(targetDir)) {
     return "skipped";
   }
-  if (isRunning(legacyDir)) {
+  if (!options.ignoreRunningLock && isRunning(legacyDir)) {
     writePendingMarker(targetDir);
     return "deferred-running";
   }
@@ -407,7 +417,23 @@ export function migrateLegacyMacProfile(
 ): MacProfileMigrationResult {
   const keychain = migrateLegacyKeychain(bridge);
   const userData = migrateLegacyUserData(appDataDir, options);
+  if (userData === "deferred-running") {
+    return {
+      keychain,
+      userData,
+      pageAppsData: "deferred-running",
+      pageAppsBundles: "deferred-running",
+    };
+  }
   const pageAppsData = migrateLegacyPageAppsData(appDataDir, options);
+  if (pageAppsData === "deferred-running") {
+    return {
+      keychain,
+      userData,
+      pageAppsData,
+      pageAppsBundles: "deferred-running",
+    };
+  }
   const pageAppsBundles = migrateLegacyPageAppsBundles(
     homeDir,
     path.join(appDataDir, TARGET_APP_NAME),

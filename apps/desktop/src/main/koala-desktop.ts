@@ -23,6 +23,7 @@ export function unavailableMessage(): string | undefined {
     : undefined;
 }
 
+// Honors Chromium's --user-data-dir (<home>/Library/Application Support/<name>) for isolated migration tests.
 function migrationDirs() {
   const customUserData = app.commandLine.getSwitchValue("user-data-dir");
   if (!customUserData) {
@@ -61,7 +62,17 @@ export async function awaitLegacyAppClosed(): Promise<boolean> {
   if (!legacyMigrationDeferred) return false;
   const italian = app.getLocale().toLowerCase().startsWith("it");
   console.info("[secondfire] mac profile migration: deferred (waiting for previous app to close)");
+  let attempts = 0;
   while (legacyMigrationDeferred) {
+    const allowOverride = attempts > 0;
+    const buttons = italian
+      ? allowOverride
+        ? ["Riprova", "Continua comunque", "Esci"]
+        : ["Riprova", "Esci"]
+      : allowOverride
+        ? ["Try Again", "Continue Anyway", "Quit"]
+        : ["Try Again", "Quit"];
+    const cancelId = buttons.length - 1;
     const { response } = await dialog.showMessageBox({
       type: "warning",
       title: "Secondfire",
@@ -71,16 +82,18 @@ export async function awaitLegacyAppClosed(): Promise<boolean> {
       detail: italian
         ? "Esci dalla finestra precedente e premi Riprova, oppure esci e riapri Secondfire dopo averla chiusa."
         : "Quit the previous app window and click Try Again, or quit and reopen Secondfire after closing it.",
-      buttons: italian ? ["Riprova", "Esci"] : ["Try Again", "Quit"],
+      buttons,
       defaultId: 0,
-      cancelId: 1,
+      cancelId,
     });
-    if (response !== 0) {
+    if (response === cancelId) {
       app.exit(0);
       return true;
     }
+    attempts += 1;
+    const ignoreRunningLock = allowOverride && response === 1;
     const { appData, homeDir } = migrationDirs();
-    const result = migrateLegacyMacProfile(appData, homeDir);
+    const result = migrateLegacyMacProfile(appData, homeDir, undefined, { ignoreRunningLock });
     legacyMigrationDeferred =
       result.userData === "deferred-running" || result.pageAppsData === "deferred-running";
     console.info(

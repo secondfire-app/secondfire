@@ -221,6 +221,84 @@ describe("macOS legacy profile migration", () => {
     );
   });
 
+  it("ignores a stale SingletonLock whose PID was recycled by an unrelated process", () => {
+    const appData = makeTempDir();
+    const legacy = path.join(appData, "Koala Team");
+    mkdirSync(legacy, { recursive: true });
+    writeFileSync(path.join(legacy, "setup.json"), '{"serverUrl":"https://secondfire.app"}');
+    // Current Vitest node process is alive, but is not the legacy app binary.
+    symlinkSync(`MacBook.local-${process.pid}`, path.join(legacy, "SingletonLock"));
+
+    expect(migrateLegacyUserData(appData)).toBe("migrated");
+    expect(existsSync(path.join(appData, "Secondfire", "setup.json"))).toBe(true);
+  });
+
+  it("allows continuing anyway via ignoreRunningLock and keeps page apps untouched while userData is deferred", () => {
+    const root = makeTempDir();
+    const appData = path.join(root, "Application Support");
+    const home = path.join(root, "home");
+    const legacy = path.join(appData, "Koala Team");
+    const legacyAppsData = path.join(appData, "Koala Team Apps", "app-1");
+    const legacyBundles = path.join(home, "Applications", "Koala Team Apps");
+    mkdirSync(legacy, { recursive: true });
+    mkdirSync(legacyAppsData, { recursive: true });
+    mkdirSync(path.join(legacyBundles, "Sales.app"), { recursive: true });
+    writeFileSync(path.join(legacy, "setup.json"), '{"serverUrl":"https://secondfire.app"}');
+    writeFileSync(
+      path.join(legacy, "page-apps.json"),
+      JSON.stringify({
+        apps: [
+          {
+            appId: "app-1",
+            pageId: "page-1",
+            title: "Sales",
+            server: "https://secondfire.app",
+            bundlePath: path.join(legacyBundles, "Sales.app"),
+          },
+        ],
+      }),
+    );
+    writeFileSync(path.join(legacyAppsData, "token"), "tok-secret");
+    symlinkSync("MacBook.local-42424", path.join(legacy, "SingletonLock"));
+    const { bridge } = memoryKeychain({
+      "Koala Team Safe Storage::Koala Team Key": "secret-key",
+    });
+
+    const deferred = migrateLegacyMacProfile(appData, home, bridge, {
+      isProcessAlive: (pid) => pid === 42424,
+    });
+    expect(deferred).toEqual({
+      keychain: "migrated",
+      userData: "deferred-running",
+      pageAppsData: "deferred-running",
+      pageAppsBundles: "deferred-running",
+    });
+    // Page apps bundles and data stay untouched while the legacy app is open.
+    expect(existsSync(legacyBundles)).toBe(true);
+    expect(existsSync(path.join(home, "Applications", "Secondfire Apps"))).toBe(false);
+    expect(existsSync(path.join(appData, "Secondfire Apps"))).toBe(false);
+
+    // "Continue Anyway" (ignoreRunningLock) migrates everything together and rewrites page-apps.json.
+    const forced = migrateLegacyMacProfile(appData, home, bridge, {
+      isProcessAlive: (pid) => pid === 42424,
+      ignoreRunningLock: true,
+    });
+    expect(forced).toEqual({
+      keychain: "already-present",
+      userData: "migrated",
+      pageAppsData: "migrated",
+      pageAppsBundles: "migrated",
+    });
+    expect(existsSync(legacyBundles)).toBe(false);
+    expect(existsSync(path.join(home, "Applications", "Secondfire Apps", "Sales.app"))).toBe(true);
+    const registry = JSON.parse(
+      readFileSync(path.join(appData, "Secondfire", "page-apps.json"), "utf8"),
+    ) as { apps: Array<{ bundlePath: string }> };
+    expect(registry.apps[0]?.bundlePath).toBe(
+      path.join(home, "Applications", "Secondfire Apps", "Sales.app"),
+    );
+  });
+
   it("skips userData migration when Secondfire already has setup.json", () => {
     const appData = makeTempDir();
     const legacy = path.join(appData, "Koala Team");
