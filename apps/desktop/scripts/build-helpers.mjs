@@ -52,7 +52,9 @@ for (const { folder, binary } of HELPERS) {
               // KOALA: distribution
               path.join(
                 source,
-                process.env.KOALA_PILOT === "1" ? "koala-Info.plist" : "Info.plist",
+                (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"
+                  ? "koala-Info.plist"
+                  : "Info.plist",
               ),
             ].flatMap((arg) => ["-Xlinker", arg])),
         "-o",

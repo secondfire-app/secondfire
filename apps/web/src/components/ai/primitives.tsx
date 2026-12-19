@@ -45,7 +45,8 @@ function useElapsed(startedAtMs?: number): string {
 function DefaultLoadingState({ label, startedAt }: { label: string; startedAt?: number }) {
   const elapsed = useElapsed(startedAt);
   // KOALA: brand
-  if (import.meta.env.KOALA_PILOT) return <SecondfireLoading label={label} elapsed={elapsed} />;
+  if (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)
+    return <SecondfireLoading label={label} elapsed={elapsed} />;
   return (
     <>
       <span aria-hidden className="grid grid-cols-[repeat(3,4px)] gap-[1.5px]">

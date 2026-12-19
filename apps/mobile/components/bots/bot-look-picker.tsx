@@ -48,7 +48,7 @@ export function BotLookPicker({
   const wardrobe = wardrobeChoices(avatarSet, value, identity ?? "");
   const wardrobeSummary = wardrobeSummaryLabel(avatarSet);
   // KOALA: flames
-  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1")
+  if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1")
     return <FlamePicker {...{ value, identity, disabled, onChange }} />;
 
   return (

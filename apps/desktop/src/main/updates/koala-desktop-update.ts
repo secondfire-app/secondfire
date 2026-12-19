@@ -8,7 +8,10 @@ import type { DesktopUpdateController } from "./auto-update.js";
 import { LAUNCH_CHECK_DELAY_MS } from "./auto-update.js";
 
 export function enabled() {
-  return process.env.KOALA_DESKTOP_UPDATES === "1" && process.platform === "darwin";
+  return (
+    (process.env.SECONDFIRE_DESKTOP_UPDATES || process.env.KOALA_DESKTOP_UPDATES) === "1" &&
+    process.platform === "darwin"
+  );
 }
 
 export function startChecks() {

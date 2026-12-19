@@ -2,4 +2,4 @@ services:
   caddy:
     volumes:
       - ../../apps/koala-pilot/desktop-downloads.caddy:/etc/caddy/koala-desktop-downloads/downloads.caddy:ro
-      - ${KOALA_DESKTOP_DOWNLOADS_DIR:?Set the desktop downloads directory}:/srv/koala-desktop-downloads:ro
+      - ${SECONDFIRE_DESKTOP_DOWNLOADS_DIR:-${KOALA_DESKTOP_DOWNLOADS_DIR:?Set the desktop downloads directory}}:/srv/koala-desktop-downloads:ro

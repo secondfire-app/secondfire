@@ -1,8 +1,10 @@
+import { isSecondfirePilot, readSecondfireEnv } from "@rakazo/core";
+
 export function commandLabEnabled(env = process.env) {
   return (
     (env.NODE_ENV === "development" || env.NODE_ENV === "test") &&
-    env.KOALA_PILOT === "1" &&
-    env.KOALA_COMPUTER_LAB === "1" &&
+    isSecondfirePilot(env) &&
+    readSecondfireEnv("COMPUTER_LAB", env) === "1" &&
     env.AGENT_RUNTIME === "scripted" &&
     env.SANDBOX_PROVIDER === "fake"
   );

@@ -114,9 +114,9 @@ export function ChatColumn({
         </MessagePinsProvider>
       </div>
       {/* KOALA: memory */}
-      {import.meta.env.KOALA_PILOT && pinTarget && onOpenMemoryPrivacy && (
-        <KoalaMemoryConsentRequest onOpen={onOpenMemoryPrivacy} />
-      )}
+      {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
+        pinTarget &&
+        onOpenMemoryPrivacy && <KoalaMemoryConsentRequest onOpen={onOpenMemoryPrivacy} />}
       <CartComposerContext value={cartComposer}>
         <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
       </CartComposerContext>

@@ -3,7 +3,7 @@ import path from "node:path";
 
 export async function desktopBundleBuilder(build, root) {
   const setupFile = path.join(root, "dist", "koala-setup.html");
-  if (process.env.KOALA_PILOT !== "1") {
+  if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) !== "1") {
     await rm(setupFile, { force: true });
     return build;
   }
@@ -54,7 +54,7 @@ export function rewriteKoalaSetupPage(html, exampleUrl) {
 
 /** A Koala package ships Italian plus the English strings in the bundle. Other tags fall back to English. */
 export async function shippedDesktopLocaleTags(directory, tags) {
-  if (process.env.KOALA_PILOT !== "1") return tags;
+  if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) !== "1") return tags;
   const names = await readdir(directory);
   if (!names.includes("it.json")) throw new Error("Expected the Italian desktop catalog");
   await Promise.all(

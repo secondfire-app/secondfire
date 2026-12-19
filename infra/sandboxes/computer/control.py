@@ -15,7 +15,10 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # KOALA: agent-desktop
-TOKEN_DIGEST = os.environ.get("KOALA_DESKTOP_CONTROL_DIGEST", "")
+TOKEN_DIGEST = (
+    os.environ.get("SECONDFIRE_DESKTOP_CONTROL_DIGEST")
+    or os.environ.get("KOALA_DESKTOP_CONTROL_DIGEST", "")
+)
 # Commands this server starts are found only in the image's folders, never in the user's
 # ~/.local/bin, and never get the control token.
 # KOALA: agent-desktop
@@ -25,7 +28,7 @@ CHILD_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/
 def child_env(display):
     # KOALA: agent-desktop
     env = {key: value for key, value in os.environ.items()
-           if key not in {"KOALA_DESKTOP_CONTROL_DIGEST", "RAKAZO_COMPUTER_CONTROL_TOKEN"}}
+           if key not in {"SECONDFIRE_DESKTOP_CONTROL_DIGEST", "KOALA_DESKTOP_CONTROL_DIGEST", "RAKAZO_COMPUTER_CONTROL_TOKEN"}}
     return {**env, "PATH": CHILD_PATH, "DISPLAY": display}
 MAX_BODY_BYTES = 256 * 1024
 MAX_ARGV = 32

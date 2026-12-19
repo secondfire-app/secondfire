@@ -16,7 +16,8 @@ import { usePilotAction } from "./controls";
 export function useSaveTheme() {
   const account = useContext(KoalaPreferencesContext);
   const action = usePilotAction(() => "Impossibile salvare il tema.");
-  const pixel = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
+  const pixel =
+    (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1";
   return {
     disabled: action.pending || (pixel && !account),
     save: (theme: AppearancePreference) => {
@@ -31,7 +32,8 @@ export function MobileKoalaPreferences({ children }: { children: ReactNode }) {
   const [signedIn, setSignedIn] = useState<number>();
   const space = usePilotSpace();
   useEffect(() => {
-    if (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1") return;
+    if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1")
+      return;
     let active = true;
     void loadSessionToken().then(
       (token) => {

@@ -283,7 +283,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     process.exit(2);
   }
   // The bridge's own folder, set by launchd.
-  const dir = process.env.KOALA_JOHNNY_DIR || join(homedir(), ".koala-manager", "johnny");
+  const dir =
+    process.env.SECONDFIRE_JOHNNY_DIR ||
+    process.env.KOALA_JOHNNY_DIR ||
+    join(homedir(), ".koala-manager", "johnny");
   try {
     const api = apiFrom(dir);
     const done = await runReview({

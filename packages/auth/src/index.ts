@@ -18,6 +18,7 @@ import {
   displayName,
   emailAllowed,
   isMessagingEmail,
+  isSecondfirePilot, // KOALA: brand
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   parseEnvFlag,
@@ -345,7 +346,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     returned: false,
   } as const;
   const auth = betterAuth({
-    appName: process.env.KOALA_PILOT === "1" ? "Secondfire" : "Rakazo", // KOALA: brand
+    appName: isSecondfirePilot() ? "Secondfire" : "Rakazo", // KOALA: brand
     logger: env.logger,
     secret: env.secret,
     baseURL: env.baseURL,
@@ -658,7 +659,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         ? [
             passkey({
               rpID: relyingParty.rpID,
-              rpName: process.env.KOALA_PILOT === "1" ? "Secondfire" : "Rakazo", // KOALA: brand
+              rpName: isSecondfirePilot() ? "Secondfire" : "Rakazo", // KOALA: brand
               origin: relyingParty.origins,
             }) as BetterAuthPlugin,
             mobilePasskeySignIn(env.webOrigin),

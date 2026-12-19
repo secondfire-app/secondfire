@@ -1,4 +1,5 @@
 import type { ArtifactStore } from "@rakazo/adapter-kit";
+import { readSecondfireEnv } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { recordAuditEvent } from "@rakazo/db";
 import * as z from "zod";
@@ -33,7 +34,7 @@ function deliveryUrl(destination: string) {
 }
 
 export function configuredPilotDeliveries() {
-  return (process.env.KOALA_PILOT_DELIVERY_URLS ?? "")
+  return (readSecondfireEnv("PILOT_DELIVERY_URLS") ?? "")
     .split(",")
     .map((entry) => deliveryUrl(entry.trim()))
     .filter((entry) => entry !== undefined);

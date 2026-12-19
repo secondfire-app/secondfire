@@ -98,6 +98,7 @@ export * from "./computers/private-surface.js";
 export * from "./computers/screen-reconnect.js";
 export * from "./deployment/compose-update.js";
 export * from "./deployment/env-flag.js";
+export * from "./deployment/secondfire-env.js"; // KOALA: install
 export * from "./deployment/self-update.js";
 export * from "./devices/serve-native-requests.js";
 export * from "./devices/user-device-client.js";

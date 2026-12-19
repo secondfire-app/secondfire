@@ -19,7 +19,11 @@ export function AppMark() {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       // KOALA: brand
-      source={process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? mark : appMark}
+      source={
+        (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
+          ? mark
+          : appMark
+      }
       style={styles.icon}
     />
   );

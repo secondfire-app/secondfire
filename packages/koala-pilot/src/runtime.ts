@@ -5,7 +5,14 @@ import type {
   AgentRunRequest,
   AgentRuntime,
 } from "@rakazo/adapter-kit";
-import { ClientError, isRecord, looksLikeCredential } from "@rakazo/core";
+import {
+  ClientError,
+  isRecord,
+  isSecondfirePilot,
+  looksLikeCredential,
+  readSecondfireEnv,
+  readSecondfireEnvExact,
+} from "@rakazo/core";
 import { johnnyEnabled, johnnyReviewer } from "./johnny/protocol.js";
 
 import { gatewayModel, loopbackEndpoint, pilotModelConfigured } from "./models/config.js";
@@ -19,25 +26,25 @@ const modelScope = new AsyncLocalStorage<{
   authorize: (id: string) => Promise<RecordModelResponse | undefined>;
 }>();
 
-export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
+export const pilotEnabled = () => isSecondfirePilot();
 
 /** Live control without a bot chat has no data level, so the pilot needs the installation to allow it. */
 export const pilotLiveWithoutChatAllowed = () =>
-  !pilotEnabled() || process.env.KOALA_LIVE_WITHOUT_CHAT === "1";
+  !pilotEnabled() || readSecondfireEnv("LIVE_WITHOUT_CHAT") === "1";
 
 const OFF_CATALOG_VALUES = new Set(["off", "false", "none", "0", "no"]);
 
 export function pilotPublicMcpDirectoryAllowed(source: NodeJS.ProcessEnv = process.env): boolean {
   const configured = source.INTEGRATIONS_CATALOG_URL?.trim();
   if (configured && OFF_CATALOG_VALUES.has(configured.toLowerCase())) return false;
-  if (source.KOALA_PILOT !== "1") return true;
+  if (!isSecondfirePilot(source)) return true;
   return Boolean(configured);
 }
 
 export function pilotWorkspaceAppEnabled(app: string): boolean {
   if (!pilotEnabled() || (app !== "mail" && app !== "calendar" && app !== "collections"))
     return true;
-  return !(process.env.KOALA_DISABLED_WORKSPACE_APPS ?? "")
+  return !(readSecondfireEnvExact("DISABLED_WORKSPACE_APPS") ?? "")
     .split(",")
     .some((value) => value.trim() === app);
 }
@@ -129,7 +136,7 @@ function pilotSettings(): Settings {
   if (!pilotEnabled()) return { enabled: false };
   const configured = process.env.RAKAZO_LOCAL_MODELS_URL;
   const endpoint = configured ? loopbackEndpoint(configured, "/v1") : undefined;
-  if (process.env.KOALA_GATEWAY_MODELS && !process.env.RAKAZO_LOCAL_MODELS_API_KEY?.trim())
+  if (readSecondfireEnv("GATEWAY_MODELS") && !process.env.RAKAZO_LOCAL_MODELS_API_KEY?.trim())
     throw new Error("Koala Gateway requires RAKAZO_LOCAL_MODELS_API_KEY");
   return { enabled: true, endpoint };
 }
@@ -281,7 +288,7 @@ export function pilotModelFetch(
       throw new PilotModelForbiddenError();
     }
     const record = await scope.authorize(modelId);
-    const token = process.env.KOALA_GATEWAY_MODELS && process.env.RAKAZO_LOCAL_MODELS_API_KEY;
+    const token = readSecondfireEnv("GATEWAY_MODELS") && process.env.RAKAZO_LOCAL_MODELS_API_KEY;
     const headers = new Headers(
       init?.headers ?? (input instanceof Request ? input.headers : undefined),
     );

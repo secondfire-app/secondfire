@@ -7,9 +7,10 @@ export function computerControlCredentials(token: string | undefined): {
   env: string[];
   labels: Record<string, string>;
 } {
+  const digest = token ? createHash("sha256").update(token).digest("hex") : undefined;
   return {
-    env: token
-      ? [`KOALA_DESKTOP_CONTROL_DIGEST=${createHash("sha256").update(token).digest("hex")}`]
+    env: digest
+      ? [`SECONDFIRE_DESKTOP_CONTROL_DIGEST=${digest}`, `KOALA_DESKTOP_CONTROL_DIGEST=${digest}`]
       : [],
     labels: token ? { [CONTROL_TOKEN_LABEL]: token } : {},
   };

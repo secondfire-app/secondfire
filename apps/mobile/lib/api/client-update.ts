@@ -148,8 +148,9 @@ export async function applyRequiredUpdate(timeoutMs = UPDATE_CHECK_TIMEOUT_MS): 
   const outcome = await waitForDownload("check for required update", timeoutMs);
   if (outcome === "update" && (await reloadBundle())) return;
   // KOALA: distribution
-  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
-    const distribution = process.env.EXPO_PUBLIC_KOALA_UPDATE_URL;
+  if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1") {
+    const distribution =
+      process.env.EXPO_PUBLIC_SECONDFIRE_UPDATE_URL || process.env.EXPO_PUBLIC_KOALA_UPDATE_URL;
     if (distribution) await bestEffort("open required update", Linking.openURL(distribution));
     return;
   }

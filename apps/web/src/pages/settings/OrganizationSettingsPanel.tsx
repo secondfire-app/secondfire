@@ -219,9 +219,10 @@ function OrganizationSettings({
   return (
     <div className="space-y-8" data-testid="organization-settings">
       {/* KOALA: memory */}
-      {import.meta.env.KOALA_PILOT && organization.canManage && (
-        <KoalaOrganizationMemorySettings spaceId={organization.defaultSpaceId} />
-      )}
+      {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
+        organization.canManage && (
+          <KoalaOrganizationMemorySettings spaceId={organization.defaultSpaceId} />
+        )}
       <SettingsGroup>
         <SettingsRow
           label={<Trans>Name</Trans>}

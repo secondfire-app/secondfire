@@ -14,7 +14,7 @@ export function callDictationOptions(
 ): LocalDictationOptions {
   return {
     threadId,
-    ...(import.meta.env.KOALA_PILOT && {
+    ...((import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) && {
       localOnly: () => needsLocalVoice(() => rpc.threads.get({ botId }, { signal }), threadId),
     }),
   };

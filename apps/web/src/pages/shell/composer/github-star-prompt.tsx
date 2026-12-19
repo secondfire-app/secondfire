@@ -19,7 +19,7 @@ function dismiss() {
 
 /** Counts a sent message and, after five, asks once for a GitHub star until dismissed. */
 export function recordMessageSent(): void {
-  if (import.meta.env.KOALA_PILOT || shownThisSession) return; // KOALA: brand
+  if ((import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) || shownThisSession) return; // KOALA: brand
   try {
     if (localStorage.getItem(STAR_PROMPT_DISMISSED_KEY) !== null) return;
     const sent = (Number(localStorage.getItem(STAR_PROMPT_SENT_KEY)) || 0) + 1;

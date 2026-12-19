@@ -7,7 +7,8 @@ const DISALLOWED_UPDATE_HOSTS = new Set(["u.expo.dev", "rakazo.com"]);
 
 function withKoalaMobileConfig(projectRoot, configure) {
   return (context) => {
-    if (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1") return configure(context);
+    if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1")
+      return configure(context);
     return applyKoalaMobileConfig(configure(context, bundleId), projectRoot);
   };
 }

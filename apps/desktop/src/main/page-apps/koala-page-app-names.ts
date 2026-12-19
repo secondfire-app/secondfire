@@ -3,7 +3,7 @@ import path from "node:path";
 
 // Clones must inherit localized permission messages without overriding their own app names.
 export async function clearPixelNames(contents: string) {
-  if (process.env.KOALA_PILOT !== "1") return;
+  if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) !== "1") return;
   const resources = path.join(contents, "Resources");
   for (const locale of await readdir(resources, { withFileTypes: true })) {
     if (!locale.isDirectory() || !locale.name.endsWith(".lproj")) continue;

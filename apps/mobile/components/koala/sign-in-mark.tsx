@@ -8,7 +8,7 @@ const SecondfireLoading = lazy(() => import("../ui/secondfire-loading"));
 
 export function SignInMark({ ready }: { ready: boolean }) {
   const { t } = useLingui();
-  if (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1") {
+  if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1") {
     return ready ? null : <LoadingIndicator accessibilityLabel={t`Loading…`} />;
   }
   if (!ready) {

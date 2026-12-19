@@ -18,8 +18,8 @@ def identity(env):
     except KeyError:
         pass
     # KOALA: agent-desktop
-    name = env.get("KOALA_AGENT_USER", "agente")
-    display = env.get("KOALA_AGENT_DISPLAY_NAME", "Agente")
+    name = env.get("SECONDFIRE_AGENT_USER") or env.get("KOALA_AGENT_USER", "agente")
+    display = env.get("SECONDFIRE_AGENT_DISPLAY_NAME") or env.get("KOALA_AGENT_DISPLAY_NAME", "Agente")
     env = dict(env, USER=name, LOGNAME=name)
     libraries = glob.glob("/usr/lib/*/libnss_wrapper.so") + glob.glob("/usr/lib/libnss_wrapper.so")
     if not libraries:

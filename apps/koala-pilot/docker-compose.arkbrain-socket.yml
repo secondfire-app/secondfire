@@ -1,13 +1,15 @@
 x-koala-arkbrain-socket: &koala-arkbrain-socket
   environment:
-    KOALA_ARKBRAIN_ALLOWED_SOCKETS: ${KOALA_ARKBRAIN_ALLOWED_SOCKETS:?Set the allowed Arkbrain socket paths}
-    KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS:
+    SECONDFIRE_ARKBRAIN_ALLOWED_SOCKETS: ${SECONDFIRE_ARKBRAIN_ALLOWED_SOCKETS:-${KOALA_ARKBRAIN_ALLOWED_SOCKETS:?Set the allowed Arkbrain socket paths}}
+    KOALA_ARKBRAIN_ALLOWED_SOCKETS: ${SECONDFIRE_ARKBRAIN_ALLOWED_SOCKETS:-${KOALA_ARKBRAIN_ALLOWED_SOCKETS:?Set the allowed Arkbrain socket paths}}
+    SECONDFIRE_ARKBRAIN_ALLOWED_PRIVATE_URLS: ${SECONDFIRE_ARKBRAIN_ALLOWED_PRIVATE_URLS:-${KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS:-}}
+    KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS: ${SECONDFIRE_ARKBRAIN_ALLOWED_PRIVATE_URLS:-${KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS:-}}
   group_add:
-    - "${KOALA_ARKBRAIN_SOCKET_GID:?Set the Arkbrain socket group ID}"
+    - "${SECONDFIRE_ARKBRAIN_SOCKET_GID:-${KOALA_ARKBRAIN_SOCKET_GID:?Set the Arkbrain socket group ID}}"
   volumes:
     - type: bind
-      source: ${KOALA_ARKBRAIN_SOCKET_DIR:?Set the Arkbrain socket directory}
-      target: ${KOALA_ARKBRAIN_SOCKET_DIR:?Set the Arkbrain socket directory}
+      source: ${SECONDFIRE_ARKBRAIN_SOCKET_DIR:-${KOALA_ARKBRAIN_SOCKET_DIR:?Set the Arkbrain socket directory}}
+      target: ${SECONDFIRE_ARKBRAIN_SOCKET_DIR:-${KOALA_ARKBRAIN_SOCKET_DIR:?Set the Arkbrain socket directory}}
       read_only: true
       bind:
         create_host_path: false

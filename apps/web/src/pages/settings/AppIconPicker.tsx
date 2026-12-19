@@ -15,7 +15,7 @@ const APP_ICON_KEY = ["desktop", "appIcon"] as const;
 
 /** Only the desktop app can change its own Dock or taskbar icon. */
 export function AppIconPicker() {
-  if (import.meta.env.KOALA_PILOT) return null; // KOALA: brand
+  if (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) return null; // KOALA: brand
   const bridge = desktopBridge()?.appIcon;
   return bridge ? <DesktopAppIconPicker bridge={bridge} /> : null;
 }

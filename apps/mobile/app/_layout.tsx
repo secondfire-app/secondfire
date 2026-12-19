@@ -594,7 +594,10 @@ function LayoutContent() {
                         options={{
                           headerShown: false,
                           title:
-                            process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? "Secondfire" : "Rakazo",
+                            (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT ||
+                              process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
+                              ? "Secondfire"
+                              : "Rakazo",
                         }}
                       />
                       <Stack.Screen

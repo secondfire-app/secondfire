@@ -8,5 +8,7 @@ const surfaces = {
 };
 
 export function tokensForAppearance(appearance: ResolvedAppearance) {
-  return process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? surfaces[appearance] : defaults(appearance);
+  return (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
+    ? surfaces[appearance]
+    : defaults(appearance);
 }

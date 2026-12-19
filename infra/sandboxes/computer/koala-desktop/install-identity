@@ -18,5 +18,5 @@ groupmod --new-name "$name" rakazo
 usermod --login "$name" --comment "$display" --home "/home/$name" --move-home rakazo
 ln -s "$name" /home/.workspace
 
-printf "KOALA_AGENT_USER='%s'\nKOALA_AGENT_DISPLAY_NAME='%s'\n" "$name" "$display" \
+printf "SECONDFIRE_AGENT_USER='%s'\nSECONDFIRE_AGENT_DISPLAY_NAME='%s'\nKOALA_AGENT_USER='%s'\nKOALA_AGENT_DISPLAY_NAME='%s'\n" "$name" "$display" "$name" "$display" \
   > /opt/koala-desktop/identity.conf

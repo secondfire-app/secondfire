@@ -66,7 +66,7 @@ function SharedPageBody() {
       <main className="grid min-h-dvh place-items-center bg-background px-6 text-center">
         <div className="flex max-w-[360px] flex-col items-center gap-3">
           {/* KOALA: brand */}
-          {import.meta.env.KOALA_PILOT ? (
+          {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) ? (
             <SecondfireLogo size={32} />
           ) : (
             <img src="/favicon-32x32.png" alt="" className="size-8 rounded-full" />

@@ -39,7 +39,7 @@ function addNotificationExtension(project, root, config) {
   // KOALA: brand
   fs.writeFileSync(
     path.join(directory, "Info.plist"),
-    process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
+    (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
       ? INFO_PLIST.replace(">Rakazo<", ">Secondfire<")
       : INFO_PLIST,
   );

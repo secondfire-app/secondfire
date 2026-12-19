@@ -23,7 +23,8 @@ export function useShellAccount(
   return {
     me,
     chatPreferences,
-    canCreateSkills: me?.canCreateSkills ?? !import.meta.env.KOALA_PILOT,
+    canCreateSkills:
+      me?.canCreateSkills ?? !(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT),
     webAliasRestricted,
   };
 }

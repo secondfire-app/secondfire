@@ -1,5 +1,5 @@
 import type { AdapterContext, AgentRunModel } from "@rakazo/adapter-kit";
-import { ClientError } from "@rakazo/core";
+import { ClientError, isSecondfirePilot } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import type { Entry, EntryBody } from "./entries.js";
@@ -67,7 +67,7 @@ export async function organizationMemoryPageVisible(
   prisma: Pick<PrismaClient, "$queryRaw">,
   actor: { spaceId: string; userId: string },
 ) {
-  if (process.env.KOALA_PILOT !== "1" || !prisma.$queryRaw) return false;
+  if (!isSecondfirePilot() || !prisma.$queryRaw) return false;
   return runAsSystem("read organization memory access for an internal Space member", async () => {
     const [row] = await prisma.$queryRaw<{ enabled: boolean }[]>`
       SELECT EXISTS (

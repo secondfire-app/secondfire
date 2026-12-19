@@ -262,7 +262,7 @@ export function useThreadVoiceCall({
       !getCallSnapshot();
     try {
       const localCall = // KOALA: local-voice
-        process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
+        (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
           ? await startLocal(targetBotId, spaceId, { setupSession, switchedHere, stillHere })
           : undefined;
       if (localCall?.handled || !stillHere()) return; // KOALA: local-voice

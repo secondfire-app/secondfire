@@ -8,7 +8,8 @@ const IntroFlames = lazy(async () => ({
 
 export function SignupArtwork({ children }: { children: ReactNode }) {
   const { step } = useLocalSearchParams<{ step?: string }>();
-  if (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1") return children;
+  if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1")
+    return children;
   return (
     <Suspense fallback={children}>
       <IntroFlames step={step === "routines" || step === "models" ? step : "team"} />

@@ -659,7 +659,9 @@ export default function Account() {
               onPress={() => void openExternalUrl(CHANGELOG_URL)}
             />
           )}
-          {me && process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" ? ( // KOALA: brand
+          {me &&
+          (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !==
+            "1" ? ( // KOALA: brand
             <SettingsRow
               accessibilityRole="button"
               chevron={me.billingEnabled ? "right" : undefined}
@@ -700,7 +702,10 @@ export default function Account() {
                 leading={icon({ ios: "heart", android: "heart-outline" })}
                 // KOALA: guide-news
                 title={
-                  process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? t`Assistenza` : t`Support Rakazo`
+                  (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT ||
+                    process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
+                    ? t`Assistenza`
+                    : t`Support Rakazo`
                 }
                 onPress={showSelfHostedSupport}
               />

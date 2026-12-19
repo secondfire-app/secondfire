@@ -43,7 +43,9 @@ function iconFor(bot: Bot, icons: NotificationIcons | undefined) {
   // KOALA: flames
   return (
     icons?.notificationIcon(bot) ??
-    (import.meta.env.KOALA_PILOT ? "/secondfire/favicon.png" : botAvatarPhoto(bot.color))
+    ((import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)
+      ? "/secondfire/favicon.png"
+      : botAvatarPhoto(bot.color))
   );
 }
 

@@ -11,6 +11,8 @@ import {
   ClientError,
   CONFIRMED_COMMAND_LEASE_PREFIX,
   deadlineSignal,
+  isSecondfirePilot,
+  readSecondfireEnv,
   withAbort,
 } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
@@ -32,7 +34,7 @@ const CONFIRMED_COMMAND_LEASE_MS = 15_000;
 const CONFIRMED_COMMAND_RENEW_MS = 5_000;
 
 export function commandPreviewEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.KOALA_PILOT === "1" && env.KOALA_COMPUTER_LAB === "1";
+  return isSecondfirePilot(env) && readSecondfireEnv("COMPUTER_LAB", env) === "1";
 }
 
 /**

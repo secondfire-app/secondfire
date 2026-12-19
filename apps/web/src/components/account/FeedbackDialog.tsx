@@ -122,7 +122,7 @@ export function FeedbackDialog({
               </Button>
             </DialogFooter>
           </form>
-        ) : import.meta.env.KOALA_PILOT ? null : ( // KOALA: brand
+        ) : (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) ? null : ( // KOALA: brand
           <div className="flex flex-col gap-2">
             <a
               className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full justify-start gap-2.5`}

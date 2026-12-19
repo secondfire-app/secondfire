@@ -104,7 +104,7 @@ export function markOnce(name: string) {
 function developmentIcon() {
   if (app.isPackaged) return undefined;
   // KOALA: brand
-  if (process.env.KOALA_PILOT === "1")
+  if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1")
     return appIconFile(developmentIcons(), DEFAULT_APP_ICON, process.platform);
   const icon = path.join(app.getAppPath(), "assets", developmentIconFile(process.platform));
   return existsSync(icon) ? icon : undefined;

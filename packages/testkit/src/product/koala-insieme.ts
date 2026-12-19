@@ -104,7 +104,9 @@ try {
       timeout: 30_000,
     })
     .toBe(200);
-  browser = await chromium.launch({ executablePath: process.env.KOALA_CHROMIUM });
+  browser = await chromium.launch({
+    executablePath: process.env.SECONDFIRE_CHROMIUM || process.env.KOALA_CHROMIUM,
+  });
   const sessionBrowser = browser;
   async function signIn(name: string) {
     const context = await sessionBrowser.newContext();

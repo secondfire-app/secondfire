@@ -44,7 +44,12 @@ export function publishHomeBots(navigation: MobileSpaceNavigation | null, order 
   }
   // KOALA: flames
   widgets.setHomeBots(
-    JSON.stringify(homeBots(navigation, process.env.EXPO_PUBLIC_KOALA_PILOT === "1")),
+    JSON.stringify(
+      homeBots(
+        navigation,
+        (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1",
+      ),
+    ),
   );
 }
 

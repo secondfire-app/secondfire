@@ -1,3 +1,5 @@
+import { readSecondfireEnv } from "@rakazo/core";
+
 export function parseJohnnySwitch(value: string | undefined) {
   switch (value?.trim().toLowerCase() ?? "") {
     case "true":
@@ -12,8 +14,9 @@ export function parseJohnnySwitch(value: string | undefined) {
   }
 }
 
-export const johnnyEnabled = () => parseJohnnySwitch(process.env.KOALA_JOHNNY_ENABLED);
-export const johnnyReviewer = () => process.env.KOALA_JOHNNY_REVIEWER_USER_ID?.trim();
+export const johnnyEnabled = () => parseJohnnySwitch(readSecondfireEnv("JOHNNY_ENABLED"));
+export const johnnyReviewer = () =>
+  readSecondfireEnv("JOHNNY_REVIEWER_USER_ID")?.trim() || undefined;
 export const mentionsJohnny = (text: string) =>
   /(^|[^\p{L}\p{N}_@])@johnny(?![\p{L}\p{N}_])/iu.test(text);
 export const johnnyHeartbeat = 5_000;

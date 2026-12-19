@@ -187,9 +187,11 @@ export default function OrganizationSettings() {
           ) : null}
         </SettingsGroup>
         {/* KOALA: memory */}
-        {process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && current.canManage && (
-          <KoalaOrganizationMemorySettings key={current.id} spaceId={current.defaultSpaceId} />
-        )}
+        {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) ===
+          "1" &&
+          current.canManage && (
+            <KoalaOrganizationMemorySettings key={current.id} spaceId={current.defaultSpaceId} />
+          )}
         {current.policy && canManageOrganizationMembers(current) ? (
           <SettingsGroup label={t`Policies`}>
             {organizationPolicyRows(current.policy).map(({ key, label, allowed }) => (

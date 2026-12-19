@@ -7,6 +7,6 @@
 # Works only with the "Johnny legge le chat per trovare errori" switch on in the space.
 # Uses the bridge session and configuration in ~/.koala-manager/johnny/. Does not print secrets.
 set -euo pipefail
-DIR="${KOALA_JOHNNY_DIR:-$HOME/.koala-manager/johnny}"
-NODE="${KOALA_JOHNNY_NODE:-$(command -v node)}"
-KOALA_JOHNNY_DIR="$DIR" exec "$NODE" "$DIR/revisione.mjs" "$@"
+DIR="${SECONDFIRE_JOHNNY_DIR:-${KOALA_JOHNNY_DIR:-$HOME/.koala-manager/johnny}}"
+NODE="${SECONDFIRE_JOHNNY_NODE:-${KOALA_JOHNNY_NODE:-$(command -v node)}}"
+SECONDFIRE_JOHNNY_DIR="$DIR" KOALA_JOHNNY_DIR="$DIR" exec "$NODE" "$DIR/revisione.mjs" "$@"

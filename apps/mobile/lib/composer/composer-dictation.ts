@@ -168,7 +168,7 @@ export function useComposerDictation({
   async function start(mine: Session) {
     // KOALA: local-voice
     const localOnly =
-      process.env.EXPO_PUBLIC_KOALA_PILOT === "1" &&
+      (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1" &&
       (await composerNeedsLocalDictation(voiceThread, mine.cancel.signal));
     if (session.current !== mine) return;
     if (localOnly) return listenOnDevice(mine, true);

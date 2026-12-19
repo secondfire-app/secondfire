@@ -8,7 +8,7 @@ const projectRoot = __dirname;
 const config = getSentryExpoConfig(projectRoot);
 config.cacheVersion += require("./koala-catalog-cache.cjs"); // KOALA: translations
 // KOALA: distribution
-if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
+if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1") {
   config.cacheVersion += "-koala-brand";
   const serialize = config.serializer.customSerializer;
   const scanner = path.resolve(projectRoot, "../koala-pilot/check-mobile-package.py");
@@ -35,7 +35,7 @@ if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
 process.env.RAKAZO_UPSTREAM_BABEL_TRANSFORMER = config.transformer.babelTransformerPath;
 // KOALA: distribution
 config.transformer.babelTransformerPath =
-  process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
+  (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
     ? require.resolve("../koala-pilot/mobile-brand-transformer.cjs")
     : require.resolve("./metro-transformer");
 config.transformer.getTransformOptions = async () => ({
@@ -54,7 +54,10 @@ function resolveFromApp(moduleName) {
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   // KOALA: brand
-  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && moduleName.startsWith("../../assets/"))
+  if (
+    (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1" &&
+    moduleName.startsWith("../../assets/")
+  )
     moduleName = require("./plugins/koala-native-brand").artwork(moduleName);
   if (pinned.has(moduleName) || moduleName.startsWith("react-native/")) {
     try {

@@ -272,15 +272,16 @@ RUN ln -s /usr/bin/python3 /usr/local/bin/python \
 COPY koala-desktop/ /opt/koala-desktop/
 RUN /bin/sh /opt/koala-desktop/install.sh
 ARG KOALA_AGENT_USER=agente
-RUN /bin/sh /opt/koala-desktop/install-identity "$KOALA_AGENT_USER"
-ENV HOME=/home/${KOALA_AGENT_USER}
+ARG SECONDFIRE_AGENT_USER=""
+RUN /bin/sh /opt/koala-desktop/install-identity "${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}"
+ENV HOME=/home/${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}
 ENV PIP_USER=1 \
-    PATH=/home/${KOALA_AGENT_USER}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/koala-desktop/compat-bin \
+    PATH=/home/${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/koala-desktop/compat-bin \
     NPM_CONFIG_PREFIX=/home/.workspace/.local \
     UV_TOOL_DIR=/home/.workspace/.local/share/uv/tools \
     UV_TOOL_BIN_DIR=/home/.workspace/.local/bin \
     UV_PYTHON_INSTALL_DIR=/home/.workspace/.local/share/uv/python
-WORKDIR /home/${KOALA_AGENT_USER}
+WORKDIR /home/${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}
 RUN /tmp/apt-security.sh --check && rm -f /tmp/apt-security.sh
 EXPOSE 7070 6080 6081 6082 6083 6084 6085 6086 6087 6088 6089 6090 6091 6092 6093 6094 6095
 # Docker exec does not inherit PID 1's exports, so every process gets the same

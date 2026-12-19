@@ -41,7 +41,7 @@ shutdown() {
 trap shutdown TERM INT
 
 # KOALA: agent-desktop
-if [[ -n "${KOALA_DESKTOP_CONTROL_DIGEST:-}" ]]; then
+if [[ -n "${SECONDFIRE_DESKTOP_CONTROL_DIGEST:-${KOALA_DESKTOP_CONTROL_DIGEST:-}}" ]]; then
   while true; do
     /usr/local/bin/koala-computer-control # KOALA: agent-desktop
     sleep 1
@@ -49,7 +49,7 @@ if [[ -n "${KOALA_DESKTOP_CONTROL_DIGEST:-}" ]]; then
   done >/tmp/koala-desktop/control.log 2>&1 &
 fi
 # KOALA: agent-desktop
-unset KOALA_DESKTOP_CONTROL_DIGEST RAKAZO_COMPUTER_CONTROL_TOKEN
+unset SECONDFIRE_DESKTOP_CONTROL_DIGEST KOALA_DESKTOP_CONTROL_DIGEST RAKAZO_COMPUTER_CONTROL_TOKEN
 
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
 

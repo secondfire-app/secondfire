@@ -1,9 +1,10 @@
+import { isSecondfirePilot } from "@rakazo/core";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 
 /** A thread is Reserved when it is marked, or when a Reserved document is in it, quoted, or produced by one of its runs. */
 export function reservedThreadSql(threadId: Prisma.Sql): Prisma.Sql {
-  if (process.env.KOALA_PILOT !== "1") return Prisma.sql`FALSE`;
+  if (!isSecondfirePilot()) return Prisma.sql`FALSE`;
   return Prisma.sql`EXISTS (
     SELECT 1 FROM koala_restricted_memory_threads WHERE thread_id = ${threadId}
     UNION ALL
@@ -37,13 +38,13 @@ export function reservedThreadSql(threadId: Prisma.Sql): Prisma.Sql {
 }
 
 export function unrestrictedMemoryThreadSql(threadId: Prisma.Sql): Prisma.Sql {
-  if (process.env.KOALA_PILOT !== "1") return Prisma.sql`TRUE`;
+  if (!isSecondfirePilot()) return Prisma.sql`TRUE`;
   return Prisma.sql`NOT (${reservedThreadSql(threadId)})`;
 }
 
 /** Cross-chat history stays with insiders. A missing membership is not an insider. */
 export function insiderHistorySql(spaceId: Prisma.Sql, userId: Prisma.Sql): Prisma.Sql {
-  if (process.env.KOALA_PILOT !== "1") return Prisma.sql`TRUE`;
+  if (!isSecondfirePilot()) return Prisma.sql`TRUE`;
   // The granted insider check reads the session actor. The passed user must be that actor.
   return Prisma.sql`public.koala_pilot_insider(${spaceId}) AND public.koala_pilot_actor_user() = ${userId}`;
 }
@@ -52,7 +53,7 @@ export async function restrictedMemoryThreadIds(
   prisma: Pick<PrismaClient, "$queryRaw">,
   threadIds: string[],
 ) {
-  if (process.env.KOALA_PILOT !== "1" || !threadIds.length) return new Set<string>();
+  if (!isSecondfirePilot() || !threadIds.length) return new Set<string>();
   const rows = await prisma.$queryRaw<{ id: string }[]>`
     SELECT thread_id AS id FROM koala_restricted_memory_threads
     WHERE thread_id = ANY(${threadIds}::text[])

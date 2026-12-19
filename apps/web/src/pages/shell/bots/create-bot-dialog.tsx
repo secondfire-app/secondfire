@@ -89,7 +89,7 @@ export function CreateBotDialog({
     setLook((current) => reseedBotLook(current, targetBots));
   }, [spaceId, targetBots]);
   // KOALA: flames
-  const pilot = import.meta.env.KOALA_PILOT;
+  const pilot = import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT;
   const identity = pilot ? look.id : newBotPreviewIdentity(avatarSet, look);
   const appearance = useMemo(
     () => (pilot ? newFlameInput(look, targetBots) : newBotLookInput(avatarSet, look)),

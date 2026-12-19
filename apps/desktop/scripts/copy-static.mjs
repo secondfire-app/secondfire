@@ -37,7 +37,7 @@ const dist = path.join(root, "dist");
 await mkdir(dist, { recursive: true });
 // KOALA: distribution
 const staticFiles =
-  process.env.KOALA_PILOT === "1"
+  (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"
     ? STATIC_FILES.filter((file) => file !== "setup-renderer/setup.html")
     : STATIC_FILES;
 await Promise.all([
@@ -48,7 +48,7 @@ await Promise.all([
   copyFile(TOKENS_FILE, path.join(dist, "tokens.css")),
 ]);
 // KOALA: distribution
-if (process.env.KOALA_PILOT === "1") {
+if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1") {
   await rm(path.join(dist, "setup.html"), { force: true });
   await brandDesktopWindows(dist); // KOALA: brand
 }
