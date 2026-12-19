@@ -1364,7 +1364,7 @@
   "packages/testkit/src/product/koala-insieme.ts": 25,
   "packages/testkit/src/product/koala-johnny.postgres.test.ts": 32,
   "packages/testkit/src/product/koala-pilot.postgres.test.ts": 143,
-  "packages/testkit/src/screenshots/ios-screenshot-catalog.test.ts": 9,
+  "packages/testkit/src/screenshots/ios-screenshot-catalog.test.ts": 10,
   "packages/ui-web/package.json": 1,
   "packages/ui-web/src/bot-avatar.tsx": 12,
   "packages/ui-web/src/logo-avatar.tsx": 5,

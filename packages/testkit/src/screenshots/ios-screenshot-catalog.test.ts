@@ -18,6 +18,7 @@ const UNCOVERED: Record<string, string> = {
   "integration-setup": "redirects to Integrations",
   "koala-approvals": "Koala settings screen; the catalog fixtures do not open it", // KOALA: pages
   "koala-info": "Koala settings screen; the catalog fixtures do not open it", // KOALA: pages
+  "koala-window-watch": "Secondfire desktop window watch screen; the catalog fixtures do not open it", // SECONDFIRE: own-window-watch
   "koala-workspace": "Koala settings screen; the catalog fixtures do not open it", // KOALA: pages
   "mail/index": "behind the mail Labs toggle; the catalog fixtures do not enable it",
   "meeting-calendar": "the catalog fixtures do not enable a meeting calendar",

@@ -435,7 +435,7 @@ describe("createRepos.listBots", () => {
     };
 
     await expect(createRepos(prisma as unknown as PrismaClient).listBots(actor)).resolves.toEqual([
-      expect.objectContaining({ preview: "Answer" }),
+      expect.objectContaining({ preview: "📎 a.pdf" }), // SECONDFIRE: work-files
     ]);
     expect(messageFindMany.mock.calls.map(([args]) => args.where.id.in)).toEqual([
       ["empty"],
