@@ -118,6 +118,8 @@ function formatAnsweredState(
   if (outcome === "cancelled") return t`Cancelled`;
   // SECONDFIRE: command-lab
   if (computerProposal && answer === "allow") return t`Approved`;
+  if (computerProposal && answer === "always")
+    return t({ message: "Always allowed", context: "computer command preview" });
   if (computerProposal && answer === "deny") return t`Proposal cancelled`;
   if (answer === "allow" && appliesNow(actions)) return t`Approved`;
   if (answer === "allow") return allowsSpace(actions) ? t`Allowed in this space` : t`Allowed once`;
@@ -151,6 +153,8 @@ function approvalActionLabel(
   // SECONDFIRE: command-lab
   if (computerProposal && id === "allow")
     return t({ message: "Confirm", context: "computer command preview" });
+  if (computerProposal && id === "always")
+    return t({ message: "Always allow", context: "computer command preview" });
   if (computerProposal && id === "deny")
     return t({ message: "Stop", context: "computer command preview" });
   if (outcome === "created") return t`Create space`;

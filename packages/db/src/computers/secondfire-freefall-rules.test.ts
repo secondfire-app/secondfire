@@ -1,0 +1,185 @@
+import { describe, expect, it, vi } from "vitest";
+import { OrganizationApprovalError } from "../bots/approval-settings.js";
+import {
+  freefallStandingActionKindForEffect,
+  hasFreefallAllowRule,
+  listFreefallAllowRules,
+  removeFreefallAllowRule,
+  saveFreefallAllowRule,
+} from "./secondfire-freefall-rules.js";
+
+function createFakeDb(allowPermanentApprovals = true) {
+  const rows = new Map<
+    string,
+    {
+      space_id: string;
+      user_id: string;
+      bot_id: string;
+      bot_name: string;
+      action_kind: string;
+      created_at: Date;
+    }
+  >();
+  const botNames = new Map([
+    ["bot-1", "Ada"],
+    ["bot-2", "Bruno"],
+  ]);
+  const keyOf = (spaceId: string, userId: string, botId: string, actionKind: string) =>
+    `${spaceId}:${userId}:${botId}:${actionKind}`;
+
+  const db = {
+    space: {
+      findUniqueOrThrow: vi.fn(async () => ({
+        organization: {
+          allowPermanentApprovals,
+          allowNeverAsk: true,
+          allowGuests: true,
+          allowPersonalMcp: true,
+          allowCustomApis: true,
+          allowPersonalPlugins: true,
+          allowPersonalModels: true,
+        },
+      })),
+    },
+    $executeRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const sql = strings.join("?");
+      if (sql.includes("INSERT INTO secondfire_freefall_allow_rules")) {
+        const [spaceId, userId, botId, actionKind] = values.map(String);
+        const key = keyOf(spaceId!, userId!, botId!, actionKind!);
+        if (!rows.has(key)) {
+          rows.set(key, {
+            space_id: spaceId!,
+            user_id: userId!,
+            bot_id: botId!,
+            bot_name: botNames.get(botId!) ?? "Bot",
+            action_kind: actionKind!,
+            created_at: new Date("2026-12-19T20:00:00Z"),
+          });
+        }
+        return 1;
+      }
+      if (sql.includes("DELETE FROM secondfire_freefall_allow_rules")) {
+        const [spaceId, userId, botId, actionKind] = values.map(String);
+        const key = keyOf(spaceId!, userId!, botId!, actionKind!);
+        return rows.delete(key) ? 1 : 0;
+      }
+      return 0;
+    }),
+    $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const sql = strings.join("?");
+      if (sql.includes("SELECT 1 AS found")) {
+        const [spaceId, userId, botId, actionKind] = values.map(String);
+        return rows.has(keyOf(spaceId!, userId!, botId!, actionKind!)) ? [{ found: 1 }] : [];
+      }
+      if (sql.includes("FROM secondfire_freefall_allow_rules r")) {
+        const [spaceId, userId, botId] = values.map(String);
+        return [...rows.values()].filter(
+          (row) =>
+            row.space_id === spaceId && row.user_id === userId && (!botId || row.bot_id === botId),
+        );
+      }
+      return [];
+    }),
+  };
+  return { db, rows };
+}
+
+describe("secondfire-freefall-rules", () => {
+  it("saves, checks, lists, and revokes rules scoped to space, user, bot, and action kind", async () => {
+    const { db } = createFakeDb(true);
+    await saveFreefallAllowRule(db as never, {
+      spaceId: "space-1",
+      userId: "user-1",
+      botId: "bot-1",
+      actionKind: "browser_navigate",
+    });
+
+    expect(
+      await hasFreefallAllowRule(db as never, {
+        spaceId: "space-1",
+        userId: "user-1",
+        botId: "bot-1",
+        actionKind: "browser_navigate",
+      }),
+    ).toBe(true);
+    expect(
+      await hasFreefallAllowRule(db as never, {
+        spaceId: "space-1",
+        userId: "user-1",
+        botId: "bot-2",
+        actionKind: "browser_navigate",
+      }),
+    ).toBe(false);
+    expect(
+      await hasFreefallAllowRule(db as never, {
+        spaceId: "space-1",
+        userId: "user-2",
+        botId: "bot-1",
+        actionKind: "browser_navigate",
+      }),
+    ).toBe(false);
+
+    const listed = await listFreefallAllowRules(db as never, {
+      spaceId: "space-1",
+      userId: "user-1",
+    });
+    expect(listed).toEqual([
+      {
+        botId: "bot-1",
+        botName: "Ada",
+        actionKind: "browser_navigate",
+        createdAt: "2026-12-19T20:00:00.000Z",
+      },
+    ]);
+
+    await removeFreefallAllowRule(db as never, {
+      spaceId: "space-1",
+      userId: "user-1",
+      botId: "bot-1",
+      actionKind: "browser_navigate",
+    });
+    expect(
+      await hasFreefallAllowRule(db as never, {
+        spaceId: "space-1",
+        userId: "user-1",
+        botId: "bot-1",
+        actionKind: "browser_navigate",
+      }),
+    ).toBe(false);
+  });
+
+  it("refuses saving and hides rules when organization disables allowPermanentApprovals", async () => {
+    const { db } = createFakeDb(false);
+    await expect(
+      saveFreefallAllowRule(db as never, {
+        spaceId: "space-1",
+        userId: "user-1",
+        botId: "bot-1",
+        actionKind: "shell",
+      }),
+    ).rejects.toBeInstanceOf(OrganizationApprovalError);
+    expect(
+      await hasFreefallAllowRule(db as never, {
+        spaceId: "space-1",
+        userId: "user-1",
+        botId: "bot-1",
+        actionKind: "shell",
+      }),
+    ).toBe(false);
+    expect(
+      await listFreefallAllowRules(db as never, { spaceId: "space-1", userId: "user-1" }),
+    ).toEqual([]);
+  });
+
+  it("excludes recurring command schedules from standing Freefall action kinds", () => {
+    expect(freefallStandingActionKindForEffect({ kind: "shell", request: { command: "ls" } })).toBe(
+      "shell",
+    );
+    expect(
+      freefallStandingActionKindForEffect({
+        kind: "schedule_create",
+        request: { watch: { kind: "command", command: "df -h", everyMinutes: 10 } },
+      }),
+    ).toBeNull();
+  });
+});

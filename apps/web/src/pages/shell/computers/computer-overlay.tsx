@@ -4,6 +4,7 @@ import { useComputerPreviewHint } from "@rakazo/chat-ui/computer-preview"; // KO
 import type {
   Bot,
   ComputerProposal,
+  ComputerProposalAnswer,
   ComputerReleaseReason,
   ComputerStatus,
   TaughtSkill,
@@ -59,7 +60,7 @@ type ComputerOverlayProps = {
   onRelease: (reason?: ComputerReleaseReason) => Promise<void>;
   onTakeControl: () => void;
   onConfirmCommand?: (signal: AbortSignal) => Promise<void>; // KOALA: command-lab
-  onAnswerProposal?: (proposal: ComputerProposal, answer: "allow" | "deny") => Promise<void>; // SECONDFIRE: command-lab
+  onAnswerProposal?: (proposal: ComputerProposal, answer: ComputerProposalAnswer) => Promise<void>; // SECONDFIRE: command-lab
   onStart: () => void;
   onRefreshTeaching: () => Promise<void>;
   onComputerRestarted?: () => Promise<void>;

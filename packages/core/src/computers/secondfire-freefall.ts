@@ -1,4 +1,4 @@
-import type { RoutineWatch } from "@rakazo/contracts";
+import type { RoutineWatch, SecondfireFreefallActionKind } from "@rakazo/contracts";
 import { RoutineWatchSchema } from "@rakazo/contracts";
 import { isSecondfirePilot, readSecondfireEnv } from "../deployment/secondfire-env.js";
 import { redactSecrets } from "../messages/events.js";
@@ -88,6 +88,23 @@ export function isFreefallProposedAction(
     return isCommandWatchArgs(args);
   }
   return false;
+}
+
+/**
+ * Returns the standing-approval action kind for a Freefall tool call, or `null` when the action
+ * cannot be always allowed (such as recurring `command` watches or non-Freefall tools).
+ */
+export function freefallStandingActionKind(
+  toolName: string,
+  args?: Record<string, unknown>,
+): SecondfireFreefallActionKind | null {
+  if (SECONDFIRE_FREEFALL_PROPOSED_TOOLS.has(toolName)) {
+    return toolName as SecondfireFreefallActionKind;
+  }
+  if (toolName === "render_plot" && isRenderPlotWriteArgs(args)) {
+    return "render_plot";
+  }
+  return null;
 }
 
 interface FreefallProposalDescription {

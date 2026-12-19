@@ -10,7 +10,7 @@ import {
   syncBotProposalSession,
   syncCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
-import type { ComputerProposal, ComputerStatus } from "@rakazo/contracts";
+import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
@@ -62,7 +62,7 @@ export function MobileCommandPreview({
   hasControl: boolean;
   frameKey?: string;
   onConfirm?: (signal: AbortSignal) => Promise<void>;
-  onAnswerProposal?: (proposal: ComputerProposal, answer: "allow" | "deny") => Promise<void>;
+  onAnswerProposal?: (proposal: ComputerProposal, answer: ComputerProposalAnswer) => Promise<void>;
 }) {
   const { t } = useLingui();
   const tokens = useMobileTokens();
@@ -134,7 +134,7 @@ export function MobileCommandPreview({
   }, []);
 
   if (liveProposal || proposalStopped) {
-    const answerProposal = (answer: "allow" | "deny") => {
+    const answerProposal = (answer: ComputerProposalAnswer) => {
       if (!liveProposal || !onAnswerProposal || currentProposalSession.inFlight !== null) return;
       setError(null);
       setProposalSession({
@@ -208,7 +208,7 @@ export function MobileCommandPreview({
           ) : null}
         </View>
         {liveProposal && onAnswerProposal ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
             <NativeActionButton
               label={t({ message: "Confirm", context: "computer command preview" })}
               prominence="primary"
@@ -217,6 +217,16 @@ export function MobileCommandPreview({
               busy={currentProposalSession.inFlight === "allow"}
               onPress={() => answerProposal("allow")}
             />
+            {liveProposal.allowAlways ? (
+              <NativeActionButton
+                label={t({ message: "Always allow", context: "computer command preview" })}
+                prominence="secondary"
+                fill={false}
+                disabled={currentProposalSession.inFlight !== null}
+                busy={currentProposalSession.inFlight === "always"}
+                onPress={() => answerProposal("always")}
+              />
+            ) : null}
             <NativeActionButton
               label={t({ message: "Stop", context: "computer command preview" })}
               prominence="secondary"

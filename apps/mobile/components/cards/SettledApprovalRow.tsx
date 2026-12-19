@@ -30,6 +30,8 @@ export function formatApprovalAnswer(
   if (approval && outcome === "cancelled") return t`Cancelled`;
   // SECONDFIRE: command-lab
   if (approval && computerProposal && answer === "allow") return t`Approved`;
+  if (approval && computerProposal && answer === "always")
+    return t({ message: "Always allowed", context: "computer command preview" });
   if (approval && computerProposal && answer === "deny") return t`Proposal cancelled`;
   if (approval && answer === "allow" && selectedAction?.label === "Apply now") return t`Approved`;
   if (approval && answer === "allow")

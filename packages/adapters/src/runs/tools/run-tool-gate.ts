@@ -351,8 +351,11 @@ export async function gateToolCall(
   const { purchase, cardUse, loginUse } = request;
   // Saved logins that ask first require the owner on every use, like saved cards.
   const paying = Boolean(purchase) || Boolean(cardUse) || Boolean(loginUse);
-  const freefall = freefallGate.checkFreefallAction(ctx, name, args); // SECONDFIRE: command-lab
-  if (typeof freefall === "object") return { result: freefall }; // SECONDFIRE: command-lab
+  const freefallState = await freefallGate.resolveFreefallGate(ctx, name, args, () =>
+    isRunTainted(ctx),
+  ); // SECONDFIRE: command-lab
+  if ("refusal" in freefallState) return { result: freefallState.refusal }; // SECONDFIRE: command-lab
+  const freefall = freefallState.active; // SECONDFIRE: command-lab
   const requiresApprovalByDefault =
     freefall ||
     request.heldForApproval ||
@@ -744,7 +747,7 @@ export async function gateToolCall(
       ctx.source.ownerStartedRun &&
       !ctx.source.messagingChannelRun &&
       !ctx.thread.groupId,
-    ...freefallGate.freefallCardOptions(freefall, ctx), // SECONDFIRE: command-lab
+    ...freefallGate.freefallCardOptions(freefall, ctx, freefallState.allowAlways), // SECONDFIRE: command-lab
   };
 
   if (applied?.duplicate) {
@@ -972,6 +975,12 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
         ctx.secrets,
         {
           ...card,
+          ...(card.freefallAllowAlways
+            ? {
+                freefallAllowAlways: (await organizationPolicyForSpace(deps.prisma, run.spaceId))
+                  .allowPermanentApprovals,
+              }
+            : {}), // SECONDFIRE: command-lab
           onceOnly:
             card.onceOnly ||
             !(await organizationPolicyForSpace(deps.prisma, run.spaceId)).allowPermanentApprovals,

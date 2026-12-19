@@ -27,6 +27,7 @@
     "./koala-compile-catalog": "./koala/compile-catalog.ts",
     "./koala-memory-errors": "./src/koala/memory-errors.ts",
     "./koala-computer-defaults": "./src/koala/computer-defaults.ts",
+    "./secondfire-freefall-actions": "./src/secondfire-freefall-actions.ts",
     "./member-usage": "./src/account/member-usage.ts",
     "./meeting": "./src/meeting.ts",
     "./meeting-status": "./src/meeting-status.ts",

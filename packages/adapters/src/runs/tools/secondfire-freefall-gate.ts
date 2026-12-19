@@ -1,6 +1,7 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import {
   describeFreefallAction,
+  freefallStandingActionKind,
   isFreefallEnabled,
   isFreefallProposedAction,
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
@@ -8,6 +9,7 @@ import {
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
+import { hasFreefallAllowRule, organizationPolicyForSpace } from "@rakazo/db";
 import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunContext } from "../assembly/run-context.js";
@@ -42,7 +44,7 @@ function isFreefallComputerAction(
  * - a refusal payload when the action cannot be displayed in full (stops without proposing);
  * - `true` when the action must pause as a Confirm/Stop proposal.
  */
-export function checkFreefallAction(
+function checkFreefallAction(
   ctx: Pick<RunContext, "computer" | "secrets" | "state">,
   toolName: string,
   args: Record<string, unknown>,
@@ -56,6 +58,54 @@ export function checkFreefallAction(
     return refusal("freefall_action_too_large", SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR);
   }
   return true;
+}
+
+type FreefallGateResolution =
+  | { active: false; allowAlways: false }
+  | { active: true; allowAlways: boolean }
+  | { refusal: ReturnType<typeof refusal> };
+
+/**
+ * Resolves Freefall gating for a tool call, including per-user, per-bot standing allow rules.
+ * Standing rules never apply and "Always allow" is never offered when:
+ * - the action cannot be shown in full (`unshowable`);
+ * - the action kind is not eligible for standing approval (e.g. recurring `command` watches);
+ * - the run was not started by the owner;
+ * - outside content has entered the run (`isRunTainted`);
+ * - the organization disables permanent approvals (`allowPermanentApprovals === false`).
+ */
+export async function resolveFreefallGate(
+  ctx: RunContext,
+  toolName: string,
+  args: Record<string, unknown>,
+  tainted: () => Promise<boolean>,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<FreefallGateResolution> {
+  const checked = checkFreefallAction(ctx, toolName, args, env);
+  if (checked === false) return { active: false, allowAlways: false };
+  if (typeof checked === "object") return { refusal: checked };
+
+  const actionKind = freefallStandingActionKind(toolName, args);
+  if (!actionKind || !ctx.source.ownerStartedRun) {
+    return { active: true, allowAlways: false };
+  }
+  if (await tainted()) {
+    return { active: true, allowAlways: false };
+  }
+  const policy = await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId);
+  if (!policy.allowPermanentApprovals) {
+    return { active: true, allowAlways: false };
+  }
+  const allowed = await hasFreefallAllowRule(ctx.deps.prisma, {
+    spaceId: ctx.run.spaceId,
+    userId: ctx.run.userId,
+    botId: ctx.run.botId,
+    actionKind,
+  });
+  if (allowed) {
+    return { active: false, allowAlways: false };
+  }
+  return { active: true, allowAlways: true };
 }
 
 /** Captures element ref labels from page browser results when Freefall is enabled. */
@@ -87,6 +137,7 @@ export function buildFreefallProposalAskBlock(
   args: Record<string, unknown>,
   secrets: readonly string[],
   elementLabels?: ReadonlyMap<string, string>,
+  allowAlways = false,
 ): MessageBlock {
   const described = describeFreefallAction(toolName, args, secrets, { elementLabels });
   return {
@@ -103,6 +154,7 @@ export function buildFreefallProposalAskBlock(
     status: "pending",
     actions: [
       { id: "allow", label: "Confirm" },
+      ...(allowAlways ? [{ id: "always", label: "Always allow" }] : []),
       { id: "deny", label: "Stop" },
     ],
   };
@@ -122,9 +174,17 @@ export function freefallRepeatError(freefallProposal: boolean): string {
   return freefallProposal ? SECONDFIRE_FREEFALL_STOPPED_ERROR : DENIED_ACTION_ERROR;
 }
 
-export function freefallCardOptions(freefallProposal: boolean, ctx: Pick<RunContext, "state">) {
+export function freefallCardOptions(
+  freefallProposal: boolean,
+  ctx: Pick<RunContext, "state">,
+  allowAlways = false,
+) {
   return freefallProposal
-    ? { freefallProposal: true, elementLabels: ctx.state.pageElementLabels }
+    ? {
+        freefallProposal: true,
+        freefallAllowAlways: allowAlways,
+        elementLabels: ctx.state.pageElementLabels,
+      }
     : {};
 }
 

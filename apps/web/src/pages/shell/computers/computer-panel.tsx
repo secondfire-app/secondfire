@@ -1,6 +1,11 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import type { Bot, ComputerProposal, ComputerStatus } from "@rakazo/contracts"; // SECONDFIRE: command-lab
+import type {
+  Bot,
+  ComputerProposal,
+  ComputerProposalAnswer,
+  ComputerStatus,
+} from "@rakazo/contracts"; // SECONDFIRE: command-lab
 import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { HardDrive, Maximize2, X } from "lucide-react";
@@ -36,7 +41,7 @@ type ComputerPanelProps = {
   cleaningUpDisk?: boolean;
   onCleanUpDisk?: () => void;
   onDismissDiskWarning?: () => void;
-  onAnswerProposal?: (proposal: ComputerProposal, answer: "allow" | "deny") => Promise<void>; // SECONDFIRE: command-lab
+  onAnswerProposal?: (proposal: ComputerProposal, answer: ComputerProposalAnswer) => Promise<void>; // SECONDFIRE: command-lab
 };
 
 export function ComputerPanel({

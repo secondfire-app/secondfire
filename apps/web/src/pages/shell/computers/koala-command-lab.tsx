@@ -11,7 +11,7 @@ import {
   syncBotProposalSession,
   syncCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
-import type { ComputerProposal, ComputerStatus } from "@rakazo/contracts";
+import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { ArrowDown, Check, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -40,7 +40,7 @@ export function CommandLab({
   hasControl: boolean;
   frameKey?: string;
   onConfirm?: (signal: AbortSignal) => Promise<void>;
-  onAnswerProposal?: (proposal: ComputerProposal, answer: "allow" | "deny") => Promise<void>;
+  onAnswerProposal?: (proposal: ComputerProposal, answer: ComputerProposalAnswer) => Promise<void>;
 }) {
   const computerId = computer && computer.botId === botId ? (computer.computerId ?? null) : null;
   const inControl =
@@ -109,7 +109,7 @@ export function CommandLab({
   }, []);
 
   if (liveProposal || proposalStopped) {
-    const answerProposal = (answer: "allow" | "deny") => {
+    const answerProposal = (answer: ComputerProposalAnswer) => {
       if (!liveProposal || !onAnswerProposal || currentProposalSession.inFlight !== null) return;
       setError(null);
       setProposalSession({
@@ -139,7 +139,7 @@ export function CommandLab({
       );
     };
     const barState = liveProposal
-      ? currentProposalSession.inFlight === "allow"
+      ? currentProposalSession.inFlight === "allow" || currentProposalSession.inFlight === "always"
         ? "running"
         : "proposed"
       : "stopped";
@@ -184,6 +184,18 @@ export function CommandLab({
               <Check aria-hidden data-icon="inline-start" />
               {t({ message: "Confirm", context: "computer command preview" })}
             </Button>
+            {liveProposal.allowAlways ? (
+              <Button
+                type="button"
+                size="xl"
+                variant="secondary"
+                data-command-action="always"
+                disabled={currentProposalSession.inFlight !== null}
+                onClick={() => answerProposal("always")}
+              >
+                {t({ message: "Always allow", context: "computer command preview" })}
+              </Button>
+            ) : null}
             <Button
               type="button"
               size="xl"

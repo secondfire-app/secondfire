@@ -26,6 +26,8 @@ export function askActionLabel(
   // SECONDFIRE: command-lab
   if (computerProposal && action.id === "allow")
     return t({ message: "Confirm", context: "computer command preview" });
+  if (computerProposal && action.id === "always")
+    return t({ message: "Always allow", context: "computer command preview" });
   if (computerProposal && action.id === "deny")
     return t({ message: "Stop", context: "computer command preview" });
   if (action.outcome === "created") return t`Create space`;
