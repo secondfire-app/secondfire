@@ -512,6 +512,10 @@
     "rV6Xf_": {
       "message": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu.",
       "translation": "Point and Ask needs a private chat. For voice control, choose Live control from the Secondfire menu."
+    },
+    "3p-9XB": {
+      "message": "A reply from a Reserved chat stays in that chat, so it cannot become a page.",
+      "translation": "A reply from a Reserved chat stays in that chat, so it cannot become a page."
     }
   },
   "es": {
@@ -2469,6 +2473,10 @@
     "rV6Xf_": {
       "message": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu.",
       "translation": "Indica e chiedi richiede una chat privata. Per il controllo vocale, scegli Controllo Live dal menu di Secondfire."
+    },
+    "3p-9XB": {
+      "message": "A reply from a Reserved chat stays in that chat, so it cannot become a page.",
+      "translation": "Una risposta di una chat Riservata resta in quella chat, quindi non può diventare una pagina."
     }
   },
   "ja": {

@@ -9,6 +9,7 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { readMessageBlocks, signalPageUsers } from "@rakazo/db";
+import { assertPilotReplyPageAllowed } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
 import { bestEffort } from "@rakazo/logging";
 import { checkPageSource } from "@rakazo/page-kit/validate";
 import { canReadThreadBlocks, withoutPeerRunMessages } from "../threads/thread-message-pages.js";
@@ -66,6 +67,7 @@ export async function createReplyPage(
     !(await withoutPeerRunMessages(prisma, [row])).length
   )
     throw new ClientError("NOT_FOUND", "Reply not found.");
+  await assertPilotReplyPageAllowed(prisma, actor, threadId); // KOALA: data-levels
   const stored = readMessageBlocks(row);
   const parsed = MessageBlock.array().safeParse(stored.blocks);
   const blocks =

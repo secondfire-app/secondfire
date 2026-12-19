@@ -6,6 +6,7 @@ import type {
   AgentRuntime,
   ArtifactStore,
 } from "@rakazo/adapter-kit";
+import { RESERVED_REPLY_PAGE_ERROR_CODE } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -248,6 +249,22 @@ export async function assertPilotThreadExportAllowed(
       throw new PilotPermissionError("FORBIDDEN", "Un documento riservato resta nell’azienda.");
     }
   });
+}
+
+/** A page cannot carry a data level, so a reply from a Reserved chat stays in that chat. */
+export async function assertPilotReplyPageAllowed(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  threadId: string,
+) {
+  if (!pilotEnabled()) return;
+  if (await runAsTenant(actor, () => pilotRunHasRestrictedData(prisma, { threadId }))) {
+    throw new ClientError(
+      "FORBIDDEN",
+      "A reply from a Reserved chat stays in that chat, so it cannot become a page.",
+      RESERVED_REPLY_PAGE_ERROR_CODE,
+    );
+  }
 }
 
 export async function assertPilotMeetingTranscriptExportAllowed(

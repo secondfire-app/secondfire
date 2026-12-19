@@ -247,12 +247,15 @@ For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lif
 
 For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/koala-public-task.test.ts`.
 
+A reply from a Reserved chat cannot become a page, because a page cannot carry a data level. Routine replies to the linked messaging app stop at the send check for protected sources. Run `pnpm exec vitest run apps/api/src/content/koala-reply-page.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts -t "Reserved"`.
+
 Decision-model approval checkers share the model authorization and audit policy at the HTTP call. Run `pnpm exec vitest run packages/adapters/src/runs/turn/koala-decision-review.test.ts`.
 
 **Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
 
 ### Koala files
 
+- `apps/api/src/content/koala-reply-page.test.ts`
 - `apps/api/src/threads/koala-chat-export.test.ts`
 - `apps/api/src/threads/koala-thread-notice-event.ts`
 - `apps/api/src/threads/koala-thread-notice-event.test.ts`
@@ -284,9 +287,15 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/koala-pilot/src/data-levels.ts`
 - `packages/koala-pilot/src/deliveries.ts`
 - `packages/koala-pilot/src/permissions-routes.ts`
+- `packages/contracts/src/content/koala-reply-page.ts`
+- `packages/i18n/src/koala/data-levels.ts`
 
 ### Upstream hooks
 
+- `apps/api/src/content/reply-page.ts` — Refuses a page from a Reserved chat's reply before the page is written.
+- `packages/contracts/src/index.ts` — Exports the Reserved reply page error code.
+- `packages/i18n/src/user-error.ts` — Shows the translated refusal for a Reserved reply page.
+- `packages/adapters/src/messaging/messaging-delivery.test.ts` — Checks that a routine reply from a Reserved thread never reaches the linked chat.
 - `packages/adapters/src/runs/tools/run-tool-search.test.ts` — Supplies a thread for the data-level check in tool search.
 - `apps/api/src/bots/bot-export.ts` — Refuses archives of bots with Reserved histories.
 - `apps/api/src/content/search.ts` — Excludes protected message and link hits before pagination.

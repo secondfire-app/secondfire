@@ -19,6 +19,7 @@ import {
 import { chatQueueErrorText } from "./koala/chat-send-queue.js";
 // KOALA: bot-computer-defaults
 import { computerChoiceErrorText } from "./koala/computer-defaults.js";
+import { dataLevelErrorText } from "./koala/data-levels.js"; // KOALA: data-levels
 
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
 export function errorText(error: unknown, fallback = t`Something went wrong. Try again.`): string {
@@ -43,6 +44,7 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
     // KOALA: bot-computer-defaults
     computerChoiceErrorText(error) ??
     chatQueueErrorText(error) ?? // KOALA: chat-send-queue
+    dataLevelErrorText(error) ?? // KOALA: data-levels
     voiceAccountErrorText(error) ??
     userErrorMessage(error, { fallback, offline: t`Could not reach the server` })
   );
