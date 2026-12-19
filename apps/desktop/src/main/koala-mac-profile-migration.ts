@@ -11,7 +11,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { createRequire } from "node:module";
+import * as nodeModule from "node:module";
 import path from "node:path";
 
 // Derive legacy names from the single allowed technical string so the package
@@ -25,6 +25,7 @@ const TARGET_KEYCHAIN_SERVICE = `${TARGET_APP_NAME} Safe Storage`;
 const TARGET_KEYCHAIN_ACCOUNT = `${TARGET_APP_NAME} Key`;
 const TARGET_PAGE_APPS_FOLDER = `${TARGET_APP_NAME} Apps`;
 const MIGRATION_MARKER = ".profile-migrated";
+const PENDING_MARKER = ".profile-migration-pending";
 
 const SKIPPED_ENTRIES = new Set([
   "SingletonLock",
@@ -69,7 +70,7 @@ interface KoffiModule {
 
 export function createDarwinKeychainBridge(): MacKeychainBridge | null {
   try {
-    const require = createRequire(import.meta.url);
+    const require = nodeModule.createRequire(import.meta.url);
     const koffi = require("koffi") as KoffiModule;
     const security = koffi.load("/System/Library/Frameworks/Security.framework/Security");
     const findGenericPassword = security.func(
@@ -166,11 +167,11 @@ function defaultIsProcessAlive(pid: number): boolean {
   }
 }
 
-function isLegacyAppRunning(
-  legacyDir: string,
+function hasLiveSingletonLock(
+  dir: string,
   isProcessAlive: (pid: number) => boolean = defaultIsProcessAlive,
 ): boolean {
-  const lock = path.join(legacyDir, "SingletonLock");
+  const lock = path.join(dir, "SingletonLock");
   try {
     const target = readlinkSync(lock);
     const match = /-(\d+)$/.exec(target);
@@ -180,6 +181,23 @@ function isLegacyAppRunning(
   } catch {
     return false;
   }
+}
+
+function hasLiveNestedSingletonLock(
+  dir: string,
+  isProcessAlive: (pid: number) => boolean = defaultIsProcessAlive,
+): boolean {
+  if (hasLiveSingletonLock(dir, isProcessAlive)) return true;
+  try {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory() && hasLiveSingletonLock(path.join(dir, entry.name), isProcessAlive)) {
+        return true;
+      }
+    }
+  } catch {
+    // Ignore unreadable entries.
+  }
+  return false;
 }
 
 function defaultCopyDir(source: string, destination: string) {
@@ -213,20 +231,35 @@ function cleanupStaleStaging(parentDir: string, prefix: string) {
   }
 }
 
+function writePendingMarker(targetDir: string) {
+  try {
+    mkdirSync(targetDir, { recursive: true });
+    writeFileSync(path.join(targetDir, PENDING_MARKER), "1\n", "utf8");
+  } catch {
+    // Best-effort pending marker.
+  }
+}
+
 function atomicCopyDirectory(
   parentDir: string,
   legacyName: string,
   targetName: string,
   alreadyPopulated: (targetDir: string) => boolean,
+  isRunning: (legacyDir: string) => boolean,
   options: DirectoryCopyOptions = {},
 ): DirectoryMigrationResult {
   const legacyDir = path.join(parentDir, legacyName);
   const targetDir = path.join(parentDir, targetName);
   const marker = path.join(targetDir, MIGRATION_MARKER);
-  if (!existsSync(legacyDir) || existsSync(marker) || alreadyPopulated(targetDir)) {
+  const pending = existsSync(path.join(targetDir, PENDING_MARKER));
+  if (!existsSync(legacyDir) || existsSync(marker)) {
     return "skipped";
   }
-  if (isLegacyAppRunning(legacyDir, options.isProcessAlive)) {
+  if (!pending && alreadyPopulated(targetDir)) {
+    return "skipped";
+  }
+  if (isRunning(legacyDir)) {
+    writePendingMarker(targetDir);
     return "deferred-running";
   }
 
@@ -235,6 +268,7 @@ function atomicCopyDirectory(
   const stagingDir = path.join(parentDir, `${stagingPrefix}${process.pid}-${Date.now()}`);
   const copyDir = options.copyDir ?? defaultCopyDir;
   let backupDir: string | null = null;
+  let backupOnlyPending = false;
   try {
     mkdirSync(stagingDir, { recursive: true });
     copyDir(legacyDir, stagingDir);
@@ -245,6 +279,7 @@ function atomicCopyDirectory(
       if (existing.length === 0) {
         rmdirSync(targetDir);
       } else {
+        backupOnlyPending = existing.length === 1 && existing[0] === PENDING_MARKER;
         backupDir = path.join(
           parentDir,
           `.${targetName}.pre-migration-${process.pid}-${Date.now()}`,
@@ -262,7 +297,10 @@ function atomicCopyDirectory(
       throw error;
     }
 
-    if (backupDir) rmSync(backupDir, { recursive: true, force: true });
+    // Only drop the displaced folder when it contained nothing but our own pending marker.
+    if (backupDir && backupOnlyPending) {
+      rmSync(backupDir, { recursive: true, force: true });
+    }
     return "migrated";
   } catch {
     rmSync(stagingDir, { recursive: true, force: true });
@@ -279,6 +317,7 @@ export function migrateLegacyUserData(
     LEGACY_APP_NAME,
     TARGET_APP_NAME,
     (targetDir) => existsSync(path.join(targetDir, "setup.json")),
+    (legacyDir) => hasLiveSingletonLock(legacyDir, options.isProcessAlive),
     options,
   );
 }
@@ -291,7 +330,9 @@ export function migrateLegacyPageAppsData(
     appDataDir,
     LEGACY_PAGE_APPS_FOLDER,
     TARGET_PAGE_APPS_FOLDER,
-    (targetDir) => existsSync(targetDir) && readdirSync(targetDir).length > 0,
+    (targetDir) =>
+      existsSync(targetDir) && readdirSync(targetDir).some((entry) => entry !== PENDING_MARKER),
+    (legacyDir) => hasLiveNestedSingletonLock(legacyDir, options.isProcessAlive),
     options,
   );
 }

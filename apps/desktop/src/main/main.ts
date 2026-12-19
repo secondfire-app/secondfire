@@ -604,6 +604,7 @@ const deepLinks = hasSingleInstanceLock
   : undefined;
 if (!hasSingleInstanceLock) app.quit();
 app.whenReady().then(async () => {
+  if (await koalaDesktop.awaitLegacyAppClosed()) return; // KOALA: brand
   if (!hasSingleInstanceLock) return;
   if (app.isPackaged) app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
   installPermissions(session.defaultSession);

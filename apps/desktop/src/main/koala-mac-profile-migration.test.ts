@@ -160,20 +160,65 @@ describe("macOS legacy profile migration", () => {
     expect(readFileSync(path.join(appData, "Secondfire", "Cookies"), "utf8")).toBe("cookies-data");
   });
 
-  it("defers migration while the legacy app's SingletonLock points to a live process", () => {
+  it("defers migration while the legacy app's SingletonLock points to a live process and retries even if setup.json exists", () => {
     const appData = makeTempDir();
     const legacy = path.join(appData, "Koala Team");
     mkdirSync(legacy, { recursive: true });
     writeFileSync(path.join(legacy, "setup.json"), '{"serverUrl":"https://secondfire.app"}');
+    writeFileSync(path.join(legacy, "Cookies"), "legacy-session");
     symlinkSync("MacBook.local-42424", path.join(legacy, "SingletonLock"));
 
     expect(migrateLegacyUserData(appData, { isProcessAlive: (pid) => pid === 42424 })).toBe(
       "deferred-running",
     );
-    expect(existsSync(path.join(appData, "Secondfire"))).toBe(false);
+    const target = path.join(appData, "Secondfire");
+    expect(existsSync(path.join(target, ".profile-migration-pending"))).toBe(true);
+    // Even if a setup.json somehow appeared before the retry, the pending marker ensures migration still runs.
+    writeFileSync(path.join(target, "setup.json"), '{"serverUrl":"https://empty.example"}');
 
     expect(migrateLegacyUserData(appData, { isProcessAlive: () => false })).toBe("migrated");
-    expect(existsSync(path.join(appData, "Secondfire", "setup.json"))).toBe(true);
+    expect(readFileSync(path.join(target, "Cookies"), "utf8")).toBe("legacy-session");
+    expect(existsSync(path.join(target, ".profile-migrated"))).toBe(true);
+    expect(existsSync(path.join(target, ".profile-migration-pending"))).toBe(false);
+  });
+
+  it("keeps a pre-existing non-empty Secondfire folder as backup instead of deleting it", () => {
+    const appData = makeTempDir();
+    const legacy = path.join(appData, "Koala Team");
+    const target = path.join(appData, "Secondfire");
+    mkdirSync(legacy, { recursive: true });
+    mkdirSync(target, { recursive: true });
+    writeFileSync(path.join(legacy, "setup.json"), '{"serverUrl":"https://secondfire.app"}');
+    writeFileSync(path.join(target, "custom-note.txt"), "keep-me");
+
+    expect(migrateLegacyUserData(appData)).toBe("migrated");
+    const backups = readdirSync(appData).filter((name) =>
+      name.startsWith(".Secondfire.pre-migration-"),
+    );
+    expect(backups).toHaveLength(1);
+    expect(readFileSync(path.join(appData, backups[0] ?? "", "custom-note.txt"), "utf8")).toBe(
+      "keep-me",
+    );
+  });
+
+  it("defers page-apps data migration while any nested page app SingletonLock is live", () => {
+    const appData = makeTempDir();
+    const legacyApp = path.join(appData, "Koala Team Apps", "app-1");
+    mkdirSync(legacyApp, { recursive: true });
+    writeFileSync(path.join(legacyApp, "token"), "tok-secret");
+    symlinkSync("MacBook.local-51515", path.join(legacyApp, "SingletonLock"));
+
+    expect(migrateLegacyPageAppsData(appData, { isProcessAlive: (pid) => pid === 51515 })).toBe(
+      "deferred-running",
+    );
+    expect(existsSync(path.join(appData, "Secondfire Apps", ".profile-migration-pending"))).toBe(
+      true,
+    );
+
+    expect(migrateLegacyPageAppsData(appData, { isProcessAlive: () => false })).toBe("migrated");
+    expect(readFileSync(path.join(appData, "Secondfire Apps", "app-1", "token"), "utf8")).toBe(
+      "tok-secret",
+    );
   });
 
   it("skips userData migration when Secondfire already has setup.json", () => {

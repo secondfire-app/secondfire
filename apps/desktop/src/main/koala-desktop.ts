@@ -1,7 +1,9 @@
 import path from "node:path";
-import { app } from "electron";
+import { app, dialog } from "electron";
 import { t } from "./i18n.js";
 import { migrateLegacyMacProfile } from "./koala-mac-profile-migration.js";
+
+let legacyMigrationDeferred = false;
 
 /** Package switches that turn off desktop services the Koala demo build does not ship. */
 export const updatesOff = () =>
@@ -21,6 +23,15 @@ export function unavailableMessage(): string | undefined {
     : undefined;
 }
 
+function migrationDirs() {
+  const customUserData = app.commandLine.getSwitchValue("user-data-dir");
+  if (!customUserData) {
+    return { appData: app.getPath("appData"), homeDir: app.getPath("home") };
+  }
+  const appData = path.dirname(customUserData);
+  return { appData, homeDir: path.dirname(path.dirname(appData)) };
+}
+
 /** Sets Secondfire's Electron identity (isolated in dev) and migrates legacy Mac data. */
 export function configureIdentity() {
   if (process.env.KOALA_PILOT !== "1") return;
@@ -29,18 +40,54 @@ export function configureIdentity() {
     app.setName(profileName);
   }
   if (!process.env.RAKAZO_PERFORMANCE_USER_DATA) {
-    const appData = app.getPath("appData");
+    const { appData, homeDir } = migrationDirs();
     const targetUserData = path.join(appData, profileName);
     if (app.getPath("userData") !== targetUserData) {
       app.setPath("userData", targetUserData);
     }
     if (process.platform === "darwin" && app.isPackaged) {
-      const result = migrateLegacyMacProfile(appData, app.getPath("home"));
+      const result = migrateLegacyMacProfile(appData, homeDir);
+      legacyMigrationDeferred =
+        result.userData === "deferred-running" || result.pageAppsData === "deferred-running";
       console.info(
         `[secondfire] mac profile migration: keychain=${result.keychain} userData=${result.userData} pageAppsData=${result.pageAppsData} pageAppsBundles=${result.pageAppsBundles}`,
       );
     }
   }
+}
+
+/** Blocks startup when the previous app is still open so Secondfire never opens an empty profile. */
+export async function awaitLegacyAppClosed(): Promise<boolean> {
+  if (!legacyMigrationDeferred) return false;
+  const italian = app.getLocale().toLowerCase().startsWith("it");
+  console.info("[secondfire] mac profile migration: deferred (waiting for previous app to close)");
+  while (legacyMigrationDeferred) {
+    const { response } = await dialog.showMessageBox({
+      type: "warning",
+      title: "Secondfire",
+      message: italian
+        ? "Chiudi la versione precedente di Secondfire per completare il passaggio."
+        : "Close the previous version of Secondfire to complete the migration.",
+      detail: italian
+        ? "Esci dalla finestra precedente e premi Riprova, oppure esci e riapri Secondfire dopo averla chiusa."
+        : "Quit the previous app window and click Try Again, or quit and reopen Secondfire after closing it.",
+      buttons: italian ? ["Riprova", "Esci"] : ["Try Again", "Quit"],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (response !== 0) {
+      app.exit(0);
+      return true;
+    }
+    const { appData, homeDir } = migrationDirs();
+    const result = migrateLegacyMacProfile(appData, homeDir);
+    legacyMigrationDeferred =
+      result.userData === "deferred-running" || result.pageAppsData === "deferred-running";
+    console.info(
+      `[secondfire] mac profile migration retry: keychain=${result.keychain} userData=${result.userData} pageAppsData=${result.pageAppsData} pageAppsBundles=${result.pageAppsBundles}`,
+    );
+  }
+  return false;
 }
 
 export function desktopDisplayName() {
