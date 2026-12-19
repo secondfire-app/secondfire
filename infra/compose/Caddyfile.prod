@@ -71,6 +71,7 @@
 
 	# KOALA: distribution
 	import koala-desktop-downloads/*.caddy
+	import koala-mobile-updates/*.caddy
 
 	handle {
 		reverse_proxy web:5173 {

@@ -1203,6 +1203,8 @@ For a change of signing identity, install the new DMG over the trial copy in tha
 
 The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site block. The pinned Caddy image validates the base config with a warning when the glob has no match. The desktop downloads Compose overlay mounts the matching route fragment and a read-only release directory. The route strips `/downloads/desktop/` and serves the files on that origin before the web catch-all. It sets `Cache-Control: no-cache` on `latest-mac.yml` and `Koala-Team.dmg`. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time. Use `https://secondfire.app/downloads/desktop/` only if that overlay serves the signed release there.
 
+For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest` (and optional `RAKAZO_UPDATES_CHANNEL=pilot`) at mobile build time. `apps/mobile/koala-app-config.cjs` enables `expo-updates` with `checkAutomatically: "ON_LOAD"`, `fallbackToCacheTimeout: 0`, and RSA-SHA256 code signing against `apps/mobile/certs/certificate.pem` (private key kept outside the repository on the Mac). The API serves pre-signed manifests at `GET /api/mobile-updates/manifest` from `KOALA_MOBILE_UPDATES_DIR`, while `apps/koala-pilot/mobile-updates.caddy` and `apps/koala-pilot/docker-compose.mobile-updates.yml` serve immutable bundles and assets under `/downloads/mobile/*` (routed through `infra/secondfire-app/Caddyfile`). In Settings, all pilot iOS accounts see the manual **Aggiorna** control (`apps/mobile/components/koala/mobile-update-control.tsx`), which reports checking, up-to-date, restart-to-update, and signature or network errors without disturbing the running bundle. `apps/mobile/scripts/publish-update.mjs` exports, scans, signs, verifies, and stages releases (including `--rollback-to`) on the Mac. Run `node --test apps/mobile/koala-app-config.test.mjs apps/mobile/scripts/publish-update.test.mjs` and `pnpm exec vitest run packages/koala-pilot/src/mobile-updates.test.ts apps/mobile/lib/api/koala-mobile-update.test.ts`.
+
 **Decision.** Wiki `decisioni.md`, 8 December 2026, the pilot and the Apple account, and 9 December 2026 on a separate yes for the install.
 
 ### Koala files
@@ -1228,18 +1230,29 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/koala-pilot/check-mobile-package.test.py` exercises the package scanner with local CLI fixtures.
 - `apps/koala-pilot/desktop-downloads.caddy`
 - `apps/koala-pilot/docker-compose.desktop-downloads.yml`
+- `apps/koala-pilot/docker-compose.mobile-updates.yml`
 - `apps/koala-pilot/electron-builder.mjs`
 - `apps/koala-pilot/mac-display-names.mjs` localizes the Mac bundle and renames the Electron helpers before signing.
 - `apps/koala-pilot/mac-signing.mjs`
 - `apps/koala-pilot/mac-signing.test.mjs`
 - `apps/koala-pilot/mobile-brand-transformer.cjs`
+- `apps/koala-pilot/mobile-updates.caddy`
 - `apps/koala-pilot/package-mac.mjs`
+- `apps/mobile/certs/certificate.pem`
+- `apps/mobile/components/koala/mobile-update-control.tsx`
 - `apps/mobile/koala-app-config.cjs`
 - `apps/mobile/koala-app-config.d.cts`
+- `apps/mobile/koala-app-config.test.mjs`
+- `apps/mobile/lib/api/koala-mobile-update.ts`
+- `apps/mobile/lib/api/koala-mobile-update.test.ts`
+- `apps/mobile/scripts/publish-update.mjs`
+- `apps/mobile/scripts/publish-update.test.mjs`
 - `docs/koala/PHONES.md`
 - `packages/auth/src/koala-desktop-sso.ts`
 - `packages/core/src/deployment/koala-desktop-scheme.ts`
 - `packages/koala-brand/assets/`
+- `packages/koala-pilot/src/mobile-updates.ts`
+- `packages/koala-pilot/src/mobile-updates.test.ts`
 
 ### Upstream hooks
 
@@ -1261,10 +1274,13 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/src/main/windows/app-menu.ts` — Hooks Koala Mac update checks, recovery and late install errors into the native menu and restart dialog.
 - `apps/desktop/src/main/this-computer/host-screen.ts` — Uses the Koala permission sentence for screen control.
 - `apps/desktop/src/main/this-computer/local-stack.ts` — Handles the desktop stack when local images are disabled.
+- `apps/api/src/http/sessionless-routes.ts` — Lists `GET /api/mobile-updates/manifest` as a public pre-signed OTA manifest route.
+- `apps/mobile/app/(settings)/account.tsx` — Mounts the iOS Settings manual update control below the version footer.
 - `apps/mobile/app.config.ts` — Wraps Expo configuration with the mobile preset and accepts its iOS bundle identifier fallback.
-- `apps/mobile/lib/api/client-update.ts` — Uses the Koala distribution channel for the required update.
+- `apps/mobile/lib/api/client-update.ts` — Uses the Koala distribution channel for the required update and exports the single-flight download and reload helpers for the Settings update control.
 - `apps/mobile/lib/billing/self-hosted-support.ts` — Uses the support link configured for the Koala package.
 - `apps/mobile/metro.config.js` — Separates the Metro cache, applies the brand transformer and checks destinations in the bundle.
+- `infra/compose/Caddyfile.prod` — Imports the optional desktop downloads and mobile updates Caddy fragments.
 - `apps/web/vite.config.ts` — Passes the brand preset to the web renderer at compile time.
 - `apps/web/src/lib/auth/sso-flow.ts` — Reads the SSO return URL from the app that opened the browser.
 - `apps/web/src/lib/auth/sso-flow.test.ts` — Exercises nonce filtering with the Koala return URL.

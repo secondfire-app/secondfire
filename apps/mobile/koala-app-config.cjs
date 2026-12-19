@@ -1,12 +1,64 @@
-const { readFileSync } = require("node:fs");
+const { existsSync, readFileSync } = require("node:fs");
 const path = require("node:path");
 
 const bundleId = "com.koalamanager.team";
+const UPDATE_CHANNEL = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const DISALLOWED_UPDATE_HOSTS = new Set(["u.expo.dev", "rakazo.com"]);
 
 function withKoalaMobileConfig(projectRoot, configure) {
   return (context) => {
     if (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1") return configure(context);
     return applyKoalaMobileConfig(configure(context, bundleId), projectRoot);
+  };
+}
+
+function resolveKoalaUpdates(existingUpdates, projectRoot) {
+  const rawUrl = process.env.RAKAZO_UPDATES_URL?.trim();
+  if (!rawUrl) return existingUpdates;
+
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error("RAKAZO_UPDATES_URL must be a valid https:// URL.");
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.protocol !== "https:" || !host || !/^https:\/\/[^/\\]/i.test(rawUrl)) {
+    throw new Error("RAKAZO_UPDATES_URL must use https://.");
+  }
+  if (
+    DISALLOWED_UPDATE_HOSTS.has(host) ||
+    [...DISALLOWED_UPDATE_HOSTS].some((blocked) => host.endsWith(`.${blocked}`))
+  ) {
+    throw new Error(`RAKAZO_UPDATES_URL must not target ${host}.`);
+  }
+
+  const channel = process.env.RAKAZO_UPDATES_CHANNEL?.trim() || "pilot";
+  if (!UPDATE_CHANNEL.test(channel)) {
+    throw new Error("RAKAZO_UPDATES_CHANNEL must contain only lowercase letters, digits, and hyphens.");
+  }
+
+  const certificateRelative = "./certs/certificate.pem";
+  const certificatePath = path.join(projectRoot, "certs", "certificate.pem");
+  if (!existsSync(certificatePath)) {
+    throw new Error(`Missing code-signing certificate at ${certificatePath}.`);
+  }
+
+  return {
+    ...existingUpdates,
+    enabled: true,
+    url: rawUrl,
+    checkAutomatically: "ON_LOAD",
+    fallbackToCacheTimeout: 0,
+    codeSigningCertificate: certificateRelative,
+    codeSigningMetadata: {
+      keyid: "main",
+      alg: "rsa-v1_5-sha256",
+    },
+    requestHeaders: {
+      ...(existingUpdates?.requestHeaders ?? {}),
+      "expo-channel-name": channel,
+    },
   };
 }
 
@@ -34,6 +86,7 @@ function applyKoalaMobileConfig(result, projectRoot) {
       return [locale, { ...catalog, ios }];
     }),
   );
+  const updates = resolveKoalaUpdates(result.updates, projectRoot);
   return {
     ...result,
     name: "Secondfire",
@@ -41,6 +94,7 @@ function applyKoalaMobileConfig(result, projectRoot) {
     icon: `${assets}/icon.png`,
     web: { ...result.web, favicon: `${assets}/app-mark.png` },
     locales,
+    ...(updates !== undefined ? { updates } : {}),
     ios: {
       ...result.ios,
       icon: { light: `${assets}/icon.png`, dark: `${assets}/icon-dark.png` },

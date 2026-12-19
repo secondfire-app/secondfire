@@ -87,6 +87,8 @@ export const SESSIONLESS_ROUTES: Readonly<Record<string, string>> = {
   "GET /.well-known/oauth-protected-resource/api/mcp": "public: MCP resource metadata",
   "POST /api/monitoring/desktop-sso": "public: rate-limited anonymous sign-in diagnostics only",
   "GET /api/monitoring/config": "public: where clients send error reports, from configuration",
+  "GET /api/mobile-updates/manifest":
+    "public: pre-signed Expo OTA update manifest for mobile clients; no session or user data", // KOALA: distribution
   "POST /api/monitoring/tunnel": "public: forwards an error report to the configured project only",
   "POST /api/monitoring/native/:surface/api/0/envelope/":
     "public: forwards an error report to the configured project only",

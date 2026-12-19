@@ -1734,3 +1734,11 @@ describe("mixed pilotCanEnterSpace outcomes for one account", () => {
     }
   });
 });
+
+describe("mobile OTA manifest route on restricted alias", () => {
+  it("allows GET and HEAD for /api/mobile-updates/manifest without a session, and refuses writes", () => {
+    expect(isWebAliasHttpPathAllowed("GET", "/api/mobile-updates/manifest")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("HEAD", "/api/mobile-updates/manifest")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/mobile-updates/manifest")).toBe(false);
+  });
+});

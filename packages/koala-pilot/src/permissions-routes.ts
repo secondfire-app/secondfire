@@ -26,6 +26,7 @@ import type { JohnnyEvents } from "./johnny/cases.js";
 import { mountJohnny } from "./johnny/routes.js";
 import type { OrganizationMemoryResolver } from "./memory/arkbrain-koala-memory.js";
 import { mountPilotMemory } from "./memory/memory-routes.js";
+import { mountPilotMobileUpdates } from "./mobile-updates.js";
 import { mountPilotModelGrants } from "./model-grants.js";
 import { mountPilotNews } from "./news.js";
 import { createProgramKey, programWorkNonce, useProgramKey } from "./program-keys.js";
@@ -92,6 +93,7 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
   mountPilotChats(app, deps);
   mountPilotSources(app, deps);
   mountPilotMemory(app, deps);
+  mountPilotMobileUpdates(app);
   mountJohnny(app, deps);
 
   const member =

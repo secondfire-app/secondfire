@@ -524,6 +524,23 @@
     "DMvuZ-": {
       "message": "Live control needs a private chat with a bot.",
       "translation": "Live control needs a private chat with a bot."
+    },
+    "eUKbBj": {
+      "message": "Checking…",
+      "context": "mobile update",
+      "translation": "Checking…"
+    },
+    "v1SY/l": {
+      "message": "Update rejected: invalid signature.",
+      "translation": "Update rejected: invalid signature."
+    },
+    "6CH1oY": {
+      "message": "Could not reach secondfire.app. Try again later.",
+      "translation": "Could not reach secondfire.app. Try again later."
+    },
+    "Jowben": {
+      "message": "Updates are not enabled in this build.",
+      "translation": "Updates are not enabled in this build."
     }
   },
   "es": {
@@ -2493,6 +2510,23 @@
     "DMvuZ-": {
       "message": "Live control needs a private chat with a bot.",
       "translation": "Il Controllo Live richiede una chat privata con un agente."
+    },
+    "eUKbBj": {
+      "message": "Checking…",
+      "context": "mobile update",
+      "translation": "Cerco…"
+    },
+    "v1SY/l": {
+      "message": "Update rejected: invalid signature.",
+      "translation": "Aggiornamento rifiutato: firma non valida."
+    },
+    "6CH1oY": {
+      "message": "Could not reach secondfire.app. Try again later.",
+      "translation": "Non riesco a raggiungere secondfire.app. Riprova più tardi."
+    },
+    "Jowben": {
+      "message": "Updates are not enabled in this build.",
+      "translation": "Aggiornamenti non attivi in questa build."
     }
   },
   "ja": {
