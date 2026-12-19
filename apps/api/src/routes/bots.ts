@@ -53,10 +53,8 @@ import { ClientError, displayName } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
   assertCanChangeBot,
-  assertCanChooseBotComputer,
   botProfileLabelsChanged,
   commitBotUpdate,
-  computerModeForDuplicate, // KOALA: bot-computer-defaults
   conversationModeOf,
   deploymentModelChangesScope,
   distributeBot,
@@ -69,7 +67,6 @@ import {
   setBotAccess,
   settingsTarget,
 } from "@rakazo/db";
-import { requireBotEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import type { AgentImportServices } from "../bots/agent-import.js";
@@ -98,6 +95,7 @@ import { loadMessagePage } from "../threads/thread-message-pages.js";
 import { botDetailsRoutes } from "./bot-details.js";
 import { botTemplateRoutes } from "./bot-templates.js";
 import type { RouterContext } from "./context.js";
+import { checkBotComputer, duplicateComputerMode, requireBotEditor } from "./koala-bot-checks.js"; // KOALA: guests
 import { computerContext, THREAD_MESSAGE_PAGE_SIZE } from "./shared.js";
 
 function vaultScope(actor: Actor, vault?: SettingsScope, everySpace?: boolean) {
@@ -317,8 +315,7 @@ export function botsRoutes(ctx: RouterContext) {
       create: authed.bots.create.handler(async ({ context, input }) => {
         // Older apps always send Original, which would pin every new bot to it.
         const { avatarSet: _ignored, ...request } = input;
-        // KOALA: bot-computer-defaults
-        if (request.computerMode) await assertCanChooseBotComputer(deps.prisma, context.actor);
+        if (request.computerMode) await checkBotComputer(deps.prisma, context.actor); // KOALA: bot-computer-defaults
         const bot = await repos.createBot(context.actor, request);
         deps.analytics?.capture(context.actor.userId, { name: "bot_created", origin: "custom" });
         await enqueueBotIntroRun(deps, context.actor, bot).catch((error) => {
@@ -380,8 +377,7 @@ export function botsRoutes(ctx: RouterContext) {
           color: source.color,
           avatarSet: resolveBotAvatarSet(source.avatarSet),
           avatarSetPinned: source.avatarSetPinned,
-          // KOALA: bot-computer-defaults
-          computerMode: await computerModeForDuplicate(deps.prisma, context.actor, source.computer),
+          computerMode: await duplicateComputerMode(deps.prisma, context.actor, source.computer), // KOALA: bot-computer-defaults
           ...carriedBotModelPin(source),
           disabledBuiltinTools: source.disabledBuiltinTools,
           replyMode: source.replyMode,

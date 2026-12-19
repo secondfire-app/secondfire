@@ -371,6 +371,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/api/src/routes/koala-memory-insiders.postgres.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.ts`
+- `apps/api/src/routes/koala-bot-checks.ts` — Gathers the guest and computer-choice checks under short names so the bot routes import them in one line.
 - `apps/api/src/routes/koala-bot-template-share.test.ts`
 - `apps/api/src/routes/koala-skill-access.test.ts`
 - `apps/api/src/routes/koala-skill-access.ts`
@@ -404,7 +405,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/api/src/integrations/memory-provider-config.ts` — Hides Space provider settings and labels from guests.
 - `apps/api/src/integrations/plugin-installs.ts` — Guards adding and removing plugin skills.
 - `apps/api/src/routes/bot-templates.ts` — Lets only internal members send a bot for listing as a server-wide template.
-- `apps/api/src/routes/bots.ts` — Uses the shared bot editor check to require an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
+- `apps/api/src/routes/bots.ts` — Imports its Koala checks from `koala-bot-checks.ts`. Uses the shared bot editor check to require an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
 - `apps/api/src/routes/capabilities.ts` — Guards installation and removal of skill capabilities.
 - `apps/api/src/routes/context.ts` — Excludes guests from Tasks, Calendar and Collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/memory.ts` — Mounts the Koala check on scratchpad creation and on taught and reusable skill writes. The private-memory list returns an empty list to guests.
