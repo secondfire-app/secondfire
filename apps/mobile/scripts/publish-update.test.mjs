@@ -45,7 +45,21 @@ function generateTestCert(dir) {
   chmodSync(keyPath, 0o600);
   execFileSync(
     "openssl",
-    ["req", "-x509", "-new", "-nodes", "-key", keyPath, "-sha256", "-days", "30", "-out", certPath, "-config", cnfPath],
+    [
+      "req",
+      "-x509",
+      "-new",
+      "-nodes",
+      "-key",
+      keyPath,
+      "-sha256",
+      "-days",
+      "30",
+      "-out",
+      certPath,
+      "-config",
+      cnfPath,
+    ],
     { stdio: "ignore" },
   );
   return { keyPath, certPath };
@@ -54,7 +68,10 @@ function generateTestCert(dir) {
 function makeFakeExport(dir) {
   mkdirSync(path.join(dir, "_expo/static/js/ios"), { recursive: true });
   mkdirSync(path.join(dir, "assets"), { recursive: true });
-  writeFileSync(path.join(dir, "_expo/static/js/ios/entry-abc.hbc"), "console.log('secondfire');\n");
+  writeFileSync(
+    path.join(dir, "_expo/static/js/ios/entry-abc.hbc"),
+    "console.log('secondfire');\n",
+  );
   writeFileSync(path.join(dir, "assets/icon-123"), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   writeFileSync(
     path.join(dir, "metadata.json"),
@@ -100,7 +117,10 @@ describe("publish-update script", () => {
     });
 
     const manifestBytes = readFileSync(path.join(release.releaseDir, "manifest.json"));
-    const signatureHeader = readFileSync(path.join(release.releaseDir, "manifest.sig"), "utf8").trim();
+    const signatureHeader = readFileSync(
+      path.join(release.releaseDir, "manifest.sig"),
+      "utf8",
+    ).trim();
     const certPem = readFileSync(certPath, "utf8");
 
     assert.equal(verifyManifestSignature(manifestBytes, signatureHeader, certPem, "main"), true);
@@ -162,7 +182,12 @@ describe("publish-update script", () => {
       "utf8",
     ).trim();
     assert.equal(
-      verifyManifestSignature(manifestBytes, signatureHeader, readFileSync(certPath, "utf8"), "main"),
+      verifyManifestSignature(
+        manifestBytes,
+        signatureHeader,
+        readFileSync(certPath, "utf8"),
+        "main",
+      ),
       true,
     );
     const manifest = JSON.parse(manifestBytes.toString("utf8"));
@@ -175,7 +200,10 @@ describe("publish-update script", () => {
     assert.throws(() => validateBaseUrl("http://secondfire.app"));
     assert.equal(validateBaseUrl("https://secondfire.app/"), "https://secondfire.app");
 
-    const releases = Array.from({ length: 12 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}T00-00-00Z`);
+    const releases = Array.from(
+      { length: 12 },
+      (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}T00-00-00Z`,
+    );
     const pruned = selectReleasesToPrune(releases, releases[0], 10);
     assert.equal(pruned.length, 1);
     assert.deepEqual(pruned, [releases[1]]);

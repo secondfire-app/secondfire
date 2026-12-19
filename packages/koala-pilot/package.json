@@ -12,7 +12,6 @@
     "./memory/restricted-memory": "./src/memory/restricted-memory.ts",
     "./memory/entries": "./src/memory/entries.ts",
     "./memory/base-entries-transfer": "./src/memory/base-entries-transfer.ts",
-    "./mobile-updates": "./src/mobile-updates.ts",
     "./model-grants": "./src/model-grants.ts",
     "./permissions-routes": "./src/permissions-routes.ts",
     "./program-keys": "./src/program-keys.ts",

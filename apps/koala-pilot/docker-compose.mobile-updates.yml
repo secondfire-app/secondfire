@@ -6,5 +6,5 @@ services:
       - ${KOALA_MOBILE_UPDATES_DIR:?Set the mobile updates directory}:/srv/mobile-updates:ro
   caddy:
     volumes:
-      - ../../apps/koala-pilot/mobile-updates.caddy:/etc/caddy/koala-mobile-updates/mobile-updates.caddy:ro
+      - ../../apps/koala-pilot/mobile-updates.caddy:/etc/caddy/koala-desktop-downloads/mobile-updates.caddy:ro
       - ${KOALA_MOBILE_UPDATES_DIR:?Set the mobile updates directory}:/srv/mobile-updates:ro

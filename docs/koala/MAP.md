@@ -1280,7 +1280,6 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/mobile/lib/api/client-update.ts` — Uses the Koala distribution channel for the required update and exports the single-flight download and reload helpers for the Settings update control.
 - `apps/mobile/lib/billing/self-hosted-support.ts` — Uses the support link configured for the Koala package.
 - `apps/mobile/metro.config.js` — Separates the Metro cache, applies the brand transformer and checks destinations in the bundle.
-- `infra/compose/Caddyfile.prod` — Imports the optional desktop downloads and mobile updates Caddy fragments.
 - `apps/web/vite.config.ts` — Passes the brand preset to the web renderer at compile time.
 - `apps/web/src/lib/auth/sso-flow.ts` — Reads the SSO return URL from the app that opened the browser.
 - `apps/web/src/lib/auth/sso-flow.test.ts` — Exercises nonce filtering with the Koala return URL.

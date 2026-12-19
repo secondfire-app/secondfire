@@ -50,7 +50,8 @@ export function clientBuildHeaders(appVersion?: string): Record<string, string> 
 }
 
 /** Download a newer update or rollback; expo-updates runs it on the next launch unless reloaded. */
-export function downloadUpdate(): Promise<DownloadOutcome> { // KOALA: distribution
+export function downloadUpdate(): Promise<DownloadOutcome> {
+  // KOALA: distribution
   if (!Updates.isEnabled) return Promise.resolve("none");
   if (downloading) return downloading;
   const run = (async (): Promise<DownloadOutcome> => {
@@ -80,7 +81,8 @@ async function waitForDownload(
   }
 }
 
-export async function reloadBundle(): Promise<boolean> { // KOALA: distribution
+export async function reloadBundle(): Promise<boolean> {
+  // KOALA: distribution
   if (!Updates.isEnabled) return false;
   if (reloading) return reloading;
   const run = bestEffort(

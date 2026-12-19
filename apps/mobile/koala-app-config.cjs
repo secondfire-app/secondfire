@@ -35,7 +35,9 @@ function resolveKoalaUpdates(existingUpdates, projectRoot) {
 
   const channel = process.env.RAKAZO_UPDATES_CHANNEL?.trim() || "pilot";
   if (!UPDATE_CHANNEL.test(channel)) {
-    throw new Error("RAKAZO_UPDATES_CHANNEL must contain only lowercase letters, digits, and hyphens.");
+    throw new Error(
+      "RAKAZO_UPDATES_CHANNEL must contain only lowercase letters, digits, and hyphens.",
+    );
   }
 
   const certificateRelative = "./certs/certificate.pem";

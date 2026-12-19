@@ -77,7 +77,9 @@ describe("mountPilotMobileUpdates", () => {
       null,
       2,
     );
-    const sigBase64 = createSign("RSA-SHA256").update(manifestText, "utf8").sign(privateKey, "base64");
+    const sigBase64 = createSign("RSA-SHA256")
+      .update(manifestText, "utf8")
+      .sign(privateKey, "base64");
     const sigHeader = `sig="${sigBase64}", keyid="main", alg="rsa-v1_5-sha256"`;
 
     await writeFile(path.join(releaseDir, "manifest.json"), manifestText, "utf8");
@@ -111,9 +113,9 @@ describe("mountPilotMobileUpdates", () => {
     expect(body).toBe(manifestText);
     const match = res.headers.get("expo-signature")?.match(/sig="([^"]+)"/);
     expect(match?.[1]).toBe(sigBase64);
-    expect(createVerify("RSA-SHA256").update(body, "utf8").verify(publicKey, match![1], "base64")).toBe(
-      true,
-    );
+    expect(
+      createVerify("RSA-SHA256").update(body, "utf8").verify(publicKey, match![1], "base64"),
+    ).toBe(true);
   });
 
   it("rejects traversal headers, non-ios platforms, unsupported protocol versions, and unsigned releases", async () => {

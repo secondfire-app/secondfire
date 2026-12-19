@@ -55,7 +55,9 @@ const mobileDir = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(mobileDir, "../..");
 
 export function validateBaseUrl(rawUrl) {
-  const trimmed = String(rawUrl ?? "").trim().replace(/\/+$/, "");
+  const trimmed = String(rawUrl ?? "")
+    .trim()
+    .replace(/\/+$/, "");
   let parsed;
   try {
     parsed = new URL(trimmed);
@@ -105,9 +107,7 @@ export function formatReleaseId(now = new Date(), id = randomUUID()) {
 }
 
 export function signManifest(manifestBytes, privateKeyPem, keyId = DEFAULT_KEY_ID) {
-  const signature = createSign("RSA-SHA256")
-    .update(manifestBytes)
-    .sign(privateKeyPem, "base64");
+  const signature = createSign("RSA-SHA256").update(manifestBytes).sign(privateKeyPem, "base64");
   return `sig="${signature}", keyid="${keyId}", alg="rsa-v1_5-sha256"`;
 }
 
@@ -537,9 +537,13 @@ function main() {
   }
 
   let tempExportDir = null;
-  const exportDir = opts.skipExport
-    ? path.resolve(opts.exportDir ?? path.join(mobileDir, "dist"))
-    : (tempExportDir = mkdtempSync(path.join(tmpdir(), "secondfire-mobile-export-")));
+  let exportDir;
+  if (opts.skipExport) {
+    exportDir = path.resolve(opts.exportDir ?? path.join(mobileDir, "dist"));
+  } else {
+    tempExportDir = mkdtempSync(path.join(tmpdir(), "secondfire-mobile-export-"));
+    exportDir = tempExportDir;
+  }
 
   try {
     if (!opts.skipExport) {

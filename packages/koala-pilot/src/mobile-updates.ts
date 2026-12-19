@@ -59,11 +59,9 @@ export function mountPilotMobileUpdates(app: Hono, options: MobileUpdatesOptions
   app.get(MOBILE_UPDATES_MANIFEST_PATH, async (c) => {
     const rootDir = (options.rootDir ?? process.env.KOALA_MOBILE_UPDATES_DIR ?? "").trim();
     if (!rootDir) {
-      return c.json(
-        { error: "Mobile updates are not configured." },
-        404,
-        { "cache-control": "no-store" },
-      );
+      return c.json({ error: "Mobile updates are not configured." }, 404, {
+        "cache-control": "no-store",
+      });
     }
 
     const protocolVersion = c.req.header("expo-protocol-version")?.trim();
