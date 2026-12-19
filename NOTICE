@@ -1,3 +1,14 @@
+Secondfire
+
+Secondfire is a derivative work based on and modified from an Apache-2.0
+licensed upstream project. Significant modifications have been made for
+Secondfire.
+
+The original upstream NOTICE is preserved below in accordance with
+Section 4(d) of the Apache License, Version 2.0:
+
+---
+
 Rakazo includes third-party code under the notices below.
 
 Importing a Grok Bot (packages/core/src/agent-import/grok-bot.ts) adapts the
