@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Contratti">
-  <path fill="#797291" d="M2 12L12 2H23L18 7L24 13L30 7V24L23 31H11L2 22Z"/>
-  <g fill="#FFFFFF"><path d="M10 17l1-1h2v5l-1 1h-2Z"/><path d="M18 17l1-1h2v5l-1 1h-2Z"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Arco">
+  <!-- Keep the original indigo.svg URL for the graphite gray arch. Its slot now shows a slate blue arch. -->
+  <path fill="#768EA5" d="M3.1 24.3L3.1 15.2C3.1 7.6 8.6 1.8 16 1.8C23.4 1.8 28.9 7.6 28.9 15.2L28.9 24.3C28.9 28.2 27.3 29.7 23.5 29.7L8.5 29.7C4.7 29.7 3.1 28.2 3.1 24.3Z"/>
+  <path fill="#18191C" d="M10.2 16C10.2 12.93 13.8 12.93 13.8 16C13.8 19.07 10.2 19.07 10.2 16ZM18.2 16C18.2 12.93 21.8 12.93 21.8 16C21.8 19.07 18.2 19.07 18.2 16Z"/>
 </svg>

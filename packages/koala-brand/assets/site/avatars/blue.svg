@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Archivio">
-  <path fill="#58799A" d="M2 14L9 7V13L16 6V0L25 9V23L17 31H7L2 26Z M21 31L28 24V13L31 17V25L25 31Z"/>
-  <g fill="#FFFFFF"><path d="M8 18l1-1h2v5l-1 1h-2Z"/><path d="M16 18l1-1h2v5l-1 1h-2Z"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Nuvola">
+  <!-- Keep the original blue.svg URL for the white cloud. Its slot now shows an ice blue cloud. -->
+  <path fill="none" stroke="#777980" stroke-width="2" stroke-linejoin="round" d="M10.1 27.9C4.4 27.9 1.2 24.4 1.2 19.7C1.2 15.9 3.2 13 6.3 11.8C6.9 6.6 10.5 3.1 15.8 3.1C19.8 3.1 22.9 5.4 24 9C28 9.9 30.8 13.3 30.8 18.4C30.8 24.3 27 27.9 21.5 27.9Z"/>
+  <path fill="#DEEAF2" d="M10.1 27.9C4.4 27.9 1.2 24.4 1.2 19.7C1.2 15.9 3.2 13 6.3 11.8C6.9 6.6 10.5 3.1 15.8 3.1C19.8 3.1 22.9 5.4 24 9C28 9.9 30.8 13.3 30.8 18.4C30.8 24.3 27 27.9 21.5 27.9Z"/>
+  <path fill="#18191C" d="M10.2 16C10.2 12.93 13.8 12.93 13.8 16C13.8 19.07 10.2 19.07 10.2 16ZM18.2 16C18.2 12.93 21.8 12.93 21.8 16C21.8 19.07 18.2 19.07 18.2 16Z"/>
 </svg>

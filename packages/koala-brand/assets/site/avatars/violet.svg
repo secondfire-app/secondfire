@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Clienti">
-  <path fill="#886C93" d="M2 19L13 8V14L30 3L27 13L30 16V25L24 31H2Z"/>
-  <g fill="#FFFFFF"><path d="M12 20l1-1h2v5l-1 1h-2Z"/><path d="M20 20l1-1h2v5l-1 1h-2Z"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Macchia a cinque lobi">
+  <!-- Keep the original violet.svg URL for the emerald green five-point star. Its slot now shows a teal blob. -->
+  <path fill="#419B8E" d="M16 1.5C19.9 1.5 22.7 4.2 23.8 7.2C31.9 8.2 33.2 18.1 27.1 22.1C27.2 29.9 19.5 32.6 14.6 28C7.5 31.9 1.1 26.9 3.8 19.5C-1.4 13.7 2.1 5.8 9.2 6.3C10.4 3.4 12.7 1.5 16 1.5Z"/>
+  <path fill="#18191C" d="M10.2 16C10.2 12.93 13.8 12.93 13.8 16C13.8 19.07 10.2 19.07 10.2 16ZM18.2 16C18.2 12.93 21.8 12.93 21.8 16C21.8 19.07 18.2 19.07 18.2 16Z"/>
 </svg>

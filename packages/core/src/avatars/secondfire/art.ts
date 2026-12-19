@@ -1,255 +1,235 @@
-// Each size has its own baseline and eye placement. Keep the 24 px cuts on whole pixels.
+type Point = [number, number];
+type Cubic = [number, number, number, number, number, number];
+export type Contour = [Point, ...(Point | Cubic)[]];
+
+function path(contour: Contour, scale: number) {
+  const segments = contour.map((segment, i) => {
+    const command = i === 0 ? "M" : segment.length === 2 ? "L" : "C";
+    return command + segment.map((n) => Math.round(n * scale * 100) / 100).join(" ");
+  });
+  return `${segments.join("")}Z`;
+}
+
+// Keep the same centered gaze on all twelve silhouettes. Widen the ovals on the 24 px grid.
+function eyes(radiusX: number, radiusY: number): Contour[] {
+  const cap = (4 * radiusY) / 3;
+  return [12, 20].map((x) => {
+    const left = x - radiusX;
+    const right = x + radiusX;
+    return [
+      [left, 16],
+      [left, 16 - cap, right, 16 - cap, right, 16],
+      [right, 16 + cap, left, 16 + cap, left, 16],
+    ];
+  });
+}
+
+const eyeContours = eyes(1.8, 2.3);
+const fullEyes = eyeContours.map((eye) => path(eye, 1)).join("");
+const compactEyes = eyes(2.1, 2.6)
+  .map((eye) => path(eye, 0.75))
+  .join("");
+
+function face(body: Contour) {
+  return {
+    contours: { body, eyes: eyeContours },
+    full: { units: 32, body: path(body, 1), eyes: fullEyes },
+    compact: { units: 24, body: path(body, 0.75), eyes: compactEyes },
+  };
+}
+
+// Drawings and saved colors refer to the same swatches independently of picker order.
+// Keep the persisted hex keys stable when changing the displayed fills.
+export const palette = {
+  violet: "#9963FF",
+  skyBlue: "#389BFF",
+  emerald: "#00D582",
+  tangerine: "#FF8029",
+  graphite: "#98999F",
+  cloudWhite: "#FAFBFF",
+  sunYellow: "#FFCE21",
+  lime: "#AAE52A",
+  orchid: "#E555FF",
+  coralRed: "#FF514D",
+  hotPink: "#FF3096",
+  turquoise: "#04D7DC",
+} as const;
+
+// Translation ids identify the original slots, even when the shape or hue changes.
 export const flames = [
   {
-    shapeLabel: {
-      id: "secondfire.flame.calendar",
-      message: "Calendar",
-    },
-    colorLabel: {
-      id: "secondfire.color.antique-rose",
-      message: "Antique rose",
-    },
-    hex: "#AC5F70",
-    full: {
-      units: 32,
-      body: "M3 14L8 6V10L10 12L15 7L17 0L22 5V13L26 9L29 14V24L22 31H10L3 24Z",
-      eyes: "M11 18l1-1h2v5l-1 1h-2ZM19 18l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M2.25 10.5L6 4.5V7.5L7.5 9L11.25 5.25L12.75 0L16.5 3.75V9.75L19.5 6.75L21.75 10.5V18L16.5 23H7.5L2.25 18Z",
-      eyes: "M8 13.75l.75-.75H10v4.25l-.75.75H8ZM14 13.75l.75-.75H16v4.25l-.75.75H14Z",
-    },
+    shapeLabel: { id: "secondfire.flame.calendar", message: "Rounded square" },
+    colorLabel: { id: "secondfire.color.antique-rose", message: "Violet" },
+    hex: palette.violet,
+    fill: "#9480C2",
+    ...face([
+      [16, 2],
+      [26.8, 2, 30, 5.2, 30, 16],
+      [30, 26.8, 26.8, 30, 16, 30],
+      [5.2, 30, 2, 26.8, 2, 16],
+      [2, 5.2, 5.2, 2, 16, 2],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.accounting",
-      message: "Accounting",
-    },
-    colorLabel: {
-      id: "secondfire.color.sage",
-      message: "Sage",
-    },
-    hex: "#557E6E",
-    full: {
-      units: 32,
-      body: "M3 16L9 10L6 2L20 8L29 17V31H10L3 24Z",
-      eyes: "M11 18l1-1h2v5l-1 1h-2ZM19 18l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M2.25 12L6.75 7.5L4.5 1.5L15 6L21.75 12.75V23H7.5L2.25 18Z",
-      eyes: "M8 13.75l.75-.75H10v4.25l-.75.75H8ZM14 13.75l.75-.75H16v4.25l-.75.75H14Z",
-    },
+    shapeLabel: { id: "secondfire.flame.accounting", message: "Pebble" },
+    colorLabel: { id: "secondfire.color.sage", message: "Sky blue" },
+    hex: palette.skyBlue,
+    fill: "#548DC7",
+    ...face([
+      [2, 18.3],
+      [2, 9.5, 10.2, 2.4, 19, 2.4],
+      [25.6, 2.4, 30.2, 7.2, 30.2, 14.2],
+      [30.2, 23.2, 22.4, 29.7, 13.7, 29.7],
+      [6.4, 29.7, 2, 25.4, 2, 18.3],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.clients",
-      message: "Clients",
-    },
-    colorLabel: {
-      id: "secondfire.color.mauve",
-      message: "Mauve",
-    },
-    hex: "#886C93",
-    full: {
-      units: 32,
-      body: "M2 19L13 8V14L30 3L27 13L30 16V25L24 31H2Z",
-      eyes: "M12 20l1-1h2v5l-1 1h-2ZM20 20l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M1.5 14.25L9.75 6V10.5L22.5 2.25L20.25 9.75L22.5 12V18.75L18 23H1.5Z",
-      eyes: "M9 14.75l.75-.75H11v4.25l-.75.75H9ZM15 14.75l.75-.75H17v4.25l-.75.75H15Z",
-    },
+    shapeLabel: { id: "secondfire.flame.clients", message: "Five-lobed blob" },
+    colorLabel: { id: "secondfire.color.mauve", message: "Teal" },
+    hex: palette.emerald,
+    fill: "#419B8E",
+    ...face([
+      [16, 1.5],
+      [19.9, 1.5, 22.7, 4.2, 23.8, 7.2],
+      [31.9, 8.2, 33.2, 18.1, 27.1, 22.1],
+      [27.2, 29.9, 19.5, 32.6, 14.6, 28],
+      [7.5, 31.9, 1.1, 26.9, 3.8, 19.5],
+      [-1.4, 13.7, 2.1, 5.8, 9.2, 6.3],
+      [10.4, 3.4, 12.7, 1.5, 16, 1.5],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.deadlines",
-      message: "Deadlines",
-    },
-    colorLabel: {
-      id: "secondfire.color.terracotta",
-      message: "Terracotta",
-    },
-    hex: "#9E6864",
-    full: {
-      units: 32,
-      body: "M1 18L9 10H14L21 3H28L22 9L31 18V26L26 31H6L1 26Z",
-      eyes: "M11 19l1-1h2v5l-1 1h-2ZM19 19l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M0.75 13.5L6.75 7.5H10.5L15.75 2.25H21L16.5 6.75L23.25 13.5V19.5L19.5 23H4.5L0.75 19.5Z",
-      eyes: "M8 13.75l.75-.75H10v4.25l-.75.75H8ZM14 13.75l.75-.75H16v4.25l-.75.75H14Z",
-    },
+    shapeLabel: { id: "secondfire.flame.deadlines", message: "Rounded triangle" },
+    colorLabel: { id: "secondfire.color.terracotta", message: "Dusty rose" },
+    hex: palette.tangerine,
+    fill: "#BB7695",
+    ...face([
+      [16, 2.2],
+      [21.5, 2.2, 30.7, 17, 30.7, 22.8],
+      [30.7, 28.2, 25.4, 29.2, 16, 29.2],
+      [6.6, 29.2, 1.3, 28.2, 1.3, 22.8],
+      [1.3, 17, 10.5, 2.2, 16, 2.2],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.contracts",
-      message: "Contracts",
-    },
-    colorLabel: {
-      id: "secondfire.color.lavender",
-      message: "Lavender",
-    },
-    hex: "#797291",
-    full: {
-      units: 32,
-      body: "M2 12L12 2H23L18 7L24 13L30 7V24L23 31H11L2 22Z",
-      eyes: "M10 17l1-1h2v5l-1 1h-2ZM18 17l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M1.5 9L9 1.5H17.25L13.5 5.25L18 9.75L22.5 5.25V18L17.25 23H8.25L1.5 16.5Z",
-      eyes: "M7 12.75l.75-.75H9v4.25l-.75.75H7ZM13 12.75l.75-.75H15v4.25l-.75.75H13Z",
-    },
+    shapeLabel: { id: "secondfire.flame.contracts", message: "Arch" },
+    colorLabel: { id: "secondfire.color.lavender", message: "Slate blue" },
+    hex: palette.graphite,
+    fill: "#768EA5",
+    ...face([
+      [3.1, 24.3],
+      [3.1, 15.2],
+      [3.1, 7.6, 8.6, 1.8, 16, 1.8],
+      [23.4, 1.8, 28.9, 7.6, 28.9, 15.2],
+      [28.9, 24.3],
+      [28.9, 28.2, 27.3, 29.7, 23.5, 29.7],
+      [8.5, 29.7],
+      [4.7, 29.7, 3.1, 28.2, 3.1, 24.3],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.archive",
-      message: "Archive",
-    },
-    colorLabel: {
-      id: "secondfire.color.denim",
-      message: "Denim",
-    },
-    hex: "#58799A",
-    full: {
-      units: 32,
-      body: "M2 14L9 7V13L16 6V0L25 9V23L17 31H7L2 26Z M21 31L28 24V13L31 17V25L25 31Z",
-      eyes: "M8 18l1-1h2v5l-1 1h-2ZM16 18l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M1.5 10.5L6.75 5.25V9.75L12 4.5V0L18.75 6.75V17.25L12.75 23H5.25L1.5 19.5Z M15.75 23L21 18V9.75L23.25 12.75V18.75L18.75 23Z",
-      eyes: "M6 13.75l.75-.75H8v4.25l-.75.75H6ZM12 13.75l.75-.75H14v4.25l-.75.75H12Z",
-    },
+    shapeLabel: { id: "secondfire.flame.archive", message: "Cloud" },
+    colorLabel: { id: "secondfire.color.denim", message: "Ice blue" },
+    hex: palette.cloudWhite,
+    fill: "#DEEAF2",
+    ...face([
+      [10.1, 27.9],
+      [4.4, 27.9, 1.2, 24.4, 1.2, 19.7],
+      [1.2, 15.9, 3.2, 13, 6.3, 11.8],
+      [6.9, 6.6, 10.5, 3.1, 15.8, 3.1],
+      [19.8, 3.1, 22.9, 5.4, 24, 9],
+      [28, 9.9, 30.8, 13.3, 30.8, 18.4],
+      [30.8, 24.3, 27, 27.9, 21.5, 27.9],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.mail",
-      message: "Mail",
-    },
-    colorLabel: {
-      id: "secondfire.color.ochre",
-      message: "Ochre",
-    },
-    hex: "#897440",
-    full: {
-      units: 32,
-      body: "M5 18L13 10L11 0L22 11V14L27 9V25L21 31H11L5 25Z",
-      eyes: "M11 19l1-1h2v5l-1 1h-2ZM19 19l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M3.75 13.5L9.75 7.5L8.25 0L16.5 8.25V10.5L20.25 6.75V18.75L15.75 23H8.25L3.75 18.75Z",
-      eyes: "M8 13.75l.75-.75H10v4.25l-.75.75H8ZM14 13.75l.75-.75H16v4.25l-.75.75H14Z",
-    },
+    shapeLabel: { id: "secondfire.flame.mail", message: "Rounded diamond" },
+    colorLabel: { id: "secondfire.color.ochre", message: "Periwinkle" },
+    hex: palette.sunYellow,
+    fill: "#7886C4",
+    ...face([
+      [16, 1],
+      [19.6, 1, 22.2, 4.4, 26.4, 8.9],
+      [29, 11.7, 31, 13.6, 31, 16],
+      [31, 18.4, 29, 20.3, 26.4, 23.1],
+      [22.2, 27.6, 19.6, 31, 16, 31],
+      [12.4, 31, 9.8, 27.6, 5.6, 23.1],
+      [3, 20.3, 1, 18.4, 1, 16],
+      [1, 13.6, 3, 11.7, 5.6, 8.9],
+      [9.8, 4.4, 12.4, 1, 16, 1],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.purchasing",
-      message: "Purchasing",
-    },
-    colorLabel: {
-      id: "secondfire.color.olive",
-      message: "Olive",
-    },
-    hex: "#697C52",
-    full: {
-      units: 32,
-      body: "M1 9L9 16L23 3L21 14L31 10V23L23 31H9L1 23Z",
-      eyes: "M11 21l1-1h2v5l-1 1h-2ZM19 21l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M0.75 6.75L6.75 12L17.25 2.25L15.75 10.5L23.25 7.5V17.25L17.25 23H6.75L0.75 17.25Z",
-      eyes: "M8 15.75l.75-.75H10v4.25l-.75.75H8ZM14 15.75l.75-.75H16v4.25l-.75.75H14Z",
-    },
+    shapeLabel: { id: "secondfire.flame.purchasing", message: "Bean" },
+    colorLabel: { id: "secondfire.color.olive", message: "Sage green" },
+    hex: palette.lime,
+    fill: "#69987E",
+    ...face([
+      [2, 13.3],
+      [2, 5.8, 7, 1.7, 12.9, 1.7],
+      [20.7, 1.7, 20.1, 8.2, 25.2, 11],
+      [32.9, 15.2, 31.8, 29.8, 20.7, 30.2],
+      [10, 30.6, 2, 23.5, 2, 13.3],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.quotes",
-      message: "Quotes",
-    },
-    colorLabel: {
-      id: "secondfire.color.petrol",
-      message: "Petrol",
-    },
-    hex: "#437E89",
-    full: {
-      units: 32,
-      body: "M1 6L8 13L12 9L7 0L22 6L29 13V27L25 31H5L1 27Z",
-      eyes: "M11 18l1-1h2v5l-1 1h-2ZM19 18l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M0.75 4.5L6 9.75L9 6.75L5.25 0L16.5 4.5L21.75 9.75V20.25L18.75 23H3.75L0.75 20.25Z",
-      eyes: "M8 13.75l.75-.75H10v4.25l-.75.75H8ZM14 13.75l.75-.75H16v4.25l-.75.75H14Z",
-    },
+    shapeLabel: { id: "secondfire.flame.quotes", message: "Drop" },
+    // The petrol key labels orchid in the picker. Saved petrol resolves to turquoise.
+    colorLabel: { id: "secondfire.color.petrol", message: "Orchid" },
+    hex: palette.orchid,
+    fill: "#AE79B5",
+    ...face([
+      [2.6, 18.8],
+      [2.6, 10.4, 12.2, 4.2, 24.3, 1.9],
+      [26.6, 1.5, 27.7, 2.4, 28.1, 4.9],
+      [30.1, 17, 28.8, 30.2, 15.6, 30.2],
+      [8, 30.2, 2.6, 25.5, 2.6, 18.8],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.staff",
-      message: "Staff",
-    },
-    colorLabel: {
-      id: "secondfire.color.heather",
-      message: "Heather",
-    },
-    hex: "#9B6680",
-    full: {
-      units: 32,
-      body: "M1 14L12 3V13L19 6L21 0L31 10V21L21 31H11L1 21Z",
-      eyes: "M11 17l1-1h2v5l-1 1h-2ZM19 17l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M0.75 10.5L9 2.25V9.75L14.25 4.5L15.75 0L23.25 7.5V15.75L15.75 23H8.25L0.75 15.75Z",
-      eyes: "M8 12.75l.75-.75H10v4.25l-.75.75H8ZM14 12.75l.75-.75H16v4.25l-.75.75H14Z",
-    },
+    shapeLabel: { id: "secondfire.flame.staff", message: "Clover" },
+    colorLabel: { id: "secondfire.color.heather", message: "Coral pink" },
+    hex: palette.coralRed,
+    fill: "#C57580",
+    ...face([
+      [16, 5.1],
+      [24, -2.5, 34.4, 7.5, 27, 16],
+      [34.4, 24.5, 24, 34.5, 16, 26.9],
+      [8, 34.5, -2.4, 24.5, 5, 16],
+      [-2.4, 7.5, 8, -2.5, 16, 5.1],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.projects",
-      message: "Projects",
-    },
-    colorLabel: {
-      id: "secondfire.color.slate",
-      message: "Slate",
-    },
-    hex: "#6C7782",
-    full: {
-      units: 32,
-      body: "M1 11L7 5H17L27 0L24 7L31 14V26L26 31H9L1 23Z",
-      eyes: "M11 17l1-1h2v5l-1 1h-2ZM19 17l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M0.75 8.25L5.25 3.75H12.75L20.25 0L18 5.25L23.25 10.5V19.5L19.5 23H6.75L0.75 17.25Z",
-      eyes: "M8 12.75l.75-.75H10v4.25l-.75.75H8ZM14 12.75l.75-.75H16v4.25l-.75.75H14Z",
-    },
+    shapeLabel: { id: "secondfire.flame.projects", message: "Vertical capsule" },
+    // The slate key labels the hot pink slot in the picker. Saved slate resolves to graphite.
+    colorLabel: { id: "secondfire.color.slate", message: "Pink" },
+    hex: palette.hotPink,
+    fill: "#C16FA7",
+    ...face([
+      [16, 1.1],
+      [22.5, 1.1, 26.8, 5.8, 26.8, 12.7],
+      [26.8, 19.3],
+      [26.8, 26.2, 22.5, 30.9, 16, 30.9],
+      [9.5, 30.9, 5.2, 26.2, 5.2, 19.3],
+      [5.2, 12.7],
+      [5.2, 5.8, 9.5, 1.1, 16, 1.1],
+    ]),
   },
   {
-    shapeLabel: {
-      id: "secondfire.flame.support",
-      message: "Support",
-    },
-    colorLabel: {
-      id: "secondfire.color.jade",
-      message: "Jade",
-    },
-    hex: "#2C8374",
-    full: {
-      units: 32,
-      body: "M1 16L8 9V17L14 11L17 2L29 0L20 11L30 21V25L24 31H7L1 25Z",
-      eyes: "M11 20l1-1h2v5l-1 1h-2ZM19 20l1-1h2v5l-1 1h-2Z",
-    },
-    compact: {
-      units: 24,
-      body: "M0.75 12L6 6.75V12.75L10.5 8.25L12.75 1.5L21.75 0L15 8.25L22.5 15.75V18.75L18 23H5.25L0.75 18.75Z",
-      eyes: "M8 14.75l.75-.75H10v4.25l-.75.75H8ZM14 14.75l.75-.75H16v4.25l-.75.75H14Z",
-    },
+    shapeLabel: { id: "secondfire.flame.support", message: "Slanted lozenge" },
+    colorLabel: { id: "secondfire.color.jade", message: "Cyan" },
+    hex: palette.turquoise,
+    fill: "#4097B0",
+    ...face([
+      [12.7, 4],
+      [23.7, 4],
+      [29.5, 4, 32.2, 7.8, 30.2, 13.1],
+      [26.9, 22.2],
+      [25.5, 26.2, 23.2, 28, 19.3, 28],
+      [8.3, 28],
+      [2.5, 28, -0.2, 24.2, 1.8, 18.9],
+      [5.1, 9.8],
+      [6.5, 5.8, 8.8, 4, 12.7, 4],
+    ]),
   },
 ] as const;
