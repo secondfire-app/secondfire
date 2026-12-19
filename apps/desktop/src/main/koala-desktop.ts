@@ -1,6 +1,7 @@
 import path from "node:path";
 import { app } from "electron";
 import { t } from "./i18n.js";
+import { migrateLegacyMacProfile } from "./koala-mac-profile-migration.js";
 
 /** Package switches that turn off desktop services the Koala demo build does not ship. */
 export const updatesOff = () =>
@@ -20,7 +21,24 @@ export function unavailableMessage(): string | undefined {
     : undefined;
 }
 
-// Keep Electron's internal name for userData and encrypted storage.
+/** Sets Secondfire as Electron's app name (including dev runs) and migrates legacy Mac data. */
+export function configureIdentity() {
+  if (process.env.KOALA_PILOT !== "1") return;
+  if (app.getName() !== "Secondfire") {
+    app.setName("Secondfire");
+  }
+  if (!process.env.RAKAZO_PERFORMANCE_USER_DATA) {
+    const appData = app.getPath("appData");
+    const targetUserData = path.join(appData, "Secondfire");
+    if (app.getPath("userData") !== targetUserData) {
+      app.setPath("userData", targetUserData);
+    }
+    if (process.platform === "darwin" && app.isPackaged) {
+      migrateLegacyMacProfile(appData);
+    }
+  }
+}
+
 export function desktopDisplayName() {
   return process.env.KOALA_PILOT === "1" ? "Secondfire" : app.name;
 }

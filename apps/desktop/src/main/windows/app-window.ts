@@ -15,7 +15,7 @@ import {
 import { appWindowTargets, desktop } from "../desktop-state.js";
 import { t, withDetail } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
-import { developmentIcons } from "../koala-desktop.js"; // KOALA: brand
+import { desktopDisplayName, developmentIcons } from "../koala-desktop.js"; // KOALA: brand
 import { macAppsHelperPath } from "../mac-apps/mac-apps-ipc.js";
 import { PAGE_APPS_ARGUMENT, pageAppsSupported } from "../page-apps/page-apps-support.js";
 import { installServerHeaders } from "../setup/server-request-headers.js";
@@ -529,6 +529,7 @@ export function createWindow(
   ];
   const win = new BrowserWindow({
     ...browserWindowOptions(process.platform, screen.getPrimaryDisplay().workAreaSize),
+    title: desktopDisplayName(), // KOALA: brand
     backgroundColor: appWindowBackground(
       serverSavedBackground(lastPaintedBackground(), targetOrigin),
       appWindowUsesDarkColors(nativeTheme),

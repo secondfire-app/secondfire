@@ -16,7 +16,7 @@ const { build } = JSON.parse(
 );
 const mark = "../../packages/koala-brand/assets/mobile/icon.png";
 // Electron uses this for the bundle filename, profile and Safe Storage service.
-const productName = "Koala Team";
+const productName = "Secondfire";
 const scheme = KOALA_DESKTOP_SCHEME;
 const stack = process.env.KOALA_DESKTOP_STACK_DIR?.trim();
 const stackFiles = ["docker-compose.images.yml", ".env.images.example"];

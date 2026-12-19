@@ -726,6 +726,8 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `packages/core/src/primitives/koala-identity.prompt.ts`
 - `packages/core/src/primitives/koala-published-copy.ts`
 - `packages/core/src/primitives/koala-published-copy.test.ts`
+- `apps/desktop/src/main/koala-mac-profile-migration.ts`
+- `apps/desktop/src/main/koala-mac-profile-migration.test.ts`
 - `apps/koala-pilot/assets/`
 - `apps/koala-pilot/theme.json`
 - `apps/web/src/components/integrations/koala-plugin-format-link.tsx`
@@ -1422,6 +1424,7 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `apps/www/vercel.json`                                                               | `brand`                 | JSON has no comments. Use the product domain for published links.                                                                                     |
 | `server.json`                                                                        | `brand`                 | JSON has no comments. Keep the MCP registry identifier.                                                                                               |
 | `apps/api/package.json`                                                              | `install`               | JSON has no comments. The server depends on the pilot package.                                                                                        |
+| `apps/desktop/package.json`                                                          | `distribution`          | JSON has no comments. Sets the packaged desktop version above 0.32.0.                                                                                 |
 | `apps/mobile/package.json`                                                           | `distribution`          | JSON has no comments. Expo depends on the Koala brand and assets.                                                                                     |
 | `apps/web/package.json`                                                              | `install`               | JSON has no comments. Web depends on the Koala brand and pages.                                                                                       |
 | `infra/compose/docker-compose.standalone.yml`                                        | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
