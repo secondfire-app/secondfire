@@ -9,7 +9,7 @@
 ## Install
 
 1. Prepare an environment file for this install, mode `0600`, outside the public checkout. Start from the [preset](../../apps/koala-pilot/deployment.sh). Set the image name the owner controls, a tag equal to the commit, the domain, `WEB_ORIGIN`, `BETTER_AUTH_URL`, `API_URL` (all on the canonical origin, e.g. `https://secondfire.app`, because `API_URL` enters `trustedRequestOrigins` and webhook/telephony fallbacks), session and proxy secrets, encryption keys, and distinct PostgreSQL passwords for migrations and for the application login. Leave sign-up closed and integrations off. Use a trial model that only the process loopback can reach. Set `RAKAZO_MODEL_PROVIDER_ALLOWLIST=local`, `RAKAZO_LOCAL_MODELS` and `RAKAZO_LOCAL_MODELS_URL=http://127.0.0.1:<port>/v1`. A process must listen in the network namespace of each container that runs turns, the API and the worker. For a real provider, install and check the Gateway and its local link before you enable the model. Keep hosted agents, messaging, computers, telemetry, payments and mail off until the owner decides.
-2. From the root of the commit, build the Secondfire image locally. The generator uses the upstream production stages, adds the preset manifests, includes the preset migrations and loads the preset during the web build.
+2. From the root of the commit, build the Secondfire image locally. The generator uses the upstream production stages, includes the preset migrations and loads the preset during the web build.
 
    ```sh
    set -o pipefail

@@ -232,7 +232,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 ### Upstream hooks
 
-- `.github/workflows/preview-build.yml` — Generates the Secondfire Dockerfile so preview builds include `packages/koala-pilot`, `packages/koala-brand`, and the pilot migrations.
+- `.github/workflows/preview-build.yml` — Generates the Secondfire Dockerfile so preview builds include the pilot migrations and load the preset during the web build.
 - `.github/workflows/security.yml` — Gates Dependency review and CodeQL behind the `CODE_SECURITY` repository variable.
 - `apps/api/src/account/onboarding.test.ts` — Runs the Koala focus cases with the existing fixtures.
 - `apps/api/src/account/onboarding.ts` — Removes the mail choice from the first entry when mail is off.
@@ -1568,6 +1568,7 @@ The list includes only upstream files that change. Brand images are new Koala fi
 
 | File                                                                                 | Feature for the count   | Reason                                                                                                                                                |
 | ------------------------------------------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOTICE`                                                                             | `brand`                 | Plain-text Apache-2.0 notice file for the derivative work cannot carry a comment marker.                                                              |
 | `SETUP_PROMPT.md`                                                                    | `brand`                 | The text blocks are copied verbatim into agent prompts.                                                                                               |
 | `apps/cli/package.json`                                                              | `brand`                 | JSON has no comments. Keep the published package and binary names.                                                                                    |
 | `apps/exact/app.json`                                                                | `brand`                 | JSON has no comments. Only the alpha display names change.                                                                                            |
