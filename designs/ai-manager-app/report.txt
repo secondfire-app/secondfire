@@ -5,7 +5,7 @@ da designs/ (config/trust.yml solo letto); nessun commit, push o merge. git stat
 Il report del primo giro (tre versioni) è archiviato in report-storico-tre-versioni.txt.
 
 FILE DA APRIRE IN FIGCRAFT
-/Users/matteolavoro/orca/workspaces/inferenza-privatizzata/design-dashboard-20261104/designs/ai-manager-app/V1-claude/V1-claude.figcraft
+~/orca/workspaces/inferenza-privatizzata/design-dashboard-20261104/designs/ai-manager-app/V1-claude/V1-claude.figcraft
 Aperto con «open -a FigCraft <file>» alle 18:31: comando riuscito, app in esecuzione, file identico dopo l'apertura (stesso SHA-256).
 Non ho guardato la finestra dell'app e non ho chiuso né salvato altro lavoro aperto.
 

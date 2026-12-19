@@ -127,7 +127,7 @@ Dal passo 4a (sul server dall'11/12) nessun testo di una chat Riservata esce dal
 
 ## Come si prova
 
-I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Sul server l'indirizzo è https://test.koalamanager.com. Solo dati inventati. L'azienda di prova si chiama Studio Acero.
+I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Le prove girano sul server di prova. Solo dati inventati. L'azienda di prova si chiama Studio Acero.
 
 Dal 16/12 sera sul server la base è `1b623ad249`: originale fino a `304fcc1544` (dopo v0.30.0), nome Secondfire con logo e avatar a fiamma, scelta dell'icona dell'app nascosta, bot che non si fermano a metà lavoro con la riga di stato sopra la chat, scrivania minimal del computer del bot con la selezione blu, menu laterale riordinato, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, computer privato dei bot, scrivania XFCE, insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale. Il 19/12, con il sì dell'owner, sopra questa base è stato installato solo l'ingresso completo su secondfire.app per il suo account e la correzione dello schermo del computer. Il vecchio ingresso non cambia. Lo schermo non si apre ancora: mancano due percorsi e la domanda è aperta. Il candidato con la v0.35.0 (`5a5db7e29e`) resta solo sul Mac, sotto controllo completo, e non è il ramo che va avanti.
 

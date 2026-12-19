@@ -42,7 +42,7 @@ Telefono vero; le sei prove Playwright dell'avatar (Chromium non installato); lo
 
 ## Dove sono i materiali
 
-- Rapporti dei costruttori: `/Users/matteolavoro/orca/artifacts/koala-manager/` nelle cartelle `aspetto-20261115`, `memoria-20261115`, `pulsante-modello-20261115`; quello dell'audio è nel ramo, in `docs/koala/`.
-- Schermate vere e fogli inventati della copia di prova: `/Users/matteolavoro/orca/artifacts/koala-manager/prova-integrazione-20261115/`.
-- Disegni di Leonardo: `/Users/matteolavoro/ArtCraft-Progetti/koala-manager/` nelle cartelle `koala-varianti-20261115`, `memoria-20261115`, `pulsante-modello-20261115`.
-- Ricerca sulle funzioni: `/Users/matteolavoro/orca/artifacts/koala-manager/ricerca-funzioni-20261115/`.
+- Rapporti dei costruttori: nell'archivio locale sul Mac (fuori dal repository), nelle cartelle `aspetto-20261115`, `memoria-20261115`, `pulsante-modello-20261115`; quello dell'audio è nel ramo, in `docs/koala/`.
+- Schermate vere e fogli inventati della copia di prova: nell'archivio locale sul Mac (`prova-integrazione-20261115/`).
+- Disegni di Leonardo: nella cartella locale dei progetti grafici sul Mac, nelle cartelle `koala-varianti-20261115`, `memoria-20261115`, `pulsante-modello-20261115`.
+- Ricerca sulle funzioni: nell'archivio locale sul Mac (`ricerca-funzioni-20261115/`).

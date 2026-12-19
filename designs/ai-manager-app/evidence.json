@@ -1,9 +1,9 @@
 {
  "environment": "Headless figcraft-cli 0.12.1 over MCP, CPU renderer. Native GUI not opened: nothing here is a GUI claim.",
  "fonts": [
-  "/Users/matteolavoro/.local/share/weft-figcraft/fonts/Geist-Regular.ttf",
-  "/Users/matteolavoro/.local/share/weft-figcraft/fonts/Geist-SemiBold.ttf",
-  "/Users/matteolavoro/.local/share/weft-figcraft/fonts/GeistMono-Bold.ttf",
+  "~/.local/share/weft-figcraft/fonts/Geist-Regular.ttf",
+  "~/.local/share/weft-figcraft/fonts/Geist-SemiBold.ttf",
+  "~/.local/share/weft-figcraft/fonts/GeistMono-Bold.ttf",
   "/System/Library/Fonts/Supplemental/PTSans.ttc",
   "/System/Library/Fonts/Supplemental/PTSerif.ttc",
   "/System/Library/Fonts/Supplemental/STIXTwoText.ttf",
