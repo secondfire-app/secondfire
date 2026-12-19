@@ -103,7 +103,7 @@ export const computersRpc = {
     // KOALA: command-lab
     confirmCommand: oc
       .input(z.object({ botId: Id, command: z.enum(["scroll_down"]) }))
-      .output(z.object({ status: z.enum(["completed", "cancelled"]) })),
+      .output(z.object({ status: z.enum(["completed", "stopped", "cancelled"]) })),
     files: oc
       .input(z.object({ botId: Id, path: z.string().default("/") }))
       .output(

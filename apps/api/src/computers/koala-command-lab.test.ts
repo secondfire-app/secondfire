@@ -195,7 +195,7 @@ it("routes computer.confirmCommand using process.env when deps.env is structured
   );
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ json: { status: "completed" } });
-  expect(act).toHaveBeenCalledOnce();
+  expect(act).toHaveBeenCalledTimes(3);
   expect(append).toHaveBeenCalledWith(
     expect.objectContaining({
       type: "computer.command.confirmed",

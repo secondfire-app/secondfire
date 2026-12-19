@@ -42,6 +42,7 @@ function makeDeps(
 ) {
   const act = vi.fn(async () => ({ completed: 1 }));
   const claimControl = vi.fn<ConfirmedCommandDeps["claimControl"]>(async () => true);
+  const renewClaim = vi.fn<ConfirmedCommandDeps["renewClaim"]>(async () => true);
   const releaseClaim = vi.fn<ConfirmedCommandDeps["releaseClaim"]>(async () => undefined);
   const recordAudit = vi.fn<NonNullable<ConfirmedCommandDeps["recordAudit"]>>(
     async () => undefined,
@@ -68,6 +69,7 @@ function makeDeps(
       unavailable: kind === "unavailable",
     })),
     claimControl,
+    renewClaim,
     releaseClaim,
     wakeableRef: vi.fn(async (c) => ({
       id: c.id,
@@ -76,20 +78,29 @@ function makeDeps(
       providerRef: c.providerRef!,
     })),
     sandbox: { act },
-    actionContext: vi.fn((currentActor, botId, signal) => ({
+    actionContext: vi.fn((currentActor, botId) => ({
       botId,
       operationId: "op-1",
       traceId: "trace-1",
       spaceId: currentActor.spaceId,
       userId: currentActor.userId,
-      signal: signal ?? new AbortController().signal,
+      signal: new AbortController().signal,
     })),
     recordAudit,
     touchComputer,
     scheduleSleep,
     ...overrides,
   };
-  return { deps, act, claimControl, releaseClaim, recordAudit, touchComputer, scheduleSleep };
+  return {
+    deps,
+    act,
+    claimControl,
+    renewClaim,
+    releaseClaim,
+    recordAudit,
+    touchComputer,
+    scheduleSleep,
+  };
 }
 
 describe("commandPreviewAvailable", () => {
@@ -163,10 +174,10 @@ describe("executeConfirmedComputerCommand", () => {
       });
       expect(result).toEqual({ status: "completed" });
       expect(claimControl).toHaveBeenCalledOnce();
-      expect(act).toHaveBeenCalledOnce();
+      expect(act).toHaveBeenCalledTimes(3);
       expect(act).toHaveBeenCalledWith(
         expect.objectContaining({ id: "computer-1", kind: "docker" }),
-        { actions: [{ kind: "scroll", direction: "down", amount: 3 }], observe: false },
+        { actions: [{ kind: "scroll", direction: "down", amount: 1 }], observe: false },
         expect.objectContaining({ botId: "bot-1", userId: "user-1", spaceId: "space-1" }),
       );
       expect(releaseClaim).toHaveBeenCalledWith(
@@ -242,7 +253,7 @@ describe("executeConfirmedComputerCommand", () => {
     ).rejects.toBeInstanceOf(ClientError);
   });
 
-  it("returns cancelled when aborted before or during sandbox.act and always releases its claim", async () => {
+  it("returns cancelled when aborted before start and audits cancelled without calling sandbox.act", async () => {
     const preAborted = makeDeps(makeComputer());
     const preController = new AbortController();
     preController.abort();
@@ -255,29 +266,37 @@ describe("executeConfirmedComputerCommand", () => {
     expect(preResult).toEqual({ status: "cancelled" });
     expect(preAborted.claimControl).not.toHaveBeenCalled();
     expect(preAborted.act).not.toHaveBeenCalled();
-
-    const inFlightController = new AbortController();
-    const inFlight = makeDeps(makeComputer(), {
-      sandbox: {
-        act: vi.fn(async () => {
-          inFlightController.abort();
-          throw new DOMException("Aborted", "AbortError");
-        }),
-      },
-    });
-    const inFlightResult = await executeConfirmedComputerCommand(
-      inFlight.deps,
-      actor,
-      { botId: "bot-1", command: "scroll_down" },
-      inFlightController.signal,
-    );
-    expect(inFlightResult).toEqual({ status: "cancelled" });
-    expect(inFlight.releaseClaim).toHaveBeenCalledOnce();
-    expect(inFlight.recordAudit).toHaveBeenCalledWith(
+    expect(preAborted.recordAudit).toHaveBeenCalledWith(
       expect.objectContaining({ status: "cancelled", command: "scroll_down" }),
     );
-    expect(inFlight.touchComputer).not.toHaveBeenCalled();
-    expect(inFlight.scheduleSleep).not.toHaveBeenCalled();
+    expect(preAborted.touchComputer).not.toHaveBeenCalled();
+    expect(preAborted.scheduleSleep).not.toHaveBeenCalled();
+
+    // Aborted after claim but before first step starts -> still cancelled (0 steps executed).
+    const beforeStepController = new AbortController();
+    const beforeStep = makeDeps(makeComputer(), {
+      wakeableRef: vi.fn(async (c) => {
+        beforeStepController.abort();
+        return {
+          id: c.id,
+          botId: "bot-1",
+          kind: c.kind as "docker",
+          providerRef: c.providerRef!,
+        };
+      }),
+    });
+    const beforeStepResult = await executeConfirmedComputerCommand(
+      beforeStep.deps,
+      actor,
+      { botId: "bot-1", command: "scroll_down" },
+      beforeStepController.signal,
+    );
+    expect(beforeStepResult).toEqual({ status: "cancelled" });
+    expect(beforeStep.act).not.toHaveBeenCalled();
+    expect(beforeStep.releaseClaim).toHaveBeenCalledOnce();
+    expect(beforeStep.recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "cancelled", command: "scroll_down" }),
+    );
   });
 
   it("keeps completed result and audit when releaseClaim fails, and audits failed attempts", async () => {
@@ -338,5 +357,90 @@ describe("executeConfirmedComputerCommand", () => {
       userId: "user-1",
       status: "failed",
     });
+  });
+
+  it("A/C: stops remaining scroll steps on Stop, holds claim until in-flight step settles, and audits stopped", async () => {
+    let finishFirstStep!: () => void;
+    let firstStepStarted!: () => void;
+    const stepStarted = new Promise<void>((resolve) => {
+      firstStepStarted = resolve;
+    });
+    const controller = new AbortController();
+    const stepAct = vi.fn(
+      () =>
+        new Promise<{ completed: number }>((resolve) => {
+          firstStepStarted();
+          finishFirstStep = () => resolve({ completed: 1 });
+        }),
+    );
+    const { deps, releaseClaim, recordAudit } = makeDeps(makeComputer(), {
+      sandbox: { act: stepAct },
+    });
+
+    const promise = executeConfirmedComputerCommand(
+      deps,
+      actor,
+      { botId: "bot-1", command: "scroll_down" },
+      controller.signal,
+    );
+    await stepStarted;
+    // User presses Stop while step 1 is in flight on the computer.
+    controller.abort();
+    await Promise.resolve();
+    // Claim must NOT be released while step 1 is still executing on the computer.
+    expect(releaseClaim).not.toHaveBeenCalled();
+
+    // Once step 1 finishes, remaining steps are skipped, claim is released, and audit says "stopped".
+    finishFirstStep();
+    const result = await promise;
+    expect(result).toEqual({ status: "stopped" });
+    expect(stepAct).toHaveBeenCalledTimes(1);
+    expect(releaseClaim).toHaveBeenCalledOnce();
+    expect(recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "stopped", command: "scroll_down" }),
+    );
+  });
+
+  it("B: renews the cmd_ claim while a long command runs and releases it when finished", async () => {
+    vi.useFakeTimers();
+    try {
+      let finishAct!: () => void;
+      const renewClaim = vi.fn(async () => true);
+      const { deps, releaseClaim } = makeDeps(makeComputer(), {
+        renewClaim,
+        sandbox: {
+          act: vi.fn(
+            () =>
+              new Promise<{ completed: number }>((resolve) => {
+                finishAct = () => resolve({ completed: 1 });
+              }),
+          ),
+        },
+      });
+
+      const promise = executeConfirmedComputerCommand(deps, actor, {
+        botId: "bot-1",
+        command: "scroll_down",
+      });
+      // Advance 21 seconds (longer than the 15s initial lease) while step 1 is still running.
+      await vi.advanceTimersByTimeAsync(21_000);
+      expect(renewClaim.mock.calls.length).toBeGreaterThanOrEqual(3);
+      expect(releaseClaim).not.toHaveBeenCalled();
+
+      // Finish all 3 steps and verify claim is released and renewals stop.
+      for (let i = 0; i < 3; i += 1) {
+        finishAct();
+        await Promise.resolve();
+        await Promise.resolve();
+      }
+      const result = await promise;
+      expect(result).toEqual({ status: "completed" });
+      expect(releaseClaim).toHaveBeenCalledOnce();
+      const renewalsAfterDone = renewClaim.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(renewClaim.mock.calls.length).toBe(renewalsAfterDone);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
