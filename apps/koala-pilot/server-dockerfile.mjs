@@ -10,16 +10,6 @@ function replaceLine(line, replacement) {
   dockerfile = `${before}\n${replacement}\n${after}`;
 }
 
-const dbManifest = "COPY --chmod=755 packages/db/package.json packages/db/";
-replaceLine(
-  dbManifest,
-  [
-    dbManifest,
-    ...["apps/koala-pilot", "packages/koala-brand", "packages/koala-pilot"].map(
-      (dir) => `COPY --chmod=755 ${dir}/package.json ${dir}/`,
-    ),
-  ].join("\n"),
-);
 const generate = "RUN pnpm --filter @rakazo/db generate";
 replaceLine(
   generate,

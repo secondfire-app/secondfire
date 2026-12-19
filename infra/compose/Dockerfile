@@ -35,6 +35,10 @@ COPY --chmod=755 packages/ui-tokens/package.json packages/ui-tokens/
 COPY --chmod=755 packages/ui-web/package.json packages/ui-web/
 COPY --chmod=755 infra/sandboxes/supervisor/package.json infra/sandboxes/supervisor/
 COPY --chmod=755 infra/updater/package.json infra/updater/
+# KOALA: install
+COPY --chmod=755 apps/koala-pilot/package.json apps/koala-pilot/
+COPY --chmod=755 packages/koala-brand/package.json packages/koala-brand/
+COPY --chmod=755 packages/koala-pilot/package.json packages/koala-pilot/
 # Production dependencies get their own stage, built from the manifests alone, so the runtime's
 # largest layer stays byte-identical until the lockfile changes and a deploy downloads only the
 # app's own files.
