@@ -38,6 +38,8 @@ type PublishUpdateModule = {
     releaseDir: string;
     pointerPath: string;
   };
+  parseArgs: (argv: string[]) => { keepReleases: number };
+  parseKeepCount: (raw: unknown) => number;
   pruneStagingReleases: (runtimeDir: string, activeRelease: string, keep?: number) => string[];
   selectReleasesToPrune: (releaseNames: string[], activeRelease: string, keep?: number) => string[];
   validateBaseUrl: (rawUrl: string) => string;
@@ -54,6 +56,8 @@ const {
   buildRollbackRelease,
   buildRollbackToEmbeddedDirective,
   buildSignedRelease,
+  parseArgs,
+  parseKeepCount,
   pruneStagingReleases,
   selectReleasesToPrune,
   validateBaseUrl,
@@ -326,6 +330,32 @@ describe("publish-update script", () => {
     expect(pointer.kind).toBe("directive");
     expect(pointer.directive).toBe("rollBackToEmbedded");
     expect(pointer.release).toBe(directive.release);
+    expect(directive.release).toMatch(/^2026-12-20T12-00-00-000Z-[a-f0-9]{8}-rollback$/);
+  });
+
+  it("rejects non-numeric or non-positive --keep values and sorts rollback dirs by timestamp", () => {
+    for (const bad of ["abc", "0", "-1", "1.5", "", "10abc"]) {
+      expect(() => parseKeepCount(bad)).toThrow(/--keep/);
+      expect(() => parseArgs(["--keep", bad])).toThrow(/--keep/);
+    }
+    expect(parseArgs(["--keep", "5"]).keepReleases).toBe(5);
+
+    for (const bad of [Number.NaN, 0, -2, 1.5]) {
+      expect(() =>
+        selectReleasesToPrune(["2026-12-20T00-00-00Z"], "2026-12-20T00-00-00Z", bad),
+      ).toThrow(/keep/i);
+    }
+
+    const mixed = [
+      "rollback-2026-12-01T00-00-00Z-aaaa1111",
+      "2026-12-02T00-00-00Z-bbbb2222-rollback",
+      "2026-12-03T00-00-00Z-cccc3333",
+      "2026-12-04T00-00-00Z-dddd4444",
+    ];
+    expect(selectReleasesToPrune(mixed, "2026-12-04T00-00-00Z-dddd4444", 2)).toEqual([
+      "2026-12-02T00-00-00Z-bbbb2222-rollback",
+      "rollback-2026-12-01T00-00-00Z-aaaa1111",
+    ]);
   });
 
   it("rejects upstream/non-HTTPS domains and prunes staging directories beyond the newest 10", () => {
