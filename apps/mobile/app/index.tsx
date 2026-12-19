@@ -67,6 +67,11 @@ import { chatRpc } from "../lib/inbox/chat-rpc";
 import type { CreateAction } from "../lib/inbox/create-chooser";
 import { creationSpace } from "../lib/inbox/create-chooser";
 import { onInboxChanged, onOpenChatFromInbox } from "../lib/inbox/inbox-changes";
+// KOALA: space-inbox-scope
+import {
+  useInboxOrganizationScope,
+  useMobileScopedInboxFilter,
+} from "../lib/inbox/inbox-organization-scope";
 import { retainInboxValue } from "../lib/inbox/inbox-retention";
 import type { InboxItem, InboxSpace } from "../lib/inbox/inbox-spaces";
 import {
@@ -148,7 +153,7 @@ export function HomeSession(props: HomeProps) {
 function AccountInbox({ embedded = false, visible = true, ...props }: HomeProps) {
   const generation = useSyncExternalStore(subscribeSessionGeneration, currentSessionGeneration);
   const ready = useSyncExternalStore(subscribeSessionGeneration, currentReadySessionGeneration);
-  const inboxFilter = useState<string | null>(null);
+  const organizationScope = useInboxOrganizationScope(); // KOALA: space-inbox-scope
   const organizationEpoch = useSyncExternalStore(
     subscribeOrganizationSwitch,
     organizationSwitchEpoch,
@@ -157,7 +162,7 @@ function AccountInbox({ embedded = false, visible = true, ...props }: HomeProps)
     <Home
       embedded={embedded}
       visible={visible}
-      inboxFilter={inboxFilter}
+      organizationScope={organizationScope} // KOALA: space-inbox-scope
       key={`${generation}:${ready}:${organizationEpoch}`}
       {...props}
     />
@@ -165,14 +170,14 @@ function AccountInbox({ embedded = false, visible = true, ...props }: HomeProps)
 }
 
 function Home({
-  inboxFilter: [filter, setFilter],
+  organizationScope, // KOALA: space-inbox-scope
   embedded,
   visible: sidebarVisible = true,
   onSelectSpace,
   onShareSelect,
 }: InboxPaneProps & {
   embedded: boolean;
-  inboxFilter: [string | null, (id: string | null) => void];
+  organizationScope: ReturnType<typeof useInboxOrganizationScope>; // KOALA: space-inbox-scope
 }) {
   const tokens = mobileTokens();
   const appearance = resolveMobileAppearance();
@@ -364,6 +369,13 @@ function Home({
           : [],
     [shownSpaces, me, visible, visibleGroups, botSections, t, locale],
   );
+  // KOALA: space-inbox-scope
+  const { filter, setFilter } = useMobileScopedInboxFilter({
+    spaces: inboxSpaces,
+    activeSpaceId: me?.spaceId,
+    scope: organizationScope,
+    enabled: hasSession,
+  });
   const inbox = useInboxView(inboxSpaces, me !== null, filter);
   useEffect(() => {
     if (filter && !inboxLoading && inboxLoaded.current && !inbox.selected) setFilter(null);

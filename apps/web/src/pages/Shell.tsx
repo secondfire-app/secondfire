@@ -55,6 +55,11 @@ import { AppOverlays, ComputerOverlay, SettingsOverlays } from "./shell/shell-ov
 import { isApplePlatform } from "./shell/shell-shortcuts";
 import { ShellSidePanel } from "./shell/side-panel";
 import { ArchivedChats } from "./shell/sidebar/archived-chats";
+// KOALA: space-inbox-scope
+import {
+  useInboxOrganizationScope,
+  useWebScopedInboxFilter,
+} from "./shell/sidebar/inbox-organization-scope";
 import { ShellSidebar } from "./shell/sidebar/shell-sidebar";
 import { BotsSidebarLayout } from "./shell/sidebar/sidebar-layout";
 import { SidebarRoster } from "./shell/sidebar/sidebar-roster";
@@ -94,10 +99,18 @@ import { useOpenSpaceChat } from "./shell/use-space-switch";
 export function ShellPage() {
   const spaceEpoch = useSpaceEpoch();
   const inbox = useInboxNavigation();
-  return <SpaceShell key={spaceEpoch} inbox={inbox} />;
+  // KOALA: space-inbox-scope
+  const organizationScope = useInboxOrganizationScope();
+  return <SpaceShell key={spaceEpoch} inbox={inbox} organizationScope={organizationScope} />;
 }
 
-function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> }) {
+function SpaceShell({
+  inbox,
+  organizationScope, // KOALA: space-inbox-scope
+}: {
+  inbox: ReturnType<typeof useInboxNavigation>;
+  organizationScope: ReturnType<typeof useInboxOrganizationScope>; // KOALA: space-inbox-scope
+}) {
   const { botId, groupId } = useParams();
   const [shellSpaceId] = useState(selectedSpaceId);
   const [landingRpc] = useState(() => createSpaceRpc(shellSpaceId));
@@ -186,9 +199,17 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   const [panelOverlays, setPanelOverlays] = useState(false);
   const pages = usePagesForChat();
   const openSpaceChatRef = useRef<(spaceId: string, path: string) => void>(() => {});
+  // KOALA: space-inbox-scope
+  const scopedInboxFilter = useWebScopedInboxFilter({
+    spaces,
+    activeSpaceId: openSpaceId,
+    scope: organizationScope,
+    userId,
+    openSpaceChat: openSpaceChatRef,
+  });
   const sidebar = useSidebarView({
-    filter: inbox.filter,
-    setFilter: inbox.setFilter,
+    filter: scopedInboxFilter.filter, // KOALA: space-inbox-scope
+    setFilter: scopedInboxFilter.setFilter, // KOALA: space-inbox-scope
     userId,
     isMobile: isMobileSidebar,
     bootstrapMe,
@@ -713,7 +734,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             mini={sidebar.mini}
             searching={Boolean(search.query.trim())}
             inbox={sidebar.inbox}
-            setFilter={inbox.setFilter}
+            setFilter={scopedInboxFilter.setFilter} // KOALA: space-inbox-scope
             sidebarGroups={sidebar.sidebarGroups}
             collapsedSidebarSections={collapsedSidebarSections}
             bootstrapMe={bootstrapMe}

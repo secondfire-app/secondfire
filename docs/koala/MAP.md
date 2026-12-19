@@ -32,7 +32,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `command-lab` — Computer command preview
@@ -1787,3 +1787,37 @@ Signed-in users on the canonical web origin (including when the restricted domai
 - `packages/auth/src/account-security.ts` — Exposes `emailChangeEnabled` on `GET /account-security`.
 - `packages/auth/src/index.ts` — Enables Better Auth `user.changeEmail` (with `updateEmailWithoutVerification: false`), mounts the `koalaEmailChange` plugin, and intercepts change-email verification delivery.
 - `packages/contracts/src/account/auth.ts` — Declares optional `emailChangeEnabled` on `accountSecuritySchema`.
+
+## `space-inbox-scope` — Organization-scoped inbox filter
+
+Each organization and Space shows only its own bots and Spaces even when Unified Inbox is enabled, across web (including the Mac desktop app) and mobile (iPhone). The sidebar organization filter starts on the active organization and stays aligned in both directions: switching organization or Space from the left/account menu updates the filter to that organization, and picking an organization in the filter select box filters the sidebar immediately and switches the active organization so the menu follows. Choosing "All organizations" temporarily shows every organization until the user switches Space or organization. New users start with `user.unifiedInbox` defaulted to `false` without modifying existing users' saved preferences.
+
+**Activation.** Always on.
+
+**Migrations.** `packages/db/prisma/migrations/20270223000000_unified_inbox_default_false/migration.sql` changes only the column default of `"user"."unifiedInbox"` to `false` without updating existing rows.
+
+**Tests.** `pnpm exec vitest run packages/core/src/account/inbox-scope.test.ts packages/core/src/account/inbox.test.ts packages/db/src/account/unified-inbox-default.test.ts apps/web/src/pages/shell/sidebar/inbox-organization-scope.test.tsx apps/web/src/pages/shell/sidebar/use-sidebar-scroll.test.tsx apps/mobile/lib/inbox/inbox-organization-scope.test.tsx`.
+
+**Decision.** Owner decision: keep the organization menu and the inbox filter select box aligned in both directions on web/desktop and mobile, and default Unified Inbox to off for new accounts while preserving existing users' saved values.
+
+### Koala files
+
+- `packages/core/src/account/inbox-scope.ts`
+- `packages/core/src/account/inbox-scope.test.ts`
+- `packages/db/prisma/migrations/20270223000000_unified_inbox_default_false/migration.sql`
+- `packages/db/src/account/unified-inbox-default.test.ts`
+- `apps/web/src/pages/shell/sidebar/inbox-organization-scope.ts`
+- `apps/web/src/pages/shell/sidebar/inbox-organization-scope.test.tsx`
+- `apps/mobile/lib/inbox/inbox-organization-scope.ts`
+- `apps/mobile/lib/inbox/inbox-organization-scope.test.tsx`
+
+### Upstream hooks
+
+- `packages/db/prisma/schema.prisma` — Changes `User.unifiedInbox` default from `true` to `false`.
+- `packages/core/src/index.ts` — Re-exports the shared inbox organization scope helpers.
+- `apps/web/src/pages/Shell.tsx` — Persists the organization filter scope across Space remounts and wires `useWebScopedInboxFilter` into the sidebar and roster.
+- `apps/web/src/pages/shell/sidebar/use-sidebar-view.ts` — Applies the organization filter in collapsed mini sidebar mode as well.
+- `apps/mobile/app/index.tsx` — Persists the organization filter scope across inbox remounts and wires `useMobileScopedInboxFilter` into `Home`.
+- `apps/api/src/spaces/organizations.postgres.test.ts` — Verifies the default `false` value of `unifiedInbox` before opting in to test unified inbox listing.
+- `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
+- `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.

@@ -76,6 +76,8 @@ test("new private Spaces belong to the organization shown in settings", async ({
   const dialog = page.getByRole("dialog", { name: "New space" });
   await dialog.getByLabel("Name").fill("Projects");
   await dialog.getByRole("button", { name: "Create space", exact: true }).click();
+  // KOALA: space-inbox-scope
+  await rpc(page, "preferences/update", { chatPreferences: { unifiedInbox: true } });
   await expect
     .poll(async () => {
       const { spaces } = await rpc<{
@@ -221,6 +223,7 @@ test("create, switch, rename and delete an organization", async ({ page }, testI
   await switchFromAvatarMenu(page, "Personal", personal.defaultSpaceId);
 
   // The rail lists both organizations and marks unread chats waiting in the other one.
+  await rpc(page, "preferences/update", { chatPreferences: { unifiedInbox: true } }); // KOALA: space-inbox-scope
   await inWork("threads/markUnread", { botId: scout.id });
   await page.reload();
   const rail = page.getByTestId("app-rail");
@@ -232,15 +235,13 @@ test("create, switch, rename and delete an organization", async ({ page }, testI
   await expect(workInRail).toBeVisible();
   const filter = page.getByRole("combobox", { name: "Filter by organization" });
   const scoutRow = page.locator(`[data-roster-bot-id="${scout.id}"]`);
-  await expect(filter).toContainText("All organizations");
-  await expect(scoutRow.getByText("Work", { exact: true })).toBeVisible();
+  // KOALA: space-inbox-scope
+  await expect(filter).toContainText("Personal");
+  await expect(scoutRow).toHaveCount(0);
   await captureScreenshot(page, testInfo, "org-rail-unread");
   await filter.click();
-  await page.getByRole("option", { name: "Personal", exact: true }).click();
-  await expect(scoutRow).toHaveCount(0);
-  await filter.click();
   await page.getByRole("option", { name: "All organizations", exact: true }).click();
-  await expect(scoutRow).toBeVisible();
+  await expect(scoutRow.getByText("Work", { exact: true })).toBeVisible(); // KOALA: space-inbox-scope
   expect(await selectedSpace(page)).toBe(personal.defaultSpaceId);
   await workInRail.click();
   await expect.poll(() => selectedSpace(page)).toBe(work.defaultSpaceId);
@@ -248,6 +249,18 @@ test("create, switch, rename and delete an organization", async ({ page }, testI
     "aria-current",
     "true",
   );
+  // KOALA: space-inbox-scope
+  await expect(filter).toContainText("Work");
+  await filter.click();
+  await page.getByRole("option", { name: "Personal", exact: true }).click();
+  await expect.poll(() => selectedSpace(page)).toBe(personal.defaultSpaceId);
+  await expect(rail.getByRole("button", { name: "Personal", exact: true })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await filter.click();
+  await page.getByRole("option", { name: "Work", exact: true }).click();
+  await expect.poll(() => selectedSpace(page)).toBe(work.defaultSpaceId);
 
   // A link to a chat in another organization opens it there.
   await page.goto(workChat);
