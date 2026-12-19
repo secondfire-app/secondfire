@@ -700,6 +700,9 @@ export function isWebAliasHttpPathAllowed(
 ): boolean {
   const upper = method.toUpperCase();
   if (upper === "OPTIONS") return true;
+  if ((upper === "GET" || upper === "HEAD") && pathname === "/api/mobile-updates/manifest") {
+    return true;
+  }
   if (upper === "GET" && pathname === "/api/auth/capabilities") return true;
   if (pathname.startsWith("/api/auth/")) {
     const sub = pathname.slice("/api/auth".length);

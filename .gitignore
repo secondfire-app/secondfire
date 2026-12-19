@@ -57,3 +57,8 @@ apps/web/public/computer-screen/sdk/
 
 # Private marketing pages, cloned in by apps/www/scripts/clone-marketing.sh
 apps/www/src/marketing/
+
+# KOALA: distribution
+apps/mobile/.ota-staging/
+apps/mobile/certs/*.key
+apps/mobile/certs/private-key*.pem

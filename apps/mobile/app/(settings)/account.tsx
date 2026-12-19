@@ -32,6 +32,7 @@ import { useAccountSwitching } from "../../components/inbox/account-switching";
 import { OrganizationRowMenu } from "../../components/inbox/organization-menu";
 import { ServerRowMenu } from "../../components/inbox/server-menu";
 import { PixelMenu } from "../../components/koala/menu"; // KOALA: pages
+import { KoalaMobileUpdateControl } from "../../components/koala/mobile-update-control"; // KOALA: distribution
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { NativeSymbol } from "../../components/native/native-symbol";
 import {
@@ -744,6 +745,8 @@ export default function Account() {
               {updateLabel ? <Text style={styles.versionLine}>{updateLabel}</Text> : null}
             </View>
           ) : null}
+          <KoalaMobileUpdateControl />
+          {/* KOALA: distribution */}
           {storeUpdateAvailable ? (
             <NativeActionButton
               label={t`Update`}

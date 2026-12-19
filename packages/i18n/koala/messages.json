@@ -524,6 +524,23 @@
     "DMvuZ-": {
       "message": "Live control needs a private chat with a bot.",
       "translation": "Live control needs a private chat with a bot."
+    },
+    "eUKbBj": {
+      "message": "Checking…",
+      "context": "mobile update",
+      "translation": "Checking…"
+    },
+    "v1SY/l": {
+      "message": "Update rejected: invalid signature.",
+      "translation": "Update rejected: invalid signature."
+    },
+    "48Vv5z": {
+      "message": "Could not check for updates. Try again later.",
+      "translation": "Could not check for updates. Try again later."
+    },
+    "yk7Dj8": {
+      "message": "Could not restart. Close and reopen the app.",
+      "translation": "Could not restart. Close and reopen the app."
     }
   },
   "es": {
@@ -2493,6 +2510,23 @@
     "DMvuZ-": {
       "message": "Live control needs a private chat with a bot.",
       "translation": "Il Controllo Live richiede una chat privata con un agente."
+    },
+    "eUKbBj": {
+      "message": "Checking…",
+      "context": "mobile update",
+      "translation": "Cerco…"
+    },
+    "v1SY/l": {
+      "message": "Update rejected: invalid signature.",
+      "translation": "Aggiornamento rifiutato: firma non valida."
+    },
+    "48Vv5z": {
+      "message": "Could not check for updates. Try again later.",
+      "translation": "Non riesco a cercare aggiornamenti. Riprova più tardi."
+    },
+    "yk7Dj8": {
+      "message": "Could not restart. Close and reopen the app.",
+      "translation": "Non riesco a riavviare. Chiudi e riapri l’app."
     }
   },
   "ja": {
