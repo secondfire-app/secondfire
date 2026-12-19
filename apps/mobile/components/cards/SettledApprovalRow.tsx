@@ -21,12 +21,16 @@ export function formatApprovalAnswer(
   answer: string | undefined,
   actions: AskAction[] | undefined,
   approval: boolean,
+  computerProposal?: boolean, // SECONDFIRE: command-lab
 ): string {
   if (!answer) return t`Answered`;
   const selectedAction = actions?.find((action) => action.id === answer);
   const outcome = selectedAction?.outcome;
   if (approval && outcome === "created") return t`Created`;
   if (approval && outcome === "cancelled") return t`Cancelled`;
+  // SECONDFIRE: command-lab
+  if (approval && computerProposal && answer === "allow") return t`Approved`;
+  if (approval && computerProposal && answer === "deny") return t`Proposal cancelled`;
   if (approval && answer === "allow" && selectedAction?.label === "Apply now") return t`Approved`;
   if (approval && answer === "allow")
     return allowsSpace(actions) ? t`Allowed in this space` : t`Allowed once`;

@@ -12,14 +12,15 @@ import { wakeRun } from "../runs/wakeups/wake-run.js";
 export async function scheduleApprovalExpiry(
   jobs: JobPublisher,
   tx: JobTransaction,
-  card: { trigger: string; runId: string; effectId: string },
+  card: { trigger: string; runId: string; effectId: string; expireAfterMs?: number }, // SECONDFIRE: command-lab
   now = Date.now(),
 ): Promise<void> {
-  if (!approvalCardExpires(card.trigger)) return;
-  await jobs.enqueueIn(
-    tx,
-    approvalExpireJob(card.runId, card.effectId, new Date(now + unattendedApprovalExpireAfterMs())),
-  );
+  // SECONDFIRE: command-lab
+  const expireMs =
+    card.expireAfterMs ??
+    (approvalCardExpires(card.trigger) ? unattendedApprovalExpireAfterMs() : undefined);
+  if (expireMs === undefined) return;
+  await jobs.enqueueIn(tx, approvalExpireJob(card.runId, card.effectId, new Date(now + expireMs)));
 }
 
 /**

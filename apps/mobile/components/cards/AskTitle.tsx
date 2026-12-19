@@ -54,20 +54,32 @@ export function AskTitle({
     onAnswer &&
     block.status !== "answered" &&
     !block.instructionUpdate &&
+    !block.computerProposal && // SECONDFIRE: command-lab
     isApprovalAskBlock(block);
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 4 }}>
-      <Text
-        {...textProps}
-        style={{
-          flex: 1,
-          color: muted ? tokens.mutedForeground : tokens.foreground,
-          ...typeScale.cardTitle,
-        }}
-      >
-        {block.instructionUpdate ? t`Update instructions?` : plainAskTitle(block.text ?? "")}
-      </Text>
-      {menu ? <ApprovalMenu block={block} onAnswer={onAnswer} /> : null}
+    <View style={{ gap: 2 }}>
+      {/* SECONDFIRE: command-lab */}
+      {block.computerProposal && block.status !== "answered" ? (
+        <Text
+          testID="computer-proposal-badge"
+          style={{ color: tokens.warning, ...typeScale.caption, fontWeight: "600" }}
+        >
+          {t`Waiting for you`}
+        </Text>
+      ) : null}
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 4 }}>
+        <Text
+          {...textProps}
+          style={{
+            flex: 1,
+            color: muted ? tokens.mutedForeground : tokens.foreground,
+            ...typeScale.cardTitle,
+          }}
+        >
+          {block.instructionUpdate ? t`Update instructions?` : plainAskTitle(block.text ?? "")}
+        </Text>
+        {menu ? <ApprovalMenu block={block} onAnswer={onAnswer} /> : null}
+      </View>
     </View>
   );
 }

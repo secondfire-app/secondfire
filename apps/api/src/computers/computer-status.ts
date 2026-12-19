@@ -4,8 +4,8 @@ import {
   holdsUserControl,
   sandboxKindCapabilities,
 } from "@rakazo/adapters";
-import type { ComputerStatus } from "@rakazo/contracts";
-import { ACTIVE_RUN_STATUSES, isConfirmedCommandLease } from "@rakazo/core"; // KOALA: command-lab
+import type { ComputerProposal, ComputerStatus } from "@rakazo/contracts"; // SECONDFIRE: command-lab
+import { ACTIVE_RUN_STATUSES, isConfirmedCommandLease, isFreefallEnabled } from "@rakazo/core"; // KOALA: command-lab
 import type { PrismaClient } from "@rakazo/db";
 import { runsOnComputer } from "@rakazo/db";
 import { commandPreviewAvailable } from "./koala-command-preview.js"; // KOALA: command-lab
@@ -55,6 +55,7 @@ export interface ComputerWork {
   takeoverRequested: boolean;
   /** The person the waiting run asked for help. Only they may answer it. */
   takeoverUserId?: string | null;
+  pendingProposal?: ComputerProposal; // SECONDFIRE: command-lab
 }
 
 /** Only an explicit null confirms a first boot with no machine to stop. */
@@ -168,6 +169,13 @@ export function toComputerStatus(
     ...(capabilities.runsOnUserMachine ? { runsOnUserMachine: true } : {}),
     // KOALA: command-lab
     ...(commandPreviewAvailable(computer, state, capabilities) ? { commandPreviewLab: true } : {}),
+    // SECONDFIRE: command-lab
+    ...(work.pendingProposal &&
+    isFreefallEnabled() &&
+    !capabilities.runsOnUserMachine &&
+    !capabilities.unavailable
+      ? { pendingProposal: work.pendingProposal }
+      : {}),
     ...(diskFull ? { diskFullPercent: diskPercent } : {}),
   };
 }

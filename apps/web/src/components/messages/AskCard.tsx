@@ -110,11 +110,15 @@ function formatAnsweredState(
   approval: boolean,
   outcome?: "created" | "cancelled",
   actions?: AskBlock["actions"],
+  computerProposal?: boolean, // SECONDFIRE: command-lab
 ): string {
   if (!answer) return t`Answered`;
   if (!approval) return answer === "approved" ? t`Sent` : selectedAskActionLabel(answer, actions);
   if (outcome === "created") return t`Created`;
   if (outcome === "cancelled") return t`Cancelled`;
+  // SECONDFIRE: command-lab
+  if (computerProposal && answer === "allow") return t`Approved`;
+  if (computerProposal && answer === "deny") return t`Proposal cancelled`;
   if (answer === "allow" && appliesNow(actions)) return t`Approved`;
   if (answer === "allow") return allowsSpace(actions) ? t`Allowed in this space` : t`Allowed once`;
   if (answer === "always" || answer === ALLOW_ANY_SITE_ANSWER) return t`Always allowed`;
@@ -142,7 +146,13 @@ function approvalActionLabel(
   fallback: string,
   outcome?: "created" | "cancelled",
   site?: string,
+  computerProposal?: boolean, // SECONDFIRE: command-lab
 ): string {
+  // SECONDFIRE: command-lab
+  if (computerProposal && id === "allow")
+    return t({ message: "Confirm", context: "computer command preview" });
+  if (computerProposal && id === "deny")
+    return t({ message: "Stop", context: "computer command preview" });
   if (outcome === "created") return t`Create space`;
   if (outcome === "cancelled") return t`Cancel`;
   if (id === "allow" && ALLOW_IN_SPACE.has(fallback)) return t`Allow in this space`;
@@ -266,6 +276,7 @@ function PromptAskCard({
   const showMenu =
     canAnswer &&
     !answered &&
+    !block.computerProposal && // SECONDFIRE: command-lab
     Boolean(inlineActions?.length) &&
     (standing.length > 0 || Boolean(openApprovalSettings));
   const undo = instructionUpdate?.undoVersionId
@@ -333,6 +344,7 @@ function PromptAskCard({
           true,
           approvalActions?.find((action) => action.id === displayedAnswer)?.outcome,
           askActions,
+          block.computerProposal, // SECONDFIRE: command-lab
         );
     const title = settledApprovalTitle(block.text);
     const icon = accepted ? (
@@ -414,6 +426,15 @@ function PromptAskCard({
       size={routineUpdate ? "md" : approvalActions && !block.instructionUpdate ? "lg" : "xl"}
       className="@container"
     >
+      {/* SECONDFIRE: command-lab */}
+      {block.computerProposal && !answered ? (
+        <div
+          data-testid="computer-proposal-badge"
+          className="mb-1 text-label font-medium text-warning"
+        >
+          {t`Waiting for you`}
+        </div>
+      ) : null}
       <div className="flex items-start gap-2">
         <div
           className={cn(
@@ -665,6 +686,7 @@ function PromptAskCard({
                   Boolean(approvalActions),
                   approvalActions?.find((action) => action.id === displayedAnswer)?.outcome,
                   askActions,
+                  block.computerProposal, // SECONDFIRE: command-lab
                 )}
         </ChatCardStatus>
       ) : !canAnswer ? (
@@ -711,7 +733,13 @@ function PromptAskCard({
                 )
               ) : (
                 (routineUpdate && routineApprovalActionLabel(action.id)) ||
-                approvalActionLabel(action.id, action.label, action.outcome, block.site)
+                approvalActionLabel(
+                  action.id,
+                  action.label,
+                  action.outcome,
+                  block.site,
+                  block.computerProposal, // SECONDFIRE: command-lab
+                )
               )}
             </Button>
           ))}

@@ -96,6 +96,7 @@ export * from "./computers/koala-command-lease.js"; // KOALA: command-lab
 export * from "./computers/page-source-feed.js";
 export * from "./computers/private-surface.js";
 export * from "./computers/screen-reconnect.js";
+export * from "./computers/secondfire-freefall.js"; // SECONDFIRE: command-lab
 export * from "./deployment/compose-update.js";
 export * from "./deployment/env-flag.js";
 export * from "./deployment/secondfire-env.js"; // KOALA: install

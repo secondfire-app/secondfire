@@ -16,9 +16,18 @@ export function allowsSpace(actions: AskAction[] | undefined): boolean {
 
 export function askActionLabel(
   action: AskAction,
-  { approval, site }: { approval: boolean; site?: string },
+  {
+    approval,
+    site,
+    computerProposal, // SECONDFIRE: command-lab
+  }: { approval: boolean; site?: string; computerProposal?: boolean }, // SECONDFIRE: command-lab
 ): string {
   if (!approval) return action.label;
+  // SECONDFIRE: command-lab
+  if (computerProposal && action.id === "allow")
+    return t({ message: "Confirm", context: "computer command preview" });
+  if (computerProposal && action.id === "deny")
+    return t({ message: "Stop", context: "computer command preview" });
   if (action.outcome === "created") return t`Create space`;
   if (action.outcome === "cancelled") return t`Cancel`;
   if (action.id === "allow" && ALLOW_IN_SPACE.has(action.label)) return t`Allow in this space`;

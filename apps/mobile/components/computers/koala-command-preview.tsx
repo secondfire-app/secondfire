@@ -1,7 +1,16 @@
 import { useLingui } from "@lingui/react/macro";
-import type { PreviewEvent, PreviewSession } from "@rakazo/chat-ui/command-preview";
-import { commandPreview, syncCommandPreview } from "@rakazo/chat-ui/command-preview";
-import type { ComputerStatus } from "@rakazo/contracts";
+import type {
+  BotProposalSession,
+  PreviewEvent,
+  PreviewSession,
+} from "@rakazo/chat-ui/command-preview";
+import {
+  activeBotProposal,
+  commandPreview,
+  syncBotProposalSession,
+  syncCommandPreview,
+} from "@rakazo/chat-ui/command-preview";
+import type { ComputerProposal, ComputerStatus } from "@rakazo/contracts";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
@@ -36,20 +45,24 @@ function isControlScreenUrl(url: string | null): boolean {
 // This component has no reference to the WebView, control takeover or raw input transport.
 export function MobileCommandPreview({
   active,
+  botProposalAllowed = false,
   computer,
   botId,
   url,
   hasControl,
   frameKey,
   onConfirm,
+  onAnswerProposal,
 }: {
   active: boolean;
+  botProposalAllowed?: boolean;
   computer: ComputerStatus | null;
   botId: string;
   url: string | null;
   hasControl: boolean;
   frameKey?: string;
   onConfirm?: (signal: AbortSignal) => Promise<void>;
+  onAnswerProposal?: (proposal: ComputerProposal, answer: "allow" | "deny") => Promise<void>;
 }) {
   const { t } = useLingui();
   const tokens = useMobileTokens();
@@ -58,6 +71,33 @@ export function MobileCommandPreview({
     hasControl ||
     Boolean(computer && computer.botId === botId && computer.controlHolder !== "none") ||
     isControlScreenUrl(url);
+  const pendingProposal =
+    computer && computer.botId === botId ? computer.pendingProposal : undefined;
+  const [proposalSession, setProposalSession] = useState<BotProposalSession>(() => ({
+    botId,
+    computerId,
+    stoppedProposalId: null,
+    inFlight: null,
+  }));
+  const currentProposalSession = syncBotProposalSession(proposalSession, {
+    botId,
+    computerId,
+    inControl,
+    proposalId: pendingProposal?.approvalEffectId ?? null,
+  });
+  if (currentProposalSession !== proposalSession) {
+    setProposalSession(currentProposalSession);
+  }
+  const liveProposal =
+    !inControl && botProposalAllowed
+      ? activeBotProposal(pendingProposal, currentProposalSession)
+      : undefined;
+  const proposalStopped =
+    !liveProposal &&
+    !inControl &&
+    botProposalAllowed &&
+    currentProposalSession.stoppedProposalId !== null;
+
   const visible =
     active &&
     Boolean(computer?.commandPreviewLab) &&
@@ -92,6 +132,105 @@ export function MobileCommandPreview({
       abortRef.current = null;
     };
   }, []);
+
+  if (liveProposal || proposalStopped) {
+    const answerProposal = (answer: "allow" | "deny") => {
+      if (!liveProposal || !onAnswerProposal || currentProposalSession.inFlight !== null) return;
+      setError(null);
+      setProposalSession({
+        botId,
+        computerId: computerId ?? currentProposalSession.computerId,
+        stoppedProposalId:
+          answer === "deny"
+            ? liveProposal.approvalEffectId
+            : currentProposalSession.stoppedProposalId,
+        inFlight: answer,
+      });
+      void onAnswerProposal(liveProposal, answer).then(
+        () => {
+          setProposalSession((prev) => ({ ...prev, inFlight: null }));
+        },
+        (err: unknown) => {
+          setProposalSession((prev) => ({
+            ...prev,
+            inFlight: null,
+            stoppedProposalId:
+              answer === "deny" && prev.stoppedProposalId === liveProposal.approvalEffectId
+                ? null
+                : prev.stoppedProposalId,
+          }));
+          setError(errorText(err, t`Could not run command`));
+        },
+      );
+    };
+    return (
+      <View
+        testID="command-preview-bar"
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          borderBottomWidth: 1,
+          borderBottomColor: tokens.border,
+          paddingHorizontal: 14,
+          paddingVertical: 8,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {liveProposal ? (
+            <>
+              <Text style={{ color: tokens.mutedForeground, fontSize: 12 }}>
+                {t`Proposed action`}
+              </Text>
+              <Text
+                numberOfLines={2}
+                style={{ color: tokens.foreground, fontSize: 14, fontWeight: "500" }}
+              >
+                {liveProposal.text}
+              </Text>
+              {liveProposal.detail ? (
+                <Text
+                  numberOfLines={1}
+                  style={{ color: tokens.mutedForeground, fontSize: 12, marginTop: 2 }}
+                >
+                  {liveProposal.detail}
+                </Text>
+              ) : null}
+            </>
+          ) : (
+            <Text style={{ color: tokens.foreground, fontSize: 14, fontWeight: "500" }}>
+              {t`Proposal cancelled`}
+            </Text>
+          )}
+          {error ? (
+            <Text style={{ color: tokens.destructive, fontSize: 12, marginTop: 2 }}>{error}</Text>
+          ) : null}
+        </View>
+        {liveProposal && onAnswerProposal ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <NativeActionButton
+              label={t({ message: "Confirm", context: "computer command preview" })}
+              prominence="primary"
+              fill={false}
+              disabled={currentProposalSession.inFlight !== null}
+              busy={currentProposalSession.inFlight === "allow"}
+              onPress={() => answerProposal("allow")}
+            />
+            <NativeActionButton
+              label={t({ message: "Stop", context: "computer command preview" })}
+              prominence="secondary"
+              fill={false}
+              disabled={currentProposalSession.inFlight !== null}
+              busy={currentProposalSession.inFlight === "deny"}
+              onPress={() => answerProposal("deny")}
+            />
+          </View>
+        ) : null}
+      </View>
+    );
+  }
+
   if (!visible) {
     return null;
   }
