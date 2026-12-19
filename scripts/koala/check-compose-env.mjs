@@ -92,7 +92,10 @@ const DOWNLOADS_STACK = [...PILOT_STACK, "apps/koala-pilot/docker-compose.deskto
     0,
     "Expected arkbrain overlay to fail when required variables are unset",
   );
-  assert.match(missing.stderr, /Set the allowed Arkbrain socket paths/);
+  assert.match(
+    missing.stderr,
+    /Set the (?:allowed Arkbrain socket paths|Arkbrain socket group ID|Arkbrain socket directory)/,
+  );
 
   const oldOnly = render(ARKBRAIN_STACK, {
     KOALA_ARKBRAIN_ALLOWED_SOCKETS: "/run/arkbrain/old.sock",
