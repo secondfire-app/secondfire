@@ -24,6 +24,7 @@ import { isVerbatimMcpResult } from "../../../mcp/verbatim-mcp-result.js";
 import { WRAP_UP_SKIPPED_TOOL_RESULT } from "../../../runs/assembly/continuation.prompt.js";
 import { NO_RESPONSE } from "../../../runs/assembly/silent-reply.js";
 import {
+  bindFreefallExecution,
   includesRemoteHit, // SECONDFIRE: command-lab
   recoverFreefallText,
   trackFreefallTool,
@@ -402,6 +403,7 @@ function toAgentTool(
             `${host.request.runId}:${tool.name}:${host.toolCallSeq.value++}`;
           // Backend idempotency includes the agent namespace; Pi wire IDs remain untouched.
           const executionId = JSON.stringify(["pi-tool", host.agentNamespace ?? "main", rawCallId]);
+          const finishRead = bindFreefallExecution(executionId); // SECONDFIRE: command-lab
           // A sequential tail cannot start after its preceding call pauses.
           // This makes the saved sequential tail safe to resolve on resume.
           if (host.pausePending)
@@ -667,6 +669,7 @@ function toAgentTool(
               ...(failure === undefined ? {} : { error: failure }),
               ...(host.pausePending ? { paused: true } : {}),
             };
+            finishRead(completion); // SECONDFIRE: command-lab
             try {
               void Promise.resolve(host.request.onToolCompleted?.(completion)).catch(
                 () => undefined,

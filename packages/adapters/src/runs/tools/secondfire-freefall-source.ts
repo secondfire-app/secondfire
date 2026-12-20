@@ -60,6 +60,14 @@ export function standardTool(name?: string) {
 // A parallel sibling and a nested use_tool invocation must have independent origins.
 const executing = new AsyncLocalStorage<FreefallSource>();
 const origins = new WeakMap<object, FreefallSource>();
+const completions = new WeakMap<
+  AgentToolCompletion,
+  { executionId: string; source: FreefallSource }
+>();
+
+export function resultSource(result?: { content: unknown[] }) {
+  return result && origins.get(result.content);
+}
 
 export function captureFreefallRead(kind: ReadKind) {
   const active = executing.getStore();
@@ -109,13 +117,23 @@ export function trackFreefallTool(
   };
 }
 
-// A completion can arrive before its step. Remember its source until the step is attached.
+// Bind the execution inside trackFreefallTool, before any asynchronous dispatch.
+// Keep the mutable source until the handler has classified its result, then snapshot
+// it on the completion itself. Two runs may use the same provider call id.
+export function bindFreefallExecution(executionId: string) {
+  const source = executing.getStore();
+  return (completion: AgentToolCompletion) => {
+    if (source && completion.executionId === executionId)
+      completions.set(completion, { executionId, source: { ...source } });
+  };
+}
+
+// A completion can arrive before its step. Never borrow the consumer's active scope.
 export function completedSource(completion: AgentToolCompletion) {
-  const source = origins.get(completion) ?? executing.getStore();
-  if (!source) return {};
-  const secondfireRead = { ...source };
-  origins.set(completion, secondfireRead);
-  return { secondfireRead };
+  const saved = completions.get(completion);
+  return saved && saved.executionId === completion.executionId
+    ? { secondfireRead: saved.source }
+    : {};
 }
 
 // Pi reuses the result's content array when constructing the transcript message.

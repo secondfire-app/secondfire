@@ -1,5 +1,5 @@
 import type { Message } from "@earendil-works/pi-ai";
-import type { AgentRunRequest, ConnectorTool } from "@rakazo/adapter-kit";
+import type { AgentRunRequest, AgentToolCompletion, ConnectorTool } from "@rakazo/adapter-kit";
 import type { ToolStepCall } from "@rakazo/contracts";
 import { meetingTranscriptMessage, TOOL_STEP_CALLS_KEPT } from "@rakazo/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -283,6 +283,38 @@ it("keeps parallel bridge calls apart even if they reuse an id or imitate server
     }),
   );
   expect(results).toEqual([origin("other", "mcp"), origin("local", "shell")]);
+});
+
+it("saves parallel shell and MCP steps by execution even after their dispatch scopes have closed", async () => {
+  const run = harness();
+  const completed: AgentToolCompletion[] = [];
+  const host = hostFor(async (name) => {
+    await markReadOutsideContent(run.ctx, undefined, { ownComputer: name === "shell", tool: name });
+    return { value: name };
+  });
+  host.request.onToolCompleted = (completion) => {
+    completed.push(completion);
+  };
+  const tools = toAgentTools([{ ...builtin, deferred: false }, remote], host);
+  await Promise.all(
+    ["lookup", "shell"].map((name) => tools.find((tool) => tool.name === name)!.execute(name, {})),
+  );
+  expect(completed).toHaveLength(2);
+  const calls = new Map<string, ToolStepCall>();
+  const earlyCompletions = new Map<string, AgentToolCompletion>();
+  const reply = { toolStepCalls: calls, keptResultChars: 0, earlyCompletions };
+  for (const completion of completed) keepToolStepResult(reply, completion, []);
+  for (const { executionId, name } of completed.reverse()) {
+    calls.set(executionId, {});
+    keepToolStepResult(reply, earlyCompletions.get(executionId)!, []);
+    const call = calls.get(executionId)!;
+    expect(call.secondfireRead).toEqual(
+      name === "shell" ? origin("local", "shell") : origin("other", "mcp"),
+    );
+    const next = harness();
+    await next.send(replay(steps(call, name)));
+    expect(next.bits.other).toBe(name !== "shell");
+  }
 });
 
 it("uses the chosen transcript, falls back when a tool disappears and does not pre-seed old calls", async () => {

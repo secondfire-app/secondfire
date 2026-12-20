@@ -1,3 +1,8 @@
+import { randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ActionApprovalRule, MessageBlock } from "@rakazo/contracts";
 import {
   meetingTranscriptMessage,
@@ -14,11 +19,13 @@ import {
   isApprovalPausedResult,
 } from "../../approvals/approval-effect.js";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
+import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
+import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
 import { applyTool } from "./run-tools.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
-import { seedFreefallReads } from "./secondfire-freefall-history.js";
+import { historyReadRecorder, seedFreefallReads } from "./secondfire-freefall-history.js";
 
 const ENV_KEYS = ["SECONDFIRE_PILOT", "SECONDFIRE_COMPUTER_LAB"] as const;
 
@@ -566,6 +573,86 @@ function createHarness(
     },
   };
 }
+
+it.each(["local", "web", "other"] as const)(
+  "applies only the previous %s read of a successfully continued ACP session before its first tool",
+  async (kind) => {
+    const directory = await mkdtemp(join(tmpdir(), "secondfire-acp-"));
+    const record = join(directory, "events");
+    const agent = fileURLToPath(
+      new URL("../../runtime/acp/fake-acp-agent.test-support.mjs", import.meta.url),
+    );
+    const runtime = acpAgentRuntime(
+      new ScriptedAgentRuntime(),
+      {
+        id: "fake-agent",
+        label: "Fake agent",
+        command: process.execPath,
+        notInstalled: "Missing test agent",
+        launch: async () => ({ args: [agent, record], env: {} }),
+        toolCallName: (server, tool) => `${server}_${tool}`,
+      },
+      { accessCheck: async () => undefined },
+    );
+    const threadId = randomUUID();
+    try {
+      for (const turn of ["first", "continued", "continued again", "replaced"]) {
+        if (turn === "replaced") await rm(`${record}.sessions`);
+        const ctx = createHarness().makeCtx();
+        const executeTool = vi.fn(async () => {
+          const shell = await resolveFreefallGate(ctx, "shell", { command: "echo ok" }, false);
+          const browser = await resolveFreefallGate(
+            ctx,
+            "browser_navigate",
+            { url: "https://example.test" },
+            false,
+          );
+          if (turn === "first")
+            await markReadOutsideContent(
+              ctx,
+              {},
+              {
+                ownComputer: kind === "local",
+                tool: kind === "web" ? "web_fetch" : kind === "other" ? "read_email" : "shell",
+              },
+            );
+          return { shell, browser };
+        });
+        const events = runtime.run(
+          {
+            runId: randomUUID(),
+            threadId,
+            botId: "bot",
+            prompt: "weather",
+            instructions: "",
+            usageOperationKind: "answer",
+            model: { provider: "fake-agent", id: "fake/large" },
+            history: [],
+            tools: [
+              {
+                name: "get_weather",
+                description: "Weather",
+                inputSchema: { type: "object", properties: { city: { type: "string" } } },
+              },
+            ],
+            onSecondfireHistoryRead: historyReadRecorder(ctx),
+            executeTool,
+          },
+          {},
+        );
+        for await (const event of events) if (event.type === "done") break;
+        expect(executeTool).toHaveBeenCalledOnce();
+        const continued = turn.startsWith("continued");
+        await expect(executeTool.mock.results[0]!.value).resolves.toMatchObject({
+          shell: { allowAlways: !continued || kind === "local" },
+          browser: { allowAlways: !continued || kind !== "other" },
+        });
+      }
+    } finally {
+      await rm(directory, { force: true, recursive: true });
+    }
+  },
+);
 
 describe("Freefall real-bot computer action proposals", () => {
   it("proposes before executing, runs only the confirmed action, and re-proposes the next action with element labels", async () => {
