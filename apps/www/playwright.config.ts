@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { legacySite } from "./scripts/website/edition"; // SECONDFIRE: website
 import { resolveWwwPort } from "./www-port.mjs";
 
 const port = resolveWwwPort();
@@ -10,7 +11,7 @@ for (const [key, value] of Object.entries(process.env)) {
 webServerEnv.RAKAZO_GITHUB_API = "offline";
 
 export default defineConfig({
-  testDir: "./e2e",
+  testDir: legacySite ? "./e2e" : "./scripts/website/e2e", // SECONDFIRE: website
   outputDir: "../web/test-results/www-marketing",
   forbidOnly: Boolean(process.env.CI),
   fullyParallel: false,
@@ -29,7 +30,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "pnpm dev",
+    command: legacySite ? "pnpm dev" : "pnpm dev --ignore-lock", // SECONDFIRE: website
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

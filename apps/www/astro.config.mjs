@@ -3,6 +3,7 @@ import { satteri } from "@astrojs/markdown-satteri";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import { guideSearch, website } from "./scripts/website/config.ts"; // SECONDFIRE: website
 import { buildChecks } from "./src/build-checks.ts";
 import { docsCallouts } from "./src/docs-callouts.ts";
 import { LOCALE_HREFLANG, LOCALES } from "./src/i18n/locales.ts";
@@ -13,7 +14,7 @@ import { resolveWwwPort } from "./www-port.mjs";
 
 const wwwPort = resolveWwwPort();
 
-export default defineConfig({
+const original = defineConfig({ // SECONDFIRE: website
   // KOALA: brand
   site: "https://secondfire.app",
   output: "static",
@@ -28,6 +29,7 @@ export default defineConfig({
     ...(marketing.integration ? [marketing.integration] : []),
     secondfireAssets, // KOALA: brand
     buildChecks(),
+    guideSearch, // SECONDFIRE: website
     react(),
     sitemap({
       filter: (page) => {
@@ -57,3 +59,5 @@ export default defineConfig({
     port: wwwPort,
   },
 });
+
+export default website(wwwPort) ?? original; // SECONDFIRE: website

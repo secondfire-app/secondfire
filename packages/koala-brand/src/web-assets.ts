@@ -62,8 +62,9 @@ export function webArtwork(target: "app" | "site", appIcons: readonly string[] =
         .on("error", (error) => response.destroy(error))
         .pipe(response);
     },
-    async publish(output: string) {
+    async publish(output: string, include?: ReadonlySet<string>) {
       for (const [name, file] of files) {
+        if (include && !include.has(name)) continue;
         const to = path.join(output, name);
         await mkdir(path.dirname(to), { recursive: true });
         await copyFile(path.join(root, file), to);

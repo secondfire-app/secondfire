@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./secondfire-avatar": "./src/secondfire-avatar.tsx",
     "./secondfire-assets": "./src/secondfire-assets.ts",
     "./styles.css": "./src/styles.css",
     "./lib/utils": "./src/lib/utils.ts",

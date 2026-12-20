@@ -3,6 +3,8 @@ import type { BotAvatarProps } from "./bot-avatar.js";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
 
+export { Flame };
+
 export function LiveFlame({
   identity,
   status,

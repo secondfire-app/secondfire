@@ -1,0 +1,34 @@
+---
+import Layout from "../Layout.astro";
+import { page } from "../copy";
+import { Demo } from "../demo/Demo";
+import CostTarget from "../CostTarget.astro";
+import Estimate from "../Estimate.astro";
+import ClosingAction from "../ClosingAction.astro";
+
+export function getStaticPaths() {
+  return [{ params: { language: undefined } }, { params: { language: "en" } }];
+}
+
+const language = Astro.params.language === "en" ? "en" : "it";
+const copy = page[language];
+---
+<Layout language={language}>
+  <section class="intro wrap" id="team" tabindex="-1" aria-labelledby="headline">
+    <div>
+      <h1 id="headline">{copy.heading[0]} <span>{copy.heading[1]}</span></h1>
+      <p>{copy.lead}</p>
+    </div>
+    <CostTarget language={language} />
+  </section>
+  <Demo client:load language={language} />
+  <Estimate language={language} />
+  <section class="origin wrap" id="story" aria-labelledby="meaning">
+    <div class="explanation">
+      <p class="eyebrow">{copy.why}</p>
+      <h2 id="meaning">{copy.story}</h2>
+      <p>{copy.meaning}</p>
+    </div>
+    <ClosingAction language={language} />
+  </section>
+</Layout>

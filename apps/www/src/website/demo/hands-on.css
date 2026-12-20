@@ -1,0 +1,134 @@
+.roles { padding-block: var(--space); }
+.permissions {
+  margin-top: 32px;
+  border-top: 1px solid var(--edge);
+}
+.permissions details {
+  border-bottom: 1px solid var(--edge);
+}
+.permissions summary, .screen-link, .tool-settings label, .tool-settings label span,
+.tool-settings > div, .phone-header, .phone-reply {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.permissions summary {
+  list-style: none;
+  padding: 18px 4px;
+  font-size: 17px;
+  font-weight: 550;
+  letter-spacing: -.012em;
+}
+.permissions summary::-webkit-details-marker { display: none; }
+.permissions summary > svg { color: var(--copy); flex: none; }
+.permissions summary > svg:last-child { margin-left: auto; }
+.permissions details[open] summary > svg:last-child { transform: rotate(180deg); }
+.permissions summary:hover, .permissions details[open] summary { color: var(--deep); }
+.permissions details > p {
+  margin: 0 0 20px 34px;
+  color: var(--copy);
+  line-height: 1.5;
+}
+.permissions .note, .screen-link, .tool-settings {
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 15px;
+  margin-bottom: 22px;
+}
+.screen-link, .tool-settings label {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.permissions .note > p { margin: 0; }
+.screen-link > span, .tool-settings > div { color: var(--copy); }
+.screen-link > button, .tool-settings button, .tool-settings select { margin-left: auto; }
+.tool-settings label span { font-weight: 550; gap: 6px; }
+.tool-settings select {
+  font-size: 15px;
+  max-width: 100%;
+  border: 1px solid var(--control);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 0 10px;
+  height: 38px;
+}
+.tool-settings select:disabled { opacity: .6; }
+.tool-settings > div {
+  padding: 6px 0 0 28px;
+}
+.pocket { justify-self: center; width: min(100%, 364px); }
+.handset {
+  min-width: 0;
+  --frame: #1b1e24;
+  --card: var(--wash);
+  --muted: var(--surface);
+  --muted-foreground: var(--copy);
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 43px;
+  box-shadow: 0 0 0 2px #797f88, 0 0 0 3px #373b42, 0 24px 48px -16px #0f182347;
+  padding: 10px 16px 21px;
+  border: 7px solid var(--frame);
+  min-height: 557px;
+}
+:root[data-theme="dark"] .handset { --frame: #090b0f; }
+.receiver {
+  background: #111317;
+  height: 19px;
+  width: 76px;
+  border-radius: 15px;
+  margin-inline: auto;
+}
+.phone-header {
+  padding: 15px 3px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.27;
+}
+.phone-header strong { font-weight: 600; }
+.phone-header span {
+  display: block;
+  font-size: 13px;
+  color: var(--copy);
+}
+.phone-chat {
+  font-size: 15px;
+  line-height: 1.47;
+  padding-top: 15px;
+}
+.phone-chat > * + * { margin-top: 17px; }
+.phone-pending {
+  text-align: center;
+  font-size: 13px;
+  color: var(--deep);
+}
+.phone-reply { align-items: flex-start; gap: 8px; }
+.phone-choice {
+  padding: 12px 14px 10px;
+  line-height: 1.4;
+}
+.phone-choice button { font-size: 14px; min-height: 44px; }
+.phone-answer { color: var(--ink); }
+.phone-answer strong { display: block; font-weight: 600; color: var(--deep); margin-bottom: 6px; }
+.phone-chat > button { display: flex; margin-inline: auto; }
+@media (max-width: 800px) {
+  .tool-settings select { font-size: 16px; min-height: 44px; }
+  .phone-chat > button, .permissions button { min-height: 40px; }
+  .permissions summary { font-size: 16px; }
+  .screen-link { font-size: 14px; }
+  .tool-settings label { flex-direction: column; align-items: start; gap: 12px; }
+  .tool-settings select { width: 100%; }
+  .tool-settings > div { padding-left: 0; }
+}
+@media (max-width: 760px) {
+  .permissions { margin-top: 24px; }
+  .permissions details > p { margin-left: 4px; }
+  .pocket { margin-top: 12px; width: min(96%, 356px); }
+}
+@media (max-width: 380px) {
+  .handset { padding-inline: 12px; }
+  .phone-chat { font-size: 14px; }
+  .phone-choice { padding-inline: 12px; }
+  .screen-link > span { display: none; }
+}

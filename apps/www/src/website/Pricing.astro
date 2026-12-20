@@ -1,0 +1,81 @@
+---
+import Layout from "./Layout.astro";
+import { type Language, page } from "./copy";
+import { pricing } from "./pricing";
+
+interface Props { language: Language }
+const { language } = Astro.props;
+const copy = pricing[language];
+---
+<Layout language={language} current="pricing">
+  <div class="wrap pricing" id="pricing" tabindex="-1">
+    <p class="eyebrow">{page[language].sections.pricing.label}</p>
+    <h1>{copy.heading}</h1>
+    <p class="lead">{copy.intro}</p>
+    <div class="options">
+      {copy.options.map(option => (
+        <section>
+          <h2>{option.title}</h2>
+          <p>{option.need}</p>
+          <dl>
+            {option.details.map((detail, index) => (
+              <div>
+                <dt>{copy.labels[index]}</dt>
+                <dd>{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+    <section class="extras">
+      <h2>{copy.extra}</h2>
+      <div><h3>{copy.setup}</h3><p>{copy.setupDetail}</p></div>
+      <div><h3>{copy.models}</h3><p>{copy.modelsDetail}</p></div>
+    </section>
+    <aside>
+      <p>{copy.scenario}</p>
+      <a href={(language === "it" ? "/" : "/en/") + "#savings"}>{copy.link}</a>
+    </aside>
+  </div>
+</Layout>
+<style>
+  .pricing { padding-block: clamp(32px, 4vw, 64px); }
+  p:not(.eyebrow), dd { color: var(--copy); line-height: 1.5; text-wrap: pretty; }
+  .lead { max-width: 70ch; margin-top: 16px; font-size: 18px; }
+  .options, .extras {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-top: 36px;
+  }
+  .options section, dl {
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+  .options section {
+    grid-row: span 6;
+    padding: clamp(18px, 2vw, 32px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+  }
+  dl { grid-row: span 4; }
+  dl div { border-top: 1px solid var(--line); padding-top: 14px; }
+  h2 { font-size: clamp(26px, 2.15vw, 34px); text-wrap: balance; }
+  h3, dt { font-weight: 600; margin-bottom: 5px; }
+  .extras { column-gap: 4%; }
+  aside {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 36px;
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+  }
+  aside a { color: var(--deep); text-decoration: underline; text-underline-offset: 4px; }
+  @media (max-width: 900px) {
+    .options, .extras { grid-template-columns: 1fr; }
+  }
+</style>
