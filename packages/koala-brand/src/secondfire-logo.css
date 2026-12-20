@@ -1,9 +1,3 @@
-.secondfire-plate {
-  fill: #4f5bd5;
-}
-[data-theme="dark"] .secondfire-plate {
-  fill: #6571e1;
-}
 .secondfire-light,
 .secondfire-dark {
   display: block;

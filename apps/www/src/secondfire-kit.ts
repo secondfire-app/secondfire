@@ -13,7 +13,6 @@ export const BRAND_LOGOS = [
 
 export const BRAND_COLORS = [
   { name: "Blue", hex: "#4F5BD5" },
-  { name: "Light blue", hex: "#6571E1" },
   { name: "Graphite", hex: "#18191C" },
   { name: "White", hex: "#FFFFFF" },
 ] as const;
