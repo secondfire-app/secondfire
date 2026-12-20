@@ -13,12 +13,10 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { useSecondfireMotion } from "../../lib/bots/secondfire-motion";
-import { useResolvedAppearance } from "../../lib/native/native";
 
 const size = 48;
 
 export default function SecondfireLoading({ label }: { label: string }) {
-  const dark = useResolvedAppearance() === "dark";
   const moving = useSecondfireMotion();
   const time = useSharedValue(0);
   useEffect(() => {
@@ -39,7 +37,7 @@ export default function SecondfireLoading({ label }: { label: string }) {
         width: size,
         height: size,
         borderRadius: 10.5,
-        backgroundColor: dark ? symbolColors.dark : symbolColors.light,
+        backgroundColor: symbolColors.blue,
       }}
     >
       {symbolCuts.map((d, index) => (

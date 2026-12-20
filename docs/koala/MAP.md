@@ -773,7 +773,7 @@ The Guide covers queued chat messages, voice calls from the composer, live calls
 
 ## `flames` — Secondfire avatars
 
-Every bot in the preset uses a soft shape with two short eyes in the picker, roster, transcript, home widget and notification artwork. The product mark is the two-cut white flame on blue (#4F5BD5 on white, #6571E1 on #18191C). Use the outlined wordmark at 160 px or wider, the symbol from 24 px and the dedicated compact favicon in browser tabs.
+Every bot in the preset uses a soft shape with two short eyes in the picker, roster, transcript, home widget and notification artwork. The product mark is a rounded white flame on blue (#4F5BD5) in both themes. Its two curves form an S and light up separately during loading. The lettering changes from graphite to white on dark surfaces. Use the outlined wordmark at 160 px or wider, the symbol from 24 px and the dedicated compact favicon in browser tabs.
 
 **Activation.** The web and desktop preset uses `KOALA_PILOT=1`. Expo uses `EXPO_PUBLIC_KOALA_PILOT=1`. The website publishes the same artwork. App identifiers, profile, Safe Storage, update feed and the installed Mac bundle filename stay unchanged.
 
@@ -836,7 +836,7 @@ Every bot in the preset uses a soft shape with two short eyes in the picker, ros
 
 The Secondfire preset keeps theme preferences and reads old appearance settings. The flames section describes the bot avatar picker.
 
-**App icon.** Secondfire ships one app icon. The old icon URLs remain valid for existing clients, but settings offer no alternate icons. The saved device choice stays intact without a migration.
+**App icon.** Secondfire ships one app icon. Android adaptive icons and maskable web icons leave extra room for the system crop. Android notifications and the Mac menu bar use the flame silhouette. The old icon URLs remain valid for existing clients, but settings offer no alternate icons. The saved device choice stays intact without a migration.
 
 **Activation.** `KOALA_PILOT=1` in the web and Electron renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone, with the preset theme in `RAKAZO_THEME`.
 

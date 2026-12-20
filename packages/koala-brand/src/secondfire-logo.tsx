@@ -48,7 +48,7 @@ export function SecondfireLogo({
       role={label ? (loading ? "status" : "img") : undefined}
       aria-label={label}
     >
-      <rect width="64" height="64" rx="14" className="secondfire-plate" />
+      <rect width="64" height="64" rx="14" fill={symbolColors.blue} />
       <g
         transform={symbolTransform}
         fill={symbolColors.ink}
