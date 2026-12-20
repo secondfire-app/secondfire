@@ -6,7 +6,7 @@ import type {
   ComputerProposalAnswer,
   ComputerStatus,
 } from "@rakazo/contracts"; // SECONDFIRE: command-lab
-import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
+import { backupLimitNotice, computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { HardDrive, Maximize2, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -51,6 +51,7 @@ export function ComputerPanel({
   onAnswerProposal, // SECONDFIRE: command-lab
   ...props
 }: ComputerPanelProps) {
+  const backup = props.computer?.backupLimit && backupLimitNotice(props.computer.backupLimit);
   const percent = props.computer?.diskFullPercent;
   const warn = percent !== undefined && onCleanUpDisk && onDismissDiskWarning;
   // The preview keeps its place either way, so the warning never remounts the live screen.
@@ -64,6 +65,25 @@ export function ComputerPanel({
         computerOpen={props.computerOpen}
         onAnswerProposal={onAnswerProposal}
       />
+      {backup && (
+        <div
+          role="status"
+          className="mt-2 flex items-start gap-2 rounded-[14px] border border-warning/40 px-3 py-2 text-body"
+        >
+          <HardDrive
+            aria-hidden
+            size={15}
+            strokeWidth={1.9}
+            className="mt-0.5 shrink-0 text-warning"
+          />
+          <div className="min-w-0">
+            <p>{backup.reason}</p>
+            {backup.detail && (
+              <p className="mt-1 text-caption text-muted-foreground">{backup.detail}</p>
+            )}
+          </div>
+        </div>
+      )}
       {warn && (
         <div
           data-testid="computer-disk-warning"

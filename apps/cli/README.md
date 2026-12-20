@@ -14,11 +14,12 @@ npm install --global @rakazo/cli
 <!-- KOALA: brand -->
 ## Connect to Secondfire
 
-Use an installation with Bot Access enabled. In Secondfire, open **Settings → API keys** and create a key. Run `rakazo login`
-and enter your Secondfire server URL and API key when prompted.
+Use an installation with Bot Access enabled. In Secondfire, open **Settings → API keys** and create a key. Enter the key
+when prompted. Replace `https://secondfire.app` with the address you open Secondfire at.
 
+<!-- SECONDFIRE: brand -->
 ```sh
-rakazo login
+rakazo login --url https://secondfire.app
 rakazo bots
 ```
 

@@ -11,9 +11,29 @@ import {
 it("labels company models in usage when absent from the active space catalog", () => {
   const company = { provider: "local", model: "cedro", label: "Cedro" };
   const unknown = { provider: "local", model: "unknown" };
-  const labels = usageModelLabels([company, unknown], [], "Unlisted model");
+  const labels = usageModelLabels(
+    [company, unknown],
+    [],
+    "Unlisted model",
+    undefined,
+    "All models",
+  );
   expect(labels.options.map(({ label }) => label)).toEqual(["Cedro", "Unlisted model"]);
   expect(labels.labelsFor({ provider: "local", model: "cedro" }).modelLabel).toBe("Cedro");
+});
+
+it("distinguishes a custom name from the localized filter reset without changing its key", () => {
+  const model = { provider: "openai-compatible", model: "alpha" };
+  const key = usageModelKey(model);
+  const names = usageModelLabels(
+    [model],
+    [],
+    "Unknown",
+    new Map([[key, "Tous  les modèles"]]),
+    "Tous les modèles",
+  );
+  expect(names.options[0]?.label).toBe("1. Tous  les modèles");
+  expect(names.byKey.get(key)).toBe(names.options[0]);
 });
 
 it("indexes a large history while preserving matching distinct row and filter labels", () => {
@@ -28,7 +48,7 @@ it("indexes a large history while preserving matching distinct row and filter la
     providerName: "Alpha AI",
   }));
   expectLinearTime(() => {
-    const labels = usageModelLabels(models, catalog, "Unlisted model");
+    const labels = usageModelLabels(models, catalog, "Unlisted model", undefined, "All models");
     expect(labels.options).toHaveLength(models.length);
     expect(labels.byKey.get(usageModelKey(models[0]!))).toBe(labels.options[0]);
     expect(labels.options[0]?.label).toBe("1. Shared model (Alpha AI)");

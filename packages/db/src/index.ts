@@ -115,6 +115,7 @@ export * from "./threads/events.js";
 export { callAnswerText, ringingCallForThread } from "./threads/koala-call-text.js"; // KOALA: data-levels
 export {
   insiderHistorySql,
+  reservedSideChatParentSql,
   reservedThreadSql,
   restrictedMemoryThreadIds,
   unrestrictedMemoryThreadSql,
@@ -135,3 +136,4 @@ export {
 export * from "./threads/thread-takeover.js";
 export * from "./threads/tool-questions.js";
 export * from "./threads/unread-inbox-chats.js";
+export * from "./threads/visible-messages.js";

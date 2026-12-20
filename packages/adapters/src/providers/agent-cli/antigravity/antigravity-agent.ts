@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { privateProfile } from "../../../cli-models/cli-process.js";
@@ -22,8 +24,17 @@ export const antigravityAgent: AcpAgentDescriptor = {
   notInstalled:
     "The Antigravity CLI is not installed on this server. Install it for the user that runs the Secondfire worker.",
   signIn: `Run \`${ANTIGRAVITY_SIGN_IN_COMMAND}\` as the user that runs the Secondfire worker.`,
-  async launch({ env }) {
+  async launch({ cwd, env }) {
     const profile = await privateProfile(PROFILE_DIRECTORY, "Antigravity");
+    // Antigravity 1.6.1 still runs native tools with enabledTools: [] alone.
+    // Publish the workspace agent atomically because parallel turns share this directory.
+    const agents = join(cwd, ".agents", "agents");
+    await mkdir(agents, { recursive: true, mode: 0o700 });
+    const temporary = join(agents, randomUUID());
+    await writeFile(temporary, "---\nname: rakazo\ndescription: Rakazo\ntools: []\n---\n", {
+      mode: 0o600,
+    });
+    await rename(temporary, join(agents, "rakazo.md"));
     const cliBinDir = join(homedir(), ".antigravity", "antigravity", "bin");
     const pathKey =
       process.platform === "win32" && !("PATH" in env) && "Path" in env ? "Path" : "PATH";
@@ -33,7 +44,10 @@ export const antigravityAgent: AcpAgentDescriptor = {
       ? env
       : { ...env, [pathKey]: [...parts, cliBinDir].join(delimiter) };
     // The CLI advertises HTTP MCP support only with a process per session.
-    return { args: ["acp", "--gemini-dir", profile, "--process-per-session"], env: nextEnv };
+    return {
+      args: ["acp", "--gemini-dir", profile, "--process-per-session", "--agent", "rakazo"],
+      env: nextEnv,
+    };
   },
   sessionMeta: ({ instructions, toolServer }) => ({
     antigravity: {

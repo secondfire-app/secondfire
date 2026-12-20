@@ -32,6 +32,8 @@ it("treats a document-level Reserved chat as reserved history and keeps guests o
   expect(reserved).toContain("replyToMessageId");
   expect(reserved).toContain("replyQuotes");
   expect(reserved).toContain("runId");
+  // A saved side chat reads the chat it was opened from.
+  expect(reserved).toContain("sideChatOfMessageId");
   expect(sqlText(unrestrictedMemoryThreadSql(thread))).toContain("NOT");
   const insider = sqlText(insiderHistorySql(Prisma.sql`s`, Prisma.sql`u`));
   expect(insider).toContain("koala_pilot_insider");

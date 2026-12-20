@@ -14,6 +14,7 @@ await unwrapEnvFromKeyManager();
 
 import {
   apnsVoipConfig,
+  CHECKPOINT_DRAIN_MS,
   CodexCatalogCache,
   closeServerFoundation,
   configuredBotEmailProvider,
@@ -109,6 +110,7 @@ async function main() {
   // A larger max competes for Postgres max_connections (53300).
   const created = createDb(databaseUrl, {
     poolMax,
+    idleTimeoutMillis: parsePositiveInteger(process.env.DB_POOL_IDLE_MS, 0),
     applicationName: "rakazo-worker",
     keyProvider: contentKeyProviderFromEnv(),
   });
@@ -147,10 +149,9 @@ async function main() {
   // A stop lets the runs this worker is executing end their turn before they are handed back.
   // Only where the deployment says a stopping worker is left alone that long: one killed
   // within seconds would leave a run mid-turn waiting for its lease to expire.
-  const runDrain = drainRuns(
-    shutdown.signal,
-    process.env.RUN_DRAIN_ENABLED === "true" ? RUN_DRAIN_MS : 0,
-  );
+  const draining = process.env.RUN_DRAIN_ENABLED === "true";
+  const runDrain = drainRuns(shutdown.signal, draining ? RUN_DRAIN_MS : 0);
+  const checkpointDrain = drainRuns(shutdown.signal, draining ? CHECKPOINT_DRAIN_MS : 0);
   const runs = new RunStarter(realtime, { signal: shutdown.signal });
   const jobs: JobPublisher & JobQueueOrder =
     inMemoryJobs ?? new RunJobPublisher(prisma, new GraphileJobPublisher(pool, prisma), runs);
@@ -274,6 +275,7 @@ async function main() {
     realtime,
     stoppingSignal: shutdown.signal,
     shutdownSignal: runDrain.signal,
+    checkpointShutdownSignal: checkpointDrain.signal,
   });
 
   const jobHost: JobWorkerHost =
@@ -339,6 +341,7 @@ async function main() {
     })());
   const stopNow = () => {
     runDrain.end();
+    checkpointDrain.end();
     return stop();
   };
   // Exit rather than wait on a hung job that was handed back, which another worker now retries.

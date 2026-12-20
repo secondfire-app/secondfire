@@ -6,12 +6,15 @@ import {
   redactSecretsAfter,
 } from "@rakazo/core";
 import { RunHistoryWriteError, recordUsage, runLeaseTopic } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
+import { computerIdleSleepEnabled, providerKeepsHome } from "../../computers/computer-idle.js";
+import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { withRuntimeCleanup } from "../../runtime/runtime-stream.js";
 import { snapshotReply } from "../assembly/reply-snapshot.js";
+import { workspaceSaveTarget } from "../assembly/run-computer.js";
 import type { RunContext } from "../assembly/run-context.js";
-import { saveTurnCheckpoint } from "../assembly/run-context.js";
+import { saveTurnForHandback } from "../assembly/run-context.js";
 import { publishMessage } from "../assembly/run-messages.js";
 import { isExactNoResponse } from "../assembly/silent-reply.js";
 import { requeueComputerRun, requeueInterruptedRun } from "../lifecycle/run-lifecycle.js";
@@ -481,6 +484,20 @@ async function onSteered(ctx: RunContext, event: RuntimeEvent<"steered">) {
   reply.narrationStatus = undefined;
 }
 
+export async function handbackSaveTarget(ctx: RunContext) {
+  const ref = ctx.computer.lazy.ready;
+  const checkpoint = ctx.computer.checkpoint;
+  if (!checkpoint.hasLocalChanges()) return checkpoint.pendingTarget();
+  if (
+    ref &&
+    computerIdleSleepEnabled() &&
+    sandboxKindCapabilities(ref.kind).serverHomeMount === "never" &&
+    (await bestEffort("run.check_home_persistence", providerKeepsHome(ctx.deps.sandbox, ref)))
+  )
+    return workspaceSaveTarget(ctx.computer.stored.id, ref);
+  return undefined;
+}
+
 /**
  * The process is stopping and the turn finished a step: keep its narration, save the turn and
  * queue the run, so another process resumes with the next model call instead of repeating one.
@@ -497,10 +514,13 @@ async function handBackBetweenSteps(
     "run.hand_back",
     (async () => {
       if (!retryAt) await publishMidTurnNarration(ctx);
-      // Saved before the flush, so a shutdown that cuts the flush short still resumes after
-      // this step.
-      await saveTurnCheckpoint(ctx, checkpoint, snapshotReply(ctx.state.reply));
-      await ctx.computer.checkpoint.flush();
+      // A draining worker may have only seconds left. Hand off the save with the
+      // transcript when the disk survives and idle sleep can still back it up.
+      const ref = ctx.computer.lazy.ready;
+      const draining = !retryAt && deps.stoppingSignal?.aborted;
+      const inherited = draining ? ctx.computer.checkpoint.pendingTarget() : undefined;
+      const target = draining ? await handbackSaveTarget(ctx) : undefined;
+      await saveTurnForHandback(ctx, checkpoint, snapshotReply(ctx.state.reply), target);
       ctx.state.lease.handedBack = await requeueInterruptedRun(
         deps,
         runId,
@@ -509,6 +529,12 @@ async function handBackBetweenSteps(
         retryAt ? new Date(retryAt) : undefined,
         retryAt ? { threadId: ctx.thread.id, bot: ctx.bot } : undefined,
       );
+      if (target && ctx.state.lease.handedBack)
+        getLogger().info("computer.checkpoint_handed_off", {
+          provider: ref?.kind ?? ctx.computer.stored.kind,
+          inherited: Boolean(inherited),
+          "computer.id": ctx.computer.stored.id,
+        });
       return ctx.state.lease.handedBack;
     })(),
   );

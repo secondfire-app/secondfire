@@ -8,12 +8,13 @@ import { KoalaComputerDefaults } from "../../components/computers/koala-computer
 import { KoalaWindowWatchRow } from "../../components/computers/koala-window-watch-row"; // KOALA: own-window-watch
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { SettingsScreen } from "../../components/settings/settings-screen";
+import { EmptyState } from "../../components/ui/empty-state";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
 import { listUserDevices, removeUserDevice } from "../../lib/account/user-devices";
 import { errorText } from "../../lib/api/user-error";
 import { mobileTokens } from "../../lib/appearance/appearance";
-import { native, useThemedStyles } from "../../lib/native/native";
+import { useThemedStyles } from "../../lib/native/native";
 import { accountQuery, queryClient, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
 import { ACCOUNT_SETTINGS } from "../../lib/query/settings-target";
@@ -80,7 +81,7 @@ export default function ComputersSettings() {
         </SettingsGroup>
       ) : null}
       {devices?.length === 0 && cloud === null ? (
-        <Text style={styles.secondary}>{t`No paired computers`}</Text>
+        <EmptyState message={t`No paired computers`} />
       ) : null}
       {devices?.length ? (
         <SettingsGroup label={cloud ? t`Your devices` : undefined}>
@@ -120,7 +121,6 @@ function createStyles() {
   const tokens = mobileTokens();
   return StyleSheet.create({
     content: { gap: 16 },
-    secondary: { color: native.secondaryLabel, fontSize: 15 },
     error: { color: tokens.destructive, fontSize: 15 },
   });
 }

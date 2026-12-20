@@ -55,6 +55,7 @@ import {
 import { signalScratchpadChange } from "../assembly/koala-work-signal.js"; // KOALA: work-continuity
 import type { RunContext } from "../assembly/run-context.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
+import { installSkillOnComputer } from "./skill-install.js";
 
 /** A command watch may not run what the desktop guard keeps the bot from running itself. */
 function commandWatchGuardError(ctx: RunContext, watch: unknown): string | undefined {
@@ -333,6 +334,7 @@ export const taskTools: ToolHandlers = {
         skillId: args.skillId ? String(args.skillId) : undefined,
         file: args.file ? String(args.file) : undefined,
       },
+      ctx.computer.available ? (found) => installSkillOnComputer(ctx, call, found) : undefined,
     );
     if (skill.source !== "builtin" || skill.name !== secondfireHelp.name) return skill; // KOALA: brand
     const kind = ctx.computer.kind;

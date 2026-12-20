@@ -190,6 +190,8 @@ export interface AgentRunRequest {
   usageOperationKind?: UsageOperationKind;
   /** Distinguishes user turns from automatic work in cache measurements. */
   userTriggered?: boolean;
+  /** A standalone request to compact the live session, before adding turn context. */
+  compactSession?: boolean;
   botId: string;
   threadId: string;
   runId: string;
@@ -226,8 +228,13 @@ export interface AgentRunRequest {
      * wrote it replays the turn from it, so the request starts as the earlier one did.
      */
     transcript?: string;
+    /** Groups a stored reply with its own progress, settled approvals and outbound bot messages. */
+    turn?: { runId: string; kind: "reply" | "progress" | "approval" | "outbound" };
   }>;
   currentTurnImages?: AgentInputImage[];
+  loadTurnMedia?: (
+    mimeTypes: readonly string[],
+  ) => Promise<Array<{ mimeType: string; data: Uint8Array }>>;
   /** A confirmed image belongs to this run, including a resumed waiting-input reply. */
   currentRunRequiresImageInput?: boolean;
   /** Server verified legacy attachment bytes remain available to file tools. */
@@ -442,6 +449,8 @@ export type AgentRuntimeEvent =
       executionId: string;
       /** The model reached this deferred built-in through use_tool. */
       viaUseTool?: boolean;
+      /** Recorded for activity and approvals, never replayed as a direct call. */
+      viaCodeMode?: boolean;
       /** Which model response made the call; calls from one response share it. */
       response?: number;
     }

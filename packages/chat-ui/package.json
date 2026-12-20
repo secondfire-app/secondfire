@@ -15,6 +15,7 @@
     "./page-state": "./src/page-state.ts",
     "./product-art": "./src/product-art/index.ts",
     "./reply-swipe": "./src/reply-swipe.ts",
+    "./reserved-images": "./src/secondfire-reserved-images.tsx",
     "./text-direction": "./src/text-direction.ts",
     "./web": "./src/markdown.web.tsx"
   },

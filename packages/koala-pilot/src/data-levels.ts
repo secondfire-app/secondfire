@@ -12,6 +12,7 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   Prisma,
   recordAuditEvent,
+  reservedSideChatParentSql,
   reservedThreadSql,
   runAsSystem,
   runAsSystemInTransaction,
@@ -225,9 +226,18 @@ export async function pilotThreadVoiceFields(prisma: PrismaClient, threadId: str
   return {
     voiceLocalOnly:
       (await hasRestrictedMemory(prisma, threadId)) ||
+      (await sideChatParentReserved(prisma, threadId)) ||
       (history.length > 0 &&
         (await pilotRunDataLevel(prisma, { threadId, history })) === "riservato"),
   };
+}
+
+/** A saved side chat reads the chat it was opened from. */
+async function sideChatParentReserved(prisma: PrismaClient, threadId: string) {
+  const [row] = await prisma.$queryRaw<{ reserved: boolean }[]>`
+    SELECT ${reservedSideChatParentSql(Prisma.sql`${threadId}`)} AS reserved
+  `;
+  return row?.reserved === true;
 }
 
 export async function assertPilotThreadExportAllowed(
@@ -317,6 +327,7 @@ async function pilotRunDataLevel(prisma: PrismaClient, request: RunData): Promis
     JOIN artifacts a ON a.id = l.artifact_id
     WHERE a.id = ANY(${artifacts}::text[]) OR a."runId" = ${request.runId ?? null}
     UNION ALL SELECT 'riservato' FROM koala_restricted_memory_threads WHERE thread_id = ${request.threadId}
+    UNION ALL SELECT 'riservato' WHERE ${reservedSideChatParentSql(Prisma.sql`${request.threadId}`)}
   `;
   return maximumDataLevel(["privato", ...rows.map((row) => row.level)]);
 }

@@ -4,6 +4,11 @@ import type { AgentRunModel, AgentRunRequest } from "@rakazo/adapter-kit";
 import { z } from "zod";
 import { turnRetentionMs } from "../pi/usage/pi-cache-retention.js";
 import {
+  removedThinking,
+  withoutSignedThinking,
+  withoutThinkingFrom,
+} from "../thinking-signatures.js";
+import {
   normalizedImageLimit,
   pruneStalePageStateContext,
   shortenResult,
@@ -24,10 +29,18 @@ export const TurnCacheSchema = z.object({
       system: z.string().length(64),
       tools: z.string().length(64),
       history: z.string().length(64),
+      latest: z
+        .object({
+          count: z.number().int().positive(),
+          digest: z.string().length(64),
+          prefix: z.string().length(64).optional(),
+        })
+        .optional(),
       inputTokens: z.number().nonnegative().optional(),
     })
     .optional()
     .catch(undefined),
+  stripped: z.array(z.number().int().nonnegative()).optional(),
   shortened: z.array(z.number().int().nonnegative()),
 });
 export type TurnCache = z.infer<typeof TurnCacheSchema>;
@@ -94,6 +107,7 @@ export interface TurnDiagnostic {
     | "cost"
     | "stale"
     | "matched"
+    | "partial"
     | "retained";
   hintMiss?: TurnCacheMiss;
   ageMs?: number;
@@ -102,6 +116,7 @@ export interface TurnDiagnostic {
   systemChanged?: boolean;
   toolsChanged?: boolean;
   historyChanged?: boolean;
+  latestTurnChanged?: boolean;
 }
 
 /** A rebuild breaks the cached prefix, so it must drop at least this much stale content (estimated). */
@@ -147,6 +162,13 @@ export function rebuildPaysOff(
   );
 }
 
+/** The last stored message before the live prompt, shared with transcript capture. */
+export function lastHistoryIndex(messages: readonly Message[]) {
+  return messages.findLastIndex((m) =>
+    Boolean((m as Message & { rakazoMessageId?: string }).rakazoMessageId),
+  );
+}
+
 export function makeTurnCache(
   config: AgentRunModel,
   lastRequest: { model: Model<Api>; startedAt: number; inputTokens?: number },
@@ -155,15 +177,24 @@ export function makeTurnCache(
   shortenedResults: Iterable<Message>,
 ): TurnCache {
   const shortened = new Set(shortenedResults);
+  const stripped = sent.messages.flatMap((message, i) => (removedThinking in message ? [i] : []));
   const hashes = sent.messages.map(hash);
+  const lastHistory = lastHistoryIndex(sent.messages);
+  const prefix =
+    lastHistory < 0
+      ? undefined
+      : turnDigest(config, lastRequest.model, sent.head, hashes.slice(0, lastHistory + 1));
+  const latest = hashes.filter((_, i) => i > lastHistory && sent.messages[i]?.role !== "system");
   return {
     startedAt: lastRequest.startedAt,
     count: sent.messages.length,
     digest: turnDigest(config, lastRequest.model, sent.head, hashes),
     diagnostics: {
       ...turnComponents(config, lastRequest.model, sent, hashes),
+      latest: latest.length ? { count: latest.length, digest: digest(latest), prefix } : undefined,
       inputTokens: lastRequest.inputTokens,
     },
+    ...(stripped.length ? { stripped } : {}),
     shortened: sent.messages.flatMap((message, i) => (shortened.has(message) ? [i] : [])),
   };
 }
@@ -227,7 +258,7 @@ export function warmHistory(
   // Selection keeps system messages even when older exchanges fall out of the window.
   // Drop only conversation messages so shortened indexes and the digest still line up.
   let remaining = start;
-  const messages = pruneStalePageStateContext(ctx.messages).filter((message, index) => {
+  let messages = pruneStalePageStateContext(ctx.messages).filter((message, index) => {
     if (!remaining || index >= end || message.role === "system") return true;
     remaining--;
     return false;
@@ -239,21 +270,47 @@ export function warmHistory(
       return { ...stats, reason: "shortening" };
     messages[index] = shortenResult(result, recoveryNotice);
   }
+  // A rebuild may have removed signatures from older turns. Their stored
+  // transcripts still contain the originals. Verify the exact edited prefix.
+  const kept = new Set(messages);
+  for (const index of prior.stripped ?? []) {
+    if (index < prior.count) messages[index] = withoutSignedThinking(messages[index]!);
+  }
+  const fresh = built.context.messages;
+  let verified = prior.count;
   const hashes = messages.slice(0, prior.count).map(hash);
   if (turnDigest(config, model, head, hashes) !== prior.digest) {
     const old = prior.diagnostics;
     if (!old) return { ...stats, reason: "digest" };
     const next = turnComponents(config, model, { ...ctx, messages }, hashes);
-    return {
+    const miss: TurnDiagnostic = {
       ...stats,
       reason: "digest",
       routeChanged: old.route !== next.route,
       systemChanged: old.system !== next.system,
       toolsChanged: old.tools !== next.tools,
       historyChanged: old.history !== next.history,
+      ...(old.latest && {
+        latestTurnChanged:
+          old.latest.digest !==
+          digest(hashes.filter((_, i) => messages[i]?.role !== "system").slice(-old.latest.count)),
+      }),
     };
+    // A redaction or expired result in the last turn need not rewrite the
+    // history before it. Use only the fresh selection from that prompt on.
+    if (!old.latest?.prefix || !miss.latestTurnChanged) return miss;
+    verified -= old.latest.count;
+    const prompt = messages[verified];
+    if (
+      prompt?.role !== "user" ||
+      firstChange(messages, fresh) >= verified ||
+      turnDigest(config, model, head, hashes.slice(0, verified)) !== old.latest.prefix
+    )
+      return miss;
+    const tail = messages.slice(verified);
+    if (tail.some((message, i) => message !== fresh[fresh.length - tail.length + i])) return miss;
+    messages = withoutThinkingFrom(messages, verified);
   }
-  const fresh = built.context.messages;
   if (messages.length === fresh.length && messages.every((message, i) => message === fresh[i]))
     return {
       ...built,
@@ -261,7 +318,6 @@ export function warmHistory(
       decision: { ...built.decision, turnReuse: { ...stats, reason: "matched" } },
     };
   // Retaining a prefix must not displace a summary, new evidence or newly selected history.
-  const kept = new Set(messages);
   const source = new Set(ctx.messages);
   const results = new Set(messages.flatMap((m) => (m.role === "toolResult" ? [m.toolCallId] : [])));
   for (const message of fresh) {
@@ -274,8 +330,8 @@ export function warmHistory(
   if (size.tokens > available || (limit !== undefined && size.images > limit))
     return { ...stats, reason: "budget" };
   const change = firstChange(messages, fresh);
-  // The new user turn and last answer must be written either way.
-  const appendedTokens = size.tokens - measure(ctx, messages.slice(0, prior.count)).tokens;
+  // Anything beyond the verified prefix must be written either way.
+  const appendedTokens = size.tokens - measure(ctx, messages.slice(0, verified)).tokens;
   const rewritten =
     built.decision.estimatedInputTokens -
     appendedTokens -
@@ -297,7 +353,7 @@ export function warmHistory(
     cacheRequest: built.cacheRequest,
     decision: {
       ...built.decision,
-      turnReuse: { ...stats, reason: "retained" },
+      turnReuse: { ...stats, reason: verified === prior.count ? "retained" : "partial" },
       predictedCache: "likely-warm",
       estimatedInputTokens: size.tokens,
       droppedMessages: start,

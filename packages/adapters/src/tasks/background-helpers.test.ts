@@ -489,6 +489,7 @@ describe("passing a helper's result back in a shared space", () => {
             : { id: "bot" },
         ),
       },
+      steeringMessage: { updateMany: vi.fn(async () => ({ count: 0 })) },
       task: { create: vi.fn(async () => ({ id: "wake-task" })) },
       scratchpadItem: {
         findMany: vi.fn(async () => overrides.waiting ?? []),

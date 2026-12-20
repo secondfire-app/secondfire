@@ -65,6 +65,7 @@ import type { ImportSetupTarget } from "../bots/import-setup-card";
 import { PointPanelContext } from "../point-ask/point-panel-context";
 import { isEditableTarget } from "../shell-shortcuts";
 import { TimeSeparator, UnreadDivider } from "./chat-context";
+import { helperRowKey } from "./helper-details";
 import type { GalleryImage } from "./image-gallery";
 import { galleryImageKey, ImageGalleryProvider } from "./image-gallery";
 import { useKoalaAlignedTranscript } from "./koala-work-status"; // KOALA: work-continuity
@@ -102,7 +103,6 @@ export const Transcript = memo(function Transcript({
   running,
   workingBots,
   workingRoutine,
-  workingStartedAt,
   userBubble,
   onCallBack,
   onLoadOlder,
@@ -117,6 +117,7 @@ export const Transcript = memo(function Transcript({
   onQuoteShortcutChange,
   onReact,
   onJumpToMessage,
+  sideChats,
   onOpenPeerMessages,
   memberName,
   peerBot,
@@ -152,7 +153,6 @@ export const Transcript = memo(function Transcript({
   running: boolean;
   workingBots: GroupAvatarMember[];
   workingRoutine?: string;
-  workingStartedAt?: string | null;
   /** Your bubbles take the bot's color in its own chat. */
   userBubble?: { background: string; foreground: string };
   /** Calls the bot back from a missed call in the transcript. */
@@ -169,12 +169,13 @@ export const Transcript = memo(function Transcript({
     remember?: false,
   ) => Promise<void>;
   onReply: (message: ThreadMessage) => void;
-  onMarkUnread: (message: ThreadMessage) => void;
+  onMarkUnread?: (message: ThreadMessage) => void;
   markedUnreadMessageId?: string;
   onQuote: (message: ThreadMessage, quote: string) => void;
   onQuoteShortcutChange?: (handler: (() => boolean) | null) => void;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
   onJumpToMessage: (messageId: string) => void;
+  sideChats?: ReadonlyMap<string, React.ReactNode[]>;
   onOpenPeerMessages: (peer: { peerBotId: string; peerBotName: string }) => void;
   memberName?: (botId: string | undefined) => string | undefined;
   peerBot: (
@@ -827,7 +828,7 @@ export const Transcript = memo(function Transcript({
             const swipe = peerReceipt ? undefined : replySwipe(message);
             const messageReactions = reactionView.reactions.get(message.id);
             return (
-              <Fragment key={message.id}>
+              <Fragment key={helperRowKey(message)}>
                 {separatorIds.has(message.id) ? (
                   <TimeSeparator createdAt={message.createdAt} locale={i18n.locale || "en"} />
                 ) : null}
@@ -934,6 +935,7 @@ export const Transcript = memo(function Transcript({
                       />
                     </div>
                   </div>
+                  {sideChats?.get(message.id)}
                   {!peerReceipt ? (
                     <MessageReactionChips
                       reactions={messageReactions}
@@ -957,11 +959,7 @@ export const Transcript = memo(function Transcript({
                 messages={messages}
               />
             ) : (
-              <ActiveBotGlyph
-                bots={workingBots}
-                label={workingLabel}
-                startedAt={workingStartedAt}
-              />
+              <ActiveBotGlyph bots={workingBots} label={workingLabel} />
             )
           ) : null}
         </div>

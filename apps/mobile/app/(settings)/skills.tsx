@@ -19,7 +19,9 @@ import { NewSkillRow } from "../../components/integrations/new-skill-row-koala";
 import { PluginIcon } from "../../components/integrations/plugin-icon";
 import { SkillSymbol } from "../../components/integrations/skill-symbol";
 import { NativeActionButton } from "../../components/native/native-action-button";
+import { NativeSymbol } from "../../components/native/native-symbol";
 import { SettingsScreen } from "../../components/settings/settings-screen";
+import { EmptyState } from "../../components/ui/empty-state";
 import { ListSearchInput } from "../../components/ui/list-search-input";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
@@ -212,7 +214,16 @@ export default function SkillsScreen() {
           </Pressable>
         ))}
         {/* KOALA: guests */}
-        <NewSkillRow me={me} onPress={() => router.push("/skill")} styles={styles} />
+        <NewSkillRow
+          me={me}
+          mark={
+            <View style={styles.skillMark}>
+              <NativeSymbol ios="plus" android="add" size={17} color={native.label} />
+            </View>
+          }
+          onPress={() => router.push("/skill")}
+          styles={styles}
+        />
       </View>
       <Pressable
         testID="open-bot-templates"
@@ -289,7 +300,7 @@ export default function SkillsScreen() {
       !waitingForDirectory &&
       packs.length === 0 &&
       directoryResults.length === 0 ? (
-        <Text style={styles.secondary}>{t`No skills match your search.`}</Text>
+        <EmptyState message={t`No skills match your search.`} />
       ) : null}
       {directoryResults.length ? (
         <View testID="skill-directory-results" style={styles.list}>

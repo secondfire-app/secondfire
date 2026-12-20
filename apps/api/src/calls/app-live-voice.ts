@@ -254,6 +254,7 @@ function meteredSession(
     maxDurationSeconds,
     session: {
       delegates: session.delegates,
+      historySeeded: session.historySeeded,
       interrupt: session.interrupt?.bind(session),
       appendImage: session.appendImage?.bind(session),
       appendText: session.appendText?.bind(session),

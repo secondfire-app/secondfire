@@ -15,6 +15,8 @@ export type LocalDictationOptions = {
 export type DictationOptions = LocalDictationOptions & {
   mode: DictationMode;
   callId?: string;
+  /** The Space whose voice provider transcribes; unset takes the one selected now. */
+  spaceId?: string | null;
   deviceLanguage?: string;
   transcribe?: boolean;
   autoLanguage?: boolean;
