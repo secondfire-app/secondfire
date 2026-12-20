@@ -44,6 +44,7 @@ const NOT_ALLOWED_MESSAGE =
 
 export interface UserDeviceClientOptions {
   serverUrl: string;
+  freefall?: import("@rakazo/contracts").FreefallDesktopHandler; // SECONDFIRE: freefall-engine
   /** Configured access-proxy authentication for this destination, refreshed on reconnect. */
   serverHeaders?: (url: string) => Record<string, string>;
   token: string;
@@ -83,6 +84,7 @@ export function startUserDeviceClient(options: UserDeviceClientOptions) {
   const runner = createHostComputerRunner({
     root: options.root,
     screen: options.screen,
+    freefall: options.freefall, // SECONDFIRE: freefall-engine
     async browserEgressStatus({ botId, approvedHosts, consent }) {
       const grant = await options.browserEgress?.(botId, approvedHosts, consent);
       return grant && !grant.signal.aborted ? [...grant.hosts] : null;

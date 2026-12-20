@@ -19,6 +19,7 @@ import {
   isApprovalPausedResult,
 } from "../../approvals/approval-effect.js";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
+import type { HostComputerRequest } from "../../computers/host/host-computer-protocol.js";
 import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
 import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
 import type { RunContext } from "../assembly/run-context.js";
@@ -243,6 +244,7 @@ function createHarness(
             (effect) =>
               effect.id !== where.id?.not &&
               (["denied", "executing", "uncertain"].includes(effect.status) ||
+                (effect.kind === "user_computer_act" && effect.status === "completed") ||
                 (effect.result as { freefallStopped?: boolean } | null)?.freefallStopped),
           ) ?? null,
       ),
@@ -701,6 +703,126 @@ it.each(["local", "web", "other"] as const)(
     }
   },
 );
+
+describe("Managed Freefall on the user's own computer", () => {
+  const owner = { spaceId: "space-1", userId: "user-1", botId: "bot-1" };
+  const deviceId = "personal-test";
+  const app = { app: "Secondfire Demo", computerId: deviceId };
+  const click = { ...app, actions: [{ kind: "click", element: 1 }] };
+  function personal(platform: string, status: string = "verified") {
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+      { ...owner, site: "https://records.example.test", company: "Officina Luna", deviceId },
+    ]);
+    const h = createHarness({ freefall: true, approvalMode: "never" });
+    const ctx = h.makeCtx();
+    const requests: unknown[] = [];
+    ctx.source.userComputerOwner = owner.userId;
+    ctx.deps.userDevices = {
+      async connected() {
+        return { platform, deviceId, name: "Prova" };
+      },
+      async pairedSince() {
+        return new Date(1);
+      },
+      async list() {
+        return [
+          { platform, deviceId, name: "Prova", connected: true },
+          { platform, deviceId: "other", name: "Other", connected: true },
+        ];
+      },
+      async *request<T>(
+        userId: string,
+        request: HostComputerRequest,
+        _signal: AbortSignal,
+        id?: string,
+      ) {
+        requests.push({ userId, request, id });
+        if (request.method !== "screenFreefall") throw new Error("Unexpected native driver call");
+        yield { status: request.intent === "guide" ? "guided" : status } as T;
+      },
+    };
+    return { ctx, requests, h };
+  }
+
+  it.each(["darwin", "linux", "win32"])(
+    "uses a separate personal request on %s and accepts one verified result",
+    async (platform) => {
+      const { ctx, requests, h } = personal(platform);
+      expect(await applyTool(ctx, "user_computer_list", {}, "devices")).toMatchObject({
+        computers: [{ ...app, platform, company: "Officina Luna" }],
+      });
+      expect(await applyTool(ctx, "user_computer_observe", app, "guide")).toMatchObject({
+        record: "D14",
+        completed: 0,
+        tree: '[1] button "Apri scheda D14"',
+      });
+      expect(await applyTool(ctx, "user_computer_act", click, "open")).toMatchObject({
+        completed: 1,
+        verified: true,
+        record: "D14",
+      });
+      await applyTool(ctx, "user_computer_act", click, "repeated");
+      const request = {
+        ...owner,
+        deviceId,
+        runId: "run-1",
+        botName: "Ada",
+        site: "https://records.example.test",
+        company: "Officina Luna",
+        method: "screenFreefall",
+      };
+      expect(requests).toEqual(
+        ["guide", "open"].map((intent) => ({
+          userId: owner.userId,
+          id: deviceId,
+          request: { ...request, intent },
+        })),
+      );
+      expect(h.mocks.sandboxAct).not.toHaveBeenCalled();
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    },
+  );
+  it.each(["stopped", "uncertain", "unexpected"])(
+    "ends the run's managed actions after %s",
+    async (status) => {
+      const { ctx, requests } = personal("linux", status);
+      expect(await applyTool(ctx, "user_computer_act", click, "first")).toMatchObject({
+        completed: 0,
+        stopped: true,
+        uncertain: status !== "stopped",
+      });
+      await applyTool(ctx, "user_computer_act", click, "retry");
+      expect(requests).toHaveLength(1);
+    },
+  );
+  it("isolates the enrolled device, operator, tool and gesture before requesting a window", async () => {
+    const { ctx, requests, h } = personal("darwin");
+    await applyTool(ctx, "user_computer_shell", { command: "exit" }, "shell");
+    await applyTool(ctx, "computer_act", click, "bot");
+    await applyTool(ctx, "user_computer_act", { ...click, computerId: "other" }, "wrong-device");
+    await applyTool(ctx, "user_computer_act", { ...click, app: "Unrelated" }, "wrong-app");
+    await applyTool(
+      ctx,
+      "user_computer_act",
+      { ...click, actions: [{ kind: "click", x: 20, y: 12 }] },
+      "coordinates",
+    );
+    await applyTool(
+      ctx,
+      "user_computer_act",
+      { ...click, actions: click.actions.concat(click.actions) },
+      "multiple",
+    );
+    ctx.source.userComputerOwner = "other";
+    await applyTool(ctx, "user_computer_act", click, "wrong-user");
+    expect(await applyTool(ctx, "user_computer_list", {}, "devices")).toMatchObject({
+      computers: [],
+    });
+    expect(requests).toEqual([]);
+    expect(h.mocks.sandboxAct).not.toHaveBeenCalled();
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+  });
+});
 
 describe("Managed Freefall browser sessions", () => {
   const target = {

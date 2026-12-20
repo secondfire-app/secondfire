@@ -24,7 +24,26 @@ Per ogni bot dedicato indicare una persona, una ditta e un'origine esatta. HTTPS
 
 La pagina di riferimento è [record.html](../infra/sandboxes/computer/secondfire-freefall/tests/record.html). La ditta è sia nel titolo sia in `data-secondfire-company`. Il pulsante indica il documento e controlla la sezione nascosta con `aria-controls`. La sezione ripete il documento in `data-secondfire-record` e nel titolo. Il computer rifiuta i campi di inserimento, le cornici, le finestre modali e i pulsanti fuori vista. Un cambio di scheda o una modifica durante l'attesa invalidano il bersaglio anche tornando alla situazione iniziale.
 
+## Computer personale
+
+L'installazione di Secondfire per macOS, Linux e Windows include un interprete privato e il motore. La preparazione del pacchetto richiede Python aggiornato dalla versione 3.11 in poi e accesso ai file di rilascio. Il computer di chi usa l'app non deve scaricare componenti. Per tutte le piattaforme usare la configurazione di distribuzione di Secondfire. La finestra viene attivata solo da un dispositivo abilitato. Il programma autonomo di Freefall resta chiuso.
+
+Per la prova, scegliere un altro bot dedicato e aggiungere il dispositivo all'elenco della stessa installazione. L'identificatore deve corrispondere all'abbinamento attivo della persona, oppure essere `this-computer` per il computer che ospita la propria installazione. Esempio con valori inventati
+
+```json
+[{"spaceId":"space-1","userId":"user-1","botId":"bot-2","deviceId":"device-1","company":"Officina Sole","site":"https://records.example.test"}]
+```
+
+La finestra **Secondfire Demo** è un documento locale del pacchetto. Il sito riservato indicato sopra viene servito solo in memoria, senza accesso alla rete. Le ditte disponibili sono Officina Luna (D14) e Officina Sole (D32). Non si sceglie una finestra del sistema. Non vengono lette le altre app, neppure per individuarle.
+
+1. Abilitare l'accesso al proprio computer in Secondfire e usare una chat privata avviata dalla persona abbinata. `user_computer_list` indica il dispositivo e l'app. Per una guida senza clic usare `user_computer_observe` con `{"computerId":"device-1","app":"Secondfire Demo"}`.
+2. Per aprire la scheda, `user_computer_act` accetta gli stessi campi più `"actions":[{"kind":"click","element":1}]`. Il bot dedicato non può usare il terminale o il vecchio controllo dello schermo al posto di questa richiesta.
+3. Controllare sul computer il bot, il destinatario e la ditta prima di scegliere **Condividi una volta**. L'immagine del pulsante resta sul computer. Per agire serve anche **Conferma** nella finestra, entro un minuto. I permessi del computer del bot e le risposte dal telefono non valgono come consenso locale.
+4. **Stop**, Esc, chiusura, perdita del fuoco, revoca o disconnessione interrompono la condivisione. Prima della conferma non parte alcun clic. Dopo il clic, se si perde il riscontro, controllare a mano. Un'altra apertura richiede un nuovo lavoro.
+
 ## Prove ripetibili
+
+### Computer del bot
 
 Dalla radice del progetto, su una macchina di prova con Docker e supporto Linux x86-64, costruire l'immagine e avviarla senza rete. Attendere l'avvio di Xvfb e del bus di sessione. Questi comandi creano e poi eliminano soltanto il contenitore di prova.
 
@@ -43,3 +62,16 @@ La prova usa Chromium, X11, XInput2 e AT-SPI. Il server locale mostra un documen
 pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts
 VERIFY_DATABASE=1 pnpm exec vitest run packages/db/src/computers/secondfire-freefall-rules.postgres.test.ts
 ```
+
+### Finestra personale
+
+In un profilo di prova con schermo attivo, dalla radice del progetto, preparare una directory vuota fuori dal repository. Scegliere la piattaforma e l'architettura effettive fra `darwin`, `linux`, `win32` e `arm64`, `x64`. Esempio per Linux x86-64 dopo l'installazione delle dipendenze del progetto
+
+```sh
+work=$(mktemp -d)
+python3 -I -B apps/desktop/freefall/desktop.py "$work/runtime" linux-x64
+apps/desktop/node_modules/.bin/esbuild apps/desktop/freefall/verify-window.mjs --bundle --platform=node --format=cjs --target=node24 --external:electron --outfile="$work/check.cjs"
+apps/desktop/node_modules/.bin/electron "$work/check.cjs" "$work/runtime"
+```
+
+La prova usa eventi nativi diretti alla sola finestra di esempio. Verifica consenso, guida, conferma, Stop, Esc, chiusura, cambio ditta, disconnessione, revoca, secondo documento e risultato incerto. Non richiede permessi per controllare altre finestre. Eliminare la directory di prova dopo la verifica.

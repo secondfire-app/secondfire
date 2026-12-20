@@ -97,6 +97,9 @@ test("reads a real asar and accepts the setup page, catalogs, and speech prompt"
       "node_modules/dotenv/lib/main.js": "module.exports = {}",
       "locales/it.json": JSON.stringify(italian),
     });
+    // SECONDFIRE: freefall-engine
+    for (const platform of ["linux", "win32"]) await assertNoVisibleRakazo(dir, platform);
+    await assert.rejects(() => assertNoVisibleRakazo(dir, "darwin"), /not packaged/);
     await writeFile(path.join(dir, "rakazo-speech"), speech);
     await assertNoVisibleRakazo(dir);
   } finally {

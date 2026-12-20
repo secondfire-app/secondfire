@@ -6,10 +6,9 @@ import sys
 import tempfile
 import unittest
 from io import BytesIO
-from pathlib import Path
 from unittest.mock import Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# The runner supplies the exact staged runtime directory, even from a source checkout.
 import bridge
 
 from PIL import Image, ImageDraw

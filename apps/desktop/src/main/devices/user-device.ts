@@ -28,6 +28,7 @@ import {
   retry,
 } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
+import { pairedFreefall } from "../freefall/access.js"; // SECONDFIRE: freefall-engine
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 
 export interface DeviceTokenCipher {
@@ -187,7 +188,7 @@ export function createUserDeviceAccess(deps: {
     token: string,
     events: Pick<
       UserDeviceClientOptions,
-      "onRevoked" | "authorize" | "serverHeaders" | "browserEgress"
+      "onRevoked" | "authorize" | "serverHeaders" | "browserEgress" | "freefall" // SECONDFIRE: freefall-engine
     >,
   ) => { close(): void; cancelAll(): void };
 }) {
@@ -271,6 +272,10 @@ export function createUserDeviceAccess(deps: {
       cancelAll: () => connection.cancelAll(),
     };
     const connection = deps.connect(origin, token, {
+      // SECONDFIRE: freefall-engine
+      freefall: pairedFreefall(origin, lifetime.signal, () =>
+        client === active && isActive() && isAllowed(origin) ? paired.get(origin) : undefined,
+      ),
       serverHeaders: deps.serverHeaders,
       onRevoked: (reason) => {
         lifetime.abort();

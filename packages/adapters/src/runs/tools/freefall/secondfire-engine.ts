@@ -18,13 +18,9 @@ import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
+import { enrollment } from "./enrollment.js";
 import { ENGINE_STOPPED, ENGINE_UNCERTAIN } from "./secondfire-engine.prompt.js";
 
-const Enrollment = FreefallTargetSchema.pick({ site: true, company: true }).extend({
-  spaceId: z.string().min(1),
-  userId: z.string().min(1),
-  botId: z.string().min(1),
-});
 const Plan = FreefallTargetSchema.extend({
   ...FreefallProposalSchema.shape,
   expiresAt: z.number().int().positive(),
@@ -35,27 +31,6 @@ type Target = z.infer<typeof FreefallTargetSchema>;
 
 function refused() {
   return { refusal: refusal("freefall_stopped", ENGINE_STOPPED) };
-}
-
-// Dedicated lab bots have one operator and one application each. Configuration is a boundary,
-// never permission to act. A second company at the same origin needs a different bot.
-function enrollment(
-  owner: { spaceId: string; userId: string; botId: string },
-  site?: string,
-  setting = process.env.SECONDFIRE_FREEFALL_TARGETS,
-) {
-  if (!setting) return;
-  try {
-    const rows = z.array(Enrollment).max(256).parse(JSON.parse(setting));
-    const matches = rows.filter(
-      (entry) => entry.spaceId === owner.spaceId && entry.botId === owner.botId,
-    );
-    if (!matches.length) return rows.some((entry) => entry.site === site) ? false : undefined;
-    if (matches.length !== 1 || matches[0]!.userId !== owner.userId) return false;
-    return matches[0]!;
-  } catch {
-    return false;
-  }
 }
 
 function singleButton(args: Record<string, unknown>) {
@@ -95,6 +70,7 @@ async function binding(
   const enrolled = enrollment(ctx.run);
   if (
     !enrolled ||
+    enrolled.deviceId ||
     !isFreefallEnabled() ||
     enrolled.site !== target.site ||
     enrolled.company !== target.company ||
@@ -197,7 +173,7 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
     return { engine: saved.data };
   }
   if (enrolled === undefined) return;
-  if (!enrolled || !isFreefallEnabled()) return refused();
+  if (!enrolled || enrolled.deviceId || !isFreefallEnabled()) return refused();
   if (name === "browser_navigate" && freefallOrigin(args.url) === enrolled.site) {
     const stopped = await previousStop(ctx);
     return stopped ? refused() : undefined;

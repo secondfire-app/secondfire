@@ -10,6 +10,17 @@ function _recordTarget(operation, spec) {
     element?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
     element.getBoundingClientRect().width > 0 &&
     element.getBoundingClientRect().height > 0;
+  const readable = (element) => {
+    if (!visible(element)) return false;
+    const box = element.getBoundingClientRect();
+    return (
+      box.left >= 0 &&
+      box.right <= innerWidth &&
+      box.top >= 0 &&
+      box.bottom <= innerHeight &&
+      document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === element
+    );
+  };
   if (
     window !== top ||
     location.origin !== site ||
@@ -28,7 +39,7 @@ function _recordTarget(operation, spec) {
   const heading = app && one(app, "h1");
   if (
     app?.dataset.secondfireCompany !== company ||
-    !visible(heading) ||
+    !readable(heading) ||
     heading.childElementCount ||
     heading.textContent !== company
   )
@@ -65,7 +76,7 @@ function _recordTarget(operation, spec) {
         previous.url === location.href &&
         button.getAttribute("aria-expanded") === "true" &&
         visible(panel) &&
-        visible(title) &&
+        readable(title) &&
         !title.childElementCount &&
         title.textContent === record,
     );
@@ -119,6 +130,18 @@ function _recordTarget(operation, spec) {
     };
     const timer = setTimeout(() => state.cancel(), 600_000);
     const options = { signal: controller.signal, capture: true };
+    // Only the bundled desktop document has a local consent bar. It sits outside
+    // the observed app. Never exempt a blur of the window itself.
+    const panelControls = spec.localConsent === true ? document.querySelector("footer") : null;
+    const invalidate = (event) => {
+      if (
+        event.isTrusted &&
+        event.target instanceof Element &&
+        panelControls?.contains(event.target)
+      )
+        return;
+      state.cancel();
+    };
     for (const event of [
       "blur",
       "pagehide",
@@ -127,9 +150,9 @@ function _recordTarget(operation, spec) {
       "hashchange",
       "pointerdown",
     ]) {
-      window.addEventListener(event, () => state.cancel(), options);
+      window.addEventListener(event, invalidate, options);
     }
-    window.addEventListener("keydown", () => state.cancel(), options);
+    window.addEventListener("keydown", invalidate, options);
     observer.observe(app, {
       subtree: true,
       attributes: true,

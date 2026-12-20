@@ -19,6 +19,7 @@ PLATFORMS = {
     "linux-arm64": ("linux", "aarch64-unknown-linux-gnu"),
     "darwin-arm64": ("darwin", "aarch64-apple-darwin"),
     "darwin-x64": ("darwin", "x86_64-apple-darwin"),
+    "win32-arm64": ("win32", "aarch64-pc-windows-msvc"),
     "win32-x64": ("win32", "x86_64-pc-windows-msvc"),
 }
 
@@ -31,20 +32,23 @@ def download(url, digest, path):
             raise ValueError(f"Bad checksum for {path.name}")
 
 
+# Only the WebSocket server in local Demo mode. No MCP, capture drivers, voice,
+# pointer or self-updater. The installed official Python sources remain unchanged.
+SERVER_WHEELS = {
+    "anyio", "certifi", "h11", "httpcore", "httpx", "idna", "pillow",
+    "python-socks", "typing-extensions", "websockets",
+}
+
+
 def locked_dependencies(source, platform):
-    project = tomllib.loads((source / "pyproject.toml").read_text())["project"]
+    project = tomllib.loads((source / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     if (project["name"], project["version"]) != ("freefall", "0.3.0"):
         raise ValueError("Unexpected Freefall release")
     lock = "brain-lock-windows.txt" if platform == "win32" else "brain-lock.txt"
-    entries = (source / "scripts" / lock).read_text().replace("\\\n", "").splitlines()
+    entries = (source / "scripts" / lock).read_text(encoding="utf-8").replace("\\\n", "").splitlines()
     by_pin = {line.split()[0].lower(): line for line in entries if " --hash=sha256:" in line}
-    for spec in project["dependencies"]:
-        pin, _, marker = spec.partition(";")
-        if marker and marker.strip() != f"sys_platform == '{platform}'":
-            if marker.strip() not in ("sys_platform == 'darwin'", "sys_platform == 'win32'"):
-                raise ValueError("Unrecognised dependency marker")
-            continue
-        yield by_pin[pin.lower()]
+    pins = {spec.split("==")[0].lower(): spec.lower() for spec in project["dependencies"] if ";" not in spec}
+    return [by_pin[pins[name]] for name in sorted(SERVER_WHEELS)]
 
 
 def stage(destination, target, uv):
@@ -74,7 +78,7 @@ def stage(destination, target, uv):
 
 def write_notices(destination):
     packages = list(importlib.metadata.distributions(path=[str(destination / "vendor")]))
-    notices = ["Freefall 0.3.0", SOURCE, (destination / "Freefall-LICENSE.txt").read_text()]
+    notices = ["Freefall 0.3.0", SOURCE, (destination / "Freefall-LICENSE.txt").read_text(encoding="utf-8")]
     for package in sorted(packages, key=lambda p: p.name.lower()):
         notices.append(f"\n{package.name} {package.version}")
         files = [f for f in package.files or [] if re.match(

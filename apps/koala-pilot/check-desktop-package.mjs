@@ -509,7 +509,7 @@ const packagedScripts = {
 
 // English and Italian catalog values, the setup page, and the dictation prompt.
 // A Koala package ships no other language file. LICENSE and NOTICE stay unchanged.
-export async function assertNoVisibleRakazo(entry) {
+export async function assertNoVisibleRakazo(entry, platform = "darwin") {
   const info = await lstat(entry);
   if (!info.isDirectory()) return;
   const found = {
@@ -567,7 +567,7 @@ export async function assertNoVisibleRakazo(entry) {
   if (
     !found.page ||
     !found.italian ||
-    !found.speech ||
+    (platform === "darwin" && !found.speech) || // SECONDFIRE: freefall-engine
     Object.keys(packagedScripts).some((script) => !found.scripts.has(script))
   ) {
     throw new Error(`Visible setup text was not packaged in ${entry}`);

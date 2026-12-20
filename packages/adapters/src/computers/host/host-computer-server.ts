@@ -11,11 +11,17 @@ export async function startHostComputerServer(options: {
   token: string;
   port?: number;
   hostname?: string;
+  freefall?: import("@rakazo/contracts").FreefallDesktopHandler; // SECONDFIRE: freefall-engine
   /** Drives this computer's apps. Owned by the caller, which closes it. */
   screen?: HostScreen;
 }) {
   if (!/^[a-f0-9]{64}$/.test(options.token)) throw new Error("Invalid local computer credential");
-  const runner = createHostComputerRunner({ root: options.root, screen: options.screen });
+  // SECONDFIRE: freefall-engine
+  const runner = createHostComputerRunner({
+    root: options.root,
+    screen: options.screen,
+    freefall: options.freefall,
+  });
   const secret = Buffer.from(`Bearer ${options.token}`);
   const server = createServer(async (request, response) => {
     const credential = Buffer.from(request.headers.authorization ?? "");

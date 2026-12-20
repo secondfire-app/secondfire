@@ -3,6 +3,7 @@ import { rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { startHostComputerServer } from "@rakazo/adapters/host-computer-server";
 import type { HostScreen } from "@rakazo/adapters/host-screen";
+import { localFreefall } from "../freefall/access.js"; // SECONDFIRE: freefall-engine
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 import type { StackChoice } from "./docker-move.js";
 
@@ -27,7 +28,14 @@ export async function prepareHostComputer(
   }
   let server: Awaited<ReturnType<typeof startHostComputerServer>>;
   const hostname = stack === "native" ? "127.0.0.1" : "0.0.0.0";
-  const options = { root: path.join(userDataDir, "computers"), token, screen, hostname };
+  // SECONDFIRE: freefall-engine
+  const options = {
+    root: path.join(userDataDir, "computers"),
+    token,
+    screen,
+    hostname,
+    freefall: localFreefall,
+  };
   try {
     server = await startHostComputerServer({ ...options, port });
   } catch (error) {

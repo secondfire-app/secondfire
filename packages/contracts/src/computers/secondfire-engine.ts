@@ -44,3 +44,36 @@ export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
 
 export type FreefallBrowserCommand = z.infer<typeof FreefallBrowserCommandSchema>;
 export type FreefallProposal = z.infer<typeof FreefallProposalSchema>;
+
+// The installed personal app is confined to these two offline examples. Device requests
+// cannot supply a URL, a script, a document, an authorization or a command to execute.
+export const FREEFALL_DESKTOP_APP = "Secondfire Demo";
+export const FREEFALL_DESKTOP_SITE = "https://records.example.test";
+export const FreefallDesktopCompany = z.enum(["Officina Luna", "Officina Sole"]);
+export const FreefallDesktopRequest = z.strictObject({
+  method: z.literal("screenFreefall"),
+  intent: z.enum(["guide", "open"]),
+  botId: z.string().min(1).max(256),
+  botName: displayName,
+  runId: z.string().min(1).max(256),
+  spaceId: z.string().min(1).max(256),
+  userId: z.string().min(1).max(256),
+  deviceId: z.string().min(1).max(64),
+  company: FreefallDesktopCompany,
+  site: z.literal(FREEFALL_DESKTOP_SITE),
+});
+
+export function freefallDesktopTarget(company: z.infer<typeof FreefallDesktopCompany>) {
+  const record = company === "Officina Luna" ? "D14" : "D32";
+  return { record, label: `Apri scheda ${record}` };
+}
+
+export type FreefallDesktopRequest = z.infer<typeof FreefallDesktopRequest>;
+export const FreefallDesktopReply = z.strictObject({
+  status: z.enum(["guided", "verified", "stopped", "uncertain"]),
+});
+export type FreefallDesktopReply = z.infer<typeof FreefallDesktopReply>;
+export type FreefallDesktopHandler = (
+  request: FreefallDesktopRequest,
+  signal: AbortSignal,
+) => Promise<FreefallDesktopReply>;

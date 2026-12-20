@@ -109,6 +109,12 @@ export function withHostComputerScreen(
         request.method !== "screenCheck" &&
         request.method !== "screenObserve" &&
         request.method !== "screenAct" &&
+        // SECONDFIRE: freefall-engine
+        !(
+          request.method === "screenFreefall" &&
+          request.userId === userId &&
+          request.deviceId === deviceId
+        ) &&
         request.method !== "screenWatch"
       )
         throw new Error("Only screen control reaches this computer this way");

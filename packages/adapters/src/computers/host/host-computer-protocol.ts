@@ -2,6 +2,7 @@ import {
   BrowserEgressConsentProof,
   BrowserEgressHost,
   BrowserEgressHosts,
+  FreefallDesktopRequest, // SECONDFIRE: freefall-engine
 } from "@rakazo/contracts";
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { z } from "zod";
@@ -110,6 +111,7 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
     consent: BrowserEgressConsentProof,
   }),
   ...windowWatchRequests, // KOALA: own-window-watch
+  FreefallDesktopRequest, // SECONDFIRE: freefall-engine
 ]);
 export type HostComputerRequest = z.infer<typeof hostComputerRequest>;
 

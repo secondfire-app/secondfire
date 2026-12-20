@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { KOALA_DESKTOP_SCHEME } from "@rakazo/core/koala-desktop-scheme";
+import { packageFreefall } from "../desktop/freefall/package.mjs"; // SECONDFIRE: freefall-engine
 import {
   assertMacProfile,
   assertNoAuthorAddresses,
@@ -111,6 +112,7 @@ export default {
       new URL(build.afterPack, new URL("../desktop/", import.meta.url)).href
     );
     await verifyMacHelpers(context);
+    await packageFreefall(context, productName); // SECONDFIRE: freefall-engine
     const { appOutDir, electronPlatformName } = context;
     if (electronPlatformName === "darwin") {
       const bundle = path.join(appOutDir, `${productName}.app`);
@@ -121,7 +123,7 @@ export default {
     }
     await assertNoAuthorAddresses(appOutDir);
     await assertNoRakazoInAbout(appOutDir);
-    await assertNoVisibleRakazo(appOutDir);
+    await assertNoVisibleRakazo(appOutDir, electronPlatformName); // SECONDFIRE: freefall-engine
   },
   mac: {
     ...build.mac,

@@ -21,8 +21,6 @@ from websockets.asyncio.client import connect
 from websockets.asyncio.server import Server, ServerConnection, ServerProtocol
 
 import freefall
-from freefall.config import Config
-from freefall.server import Hub, OWNER_APP_ROLE, OWNER_BRAIN_ROLE, owner_proof
 
 APP = "Secondfire"
 ROUTINE = "show record"
@@ -58,6 +56,8 @@ async def send(ws, kind, **data):
 
 
 async def start(ws, token, frame, label):
+    from freefall.server import OWNER_APP_ROLE, OWNER_BRAIN_ROLE, owner_proof
+
     with Image.open(BytesIO(frame), formats=["JPEG"]) as image:
         width, height = image.size
         require(8 <= width <= 1280 and 8 <= height <= 256)
@@ -161,6 +161,10 @@ async def exchange(ws, session, target, label, permission, expected, execute):
 
 
 async def run(request, home, execute):
+    # Config resolves Path.home at import time. The child has no inherited user profile.
+    from freefall.config import Config
+    from freefall.server import Hub
+
     label = request["label"]
     require(freefall.__version__ == "0.3.0" and isinstance(label, str))
     require(0 < len(label) <= 80 and label.isprintable() and label.strip() == label and '"' not in label)

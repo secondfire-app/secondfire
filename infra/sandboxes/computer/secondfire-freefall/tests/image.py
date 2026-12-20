@@ -172,6 +172,10 @@ def exercise():
     assert evaluate("scrollY") == 0
     print("offscreen control refused without scrolling", flush=True)
     args = prepare()
+    evaluate("document.querySelector('button').addEventListener('click',()=>{document.querySelector('h2').style.marginTop='3000px'})")
+    assert stopped(args, 1)["uncertain"]
+    print("offscreen result is not proof of success", flush=True)
+    args = prepare()
     evaluate("document.querySelector('button').onclick=()=>{window.presses++}")
     assert stopped(args, 1)["uncertain"]
     stopped(args, 1)
