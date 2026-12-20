@@ -76,11 +76,14 @@ export async function hasFreefallAllowRule(
   db: FreefallRulesDb,
   scope: FreefallRuleScope,
 ): Promise<boolean> {
-  if (!(await organizationPolicyForSpace(db, scope.spaceId)).allowPermanentApprovals) {
-    return false;
-  }
+  return (await freefallRuleDecision(db, scope)) === "allow";
+}
+
+export async function freefallRuleDecision(db: FreefallRulesDb, scope: FreefallRuleScope) {
+  if (!(await organizationPolicyForSpace(db, scope.spaceId)).allowPermanentApprovals)
+    return "disabled";
   const site = freefallOrigin(scope.site);
-  if (freefallBrowserAction(scope.actionKind) && !site) return false;
+  if (freefallBrowserAction(scope.actionKind) && !site) return "disabled";
   const rows = await db.$queryRaw<{ found: number }[]>`
     SELECT 1 AS found
     FROM secondfire_freefall_allow_rules
@@ -91,7 +94,7 @@ export async function hasFreefallAllowRule(
       AND (action_kind NOT IN ('browser_act', 'browser_navigate') OR ${site ?? ""} = ANY(sites))
     LIMIT 1
   `;
-  return rows.length > 0;
+  return rows.length > 0 ? "allow" : "ask";
 }
 
 /**
