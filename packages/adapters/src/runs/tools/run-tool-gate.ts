@@ -356,7 +356,7 @@ export async function gateToolCall(
   const freefallState = await freefallGate.forRequest(ctx, request, paying || explicitApproval);
   if ("refusal" in freefallState) return { result: freefallState.refusal }; // SECONDFIRE: command-lab
   const freefall = freefallState.active; // SECONDFIRE: command-lab
-  if (name === "browser_act" && freefallState.site)
+  if (freefallState.site && (name === "browser_act" || !freefall))
     effectRequest = { ...args, freefallSite: freefallState.site }; // SECONDFIRE: command-lab
   const requiresApprovalByDefault =
     freefall ||
@@ -818,6 +818,7 @@ export async function gateToolCall(
     } else if (gate.action === "execute") {
       const early = await call.claimOrReturn("approved");
       if (early !== undefined) return { result: early, replayed: true };
+      if (freefall) await freefallGate.setFreefallRedirect(ctx, false); // SECONDFIRE: command-lab
     }
   } else if (needsApproval && applied) {
     return { result: await requestApproval(ctx, call, card) };

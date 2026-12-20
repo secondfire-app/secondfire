@@ -639,8 +639,14 @@ export function parseObservation(output: string) {
   const cursorLine = output.match(/^CURSOR\s+(.+)$/m)?.[1] ?? "";
   const cursorX = Number(cursorLine.match(/X=(\d+)/)?.[1]);
   const cursorY = Number(cursorLine.match(/Y=(\d+)/)?.[1]);
+  const browserVisible = /^BROWSER_VISIBLE$/m.test(output); // SECONDFIRE: command-lab
   const windowId = output.match(/^WINDOW\s*(.*)$/m)?.[1]?.trim();
   const title = output.match(/^TITLE\s*(.*)$/m)?.[1]?.trim();
+  const activeWindow = {
+    id: windowId ?? "",
+    ...(title ? { title } : {}),
+    ...(browserVisible && { browserVisible }),
+  }; // SECONDFIRE: command-lab
   const image = output.match(/^IMAGE\s+([A-Za-z0-9+/=]+)$/m)?.[1];
   if (!image) throw new Error("screen capture returned no image");
   return {
@@ -651,7 +657,7 @@ export function parseObservation(output: string) {
     ...(Number.isFinite(cursorX) && Number.isFinite(cursorY)
       ? { cursor: { x: cursorX, y: cursorY } }
       : {}),
-    ...(windowId ? { activeWindow: { id: windowId, ...(title ? { title } : {}) } } : {}),
+    ...(windowId || browserVisible ? { activeWindow } : {}), // SECONDFIRE: command-lab
   };
 }
 

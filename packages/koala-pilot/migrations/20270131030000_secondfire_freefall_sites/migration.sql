@@ -16,6 +16,9 @@ CREATE POLICY secondfire_freefall_site_aware ON secondfire_freefall_allow_rules
     OR current_setting('app.freefall_site_aware', true) = '1'
   ) WITH CHECK (true);
 
-ALTER TABLE runs ADD COLUMN secondfire_external_read boolean NOT NULL DEFAULT false;
+ALTER TABLE runs
+  ADD COLUMN secondfire_external_read boolean NOT NULL DEFAULT false,
+  ADD COLUMN secondfire_non_web_read boolean NOT NULL DEFAULT false,
+  ADD COLUMN secondfire_redirect_pending boolean NOT NULL DEFAULT false;
 
 COMMIT;

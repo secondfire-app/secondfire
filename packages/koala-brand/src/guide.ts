@@ -237,6 +237,10 @@ Se un passaggio comprende più azioni da approvare, l’agente ti chiede di conf
 
 Controlla il documento e il destinatario prima di approvare un invio. Un documento Riservato resta nell’azienda e non va a modelli, strumenti o servizi esterni. Se un invio ha esito incerto, controlla con il destinatario.
 
+Se scegli **Consenti sempre** per la shell, autorizzi anche comandi che leggono segreti, inviano email, effettuano pagamenti o scaricano dati da Internet. L’agente tratta come locali i risultati dei comandi e i file che legge sul suo computer.
+
+**Consenti sempre su questo sito** vale solo per quel bot, con lo stesso protocollo, nome del sito e porta. Se il sito reindirizza il browser altrove, l’agente chiede conferma prima della prossima azione. I clic nelle pagine incorporate richiedono conferma ogni volta.
+
 ## Collegare un altro programma
 Una chiave per un solo agente consente la lettura oppure anche il lavoro, fino alla scadenza impostata o alla revoca. Controlla l’agente e i permessi prima di consegnarla. Non incollare la chiave in chat.
 

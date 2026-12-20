@@ -171,6 +171,8 @@ export async function observeContainer(container: Docker.Container, display = ":
     'wid="$(xdotool getactivewindow 2>/dev/null || true)"',
     'printf "WINDOW %s\\n" "$wid"',
     'printf "TITLE %s\\n" "$(test -n "$wid" && xdotool getwindowname "$wid" 2>/dev/null || true)"',
+    // SECONDFIRE: command-lab
+    'if xdotool search --onlyvisible --class "chromium|chrome|brave|firefox|vivaldi|opera|browser" >/dev/null 2>&1; then echo BROWSER_VISIBLE; fi',
     'printf "IMAGE "',
     "import -window root png:- 2>/dev/null | base64 -w0",
     'printf "\\n"',

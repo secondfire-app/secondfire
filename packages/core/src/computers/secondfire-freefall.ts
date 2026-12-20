@@ -90,6 +90,15 @@ export function isFreefallProposedAction(
   return false;
 }
 
+/** Only direct user requests in a private thread can create or use standing permissions. */
+export function freefallUserRun(
+  trigger: string,
+  fromUser: boolean,
+  groupId: string | null | undefined,
+) {
+  return !groupId && (trigger === "user" || (trigger === "follow_up" && fromUser));
+}
+
 /** Only HTTP origins known to the browser can scope a standing rule. */
 export function freefallOrigin(value: unknown): string | undefined {
   const url = typeof value === "string" ? URL.parse(value) : null;

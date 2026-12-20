@@ -6,6 +6,7 @@ import {
   freefallBrowserAction,
   freefallOrigin,
   freefallStandingActionKind,
+  freefallUserRun,
   isFreefallEnabled,
   isFreefallProposedAction,
   isRecord,
@@ -21,7 +22,7 @@ import type { RunContext } from "../assembly/run-context.js";
 import { refusal } from "../turn/tool-refusal.js";
 import type { ToolCall } from "./run-tool-gate.js";
 import type { ToolRequest } from "./run-tool-request.js";
-import { freefallHasExternalContent } from "./secondfire-freefall-content.js";
+import { freefallReadState, setFreefallRedirect } from "./secondfire-freefall-content.js";
 
 export { SECONDFIRE_FREEFALL_EXPIRY_MS, SECONDFIRE_FREEFALL_STOPPED_ERROR };
 
@@ -106,13 +107,25 @@ export async function resolveFreefallGate(
 
   const actionKind = freefallStandingActionKind(toolName, args);
   const once = { active: true, allowAlways: false } as const;
-  if (onceOnly || !actionKind || !ctx.source.ownerStartedRun || containsSecret(args, ctx.secrets))
+  if (
+    onceOnly ||
+    !actionKind ||
+    !ctx.source.ownerStartedRun ||
+    !freefallUserRun(ctx.run.trigger, ctx.source.ownerStartedRun, ctx.thread.groupId) ||
+    containsSecret(args, ctx.secrets)
+  )
     return once;
   const policy = await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId);
   if (!policy.allowPermanentApprovals) return once;
 
+  const browser = freefallBrowserAction(actionKind);
+  const state = await freefallReadState(ctx, browser);
+  if (state === "external") return { ...once, freefallExternalRead: true };
+  if (state === "redirect") return once;
   let site: string | undefined;
-  if (freefallBrowserAction(actionKind)) {
+  if (browser) {
+    if (actionKind === "browser_act" && !ctx.state.freefallTopLevelRefs?.has(clickRef(args)))
+      return once;
     site = freefallOrigin(
       actionKind === "browser_navigate"
         ? args.url
@@ -121,8 +134,6 @@ export async function resolveFreefallGate(
           : ctx.state.pageUrl,
     );
     if (!site || containsSecret(site, ctx.secrets)) return once;
-  } else if (await freefallHasExternalContent(ctx)) {
-    return { ...once, freefallExternalRead: true };
   }
   const allowed = await hasFreefallAllowRule(ctx.deps.prisma, {
     spaceId: ctx.run.spaceId,
@@ -135,6 +146,21 @@ export async function resolveFreefallGate(
     ? { active: false, matched: true, site }
     : { active: true, allowAlways: true, site };
 }
+
+function clickRef(args: Record<string, unknown>): string {
+  const first = Array.isArray(args.actions) ? args.actions[0] : undefined;
+  return typeof first?.ref === "string" ? first.ref : "";
+}
+
+export async function checkFreefallDestination(ctx: RunContext, call: ToolCall, url: string) {
+  // A navigation effect carries a server-pinned site only when it used a standing rule.
+  const request = call.applied?.effect.request;
+  if (isRecord(request) && request.freefallSite && freefallOrigin(url) !== request.freefallSite) {
+    await setFreefallRedirect(ctx, true);
+  }
+}
+
+export { setFreefallRedirect };
 
 // An approval pause can outlive the page. Bind the click to the origin recorded by the
 // server on the effect, even when resuming on a worker with no cached page URL.
@@ -153,7 +179,14 @@ export async function freefallClickRefusal(ctx: RunContext, call: ToolCall, comp
       { signal: ctx.context.signal },
       ctx.context,
     );
-    if (!page.error && !page.loading && freefallOrigin(page.url) === request.freefallSite) return;
+    const ref = clickRef(call.args);
+    if (
+      !page.error &&
+      !page.loading &&
+      freefallOrigin(page.url) === request.freefallSite &&
+      page.elements.some((node) => node.ref === ref && node.topLevel === true)
+    )
+      return;
   } catch {
     ctx.context.signal.throwIfAborted();
   }
@@ -169,13 +202,18 @@ export function rememberBrowserElementLabels(
 ): void {
   if (!isFreefallEnabled(env)) return;
   if (!result || typeof result !== "object") return;
+  // A frame's src can change or redirect. Only a provider-confirmed top-level
+  // control is covered by the page origin, including on older computer images.
+  const topLevel = new Set<string>();
+  ctx.state.freefallTopLevelRefs = topLevel;
   const elements = (result as { elements?: unknown }).elements;
   if (!Array.isArray(elements)) return;
   const labels = new Map<string, string>();
   for (const item of elements) {
     if (labels.size >= MAX_REMEMBERED_ELEMENTS) break;
     if (!item || typeof item !== "object") continue;
-    const node = item as { ref?: unknown; name?: unknown };
+    const node = item as { ref?: unknown; name?: unknown; topLevel?: boolean };
+    if (typeof node.ref === "string" && node.topLevel === true) topLevel.add(node.ref);
     if (typeof node.ref === "string" && typeof node.name === "string" && node.name.trim()) {
       labels.set(node.ref.trim(), node.name.trim());
     }

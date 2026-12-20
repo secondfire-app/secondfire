@@ -217,7 +217,14 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       await removeFreefallAllowRule(db.prisma, first);
       expect(await hasFreefallAllowRule(db.prisma, first)).toBe(false);
       expect(await hasFreefallAllowRule(db.prisma, other)).toBe(true);
-      await removeFreefallAllowRule(db.prisma, other);
+      await saveFreefallAllowRule(db.prisma, first);
+      await expect(
+        removeFreefallAllowRule(db.prisma, { ...scope, site: "invalid" }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(await hasFreefallAllowRule(db.prisma, first)).toBe(true);
+      await removeFreefallAllowRule(db.prisma, scope);
+      expect(await hasFreefallAllowRule(db.prisma, first)).toBe(false);
+      expect(await hasFreefallAllowRule(db.prisma, other)).toBe(false);
     });
   });
 

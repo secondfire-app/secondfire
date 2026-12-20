@@ -576,7 +576,20 @@ export function pilotRuntimeWithPermissions(
       const turn = actor
         ? await withJohnnyTurn(prisma, events, prepared, actor, chat)
         : { request: prepared };
-      for await (const event of runtime.run(withNewsTool(turn.request), context)) {
+      // These installation tools run outside the ordinary tool dispatcher.
+      const extended = withNewsTool(turn.request);
+      const execute = extended.executeTool;
+      const markRead = request.onSecondfireToolRead;
+      if (execute && markRead) {
+        const added = new Set(
+          extended.tools.filter((tool) => !request.tools.includes(tool)).map((tool) => tool.name),
+        );
+        extended.executeTool = async (name, ...args) => {
+          if (added.has(name)) await markRead(name);
+          return execute(name, ...args);
+        };
+      }
+      for await (const event of runtime.run(extended, context)) {
         if (event.type === "done") await turn.finish?.();
         yield event;
       }

@@ -83,7 +83,6 @@ import {
   userComputerObserve,
   userComputerShell,
 } from "./run-tools-user-computer.js";
-import { recordFreefallRead } from "./secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 
 /** The owner's own computer: its shell, screen and computer list. */
 const ownComputerResult = (tool: string) =>
@@ -164,6 +163,11 @@ export async function applyTool(
   observer?: AgentToolExecutionObserver,
 ) {
   ctx.state.toolStarted = true;
+  if ((name === "browser_act" || name === "browser_navigate") && "freefallSite" in args) {
+    // SECONDFIRE: command-lab
+    args = { ...args };
+    delete args.freefallSite;
+  }
   // Resolve before approval and effect recording. A remote server is a write even
   // though asking to sign in to a catalog app only posts a card.
   if (
@@ -429,6 +433,8 @@ async function dispatchTool(
     if (gate.replayed && toolResultTaintsRun(request.name) && !ownProfile) {
       await markReadOutsideContent(ctx, gate.result, {
         ownComputer: ownComputerResult(request.name),
+        tool: request.name,
+        args: request.args, // SECONDFIRE: command-lab
       });
     }
     // A replayed broadcast already answered in the channel, as a fresh one does.
@@ -444,7 +450,6 @@ async function dispatchTool(
     // A held call may still run and a replayed one already did, so neither read nothing.
     return logRefusal(gate.result, request.name);
   }
-  await recordFreefallRead(ctx, request.name, toolHandler(request.name) === connectorTool); // SECONDFIRE: command-lab
   // Only a call that ran can have taken in outside content; one refused above, or whose approval
   // was denied, never did. A call that failed partway still counts.
   const runHandler = async () => {
@@ -459,6 +464,8 @@ async function dispatchTool(
       if (toolResultTaintsRun(name) && !ownProfile)
         await markReadOutsideContent(ctx, result, {
           ownComputer: ownComputerResult(name),
+          tool: gate.call.name,
+          args: gate.call.args, // SECONDFIRE: command-lab
         });
     }
   };

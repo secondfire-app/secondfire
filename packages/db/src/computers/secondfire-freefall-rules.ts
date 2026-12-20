@@ -1,23 +1,32 @@
 import type { SecondfireFreefallActionKind, SecondfireFreefallAllowRule } from "@rakazo/contracts";
 import { SecondfireFreefallActionKindSchema } from "@rakazo/contracts";
 import {
+  ClientError,
   freefallBrowserAction,
   freefallOrigin,
   freefallStandingActionKind,
+  freefallUserRun,
   isRecord,
 } from "@rakazo/core";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
 
-/** Resolves the standing Freefall action kind from an external effect row, or null if ineligible. */
+/** Recheck the run too: pending cards may predate the private user-run restriction. */
 export function actionKindForEffect(
+  run: {
+    trigger: string;
+    sourceMessage: { role: string } | null;
+    thread: { groupId: string | null };
+  },
   effect: {
     kind: string;
     request: Prisma.JsonValue;
   },
   site?: string,
 ): SecondfireFreefallActionKind | null {
+  if (!freefallUserRun(run.trigger, run.sourceMessage?.role === "user", run.thread.groupId))
+    return null;
   const args = isRecord(effect.request) ? effect.request : undefined;
   if (freefallBrowserAction(effect.kind)) {
     const expected = freefallOrigin(
@@ -157,9 +166,12 @@ export async function removeFreefallAllowRule(
   scope: FreefallRuleScope,
 ): Promise<void> {
   const actionKind = SecondfireFreefallActionKindSchema.parse(scope.actionKind);
-  if (freefallBrowserAction(actionKind)) {
+  // Older clients send only bot and action. Remove the entire row in that case.
+  if (scope.site !== undefined) {
     const site = freefallOrigin(scope.site);
-    if (!site) return;
+    if (!site || !freefallBrowserAction(actionKind)) {
+      throw new ClientError("BAD_REQUEST", "Invalid site for this Freefall rule.");
+    }
     await db.$executeRaw`
       UPDATE secondfire_freefall_allow_rules SET sites = array_remove(sites, ${site})
       WHERE space_id = ${scope.spaceId} AND user_id = ${scope.userId}

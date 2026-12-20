@@ -331,6 +331,9 @@ def capture(display):
     cursor = output(["xdotool", "getmouselocation", "--shell"])
     window = output(["xdotool", "getactivewindow"])
     title = output(["xdotool", "getwindowname", window]) if window else ""
+    # SECONDFIRE: command-lab
+    # A browser can be visible behind the active window.
+    browser = output(["xdotool", "search", "--onlyvisible", "--class", "chromium|chrome|brave|firefox|vivaldi|opera|browser"])
     image = None
     width = height = damage = None
     with NATIVE_LOCK:
@@ -363,7 +366,9 @@ def capture(display):
         "width": width,
         "height": height,
         **({"cursor": {"x": int(fields["X"]), "y": int(fields["Y"])}} if "X" in fields and "Y" in fields else {}),
-        **({"activeWindow": {"id": window, **({"title": title} if title else {})}} if window else {}),
+        # SECONDFIRE: command-lab
+        **({"activeWindow": {"id": window, **({"title": title} if title else {}),
+                            **({"browserVisible": True} if browser else {})}} if window or browser else {}),
         **({"damage": damage} if damage else {}),
     }
 
