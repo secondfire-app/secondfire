@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { freefallRuleSite } from "@rakazo/core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import { createDb } from "../database/client.js";
@@ -94,7 +95,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     await db.pool.end();
   });
 
-  it("accepts only one owner answer for a mandatory engine card across devices", async () => {
+  async function proposal(verdict: "allow" | "confirm") {
     const scope = { spaceId: space1, userId: userA, botId: randomUUID() };
     const site = "https://records.example.test";
     const card = await runAsSystem("prepare one private computer proposal", async () => {
@@ -125,7 +126,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
               record: "D14",
               ref: "e1",
               computerId: "computer",
-              verdict: "confirm",
+              verdict,
               expiresAt,
               fingerprint: "1".repeat(64),
               binding: "2".repeat(64),
@@ -145,10 +146,14 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
               computerProposal: true,
               approvalEffectId: effect.id,
               engineExpiresAt: expiresAt,
+              ...(verdict === "allow" && { site, temporaryTarget: site }),
               text: "Aprire la scheda?",
               status: "pending",
               actions: [
                 { id: "allow", label: "Confirm" },
+                ...(verdict === "allow"
+                  ? [{ id: "always", label: "Always allow on this site" }]
+                  : []),
                 { id: "deny", label: "Stop" },
               ],
             },
@@ -167,6 +172,11 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       runAsTenant({ spaceId: space1, userId }, () =>
         answerRunInput(db.prisma, { ...card, answeredByUserId: userId, answer: value }),
       );
+    return { answer, scope, card, site };
+  }
+
+  it("accepts only one owner answer for a mandatory engine card across devices", async () => {
+    const { answer, card, scope, site } = await proposal("confirm");
     expect(await answer("allow", userB)).toBe(false);
     expect(await answer("ten_minutes")).toBe(false);
     const replies = await Promise.all([answer("allow"), answer("deny")]);
@@ -181,6 +191,42 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       );
     });
   });
+
+  it.each(["always", "ten_minutes"])(
+    "saves the %s answer only for the displayed company",
+    async (choice) => {
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+      try {
+        const { answer, card, scope, site } = await proposal("allow");
+        expect(await answer(choice)).toBe(true);
+        expect(await answer("allow")).toBe(false);
+        await runAsTenant(scope, async () => {
+          const run = { ...scope, runId: card.runId };
+          const rule = { ...scope, actionKind: "browser_act" as const, site };
+          for (const company of ["Officina Luna", "Officina Sole", undefined]) {
+            const own = company === "Officina Luna";
+            expect(await hasFreefallAllowRule(db.prisma, { ...rule, company })).toBe(
+              own && choice === "always",
+            );
+            expect(
+              await temporaryGrantApplies(db.prisma, run, freefallRuleSite(site, company)),
+            ).toBe(own && choice === "ten_minutes");
+          }
+          await removeFreefallAllowRule(db.prisma, rule);
+          await stopTemporaryGrant(db.prisma, scope, card.approvalEffectId);
+          expect(await hasFreefallAllowRule(db.prisma, { ...rule, company: "Officina Luna" })).toBe(
+            false,
+          );
+          expect(
+            await temporaryGrantApplies(db.prisma, run, freefallRuleSite(site, "Officina Luna")),
+          ).toBe(false);
+        });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 
   it("downgrades a pending card when a channel post reaches the same bot thread", async () => {
     await runAsTenant({ spaceId: space1, userId: userA }, async () => {

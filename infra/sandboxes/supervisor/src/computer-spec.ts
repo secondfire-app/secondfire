@@ -12,7 +12,7 @@ import type { ComputerGpu } from "./computer-gpu.js";
 import { BROWSER_GPU_ENV, computerGpuHostConfig } from "./computer-gpu.js";
 import type { ComputerLocale } from "./computer-locale.js";
 import { computerLocaleEnv } from "./computer-locale.js";
-import { engineFiles } from "./freefall/engine.js"; // SECONDFIRE: freefall-engine
+import { browserImageFiles } from "./freefall/image.js"; // SECONDFIRE: freefall-engine
 import { computerControlCredentials } from "./koala-computer-control.js"; // KOALA: agent-desktop
 
 /**
@@ -45,10 +45,7 @@ export const COMPUTER_IMAGE_CONTEXT_FILES = [
   "rakazo-browser",
   "rakazo-browser-egress",
   "rakazo-focus-or-launch",
-  "rakazo-page-browser",
-  "page_secrets.py",
-  "install-agent-browser.sh",
-  "rakazo-browser.desktop",
+  ...browserImageFiles, // SECONDFIRE: freefall-engine
   "mimeapps.list",
   "browser-policy.json",
   "chromium-policy.json",
@@ -60,7 +57,6 @@ export const COMPUTER_IMAGE_CONTEXT_FILES = [
   "fluxbox.menu",
   "rakazo-local-bin.sh",
   "koala-desktop/", // KOALA: agent-desktop
-  ...engineFiles, // SECONDFIRE: freefall-engine
 ] as const;
 
 /**

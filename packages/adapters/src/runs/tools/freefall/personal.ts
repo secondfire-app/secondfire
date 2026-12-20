@@ -7,6 +7,7 @@ import {
 import { containsSecret, freefallUserRun, isFreefallEnabled, isRecord } from "@rakazo/core";
 import { freefallChannelThread } from "@rakazo/db";
 import {
+  hasScreenControl,
   USER_COMPUTER_ACT_TOOL,
   USER_COMPUTER_OBSERVE_TOOL,
   USER_COMPUTER_TOOLS,
@@ -36,6 +37,31 @@ export function hasPersonalScreen(
       isFreefallEnabled() &&
       ["linux", "darwin", "win32"].includes(device.platform),
   );
+}
+
+// Keep unrelated pairings out of the tools and the connected flag for a dedicated bot.
+export function pairedAccess(owner: DesktopOwner, computers: UserComputerSummary[] | undefined) {
+  const target = enrollment(owner);
+  const visible =
+    target === undefined
+      ? (computers ?? [])
+      : (computers ?? []).filter((device) => hasPersonalScreen(owner, device));
+  const userComputerShell = target === undefined && visible.some((device) => !device.screenOnly);
+  const userComputerScreen =
+    target === undefined
+      ? visible.some((device) => hasScreenControl(device.platform))
+      : visible.length > 0;
+  const paired = userComputerShell || userComputerScreen;
+  return {
+    userComputer: paired
+      ? ("paired" as const)
+      : target === undefined && computers?.length === 0
+        ? ("unpaired" as const)
+        : undefined,
+    userComputerScreen,
+    userComputerShell,
+    userComputerConnected: paired ? visible.some((device) => device.connected) : undefined,
+  };
 }
 
 export function personalComputers(ctx: RunContext, devices: UserComputerSummary[]) {

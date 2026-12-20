@@ -4,13 +4,11 @@ import type {
   LoginFieldInput,
   MessageBlock,
   OneTimeCodeTarget,
-  SecondfireFreefallActionKind, // SECONDFIRE: command-lab
 } from "@rakazo/contracts";
 import {
-  ALLOW_ANY_SITE_ANSWER,
+  ALLOW_ANY_SITE_ANSWER, // SECONDFIRE: freefall-engine
   BOT_INSTRUCTIONS_MAX_LENGTH,
   BOT_SECRET_VALUE_MAX_LENGTH,
-  connectionToolRuleValue,
   encodeLoginSecret,
   loginAnswerValue,
   normalizeOneTimeCode,
@@ -21,33 +19,20 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   ClientError,
   callIdFromClientNonce,
-  freefallCompany, // SECONDFIRE: freefall-engine
   instructionUpdateDiff,
   isApprovalAskBlock,
   isConversationalRun,
   isSecretAskBlock,
   messageReaction,
   resolveAskChoice,
-  standingApprovalSite,
-  toolAllowsStandingApproval,
-} from "@rakazo/core";
+} from "@rakazo/core"; // SECONDFIRE: freefall-engine
 import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
 import { recordSecurityEvent } from "../account/security-events.js";
-import {
-  currentBatchStandingApproval,
-  saveStandingApproval,
-  storedBatchActions,
-} from "../bots/approval-settings.js";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
 import * as freefallRules from "../computers/secondfire-freefall-rules.js"; // SECONDFIRE: command-lab
 import { saveTemporaryGrant } from "../computers/secondfire-freefall-temporary.js"; // SECONDFIRE: command-lab
 import type { Prisma, PrismaClient } from "../database/client.js";
-import {
-  JsonColumnMismatchError,
-  JsonObject,
-  readJsonColumn,
-  reportJsonColumnOnce,
-} from "../database/json-column.js";
+import { JsonObject, readJsonColumn } from "../database/json-column.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS } from "../database/transaction-retry.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import { deleteRunSecretsInTransaction } from "../runs/run-secrets.js";
@@ -56,6 +41,7 @@ import {
   retireIntroTurnCheckpoint,
 } from "../runs/run-turn-checkpoint.js";
 import { accountPreferencesChangesScope, publishSpaceChange } from "../spaces/space-changes.js"; // SECONDFIRE: command-lab
+import * as permissions from "./approval/secondfire-standing.js"; // SECONDFIRE: freefall-engine
 import { notifyCommittedEvent, notifyRealtime } from "./event-stream.js";
 import type { FinalizeRunResult } from "./events.js";
 import { appendEventInTransaction, transientRunEventsWhere } from "./events.js";
@@ -348,10 +334,7 @@ async function commitAnswerRunInput(
       return null;
     }
   }
-  let standingApproval:
-    | { site: string | undefined; tools: NonNullable<ReturnType<typeof storedBatchActions>> }
-    | undefined;
-  let freefallActionKind: SecondfireFreefallActionKind | null = null; // SECONDFIRE: command-lab
+  let standingApproval: permissions.StandingPermission | undefined; // SECONDFIRE: freefall-engine
 
   if (approvalAsk) {
     if (pendingAsk.outgoingDraft && input.answer !== "deny") approvalAnswer = "allow";
@@ -389,33 +372,18 @@ async function commitAnswerRunInput(
       )
         return null;
     }
-    // SECONDFIRE: command-lab
-    if (pendingAsk.computerProposal && input.answer === "always") {
+    // SECONDFIRE: freefall-engine
+    if (input.answer === "always" || input.answer === ALLOW_ANY_SITE_ANSWER) {
       if (run.userId !== input.answeredByUserId) return null;
-      freefallActionKind = await freefallRules.answerKind(tx, run, approvalEffect, pendingAsk.site); // SECONDFIRE: command-lab
-      if (!freefallActionKind) approvalAnswer = "allow";
-    } else if (input.answer === "always" || input.answer === ALLOW_ANY_SITE_ANSWER) {
-      if (run.userId !== input.answeredByUserId) return null;
-      // A request to a site allows only that site. A batch allows its individual actions.
-      const site = standingApprovalSite(approvalEffect, input.answer);
-      let tools: NonNullable<ReturnType<typeof storedBatchActions>> = [];
-      if (!site && approvalEffect.kind !== "web_fetch") {
-        try {
-          const actions = storedBatchActions(approvalEffect.batchActions, approvalEffect.id) ?? [
-            approvalEffect.kind,
-          ];
-          tools = await currentBatchStandingApproval(
-            tx,
-            actions.filter((tool) => typeof tool !== "string" || toolAllowsStandingApproval(tool)),
-          );
-        } catch (error) {
-          if (!(error instanceof JsonColumnMismatchError)) throw error;
-          reportJsonColumnOnce("Skipping standing approval for invalid batch actions", error.row);
-        }
-      }
-      standingApproval = { site, tools };
+      standingApproval = await permissions.permissionForAnswer(
+        tx,
+        run,
+        approvalEffect,
+        pendingAsk,
+        input.answer,
+      );
       // A legacy card can still acknowledge one call. Show what was actually approved.
-      if (!site && tools.length === 0) approvalAnswer = "allow";
+      if (!standingApproval) approvalAnswer = "allow"; // SECONDFIRE: freefall-engine
     }
   }
 
@@ -526,35 +494,7 @@ async function commitAnswerRunInput(
     // SECONDFIRE: command-lab
     if (temporary && !(await saveTemporaryGrant(tx, input, run, approvalEffect!, pendingAsk)))
       throw new ClientError("CONFLICT", "This temporary permission is no longer available.");
-    if (standingApproval) {
-      const { site, tools } = standingApproval;
-      // Saved where the member's confirmations apply in this Space: the account or its override.
-      for (const tool of site ? [site] : tools) {
-        const target =
-          typeof tool === "string"
-            ? { matchKind: site ? "site" : "tool", matchValue: tool }
-            : {
-                matchKind: "connection_tool",
-                matchValue: connectionToolRuleValue(tool),
-              };
-        await saveStandingApproval(
-          tx,
-          { userId: input.answeredByUserId, spaceId: input.spaceId },
-          target,
-        );
-      }
-    }
-    // SECONDFIRE: command-lab
-    if (freefallActionKind) {
-      await freefallRules.saveFreefallAllowRule(tx, {
-        spaceId: input.spaceId,
-        userId: input.answeredByUserId,
-        botId: run.botId,
-        actionKind: freefallActionKind,
-        site: pendingAsk.site, // SECONDFIRE: command-lab
-        company: freefallCompany(approvalEffect!.request), // SECONDFIRE: freefall-engine
-      });
-    }
+    if (standingApproval) await permissions.savePermission(tx, input, standingApproval); // SECONDFIRE: freefall-engine
   } else if (dismissed) {
     // Nothing is stored. The bot's request_secret call returns the dismissal, and the resumed
     // run is told why.
@@ -650,7 +590,7 @@ async function commitAnswerRunInput(
   return {
     threadId: updated.threadId,
     seq: updated.seq,
-    freefallRuleSaved: Boolean(freefallActionKind || temporary), // SECONDFIRE: command-lab
+    freefallRuleSaved: Boolean(standingApproval?.kind === "computer" || temporary), // SECONDFIRE: command-lab
     ...(approvalEffect
       ? {
           approval: {

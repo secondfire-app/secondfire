@@ -103,7 +103,7 @@ async function binding(
         scope: stored.scope,
         ...(stored.scope === "member" && { userId }),
         controlLeaseId: null,
-        controlUserId: null,
+        controlUserId: { equals: null },
         OR: [{ controlBotId: null }, { controlBotId: botId }],
         AND: [computerServesBot(botId, { computerSwitching: false })],
         executionLeases: {

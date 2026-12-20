@@ -85,12 +85,7 @@ pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx apps/web
 
 ### Finestra personale
 
-Per controllare il pacchetto Secondfire sul sistema di destinazione, dalla directory `apps/desktop` impostare `SECONDFIRE_PILOT=1` per la build. Usare il profilo di distribuzione del prodotto. I comandi preparano una directory locale per il sistema e l'architettura correnti.
-
-```sh
-pnpm build
-pnpm exec electron-builder --dir --config ../koala-pilot/electron-builder.mjs --publish never
-```
+Per controllare il pacchetto sul sistema di destinazione, dalla directory `apps/desktop` impostare `SECONDFIRE_PILOT=1` ed eseguire `pnpm build`. Preparare la directory locale con `pnpm exec electron-builder --dir --config <profilo> --publish never`. Sostituire `<profilo>` con il percorso del file `electron-builder.mjs` di Secondfire che richiama `packageFreefall`.
 
 In `resources/secondfire-freefall` (su Mac `Contents/Resources/secondfire-freefall`) verificare che siano presenti l'interprete, `vendor/freefall`, `bridge.py`, `target.js`, la pagina di prova, `Freefall-LICENSE.txt` e `THIRD-PARTY-NOTICES.txt`. La voce **Aiuto → Mostra le licenze di Freefall** mostra dove trovare gli avvisi.
 

@@ -87,7 +87,7 @@ import { agentConnectionTools } from "../../tools/builtin.tool-definition.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { APPROVED_EFFECT_REPLAY_ORDER } from "../lifecycle/run-effects.js";
 import { createRunWorkspaceCheckpoint, failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
-import { hasPersonalScreen } from "../tools/freefall/personal.js"; // SECONDFIRE: freefall-engine
+import { pairedAccess } from "../tools/freefall/personal.js"; // SECONDFIRE: freefall-engine
 import {
   BUILTIN_AGENT_TOOL_NAMES,
   devSandboxAvailability,
@@ -98,11 +98,7 @@ import {
 } from "../tools/run-tool-selection.js";
 import { historyMyChatsAllowed } from "../tools/run-tools-memory.js";
 import type { UserComputerState } from "../tools/run-tools-user-computer.js";
-import {
-  hasScreenControl,
-  USER_COMPUTER_SHELL_TOOL,
-  userComputerOwner,
-} from "../tools/run-tools-user-computer.js";
+import { USER_COMPUTER_SHELL_TOOL, userComputerOwner } from "../tools/run-tools-user-computer.js";
 import { seedFreefallReads as seedReads } from "../tools/secondfire-freefall-history.js"; // SECONDFIRE: command-lab
 import { modelCreditBillingEnabled, runtimeFallbackModel } from "../turn/run-model.js"; // KOALA: memory
 import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
@@ -652,17 +648,11 @@ export async function resolveRunCapabilities(
       "list the user's paired computers",
       deps.userDevices.list(userComputerOwnerId),
     );
-    if (computers?.length) {
-      userComputerShell = computers.some((computer) => !computer.screenOnly);
-      // SECONDFIRE: freefall-engine
-      userComputerScreen = computers.some(
-        (computer) => hasScreenControl(computer.platform) || hasPersonalScreen(run, computer),
-      );
-      if (userComputerShell || userComputerScreen) {
-        userComputer = "paired";
-        userComputerConnected = computers.some((computer) => computer.connected);
-      }
-    } else if (computers) userComputer = "unpaired";
+    // SECONDFIRE: freefall-engine
+    ({ userComputer, userComputerShell, userComputerScreen, userComputerConnected } = pairedAccess(
+      run,
+      computers,
+    ));
   }
   // Offered by the grant, like a paired computer: each call checks the phone again.
   const phoneAppUsage = Boolean(

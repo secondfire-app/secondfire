@@ -51,12 +51,13 @@ The official engine proposes a single, reversible document disclosure in an enro
 
 **Interruption.** Each bot capture and dispatch checks the current run's screen lease and bot assignment. An XInput2 guard checks for activity on the bot display during the operation. The X11 idle counter covers the interval between preview and execution. Missing display information or any interruption blocks dispatch.
 
+**Shared boundaries.** The supervisor passes managed commands and saved logins over stdin. The approval pause keeps the original transaction and redaction rules. Standing permissions are resolved from the stored effect and saved only after the answer wins the claim. The device list offers an enrolled bot only its assigned offline window. The desktop build runs the staging script from the product packaging profile.
+
 **Tests.** `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts`. The guide also covers the migrated database, offline Xvfb image and the isolated Electron window. Run `pnpm exec vitest run apps/desktop/src/main/freefall/access.test.ts apps/desktop/src/main/this-computer/host-computer.test.ts` for personal device checks and `pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx` for cards and results.
 
 ### Koala files
 
 - `apps/desktop/freefall/desktop.py`
-- `apps/desktop/freefall/package.mjs`
 - `apps/desktop/freefall/panel.js`
 - `apps/desktop/freefall/record.html`
 - `apps/desktop/freefall/verify-window.mjs`
@@ -78,6 +79,8 @@ The official engine proposes a single, reversible document disclosure in an enro
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_bridge.py`
 - `infra/sandboxes/supervisor/src/freefall/secondfire-engine-cases.ts`
 - `infra/sandboxes/supervisor/src/freefall/engine.ts`
+- `infra/sandboxes/supervisor/src/freefall/image.ts`
+- `packages/adapters/src/runs/tools/freefall/approval.ts`
 - `packages/adapters/src/runs/tools/freefall/enrollment.ts`
 - `packages/adapters/src/runs/tools/freefall/personal.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.prompt.ts`
@@ -85,6 +88,7 @@ The official engine proposes a single, reversible document disclosure in an enro
 - `packages/adapters/src/runs/tools/freefall/status.ts`
 - `packages/chat-ui/src/secondfire-engine-card.ts`
 - `packages/contracts/src/computers/secondfire-engine.ts`
+- `packages/db/src/threads/approval/secondfire-standing.ts`
 
 ## `command-lab` — Computer command preview
 

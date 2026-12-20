@@ -29,6 +29,7 @@ import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
 import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
+import { pairedAccess } from "./freefall/personal.js";
 import { readFreefallStatus } from "./freefall/status.js";
 import { applyTool } from "./run-tools.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
@@ -750,6 +751,30 @@ describe("Managed Freefall on the user's own computer", () => {
     return { ctx, requests, h };
   }
 
+  it("offers only the paired test window and reports that device's availability", () => {
+    personal("linux");
+    const assigned = { platform: "linux", deviceId, name: "Prova", connected: false };
+    const other = { platform: "darwin", deviceId: "other", name: "Altro", connected: true };
+    expect(pairedAccess(owner, [assigned, other])).toEqual({
+      userComputer: "paired",
+      userComputerConnected: false,
+      userComputerScreen: true,
+      userComputerShell: false,
+    });
+    expect(pairedAccess(owner, [other])).toMatchObject({
+      userComputer: undefined,
+      userComputerScreen: false,
+      userComputerShell: false,
+    });
+    delete process.env.SECONDFIRE_FREEFALL_TARGETS;
+    expect(pairedAccess(owner, [assigned, other])).toMatchObject({
+      userComputerConnected: true,
+      userComputerScreen: true,
+      userComputerShell: true,
+    });
+    expect(pairedAccess(owner, []).userComputer).toBe("unpaired");
+  });
+
   it.each(["darwin", "linux", "win32"])(
     "uses a separate personal request on %s and accepts one verified result",
     async (platform) => {
@@ -1140,7 +1165,7 @@ describe("Managed Freefall browser sessions", () => {
           id: "comp-1",
           spaceId: target.spaceId,
           controlLeaseId: null,
-          controlUserId: null,
+          controlUserId: { equals: null },
           OR: [{ controlBotId: null }, { controlBotId: target.botId }],
           executionLeases: {
             some: {
