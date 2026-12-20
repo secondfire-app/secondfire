@@ -14,7 +14,7 @@ export const SecondfireFreefallActionKindSchema = z.enum([
 ]);
 export type SecondfireFreefallActionKind = z.infer<typeof SecondfireFreefallActionKindSchema>;
 
-const ComputerProposalAnswerSchema = z.enum(["allow", "always", "deny"]);
+const ComputerProposalAnswerSchema = z.enum(["allow", "always", "ten_minutes", "deny"]);
 export type ComputerProposalAnswer = z.infer<typeof ComputerProposalAnswerSchema>;
 
 /** Pending bot computer action awaiting explicit Confirm, Always allow, or Stop in Freefall mode. */
@@ -27,6 +27,7 @@ export const ComputerProposalSchema = z.object({
   detail: z.string().optional(),
   detailFormat: z.enum(["text", "code"]).optional(),
   site: z.string().optional(),
+  temporaryTarget: z.string().optional(),
   allowAlways: z.boolean().optional(),
 });
 export type ComputerProposal = z.infer<typeof ComputerProposalSchema>;
@@ -36,19 +37,22 @@ const SecondfireFreefallAllowRuleSchema = z.object({
   botName: z.string(),
   site: z.string().optional(),
   actionKind: SecondfireFreefallActionKindSchema,
+  grantId: Id.optional(),
+  expiresAt: z.string().optional(),
   createdAt: z.string(),
 });
 export type SecondfireFreefallAllowRule = z.infer<typeof SecondfireFreefallAllowRuleSchema>;
 
 export const secondfireFreefallRulesRpc = {
   list: oc
-    .input(z.object({ botId: Id.optional() }).optional())
+    .input(z.object({ botId: Id.optional(), includeTemporary: z.boolean().optional() }).optional())
     .output(z.array(SecondfireFreefallAllowRuleSchema)),
   remove: oc
     .input(
       z.object({
         botId: Id,
         actionKind: SecondfireFreefallActionKindSchema,
+        grantId: Id.optional(),
         site: z.string().optional(),
       }),
     )

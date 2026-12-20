@@ -1,8 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
+import { useNow } from "@rakazo/chat-ui/hooks";
 import type { SecondfireFreefallAllowRule } from "@rakazo/contracts";
 import { displayName } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
-import { freefallActionLabel } from "@rakazo/i18n/secondfire-freefall-actions";
+import {
+  freefallActionLabel,
+  launchBrowserLabel,
+  remainingTime,
+  stopPermissionLabel,
+} from "@rakazo/i18n/secondfire-freefall-actions";
 import { Button, toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
@@ -18,10 +24,14 @@ export function SecondfireFreefallRules() {
   const listEndpoint = queries.freefallRules?.list;
   const rulesQuery = useQuery(
     listEndpoint
-      ? listEndpoint.queryOptions({ input: {} })
+      ? listEndpoint.queryOptions({ input: { includeTemporary: true } })
       : { queryKey: ["freefallRules", "list"] as const, queryFn: async () => [], enabled: false },
   );
-  const rules = rulesQuery.data ?? [];
+  const allRules = rulesQuery.data ?? [];
+  const now = useNow(
+    allRules.some((r) => r.expiresAt && Date.parse(r.expiresAt) > Date.now()) ? 1000 : null,
+  );
+  const rules = allRules.filter((r) => !r.expiresAt || Date.parse(r.expiresAt) > now);
   const remove = useSave({
     onFailed: (error) => toast.error(errorText(error, t`Could not remove rule`)),
     save: async (rule: SecondfireFreefallAllowRule, rpc) => {
@@ -29,17 +39,22 @@ export function SecondfireFreefallRules() {
         botId: rule.botId,
         actionKind: rule.actionKind,
         site: rule.site,
+        grantId: rule.grantId,
       });
       if (!listEndpoint) return;
-      await writeSaved(queryClient, listEndpoint.queryKey({ input: {} }), (current) =>
-        (current ?? []).filter(
-          (other) =>
-            !(
-              other.botId === rule.botId &&
-              other.actionKind === rule.actionKind &&
-              other.site === rule.site
-            ),
-        ),
+      await writeSaved(
+        queryClient,
+        listEndpoint.queryKey({ input: { includeTemporary: true } }),
+        (current) =>
+          (current ?? []).filter(
+            (other) =>
+              !(
+                other.botId === rule.botId &&
+                other.actionKind === rule.actionKind &&
+                other.grantId === rule.grantId &&
+                other.site === rule.site
+              ),
+          ),
       );
     },
   });
@@ -52,26 +67,35 @@ export function SecondfireFreefallRules() {
       data-testid="secondfire-freefall-rules"
     >
       {rules.map((rule) => {
-        const actionLabel = freefallActionLabel(rule.actionKind);
+        const actionLabel =
+          rule.grantId && rule.actionKind === "launch_app"
+            ? launchBrowserLabel()
+            : freefallActionLabel(rule.actionKind);
+
         const botLabel = displayName(rule.botName, t`Bot`);
         const removeLabel = `${actionLabel} (${botLabel}${rule.site ? `, ${rule.site}` : ""})`;
         return (
           <SettingsRow
-            key={`${rule.botId}:${rule.actionKind}:${rule.site ?? ""}`}
+            key={rule.grantId ?? `${rule.botId}:${rule.actionKind}:${rule.site ?? ""}`}
             label={actionLabel}
             control={
               <Button
                 variant="destructive-ghost"
-                size="icon"
+                size={rule.grantId ? "sm" : "icon"}
                 aria-label={t`Remove ${removeLabel}`}
                 disabled={remove.pending}
                 onClick={() => remove.run(rule)}
               >
-                <Trash2 />
+                {rule.grantId ? stopPermissionLabel() : <Trash2 />}
               </Button>
             }
           >
             <p className="text-body-sm text-muted-foreground">{botLabel}</p>
+            {rule.expiresAt ? (
+              <p className="text-body-sm text-muted-foreground">
+                {remainingTime(rule.expiresAt, now)}
+              </p>
+            ) : null}
             {rule.site ? (
               <p className="break-all text-body-sm text-muted-foreground">{rule.site}</p>
             ) : null}

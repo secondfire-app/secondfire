@@ -79,6 +79,42 @@ afterEach(() => {
 });
 
 describe("SecondfireFreefallRules", () => {
+  it("shows a countdown and stops only the selected grant", async () => {
+    const now = Date.now();
+    const rule = {
+      botId: "bot-1",
+      botName: "Ada",
+      actionKind: "browser_act" as const,
+      site: "https://example.test",
+      createdAt: new Date(now).toISOString(),
+    };
+    rpcMock.freefallRules.list.mockResolvedValue([
+      { ...rule, grantId: "grant-1", expiresAt: new Date(now + 540000).toISOString() },
+      { ...rule, grantId: "expired", expiresAt: new Date(now - 1).toISOString() },
+      rule,
+    ]);
+    const client = new QueryClient();
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <I18nProvider i18n={i18n}>
+            <SecondfireFreefallRules />
+          </I18nProvider>
+        </QueryClientProvider>,
+      ),
+    );
+    await act(async () => {
+      await vi.waitFor(() => expect(rpcMock.freefallRules.list).toHaveBeenCalled());
+    });
+    await vi.waitFor(() => expect(container.querySelectorAll("button")).toHaveLength(2));
+    expect(container.textContent).toMatch(/9:00|8:5[0-9]/);
+    await act(async () => container.querySelector("button")!.click());
+    expect(rpcMock.freefallRules.remove).toHaveBeenCalledWith(
+      expect.objectContaining({ grantId: "grant-1" }),
+    );
+    await vi.waitFor(() => expect(container.querySelectorAll("button")).toHaveLength(1));
+  });
+
   it("lists per-bot Freefall rules in Italian and revokes a rule on click", async () => {
     rpcMock.freefallRules.list.mockResolvedValue([
       {

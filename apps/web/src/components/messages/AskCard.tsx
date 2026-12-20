@@ -25,7 +25,7 @@ import {
 } from "@rakazo/core";
 import { allowEverySiteLabel, alwaysAllowActionLabel } from "@rakazo/i18n/approval-action";
 import { routineApprovalActionLabel } from "@rakazo/i18n/routine-approval";
-import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
+import { freefallAlwaysLabel, temporaryActions } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
 import {
   Button,
   Collapsible,
@@ -218,7 +218,8 @@ function PromptAskCard({
   const displayedAnswer = block.status === "answered" ? block.answer : acceptedAnswer;
   const approvalActions = isApprovalAskBlock(block) ? block.actions : undefined;
   // The import option opens the importer instead of answering, so it has no place once answered.
-  const askActions = block.actions?.filter(
+  // SECONDFIRE: command-lab
+  const askActions = temporaryActions(block.actions, block.temporaryTarget)?.filter(
     (action) =>
       action.id !== AGENT_IMPORT_ASK_ACTION_ID ||
       (onOpenAgentImport && block.status !== "answered"),

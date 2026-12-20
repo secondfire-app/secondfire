@@ -21,6 +21,7 @@ function extractProposalFromBlocks(
         threadId: meta.threadId,
         messageId: meta.messageId,
         text: block.text,
+        ...(block.temporaryTarget ? { temporaryTarget: block.temporaryTarget } : {}),
         ...(block.site ? { site: block.site } : {}),
         ...(block.detail ? { detail: block.detail } : {}),
         ...(block.detailFormat ? { detailFormat: block.detailFormat } : {}),

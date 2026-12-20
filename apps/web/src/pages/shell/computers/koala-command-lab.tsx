@@ -12,7 +12,7 @@ import {
   syncCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions";
+import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
 import { Button } from "@rakazo/ui-web";
 import { ArrowDown, Check, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -140,7 +140,9 @@ export function CommandLab({
       );
     };
     const barState = liveProposal
-      ? currentProposalSession.inFlight === "allow" || currentProposalSession.inFlight === "always"
+      ? currentProposalSession.inFlight === "allow" ||
+        currentProposalSession.inFlight === "always" ||
+        currentProposalSession.inFlight === "ten_minutes"
         ? "running"
         : "proposed"
       : "stopped";
@@ -185,6 +187,18 @@ export function CommandLab({
               <Check aria-hidden data-icon="inline-start" />
               {t({ message: "Confirm", context: "computer command preview" })}
             </Button>
+            {liveProposal.temporaryTarget ? (
+              <Button
+                type="button"
+                size="xl"
+                variant="secondary"
+                data-command-action="ten_minutes"
+                disabled={currentProposalSession.inFlight !== null}
+                onClick={() => answerProposal("ten_minutes")}
+              >
+                {temporaryLabel(liveProposal.temporaryTarget)}
+              </Button>
+            ) : null}
             {liveProposal.allowAlways ? (
               <Button
                 type="button"

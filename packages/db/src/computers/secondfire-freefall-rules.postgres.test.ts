@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import { createDb } from "../database/client.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
@@ -10,6 +10,12 @@ import {
   removeFreefallAllowRule,
   saveFreefallAllowRule,
 } from "./secondfire-freefall-rules.js";
+import {
+  saveTemporaryGrant,
+  stopTemporaryGrant,
+  temporaryGrantApplies,
+  temporaryGrants,
+} from "./secondfire-freefall-temporary.js";
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
 
@@ -106,6 +112,78 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         });
         expect(await answerKind(tx, run, shell)).toBeNull();
       });
+    });
+  });
+
+  it("isolates temporary grants, expires them by server time and revokes only the intended grant", async () => {
+    const scope = { spaceId: space1, botId: bot2, userId: userA };
+    const target = "https://example.test";
+    const grantId = randomUUID();
+    const runId = await runAsSystem("create a running job", async () => {
+      const thread = await db.prisma.thread.create({ data: scope });
+      const data = { ...scope, threadId: thread.id, status: "running" };
+      const task = await db.prisma.task.create({ data: { ...data, prompt: "test" } });
+      const run = await db.prisma.run.create({
+        data: { ...data, taskId: task.id, trigger: "user" },
+      });
+      return run.id;
+    });
+    const check = () => temporaryGrantApplies(db.prisma, { ...scope, runId }, target);
+    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+      try {
+        await db.prisma.$transaction(async (tx) => {
+          const thread = await tx.thread.findUniqueOrThrow({ where: { botId: bot2 } });
+          const run = { ...scope, thread, trigger: "user", sourceMessage: { role: "user" } };
+          const input = { spaceId: space1, runId, answeredByUserId: userA };
+          const effect = {
+            kind: "browser_act",
+            id: grantId,
+            request: { freefallSite: target, actions: [{ kind: "click", ref: "e1" }] },
+          };
+          const ask = {
+            site: target,
+            temporaryTarget: target,
+            computerProposal: true,
+            actions: [{ id: "always" }],
+          };
+          expect(
+            await saveTemporaryGrant(tx, input, run, effect, {
+              ...ask,
+              temporaryTarget: "https://other.test",
+            }),
+          ).toBe(false);
+          expect(await saveTemporaryGrant(tx, input, run, { ...effect, kind: "shell" }, ask)).toBe(
+            false,
+          );
+          expect(await saveTemporaryGrant(tx, input, run, effect, ask)).toBe(true);
+        });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+      expect(await check()).toBe(true);
+      expect(await temporaryGrants(db.prisma, scope)).toMatchObject([{ grantId, site: target }]);
+    });
+    for (const viewer of [
+      { spaceId: space1, userId: userB },
+      { spaceId: space2, userId: userA },
+    ]) {
+      await runAsTenant(viewer, async () => {
+        expect(await check()).toBe(false);
+        await stopTemporaryGrant(db.prisma, scope, grantId);
+      });
+    }
+    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+      expect(await check()).toBe(true);
+      await db.prisma
+        .$executeRaw`UPDATE secondfire_freefall_temporary SET created_at=now()-interval '10 minutes' WHERE grant_id=${grantId}`;
+      expect(await check()).toBe(false);
+      await stopTemporaryGrant(db.prisma, scope, grantId);
+      expect(
+        await db.prisma
+          .$queryRaw`SELECT 1 FROM secondfire_freefall_temporary WHERE grant_id=${grantId}`,
+      ).toEqual([]);
     });
   });
 

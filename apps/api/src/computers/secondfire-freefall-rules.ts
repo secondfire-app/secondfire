@@ -3,29 +3,41 @@ import {
   accountPreferencesChangesScope,
   listFreefallAllowRules,
   removeFreefallAllowRule,
+  stopTemporaryGrant,
+  temporaryGrants,
 } from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
 
 export function secondfireFreefallRuleRoutes({ authed, deps }: RouterContext) {
   return {
-    list: authed.freefallRules.list.handler(({ context, input }) =>
-      isFreefallEnabled()
-        ? listFreefallAllowRules(deps.prisma, {
-            spaceId: context.actor.spaceId,
-            userId: context.actor.userId,
-            botId: input?.botId,
-          })
-        : [],
-    ),
+    list: authed.freefallRules.list.handler(async ({ context, input }) => {
+      if (!isFreefallEnabled()) return [];
+      const scope = {
+        spaceId: context.actor.spaceId,
+        userId: context.actor.userId,
+        botId: input?.botId,
+      };
+      const saved = await listFreefallAllowRules(deps.prisma, scope);
+      return input?.includeTemporary
+        ? [...(await temporaryGrants(deps.prisma, scope)), ...saved]
+        : saved;
+    }),
     remove: authed.freefallRules.remove.handler(async ({ context, input }) => {
       if (isFreefallEnabled()) {
-        await removeFreefallAllowRule(deps.prisma, {
-          spaceId: context.actor.spaceId,
-          userId: context.actor.userId,
-          botId: input.botId,
-          actionKind: input.actionKind,
-          site: input.site,
-        });
+        if (input.grantId)
+          await stopTemporaryGrant(
+            deps.prisma,
+            { spaceId: context.actor.spaceId, userId: context.actor.userId, botId: input.botId },
+            input.grantId,
+          );
+        else
+          await removeFreefallAllowRule(deps.prisma, {
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+            botId: input.botId,
+            actionKind: input.actionKind,
+            site: input.site,
+          });
         await deps.events.publishSpaceChange?.(
           accountPreferencesChangesScope(context.actor.userId),
           "preferences",
