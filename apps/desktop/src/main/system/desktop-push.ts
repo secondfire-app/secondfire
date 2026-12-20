@@ -16,6 +16,7 @@ type DesktopPushChat = {
   threadId: string;
   spaceId?: string;
   groupId?: string;
+  messageId?: string; // SECONDFIRE: command-lab
   externalConversationId?: string;
 };
 
@@ -40,6 +41,7 @@ export function chatFromLaunch(launchInfo: unknown): DesktopPushChat | null {
     threadId,
     ...(spaceId ? { spaceId } : {}),
     ...(groupId ? { groupId } : {}),
+    ...(data.kind === "help" && text(data.messageId) ? { messageId: text(data.messageId) } : {}), // SECONDFIRE: command-lab
     ...(externalConversationId ? { externalConversationId } : {}),
   };
 }

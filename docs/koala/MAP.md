@@ -77,6 +77,10 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/adapters/src/runtime/pi/secondfire-freefall-replay.test.ts`
 - `infra/sandboxes/computer/test_secondfire_freefall.py` — Run `python3 -B -m unittest test_secondfire_freefall` from its directory.
 - `packages/koala-pilot/migrations/20270131030000_secondfire_freefall_sites/migration.sql`
+- `packages/adapters/src/runs/lifecycle/secondfire-proposal-notice.ts` — Route a generic notification to the committed proposal without sending the bot identity or any action details.
+- `packages/adapters/src/runs/lifecycle/secondfire-proposal-notice.test.ts`
+- `apps/web/src/lib/platform/secondfire-proposal-notice.ts` — Target the same message in an active thread and a browser alert.
+- `apps/web/src/lib/platform/secondfire-proposal-notice.test.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts` — Exercise approval replay and reject scoped clicks on changed, loading or unreadable pages.
 - `apps/api/src/computers/koala-command-preview.ts`
@@ -100,6 +104,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 ### Upstream hooks
 
+- `packages/contracts/src/threads/thread.ts`, `packages/adapters/src/runs/lifecycle/run-notifications.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts`, `apps/web/src/pages/shell/use-shell-navigation.ts` and `apps/desktop/src/main/system/desktop-push.ts` — Carry the message link to the authenticated thread. Existing phone routing accepts the same message identifier.
 - `packages/chat-ui/package.json` — Exposes the shared command preview state machine to web and mobile.
 - `packages/adapters/src/providers/computer/fake/fake-sandbox.ts` and `fake-screen.ts` in the same folder — Mark a manual session inside its sealed target and serve the opted-in fixture.
 - `packages/core/src/index.ts`, `packages/contracts/src/index.ts`, `packages/contracts/src/threads/message-blocks.ts`, `packages/db/src/index.ts`, `packages/db/src/threads/thread-ask.ts`, `packages/adapters/src/computers/screens/computer-control.ts`, `apps/api/src/computers/computer-control.ts`, `apps/api/src/computers/computer-status.ts`, `apps/api/src/threads/thread-snapshot.ts`, `packages/contracts/src/computers/computer.ts`, `packages/contracts/src/computers/computers-rpc.ts`, `packages/contracts/src/threads/events.ts`, `packages/db/src/threads/thread-takeover.ts`, `packages/testkit/src/product/authorization.test.ts` and `apps/api/src/routes/computer.ts` — Export the shared `cmd_` command-claim prefix and Freefall helpers and standing-rule persistence, save per-user per-bot standing rules on Always allow answers, declare `computerProposal` on ask blocks and `pendingProposal` on computer status, exclude `cmd_` claims from user control, status leases, provider screen revoke and `computer.takeover.released`, expose the provider-neutral capability, pending bot proposals and `freefallRules` RPCs on remote computers, declare the `computer.command.confirmed` audit event, and wire the confirmed `confirmCommand` RPC.
@@ -1378,6 +1383,7 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 ### Koala files
 
 - `apps/desktop/src/main/locales/koala-catalog.ts`
+- `apps/desktop/src/main/locales/secondfire-window-watch.ts` — Localizes window sharing and proposal confirmations in every desktop language.
 - `apps/mobile/koala-catalog-cache.cjs`
 - `apps/mobile/koala-lingui-transformer.cjs`
 - `apps/web/koala-lingui.ts`
@@ -1716,7 +1722,7 @@ Item 459. The person watches, from their phone, the one window they shared on th
 
 **Migrations.** None. No rows are stored; the `windowWatch` change kind is new.
 
-**Tests.** `pnpm exec vitest run --root . apps/desktop/src/main/koala-window-watch apps/api/src/computers/koala-window-watch-relay.test.ts apps/mobile/lib/computers/koala-window-point.test.ts` with a fake window, fake screen lock and fake phone; no real capture. `node --test scripts/checks/koala-translation-overrides.test.mjs` for the phone copy, which lives in `packages/i18n/koala/messages.json`; the Mac questions add their Italian to `apps/desktop/src/main/locales/koala-catalog.ts`.
+**Tests.** `pnpm exec vitest run --root . apps/desktop/src/main/koala-window-watch apps/api/src/computers/koala-window-watch-relay.test.ts apps/mobile/lib/computers/koala-window-point.test.ts` with a fake window, fake screen lock and fake phone; no real capture. `node --test scripts/checks/koala-translation-overrides.test.mjs` for the phone copy, which lives in `packages/i18n/koala/messages.json`; the Mac questions use the shared window-watch translations through `apps/desktop/src/main/locales/koala-catalog.ts`.
 
 **Decision.** Reuse the single-window share, its grant, Stop and the JPEG frame limit of the live call, and the user device gateway that already reaches only the person's own computers. Keep input on the computer behind an explicit confirmation instead of trusting the remote device. One proposal acts at a time: a newer one dismisses the older question and aborts its input. A locked screen ends frames and running input at once. Proposals are fractions of the window, so the phone never needs the computer's pixel sizes; a tap on the bars around the contained frame proposes nothing. Cancelling a proposal request dismisses its question on the computer and reports it as cancelled, not declined. On macOS the questions use the main window as parent, because Electron can dismiss only those and a parentless box blocks the main process.
 

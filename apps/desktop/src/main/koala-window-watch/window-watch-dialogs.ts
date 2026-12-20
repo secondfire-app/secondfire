@@ -40,18 +40,3 @@ export function windowWatchQuestions(
       })) === ALLOW,
   };
 }
-
-/** Italian for the Koala package, which ships only Italian and English. */
-export const WINDOW_WATCH_ITALIAN = {
-  "Let your phone watch {app}?": "Lasciare che il telefono veda {app}?",
-  "Your phone sees only this window until you press Stop in Point and Ask. Anything it proposes waits for you here.":
-    "Il telefono vede solo questa finestra finché non premi Stop in Indica e chiedi. Ogni sua proposta aspetta qui la tua conferma.",
-  "Let phone watch": "Lascia vedere al telefono",
-  "Your phone proposes a click in {app}.": "Il telefono propone un clic in {app}.",
-  "Your phone proposes scrolling up in {app}.": "Il telefono propone di scorrere in alto in {app}.",
-  "Your phone proposes scrolling down in {app}.":
-    "Il telefono propone di scorrere in basso in {app}.",
-  "Nothing happens unless you allow it.": "Non succede nulla senza il tuo consenso.",
-  Decline: "Rifiuta",
-  Allow: "Consenti",
-};

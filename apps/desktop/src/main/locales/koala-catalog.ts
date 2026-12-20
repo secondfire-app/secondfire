@@ -1,5 +1,5 @@
-import { WINDOW_WATCH_ITALIAN } from "../koala-window-watch/window-watch-dialogs.js";
 import type { DesktopMessages } from "../locale-catalogs.js";
+import { windowWatchMessages } from "./secondfire-window-watch.js";
 
 const unavailable = "This computer is unavailable because no local images are configured.";
 const translations = {
@@ -40,6 +40,7 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
     const messages: Record<string, string> = {
       ...updateMessages,
       ...catalogs[locale],
+      ...windowWatchMessages[locale],
       [unavailable]: translations[locale],
     };
     for (const [key, value] of Object.entries(messages)) {
@@ -59,7 +60,6 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
     "This update could not be verified. Reinstall Rakazo from a trusted download.":
       "Impossibile verificare questo aggiornamento. Reinstalla Secondfire da una fonte attendibile.",
     "Change Rakazo Server…": "Cambia server di Secondfire…",
-    ...WINDOW_WATCH_ITALIAN,
   };
   return merged;
 }

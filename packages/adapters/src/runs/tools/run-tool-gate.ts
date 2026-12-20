@@ -82,6 +82,7 @@ import {
 import { enqueueSteeringContinuation, renewRunLease } from "../lifecycle/run-lifecycle.js";
 import { notifyRun } from "../lifecycle/run-notifications.js";
 import { publishNarrationBeforeAsk } from "../lifecycle/run-progress.js";
+import { proposalNotice } from "../lifecycle/secondfire-proposal-notice.js"; // SECONDFIRE: command-lab
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads } from "./connector-reads.js";
 import { auditToolCall } from "./run-tool-audit.js";
@@ -996,14 +997,20 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
   }
   await enqueueSteeringContinuation(deps, paused.continuationRunId);
   await reportBotMessageWait(deps, run, bot, `approve ${name}`, ctx.attempt.id);
-  await notifyRun(deps, run, {
-    kind: "help",
-    title: `${displayName(bot.name, "Bot")} needs approval`,
-    // Only the action, with no verb: the card's title can name a recipient or subject, and a call
-    // can decline rather than allow, so both stay on the card.
-    body: approvalActionName(name, args, card.batch, ctx.secrets),
-    botId: bot.id,
-    threadId: thread.id,
-  });
+  // SECONDFIRE: command-lab
+  if (card.freefallProposal)
+    await notifyRun(deps, run, proposalNotice(bot.id, thread.id, paused.messageId), {
+      privateProposal: true,
+    });
+  else
+    await notifyRun(deps, run, {
+      kind: "help",
+      title: `${displayName(bot.name, "Bot")} needs approval`,
+      // Only the action, with no verb: the card's title can name a recipient or subject, and a call
+      // can decline rather than allow, so both stay on the card.
+      body: approvalActionName(name, args, card.batch, ctx.secrets),
+      botId: bot.id,
+      threadId: thread.id,
+    });
   return pauseForApproval(ctx);
 }
