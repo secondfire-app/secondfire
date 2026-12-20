@@ -62,6 +62,10 @@ export function freefallReadKind(
   return "other";
 }
 
+// These flags only advance. A fresh attempt starts without a cached value.
+// Always capture the individual tool origin, even after both flags have been set.
+const recorded = new WeakMap<Run, "web" | "other">();
+
 // Never let a web read erase an earlier non-web read, including across worker retries.
 export async function recordFreefallRead(
   ctx: Run,
@@ -72,6 +76,8 @@ export async function recordFreefallRead(
   if (!isFreefallEnabled()) return;
   const activeTool = source === "live" ? captureFreefallRead(kind) : undefined;
   if (kind === "local") return;
+  const previous = recorded.get(ctx);
+  if (previous === "other" || previous === kind) return;
   const other = kind === "other";
   const changed = await ctx.deps.prisma.$executeRaw`
     UPDATE runs SET secondfire_external_read = true,
@@ -79,6 +85,7 @@ export async function recordFreefallRead(
     WHERE id = ${ctx.runId} AND (NOT secondfire_external_read OR
       (${other} AND NOT secondfire_non_web_read))
   `;
+  if (other || !recorded.has(ctx)) recorded.set(ctx, kind);
   if (changed === 1) {
     // The usual logger attaches request identifiers. Emit only these two bounded fields.
     const category = `freefall.${source}.${kind}`;

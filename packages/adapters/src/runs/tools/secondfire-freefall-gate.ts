@@ -17,7 +17,7 @@ import {
 } from "@rakazo/core";
 import {
   freefallChannelThread,
-  hasFreefallAllowRule,
+  freefallRuleDecision,
   organizationPolicyForSpace,
   temporaryGrantApplies,
   temporaryTarget,
@@ -153,16 +153,8 @@ async function permanentGate(
     containsSecret(args, ctx.secrets)
   )
     return once;
-  const policy = await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId);
-  if (
-    !policy.allowPermanentApprovals ||
-    (await freefallChannelThread(ctx.deps.prisma, ctx.thread.id))
-  )
-    return once;
-
   const browser = freefallBrowserAction(actionKind);
-  await recordIncomingFreefallRead(ctx);
-  if (await freefallRedirectPending(ctx)) return once;
+
   let site: string | undefined;
   if (browser) {
     if (actionKind === "browser_act" && !ctx.state.freefallTopLevelRefs?.has(clickRef(args)))
@@ -176,14 +168,21 @@ async function permanentGate(
     );
     if (!site || containsSecret(site, ctx.secrets)) return once;
   }
-  const allowed = await hasFreefallAllowRule(ctx.deps.prisma, {
+  const [channel, redirect] = await Promise.all([
+    freefallChannelThread(ctx.deps.prisma, ctx.thread.id),
+    freefallRedirectPending(ctx),
+    recordIncomingFreefallRead(ctx),
+  ]);
+  if (channel || redirect) return once;
+  const decision = await freefallRuleDecision(ctx.deps.prisma, {
     spaceId: ctx.run.spaceId,
     userId: ctx.run.userId,
     botId: ctx.run.botId,
     actionKind,
     site,
   });
-  return allowed
+  if (decision === "disabled") return once;
+  return decision === "allow"
     ? { active: false, matched: true, site }
     : { active: true, allowAlways: true, site };
 }
