@@ -131,7 +131,8 @@ async def exchange(ws, session, target, label, permission, expected, execute):
         elif kind == "confirm.request":
             require(verdict == "confirm" and not confirmed and cmd_id == data["cmd_id"])
             require(data["summary"] == f'press #1 (button "{label}")')
-            require(data["confirm_id"] and 0 < data["countdown_s"] <= 60)
+            # The card uses the pinned release's 60 s ceiling, starting before capture.
+            require(data["confirm_id"] and data["countdown_s"] == 60)
             if permission == "preview":
                 stopping = True
                 await stop(ws, cmd_id)

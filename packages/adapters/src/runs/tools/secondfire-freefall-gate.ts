@@ -29,7 +29,12 @@ import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-ca
 import type { RunContext } from "../assembly/run-context.js";
 import { refusal } from "../turn/tool-refusal.js";
 import type { EnginePlan } from "./freefall/secondfire-engine.js";
-import { engineDetail, executeEngine, prepareEngine } from "./freefall/secondfire-engine.js";
+import {
+  engineDetail,
+  executeEngine,
+  prepareEngine,
+  stopped,
+} from "./freefall/secondfire-engine.js";
 import { ENGINE_EXPIRED } from "./freefall/secondfire-engine.prompt.js";
 import type { ToolCall } from "./run-tool-gate.js";
 import type { ToolRequest } from "./run-tool-request.js";
@@ -283,6 +288,7 @@ export async function freefallClickRefusal(ctx: RunContext, call: ToolCall, comp
     ctx.context.signal.throwIfAborted();
   }
   ctx.state.pageUrlUncertain = true;
+  if ("freefallEngine" in request) return stopped();
   return { ok: false, completed: 0, uncertain: false, error: "freefall_origin_changed" };
 }
 

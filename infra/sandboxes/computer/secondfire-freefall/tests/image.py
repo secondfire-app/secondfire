@@ -21,6 +21,8 @@ BROWSER = PAGE.with_name(PAGE.name.removesuffix("-page-browser") + "-browser")
 sys.path.insert(0, str(Path(PAGE).resolve().parent))
 sys.path.insert(0, "/usr/local/lib/rakazo")
 import page_secrets
+sys.path.insert(0, "/opt/secondfire-freefall")
+from input_guard import input_guard
 
 PORT = 9222
 TITLE = "Apri scheda D14"
@@ -156,9 +158,20 @@ def exercise():
             evaluate("history.replaceState(null,'','/record.html')")
 
     args = prepare()
-    subprocess.run(["xdotool", "key", "Escape", "Escape"], check=True)
+    with input_guard() as check:
+        subprocess.run(["xdotool", "key", "Escape", "Escape"], check=True)
+        try:
+            check(0)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("XInput2 did not interrupt the gesture")
     stopped(args)
-    print("double Escape on X11", flush=True)
+    print("double Escape interrupted on XInput2", flush=True)
+    args = prepare()
+    subprocess.run(["xdotool", "mousemove_relative", "--", "2", "0"], check=True)
+    stopped(args)
+    print("display used between sessions without a key or click", flush=True)
     args = prepare()
     args["proposal"]["expiresAt"] = 1
     stopped(args)

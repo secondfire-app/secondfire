@@ -3,6 +3,7 @@ export { FreefallBrowserCommandSchema } from "@rakazo/core";
 export const engineFiles = [
   "secondfire-freefall/stage.py",
   "secondfire-freefall/bridge.py",
+  "secondfire-freefall/input_guard.py",
   "secondfire-freefall/page_host.py",
   "secondfire-freefall/target.js",
 ] as const;

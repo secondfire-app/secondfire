@@ -27,7 +27,7 @@ export function enginePhoneCases({ rpc, render, settle, status, buttonByLabel }:
       ...status,
       pendingProposal: proposal,
       controlHolder: "bot",
-      controlBotId: status.botId,
+      controlBotId: null,
       busyBotName: "Ada",
       ...update,
     };

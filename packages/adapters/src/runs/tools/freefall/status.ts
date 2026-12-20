@@ -28,7 +28,8 @@ export async function readFreefallStatus(
     computer.controlledByOther ||
     computer.takeoverRequested ||
     computer.controlHolder === "user" ||
-    (computer.controlHolder === "bot" && computer.controlBotId !== botId)
+    // At boot a bot holds the screen without a human control lease or controlBotId.
+    (computer.controlHolder === "bot" && computer.controlBotId && computer.controlBotId !== botId)
   )
     return rest;
   const owner = { spaceId, userId, botId };

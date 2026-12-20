@@ -26,6 +26,8 @@ Per ogni bot dedicato indicare una persona, una ditta e un'origine esatta. HTTPS
 
 La pagina di riferimento è [record.html](../infra/sandboxes/computer/secondfire-freefall/tests/record.html). La ditta è sia nel titolo sia in `data-secondfire-company`. Il pulsante indica il documento e controlla la sezione nascosta con `aria-controls`. La sezione ripete il documento in `data-secondfire-record` e nel titolo. Il computer rifiuta i campi di inserimento, le cornici, le finestre modali e i pulsanti fuori vista. Un cambio di scheda o una modifica durante l'attesa invalidano il bersaglio anche tornando alla situazione iniziale.
 
+Sul computer del bot, anche muovere il puntatore durante l'attesa annulla il bersaglio. XInput2 rileva l'intervento della persona durante la preparazione e l'esecuzione. Secondfire controlla il contatore di inattività di X11 tra le due sessioni. Non registra tasti o posizioni. Se il controllo dello schermo manca o passa a un altro lavoro, il gesto si ferma.
+
 ## Computer personale
 
 L'installazione di Secondfire per macOS, Linux e Windows include un interprete privato e il motore. La preparazione del pacchetto richiede Python aggiornato dalla versione 3.11 in poi e accesso ai file di rilascio. Il computer di chi usa l'app non deve scaricare componenti. Per tutte le piattaforme usare la configurazione di distribuzione di Secondfire. La finestra viene attivata solo da un dispositivo abilitato. Il programma autonomo di Freefall resta chiuso.
@@ -82,6 +84,15 @@ pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx apps/web
 ```
 
 ### Finestra personale
+
+Per controllare il pacchetto Secondfire sul sistema di destinazione, dalla directory `apps/desktop` impostare `SECONDFIRE_PILOT=1` per la build. Usare il profilo di distribuzione del prodotto. I comandi preparano una directory locale per il sistema e l'architettura correnti.
+
+```sh
+pnpm build
+pnpm exec electron-builder --dir --config ../koala-pilot/electron-builder.mjs --publish never
+```
+
+In `resources/secondfire-freefall` (su Mac `Contents/Resources/secondfire-freefall`) verificare che siano presenti l'interprete, `vendor/freefall`, `bridge.py`, `target.js`, la pagina di prova, `Freefall-LICENSE.txt` e `THIRD-PARTY-NOTICES.txt`. La voce **Aiuto → Mostra le licenze di Freefall** mostra dove trovare gli avvisi.
 
 In un profilo di prova con schermo attivo, dalla radice del progetto, preparare una directory vuota fuori dal repository. Scegliere la piattaforma e l'architettura effettive fra `darwin`, `linux`, `win32` e `arm64`, `x64`. Esempio per Linux x86-64 dopo l'installazione delle dipendenze del progetto
 

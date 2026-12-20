@@ -11,7 +11,8 @@ import {
   isRecord,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
 } from "@rakazo/core";
-import { freefallChannelThread } from "@rakazo/db";
+import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
+import { computerServesBot, freefallChannelThread } from "@rakazo/db";
 import { z } from "zod";
 import { getActiveTeachingSession } from "../../../bots/teaching-session.js";
 import type { RunContext } from "../../assembly/run-context.js";
@@ -89,10 +90,26 @@ async function binding(
     !freefallUserRun(ctx.run.trigger, true, ctx.thread, ctx.source.channelId)
   )
     return;
+  const lease = parseScreenLeaseId(ctx.context.screenLeaseId);
+  if (lease.ownerId !== ctx.runId || lease.fence < 1) return;
   const db = ctx.deps.prisma;
   const [machine, run, teaching, channel, stopped] = await Promise.all([
     db.computer.findUnique({
-      where: { id: stored.id, spaceId },
+      where: {
+        id: stored.id,
+        spaceId,
+        state: "running",
+        kind: "docker",
+        scope: stored.scope,
+        ...(stored.scope === "member" && { userId }),
+        controlLeaseId: null,
+        controlUserId: null,
+        OR: [{ controlBotId: null }, { controlBotId: botId }],
+        AND: [computerServesBot(botId, { computerSwitching: false })],
+        executionLeases: {
+          some: { runId: ctx.runId, botId, fence: lease.fence, expiresAt: { gt: new Date() } },
+        },
+      },
       select: {
         controlHolder: true,
         controlFence: true,
@@ -246,9 +263,10 @@ export function engineDetail(plan: EnginePlan) {
   );
 }
 
-function stopped(uncertain = false) {
+export function stopped(uncertain = false) {
   return {
     ok: false,
+    completed: 0,
     freefallStopped: true,
     stopped: true,
     uncertain,

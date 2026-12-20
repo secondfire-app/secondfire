@@ -49,6 +49,8 @@ The official engine proposes a single, reversible document disclosure in an enro
 
 **Attribution.** Both packages ship the upstream MIT license and a collection of the actual wheel and runtime notices. The desktop Help menu reveals the local file. The offline protocol suite checks those notices against the installed files.
 
+**Interruption.** Each bot capture and dispatch checks the current run's screen lease and bot assignment. An XInput2 guard checks for activity on the bot display during the operation. The X11 idle counter covers the interval between preview and execution. Missing display information or any interruption blocks dispatch.
+
 **Tests.** `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts`. The guide also covers the migrated database, offline Xvfb image and the isolated Electron window. Run `pnpm exec vitest run apps/desktop/src/main/freefall/access.test.ts apps/desktop/src/main/this-computer/host-computer.test.ts` for personal device checks and `pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx` for cards and results.
 
 ### Koala files
@@ -67,6 +69,7 @@ The official engine proposes a single, reversible document disclosure in an enro
 - `docs/secondfire-freefall.md`
 - `docs/secondfire-freefall-notices.md`
 - `infra/sandboxes/computer/secondfire-freefall/bridge.py`
+- `infra/sandboxes/computer/secondfire-freefall/input_guard.py`
 - `infra/sandboxes/computer/secondfire-freefall/page_host.py`
 - `infra/sandboxes/computer/secondfire-freefall/stage.py`
 - `infra/sandboxes/computer/secondfire-freefall/target.js`

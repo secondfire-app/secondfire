@@ -13,7 +13,10 @@ export function hasEngineCard(computer: ComputerStatus | null, botId: string) {
 export function useEngineCard(computer: ComputerStatus | null, botId: string) {
   const match = computer?.botId === botId ? computer : null;
   const managed = hasEngineCard(match, botId);
-  const ownLease = managed && match?.controlHolder === "bot" && match.controlBotId === botId;
+  const ownLease =
+    managed &&
+    match?.controlHolder === "bot" &&
+    (match.controlBotId === null || match.controlBotId === botId);
   const blocked = Boolean(
     match &&
       ((match.controlHolder !== "none" && !ownLease) ||

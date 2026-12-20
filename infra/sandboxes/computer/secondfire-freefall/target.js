@@ -114,6 +114,7 @@ function _recordTarget(operation, spec) {
     const observer = new MutationObserver(() => state.cancel());
     const state = {
       token: crypto.randomUUID(),
+      armed: null,
       url: location.href,
       record,
       button,
@@ -172,6 +173,12 @@ function _recordTarget(operation, spec) {
     previous.geometry !== geometry
   )
     return null;
+  if (operation === "arm" && previous.armed === null) {
+    previous.armed = performance.now();
+    return true;
+  }
+  if (operation === "age" && previous.armed !== null)
+    return Math.ceil(performance.now() - previous.armed);
   if (operation === "inspect") return { token: previous.token, record, box };
   if (operation !== "press" || spec.token !== previous.token || Date.now() >= spec.expiresAt)
     return null;

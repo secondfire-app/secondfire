@@ -107,7 +107,7 @@ def write_notices(destination):
 def bot_notices(destination):
     # The system packages and their common license texts remain installed in the image.
     # Include the X11 libraries Pillow carries separately in its Linux wheels.
-    packages = [f"python{sys.version_info.major}.{sys.version_info.minor}", "python3-gi",
+    packages = [f"python{sys.version_info.major}.{sys.version_info.minor}", "python3-gi", "python3-xlib",
                 "at-spi2-core", "gir1.2-atspi-2.0", "xinput", "libxau6", "libxcb1"]
     with (destination / "THIRD-PARTY-NOTICES.txt").open("a", encoding="utf-8") as file:
         for package in packages:

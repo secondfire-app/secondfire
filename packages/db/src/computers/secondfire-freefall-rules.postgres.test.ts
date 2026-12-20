@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import { createDb } from "../database/client.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
+import { answerRunInput } from "../threads/thread-ask.js";
 import {
   answerKind,
   hasFreefallAllowRule,
@@ -91,6 +92,94 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     });
     await db.prisma.$disconnect();
     await db.pool.end();
+  });
+
+  it("accepts only one owner answer for a mandatory engine card across devices", async () => {
+    const scope = { spaceId: space1, userId: userA, botId: randomUUID() };
+    const site = "https://records.example.test";
+    const card = await runAsSystem("prepare one private computer proposal", async () => {
+      await db.prisma.bot.create({
+        data: { id: scope.botId, spaceId: space1, userId: userA, name: "Dora", color: "#4F5BD5" },
+      });
+      const thread = await db.prisma.thread.create({ data: { ...scope, nextMessageSeq: 2 } });
+      const data = { ...scope, threadId: thread.id, status: "waiting_input" };
+      const task = await db.prisma.task.create({ data: { ...data, prompt: "Prova D14" } });
+      const run = await db.prisma.run.create({
+        data: { ...data, taskId: task.id, trigger: "user" },
+      });
+      const expiresAt = Date.now() + 60_000;
+      const effect = await db.prisma.externalEffect.create({
+        data: {
+          spaceId: space1,
+          runId: run.id,
+          kind: "browser_act",
+          status: "intended",
+          idempotencyKey: randomUUID(),
+          request: {
+            actions: [{ kind: "click", ref: "e1" }],
+            freefallSite: site,
+            freefallEngine: {
+              site,
+              company: "Officina Luna",
+              label: "Apri scheda D14",
+              record: "D14",
+              ref: "e1",
+              computerId: "computer",
+              verdict: "confirm",
+              expiresAt,
+              fingerprint: "1".repeat(64),
+              binding: "2".repeat(64),
+            },
+          },
+        },
+      });
+      const message = await db.prisma.message.create({
+        data: {
+          threadId: thread.id,
+          role: "bot",
+          runId: run.id,
+          seq: 1,
+          blocks: [
+            {
+              kind: "ask",
+              computerProposal: true,
+              approvalEffectId: effect.id,
+              engineExpiresAt: expiresAt,
+              text: "Aprire la scheda?",
+              status: "pending",
+              actions: [
+                { id: "allow", label: "Confirm" },
+                { id: "deny", label: "Stop" },
+              ],
+            },
+          ],
+        },
+      });
+      return {
+        spaceId: space1,
+        threadId: thread.id,
+        runId: run.id,
+        messageId: message.id,
+        approvalEffectId: effect.id,
+      };
+    });
+    const answer = (value: string, userId = userA) =>
+      runAsTenant({ spaceId: space1, userId }, () =>
+        answerRunInput(db.prisma, { ...card, answeredByUserId: userId, answer: value }),
+      );
+    expect(await answer("allow", userB)).toBe(false);
+    expect(await answer("ten_minutes")).toBe(false);
+    const replies = await Promise.all([answer("allow"), answer("deny")]);
+    expect(replies.filter(Boolean)).toHaveLength(1);
+    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+      const effect = await db.prisma.externalEffect.findUniqueOrThrow({
+        where: { id: card.approvalEffectId },
+      });
+      expect(effect.status).toBe(replies[0] ? "approved" : "denied");
+      expect(await temporaryGrantApplies(db.prisma, { ...scope, runId: card.runId }, site)).toBe(
+        false,
+      );
+    });
   });
 
   it("downgrades a pending card when a channel post reaches the same bot thread", async () => {

@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import page_secrets
+from input_guard import input_guard
 
 HERE = Path(__file__).resolve().parent
 RECORD_TARGET = (HERE / "target.js").read_text(encoding="utf-8")
@@ -76,6 +77,7 @@ def run_session(browser, port, args):
     require((args["permission"] == "preview") == (approved is None))
 
     with contextlib.ExitStack() as stack:
+        check_input = stack.enter_context(input_guard())
         page = browser.PageBrowser(port, target, browser.AgentBrowser(port))
         stack.callback(page.close)
         check_control(page, ref, label)
@@ -95,6 +97,9 @@ def run_session(browser, port, args):
             return page_secrets.call_with(client, session, client.context_id, RECORD_TARGET, operation, spec)
 
         before = on_page("inspect" if approved else "prepare")
+        # Chromium may reset the idle clock while capturing a frame. Check the
+        # gap first, then rely on the current session's independent XInput2 guard.
+        check_input(on_page("age") if approved else 0)
         box = before["box"]
         node = check_accessibility(client, session, box, label)
         clip = dict(x=box["x"] + box["scrollX"], y=box["y"] + box["scrollY"],
@@ -103,6 +108,7 @@ def run_session(browser, port, args):
             "format": "jpeg", "quality": 85, "clip": clip, "captureBeyondViewport": False,
         }, session_id=session)["data"]
         require(on_page("inspect") == before)
+        check_input(0)
         context = [target, url, window, frame["loaderId"], node, before, args["company"], label, ref, jpeg]
         fingerprint = hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest()
         if approved:
@@ -117,8 +123,11 @@ def run_session(browser, port, args):
             require(check_accessibility(client, session, box, label) == node)
             require(on_page("inspect") == before)
             require(time.monotonic() < deadline)
+            check_input(0)
             require(on_page("press", token=before["token"], expiresAt=approved["expiresAt"]) is True)
-            return on_page("verify") is True
+            verified = on_page("verify") is True
+            check_input(0)
+            return verified
 
         result = exchange(dict(
             label=label, jpeg=jpeg, permission=args["permission"],
@@ -126,6 +135,8 @@ def run_session(browser, port, args):
         ), press)
         if approved:
             return dict(ok=True, completed=1, verified=True)
+        require(on_page("arm") is True)
+        check_input(0)
         return dict(ok=True, proposal=dict(
             record=before["record"], fingerprint=fingerprint, verdict=result["verdict"],
         ))

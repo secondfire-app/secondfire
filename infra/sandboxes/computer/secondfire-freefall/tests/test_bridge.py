@@ -52,7 +52,7 @@ class NoticeTest(unittest.TestCase):
             self.assertFalse(any((root / "python").rglob("_tkinter.*")))
             self.assertFalse(any((root / "python").rglob("_dbm.*")))
         else:
-            for name in ("python3-gi", "at-spi2-core", "xinput", "libxau6", "libxcb1"):
+            for name in ("python3-gi", "python3-xlib", "at-spi2-core", "xinput", "libxau6", "libxcb1"):
                 self.assertIn(f"/usr/share/doc/{name}/copyright", notice)
 
 
@@ -108,6 +108,7 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_no_summary_only_approval_grant_or_downgrade(self):
         for ask in (dict(self.ask, summary="press #1"), dict(self.ask, countdown_s=0),
+                    dict(self.ask, countdown_s=10), dict(self.ask, countdown_s=61),
                     dict(self.ask, cmd_id="other"), dict(self.ask, summary=self.ask["summary"][:20])):
             self.assertEqual(await self.rejected([self.confirm, ("confirm.request", ask)],
                                                  decision="confirm"), [])

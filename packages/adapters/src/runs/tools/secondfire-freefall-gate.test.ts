@@ -434,7 +434,7 @@ function createHarness(
         userId,
         botId,
         runId: "run-1",
-        screenLeaseId: "screen-1",
+        screenLeaseId: "run-1:1",
         signal: new AbortController().signal,
       },
       providers: {
@@ -929,7 +929,7 @@ describe("Managed Freefall browser sessions", () => {
       kind: "docker",
       state: "running",
       controlHolder: "bot",
-      controlBotId: target.botId,
+      controlBotId: null,
       busyBotName: "Ada",
       takeoverRequested: false,
       screenWidth: 1024,
@@ -1043,6 +1043,24 @@ describe("Managed Freefall browser sessions", () => {
     },
   );
 
+  it("stops the run if the browser leaves the site before dispatch, even if it returns", async () => {
+    const h = managed();
+    await h.open();
+    h.mocks.browserSnapshot.mockResolvedValueOnce({
+      url: "https://other.example.test",
+      title: "Other",
+      tree: "",
+      elements: [{ ref: "e12", name: "Invia", topLevel: true, role: "button" }],
+    });
+    expect(await h.resume()).toMatchObject({ stopped: true, uncertain: false });
+    h.freefallRules.add(rule);
+    const fresh = h.context();
+    await applyTool(fresh, "browser_snapshot", {}, "look-again");
+    expect(await applyTool(fresh, "browser_act", click, "again")).toHaveProperty("error");
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
+  });
+
   it("does not use a revoked permission between preview and execution", async () => {
     const h = managed();
     h.freefallRules.add(rule);
@@ -1106,6 +1124,35 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.pausedMessages).toEqual([]);
     expect(h.mocks.browserAct).not.toHaveBeenCalled();
     expect(h.mocks.sandboxAct).not.toHaveBeenCalled();
+  });
+
+  it("binds the screen lease to this run and the current bot assignment before reading a frame", async () => {
+    const h = managed();
+    h.ctx.context.screenLeaseId = "other-run:1";
+    await h.open();
+    expect(h.actions).toEqual([]);
+    expect(h.pausedMessages).toEqual([]);
+    const bound = managed();
+    await bound.open();
+    expect(bound.prisma.computer.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: "comp-1",
+          spaceId: target.spaceId,
+          controlLeaseId: null,
+          controlUserId: null,
+          OR: [{ controlBotId: null }, { controlBotId: target.botId }],
+          executionLeases: {
+            some: {
+              runId: "run-1",
+              botId: target.botId,
+              fence: 1,
+              expiresAt: { gt: expect.any(Date) },
+            },
+          },
+        }),
+      }),
+    );
   });
 });
 

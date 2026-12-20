@@ -49,4 +49,4 @@ La preparazione dei pacchetti verifica gli archivi e usa i testi inclusi nelle v
 
 Il computer personale include [CPython 3.13.18, distribuzione del 24 novembre 2026](https://github.com/astral-sh/python-build-standalone/releases/tag/20261124). Il file degli avvisi riporta la licenza dell'interprete installato e i [testi del rilascio](https://github.com/astral-sh/python-build-standalone/tree/48d61fcd7d85d7013b95576f62f779008c316a63) per le librerie della piattaforma. La preparazione esclude gli strumenti di installazione, Tk e il modulo Berkeley DB.
 
-Il computer del bot usa Python e i pacchetti di sistema dell'immagine Debian. I relativi avvisi rimangono in `/usr/share/doc/` e le licenze comuni in `/usr/share/common-licenses/`. La raccolta comprende anche gli avvisi di PyGObject, AT-SPI, XInput e delle librerie X11 incluse con Pillow per Linux.
+Il computer del bot usa Python e i pacchetti di sistema dell'immagine Debian. I relativi avvisi rimangono in `/usr/share/doc/` e le licenze comuni in `/usr/share/common-licenses/`. La raccolta comprende anche gli avvisi di PyGObject, AT-SPI, XInput, Python Xlib e delle librerie X11 incluse con Pillow per Linux.
