@@ -1,6 +1,6 @@
 # Map of Secondfire
 
-Secondfire uses Rakazo as its base. The APIs mount Koala features from `packages/koala-pilot`. `packages/koala-brand` holds shared assets, drawings and copy. `apps/koala-pilot` holds web pages, the preset and package checks. Electron hosts the same web renderer. Expo reuses the contracts and the shared logic and keeps the native Koala components in the files listed below. Exact follows its own instructions and stays out of the functional changes in this map.
+Secondfire uses Rakazo as its base. The APIs mount Secondfire features from `packages/koala-pilot`. `packages/koala-brand` holds shared assets, drawings and copy. `apps/koala-pilot` holds web pages, the preset and package checks. Electron hosts the same web renderer. Expo reuses the contracts and the shared logic and keeps the native Koala components in the files listed below. Exact follows its own instructions and stays out of the functional changes in this map.
 
 The commit in [UPSTREAM](UPSTREAM) is the last Rakazo base already merged. [ORIGINALE](ORIGINALE) links to the same file. Paths in this map start at the Git root. The references `wiki/decisioni.md` and `wiki/aggiornamenti-rakazo.md` live in the separate Koala Manager wiki.
 
@@ -32,7 +32,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
+- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `command-lab` — Computer command preview
@@ -127,6 +127,67 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/adapters/src/runs/assembly/run-context.ts`, `packages/adapters/src/runs/tools/run-tools-computer.ts`, `packages/adapters/src/runs/tools/run-tool-gate.ts`, `packages/adapters/src/approvals/approval-ask.ts` and `packages/adapters/src/approvals/approval-expiry.ts` — Remember page element labels for plain-Italian proposal titles, gate mutating remote computer tools behind explicit Confirm / Always allow / Stop proposals with 10-minute expiry when Freefall is enabled (skipping proposals when a per-user per-bot standing rule exists on clean owner-started runs with permanent approvals allowed), and return stopped/expired tool results that block self-retries.
 - `apps/web/src/pages/shell/computers/computer-overlay.tsx`, `computer-overlay.test.tsx`, `computer-panel.tsx`, `apps/web/src/components/messages/AskCard.tsx`, `apps/web/src/components/settings/ApprovalRulesSettings.tsx`, `apps/web/src/lib/query/space-changes.ts` and `apps/web/src/pages/Shell.tsx` — Mount the desktop command bar, side-panel proposal strip and Approvals revocation list, refresh Freefall rules on preferences notifications, render chat proposals with Waiting for you / Confirm / Always allow / Stop, wire `threads.answer` and confirmed execution, and test alongside manual control.
 - `apps/mobile/app/computer.tsx`, `apps/mobile/lib/computers/computer-screen.test.tsx`, `apps/mobile/lib/cards/ask-action-label.ts`, `apps/mobile/lib/api/roster-signals.ts`, `apps/mobile/components/cards/SettledApprovalRow.tsx`, `apps/mobile/components/cards/AskTitle.tsx`, `apps/mobile/components/cards/AskActions.tsx` and `apps/mobile/components/thread/message-bubble.tsx` — Mount the native mobile command preview bar and inline proposal card, refresh Freefall rules on preferences notifications, render chat proposals with Waiting for you / Confirm / Always allow / Stop, and test confirmation, immediate Stop, reload persistence, and bot-switch reset. English and Italian messages use the Secondfire catalog under [translations](#translations--italian).
+
+## `website` — Secondfire website
+
+The Italian homepage at `/` and English homepage at `/en/` open on a fictional industrial distributor's work queue. Visitors can compare invoices with purchase orders, plan dispatches, prepare quotes and draft customer replies. They can inspect a handoff, check a document, try a decision or replay a scripted example. The phone and the customer task share the same draft. The annual comparison uses editable costs for the same scope of work. The quarter-cost target is an illustrative scenario. Both annual amounts are assumptions. The draft at `/prezzi/` and `/en/pricing/` compares self-hosting with two proposed managed options. It separates platform and service costs from setup, supervision and model use. Self-hosting without a software subscription depends on the Apache 2.0 source release. The header uses localized section metadata for links, page titles and language switching at all widths.
+
+**Activation.** Run `pnpm --filter @rakazo/www dev` or `pnpm --filter @rakazo/www build`. Set `WWW_LEGACY=1` on either command to use the original pages, guides, search and marketing integration. The same switch selects the original screenshot suite. The Secondfire gallery checks the shared light and dark themes and verifies that the approval options fit on the first screen. After the Secondfire build, run `node apps/www/scripts/website/offline.mjs apps/www/.tmp/preview` from the repository root to write `index.html`, `en.html`, `prezzi.html`, `pricing.html`, `download.html` and `en-download.html` in a fresh directory. These previews embed local files and share browser modules through an import map.
+
+**Downloads.** The navigation links to `/download/` and `/en/download/`. All five platforms and their status are visible without JavaScript. Keep internal packages and update feeds out of `downloads.ts`. Once public distribution is verified and approved, add the exact host to `approvedHosts` and set the entry to `public` with its HTTPS link, matching file type, architecture and version. The build rejects unapproved hosts, internal addresses, missing metadata and links on unpublished entries. Check keyboard navigation in both languages on the local server and in the offline preview.
+
+**Decision.** Separate Astro source and public directories keep the two builds independent. Both languages ship as static HTML. The demo hydrates on load and uses the app's chat cards, options, buttons and flame avatars. The queue, documents and responses are local simulations. No account, model or backend is needed. A visitor starts playback explicitly. Playback pauses during scrolling on browsers that support scrollend. The site follows system appearance and reduced motion preferences. The guided demo request dialog validates the email, previews the entries locally and clears them on close. It has no submission endpoint.
+
+**Hooks.** `apps/www/astro.config.mjs` selects the build and runs Pagefind only for the guide. `apps/www/playwright.config.ts` selects the screenshot directory and runs the new gallery in the foreground. `apps/www/package.json` and the matching importer in `pnpm-lock.yaml` link the existing workspace components, tokens, hooks and brand. The shared UI exports the static flame and the build publishes only the four selected artwork files.
+
+**Migrations.** None.
+
+**Checks.** `pnpm --filter @rakazo/www build`, `pnpm --filter @rakazo/www check`, `node --import tsx --test apps/www/src/*.test.ts apps/www/src/website/*.test.ts` and `pnpm --filter @rakazo/www e2e`.
+
+### Koala files
+
+- `apps/www/scripts/website/config.ts`
+- `apps/www/scripts/website/e2e/costs.spec.ts`
+- `apps/www/scripts/website/e2e/demo.spec.ts`
+- `apps/www/scripts/website/e2e/downloads.spec.ts`
+- `apps/www/scripts/website/e2e/homepage-screenshots.spec.ts`
+- `apps/www/scripts/website/e2e/trial.spec.ts`
+- `apps/www/scripts/website/edition.ts`
+- `apps/www/scripts/website/offline.mjs`
+- `apps/www/scripts/website/servo.py`
+- `apps/www/src/website/ClosingAction.astro`
+- `apps/www/src/website/CostTarget.astro`
+- `apps/www/src/website/Estimate.astro`
+- `apps/www/src/website/Layout.astro`
+- `apps/www/src/website/Pricing.astro`
+- `apps/www/src/website/content.config.ts`
+- `apps/www/src/website/copy.ts`
+- `apps/www/src/website/demo/Chat.tsx`
+- `apps/www/src/website/demo/Computer.tsx`
+- `apps/www/src/website/demo/Demo.tsx`
+- `apps/www/src/website/demo/HandsOn.tsx`
+- `apps/www/src/website/demo/Identity.tsx`
+- `apps/www/src/website/demo/Workspace.tsx`
+- `apps/www/src/website/demo/computer.css`
+- `apps/www/src/website/demo/demo.css`
+- `apps/www/src/website/demo/hands-on.css`
+- `apps/www/src/website/demo/intent.ts`
+- `apps/www/src/website/demo/labels.ts`
+- `apps/www/src/website/demo/playback.ts`
+- `apps/www/src/website/demo/scenes.ts`
+- `apps/www/src/website/downloads.test.ts`
+- `apps/www/src/website/downloads.ts`
+- `apps/www/src/website/estimate.css`
+- `apps/www/src/website/estimate.test.ts`
+- `apps/www/src/website/estimate.ts`
+- `apps/www/src/website/pages/[...language].astro`
+- `apps/www/src/website/pages/[...language]/download.astro`
+- `apps/www/src/website/pages/en/pricing.astro`
+- `apps/www/src/website/pages/prezzi.astro`
+- `apps/www/src/website/pages/robots.txt.ts`
+- `apps/www/src/website/pricing.ts`
+- `apps/www/src/website/servo.webp`
+- `apps/www/src/website/website.css`
 
 ## `agent-desktop` — Linux agent desktop
 
@@ -1650,6 +1711,7 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `SETUP_PROMPT.md`                                                                    | `brand`                 | The text blocks are copied verbatim into agent prompts.                                                                                               |
 | `apps/cli/package.json`                                                              | `brand`                 | JSON has no comments. Keep the published package and binary names.                                                                                    |
 | `apps/exact/app.json`                                                                | `brand`                 | JSON has no comments. Only the alpha display names change.                                                                                            |
+| `apps/www/package.json`                                                              | `website`               | JSON has no comments. Link website UI packages and run search only in the guide build.                                                                |
 | `apps/www/public/site.webmanifest`                                                   | `brand`                 | JSON has no comments. Name the installed site and declare the full-bleed icons.                                                                       |
 | `apps/www/vercel.json`                                                               | `brand`                 | JSON has no comments. Use the product domain for published links.                                                                                     |
 | `server.json`                                                                        | `brand`                 | JSON has no comments. Keep the MCP registry identifier.                                                                                               |

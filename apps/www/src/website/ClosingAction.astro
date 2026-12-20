@@ -1,0 +1,234 @@
+---
+import { type Language, page } from "./copy";
+import { labels } from "./demo/labels";
+
+interface Props { language: Language }
+const { language } = Astro.props;
+const copy = page[language].trial;
+const { close, edit } = labels[language];
+---
+<button type="button" class="action" id="open-trial" data-open-trial aria-haspopup="dialog" aria-controls="trial" aria-describedby="trial-preview">
+  {copy.action}<span aria-hidden="true">→</span>
+</button>
+<dialog id="trial" aria-labelledby="trial-title" aria-describedby="trial-preview trial-notice" closedby="any">
+  <header>
+    <div>
+      <strong id="trial-preview">{copy.preview}</strong>
+      <h2 id="trial-title" tabindex="-1" data-summary={copy.summary}>{copy.title}</h2>
+    </div>
+    <button type="button" class="dismiss" aria-label={close}>
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+        <path d="M6 6l12 12M6 18 18 6" />
+      </svg>
+    </button>
+  </header>
+  <div id="trial-notice" data-unsent={copy.unsent}>{copy.notice}</div>
+  <form method="dialog" autocomplete="off" novalidate>
+    <div>
+      <label for="trial-email">{copy.email}</label>
+      <input id="trial-email" type="email" required maxlength="254" spellcheck="false" autocapitalize="none" />
+      <div id="trial-error" role="alert" hidden>{copy.invalid}</div>
+    </div>
+    <div>
+      <label for="trial-company">{copy.company} <span>{copy.optional}</span></label>
+      <input id="trial-company" type="text" maxlength="100" spellcheck="false" />
+    </div>
+    <div>
+      <label for="trial-job">{copy.job}</label>
+      <select id="trial-job">
+        {copy.jobs.map((job) => <option>{job}</option>)}
+      </select>
+    </div>
+    <button class="primary" type="submit">{copy.review}</button>
+  </form>
+  <div id="trial-summary" hidden>
+    <dl>
+      <div><dt>{copy.email}</dt><dd id="review-email"></dd></div>
+      <div><dt>{copy.company}</dt><dd id="review-company"></dd></div>
+      <div><dt>{copy.task}</dt><dd id="review-job"></dd></div>
+    </dl>
+    <div class="buttons">
+      <button type="button" class="edit">{edit}</button>
+      <button type="button" class="primary">{close}</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  let trigger: HTMLButtonElement;
+  const dialog = document.querySelector<HTMLDialogElement>("#trial")!;
+  const form = dialog.querySelector("form")!;
+  const title = dialog.querySelector("h2")!;
+  const notice = dialog.querySelector<HTMLElement>("#trial-notice")!;
+  const heading = title.textContent;
+  const instruction = notice.textContent;
+  const email = form.querySelector<HTMLInputElement>("#trial-email")!;
+  const company = form.querySelector<HTMLInputElement>("#trial-company")!;
+  const job = form.querySelector("select")!;
+  const error = form.querySelector<HTMLElement>("#trial-error")!;
+  const summary = dialog.querySelector<HTMLElement>("#trial-summary")!;
+  const contact = summary.querySelector("#review-email")!;
+  const business = summary.querySelector("#review-company")!;
+  const task = summary.querySelector("#review-job")!;
+
+  function review(show: boolean) {
+    title.textContent = show ? title.dataset.summary! : heading;
+    notice.textContent = show ? notice.dataset.unsent! : instruction;
+    form.hidden = show;
+    summary.hidden = !show;
+    dialog.scrollTop = 0;
+  }
+  function clearError() {
+    email.removeAttribute("aria-invalid");
+    email.removeAttribute("aria-describedby");
+    error.hidden = true;
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-open-trial]")) {
+    button.addEventListener("click", () => {
+      trigger = button;
+      dialog.showModal();
+    });
+  }
+  email.addEventListener("input", clearError);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!email.validity.valid) {
+      error.hidden = false;
+      email.setAttribute("aria-invalid", "true");
+      email.setAttribute("aria-describedby", error.id);
+      email.focus();
+      return;
+    }
+    contact.textContent = email.value;
+    business.textContent = company.value.trim();
+    business.parentElement!.hidden = !business.textContent;
+    task.textContent = job.value;
+    review(true);
+    title.focus();
+  });
+  summary.querySelector(".edit")!.addEventListener("click", () => {
+    review(false);
+    email.focus();
+  });
+  for (const button of dialog.querySelectorAll(".dismiss, #trial-summary .primary")) {
+    button.addEventListener("click", () => dialog.close());
+  }
+  dialog.addEventListener("close", () => {
+    form.reset();
+    clearError();
+    contact.textContent = "";
+    business.textContent = "";
+    task.textContent = "";
+    review(false);
+    trigger.focus({ preventScroll: true });
+  });
+</script>
+
+<style>
+  :global(body:has(#trial[open])) {
+    overflow: hidden;
+  }
+  dialog {
+    width: min(460px, 100% - 24px);
+    max-width: none;
+    max-height: calc(100dvh - 24px);
+    overscroll-behavior: contain;
+    margin: auto;
+    padding: clamp(20px, 5vw, 32px);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  dialog::backdrop {
+    background: #070914ad;
+  }
+  header, .buttons {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  strong {
+    color: var(--deep);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  h2 {
+    margin-top: 6px;
+    font-size: clamp(29px, 7vw, 36px);
+  }
+  .dismiss {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    margin: -8px -8px 0 0;
+  }
+  .dismiss:hover, .edit:hover {
+    background: var(--wash);
+  }
+  #trial-notice {
+    text-wrap: pretty;
+    color: var(--copy);
+    margin: 14px 0 22px;
+    line-height: 1.45;
+    font-size: 16px;
+  }
+  form:not([hidden]), dl {
+    display: grid;
+    gap: 18px;
+  }
+  label, dt {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  label span, dt {
+    color: var(--copy);
+    font-weight: 400;
+  }
+  input, select {
+    width: 100%;
+    min-height: 46px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--paper);
+    border: 1px solid color-mix(in srgb, var(--ink) 48%, var(--surface));
+    font-size: 16px;
+  }
+  /* WebKit can ignore min-height on a native picker. */
+  select {
+    height: 2.875em;
+  }
+  #trial-error {
+    color: var(--destructive);
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  input[aria-invalid] {
+    border-color: var(--destructive);
+  }
+  dd {
+    overflow-wrap: anywhere;
+  }
+  .buttons {
+    margin-top: 24px;
+  }
+  .primary, .edit {
+    flex: 1;
+    min-height: 48px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .primary {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .primary:hover {
+    background: var(--deep);
+  }
+</style>

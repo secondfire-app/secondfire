@@ -1,0 +1,95 @@
+---
+import { BRAND_LOGOS, WORDMARK_SVG_PATH } from "../brand";
+import { type Language, page } from "./copy";
+import font from "../../public/fonts/aeonik-medium.woff?url";
+import "./website.css";
+
+interface Props {
+  language: Language;
+  current?: keyof typeof page.it.sections;
+}
+
+const { language, current } = Astro.props;
+const copy = page[language];
+const home = language === "it" ? "/" : "/en/";
+const section = current && copy.sections[current];
+const prefix = section ? home : "";
+const italian = new URL(current ? page.it.sections[current].path : "/", Astro.site);
+const english = new URL(current ? page.en.sections[current].path : "/en/", Astro.site);
+const title = section ? section.label + " | Secondfire" : copy.title;
+const description = section?.description ?? copy.description;
+const url = language === "it" ? italian : english;
+const dark = "(prefers-color-scheme: dark)";
+---
+<!doctype html>
+<html lang={language} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media={dark} content="#0f1115" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7f9" />
+    <script is:inline>
+      const theme = matchMedia("(prefers-color-scheme: dark)");
+      function setTheme() {
+        document.documentElement.dataset.theme = theme.matches ? "dark" : "light";
+      }
+      setTheme();
+      theme.addEventListener("change", setTheme);
+    </script>
+    <noscript>
+      <style is:inline>
+        .mast .header-trial, #open-trial { display: none; }
+        .mast.wrap { grid-template-columns: minmax(0, 1fr) auto; }
+      </style>
+    </noscript>
+    <title>{title}</title>
+    <link rel="preload" href={font} as="font" type="font/woff" crossorigin />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="alternate" hreflang="it" href={italian} />
+    <link rel="alternate" hreflang="en" href={english} />
+    <link rel="alternate" hreflang="x-default" href={italian} />
+    <link rel="icon" type="image/svg+xml" href="/secondfire/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={new URL("/secondfire/og-image.png", Astro.site)} />
+  </head>
+  <body id="top">
+    <a class="skip" href={current ? "#" + current : "#team"}>{copy.skip}</a>
+    <header class="mast wrap">
+      <a class="brand" href={section ? home : "#top"}>
+        <picture>
+          <source media={dark} srcset={BRAND_LOGOS[1].file} />
+          <img src={WORDMARK_SVG_PATH} width="174" height="30" alt="Secondfire" />
+        </picture>
+      </a>
+      <nav class="links" aria-label={copy.menu}>
+        <a href={prefix + "#demo"}>{copy.demo}</a>
+        <a class="secondary" href={prefix + "#control"}>{copy.controls}</a>
+        <a href={prefix + "#savings"}>{copy.savings}</a>
+        {Object.values(copy.sections).map(item => (
+          <a href={item.path} aria-current={section === item ? "page" : undefined}>{item.label}</a>
+        ))}
+        <a class="secondary" href={prefix + "#story"}>{copy.why}</a>
+      </nav>
+      <nav class="language" aria-label={copy.language}>
+        <a href={italian.pathname} lang="it" aria-label="Italiano" aria-current={language === "it" ? "page" : undefined}>IT</a>
+        <a href={english.pathname} lang="en" aria-label="English" aria-current={language === "en" ? "page" : undefined}>EN</a>
+      </nav>
+      {!section && <button type="button" class="header-trial" data-open-trial aria-controls="trial" aria-haspopup="dialog" aria-describedby="trial-preview">
+        {copy.trial.short}<span aria-hidden="true">↗</span>
+      </button>}
+    </header>
+    <main><slot /></main>
+    <footer class="wrap">
+      <picture>
+        <source media={dark} srcset={BRAND_LOGOS[1].file} />
+        <img src={WORDMARK_SVG_PATH} width="147" height="25" alt="Secondfire" />
+      </picture>
+      <a href="#top">{copy.top} <span aria-hidden="true">↑</span></a>
+    </footer>
+  </body>
+</html>

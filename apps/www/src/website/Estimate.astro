@@ -1,0 +1,145 @@
+---
+import { type Language, page } from "./copy";
+import { estimate, example } from "./estimate";
+import "./estimate.css";
+
+interface Props { language: Language }
+const { language } = Astro.props;
+const copy = page[language].costs;
+const initial = estimate(example.current, example.proposed, language);
+---
+<section id="savings" class="estimate" aria-labelledby="advantage">
+  <div class="wrap split">
+    <div class="explanation">
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h2 id="advantage">{copy.heading}</h2>
+      <p>{copy.detail}</p>
+      <p>{copy.scope}</p>
+      <p><a class="pricing-link" href={page[language].sections.pricing.path}>{page[language].pricingLink}</a></p>
+    </div>
+    <div class="calculator">
+      <fieldset aria-describedby="estimate-note">
+        <legend class="sr-only">{copy.basis}</legend>
+        {(["current", "proposed"] as const).map((id) =>
+          <div class="cost-row">
+            <label for={id}>{copy[id]}</label>
+            <div class="amount">
+              <span aria-hidden="true">€</span>
+              <input
+                id={id} type="text" inputmode="numeric" autocomplete="off"
+                value={initial.entry[id]} spellcheck="false"
+                aria-describedby={id === "proposed" ? "included" : undefined}
+              />
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M14 5l5 5m-16 11 5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16Z"/>
+              </svg>
+            </div>
+            <div class="bar" aria-hidden="true"><div id={`bar-${id}`} style={`transform:scaleX(${initial.scale[id]})`}></div></div>
+            <p class="input-error" role="alert" id={`error-${id}`} hidden></p>
+          </div>
+        )}
+      </fieldset>
+      <p id="included">{copy.included}</p>
+      <div class="balance" role="status" aria-atomic="true">
+        <p id="balance-label">{copy.less}</p>
+        <div>
+          <strong id="balance-value">{initial.value}</strong>
+          <span id="balance-rate">{initial.rate}</span>
+        </div>
+      </div>
+      <div class="estimate-bottom">
+        <p id="estimate-note">{copy.assumption}</p>
+        <button type="button" class="reset-costs">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6 M3 10a9 9 0 1 1 2 8"/></svg>
+          {copy.reset}
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  import { page } from "./copy";
+  import { estimate, example, parseCost } from "./estimate";
+
+  const language = document.documentElement.lang === "it" ? "it" : "en";
+  const text = page[language];
+  const copy = text.costs;
+  const target = document.querySelector<HTMLElement>(".target")!;
+  const fields = {
+    current: document.querySelector<HTMLInputElement>("#current")!,
+    proposed: document.querySelector<HTMLInputElement>("#proposed")!,
+  };
+  const keys = ["current", "proposed"] as const;
+  type Field = typeof keys[number];
+
+  function write(id: string, value: string) {
+    document.getElementById(id)!.textContent = value;
+  }
+  function amount(id: Field) {
+    const field = fields[id];
+    const error = document.getElementById(`error-${id}`)!;
+    const value = parseCost(field.value, language);
+    const invalid = value === undefined || (id === "current" && !value);
+    error.hidden = !invalid;
+    if (invalid) {
+      error.textContent = copy.range[id];
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", error.id);
+      return;
+    }
+    field.removeAttribute("aria-invalid");
+    if (id === "current") field.removeAttribute("aria-describedby");
+    else field.setAttribute("aria-describedby", "included");
+    return value;
+  }
+  function refresh(format?: Field) {
+    const current = amount("current");
+    const proposed = amount("proposed");
+    const result = current !== undefined && proposed !== undefined
+      ? estimate(current, proposed, language)
+      : undefined;
+    for (const id of keys) {
+      if (result && (format === id || fields[id] !== document.activeElement)) fields[id].value = result.entry[id];
+      document.getElementById(`bar-${id}`)!.style.transform = `scaleX(${result?.scale[id] ?? 0})`;
+      write(`target-${id}`, result?.[id] ?? "—");
+    }
+    if (!result) {
+      write("target-context", copy.invalid);
+      write("target-direction", text.compare);
+      write("target-value", "");
+      write("target-rate", "—");
+      target.removeAttribute("data-wide");
+      write("balance-label", copy.invalid);
+      write("balance-value", "—");
+      write("balance-rate", "");
+      return;
+    }
+    const original = current === example.current && proposed === example.proposed;
+    write("target-context", original ? `${text.goal} · ${text.quarter}` : text.adjusted);
+    write("target-direction", result.direction === "less" ? text.cheaper : result.direction === "more" ? text.dearer : text.equal);
+    write("target-value", result.value);
+    write("target-rate", result.rate);
+    target.toggleAttribute("data-wide", result.rate.length > 6 || result.value.length > 10);
+    write("balance-label", copy[result.direction]);
+    write("balance-value", result.value);
+    write("balance-rate", result.rate);
+  }
+  for (const id of keys) {
+    const field = fields[id];
+    field.addEventListener("input", () => refresh());
+    field.addEventListener("focus", () => {
+      const amount = parseCost(field.value, language);
+      if (amount !== undefined) field.value = String(amount);
+      field.select();
+    });
+    field.addEventListener("blur", () => refresh(id));
+    field.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") refresh(id);
+    });
+  }
+  document.querySelector(".reset-costs")!.addEventListener("click", () => {
+    for (const id of keys) fields[id].value = String(example[id]);
+    refresh();
+  });
+  refresh();
+</script>

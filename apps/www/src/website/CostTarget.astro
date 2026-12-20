@@ -1,0 +1,21 @@
+---
+import { type Language, page } from "./copy";
+import { estimate, example } from "./estimate";
+
+interface Props { language: Language }
+const { language } = Astro.props;
+const copy = page[language];
+const initial = estimate(example.current, example.proposed, language);
+---
+<a class="target" href="#savings">
+  <span class="target-label">
+    <span id="target-context">{copy.goal} · {copy.quarter}</span>
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14m0-14v14H5"/></svg>
+  </span>
+  <span class="target-result">
+    <strong id="target-rate">{initial.rate}</strong>
+    <span><b id="target-value">{initial.value}</b><span id="target-direction">{copy.cheaper}</span></span>
+  </span>
+  <span class="target-basis">{copy.example} · {copy.from} <span id="target-current">{initial.current}</span> {copy.to} <span id="target-proposed">{initial.proposed}</span></span>
+  <span class="sr-only">{copy.compare}</span>
+</a>

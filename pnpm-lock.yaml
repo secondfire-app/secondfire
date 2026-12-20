@@ -915,15 +915,24 @@ importers:
       '@astrojs/sitemap':
         specifier: 3.7.8
         version: 3.7.8
+      '@rakazo/chat-ui':
+        specifier: workspace:*
+        version: link:../../packages/chat-ui
       '@rakazo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       '@rakazo/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@rakazo/ui-tokens':
+        specifier: workspace:*
+        version: link:../../packages/ui-tokens
       '@rakazo/ui-web':
         specifier: workspace:*
         version: link:../../packages/ui-web
+      '@rakazo/web':
+        specifier: workspace:*
+        version: link:../web
       '@vercel/functions':
         specifier: 3.11.0
         version: 3.11.0(@aws-sdk/credential-provider-web-identity@3.973.0)(ws@8.23.2)
