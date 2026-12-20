@@ -2,8 +2,10 @@ import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import {
   applyMcpSourcePreset,
+  bindLedger, // SECONDFIRE: command-lab
   createPluginMarketplace,
   installsInPart,
+  isLedgerConfig, // SECONDFIRE: command-lab
   isTransientFetchError,
   paidServicesProviderId,
   pluginPreviewDto,
@@ -148,6 +150,10 @@ export function capabilitiesRoutes(ctx: RouterContext) {
           signal: params.signal ?? new AbortController().signal,
         })
       : undefined;
+    // SECONDFIRE: command-lab
+    const ledger = params.kind === "api" && isLedgerConfig(params.config);
+    if (ledger && stored)
+      params.config = bindLedger(actor, params.source, stored.id, params.config);
     const digest = `sha256:${createHash("sha256")
       .update(JSON.stringify({ kind: params.kind, source: params.source, config: params.config }))
       .digest("hex")}`;
@@ -169,7 +175,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
         data: {
           spaceId: actor.spaceId,
           userId: actor.userId,
-          allSpaces: true,
+          allSpaces: !ledger, // SECONDFIRE: command-lab
           kind: params.kind,
           name: params.name.trim(),
           source: params.source,
@@ -404,6 +410,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
         }
         if (input.kind === "api") {
           const prepared = await prepareApiInstall({
+            ledgerOwner: { prisma: deps.prisma, actor: context.actor }, // SECONDFIRE: command-lab
             source,
             config,
             credential,

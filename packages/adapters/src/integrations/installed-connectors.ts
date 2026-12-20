@@ -65,6 +65,8 @@ import {
   isUnavailableInstallCall,
   unavailableInstallError,
 } from "./installed-connector-unavailable.js";
+import type { ApiInstallInput, InstalledRow } from "./secondfire-ledger.js"; // SECONDFIRE: command-lab
+import { executeLedger, isLedgerConfig, ledgerTools, prepareLedger } from "./secondfire-ledger.js"; // SECONDFIRE: command-lab
 
 const ModelHeaderName = HeaderName.refine(
   (name) => !isSensitiveHeader(name),
@@ -134,15 +136,7 @@ export const ApiConfigSchema = z.object({
 });
 
 type ApiOperation = z.infer<typeof ApiOperationSchema>;
-type InstalledRow = {
-  id: string;
-  kind: string;
-  name: string;
-  source: string;
-  secretId: string | null;
-  config: unknown;
-};
-
+// SECONDFIRE: command-lab
 export type RemoteConnectorDependencies = RemoteTransportDependencies;
 type RemoteRequestPolicy = RemoteConnectorDependencies & RemoteUrlPolicy;
 
@@ -285,6 +279,9 @@ export class InstalledConnectorProvider implements ConnectorProvider {
         }));
       }
       if (install.kind === "api") {
+        // SECONDFIRE: command-lab
+        if (isLedgerConfig(install.config))
+          return await ledgerTools(this.prisma, install, context, catalogGroup);
         const config = ApiConfigSchema.parse(install.config);
         return config.operations.map((operation) => ({
           name: operation.name ?? operation.id,
@@ -358,6 +355,13 @@ export class InstalledConnectorProvider implements ConnectorProvider {
     });
     if (!install) {
       yield { type: "error", message: "Installed connector is unavailable" };
+      return;
+    }
+    if (install.kind === "api" && isLedgerConfig(install.config)) {
+      // SECONDFIRE: command-lab
+      const load = () => this.loadCredential(install, context);
+      const remote = await this.remoteFor(context);
+      yield await executeLedger(this.prisma, install, context, call, remote, load);
       return;
     }
     if (isUnavailableInstallCall(call.route?.toolName)) {
@@ -489,15 +493,11 @@ export async function verifyMcpInstall(input: {
   return { config, toolCount: tools.length };
 }
 
-export async function prepareApiInstall(input: {
-  source: string;
-  config: Record<string, unknown>;
-  credential?: string;
-  signal?: AbortSignal;
-  remote?: RemoteConnectorDependencies;
-  /** Loopback / LAN endpoint escape: operator-configured instance flag. */
-  allowPrivateEndpoint?: boolean;
-}): Promise<{ source: string; config: Record<string, unknown>; operationCount: number }> {
+// SECONDFIRE: command-lab
+export async function prepareApiInstall(
+  input: ApiInstallInput,
+): Promise<{ source: string; config: Record<string, unknown>; operationCount: number }> {
+  if (isLedgerConfig(input.config)) return prepareLedger(input); // SECONDFIRE: command-lab
   const auth = parseConnectorSetting(AuthSchema, input.config.auth);
   requireCredential(auth, input.credential);
   const headers = parseConnectorSetting(PublicHeadersSchema, input.config.headers);
