@@ -5,6 +5,7 @@ import importlib.metadata
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
@@ -78,9 +79,13 @@ def stage(destination, target, uv):
 
 def write_notices(destination):
     packages = list(importlib.metadata.distributions(path=[str(destination / "vendor")]))
+    found = {package.name.lower().replace("_", "-") for package in packages}
+    if found != SERVER_WHEELS or len(found) != len(packages):
+        raise ValueError("Unexpected Freefall distribution set")
     notices = ["Freefall 0.3.0", SOURCE, (destination / "Freefall-LICENSE.txt").read_text(encoding="utf-8")]
     for package in sorted(packages, key=lambda p: p.name.lower()):
-        notices.append(f"\n{package.name} {package.version}")
+        notices.extend([f"\n{package.name} {package.version}",
+                        f"https://pypi.org/project/{package.name}/{package.version}/"])
         files = [f for f in package.files or [] if re.match(
             r"^[^/]+\.dist-info/(licenses/.*|(?:licen[cs]e|notice|copying|authors)[^/]*)$",
             str(f), re.I,
@@ -88,8 +93,26 @@ def write_notices(destination):
         if not files:
             raise ValueError(f"Missing dependency notice for {package.name}")
         for path in files:
-            notices.append(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            if not text.strip():
+                raise ValueError(f"Empty dependency notice for {package.name}")
+            notices.append(text)
+    notices.append("This software is based in part on the work of the Independent JPEG Group.\n"
+                   "Portions of this software are copyright © 1996–2002, 2006 The FreeType Project "
+                   "(www.freetype.org). "
+                   "All rights reserved.")
     (destination / "THIRD-PARTY-NOTICES.txt").write_text("\n".join(notices), encoding="utf-8")
+
+
+def bot_notices(destination):
+    # The system packages and their common license texts remain installed in the image.
+    # Include the X11 libraries Pillow carries separately in its Linux wheels.
+    packages = [f"python{sys.version_info.major}.{sys.version_info.minor}", "python3-gi",
+                "at-spi2-core", "gir1.2-atspi-2.0", "xinput", "libxau6", "libxcb1"]
+    with (destination / "THIRD-PARTY-NOTICES.txt").open("a", encoding="utf-8") as file:
+        for package in packages:
+            path = Path("/usr/share/doc") / package / "copyright"
+            file.write(f"\n{package} ({path})\n{path.read_text(encoding='utf-8')}\n")
 
 
 if __name__ == "__main__":
@@ -99,3 +122,4 @@ if __name__ == "__main__":
     parser.add_argument("--uv", default="uv")
     args = parser.parse_args()
     stage(args.destination, args.target, args.uv)
+    bot_notices(args.destination)

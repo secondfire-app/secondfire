@@ -1,5 +1,7 @@
 # Freefall in Secondfire
 
+[Licenza MIT di Freefall e avvisi delle dipendenze](secondfire-freefall-notices.md)
+
 ## Ambiente di prova
 
 Il motore ufficiale [Freefall 0.3.0](https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0) lavora sul computer che esegue il gesto. La prova copre l'apertura reversibile della scheda di un documento inventato. Usare soltanto l'applicazione di prova e computer dedicati. Non usare dati, siti o credenziali aziendali. Un'applicazione che dichiara di aprire una scheda potrebbe eseguire altro codice. La verifica del risultato non annulla un'azione.

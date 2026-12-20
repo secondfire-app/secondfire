@@ -19,6 +19,10 @@ from stage import PLATFORMS, download, stage
 # Same CPython release as the official Freefall 0.3.0 Mac package.
 PYTHON = "3.13.18"
 RELEASE = "20261124"
+# License paths from PYTHON.json in the six matching full distributions. The
+# stripped archives omit the licenses directory. Pin its source to the same release.
+NOTICE_REVISION = "48d61fcd7d85d7013b95576f62f779008c316a63"
+NOTICE_DIGEST = "ca344c08ea7717d1b81fc915f4545098e0c60483137dbc47ce3c3588389e53dc"
 CHECKSUMS = {
     "darwin-arm64": "296f0903cccda15a5c9d3d8393cd2204718aeffd9b095a00f812d75c7b1c0967",
     "darwin-x64": "bb16e167ec9e38368118ce3e43ba2c7852fea2cdba16e1852555a8997747f78a",
@@ -68,6 +72,8 @@ def runtime_file(entry, directory):
         return None
     if re.match(r"python/(lib|DLLs)/(lib)?(tk|tcl|itcl|thread|pkgconfig|_tkinter)", name):
         return None
+    if re.match(r"python/lib/python3.13/lib-dynload/_(dbm|tkinter)\.", name):
+        return None
     if re.match(r"python/(lib/python3.13|Lib)/(site-packages|ensurepip|test|idlelib|tkinter|turtledemo|config-[^/]+)(/|$)", name):
         return None
     return tarfile.data_filter(entry, directory)
@@ -90,11 +96,37 @@ def runtime(work, root, target):
     return exe
 
 
+def runtime_notices(work, root, target):
+    archive = work / "notices.tar.gz"
+    url = f"https://codeload.github.com/astral-sh/python-build-standalone/tar.gz/{NOTICE_REVISION}"
+    download(url, NOTICE_DIGEST, archive)
+    names = ["cpython", "bzip2", "libffi", "liblzma", "libuuid", "openssl-3", "sqlite", "zlib", "expat"]
+    if not target.startswith("win32"):
+        names.extend(["libedit", "mpdecimal", "ncurses", "zlib-ng"])
+    if target.startswith("linux"):
+        names.extend(["libXau", "libxcb"])  # Pillow
+    installed = root / "python" / ("LICENSE.txt" if target.startswith("win32") else "lib/python3.13/LICENSE.txt")
+    with tarfile.open(archive, "r:gz") as bundle, (root / "THIRD-PARTY-NOTICES.txt").open(
+        "a", encoding="utf-8",
+    ) as file:
+        file.write(f"\nCPython {PYTHON} ({target})\n"
+                   f"https://github.com/astral-sh/python-build-standalone/releases/tag/{RELEASE}\n"
+                   f"{installed.read_text(encoding='utf-8')}\n")
+        for name in names:
+            path = f"python-build-standalone-{NOTICE_REVISION}/LICENSE.{name}.txt"
+            with bundle.extractfile(path) as source:
+                text = source.read().decode("utf-8")
+            if not text.strip():
+                raise ValueError(f"Empty license for {name}")
+            file.write(f"\n{name}\n{text}\n")
+
+
 def prepare(root, target):
     with tempfile.TemporaryDirectory() as work:
         temp = Path(work)
         stage(root, target, str(build_tool(temp)))
         exe = runtime(temp, root, target)
+        runtime_notices(temp, root, target)
         for file in ("target.js", "bridge.py"):
             shutil.copyfile(ENGINE / file, root / file)
         for file in ("record.html", "panel.js"):

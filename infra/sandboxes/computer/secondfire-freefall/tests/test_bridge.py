@@ -1,11 +1,13 @@
 """Offline boundary tests against the staged v0.3.0 server and hostile v1 transcripts."""
 import base64
+import importlib.metadata
 import json
 import socket
 import sys
 import tempfile
 import unittest
 from io import BytesIO
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 # The runner supplies the exact staged runtime directory, even from a source checkout.
@@ -25,6 +27,33 @@ class Wire:
 
     async def send(self, raw):
         self.sent.append(json.loads(raw))
+
+
+class NoticeTest(unittest.TestCase):
+    def test_notices_cover_the_runtime_that_will_run(self):
+        root = Path(bridge.__file__).resolve().parent
+        notice = (root / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
+        mit = (root / "Freefall-LICENSE.txt").read_text(encoding="utf-8")
+        self.assertIn("Copyright (c) 2026 Freefall contributors", mit)
+        self.assertIn(mit, notice)
+        packages = list(importlib.metadata.distributions(path=[str(root / "vendor")]))
+        self.assertEqual(len(packages), 10)
+        for package in packages:
+            self.assertIn(f"{package.name} {package.version}", notice)
+            texts = [path for path in package.files if path.name.lower().startswith("license")]
+            self.assertTrue(texts, package.name)
+            for path in texts:
+                self.assertIn(path.read_text(encoding="utf-8"), notice)
+        if (root / "python").is_dir():
+            self.assertIn("CPython 3.13", notice)
+            self.assertIn("openssl-3", notice)
+            license_file = next((root / "python").rglob("LICENSE.txt"))
+            self.assertIn(license_file.read_text(encoding="utf-8"), notice)
+            self.assertFalse(any((root / "python").rglob("_tkinter.*")))
+            self.assertFalse(any((root / "python").rglob("_dbm.*")))
+        else:
+            for name in ("python3-gi", "at-spi2-core", "xinput", "libxau6", "libxcb1"):
+                self.assertIn(f"/usr/share/doc/{name}/copyright", notice)
 
 
 class SessionTest(unittest.IsolatedAsyncioTestCase):

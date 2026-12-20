@@ -47,6 +47,8 @@ The official engine proposes a single, reversible document disclosure in an enro
 
 **Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. Only a verified server result can report success. The private WebSocket and image never reach the phone.
 
+**Attribution.** Both packages ship the upstream MIT license and a collection of the actual wheel and runtime notices. The desktop Help menu reveals the local file. The offline protocol suite checks those notices against the installed files.
+
 **Tests.** `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts`. The guide also covers the migrated database, offline Xvfb image and the isolated Electron window. Run `pnpm exec vitest run apps/desktop/src/main/freefall/access.test.ts apps/desktop/src/main/this-computer/host-computer.test.ts` for personal device checks and `pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx` for cards and results.
 
 ### Koala files
@@ -58,10 +60,12 @@ The official engine proposes a single, reversible document disclosure in an enro
 - `apps/desktop/freefall/verify-window.mjs`
 - `apps/desktop/src/main/freefall/access.test.ts`
 - `apps/desktop/src/main/freefall/access.ts`
+- `apps/desktop/src/main/freefall/notices.ts`
 - `apps/desktop/src/main/freefall/protocol.ts`
 - `apps/desktop/src/main/freefall/window.ts`
 - `apps/mobile/lib/computers/secondfire-engine-cases.ts`
 - `docs/secondfire-freefall.md`
+- `docs/secondfire-freefall-notices.md`
 - `infra/sandboxes/computer/secondfire-freefall/bridge.py`
 - `infra/sandboxes/computer/secondfire-freefall/page_host.py`
 - `infra/sandboxes/computer/secondfire-freefall/stage.py`
