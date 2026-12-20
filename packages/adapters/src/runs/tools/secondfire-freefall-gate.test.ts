@@ -1301,10 +1301,12 @@ describe("Freefall real-bot computer action proposals", () => {
 
   it.each([
     { name: "open_path", args: { path: "https://example.com" } },
+    { name: "open_path", args: { path: "notes.html" } },
     { name: "launch_app", args: { application: "Chromium" } },
+    { name: "launch_app", args: { application: "Viewer" } },
     { name: "computer_observe", args: {} },
     { name: "computer_act", args: { actions: [{ kind: "key", key: "Return" }] } },
-  ])("counts a browser seen through $name as web", async ({ name, args }) => {
+  ])("counts a browser seen through $name as web with $args", async ({ name, args }) => {
     const h = createHarness();
     const ctx = h.makeCtx();
     h.freefallRules.add(`space-1:user-1:bot-1:${name}:`);

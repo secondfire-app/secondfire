@@ -18,6 +18,10 @@ function browserApplication(name: unknown): boolean {
   return typeof name === "string" && browserPattern.test(name);
 }
 
+function opensUrl(uri: unknown): boolean {
+  return typeof uri === "string" && URL.canParse(uri);
+}
+
 // Called for every outside read, including ones without a tool name. Unknown sources
 // always block both kinds of standing permission. Only the bot's own tools can be local.
 export function freefallReadKind(
@@ -31,6 +35,12 @@ export function freefallReadKind(
     case "shell":
       return "local";
     case "computer_act":
+      if (
+        Array.isArray(args?.actions) &&
+        args.actions.some((step) => isRecord(step) && step.kind === "focus" && opensUrl(step.uri))
+      )
+        return "web";
+      return browserWindow(result) ? "web" : "local";
     case "computer_observe":
       return browserWindow(result) ? "web" : "local";
     case "browser_navigate":
@@ -40,11 +50,14 @@ export function freefallReadKind(
     case "web_search":
       return "web";
     case "open_path":
-      if (typeof args?.path === "string") return URL.canParse(args.path) ? "web" : "local";
+      if (typeof args?.path === "string")
+        return URL.canParse(args.path) || browserWindow(result) ? "web" : "local";
       break;
     case "launch_app":
       if (typeof args?.application === "string")
-        return browserApplication(args.application) ? "web" : "local";
+        return browserApplication(args.application) || opensUrl(args.uri) || browserWindow(result)
+          ? "web"
+          : "local";
       break;
   }
   return "other";

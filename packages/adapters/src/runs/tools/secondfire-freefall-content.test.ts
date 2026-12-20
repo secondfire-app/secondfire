@@ -40,6 +40,28 @@ it.each(["Epiphany", "Falkon", "Midori", "Konqueror", "LibreWolf", "Waterfox", "
   },
 );
 
+it("counts a launch URI as web even when the application is unknown", () => {
+  expect(
+    freefallReadKind("launch_app", {}, { application: "Viewer", uri: "https://example.test" }),
+  ).toBe("web");
+});
+
+it("counts a focus URI anywhere in a desktop action batch even without a screenshot", () => {
+  expect(
+    freefallReadKind(
+      "computer_act",
+      { completed: 2 },
+      {
+        actions: [
+          { kind: "key", key: "Return" },
+          { kind: "focus", application: "Viewer", uri: "https://example.test" },
+        ],
+        observe: false,
+      },
+    ),
+  ).toBe("web");
+});
+
 it("keeps shell output local regardless of the command or its output", () => {
   expect(
     freefallReadKind("shell", "https://example.test", { command: "curl https://example.test" }),
