@@ -32,6 +32,7 @@ export function rosterAvatarFile(spaceId: string, botId: string, color: string):
   return botAvatarFileUrl(spaceId, botId, avatarVersion(color)) ?? color;
 }
 
+// SECONDFIRE: web-alias-access
 async function avatarBot(
   prisma: PrismaClient,
   userId: string,

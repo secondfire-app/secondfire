@@ -7,7 +7,7 @@ export { shellQuote } from "../primitives/shell-quote.js";
 
 export { optionalBrowserCache } from "./browser-launch.js";
 
-import { browserExecLines } from "./browser-launch.js";
+import { browserExecLines } from "./browser-launch.js"; // SECONDFIRE: agent-desktop
 import { browserRunningFunction } from "./browser-process.js";
 import { browserReadyCommand } from "./browser-ready.js";
 import { controlX11vncLines } from "./control-x11vnc.js";

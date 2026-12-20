@@ -1,7 +1,6 @@
 # CLI
 
-<!-- SECONDFIRE: brand -->
-The Secondfire CLI lets you chat with bots and delegate tasks from your terminal.
+The Rakazo CLI lets you chat with bots and delegate tasks from your terminal.
 
 ## Install
 
@@ -14,12 +13,11 @@ npm install --global @rakazo/cli
 
 ## Sign in
 
-<!-- SECONDFIRE: brand -->
 [Create an API key](./bot-api.md#api-keys), then enter it when prompted. The CLI saves
-your URL and key. Replace `https://secondfire.app` with the address you open Secondfire at.
+your URL and key. If you self-host, replace `https://app.rakazo.com` with your Rakazo base URL.
 
 ```sh
-rakazo login --url https://secondfire.app
+rakazo login --url https://app.rakazo.com
 rakazo bots
 ```
 

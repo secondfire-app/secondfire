@@ -1118,7 +1118,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `packages/adapters/src/cli-models/personal-cli-connections.test.ts` — Expects the Koala Antigravity sign-in command.
 - `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.test.ts` — Expects the Koala Antigravity profile directory.
 - `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.test.ts` — Expects the Koala Kimi profile directory and agent description.
-- `docs/bot-api.md`, `docs/mcp-server.md`, `docs/cli.md`, `apps/cli/README.md`, `apps/www/src/agent-integration.ts` and `server.json` — Name Secondfire and use the Secondfire address in the API, MCP and CLI guides and the MCP server card.
+- `docs/bot-api.md`, `apps/cli/README.md`, `apps/www/src/agent-integration.ts` and `server.json` — Name Secondfire and use the Secondfire address in the API guide, the CLI readme and the MCP server card. The MCP and CLI guides stay as upstream wrote them: the site publishes them through the same name rewrite as the other guides.
 
 ## `memory` — Notes and memory
 

@@ -222,7 +222,7 @@ export default function SkillsScreen() {
             </View>
           }
           onPress={() => router.push("/skill")}
-          styles={styles}
+          styles={styles} // SECONDFIRE: guests
         />
       </View>
       <Pressable

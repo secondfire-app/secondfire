@@ -1,15 +1,13 @@
 # MCP server
 
-<!-- SECONDFIRE: brand -->
-Connect an MCP client to your Secondfire bots to start tasks, read replies and answer questions.
+Connect an MCP client to your Rakazo bots to start tasks, read replies and answer questions.
 
 ## Connect with OAuth
 
-<!-- SECONDFIRE: brand -->
-Add `https://secondfire.app/api/mcp` to your client as a Streamable HTTP server.
-Sign in to Secondfire and approve access to your bots.
+Add `https://app.rakazo.com/api/mcp` to your client as a Streamable HTTP server.
+Sign in to Rakazo and approve access to your bots.
 
-Replace `https://secondfire.app` with the address you open Secondfire at and keep
+If you self-host, replace `https://app.rakazo.com` with your Rakazo base URL and keep
 `/api/mcp`. OAuth requires HTTPS except on HTTP loopback addresses for local development.
 
 Disconnect a signed-in client under **Settings → General → MCP clients**.
@@ -18,13 +16,12 @@ Disconnect a signed-in client under **Settings → General → MCP clients**.
 
 [Create an API key](./bot-api.md#api-keys) and replace `<your key>` in your client's JSON config.
 
-<!-- SECONDFIRE: brand -->
 ```json
 {
   "mcpServers": {
-    "secondfire": {
+    "rakazo": {
       "type": "http",
-      "url": "https://secondfire.app/api/mcp",
+      "url": "https://app.rakazo.com/api/mcp",
       "headers": { "Authorization": "Bearer <your key>" }
     }
   }

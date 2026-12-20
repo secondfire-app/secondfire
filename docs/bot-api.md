@@ -12,12 +12,11 @@ Use your installation’s address and a Bot Access key. A program key scoped to 
 
 ## API keys
 
-<!-- KOALA: brand -->
 An API key acts as you. It can use the bots you can use in every Space you belong to,
 and nothing else in your account.
 
-In **Settings**, under **API keys**, choose **Create key** and give it a name. Secondfire asks you to
-confirm it's you, then shows the key once. Copy it then: Secondfire keeps only a hash.
+In **Settings**, under **API keys**, choose **Create key** and give it a name. Rakazo asks you to
+confirm it's you, then shows the key once. Copy it then: Rakazo keeps only a hash.
 
 Send the key as `Authorization: Bearer <key>`. Delete a key in the same place to stop everything
 using it at once. By default each key may make 60 requests a minute (self-host operators can tune
@@ -45,7 +44,7 @@ Point any OpenAI SDK at `https://secondfire.app/api/v1` with your key. Models ar
 `GET /models` lists them, and `model` takes a bot's id or its exact name.
 
 `GET /models` can include an `avatar` path alongside each bot's name.
-Fetch it from the same Secondfire origin with the same API key in the request header. <!-- KOALA: brand -->
+Fetch it from the same Rakazo origin with the same API key in the request header.
 The path is not a public link. Each request checks access and returns the current PNG or JPEG
 thumbnail. Fall back to initials if the field is absent or the image is unavailable.
 
