@@ -3,7 +3,7 @@ import { Id, IsoDate, SandboxKind } from "../ids.js";
 import type { ProviderSettingsField } from "../models/provider-settings.js";
 import { ProviderSettingsFieldSchema } from "../models/provider-settings.js";
 import type { SettingsScope } from "../settings-scope.js";
-import { ComputerProposalSchema } from "./secondfire-computer-proposal.js"; // SECONDFIRE: command-lab
+import { ComputerProposalSchema, FreefallStatusSchema } from "./secondfire-computer-proposal.js"; // SECONDFIRE: freefall-engine
 
 /** Null uses the computer image's browser. Only explicit choices download an extra browser. */
 export const ComputerBrowserSchema = z.enum(["camouwolf"]);
@@ -89,6 +89,8 @@ export const ComputerStatusSchema = z.object({
   runsOnUserMachine: z.boolean().optional(),
   commandPreviewLab: z.boolean().optional(), // KOALA: command-lab
   pendingProposal: ComputerProposalSchema.optional(), // SECONDFIRE: command-lab
+  freefallStatus: FreefallStatusSchema.optional(), // SECONDFIRE: freefall-engine
+  freefallUnavailable: z.enum(["private_required", "invalid_assignment"]).optional(), // SECONDFIRE: freefall-engine
   /** Set only while the user should see that the disk is nearly full. */
   diskFullPercent: z.number().int().min(0).max(100).optional(),
   /** True when other people share the Space, and with it this computer and its browser sign-ins. */

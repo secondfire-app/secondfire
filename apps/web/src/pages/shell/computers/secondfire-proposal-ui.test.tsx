@@ -65,6 +65,7 @@ vi.mock("../../../components/teach/TeachRecordingChrome", () => ({
 import { AskCard } from "../../../components/messages/AskCard";
 import { ComputerOverlay } from "./computer-overlay";
 import { ComputerPanel } from "./computer-panel";
+import { SecondfireProposalPanel } from "./secondfire-proposal-panel";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -135,6 +136,84 @@ afterEach(async () => {
 });
 
 describe("Secondfire Freefall proposal UI on web", () => {
+  it("explains the required private setting without offering stale actions", async () => {
+    i18n.loadAndActivate({ locale: "en", messages: {} });
+    await act(async () =>
+      root.render(
+        <I18nProvider i18n={i18n}>
+          <SecondfireProposalPanel
+            botId={bot.id}
+            computer={makeComputer({
+              controlHolder: "bot",
+              controlBotId: "other",
+              freefallUnavailable: "private_required",
+              pendingProposal: { ...proposalOne, engineExpiresAt: Date.now() + 60_000 },
+            })}
+            computerOpen={false}
+            onAnswerProposal={vi.fn()}
+          />
+        </I18nProvider>,
+      ),
+    );
+    expect(container.querySelector('[role="status"]')?.textContent).toContain("Private per bot");
+    expect(container.textContent).not.toContain(proposalOne.text);
+    expect(container.querySelector("[data-command-action]")).toBeNull();
+  });
+
+  it.each([true, false])(
+    "waits for the server after a single engine answer (received %s)",
+    async (received) => {
+      i18n.loadAndActivate({ locale: "en", messages: {} });
+      const onAnswerProposal = vi.fn(async () => {
+        if (!received) throw new Error("Disconnected");
+      });
+      const pendingProposal = {
+        ...proposalOne,
+        engineExpiresAt: Date.now() + 60_000,
+        detail: "Officina Luna\nD14\nhttps://records.example.test\nApri scheda D14",
+      };
+      const render = async (update: Partial<ComputerStatus>) => {
+        await act(async () =>
+          root.render(
+            <I18nProvider i18n={i18n}>
+              <SecondfireProposalPanel
+                botId={bot.id}
+                computer={makeComputer({ controlHolder: "bot", controlBotId: bot.id, ...update })}
+                computerOpen={false}
+                onAnswerProposal={onAnswerProposal}
+              />
+            </I18nProvider>,
+          ),
+        );
+      };
+      await render({ pendingProposal });
+      expect(container.textContent).toContain(
+        "Officina Luna\nDocument D14\nhttps://records.example.test\nButton “Apri scheda D14”",
+      );
+      const button = container.querySelector<HTMLButtonElement>('[data-command-action="confirm"]')!;
+      await act(async () => {
+        button.click();
+        button.click();
+      });
+      await render({ pendingProposal });
+      expect(onAnswerProposal.mock.calls).toEqual([[pendingProposal, "allow"]]);
+      expect(container.querySelector("[data-command-action]")).toBeNull();
+      expect(container.textContent).toContain(
+        received ? "Checking the result" : "Reply unverified",
+      );
+      const text = "Record D14 for Officina Luna opened and verified.";
+      await render({
+        freefallStatus: {
+          state: "verified",
+          effectId: proposalOne.approvalEffectId,
+          company: "Officina Luna",
+          record: "D14",
+        },
+      });
+      expect(container.textContent).toBe(text);
+    },
+  );
+
   it("shows the bot proposal in ComputerOverlay even while the bot is working, supports Confirm/Stop, keeps Stop across frame renewals, and resets on bot switch", async () => {
     const onAnswerProposal = vi.fn(async () => undefined);
     const renderOverlay = async (

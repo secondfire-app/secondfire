@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Computer from "../../app/computer";
+import { enginePhoneCases } from "./secondfire-engine-cases"; // SECONDFIRE: freefall-engine
 
 const rpc = vi.hoisted(() => vi.fn());
 const injectJavaScript = vi.hoisted(() => vi.fn()); // KOALA: agent-desktop
@@ -1658,6 +1659,8 @@ describe("computer screen", () => {
 
     const buttonByLabel = (view: HTMLElement, label: string) =>
       [...view.querySelectorAll("button")].find((button) => button.textContent === label);
+    // SECONDFIRE: freefall-engine
+    enginePhoneCases({ rpc, render, settle, buttonByLabel, status: labStatus("team") });
 
     it("confirms scroll, aborts immediately on Stop, keeps Stop across reload, and resets on close", async () => {
       const viewUrl = "https://api.example.test/novnc/session/view/token-1/embed.html";

@@ -59,6 +59,7 @@ export * from "./computers/koala-computer-defaults.js"; // KOALA: bot-computer-d
 export * from "./computers/koala-teaching-input.js"; // KOALA: teach-fast-input
 export * from "./computers/koala-window-watch.js"; // KOALA: own-window-watch
 export * from "./computers/secondfire-computer-proposal.js"; // SECONDFIRE: command-lab
+export * from "./computers/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/terminal.js";
 export * from "./content/koala-reply-page.js"; // KOALA: data-levels
 export * from "./devices/device-actions.js";

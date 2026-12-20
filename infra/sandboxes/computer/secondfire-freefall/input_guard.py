@@ -1,0 +1,42 @@
+"""Interrupt a managed gesture when someone uses this isolated bot display."""
+import os
+import re
+from contextlib import contextmanager
+
+from Xlib import display
+from Xlib.ext import xinput
+
+
+@contextmanager
+def input_guard():
+    # Keep one connection only while preparing or executing, never in the background.
+    name = os.environ.get("DISPLAY", "")
+    if not re.fullmatch(r":[0-9]+(?:\.[0-9]+)?", name):
+        raise ValueError("A local display is required")
+    connection = display.Display(name)
+    try:
+        failed = False
+
+        def abort(*_):
+            nonlocal failed
+            failed = True
+
+        connection.set_error_handler(abort)
+        if connection.xinput_query_version().major_version < 2:
+            raise ValueError("XInput2 is required")
+        root = connection.screen().root
+        mask = xinput.RawKeyPressMask | xinput.RawButtonPressMask | xinput.RawMotionMask
+        root.xinput_select_events([(xinput.AllMasterDevices, mask)])
+
+        def check(age_ms):
+            # The idle counter covers the interval between the two private sessions.
+            # Only inspect the event count. Never read or save a key, button or position.
+            info = root.screensaver_query_info()
+            if (not isinstance(age_ms, int) or age_ms < 0 or info.idle < age_ms
+                    or info.state == 1 or connection.pending_events() or failed):
+                raise ValueError("Screen interrupted")
+
+        check(0)
+        yield check
+    finally:
+        connection.close()

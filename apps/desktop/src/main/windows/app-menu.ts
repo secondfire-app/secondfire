@@ -2,6 +2,7 @@ import type { DesktopMenuCommand, DesktopSetup, DesktopUpdateState } from "@raka
 import type { BrowserWindow } from "electron";
 import { app, dialog, Menu } from "electron";
 import { desktop } from "../desktop-state.js";
+import { freefallNotices } from "../freefall/notices.js"; // SECONDFIRE: freefall-engine
 import { desktopLocale, t } from "../i18n.js";
 import { desktopDisplayName } from "../koala-desktop.js"; // KOALA: brand
 import {
@@ -289,7 +290,10 @@ export function applicationMenuInstaller({
     const helpMenu: Electron.MenuItemConstructorOptions = {
       label: t("Help"),
       role: "help",
-      submenu: [command(t("Keyboard Shortcuts"), "CmdOrCtrl+/", "shortcuts")],
+      submenu: [
+        command(t("Keyboard Shortcuts"), "CmdOrCtrl+/", "shortcuts"),
+        ...freefallNotices(), // SECONDFIRE: freefall-engine
+      ],
     };
     // Electron's own Edit menu, plus Search. Electron names role items in English, so each one
     // gets its label to translate it.

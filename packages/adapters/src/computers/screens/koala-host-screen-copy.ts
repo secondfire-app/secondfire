@@ -2,6 +2,9 @@ import { isSecondfirePilot } from "@rakazo/core";
 
 /** Product name in a screen-control error. Tests keep the original name. */
 function screenProductName(): string {
+  // SECONDFIRE: freefall-engine
+  // The installed desktop bundle has this build-time define but no server environment.
+  if (process.env.SECONDFIRE_PILOT === "1") return "Secondfire";
   return isSecondfirePilot() ? "Secondfire" : "Rakazo";
 }
 

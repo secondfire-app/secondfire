@@ -1,7 +1,11 @@
 import type { RoutineWatch, SecondfireFreefallActionKind } from "@rakazo/contracts";
+
+export { FreefallBrowserCommandSchema } from "@rakazo/contracts"; // SECONDFIRE: freefall-engine
+
 import { RoutineWatchSchema } from "@rakazo/contracts";
 import { isSecondfirePilot, readSecondfireEnv } from "../deployment/secondfire-env.js";
 import { redactSecrets } from "../messages/events.js";
+import { isRecord } from "../primitives/records.js";
 import { sliceWellFormed } from "../primitives/slice-well-formed.js";
 import {
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
@@ -115,6 +119,17 @@ export function freefallOrigin(value: unknown): string | undefined {
   const url = typeof value === "string" ? URL.parse(value) : null;
   if (!url || url.username || url.password || !["http:", "https:"].includes(url.protocol)) return;
   return url.origin;
+}
+
+/** Storage only. An origin never has a fragment, so a plain web permission (including
+ * on older workers) cannot match a company-bound one in either direction. */
+export function freefallRuleSite(site: string, company?: string): string {
+  return company ? `${site}#company=${encodeURIComponent(company)}` : site;
+}
+
+export function freefallCompany(request: unknown): string | undefined {
+  const engine = isRecord(request) && request.freefallEngine;
+  return isRecord(engine) && typeof engine.company === "string" ? engine.company : undefined;
 }
 
 export function freefallBrowserAction(kind: string): boolean {

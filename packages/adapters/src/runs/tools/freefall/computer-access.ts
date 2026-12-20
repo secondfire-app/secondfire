@@ -1,0 +1,71 @@
+import { isFreefallEnabled, isFreefallProposedAction } from "@rakazo/core";
+import { freefallAccess } from "@rakazo/db";
+import { DEV_SANDBOX_TOOL } from "../../../computers/dev-sandboxes/dev-sandbox.tool-definition.js";
+import { sandboxKindCapabilities } from "../../../computers/sandbox/sandbox-kind-capabilities.js";
+import type { RunContext } from "../../assembly/run-context.js";
+import { refusal } from "../../turn/tool-refusal.js";
+import {
+  ENGINE_STOPPED,
+  INVALID_ASSIGNMENT,
+  PRIVATE_REQUIRED,
+} from "./secondfire-engine.prompt.js";
+
+const { assignments, enrollment, isPrivateComputer } = freefallAccess;
+
+export function privateRun(ctx: RunContext) {
+  const { stored, mode, kind } = ctx.computer;
+  return (
+    mode === "dedicated" &&
+    stored?.scope === "dedicated" &&
+    stored.homeKey === ctx.run.botId &&
+    !sandboxKindCapabilities(kind).runsOnUserMachine &&
+    isPrivateComputer(ctx.deps.prisma, ctx.run, stored.id, kind)
+  );
+}
+
+// Run before tool preparation: snapshot and shell can both read a shared browser
+// without asking for a page action. A tool grant never bypasses this check.
+export async function computerRefusal(
+  ctx: RunContext,
+  name: string,
+  args: Record<string, unknown>,
+  computerTools: ReadonlySet<string>,
+) {
+  if (!computerTools.has(name) && !isFreefallProposedAction(name, args)) return;
+  const rows = assignments();
+  if (!rows) return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
+  if (!rows.length) return;
+  const owner = ctx.run;
+  // A native sandbox and the local desktop share an OS account across spaces.
+  if (
+    rows.some((row) => row.deviceId === "this-computer") &&
+    sandboxKindCapabilities(ctx.computer.kind).runsOnUserMachine
+  )
+    return refusal("freefall_stopped", ENGINE_STOPPED);
+  if (!rows.some((row) => row.spaceId === owner.spaceId)) return;
+  const target = enrollment(owner);
+  if (target === false) return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
+  if (target?.deviceId) return refusal("freefall_stopped", ENGINE_STOPPED);
+  const { stored } = ctx.computer;
+  const db = ctx.deps.prisma;
+  if (target) {
+    if (
+      !isFreefallEnabled() ||
+      ctx.bot.id !== owner.botId ||
+      ctx.context.botId !== owner.botId ||
+      ctx.context.spaceId !== owner.spaceId ||
+      ctx.context.userId !== owner.userId ||
+      ctx.context.runId !== ctx.runId
+    )
+      return refusal("freefall_stopped", ENGINE_STOPPED);
+    if (ctx.computer.kind === "docker" && (await privateRun(ctx))) {
+      if (name === DEV_SANDBOX_TOOL) return refusal("freefall_stopped", ENGINE_STOPPED);
+      return;
+    }
+  } else if (
+    stored &&
+    (await freefallAccess.unassignedComputer(db, owner.spaceId, stored.id, stored.homeKey))
+  )
+    return;
+  return refusal("freefall_private_required", PRIVATE_REQUIRED);
+}

@@ -10,7 +10,7 @@ import {
   messagingProviderLabel,
   productOffset,
 } from "@rakazo/core";
-import { temporaryActions } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
+import { freefallPreview, temporaryActions } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: freefall-engine
 import { senderTint } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import type { ComponentProps, ReactNode } from "react";
@@ -462,7 +462,8 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
       </View>
     );
   }
-  const askBlock = message.blocks.find(
+  // SECONDFIRE: freefall-engine
+  let askBlock = message.blocks.find(
     (block) => block.kind === "ask" && Boolean(block.actions?.length),
   );
   if (askBlock?.kind === "ask" && askBlock.actions?.length) {
@@ -471,6 +472,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     const answeredQuestion = question && answered;
     const hideAnswerStatus =
       separateAnswers?.has(askBlock) || (answeredQuestion && Boolean(askBlock.answer?.trim()));
+    askBlock = freefallPreview(askBlock); // SECONDFIRE: freefall-engine
     return (
       <View style={{ gap: 8, width: "100%" }}>
         {isSettledApproval(askBlock) ? (

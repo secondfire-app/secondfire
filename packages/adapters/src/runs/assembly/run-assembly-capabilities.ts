@@ -87,6 +87,7 @@ import { agentConnectionTools } from "../../tools/builtin.tool-definition.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { APPROVED_EFFECT_REPLAY_ORDER } from "../lifecycle/run-effects.js";
 import { createRunWorkspaceCheckpoint, failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
+import * as personal from "../tools/freefall/personal.js"; // SECONDFIRE: freefall-engine
 import {
   BUILTIN_AGENT_TOOL_NAMES,
   devSandboxAvailability,
@@ -97,11 +98,7 @@ import {
 } from "../tools/run-tool-selection.js";
 import { historyMyChatsAllowed } from "../tools/run-tools-memory.js";
 import type { UserComputerState } from "../tools/run-tools-user-computer.js";
-import {
-  hasScreenControl,
-  USER_COMPUTER_SHELL_TOOL,
-  userComputerOwner,
-} from "../tools/run-tools-user-computer.js";
+import { USER_COMPUTER_SHELL_TOOL, userComputerOwner } from "../tools/run-tools-user-computer.js";
 import { seedFreefallReads as seedReads } from "../tools/secondfire-freefall-history.js"; // SECONDFIRE: command-lab
 import { modelCreditBillingEnabled, runtimeFallbackModel } from "../turn/run-model.js"; // KOALA: memory
 import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
@@ -649,11 +646,11 @@ export async function resolveRunCapabilities(
     // cached prefix. Each call checks the connection again, and the turn says whether it is up.
     const computers = await bestEffort(
       "list the user's paired computers",
-      deps.userDevices.list(userComputerOwnerId),
+      personal.pairings(run, deps.userDevices.list(userComputerOwnerId)), // SECONDFIRE: freefall-engine
     );
     if (computers?.length) {
       userComputerShell = computers.some((computer) => !computer.screenOnly);
-      userComputerScreen = computers.some((computer) => hasScreenControl(computer.platform));
+      userComputerScreen = computers.some(personal.pairedScreen); // SECONDFIRE: freefall-engine
       if (userComputerShell || userComputerScreen) {
         userComputer = "paired";
         userComputerConnected = computers.some((computer) => computer.connected);

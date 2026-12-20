@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Secondfire Demo</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ink: light-dark(#18191c, #fafafa);
+      --paper: light-dark(#fff, #202125);
+      --muted: light-dark(#565960, #b6b9c3);
+      --line: light-dark(#dedfe3, #43454e);
+      --soft: light-dark(#f6f7f9, #27282e);
+      --link: light-dark(#144fb6, #a5c5ff);
+      font: 15px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    body { margin: 0; display: flex; flex-direction: column; min-height: 100vh; }
+    header, main, footer { padding: 22px 30px; }
+    header, nav, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    header { font-size: 13px; border-bottom: 1px solid var(--line); }
+    main { flex: 1; }
+    h1 { margin: 0 0 16px; font-size: 23px; letter-spacing: -.5px; }
+    p, h2 { margin: 0; }
+    h2 { font-size: 16px; }
+    section { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+    #site, #detail, section p { color: var(--muted); }
+    footer { border-top: 1px solid var(--line); background: var(--soft); }
+    #question { font-weight: 600; margin-bottom: 5px; }
+    #detail { overflow-wrap: anywhere; font-size: 14px; }
+    nav { margin-top: 20px; justify-content: flex-end; gap: 10px; }
+    button {
+      font: inherit; font-weight: 550; color: var(--ink); background: var(--paper);
+      border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; cursor: pointer;
+    }
+    #next { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    #document { color: var(--link); cursor: default; }
+    #document[aria-expanded=true] { visibility: visible; }
+    button:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+    nav button:hover { filter: brightness(.91); }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header><strong>Secondfire Demo</strong><span id="site"></span></header>
+  <main>
+    <h1></h1>
+    <div class="row">
+      <span id="description"></span>
+      <button id="document" type="button" aria-controls="record" aria-expanded="false" tabindex="-1"></button>
+    </div>
+    <section id="record" hidden>
+      <h2></h2>
+      <p></p>
+    </section>
+  </main>
+  <footer>
+    <div role="status" aria-live="polite">
+      <p id="question"></p>
+      <p id="detail"></p>
+    </div>
+    <nav>
+      <button id="stop" type="button">Stop</button>
+      <button id="next" type="button" hidden></button>
+    </nav>
+  </footer>
+</body>
+</html>

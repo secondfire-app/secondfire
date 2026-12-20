@@ -12,8 +12,8 @@ import type { ComputerGpu } from "./computer-gpu.js";
 import { BROWSER_GPU_ENV, computerGpuHostConfig } from "./computer-gpu.js";
 import type { ComputerLocale } from "./computer-locale.js";
 import { computerLocaleEnv } from "./computer-locale.js";
+import { browserImageFiles } from "./freefall/image.js"; // SECONDFIRE: freefall-engine
 import { computerControlCredentials } from "./koala-computer-control.js"; // KOALA: agent-desktop
-
 /**
  * The computer image. RAKAZO_COMPUTER_IMAGE_TAG is appended the way Compose does, so a
  * supervisor started outside Compose pulls the same published tag instead of an untagged
@@ -48,6 +48,7 @@ export const COMPUTER_IMAGE_CONTEXT_FILES = [
   "page_secrets.py",
   "install-agent-browser.sh",
   "rakazo-browser.desktop",
+  ...browserImageFiles, // SECONDFIRE: freefall-engine
   "mimeapps.list",
   "browser-policy.json",
   "chromium-policy.json",
@@ -60,7 +61,6 @@ export const COMPUTER_IMAGE_CONTEXT_FILES = [
   "rakazo-local-bin.sh",
   "koala-desktop/", // KOALA: agent-desktop
 ] as const;
-
 /**
  * Docker's rule for a name that carries its registry: the first path component has a "." or
  * ":", is "localhost", or has an uppercase letter. The supervisor pulls only such names, never an
@@ -741,7 +741,6 @@ export function containerCreateOptions(input: ComputerCreateInput) {
     Env: [
       ...Object.entries(COMPUTER_CACHE_ENV).map(([key, value]) => `${key}=${value}`),
       "DISPLAY=:1",
-      // KOALA: agent-desktop
       // inherit the configured home and tool paths from the image.
       "PIP_USER=1",
       ...control.env, // KOALA: agent-desktop
@@ -795,8 +794,7 @@ export function containerCreateOptions(input: ComputerCreateInput) {
         ? { DeviceRequests: [{ Count: input.computeGpus, Capabilities: [["gpu"]] }] }
         : {}),
     },
-    // KOALA: agent-desktop
-  };
+  }; // SECONDFIRE: agent-desktop
 }
 
 export function sanitizeIdentifier(botId: string) {

@@ -25,7 +25,12 @@ import {
 } from "@rakazo/core";
 import { allowEverySiteLabel, alwaysAllowActionLabel } from "@rakazo/i18n/approval-action";
 import { routineApprovalActionLabel } from "@rakazo/i18n/routine-approval";
-import { freefallAlwaysLabel, temporaryActions } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
+// SECONDFIRE: freefall-engine
+import {
+  freefallAlwaysLabel,
+  freefallPreview,
+  temporaryActions,
+} from "@rakazo/i18n/secondfire-freefall-actions";
 import {
   Button,
   Collapsible,
@@ -191,7 +196,7 @@ export function AskCard(props: AskCardProps) {
   return isSecretAskBlock(props.block) ? (
     <SecretAskCard {...props} />
   ) : (
-    <PromptAskCard {...props} />
+    <PromptAskCard {...props} block={freefallPreview(props.block)} /> // SECONDFIRE: freefall-engine
   );
 }
 

@@ -14,6 +14,75 @@
     }
   },
   "en": {
+    "kYMw1R": {
+      "message": "Freefall is off on this computer. Choose “Private per bot” for this bot.",
+      "context": "computer command preview",
+      "translation": "Freefall is off on this computer. Choose “Private per bot” for this bot."
+    },
+    "MDhLLd": {
+      "message": "Freefall is off. Ask the administrator to check the bot, user and company.",
+      "context": "computer command preview",
+      "translation": "Freefall is off. Ask the administrator to check the bot, user and company."
+    },
+    "qBJygl": {
+      "message": "Sending Stop…",
+      "context": "computer command preview",
+      "translation": "Sending Stop…"
+    },
+    "Q4J05X": {
+      "message": "Sending confirmation…",
+      "context": "computer command preview",
+      "translation": "Sending confirmation…"
+    },
+    "s8C-Qw": {
+      "message": "Proposal cancelled.",
+      "context": "computer command preview",
+      "translation": "Proposal cancelled."
+    },
+    "ksGrcj": {
+      "message": "Confirmation sent. Checking the result…",
+      "context": "computer command preview",
+      "translation": "Confirmation sent. Checking the result…"
+    },
+    "x5VgYE": {
+      "message": "Reply unverified. Check the chat before continuing.",
+      "context": "computer command preview",
+      "translation": "Reply unverified. Check the chat before continuing."
+    },
+    "zwLKjX": {
+      "message": "Proposal expired.",
+      "context": "computer command preview",
+      "translation": "Proposal expired."
+    },
+    "c6DvX4": {
+      "message": "Record {record} for {company} opened and verified.",
+      "translation": "Record {record} for {company} opened and verified."
+    },
+    "1EpXGU": {
+      "message": "Record {record} for {company}. Action stopped.",
+      "translation": "Record {record} for {company}. Action stopped."
+    },
+    "Xp1fxd": {
+      "message": "Record {record} for {company}. Checking the result…",
+      "translation": "Record {record} for {company}. Checking the result…"
+    },
+    "tmDx6R": {
+      "message": "Record {record} for {company}. Result uncertain. Check before trying again.",
+      "translation": "Record {record} for {company}. Result uncertain. Check before trying again."
+    },
+    "fAE16Y": {
+      "message": "Open this document?",
+      "context": "computer command preview",
+      "translation": "Open this document?"
+    },
+    "nAOkIs": {
+      "message": "Document {record}",
+      "translation": "Document {record}"
+    },
+    "mHEPs6": {
+      "message": "Button “{label}”",
+      "translation": "Button “{label}”"
+    },
     "MpmaKD": {
       "message": "Allow browser launch for 10 minutes",
       "context": "computer command preview",
@@ -659,6 +728,75 @@
     }
   },
   "it": {
+    "kYMw1R": {
+      "message": "Freefall is off on this computer. Choose “Private per bot” for this bot.",
+      "context": "computer command preview",
+      "translation": "Freefall è disattivato su questo computer. Scegli «Privato per ogni bot» per questo bot."
+    },
+    "MDhLLd": {
+      "message": "Freefall is off. Ask the administrator to check the bot, user and company.",
+      "context": "computer command preview",
+      "translation": "Freefall è disattivato. Chiedi all’amministratore di controllare bot, persona e ditta."
+    },
+    "qBJygl": {
+      "message": "Sending Stop…",
+      "context": "computer command preview",
+      "translation": "Invio Stop…"
+    },
+    "Q4J05X": {
+      "message": "Sending confirmation…",
+      "context": "computer command preview",
+      "translation": "Invio conferma…"
+    },
+    "s8C-Qw": {
+      "message": "Proposal cancelled.",
+      "context": "computer command preview",
+      "translation": "Proposta annullata."
+    },
+    "ksGrcj": {
+      "message": "Confirmation sent. Checking the result…",
+      "context": "computer command preview",
+      "translation": "Conferma inviata. Verifica in corso…"
+    },
+    "x5VgYE": {
+      "message": "Reply unverified. Check the chat before continuing.",
+      "context": "computer command preview",
+      "translation": "Risposta non verificata. Controlla la chat prima di procedere."
+    },
+    "zwLKjX": {
+      "message": "Proposal expired.",
+      "context": "computer command preview",
+      "translation": "Proposta scaduta."
+    },
+    "c6DvX4": {
+      "message": "Record {record} for {company} opened and verified.",
+      "translation": "Scheda {record} di {company} aperta e verificata."
+    },
+    "1EpXGU": {
+      "message": "Record {record} for {company}. Action stopped.",
+      "translation": "Scheda {record} di {company}. Azione interrotta."
+    },
+    "Xp1fxd": {
+      "message": "Record {record} for {company}. Checking the result…",
+      "translation": "Scheda {record} di {company}. Verifica in corso…"
+    },
+    "tmDx6R": {
+      "message": "Record {record} for {company}. Result uncertain. Check before trying again.",
+      "translation": "Scheda {record} di {company}. Esito incerto. Controlla prima di riprovare."
+    },
+    "fAE16Y": {
+      "message": "Open this document?",
+      "context": "computer command preview",
+      "translation": "Aprire la scheda del documento?"
+    },
+    "nAOkIs": {
+      "message": "Document {record}",
+      "translation": "Documento {record}"
+    },
+    "mHEPs6": {
+      "message": "Button “{label}”",
+      "translation": "Pulsante «{label}»"
+    },
     "MpmaKD": {
       "message": "Allow browser launch for 10 minutes",
       "context": "computer command preview",

@@ -75,9 +75,9 @@ export type ApprovalCardOptions = {
   outgoingDraft?: ConnectorTool["outgoingDraft"];
   allowOutgoingDraft?: boolean;
   // SECONDFIRE: command-lab
-  freefallProposal?: boolean;
+  freefallProposal?: boolean | { expiresAt: number }; // SECONDFIRE: freefall-engine
   freefallAllowAlways?: boolean;
-  freefallCard?: { site?: string; temporaryTarget?: string }; // SECONDFIRE: command-lab
+  freefallCard?: import("../runs/tools/secondfire-freefall-gate.js").FreefallCard; // SECONDFIRE: freefall-engine
   elementLabels?: ReadonlyMap<string, string>;
 };
 

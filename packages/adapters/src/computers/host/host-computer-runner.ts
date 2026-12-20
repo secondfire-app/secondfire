@@ -44,6 +44,7 @@ export interface HostComputerCall {
  */
 export function createHostComputerRunner(options: {
   root: string;
+  freefall?: import("@rakazo/contracts").FreefallDesktopHandler; // SECONDFIRE: freefall-engine
   screen?: HostScreen;
   browserEgress?: (
     request: Extract<HostComputerRequest, { method: "browserEgress" }>,
@@ -92,6 +93,10 @@ export function createHostComputerRunner(options: {
     const computer = ref(input.botId);
     const scope = { botId: input.botId, signal: context.signal };
     switch (input.method) {
+      // SECONDFIRE: freefall-engine
+      case "screenFreefall":
+        yield (await options.freefall?.(input, context.signal)) ?? { status: "stopped" };
+        break;
       // KOALA: own-window-watch
       case "windowWatch":
       case "windowWatchPropose":

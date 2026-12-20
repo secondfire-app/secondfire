@@ -12,6 +12,7 @@ vi.mock("dockerode", () => ({
   },
 }));
 
+import { verifyEngineRoute } from "./freefall/secondfire-engine-cases.js"; // SECONDFIRE: freefall-engine
 import { supervisorApp } from "./index.js";
 import { SCREEN_REUSE_MS } from "./supervisor-logic.js";
 
@@ -31,7 +32,8 @@ beforeEach(() => {
         readable: Readable.from([
           Buffer.from(
             // KOALA: agent-desktop
-            options.Cmd.includes("/usr/local/bin/koala-page-browser")
+            options.Cmd.includes("/usr/local/bin/koala-page-browser") ||
+              options.Cmd.includes("/opt/secondfire-freefall/page-browser") // SECONDFIRE: freefall-engine
               ? JSON.stringify({
                   ok: true,
                   url: "https://example.test",
@@ -67,6 +69,9 @@ async function snapshot(id: string, screen: string, lease: string, home = "home"
     body: JSON.stringify({ command: "snapshot" }),
   });
 }
+
+// SECONDFIRE: freefall-engine
+it("fences managed input and keeps it off argv", () => verifyEngineRoute(supervisorApp, mock));
 
 it("resolves the owned display and refuses an older fence before running the helper", async () => {
   expect(await (await snapshot("computer-lease", "first", "run:2")).json()).toMatchObject({

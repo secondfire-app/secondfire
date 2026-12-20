@@ -1,8 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { OrganizationApprovalError } from "../bots/approval-settings.js";
+import { ALLOW_ANY_SITE_ANSWER, ANY_SITE_RULE_VALUE } from "@rakazo/contracts";
+import { freefallRuleSite } from "@rakazo/core";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  listApprovalRules,
+  OrganizationApprovalError,
+  removeApprovalRule,
+} from "../bots/approval-settings.js";
 import { createDb } from "../database/client.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
+import { answerRunInput } from "../threads/thread-ask.js";
+import { isPrivateComputer, unassignedComputer } from "./secondfire-freefall-access.js";
 import {
   answerKind,
   hasFreefallAllowRule,
@@ -92,6 +100,280 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     await db.prisma.$disconnect();
     await db.pool.end();
   });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  async function proposal(
+    verdict: "allow" | "confirm",
+    variant: "current" | "legacy" | "mismatch" | "fetch" = "current",
+  ) {
+    const scope = { spaceId: space1, userId: userA, botId: randomUUID() };
+    const site = "https://records.example.test";
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+    vi.stubEnv(
+      "SECONDFIRE_FREEFALL_TARGETS",
+      JSON.stringify([{ ...scope, site, company: "Officina Luna" }]),
+    );
+    const computerId = randomUUID();
+    const card = await runAsSystem("prepare one private computer proposal", async () => {
+      await db.prisma.computer.create({
+        data: {
+          id: computerId,
+          spaceId: space1,
+          userId: userA,
+          kind: "docker",
+          scope: "dedicated",
+          scopeKey: `bot:${scope.botId}`,
+          homeKey: scope.botId,
+        },
+      });
+      await db.prisma.bot.create({
+        data: {
+          id: scope.botId,
+          spaceId: space1,
+          userId: userA,
+          name: "Dora",
+          color: "#4F5BD5",
+          computerId,
+        },
+      });
+      const thread = await db.prisma.thread.create({ data: { ...scope, nextMessageSeq: 2 } });
+      const data = { ...scope, threadId: thread.id, status: "waiting_input" };
+      const task = await db.prisma.task.create({ data: { ...data, prompt: "Prova D14" } });
+      const run = await db.prisma.run.create({
+        data: { ...data, taskId: task.id, trigger: "user" },
+      });
+      const expiresAt = Date.now() + 60_000;
+      const effect = await db.prisma.externalEffect.create({
+        data: {
+          spaceId: space1,
+          runId: run.id,
+          kind: variant === "fetch" ? "web_fetch" : "browser_act",
+          status: "intended",
+          idempotencyKey: randomUUID(),
+          request:
+            variant === "fetch"
+              ? { url: site }
+              : {
+                  actions: [{ kind: "click", ref: "e1" }],
+                  freefallSite: site,
+                  ...(variant !== "legacy" && {
+                    freefallEngine: {
+                      site,
+                      company: "Officina Luna",
+                      label: "Apri scheda D14",
+                      record: "D14",
+                      ref: "e1",
+                      computerId,
+                      verdict,
+                      expiresAt,
+                      fingerprint: "1".repeat(64),
+                      binding: "2".repeat(64),
+                    },
+                  }),
+                },
+        },
+      });
+      const message = await db.prisma.message.create({
+        data: {
+          threadId: thread.id,
+          role: "bot",
+          runId: run.id,
+          seq: 1,
+          blocks: [
+            {
+              kind: "ask",
+              computerProposal: true,
+              approvalEffectId: effect.id,
+              ...(variant === "fetch"
+                ? { anySite: true }
+                : variant !== "legacy" && { engineExpiresAt: expiresAt }),
+              detail: [
+                variant === "mismatch" ? "Officina Sole" : "Officina Luna",
+                "D14",
+                site,
+                "Apri scheda D14",
+              ].join("\n"),
+              ...(verdict === "allow" && { site, temporaryTarget: site }),
+              text: "Aprire la scheda?",
+              status: "pending",
+              actions: [
+                { id: "allow", label: "Confirm" },
+                ...(verdict === "allow"
+                  ? [{ id: "always", label: "Always allow on this site" }]
+                  : []),
+                { id: "deny", label: "Stop" },
+              ],
+            },
+          ],
+        },
+      });
+      return {
+        spaceId: space1,
+        threadId: thread.id,
+        runId: run.id,
+        messageId: message.id,
+        approvalEffectId: effect.id,
+      };
+    });
+    const answer = (value: string, userId = userA) =>
+      runAsTenant({ spaceId: space1, userId }, () =>
+        answerRunInput(db.prisma, { ...card, answeredByUserId: userId, answer: value }),
+      );
+    return { answer, scope, card, site, computerId };
+  }
+
+  it("reserves the enrolled home and the current shared computer, even for an unrelated bot", async () => {
+    const { scope, computerId } = await proposal("allow");
+    const shared = randomUUID();
+    await runAsSystem("set up another computer for the second bot", async () => {
+      await db.prisma.computer.create({
+        data: {
+          id: shared,
+          spaceId: space1,
+          userId: userA,
+          kind: "docker",
+          scope: "team",
+          scopeKey: shared,
+          homeKey: shared,
+        },
+      });
+      await db.prisma.bot.create({
+        data: {
+          name: "Rina",
+          spaceId: space1,
+          userId: userB,
+          color: "#4F5BD5",
+          computerId: shared,
+        },
+      });
+    });
+    const check = () =>
+      runAsTenant({ spaceId: space1, userId: userB }, async () => [
+        await isPrivateComputer(db.prisma, scope, computerId),
+        await unassignedComputer(db.prisma, space1, computerId),
+        await unassignedComputer(db.prisma, space1, shared),
+        await unassignedComputer(db.prisma, space1, shared, scope.botId),
+      ]);
+    expect(await check()).toEqual([true, false, true, false]);
+    await runAsSystem("move the enrolled bot to the team computer", () =>
+      db.prisma.bot.update({ where: { id: scope.botId }, data: { computerId: shared } }),
+    );
+    expect(await check()).toEqual([false, false, false, false]);
+  });
+
+  it("does not grant a legacy computer permission for another person's run", async () => {
+    const { answer, scope, site } = await proposal("allow", "legacy");
+    expect(await answer("always", userB)).toBe(false);
+    expect(await answer("always")).toBe(true);
+    await runAsTenant(scope, async () => {
+      const rule = { ...scope, site, actionKind: "browser_act" as const };
+      expect(await hasFreefallAllowRule(db.prisma, rule)).toBe(true);
+      await removeFreefallAllowRule(db.prisma, rule);
+    });
+  });
+
+  it("preserves the original every-site choice for a legacy fetch card", async () => {
+    const { answer, scope } = await proposal("allow", "fetch");
+    expect(await answer(ALLOW_ANY_SITE_ANSWER, userB)).toBe(false);
+    expect(await answer(ALLOW_ANY_SITE_ANSWER)).toBe(true);
+    await runAsTenant(scope, async () => {
+      const rules = await listApprovalRules(db.prisma, scope);
+      expect(rules).toMatchObject([
+        { effect: "always_allow", matchKind: "site", matchValue: ANY_SITE_RULE_VALUE },
+      ]);
+      await removeApprovalRule(db.prisma, scope, rules[0]!.id);
+    });
+  });
+
+  it("rejects a card that describes another company but keeps Stop available", async () => {
+    const { answer } = await proposal("allow", "mismatch");
+    for (const choice of ["allow", "ten_minutes", "always"])
+      expect(await answer(choice)).toBe(false);
+    expect(await answer("deny")).toBe(true);
+  });
+
+  it.each(["shared", "switching", "second bot", "other company"])(
+    "refuses a stale confirmation and keeps Stop available after a change to %s",
+    async (change) => {
+      const { answer, scope, site, computerId } = await proposal("allow");
+      await runAsSystem("change a pending computer assignment", async () => {
+        if (change === "shared")
+          await db.prisma.computer.update({ where: { id: computerId }, data: { scope: "team" } });
+        if (change === "switching")
+          await db.prisma.bot.update({
+            where: { id: scope.botId },
+            data: { computerSwitching: true },
+          });
+        if (change === "second bot")
+          await db.prisma.bot.create({
+            data: { name: "Dino", spaceId: space1, userId: userA, color: "#4F5BD5", computerId },
+          });
+        if (change === "other company")
+          vi.stubEnv(
+            "SECONDFIRE_FREEFALL_TARGETS",
+            JSON.stringify([{ ...scope, site, company: "Officina Sole" }]),
+          );
+      });
+      for (const choice of ["allow", "ten_minutes", "always"])
+        expect(await answer(choice)).toBe(false);
+      expect(await answer("deny")).toBe(true);
+    },
+  );
+
+  it("accepts only one owner answer for a mandatory engine card across devices", async () => {
+    const { answer, card, scope, site } = await proposal("confirm");
+    expect(await answer("allow", userB)).toBe(false);
+    expect(await answer("ten_minutes")).toBe(false);
+    const replies = await Promise.all([answer("allow"), answer("deny")]);
+    expect(replies.filter(Boolean)).toHaveLength(1);
+    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+      const effect = await db.prisma.externalEffect.findUniqueOrThrow({
+        where: { id: card.approvalEffectId },
+      });
+      expect(effect.status).toBe(replies[0] ? "approved" : "denied");
+      expect(await temporaryGrantApplies(db.prisma, { ...scope, runId: card.runId }, site)).toBe(
+        false,
+      );
+    });
+  });
+
+  it.each(["always", "ten_minutes"])(
+    "saves the %s answer only for the displayed company",
+    async (choice) => {
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+      try {
+        const { answer, card, scope, site } = await proposal("allow");
+        expect(await answer(choice)).toBe(true);
+        expect(await answer("allow")).toBe(false);
+        await runAsTenant(scope, async () => {
+          const run = { ...scope, runId: card.runId };
+          const rule = { ...scope, actionKind: "browser_act" as const, site };
+          for (const company of ["Officina Luna", "Officina Sole", undefined]) {
+            const own = company === "Officina Luna";
+            expect(await hasFreefallAllowRule(db.prisma, { ...rule, company })).toBe(
+              own && choice === "always",
+            );
+            expect(
+              await temporaryGrantApplies(db.prisma, run, freefallRuleSite(site, company)),
+            ).toBe(own && choice === "ten_minutes");
+          }
+          await removeFreefallAllowRule(db.prisma, rule);
+          await stopTemporaryGrant(db.prisma, scope, card.approvalEffectId);
+          expect(await hasFreefallAllowRule(db.prisma, { ...rule, company: "Officina Luna" })).toBe(
+            false,
+          );
+          expect(
+            await temporaryGrantApplies(db.prisma, run, freefallRuleSite(site, "Officina Luna")),
+          ).toBe(false);
+        });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 
   it("downgrades a pending card when a channel post reaches the same bot thread", async () => {
     await runAsTenant({ spaceId: space1, userId: userA }, async () => {
@@ -278,6 +560,30 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           site: "https://example.test",
         }),
       ).toBe(false);
+    });
+  });
+
+  it("never reuses a grant for another company or an unmanaged browser at the same origin", async () => {
+    const scope = {
+      spaceId: space1,
+      userId: userA,
+      botId: bot1,
+      actionKind: "browser_act" as const,
+      site: "https://records.example.test",
+    };
+    const company = { ...scope, company: "Officina Luna" };
+    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+      await saveFreefallAllowRule(db.prisma, company);
+      expect(await hasFreefallAllowRule(db.prisma, company)).toBe(true);
+      expect(await hasFreefallAllowRule(db.prisma, { ...scope, company: "Officina Sole" })).toBe(
+        false,
+      );
+      expect(await hasFreefallAllowRule(db.prisma, scope)).toBe(false);
+      expect(await listFreefallAllowRules(db.prisma, scope)).toContainEqual(
+        expect.objectContaining({ site: scope.site }),
+      );
+      await removeFreefallAllowRule(db.prisma, scope);
+      expect(await hasFreefallAllowRule(db.prisma, company)).toBe(false);
     });
   });
 

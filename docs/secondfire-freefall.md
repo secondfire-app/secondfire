@@ -1,0 +1,128 @@
+# Freefall in Secondfire
+
+[Licenza MIT di Freefall e avvisi delle dipendenze](secondfire-freefall-notices.md)
+
+## Ambiente di prova
+
+Il motore ufficiale [Freefall 0.3.0](https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0) lavora sul computer che esegue il gesto. La prova copre l'apertura reversibile della scheda di un documento inventato. Usare soltanto l'applicazione di prova e computer dedicati. Non usare dati, siti o credenziali aziendali. Un'applicazione che dichiara di aprire una scheda potrebbe eseguire altro codice. La verifica del risultato non annulla un'azione.
+
+La build scarica il sorgente alla revisione fissata, controlla SHA-256 e installa solo pacchetti binari con le impronte del progetto. Ogni sessione avvia il gestore WebSocket di `freefall serve` su una coppia di socket già collegati. Non ci sono porta di servizio, MCP, accesso dal telefono o modello remoto. Il programma usa Demo, regole locali e una routine ufficiale di un passo. Voce, note e registrazione della sessione sono spente. La prova verifica il protocollo e il risultato visibile, senza misurare la capacità di un modello di interpretare richieste libere.
+
+Se cambia l'impronta di un archivio generato da GitHub, la build si ferma. Anche a parità di revisione, GitHub può rigenerare l'archivio. Prima di aggiornare l'impronta, confrontare i file estratti con il sorgente della revisione fissata e far rileggere la modifica. Mantenere attiva la verifica.
+
+## Computer del bot
+
+Scegliere **Privato per ogni bot** (**Private per bot**) e attendere la fine del cambio di computer. Usare un computer nuovo e un solo bot per ditta. Un computer di squadra resta condiviso anche quando lo usa un solo bot. Su un computer di squadra, per membro o con più bot, Freefall resta spento e Secondfire mostra come scegliere il computer privato.
+
+Secondfire verifica la proprietà prima di leggere la pagina, proporre il gesto, registrare il permesso ed eseguire il clic. Finché un bot assegnato usa per errore un computer di squadra, Secondfire blocca anche gli strumenti degli altri bot su quel computer, compresi browser, terminale e lettura dei file. Un permesso già salvato non supera il controllo. Prima di cambiare l'assegnazione fermare i lavori e chiudere le pagine di prova. Per passare a un'altra ditta usare un bot e un profilo nuovi.
+
+Abilitare `SECONDFIRE_PILOT=1` e `SECONDFIRE_COMPUTER_LAB=1` in un ambiente isolato. Impostare anche `SECONDFIRE_FREEFALL_TARGETS` su API e worker con lo stesso elenco JSON. Esempio con valori inventati
+
+```json
+[
+  {
+    "spaceId": "space-1",
+    "userId": "user-1",
+    "botId": "bot-1",
+    "company": "Officina Luna",
+    "site": "https://records.example.test"
+  }
+]
+```
+
+Per ogni bot dedicato indicare una persona, una ditta e un'origine esatta. HTTPS è obbligatorio salvo per `localhost` nella prova isolata. La configurazione vuota lascia disponibili le regole Secondfire esistenti. Se una voce identifica spazio e bot ma ha un campo errato o doppio, il blocco riguarda le assegnazioni coinvolte. Se manca l'identità di un bot o il JSON è illeggibile, Secondfire non sa quali computer proteggere e blocca gli strumenti del computer finché l'elenco non viene corretto. La configurazione è gestita dall'installazione. Aggiornare insieme immagine, supervisore, API e worker prima di assegnare bot. Una vecchia immagine non può eseguire il comando.
+
+1. Dalla chat privata della persona abilitata, aprire la pagina di prova nel browser del bot e leggere la pagina. La navigazione resta soggetta alle regole del browser.
+2. Chiedere di aprire la scheda D14. Il bot indica un solo pulsante nella pagina principale. Il modello non fornisce codice, selettori, coordinate o autorizzazioni al motore.
+3. Secondfire ricontrolla identità, lavoro, controllo dello schermo, origine, ditta, documento e pulsante. Il motore riceve solo il ritaglio del pulsante e il suo nome accessibile. La routine risolve il pulsante sulla nuova immagine e applica le regole di sicurezza. La sessione di anteprima termina senza clic.
+4. La scheda mostra ditta, documento, sito e pulsante. La conferma obbligatoria di Freefall vale una volta e scade entro un minuto. Negli altri casi si applicano le regole Secondfire, comprese le autorizzazioni temporanee sullo stesso lavoro per dieci minuti al massimo. Le autorizzazioni per ditta restano separate sullo stesso sito. Revocare il sito rimuove anche quelle per ditta.
+5. Con autorizzazione valida, Secondfire ripete i controlli in una nuova sessione privata e confronta proposta, immagine e bersaglio. Un solo esecutore consuma il bersaglio prima del clic. La scheda deve aprirsi nella stessa pagina e mostrare il documento richiesto. Stop, scadenza, perdita della finestra o esito incerto impediscono la ripresa automatica. Se manca un riscontro, controllare il documento a mano prima di iniziare un nuovo lavoro.
+
+La pagina di riferimento è [record.html](../infra/sandboxes/computer/secondfire-freefall/tests/record.html). La ditta è sia nel titolo sia in `data-secondfire-company`. Il pulsante indica il documento e controlla la sezione nascosta con `aria-controls`. La sezione ripete il documento in `data-secondfire-record` e nel titolo. Il computer rifiuta i campi di inserimento, le cornici, le finestre modali e i pulsanti fuori vista. Un cambio di scheda o una modifica durante l'attesa invalidano il bersaglio anche tornando alla situazione iniziale.
+
+Sul computer del bot, anche muovere il puntatore durante l'attesa annulla il bersaglio. XInput2 rileva l'intervento della persona durante la preparazione e l'esecuzione. Secondfire controlla il contatore di inattività di X11 tra le due sessioni. Non registra tasti o posizioni. Se il controllo dello schermo manca o passa a un altro lavoro, il gesto si ferma.
+
+Il controllo dei gesti non governa le API esterne. Nella prova isolata, disabilitare i connettori e le richieste a pagamento e tenere l'applicazione di esempio fuori dalla rete. Il bot assegnato non può usare neppure la sandbox di sviluppo. Verificare sempre sul sito di prova che i dati mostrati dopo il clic siano attendibili. Una pagina ostile può dichiarare un risultato falso.
+
+## Computer personale
+
+L'installazione di Secondfire per macOS, Linux e Windows include un interprete privato e il motore. La preparazione del pacchetto richiede Python aggiornato dalla versione 3.11 in poi e accesso ai file di rilascio. Il computer di chi usa l'app non deve scaricare componenti. Per tutte le piattaforme usare la configurazione di distribuzione di Secondfire. La finestra viene attivata solo da un dispositivo abilitato. Il programma autonomo di Freefall resta chiuso.
+
+Anche per la finestra personale, il bot deve avere un computer privato isolato dalla sessione dell'utente. Scegliere un altro bot dedicato e aggiungere il dispositivo all'elenco della stessa installazione. L'identificatore deve corrispondere all'abbinamento attivo della persona, oppure essere `this-computer` per il computer che ospita la propria installazione. Esempio con valori inventati
+
+```json
+[
+  {
+    "spaceId": "space-1",
+    "userId": "user-1",
+    "botId": "bot-2",
+    "deviceId": "device-1",
+    "company": "Officina Sole",
+    "site": "https://records.example.test"
+  }
+]
+```
+
+Il dispositivo può comparire in una sola assegnazione. Secondfire lo esclude dagli strumenti degli altri bot, anche se possono usare il terminale senza conferma. Con `this-computer` blocca anche gli strumenti eseguiti direttamente sullo stesso sistema. Usare un profilo isolato senza altri processi di automazione. Il consenso nella finestra non protegge da programmi esterni che controllano il sistema operativo.
+
+La finestra **Secondfire Demo** è un documento locale del pacchetto. Il sito riservato indicato sopra viene servito solo in memoria, senza accesso alla rete. Le ditte disponibili sono Officina Luna (D14) e Officina Sole (D32). Non si sceglie una finestra del sistema. Non vengono lette le altre app, neppure per individuarle.
+
+1. Abilitare l'accesso al proprio computer in Secondfire e usare una chat privata avviata dalla persona abbinata. `user_computer_list` indica il dispositivo e l'app. Per una guida senza clic usare `user_computer_observe` con `{"computerId":"device-1","app":"Secondfire Demo"}`.
+2. Per aprire la scheda, `user_computer_act` accetta gli stessi campi più `"actions":[{"kind":"click","element":1}]`. Il bot dedicato non può usare il terminale o il vecchio controllo dello schermo al posto di questa richiesta.
+3. Controllare sul computer il bot, il destinatario e la ditta prima di scegliere **Condividi una volta**. L'immagine del pulsante resta sul computer. Per agire serve anche **Conferma** nella finestra, entro un minuto. I permessi del computer del bot e le risposte dal telefono non valgono come consenso locale.
+4. **Stop**, Esc, chiusura, perdita del fuoco, revoca o disconnessione interrompono la condivisione. Prima della conferma non parte alcun clic. Dopo il clic, se si perde il riscontro, controllare a mano. Un'altra apertura richiede un nuovo lavoro.
+
+## Telefono e browser
+
+Aprire **Computer** in Secondfire con la persona e il bot della prova. Il telefono usa il normale collegamento a Secondfire. Non si installano programmi sul telefono e non si apre una porta per Freefall.
+
+1. Verificare che compaiano ditta, documento, sito e pulsante anche a schermo intero. Se manca un dato o la finestra è cambiata, scegliere **Stop**. L'azione in attesa non parte.
+2. **Conferma** vale per il gesto mostrato. Quando Freefall richiede una conferma esplicita, le autorizzazioni temporanee e **Consenti sempre** non sono disponibili. Le azioni sul computer personale richiedono comunque il consenso locale.
+3. Dopo la risposta, attendere la verifica di Secondfire. La conferma inviata non dimostra l'apertura della scheda. Se manca la risposta, controllare la chat. Se l'esito resta incerto, controllare il documento sul computer prima di avviare un nuovo lavoro.
+
+## Prove ripetibili
+
+### Computer del bot
+
+Dalla radice del progetto, su una macchina di prova con Docker e supporto Linux x86-64, costruire l'immagine e avviarla senza rete. Attendere l'avvio di Xvfb e del bus di sessione. Questi comandi creano e poi eliminano soltanto il contenitore di prova.
+
+```sh
+docker build --platform linux/amd64 --build-arg BROWSER=chromium -t secondfire-freefall:test infra/sandboxes/computer
+test_id=$(docker run --network none --platform linux/amd64 --shm-size=256m -d secondfire-freefall:test)
+docker cp infra/sandboxes/computer/secondfire-freefall/tests "$test_id:/tmp/test"
+docker exec "$test_id" python3 -I -B -S -c 'import sys, runpy; sys.path.insert(0,"/opt/secondfire-freefall"); runpy.run_path("/tmp/test/test_bridge.py",run_name="__main__")'
+docker exec "$test_id" timeout 200 python3 -I -B /tmp/test/image.py
+docker rm -f "$test_id"
+```
+
+Per Linux ARM64 sostituire `linux/amd64` con `linux/arm64` in entrambi i comandi Docker. La prova usa Chromium, X11, XInput2 e AT-SPI. Il server locale mostra un documento inventato. Lo stesso eseguibile selezionato dal supervisore deve essere presente in `/opt/secondfire-freefall/page-browser`. I messaggi alterati, le conferme incomplete e le risposte doppie devono fermare il motore. I test delle autorizzazioni PostgreSQL richiedono un database migrato e usa e getta.
+
+```sh
+pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts
+VERIFY_DATABASE=1 pnpm exec vitest run packages/db/src/computers/secondfire-freefall-rules.postgres.test.ts
+```
+
+### Telefono e browser
+
+Le prove dei componenti verificano il messaggio per il computer condiviso anche quando lo schermo è in uso da un altro bot. Simulano una proposta valida, una scaduta, il doppio tocco, il rifiuto a schermo intero e la ricezione del risultato. Verificano anche il passaggio del controllo a un'altra persona o a un altro bot.
+
+```sh
+pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx apps/web/src/lib/locale/trial-it-copy.test.ts apps/api/src/computers/secondfire-pending-proposal.test.ts packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts
+```
+
+### Finestra personale
+
+Per controllare il pacchetto sul sistema di destinazione, dalla directory `apps/desktop` impostare `SECONDFIRE_PILOT=1` ed eseguire `pnpm build`. Preparare la directory locale con `pnpm exec electron-builder --dir --config <profilo> --publish never`. Sostituire `<profilo>` con il percorso del file `electron-builder.mjs` di Secondfire che richiama `packageFreefall`.
+
+In `resources/secondfire-freefall` (su Mac `Contents/Resources/secondfire-freefall`) verificare che siano presenti l'interprete, `vendor/freefall`, `bridge.py`, `target.js`, la pagina di prova, `Freefall-LICENSE.txt` e `THIRD-PARTY-NOTICES.txt`. La voce **Aiuto → Mostra le licenze di Freefall** mostra dove trovare gli avvisi.
+
+In un profilo di prova con schermo attivo, dalla radice del progetto, preparare una directory vuota fuori dal repository. Scegliere la piattaforma e l'architettura effettive fra `darwin`, `linux`, `win32` e `arm64`, `x64`. Esempio per Linux x86-64 dopo l'installazione delle dipendenze del progetto
+
+```sh
+work=$(mktemp -d)
+python3 -I -B apps/desktop/freefall/desktop.py "$work/runtime" linux-x64
+apps/desktop/node_modules/.bin/esbuild apps/desktop/freefall/verify-window.mjs --bundle --platform=node --format=cjs --target=node24 --external:electron --outfile="$work/check.cjs"
+apps/desktop/node_modules/.bin/electron "$work/check.cjs" "$work/runtime"
+```
+
+La prova usa eventi nativi diretti alla sola finestra di esempio. Verifica consenso, guida, conferma, Stop, Esc, chiusura, cambio ditta, disconnessione, revoca, secondo documento e risultato incerto. Non richiede permessi per controllare altre finestre. Eliminare la directory di prova dopo la verifica.

@@ -1,3 +1,4 @@
+import { ALLOW_ANY_SITE_ANSWER } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import {
@@ -6,7 +7,24 @@ import {
   listFreefallAllowRules,
   removeFreefallAllowRule,
   saveFreefallAllowRule,
+  validEngineAnswer,
 } from "./secondfire-freefall-rules.js";
+
+it("rejects late, delegated or standing answers to a mandatory engine confirmation", () => {
+  const site = "https://records.example.test";
+  const request = {
+    freefallSite: site,
+    freefallEngine: { site, expiresAt: 60_000, verdict: "confirm" },
+  };
+  expect(validEngineAnswer(request, "allow", true, 59_999)).toBe(true);
+  expect(validEngineAnswer(request, "allow", false, 1)).toBe(false);
+  expect(validEngineAnswer(request, "allow", true, 60_000)).toBe(false);
+  expect(validEngineAnswer(request, "always", true, 1)).toBe(false);
+  expect(validEngineAnswer(request, "ten_minutes", true, 1)).toBe(false);
+  expect(validEngineAnswer(request, "deny", true, 60_001)).toBe(true);
+  request.freefallEngine.verdict = "allow";
+  expect(validEngineAnswer(request, ALLOW_ANY_SITE_ANSWER, true, 1)).toBe(false);
+});
 
 function createFakeDb(allowPermanentApprovals = true) {
   const rows = new Map<

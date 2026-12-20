@@ -1,5 +1,11 @@
 import type { SecondfireFreefallAllowRule } from "@rakazo/contracts";
-import { freefallOrigin, isFreefallEnabled, isRecord } from "@rakazo/core";
+import {
+  freefallCompany,
+  freefallOrigin,
+  freefallRuleSite,
+  isFreefallEnabled,
+  isRecord,
+} from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
 import { answerKind } from "./secondfire-freefall-rules.js";
@@ -50,7 +56,7 @@ export async function saveTemporaryGrant(
     return false;
   await tx.$executeRaw`
     INSERT INTO secondfire_freefall_temporary(space_id,user_id,bot_id,run_id,grant_id,target)
-    VALUES (${input.spaceId},${run.userId},${run.botId},${input.runId},${effect.id},${ask.temporaryTarget})
+    VALUES (${input.spaceId},${run.userId},${run.botId},${input.runId},${effect.id},${freefallRuleSite(ask.temporaryTarget, freefallCompany(effect.request))})
     ON CONFLICT(space_id,user_id,bot_id,run_id,target)
     DO UPDATE SET grant_id=EXCLUDED.grant_id, created_at=EXCLUDED.created_at
   `;
@@ -62,13 +68,21 @@ export async function temporaryGrantApplies(
   scope: Scope,
   target: string,
 ) {
-  const rows = await db.$queryRaw<{ found: number }[]>`
-    SELECT 1 AS found FROM secondfire_freefall_temporary g
+  return Boolean(await temporaryGrantDeadline(db, scope, target));
+}
+
+export async function temporaryGrantDeadline(
+  db: Pick<Tx, "$queryRaw">,
+  scope: Scope,
+  target: string,
+) {
+  const rows = await db.$queryRaw<{ expires_at: Date }[]>`
+    SELECT created_at + interval '10 minutes' AS expires_at FROM secondfire_freefall_temporary g
     WHERE space_id=${scope.spaceId} AND user_id=${scope.userId} AND bot_id=${scope.botId}
       AND run_id=${scope.runId} AND target=${target}
       AND created_at + interval '10 minutes' > clock_timestamp()
   `;
-  return rows.length > 0;
+  return rows[0]?.expires_at.getTime();
 }
 
 export async function temporaryGrants(
@@ -98,7 +112,7 @@ export async function temporaryGrants(
     botName: row.bot_name,
     grantId: row.grant_id,
     actionKind: row.target === "browser" ? "launch_app" : "browser_act",
-    site: row.target === "browser" ? undefined : row.target,
+    site: freefallOrigin(row.target),
     createdAt: row.created_at.toISOString(),
     expiresAt: row.expires_at.toISOString(),
   }));

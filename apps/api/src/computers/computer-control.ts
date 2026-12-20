@@ -19,6 +19,7 @@ import {
   isSandboxPausedError,
   memberComputerFor,
   RemoteDiskAgentHomeStore,
+  readFreefallStatus, // SECONDFIRE: freefall-engine
   releaseComputerControlLease,
   releaseComputerExecutionLease,
   replaceComputer,
@@ -182,13 +183,14 @@ export async function computerStatus(
     }),
   ]);
   // SECONDFIRE: command-lab
-  const status = toComputerStatus(
+  const current = toComputerStatus(
     botId,
     computer,
     pendingProposal ? { ...work, pendingProposal } : work,
     shared,
     actor.userId,
   );
+  const status = await readFreefallStatus(deps.prisma, current, actor); // SECONDFIRE: freefall-engine
   if (
     bot.computer?.state === "running" &&
     bot.computer.providerRef &&

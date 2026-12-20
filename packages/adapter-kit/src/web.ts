@@ -255,6 +255,7 @@ export interface BrowserPurchaseCheckResult {
 
 /** A sandbox must route these commands through its owned screen, never generic host execution. */
 export type PageBrowserCommand =
+  | import("@rakazo/contracts").FreefallBrowserCommand // SECONDFIRE: freefall-engine
   | { command: "navigate"; url: string; downloads?: string }
   | { command: "snapshot"; query?: string; downloads?: string }
   | { command: "act"; actions: BrowserActStep[]; downloads?: string }
@@ -268,6 +269,8 @@ export type PageBrowserCommand =
     };
 
 export type PageBrowserResult = Partial<BrowserSnapshotResult & BrowserActResult> & {
+  proposal?: import("@rakazo/contracts").FreefallProposal; // SECONDFIRE: freefall-engine
+  verified?: boolean;
   ok: boolean;
   /** Internal browser helper diagnostics, validated before logging. */
   browserHealth?: unknown;

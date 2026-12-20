@@ -2708,6 +2708,11 @@ def run(argv: list[str]) -> int:
                           "fallback": "computer_act"}))
         return 2
     command = argv[1]
+    # SECONDFIRE: freefall-engine
+    if command == "freefall" and stdin_args:
+        sys.path.insert(0, "/opt/secondfire-freefall")
+        import page_host
+        return page_host.run(sys.modules[__name__], stdin_args)
     if command not in ("navigate", "snapshot", "act", "finish", "purchase_check"):
         print(json.dumps({"ok": False, "error": f"unknown command: {command}", "fallback": "computer_act"}))
         return 2
