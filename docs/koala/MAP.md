@@ -67,7 +67,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/adapters/src/runs/tools/secondfire-freefall-content.ts`
 - `packages/koala-pilot/migrations/20270131030000_secondfire_freefall_sites/migration.sql`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.ts`
-- `packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts`
+- `packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts` — Exercise approval replay and reject scoped clicks on changed, loading or unreadable pages.
 - `apps/api/src/computers/koala-command-preview.ts`
 - `apps/api/src/computers/koala-command-preview.test.ts`
 - `apps/api/src/computers/koala-command-lab.test.ts`

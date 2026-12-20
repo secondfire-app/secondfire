@@ -1098,9 +1098,14 @@ describe("Freefall real-bot computer action proposals", () => {
     ).toMatchObject({ active: true, allowAlways: false });
   });
 
-  it.each([true, false])(
-    "blocks a click after an origin change (standing rule: %s)",
-    async (standing) => {
+  it.each([
+    { standing: false, page: { url: "https://other.test" } },
+    { standing: true, page: { url: "https://other.test" } },
+    { standing: true, page: { url: "https://example.com", loading: true } },
+    { standing: true, page: { url: "https://example.com", error: "Unavailable" } },
+  ])(
+    "blocks a click if the approved origin cannot be confirmed: %j",
+    async ({ standing, page }) => {
       const h = createHarness();
       if (standing) h.freefallRules.add("space-1:user-1:bot-1:browser_act:https://example.com");
       let ctx = h.makeCtx();
@@ -1116,7 +1121,7 @@ describe("Freefall real-bot computer action proposals", () => {
         ctx = h.makeCtx([effect]);
       }
       h.mocks.browserSnapshot.mockResolvedValueOnce({
-        url: "https://other.test",
+        ...page,
         title: "Other",
         tree: "",
         elements: [],

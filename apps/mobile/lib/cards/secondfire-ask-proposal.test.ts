@@ -9,6 +9,7 @@ beforeEach(() => {
       "8x7Ln9": "Stop",
       "H-LZ9l": "Conferma",
       otZjA0: "Consenti sempre",
+      _L1FO9: "Consenti sempre su questo sito",
       OJjbmD: "Consentito sempre",
     },
   });
@@ -19,6 +20,15 @@ afterEach(() => {
 });
 
 describe("mobile askActionLabel for Freefall computer proposals", () => {
+  it("uses the server site to scope the legacy always action", () => {
+    expect(
+      askActionLabel(
+        { id: "always", label: "Always allow" },
+        { approval: true, computerProposal: true, site: "https://example.test:8443" },
+      ),
+    ).toBe("Consenti sempre su questo sito");
+  });
+
   it("uses Conferma, Consenti sempre, and Stop when computerProposal is true", () => {
     expect(
       askActionLabel({ id: "allow", label: "Confirm" }, { approval: true, computerProposal: true }),
