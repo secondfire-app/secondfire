@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ActionApprovalRule, MessageBlock } from "@rakazo/contracts";
+import type { ActionApprovalRule, FreefallBrowserCommand, MessageBlock } from "@rakazo/contracts";
 import {
   meetingTranscriptMessage,
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
@@ -29,7 +29,11 @@ import { historyReadRecorder, seedFreefallReads } from "./secondfire-freefall-hi
 import { freefallSettleMs } from "./secondfire-freefall-speed.js";
 import { freefallWorkInstruction } from "./secondfire-freefall-speed.prompt.js";
 
-const ENV_KEYS = ["SECONDFIRE_PILOT", "SECONDFIRE_COMPUTER_LAB"] as const;
+const ENV_KEYS = [
+  "SECONDFIRE_PILOT",
+  "SECONDFIRE_COMPUTER_LAB",
+  "SECONDFIRE_FREEFALL_TARGETS",
+] as const;
 
 const savedEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
@@ -161,7 +165,9 @@ function createHarness(
         if (sql.includes("FROM messages m JOIN threads t")) return options.historyRows ?? [];
         if (sql.includes("secondfire_redirect_pending")) return [{ redirect }];
         if (sql.includes("secondfire_freefall_temporary"))
-          return temporary.has(values.join("|")) ? [{ found: 1 }] : [];
+          return temporary.has(values.join("|"))
+            ? [{ expires_at: new Date(Date.now() + 45_000) }]
+            : [];
         if (sql.includes("secondfire_freefall_allow_rules")) {
           const key = values.slice(0, 5).map(String).join(":");
           return freefallRules.has(key) ? [{ found: 1 }] : [];
@@ -191,6 +197,7 @@ function createHarness(
     },
     run: {
       findMany: vi.fn(async () => []),
+      findFirst: vi.fn(async () => ({ id: "run-1" })),
       findUnique: vi.fn(async () => ({
         id: "run-1",
         status: runStatus,
@@ -212,6 +219,10 @@ function createHarness(
         controlLeaseId: null,
         controlBotId: null,
         controlFence: 1,
+        providerRef: "display-one",
+        homeKey: "team-home",
+        screenGeneration: 1,
+        maintenanceId: null,
       })),
     },
     taughtSkill: {
@@ -226,6 +237,15 @@ function createHarness(
     vaultGrant: { findMany: vi.fn(async () => []) },
     spaceSettingOverride: { findUnique: vi.fn(async () => null) },
     externalEffect: {
+      findFirst: vi.fn(
+        async ({ where }: { where: { id?: { not: string } } }) =>
+          [...effects.values()].find(
+            (effect) =>
+              effect.id !== where.id?.not &&
+              (["denied", "executing", "uncertain"].includes(effect.status) ||
+                (effect.result as { freefallStopped?: boolean } | null)?.freefallStopped),
+          ) ?? null,
+      ),
       create: vi.fn(async ({ data }: { data: Omit<StoredEffect, "id" | "updatedAt"> }) => {
         const existing = [...effects.values()].find(
           (item) => item.idempotencyKey === data.idempotencyKey,
@@ -343,7 +363,12 @@ function createHarness(
   };
 
   const computerKind = options.computerKind ?? "docker";
-  const computerRef = { id: "sandbox-1", kind: computerKind };
+  const computerRef = {
+    id: "sandbox-1",
+    kind: computerKind,
+    botId: "team-home",
+    providerRef: "display-one",
+  };
 
   const makeCtx = (
     replays: Array<{ kind: string; request: unknown; idempotencyKey?: string }> = [],
@@ -398,7 +423,10 @@ function createHarness(
         operationId: "op-1",
         traceId: "trace-1",
         spaceId: "space-1",
-        userId: "user-1",
+        userId,
+        botId,
+        runId: "run-1",
+        screenLeaseId: "screen-1",
         signal: new AbortController().signal,
       },
       providers: {
@@ -416,7 +444,13 @@ function createHarness(
       },
       computer: {
         copyEarlierFiles: vi.fn(),
-        stored: { id: "comp-1", kind: computerKind, scope: "team", userId: "user-1" },
+        stored: {
+          id: "comp-1",
+          kind: computerKind,
+          scope: "team",
+          userId: "user-1",
+          homeKey: "team-home",
+        },
         kind: computerKind,
         mode: "team",
         lazy: { ready: true },
@@ -488,6 +522,7 @@ function createHarness(
         walletHosts: new Set(),
         vaultUses: new Set(),
         toolResults: new Map(),
+        computerUse: { screenRelease: { keepWarm: false } },
         approval: { pausePending: false, request: undefined },
         effects: {
           counts: new Map(),
@@ -666,6 +701,187 @@ it.each(["local", "web", "other"] as const)(
     }
   },
 );
+
+describe("Managed Freefall browser sessions", () => {
+  const target = {
+    spaceId: "space-1",
+    userId: "user-1",
+    botId: "bot-1",
+    site: "https://example.com",
+    company: "Officina Luna",
+  };
+  const click = { actions: [{ kind: "click", ref: "e12" }] };
+  const rule = "space-1:user-1:bot-1:browser_act:https://example.com#company=Officina%20Luna";
+
+  function managed(verdict: "confirm" | "allow" = "allow", verified = true) {
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([target]);
+    const h = createHarness({ freefall: true, approvalMode: "never" });
+    const actions: FreefallBrowserCommand[] = [];
+    const context = (effects: StoredEffect[] = []) => {
+      const ctx = h.makeCtx(effects);
+      ctx.deps.sandbox.pageBrowser = async (_computer, command) => {
+        if (command.command !== "freefall") throw new Error("Unmanaged command");
+        actions.push(command);
+        if (command.permission === "preview")
+          return { ok: true, proposal: { verdict, record: "D14", fingerprint: "a".repeat(64) } };
+        return { ok: true, completed: 1, verified };
+      };
+      return ctx;
+    };
+    const ctx = context();
+    const open = async () => {
+      await applyTool(ctx, "browser_snapshot", {}, "look");
+      return applyTool(ctx, "browser_act", click, "open");
+    };
+    const resume = async () => {
+      const effect = [...h.effects.values()].find((row) => row.kind === "browser_act")!;
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+      return applyTool(context([effect]), "browser_act", click, "open");
+    };
+    return { ...h, ctx, context, open, resume, actions };
+  }
+
+  it("binds the single card to the approved action through a worker change", async () => {
+    const h = managed();
+    h.freefallRules.add(rule.split("#")[0]!);
+    expect(isApprovalPausedResult(await h.open())).toBe(true);
+    expect(h.ctx.state.computerUse.screenRelease?.keepWarm).toBe(true);
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      kind: "ask",
+      computerProposal: true,
+      site: target.site,
+      temporaryTarget: target.site,
+      detail: expect.stringContaining(
+        "Officina Luna\nDocumento D14\nhttps://example.com\nPulsante «Invia»",
+      ),
+      actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
+    });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
+    expect(await h.resume()).toMatchObject({ ok: true, verified: true, completed: 1 });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview", "once"]);
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
+  });
+
+  it("cuts the deadline and asks once when Freefall requires confirmation despite a grant", async () => {
+    const h = managed("confirm");
+    h.freefallRules.add(rule);
+    const before = Date.now();
+    await h.open();
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      actions: [{ id: "allow" }, { id: "deny" }],
+    });
+    const deadline = h.scheduledJobs
+      .find((job) => job.name === "approval.expire")!
+      .availableAt!.getTime();
+    expect(deadline).toBeGreaterThanOrEqual(before + 59_000);
+    expect(deadline).toBeLessThanOrEqual(Date.now() + 60_010);
+    expect(await h.resume()).toMatchObject({ verified: true });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview", "once"]);
+  });
+
+  it.each(["permanent", "temporary"])(
+    "rechecks the %s rule and never follows uncertainty with another click",
+    async (kind) => {
+      const h = managed("allow", false);
+      if (kind === "permanent") h.freefallRules.add(rule);
+      else
+        h.temporary.add("space-1|user-1|bot-1|run-1|https://example.com#company=Officina%20Luna");
+      expect(await h.open()).toMatchObject({ ok: false, uncertain: true, stopped: true });
+      await h.open();
+      expect(h.actions.map((a) => a.permission)).toEqual(["preview", "grant"]);
+      if (kind === "temporary")
+        expect(h.actions[1]!.proposal!.expiresAt).toBeLessThanOrEqual(Date.now() + 45_000);
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["denied", "uncertain", "executing"])(
+    "stops a new worker before capture after a %s effect",
+    async (status) => {
+      const h = managed();
+      await h.open();
+      if (status === "denied") {
+        await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "deny" });
+      } else {
+        const effect = [...h.effects.values()].find((row) => row.kind === "browser_act")!;
+        effect.status = status;
+      }
+      const next = h.context();
+      await applyTool(next, "browser_snapshot", {}, "look-again");
+      expect(await applyTool(next, "browser_act", click, "again")).toHaveProperty("error");
+      await applyTool(next, "browser_navigate", { url: target.site }, "navigate-again");
+      expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
+      expect(h.pausedMessages).toHaveLength(1);
+      expect(h.mocks.browserNavigate).not.toHaveBeenCalled();
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not use a revoked permission between preview and execution", async () => {
+    const h = managed();
+    h.freefallRules.add(rule);
+    h.mocks.browserSnapshot.mockImplementationOnce(
+      h.mocks.browserSnapshot.getMockImplementation()!,
+    );
+    h.mocks.browserSnapshot.mockImplementationOnce(async () => {
+      h.freefallRules.clear();
+      return {
+        url: target.site,
+        title: "Example",
+        tree: "",
+        elements: [{ ref: "e12", name: "Invia", topLevel: true, role: "button" }],
+      };
+    });
+    expect(await h.open()).toMatchObject({ stopped: true });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
+  });
+
+  it.each(["company", "takeover", "uninstalled"])(
+    "refuses a replay after a change of %s",
+    async (change) => {
+      const h = managed();
+      await h.open();
+      if (change === "company")
+        process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+          { ...target, company: "Officina Sole" },
+        ]);
+      if (change === "uninstalled") delete process.env.SECONDFIRE_FREEFALL_TARGETS;
+      if (change === "takeover") {
+        const machine = await h.prisma.computer.findUnique();
+        h.prisma.computer.findUnique.mockResolvedValue({ ...machine, controlFence: 2 });
+      }
+      expect(await h.resume()).toHaveProperty("error");
+      expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects foreign identities, alternate input, injected plans, frames and compound clicks before capture", async () => {
+    const h = managed();
+    await applyTool(h.ctx, "browser_snapshot", {}, "look");
+    await applyTool(h.ctx, "computer_act", { actions: [{ kind: "click", x: 1, y: 2 }] }, "raw");
+    await applyTool(
+      h.ctx,
+      "browser_act",
+      { ...click, freefallEngine: { verdict: "allow" } },
+      "injected",
+    );
+    await applyTool(
+      h.ctx,
+      "browser_act",
+      { actions: [...click.actions, ...click.actions] },
+      "twice",
+    );
+    await applyTool(h.ctx, "browser_act", { actions: [{ kind: "click", ref: "e13" }] }, "frame");
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([{ ...target, userId: "user-2" }]);
+    await applyTool(h.ctx, "browser_act", click, "foreign");
+    expect(h.actions).toEqual([]);
+    expect(h.pausedMessages).toEqual([]);
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    expect(h.mocks.sandboxAct).not.toHaveBeenCalled();
+  });
+});
 
 describe("Freefall real-bot computer action proposals", () => {
   it("only credits a final wait against implicit settling on a Freefall computer", () => {

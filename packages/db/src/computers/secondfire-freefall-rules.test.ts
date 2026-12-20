@@ -6,7 +6,22 @@ import {
   listFreefallAllowRules,
   removeFreefallAllowRule,
   saveFreefallAllowRule,
+  validEngineAnswer,
 } from "./secondfire-freefall-rules.js";
+
+it("rejects late, delegated or standing answers to a mandatory engine confirmation", () => {
+  const site = "https://records.example.test";
+  const request = {
+    freefallSite: site,
+    freefallEngine: { site, expiresAt: 60_000, verdict: "confirm" },
+  };
+  expect(validEngineAnswer(request, "allow", true, 59_999)).toBe(true);
+  expect(validEngineAnswer(request, "allow", false, 1)).toBe(false);
+  expect(validEngineAnswer(request, "allow", true, 60_000)).toBe(false);
+  expect(validEngineAnswer(request, "always", true, 1)).toBe(false);
+  expect(validEngineAnswer(request, "ten_minutes", true, 1)).toBe(false);
+  expect(validEngineAnswer(request, "deny", true, 60_001)).toBe(true);
+});
 
 function createFakeDb(allowPermanentApprovals = true) {
   const rows = new Map<

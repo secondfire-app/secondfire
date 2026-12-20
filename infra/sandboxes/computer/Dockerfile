@@ -282,6 +282,14 @@ ENV PIP_USER=1 \
     UV_TOOL_BIN_DIR=/home/.workspace/.local/bin \
     UV_PYTHON_INSTALL_DIR=/home/.workspace/.local/share/uv/python
 WORKDIR /home/${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}
+# SECONDFIRE: freefall-engine
+COPY --chmod=644 secondfire-freefall/stage.py /tmp/stage-freefall.py
+RUN apt-get update && apt-get install -y --no-install-recommends at-spi2-core gir1.2-atspi-2.0 python3-gi xinput \
+  && rm -rf /var/lib/apt/lists/* && cd /tmp \
+  && python3 -I -B stage-freefall.py /opt/secondfire-freefall "linux-$(if [ "$TARGETARCH" = amd64 ]; then echo x64; else echo "$TARGETARCH"; fi)" \
+  && chmod -R a+rX /opt/secondfire-freefall && rm stage-freefall.py
+COPY --chmod=644 secondfire-freefall/bridge.py secondfire-freefall/page_host.py secondfire-freefall/target.js /opt/secondfire-freefall/
+RUN cd /opt/secondfire-freefall && python3 -I -S -B -c 'import sys; sys.path.insert(0,"."); import bridge; assert bridge.freefall.__version__ == "0.3.0"'
 RUN /tmp/apt-security.sh --check && rm -f /tmp/apt-security.sh
 EXPOSE 7070 6080 6081 6082 6083 6084 6085 6086 6087 6088 6089 6090 6091 6092 6093 6094 6095
 # Docker exec does not inherit PID 1's exports, so every process gets the same

@@ -8,7 +8,7 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 
 ## Add a feature
 
-1. Give it a short, stable identifier. Add a section headed ``## `identifier` — Name`` and state the outcome for the user, the Koala files, the hooks, activation, migrations, the test command and the decisions.
+1. Give it a short, stable identifier. Add a section headed ``## `identifier` — Name`` and state the outcome for the user, the project files, the hooks, activation, migrations, the test command and the decisions.
 2. Put new code in Koala files and reuse the upstream extension points. Keep shared what web, Electron and Expo all need.
 3. In upstream files leave only short hooks. Put `SECONDFIRE: <identifier>` (or legacy `KOALA: <identifier>`) next to each hook, in that file's comment syntax. In TypeScript you can also use a trailing `// SECONDFIRE: <identifier>` (or `// KOALA: <identifier>`) comment. Record formats that cannot carry a marker in the exceptions table, with the path, the feature and the reason.
 4. Update the map in the same commit. Under `### Koala files` use one Markdown bullet per path, with the path in backticks. The check verifies these paths in Git.
@@ -34,6 +34,34 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
 - Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
+
+## `freefall-engine` — Official Freefall sessions
+
+The official engine proposes a single, reversible document disclosure in an enrolled test application. Secondfire keeps the existing computer proposals, exact-site grants and Stop. It checks company, operator, bot, screen, page, element and outcome before accepting a result. The phone never connects to the engine.
+
+**Activation.** Follow [the isolated test guide](../secondfire-freefall.md). Install the computer image and supervisor together. Set `SECONDFIRE_PILOT=1`, `SECONDFIRE_COMPUTER_LAB=1` and matching `SECONDFIRE_FREEFALL_TARGETS` on API and worker. Unassigned computers retain their existing behavior outside the enrolled sites.
+
+**Decisions and migrations.** No new tables. Company-scoped grants extend the existing site key in storage only. A plain site permission cannot authorize a company action. An interrupted or uncertain gesture ends the run's managed actions. Official v0.3.0 runs unmodified in Demo over a private WebSocket pair, with a fresh owner proof, no listener, no voice and no frame history.
+
+**Hooks.** The computer image stages the locked engine. The supervisor forwards a leased request on stdin to the page helper. The shared browser contract, tool gate, approval renderer and answer transaction carry one scoped proposal. A managed click never falls through to the ordinary browser executor.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts`. The guide also covers the migrated database and offline Xvfb image.
+
+### Koala files
+
+- `docs/secondfire-freefall.md`
+- `infra/sandboxes/computer/secondfire-freefall/bridge.py`
+- `infra/sandboxes/computer/secondfire-freefall/page_host.py`
+- `infra/sandboxes/computer/secondfire-freefall/stage.py`
+- `infra/sandboxes/computer/secondfire-freefall/target.js`
+- `infra/sandboxes/computer/secondfire-freefall/tests/image.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/record.html`
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_bridge.py`
+- `infra/sandboxes/supervisor/src/freefall/secondfire-engine-cases.ts`
+- `infra/sandboxes/supervisor/src/freefall/engine.ts`
+- `packages/adapters/src/runs/tools/freefall/secondfire-engine.prompt.ts`
+- `packages/adapters/src/runs/tools/freefall/secondfire-engine.ts`
+- `packages/contracts/src/computers/secondfire-engine.ts`
 
 ## `command-lab` — Computer command preview
 

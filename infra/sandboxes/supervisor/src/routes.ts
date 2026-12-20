@@ -61,6 +61,7 @@ import {
   runContainerCommand,
   writeContainerFile,
 } from "./exec.js";
+import * as engine from "./freefall/engine.js"; // SECONDFIRE: freefall-engine
 import { assertComputerHomeWritable } from "./home-ownership.js";
 import {
   assertBotHomePath,
@@ -545,6 +546,7 @@ app.post("/computers/:id/browser", async (c) => {
   signal.throwIfAborted();
   const parsed = z
     .discriminatedUnion("command", [
+      engine.FreefallBrowserCommandSchema, // SECONDFIRE: freefall-engine
       z.object({
         command: z.literal("navigate"),
         url: z
@@ -641,6 +643,7 @@ app.post("/computers/:id/browser", async (c) => {
           .max(24),
       }),
     ])
+    .refine((body) => engine.hasLease(body.command, headers)) // SECONDFIRE: freefall-engine
     .safeParse(await c.req.json());
   // Refused here, before anything reaches the computer: the caller learns by this code alone that
   // nothing ran, and may keep a one-time code for another try.
@@ -673,7 +676,7 @@ app.post("/computers/:id/browser", async (c) => {
       [
         "/usr/local/bin/koala-page-browser", // KOALA: agent-desktop
         body.command,
-        ...(carriesSavedLogin ? [] : [JSON.stringify(body)]),
+        ...(carriesSavedLogin || body.command === "freefall" ? [] : [JSON.stringify(body)]), // SECONDFIRE: freefall-engine
       ],
       {
         env: [
@@ -697,7 +700,8 @@ app.post("/computers/:id/browser", async (c) => {
     let result = await runHelper(reusable);
     // A reused screen skipped setup, so a browser that has since exited gets it before one retry. A
     // purchase check presses nothing and never starts the browser again: no browser has nothing to buy.
-    if (reusable.reused && body.command !== "purchase_check" && pageBrowserNotReady(result))
+    // SECONDFIRE: freefall-engine
+    if (reusable.reused && engine.canRetry(body.command) && pageBrowserNotReady(result))
       result = await runHelper(await screen(false));
     // Exit 2 is the page browser refusing the command before touching the page (an older
     // computer image does not know it). Pass its reply on, as LinuxDesktop does, so a caller
@@ -720,6 +724,7 @@ app.post("/computers/:id/browser", async (c) => {
     }
     return c.json(JSON.parse(result.stdout));
   } catch (error) {
+    if (body.command === "freefall") return c.json(engine.failure(body.permission)); // SECONDFIRE: freefall-engine
     const detail = error instanceof Error ? error.message : String(error);
     logRequestFailure(error);
     return c.json({

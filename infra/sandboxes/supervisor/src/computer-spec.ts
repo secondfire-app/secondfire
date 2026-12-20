@@ -12,6 +12,7 @@ import type { ComputerGpu } from "./computer-gpu.js";
 import { BROWSER_GPU_ENV, computerGpuHostConfig } from "./computer-gpu.js";
 import type { ComputerLocale } from "./computer-locale.js";
 import { computerLocaleEnv } from "./computer-locale.js";
+import { engineFiles } from "./freefall/engine.js"; // SECONDFIRE: freefall-engine
 import { computerControlCredentials } from "./koala-computer-control.js"; // KOALA: agent-desktop
 
 /**
@@ -59,6 +60,7 @@ export const COMPUTER_IMAGE_CONTEXT_FILES = [
   "fluxbox.menu",
   "rakazo-local-bin.sh",
   "koala-desktop/", // KOALA: agent-desktop
+  ...engineFiles, // SECONDFIRE: freefall-engine
 ] as const;
 
 /**

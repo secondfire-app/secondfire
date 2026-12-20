@@ -4,7 +4,9 @@ import {
   containsSecret,
   describeFreefallAction,
   freefallBrowserAction,
+  freefallCompany,
   freefallOrigin,
+  freefallRuleSite,
   freefallStandingActionKind,
   freefallUserRun,
   isFreefallEnabled,
@@ -19,13 +21,16 @@ import {
   freefallChannelThread,
   freefallRuleDecision,
   organizationPolicyForSpace,
-  temporaryGrantApplies,
+  temporaryGrantDeadline,
   temporaryTarget,
 } from "@rakazo/db";
 import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { refusal } from "../turn/tool-refusal.js";
+import type { EnginePlan } from "./freefall/secondfire-engine.js";
+import { engineDetail, executeEngine, prepareEngine } from "./freefall/secondfire-engine.js";
+import { ENGINE_EXPIRED } from "./freefall/secondfire-engine.prompt.js";
 import type { ToolCall } from "./run-tool-gate.js";
 import type { ToolRequest } from "./run-tool-request.js";
 import {
@@ -79,15 +84,57 @@ function checkFreefallAction(
   return true;
 }
 
-type FreefallCard = { site?: string; temporaryTarget?: string };
+export type FreefallCard = { site?: string; temporaryTarget?: string; engine?: EnginePlan };
 type FreefallGateResolution =
-  | { active: false; matched?: true; site?: string }
+  | { active: false; matched?: true; site?: string; engine?: EnginePlan; deadline?: number }
   | ({ active: true; allowAlways: boolean } & FreefallCard)
   | { refusal: ReturnType<typeof refusal> };
 
-export function forRequest(ctx: RunContext, request: ToolRequest, mandatory: boolean) {
+export async function forRequest(
+  ctx: RunContext,
+  request: ToolRequest,
+  mandatory: boolean,
+): Promise<FreefallGateResolution> {
   const { name, args, heldForApproval, ignoresAllowRules } = request;
-  return resolveFreefallGate(ctx, name, args, mandatory || heldForApproval || ignoresAllowRules);
+  const prepared = await prepareEngine(ctx, request);
+  if (prepared && "refusal" in prepared) return prepared;
+  const engine = prepared?.engine;
+  const result = await resolveFreefallGate(
+    ctx,
+    name,
+    engine ? { ...args, freefallEngine: engine } : args,
+    mandatory || heldForApproval || ignoresAllowRules || engine?.verdict === "confirm",
+  );
+  if (!engine || "refusal" in result) return result;
+  if (!result.active && !result.matched)
+    return { refusal: refusal("freefall_stopped", SECONDFIRE_FREEFALL_STOPPED_ERROR) };
+  return { ...result, site: engine.site, engine };
+}
+
+export function freefallEffect(
+  args: Record<string, unknown>,
+  state: Exclude<FreefallGateResolution, { refusal: unknown }>,
+) {
+  return {
+    ...args,
+    freefallSite: state.site,
+    ...(state.engine ? { freefallEngine: state.engine } : {}),
+  };
+}
+
+export function runManagedClick(ctx: RunContext, call: ToolCall, computer: ComputerRef) {
+  return executeEngine(ctx, call, computer, async () => {
+    const saved = call.applied?.effect.request;
+    if (!isRecord(saved)) return 0;
+    const policy = await resolveFreefallGate(ctx, call.name, saved, false);
+    if (
+      !("matched" in policy) ||
+      !policy.matched ||
+      policy.site !== freefallOrigin(ctx.state.pageUrl)
+    )
+      return 0;
+    return policy.deadline ?? Number.MAX_SAFE_INTEGER;
+  });
 }
 
 export async function freefallCardPolicy(ctx: RunContext, offered?: boolean) {
@@ -116,14 +163,18 @@ export async function resolveFreefallGate(
   const target = temporaryTarget(toolName, args, result.site);
   if (!target || (target === "browser" && ctx.computer.kind !== "docker")) return result;
   const { spaceId, userId, botId } = ctx.run;
-  if (
-    await temporaryGrantApplies(
-      ctx.deps.prisma,
-      { spaceId, userId, botId, runId: ctx.runId },
-      target,
-    )
-  )
-    return { active: false, matched: true, site: result.site };
+  const deadline = await temporaryGrantDeadline(
+    ctx.deps.prisma,
+    { spaceId, userId, botId, runId: ctx.runId },
+    freefallRuleSite(target, freefallCompany(args)),
+  );
+  if (deadline)
+    return {
+      active: false,
+      matched: true,
+      site: result.site,
+      ...(freefallCompany(args) ? { deadline } : {}),
+    };
   return { ...result, temporaryTarget: target };
 }
 
@@ -180,6 +231,7 @@ async function permanentGate(
     botId: ctx.run.botId,
     actionKind,
     site,
+    company: freefallCompany(args),
   });
   if (decision === "disabled") return once;
   return decision === "allow"
@@ -272,7 +324,11 @@ export function buildFreefallProposalAskBlock(
   card?: FreefallCard,
 ): MessageBlock {
   const described = describeFreefallAction(toolName, args, secrets, { elementLabels });
-  if (toolName === "browser_act" && allowAlways && card?.site) {
+  if (toolName === "browser_act" && card?.engine) {
+    described.title = "Aprire la scheda del documento?";
+    described.detail = engineDetail(card.engine);
+    described.detailFormat = "text";
+  } else if (toolName === "browser_act" && allowAlways && card?.site) {
     described.detail = card.site;
     described.detailFormat = "text";
   }
@@ -322,21 +378,33 @@ export function freefallCardOptions(
     ? {
         freefallProposal: true,
         freefallAllowAlways: state.allowAlways,
-        freefallCard: { site: state.site, temporaryTarget: state.temporaryTarget },
+        freefallCard: {
+          site: state.site,
+          temporaryTarget: state.temporaryTarget,
+          engine: state.engine,
+        },
         elementLabels: ctx.state.pageElementLabels,
       }
     : {};
 }
 
-export function freefallExpiryMs(freefallProposal?: boolean): number | undefined {
+export function freefallExpiryMs(
+  freefallProposal?: boolean,
+  card?: FreefallCard,
+): number | undefined {
+  if (card?.engine) return Math.max(0, card.engine.expiresAt - Date.now());
   return freefallProposal ? SECONDFIRE_FREEFALL_EXPIRY_MS : undefined;
 }
 
 /** Maps a denied or expired approval result into the Freefall tool result returned to the bot. */
-export function mapDenied(freefallProposal: boolean, result: unknown): unknown {
+export function mapDenied(
+  freefallProposal: boolean,
+  result: unknown,
+  engine?: EnginePlan,
+): unknown {
   if (!freefallProposal) return result;
   if (isExpiredFreefallResult(result)) {
-    return { error: SECONDFIRE_FREEFALL_EXPIRED_ERROR, expired: true };
+    return { error: engine ? ENGINE_EXPIRED : SECONDFIRE_FREEFALL_EXPIRED_ERROR, expired: true };
   }
   if (
     typeof result === "object" &&

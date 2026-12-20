@@ -77,7 +77,7 @@ export type ApprovalCardOptions = {
   // SECONDFIRE: command-lab
   freefallProposal?: boolean;
   freefallAllowAlways?: boolean;
-  freefallCard?: { site?: string; temporaryTarget?: string }; // SECONDFIRE: command-lab
+  freefallCard?: import("../runs/tools/secondfire-freefall-gate.js").FreefallCard; // SECONDFIRE: freefall-engine
   elementLabels?: ReadonlyMap<string, string>;
 };
 

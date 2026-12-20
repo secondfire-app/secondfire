@@ -21,6 +21,7 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   ClientError,
   callIdFromClientNonce,
+  freefallCompany, // SECONDFIRE: freefall-engine
   instructionUpdateDiff,
   isApprovalAskBlock,
   isConversationalRun,
@@ -366,6 +367,15 @@ async function commitAnswerRunInput(
       },
     });
     if (!approvalEffect) return null;
+    if (
+      pendingAsk.computerProposal &&
+      !freefallRules.validEngineAnswer(
+        approvalEffect.request,
+        input.answer,
+        run.userId === input.answeredByUserId,
+      )
+    )
+      return null; // SECONDFIRE: freefall-engine
     if (pendingAsk.outgoingDraft && approvalAnswer === "allow") {
       editedDraft = editOutgoingDraft(approvalEffect, pendingAsk.outgoingDraft, input.answer);
       if (!editedDraft) return null;
@@ -542,6 +552,7 @@ async function commitAnswerRunInput(
         botId: run.botId,
         actionKind: freefallActionKind,
         site: pendingAsk.site, // SECONDFIRE: command-lab
+        company: freefallCompany(approvalEffect!.request), // SECONDFIRE: freefall-engine
       });
     }
   } else if (dismissed) {

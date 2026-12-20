@@ -281,6 +281,30 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     });
   });
 
+  it("never reuses a grant for another company or an unmanaged browser at the same origin", async () => {
+    const scope = {
+      spaceId: space1,
+      userId: userA,
+      botId: bot1,
+      actionKind: "browser_act" as const,
+      site: "https://records.example.test",
+    };
+    const company = { ...scope, company: "Officina Luna" };
+    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+      await saveFreefallAllowRule(db.prisma, company);
+      expect(await hasFreefallAllowRule(db.prisma, company)).toBe(true);
+      expect(await hasFreefallAllowRule(db.prisma, { ...scope, company: "Officina Sole" })).toBe(
+        false,
+      );
+      expect(await hasFreefallAllowRule(db.prisma, scope)).toBe(false);
+      expect(await listFreefallAllowRules(db.prisma, scope)).toContainEqual(
+        expect.objectContaining({ site: scope.site }),
+      );
+      await removeFreefallAllowRule(db.prisma, scope);
+      expect(await hasFreefallAllowRule(db.prisma, company)).toBe(false);
+    });
+  });
+
   it("keeps exact origins separate and hides scoped grants from legacy workers", async () => {
     const scope = {
       spaceId: space1,

@@ -88,6 +88,7 @@ import {
   checkFreefallDestination,
   freefallClickRefusal,
   rememberBrowserElementLabels,
+  runManagedClick, // SECONDFIRE: freefall-engine
 } from "./secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
 import { freefallSettleMs } from "./secondfire-freefall-speed.js"; // SECONDFIRE: command-lab
 
@@ -306,6 +307,8 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
     // SECONDFIRE: command-lab
     const blockedClick = await freefallClickRefusal(ctx, call, computer);
     if (blockedClick) return blockedClick;
+    const managed = await runManagedClick(ctx, call, computer); // SECONDFIRE: freefall-engine
+    if (managed !== undefined) return managed;
     const loginFills: { origin: string; sites: string[]; index: number }[] = [];
     const result = tool
       ? redactBrowserResult(

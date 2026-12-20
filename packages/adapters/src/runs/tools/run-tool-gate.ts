@@ -127,6 +127,7 @@ export interface ToolCall {
   readonly spend: PurchaseApproval | undefined;
   /** This call moved its effect to executing. request_secret can hand the claim back. */
   claimedEffect: boolean;
+  claimedFrom?: "approved" | "intended"; // SECONDFIRE: freefall-engine
   /** Store the result on the effect; false when it could not be stored. */
   readonly persistEffectResult: (
     result: unknown,
@@ -358,7 +359,7 @@ export async function gateToolCall(
   if ("refusal" in freefallState) return { result: freefallState.refusal }; // SECONDFIRE: command-lab
   const freefall = freefallState.active; // SECONDFIRE: command-lab
   if (freefallState.site && (name === "browser_act" || !freefall))
-    effectRequest = { ...args, freefallSite: freefallState.site }; // SECONDFIRE: command-lab
+    effectRequest = freefallGate.freefallEffect(args, freefallState); // SECONDFIRE: freefall-engine
   const requiresApprovalByDefault =
     freefall ||
     freefallOnce || // SECONDFIRE: command-lab
@@ -784,7 +785,10 @@ export async function gateToolCall(
           return { result: gate.result, replayed: true };
         }
       } else {
-        return { result: freefallGate.mapDenied(freefall, gate.result), replayed: true }; // SECONDFIRE: command-lab
+        return {
+          result: freefallGate.mapDenied(freefall, gate.result, freefallState.engine),
+          replayed: true,
+        }; // SECONDFIRE: freefall-engine
       }
     }
     if (gate.action === "paused") {
@@ -878,6 +882,7 @@ function createToolCall(
     claimOrReturn: async (from) => {
       if (await claimEffect(deps, ctx.runId, applied!.effect.id, from)) {
         call.claimedEffect = true;
+        call.claimedFrom = from; // SECONDFIRE: freefall-engine
         return undefined;
       }
       const current = await deps.prisma.externalEffect.findUnique({
@@ -970,7 +975,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
         trigger: run.trigger,
         runId,
         effectId: applied!.effect.id,
-        expireAfterMs: freefallGate.freefallExpiryMs(card.freefallProposal), // SECONDFIRE: command-lab
+        expireAfterMs: freefallGate.freefallExpiryMs(card.freefallProposal, card.freefallCard), // SECONDFIRE: freefall-engine
       });
     },
     blocks: [
@@ -995,6 +1000,9 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
   if (!paused) {
     throw new Error("Could not pause this run for approval; try sending again.");
   }
+  // SECONDFIRE: freefall-engine
+  if (card.freefallCard?.engine && ctx.state.computerUse.screenRelease)
+    ctx.state.computerUse.screenRelease.keepWarm = true;
   await enqueueSteeringContinuation(deps, paused.continuationRunId);
   await reportBotMessageWait(deps, run, bot, `approve ${name}`, ctx.attempt.id);
   // SECONDFIRE: command-lab

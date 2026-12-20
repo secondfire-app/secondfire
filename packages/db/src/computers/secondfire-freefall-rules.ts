@@ -4,6 +4,7 @@ import {
   ClientError,
   freefallBrowserAction,
   freefallOrigin,
+  freefallRuleSite,
   freefallStandingActionKind,
   freefallUserRun,
   isRecord,
@@ -66,7 +67,26 @@ type FreefallRuleScope = {
   botId: string;
   actionKind: SecondfireFreefallActionKind;
   site?: string;
+  company?: string;
 };
+
+export function validEngineAnswer(
+  request: unknown,
+  answer: string,
+  owner: boolean,
+  now = Date.now(),
+) {
+  if (!isRecord(request) || !("freefallEngine" in request) || answer === "deny") return true;
+  const plan = request.freefallEngine;
+  return (
+    owner &&
+    isRecord(plan) &&
+    typeof plan.expiresAt === "number" &&
+    plan.expiresAt > now &&
+    plan.site === request.freefallSite &&
+    (plan.verdict === "allow" || (plan.verdict === "confirm" && answer === "allow"))
+  );
+}
 
 /**
  * Returns true when this user has a standing Freefall allow rule for this bot and action kind
@@ -91,7 +111,7 @@ export async function freefallRuleDecision(db: FreefallRulesDb, scope: FreefallR
       AND user_id = ${scope.userId}
       AND bot_id = ${scope.botId}
       AND action_kind = ${scope.actionKind}
-      AND (action_kind NOT IN ('browser_act', 'browser_navigate') OR ${site ?? ""} = ANY(sites))
+      AND (action_kind NOT IN ('browser_act', 'browser_navigate') OR ${freefallRuleSite(site ?? "", scope.company)} = ANY(sites))
     LIMIT 1
   `;
   return rows.length > 0 ? "allow" : "ask";
@@ -114,7 +134,7 @@ export async function saveFreefallAllowRule(
     if (!site) return;
     await tx.$executeRaw`
       INSERT INTO secondfire_freefall_allow_rules AS r (space_id, user_id, bot_id, action_kind, sites)
-      VALUES (${scope.spaceId}, ${scope.userId}, ${scope.botId}, ${actionKind}, ARRAY[${site}]::text[])
+      VALUES (${scope.spaceId}, ${scope.userId}, ${scope.botId}, ${actionKind}, ARRAY[${freefallRuleSite(site, scope.company)}]::text[])
       ON CONFLICT (space_id, user_id, bot_id, action_kind)
       DO UPDATE SET sites = r.sites || EXCLUDED.sites WHERE NOT r.sites @> EXCLUDED.sites
     `;
@@ -178,7 +198,7 @@ export async function listFreefallAllowRules(
       createdAt: row.created_at.toISOString(),
     };
     return freefallBrowserAction(actionKind)
-      ? row.sites.map((site) => ({ ...rule, site }))
+      ? [...new Set(row.sites.map(freefallOrigin))].map((site) => ({ ...rule, site }))
       : [rule];
   });
 }
@@ -196,7 +216,9 @@ export async function removeFreefallAllowRule(
       throw new ClientError("BAD_REQUEST", "Invalid site for this Freefall rule.");
     }
     await db.$executeRaw`
-      UPDATE secondfire_freefall_allow_rules SET sites = array_remove(sites, ${site})
+      UPDATE secondfire_freefall_allow_rules SET sites = ARRAY(
+        SELECT entry FROM unnest(sites) AS entry WHERE split_part(entry, '#', 1) <> ${site}
+      )
       WHERE space_id = ${scope.spaceId} AND user_id = ${scope.userId}
         AND bot_id = ${scope.botId} AND action_kind = ${actionKind}
     `;
