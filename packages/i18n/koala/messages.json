@@ -49,6 +49,16 @@
       "context": "computer command preview",
       "translation": "Always allow"
     },
+    "_L1FO9": {
+      "message": "Always allow on this site",
+      "context": "computer command preview",
+      "translation": "Always allow on this site"
+    },
+    "98qOCO": {
+      "message": "Always allow is unavailable after the bot reads external content",
+      "context": "computer command preview",
+      "translation": "Always allow is unavailable after the bot reads external content"
+    },
     "OJjbmD": {
       "message": "Always allowed",
       "context": "computer command preview",
@@ -668,6 +678,16 @@
       "message": "Always allow",
       "context": "computer command preview",
       "translation": "Consenti sempre"
+    },
+    "_L1FO9": {
+      "message": "Always allow on this site",
+      "context": "computer command preview",
+      "translation": "Consenti sempre su questo sito"
+    },
+    "98qOCO": {
+      "message": "Always allow is unavailable after the bot reads external content",
+      "context": "computer command preview",
+      "translation": "Consenti sempre non è disponibile dopo che il bot ha letto contenuti esterni"
     },
     "OJjbmD": {
       "message": "Always allowed",

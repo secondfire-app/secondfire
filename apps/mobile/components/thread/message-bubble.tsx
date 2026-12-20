@@ -10,6 +10,7 @@ import {
   messagingProviderLabel,
   productOffset,
 } from "@rakazo/core";
+import { freefallExternalReadLabel } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
 import { senderTint } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import type { ComponentProps, ReactNode } from "react";
@@ -607,6 +608,14 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                     {t`No longer active`}
                   </Text>
                 )}
+                {/* SECONDFIRE: command-lab */}
+                {askBlock.freefallExternalRead && canAnswer && askBlock.status !== "answered" ? (
+                  <Text
+                    style={{ color: tokens.mutedForeground, marginTop: 8, ...typeScale.caption }}
+                  >
+                    {freefallExternalReadLabel()}
+                  </Text>
+                ) : null}
               </>
             )}
           </View>

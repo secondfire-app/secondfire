@@ -11,6 +11,10 @@ import {
   syncCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
+import {
+  freefallAlwaysLabel,
+  freefallExternalReadLabel,
+} from "@rakazo/i18n/secondfire-freefall-actions";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
@@ -167,8 +171,10 @@ export function MobileCommandPreview({
       <View
         testID="command-preview-bar"
         style={{
-          flexDirection: "row",
-          alignItems: "center",
+          flexDirection:
+            liveProposal?.allowAlways || liveProposal?.freefallExternalRead ? "column" : "row",
+          alignItems:
+            liveProposal?.allowAlways || liveProposal?.freefallExternalRead ? "stretch" : "center",
           justifyContent: "space-between",
           gap: 12,
           borderBottomWidth: 1,
@@ -177,7 +183,12 @@ export function MobileCommandPreview({
           paddingVertical: 8,
         }}
       >
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View
+          style={{
+            flex: liveProposal?.allowAlways || liveProposal?.freefallExternalRead ? undefined : 1,
+            minWidth: 0,
+          }}
+        >
           {liveProposal ? (
             <>
               <Text style={{ color: tokens.mutedForeground, fontSize: 12 }}>
@@ -219,7 +230,7 @@ export function MobileCommandPreview({
             />
             {liveProposal.allowAlways ? (
               <NativeActionButton
-                label={t({ message: "Always allow", context: "computer command preview" })}
+                label={freefallAlwaysLabel(liveProposal.site)}
                 prominence="secondary"
                 fill={false}
                 disabled={currentProposalSession.inFlight !== null}
@@ -236,6 +247,11 @@ export function MobileCommandPreview({
               onPress={() => answerProposal("deny")}
             />
           </View>
+        ) : null}
+        {liveProposal?.freefallExternalRead && onAnswerProposal ? (
+          <Text style={{ color: tokens.mutedForeground, fontSize: 12 }}>
+            {freefallExternalReadLabel()}
+          </Text>
         ) : null}
       </View>
     );

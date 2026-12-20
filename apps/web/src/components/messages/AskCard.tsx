@@ -26,6 +26,10 @@ import {
 import { allowEverySiteLabel, alwaysAllowActionLabel } from "@rakazo/i18n/approval-action";
 import { routineApprovalActionLabel } from "@rakazo/i18n/routine-approval";
 import {
+  freefallAlwaysLabel,
+  freefallExternalReadLabel,
+} from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
+import {
   Button,
   Collapsible,
   CollapsibleContent,
@@ -153,8 +157,7 @@ function approvalActionLabel(
   // SECONDFIRE: command-lab
   if (computerProposal && id === "allow")
     return t({ message: "Confirm", context: "computer command preview" });
-  if (computerProposal && id === "always")
-    return t({ message: "Always allow", context: "computer command preview" });
+  if (computerProposal && id === "always") return freefallAlwaysLabel(site); // SECONDFIRE: command-lab
   if (computerProposal && id === "deny")
     return t({ message: "Stop", context: "computer command preview" });
   if (outcome === "created") return t`Create space`;
@@ -750,6 +753,10 @@ function PromptAskCard({
         </div>
       ) : null}
 
+      {/* SECONDFIRE: command-lab */}
+      {block.freefallExternalRead && canAnswer && !answered ? (
+        <p className="mt-2 text-body-sm text-muted-foreground">{freefallExternalReadLabel()}</p>
+      ) : null}
       {error ? (
         <p role="alert" className="mt-3 text-body-sm text-destructive">
           {error}

@@ -21,6 +21,8 @@ function extractProposalFromBlocks(
         threadId: meta.threadId,
         messageId: meta.messageId,
         text: block.text,
+        ...(block.site ? { site: block.site } : {}),
+        ...(block.freefallExternalRead ? { freefallExternalRead: true } : {}),
         ...(block.detail ? { detail: block.detail } : {}),
         ...(block.detailFormat ? { detailFormat: block.detailFormat } : {}),
         ...(block.actions?.some((action) => action.id === "always") ? { allowAlways: true } : {}),

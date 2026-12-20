@@ -43,7 +43,9 @@ postgres("history retrieval (PostgreSQL)", () => {
       CREATE TEMP TABLE chat_groups (id text PRIMARY KEY, "spaceId" text, "userId" text, "archivedAt" timestamptz);
       CREATE TEMP TABLE chat_group_members ("groupId" text, "botId" text);
       CREATE TEMP TABLE messages (id text PRIMARY KEY, "threadId" text, seq integer, role text, "runId" text,
-        "replyToMessageId" text, "createdAt" timestamptz, blocks jsonb);
+        "replyToMessageId" text, "createdAt" timestamptz, blocks jsonb,
+        -- SECONDFIRE: command-lab
+        "authorUserId" text, "botId" text);
       CREATE TEMP TABLE steering_messages ("messageId" text, "botId" text, "runId" text,
         UNIQUE ("messageId", "botId"));
       CREATE TEMP TABLE runs (id text PRIMARY KEY, "spaceId" text, "userId" text, "threadId" text, "botId" text,

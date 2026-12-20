@@ -4,6 +4,7 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   containsMeetingTranscript,
   isAppConnectionFollowUp,
+  isFreefallEnabled, // SECONDFIRE: command-lab
   redactSecrets,
 } from "@rakazo/core";
 import { isDatabaseUnavailable, recordUsage } from "@rakazo/db";
@@ -398,6 +399,10 @@ function modelTurnRequest(
     script,
     allowSilentEmpty: allowSilentEmptyRun,
     emptyResponseText,
+    // SECONDFIRE: command-lab
+    onSecondfireToolRead: isFreefallEnabled()
+      ? (tool) => markReadOutsideContent(ctx, undefined, { ownComputer: false, tool })
+      : undefined,
     executeTool: scripted
       ? undefined
       : async (name, args, executionId, route, observer) => {

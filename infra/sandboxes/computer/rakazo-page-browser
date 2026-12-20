@@ -904,6 +904,12 @@ class PageBrowser:
                 if value is not None and (hide_choice or value in masked or set(value) <= {"•"}):
                     value = None
                 entry: dict[str, Any] = {"ref": ref, "role": node.role, "name": node.name[:200]}
+                # SECONDFIRE: command-lab
+                # Even a frame without a ref can contain controls.
+                ancestor = node
+                while ancestor.parent and ancestor.role != "Iframe":
+                    ancestor = ancestor.parent
+                entry["topLevel"] = ancestor.role != "Iframe"
                 checked = re.search(r"\bchecked=(true|false)\b", node.attrs)
                 if value is not None and value != "":
                     entry["value"] = value[:2000]

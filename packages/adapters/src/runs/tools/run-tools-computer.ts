@@ -84,7 +84,11 @@ import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { screenOpeningTool } from "./run-tool-selection.js";
 import { shellCwdMissingError, shellNoDisplayNotice } from "./run-tools-computer.prompt.js";
-import { rememberBrowserElementLabels } from "./secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
+import {
+  checkFreefallDestination,
+  freefallClickRefusal,
+  rememberBrowserElementLabels,
+} from "./secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
 
 function appendComputerCommand(ctx: RunContext, payload: ComputerCommand) {
   const { deps, run, runId, bot, thread } = ctx;
@@ -283,7 +287,11 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
   };
   const pageUrlTrackingBrowser: BrowserProvider = {
     describe: () => raw.describe(),
-    navigate: async (...args) => seen(await raw.navigate(...args)),
+    navigate: async (...args) => {
+      const result = seen(await raw.navigate(...args));
+      await checkFreefallDestination(ctx, call, result.url); // SECONDFIRE: command-lab
+      return result;
+    },
     snapshot: async (...args) => seen(await raw.snapshot(...args)),
     act: async (...args) => seen(await raw.act(...args)),
     ...(raw.purchaseCheck && { purchaseCheck: (...args) => raw.purchaseCheck!(...args) }),
@@ -294,6 +302,9 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
     // The sites of the saved logins this call fills, and the one each was sent for.
     // KOALA: agent-desktop
     const computer = await ctx.computer.get("tool", name);
+    // SECONDFIRE: command-lab
+    const blockedClick = await freefallClickRefusal(ctx, call, computer);
+    if (blockedClick) return blockedClick;
     const loginFills: { origin: string; sites: string[]; index: number }[] = [];
     const result = tool
       ? redactBrowserResult(

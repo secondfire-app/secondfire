@@ -51,6 +51,7 @@ import {
   PRIVATE_BOT_MEMORY_REFUSAL,
   PRIVATE_CHAT_SHARED_MEMORY_REFUSAL,
 } from "./run-tools-memory.prompt.js";
+import { freefallHistoryPage } from "./secondfire-freefall-history.js"; // SECONDFIRE: command-lab
 
 /** Cross-chat history requires a surviving direct human request in this app thread. */
 export function historyMyChatsAllowed(
@@ -91,7 +92,9 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
   // Channel or webhook text claimed mid-turn revokes the grant for the rest of the run.
   const allowMyChats =
     usesGrant && ctx.source.myChatsAllowed && !(await ctx.trust.receivedOutsideMessage());
+  const history = freefallHistoryPage(ctx); // SECONDFIRE: command-lab
   const scope = {
+    onHistoryPage: history.onHistoryPage, // SECONDFIRE: command-lab
     spaceId: run.spaceId,
     threadId: ctx.source.conversationThreadId ?? run.threadId,
     botId: run.botId,
@@ -123,6 +126,7 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
         "Redacted history exceeds the response budget. Retry with limit 1 or a narrower linked run.",
     });
   }
+  await history.record(); // SECONDFIRE: command-lab
   // Files the bot can now see are copied before its next computer tool.
   ctx.computer.copyEarlierFiles(
     response.messages.flatMap((message) =>

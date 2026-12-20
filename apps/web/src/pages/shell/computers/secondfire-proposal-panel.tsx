@@ -2,6 +2,10 @@ import { t } from "@lingui/core/macro";
 import type { BotProposalSession } from "@rakazo/chat-ui/command-preview";
 import { activeBotProposal, syncBotProposalSession } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
+import {
+  freefallAlwaysLabel,
+  freefallExternalReadLabel,
+} from "@rakazo/i18n/secondfire-freefall-actions";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button } from "@rakazo/ui-web";
 import { Check, ChevronDown, ChevronUp, Square } from "lucide-react";
@@ -203,7 +207,7 @@ export function SecondfireProposalPanel({
               disabled={current.inFlight !== null}
               onClick={() => submit("always")}
             >
-              {t({ message: "Always allow", context: "computer command preview" })}
+              {freefallAlwaysLabel(liveProposal.site)}
             </Button>
           ) : null}
           <Button
@@ -218,6 +222,9 @@ export function SecondfireProposalPanel({
             {t({ message: "Stop", context: "computer command preview" })}
           </Button>
         </div>
+      ) : null}
+      {liveProposal?.freefallExternalRead && onAnswerProposal ? (
+        <p className="w-full text-body-sm text-muted-foreground">{freefallExternalReadLabel()}</p>
       ) : null}
     </div>
   );

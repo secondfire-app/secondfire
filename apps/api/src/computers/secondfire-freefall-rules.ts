@@ -24,6 +24,7 @@ export function secondfireFreefallRuleRoutes({ authed, deps }: RouterContext) {
           userId: context.actor.userId,
           botId: input.botId,
           actionKind: input.actionKind,
+          site: input.site,
         });
         await deps.events.publishSpaceChange?.(
           accountPreferencesChangesScope(context.actor.userId),

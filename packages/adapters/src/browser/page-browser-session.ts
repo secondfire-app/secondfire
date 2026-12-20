@@ -357,7 +357,7 @@ export class PageBrowserSession {
       const name = nameFor(win, node);
       const value = this.loginFilled.has(node) ? undefined : valueFor(win, node);
       const tag = node.tagName.toLowerCase();
-      const entry: BrowserSnapshotNode = { ref, role, name, tag };
+      const entry: BrowserSnapshotNode = { ref, role, name, tag, topLevel: true }; // SECONDFIRE: command-lab
       if (value !== undefined) entry.value = value;
       if (node instanceof win.HTMLSelectElement) {
         entry.options = optionsOf(node, win, this.loginFilled.has(node));

@@ -102,6 +102,7 @@ import {
   USER_COMPUTER_SHELL_TOOL,
   userComputerOwner,
 } from "../tools/run-tools-user-computer.js";
+import { seedFreefallReads as seedReads } from "../tools/secondfire-freefall-history.js"; // SECONDFIRE: command-lab
 import { modelCreditBillingEnabled, runtimeFallbackModel } from "../turn/run-model.js"; // KOALA: memory
 import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
 import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
@@ -932,9 +933,7 @@ export async function selectRunTools(
     (task.prompt.includes(ROUTINE_MCP_EVENT_NOTE_START) ||
       task.prompt.includes(ROUTINE_RESTOCK_NOTE_START) ||
       task.prompt.includes(ROUTINE_APP_DATA_NOTE));
-  const recordedHistory = history.flatMap((entry) =>
-    entry.role === "user" && containsMeetingTranscript(entry.content) ? [entry.content] : [],
-  );
+  const recordedHistory = await seedReads(hold, history, task.prompt, hasWatchedOutsideInput); // SECONDFIRE: command-lab
   const initiallyTainted =
     recordedHistory.length > 0 ||
     containsMeetingTranscript(task.prompt) ||

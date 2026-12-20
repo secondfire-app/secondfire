@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { FREEFALL_BROWSER_PATTERN } from "@rakazo/core"; // SECONDFIRE: command-lab
 import { BoundedCommandOutput } from "@rakazo/core/node/sandbox-command";
 import type Docker from "dockerode";
 import type { z } from "zod";
@@ -171,6 +172,8 @@ export async function observeContainer(container: Docker.Container, display = ":
     'wid="$(xdotool getactivewindow 2>/dev/null || true)"',
     'printf "WINDOW %s\\n" "$wid"',
     'printf "TITLE %s\\n" "$(test -n "$wid" && xdotool getwindowname "$wid" 2>/dev/null || true)"',
+    // SECONDFIRE: command-lab
+    `if xdotool search --onlyvisible --class '${FREEFALL_BROWSER_PATTERN}' >/dev/null 2>&1; then echo BROWSER_VISIBLE; fi`,
     'printf "IMAGE "',
     "import -window root png:- 2>/dev/null | base64 -w0",
     'printf "\\n"',

@@ -111,6 +111,7 @@ function makeComputer(overrides: Partial<ComputerStatus> = {}): ComputerStatus {
 }
 
 const IT_MESSAGES = {
+  "98qOCO": "Motivo della limitazione",
   ZjOawn: "Azione proposta",
   N0ARH1: "Proposta annullata",
   "8x7Ln9": "Stop",
@@ -329,7 +330,7 @@ describe("Secondfire Freefall proposal UI on web", () => {
     expect(toggle?.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("renders a Freefall proposal in chat AskCard with Aspetta te, Conferma, and Stop", async () => {
+  it.each([true, undefined])("explains external reads only when flagged (%s)", async (external) => {
     const onAnswer = vi.fn(async () => undefined);
     await act(async () => {
       root.render(
@@ -339,7 +340,8 @@ describe("Secondfire Freefall proposal UI on web", () => {
               kind: "ask",
               approvalEffectId: "eff-1",
               computerProposal: true,
-              text: "Clicca su Invia",
+              freefallExternalRead: external || undefined,
+              text: "Apri il file",
               status: "pending",
               actions: [
                 { id: "allow", label: "Confirm" },
@@ -358,7 +360,8 @@ describe("Secondfire Freefall proposal UI on web", () => {
     expect(container.querySelector('[data-testid="computer-proposal-badge"]')?.textContent).toBe(
       "Aspetta te",
     );
-    expect(container.textContent).toContain("Clicca su Invia");
+    expect(container.textContent).toContain("Apri il file");
+    expect(container.textContent?.includes(IT_MESSAGES["98qOCO"])).toBe(Boolean(external));
     const buttons = [...container.querySelectorAll("button")].map((b) => b.textContent);
     expect(buttons).toEqual(["Conferma", "Stop"]);
     await act(async () => {
@@ -368,13 +371,17 @@ describe("Secondfire Freefall proposal UI on web", () => {
     expect(onAnswer).toHaveBeenCalledWith("deny");
   });
 
-  it("renders Always allow on AskCard and ComputerPanel when allowAlways is set, and Always allowed when settled", async () => {
+  it.each([
+    [undefined, "Consenti sempre"],
+    ["https://example.test:8443", "Consenti sempre su questo sito"],
+  ] as const)("keeps the always answer when the proposal site is %s", async (site, label) => {
     i18n.loadAndActivate({
       locale: "it",
       messages: {
         "8x7Ln9": "Stop",
         "H-LZ9l": "Conferma",
         otZjA0: "Consenti sempre",
+        _L1FO9: "Consenti sempre su questo sito",
         OJjbmD: "Consentito sempre",
         N6oHir: "Aspetta te",
       },
@@ -388,6 +395,7 @@ describe("Secondfire Freefall proposal UI on web", () => {
               kind: "ask",
               approvalEffectId: "eff-always",
               computerProposal: true,
+              site,
               text: "Apri la pagina example.com",
               status: "pending",
               actions: [
@@ -406,7 +414,7 @@ describe("Secondfire Freefall proposal UI on web", () => {
     });
 
     const buttons = [...container.querySelectorAll("button")].map((b) => b.textContent);
-    expect(buttons).toEqual(["Conferma", "Consenti sempre", "Stop"]);
+    expect(buttons).toEqual(["Conferma", label, "Stop"]);
     await act(async () => {
       container.querySelectorAll("button")[1]!.click();
       await Promise.resolve();
@@ -421,6 +429,7 @@ describe("Secondfire Freefall proposal UI on web", () => {
               kind: "ask",
               approvalEffectId: "eff-always",
               computerProposal: true,
+              site,
               text: "Apri la pagina example.com",
               status: "answered",
               answer: "always",

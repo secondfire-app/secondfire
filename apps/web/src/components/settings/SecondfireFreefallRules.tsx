@@ -25,11 +25,20 @@ export function SecondfireFreefallRules() {
   const remove = useSave({
     onFailed: (error) => toast.error(errorText(error, t`Could not remove rule`)),
     save: async (rule: SecondfireFreefallAllowRule, rpc) => {
-      await rpc.freefallRules.remove({ botId: rule.botId, actionKind: rule.actionKind });
+      await rpc.freefallRules.remove({
+        botId: rule.botId,
+        actionKind: rule.actionKind,
+        site: rule.site,
+      });
       if (!listEndpoint) return;
       await writeSaved(queryClient, listEndpoint.queryKey({ input: {} }), (current) =>
         (current ?? []).filter(
-          (other) => !(other.botId === rule.botId && other.actionKind === rule.actionKind),
+          (other) =>
+            !(
+              other.botId === rule.botId &&
+              other.actionKind === rule.actionKind &&
+              other.site === rule.site
+            ),
         ),
       );
     },
@@ -45,10 +54,10 @@ export function SecondfireFreefallRules() {
       {rules.map((rule) => {
         const actionLabel = freefallActionLabel(rule.actionKind);
         const botLabel = displayName(rule.botName, t`Bot`);
-        const removeLabel = `${actionLabel} (${botLabel})`;
+        const removeLabel = `${actionLabel} (${botLabel}${rule.site ? `, ${rule.site}` : ""})`;
         return (
           <SettingsRow
-            key={`${rule.botId}:${rule.actionKind}`}
+            key={`${rule.botId}:${rule.actionKind}:${rule.site ?? ""}`}
             label={actionLabel}
             control={
               <Button
@@ -63,6 +72,9 @@ export function SecondfireFreefallRules() {
             }
           >
             <p className="text-body-sm text-muted-foreground">{botLabel}</p>
+            {rule.site ? (
+              <p className="break-all text-body-sm text-muted-foreground">{rule.site}</p>
+            ) : null}
           </SettingsRow>
         );
       })}

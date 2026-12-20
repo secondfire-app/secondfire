@@ -351,13 +351,16 @@ export async function gateToolCall(
   const { purchase, cardUse, loginUse } = request;
   // Saved logins that ask first require the owner on every use, like saved cards.
   const paying = Boolean(purchase) || Boolean(cardUse) || Boolean(loginUse);
-  const freefallState = await freefallGate.resolveFreefallGate(ctx, name, args, () =>
-    isRunTainted(ctx),
-  ); // SECONDFIRE: command-lab
+  // SECONDFIRE: command-lab
+  const freefallOnce = freefallGate.freefallOnceOnly(name);
+  const freefallState = await freefallGate.forRequest(ctx, request, paying || explicitApproval);
   if ("refusal" in freefallState) return { result: freefallState.refusal }; // SECONDFIRE: command-lab
   const freefall = freefallState.active; // SECONDFIRE: command-lab
+  if (freefallState.site && (name === "browser_act" || !freefall))
+    effectRequest = { ...args, freefallSite: freefallState.site }; // SECONDFIRE: command-lab
   const requiresApprovalByDefault =
     freefall ||
+    freefallOnce || // SECONDFIRE: command-lab
     request.heldForApproval ||
     paying ||
     unattendedWatch ||
@@ -420,7 +423,8 @@ export async function gateToolCall(
       : ignoresAllowRules && resolvedRules.source === "always_allow"
         ? { ...resolvedRules, source: "default" as const }
         : resolvedRules;
-  const reviewable = mode === "auto" && !mandatoryInAnyRun;
+  const matchedFreefall = !freefallState.active && freefallState.matched; // SECONDFIRE: command-lab
+  const reviewable = mode === "auto" && !mandatoryInAnyRun && !matchedFreefall && !freefallOnce; // SECONDFIRE: command-lab
   const injectedReview = reviewable ? deps.autoReview : undefined;
   const reviewSettings = !reviewable || injectedReview ? null : await ctx.trust.loadApprovalModel();
   const memberChecker = reviewSettings?.primarySource === "member";
@@ -460,7 +464,7 @@ export async function gateToolCall(
         // A suggested rule changes what the owner approves, so it waits for them even in Never ask.
         mode: name === SUGGEST_APPROVAL_RULE && mode === "never" ? "ask" : mode,
         mandatory: mandatoryInAnyRun,
-        everyMode: toolAsksInEveryMode(name) || freefall, // SECONDFIRE: command-lab
+        everyMode: toolAsksInEveryMode(name) || freefall || freefallOnce, // SECONDFIRE: command-lab
         steerable:
           mode === "never" &&
           (outsideScreenshot ||
@@ -740,14 +744,14 @@ export async function gateToolCall(
     summary: request.fleetSummary,
     batch: connectorTool?.batch,
     // A standing rule from this card would allow attachments without changing screen permissions.
-    onceOnly: asksEveryTime || explicitApproval || attachesScreenshot || freefall, // SECONDFIRE: command-lab
+    onceOnly: asksEveryTime || explicitApproval || attachesScreenshot || freefall || freefallOnce, // SECONDFIRE: command-lab
     outgoingDraft: connectorTool?.outgoingDraft,
     allowOutgoingDraft:
       Boolean(connectorTool?.outgoingDraft || connectorTool?.batch?.outgoingDrafts) &&
       ctx.source.ownerStartedRun &&
       !ctx.source.messagingChannelRun &&
       !ctx.thread.groupId,
-    ...freefallGate.freefallCardOptions(freefall, ctx, freefallState.allowAlways), // SECONDFIRE: command-lab
+    ...freefallGate.freefallCardOptions(freefallState, ctx), // SECONDFIRE: command-lab
   };
 
   if (applied?.duplicate) {
@@ -814,6 +818,7 @@ export async function gateToolCall(
     } else if (gate.action === "execute") {
       const early = await call.claimOrReturn("approved");
       if (early !== undefined) return { result: early, replayed: true };
+      if (freefall) await freefallGate.setFreefallRedirect(ctx, false); // SECONDFIRE: command-lab
     }
   } else if (needsApproval && applied) {
     return { result: await requestApproval(ctx, call, card) };
@@ -975,12 +980,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
         ctx.secrets,
         {
           ...card,
-          ...(card.freefallAllowAlways
-            ? {
-                freefallAllowAlways: (await organizationPolicyForSpace(deps.prisma, run.spaceId))
-                  .allowPermanentApprovals,
-              }
-            : {}), // SECONDFIRE: command-lab
+          ...(await freefallGate.freefallCardPolicy(ctx, card.freefallAllowAlways)), // SECONDFIRE: command-lab
           onceOnly:
             card.onceOnly ||
             !(await organizationPolicyForSpace(deps.prisma, run.spaceId)).allowPermanentApprovals,

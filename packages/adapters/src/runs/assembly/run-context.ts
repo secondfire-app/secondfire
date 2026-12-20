@@ -64,6 +64,7 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { createRunWorkspaceCheckpoint } from "../lifecycle/run-lifecycle.js";
 import { PausedTurnToolsUnavailableError } from "../lifecycle/run-lifecycle.js";
 import { subagentMarksUnread } from "../lifecycle/run-notifications.js";
+import { freefallReadKind, recordFreefallRead } from "../tools/secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 import type { ScreenTurn } from "../turn/screen-turn.js";
 import { providerToolCallId, runToolCallIds } from "../turn/tool-call-ids.js";
 import type { LoopGuardStreak } from "../turn/tool-loop.js";
@@ -270,6 +271,7 @@ export interface RunState {
   walletHosts: Set<string>;
   /** Where the page browser last said its page was, which picks a login's site to fill on. */
   pageUrl?: string;
+  freefallTopLevelRefs?: Set<string>; // SECONDFIRE: command-lab
   pageElementLabels?: Map<string, string>; // SECONDFIRE: command-lab
   /**
    * A desktop action ran since the page browser last reported `pageUrl`, so the page may have
@@ -539,10 +541,11 @@ export async function isRunTaintedBeyondOwnComputer(ctx: RunContext) {
 export async function markReadOutsideContent(
   ctx: RunContext,
   content?: unknown,
-  from?: { ownComputer: boolean },
+  from?: { ownComputer: boolean; tool?: string; args?: Record<string, unknown> }, // SECONDFIRE: command-lab
 ) {
   ctx.state.tainted = true;
   if (!from?.ownComputer) ctx.state.taintedBeyondOwnComputer = true;
+  await recordFreefallRead(ctx, freefallReadKind(from?.tool, content, from?.args)); // SECONDFIRE: command-lab
   if (content !== undefined)
     ctx.state.outsideText = appendOutsideText(ctx.state.outsideText, content);
 }

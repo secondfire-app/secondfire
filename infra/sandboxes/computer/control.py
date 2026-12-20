@@ -321,7 +321,8 @@ def run_computer_step(display, argv):
         run_control_argv(argv, display)
 
 
-def capture(display):
+# SECONDFIRE: command-lab
+def capture(display, browser_pattern="."):
     env = child_env(display)
 
     def output(argv, fallback=""):
@@ -331,6 +332,9 @@ def capture(display):
     cursor = output(["xdotool", "getmouselocation", "--shell"])
     window = output(["xdotool", "getactivewindow"])
     title = output(["xdotool", "getwindowname", window]) if window else ""
+    # SECONDFIRE: command-lab
+    # A browser can be visible behind the active window.
+    browser = output(["xdotool", "search", "--onlyvisible", "--class", browser_pattern])
     image = None
     width = height = damage = None
     with NATIVE_LOCK:
@@ -363,7 +367,9 @@ def capture(display):
         "width": width,
         "height": height,
         **({"cursor": {"x": int(fields["X"]), "y": int(fields["Y"])}} if "X" in fields and "Y" in fields else {}),
-        **({"activeWindow": {"id": window, **({"title": title} if title else {})}} if window else {}),
+        # SECONDFIRE: command-lab
+        **({"activeWindow": {"id": window, **({"title": title} if title else {}),
+                            **({"browserVisible": True} if browser else {})}} if window or browser else {}),
         **({"damage": damage} if damage else {}),
     }
 
@@ -402,7 +408,8 @@ class Handler(BaseHTTPRequestHandler):
                     time.sleep(settle_ms / 1000)
                 response = {"completed": len(body.get("steps", []))}
                 if body.get("observe", True):
-                    response["observation"] = capture(display)
+                    # SECONDFIRE: command-lab
+                    response["observation"] = capture(display, body.get("browserPattern", "."))
             encoded = json.dumps(response, separators=(",", ":")).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")

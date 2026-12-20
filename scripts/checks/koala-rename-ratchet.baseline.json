@@ -1287,6 +1287,7 @@
   "packages/koala-pilot/johnny-bridge/ponte.mjs": 13,
   "packages/koala-pilot/johnny-bridge/revisione.mjs": 15,
   "packages/koala-pilot/migrations/20270131020000_secondfire_freefall_allow_rules/migration.sql": 1,
+  "packages/koala-pilot/migrations/20270131030000_secondfire_freefall_sites/migration.sql": 1,
   "packages/koala-pilot/package.json": 5,
   "packages/koala-pilot/src/agent-skills.ts": 1,
   "packages/koala-pilot/src/appearance-routes.ts": 18,

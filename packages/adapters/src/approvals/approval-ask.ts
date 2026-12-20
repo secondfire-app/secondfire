@@ -77,6 +77,7 @@ export type ApprovalCardOptions = {
   // SECONDFIRE: command-lab
   freefallProposal?: boolean;
   freefallAllowAlways?: boolean;
+  freefallCard?: { site?: string; freefallExternalRead?: true }; // SECONDFIRE: command-lab
   elementLabels?: ReadonlyMap<string, string>;
 };
 
@@ -92,7 +93,7 @@ export function buildApprovalAskBlock(
     ? outgoingDraftForApproval(options, args, secrets)
     : undefined;
   // SECONDFIRE: command-lab
-  if (options?.freefallProposal && !draft) {
+  if (options?.freefallProposal && !draft && !options.summary?.onceOnly) {
     return buildFreefallProposalAskBlock(
       effectId,
       toolName,
@@ -100,6 +101,7 @@ export function buildApprovalAskBlock(
       secrets,
       options.elementLabels,
       Boolean(options.freefallAllowAlways),
+      options.freefallCard, // SECONDFIRE: command-lab
     );
   }
   if (draft) {

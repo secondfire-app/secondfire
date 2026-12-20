@@ -90,6 +90,37 @@ export function isFreefallProposedAction(
   return false;
 }
 
+// Shared by JavaScript and xdotool (POSIX ERE). Match a class or name component,
+// so e.g. "arc" does not match "archive" and "firefox-esr" still matches.
+export const FREEFALL_BROWSER_PATTERN =
+  "(^|[^a-z0-9])(browser|chrome|chromium|firefox|brave|safari|edge|msedge|vivaldi|opera|arc|zen|epiphany|falkon|midori|konqueror|librewolf|waterfox)([^a-z0-9]|$)";
+
+/** Only direct user requests in a private thread can create or use standing permissions. */
+export function freefallUserRun(
+  trigger: string,
+  fromUser: boolean,
+  thread: { groupId: string | null; externalConversationId?: string | null },
+  channelId?: string,
+) {
+  return (
+    !thread.groupId &&
+    !thread.externalConversationId &&
+    !channelId &&
+    (trigger === "user" || (trigger === "follow_up" && fromUser))
+  );
+}
+
+/** Only HTTP origins known to the browser can scope a standing rule. */
+export function freefallOrigin(value: unknown): string | undefined {
+  const url = typeof value === "string" ? URL.parse(value) : null;
+  if (!url || url.username || url.password || !["http:", "https:"].includes(url.protocol)) return;
+  return url.origin;
+}
+
+export function freefallBrowserAction(kind: string): boolean {
+  return kind === "browser_act" || kind === "browser_navigate";
+}
+
 /**
  * Returns the standing-approval action kind for a Freefall tool call, or `null` when the action
  * cannot be always allowed (such as recurring `command` watches or non-Freefall tools).
@@ -98,6 +129,12 @@ export function freefallStandingActionKind(
   toolName: string,
   args?: Record<string, unknown>,
 ): SecondfireFreefallActionKind | null {
+  if (args?.purchaseApproval || args?.cardApproval || args?.loginApproval) return null;
+  if (toolName === "browser_act") {
+    // A click can navigate away. A later step would no longer be bound to the approved origin.
+    const steps = args?.actions;
+    if (!Array.isArray(steps) || steps.length !== 1 || steps[0]?.kind !== "click") return null;
+  }
   if (SECONDFIRE_FREEFALL_PROPOSED_TOOLS.has(toolName)) {
     return toolName as SecondfireFreefallActionKind;
   }

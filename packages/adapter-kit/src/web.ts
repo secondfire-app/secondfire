@@ -102,6 +102,7 @@ export interface BrowserSnapshotRequest {
 }
 
 export interface BrowserSnapshotNode {
+  topLevel?: boolean; // SECONDFIRE: command-lab
   /** Stable element ref for browser_act (e.g. e12). */
   ref: string;
   role: string;
