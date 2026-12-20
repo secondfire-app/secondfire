@@ -37,7 +37,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 ## `freefall-engine` — Official Freefall sessions
 
-The official engine proposes a single, reversible document disclosure in an enrolled test application. Secondfire keeps the existing computer proposals, exact-site grants and Stop. It checks company, operator, bot, screen, page, element and outcome before accepting a result. The phone never connects to the engine.
+The official engine proposes opening a document in an enrolled test application. Secondfire keeps the existing computer proposals, exact-site grants and Stop. It checks company, operator, bot, screen, page, element and outcome before accepting a result. The phone never connects to the engine.
 
 **Activation.** Follow [the isolated test guide](../secondfire-freefall.md). Install the computer image and supervisor together. Set `SECONDFIRE_PILOT=1`, `SECONDFIRE_COMPUTER_LAB=1` and matching `SECONDFIRE_FREEFALL_TARGETS` on API and worker. Unassigned computers retain their existing behavior outside the enrolled sites.
 
@@ -46,6 +46,8 @@ The official engine proposes a single, reversible document disclosure in an enro
 **Hooks.** The computer image stages the locked engine. The supervisor forwards a leased request on stdin to the page helper. The shared browser contract, tool gate, approval renderer and answer transaction carry one scoped proposal. A managed click never falls through to the ordinary browser executor. The desktop packager includes a private interpreter and the same engine. The device transport binds the window to the active pairing or local consent. An enrolled personal computer exposes only the bundled offline document. Sharing and each click require consent in that window. In desktop builds the screen-control refusal uses the embedded product name. Only macOS bundles must include the native Mac speech helper.
 
 **Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. Only a verified server result can report success. The private WebSocket and image never reach the phone.
+
+**Local window.** The offline page names the company and document headings before the isolated panel fills them with the selected example. The main process checks both values again before accepting the result.
 
 **Attribution.** Both packages ship the upstream MIT license and a collection of the actual wheel and runtime notices. The desktop Help menu reveals the local file. The offline protocol suite checks those notices against the installed files.
 

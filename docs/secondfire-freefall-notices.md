@@ -34,18 +34,18 @@ SOFTWARE.
 
 La preparazione dei pacchetti verifica gli archivi e usa i testi inclusi nelle versioni installate. Ogni collegamento porta alla distribuzione del componente, con il relativo codice sorgente.
 
-| Componente | Licenza o avviso |
-| --- | --- |
-| [AnyIO 4.16.0](https://pypi.org/project/anyio/4.16.0/) | MIT |
-| [certifi 2026.11.20](https://pypi.org/project/certifi/2026.11.20/) | Mozilla Public License 2.0 per la raccolta dei certificati |
-| [h11 0.16.0](https://pypi.org/project/h11/0.16.0/) | MIT |
-| [HTTP Core 1.0.9](https://pypi.org/project/httpcore/1.0.9/) | BSD a tre clausole |
-| [HTTPX 0.29.0](https://pypi.org/project/httpx/0.29.0/) | BSD a tre clausole |
-| [idna 3.20](https://pypi.org/project/idna/3.20/) | BSD a tre clausole |
-| [Pillow 13.0.0](https://pypi.org/project/pillow/13.0.0/) | MIT-CMU e avvisi delle librerie native, fra cui FreeType e il software dell'Independent JPEG Group |
-| [python-socks 3.2.2](https://pypi.org/project/python-socks/3.2.2/) | Apache 2.0 |
-| [typing_extensions 4.16.0](https://pypi.org/project/typing-extensions/4.16.0/) | PSF 2.0 |
-| [websockets 15.0.1](https://pypi.org/project/websockets/15.0.1/) | BSD a tre clausole |
+| Componente                                                                     | Licenza o avviso                                                                                   |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| [AnyIO 4.16.0](https://pypi.org/project/anyio/4.16.0/)                         | MIT                                                                                                |
+| [certifi 2026.11.20](https://pypi.org/project/certifi/2026.11.20/)             | Mozilla Public License 2.0 per la raccolta dei certificati                                         |
+| [h11 0.16.0](https://pypi.org/project/h11/0.16.0/)                             | MIT                                                                                                |
+| [HTTP Core 1.0.9](https://pypi.org/project/httpcore/1.0.9/)                    | BSD a tre clausole                                                                                 |
+| [HTTPX 0.29.0](https://pypi.org/project/httpx/0.29.0/)                         | BSD a tre clausole                                                                                 |
+| [idna 3.20](https://pypi.org/project/idna/3.20/)                               | BSD a tre clausole                                                                                 |
+| [Pillow 13.0.0](https://pypi.org/project/pillow/13.0.0/)                       | MIT-CMU e avvisi delle librerie native, fra cui FreeType e il software dell'Independent JPEG Group |
+| [python-socks 3.2.2](https://pypi.org/project/python-socks/3.2.2/)             | Apache 2.0                                                                                         |
+| [typing_extensions 4.16.0](https://pypi.org/project/typing-extensions/4.16.0/) | PSF 2.0                                                                                            |
+| [websockets 15.0.1](https://pypi.org/project/websockets/15.0.1/)               | BSD a tre clausole                                                                                 |
 
 Il computer personale include [CPython 3.13.18, distribuzione del 24 novembre 2026](https://github.com/astral-sh/python-build-standalone/releases/tag/20261124). Il file degli avvisi riporta la licenza dell'interprete installato e i [testi del rilascio](https://github.com/astral-sh/python-build-standalone/tree/48d61fcd7d85d7013b95576f62f779008c316a63) per le librerie della piattaforma. La preparazione esclude gli strumenti di installazione, Tk e il modulo Berkeley DB.
 

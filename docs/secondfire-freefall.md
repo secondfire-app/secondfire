@@ -13,7 +13,15 @@ La build scarica il sorgente alla revisione fissata, controlla SHA-256 e install
 Abilitare `SECONDFIRE_PILOT=1` e `SECONDFIRE_COMPUTER_LAB=1` in un ambiente isolato. Impostare anche `SECONDFIRE_FREEFALL_TARGETS` su API e worker con lo stesso elenco JSON. Esempio con valori inventati
 
 ```json
-[{"spaceId":"space-1","userId":"user-1","botId":"bot-1","company":"Officina Luna","site":"https://records.example.test"}]
+[
+  {
+    "spaceId": "space-1",
+    "userId": "user-1",
+    "botId": "bot-1",
+    "company": "Officina Luna",
+    "site": "https://records.example.test"
+  }
+]
 ```
 
 Per ogni bot dedicato indicare una persona, una ditta e un'origine esatta. HTTPS è obbligatorio salvo per `localhost` nella prova isolata. La configurazione vuota lascia disponibili le regole Secondfire esistenti. Una configurazione malformata blocca le azioni. Aggiornare insieme immagine, supervisore, API e worker prima di assegnare bot. Una vecchia immagine non può eseguire il comando.
@@ -35,7 +43,16 @@ L'installazione di Secondfire per macOS, Linux e Windows include un interprete p
 Per la prova, scegliere un altro bot dedicato e aggiungere il dispositivo all'elenco della stessa installazione. L'identificatore deve corrispondere all'abbinamento attivo della persona, oppure essere `this-computer` per il computer che ospita la propria installazione. Esempio con valori inventati
 
 ```json
-[{"spaceId":"space-1","userId":"user-1","botId":"bot-2","deviceId":"device-1","company":"Officina Sole","site":"https://records.example.test"}]
+[
+  {
+    "spaceId": "space-1",
+    "userId": "user-1",
+    "botId": "bot-2",
+    "deviceId": "device-1",
+    "company": "Officina Sole",
+    "site": "https://records.example.test"
+  }
+]
 ```
 
 La finestra **Secondfire Demo** è un documento locale del pacchetto. Il sito riservato indicato sopra viene servito solo in memoria, senza accesso alla rete. Le ditte disponibili sono Officina Luna (D14) e Officina Sole (D32). Non si sceglie una finestra del sistema. Non vengono lette le altre app, neppure per individuarle.
