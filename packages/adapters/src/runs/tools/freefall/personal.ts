@@ -5,7 +5,7 @@ import {
   freefallDesktopTarget,
 } from "@rakazo/contracts";
 import { containsSecret, freefallUserRun, isFreefallEnabled, isRecord } from "@rakazo/core";
-import { freefallChannelThread } from "@rakazo/db";
+import { freefallAccess, freefallChannelThread } from "@rakazo/db";
 import {
   hasScreenControl,
   USER_COMPUTER_ACT_TOOL,
@@ -20,15 +20,14 @@ import type {
 } from "../../../computers/host/user-device-protocol.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import type { ToolCall } from "../run-tool-gate.js";
-import { enrollment } from "./enrollment.js";
+import { privateRun } from "./computer-access.js";
 import { ENGINE_STOPPED, ENGINE_UNCERTAIN } from "./secondfire-engine.prompt.js";
+
+const { enrollment, reservedDevice } = freefallAccess;
 
 type DesktopOwner = Pick<RunContext["run"], "spaceId" | "userId" | "botId">;
 
-export function hasPersonalScreen(
-  owner: DesktopOwner,
-  device: { deviceId: string; platform?: string },
-) {
+function hasPersonalScreen(owner: DesktopOwner, device: { deviceId: string; platform?: string }) {
   const target = enrollment(owner);
   if (!target || !device.platform) return false;
   return Boolean(
@@ -39,32 +38,42 @@ export function hasPersonalScreen(
   );
 }
 
-// Keep unrelated pairings out of the tools and the connected flag for a dedicated bot.
-export function pairedAccess(owner: DesktopOwner, computers: UserComputerSummary[] | undefined) {
+// Filter the original capability calculation, including its connection flag.
+// A managed Linux window uses the dedicated protocol, never the native driver.
+export async function pairings(owner: DesktopOwner, devices: Promise<UserComputerSummary[]>) {
+  const computers = await devices;
   const target = enrollment(owner);
-  const visible =
-    target === undefined
-      ? (computers ?? [])
-      : (computers ?? []).filter((device) => hasPersonalScreen(owner, device));
-  const userComputerShell = target === undefined && visible.some((device) => !device.screenOnly);
-  const userComputerScreen =
-    target === undefined
-      ? visible.some((device) => hasScreenControl(device.platform))
-      : visible.length > 0;
-  const paired = userComputerShell || userComputerScreen;
-  return {
-    userComputer: paired
-      ? ("paired" as const)
-      : target === undefined && computers?.length === 0
-        ? ("unpaired" as const)
-        : undefined,
-    userComputerScreen,
-    userComputerShell,
-    userComputerConnected: paired ? visible.some((device) => device.connected) : undefined,
-  };
+  if (target === undefined) return computers.filter((device) => !reservedDevice(device.deviceId));
+  const visible = computers.filter((device) => hasPersonalScreen(owner, device));
+  if (visible.length)
+    return visible.map((device) => ({ ...device, screenOnly: true, managed: true }));
 }
 
-export function personalComputers(ctx: RunContext, devices: UserComputerSummary[]) {
+export function pairedScreen(device: UserComputerSummary & { managed?: boolean }) {
+  return device.managed || hasScreenControl(device.platform);
+}
+
+export async function permitsDevice(ctx: RunContext, owner: string, device: UserDevice) {
+  if (enrollment(ctx.run) === undefined) return !reservedDevice(device.deviceId);
+  return owner === ctx.run.userId && hasPersonalScreen(ctx.run, device) && (await privateRun(ctx));
+}
+
+export function managedCall(
+  ctx: RunContext,
+  name: string,
+  args: Record<string, unknown>,
+  device: UserDevice,
+) {
+  return personalRequest(ctx, name, args) && hasPersonalScreen(ctx.run, device);
+}
+
+export { reservedDevice };
+
+export async function personalComputers(
+  ctx: RunContext,
+  devices: UserDeviceGateway,
+  owner: string,
+) {
   const target = enrollment(ctx.run);
   if (target === undefined) return;
   if (target === false || !target.deviceId) return [];
@@ -72,8 +81,8 @@ export function personalComputers(ctx: RunContext, devices: UserComputerSummary[
     app: FREEFALL_DESKTOP_APP,
     computerId: target.deviceId,
   });
-  if (!request) return [];
-  return devices
+  if (!request || !(await privateRun(ctx))) return [];
+  return (await devices.list(owner))
     .filter((device) => device.connected && hasPersonalScreen(ctx.run, device))
     .map((device) => ({
       computerId: device.deviceId,
@@ -162,6 +171,7 @@ export async function runPersonal(
     effect.kind !== call.name ||
     connected.owner !== request.userId ||
     !hasPersonalScreen(ctx.run, connected.device) ||
+    !(await privateRun(ctx)) ||
     connected.device.deviceId !== request.deviceId
   )
     return stop();

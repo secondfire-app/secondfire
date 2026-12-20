@@ -28,22 +28,15 @@ export async function prepareHostComputer(
   }
   let server: Awaited<ReturnType<typeof startHostComputerServer>>;
   const hostname = stack === "native" ? "127.0.0.1" : "0.0.0.0";
-  // SECONDFIRE: freefall-engine
-  const options = {
-    root: path.join(userDataDir, "computers"),
-    token,
-    screen,
-    hostname,
-    freefall: localFreefall,
-  };
+  const options = { root: path.join(userDataDir, "computers"), token, screen, hostname };
   try {
-    server = await startHostComputerServer({ ...options, port });
+    server = await startHostComputerServer({ ...options, port, freefall: localFreefall }); // SECONDFIRE: freefall-engine
   } catch (error) {
     const code = (error as NodeJS.ErrnoException | undefined)?.code;
     if (code !== "EADDRINUSE" && code !== "EACCES") throw error;
     // A listener on the old port may have received the old credential from a still-running backend.
     token = randomBytes(32).toString("hex");
-    server = await startHostComputerServer({ ...options, token });
+    server = await startHostComputerServer({ ...options, token, freefall: localFreefall }); // SECONDFIRE: freefall-engine
   }
   const nextConfig = JSON.stringify({ token, port: server.port });
   const hasStrictPermissions =

@@ -44,9 +44,10 @@ import { markReadOutsideContent } from "../assembly/run-context.js";
 import { noteComputerTaskStep } from "../lifecycle/run-progress.js";
 import { logToolRefusal } from "../turn/tool-completion-audit.js";
 import { locationInputRefusal, refusal, refusalCode } from "../turn/tool-refusal.js";
+import { gateToolCall } from "./freefall/approval.js"; // SECONDFIRE: freefall-engine
+import { computerRefusal } from "./freefall/computer-access.js"; // SECONDFIRE: freefall-engine
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolHandler } from "./run-tool-gate.js";
-import { gateToolCall } from "./run-tool-gate.js";
 import { prepareToolRequest, resolveToolRequest } from "./run-tool-request.js";
 import {
   BUILTIN_AGENT_TOOL_NAMES,
@@ -317,6 +318,9 @@ async function dispatchTool(
     return refused;
   };
   const refuse = logRefusal;
+  // SECONDFIRE: freefall-engine
+  const restricted = await computerRefusal(ctx, name, args, COMPUTER_TOOL_NAMES);
+  if (restricted) return refuse(restricted);
   // KOALA: data-levels
   if (
     await pilotRunHasRestrictedData(ctx.deps.prisma, { runId: ctx.runId, threadId: ctx.thread.id })

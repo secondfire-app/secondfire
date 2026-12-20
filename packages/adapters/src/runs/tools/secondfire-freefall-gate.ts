@@ -1,5 +1,6 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
+import type { FreefallPlan, MessageBlock } from "@rakazo/contracts";
+import { freefallPlanDetail } from "@rakazo/contracts";
 import {
   containsSecret,
   describeFreefallAction,
@@ -28,16 +29,9 @@ import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { refusal } from "../turn/tool-refusal.js";
-import type { EnginePlan } from "./freefall/secondfire-engine.js";
-import {
-  engineDetail,
-  executeEngine,
-  prepareEngine,
-  stopped,
-} from "./freefall/secondfire-engine.js";
-import { ENGINE_EXPIRED } from "./freefall/secondfire-engine.prompt.js";
+import type { EngineRequest } from "./freefall/secondfire-engine.js";
+import { executeEngine, stopped, trustedPlan } from "./freefall/secondfire-engine.js";
 import type { ToolCall } from "./run-tool-gate.js";
-import type { ToolRequest } from "./run-tool-request.js";
 import {
   freefallRedirectPending,
   recordIncomingFreefallRead,
@@ -89,21 +83,19 @@ function checkFreefallAction(
   return true;
 }
 
-export type FreefallCard = { site?: string; temporaryTarget?: string; engine?: EnginePlan };
+export type FreefallCard = { site?: string; temporaryTarget?: string; engine?: FreefallPlan };
 type FreefallGateResolution =
-  | { active: false; matched?: true; site?: string; engine?: EnginePlan; deadline?: number }
+  | { active: false; matched?: true; site?: string; engine?: FreefallPlan; deadline?: number }
   | ({ active: true; allowAlways: boolean } & FreefallCard)
   | { refusal: ReturnType<typeof refusal> };
 
 export async function forRequest(
   ctx: RunContext,
-  request: ToolRequest,
+  request: EngineRequest,
   mandatory: boolean,
 ): Promise<FreefallGateResolution> {
   const { name, args, heldForApproval, ignoresAllowRules } = request;
-  const prepared = await prepareEngine(ctx, request);
-  if (prepared && "refusal" in prepared) return prepared;
-  const engine = prepared?.engine;
+  const engine = request[trustedPlan];
   const result = await resolveFreefallGate(
     ctx,
     name,
@@ -113,18 +105,8 @@ export async function forRequest(
   if (!engine || "refusal" in result) return result;
   if (!result.active && !result.matched)
     return { refusal: refusal("freefall_stopped", SECONDFIRE_FREEFALL_STOPPED_ERROR) };
-  return { ...result, site: engine.site, engine };
-}
-
-export function freefallEffect(
-  args: Record<string, unknown>,
-  state: Exclude<FreefallGateResolution, { refusal: unknown }>,
-) {
-  return {
-    ...args,
-    freefallSite: state.site,
-    ...(state.engine ? { freefallEngine: state.engine } : {}),
-  };
+  // The effect already contains the full plan. Skip the site's legacy rewrite.
+  return { ...result, site: undefined, engine };
 }
 
 export function runManagedClick(ctx: RunContext, call: ToolCall, computer: ComputerRef) {
@@ -331,8 +313,8 @@ export function buildFreefallProposalAskBlock(
 ): MessageBlock {
   const described = describeFreefallAction(toolName, args, secrets, { elementLabels });
   if (toolName === "browser_act" && card?.engine) {
-    described.title = "Aprire la scheda del documento?";
-    described.detail = engineDetail(card.engine);
+    described.title = "Open this document?";
+    described.detail = freefallPlanDetail(card.engine);
     described.detailFormat = "text";
   } else if (toolName === "browser_act" && allowAlways && card?.site) {
     described.detail = card.site;
@@ -383,10 +365,10 @@ export function freefallCardOptions(
 ) {
   return state.active
     ? {
-        freefallProposal: true,
+        freefallProposal: state.engine ? { expiresAt: state.engine.expiresAt } : true,
         freefallAllowAlways: state.allowAlways,
         freefallCard: {
-          site: state.site,
+          site: state.engine?.site ?? state.site,
           temporaryTarget: state.temporaryTarget,
           engine: state.engine,
         },
@@ -396,22 +378,18 @@ export function freefallCardOptions(
 }
 
 export function freefallExpiryMs(
-  freefallProposal?: boolean,
-  card?: FreefallCard,
+  freefallProposal?: boolean | { expiresAt: number },
 ): number | undefined {
-  if (card?.engine) return Math.max(0, card.engine.expiresAt - Date.now());
+  if (typeof freefallProposal === "object")
+    return Math.max(0, freefallProposal.expiresAt - Date.now());
   return freefallProposal ? SECONDFIRE_FREEFALL_EXPIRY_MS : undefined;
 }
 
 /** Maps a denied or expired approval result into the Freefall tool result returned to the bot. */
-export function mapDenied(
-  freefallProposal: boolean,
-  result: unknown,
-  engine?: EnginePlan,
-): unknown {
+export function mapDenied(freefallProposal: boolean, result: unknown): unknown {
   if (!freefallProposal) return result;
   if (isExpiredFreefallResult(result)) {
-    return { error: engine ? ENGINE_EXPIRED : SECONDFIRE_FREEFALL_EXPIRED_ERROR, expired: true };
+    return { error: SECONDFIRE_FREEFALL_EXPIRED_ERROR, expired: true };
   }
   if (
     typeof result === "object" &&

@@ -9,7 +9,10 @@ function _localPanel(stage, data) {
     find("#site").textContent = data.site;
     find("main").dataset.secondfireCompany = data.company;
     find("h1").textContent = data.company;
-    find("#description").textContent = `Documento di prova ${data.record}`;
+    document.documentElement.lang = data.language;
+    find("#description").textContent = data.description;
+    find("#record p").textContent = data.contents;
+    stop.textContent = data.stop;
     button.dataset.secondfireDocument = panel.dataset.secondfireRecord = data.record;
     find("h2").textContent = data.record;
     button.textContent = data.label;
@@ -29,7 +32,7 @@ function _localPanel(stage, data) {
   next.hidden = !data.action;
   if (!data.action) {
     if (stage === "finished") {
-      stop.textContent = "Chiudi";
+      stop.textContent = data.close;
       stop.focus();
     }
     return true;

@@ -84,7 +84,8 @@ export function validEngineAnswer(
     typeof plan.expiresAt === "number" &&
     plan.expiresAt > now &&
     plan.site === request.freefallSite &&
-    (plan.verdict === "allow" || (plan.verdict === "confirm" && answer === "allow"))
+    ((plan.verdict === "allow" && ["allow", "always", "ten_minutes"].includes(answer)) ||
+      (plan.verdict === "confirm" && answer === "allow"))
   );
 }
 

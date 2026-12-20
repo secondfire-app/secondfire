@@ -6,7 +6,12 @@ import {
   useEngineCard,
 } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
+import {
+  freefallAlwaysLabel,
+  freefallMessages,
+  freefallPreview,
+  temporaryLabel,
+} from "@rakazo/i18n/secondfire-freefall-actions";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button } from "@rakazo/ui-web";
 import { Check, ChevronDown, ChevronUp, Square } from "lucide-react";
@@ -93,9 +98,9 @@ export function SecondfireProposalPanel({
   onAnswerProposal?: (proposal: ComputerProposal, answer: ComputerProposalAnswer) => Promise<void>;
 }) {
   const computerId = computer && computer.botId === botId ? (computer.computerId ?? null) : null;
-  const engine = useEngineCard(computer, botId);
+  const engine = useEngineCard(computer, botId, freefallMessages);
   const inControl = engine.blocked;
-  const pendingProposal = engine.proposal;
+  const pendingProposal = engine.proposal && freefallPreview(engine.proposal);
   const [session, setSession] = useState<BotProposalSession>(() => ({
     botId,
     computerId,

@@ -90,6 +90,7 @@ export const ComputerStatusSchema = z.object({
   commandPreviewLab: z.boolean().optional(), // KOALA: command-lab
   pendingProposal: ComputerProposalSchema.optional(), // SECONDFIRE: command-lab
   freefallStatus: FreefallStatusSchema.optional(), // SECONDFIRE: freefall-engine
+  freefallUnavailable: z.enum(["private_required", "invalid_assignment"]).optional(), // SECONDFIRE: freefall-engine
   /** Set only while the user should see that the disk is nearly full. */
   diskFullPercent: z.number().int().min(0).max(100).optional(),
   /** True when other people share the Space, and with it this computer and its browser sign-ins. */

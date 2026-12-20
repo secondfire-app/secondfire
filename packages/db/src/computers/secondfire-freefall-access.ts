@@ -1,0 +1,125 @@
+import {
+  FREEFALL_DESKTOP_SITE,
+  FreefallDesktopCompany,
+  FreefallTargetSchema,
+} from "@rakazo/contracts";
+import { z } from "zod";
+import type { Prisma } from "../database/client.js";
+import { computerScopeKey } from "./computers.js";
+
+const id = z
+  .string()
+  .min(1)
+  .refine((value) => value === value.trim());
+const Assignment = z.looseObject({ spaceId: id, botId: id });
+const Settings = z.array(Assignment).max(256);
+const Enrollment = FreefallTargetSchema.pick({ site: true, company: true })
+  .extend({
+    spaceId: id,
+    userId: id,
+    botId: id,
+    deviceId: id.max(64).optional(),
+  })
+  .refine(
+    (value) =>
+      !value.deviceId ||
+      (value.site === FREEFALL_DESKTOP_SITE &&
+        FreefallDesktopCompany.safeParse(value.company).success),
+  );
+
+export type Owner = { spaceId: string; userId: string; botId: string };
+
+// First identify the affected bots. A bad field on one identifiable row must
+// not disable unrelated computers. Unknown ownership cannot safely fall back.
+export function assignments(setting = process.env.SECONDFIRE_FREEFALL_TARGETS) {
+  if (!setting) return [];
+  try {
+    return Settings.parse(JSON.parse(setting));
+  } catch {
+    return null;
+  }
+}
+
+// A bot may have exactly one operator, company and application. A paired
+// device also belongs to one assignment, even across spaces.
+export function enrollment(
+  owner: Owner,
+  site?: string,
+  setting = process.env.SECONDFIRE_FREEFALL_TARGETS,
+) {
+  const rows = assignments(setting);
+  if (!rows) return false;
+  const matches = rows.filter(
+    (entry) => entry.spaceId === owner.spaceId && entry.botId === owner.botId,
+  );
+  if (!matches.length)
+    return site && rows.some((entry) => !entry.deviceId && entry.site === site) ? false : undefined;
+  const parsed = Enrollment.safeParse(matches[0]);
+  if (matches.length !== 1 || !parsed.success || parsed.data.userId !== owner.userId) return false;
+  const device = parsed.data.deviceId;
+  if (device && rows.some((row) => row !== matches[0] && row.deviceId === device)) return false;
+  return parsed.data;
+}
+
+export function reservedDevice(deviceId: string) {
+  const rows = assignments();
+  return !rows || rows.some((row) => row.deviceId === deviceId);
+}
+
+type Store = Pick<Prisma.TransactionClient, "computer">;
+
+// An ordinary bot must prove it is on another computer before using the
+// browser or a shell. Missing and retired assignments cannot grant access.
+export async function unassignedComputer(db: Store, spaceId: string, id: string, homeKey?: string) {
+  const rows = assignments();
+  if (!rows) return false;
+  const ids = rows.filter((entry) => entry.spaceId === spaceId).map((entry) => entry.botId);
+  if (!ids.length) return true;
+  return Boolean(
+    await db.computer.findFirst({
+      where: {
+        id,
+        spaceId,
+        homeKey: { equals: homeKey, notIn: ids },
+        bots: { none: { id: { in: ids } } },
+        OR: [{ memberBotId: null }, { memberBotId: { notIn: ids } }],
+      },
+      select: { id: true },
+    }),
+  );
+}
+
+// A team computer remains shared even if it happens to have only one bot today.
+// An exclusive home must also have exactly one current, non-switching assignment.
+export function privateComputer(owner: Owner, id: string, kind = "docker") {
+  const { spaceId, botId } = owner;
+  return {
+    id,
+    spaceId,
+    userId: owner.userId,
+    kind,
+    scope: "dedicated",
+    scopeKey: computerScopeKey({ ...owner, mode: "dedicated" }),
+    homeKey: botId,
+    memberBotId: null,
+    bots: {
+      some: {
+        id: botId,
+        spaceId,
+        userId: owner.userId,
+        archivedAt: null,
+        computerSwitching: false,
+      },
+      none: { id: { not: botId } },
+    },
+  };
+}
+
+export async function isPrivateComputer(db: Store, owner: Owner, id: string, kind?: string) {
+  return Boolean(
+    await db.computer.findUnique({
+      where: privateComputer(owner, id, kind),
+      select: { id: true },
+    }),
+  );
+}

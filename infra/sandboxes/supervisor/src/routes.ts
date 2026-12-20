@@ -61,7 +61,6 @@ import {
   runContainerCommand,
   writeContainerFile,
 } from "./exec.js";
-import * as engine from "./freefall/engine.js"; // SECONDFIRE: freefall-engine
 import { assertComputerHomeWritable } from "./home-ownership.js";
 import {
   assertBotHomePath,
@@ -546,7 +545,6 @@ app.post("/computers/:id/browser", async (c) => {
   signal.throwIfAborted();
   const parsed = z
     .discriminatedUnion("command", [
-      engine.FreefallBrowserCommandSchema, // SECONDFIRE: freefall-engine
       z.object({
         command: z.literal("navigate"),
         url: z
@@ -643,7 +641,6 @@ app.post("/computers/:id/browser", async (c) => {
           .max(24),
       }),
     ])
-    .refine((body) => engine.hasLease(body.command, headers)) // SECONDFIRE: freefall-engine
     .safeParse(await c.req.json());
   // Refused here, before anything reaches the computer: the caller learns by this code alone that
   // nothing ran, and may keep a one-time code for another try.
@@ -653,7 +650,9 @@ app.post("/computers/:id/browser", async (c) => {
       400,
     );
   }
-  const body = parsed.data; // SECONDFIRE: freefall-engine
+  const body = parsed.data;
+  const carriesSavedLogin =
+    body.command === "act" && body.actions.some((step) => "origin" in step && step.origin);
   const screen = (reuseRecent: boolean) =>
     managedScreen(
       c.req.param("id"),
@@ -664,16 +663,42 @@ app.post("/computers/:id/browser", async (c) => {
       true,
       reuseRecent,
     );
-  // KOALA: agent-desktop
-  // SECONDFIRE: freefall-engine
-  const runHelper = engine.browserRunner("/usr/local/bin/koala-page-browser", body, signal); // KOALA: agent-desktop
+  const runHelper = ({ container, layout }: Awaited<ReturnType<typeof screen>>) =>
+    runContainerCommand(
+      container,
+      // Arguments go over stdin: origin-bound fills carry saved logins and cards, and argv is
+      // readable by any process in the computer, including the bot's own shell. Other commands
+      // also keep the argv copy so a computer still on an older image keeps working until it is
+      // replaced.
+      [
+        "/usr/local/bin/koala-page-browser", // KOALA: agent-desktop
+        body.command,
+        ...(carriesSavedLogin ? [] : [JSON.stringify(body)]),
+      ],
+      {
+        env: [
+          `DISPLAY=${layout.display}`,
+          `RAKAZO_CDP_PORT=${layout.debugPort}`,
+          // KOALA: agent-desktop
+          // inherit the configured home and image PATH.
+          "RAKAZO_BROWSER_WATCH_STDIN=1",
+          "RAKAZO_BROWSER_ARGS_STDIN=1",
+          ...(process.env.RAKAZO_BROWSER_UPLOAD_MAX_BYTES !== undefined
+            ? [`RAKAZO_BROWSER_UPLOAD_MAX_BYTES=${process.env.RAKAZO_BROWSER_UPLOAD_MAX_BYTES}`]
+            : []),
+        ],
+        timeoutMs: 25_000,
+        signal,
+        stdin: `${JSON.stringify(body)}\n`,
+      },
+    );
   try {
     const reusable = await screen(true);
     let result = await runHelper(reusable);
     // A reused screen skipped setup, so a browser that has since exited gets it before one retry. A
     // purchase check presses nothing and never starts the browser again: no browser has nothing to buy.
-    if (reusable.reused && engine.canRetry(body.command) && pageBrowserNotReady(result))
-      result = await runHelper(await screen(false)); // SECONDFIRE: freefall-engine
+    if (reusable.reused && body.command !== "purchase_check" && pageBrowserNotReady(result))
+      result = await runHelper(await screen(false));
     // Exit 2 is the page browser refusing the command before touching the page (an older
     // computer image does not know it). Pass its reply on, as LinuxDesktop does, so a caller
     // can tell "cannot check" from a check that failed.
@@ -695,7 +720,6 @@ app.post("/computers/:id/browser", async (c) => {
     }
     return c.json(JSON.parse(result.stdout));
   } catch (error) {
-    if (body.command === "freefall") return c.json(engine.failure(body.permission)); // SECONDFIRE: freefall-engine
     const detail = error instanceof Error ? error.message : String(error);
     logRequestFailure(error);
     return c.json({

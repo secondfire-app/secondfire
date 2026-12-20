@@ -1,4 +1,5 @@
 import type { FreefallDesktopHandler, FreefallDesktopRequest } from "@rakazo/contracts";
+import { t } from "../i18n.js";
 import { openFreefallWindow } from "./window.js";
 
 type Pairing = { userId: string | null; deviceId: string | null };
@@ -33,4 +34,4 @@ export function pairedFreefall(
 
 // The local server authenticates this request and aborts it on loss of local consent.
 export const localFreefall: FreefallDesktopHandler = (request, signal) =>
-  run(request, signal, "questo computer", () => request.deviceId === "this-computer");
+  run(request, signal, t("this computer"), () => request.deviceId === "this-computer");

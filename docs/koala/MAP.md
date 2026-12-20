@@ -39,13 +39,13 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 The official engine proposes opening a document in an enrolled test application. Secondfire keeps the existing computer proposals, exact-site grants and Stop. It checks company, operator, bot, screen, page, element and outcome before accepting a result. The phone never connects to the engine.
 
-**Activation.** Follow [the isolated test guide](../secondfire-freefall.md). Install the computer image and supervisor together. Set `SECONDFIRE_PILOT=1`, `SECONDFIRE_COMPUTER_LAB=1` and matching `SECONDFIRE_FREEFALL_TARGETS` on API and worker. Unassigned computers retain their existing behavior outside the enrolled sites.
+**Activation.** Follow [the isolated test guide](../secondfire-freefall.md). Install the computer image and supervisor together. Set `SECONDFIRE_PILOT=1`, `SECONDFIRE_COMPUTER_LAB=1` and matching `SECONDFIRE_FREEFALL_TARGETS` on API and worker. Choose **Private per bot** and assign exactly one bot, operator and company. Team or per-member computers cannot run Freefall. The tools and scheduled command or file watches of other bots cannot use the reserved home or paired device. Unrelated computers keep their usual behavior outside enrolled sites.
 
 **Decisions and migrations.** No new tables. Company-scoped grants extend the existing site key in storage only. A plain site permission cannot authorize a company action. An interrupted or uncertain gesture ends the run's managed actions. Official v0.3.0 runs unmodified in Demo over a private WebSocket pair, with a fresh owner proof, no listener, no voice and no frame history.
 
-**Hooks.** The computer image stages the locked engine. The supervisor forwards a leased request on stdin to the page helper. The shared browser contract, tool gate, approval renderer and answer transaction carry one scoped proposal. A managed click never falls through to the ordinary browser executor. The desktop packager includes a private interpreter and the same engine. The device transport binds the window to the active pairing or local consent. An enrolled personal computer exposes only the bundled offline document. Sharing and each click require consent in that window. In desktop builds the screen-control refusal uses the embedded product name. Only macOS bundles must include the native Mac speech helper.
+**Hooks.** The computer image stages the locked engine and binds the installed browser helper at `/opt/secondfire-freefall/page-browser`. The supervisor registers an authenticated, lease-checked route that forwards the request on stdin to the page helper. The tool dispatcher checks computer ownership before reads or writes and passes a trusted plan to the standard approval gate. The original pause and standing grant transaction stay in place. The status reader and answer transaction check the same proposal against its stored plan. A managed click never falls through to the ordinary browser executor. The desktop packager includes a private interpreter and the same engine. The device transport binds the window to the active pairing or local consent. An enrolled personal computer exposes only the bundled offline document. Sharing and each click require consent in that window. In desktop builds the screen-control refusal uses the embedded product name. Only macOS bundles must include the native Mac speech helper.
 
-**Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. Only a verified server result can report success. The private WebSocket and image never reach the phone.
+**Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. A shared computer shows a localized explanation instead of the pending action. Only a verified server result can report success. The private WebSocket and image never reach the phone.
 
 **Local window.** The offline page names the company and document headings before the isolated panel fills them with the selected example. The main process checks both values again before accepting the result.
 
@@ -55,7 +55,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Shared boundaries.** The supervisor passes managed commands and saved logins over stdin. The approval pause keeps the original transaction and redaction rules. Standing permissions are resolved from the stored effect and saved only after the answer wins the claim. The device list offers an enrolled bot only its assigned offline window. The desktop build runs the staging script from the product packaging profile.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts`. The guide also covers the migrated database, offline Xvfb image and the isolated Electron window. Run `pnpm exec vitest run apps/desktop/src/main/freefall/access.test.ts apps/desktop/src/main/this-computer/host-computer.test.ts` for personal device checks and `pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx` for cards and results.
+**Tests.** `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts`. The guide also covers the migrated database, offline Xvfb image and the isolated Electron window. Run `pnpm exec vitest run apps/desktop/src/main/freefall/access.test.ts apps/desktop/src/main/this-computer/host-computer.test.ts` for personal device checks and `pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx apps/web/src/lib/locale/trial-it-copy.test.ts` for cards, localized messages and results.
 
 ### Koala files
 
@@ -68,11 +68,13 @@ The official engine proposes opening a document in an enrolled test application.
 - `apps/desktop/src/main/freefall/notices.ts`
 - `apps/desktop/src/main/freefall/protocol.ts`
 - `apps/desktop/src/main/freefall/window.ts`
+- `apps/desktop/src/main/locales/secondfire-freefall.ts`
 - `apps/mobile/lib/computers/secondfire-engine-cases.ts`
 - `docs/secondfire-freefall.md`
 - `docs/secondfire-freefall-notices.md`
 - `infra/sandboxes/computer/secondfire-freefall/bridge.py`
 - `infra/sandboxes/computer/secondfire-freefall/input_guard.py`
+- `infra/sandboxes/computer/secondfire-freefall/install.sh`
 - `infra/sandboxes/computer/secondfire-freefall/page_host.py`
 - `infra/sandboxes/computer/secondfire-freefall/stage.py`
 - `infra/sandboxes/computer/secondfire-freefall/target.js`
@@ -83,13 +85,14 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/supervisor/src/freefall/engine.ts`
 - `infra/sandboxes/supervisor/src/freefall/image.ts`
 - `packages/adapters/src/runs/tools/freefall/approval.ts`
-- `packages/adapters/src/runs/tools/freefall/enrollment.ts`
+- `packages/adapters/src/runs/tools/freefall/computer-access.ts`
 - `packages/adapters/src/runs/tools/freefall/personal.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.prompt.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.ts`
 - `packages/adapters/src/runs/tools/freefall/status.ts`
 - `packages/chat-ui/src/secondfire-engine-card.ts`
 - `packages/contracts/src/computers/secondfire-engine.ts`
+- `packages/db/src/computers/secondfire-freefall-access.ts`
 - `packages/db/src/threads/approval/secondfire-standing.ts`
 
 ## `command-lab` — Computer command preview

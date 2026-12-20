@@ -5,6 +5,7 @@ import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { compileKoalaCatalog } from "@rakazo/i18n/koala-compile-catalog";
+import { freefallMessages, freefallPreview } from "@rakazo/i18n/secondfire-freefall-actions";
 import { afterEach, beforeAll, expect, it } from "vitest";
 
 let messages: Messages;
@@ -37,6 +38,25 @@ function italian() {
 function english() {
   i18n.loadAndActivate({ locale: "en", messages: englishMessages });
 }
+
+it("translates the Freefall restriction and interpolates only the displayed values", () => {
+  const block = {
+    text: "Open this document?",
+    detail: "Officina Luna\nD14\nhttps://records.example.test\nApri scheda D14",
+    engineExpiresAt: 1,
+  };
+  italian();
+  expect(freefallMessages.private_required()).toContain("Privato per ogni bot");
+  expect(freefallPreview(block).detail).toBe(
+    "Officina Luna\nDocumento D14\nhttps://records.example.test\nPulsante «Apri scheda D14»",
+  );
+  expect(freefallMessages.verified("D14", "Officina Luna")).toBe(
+    "Scheda D14 di Officina Luna aperta e verificata.",
+  );
+  english();
+  expect(freefallMessages.private_required()).toContain("Private per bot");
+  expect(freefallPreview(block).detail).toContain("Document D14");
+});
 
 it("replaces visible Rakazo brand text in compiled English catalog", () => {
   english();

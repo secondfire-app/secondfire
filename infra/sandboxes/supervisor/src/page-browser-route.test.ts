@@ -32,7 +32,8 @@ beforeEach(() => {
         readable: Readable.from([
           Buffer.from(
             // KOALA: agent-desktop
-            options.Cmd.includes("/usr/local/bin/koala-page-browser")
+            options.Cmd.includes("/usr/local/bin/koala-page-browser") ||
+              options.Cmd.includes("/opt/secondfire-freefall/page-browser") // SECONDFIRE: freefall-engine
               ? JSON.stringify({
                   ok: true,
                   url: "https://example.test",

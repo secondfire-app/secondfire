@@ -345,7 +345,7 @@ export { notifyMemberMessage, notifyMemorySuggestion } from "./runs/lifecycle/ru
 export { loadRunOrigin } from "./runs/lifecycle/run-origin.js";
 export * from "./runs/lifecycle/thread-stop.js";
 export * from "./runs/lifecycle/work-activity.js";
-export { readFreefallStatus } from "./runs/tools/freefall/status.js"; // SECONDFIRE: freefall-engine
+export { freefallSnapshot, readFreefallStatus } from "./runs/tools/freefall/status.js"; // SECONDFIRE: freefall-engine
 export * from "./runs/wakeups/background-job-handlers.js";
 export * from "./runs/wakeups/job-reconciler.js";
 export * from "./runs/wakeups/run-wakeup.js";

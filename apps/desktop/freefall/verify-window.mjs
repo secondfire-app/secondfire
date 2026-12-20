@@ -7,6 +7,7 @@ import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { app, BrowserWindow } from "electron";
 import { openFreefallWindow } from "../src/main/freefall/window.ts";
+import { startDesktopLocale } from "../src/main/i18n.ts";
 
 const directory = path.resolve(process.argv.at(-1));
 const profile = mkdtempSync(path.join(tmpdir(), "secondfire-demo-"));
@@ -26,6 +27,8 @@ async function waitFor(read) {
 }
 
 async function verify(scenario, expected) {
+  const english = scenario === "second";
+  startDesktopLocale(english ? "en" : "it", undefined);
   const request = {
     method: "screenFreefall",
     intent: scenario === "guide" ? "guide" : "open",
@@ -74,7 +77,8 @@ async function verify(scenario, expected) {
     }
   };
 
-  await visible("Condividi una volta");
+  await visible(english ? "Share once" : "Condividi una volta");
+  assert.equal(await read("document.documentElement.lang"), english ? "en" : "it");
   assert.equal(await read("typeof require"), "undefined");
   await read('document.querySelector("#next").click()');
   assert.equal(await read('document.querySelector("#next").hidden'), false);
@@ -82,7 +86,7 @@ async function verify(scenario, expected) {
   else {
     await click("#next");
     if (scenario !== "guide") {
-      await visible("Conferma");
+      await visible(english ? "Confirm" : "Conferma");
       assert.equal(await read('document.querySelector("#record").hidden'), true);
       if (scenario === "stop") await click("#stop");
       else if (scenario === "disconnect") connection.abort();

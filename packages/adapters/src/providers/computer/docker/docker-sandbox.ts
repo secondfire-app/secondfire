@@ -367,7 +367,8 @@ export class DockerSandboxProvider implements SandboxProvider {
     request: PageBrowserCommand,
     context: AdapterContext,
   ): Promise<PageBrowserResult> {
-    const res = await fetch(this.url(`/computers/${computer.id}/browser`), {
+    const route = request.command === "freefall" ? "freefall" : "browser"; // SECONDFIRE: freefall-engine
+    const res = await fetch(this.url(`/computers/${computer.id}/${route}`), {
       method: "POST",
       headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },
       body: JSON.stringify(request),

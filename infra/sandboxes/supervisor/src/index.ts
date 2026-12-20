@@ -6,8 +6,11 @@ import { createRootLogger } from "@rakazo/logging/axiom";
 import { computerResourceLimits } from "./computer-spec.js";
 import { computerEgressSetting, screenNetworkMode } from "./context.js";
 import { ensureComputerEgress } from "./egress.js";
+import { registerFreefall } from "./freefall/engine.js"; // SECONDFIRE: freefall-engine
 import { reclaimIdleComputerNetworks, watchWebPeerStarts } from "./networks.js";
 import { supervisorApp } from "./routes.js";
+
+registerFreefall(supervisorApp); // SECONDFIRE: freefall-engine
 
 export { supervisorApp };
 

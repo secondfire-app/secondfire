@@ -1,9 +1,6 @@
 // Ship the page helper and the engine it invokes in the same build context.
 export const browserImageFiles = [
-  "rakazo-page-browser",
-  "page_secrets.py",
-  "install-agent-browser.sh",
-  "rakazo-browser.desktop",
+  "secondfire-freefall/install.sh",
   "secondfire-freefall/stage.py",
   "secondfire-freefall/bridge.py",
   "secondfire-freefall/input_guard.py",

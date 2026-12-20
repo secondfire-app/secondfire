@@ -1,3 +1,4 @@
+import { ALLOW_ANY_SITE_ANSWER } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import {
@@ -21,6 +22,8 @@ it("rejects late, delegated or standing answers to a mandatory engine confirmati
   expect(validEngineAnswer(request, "always", true, 1)).toBe(false);
   expect(validEngineAnswer(request, "ten_minutes", true, 1)).toBe(false);
   expect(validEngineAnswer(request, "deny", true, 60_001)).toBe(true);
+  request.freefallEngine.verdict = "allow";
+  expect(validEngineAnswer(request, ALLOW_ANY_SITE_ANSWER, true, 1)).toBe(false);
 });
 
 function createFakeDb(allowPermanentApprovals = true) {

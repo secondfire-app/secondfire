@@ -217,6 +217,9 @@ async function connectedUserComputer(ctx: RunContext, computerId?: string) {
     getLogger().warn("user_computer.lookup_failed", { error });
     return { error: LOOKUP_FAILED };
   }
+  // SECONDFIRE: freefall-engine
+  if (device && !(await managed.permitsDevice(ctx, owner, device)))
+    return { error: TARGET_UNAVAILABLE };
   return device ? { owner, devices, device } : undefined;
 }
 
@@ -255,11 +258,7 @@ export async function userComputerCallRefusal(
   const connected = await connectedUserComputer(ctx, target.computerId);
   if (!connected || "error" in connected) return undefined;
   // SECONDFIRE: freefall-engine
-  if (
-    managed.personalRequest(ctx, name, args) &&
-    managed.hasPersonalScreen(ctx.run, connected.device)
-  )
-    return;
+  if (managed.managedCall(ctx, name, args, connected.device)) return;
   const mismatch = userComputerMismatch(name, connected.device, actions);
   return mismatch ? { reason: "user_computer_unsupported", message: mismatch } : undefined;
 }
@@ -334,10 +333,10 @@ export async function userComputerList(ctx: RunContext, call: ToolCall) {
   const devices = ctx.deps.userDevices;
   if (!owner || !devices) return call.finish({ error: USER_COMPUTER_UNAVAILABLE });
   // SECONDFIRE: freefall-engine
-  const available = await devices.list(owner);
-  const personal = managed.personalComputers(ctx, available);
+  const personal = await managed.personalComputers(ctx, devices, owner);
   if (personal) return call.finish({ computers: personal });
-  const computers = available
+  const computers = (await devices.list(owner))
+    .filter((device) => !managed.reservedDevice(device.deviceId)) // SECONDFIRE: freefall-engine
     .filter((device) => device.connected)
     .map((device) => ({
       computerId: device.deviceId,

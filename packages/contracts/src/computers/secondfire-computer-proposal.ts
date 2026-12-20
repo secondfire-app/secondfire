@@ -1,6 +1,7 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id } from "../ids.js";
+import { FreefallProposalSchema, FreefallTargetSchema } from "./secondfire-engine.js";
 
 export const SecondfireFreefallActionKindSchema = z.enum([
   "shell",
@@ -35,8 +36,9 @@ export type ComputerProposal = z.infer<typeof ComputerProposalSchema>;
 
 export const FreefallStatusSchema = z.object({
   effectId: Id,
-  state: z.enum(["checking", "verified", "stopped", "uncertain"]),
-  text: z.string(),
+  state: z.enum(["checking", "verified", "stopped", "expired", "uncertain"]),
+  company: FreefallTargetSchema.shape.company,
+  record: FreefallProposalSchema.shape.record,
 });
 
 const SecondfireFreefallAllowRuleSchema = z.object({

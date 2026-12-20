@@ -18,13 +18,13 @@ export function enginePhoneCases({ rpc, render, settle, status, buttonByLabel }:
       messageId: "question",
       threadId: "thread",
       runId: "work",
-      text: "Aprire la scheda del documento?",
-      detail:
-        "Officina Luna\nDocumento D14\nhttps://records.example.test\nPulsante «Apri scheda D14»",
+      text: "Open this document?",
+      detail: "Officina Luna\nD14\nhttps://records.example.test\nApri scheda D14",
       engineExpiresAt: Date.now() + duration,
     };
     let current: ComputerStatus = {
       ...status,
+      mode: "dedicated",
       pendingProposal: proposal,
       controlHolder: "bot",
       controlBotId: null,
@@ -51,18 +51,35 @@ export function enginePhoneCases({ rpc, render, settle, status, buttonByLabel }:
     };
   }
 
+  it("explains a team restriction instead of showing the old proposal", async () => {
+    const { answers, proposal } = phone({
+      mode: "team",
+      controlBotId: "other",
+      controlledByOther: true,
+      freefallUnavailable: "private_required",
+    });
+    const view = await render();
+    expect(view.textContent).toContain("Private per bot");
+    expect(view.textContent).not.toContain(proposal.text);
+    expect(view.textContent).not.toContain("Officina Luna");
+    expect(buttonByLabel(view, "Confirm")).toBeUndefined();
+    expect(answers).toEqual([]);
+  });
+
   it.each(["allow", "deny"] as const)(
     "sends one %s for the exact engine effect, never a screen command",
     async (answer) => {
       const { answers, proposal } = phone();
+      const detail =
+        "Officina Luna\nDocument D14\nhttps://records.example.test\nButton “Apri scheda D14”";
       const view = await render();
-      expect(view.textContent).toContain(proposal.detail);
+      expect(view.textContent).toContain(detail);
       if (answer === "deny") {
         await act(async () =>
           view.querySelector<HTMLButtonElement>('[aria-label="Open computer"]')!.click(),
         );
         await settle();
-        expect(view.querySelector("section")?.textContent).toContain(proposal.detail);
+        expect(view.querySelector("section")?.textContent).toContain(detail);
       }
       const button = buttonByLabel(view, answer === "allow" ? "Confirm" : "Stop")!;
       expect(view.textContent).not.toContain("Always allow");
@@ -83,7 +100,7 @@ export function enginePhoneCases({ rpc, render, settle, status, buttonByLabel }:
       ]);
       expect(buttonByLabel(view, "Confirm")).toBeUndefined();
       expect(buttonByLabel(view, "Stop")).toBeUndefined();
-      expect(view.textContent).not.toContain("verificata");
+      expect(view.textContent).not.toContain("opened and verified");
       expect(rpc.mock.calls.some(([method]) => method === "computer/confirmCommand")).toBe(false);
     },
   );
@@ -94,11 +111,16 @@ export function enginePhoneCases({ rpc, render, settle, status, buttonByLabel }:
       const { result, proposal } = phone();
       const view = await render();
       const text = {
-        verified: "Scheda aperta e verificata.",
-        stopped: "Azione interrotta.",
-        uncertain: "Esito incerto.",
+        verified: "opened and verified.",
+        stopped: "Action stopped.",
+        uncertain: "Result uncertain.",
       }[state];
-      result({ effectId: proposal.approvalEffectId, state, text });
+      result({
+        effectId: proposal.approvalEffectId,
+        state,
+        record: "D14",
+        company: "Officina Luna",
+      });
       await act(async () => buttonByLabel(view, "Confirm")!.click());
       await settle();
       expect(view.textContent).toContain(text);
@@ -114,7 +136,7 @@ export function enginePhoneCases({ rpc, render, settle, status, buttonByLabel }:
       expect(buttonByLabel(view, "Confirm")).toBeDefined();
       await act(async () => vi.advanceTimersByTimeAsync(41).then(() => undefined));
       expect(buttonByLabel(view, "Confirm")).toBeUndefined();
-      expect(view.textContent).toContain("Proposta scaduta.");
+      expect(view.textContent).toContain("Proposal expired.");
       expect(answers).toEqual([]);
     } finally {
       vi.useRealTimers();
@@ -129,9 +151,9 @@ export function enginePhoneCases({ rpc, render, settle, status, buttonByLabel }:
   ])(
     "suppresses the entire managed disclosure on a conflicting control state %o",
     async (state) => {
-      const { proposal } = phone(state);
+      phone(state);
       const view = await render();
-      expect(view.textContent).not.toContain(proposal.detail);
+      expect(view.textContent).not.toContain("Officina Luna");
       expect(buttonByLabel(view, "Confirm")).toBeUndefined();
     },
   );

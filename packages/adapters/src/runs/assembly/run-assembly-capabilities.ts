@@ -87,7 +87,7 @@ import { agentConnectionTools } from "../../tools/builtin.tool-definition.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { APPROVED_EFFECT_REPLAY_ORDER } from "../lifecycle/run-effects.js";
 import { createRunWorkspaceCheckpoint, failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
-import { pairedAccess } from "../tools/freefall/personal.js"; // SECONDFIRE: freefall-engine
+import * as personal from "../tools/freefall/personal.js"; // SECONDFIRE: freefall-engine
 import {
   BUILTIN_AGENT_TOOL_NAMES,
   devSandboxAvailability,
@@ -646,13 +646,16 @@ export async function resolveRunCapabilities(
     // cached prefix. Each call checks the connection again, and the turn says whether it is up.
     const computers = await bestEffort(
       "list the user's paired computers",
-      deps.userDevices.list(userComputerOwnerId),
+      personal.pairings(run, deps.userDevices.list(userComputerOwnerId)), // SECONDFIRE: freefall-engine
     );
-    // SECONDFIRE: freefall-engine
-    ({ userComputer, userComputerShell, userComputerScreen, userComputerConnected } = pairedAccess(
-      run,
-      computers,
-    ));
+    if (computers?.length) {
+      userComputerShell = computers.some((computer) => !computer.screenOnly);
+      userComputerScreen = computers.some(personal.pairedScreen); // SECONDFIRE: freefall-engine
+      if (userComputerShell || userComputerScreen) {
+        userComputer = "paired";
+        userComputerConnected = computers.some((computer) => computer.connected);
+      }
+    } else if (computers) userComputer = "unpaired";
   }
   // Offered by the grant, like a paired computer: each call checks the phone again.
   const phoneAppUsage = Boolean(

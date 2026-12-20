@@ -4,6 +4,7 @@ import path from "node:path";
 import type { FreefallDesktopReply, FreefallDesktopRequest } from "@rakazo/contracts";
 import { freefallDesktopTarget } from "@rakazo/contracts";
 import type { BrowserWindow } from "electron";
+import { desktopLocale, t } from "../i18n.js";
 import { exchange } from "./protocol.js";
 
 const WORLD = 1073;
@@ -29,7 +30,7 @@ async function accessibleButton(
   });
   const control = nodes.find((node: { role?: { value: string } }) => node.role?.value === "button");
   if (!control || control.ignored || control.name?.value !== label || !control.backendDOMNodeId)
-    throw new Error("Pulsante non disponibile.");
+    throw new Error("Button unavailable.");
   return control.backendDOMNodeId as number;
 }
 
@@ -145,7 +146,7 @@ export async function openFreefallWindow(
         contents.getURL() !== url ||
         contents.getZoomFactor() !== 1
       )
-        throw new Error("Finestra non disponibile.");
+        throw new Error("Window unavailable.");
     };
     const call = (source: string, operation: string, data: object) =>
       contents.executeJavaScriptInIsolatedWorld(WORLD, [
@@ -154,22 +155,37 @@ export async function openFreefallWindow(
     const { company, site, botName } = request;
     const { record, label } = freefallDesktopTarget(company);
     const panel = (stage: string, title: string, detail: string, action?: string) =>
-      call(panelSource, stage, { company, record, label, site, title, detail, action });
+      call(panelSource, stage, {
+        company,
+        record,
+        label,
+        site,
+        title,
+        detail,
+        action,
+        language: desktopLocale(),
+        description: t("Test document {record}", { record }),
+        contents: t("Three blue boxes"),
+        close: t("Close"),
+        stop: t("Stop"),
+      });
     const target = (action: string, extra?: object) =>
       call(targetSource, action, { site, company, label, localConsent: true, ...extra });
-    const owner = `${botName} su ${recipient}`;
+    const owner = t("{botName} on {recipient}", { botName, recipient });
     const guide = request.intent === "guide";
     if (
       (await panel(
         "share",
-        `Condividere questa finestra con ${owner}?`,
-        "Il bot riceve solo ditta, sito, documento, nome del pulsante ed esito. Le immagini restano qui.",
-        "Condividi una volta",
+        t("Share this window with {owner}?", { owner }),
+        t(
+          "The bot only receives the company, site, document, button name and result. Images stay here.",
+        ),
+        t("Share once"),
       )) !== true
     )
       return stopped;
     check();
-    await panel("read", "Freefall sta leggendo il pulsante…", "Puoi fermare la prova con Esc.");
+    await panel("read", t("Freefall is reading the button…"), t("Press Esc to stop the demo."));
     contents.debugger.attach("1.3");
     const before: Target | null = await target("prepare");
     if (!before?.token || before.record !== record) return stopped;
@@ -205,17 +221,20 @@ export async function openFreefallWindow(
         if (
           (await panel(
             "confirm",
-            `Aprire la scheda ${record} di ${company}?`,
-            `${owner} propone un clic su «${label}». La conferma vale solo per questo clic.`,
-            "Conferma",
+            t("Open record {record} for {company}?", { record, company }),
+            t("{owner} proposes clicking “{label}”. Confirmation covers this click only.", {
+              owner,
+              label,
+            }),
+            t("Confirm"),
           )) !== true
         )
           return stopped;
         check();
         await panel(
           "working",
-          "Verifica in corso…",
-          "Se la scheda è già aperta, Stop non può richiuderla.",
+          t("Checking the result…"),
+          t("Stop cannot close a record that is already open."),
         );
         const result = await exchange(
           directory,
@@ -246,10 +265,10 @@ export async function openFreefallWindow(
     contents.debugger.detach();
     await panel(
       "finished",
-      guide ? `Freefall indica «${label}».` : `Scheda ${record} aperta e verificata.`,
       guide
-        ? "La guida non ha effettuato clic. La condivisione è terminata."
-        : "La condivisione è terminata.",
+        ? t("Freefall points to “{label}”.", { label })
+        : t("Record {record} opened and verified.", { record }),
+      guide ? t("The guide made no clicks. Sharing has ended.") : t("Sharing has ended."),
     );
     check();
     finished = true;

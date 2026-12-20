@@ -6,7 +6,12 @@ import {
   useEngineCard,
 } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
+import {
+  freefallAlwaysLabel,
+  freefallMessages,
+  freefallPreview,
+  temporaryLabel,
+} from "@rakazo/i18n/secondfire-freefall-actions";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
@@ -33,9 +38,9 @@ export function SecondfireProposalCard({
   const { t } = useLingui();
   const tokens = useMobileTokens();
   const computerId = computer && computer.botId === botId ? (computer.computerId ?? null) : null;
-  const engine = useEngineCard(computer, botId);
+  const engine = useEngineCard(computer, botId, freefallMessages);
   const inControl = hasControl || engine.blocked;
-  const pendingProposal = engine.proposal;
+  const pendingProposal = engine.proposal && freefallPreview(engine.proposal);
   const [session, setSession] = useState<BotProposalSession>(() => ({
     botId,
     computerId,

@@ -183,13 +183,14 @@ export async function computerStatus(
     }),
   ]);
   // SECONDFIRE: command-lab
-  const status = toComputerStatus(
+  const current = toComputerStatus(
     botId,
     computer,
     pendingProposal ? { ...work, pendingProposal } : work,
     shared,
     actor.userId,
   );
+  const status = await readFreefallStatus(deps.prisma, current, actor); // SECONDFIRE: freefall-engine
   if (
     bot.computer?.state === "running" &&
     bot.computer.providerRef &&
@@ -205,9 +206,9 @@ export async function computerStatus(
     bot.computer?.controlLeaseId &&
     status.controlHolder !== "user" &&
     !revokeOnResume(bot.computer);
-  const current =
-    repairWork || otherBotControls || revokePending ? { ...status, repairBlocked: true } : status;
-  return readFreefallStatus(deps.prisma, current, actor); // SECONDFIRE: freefall-engine
+  return repairWork || otherBotControls || revokePending
+    ? { ...status, repairBlocked: true }
+    : status;
 }
 
 /** Whether this person holds this bot's user control, so they may drive its screen. */

@@ -1,4 +1,5 @@
 import type { DesktopMessages } from "../locale-catalogs.js";
+import { freefallMessages } from "./secondfire-freefall.js"; // SECONDFIRE: freefall-engine
 import { windowWatchMessages } from "./secondfire-window-watch.js";
 
 const unavailable = "This computer is unavailable because no local images are configured.";
@@ -39,6 +40,7 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
   for (const locale of Object.keys(translations) as (keyof Catalogs)[]) {
     const messages: Record<string, string> = {
       ...updateMessages,
+      ...freefallMessages(locale), // SECONDFIRE: freefall-engine
       ...catalogs[locale],
       ...windowWatchMessages[locale],
       [unavailable]: translations[locale],

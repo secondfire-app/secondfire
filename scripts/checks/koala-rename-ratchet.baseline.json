@@ -788,7 +788,7 @@
   "infra/sandboxes/supervisor/src/computer-image.test.ts": 2,
   "infra/sandboxes/supervisor/src/computer-loopback.test.ts": 37,
   "infra/sandboxes/supervisor/src/computer-spec.test.ts": 28,
-  "infra/sandboxes/supervisor/src/computer-spec.ts": 16,
+  "infra/sandboxes/supervisor/src/computer-spec.ts": 14,
   "infra/sandboxes/supervisor/src/exec.ts": 7,
   "infra/sandboxes/supervisor/src/focus-or-launch.test.ts": 2,
   "infra/sandboxes/supervisor/src/index.test.ts": 12,

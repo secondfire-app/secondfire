@@ -16,8 +16,8 @@ gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi
 
 HERE = Path(__file__).parent
-(PAGE,) = Path("/usr/local/bin").glob("*-page-browser")
-BROWSER = PAGE.with_name(PAGE.name.removesuffix("-page-browser") + "-browser")
+PAGE = Path("/opt/secondfire-freefall/page-browser")
+BROWSER = PAGE.resolve().with_name(PAGE.resolve().name.removesuffix("-page-browser") + "-browser")
 sys.path.insert(0, str(Path(PAGE).resolve().parent))
 sys.path.insert(0, "/usr/local/lib/rakazo")
 import page_secrets

@@ -30,6 +30,39 @@ export const FreefallProposalSchema = z.strictObject({
   verdict: z.enum(["allow", "confirm"]),
 });
 
+export const FreefallPlanSchema = FreefallTargetSchema.extend({
+  ...FreefallProposalSchema.shape,
+  expiresAt: z.number().int().positive(),
+  computerId: z.string().min(1),
+  binding: z.string().regex(/^[0-9a-f]{64}$/),
+});
+export type FreefallPlan = z.infer<typeof FreefallPlanSchema>;
+
+export function freefallPlanDetail(plan: FreefallPlan) {
+  // Each validated field is single-line. Store the values independently of UI language.
+  return [plan.company, plan.record, plan.site, plan.label].join("\n");
+}
+
+export function matchesFreefallCard(
+  plan: FreefallPlan,
+  card: {
+    engineExpiresAt?: number;
+    detail?: string;
+    site?: string;
+    temporaryTarget?: string;
+    allowAlways?: boolean;
+  },
+) {
+  return (
+    card.engineExpiresAt === plan.expiresAt &&
+    card.detail === freefallPlanDetail(plan) &&
+    (!card.site || card.site === plan.site) &&
+    (!card.temporaryTarget || card.temporaryTarget === plan.site) &&
+    (!card.allowAlways || Boolean(card.site)) &&
+    (plan.verdict === "allow" || (!card.allowAlways && !card.temporaryTarget))
+  );
+}
+
 export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
   command: z.literal("freefall"),
   permission: z.enum(["preview", "once", "grant"]),
@@ -62,6 +95,18 @@ export const FreefallDesktopRequest = z.strictObject({
   company: FreefallDesktopCompany,
   site: z.literal(FREEFALL_DESKTOP_SITE),
 });
+
+export function pairedFreefallRequest(
+  request: { method: string; userId?: string; deviceId?: string },
+  userId: string,
+  deviceId: string,
+) {
+  return (
+    request.method === "screenFreefall" &&
+    request.userId === userId &&
+    request.deviceId === deviceId
+  );
+}
 
 export function freefallDesktopTarget(company: z.infer<typeof FreefallDesktopCompany>) {
   const record = company === "Officina Luna" ? "D14" : "D32";

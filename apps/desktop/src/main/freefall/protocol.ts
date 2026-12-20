@@ -10,7 +10,7 @@ type Session =
   | { permission: "once"; expected: Decision; press: (signal: AbortSignal) => Promise<boolean> };
 
 function stop(): never {
-  throw new Error("Sessione Freefall interrotta.");
+  throw new Error("Freefall session interrupted.");
 }
 
 /** One child and one private WebSocket pair per step. No shell, TCP server, user profile or model credentials. */

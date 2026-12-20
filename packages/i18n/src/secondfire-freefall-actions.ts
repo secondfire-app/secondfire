@@ -1,4 +1,4 @@
-import { t } from "@lingui/core/macro";
+import { ph, t } from "@lingui/core/macro";
 import type { SecondfireFreefallActionKind } from "@rakazo/contracts";
 
 /** Human-readable label for each Freefall standing-approval action kind. */
@@ -53,6 +53,58 @@ export function remainingTime(expiresAt: string, now: number) {
 
 export function stopPermissionLabel() {
   return t({ message: "Stop permission", context: "computer command preview" });
+}
+
+export const freefallMessages = {
+  private_required: () =>
+    t({
+      message: "Freefall is off on this computer. Choose “Private per bot” for this bot.",
+      context: "computer command preview",
+    }),
+  invalid_assignment: () =>
+    t({
+      message: "Freefall is off. Ask the administrator to check the bot, user and company.",
+      context: "computer command preview",
+    }),
+  stopping: () => t({ message: "Sending Stop…", context: "computer command preview" }),
+  confirming: () => t({ message: "Sending confirmation…", context: "computer command preview" }),
+  cancelled: () => t({ message: "Proposal cancelled.", context: "computer command preview" }),
+  sent: () =>
+    t({ message: "Confirmation sent. Checking the result…", context: "computer command preview" }),
+  lost: () =>
+    t({
+      message: "Reply unverified. Check the chat before continuing.",
+      context: "computer command preview",
+    }),
+  expired: () => t({ message: "Proposal expired.", context: "computer command preview" }),
+  verified: (record: string, company: string) =>
+    t`Record ${ph({ record })} for ${ph({ company })} opened and verified.`,
+  stopped: (record: string, company: string) =>
+    t`Record ${ph({ record })} for ${ph({ company })}. Action stopped.`,
+  checking: (record: string, company: string) =>
+    t`Record ${ph({ record })} for ${ph({ company })}. Checking the result…`,
+  uncertain: (record: string, company: string) =>
+    t`Record ${ph({ record })} for ${ph({ company })}. Result uncertain. Check before trying again.`,
+  title: () => t({ message: "Open this document?", context: "computer command preview" }),
+  document: (record: string) => t`Document ${ph({ record })}`,
+  button: (label: string) => t`Button “${ph({ label })}”`,
+};
+
+// The server signs off on the four data fields. Translate only the view, so
+// changing language never changes the stored card or the answer to its effect.
+export function freefallPreview<
+  T extends { text: string; detail?: string; engineExpiresAt?: number },
+>(block: T): T {
+  if (!block.engineExpiresAt || !block.detail) return block;
+  const [company, record, site, label, extra] = block.detail.split("\n");
+  if (!company || !record || !site || !label || extra !== undefined) return block;
+  return {
+    ...block,
+    text: freefallMessages.title(),
+    detail: [company, freefallMessages.document(record), site, freefallMessages.button(label)].join(
+      "\n",
+    ),
+  };
 }
 
 export function launchBrowserLabel() {

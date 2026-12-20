@@ -35,6 +35,7 @@ import type { ComputerMode, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
+  freefallAccess, // SECONDFIRE: freefall-engine
   isPrivateBot,
   JsonColumnMismatchError,
   listApprovalRules,
@@ -390,6 +391,9 @@ async function readComputer(
         }
       : linked;
   if (!bot?.computer) throw new RoutineWatchError("This bot has no computer to check.");
+  // SECONDFIRE: freefall-engine
+  if (!(await freefallAccess.unassignedComputer(deps.prisma, routine.spaceId, bot.computer.id)))
+    throw new RoutineWatchError("This computer is reserved for Freefall.");
   const mode = parseComputerMode(bot.computer.scope);
   if (watch.kind === "command") {
     // The guard reads bash, so it protects the Linux desktop and never a native shell.

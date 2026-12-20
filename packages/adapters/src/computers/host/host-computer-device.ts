@@ -1,3 +1,4 @@
+import { pairedFreefallRequest } from "@rakazo/contracts"; // SECONDFIRE: freefall-engine
 import type { PrismaClient } from "@rakazo/db";
 import { sandboxKindCapabilities } from "../sandbox/sandbox-kind-capabilities.js";
 import type { HostComputerEnvironment, HostComputerRequest } from "./host-computer-protocol.js";
@@ -109,12 +110,7 @@ export function withHostComputerScreen(
         request.method !== "screenCheck" &&
         request.method !== "screenObserve" &&
         request.method !== "screenAct" &&
-        // SECONDFIRE: freefall-engine
-        !(
-          request.method === "screenFreefall" &&
-          request.userId === userId &&
-          request.deviceId === deviceId
-        ) &&
+        !pairedFreefallRequest(request, userId, deviceId) && // SECONDFIRE: freefall-engine
         request.method !== "screenWatch"
       )
         throw new Error("Only screen control reaches this computer this way");

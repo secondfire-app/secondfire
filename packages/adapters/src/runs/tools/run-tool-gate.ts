@@ -28,10 +28,14 @@ import {
 import { normalizedHttpUrl, urlSite } from "@rakazo/core/egress";
 import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
 import type { Prisma } from "@rakazo/db";
-import { readJsonColumn, runSecretKind } from "@rakazo/db"; // SECONDFIRE: freefall-engine
+import { organizationPolicyForSpace, readJsonColumn, runSecretKind } from "@rakazo/db";
 import { z } from "zod";
 import type { ApprovalCardOptions } from "../../approvals/approval-ask.js";
-import { approvalActionName, MAX_FETCH_URL_LENGTH } from "../../approvals/approval-ask.js";
+import {
+  approvalActionName,
+  buildApprovalAskBlock,
+  MAX_FETCH_URL_LENGTH,
+} from "../../approvals/approval-ask.js";
 import {
   approvalRequestRoute,
   approvalRoutesMatch,
@@ -40,6 +44,7 @@ import {
   settleUncertainEffect,
   uncertainEffectResult,
 } from "../../approvals/approval-effect.js";
+import { scheduleApprovalExpiry } from "../../approvals/approval-expiry.js";
 import {
   isAutoReviewCheckerConfigured,
   resolveAutoReviewChecker,
@@ -55,7 +60,7 @@ import { PURCHASE_CHECKED_TOOLS, purchaseApprovalOf } from "../../payments/purch
 import { recoverNativeWrite } from "../../personal-calendar/recover-native-write.js";
 import { asksRoutineEvents } from "../../routines/routine-triggers.js";
 import { resolveCompletedSecretLeftover } from "../../secrets/run-secret.js";
-// SECONDFIRE: freefall-engine
+import { scheduleRunSecretsExpiry } from "../../secrets/run-secrets-expiry.js";
 import { RAKAZO_DOCS_URLS } from "../../tools/builtin-skills.prompt.js";
 import { watchFromTool } from "../../tools/schedule-tools.js";
 import type { RunContext } from "../assembly/run-context.js";
@@ -80,7 +85,6 @@ import { publishNarrationBeforeAsk } from "../lifecycle/run-progress.js";
 import { proposalNotice } from "../lifecycle/secondfire-proposal-notice.js"; // SECONDFIRE: command-lab
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads } from "./connector-reads.js";
-import { pauseForCard } from "./freefall/approval.js"; // SECONDFIRE: freefall-engine
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolRequest } from "./run-tool-request.js";
 import { prepareScheduleUpdateApproval } from "./run-tool-request.js";
@@ -123,7 +127,6 @@ export interface ToolCall {
   readonly spend: PurchaseApproval | undefined;
   /** This call moved its effect to executing. request_secret can hand the claim back. */
   claimedEffect: boolean;
-  claimedFrom?: "approved" | "intended"; // SECONDFIRE: freefall-engine
   /** Store the result on the effect; false when it could not be stored. */
   readonly persistEffectResult: (
     result: unknown,
@@ -355,7 +358,7 @@ export async function gateToolCall(
   if ("refusal" in freefallState) return { result: freefallState.refusal }; // SECONDFIRE: command-lab
   const freefall = freefallState.active; // SECONDFIRE: command-lab
   if (freefallState.site && (name === "browser_act" || !freefall))
-    effectRequest = freefallGate.freefallEffect(args, freefallState); // SECONDFIRE: freefall-engine
+    effectRequest = { ...args, freefallSite: freefallState.site }; // SECONDFIRE: command-lab
   const requiresApprovalByDefault =
     freefall ||
     freefallOnce || // SECONDFIRE: command-lab
@@ -781,10 +784,7 @@ export async function gateToolCall(
           return { result: gate.result, replayed: true };
         }
       } else {
-        return {
-          result: freefallGate.mapDenied(freefall, gate.result, freefallState.engine),
-          replayed: true,
-        }; // SECONDFIRE: freefall-engine
+        return { result: freefallGate.mapDenied(freefall, gate.result), replayed: true }; // SECONDFIRE: command-lab
       }
     }
     if (gate.action === "paused") {
@@ -878,7 +878,6 @@ function createToolCall(
     claimOrReturn: async (from) => {
       if (await claimEffect(deps, ctx.runId, applied!.effect.id, from)) {
         call.claimedEffect = true;
-        call.claimedFrom = from; // SECONDFIRE: freefall-engine
         return undefined;
       }
       const current = await deps.prisma.externalEffect.findUnique({
@@ -945,7 +944,7 @@ function requestApproval(ctx: RunContext, call: ToolCall, card: ApprovalCardOpti
 
 async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
   const { deps, run, runId, bot, thread } = ctx;
-  const { name, args, executionId } = call; // SECONDFIRE: freefall-engine
+  const { name, args, executionId, applied } = call;
   if (!(await renewRunLease(deps, runId, ctx.workerId, ctx.fence))) {
     // Another worker owns the run now; exit without leaving a local pause card.
     return pauseForApproval(ctx);
@@ -957,7 +956,45 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
   await ctx.computer.checkpoint.flush();
   await persistTurnCheckpoint(ctx, executionId);
   await ctx.settleRunningHelpers();
-  const paused = await pauseForCard(ctx, call, card); // SECONDFIRE: freefall-engine
+  const paused = await deps.events.pauseRunForInput({
+    spaceId: run.spaceId,
+    threadId: run.threadId,
+    botId: run.botId,
+    runId,
+    attemptId: ctx.attempt.id,
+    leaseOwner: ctx.workerId,
+    leaseFence: ctx.fence,
+    onPaused: async (tx) => {
+      await scheduleRunSecretsExpiry(deps.jobs, runId)(tx);
+      await scheduleApprovalExpiry(deps.jobs, tx, {
+        trigger: run.trigger,
+        runId,
+        effectId: applied!.effect.id,
+        expireAfterMs: freefallGate.freefallExpiryMs(card.freefallProposal), // SECONDFIRE: command-lab
+      });
+    },
+    blocks: [
+      buildApprovalAskBlock(
+        applied!.effect.id,
+        name,
+        name === "update_bot" && "previousInstructions" in args ? { ...args, botId: bot.id } : args,
+        ctx.secrets,
+        {
+          ...card,
+          ...(await freefallGate.freefallCardPolicy(ctx, card.freefallAllowAlways)), // SECONDFIRE: command-lab
+          onceOnly:
+            card.onceOnly ||
+            !(await organizationPolicyForSpace(deps.prisma, run.spaceId)).allowPermanentApprovals,
+        },
+      ),
+    ],
+  });
+  // pauseRunForInput returning false after a successful renew means the run row no
+  // longer matches this worker. Exiting via pauseForApproval() would leave the run
+  // stuck in "running" with no ask card — fail instead so the user can retry.
+  if (!paused) {
+    throw new Error("Could not pause this run for approval; try sending again.");
+  }
   await enqueueSteeringContinuation(deps, paused.continuationRunId);
   await reportBotMessageWait(deps, run, bot, `approve ${name}`, ctx.attempt.id);
   // SECONDFIRE: command-lab

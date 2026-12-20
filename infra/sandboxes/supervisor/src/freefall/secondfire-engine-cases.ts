@@ -5,8 +5,10 @@ import type { supervisorApp } from "../index.js";
 
 export async function verifyEngineRoute(
   app: typeof supervisorApp,
-  mock: { exec: Mock; stdin: string[] },
+  mock: { exec: Mock; inspect: Mock; stdin: string[] },
 ) {
+  const identity = await mock.inspect();
+  mock.inspect.mockResolvedValue({ ...identity, State: { StartedAt: "boot" } });
   const request = {
     command: "freefall",
     permission: "preview",
@@ -15,8 +17,8 @@ export async function verifyEngineRoute(
     label: "Apri scheda D14",
     ref: "e12",
   };
-  const send = (body: object, lease: string) =>
-    app.request("/computers/engine/browser", {
+  const send = (body: object, lease: string, route = "freefall") =>
+    app.request(`/computers/engine/${route}`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${resolveSupervisorToken(process.env)}`,
@@ -29,16 +31,39 @@ export async function verifyEngineRoute(
       body: JSON.stringify(body),
     });
 
+  const anonymous = await app.request("/computers/engine/freefall", { method: "POST" });
+  expect(anonymous.status).toBe(401);
+  expect((await send(request, "run:2", "browser")).status).toBe(400);
   expect((await send(request, "")).status).toBe(400);
   expect((await send({ ...request, permission: "once" }, "run:2")).status).toBe(400);
   expect((await send({ ...request, x: 1 }, "run:2")).status).toBe(400);
   expect(mock.exec).not.toHaveBeenCalled();
   expect(await (await send(request, "run:2")).json()).toMatchObject({ ok: true });
   const command: string[] = mock.exec.mock.calls.at(-1)?.[0].Cmd;
-  expect(command.slice(-2)).toEqual([expect.stringMatching(/-page-browser$/), "freefall"]);
+  expect(command.slice(-2)).toEqual(["/opt/secondfire-freefall/page-browser", "freefall"]);
   expect(command.join(" ")).not.toContain(request.label);
   expect(JSON.parse(mock.stdin.at(-1)!)).toEqual(request);
   mock.exec.mockClear();
   expect(await (await send(request, "run:1")).json()).toMatchObject({ ok: false, stopped: true });
   expect(mock.exec).not.toHaveBeenCalled();
+
+  const confirmed = {
+    ...request,
+    permission: "once",
+    proposal: {
+      record: "D14",
+      verdict: "confirm",
+      fingerprint: "a".repeat(64),
+      expiresAt: Date.now() + 10000,
+    },
+  };
+  mock.exec.mockRejectedValueOnce(new Error("interrupted"));
+  expect(await (await send(confirmed, "run:2")).json()).toEqual({
+    ok: false,
+    stopped: true,
+    uncertain: true,
+    error: "freefall_stopped",
+  });
+  expect(mock.exec).toHaveBeenCalledTimes(1);
+  expect(mock.exec.mock.calls[0]?.[0].Cmd).toContain("freefall");
 }

@@ -17,11 +17,8 @@ export async function startHostComputerServer(options: {
 }) {
   if (!/^[a-f0-9]{64}$/.test(options.token)) throw new Error("Invalid local computer credential");
   // SECONDFIRE: freefall-engine
-  const runner = createHostComputerRunner({
-    root: options.root,
-    screen: options.screen,
-    freefall: options.freefall,
-  });
+  const { root, screen, freefall } = options;
+  const runner = createHostComputerRunner({ root, screen, freefall });
   const secret = Buffer.from(`Bearer ${options.token}`);
   const server = createServer(async (request, response) => {
     const credential = Buffer.from(request.headers.authorization ?? "");

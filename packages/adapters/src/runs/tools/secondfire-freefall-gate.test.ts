@@ -25,11 +25,12 @@ import {
 } from "../../approvals/approval-effect.js";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
 import type { HostComputerRequest } from "../../computers/host/host-computer-protocol.js";
+import { checkRoutineWatch } from "../../routines/routine-watch.js";
 import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
 import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
-import { pairedAccess } from "./freefall/personal.js";
+import { pairedScreen, pairings } from "./freefall/personal.js";
 import { readFreefallStatus } from "./freefall/status.js";
 import { applyTool } from "./run-tools.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
@@ -70,6 +71,8 @@ function createHarness(
   options: {
     freefall: boolean;
     computerKind?: string;
+    dedicated?: boolean;
+    reservedPeer?: boolean;
     approvalMode?: "ask" | "auto" | "never";
     approvalRules?: ActionApprovalRule[];
     autoReview?: ReturnType<typeof vi.fn>;
@@ -92,6 +95,7 @@ function createHarness(
   process.env.SECONDFIRE_PILOT = options.freefall ? "1" : "0";
   process.env.SECONDFIRE_COMPUTER_LAB = options.freefall ? "1" : "0";
 
+  const homeKey = options.dedicated ? "bot-1" : "team-home";
   const effects = new Map<string, StoredEffect>();
   let effectSeq = 0;
   let runStatus = "running";
@@ -222,13 +226,15 @@ function createHarness(
       findMany: vi.fn(async () => pausedMessages),
     },
     computer: {
+      findFirst: vi.fn(async () => (options.reservedPeer ? null : { id: "comp-1" })),
       findUnique: vi.fn(async () => ({
+        id: "comp-1",
         controlHolder: "none",
         controlLeaseId: null,
         controlBotId: null,
         controlFence: 1,
         providerRef: "display-one",
-        homeKey: "team-home",
+        homeKey,
         screenGeneration: 1,
         maintenanceId: null,
       })),
@@ -271,17 +277,14 @@ function createHarness(
           updatedAt: new Date(),
         };
         effects.set(created.id, created);
-        return created;
+        return { ...created };
       }),
       findUnique: vi.fn(async ({ where }: { where: { id?: string; idempotencyKey?: string } }) => {
-        if (where.id) return effects.get(where.id) ?? null;
-        if (where.idempotencyKey) {
-          return (
-            [...effects.values()].find((item) => item.idempotencyKey === where.idempotencyKey) ??
-            null
-          );
-        }
-        return null;
+        // A later database claim cannot change an already-loaded Prisma record.
+        const row = where.id
+          ? effects.get(where.id)
+          : [...effects.values()].find((item) => item.idempotencyKey === where.idempotencyKey);
+        return row ? { ...row } : null;
       }),
       findMany: vi.fn(
         async ({ where }: { where: { runId?: string; status?: string; kind?: string } }) =>
@@ -375,7 +378,7 @@ function createHarness(
   const computerRef = {
     id: "sandbox-1",
     kind: computerKind,
-    botId: "team-home",
+    botId: homeKey,
     providerRef: "display-one",
   };
 
@@ -456,12 +459,13 @@ function createHarness(
         stored: {
           id: "comp-1",
           kind: computerKind,
-          scope: "team",
+          scope: options.dedicated ? "dedicated" : "team",
+          scopeKey: options.dedicated ? "bot:bot-1" : "team:space-1:user-1",
           userId: "user-1",
-          homeKey: "team-home",
+          homeKey,
         },
         kind: computerKind,
-        mode: "team",
+        mode: options.dedicated ? "dedicated" : "team",
         lazy: { ready: true },
         available: true,
         graphical: true,
@@ -716,11 +720,11 @@ describe("Managed Freefall on the user's own computer", () => {
   const deviceId = "personal-test";
   const app = { app: "Secondfire Demo", computerId: deviceId };
   const click = { ...app, actions: [{ kind: "click", element: 1 }] };
-  function personal(platform: string, status: string = "verified") {
+  function personal(platform: string, status: string = "verified", dedicated = true) {
     process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
       { ...owner, site: "https://records.example.test", company: "Officina Luna", deviceId },
     ]);
-    const h = createHarness({ freefall: true, approvalMode: "never" });
+    const h = createHarness({ freefall: true, approvalMode: "never", dedicated });
     const ctx = h.makeCtx();
     const requests: unknown[] = [];
     ctx.source.userComputerOwner = owner.userId;
@@ -751,28 +755,50 @@ describe("Managed Freefall on the user's own computer", () => {
     return { ctx, requests, h };
   }
 
-  it("offers only the paired test window and reports that device's availability", () => {
+  it("keeps a second bot out of an enrolled device even with Never ask and no device id", async () => {
+    const { ctx, requests, h } = personal("darwin");
+    const other = h.makeCtx([], { botId: "bot-2" });
+    other.deps.userDevices = ctx.deps.userDevices;
+    other.source.userComputerOwner = owner.userId;
+    for (const selection of [{ computerId: deviceId }, {}]) {
+      await applyTool(
+        other,
+        "user_computer_shell",
+        { ...selection, command: "echo simulated-input" },
+        "shell",
+      );
+      await applyTool(other, "user_computer_observe", { app: "Other", ...selection }, "read");
+      await applyTool(
+        other,
+        "user_computer_act",
+        { actions: click.actions, app: "Other", ...selection },
+        "click",
+      );
+    }
+    expect(requests).toEqual([]);
+    expect(await applyTool(other, "user_computer_list", {}, "devices")).toMatchObject({
+      computers: [{ computerId: "other" }],
+    });
+  });
+  it("does not start a paired window for a bot on a team computer", async () => {
+    const { ctx, requests } = personal("darwin", "verified", false);
+    await applyTool(ctx, "user_computer_observe", app, "read");
+    await applyTool(ctx, "user_computer_act", click, "click");
+    expect(requests).toEqual([]);
+  });
+
+  it("offers only the paired test window and reports that device's availability", async () => {
     personal("linux");
     const assigned = { platform: "linux", deviceId, name: "Prova", connected: false };
     const other = { platform: "darwin", deviceId: "other", name: "Altro", connected: true };
-    expect(pairedAccess(owner, [assigned, other])).toEqual({
-      userComputer: "paired",
-      userComputerConnected: false,
-      userComputerScreen: true,
-      userComputerShell: false,
-    });
-    expect(pairedAccess(owner, [other])).toMatchObject({
-      userComputer: undefined,
-      userComputerScreen: false,
-      userComputerShell: false,
-    });
+    const visible = await pairings(owner, Promise.resolve([assigned, other]));
+    expect(visible).toEqual([{ ...assigned, screenOnly: true, managed: true }]);
+    expect(visible?.some(pairedScreen)).toBe(true);
+    expect(await pairings(owner, Promise.resolve([other]))).toBeUndefined();
+    const peer = { ...owner, botId: "bot-2" };
+    expect(await pairings(peer, Promise.resolve([assigned, other]))).toEqual([other]);
     delete process.env.SECONDFIRE_FREEFALL_TARGETS;
-    expect(pairedAccess(owner, [assigned, other])).toMatchObject({
-      userComputerConnected: true,
-      userComputerScreen: true,
-      userComputerShell: true,
-    });
-    expect(pairedAccess(owner, []).userComputer).toBe("unpaired");
+    expect(await pairings(owner, Promise.resolve([assigned, other]))).toEqual([assigned, other]);
   });
 
   it.each(["darwin", "linux", "win32"])(
@@ -868,7 +894,7 @@ describe("Managed Freefall browser sessions", () => {
 
   function managed(verdict: "confirm" | "allow" = "allow", verified = true) {
     process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([target]);
-    const h = createHarness({ freefall: true, approvalMode: "never" });
+    const h = createHarness({ freefall: true, approvalMode: "never", dedicated: true });
     const actions: FreefallBrowserCommand[] = [];
     const context = (effects: StoredEffect[] = []) => {
       const ctx = h.makeCtx(effects);
@@ -894,6 +920,138 @@ describe("Managed Freefall browser sessions", () => {
     return { ...h, ctx, context, open, resume, actions };
   }
 
+  it.each(["bot-1", "bot-2"])(
+    "keeps a reserved team computer off limits to %s before the first read",
+    async (botId) => {
+      process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([target]);
+      const h = createHarness({
+        freefall: true,
+        approvalMode: "never",
+        reservedPeer: true,
+        freefallRules: [
+          { spaceId: target.spaceId, userId: target.userId, botId, actionKind: "shell" },
+        ],
+      });
+      const ctx = h.makeCtx([], { botId });
+      const attempts = [
+        ["browser_navigate", { url: target.site }],
+        ["browser_snapshot", {}],
+        ["browser_act", click],
+        ["computer_observe", {}],
+        ["computer_act", { actions: [{ kind: "click", x: 1, y: 1 }] }],
+        ["shell", { command: "echo simulated-browser-control" }],
+        [
+          "sandbox",
+          { action: "exec", sandbox_id: "demo", command: "echo simulated-browser-control" },
+        ],
+        [
+          "schedule_create",
+          {
+            name: "Test",
+            prompt: "Check demo",
+            watch: { kind: "command", command: "echo demo", everyMinutes: 15 },
+          },
+        ],
+        [
+          "schedule_update",
+          { watch: JSON.stringify({ kind: "command", command: "echo demo", everyMinutes: 15 }) },
+        ],
+        ["read_file", { path: "demo.txt" }],
+      ] as const;
+      for (const [tool, args] of attempts) {
+        expect(await applyTool(ctx, tool, args, tool)).toEqual({
+          error: expect.stringContaining("Private per bot"),
+        });
+      }
+      const status = await readFreefallStatus(
+        h.prisma as never,
+        {
+          botId,
+          computerId: "comp-1",
+          kind: "docker",
+          mode: "team",
+          controlHolder: "none",
+        } as ComputerStatus,
+        ctx.run,
+      );
+      expect(status.freefallUnavailable).toBe("private_required");
+      expect(ctx.computer.get).not.toHaveBeenCalled();
+      for (const mock of Object.values(h.mocks)) expect(mock).not.toHaveBeenCalled();
+      expect(h.pausedMessages).toHaveLength(0);
+      expect(h.effects.size).toBe(0);
+    },
+  );
+
+  it.each(["bot-1", "bot-2"])(
+    "stops an old scheduled command for %s before starting a reserved computer",
+    async (botId) => {
+      process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([target]);
+      const h = createHarness({ freefall: true, reservedPeer: true });
+      const ctx = h.makeCtx([], { botId });
+      const prisma = {
+        ...h.prisma,
+        bot: { findUnique: async () => ({ id: botId, computer: ctx.computer.stored }) },
+      };
+      const routine = {
+        ...ctx.run,
+        id: "watch",
+        watch: { kind: "command", command: "echo demo", everyMinutes: 15 },
+        watchState: null,
+      };
+      await expect(
+        checkRoutineWatch({ ...ctx.deps, prisma: prisma as never }, routine),
+      ).rejects.toThrow("reserved for Freefall");
+      expect(ctx.computer.get).not.toHaveBeenCalled();
+      for (const mock of Object.values(h.mocks)) expect(mock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps development commands outside a managed browser session", async () => {
+    const h = managed();
+    const result = await applyTool(
+      h.ctx,
+      "sandbox",
+      { action: "exec", sandbox_id: "demo", command: "echo demo" },
+      "dev",
+    );
+    expect(result).toHaveProperty("error", expect.stringContaining("managed action"));
+    expect(h.ctx.computer.get).not.toHaveBeenCalled();
+    expect(h.effects.size).toBe(0);
+  });
+
+  it("contains an invalid company setting to the assigned bot", async () => {
+    const invalid = { ...target, company: "" };
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([invalid]);
+    const h = createHarness({ freefall: true });
+    const first = h.makeCtx();
+    const second = h.makeCtx([], { botId: "bot-2" });
+    expect(await applyTool(first, "browser_snapshot", {}, "bad")).toHaveProperty("error");
+    await applyTool(second, "browser_snapshot", {}, "ok");
+    expect(h.mocks.browserSnapshot).toHaveBeenCalledOnce();
+    process.env.SECONDFIRE_FREEFALL_TARGETS = "[";
+    expect(await applyTool(second, "browser_snapshot", {}, "unknown")).toHaveProperty("error");
+    expect(h.mocks.browserSnapshot).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a second company on the same bot", async () => {
+    const h = managed();
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+      target,
+      { ...target, company: "Officina Sole" },
+    ]);
+    expect(await applyTool(h.ctx, "browser_snapshot", {}, "look")).toHaveProperty("error");
+    expect(h.mocks.browserSnapshot).not.toHaveBeenCalled();
+    expect(h.actions).toEqual([]);
+  });
+
+  it("leaves a different computer available to its ordinary bot", async () => {
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([target]);
+    const h = createHarness({ freefall: true });
+    const ctx = h.makeCtx([], { botId: "bot-2" });
+    await applyTool(ctx, "browser_snapshot", {}, "look");
+    expect(h.mocks.browserSnapshot).toHaveBeenCalledOnce();
+  });
+
   it("binds the single card to the approved action through a worker change", async () => {
     const h = managed();
     h.freefallRules.add(rule.split("#")[0]!);
@@ -904,9 +1062,7 @@ describe("Managed Freefall browser sessions", () => {
       computerProposal: true,
       site: target.site,
       temporaryTarget: target.site,
-      detail: expect.stringContaining(
-        "Officina Luna\nDocumento D14\nhttps://example.com\nPulsante «Invia»",
-      ),
+      detail: expect.stringContaining("Officina Luna\nD14\nhttps://example.com\nInvia"),
       actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
     });
     expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
@@ -944,13 +1100,14 @@ describe("Managed Freefall browser sessions", () => {
       ...row,
       run: { status: row.status === "intended" ? "waiting_input" : "running" },
     }));
-    const db = { externalEffect: { findFirst: query } } as unknown as Parameters<
-      typeof readFreefallStatus
-    >[0];
+    const db = {
+      computer: h.prisma.computer,
+      externalEffect: { findFirst: query },
+    } as unknown as Parameters<typeof readFreefallStatus>[0];
     const status: ComputerStatus = {
       botId: target.botId,
       computerId: "comp-1",
-      mode: "team",
+      mode: "dedicated",
       kind: "docker",
       state: "running",
       controlHolder: "bot",
@@ -974,6 +1131,11 @@ describe("Managed Freefall browser sessions", () => {
       },
     };
     const owner = { spaceId: target.spaceId, userId: target.userId };
+    const shared = await readFreefallStatus(db, { ...status, mode: "team" }, owner);
+    expect(shared.freefallUnavailable).toBe("private_required");
+    expect(shared.pendingProposal).toBeUndefined();
+    expect(shared.freefallStatus).toBeUndefined();
+    expect(query).not.toHaveBeenCalled();
     for (const viewer of [
       { ...owner, userId: "other" },
       { ...owner, spaceId: "other" },
@@ -1007,13 +1169,14 @@ describe("Managed Freefall browser sessions", () => {
     );
     expect(
       (await readFreefallStatus(db, status, owner, block.engineExpiresAt)).freefallStatus?.state,
-    ).toBe("stopped");
+    ).toBe("expired");
     await h.resume();
     const finished = await readFreefallStatus(db, status, owner);
     expect(finished.pendingProposal).toBeUndefined();
     expect(finished.freefallStatus).toMatchObject({
       state: "verified",
-      text: expect.stringContaining("D14"),
+      company: target.company,
+      record: "D14",
     });
     expect(
       (await readFreefallStatus(db, { ...status, computerId: "other" }, owner)).freefallStatus,
@@ -1164,6 +1327,19 @@ describe("Managed Freefall browser sessions", () => {
         where: expect.objectContaining({
           id: "comp-1",
           spaceId: target.spaceId,
+          scope: "dedicated",
+          homeKey: target.botId,
+          scopeKey: "bot:bot-1",
+          bots: {
+            some: {
+              id: target.botId,
+              spaceId: target.spaceId,
+              userId: target.userId,
+              archivedAt: null,
+              computerSwitching: false,
+            },
+            none: { id: { not: target.botId } },
+          },
           controlLeaseId: null,
           controlUserId: { equals: null },
           OR: [{ controlBotId: null }, { controlBotId: target.botId }],

@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import type { ComputerRef } from "@rakazo/adapter-kit";
-import { FreefallProposalSchema, FreefallTargetSchema } from "@rakazo/contracts";
+import type { FreefallPlan } from "@rakazo/contracts";
+import {
+  FreefallPlanSchema,
+  FreefallProposalSchema,
+  FreefallTargetSchema,
+} from "@rakazo/contracts";
 import {
   containsSecret,
   freefallOrigin,
@@ -12,23 +17,20 @@ import {
   SECONDFIRE_FREEFALL_EXPIRY_MS,
 } from "@rakazo/core";
 import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
-import { computerServesBot, freefallChannelThread } from "@rakazo/db";
-import { z } from "zod";
+import { freefallAccess, freefallChannelThread } from "@rakazo/db";
+import type { z } from "zod";
 import { getActiveTeachingSession } from "../../../bots/teaching-session.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
-import { enrollment } from "./enrollment.js";
 import { ENGINE_STOPPED, ENGINE_UNCERTAIN } from "./secondfire-engine.prompt.js";
 
-export const EnginePlanSchema = FreefallTargetSchema.extend({
-  ...FreefallProposalSchema.shape,
-  expiresAt: z.number().int().positive(),
-  computerId: z.string().min(1),
-  binding: z.string().regex(/^[0-9a-f]{64}$/),
-});
-export type EnginePlan = z.infer<typeof EnginePlanSchema>;
+const { enrollment, privateComputer } = freefallAccess;
+
+// Model JSON cannot supply this marker. Only the server gate may attach a plan.
+export const trustedPlan = Symbol("freefallPlan");
+export type EngineRequest = ToolRequest & { [trustedPlan]?: FreefallPlan };
 type Target = z.infer<typeof FreefallTargetSchema>;
 
 function refused() {
@@ -85,7 +87,9 @@ async function binding(
     !ctx.context.screenLeaseId ||
     ctx.computer.heldForTakeover ||
     ctx.state.screen.turn.mustLook ||
-    (stored.scope === "member" && stored.userId !== userId) ||
+    stored.scope !== "dedicated" ||
+    stored.homeKey !== botId ||
+    ctx.computer.mode !== "dedicated" ||
     !ctx.source.ownerStartedRun ||
     !freefallUserRun(ctx.run.trigger, true, ctx.thread, ctx.source.channelId)
   )
@@ -96,16 +100,11 @@ async function binding(
   const [machine, run, teaching, channel, stopped] = await Promise.all([
     db.computer.findUnique({
       where: {
-        id: stored.id,
-        spaceId,
+        ...privateComputer(ctx.run, stored.id),
         state: "running",
-        kind: "docker",
-        scope: stored.scope,
-        ...(stored.scope === "member" && { userId }),
         controlLeaseId: null,
         controlUserId: { equals: null },
         OR: [{ controlBotId: null }, { controlBotId: botId }],
-        AND: [computerServesBot(botId, { computerSwitching: false })],
         executionLeases: {
           some: { runId: ctx.runId, botId, fence: lease.fence, expiresAt: { gt: new Date() } },
         },
@@ -133,7 +132,7 @@ async function binding(
       },
       select: { id: true },
     }),
-    getActiveTeachingSession(db, spaceId, botId, stored.scope === "member" ? userId : null),
+    getActiveTeachingSession(db, spaceId, botId, null),
     freefallChannelThread(db, ctx.thread.id),
     previousStop(ctx, currentEffect),
   ]);
@@ -185,7 +184,7 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
   const replay =
     name === "browser_act" && request.approvedEffectKey && request.nextApprovedTool === name;
   if (name === "browser_act" && "freefallEngine" in args) {
-    const saved = EnginePlanSchema.safeParse(args.freefallEngine);
+    const saved = FreefallPlanSchema.safeParse(args.freefallEngine);
     if (!replay || !saved.success || !enrolled || !isFreefallEnabled()) return refused();
     // Never regenerate a proposal on replay, even if the screen now offers a similar button.
     return { engine: saved.data };
@@ -257,12 +256,6 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
   }
 }
 
-export function engineDetail(plan: EnginePlan) {
-  return [plan.company, `Documento ${plan.record}`, plan.site, `Pulsante «${plan.label}»`].join(
-    "\n",
-  );
-}
-
 export function stopped(uncertain = false) {
   return {
     ok: false,
@@ -289,7 +282,7 @@ export async function executeEngine(
     !("freefallEngine" in call.args)
   )
     return;
-  const parsed = EnginePlanSchema.safeParse(saved?.freefallEngine);
+  const parsed = FreefallPlanSchema.safeParse(saved?.freefallEngine);
   if (
     !parsed.success ||
     !effect ||
@@ -303,15 +296,13 @@ export async function executeEngine(
   const plan = parsed.data;
   const { site, company, label, ref, computerId, binding: scope, ...proposal } = plan;
   const target = { site, company, label, ref };
-  const once = call.claimedFrom === "approved" && call.claimedEffect;
+  const once = effect.status === "approved" && call.claimedEffect;
   if (
     site !== saved?.freefallSite ||
     computerId !== ctx.computer.stored.id ||
     ref !== singleButton(call.args) ||
     proposal.expiresAt <= Date.now() ||
-    (!once &&
-      (proposal.verdict === "confirm" ||
-        (effect.status !== "intended" && call.claimedFrom !== "intended")))
+    (!once && (proposal.verdict === "confirm" || effect.status !== "intended"))
   )
     return stopped();
   if (!call.claimedEffect) {
