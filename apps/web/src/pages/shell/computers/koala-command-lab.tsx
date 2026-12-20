@@ -12,6 +12,10 @@ import {
   syncCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
+import {
+  freefallAlwaysLabel,
+  freefallExternalReadLabel,
+} from "@rakazo/i18n/secondfire-freefall-actions";
 import { Button } from "@rakazo/ui-web";
 import { ArrowDown, Check, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -172,7 +176,7 @@ export function CommandLab({
           {error ? <Notice tone="error">{error}</Notice> : null}
         </div>
         {liveProposal && onAnswerProposal ? (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="xl"
@@ -193,7 +197,7 @@ export function CommandLab({
                 disabled={currentProposalSession.inFlight !== null}
                 onClick={() => answerProposal("always")}
               >
-                {t({ message: "Always allow", context: "computer command preview" })}
+                {freefallAlwaysLabel(liveProposal.site)}
               </Button>
             ) : null}
             <Button
@@ -208,6 +212,9 @@ export function CommandLab({
               {t({ message: "Stop", context: "computer command preview" })}
             </Button>
           </div>
+        ) : null}
+        {liveProposal?.freefallExternalRead && onAnswerProposal ? (
+          <p className="w-full text-body-sm text-muted-foreground">{freefallExternalReadLabel()}</p>
         ) : null}
       </div>
     );

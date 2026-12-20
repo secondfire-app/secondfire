@@ -85,6 +85,7 @@ describe("SecondfireFreefallRules", () => {
         botId: "bot-1",
         botName: "Ada",
         actionKind: "browser_navigate",
+        site: "https://example.test:8443",
         createdAt: "2026-12-19T20:00:00.000Z",
       },
       {
@@ -114,6 +115,7 @@ describe("SecondfireFreefallRules", () => {
     expect(container.textContent).toContain("Azioni del bot sul computer");
     expect(container.textContent).toContain("Aprire pagine web");
     expect(container.textContent).toContain("Ada");
+    expect(container.textContent).toContain("https://example.test:8443");
     expect(container.textContent).toContain("Eseguire comandi");
     expect(container.textContent).toContain("Bruno");
 
@@ -127,6 +129,7 @@ describe("SecondfireFreefallRules", () => {
     expect(rpcMock.freefallRules.remove).toHaveBeenCalledWith({
       botId: "bot-1",
       actionKind: "browser_navigate",
+      site: "https://example.test:8443",
     });
     expect(container.textContent).not.toContain("Aprire pagine web");
     expect(container.textContent).toContain("Eseguire comandi");

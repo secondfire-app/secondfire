@@ -1,9 +1,14 @@
+import type { ComputerRef } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import {
+  containsSecret,
   describeFreefallAction,
+  freefallBrowserAction,
+  freefallOrigin,
   freefallStandingActionKind,
   isFreefallEnabled,
   isFreefallProposedAction,
+  isRecord,
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
@@ -14,6 +19,9 @@ import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { refusal } from "../turn/tool-refusal.js";
+import type { ToolCall } from "./run-tool-gate.js";
+import type { ToolRequest } from "./run-tool-request.js";
+import { freefallHasExternalContent } from "./secondfire-freefall-content.js";
 
 export { SECONDFIRE_FREEFALL_EXPIRY_MS, SECONDFIRE_FREEFALL_STOPPED_ERROR };
 
@@ -60,52 +68,97 @@ function checkFreefallAction(
   return true;
 }
 
+type FreefallCard = { site?: string; freefallExternalRead?: true };
 type FreefallGateResolution =
-  | { active: false; allowAlways: false }
-  | { active: true; allowAlways: boolean }
+  | { active: false; matched?: true; site?: string }
+  | ({ active: true; allowAlways: boolean } & FreefallCard)
   | { refusal: ReturnType<typeof refusal> };
 
-/**
- * Resolves Freefall gating for a tool call, including per-user, per-bot standing allow rules.
- * Standing rules never apply and "Always allow" is never offered when:
- * - the action cannot be shown in full (`unshowable`);
- * - the action kind is not eligible for standing approval (e.g. recurring `command` watches);
- * - the run was not started by the owner;
- * - outside content has entered the run (`isRunTainted`);
- * - the organization disables permanent approvals (`allowPermanentApprovals === false`).
- */
+export function forRequest(ctx: RunContext, request: ToolRequest, mandatory: boolean) {
+  const { name, args, heldForApproval, ignoresAllowRules } = request;
+  return resolveFreefallGate(ctx, name, args, mandatory || heldForApproval || ignoresAllowRules);
+}
+
+export async function freefallCardPolicy(ctx: RunContext, offered?: boolean) {
+  if (!offered) return {};
+  const policy = await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId);
+  return { freefallAllowAlways: policy.allowPermanentApprovals };
+}
+
+export function freefallOnceOnly(name: string): boolean {
+  return (
+    isFreefallEnabled() &&
+    ["send_email", "secret_request", "forget_secret", "paid_request"].includes(name)
+  );
+}
+
+/** Apply a standing rule only in owner runs, within the scope shown on the card. */
 export async function resolveFreefallGate(
   ctx: RunContext,
   toolName: string,
   args: Record<string, unknown>,
-  tainted: () => Promise<boolean>,
+  onceOnly: boolean,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<FreefallGateResolution> {
   const checked = checkFreefallAction(ctx, toolName, args, env);
-  if (checked === false) return { active: false, allowAlways: false };
+  if (checked === false) return { active: false };
   if (typeof checked === "object") return { refusal: checked };
 
   const actionKind = freefallStandingActionKind(toolName, args);
-  if (!actionKind || !ctx.source.ownerStartedRun) {
-    return { active: true, allowAlways: false };
-  }
-  if (await tainted()) {
-    return { active: true, allowAlways: false };
-  }
+  const once = { active: true, allowAlways: false } as const;
+  if (onceOnly || !actionKind || !ctx.source.ownerStartedRun || containsSecret(args, ctx.secrets))
+    return once;
   const policy = await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId);
-  if (!policy.allowPermanentApprovals) {
-    return { active: true, allowAlways: false };
+  if (!policy.allowPermanentApprovals) return once;
+
+  let site: string | undefined;
+  if (freefallBrowserAction(actionKind)) {
+    site = freefallOrigin(
+      actionKind === "browser_navigate"
+        ? args.url
+        : ctx.state.pageUrlUncertain
+          ? undefined
+          : ctx.state.pageUrl,
+    );
+    if (!site || containsSecret(site, ctx.secrets)) return once;
+  } else if (await freefallHasExternalContent(ctx)) {
+    return { ...once, freefallExternalRead: true };
   }
   const allowed = await hasFreefallAllowRule(ctx.deps.prisma, {
     spaceId: ctx.run.spaceId,
     userId: ctx.run.userId,
     botId: ctx.run.botId,
     actionKind,
+    site,
   });
-  if (allowed) {
-    return { active: false, allowAlways: false };
+  return allowed
+    ? { active: false, matched: true, site }
+    : { active: true, allowAlways: true, site };
+}
+
+// An approval pause can outlive the page. Bind the click to the origin recorded by the
+// server on the effect, even when resuming on a worker with no cached page URL.
+export async function freefallClickRefusal(ctx: RunContext, call: ToolCall, computer: ComputerRef) {
+  const request = call.applied?.effect.request;
+  if (
+    call.name !== "browser_act" ||
+    !isFreefallEnabled() ||
+    !isRecord(request) ||
+    !request.freefallSite
+  )
+    return;
+  try {
+    const page = await ctx.providers.browser.snapshot(
+      computer,
+      { signal: ctx.context.signal },
+      ctx.context,
+    );
+    if (!page.error && !page.loading && freefallOrigin(page.url) === request.freefallSite) return;
+  } catch {
+    ctx.context.signal.throwIfAborted();
   }
-  return { active: true, allowAlways: true };
+  ctx.state.pageUrlUncertain = true;
+  return { ok: false, completed: 0, uncertain: false, error: "freefall_origin_changed" };
 }
 
 /** Captures element ref labels from page browser results when Freefall is enabled. */
@@ -138,12 +191,19 @@ export function buildFreefallProposalAskBlock(
   secrets: readonly string[],
   elementLabels?: ReadonlyMap<string, string>,
   allowAlways = false,
+  card?: FreefallCard,
 ): MessageBlock {
   const described = describeFreefallAction(toolName, args, secrets, { elementLabels });
+  if (toolName === "browser_act" && allowAlways && card?.site) {
+    described.detail = card.site;
+    described.detailFormat = "text";
+  }
   return {
     kind: "ask",
     approvalEffectId: effectId,
     computerProposal: true,
+    ...(allowAlways && card?.site ? { site: card.site } : {}),
+    ...(card?.freefallExternalRead ? { freefallExternalRead: true as const } : {}),
     text: described.title,
     ...(described.detail
       ? {
@@ -154,7 +214,9 @@ export function buildFreefallProposalAskBlock(
     status: "pending",
     actions: [
       { id: "allow", label: "Confirm" },
-      ...(allowAlways ? [{ id: "always", label: "Always allow" }] : []),
+      ...(allowAlways
+        ? [{ id: "always", label: card?.site ? "Always allow on this site" : "Always allow" }]
+        : []),
       { id: "deny", label: "Stop" },
     ],
   };
@@ -175,14 +237,14 @@ export function freefallRepeatError(freefallProposal: boolean): string {
 }
 
 export function freefallCardOptions(
-  freefallProposal: boolean,
+  state: Exclude<FreefallGateResolution, { refusal: unknown }>,
   ctx: Pick<RunContext, "state">,
-  allowAlways = false,
 ) {
-  return freefallProposal
+  return state.active
     ? {
         freefallProposal: true,
-        freefallAllowAlways: allowAlways,
+        freefallAllowAlways: state.allowAlways,
+        freefallCard: { site: state.site, freefallExternalRead: state.freefallExternalRead },
         elementLabels: ctx.state.pageElementLabels,
       }
     : {};

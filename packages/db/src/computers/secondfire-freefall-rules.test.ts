@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import {
-  freefallStandingActionKindForEffect,
+  actionKindForEffect,
   hasFreefallAllowRule,
   listFreefallAllowRules,
   removeFreefallAllowRule,
@@ -91,7 +91,7 @@ describe("secondfire-freefall-rules", () => {
       spaceId: "space-1",
       userId: "user-1",
       botId: "bot-1",
-      actionKind: "browser_navigate",
+      actionKind: "open_path",
     });
 
     expect(
@@ -99,7 +99,7 @@ describe("secondfire-freefall-rules", () => {
         spaceId: "space-1",
         userId: "user-1",
         botId: "bot-1",
-        actionKind: "browser_navigate",
+        actionKind: "open_path",
       }),
     ).toBe(true);
     expect(
@@ -107,7 +107,7 @@ describe("secondfire-freefall-rules", () => {
         spaceId: "space-1",
         userId: "user-1",
         botId: "bot-2",
-        actionKind: "browser_navigate",
+        actionKind: "open_path",
       }),
     ).toBe(false);
     expect(
@@ -115,7 +115,7 @@ describe("secondfire-freefall-rules", () => {
         spaceId: "space-1",
         userId: "user-2",
         botId: "bot-1",
-        actionKind: "browser_navigate",
+        actionKind: "open_path",
       }),
     ).toBe(false);
 
@@ -127,7 +127,7 @@ describe("secondfire-freefall-rules", () => {
       {
         botId: "bot-1",
         botName: "Ada",
-        actionKind: "browser_navigate",
+        actionKind: "open_path",
         createdAt: "2026-12-19T20:00:00.000Z",
       },
     ]);
@@ -136,14 +136,14 @@ describe("secondfire-freefall-rules", () => {
       spaceId: "space-1",
       userId: "user-1",
       botId: "bot-1",
-      actionKind: "browser_navigate",
+      actionKind: "open_path",
     });
     expect(
       await hasFreefallAllowRule(db as never, {
         spaceId: "space-1",
         userId: "user-1",
         botId: "bot-1",
-        actionKind: "browser_navigate",
+        actionKind: "open_path",
       }),
     ).toBe(false);
   });
@@ -171,12 +171,23 @@ describe("secondfire-freefall-rules", () => {
     ).toEqual([]);
   });
 
+  it("only persists browser permission when the card matches the recorded origin", () => {
+    const click = {
+      kind: "browser_act",
+      request: { actions: [{ kind: "click", ref: "e1" }], freefallSite: "https://example.test" },
+    };
+    expect(actionKindForEffect(click)).toBeNull();
+    expect(actionKindForEffect(click, "https://other.test")).toBeNull();
+    expect(actionKindForEffect(click, "https://example.test")).toBe("browser_act");
+    const open = { kind: "browser_navigate", request: { url: "https://EXAMPLE.test:443/account" } };
+    expect(actionKindForEffect(open, "https://example.test")).toBe("browser_navigate");
+    expect(actionKindForEffect(open, "https://example.test:444")).toBeNull();
+  });
+
   it("excludes recurring command schedules from standing Freefall action kinds", () => {
-    expect(freefallStandingActionKindForEffect({ kind: "shell", request: { command: "ls" } })).toBe(
-      "shell",
-    );
+    expect(actionKindForEffect({ kind: "shell", request: { command: "ls" } })).toBe("shell");
     expect(
-      freefallStandingActionKindForEffect({
+      actionKindForEffect({
         kind: "schedule_create",
         request: { watch: { kind: "command", command: "df -h", everyMinutes: 10 } },
       }),

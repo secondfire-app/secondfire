@@ -83,6 +83,7 @@ import {
   userComputerObserve,
   userComputerShell,
 } from "./run-tools-user-computer.js";
+import { recordFreefallRead } from "./secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 
 /** The owner's own computer: its shell, screen and computer list. */
 const ownComputerResult = (tool: string) =>
@@ -443,6 +444,7 @@ async function dispatchTool(
     // A held call may still run and a replayed one already did, so neither read nothing.
     return logRefusal(gate.result, request.name);
   }
+  await recordFreefallRead(ctx, request.name, toolHandler(request.name) === connectorTool); // SECONDFIRE: command-lab
   // Only a call that ran can have taken in outside content; one refused above, or whose approval
   // was denied, never did. A call that failed partway still counts.
   const runHandler = async () => {

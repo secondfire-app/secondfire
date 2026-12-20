@@ -38,10 +38,7 @@ import {
   storedBatchActions,
 } from "../bots/approval-settings.js";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
-import {
-  freefallStandingActionKindForEffect,
-  saveFreefallAllowRule,
-} from "../computers/secondfire-freefall-rules.js"; // SECONDFIRE: command-lab
+import * as freefallRules from "../computers/secondfire-freefall-rules.js"; // SECONDFIRE: command-lab
 import type { Prisma, PrismaClient } from "../database/client.js";
 import {
   JsonColumnMismatchError,
@@ -381,7 +378,7 @@ async function commitAnswerRunInput(
     // SECONDFIRE: command-lab
     if (pendingAsk.computerProposal && input.answer === "always") {
       if (run.userId !== input.answeredByUserId) return null;
-      freefallActionKind = freefallStandingActionKindForEffect(approvalEffect);
+      freefallActionKind = freefallRules.actionKindForEffect(approvalEffect, pendingAsk.site); // SECONDFIRE: command-lab
       if (!freefallActionKind) approvalAnswer = "allow";
     } else if (input.answer === "always" || input.answer === ALLOW_ANY_SITE_ANSWER) {
       if (run.userId !== input.answeredByUserId) return null;
@@ -532,11 +529,12 @@ async function commitAnswerRunInput(
     }
     // SECONDFIRE: command-lab
     if (freefallActionKind) {
-      await saveFreefallAllowRule(tx, {
+      await freefallRules.saveFreefallAllowRule(tx, {
         spaceId: input.spaceId,
         userId: input.answeredByUserId,
         botId: run.botId,
         actionKind: freefallActionKind,
+        site: pendingAsk.site, // SECONDFIRE: command-lab
       });
     }
   } else if (dismissed) {

@@ -30,10 +30,19 @@ export function SecondfireFreefallRules() {
   const remove = useSave({
     save: async (rule: SecondfireFreefallAllowRule, send) => {
       await queryClient.cancelQueries({ queryKey: listRead.queryKey });
-      await send("freefallRules/remove", { botId: rule.botId, actionKind: rule.actionKind });
+      await send("freefallRules/remove", {
+        botId: rule.botId,
+        actionKind: rule.actionKind,
+        site: rule.site,
+      });
       queryClient.setQueryData(listRead.queryKey, (current) =>
         current?.filter(
-          (other) => !(other.botId === rule.botId && other.actionKind === rule.actionKind),
+          (other) =>
+            !(
+              other.botId === rule.botId &&
+              other.actionKind === rule.actionKind &&
+              other.site === rule.site
+            ),
         ),
       );
     },
@@ -50,10 +59,10 @@ export function SecondfireFreefallRules() {
     >
       {rules.map((rule) => {
         const title = freefallActionLabel(rule.actionKind);
-        const detail = displayName(rule.botName, t`Bot`);
+        const detail = [displayName(rule.botName, t`Bot`), rule.site].filter(Boolean).join("\n");
         return (
           <MenuView
-            key={`${rule.botId}:${rule.actionKind}`}
+            key={`${rule.botId}:${rule.actionKind}:${rule.site ?? ""}`}
             actions={[
               {
                 id: "remove",

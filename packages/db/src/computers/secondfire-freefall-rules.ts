@@ -1,19 +1,31 @@
 import type { SecondfireFreefallActionKind, SecondfireFreefallAllowRule } from "@rakazo/contracts";
 import { SecondfireFreefallActionKindSchema } from "@rakazo/contracts";
-import { freefallStandingActionKind, isRecord } from "@rakazo/core";
+import {
+  freefallBrowserAction,
+  freefallOrigin,
+  freefallStandingActionKind,
+  isRecord,
+} from "@rakazo/core";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
 
 /** Resolves the standing Freefall action kind from an external effect row, or null if ineligible. */
-export function freefallStandingActionKindForEffect(effect: {
-  kind: string;
-  request: Prisma.JsonValue;
-}): SecondfireFreefallActionKind | null {
-  return freefallStandingActionKind(
-    effect.kind,
-    isRecord(effect.request) ? effect.request : undefined,
-  );
+export function actionKindForEffect(
+  effect: {
+    kind: string;
+    request: Prisma.JsonValue;
+  },
+  site?: string,
+): SecondfireFreefallActionKind | null {
+  const args = isRecord(effect.request) ? effect.request : undefined;
+  if (freefallBrowserAction(effect.kind)) {
+    const expected = freefallOrigin(
+      effect.kind === "browser_navigate" ? args?.url : args?.freefallSite,
+    );
+    if (!expected || expected !== site) return null;
+  }
+  return freefallStandingActionKind(effect.kind, args);
 }
 
 type FreefallRulesDb = Pick<PrismaClient, "$queryRaw" | "$executeRaw" | "space">;
@@ -24,6 +36,7 @@ type FreefallRuleScope = {
   userId: string;
   botId: string;
   actionKind: SecondfireFreefallActionKind;
+  site?: string;
 };
 
 /**
@@ -37,6 +50,8 @@ export async function hasFreefallAllowRule(
   if (!(await organizationPolicyForSpace(db, scope.spaceId)).allowPermanentApprovals) {
     return false;
   }
+  const site = freefallOrigin(scope.site);
+  if (freefallBrowserAction(scope.actionKind) && !site) return false;
   const rows = await db.$queryRaw<{ found: number }[]>`
     SELECT 1 AS found
     FROM secondfire_freefall_allow_rules
@@ -44,6 +59,7 @@ export async function hasFreefallAllowRule(
       AND user_id = ${scope.userId}
       AND bot_id = ${scope.botId}
       AND action_kind = ${scope.actionKind}
+      AND (action_kind NOT IN ('browser_act', 'browser_navigate') OR ${site ?? ""} = ANY(sites))
     LIMIT 1
   `;
   return rows.length > 0;
@@ -60,6 +76,17 @@ export async function saveFreefallAllowRule(
   const actionKind = SecondfireFreefallActionKindSchema.parse(scope.actionKind);
   if (!(await organizationPolicyForSpace(tx, scope.spaceId)).allowPermanentApprovals) {
     throw new OrganizationApprovalError("permanent approvals");
+  }
+  if (freefallBrowserAction(actionKind)) {
+    const site = freefallOrigin(scope.site);
+    if (!site) return;
+    await tx.$executeRaw`
+      INSERT INTO secondfire_freefall_allow_rules AS r (space_id, user_id, bot_id, action_kind, sites)
+      VALUES (${scope.spaceId}, ${scope.userId}, ${scope.botId}, ${actionKind}, ARRAY[${site}]::text[])
+      ON CONFLICT (space_id, user_id, bot_id, action_kind)
+      DO UPDATE SET sites = r.sites || EXCLUDED.sites WHERE NOT r.sites @> EXCLUDED.sites
+    `;
+    return;
   }
   await tx.$executeRaw`
     INSERT INTO secondfire_freefall_allow_rules (space_id, user_id, bot_id, action_kind)
@@ -78,9 +105,15 @@ export async function listFreefallAllowRules(
   }
   const rows = scope.botId
     ? await db.$queryRaw<
-        Array<{ bot_id: string; bot_name: string; action_kind: string; created_at: Date }>
+        Array<{
+          bot_id: string;
+          bot_name: string;
+          action_kind: string;
+          sites: string[];
+          created_at: Date;
+        }>
       >`
-        SELECT r.bot_id, b.name AS bot_name, r.action_kind, r.created_at
+        SELECT r.bot_id, b.name AS bot_name, r.action_kind, r.sites, r.created_at
         FROM secondfire_freefall_allow_rules r
         JOIN bots b ON b.id = r.bot_id
         WHERE r.space_id = ${scope.spaceId}
@@ -89,22 +122,33 @@ export async function listFreefallAllowRules(
         ORDER BY r.created_at ASC
       `
     : await db.$queryRaw<
-        Array<{ bot_id: string; bot_name: string; action_kind: string; created_at: Date }>
+        Array<{
+          bot_id: string;
+          bot_name: string;
+          action_kind: string;
+          sites: string[];
+          created_at: Date;
+        }>
       >`
-        SELECT r.bot_id, b.name AS bot_name, r.action_kind, r.created_at
+        SELECT r.bot_id, b.name AS bot_name, r.action_kind, r.sites, r.created_at
         FROM secondfire_freefall_allow_rules r
         JOIN bots b ON b.id = r.bot_id
         WHERE r.space_id = ${scope.spaceId}
           AND r.user_id = ${scope.userId}
         ORDER BY b.name ASC, r.created_at ASC
       `;
-  return rows.map((row) => ({
-    botId: row.bot_id,
-    botName: row.bot_name,
-    actionKind: SecondfireFreefallActionKindSchema.parse(row.action_kind),
-    createdAt:
-      row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
-  }));
+  return rows.flatMap((row) => {
+    const actionKind = SecondfireFreefallActionKindSchema.parse(row.action_kind);
+    const rule = {
+      botId: row.bot_id,
+      botName: row.bot_name,
+      actionKind,
+      createdAt: row.created_at.toISOString(),
+    };
+    return freefallBrowserAction(actionKind)
+      ? row.sites.map((site) => ({ ...rule, site }))
+      : [rule];
+  });
 }
 
 /** Removes one standing Freefall allow rule for this user, bot, and action kind in this Space. */
@@ -113,6 +157,16 @@ export async function removeFreefallAllowRule(
   scope: FreefallRuleScope,
 ): Promise<void> {
   const actionKind = SecondfireFreefallActionKindSchema.parse(scope.actionKind);
+  if (freefallBrowserAction(actionKind)) {
+    const site = freefallOrigin(scope.site);
+    if (!site) return;
+    await db.$executeRaw`
+      UPDATE secondfire_freefall_allow_rules SET sites = array_remove(sites, ${site})
+      WHERE space_id = ${scope.spaceId} AND user_id = ${scope.userId}
+        AND bot_id = ${scope.botId} AND action_kind = ${actionKind}
+    `;
+    return;
+  }
   await db.$executeRaw`
     DELETE FROM secondfire_freefall_allow_rules
     WHERE space_id = ${scope.spaceId}

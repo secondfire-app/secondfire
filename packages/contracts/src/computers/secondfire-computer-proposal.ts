@@ -26,6 +26,8 @@ export const ComputerProposalSchema = z.object({
   text: z.string(),
   detail: z.string().optional(),
   detailFormat: z.enum(["text", "code"]).optional(),
+  site: z.string().optional(),
+  freefallExternalRead: z.literal(true).optional(),
   allowAlways: z.boolean().optional(),
 });
 export type ComputerProposal = z.infer<typeof ComputerProposalSchema>;
@@ -33,6 +35,7 @@ export type ComputerProposal = z.infer<typeof ComputerProposalSchema>;
 const SecondfireFreefallAllowRuleSchema = z.object({
   botId: Id,
   botName: z.string(),
+  site: z.string().optional(),
   actionKind: SecondfireFreefallActionKindSchema,
   createdAt: z.string(),
 });
@@ -43,6 +46,12 @@ export const secondfireFreefallRulesRpc = {
     .input(z.object({ botId: Id.optional() }).optional())
     .output(z.array(SecondfireFreefallAllowRuleSchema)),
   remove: oc
-    .input(z.object({ botId: Id, actionKind: SecondfireFreefallActionKindSchema }))
+    .input(
+      z.object({
+        botId: Id,
+        actionKind: SecondfireFreefallActionKindSchema,
+        site: z.string().optional(),
+      }),
+    )
     .output(z.object({ ok: z.literal(true) })),
 };

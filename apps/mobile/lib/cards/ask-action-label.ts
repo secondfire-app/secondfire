@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { ALLOW_ANY_SITE_ANSWER } from "@rakazo/contracts";
 import { allowEverySiteLabel, alwaysAllowActionLabel } from "@rakazo/i18n/approval-action";
+import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
 
 export type AskAction = { id: string; label: string; outcome?: "created" | "cancelled" };
 
@@ -26,8 +27,7 @@ export function askActionLabel(
   // SECONDFIRE: command-lab
   if (computerProposal && action.id === "allow")
     return t({ message: "Confirm", context: "computer command preview" });
-  if (computerProposal && action.id === "always")
-    return t({ message: "Always allow", context: "computer command preview" });
+  if (computerProposal && action.id === "always") return freefallAlwaysLabel(site); // SECONDFIRE: command-lab
   if (computerProposal && action.id === "deny")
     return t({ message: "Stop", context: "computer command preview" });
   if (action.outcome === "created") return t`Create space`;

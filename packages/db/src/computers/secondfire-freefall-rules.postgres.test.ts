@@ -94,6 +94,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           userId: userA,
           botId: bot1,
           actionKind: "browser_navigate",
+          site: "https://example.test",
         }),
       );
       expect(
@@ -102,6 +103,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           userId: userA,
           botId: bot1,
           actionKind: "browser_navigate",
+          site: "https://example.test",
         }),
       ).toBe(true);
       expect(
@@ -110,17 +112,25 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           userId: userA,
           botId: bot2,
           actionKind: "browser_navigate",
+          site: "https://example.test",
         }),
       ).toBe(false);
       expect(
         await listFreefallAllowRules(db.prisma, { spaceId: space1, userId: userA }),
-      ).toMatchObject([{ botId: bot1, botName: "Ada", actionKind: "browser_navigate" }]);
+      ).toMatchObject([
+        {
+          botId: bot1,
+          botName: "Ada",
+          actionKind: "browser_navigate",
+          site: "https://example.test",
+        },
+      ]);
     });
 
     // Another user in the same Space cannot see or delete userA's rule under RLS.
     await runAsTenant({ spaceId: space1, userId: userB }, async () => {
       const leaked = await db.prisma.$queryRaw<{ bot_id: string }[]>`
-        SELECT bot_id FROM secondfire_freefall_allow_rules
+        SELECT bot_id, sites FROM secondfire_freefall_allow_rules
       `;
       expect(leaked).toEqual([]);
       await removeFreefallAllowRule(db.prisma, {
@@ -128,13 +138,14 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         userId: userA,
         botId: bot1,
         actionKind: "browser_navigate",
+        site: "https://example.test",
       });
     });
 
     // Another Space for the same user cannot see space1's rule under RLS.
     await runAsTenant({ spaceId: space2, userId: userA }, async () => {
       const leaked = await db.prisma.$queryRaw<{ bot_id: string }[]>`
-        SELECT bot_id FROM secondfire_freefall_allow_rules
+        SELECT bot_id, sites FROM secondfire_freefall_allow_rules
       `;
       expect(leaked).toEqual([]);
     });
@@ -147,6 +158,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           userId: userA,
           botId: bot1,
           actionKind: "browser_navigate",
+          site: "https://example.test",
         }),
       ).toBe(true);
       await removeFreefallAllowRule(db.prisma, {
@@ -154,6 +166,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         userId: userA,
         botId: bot1,
         actionKind: "browser_navigate",
+        site: "https://example.test",
       });
       expect(
         await hasFreefallAllowRule(db.prisma, {
@@ -161,8 +174,50 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           userId: userA,
           botId: bot1,
           actionKind: "browser_navigate",
+          site: "https://example.test",
         }),
       ).toBe(false);
+    });
+  });
+
+  it("keeps exact origins separate and hides scoped grants from legacy workers", async () => {
+    const scope = {
+      spaceId: space1,
+      userId: userA,
+      botId: bot1,
+      actionKind: "browser_act" as const,
+    };
+    const first = { ...scope, site: "https://EXAMPLE.test:443/a" };
+    const other = { ...scope, site: "https://example.test:9443" };
+    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+      await saveFreefallAllowRule(db.prisma, first);
+      await saveFreefallAllowRule(db.prisma, { ...scope, site: "https://example.test/b" });
+      await saveFreefallAllowRule(db.prisma, other);
+      expect(await listFreefallAllowRules(db.prisma, scope)).toMatchObject([
+        { site: "https://example.test" },
+        { site: other.site },
+      ]);
+      expect(await hasFreefallAllowRule(db.prisma, scope)).toBe(false);
+      expect(
+        await hasFreefallAllowRule(db.prisma, { ...scope, site: "https://sub.example.test" }),
+      ).toBe(false);
+      await db.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT set_config('app.freefall_site_aware','',true)`;
+        expect(await tx.$queryRaw`SELECT sites FROM secondfire_freefall_allow_rules`).toEqual([]);
+      });
+    });
+    await runAsTenant({ spaceId: space1, userId: userB }, async () => {
+      await removeFreefallAllowRule(db.prisma, first);
+      expect(await db.prisma.$queryRaw`SELECT sites FROM secondfire_freefall_allow_rules`).toEqual(
+        [],
+      );
+    });
+    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
+      expect(await hasFreefallAllowRule(db.prisma, first)).toBe(true);
+      await removeFreefallAllowRule(db.prisma, first);
+      expect(await hasFreefallAllowRule(db.prisma, first)).toBe(false);
+      expect(await hasFreefallAllowRule(db.prisma, other)).toBe(true);
+      await removeFreefallAllowRule(db.prisma, other);
     });
   });
 
@@ -234,7 +289,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         where: { spaceId_userId: { spaceId: space1, userId: userB } },
       });
       const afterLeave = await db.prisma.$queryRaw<{ bot_id: string }[]>`
-        SELECT bot_id FROM secondfire_freefall_allow_rules
+        SELECT bot_id, sites FROM secondfire_freefall_allow_rules
         WHERE space_id = ${space1} AND user_id = ${userB}
       `;
       expect(afterLeave).toEqual([]);

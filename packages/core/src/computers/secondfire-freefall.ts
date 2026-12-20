@@ -90,6 +90,17 @@ export function isFreefallProposedAction(
   return false;
 }
 
+/** Only HTTP origins known to the browser can scope a standing rule. */
+export function freefallOrigin(value: unknown): string | undefined {
+  const url = typeof value === "string" ? URL.parse(value) : null;
+  if (!url || url.username || url.password || !["http:", "https:"].includes(url.protocol)) return;
+  return url.origin;
+}
+
+export function freefallBrowserAction(kind: string): boolean {
+  return kind === "browser_act" || kind === "browser_navigate";
+}
+
 /**
  * Returns the standing-approval action kind for a Freefall tool call, or `null` when the action
  * cannot be always allowed (such as recurring `command` watches or non-Freefall tools).
@@ -98,6 +109,12 @@ export function freefallStandingActionKind(
   toolName: string,
   args?: Record<string, unknown>,
 ): SecondfireFreefallActionKind | null {
+  if (args?.purchaseApproval || args?.cardApproval || args?.loginApproval) return null;
+  if (toolName === "browser_act") {
+    // A click can navigate away. A later step would no longer be bound to the approved origin.
+    const steps = args?.actions;
+    if (!Array.isArray(steps) || steps.length !== 1 || steps[0]?.kind !== "click") return null;
+  }
   if (SECONDFIRE_FREEFALL_PROPOSED_TOOLS.has(toolName)) {
     return toolName as SecondfireFreefallActionKind;
   }
