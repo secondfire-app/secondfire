@@ -5,7 +5,7 @@ test.use({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
 test("a reply mentioning the job stays in the decision, including after a memory question", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/guida/");
   await page.locator(".try").click();
   const field = page.locator(".composer textarea");
   await expect(field).toBeFocused();
@@ -14,7 +14,7 @@ test("a reply mentioning the job stays in the decision, including after a memory
   await expect(choices).toHaveCount(2);
   const request = page.locator(".transcript .bubble").first();
   const original = (await request.textContent()) ?? "";
-  await field.fill("Devo registrare le due fatture?");
+  await field.fill("Devo controllare le due fatture?");
   await field.press("Enter");
   await expect(page.locator(".feedback")).toBeVisible();
   await expect(request).toHaveText(original);
@@ -22,7 +22,7 @@ test("a reply mentioning the job stays in the decision, including after a memory
     await field.fill(question);
     await field.press("Enter");
   }
-  await field.fill("Registra le due corrette");
+  await field.fill("Prepara la bozza");
   await expect(page.locator(".feedback")).toHaveCount(2);
   await expect(page.locator(".transcript .bubble")).toHaveCount(3);
   await expect(choices).toHaveCount(2);
@@ -35,7 +35,7 @@ test("a reply mentioning the job stays in the decision, including after a memory
 test("payment terms selected on the simulated computer determine the unsent draft", async ({
   page,
 }) => {
-  await page.goto("/en/#customer");
+  await page.goto("/en/guide/#customer");
   await expect(page.locator(".tasks button").last()).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".panels .unread")).toHaveCount(2);
   await page.locator(".panels button").nth(1).click();
@@ -60,7 +60,7 @@ test("successive small scrolls reach the demo and requested playback resumes whe
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await page.goto("/guida/");
   await page.locator("astro-island:not([ssr])").waitFor({ state: "attached" });
   await page.locator(".controls button").first().click();
   const drift = await page.locator("#demo").evaluate(async (demo) => {

@@ -1,0 +1,50 @@
+---
+import { type Language, localize } from "../copy";
+import Icon from "../shared/Icon.astro";
+import Face from "./Face.astro";
+import { content } from "../shared/content";
+
+interface Props {
+  language: Language;
+}
+const { language } = Astro.props;
+const t = localize(language);
+const { updates } = content(language);
+---
+<section class="wrap spaced" id="novita">
+  <h2 class="reveal">{t("Novità", "What’s new")}</h2>
+  <button data-about="news">
+    {t("Tutte le novità", "View all")}
+    <Icon name="arrow" size={15} />
+  </button>
+  <div class="news">
+    {updates.map(({ title, text, date }, index) => (
+      <button data-news={index}>
+        <b>{title}</b>
+        <span>{text}</span>
+        <small>{date}</small>
+      </button>
+    ))}
+  </div>
+  <figure>
+    <blockquote>
+      {t(
+        "“Nell’ordine il trasporto è incluso. Sulla F-2841 ci sono 180 € in più. Preparo una bozza per chiedere chiarimenti al fornitore?”",
+        "“The order includes shipping. Invoice F-2841 adds €180 for it. Shall I draft a message asking the supplier to check the charge?”",
+      )}
+    </blockquote>
+    <figcaption>
+      <Face agent={0} size={40} />
+      <span>
+        <b>Ada</b>
+        <span>{t("Amministrazione, Assevia 24", "Finance, Assevia 24")}</span>
+      </span>
+    </figcaption>
+  </figure>
+  <p>
+    {t(
+      "Dalla demo di Secondfire. Azienda e documenti sono di fantasia.",
+      "From the Secondfire simulation. The company and documents are fictional.",
+    )}
+  </p>
+</section>

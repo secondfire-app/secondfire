@@ -1,0 +1,78 @@
+---
+import { type Language, localize, page } from "../copy";
+import Icon from "./Icon.astro";
+import Wordmark from "./Wordmark.astro";
+
+interface Props { language: Language; home: string; alternate: string }
+const { language, home, alternate } = Astro.props;
+const t = localize(language);
+const { sections } = page[language];
+const options = [
+  t("Fatture fornitori", "Supplier invoices"), t("Sconto sul preventivo", "Quote discount"),
+  t("Consegna in due lotti", "Split delivery"), t("Termini di pagamento", "Payment terms"),
+  t("Invito allo studio", "Invite the accountant"), t("Scorte ogni lunedì", "Stock every Monday"),
+];
+const shortcuts = [
+  ["up", t("Inizio", "Home"), "#top"],
+  ["robot", "Ada", home + "#ada"],
+  ["books", sections.guide.label, sections.guide.path],
+  ["bubble", "FAQ", home + "#domande"],
+] as const;
+---
+<footer id="piede">
+  <div class="wrap">
+    <div class="pick">
+      <div>
+        <b>{t("La demo", "The demo")}</b>
+        <span>{t("Scegli la prossima pratica da affidare alla squadra.", "Choose a task to give the team.")}</span>
+      </div>
+      <form class="picker" action={home + "#demo"} method="get">
+        <select name="case" aria-label={t("Scegli una pratica", "Choose a case")}>
+          {options.map((label, index) => <option value={index}>{label}</option>)}
+        </select>
+        <Icon name="down" size={14} />
+        <button>{t("Apri demo", "Try demo")}</button>
+      </form>
+    </div>
+    <div class="footnav">
+      <div>
+        <Wordmark href={home || "#inizio"} />
+        <p>{t("Agenti AI per le pratiche di ogni giorno. I tuoi colleghi e i tuoi strumenti, nello stesso spazio di lavoro.", "AI agents for everyday business. Your team and your tools in the same workspace.")}</p>
+        <div class="mini-links">
+          {shortcuts.map(([icon, label, href]) => <a title={label} aria-label={label} href={href}><Icon name={icon} size={15} /></a>)}
+        </div>
+      </div>
+      <div>
+        <h4>{t("Prodotto", "Product")}</h4>
+        <a href={home + "#demo"}>Demo</a>
+        <a href={sections.pricing.path}>{sections.pricing.label}</a>
+        <a href={home + "#novita"}>{t("Novità", "Updates")}</a>
+        <a href={home + "#funzioni"}>{t("Strumenti", "Tools")}</a>
+      </div>
+      <div>
+        <h4>{t("Risorse", "Resources")}</h4>
+        <a href={sections.guide.path}>{sections.guide.label}</a>
+        <a href={home + "#demo"} data-about={home ? undefined : "search"}>{t("Esempi", "Examples")}</a>
+        <a href={home + "#memoria"}>{t("Memoria", "Memory")}</a>
+        <a href={home + "#domanda-6"}>{t("Permessi", "Access")}</a>
+        <a href={home + "#computer"}>Computer</a>
+        <a href={home + "#domande"}>FAQ</a>
+      </div>
+      <div>
+        <h4>{t("Azienda", "Company")}</h4>
+        <a href={home + "#demo"} data-about={home ? undefined : "company"}>Secondfire</a>
+        <a href={home + "#squadra"}>{t("Squadra", "Team")}</a>
+        <a href={sections.downloads.path}>{sections.downloads.label}</a>
+        <a href={sections.pricing.path + "#savings"}>{t("Costi", "Costs")}</a>
+      </div>
+    </div>
+    <div class="legal">
+      <span>© {new Date().getFullYear()} Secondfire</span>
+      <a class="language" href={alternate} lang={t("en", "it")}>{t("English", "Italiano")}</a>
+      <a href={home + "#domanda-9"}>{t("Dati della demo", "Demo data")}</a>
+      <a href={home + "#memoria"} data-about={home ? undefined : "sources"}>{t("Fonti", "Sources")}</a>
+      <a href={home + "#demo"} data-about={home ? undefined : "reset"}>{t("Ripeti la demo", "Reset demo")}</a>
+      <span>{t("Assevia 24 è un’azienda di fantasia.", "Assevia 24 is a fictional company.")}</span>
+    </div>
+  </div>
+</footer>

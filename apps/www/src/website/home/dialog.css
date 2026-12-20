@@ -1,0 +1,146 @@
+dialog {
+  width: min(540px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 60px);
+  padding: 0;
+  border: 1px solid #ffffff21;
+  background: #1f1f20;
+  border-radius: 26px;
+  box-shadow: 0 28px 100px #000b;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  line-height: 1.55;
+  overscroll-behavior: contain;
+  color: #f6f6f5;
+  scrollbar-width: thin;
+}
+dialog[open] { animation: cardopen 0.25s ease-out; }
+dialog::backdrop { background: #050507ad; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.dialogcap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  font-size: 14px;
+  letter-spacing: -0.025em;
+  font-weight: 580;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: #1f1f20;
+  z-index: 2;
+}
+.dialogcap small { color: #aaa; font-weight: 400; font-size: 13px; margin-left: 4px; }
+.dialogcap button {
+  margin-left: auto;
+  background: #ffffff0b;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.dialogcap button:hover { background: #ffffff1a; }
+#body-dialog { padding: 27px 28px 24px; }
+#body-dialog .kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: #ceced2;
+  margin: 0 0 15px;
+}
+#body-dialog h2 {
+  font-size: 30px;
+  font-weight: 520;
+  letter-spacing: -0.037em;
+  line-height: 1.15;
+  text-wrap: pretty;
+  outline: none;
+}
+#body-dialog p { color: #c3c2c2; margin: 14px 0 0; }
+#body-dialog .fiction { font-size: 12px; line-height: 1.45; color: #a6a6a5; display: block; margin-top: 24px; }
+.numbers,
+.answer { display: flex; border-radius: 16px; background: #ffffff08; gap: 10px; padding: 16px; margin-top: 22px; }
+.numbers > div { flex: 1; min-width: 0; }
+.numbers small,
+.numbers strong { display: block; font-size: 13px; color: #b9b8b8; }
+.numbers strong {
+  font-size: 19px;
+  color: #f7f7f7;
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+  word-break: break-word;
+}
+.numbers > div:last-child strong { color: #ecc18d; }
+.answer { gap: 14px; align-items: flex-start; color: #dfedff; background: #4f5bd529; }
+.answer > svg { color: #adbcff; margin-top: 2px; }
+#body-dialog .answer p { font-size: 14px; margin-top: 3px; }
+.modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+.modal-actions .loz { font-size: 14px; padding-inline: 16px; height: 43px; }
+.find {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 29px;
+  padding: 11px 15px;
+  margin-top: 19px;
+  border: 1px solid #ffffff21;
+  background: #151515;
+}
+.find:focus-within { border-color: #9cafff; }
+.find input { width: 100%; min-width: 0; outline: none; font-size: 16px; }
+.found { margin-top: 19px; }
+.found button,
+.found a {
+  display: flex;
+  width: 100%;
+  gap: 13px;
+  align-items: center;
+  padding: 11px 10px;
+  border-bottom: 1px solid #ffffff0f;
+}
+.found button:last-child,
+.found a:last-child { border-bottom: none; }
+.found button:hover,
+.found a:hover { background: #ffffff08; }
+.found button small,
+.found button b { display: block; }
+.found button small { color: #aaa; font-size: 13px; }
+.found .i:last-child { margin-left: auto; }
+#toast {
+  position: fixed;
+  bottom: 24px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  left: 50%;
+  translate: -50% 15px;
+  opacity: 0;
+  visibility: hidden;
+  padding: 13px 20px;
+  font-size: 14px;
+  z-index: 90;
+  pointer-events: none;
+  border-radius: 30px;
+  background: #f8f8f7;
+  color: #121212;
+  box-shadow: var(--shadow);
+  transition:
+    opacity 0.25s,
+    translate 0.25s,
+    visibility 0.25s;
+}
+#toast.visible { translate: -50% 0; opacity: 1; visibility: visible; }
+
+@media (max-width: 680px) {
+  dialog { border-radius: 22px; max-height: calc(100dvh - 32px); }
+  .dialogcap { padding: 11px 14px; }
+  #body-dialog { padding: 20px 17px; }
+  #body-dialog h2 { font-size: 26px; }
+  .modal-actions .loz { flex: 1; min-width: 80%; height: 44px; }
+  .found button,
+  .found a { padding: 11px 4px; gap: 11px; }
+  .numbers { padding: 12px; gap: 7px; }
+  .numbers small { font-size: 11px; }
+  .numbers strong { font-size: 16px; }
+}

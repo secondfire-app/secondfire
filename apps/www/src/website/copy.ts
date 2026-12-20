@@ -1,5 +1,9 @@
 export type Language = "it" | "en";
 
+export function localize(language: Language) {
+  return (italian: string, english: string) => (language === "it" ? italian : english);
+}
+
 export const people = [
   { name: "Ada", role: { it: "Amministrazione", en: "Finance" } },
   { name: "Elio", role: { it: "Acquisti e logistica", en: "Purchasing and logistics" } },
@@ -16,16 +20,17 @@ export const page = {
       action: "Scarica",
       demo: "Guarda la demo",
     },
-    title: "Secondfire | Dipendenti virtuali per il lavoro operativo",
+    title: "Secondfire · L’AI al lavoro",
     description:
-      "Una squadra di agenti AI per ordini, preventivi e fatture. Segui una verifica, gestisci una discrepanza e confronta i costi sullo stesso lavoro.",
+      "Agenti AI per gli ordini, le fatture e i preventivi della tua azienda. Prova la simulazione di Secondfire.",
     skip: "Vai al contenuto",
     menu: "Navigazione principale",
-    language: "Lingua",
-    demo: "Demo",
-    controls: "Controllo",
-    savings: "Costi",
     sections: {
+      guide: {
+        label: "Guida",
+        path: "/guida/",
+        description: "Dagli un incarico. Prova la simulazione di Secondfire.",
+      },
       pricing: {
         label: "Prezzi",
         path: "/prezzi/",
@@ -39,10 +44,7 @@ export const page = {
           "Disponibilità delle app Secondfire per macOS, Windows, Linux, iPhone e Android.",
       },
     },
-    pricingLink: "Prezzi e modalità di installazione",
     why: "Perché Secondfire",
-    heading: ["Dipendenti virtuali", "per il lavoro operativo."],
-    lead: "Gli agenti AI collaborano nel gestionale che autorizzi. A te le decisioni delicate.",
     company: "Assevia 24",
     industry: "Distribuzione B2B di componenti per l’automazione industriale",
     simulation: "Simulazione",
@@ -114,7 +116,6 @@ export const page = {
     meaning:
       "Usare l’AI in azienda è come scoprire di nuovo il fuoco. Per noi comincia da un incarico concreto. Quale affideresti alla tua squadra?",
     trial: {
-      short: "Prova guidata",
       action: "Richiedi una prova guidata",
       title: "Prova guidata",
       preview: "Anteprima del modulo",
@@ -136,7 +137,6 @@ export const page = {
       summary: "Riepilogo",
       unsent: "Nessuna richiesta inviata. Quando chiudi, i dati si cancellano.",
     },
-    top: "Torna in alto",
   },
   en: {
     downloads: {
@@ -147,16 +147,17 @@ export const page = {
       action: "Download",
       demo: "View the demo",
     },
-    title: "Secondfire | Virtual employees for day-to-day operations",
+    title: "Secondfire · AI at work",
     description:
-      "A team of AI agents for orders, quotes and invoices. Follow an invoice check, resolve a discrepancy and compare costs for the same work.",
+      "AI agents for your company’s orders, invoices and quotes. Try the Secondfire simulation.",
     skip: "Skip to content",
     menu: "Main navigation",
-    language: "Language",
-    demo: "Demo",
-    controls: "Control",
-    savings: "Costs",
     sections: {
+      guide: {
+        label: "Guide",
+        path: "/en/guide/",
+        description: "Assign a task. Try the Secondfire simulation.",
+      },
       pricing: {
         label: "Pricing",
         path: "/en/pricing/",
@@ -168,10 +169,7 @@ export const page = {
         description: "Secondfire app availability for macOS, Windows, Linux, iPhone and Android.",
       },
     },
-    pricingLink: "Pricing and deployment options",
     why: "Why Secondfire",
-    heading: ["Virtual employees for", "day-to-day operations."],
-    lead: "AI agents share work in the tools you allow. You decide on exceptions.",
     company: "Assevia 24",
     industry: "B2B distributor of industrial automation components",
     simulation: "Simulation",
@@ -242,7 +240,6 @@ export const page = {
     meaning:
       "Bringing AI into a business feels like discovering fire again. For us it starts with one real task. What would you give your team first?",
     trial: {
-      short: "Guided demo",
       action: "Request a guided demo",
       title: "Guided demo",
       preview: "Form preview",
@@ -264,6 +261,5 @@ export const page = {
       summary: "Request summary",
       unsent: "No request has been sent. Closing this window clears your details.",
     },
-    top: "Back to top",
   },
 } as const;

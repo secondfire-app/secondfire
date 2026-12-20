@@ -1,98 +1,86 @@
-export const pricing = {
-  it: {
-    heading: "Chi gestisce Secondfire?",
-    intro:
-      "Stiamo valutando tre modalità di installazione. I servizi non sono ancora in vendita. Prezzi e attività di assistenza sono da definire.",
-    labels: ["Installazione e aggiornamenti", "Backup", "Modelli AI", "Piattaforma e servizi"],
-    options: [
-      {
-        title: "Sul tuo server",
-        need: "I sorgenti sono ancora privati. Quando li pubblicheremo con licenza Apache 2.0, potrai installare la versione open source senza canone software.",
-        details: [
-          "Il tuo team installerà Secondfire, gestirà il server e applicherà gli aggiornamenti.",
-          "Il tuo team pianificherà ed eseguirà i backup.",
-          "Scelta dei modelli, configurazione, accessi e costi di utilizzo saranno a tuo carico.",
-          "Il server sarà a tuo carico. Ci pagherai solo se richiedi i servizi facoltativi di installazione o assistenza.",
-        ],
-      },
-      {
-        title: "Gestito da noi",
-        need: "Per chi vuole delegare la gestione dei server senza richiedere un’istanza riservata. Ospiteremmo Secondfire sulla nostra infrastruttura.",
-        details: [
-          "Ci occuperemmo noi dell’installazione, dei server e degli aggiornamenti.",
-          "Chi eseguirà i backup è ancora da decidere.",
-          "Scegli i modelli. Resta da concordare chi li configura e gestisce gli accessi.",
-          "Il prezzo della piattaforma gestita terrebbe conto dei costi di infrastruttura e aggiornamento. L’assistenza è da definire.",
-        ],
-      },
-      {
-        title: "Installazione dedicata",
-        need: "Per chi ha bisogno di un’istanza riservata. La proposta di ospitarla sulla nostra infrastruttura è da confermare.",
-        details: [
-          "Gestiremmo noi l’istanza, dall’installazione agli aggiornamenti.",
-          "Chi eseguirà i backup è ancora da decidere.",
-          "Scegli i modelli. Resta da concordare chi li configura e gestisce gli accessi.",
-          "Il prezzo della piattaforma terrebbe conto delle risorse dedicate e degli aggiornamenti. L’assistenza è da definire.",
-        ],
-      },
+import type { Language } from "./copy";
+import { localize } from "./copy";
+
+export function pricing(language: Language) {
+  const t = localize(language);
+  const questions = [
+    [
+      t("Quanto costa Secondfire?", "How much will Secondfire cost?"),
+      t(
+        "Il prezzo del servizio è ancora da definire. La simulazione sul sito è gratuita. Prima di stimare il costo del lavoro, considera infrastruttura, modelli AI, avvio e tempo di supervisione.",
+        "Service pricing is still open. The demo on this site is free. To estimate operating costs, factor in hosting, AI models, setup and time spent reviewing the work.",
+      ),
     ],
-    extra: "Costi comuni alle tre modalità",
-    setup: "Avvio e supervisione",
-    setupDetail:
-      "All’avvio calcola il tempo per collegare gli strumenti e configurare le attività. Poi conta le ore di chi verifica il lavoro degli agenti e approva le decisioni.",
-    models: "Uso dei modelli AI",
-    modelsDetail:
-      "Calcola a parte il costo dei modelli. Puoi usare un tuo abbonamento o pagare a consumo, secondo le modalità consentite dall’integrazione scelta.",
-    scenario:
-      "Il risparmio del 75% è un esempio di calcolo. Non indica un prezzo né un risultato garantito.",
-    link: "Prova il confronto dei costi",
-  },
-  en: {
-    heading: "Who runs Secondfire?",
-    intro:
-      "We’re considering three deployment options. Services are not yet for sale. Pricing and the scope of support are still open.",
-    labels: ["Installation and updates", "Backups", "AI models", "Platform and services"],
-    options: [
-      {
-        title: "On your server",
-        need: "The source code is still private. Once we publish it under Apache 2.0, you can run the open source version without a software subscription fee.",
-        details: [
-          "Your team will install Secondfire, manage the server and apply updates.",
-          "Your team will schedule and run backups.",
-          "You’ll choose and configure the models, manage access and cover model costs.",
-          "You’ll cover your server costs. You’ll pay us only for optional services you request, such as installation and support.",
-        ],
-      },
-      {
-        title: "Managed by us",
-        need: "For teams that want managed hosting without a dedicated instance. We would host Secondfire on our infrastructure.",
-        details: [
-          "We would install Secondfire, run the servers and apply updates.",
-          "Responsibility for backups is still open.",
-          "You choose the models. We would agree on who configures them and manages access.",
-          "Managed platform pricing would reflect hosting and updates. The scope of support is still open.",
-        ],
-      },
-      {
-        title: "Dedicated installation",
-        need: "For teams that need their own instance. Hosting it on our infrastructure is subject to confirmation.",
-        details: [
-          "We would manage the instance, from installation to updates.",
-          "Responsibility for backups is still open.",
-          "You choose the models. We would agree on who configures them and manages access.",
-          "Platform pricing would reflect dedicated resources and update management. The scope of support is still open.",
-        ],
-      },
+    [
+      t("Quando posso installarlo?", "When can I install it?"),
+      t(
+        "Non c’è una data pubblica per l’installazione autonoma.",
+        "There’s no public release date for self-hosting.",
+      ),
     ],
-    extra: "Other costs for all three options",
-    setup: "Setup and supervision",
-    setupDetail:
-      "Allow time to connect your tools and configure tasks during setup. Then count the hours your team spends checking the agents’ work and approving decisions.",
-    models: "AI model usage",
-    modelsDetail:
-      "Track model costs separately. Use your own subscription or pay for usage, depending on what your chosen integration allows.",
-    scenario:
-      "The 75% saving is an example calculation. It is neither a price nor a guaranteed outcome.",
-    link: "Try the cost comparison",
-  },
-} as const;
+    [
+      t("L’uso dei modelli è incluso?", "Is model usage included?"),
+      t(
+        "Calcola i modelli a parte. A seconda della connessione potresti pagare a consumo o usare un abbonamento compatibile.",
+        "Budget for model usage separately. Depending on the connection, you may pay per use or bring a supported subscription.",
+      ),
+    ],
+    [
+      t("Chi si occupa dei backup?", "Who handles backups?"),
+      t(
+        "Sul tuo server se ne occuperebbe il tuo team. Per le installazioni gestite la responsabilità dei backup è ancora da definire.",
+        "Your team would manage backups on your server. Backup responsibilities for hosted options are still to be agreed.",
+      ),
+    ],
+    [
+      t("Posso fare una stima per il mio team?", "Can I estimate costs for my team?"),
+      t(
+        "Apri il calcolatore e confronta due costi annui a parità di lavoro. I numeri iniziali sono di fantasia. La differenza non è un risparmio garantito.",
+        "Open the calculator and compare two annual costs for the same work. The starting amounts are fictional. Savings aren’t guaranteed.",
+      ),
+    ],
+  ] as const;
+  const plans = [
+    [
+      t("Nella demo", "In this demo"),
+      [
+        t("Sei pratiche simulate", "Six simulated cases"),
+        t("Ada, Elio e Iris al lavoro", "Ada, Elio and Iris at work"),
+        t("Confronto fra ordine e fattura", "Order and invoice check"),
+        t("Bozze per il cliente", "Draft replies"),
+        t("Senza iscrizione", "No signup"),
+        t("Nessuna operazione reale", "No real transactions"),
+      ],
+    ],
+    [
+      t("Sul tuo server", "Self-hosted"),
+      [
+        t("Installazione a cura del tuo team", "Your team would install it"),
+        t("Server e backup a tuo carico", "You would run servers and backups"),
+        t("Scelta dei modelli AI", "Your choice of AI models"),
+        t("Accessi gestiti da te", "You would manage access"),
+      ],
+    ],
+    [
+      t("Gestione Secondfire", "Managed by Secondfire"),
+      [
+        t(
+          "Ospitalità sulla nostra infrastruttura allo studio",
+          "Hosting on our servers is being considered",
+        ),
+        t("Aggiornamenti a cura nostra", "We would handle updates"),
+        t("Modelli scelti da te", "You would choose the models"),
+        t("Responsabilità dei backup da definire", "Backup responsibilities to be confirmed"),
+      ],
+    ],
+    [
+      t("Installazione dedicata", "Dedicated installation"),
+      [
+        t("Istanza riservata alla tua azienda", "An instance reserved for your company"),
+        t("Infrastruttura da confermare", "Hosting to be confirmed"),
+        t("Assistenza da definire", "Support terms still open"),
+      ],
+    ],
+  ] as const;
+  return { questions, plans };
+}

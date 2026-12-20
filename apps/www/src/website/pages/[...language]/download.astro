@@ -1,5 +1,7 @@
 ---
 import Layout from "../../Layout.astro";
+import "../../shared/secondary.css";
+import Icon from "../../shared/Icon.astro";
 import { page } from "../../copy";
 import { downloads } from "../../downloads";
 
@@ -13,15 +15,15 @@ const home = language === "it" ? "/" : "/en/";
 ---
 
 <Layout language={language} current="downloads">
-  <div class="wrap" id="downloads" tabindex="-1">
+  <div class="wrap platforms">
     <div>
       <h1>{page[language].sections.downloads.label}</h1>
-      <a class="demo-link" href={home + "#demo"}>{copy.demo} <span aria-hidden="true">→</span></a>
+      <a class="loz white demo-link" href={home + "#demo"}><Icon name="play" size={14} />{copy.demo}</a>
     </div>
     <div>
       {(["desktop", "mobile"] as const).map((group) => (
         <section aria-labelledby={group}>
-          <h2 class="eyebrow" id={group}>{copy[group]}</h2>
+          <h2 class="eyebrow" id={group}><Icon name={group === "desktop" ? "monitor" : "mobile"} size={18} />{copy[group]}</h2>
           <ul role="list">
             {downloads[group].map((platform) => (
               <li>
@@ -30,7 +32,7 @@ const home = language === "it" ? "/" : "/en/";
                   <a href={platform.href}>
                     {copy.action} {platform.label} · {[platform.fileType, platform.architecture, platform.version].join(" · ")}
                   </a>
-                ) : <span class="status">{copy[platform.status]}</span>}
+                ) : <span class="status" data-status={platform.status}>{copy[platform.status]}</span>}
               </li>
             ))}
           </ul>
@@ -41,51 +43,30 @@ const home = language === "it" ? "/" : "/en/";
 </Layout>
 
 <style>
-  #downloads {
+  .platforms {
     display: grid;
-    grid-template-columns: 2fr 3fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: 40px;
-    padding-block: var(--space);
+    padding-block: clamp(144px, 14vw, 216px);
   }
-  section + section {
-    margin-top: 44px;
+  section {
+    background: #ffffff06;
+    border: 1px solid var(--line);
+    padding: 28px 32px 12px;
+    border-radius: 24px;
   }
-  h2.eyebrow {
-    font-family: inherit;
-    margin-bottom: 12px;
-  }
-  li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    border-top: 1px solid var(--line);
-    padding-block: 17px;
-    gap: 6px 16px;
-    font: 500 21px/1.35 var(--display);
-  }
-  .status, a {
-    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    color: var(--copy);
-  }
-  a {
-    color: var(--deep);
-    font-weight: 600;
-    text-underline-offset: 4px;
-  }
-  a:hover {
-    text-decoration: underline;
-  }
-  .demo-link {
-    display: inline-block;
-    margin-top: 12px;
-    padding-block: 11px;
-  }
-  @media (max-width: 760px) {
-    #downloads { grid-template-columns: 1fr; gap: 24px; padding-block: 32px; }
-    section + section { margin-top: 28px; }
-    li { padding-block: 14px; font-size: 18px; }
-    .demo-link { margin-top: 4px; }
-    .status { font-size: 14px; }
+  section + section { margin-top: 20px; }
+  h2.eyebrow { display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+  li {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding-block:17px;gap:6px 16px;font:500 19px/1.35 var(--display)}
+  .status, li a {font-size:14px;color:var(--copy);overflow-wrap:anywhere}
+  .status[data-status="private"]{color:#d6c6a9}
+  li a { color:var(--deep);text-decoration:underline;text-underline-offset:4px; }
+  .demo-link {margin-top:24px}
+  @media(max-width:840px){
+    .platforms{grid-template-columns:1fr;gap:36px;padding:118px 0 80px}
+    section{padding:22px 18px 8px}
+    section+section{margin-top:14px}
+    li{padding-block:15px;font-size:17px}
+    .demo-link{margin-top:20px}
   }
 </style>

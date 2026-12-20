@@ -1,0 +1,346 @@
+---
+import { type Language, localize } from "../copy";
+import Icon from "../shared/Icon.astro";
+import Face from "./Face.astro";
+import Pointer from "./Pointer.astro";
+import Notch from "./Notch.astro";
+
+interface Props {
+  language: Language;
+}
+const { language } = Astro.props;
+const t = localize(language);
+const models = [
+  [t("OpenAI compatibile", "OpenAI compatible"), "brain", 5],
+  ["Groq", "bolt", 7],
+  ["DigitalOcean", "cloud", 1],
+  ["Claude Code", "blocks", 3],
+  ["OpenCode", "chip", 9],
+] as const;
+const invoices = [
+  ["F-2839", t("1.200 €", "€1,200"), t("1.200 €", "€1,200")],
+  ["F-2840", t("1.800 €", "€1,800"), t("1.800 €", "€1,800")],
+  ["F-2841", t("4.800 €", "€4,800"), t("4.980 €", "€4,980")],
+];
+const jobs = [
+  [
+    1,
+    5,
+    t("Verifica scorte", "Review inventory"),
+    t("Lunedì alle 8:30", "Monday at 8:30"),
+    t("4 pezzi in arrivo", "4 units due"),
+    t("Controlla se bastano per evadere l’ordine.", "Check if the order can be filled."),
+  ],
+  [
+    0,
+    0,
+    t("Controlla fatture", "Check invoices"),
+    t("Alle 14:00", "At 14:00"),
+    t("Da verificare", "Needs review"),
+    "",
+  ],
+  [
+    2,
+    1,
+    t("Rivedi preventivi", "Review quotes"),
+    t("Venerdì alle 9:00", "Friday at 9:00"),
+    t("In settimana", "This week"),
+    "",
+  ],
+] as const;
+---
+<section id="funzioni" class="wrap spaced">
+  <div class="reveal">
+    <h2>{t("Cosa fa Secondfire", "Inside Secondfire")}</h2>
+    <p class="lead">
+      {t(
+        "Una squadra di agenti per il lavoro di ogni giorno.",
+        "A team of agents for the work you do every day.",
+      )}
+    </p>
+  </div>
+  <div class="features">
+    <article class="feature wide" id="verifica">
+      <h3>{t("I conti di Ada", "Ada checks the numbers")}</h3>
+      <p>
+        {t(
+          "Ada confronta le fatture con gli ordini. Apri il riepilogo e verifica lo scarto.",
+          "Have Ada match invoices to orders. Open the summary and check the difference for yourself.",
+        )}
+      </p>
+      <div class="art wallpaper">
+        <div class="mini">
+          <Notch />
+          <span>
+            <Face agent={0} size={16} />
+          </span>
+          <b>{t("Vista illustrativa", "Illustrative view")}</b>
+          <span>0:09</span>
+        </div>
+        <div class="mininote">
+          Ada <span>{t("Ho controllato le tre fatture.", "I checked the three invoices.")}</span>
+          <Icon name="right" size={12} />
+        </div>
+        <button class="chart mock" data-case="0">
+          <span class="chartitle">
+            <span class="gem c3">
+              <Icon name="file" size={16} />
+            </span>
+            <span>
+              <b>{t("Fatture fornitori", "Supplier invoices")}</b>
+              <small>{t("Acquisti · ultimi 8 giorni", "Purchasing · last 8 days")}</small>
+            </span>
+            <em>
+              <Icon name="tick" size={12} />
+              {t("Verificate", "Checked")}
+            </em>
+          </span>
+          <div class="metrics">
+            <b>
+              3<small>{t("oggi", "today")}</small>
+            </b>
+            <b>
+              {t("7.980 €", "€7,980")}
+              <small>{t("totale di oggi", "today’s total")}</small>
+            </b>
+            <b>
+              1<small>{t("da rivedere", "needs review")}</small>
+            </b>
+          </div>
+          <div class="micros" aria-hidden="true">
+            {[3, 5, 4, 6, 3, 2, 5, 3].map((height, j) => (
+              <div>
+                {Array.from({ length: height }, () => (
+                  <span></span>
+                ))}
+                <small>{j + 1}</small>
+              </div>
+            ))}
+          </div>
+        </button>
+      </div>
+    </article>
+    <article class="feature thin" id="modelli">
+      <h3>{t("Il modello lo scegli tu", "Pick your model")}</h3>
+      <p>
+        {t(
+          "Scegli fra le connessioni abilitate dalla tua azienda. Prova a cambiarne una.",
+          "Choose from the connections enabled by your company. Try switching one here.",
+        )}
+      </p>
+      <div class="art">
+        <div class="model">
+          <header>
+            {t("Connessioni", "Connections")}
+            <span>{t("Esempio", "Sample")}</span>
+          </header>
+          {models.map(([name, icon, color], i) => (
+            <button data-model={i} aria-pressed={i === 0 ? "true" : "false"}>
+              <span class={`gem c${color}`}>
+                <Icon name={icon} size={14} />
+              </span>
+              <span>{name}</span>
+              <small>{i < 3 ? t("Modello", "Model") : t("Strumento", "Tool")}</small>
+              <Icon name="tick" size={13} />
+            </button>
+          ))}
+        </div>
+        <button class="model-chip" data-about="models">
+          {t("Per Ada", "For Ada")}
+          <span>
+            <span class="gem c5">
+              <Icon name="brain" size={15} />
+            </span>
+            <b>{models[0][0]}</b>
+            <Icon name="down" size={12} />
+          </span>
+          <Icon name="up" size={17} />
+        </button>
+      </div>
+    </article>
+    <article class="feature thin" id="squadra">
+      <h3>{t("Una chat per ogni pratica", "A chat for every case")}</h3>
+      <p>
+        {t(
+          "Metti insieme colleghi e agenti. Se ti serve il commercialista, invitalo solo nella pratica.",
+          "Bring people and agents together. Invite an accountant to just the case they need.",
+        )}
+      </p>
+      <div class="art">
+        <div class="thread">
+          <div>
+            <span class="human">A</span>
+            <p>
+              <b>Andrea</b> 14:11
+              <em>{t("Ada, controlli il trasporto?", "Ada, can you check shipping?")}</em>
+            </p>
+            <span>{t("Acquisti", "Purchasing")}</span>
+          </div>
+          <div>
+            <Face agent={0} size={27} />
+            <p>
+              <b>Ada</b> 14:12
+              <em>{t("In fattura ci sono 180 € in più.", "The invoice is €180 higher.")}</em>
+            </p>
+          </div>
+          <div>
+            <Face agent={1} size={27} />
+            <p>
+              <b>Elio</b> 14:13<em>{t("Nell’ordine è già compreso.", "It’s included in the order.")}</em>
+            </p>
+          </div>
+          <button class="guest" data-case="4">
+            <div>
+              <Icon name="people" />
+              <b>{t("Studio contabile", "Accountant")}</b>
+              <small>{t("Ospite", "Guest")}</small>
+            </div>
+            <span>{t("Apri l’invito per questa pratica.", "Review access to this case.")}</span>
+            <div>
+              <Icon name="lock" size={14} />
+              <small>{t("Documenti riservati esclusi", "Restricted files excluded")}</small>
+              <Icon name="arrow" size={14} />
+            </div>
+          </button>
+        </div>
+      </div>
+    </article>
+    <article class="feature wide" id="computer">
+      <h3>{t("Il computer dell’agente", "Your agent’s computer")}</h3>
+      <p>
+        {t(
+          "Con i permessi adatti puoi seguire il lavoro sullo schermo, prendere il controllo e restituirlo ad Ada.",
+          "With the right permissions you can watch work on screen, take control and hand it back to Ada.",
+        )}
+      </p>
+      <div class="art wallpaper">
+        <div class="mini">
+          <Notch />
+          <span>
+            <Icon name="monitor" size={15} />
+          </span>
+          <b>{t("Vista illustrativa", "Illustrative view")}</b>
+          <span>
+            <Icon name="lock" size={14} />
+          </span>
+        </div>
+        <div class="sheet mock">
+          <div>
+            <span class="lights">
+              <b></b>
+              <b></b>
+              <b></b>
+            </span>
+            <Icon name="paper" size={13} />
+            {t("Fatture", "Invoices")}
+          </div>
+          <span>
+            <b>{t("Fattura", "Invoice")}</b>
+            <b>{t("Ordine", "Order")}</b>
+            <b>{t("Totale", "Billed")}</b>
+          </span>
+          {invoices.map((row) => (
+            <span>
+              {row.map((cell) => (
+                <b>{cell}</b>
+              ))}
+            </span>
+          ))}
+          <Pointer color={2} />
+        </div>
+        <button class="control-card mock" data-about="take">
+          <span>
+            <small>{t("COMPUTER DI PROVA", "TEST COMPUTER")}</small>
+            <b>{t("Prendi il controllo", "Take control")}</b>
+            <small>{t("Schermo di Ada", "Ada’s screen")}</small>
+          </span>
+          <span class="gem c1">
+            <Icon name="hand" size={15} />
+          </span>
+          <span class="gem c8">
+            <Icon name="monitor" size={15} />
+          </span>
+        </button>
+      </div>
+    </article>
+    <article class="feature wide" id="strumenti">
+      <h3>{t("Dalla richiesta alla bozza", "From request to draft")}</h3>
+      <p>
+        {t(
+          "Iris prepara la risposta. Se il cliente chiede più tempo per pagare, scegli tu quale scadenza concedere.",
+          "Iris drafts a reply. When a customer asks for more time to pay, you decide what terms to offer.",
+        )}
+      </p>
+      <div class="art wallpaper">
+        <div class="mini">
+          <Notch />
+          <span>
+            <Face agent={2} size={16} />
+          </span>
+          <b>{t("Vista illustrativa", "Illustrative view")}</b>
+          <span>
+            <span class="count">1</span>
+          </span>
+        </div>
+        <div class="mininote">
+          Iris <span>{t("Una risposta da controllare.", "One reply for you to review.")}</span>
+          <Icon name="right" size={12} />
+        </div>
+        <div class="draft mock">
+          <div>
+            <span class="gem c0">
+              <Icon name="mail" size={17} />
+            </span>
+            <div>
+              <b>{t("Condizioni di pagamento", "Payment terms")}</b>
+              <small>{t("Posta · bozza", "Mail · draft")}</small>
+            </div>
+          </div>
+          <div>
+            <b>
+              <Icon name="mail" size={13} />
+              {t("Risposta al cliente", "Customer reply")}
+            </b>
+            <p>
+              {t(
+                "Per il preventivo P-073 possiamo concedere 45 giorni dalla data di fattura.",
+                "For quote P-073 we can allow 45 days from the invoice date.",
+              )}
+            </p>
+          </div>
+          <div>
+            <button data-case="3">{t("Rivedi", "Review")}</button>
+            <button data-ok="3" data-view={t("Vedi scelta", "View choice")}>
+              {t("Approva bozza", "Approve draft")}
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+    <article class="feature thin" id="routine">
+      <h3>{t("Il lavoro che si ripete", "Recurring work")}</h3>
+      <p>
+        {t(
+          "Ogni lunedì Elio può controllare le scorte prima della riunione.",
+          "Have Elio check inventory every Monday, ahead of the purchasing meeting.",
+        )}
+      </p>
+      <div class="art">
+        <div class="routine-list">
+          <b>{t("Attività programmate", "Scheduled tasks")}</b>
+          {jobs.map(([agent, task, title, date, stat, detail]) => (
+            <button data-case={task}>
+              <Face agent={agent} size={25} />
+              <span>
+                <b>{title}</b>
+                <small>{date}</small>
+                <span>{detail}</span>
+              </span>
+              <small>{stat}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+    </article>
+  </div>
+</section>

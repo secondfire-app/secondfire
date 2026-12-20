@@ -1,0 +1,8 @@
+---
+import { BRAND_LOGOS } from "../../brand";
+interface Props { href: string }
+---
+<a class="word" href={Astro.props.href} aria-label="Secondfire">
+  <img alt="Secondfire" width="909" height="156" src={BRAND_LOGOS[1].file} />
+  <img alt="" class="logo" width="25" height="25" src="/secondfire/favicon.svg" />
+</a>

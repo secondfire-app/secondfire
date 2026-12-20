@@ -1,0 +1,284 @@
+---
+import { type Language, localize, people } from "../copy";
+import { content } from "../shared/content";
+import Icon from "../shared/Icon.astro";
+import Face from "./Face.astro";
+import { records } from "./records";
+
+interface Props {
+  language: Language;
+}
+const { language } = Astro.props;
+const t = localize(language);
+const { cases, sources } = records(language);
+const { tools, updates, questions } = content(language);
+const toolNotes = [
+  t("Chiedi a Iris una bozza da rileggere prima dell’invio.", "Ask Iris to draft a reply for your review."),
+  t(
+    "Elio può programmare una verifica delle scorte ogni lunedì mattina.",
+    "Elio can schedule an inventory check for Monday mornings.",
+  ),
+  t(
+    "Nella stessa conversazione puoi coinvolgere gli agenti e i colleghi della pratica.",
+    "Bring people and agents into the same case conversation.",
+  ),
+  t(
+    "Verifica riga per riga un ordine e la fattura allegata.",
+    "Match a purchase order with the attached invoice line by line.",
+  ),
+  questions[6][1],
+  t(
+    "Collega solo le fonti che servono alla pratica. I documenti riservati restano fuori dalle chat con ospiti.",
+    "Connect only the sources your case needs. Restricted files stay out of guest chats.",
+  ),
+  t(
+    "Un ordine include il trasporto, ma la fattura lo addebita di nuovo. Confronta gli importi.",
+    "An order includes shipping but the invoice bills it again. Compare the figures.",
+  ),
+  questions[2][1],
+  t(
+    "Un amministratore può configurare una connessione MCP compatibile e gestire le autorizzazioni agli strumenti.",
+    "An administrator can set up a compatible MCP connection and manage tool permissions.",
+  ),
+  questions[7][1],
+];
+const info = [
+  [
+    "company",
+    t("Dentro Assevia 24", "Inside Assevia 24"),
+    t(
+      "Un distributore di componenti per l’automazione, creato per questa demo. La tacca e la Panoramica sono viste illustrative della demo. Le risposte sono predefinite.",
+      "A fictional automation parts distributor built for this demo. The notch and Overview are illustrative views created for this demo. Responses are scripted.",
+    ),
+    "#demo",
+    t("Entra nella demo", "Open the demo"),
+  ],
+  ["notes", ...questions[7], "#domanda-8", t("Vai alle domande", "See questions")],
+  ["models", ...questions[6], "#modelli", t("Prova la selezione", "Try the selector")],
+];
+const views = [
+  [t("Pratiche da decidere", "Review cases"), "#decisioni", "file"],
+  [t("Fonti e memoria", "Sources and memory"), "#memoria", "brain"],
+  [t("Panoramica illustrativa", "Illustrative overview"), "#demo", "blocks"],
+] as const;
+---
+<dialog id="modal" aria-labelledby="modal-heading" closedby="any">
+  <div class="dialogcap">
+    <img alt="" class="logo" width="20" height="20" src="/secondfire/favicon.svg" />
+    Secondfire <small>{t("Simulazione", "Demo")}</small>
+    <button aria-label={t("Chiudi", "Close")} data-dismiss>
+      <Icon name="close" />
+    </button>
+  </div>
+  <div id="body-dialog">
+    <div id="dialog-content"></div>
+    <small class="fiction">
+      {t(
+        "Dati di fantasia. Nessun invio o aggiornamento reale.",
+        "Fictional data. Nothing is sent or changed outside this demo.",
+      )}
+    </small>
+  </div>
+</dialog>
+<div role="status" id="toast"></div>
+
+{cases.map(({ agent, title, code, description, metrics, choices }, index) => (
+  <template id={`case-${index}`}>
+    <p class="kicker">
+      <Face agent={agent} size={26} />
+      {people[agent].name} · {code}
+    </p>
+    <h2 data-result={t("Esito della simulazione", "Simulation result")}>{title}</h2>
+    <p>{description}</p>
+    <div class="numbers">
+      {metrics.map(([label, amount]) => (
+        <div>
+          <small>{label}</small>
+          <strong>{amount}</strong>
+        </div>
+      ))}
+    </div>
+    <div class="modal-actions" data-options>
+      {choices.map(([label], option) => (
+        <button class={option ? "loz ghost" : "loz white"} data-choice={option} data-id={index}>
+          {label}
+        </button>
+      ))}
+    </div>
+    {choices.map(([label, result], option) => (
+      <div class="answer" data-answer={option} hidden>
+        <Icon name="check" size={22} />
+        <div>
+          <b>{label}</b>
+          <p>{result}</p>
+        </div>
+      </div>
+    ))}
+    <div class="modal-actions" data-result-actions hidden>
+      <button class="loz white" data-next>
+        {t("Prossima pratica", "Next case")}
+        <Icon name="arrow" size={15} />
+      </button>
+      <button class="loz white" data-about="reset" hidden>
+        {t("Riprova", "Try again")}
+        <Icon name="arrow" size={15} />
+      </button>
+      <button class="loz ghost" data-undo={index}>
+        {t("Cambia scelta", "Change choice")}
+      </button>
+    </div>
+  </template>
+))}
+<template id="search">
+  <h2>{t("Le pratiche di oggi", "Today’s cases")}</h2>
+  <div class="find">
+    <Icon name="search" size={17} />
+    <input
+      type="search"
+      aria-label={t("Cerca nelle pratiche", "Search cases")}
+      maxlength="55"
+      autocomplete="off"
+      placeholder={t("Cerca per pratica, agente o codice", "Find a task, agent or code")}
+    />
+  </div>
+  <div class="found">
+    {cases.map(({ agent, title, code }, index) => (
+      <button data-case={index}>
+        <Face agent={agent} size={24} />
+        <span>
+          <b>{title}</b>
+          <small>
+            {people[agent].name} · {code} · <span data-state>{t("Da decidere", "To review")}</span>
+          </small>
+        </span>
+        <Icon name="right" size={14} />
+      </button>
+    ))}
+    <p hidden>{t("Nessuna pratica trovata.", "No matching cases.")}</p>
+  </div>
+</template>
+<template id="config">
+  <h2>{t("Scegli una vista", "Choose a view")}</h2>
+  <div class="found">
+    {views.map(([label, href, icon]) => (
+      <a href={href}>
+        <Icon name={icon} size={20} />
+        <b>{label}</b>
+        <Icon name="arrow" size={16} />
+      </a>
+    ))}
+  </div>
+</template>
+{[false, true].map((control) => (
+  <template id={control ? "give" : "take"}>
+    <p class="kicker">
+      <Face agent={0} />
+      Ada
+    </p>
+    <h2>
+      {control ? t("Il controllo è tuo", "You’re in control") : t("Il computer di Ada", "Ada’s computer")}
+    </h2>
+    <p>
+      {control
+        ? t(
+            "Ada aspetta. Controlla la riga della spedizione, poi lasciala proseguire.",
+            "Ada is waiting. Check the shipping line, then hand the screen back.",
+          )
+        : t(
+            "Con l’accesso adatto puoi prendere il controllo del computer dell’agente. Prova il passaggio sullo schermo di esempio.",
+            "With access you can take control of an agent’s computer. Try a handover on this sample screen.",
+          )}
+    </p>
+    <div class="answer">
+      <Icon name={control ? "hand" : "monitor"} size={23} />
+      <div>
+        <b>F-2841</b>
+        <p>
+          {t(
+            "Ordine 4.800 € · Fattura 4.980 € · Scarto 180 €",
+            "Order €4,800 · Invoice €4,980 · Difference €180",
+          )}
+        </p>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="loz white" data-about={control ? "handoff" : "give"}>
+        {control ? t("Restituisci ad Ada", "Hand back to Ada") : t("Prendi il controllo", "Take control")}
+      </button>
+    </div>
+  </template>
+))}
+<template id="news">
+  <h2>{t("Novità di Secondfire", "Secondfire updates")}</h2>
+  <div class="found">
+    {updates.map(({ title, date }, index) => (
+      <button data-news={index}>
+        <span>
+          <b>{title}</b>
+          <small>{date}</small>
+        </span>
+        <Icon name="arrow" size={16} />
+      </button>
+    ))}
+  </div>
+</template>
+<template id="sources">
+  <h2>{t("Fonti di esempio", "Example sources")}</h2>
+  <div class="found">
+    {sources.map(({ icon, title, code, label, value }, i) => (
+      <button data-show-source={i}>
+        <Icon name={icon} size={19} />
+        <span>
+          <b>
+            {title} · {code}
+          </b>
+          <small>
+            {label} · {value}
+          </small>
+        </span>
+        <Icon name="right" size={14} />
+      </button>
+    ))}
+  </div>
+</template>
+{info.map(([id, title, text, href, action]) => (
+  <template id={id}>
+    <h2>{title}</h2>
+    <p>{text}</p>
+    <div class="modal-actions">
+      <a class="loz white" href={href}>
+        {action}
+        <Icon name="arrow" size={15} />
+      </a>
+    </div>
+  </template>
+))}
+{tools.map(({ icon, title, label, href }, i) => (
+  <template id={`tool-${i}`}>
+    <p class="kicker">
+      <Icon name={icon} size={21} />
+      {label}
+    </p>
+    <h2>{title}</h2>
+    <p>{toolNotes[i]}</p>
+    <div class="modal-actions">
+      <a class="loz white" href={href}>
+        {t("Vedi in Secondfire", "Explore in Secondfire")}
+        <Icon name="arrow" size={15} />
+      </a>
+    </div>
+  </template>
+))}
+{updates.map(({ title, text, date, href }, i) => (
+  <template id={`news-${i}`}>
+    <p class="kicker">{date}</p>
+    <h2>{title}</h2>
+    <p>{text}</p>
+    <div class="modal-actions">
+      <a class="loz white" href={href}>
+        {t("Esplora la funzione", "Explore this feature")}
+        <Icon name="arrow" size={15} />
+      </a>
+    </div>
+  </template>
+))}

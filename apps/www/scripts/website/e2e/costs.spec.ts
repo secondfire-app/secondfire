@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("edits, invalid input and reset keep both annual comparisons in sync", async ({ page }) => {
-  await page.goto("/#savings");
+  await page.goto("/prezzi/#savings");
   const current = page.locator("#current");
   const proposed = page.locator("#proposed");
   const amounts = page.locator("#target-value, #balance-value");

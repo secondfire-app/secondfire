@@ -1,0 +1,204 @@
+---
+import { type Language, localize, people } from "../copy";
+import Icon from "../shared/Icon.astro";
+import Face from "./Face.astro";
+import Pointer from "./Pointer.astro";
+import { records } from "./records";
+
+interface Props {
+  language: Language;
+}
+const { language } = Astro.props;
+const t = localize(language);
+const { cases, sources } = records(language);
+const roles = [people[0].role[language], t("Acquisti", "Purchases"), people[2].role[language]];
+const colors = [0, 3, 7, 5, 1, 6, 9];
+const summaries = [
+  t(
+    "Termini abituali di 30 giorni. Il cliente ne chiede 45.",
+    "Terms are 30 days. The customer requests 45.",
+  ),
+  t("L’ordine include già la consegna.", "Delivery is already included."),
+  t("Il trasporto era incluso nell’ordine.", "The order already covered shipping."),
+  t("Otto disponibili. Mancano quattro pezzi.", "Eight available. Four still needed."),
+  t("Quattro pezzi in arrivo venerdì.", "Four units due on Friday."),
+  t("Oltre il 4% serve una conferma.", "Above 4% needs approval."),
+  t("Un servomotore costa 850 €.", "One servo motor costs €850."),
+];
+
+const notes = sources.map(({ label, value, task, code }, i) => {
+  const agent = [2, 1, 0, 1, 1, 2, 2][i];
+  return { label, value, task, code, agent, name: people[agent].name, text: summaries[i] };
+});
+---
+<section id="memoria">
+  <div class="wrap">
+    <div class="reveal">
+      <h2>{t("Una memoria per la tua squadra.", "A memory for your team.")}</h2>
+      <p class="lead">
+        {t(
+          "Ogni agente ritrova le note e le fonti che può leggere.",
+          "Your agents work from notes and sources they can access.",
+        )}
+      </p>
+    </div>
+    <div class="map" data-sources={JSON.stringify(notes)}>
+      <div class="source-list">
+        <h4>{t("Fonti", "Sources")}</h4>
+        {sources.map(({ icon, title, code }, i) => (
+          <button class="source" data-source={i} aria-pressed={i === 2 ? "true" : "false"}>
+            <span class={`gem c${colors[i]}`}>
+              <Icon name={icon} size={15} />
+            </span>
+            <span>
+              <b>{title}</b>
+              <small>{code}</small>
+            </span>
+          </button>
+        ))}
+        <button data-about="sources">
+          <Icon name="plus" size={14} />
+          {t("Vedi le fonti", "View sources")}
+        </button>
+      </div>
+      <div class="diagram">
+        <svg
+          class="floor"
+          viewBox="0 0 920 610"
+          fill="none"
+          aria-hidden="true"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="glass" x1="0" x2="0.85" y1="0.2" y2="0.85">
+              <stop stop-color="#fff" stop-opacity="0" />
+              <stop offset="1" stop-color="#fff" stop-opacity=".085" />
+            </linearGradient>
+            <linearGradient id="edge">
+              <stop stop-color="#fff" stop-opacity=".03" />
+              <stop offset=".7" stop-color="#fff" stop-opacity=".26" />
+              <stop offset="1" stop-color="#fff" stop-opacity=".05" />
+            </linearGradient>
+          </defs>
+          <g stroke="url(#edge)" stroke-width="1">
+            <path d="M8 140 477 93 885 190 459 260Z" fill="url(#glass)" />
+            <path d="M8 354 479 292 885 459 459 557Z" fill="url(#glass)" />
+            <path d="M8 140V354M478 93V292M885 190V459M459 260V557M8 196L478 144 885 257M8 257L478 193 885 329M8 309L478 242 885 394" />
+            <path
+              d="M117 408 580 330M227 455 682 375M339 506 783 417M127 338 557 535M251 322 679 506M366 307 789 481"
+              opacity=".34"
+            />
+            <path d="M8 140 459 260M8 354 459 557M478 93 885 190M478 292 885 459" stroke-width="2.5" />
+          </g>
+          <path
+            stroke="#fff"
+            opacity=".22"
+            d="M459 260V557M8 140 478 93V292M459 557 885 459"
+            stroke-width="1.2"
+          />
+        </svg>
+        <div class="layers" aria-hidden="true">
+          {Array.from({ length: 5 }, (_, column) => (
+            <div class="filelayer" style={`--j:${column}`}>
+              {Array.from({ length: 6 }, (_, row) => {
+                const i = (column * 6 + row + 4) % sources.length;
+                const source = sources[i];
+                const task = cases[source.task];
+                return (
+                  <span class={`filecell ink${i}`}>
+                    <span>
+                      <Icon name={source.icon} size={10} />
+                      {source.title} <small>{source.code}</small>
+                      <Face agent={task.agent} size={8} />
+                    </span>
+                    <b>{source.value}</b>
+                    <small>{source.label}</small>
+                    <small>{task.detail}</small>
+                  </span>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        {[2, 1, 6].map((i, n) => (
+          <button class={`fact fact${n}`} data-source={i}>
+            <b></b>
+            <small>{sources[i].label}</small>
+            <span>{sources[i].value}</span>
+          </button>
+        ))}
+        <button class="memory-card" data-case="0">
+          <b>
+            <Face agent={0} size={17} />
+            <span>Ada · F-2841</span>
+          </b>
+          <span>{t("Il trasporto era incluso nell’ordine.", "Shipping was included in the order.")}</span>
+        </button>
+        <span class="map-date">
+          <b></b> {t("Oggi", "Today")} <span>14:14</span>
+        </span>
+        <Pointer color={4} name="Ada" caption={t("Verifica le fonti", "Checking sources")} />
+      </div>
+      <div class="actor-list">
+        <h4>{t("Agenti", "Agents")}</h4>
+        {people.map(({ name }, i) => (
+          <button data-actor={i} aria-pressed={i === 0 ? "true" : "false"}>
+            <Face agent={i} />
+            <span>
+              <b>{name}</b>
+              <small>{roles[i]}</small>
+            </span>
+          </button>
+        ))}
+        <h4>{t("Nella pratica", "In the case")}</h4>
+        <button class="explain" data-case="0">
+          <Icon name="file" size={17} />
+          <span>
+            <b>{t("Fattura", "Invoice")}</b>
+            <small>F-2841</small>
+          </span>
+        </button>
+        <button class="explain" data-case="2">
+          <Icon name="box" size={17} />
+          <span>
+            <b>{t("Ordine", "Order")}</b>
+            <small>O-4827</small>
+          </span>
+        </button>
+        <button class="explain" data-case="1">
+          <Icon name="bag" size={17} />
+          <span>
+            <b>{t("Offerta", "Quote")}</b>
+            <small>P-073</small>
+          </span>
+        </button>
+        <button data-about="notes">
+          <Icon name="plus" size={14} />
+          {t("Apri le note", "Open notes")}
+        </button>
+      </div>
+      <div class="actor-row">
+        {people.map(({ name }, i) => (
+          <button data-actor={i} aria-pressed={i === 0 ? "true" : "false"}>
+            <span>
+              <Face agent={i} size={21} />
+            </span>
+            {name}
+          </button>
+        ))}
+        {[1, 5].map((i) => (
+          <button data-source={i} aria-pressed="false">
+            <span>
+              <Icon name={sources[i].icon} />
+            </span>
+            {sources[i].title}
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+  <div class="maplegend">
+    <span>{t("7 fonti di esempio", "7 example sources")}</span>
+    <span>{t("Azienda di fantasia", "Fictional company")}</span>
+  </div>
+</section>

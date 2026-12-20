@@ -1,0 +1,21 @@
+---
+import { Avatar } from "../demo/Identity";
+import { paths } from "./icons";
+
+interface Props { avatars: boolean }
+---
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <defs>
+    {Object.entries(paths).map(([name, path]) => (
+      <symbol id={`g-${name}`} viewBox="0 0 24 24">
+        <path d={path} fill={name === "play" ? "currentColor" : "none"} stroke="currentColor"
+          stroke-width={name === "pause" ? 3 : 1.7} stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+    ))}
+    {Astro.props.avatars && ([0, 1, 2] as const).map(id => (
+      <symbol id={`av-${id}`} viewBox="0 0 32 32">
+        <Avatar id={id} size={32} />
+      </symbol>
+    ))}
+  </defs>
+</svg>

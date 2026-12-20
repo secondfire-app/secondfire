@@ -1,0 +1,34 @@
+---
+import { type Language, localize } from "../copy";
+import Face from "./Face.astro";
+import Notch from "./Notch.astro";
+
+interface Props {
+  language: Language;
+}
+const { language } = Astro.props;
+const t = localize(language);
+---
+<aside class="hub alert" aria-label={t("Demo interattiva", "Interactive demo")}>
+  <button class="island" aria-label={t("Apri la pratica della demo", "Open the demo case")} data-live>
+    <Notch />
+    <span class="activeface">
+      <Face agent={0} size={20} />
+    </span>
+    <span class="view-label">{t("Vista illustrativa", "Illustrative view")}</span>
+    <span class="signal" aria-hidden="true">
+      <b></b>
+      <b></b>
+      <b></b>
+    </span>
+    <span class="count">1</span>
+  </button>
+  <button class="topaction" data-live>
+    <span class="activeface">
+      <Face agent={0} size={20} />
+    </span>
+    <b>Ada</b>
+    <span class="brief">{t("Spiega lo scarto di 180 €", "Explain the €180 difference")}</span>
+    <strong>{t("Verifica", "Review")}</strong>
+  </button>
+</aside>

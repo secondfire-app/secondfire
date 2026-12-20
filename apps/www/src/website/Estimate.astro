@@ -1,6 +1,7 @@
 ---
 import { type Language, page } from "./copy";
 import { estimate, example } from "./estimate";
+import CostTarget from "./CostTarget.astro";
 import "./estimate.css";
 
 interface Props { language: Language }
@@ -15,7 +16,7 @@ const initial = estimate(example.current, example.proposed, language);
       <h2 id="advantage">{copy.heading}</h2>
       <p>{copy.detail}</p>
       <p>{copy.scope}</p>
-      <p><a class="pricing-link" href={page[language].sections.pricing.path}>{page[language].pricingLink}</a></p>
+      <CostTarget language={language} />
     </div>
     <div class="calculator">
       <fieldset aria-describedby="estimate-note">

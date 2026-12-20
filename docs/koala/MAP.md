@@ -190,13 +190,15 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 ## `website` — Secondfire website
 
-The Italian homepage at `/` and English homepage at `/en/` open on a fictional industrial distributor's work queue. Visitors can compare invoices with purchase orders, plan dispatches, prepare quotes and draft customer replies. They can inspect a handoff, check a document, try a decision or replay a scripted example. The phone and the customer task share the same draft. The annual comparison uses editable costs for the same scope of work. The quarter-cost target is an illustrative scenario. Both annual amounts are assumptions. The draft at `/prezzi/` and `/en/pricing/` compares self-hosting with two proposed managed options. It separates platform and service costs from setup, supervision and model use. Self-hosting without a software subscription depends on the Apache 2.0 source release. The header uses localized section metadata for links, page titles and language switching at all widths.
+The homepages at `/` and `/en/` show six fictional decisions for a distributor. The overview, task list, approvals and completed work share one local state. The notch and dashboard are labelled illustrations. The invoice example compares read-only records and can draft a supplier message. Guest chat excludes restricted documents. No choice sends a message or writes to business systems.
 
-**Activation.** Run `pnpm --filter @rakazo/www dev` or `pnpm --filter @rakazo/www build`. Set `WWW_LEGACY=1` on either command to use the original pages, guides, search and marketing integration. The same switch selects the original screenshot suite. The Secondfire gallery checks the shared light and dark themes and verifies that the approval options fit on the first screen. After the Secondfire build, run `node apps/www/scripts/website/offline.mjs apps/www/.tmp/preview` from the repository root to write `index.html`, `en.html`, `prezzi.html`, `pricing.html`, `download.html` and `en-download.html` in a fresh directory. These previews embed local files and share browser modules through an import map.
+**Activation.** Run `pnpm --dir apps/www dev` or `pnpm --dir apps/www build`. Set `WWW_LEGACY=1` to select the original site, guide search and screenshot suite. For a self-contained offline preview, run `node apps/www/scripts/website/offline.mjs apps/www/.tmp/preview` after the static build. Supply a fresh directory. The preview embeds local assets and maps shared browser modules.
+
+**Routes.** The guide at `/guida/` and `/en/guide/` retains the interactive walkthrough, computer handoff and local-only trial form. The pricing pages at `/prezzi/` and `/en/pricing/` show the free demo, three proposed deployment options and an editable annual cost comparison. The €48,000 and €12,000 inputs are illustrative. No service price or saving is guaranteed. Previous guide and calculator bookmarks still open the corresponding section. Language links stay on the same page.
 
 **Downloads.** The navigation links to `/download/` and `/en/download/`. All five platforms and their status are visible without JavaScript. Keep internal packages and update feeds out of `downloads.ts`. Once public distribution is verified and approved, add the exact host to `approvedHosts` and set the entry to `public` with its HTTPS link, matching file type, architecture and version. The build rejects unapproved hosts, internal addresses, missing metadata and links on unpublished entries. Check keyboard navigation in both languages on the local server and in the offline preview.
 
-**Decision.** Separate Astro source and public directories keep the two builds independent. Both languages ship as static HTML. The demo hydrates on load and uses the app's chat cards, options, buttons and flame avatars. The queue, documents and responses are local simulations. No account, model or backend is needed. A visitor starts playback explicitly. Playback pauses during scrolling on browsers that support scrollend. The site follows system appearance and reduced motion preferences. The guided demo request dialog validates the email, previews the entries locally and clears them on close. It has no submission endpoint.
+**Decision.** Separate Astro source and public directories keep both builds independent. All eight routes render static HTML. The shared layout loads local Inter (SIL OFL 1.1) and the existing brand artwork. The homepage reuses static flame avatars, native dialogs, disclosure controls and motion that respects reduced-motion preferences. Only the guide hydrates the interactive React walkthrough. Its trial preview clears entries when closed. No account, model or backend is needed.
 
 **Hooks.** `apps/www/astro.config.mjs` selects the build and runs Pagefind only for the guide. `apps/www/playwright.config.ts` selects the screenshot directory and runs the new gallery in the foreground. `apps/www/package.json` and the matching importer in `pnpm-lock.yaml` link the existing workspace components, tokens, hooks and brand. The shared UI exports the static flame and the build publishes only the four selected artwork files.
 
@@ -211,6 +213,7 @@ The Italian homepage at `/` and English homepage at `/en/` open on a fictional i
 - `apps/www/scripts/website/e2e/demo.spec.ts`
 - `apps/www/scripts/website/e2e/downloads.spec.ts`
 - `apps/www/scripts/website/e2e/homepage-screenshots.spec.ts`
+- `apps/www/scripts/website/e2e/overview.spec.ts`
 - `apps/www/scripts/website/e2e/trial.spec.ts`
 - `apps/www/scripts/website/edition.ts`
 - `apps/www/scripts/website/offline.mjs`
@@ -218,6 +221,7 @@ The Italian homepage at `/` and English homepage at `/en/` open on a fictional i
 - `apps/www/src/website/ClosingAction.astro`
 - `apps/www/src/website/CostTarget.astro`
 - `apps/www/src/website/Estimate.astro`
+- `apps/www/src/website/Guide.astro`
 - `apps/www/src/website/Layout.astro`
 - `apps/www/src/website/Pricing.astro`
 - `apps/www/src/website/content.config.ts`
@@ -240,13 +244,56 @@ The Italian homepage at `/` and English homepage at `/en/` open on a fictional i
 - `apps/www/src/website/estimate.css`
 - `apps/www/src/website/estimate.test.ts`
 - `apps/www/src/website/estimate.ts`
+- `apps/www/src/website/home/Decisions.astro`
+- `apps/www/src/website/home/Dialogs.astro`
+- `apps/www/src/website/home/Face.astro`
+- `apps/www/src/website/home/Features.astro`
+- `apps/www/src/website/home/Film.astro`
+- `apps/www/src/website/home/Hero.astro`
+- `apps/www/src/website/home/Memory.astro`
+- `apps/www/src/website/home/News.astro`
+- `apps/www/src/website/home/Notch.astro`
+- `apps/www/src/website/home/Overview.astro`
+- `apps/www/src/website/home/Pointer.astro`
+- `apps/www/src/website/home/Stamp.astro`
+- `apps/www/src/website/home/Status.astro`
+- `apps/www/src/website/home/decisions.css`
+- `apps/www/src/website/home/dialog.css`
+- `apps/www/src/website/home/features.css`
+- `apps/www/src/website/home/interaction.ts`
+- `apps/www/src/website/home/memory.css`
+- `apps/www/src/website/home/overview.css`
+- `apps/www/src/website/home/presentation.ts`
+- `apps/www/src/website/home/queue.ts`
+- `apps/www/src/website/home/records.ts`
+- `apps/www/src/website/home/view.ts`
+- `apps/www/src/website/home/workshop.webp`
 - `apps/www/src/website/pages/[...language].astro`
 - `apps/www/src/website/pages/[...language]/download.astro`
+- `apps/www/src/website/pages/en/guide.astro`
 - `apps/www/src/website/pages/en/pricing.astro`
+- `apps/www/src/website/pages/guida.astro`
 - `apps/www/src/website/pages/prezzi.astro`
 - `apps/www/src/website/pages/robots.txt.ts`
+- `apps/www/src/website/plans.css`
 - `apps/www/src/website/pricing.ts`
+- `apps/www/src/website/public/fonts/Inter-LICENSE.txt`
 - `apps/www/src/website/servo.webp`
+- `apps/www/src/website/shared/Actions.astro`
+- `apps/www/src/website/shared/Call.astro`
+- `apps/www/src/website/shared/Footer.astro`
+- `apps/www/src/website/shared/Header.astro`
+- `apps/www/src/website/shared/Icon.astro`
+- `apps/www/src/website/shared/Inter.woff`
+- `apps/www/src/website/shared/Questions.astro`
+- `apps/www/src/website/shared/Sprite.astro`
+- `apps/www/src/website/shared/Wordmark.astro`
+- `apps/www/src/website/shared/content.ts`
+- `apps/www/src/website/shared/grain.svg`
+- `apps/www/src/website/shared/icons.ts`
+- `apps/www/src/website/shared/navigation.ts`
+- `apps/www/src/website/shared/secondary.css`
+- `apps/www/src/website/shared/site.css`
 - `apps/www/src/website/website.css`
 
 ## `agent-desktop` — Linux agent desktop
