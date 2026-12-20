@@ -49,6 +49,11 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 ### Koala files
 
+- `docs/secondfire-ledger.md`
+- `packages/adapters/src/integrations/secondfire-ledger.ts`
+- `packages/adapters/src/integrations/secondfire-ledger.tool-definition.ts`
+- `packages/adapters/src/integrations/secondfire-ledger.test.ts`
+
 - `docs/koala/COMMAND-LAB.md`
 - `packages/core/src/computers/koala-command-lease.ts`
 - `packages/core/src/computers/secondfire-freefall.prompt.ts`
@@ -111,6 +116,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/db/src/history/history-retrieval.ts`, `packages/db/src/history/history-retrieval.postgres.test.ts` and `packages/adapters/src/runs/tools/run-tools-memory.ts` — Check message authors and chats before disclosing history or copying attachments. Threads with channel posts or external conversations cannot use standing rules.
 - `packages/db/src/database/row-security.ts` and `packages/adapters/src/runs/tools/run-tools.ts` — Identify site-aware clients and pass tool provenance to the common outside-read hook. Only private user requests and their user-authored follow-ups can grant or reuse permissions. External reads are diagnostic only. Eligible users can still grant and reuse standing permissions after any read. A cross-origin redirect requires confirmation on the next action. Revocation without an origin removes every site for that action.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts`, `packages/adapters/src/runs/turn/run-model-turn.ts` and `packages/adapter-kit/src/agent-runtime.ts` — Seed reads from watched inputs and meeting transcripts. Include installation tools that bypass ordinary dispatch.
+- `apps/api/src/routes/capabilities.ts`, `packages/adapters/src/index.ts` and `packages/adapters/src/integrations/installed-connectors.ts` — Bind an opt-in ledger read to the installing account, Space, bot and read-only credential. Recheck the grant on discovery and execution. See [ledger setup](../secondfire-ledger.md).
 - `packages/adapters/src/runtime/acp/acp-runtime.ts` — Seed a resumed CLI session with its strongest previous read before accepting tool calls. A replacement session starts fresh.
 - `packages/adapters/src/runs/turn/run-turn-tools.ts` and `packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts` — Bind each result to its execution ID before dispatch, including parallel and scripted calls.
 - `packages/adapters/src/runs/turn/tool-step-calls.ts`, `packages/adapters/src/runs/turn/run-turn.ts`, `packages/adapters/src/runtime/pi/pi-runtime-output.ts`, `packages/adapters/src/runs/tools/run-tool-search.ts` and `packages/adapters/src/tools/builtin-tool-bridge.ts` — Keep server-assigned origins in encrypted steps and transcripts. Search carries the strongest origin of the returned hits.
