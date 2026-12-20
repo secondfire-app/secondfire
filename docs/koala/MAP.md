@@ -831,6 +831,7 @@ Every bot in the preset uses a soft shape with two short eyes in the picker, ros
 - `apps/web/src/components/ai/primitives.tsx` selects the loading mark for reconnecting. `apps/web/src/components/computers/ComputerUpdateProgress.tsx` keeps the supplied spinner and fits the progress banner below the chat controls.
 - `apps/www/src/components/ProductHuntBadge.astro` omits the upstream award everywhere on the Secondfire site. Each demo color and its matching job share a single avatar index.
 - Auth email templates use remote light and dark PNGs with the blue plate included. The product name remains live text when images are blocked. Editable names and links stay intact.
+- The API serves `meetingMark` at `/api/meetings/media/mark.webp` so meeting camera tiles need no separate asset host. Regenerate this embedded 144 × 144 lossless WebP from the shared SVG whenever the logo changes.
 
 ## `brand` — Brand and appearance
 
