@@ -26,7 +26,11 @@ import type { RunContext } from "../assembly/run-context.js";
 import { refusal } from "../turn/tool-refusal.js";
 import type { ToolCall } from "./run-tool-gate.js";
 import type { ToolRequest } from "./run-tool-request.js";
-import { freefallReadState, setFreefallRedirect } from "./secondfire-freefall-content.js";
+import {
+  freefallRedirectPending,
+  recordIncomingFreefallRead,
+  setFreefallRedirect,
+} from "./secondfire-freefall-content.js";
 
 export { SECONDFIRE_FREEFALL_EXPIRY_MS, SECONDFIRE_FREEFALL_STOPPED_ERROR };
 
@@ -73,7 +77,7 @@ function checkFreefallAction(
   return true;
 }
 
-type FreefallCard = { site?: string; freefallExternalRead?: true };
+type FreefallCard = { site?: string };
 type FreefallGateResolution =
   | { active: false; matched?: true; site?: string }
   | ({ active: true; allowAlways: boolean } & FreefallCard)
@@ -132,9 +136,8 @@ export async function resolveFreefallGate(
     return once;
 
   const browser = freefallBrowserAction(actionKind);
-  const state = await freefallReadState(ctx, browser);
-  if (state === "external") return { ...once, freefallExternalRead: true };
-  if (state === "redirect") return once;
+  await recordIncomingFreefallRead(ctx);
+  if (await freefallRedirectPending(ctx)) return once;
   let site: string | undefined;
   if (browser) {
     if (actionKind === "browser_act" && !ctx.state.freefallTopLevelRefs?.has(clickRef(args)))
@@ -254,7 +257,6 @@ export function buildFreefallProposalAskBlock(
     approvalEffectId: effectId,
     computerProposal: true,
     ...(allowAlways && card?.site ? { site: card.site } : {}),
-    ...(card?.freefallExternalRead ? { freefallExternalRead: true as const } : {}),
     text: described.title,
     ...(described.detail
       ? {
@@ -295,7 +297,7 @@ export function freefallCardOptions(
     ? {
         freefallProposal: true,
         freefallAllowAlways: state.allowAlways,
-        freefallCard: { site: state.site, freefallExternalRead: state.freefallExternalRead },
+        freefallCard: { site: state.site },
         elementLabels: ctx.state.pageElementLabels,
       }
     : {};

@@ -20,6 +20,7 @@ import { neutralizeSpeakerLabels } from "../context/history-speakers.js";
 import type { TurnCacheMiss } from "../context/turn-cache.js";
 import { turnCache, turnCacheMiss } from "../context/turn-cache.js";
 import { readTurnTranscript } from "./pi-runtime-transcript.js";
+import { replaySource } from "./secondfire-freefall-replay.js"; // SECONDFIRE: command-lab
 import { codeModeTool } from "./tools/code-mode/code-mode.tool-definition.js";
 import { normalizeAgentToolName } from "./tools/pi-runtime-tool-names.js";
 import { isBridgeTarget } from "./tools/pi-runtime-use-tool.js";
@@ -272,6 +273,7 @@ function replayedToolReply(
             },
             ...(seen ? [screenshot] : []),
           ],
+          ...replaySource(stored, Boolean(seen)), // SECONDFIRE: command-lab
           isError: result.isError,
           ...common,
         });

@@ -27,7 +27,6 @@ export const ComputerProposalSchema = z.object({
   detail: z.string().optional(),
   detailFormat: z.enum(["text", "code"]).optional(),
   site: z.string().optional(),
-  freefallExternalRead: z.literal(true).optional(),
   allowAlways: z.boolean().optional(),
 });
 export type ComputerProposal = z.infer<typeof ComputerProposalSchema>;

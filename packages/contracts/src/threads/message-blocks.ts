@@ -162,7 +162,6 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     kind: z.literal("ask"),
     text: z.string(),
     approvalEffectId: Id.optional(),
-    freefallExternalRead: z.literal(true).optional(), // SECONDFIRE: command-lab
     computerProposal: z.literal(true).optional(), // SECONDFIRE: command-lab
     outgoingDraft: OutgoingDraft.optional(),
     instructionUpdate: z
@@ -552,6 +551,10 @@ export function peerReceiptMarksUnread(blocks: unknown): boolean {
 
 /** One call a reply kept for the bot's later turns: what it was sent and what came back. */
 export const ToolStepCallSchema = z.object({
+  // SECONDFIRE: command-lab
+  secondfireRead: z
+    .object({ kind: z.enum(["local", "web", "other"]), tool: z.string() })
+    .optional(),
   /** The call's arguments as JSON. */
   arguments: z.string().optional(),
   result: z.string().optional(),

@@ -45,6 +45,8 @@ import {
   offeredFleetTools,
 } from "../tools/run-tool-selection.js";
 import { applyTool } from "../tools/run-tools.js";
+import { recordFreefallRead } from "../tools/secondfire-freefall-content.js"; // SECONDFIRE: command-lab
+import { historyReadRecorder } from "../tools/secondfire-freefall-history.js"; // SECONDFIRE: command-lab
 import { consumeRunEvents } from "./run-turn.js";
 import { claimRunSteering } from "./run-turn-images.js";
 import { appendToolCompletionAudit, toolCompletionOutcome } from "./tool-completion-audit.js";
@@ -400,8 +402,12 @@ function modelTurnRequest(
     allowSilentEmpty: allowSilentEmptyRun,
     emptyResponseText,
     // SECONDFIRE: command-lab
+    onSecondfireHistoryRead: historyReadRecorder(ctx),
     onSecondfireToolRead: isFreefallEnabled()
-      ? (tool) => markReadOutsideContent(ctx, undefined, { ownComputer: false, tool })
+      ? (tool, kind) =>
+          kind === "web" // SECONDFIRE: command-lab
+            ? recordFreefallRead(ctx, kind, tool)
+            : markReadOutsideContent(ctx, undefined, { ownComputer: false, tool })
       : undefined,
     executeTool: scripted
       ? undefined

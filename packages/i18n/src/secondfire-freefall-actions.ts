@@ -28,10 +28,3 @@ export function freefallAlwaysLabel(site?: string): string {
     ? t({ message: "Always allow on this site", context: "computer command preview" })
     : t({ message: "Always allow", context: "computer command preview" });
 }
-
-export function freefallExternalReadLabel(): string {
-  return t({
-    message: "Always allow is unavailable after the bot reads external content",
-    context: "computer command preview",
-  });
-}

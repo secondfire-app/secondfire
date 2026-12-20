@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Context, Message } from "@earendil-works/pi-ai";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { isVerbatimMcpResult, toolCallIdentity } from "../../mcp/verbatim-mcp-result.js";
+import { omittedResult } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import { withoutThinkingFrom } from "../thinking-signatures.js";
 import type { ToolResultRecovery } from "./tool-result-recovery.js";
 
@@ -67,14 +68,19 @@ export function projectReplayedToolResults(
     let notice = existing && part.text.startsWith(existing) ? existing : undefined;
     if (!notice) {
       const key = `replayed:${createHash("sha256").update(part.text).digest("hex")}`;
-      notice = recovery.notice(key);
+      notice = recovery.notice(key, undefined, message); // SECONDFIRE: command-lab
       if (!notice) {
         recovery.offer(key, part.text);
-        notice = recovery.notice(key, part.text);
+        notice = recovery.notice(key, part.text, message); // SECONDFIRE: command-lab
       }
     }
     if (!notice || Buffer.byteLength(notice, "utf8") >= bytes) continue;
-    messages[index] = { ...message, content: [{ type: "text", text: notice }] };
+    // SECONDFIRE: command-lab
+    messages[index] = {
+      ...message,
+      ...omittedResult(message),
+      content: [{ type: "text", text: notice }],
+    };
     first = index;
   }
   return first === messages.length

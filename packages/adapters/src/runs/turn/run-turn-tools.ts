@@ -20,6 +20,7 @@ import {
   withReplyToolOutcomes,
 } from "../lifecycle/run-progress.js";
 import { applyTool } from "../tools/run-tools.js";
+import { bindFreefallExecution } from "../tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import type { RuntimeEvent } from "./run-turn.js";
 import {
   appendToolCompletionAudit,
@@ -139,6 +140,7 @@ export async function onToolCalled(ctx: RunContext, event: RuntimeEvent<"tool">)
     return true;
   }
   if (!ctx.scripted) return false;
+  const finishRead = bindFreefallExecution(event.executionId); // SECONDFIRE: command-lab
   const startedAt = Date.now();
   const audit = { spaceId: run.spaceId, threadId: thread.id, botId: bot.id, runId };
   try {
@@ -148,6 +150,7 @@ export async function onToolCalled(ctx: RunContext, event: RuntimeEvent<"tool">)
       { name: event.name, executionId: event.executionId, durationMs: Date.now() - startedAt },
       result,
     );
+    finishRead(completion); // SECONDFIRE: command-lab
     const outcome = toolCompletionOutcome(completion);
     if (outcome) reply.toolOutcomes.set(event.executionId, outcome);
     keepToolStepResult(reply, completion, ctx.secrets);

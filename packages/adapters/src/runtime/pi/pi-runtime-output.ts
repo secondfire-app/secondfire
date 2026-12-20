@@ -15,6 +15,7 @@ import {
   SILENT_ALLOWED_TOOL_CONTINUATION_PROMPT,
   SILENT_TOOL_CONTINUATION_PROMPT,
 } from "../../runs/assembly/continuation.prompt.js";
+import { tagFreefallResult } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import { withoutSavedToolEvidence } from "../../runs/turn/turn-checkpoint.js";
 import type { RejectedProviderRequest } from "../provider-request-shape.js";
 import { attachRejectedRequests } from "../provider-request-shape.js";
@@ -146,6 +147,7 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
         stopThinking();
         // Before any copy is kept: the recording below, and the checkpoint and provider
         // payloads that reuse this same message object.
+        tagFreefallResult(event.message); // SECONDFIRE: command-lab
         redactAskUserDetailInMessage(event.message, request.secrets);
         await piSession?.appendMessage(withoutSavedToolEvidence(event.message));
       }

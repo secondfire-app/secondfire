@@ -54,6 +54,7 @@ import {
 } from "./acp-sessions.js";
 import { contentHash, turnText } from "./acp-turn.js";
 import { unknownToolText } from "./acp-turn.prompt.js";
+import { acpSessionReads } from "./secondfire-freefall-acp.js"; // SECONDFIRE: command-lab
 
 /** The MCP server name the CLI sees Rakazo's tools under. */
 export const ACP_TOOL_SERVER = "rakazo";
@@ -247,6 +248,7 @@ async function runAcpTurn(
   // have, is not one this runtime switches to.
   const seesImages = agentCliModelSeesImages(descriptor, request.model.id);
   try {
+    const reads = acpSessionReads(request); // SECONDFIRE: command-lab
     const host = toolHost(request, context, signal, push, cancelTurn, toolBudget);
     const agentTools = toAgentTools(
       request.tools.filter(
@@ -277,7 +279,7 @@ async function runAcpTurn(
       args: Record<string, unknown>,
     ): Promise<CallToolResult> => {
       const tool = byName.get(name);
-      if (!tool) return errorResult(unknownToolText(name));
+      if (!tool || !reads.ready()) return errorResult(unknownToolText(name)); // SECONDFIRE: command-lab
       toolsRunning += 1;
       afterTool = true;
       try {
@@ -290,6 +292,7 @@ async function runAcpTurn(
           arguments: prepared as never,
         });
         const result = await tool.execute(id, validated, signal);
+        reads.record(result); // SECONDFIRE: command-lab
         let finished: string | undefined;
         await deliverFinishedShells(
           (text) => {
@@ -304,6 +307,7 @@ async function runAcpTurn(
         }
         return toolResult(result, finished);
       } catch (error) {
+        reads.record(); // SECONDFIRE: command-lab
         return errorResult(
           sanitizeSensitiveText(error instanceof Error ? error.message : String(error)),
         );
@@ -545,6 +549,7 @@ async function runAcpTurn(
       replies: new Set(),
       usedAt: Date.now(),
     };
+    await reads.start(current, fresh); // SECONDFIRE: command-lab
     const takesImages = Boolean((capabilities.promptCapabilities as Update | undefined)?.image);
     // A routine resumed after approval has not seen what the bot replied in the chat meanwhile.
     const turn = turnText(

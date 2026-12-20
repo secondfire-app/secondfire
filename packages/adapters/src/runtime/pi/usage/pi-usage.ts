@@ -399,6 +399,7 @@ export function observedPiStream(
   hooks?: {
     // KOALA: model-grants
     beforeCall?: () => Promise<void>;
+    onSecondfireContext?: () => Promise<void>; // SECONDFIRE: command-lab
     prepareContext?: (context: Context, model: Model<Api>) => Context;
     imageTokens?: ContextBudget["imageTokens"];
     onUsage?: (usage: AgentUsage) => void;
@@ -530,6 +531,7 @@ export function observedPiStream(
             })
           : undefined;
         options?.signal?.throwIfAborted();
+        await hooks?.onSecondfireContext?.(); // SECONDFIRE: command-lab
         started = true;
         // Some Pi adapters reject custom fetch outright. Only audited SSE families opt in.
         collectRawUsage =

@@ -10,6 +10,7 @@ import {
 } from "@rakazo/core";
 import type { VerbatimMcpServers } from "../../mcp/verbatim-mcp-result.js";
 import { isVerbatimMcpResult, toolCallIdentity } from "../../mcp/verbatim-mcp-result.js";
+import { omittedResult } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import {
   SECRET_PAGE_GET_ONLY_NOTE,
   SECRET_PAGE_READ_ON_NOTE,
@@ -594,7 +595,13 @@ export function shortenToolResultText(
   source: string,
   size: number,
   tool: { name?: string; arguments?: unknown } = {},
-  options: { afterUse?: boolean; recoveryNotice?: string; requireFit?: boolean } = {},
+  options: {
+    // SECONDFIRE: command-lab
+    afterUse?: boolean;
+    recoveryNotice?: string;
+    requireFit?: boolean;
+    onOmitted?: () => void;
+  } = {}, // SECONDFIRE: command-lab
 ): string {
   // A tool loaded by find_tool runs through use_tool; its result is shortened as that tool's.
   if (tool.name === USE_TOOL) {
@@ -632,9 +639,11 @@ export function shortenToolResultText(
       budget,
       recoveryNotice || afterUse ? marker : OMITTED_TEXT_BEFORE_USE,
     );
-  return recoveryNotice && options.requireFit && lead.length + preview.length > size
-    ? recoveryNotice
-    : lead + preview;
+  if (recoveryNotice && options.requireFit && lead.length + preview.length > size) {
+    options.onOmitted?.(); // SECONDFIRE: command-lab
+    return recoveryNotice;
+  }
+  return lead + preview;
 }
 
 /** Keep the head and tail halves of plain text around an omission marker. */
@@ -840,11 +849,15 @@ export function selectContext<T extends ContextMessage>(
             128,
             Math.min(Math.floor(serialized.length / 2), Math.floor(available / 4)),
           );
+          let omitted = false; // SECONDFIRE: command-lab
           const text = shortenToolResultText(
             serialized,
             size,
             nativeCall ?? { name: message.toolName },
             {
+              onOmitted: () => {
+                omitted = true;
+              }, // SECONDFIRE: command-lab
               afterUse: index < latestAssistant,
               requireFit,
               recoveryNotice: message.toolCallId
@@ -854,7 +867,8 @@ export function selectContext<T extends ContextMessage>(
           );
           if (text.length >= serialized.length) return message;
           shortenedCount += 1;
-          return { ...message, content: [{ type: "text", text }, ...images] } as T;
+          const source = omittedResult(message, omitted && !images.length); // SECONDFIRE: command-lab
+          return { ...message, ...source, content: [{ type: "text", text }, ...images] } as T;
         });
         if (shortenedCount) {
           const retry = selectContext(shortened, options);

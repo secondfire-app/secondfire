@@ -545,7 +545,8 @@ export async function markReadOutsideContent(
 ) {
   ctx.state.tainted = true;
   if (!from?.ownComputer) ctx.state.taintedBeyondOwnComputer = true;
-  await recordFreefallRead(ctx, freefallReadKind(from?.tool, content, from?.args)); // SECONDFIRE: command-lab
+  const kind = freefallReadKind(from?.tool, content, from?.args); // SECONDFIRE: command-lab
+  await recordFreefallRead(ctx, kind, from?.tool); // SECONDFIRE: command-lab
   if (content !== undefined)
     ctx.state.outsideText = appendOutsideText(ctx.state.outsideText, content);
 }

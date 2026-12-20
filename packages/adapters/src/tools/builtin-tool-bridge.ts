@@ -8,6 +8,7 @@ import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
 import { DEV_SANDBOX_TOOL } from "../computers/dev-sandboxes/dev-sandbox.tool-definition.js";
 import { READ_MEETING_TRANSCRIPT } from "../meetings/meeting-chat.tool-definition.js";
 import { BUILTIN_AGENT_TOOL_NAMES } from "../runs/tools/run-tool-selection.js";
+import { catalogHit } from "../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import { bridgeToolDefinitions } from "./builtin.tool-definition.js";
 import { connectRemoteApp } from "./builtin-computer.tool-definition.js";
 import type { CatalogEntry } from "./lazy-tool-catalog.js";
@@ -197,8 +198,10 @@ function findListedTools(
   );
 }
 
-function toolHit({ name, description, inputSchema }: ConnectorTool): ToolSearchHit {
-  return { id: name, name, description, inputSchema, next: "use_tool" };
+function toolHit(tool: ConnectorTool): ToolSearchHit {
+  // SECONDFIRE: command-lab
+  const { name, description, inputSchema } = tool;
+  return catalogHit(tool, { id: name, name, description, inputSchema, next: "use_tool" });
 }
 
 function findArguments(args: Record<string, unknown>) {

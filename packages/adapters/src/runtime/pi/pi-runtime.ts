@@ -49,6 +49,7 @@ import { captureTurnTranscript } from "./pi-runtime-transcript.js";
 import { preparePiTurn } from "./pi-runtime-turn.js";
 import type { PiSessionRecorder } from "./pi-session.js";
 import { PiJsonlSessionRecorder } from "./pi-session.js";
+import { freefallWireCall } from "./secondfire-freefall-replay.js"; // SECONDFIRE: command-lab
 import { conversationSessionId, reliableModelStream } from "./stream/pi-runtime-stream.js";
 import { withPiThinkingActivity } from "./stream/pi-thinking-activity.js";
 import {
@@ -411,10 +412,12 @@ export class PiAgentRuntime implements AgentRuntime {
                 () => target.credentials?.accessToken ?? target.apiKey,
                 (preparedOptions) => {
                   preparedOptions.signal?.throwIfAborted();
+                  const wire = prepareContext(ctx, target, preparedOptions.maxTokens);
+                  const call = freefallWireCall(wire, request.onSecondfireHistoryRead); // SECONDFIRE: command-lab
                   return observedPiStream(
                     target.models,
                     target.model,
-                    prepareContext(ctx, target, preparedOptions.maxTokens),
+                    call.context, // SECONDFIRE: command-lab
                     preparedOptions,
                     (event) => queue.push(event),
                     target.config.callObserver ?? this.modelCallObserver,
@@ -429,6 +432,7 @@ export class PiAgentRuntime implements AgentRuntime {
                       // KOALA: model-grants
                       beforeCall: () =>
                         request.beforeModelCall?.(target.config) ?? Promise.resolve(),
+                      onSecondfireContext: call.seed, // SECONDFIRE: command-lab
                       onProviderError: (message) => providerFailures.set(message.content, accepted),
                       onRejectedRequest: (rejection, model) => {
                         accepted = !rejection;

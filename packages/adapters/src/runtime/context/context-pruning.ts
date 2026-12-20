@@ -1,5 +1,6 @@
 import type { Message } from "@earendil-works/pi-ai";
 import { modelImageLimitError } from "@rakazo/core";
+import { omittedResult } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import type { ContextSelectionOptions } from "./context-selection.js";
 import { shortenToolResultText } from "./context-selection.js";
 import {
@@ -59,6 +60,7 @@ export function pruneStalePageStateContext(
     transformed ??= [...messages];
     transformed[index] = {
       ...message,
+      ...omittedResult(message), // SECONDFIRE: command-lab
       content: [{ type: "text", text: STALE_PAGE_STATE_NOTE }],
     };
   }
@@ -110,6 +112,7 @@ export function pruneComputerScreenshotContext(
     transformed ??= [...messages];
     transformed[index] = {
       ...message,
+      ...omittedResult(message, !remaining && !textLength(message)), // SECONDFIRE: command-lab
       content: [
         ...message.content.filter((part) => {
           if (part.type !== "image") return true;

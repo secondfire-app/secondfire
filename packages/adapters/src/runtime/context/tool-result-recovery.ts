@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { sliceWellFormed, textBoundary } from "@rakazo/core";
 import { redactKeptToolText } from "../../integrations/connector-safety.js";
+import type { ReadKind } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
+import { RecoverySources } from "../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import {
   TOOL_RESULT_BAD_OFFSET,
   TOOL_RESULT_UNAVAILABLE,
@@ -52,6 +54,7 @@ export class ToolResultRecovery {
   private readonly ids = new Map<string, string>();
   private readonly candidates = new Set<string>();
   private bytes = 0;
+  private readonly sources = new RecoverySources(); // SECONDFIRE: command-lab
 
   constructor(private readonly secrets: readonly string[] = []) {}
 
@@ -74,14 +77,17 @@ export class ToolResultRecovery {
     this.bytes += Math.max(bytes, safeBytes);
   }
 
-  notice = (callId: string, shortenedFrom?: string): string | undefined => {
+  notice = (callId: string, shortenedFrom?: string, message?: unknown): string | undefined => {
+    // SECONDFIRE: command-lab
     if (shortenedFrom !== undefined && this.candidates.delete(callId))
       this.retain(callId, shortenedFrom);
     const id = this.ids.get(callId);
+    if (message) this.sources.remember(id, message); // SECONDFIRE: command-lab
     return id === undefined ? undefined : toolResultRecoveryNotice(id);
   };
 
-  read({ id, offset = 0 }: Record<string, unknown>): string {
+  read({ id, offset = 0 }: Record<string, unknown>, onRead?: (kind: ReadKind) => void): string {
+    // SECONDFIRE: command-lab
     const text = typeof id === "string" ? this.results.get(id) : undefined;
     if (text === undefined) return JSON.stringify({ error: TOOL_RESULT_UNAVAILABLE });
     if (
@@ -92,6 +98,7 @@ export class ToolResultRecovery {
       textBoundary(text, offset) !== offset
     )
       return JSON.stringify({ error: TOOL_RESULT_BAD_OFFSET });
+    if (typeof id === "string") onRead?.(this.sources.get(id)); // SECONDFIRE: command-lab
     return encodePage(text.slice(offset), offset, PAGE_MAX_BYTES);
   }
 }

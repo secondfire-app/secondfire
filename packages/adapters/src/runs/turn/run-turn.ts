@@ -36,6 +36,7 @@ import {
   STEERING_RESETS_MAX_PER_RUN,
   USER_PROGRESS_MESSAGE_MAX_LENGTH,
 } from "../lifecycle/user-progress.js";
+import { trackScriptedTool } from "../tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import { pauseForAnswer, pauseForTakeover } from "./run-turn-pause.js";
 import { onToolCalled } from "./run-turn-tools.js";
 import { takeoverCheckpointOf } from "./takeover-resume.js";
@@ -185,7 +186,8 @@ export async function consumeRunEvents(
         return true;
       } else if (event.type === "tool") {
         settleHeldTurn(ctx, heldTurn, true);
-        if (await onToolCalled(ctx, event)) return true;
+        // SECONDFIRE: command-lab
+        if (await trackScriptedTool(ctx, event.name, () => onToolCalled(ctx, event))) return true;
         resetHeldTurn(reply, heldTurn);
       } else if (event.type === "yielded") {
         const ended = await handBackBetweenSteps(ctx, event.checkpoint, event.retryAt);

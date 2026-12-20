@@ -69,7 +69,9 @@ export async function searchRunTools(
   // Held-back tool, service, and public MCP directory results come from outside. The app catalog
   // is the deployment's own, and hits the runtime passed alongside were already in front of the model.
   const outside = result.hits.filter((hit) => hit.next !== "connect_app" && !alongside.has(hit));
-  if (outside.length) await markReadOutsideContent(ctx, outside);
+  // SECONDFIRE: command-lab
+  if (outside.length)
+    await markReadOutsideContent(ctx, outside, { ownComputer: false, tool: "find_tool" });
   // Directory results stay outside content even when presented as app connections.
   if (ctx.tools.offered.some((tool) => tool.name === "connect_app")) {
     for (const hit of result.hits) if (hit.next === "add_mcp_server") hit.next = "connect_app";

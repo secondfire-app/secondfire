@@ -288,7 +288,8 @@ export interface AgentRunRequest {
   allowSilentEmpty?: boolean;
   /** Contextual fallback when a non-silent run produces no written response. */
   emptyResponseText?: string;
-  onSecondfireToolRead?: (name: string) => Promise<void>; // SECONDFIRE: command-lab
+  onSecondfireHistoryRead?: (kind: "web" | "other", tool: string) => Promise<void>; // SECONDFIRE: command-lab
+  onSecondfireToolRead?: (name: string, kind?: "other" | "web") => Promise<void>; // SECONDFIRE: command-lab
   executeTool?: (
     name: string,
     args: Record<string, unknown>,

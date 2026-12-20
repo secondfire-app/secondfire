@@ -2,10 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { BotProposalSession } from "@rakazo/chat-ui/command-preview";
 import { activeBotProposal, syncBotProposalSession } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import {
-  freefallAlwaysLabel,
-  freefallExternalReadLabel,
-} from "@rakazo/i18n/secondfire-freefall-actions";
+import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
@@ -195,11 +192,6 @@ export function SecondfireProposalCard({
             onPress={() => submit("deny")}
           />
         </View>
-      ) : null}
-      {liveProposal?.freefallExternalRead ? (
-        <Text style={{ color: tokens.mutedForeground, fontSize: 12 }}>
-          {freefallExternalReadLabel()}
-        </Text>
       ) : null}
     </View>
   );

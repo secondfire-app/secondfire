@@ -92,7 +92,7 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
   // Channel or webhook text claimed mid-turn revokes the grant for the rest of the run.
   const allowMyChats =
     usesGrant && ctx.source.myChatsAllowed && !(await ctx.trust.receivedOutsideMessage());
-  const history = freefallHistoryPage(ctx); // SECONDFIRE: command-lab
+  const history = freefallHistoryPage(ctx, name); // SECONDFIRE: command-lab
   const scope = {
     onHistoryPage: history.onHistoryPage, // SECONDFIRE: command-lab
     spaceId: run.spaceId,
