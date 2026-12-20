@@ -56,7 +56,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/core/src/computers/secondfire-freefall.test.ts`
 - `packages/contracts/src/computers/secondfire-computer-proposal.ts`
 - `packages/db/src/computers/secondfire-freefall-temporary.ts` — Ten-minute grants apply to one run, one bot and one exact click origin or the managed Docker browser launcher without arguments. Approvals shows remaining time and revocation. Clients synthesize the extra button from a server capability to preserve legacy choices.
-- `packages/db/prisma/migrations/20270131040000_secondfire_freefall_temporary/migration.sql` — Additive tenant-scoped grants with forced row security.
+- `packages/koala-pilot/migrations/20270131040000_secondfire_freefall_temporary/migration.sql` — Additive tenant-scoped grants with forced row security.
 - `packages/db/src/computers/secondfire-freefall-rules.ts`
 - `packages/db/src/computers/secondfire-freefall-rules.test.ts`
 - `packages/db/src/computers/secondfire-freefall-rules.postgres.test.ts`
