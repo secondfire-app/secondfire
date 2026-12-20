@@ -47,6 +47,7 @@ import {
 import { applyTool } from "../tools/run-tools.js";
 import { recordFreefallRead } from "../tools/secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 import { historyReadRecorder } from "../tools/secondfire-freefall-history.js"; // SECONDFIRE: command-lab
+import { freefallWorkInstruction } from "../tools/secondfire-freefall-speed.prompt.js"; // SECONDFIRE: command-lab
 import { consumeRunEvents } from "./run-turn.js";
 import { claimRunSteering } from "./run-turn-images.js";
 import { appendToolCompletionAudit, toolCompletionOutcome } from "./tool-completion-audit.js";
@@ -248,6 +249,7 @@ function modelTurnRequest(
     ...(run.trigger === BACKGROUND_HELPER_TRIGGER ? HELPER_RUN_LIMITS : {}),
     recentRoutineHistory: turn.records.historyReach === "recent",
     instructions: [
+      turn.computer.computerAvailable ? freefallWorkInstruction(tools) : "", // SECONDFIRE: command-lab
       // KOALA: work-continuity
       workContinuityInstruction({
         trigger: run.trigger,

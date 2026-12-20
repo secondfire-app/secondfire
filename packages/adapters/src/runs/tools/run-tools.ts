@@ -83,6 +83,7 @@ import {
   userComputerObserve,
   userComputerShell,
 } from "./run-tools-user-computer.js";
+import { timedFreefall } from "./secondfire-freefall-speed.js"; // SECONDFIRE: command-lab
 
 /** The owner's own computer: its shell, screen and computer list. */
 const ownComputerResult = (tool: string) =>
@@ -427,7 +428,10 @@ async function dispatchTool(
     request.ignoresAllowRules = true;
   }
   noteComputerTaskStep(ctx.state.reply, request.name);
-  const gate = await gateToolCall(ctx, request, observer);
+  // SECONDFIRE: command-lab
+  const gate = await timedFreefall("gate", request.name, () =>
+    gateToolCall(ctx, request, observer),
+  );
   if ("result" in gate) {
     const ownProfile = name === "update_bot" && !argumentGiven(args.bot_id);
     if (gate.replayed && toolResultTaintsRun(request.name) && !ownProfile) {
@@ -455,7 +459,10 @@ async function dispatchTool(
   const runHandler = async () => {
     let result: unknown;
     try {
-      result = await toolHandler(gate.call.name)(ctx, gate.call);
+      // SECONDFIRE: command-lab
+      result = await timedFreefall("execute", gate.call.name, () =>
+        toolHandler(gate.call.name)(ctx, gate.call),
+      );
       return result;
     } finally {
       // Editing its own profile returns only what this run wrote; a child's profile is another

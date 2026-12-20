@@ -89,6 +89,7 @@ import {
   freefallClickRefusal,
   rememberBrowserElementLabels,
 } from "./secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
+import { freefallSettleMs } from "./secondfire-freefall-speed.js"; // SECONDFIRE: command-lab
 
 function appendComputerCommand(ctx: RunContext, payload: ComputerCommand) {
   const { deps, run, runId, bot, thread } = ctx;
@@ -584,7 +585,8 @@ export const computerTools: ToolHandlers = {
         {
           actions: physical, // KOALA: agent-desktop
           observe: args.observe !== false,
-          settleMs: settleMsArg(args.settle_ms),
+          // SECONDFIRE: command-lab
+          settleMs: freefallSettleMs(actions, args.settle_ms, settleMsArg(args.settle_ms)),
         },
         context,
       );
