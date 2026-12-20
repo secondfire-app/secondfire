@@ -1,8 +1,11 @@
 import { expect, it } from "vitest";
+import { i18n } from "../locale/i18n";
 import { browserNotificationMessage } from "./browser-notifications";
 import { proposalMessageId, withProposal } from "./secondfire-proposal-notice";
 
 it("keeps a Freefall card private in the thread stream and navigates to the encoded message", () => {
+  i18n.load("en", {});
+  i18n.activate("en");
   const payload = {
     messageId: "card&other",
     blocks: [{ kind: "ask", computerProposal: true, text: "private text" }],
