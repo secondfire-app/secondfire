@@ -10,6 +10,22 @@ updated_at: 2026-12-19T03:05:00Z
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
+## 19/12/2026 — «Consenti sempre» installato sul server di prova
+
+L'owner ha detto «Sì, installalo» (voce 459). Dopo una copia di sicurezza, Server ha installato `c83f9c70b1` della linea attiva su secondfire.app e i controlli sono passati. Poi l'owner ha detto «Sì, toglile» alle immagini vecchie: Server ne ha tolte sei e ha tenuto la versione che gira e quella per tornare indietro.
+
+## 19/12/2026 — App iPhone: solo il tasto «Aggiorna»
+
+L'owner ha scelto solo il tasto (voce 523). L'app cerca l'aggiornamento quando si apre e nelle impostazioni c'è «Aggiorna»; gli aggiornamenti arrivano da secondfire.app. Con l'account Apple gratuito resta il limite dei 7 giorni.
+
+## 19/12/2026 — Il progetto è pubblico su GitHub, la wiki resta pubblica senza dati privati
+
+L'owner ha detto «Rendilo pubblico subito» e, sulla wiki, «Tolgo solo i dati privati dalla wiki, che resta pubblica» (voce 527). Un controllo di tutta la storia non ha trovato chiavi vere. Il controllo dei segreti di GitHub è acceso. Sono stati aggiunti la licenza Apache-2.0 e la nota del lavoro derivato. I dati tolti restano solo nella storia vecchia. Cambia per la wiki: niente indirizzi del server, email, percorsi del Mac o dati di accesso.
+
+## 19/12/2026 — Il lavoro entra con le PR su `secondfire/linea-attiva`
+
+Dal 19/12 ogni lavoro entra con una PR su `secondfire/linea-attiva`, riletta da un'altra famiglia di modelli e unita solo con i controlli verdi. Le regole per unire sono nel file condiviso delle PR. Il ramo locale `koala-nuovo/unione-2` è fermo dal 18/12.
+
 ## 19/12/2026 — Avatar nuovi approvati, non ancora sul server
 
 L'owner ha detto «Sì, vanno bene» (voce 513). Dodici forme originali, due occhi semplici, colori vivi: rosa, smeraldo, viola, mandarino, grigio, azzurro, giallo, lime, orchidea, corallo, bianco, turchese. I bot già presenti tengono la tinta e la rendono solo più viva. Il codice è sul Mac, riletto da Claude. Non è sul server di prova: entra nella prossima installazione, dopo il controllo completo. Sul server resta l'avatar a fiamma del 16/12.
