@@ -1,10 +1,40 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { containsMeetingTranscript, isFreefallEnabled, isRecord } from "@rakazo/core";
+import type { HistoryScope } from "@rakazo/db";
 import { readTurnTranscript } from "../../runtime/pi/pi-runtime-transcript.js";
 import { USE_TOOL } from "../../tools/bridge-tool-names.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { RESULT_NOT_KEPT } from "../turn/tool-step-calls.js";
 import { freefallReadKind, recordFreefallRead } from "./secondfire-freefall-content.js";
+
+// The search may retry with a smaller page. Only the final page reaches the model.
+// Keep authorship on the server, including for results consisting entirely of files.
+export function freefallHistoryPage(ctx: RunContext) {
+  const threadId = ctx.source.conversationThreadId ?? ctx.run.threadId;
+  let external = false;
+  const onHistoryPage: NonNullable<HistoryScope["onHistoryPage"]> = (rows) => {
+    external = rows.some(
+      (row) =>
+        row.threadId !== threadId ||
+        row.groupId != null ||
+        (row.role === "user" && row.authorUserId !== ctx.run.userId) ||
+        (row.messageBotId != null && row.messageBotId !== ctx.run.botId) ||
+        (Array.isArray(row.blocks) &&
+          row.blocks.some(
+            (block) =>
+              isRecord(block) &&
+              (block.kind === "channel_message" ||
+                block.kind === "bot_message_received" ||
+                block.kind === "handoff" ||
+                block.kind === "subagent"),
+          )),
+    );
+  };
+  return {
+    onHistoryPage,
+    record: () => recordFreefallRead(ctx, external ? "other" : "local"),
+  };
+}
 
 function keptArgs(value?: string) {
   if (!value) return;

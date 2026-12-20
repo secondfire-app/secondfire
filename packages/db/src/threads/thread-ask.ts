@@ -259,7 +259,7 @@ async function commitAnswerRunInput(
       checkpoint: true,
       trigger: true,
       sourceMessage: { select: { role: true } }, // SECONDFIRE: command-lab
-      thread: { select: { groupId: true } }, // SECONDFIRE: command-lab
+      thread: { select: { id: true, groupId: true, externalConversationId: true } }, // SECONDFIRE: command-lab
       clientNonce: true,
       taskId: true,
       task: { select: { prompt: true } },
@@ -380,7 +380,7 @@ async function commitAnswerRunInput(
     // SECONDFIRE: command-lab
     if (pendingAsk.computerProposal && input.answer === "always") {
       if (run.userId !== input.answeredByUserId) return null;
-      freefallActionKind = freefallRules.actionKindForEffect(run, approvalEffect, pendingAsk.site); // SECONDFIRE: command-lab
+      freefallActionKind = await freefallRules.answerKind(tx, run, approvalEffect, pendingAsk.site); // SECONDFIRE: command-lab
       if (!freefallActionKind) approvalAnswer = "allow";
     } else if (input.answer === "always" || input.answer === ALLOW_ANY_SITE_ANSWER) {
       if (run.userId !== input.answeredByUserId) return null;

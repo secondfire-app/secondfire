@@ -38,6 +38,7 @@ export { historyMessageText, historyReadText };
 
 /** Only the executor supplies scope; tool arguments cannot widen it. Threads are the space's. */
 export interface HistoryScope {
+  onHistoryPage?: (page: readonly HistoryRow[]) => void; // SECONDFIRE: command-lab
   spaceId: string;
   threadId: string;
   botId: string;
@@ -68,6 +69,8 @@ interface HistoryRow {
   blocks: Prisma.JsonValue;
   threadId: string;
   groupId?: string | null;
+  authorUserId: string | null; // SECONDFIRE: command-lab
+  messageBotId: string | null; // SECONDFIRE: command-lab
   botId?: string | null;
   chatName?: string;
   indexed?: boolean;
@@ -172,7 +175,8 @@ function bounded<T extends { messages: ReturnType<typeof reference>[] }>(respons
  */
 const searchableText = Prisma.sql`jsonb_path_query_array(m.blocks,
   '$[*] ? (@.kind == "text" || @.kind == "channel_message" || @.kind == "bot_message_received" || @.kind == "bot_message_sent" || @.kind == "handoff").text')::text || jsonb_path_query_array(m.blocks, '$[*] ? (@.kind == "subagent").task')::text || jsonb_path_query_array(m.blocks, '$[*] ? (@.kind == "subagent").result')::text || translate(jsonb_path_query_array(m.blocks, '$[*] ? (@.kind == "file" || @.kind == "image").name')::text, '._-', '   ') || jsonb_path_query_array(m.blocks, '$[*] ? (@.kind == "steps").steps[*].label')::text || jsonb_path_query_array(m.blocks, '$[*] ? (@.kind == "steps").steps[*].note')::text || jsonb_path_query_array(m.blocks, '$[*] ? (@.kind == "products").items[*].title')::text || jsonb_path_query_array(m.blocks, '$[*] ? (@.kind == "products").items[*].price')::text || jsonb_path_query_array(m.blocks, '$[*] ? (@.kind == "products").items[*].store')::text`;
-const columns = Prisma.sql`m.id, m.seq, m.role, m."runId", m."replyToMessageId", m."createdAt", m.blocks, m."threadId", t."groupId" AS "groupId"`;
+// SECONDFIRE: command-lab
+const columns = Prisma.sql`m.id, m.seq, m.role, m."authorUserId", m."botId" AS "messageBotId", m."runId", m."replyToMessageId", m."createdAt", m.blocks, m."threadId", t."groupId" AS "groupId"`;
 
 /** Replies that used tools; matches the predicate of messages_tool_work_idx exactly. */
 const TOOL_WORK = Prisma.sql`m.role = 'bot' AND jsonb_path_exists(m.blocks, '$[*] ? (@.kind == "steps")')`;
@@ -576,6 +580,7 @@ export async function searchHistory(
     (await hasToolWork(prisma, scope, myChats, authorized));
   const response = (size: number) => {
     const page = rows.slice(0, size);
+    scope.onHistoryPage?.(page); // SECONDFIRE: command-lab
     const hasMore = rows.length > size || unscanned;
     const nextOffset = rows.length > size ? page.at(-1)!.nextOffset : scanned;
     const capped = byOffset && hasMore && nextOffset > MAX_SEARCH_OFFSET;
@@ -815,6 +820,7 @@ export async function readHistory(
       : Promise.resolve([]),
   ]);
   const outcomes = outcomeRows.slice(0, LINK_PAGE_SIZE);
+  scope.onHistoryPage?.([...rows, ...outcomes]); // SECONDFIRE: command-lab
   const artifacts = artifactRows.slice(0, LINK_PAGE_SIZE);
   const attachments = await messageAttachments(prisma, scope, rows);
   return bounded({

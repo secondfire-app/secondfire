@@ -1,4 +1,5 @@
 import http from "node:http";
+import { FREEFALL_BROWSER_PATTERN } from "@rakazo/core"; // SECONDFIRE: command-lab
 import { afterEach, describe, expect, it } from "vitest";
 import { controlDesktop, MAX_COMPUTER_CONTROL_RESPONSE_BYTES } from "./computer-control.js";
 import {
@@ -81,6 +82,7 @@ describe("computer control HTTP boundary", () => {
           display: ":2",
           observe,
           settleMs: 25,
+          browserPattern: FREEFALL_BROWSER_PATTERN, // SECONDFIRE: command-lab
         }),
       },
     ]);

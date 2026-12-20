@@ -15,7 +15,11 @@ import {
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
-import { hasFreefallAllowRule, organizationPolicyForSpace } from "@rakazo/db";
+import {
+  freefallChannelThread,
+  hasFreefallAllowRule,
+  organizationPolicyForSpace,
+} from "@rakazo/db";
 import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunContext } from "../assembly/run-context.js";
@@ -111,12 +115,21 @@ export async function resolveFreefallGate(
     onceOnly ||
     !actionKind ||
     !ctx.source.ownerStartedRun ||
-    !freefallUserRun(ctx.run.trigger, ctx.source.ownerStartedRun, ctx.thread.groupId) ||
+    !freefallUserRun(
+      ctx.run.trigger,
+      ctx.source.ownerStartedRun,
+      ctx.thread,
+      ctx.source.channelId,
+    ) ||
     containsSecret(args, ctx.secrets)
   )
     return once;
   const policy = await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId);
-  if (!policy.allowPermanentApprovals) return once;
+  if (
+    !policy.allowPermanentApprovals ||
+    (await freefallChannelThread(ctx.deps.prisma, ctx.thread.id))
+  )
+    return once;
 
   const browser = freefallBrowserAction(actionKind);
   const state = await freefallReadState(ctx, browser);

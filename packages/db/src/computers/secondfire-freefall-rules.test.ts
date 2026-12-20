@@ -181,6 +181,12 @@ describe("secondfire-freefall-rules", () => {
     expect(actionKindForEffect(run, shell)).toBe("shell");
     expect(actionKindForEffect({ ...run, sourceMessage: { role: "bot" } }, shell)).toBeNull();
     expect(actionKindForEffect({ ...run, thread: { groupId: "group" } }, shell)).toBeNull();
+    expect(
+      actionKindForEffect(
+        { ...run, thread: { groupId: null, externalConversationId: "linked" } },
+        shell,
+      ),
+    ).toBeNull();
     expect(actionKindForEffect({ ...run, trigger: "routine" }, shell)).toBeNull();
     expect(actionKindForEffect({ ...run, trigger: "call_end" }, shell)).toBeNull();
   });

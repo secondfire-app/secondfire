@@ -90,13 +90,24 @@ export function isFreefallProposedAction(
   return false;
 }
 
+// Shared by JavaScript and xdotool (POSIX ERE). Match a class or name component,
+// so e.g. "arc" does not match "archive" and "firefox-esr" still matches.
+export const FREEFALL_BROWSER_PATTERN =
+  "(^|[^a-z0-9])(browser|chrome|chromium|firefox|brave|safari|edge|msedge|vivaldi|opera|arc|zen|epiphany|falkon|midori|konqueror|librewolf|waterfox)([^a-z0-9]|$)";
+
 /** Only direct user requests in a private thread can create or use standing permissions. */
 export function freefallUserRun(
   trigger: string,
   fromUser: boolean,
-  groupId: string | null | undefined,
+  thread: { groupId: string | null; externalConversationId?: string | null },
+  channelId?: string,
 ) {
-  return !groupId && (trigger === "user" || (trigger === "follow_up" && fromUser));
+  return (
+    !thread.groupId &&
+    !thread.externalConversationId &&
+    !channelId &&
+    (trigger === "user" || (trigger === "follow_up" && fromUser))
+  );
 }
 
 /** Only HTTP origins known to the browser can scope a standing rule. */

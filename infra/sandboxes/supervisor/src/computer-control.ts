@@ -1,4 +1,4 @@
-import { readBoundedJsonResponse } from "@rakazo/core";
+import { FREEFALL_BROWSER_PATTERN, readBoundedJsonResponse } from "@rakazo/core"; // SECONDFIRE: command-lab
 import type Docker from "dockerode";
 import type { z } from "zod";
 import {
@@ -57,6 +57,7 @@ export async function controlDesktop(
         display,
         observe,
         settleMs,
+        browserPattern: FREEFALL_BROWSER_PATTERN, // SECONDFIRE: command-lab
       }),
       signal,
     });

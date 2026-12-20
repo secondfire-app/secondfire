@@ -1,4 +1,4 @@
-import { isFreefallEnabled, isRecord } from "@rakazo/core";
+import { FREEFALL_BROWSER_PATTERN, isFreefallEnabled, isRecord } from "@rakazo/core";
 import type { RunContext } from "../assembly/run-context.js";
 
 type Run = Pick<RunContext, "deps" | "runId">;
@@ -13,11 +13,9 @@ function browserWindow(result: unknown): boolean {
   return browserApplication(isRecord(window) ? window.title : result);
 }
 
+const browserPattern = new RegExp(FREEFALL_BROWSER_PATTERN, "i");
 function browserApplication(name: unknown): boolean {
-  return (
-    typeof name === "string" &&
-    /\b(browser|chrome|chromium|firefox|brave|safari|edge|vivaldi|opera|arc|zen)\b/i.test(name)
-  );
+  return typeof name === "string" && browserPattern.test(name);
 }
 
 // Called for every outside read, including ones without a tool name. Unknown sources
@@ -32,6 +30,7 @@ export function freefallReadKind(
     case "list_files":
     case "shell":
       return "local";
+    case "computer_act":
     case "computer_observe":
       return browserWindow(result) ? "web" : "local";
     case "browser_navigate":
@@ -41,10 +40,11 @@ export function freefallReadKind(
     case "web_search":
       return "web";
     case "open_path":
-      if (typeof args?.path === "string" && URL.canParse(args.path)) return "web";
+      if (typeof args?.path === "string") return URL.canParse(args.path) ? "web" : "local";
       break;
     case "launch_app":
-      if (browserApplication(args?.application)) return "web";
+      if (typeof args?.application === "string")
+        return browserApplication(args.application) ? "web" : "local";
       break;
   }
   return "other";

@@ -28,12 +28,13 @@ class FreefallTest(unittest.TestCase):
                 return subprocess.CompletedProcess(argv, 0, b"png", b"")
             output = {"getactivewindow": "8", "getwindowname": "Terminal"}.get(argv[1], "")
             if argv[:4] == ["xdotool", "search", "--onlyvisible", "--class"]:
+                self.assertEqual(argv[4], "shared-pattern")
                 output = "9"
             return subprocess.CompletedProcess(argv, 0, output, "")
 
         with patch.object(control, "native_capture", return_value=None), patch.object(
             control.subprocess, "run", side_effect=run
         ):
-            window = control.capture(":100")["activeWindow"]
+            window = control.capture(":100", "shared-pattern")["activeWindow"]
         self.assertEqual(window["title"], "Terminal")
         self.assertTrue(window["browserVisible"])

@@ -12,12 +12,33 @@ import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
 
+// Channel posts land in the bot's regular thread. An app request in that same
+// thread has a user trigger and no channel marker of its own.
+export async function freefallChannelThread(db: Pick<PrismaClient, "message">, threadId: string) {
+  return Boolean(
+    await db.message.findFirst({
+      where: { threadId, blocks: { array_contains: [{ kind: "channel_message" }] } },
+      select: { id: true },
+    }),
+  );
+}
+
+export async function answerKind(
+  tx: Prisma.TransactionClient,
+  run: Parameters<typeof actionKindForEffect>[0] & { thread: { id: string } },
+  effect: Parameters<typeof actionKindForEffect>[1],
+  site?: string,
+) {
+  const kind = actionKindForEffect(run, effect, site);
+  return kind && !(await freefallChannelThread(tx, run.thread.id)) ? kind : null;
+}
+
 /** Recheck the run too: pending cards may predate the private user-run restriction. */
 export function actionKindForEffect(
   run: {
     trigger: string;
     sourceMessage: { role: string } | null;
-    thread: { groupId: string | null };
+    thread: { groupId: string | null; externalConversationId?: string | null };
   },
   effect: {
     kind: string;
@@ -25,8 +46,7 @@ export function actionKindForEffect(
   },
   site?: string,
 ): SecondfireFreefallActionKind | null {
-  if (!freefallUserRun(run.trigger, run.sourceMessage?.role === "user", run.thread.groupId))
-    return null;
+  if (!freefallUserRun(run.trigger, run.sourceMessage?.role === "user", run.thread)) return null;
   const args = isRecord(effect.request) ? effect.request : undefined;
   if (freefallBrowserAction(effect.kind)) {
     const expected = freefallOrigin(
