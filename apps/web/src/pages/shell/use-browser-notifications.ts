@@ -13,6 +13,10 @@ import {
 import type { RakazoDesktop } from "../../lib/platform/desktop";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { macAppsSignalled } from "../../lib/platform/desktop-mac-apps";
+import {
+  hasComputerProposal,
+  proposalMessageId,
+} from "../../lib/platform/secondfire-proposal-notice"; // SECONDFIRE: command-lab
 import type { RpcClient } from "../../lib/query/rpc";
 import {
   isReadChangeKind,
@@ -65,7 +69,7 @@ type ChatAlertOptions = {
   /** A desktop notification's chat can belong to another Space than the shell's. */
   openChat: (
     chat: Pick<ChatAlert, "botId" | "groupId"> &
-      Partial<Pick<ChatAlert, "spaceId" | "externalConversationId">>,
+      Partial<Pick<ChatAlert, "spaceId" | "externalConversationId" | "messageId">>, // SECONDFIRE: command-lab
   ) => void;
   /** The signed-in person, whose own messages never notify them. */
   meId: string | undefined;
@@ -187,7 +191,7 @@ export function useBrowserNotifications(
           : `${alert.threadId}:${isOpen && playSound && alert.kind === "help" ? "ask" : alert.kind}`;
       try {
         const bot = botsRef.current.find((candidate) => candidate.id === alert.botId);
-        const icon = bot ? iconFor(bot, icons.current) : undefined;
+        const icon = bot && !alert.messageId ? iconFor(bot, icons.current) : undefined; // SECONDFIRE: command-lab
         const notification = new Notification(alert.title, {
           body: alert.body,
           ...(icon ? { icon } : {}),
@@ -296,7 +300,10 @@ export function useBrowserNotifications(
         permission: Notification.permission,
         notifiedEventIds: notifiedBrowserEvents.current,
         show: (title, body, tag) => {
-          const icon = iconFor(currentBot, icons.current);
+          // SECONDFIRE: command-lab
+          const icon = hasComputerProposal(pending.event.payload)
+            ? undefined
+            : iconFor(currentBot, icons.current);
           const notification = new Notification(title, {
             body,
             tag,
@@ -304,7 +311,11 @@ export function useBrowserNotifications(
             ...(desktopBridge() ? { silent: true } : {}),
           });
           openChatOnClick(notification, shown.current, () =>
-            openChatRef.current({ botId: pending.botId, groupId: pending.groupId }),
+            openChatRef.current({
+              botId: pending.botId,
+              groupId: pending.groupId,
+              messageId: proposalMessageId(pending.event.payload), // SECONDFIRE: command-lab
+            }),
           );
         },
       },

@@ -73,6 +73,10 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/adapters/src/runtime/pi/secondfire-freefall-replay.test.ts`
 - `infra/sandboxes/computer/test_secondfire_freefall.py` — Run `python3 -B -m unittest test_secondfire_freefall` from its directory.
 - `packages/koala-pilot/migrations/20270131030000_secondfire_freefall_sites/migration.sql`
+- `packages/adapters/src/runs/lifecycle/secondfire-proposal-notice.ts` — Route a generic notification to the committed proposal without sending the bot identity or any action details.
+- `packages/adapters/src/runs/lifecycle/secondfire-proposal-notice.test.ts`
+- `apps/web/src/lib/platform/secondfire-proposal-notice.ts` — Target the same message in an active thread and a browser alert.
+- `apps/web/src/lib/platform/secondfire-proposal-notice.test.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts` — Exercise approval replay and reject scoped clicks on changed, loading or unreadable pages.
 - `apps/api/src/computers/koala-command-preview.ts`
@@ -96,6 +100,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 ### Upstream hooks
 
+- `packages/contracts/src/threads/thread.ts`, `packages/adapters/src/runs/lifecycle/run-notifications.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts`, `apps/web/src/pages/shell/use-shell-navigation.ts` and `apps/desktop/src/main/system/desktop-push.ts` — Carry the message link to the authenticated thread. Existing phone routing accepts the same message identifier.
 - `packages/chat-ui/package.json` — Exposes the shared command preview state machine to web and mobile.
 - `packages/adapters/src/providers/computer/fake/fake-sandbox.ts` and `fake-screen.ts` in the same folder — Mark a manual session inside its sealed target and serve the opted-in fixture.
 - `packages/core/src/index.ts`, `packages/contracts/src/index.ts`, `packages/contracts/src/threads/message-blocks.ts`, `packages/db/src/index.ts`, `packages/db/src/threads/thread-ask.ts`, `packages/adapters/src/computers/screens/computer-control.ts`, `apps/api/src/computers/computer-control.ts`, `apps/api/src/computers/computer-status.ts`, `apps/api/src/threads/thread-snapshot.ts`, `packages/contracts/src/computers/computer.ts`, `packages/contracts/src/computers/computers-rpc.ts`, `packages/contracts/src/threads/events.ts`, `packages/db/src/threads/thread-takeover.ts`, `packages/testkit/src/product/authorization.test.ts` and `apps/api/src/routes/computer.ts` — Export the shared `cmd_` command-claim prefix and Freefall helpers and standing-rule persistence, save per-user per-bot standing rules on Always allow answers, declare `computerProposal` on ask blocks and `pendingProposal` on computer status, exclude `cmd_` claims from user control, status leases, provider screen revoke and `computer.takeover.released`, expose the provider-neutral capability, pending bot proposals and `freefallRules` RPCs on remote computers, declare the `computer.command.confirmed` audit event, and wire the confirmed `confirmCommand` RPC.

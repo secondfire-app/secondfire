@@ -4,6 +4,7 @@ import { chatSnoozed } from "@rakazo/core";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { NavigateFunction, NavigateOptions, To } from "react-router-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { withProposal } from "../../lib/platform/secondfire-proposal-notice"; // SECONDFIRE: command-lab
 import type { ShellOverlay } from "./shell-overlay-url";
 import {
   readShellOverlay,
@@ -83,11 +84,13 @@ export function useShellNavigation() {
 /** Where an alert opens: a team-chat conversation's own page, a group, or the bot's chat. */
 export function chatAlertRoute(
   alert: Pick<ChatAlert, "botId" | "groupId"> &
-    Partial<Pick<ChatAlert, "spaceId" | "externalConversationId">>,
+    Partial<Pick<ChatAlert, "spaceId" | "externalConversationId" | "messageId">>, // SECONDFIRE: command-lab
 ): string {
   if (alert.externalConversationId && alert.spaceId)
     return externalConversationAsksPath(alert.externalConversationId, alert.spaceId);
-  return alert.groupId ? `/app/g/${alert.groupId}` : `/app/${alert.botId}`;
+  // SECONDFIRE: command-lab
+  const path = alert.groupId ? `/app/g/${alert.groupId}` : `/app/${alert.botId}`;
+  return withProposal(path, alert.messageId);
 }
 
 /** The chat to land on: the first one in the list, so not a snoozed one while any other is listed. */

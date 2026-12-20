@@ -12,17 +12,20 @@ export async function koalaChatNotice(
   prisma: PrismaClient,
   message: NotificationMessage,
   recipients: string[],
+  privateProposal = false,
 ): Promise<(userId: string) => NotificationMessage> {
   if (!pilotEnabled() || !recipients.length) return () => message;
-  const restricted = await runAsSystem("check chat notice classification", async () =>
-    pilotRunHasRestrictedData(prisma, {
-      ...message,
-      history: await pilotThreadArtifactMessages(prisma, message.threadId),
-    }),
-  ).catch((error) => {
-    getLogger().error("chat notice classification", error);
-    return true;
-  });
+  const restricted =
+    privateProposal ||
+    (await runAsSystem("check chat notice classification", async () =>
+      pilotRunHasRestrictedData(prisma, {
+        ...message,
+        history: await pilotThreadArtifactMessages(prisma, message.threadId),
+      }),
+    ).catch((error) => {
+      getLogger().error("chat notice classification", error);
+      return true;
+    }));
   if (!restricted) return () => message;
   const generic = { ...message, title: "Chat update", body: "Open the chat to see the update." };
   const people = await runAsSystem("read locales for chat notices", () =>

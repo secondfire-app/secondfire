@@ -1002,6 +1002,7 @@ export async function pauseRunForInput(
       ? null
       : await createPendingSteeringRun(tx, input);
     return {
+      messageId: message.id, // SECONDFIRE: command-lab
       threadId: waitingEvent.threadId,
       seq: waitingEvent.seq,
       continuationRunId,
@@ -1018,5 +1019,10 @@ export async function pauseRunForInput(
     committed.firstResponseRunId,
   );
   await publishSpaceChange(realtime, input.spaceId, "runs");
-  return { continuationRunId: committed.continuationRunId };
+  // SECONDFIRE: command-lab
+  const proposal = input.blocks.some((block) => block.kind === "ask" && block.computerProposal);
+  return {
+    continuationRunId: committed.continuationRunId,
+    ...(proposal ? { messageId: committed.messageId } : {}),
+  };
 }

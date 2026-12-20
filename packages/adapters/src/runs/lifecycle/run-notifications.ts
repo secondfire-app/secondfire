@@ -26,6 +26,7 @@ import { notificationIdentity } from "../../notifications/notification-identity.
 import { messageBlocksText } from "../assembly/run-replies.prompt.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { koalaChatNotice } from "./koala-chat-notice.js"; // KOALA: data-levels
+import { proposalLink } from "./secondfire-proposal-notice.js"; // SECONDFIRE: command-lab
 
 /** Limits chat alert recipients to members who can view a restricted bot. */
 async function filterBotNotificationRecipients(
@@ -134,7 +135,7 @@ export async function notifyRun(
     sourceMessageId?: string | null;
   },
   message: NotificationMessage,
-  options: { retryOnFailure?: boolean } = {},
+  options: { retryOnFailure?: boolean; privateProposal?: boolean } = {}, // SECONDFIRE: command-lab
 ) {
   if (
     (!deps.notifications && !deps.events.publishChatAlert) ||
@@ -181,7 +182,8 @@ export async function notifyRun(
     message,
     groupId: notice.groupId,
     externalConversationId: notice.externalConversationId,
-    bot: notice.bot,
+    bot: options.privateProposal ? undefined : notice.bot, // SECONDFIRE: command-lab
+    privateProposal: options.privateProposal, // SECONDFIRE: command-lab
     retryOnFailure: options.retryOnFailure,
   });
 }
@@ -345,6 +347,7 @@ async function deliverChatNotice(
     externalConversationId?: string | null;
     bot?: { id: string; name: string; color: string; avatarSet: string };
     retryOnFailure?: boolean;
+    privateProposal?: boolean; // SECONDFIRE: command-lab
   },
 ) {
   const { spaceId, groupId, bot } = input;
@@ -366,7 +369,8 @@ async function deliverChatNotice(
         })
       : new Set<string>();
   const userIds = input.recipients.filter((userId) => !snoozing.has(userId));
-  const noticeFor = await koalaChatNotice(deps.prisma, message, userIds); // KOALA: data-levels
+  // SECONDFIRE: command-lab
+  const noticeFor = await koalaChatNotice(deps.prisma, message, userIds, input.privateProposal); // KOALA: data-levels
   const recipients = userIds.map((userId) => ({
     userId,
     alertPublishedAt: publishChatAlert(
@@ -475,6 +479,7 @@ export async function publishChatAlert(
       spaceId: run.spaceId,
       botId: message.botId,
       threadId: message.threadId,
+      ...proposalLink(message), // SECONDFIRE: command-lab
       ...notificationChat(message.kind, groupId, externalConversationId),
     });
     return startedAt;
