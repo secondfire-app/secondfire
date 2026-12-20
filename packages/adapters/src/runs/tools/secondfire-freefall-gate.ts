@@ -18,8 +18,8 @@ import {
 import {
   freefallChannelThread,
   hasFreefallAllowRule,
-  hasTemporaryGrant,
   organizationPolicyForSpace,
+  temporaryGrantApplies,
   temporaryTarget,
 } from "@rakazo/db";
 import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js";
@@ -117,7 +117,11 @@ export async function resolveFreefallGate(
   if (!target || (target === "browser" && ctx.computer.kind !== "docker")) return result;
   const { spaceId, userId, botId } = ctx.run;
   if (
-    await hasTemporaryGrant(ctx.deps.prisma, { spaceId, userId, botId, runId: ctx.runId }, target)
+    await temporaryGrantApplies(
+      ctx.deps.prisma,
+      { spaceId, userId, botId, runId: ctx.runId },
+      target,
+    )
   )
     return { active: false, matched: true, site: result.site };
   return { ...result, temporaryTarget: target };

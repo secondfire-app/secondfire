@@ -11,9 +11,9 @@ import {
   saveFreefallAllowRule,
 } from "./secondfire-freefall-rules.js";
 import {
-  hasTemporaryGrant,
   saveTemporaryGrant,
   stopTemporaryGrant,
+  temporaryGrantApplies,
   temporaryGrants,
 } from "./secondfire-freefall-temporary.js";
 
@@ -128,7 +128,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       });
       return run.id;
     });
-    const check = () => hasTemporaryGrant(db.prisma, { ...scope, runId }, target);
+    const check = () => temporaryGrantApplies(db.prisma, { ...scope, runId }, target);
     await runAsTenant({ spaceId: space1, userId: userA }, async () => {
       vi.stubEnv("SECONDFIRE_PILOT", "1");
       vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");

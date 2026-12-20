@@ -57,7 +57,11 @@ export async function saveTemporaryGrant(
   return true;
 }
 
-export async function hasTemporaryGrant(db: Pick<Tx, "$queryRaw">, scope: Scope, target: string) {
+export async function temporaryGrantApplies(
+  db: Pick<Tx, "$queryRaw">,
+  scope: Scope,
+  target: string,
+) {
   const rows = await db.$queryRaw<{ found: number }[]>`
     SELECT 1 AS found FROM secondfire_freefall_temporary g
     WHERE space_id=${scope.spaceId} AND user_id=${scope.userId} AND bot_id=${scope.botId}
