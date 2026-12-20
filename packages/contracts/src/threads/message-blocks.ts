@@ -164,6 +164,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     approvalEffectId: Id.optional(),
     temporaryTarget: z.string().optional(), // SECONDFIRE: command-lab
     computerProposal: z.literal(true).optional(), // SECONDFIRE: command-lab
+    engineExpiresAt: z.number().int().positive().optional(), // SECONDFIRE: freefall-engine
     outgoingDraft: OutgoingDraft.optional(),
     instructionUpdate: z
       .object({

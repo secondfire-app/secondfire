@@ -7,6 +7,7 @@ import type {
 import {
   activeBotProposal,
   commandPreview,
+  hasEngineCard, // SECONDFIRE: freefall-engine
   syncBotProposalSession,
   syncCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
@@ -17,6 +18,7 @@ import { Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import { useMobileTokens } from "../../lib/native/native";
 import { NativeActionButton } from "../native/native-action-button";
+import { SecondfireProposalCard } from "./secondfire-proposal-card"; // SECONDFIRE: freefall-engine
 
 function isReadOnlyScreenUrl(url: string | null): boolean {
   if (!url) return false;
@@ -134,6 +136,17 @@ export function MobileCommandPreview({
     };
   }, []);
 
+  // SECONDFIRE: freefall-engine
+  if (hasEngineCard(computer, botId))
+    return botProposalAllowed && onAnswerProposal ? (
+      <SecondfireProposalCard
+        botId={botId}
+        computer={computer}
+        hasControl={hasControl}
+        hidden={isControlScreenUrl(url)}
+        onAnswerProposal={onAnswerProposal}
+      />
+    ) : null;
   if (liveProposal || proposalStopped) {
     const answerProposal = (answer: ComputerProposalAnswer) => {
       if (!liveProposal || !onAnswerProposal || currentProposalSession.inFlight !== null) return;

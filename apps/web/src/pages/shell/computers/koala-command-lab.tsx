@@ -8,6 +8,7 @@ import type {
 import {
   activeBotProposal,
   commandPreview,
+  hasEngineCard, // SECONDFIRE: freefall-engine
   syncBotProposalSession,
   syncCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
@@ -19,7 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { Notice } from "../../../components/Notice";
 import { proxiedScreenCapability } from "../../../lib/computers/computer-screen";
 import { errorText } from "../../../lib/query/user-error";
-import { SecondfireProposalDetail } from "./secondfire-proposal-panel";
+import { SecondfireProposalDetail, SecondfireProposalPanel } from "./secondfire-proposal-panel";
 
 // This component has no reference to the frame, control request or input transport.
 export function CommandLab({
@@ -109,6 +110,18 @@ export function CommandLab({
     };
   }, []);
 
+  // SECONDFIRE: freefall-engine
+  if (hasEngineCard(computer, botId))
+    return botProposalAllowed &&
+      !hasControl &&
+      proxiedScreenCapability(url)?.policy !== "control" ? (
+      <SecondfireProposalPanel
+        botId={botId}
+        computer={computer}
+        computerOpen={false}
+        onAnswerProposal={onAnswerProposal}
+      />
+    ) : null;
   if (liveProposal || proposalStopped) {
     const answerProposal = (answer: ComputerProposalAnswer) => {
       if (!liveProposal || !onAnswerProposal || currentProposalSession.inFlight !== null) return;

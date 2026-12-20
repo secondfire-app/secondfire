@@ -65,6 +65,7 @@ vi.mock("../../../components/teach/TeachRecordingChrome", () => ({
 import { AskCard } from "../../../components/messages/AskCard";
 import { ComputerOverlay } from "./computer-overlay";
 import { ComputerPanel } from "./computer-panel";
+import { SecondfireProposalPanel } from "./secondfire-proposal-panel";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -135,6 +136,53 @@ afterEach(async () => {
 });
 
 describe("Secondfire Freefall proposal UI on web", () => {
+  it.each([true, false])(
+    "waits for the server after a single engine answer (received %s)",
+    async (received) => {
+      const onAnswerProposal = vi.fn(async () => {
+        if (!received) throw new Error("Disconnected");
+      });
+      const pendingProposal = {
+        ...proposalOne,
+        engineExpiresAt: Date.now() + 60_000,
+        detail:
+          "Officina Luna\nDocumento D14\nhttps://records.example.test\nPulsante «Apri scheda D14»",
+      };
+      const render = async (update: Partial<ComputerStatus>) => {
+        await act(async () =>
+          root.render(
+            <I18nProvider i18n={i18n}>
+              <SecondfireProposalPanel
+                botId={bot.id}
+                computer={makeComputer({ controlHolder: "bot", controlBotId: bot.id, ...update })}
+                computerOpen={false}
+                onAnswerProposal={onAnswerProposal}
+              />
+            </I18nProvider>,
+          ),
+        );
+      };
+      await render({ pendingProposal });
+      expect(container.textContent).toContain(pendingProposal.detail);
+      const button = container.querySelector<HTMLButtonElement>('[data-command-action="confirm"]')!;
+      await act(async () => {
+        button.click();
+        button.click();
+      });
+      await render({ pendingProposal });
+      expect(onAnswerProposal.mock.calls).toEqual([[pendingProposal, "allow"]]);
+      expect(container.querySelector("[data-command-action]")).toBeNull();
+      expect(container.textContent).toContain(
+        received ? "Verifica in corso" : "Risposta non verificata",
+      );
+      const text = "Scheda D14 di Officina Luna aperta e verificata.";
+      await render({
+        freefallStatus: { state: "verified", effectId: proposalOne.approvalEffectId, text },
+      });
+      expect(container.textContent).toBe(text);
+    },
+  );
+
   it("shows the bot proposal in ComputerOverlay even while the bot is working, supports Confirm/Stop, keeps Stop across frame renewals, and resets on bot switch", async () => {
     const onAnswerProposal = vi.fn(async () => undefined);
     const renderOverlay = async (

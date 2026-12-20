@@ -19,6 +19,7 @@ import {
   isSandboxPausedError,
   memberComputerFor,
   RemoteDiskAgentHomeStore,
+  readFreefallStatus, // SECONDFIRE: freefall-engine
   releaseComputerControlLease,
   releaseComputerExecutionLease,
   replaceComputer,
@@ -204,9 +205,9 @@ export async function computerStatus(
     bot.computer?.controlLeaseId &&
     status.controlHolder !== "user" &&
     !revokeOnResume(bot.computer);
-  return repairWork || otherBotControls || revokePending
-    ? { ...status, repairBlocked: true }
-    : status;
+  const current =
+    repairWork || otherBotControls || revokePending ? { ...status, repairBlocked: true } : status;
+  return readFreefallStatus(deps.prisma, current, actor); // SECONDFIRE: freefall-engine
 }
 
 /** Whether this person holds this bot's user control, so they may drive its screen. */

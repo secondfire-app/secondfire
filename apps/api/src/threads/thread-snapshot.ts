@@ -1,3 +1,4 @@
+import { readFreefallStatus } from "@rakazo/adapters"; // SECONDFIRE: freefall-engine
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
@@ -178,8 +179,8 @@ async function loadThreadSnapshot(
       },
       { timeout: 15_000, maxWait: 5_000 },
     );
-    return {
-      botId: target.botId,
+    const snapshot = {
+      botId: target.botId, // SECONDFIRE: freefall-engine
       threadId: target.threadId,
       cursor: core.last?.seq ?? -1,
       messages: messagesWithLiveEvents(core.messagePage.messages, core.liveEvents, core.activeRuns),
@@ -202,6 +203,13 @@ async function loadThreadSnapshot(
         viewerId,
       ),
     };
+    // SECONDFIRE: freefall-engine
+    snapshot.computer = await readFreefallStatus(deps.prisma, snapshot.computer, {
+      userId: viewerId,
+      spaceId: target.bot.spaceId,
+      threadId: target.threadId,
+    });
+    return snapshot;
   }
 
   const core = await deps.prisma.$transaction(

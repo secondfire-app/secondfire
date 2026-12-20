@@ -1,6 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import type { BotProposalSession } from "@rakazo/chat-ui/command-preview";
-import { activeBotProposal, syncBotProposalSession } from "@rakazo/chat-ui/command-preview";
+import {
+  activeBotProposal,
+  syncBotProposalSession,
+  useEngineCard,
+} from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
 import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
 import { useState } from "react";
@@ -29,11 +33,9 @@ export function SecondfireProposalCard({
   const { t } = useLingui();
   const tokens = useMobileTokens();
   const computerId = computer && computer.botId === botId ? (computer.computerId ?? null) : null;
-  const inControl =
-    hasControl ||
-    Boolean(computer && computer.botId === botId && computer.controlHolder !== "none");
-  const pendingProposal =
-    computer && computer.botId === botId ? computer.pendingProposal : undefined;
+  const engine = useEngineCard(computer, botId);
+  const inControl = hasControl || engine.blocked;
+  const pendingProposal = engine.proposal;
   const [session, setSession] = useState<BotProposalSession>(() => ({
     botId,
     computerId,
@@ -54,6 +56,16 @@ export function SecondfireProposalCard({
     if (detailExpanded) setDetailExpanded(false);
   }
   const allowed = !hidden && !inControl;
+  if (allowed && engine.text)
+    return (
+      <Text
+        accessibilityLiveRegion="polite"
+        testID="computer-engine-status"
+        style={{ marginTop: 14, color: tokens.foreground, fontSize: 15 }}
+      >
+        {engine.text}
+      </Text>
+    );
   const liveProposal = allowed ? activeBotProposal(pendingProposal, current) : undefined;
   const stopped = !liveProposal && allowed && current.stoppedProposalId !== null;
   if (!liveProposal && !stopped) return null;
@@ -66,6 +78,7 @@ export function SecondfireProposalCard({
 
   const submit = (answer: ComputerProposalAnswer) => {
     if (!liveProposal || current.inFlight !== null) return;
+    if (liveProposal.engineExpiresAt) return void engine.respond(answer, onAnswerProposal);
     setError(null);
     setSession({
       botId,

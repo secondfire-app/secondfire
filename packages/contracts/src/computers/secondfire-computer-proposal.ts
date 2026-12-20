@@ -29,8 +29,15 @@ export const ComputerProposalSchema = z.object({
   site: z.string().optional(),
   temporaryTarget: z.string().optional(),
   allowAlways: z.boolean().optional(),
+  engineExpiresAt: z.number().int().positive().optional(),
 });
 export type ComputerProposal = z.infer<typeof ComputerProposalSchema>;
+
+export const FreefallStatusSchema = z.object({
+  effectId: Id,
+  state: z.enum(["checking", "verified", "stopped", "uncertain"]),
+  text: z.string(),
+});
 
 const SecondfireFreefallAllowRuleSchema = z.object({
   botId: Id,

@@ -45,7 +45,9 @@ The official engine proposes a single, reversible document disclosure in an enro
 
 **Hooks.** The computer image stages the locked engine. The supervisor forwards a leased request on stdin to the page helper. The shared browser contract, tool gate, approval renderer and answer transaction carry one scoped proposal. A managed click never falls through to the ordinary browser executor. The desktop packager includes a private interpreter and the same engine. The device transport binds the window to the active pairing or local consent. An enrolled personal computer exposes only the bundled offline document. Sharing and each click require consent in that window. In desktop builds the screen-control refusal uses the embedded product name. Only macOS bundles must include the native Mac speech helper.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts`. The guide also covers the migrated database, offline Xvfb image and the isolated Electron window. Run `pnpm exec vitest run apps/desktop/src/main/freefall/access.test.ts apps/desktop/src/main/this-computer/host-computer.test.ts` for personal device checks.
+**Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. Only a verified server result can report success. The private WebSocket and image never reach the phone.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts`. The guide also covers the migrated database, offline Xvfb image and the isolated Electron window. Run `pnpm exec vitest run apps/desktop/src/main/freefall/access.test.ts apps/desktop/src/main/this-computer/host-computer.test.ts` for personal device checks and `pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx` for cards and results.
 
 ### Koala files
 
@@ -58,6 +60,7 @@ The official engine proposes a single, reversible document disclosure in an enro
 - `apps/desktop/src/main/freefall/access.ts`
 - `apps/desktop/src/main/freefall/protocol.ts`
 - `apps/desktop/src/main/freefall/window.ts`
+- `apps/mobile/lib/computers/secondfire-engine-cases.ts`
 - `docs/secondfire-freefall.md`
 - `infra/sandboxes/computer/secondfire-freefall/bridge.py`
 - `infra/sandboxes/computer/secondfire-freefall/page_host.py`
@@ -72,6 +75,8 @@ The official engine proposes a single, reversible document disclosure in an enro
 - `packages/adapters/src/runs/tools/freefall/personal.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.prompt.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.ts`
+- `packages/adapters/src/runs/tools/freefall/status.ts`
+- `packages/chat-ui/src/secondfire-engine-card.ts`
 - `packages/contracts/src/computers/secondfire-engine.ts`
 
 ## `command-lab` — Computer command preview

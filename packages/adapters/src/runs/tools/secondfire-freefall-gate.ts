@@ -336,6 +336,7 @@ export function buildFreefallProposalAskBlock(
     kind: "ask",
     approvalEffectId: effectId,
     computerProposal: true,
+    ...(card?.engine ? { engineExpiresAt: card.engine.expiresAt } : {}),
     ...(allowAlways && card?.temporaryTarget ? { temporaryTarget: card.temporaryTarget } : {}),
     ...(allowAlways && card?.site ? { site: card.site } : {}),
     text: described.title,

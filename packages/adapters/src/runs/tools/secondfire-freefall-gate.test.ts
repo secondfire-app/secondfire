@@ -3,7 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ActionApprovalRule, FreefallBrowserCommand, MessageBlock } from "@rakazo/contracts";
+import type {
+  ActionApprovalRule,
+  ComputerStatus,
+  FreefallBrowserCommand,
+  MessageBlock,
+} from "@rakazo/contracts";
 import {
   meetingTranscriptMessage,
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
@@ -24,6 +29,7 @@ import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
 import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
+import { readFreefallStatus } from "./freefall/status.js";
 import { applyTool } from "./run-tools.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
 import { historyReadRecorder, seedFreefallReads } from "./secondfire-freefall-history.js";
@@ -899,6 +905,104 @@ describe("Managed Freefall browser sessions", () => {
     expect(deadline).toBeLessThanOrEqual(Date.now() + 60_010);
     expect(await h.resume()).toMatchObject({ verified: true });
     expect(h.actions.map((a) => a.permission)).toEqual(["preview", "once"]);
+  });
+
+  it("reports the real stored outcome only to this operator, bot, company and computer", async () => {
+    const h = managed("confirm");
+    await h.open();
+    const message = h.pausedMessages[0]!;
+    const block = message.blocks[0]!;
+    if (block.kind !== "ask" || !block.approvalEffectId || !block.engineExpiresAt)
+      throw new Error("Missing proposal");
+    const row = h.effects.get(block.approvalEffectId)!;
+    const query = vi.fn(async () => ({
+      ...row,
+      run: { status: row.status === "intended" ? "waiting_input" : "running" },
+    }));
+    const db = { externalEffect: { findFirst: query } } as unknown as Parameters<
+      typeof readFreefallStatus
+    >[0];
+    const status: ComputerStatus = {
+      botId: target.botId,
+      computerId: "comp-1",
+      mode: "team",
+      kind: "docker",
+      state: "running",
+      controlHolder: "bot",
+      controlBotId: target.botId,
+      busyBotName: "Ada",
+      takeoverRequested: false,
+      screenWidth: 1024,
+      screenHeight: 768,
+      screenAvailable: true,
+      terminalAvailable: false,
+      homeRevision: null,
+      canUpdate: false,
+      pendingProposal: {
+        runId: row.runId,
+        threadId: message.threadId,
+        messageId: message.id,
+        approvalEffectId: row.id,
+        text: block.text,
+        detail: block.detail,
+        engineExpiresAt: block.engineExpiresAt,
+      },
+    };
+    const owner = { spaceId: target.spaceId, userId: target.userId };
+    for (const viewer of [
+      { ...owner, userId: "other" },
+      { ...owner, spaceId: "other" },
+      { ...owner, threadId: "other" },
+    ]) {
+      expect((await readFreefallStatus(db, status, viewer)).pendingProposal).toBeUndefined();
+    }
+    expect(query).not.toHaveBeenCalled();
+    for (const fields of [
+      { detail: "Officina Sole" },
+      { allowAlways: true, site: target.site },
+      { temporaryTarget: target.site },
+      { site: "https://other.example.test" },
+    ]) {
+      const altered = { ...status, pendingProposal: { ...status.pendingProposal!, ...fields } };
+      expect((await readFreefallStatus(db, altered, owner)).pendingProposal).toBeUndefined();
+    }
+    expect((await readFreefallStatus(db, status, owner)).pendingProposal).toEqual(
+      status.pendingProposal,
+    );
+    expect(query).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: row.id,
+          runId: row.runId,
+          spaceId: target.spaceId,
+          run: { ...owner, botId: target.botId, threadId: message.threadId },
+          request: { path: ["freefallEngine", "computerId"], equals: "comp-1" },
+        }),
+      }),
+    );
+    expect(
+      (await readFreefallStatus(db, status, owner, block.engineExpiresAt)).freefallStatus?.state,
+    ).toBe("stopped");
+    await h.resume();
+    const finished = await readFreefallStatus(db, status, owner);
+    expect(finished.pendingProposal).toBeUndefined();
+    expect(finished.freefallStatus).toMatchObject({
+      state: "verified",
+      text: expect.stringContaining("D14"),
+    });
+    expect(
+      (await readFreefallStatus(db, { ...status, computerId: "other" }, owner)).freefallStatus,
+    ).toBeUndefined();
+    row.result = { ok: true, verified: true, completed: 1, record: "D32" };
+    expect((await readFreefallStatus(db, status, owner)).freefallStatus?.state).toBe("uncertain");
+    row.status = "approved";
+    expect((await readFreefallStatus(db, status, owner)).freefallStatus?.state).toBe("checking");
+    row.status = "denied";
+    expect((await readFreefallStatus(db, status, owner)).freefallStatus?.state).toBe("stopped");
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+      { ...target, company: "Officina Sole" },
+    ]);
+    expect((await readFreefallStatus(db, status, owner)).freefallStatus).toBeUndefined();
   });
 
   it.each(["permanent", "temporary"])(

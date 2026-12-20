@@ -41,6 +41,14 @@ La finestra **Secondfire Demo** è un documento locale del pacchetto. Il sito ri
 3. Controllare sul computer il bot, il destinatario e la ditta prima di scegliere **Condividi una volta**. L'immagine del pulsante resta sul computer. Per agire serve anche **Conferma** nella finestra, entro un minuto. I permessi del computer del bot e le risposte dal telefono non valgono come consenso locale.
 4. **Stop**, Esc, chiusura, perdita del fuoco, revoca o disconnessione interrompono la condivisione. Prima della conferma non parte alcun clic. Dopo il clic, se si perde il riscontro, controllare a mano. Un'altra apertura richiede un nuovo lavoro.
 
+## Telefono e browser
+
+Aprire **Computer** in Secondfire con la persona e il bot della prova. Il telefono usa il normale collegamento a Secondfire. Non si installano programmi sul telefono e non si apre una porta per Freefall.
+
+1. Verificare che compaiano ditta, documento, sito e pulsante anche a schermo intero. Se manca un dato o la finestra è cambiata, scegliere **Stop**. L'azione in attesa non parte.
+2. **Conferma** vale per il gesto mostrato. Quando Freefall richiede una conferma esplicita, le autorizzazioni temporanee e **Consenti sempre** non sono disponibili. Le azioni sul computer personale richiedono comunque il consenso locale.
+3. Dopo la risposta, attendere la verifica di Secondfire. La conferma inviata non dimostra l'apertura della scheda. Se manca la risposta, controllare la chat. Se l'esito resta incerto, controllare il documento sul computer prima di avviare un nuovo lavoro.
+
 ## Prove ripetibili
 
 ### Computer del bot
@@ -61,6 +69,14 @@ La prova usa Chromium, X11, XInput2 e AT-SPI. Il server locale mostra un documen
 ```sh
 pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts
 VERIFY_DATABASE=1 pnpm exec vitest run packages/db/src/computers/secondfire-freefall-rules.postgres.test.ts
+```
+
+### Telefono e browser
+
+Le prove dei componenti simulano una proposta valida, una scaduta, il doppio tocco, il rifiuto a schermo intero e la ricezione del risultato. Verificano anche il passaggio del controllo a un'altra persona o a un altro bot.
+
+```sh
+pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx apps/api/src/computers/secondfire-pending-proposal.test.ts packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts
 ```
 
 ### Finestra personale

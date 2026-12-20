@@ -21,12 +21,13 @@ import type { ToolRequest } from "../run-tool-request.js";
 import { enrollment } from "./enrollment.js";
 import { ENGINE_STOPPED, ENGINE_UNCERTAIN } from "./secondfire-engine.prompt.js";
 
-const Plan = FreefallTargetSchema.extend({
+export const EnginePlanSchema = FreefallTargetSchema.extend({
   ...FreefallProposalSchema.shape,
   expiresAt: z.number().int().positive(),
+  computerId: z.string().min(1),
   binding: z.string().regex(/^[0-9a-f]{64}$/),
 });
-export type EnginePlan = z.infer<typeof Plan>;
+export type EnginePlan = z.infer<typeof EnginePlanSchema>;
 type Target = z.infer<typeof FreefallTargetSchema>;
 
 function refused() {
@@ -167,7 +168,7 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
   const replay =
     name === "browser_act" && request.approvedEffectKey && request.nextApprovedTool === name;
   if (name === "browser_act" && "freefallEngine" in args) {
-    const saved = Plan.safeParse(args.freefallEngine);
+    const saved = EnginePlanSchema.safeParse(args.freefallEngine);
     if (!replay || !saved.success || !enrolled || !isFreefallEnabled()) return refused();
     // Never regenerate a proposal on replay, even if the screen now offers a similar button.
     return { engine: saved.data };
@@ -224,7 +225,15 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
       return refused();
     const expiresAt =
       started + (proposed.data.verdict === "confirm" ? 60_000 : SECONDFIRE_FREEFALL_EXPIRY_MS);
-    return { engine: { ...target, ...proposed.data, expiresAt, binding: scope } };
+    return {
+      engine: {
+        ...target,
+        ...proposed.data,
+        expiresAt,
+        binding: scope,
+        computerId: ctx.computer.stored.id,
+      },
+    };
   } catch {
     ctx.context.signal.throwIfAborted();
     return refused();
@@ -262,7 +271,7 @@ export async function executeEngine(
     !("freefallEngine" in call.args)
   )
     return;
-  const parsed = Plan.safeParse(saved?.freefallEngine);
+  const parsed = EnginePlanSchema.safeParse(saved?.freefallEngine);
   if (
     !parsed.success ||
     !effect ||
@@ -274,11 +283,12 @@ export async function executeEngine(
   )
     return stopped();
   const plan = parsed.data;
-  const { site, company, label, ref, binding: scope, ...proposal } = plan;
+  const { site, company, label, ref, computerId, binding: scope, ...proposal } = plan;
   const target = { site, company, label, ref };
   const once = call.claimedFrom === "approved" && call.claimedEffect;
   if (
     site !== saved?.freefallSite ||
+    computerId !== ctx.computer.stored.id ||
     ref !== singleButton(call.args) ||
     proposal.expiresAt <= Date.now() ||
     (!once &&
