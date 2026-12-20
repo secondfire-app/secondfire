@@ -26,6 +26,8 @@ import { markReadOutsideContent } from "../assembly/run-context.js";
 import { applyTool } from "./run-tools.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
 import { historyReadRecorder, seedFreefallReads } from "./secondfire-freefall-history.js";
+import { freefallSettleMs } from "./secondfire-freefall-speed.js";
+import { freefallWorkInstruction } from "./secondfire-freefall-speed.prompt.js";
 
 const ENV_KEYS = ["SECONDFIRE_PILOT", "SECONDFIRE_COMPUTER_LAB"] as const;
 
@@ -662,6 +664,50 @@ it.each(["local", "web", "other"] as const)(
 );
 
 describe("Freefall real-bot computer action proposals", () => {
+  it("only credits a final wait against implicit settling on a Freefall computer", () => {
+    const wait = { kind: "wait", ms: 200 };
+    createHarness({ freefall: false });
+    expect(freefallSettleMs([wait], undefined, 350)).toBe(350);
+    expect(freefallWorkInstruction([{ name: "shell" }])).toBe("");
+    createHarness();
+    expect(freefallWorkInstruction([{ name: "read_file" }])).toBe("");
+    expect(freefallWorkInstruction([{ name: "shell" }])).not.toBe("");
+    expect(freefallSettleMs([wait], undefined, 350)).toBe(150);
+    expect(freefallSettleMs([{ ...wait, ms: 600 }], undefined, 350)).toBe(0);
+    expect(freefallSettleMs([wait], 500, 500)).toBe(500);
+    expect(freefallSettleMs([wait, { kind: "key" }], undefined, 350)).toBe(350);
+  });
+
+  it("retains read provenance without repeated updates and checks policy afresh for every action", async () => {
+    const h = createHarness();
+    const ctx = h.makeCtx();
+    for (const tool of ["web_fetch", "web_fetch", "read_email", "web_fetch", "read_email"])
+      await markReadOutsideContent(ctx, {}, { tool, ownComputer: false });
+    expect(h.prisma.$executeRaw).toHaveBeenCalledTimes(2);
+    h.freefallRules.add("space-1:user-1:bot-1:shell:");
+    expect(await resolveFreefallGate(ctx, "shell", {}, false)).toMatchObject({ matched: true });
+    expect(h.prisma.space.findUniqueOrThrow).toHaveBeenCalledOnce();
+    h.setAllowPermanentApprovals(false);
+    expect(await resolveFreefallGate(ctx, "shell", {}, false)).toMatchObject({
+      allowAlways: false,
+    });
+  });
+
+  it("times the gate and execution without command data or identifiers", async () => {
+    const h = createHarness();
+    const writes = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    try {
+      h.freefallRules.add("space-1:user-1:bot-1:shell:");
+      await applyTool(h.makeCtx(), "shell", { command: "echo private" }, "private-call");
+      expect(writes.mock.calls.map(([line]) => JSON.parse(String(line)))).toEqual([
+        { category: "freefall.gate.shell", durationMs: expect.any(Number) },
+        { category: "freefall.execute.shell", durationMs: expect.any(Number) },
+      ]);
+    } finally {
+      writes.mockRestore();
+    }
+  });
+
   it("proposes before executing, runs only the confirmed action, and re-proposes the next action with element labels", async () => {
     const h = createHarness({ freefall: true, approvalMode: "never" });
     const ctx1 = h.makeCtx();
