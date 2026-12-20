@@ -1,0 +1,10 @@
+---
+interface Props {
+  agent: number;
+  size?: number;
+}
+const { agent, size = 22 } = Astro.props;
+---
+<svg class="i av" aria-hidden="true" width={size} height={size} viewBox="0 0 32 32">
+  <use href={`#av-${agent}`} />
+</svg>

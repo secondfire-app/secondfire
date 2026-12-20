@@ -1,81 +1,94 @@
 ---
 import Layout from "./Layout.astro";
-import { type Language, page } from "./copy";
+import { type Language, localize, page } from "./copy";
 import { pricing } from "./pricing";
+import Call from "./shared/Call.astro";
+import Icon from "./shared/Icon.astro";
+import Questions from "./shared/Questions.astro";
+import Estimate from "./Estimate.astro";
+import "./shared/secondary.css";
+import "./plans.css";
 
 interface Props { language: Language }
 const { language } = Astro.props;
-const copy = pricing[language];
+const t = localize(language);
+const { questions, plans } = pricing(language);
+const home = t("/", "/en/");
+const compare = page[language].compare;
 ---
 <Layout language={language} current="pricing">
-  <div class="wrap pricing" id="pricing" tabindex="-1">
-    <p class="eyebrow">{page[language].sections.pricing.label}</p>
-    <h1>{copy.heading}</h1>
-    <p class="lead">{copy.intro}</p>
-    <div class="options">
-      {copy.options.map(option => (
-        <section>
-          <h2>{option.title}</h2>
-          <p>{option.need}</p>
-          <dl>
-            {option.details.map((detail, index) => (
+  <div id="prezzi">
+    <div class="wrap">
+      <section class="pricehero tint">
+        <div>
+          <b>{page[language].sections.pricing.label}</b>
+          <h1>{t("Oggi la demo.", "Try it today.")}<br /><span>{t("Il servizio è in prova.", "The service is in testing.")}</span></h1>
+          <p class="lead">
+            <strong>{t("Prova gratis.", "Try it free.")}</strong>{" "}
+            {t("I prezzi di Secondfire sono ancora da definire.", "Service pricing is still to be confirmed.")}
+          </p>
+        </div>
+        <div>
+          <span>{t("Stiamo valutando tre modalità di installazione.", "We’re considering three ways to run Secondfire.")}</span>
+          <a href="#savings">{compare}<Icon name="arrow" size={16} /></a>
+        </div>
+      </section>
+      <section class="plans" id="prezzi-piani">
+        <div id="prezzi-demo">
+          <div class="planhead">
+            <h3>Demo</h3>
+            <span>{t("Su questo sito", "On this site")}</span>
+            <div class="price"><sup>€</sup>0</div>
+            <small>{t("Senza account o carta", "No account or card")}</small>
+            <div class="points">
+              <span><Icon name="blocks" size={17} />{t("6 pratiche", "6 cases")}</span>
+              <span><Icon name="people" size={17} />{t("3 agenti", "3 agents")}</span>
+            </div>
+            <a class="loz ghost" href={home + "#demo"}><Icon name="play" size={16} />{t("Prova la demo", "Try the demo")}</a>
+          </div>
+          <div class="planbody">
+            <div>
+              <h4>{plans[0][0]}</h4>
+              {plans[0][1].map(point => <span><Icon name="tick" size={13} />{point}</span>)}
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="planhead">
+            <h3>Secondfire</h3>
+            <span>{t("Per la tua azienda", "For your business")}</span>
+            <div class="price"><b>{t("Da definire", "To be set")}</b></div>
+            <small>{t("Il servizio non è ancora in vendita", "The service is not on sale yet")}</small>
+            <div class="points">
+              <span><Icon name="cloud" size={17} />{t("3 modalità allo studio", "3 options under review")}</span>
+              <span><Icon name="chip" size={17} />{t("Costi dei modelli a parte", "Model usage priced separately")}</span>
+            </div>
+            <div class="costbutton">
+              <a class="loz white" href="#savings"><Icon name="calculator" size={16} />{compare}</a>
+              <span>{t("Prova una stima annua con importi di esempio.", "Try an annual estimate with sample figures.")}</span>
+            </div>
+          </div>
+          <div class="planbody">
+            {[[plans[1]], [plans[2], plans[3]]].map(column => (
               <div>
-                <dt>{copy.labels[index]}</dt>
-                <dd>{detail}</dd>
+                {column.map(([heading, points]) => (
+                  <div>
+                    <h4>{heading}</h4>
+                    {points.map(point => <span><Icon name="tick" size={13} />{point}</span>)}
+                  </div>
+                ))}
               </div>
             ))}
-          </dl>
-        </section>
-      ))}
+          </div>
+        </div>
+      </section>
+      <div class="planremark">
+        <span>{t("Sono ipotesi di gestione. Condizioni e assistenza sono da confermare.", "These are proposed options. Terms and support have yet to be confirmed.")}</span>
+        <a href="#prezzi-faq">{t("Domande sui costi", "Pricing questions")}<Icon name="arrow" size={14} /></a>
+      </div>
     </div>
-    <section class="extras">
-      <h2>{copy.extra}</h2>
-      <div><h3>{copy.setup}</h3><p>{copy.setupDetail}</p></div>
-      <div><h3>{copy.models}</h3><p>{copy.modelsDetail}</p></div>
-    </section>
-    <aside>
-      <p>{copy.scenario}</p>
-      <a href={(language === "it" ? "/" : "/en/") + "#savings"}>{copy.link}</a>
-    </aside>
+    <Estimate language={language} />
+    <Questions language={language} entries={questions} costs />
+    <Call language={language} home={home} />
   </div>
 </Layout>
-<style>
-  .pricing { padding-block: clamp(32px, 4vw, 64px); }
-  p:not(.eyebrow), dd { color: var(--copy); line-height: 1.5; text-wrap: pretty; }
-  .lead { max-width: 70ch; margin-top: 16px; font-size: 18px; }
-  .options, .extras {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-    margin-top: 36px;
-  }
-  .options section, dl {
-    display: grid;
-    grid-template-rows: subgrid;
-  }
-  .options section {
-    grid-row: span 6;
-    padding: clamp(18px, 2vw, 32px);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-  }
-  dl { grid-row: span 4; }
-  dl div { border-top: 1px solid var(--line); padding-top: 14px; }
-  h2 { font-size: clamp(26px, 2.15vw, 34px); text-wrap: balance; }
-  h3, dt { font-weight: 600; margin-bottom: 5px; }
-  .extras { column-gap: 4%; }
-  aside {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 36px;
-    border-top: 1px solid var(--line);
-    padding-top: 24px;
-  }
-  aside a { color: var(--deep); text-decoration: underline; text-underline-offset: 4px; }
-  @media (max-width: 900px) {
-    .options, .extras { grid-template-columns: 1fr; }
-  }
-</style>

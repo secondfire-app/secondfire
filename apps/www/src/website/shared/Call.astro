@@ -1,0 +1,14 @@
+---
+import { type Language, localize } from "../copy";
+import Actions from "./Actions.astro";
+interface Props { language: Language; home?: string }
+const { language, home } = Astro.props;
+const t = localize(language);
+---
+<section class="call" id="prova">
+  <div class="wrap reveal">
+    <h2>{t("Prova Secondfire.", "Try Secondfire.")}</h2>
+    <p class="lead">{t("Una pratica completa, con dati di fantasia.", "Work through a case with fictional records.")}</p>
+    <Actions language={language} home={home} />
+  </div>
+</section>

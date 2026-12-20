@@ -1,0 +1,29 @@
+.split { display: grid; grid-template-columns: minmax(0, 0.91fr) minmax(0, 1fr); gap: 5%; align-items: center; }
+.explanation h2 { font-size: clamp(40px, 4vw, 62px); text-wrap: balance; }
+.explanation > p:not(.eyebrow) {
+  margin-top: 20px;
+  max-width: 510px;
+  font-size: clamp(16px, 1.24vw, 19px);
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  color: var(--copy);
+  text-wrap: pretty;
+}
+.eyebrow {
+  margin-bottom: 22px;
+  color: var(--deep);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.secondary { --space: clamp(72px, 8vw, 122px); background: #191919; }
+.secondary main { background: radial-gradient(ellipse 75% 370px at 50% 0, #4040527a, transparent); }
+.secondary h1 { font-size: clamp(46px, 5vw, 76px); }
+@media (max-width: 860px) {
+  .split { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .eyebrow { font-size: 12px; margin-bottom: 14px; }
+  .explanation h2 { font-size: clamp(35px, 8vw, 46px); }
+  .explanation > p:not(.eyebrow) { margin-top: 15px; }
+}

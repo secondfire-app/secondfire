@@ -41,6 +41,8 @@ const bootstrap = "<script>(" + register.toString() + ")(" + sources + ");</scri
 const pages = {
   "/": "index.html",
   "/en/": "en.html",
+  "/guida/": "guida.html",
+  "/en/guide/": "guide.html",
   "/prezzi/": "prezzi.html",
   "/en/pricing/": "pricing.html",
   "/download/": "download.html",
@@ -49,8 +51,8 @@ const pages = {
 
 function preview(route) {
   const html = readFileSync(join(build, route, "index.html"), "utf8")
-    .replace(/href="(\/[^"#]*)(#[^"]*)?"/g, (match, route, hash = "") =>
-      pages[route] ? `href="./${pages[route]}${hash}"` : match,
+    .replace(/(href|action)="(\/[^"#]*)(#[^"]*)?"/g, (match, attr, route, hash = "") =>
+      pages[route] ? `${attr}="./${pages[route]}${hash}"` : match,
     )
     .replace(/<link[^>]*rel="preload"[^>]*as="font"[^>]*>/g, "")
     .replace(/<link rel="stylesheet" href="(\/_astro\/[^"]+\.css)">/g, (_, path) => {
@@ -61,12 +63,13 @@ function preview(route) {
       '<script type="module">import "@sf/' + name + '";</script>',
     )
     .replace(/"\/_astro\/([^"]+\.js)"/g, (_, name) => JSON.stringify("@sf/" + name))
+    .replace(/src="(\/_astro\/[^"]+\.webp)"/g, (_, file) => 'src="' + asset(file) + '"')
     .replace(/"(\/secondfire\/[^"]+)"/g, (_, path) => JSON.stringify(asset(path)));
-  const home = route === "/" || route === "/en/";
-  if ((home && !html.includes('component-url="@sf/')) || /(?:href|src|srcset)="\//.test(html)) {
+  const guide = route === "/guida/" || route === "/en/guide/";
+  if ((guide && !html.includes('component-url="@sf/')) || /(?:href|src|srcset|action)="\//.test(html)) {
     throw new Error("Expected self-contained Secondfire pages. Check the static build.");
   }
-  return html.includes("component-url=") ? html.replace("</head>", () => bootstrap + "</head>") : html;
+  return html.includes('"@sf/') ? html.replace("</head>", () => bootstrap + "</head>") : html;
 }
 
 mkdirSync(output, { recursive: true });

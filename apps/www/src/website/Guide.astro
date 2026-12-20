@@ -1,0 +1,29 @@
+---
+import Layout from "./Layout.astro";
+import { type Language, localize, page } from "./copy";
+import { Demo } from "./demo/Demo";
+import ClosingAction from "./ClosingAction.astro";
+import "./shared/secondary.css";
+import "./website.css";
+
+interface Props { language: Language }
+const { language } = Astro.props;
+const copy = page[language];
+const t = localize(language);
+---
+<Layout language={language} current="guide">
+  <div class="wrap guide-heading">
+    <p class="eyebrow">{copy.sections.guide.label}</p>
+    <h1>{t("Dagli un incarico.", "Assign a task.")}</h1>
+    <p class="lead">{copy.disclosure}</p>
+  </div>
+  <Demo client:load language={language} />
+  <section class="origin wrap" id="story" aria-labelledby="meaning">
+    <div class="explanation">
+      <p class="eyebrow">{copy.why}</p>
+      <h2 id="meaning">{copy.story}</h2>
+      <p>{copy.meaning}</p>
+    </div>
+    <ClosingAction language={language} />
+  </section>
+</Layout>

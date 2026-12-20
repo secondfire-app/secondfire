@@ -1,0 +1,24 @@
+---
+interface Props {
+  name?: string;
+  caption?: string;
+  color: number;
+}
+const { name, caption, color } = Astro.props;
+---
+<span class:list={["pointer", `cursor${color}`, { short: !name }]} aria-hidden="true">
+  <svg width="37" height="37" viewBox="-1 -1 36 36">
+    <path
+      d="M2 7Q0-1 8 2L30 11Q37 14 28 18L22 20Q20 21 19 24L16 30Q12 37 10 29Z"
+      stroke="#fff"
+      stroke-width="1.5"
+      stroke-linejoin="round"
+      fill="currentColor"
+    />
+  </svg>
+  {name && (
+    <span>
+      <b>{name}</b> {caption}
+    </span>
+  )}
+</span>

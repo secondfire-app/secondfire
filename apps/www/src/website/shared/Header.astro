@@ -1,0 +1,110 @@
+---
+import { type Language, localize, page } from "../copy";
+import { content } from "./content";
+import Icon from "./Icon.astro";
+import Wordmark from "./Wordmark.astro";
+
+interface Props {
+  language: Language;
+  current?: keyof typeof page.it.sections;
+  alternate: string;
+}
+
+const { language, current, alternate } = Astro.props;
+const t = localize(language);
+const { sections, menu } = page[language];
+const home = current ? t("/", "/en/") : "";
+const { updates, tools } = content(language);
+const latest = updates[0];
+const resources = [
+  ["bulb", 6, t("Esempi", "Examples"), t("Decidi su una pratica", "Make a decision"), home + "#demo"],
+  ["books", 1, sections.guide.label, t("Dagli un incarico", "Assign a task"), sections.guide.path],
+  ["safe", 5, t("Permessi", "Permissions"), t("Controlla gli accessi", "Control access"), home + "#domanda-6"],
+  ["again", 7, t("Novità", "Updates"), t("Gli ultimi passi", "Recent changes"), home + "#novita"],
+  ["team", 8, t("Squadra", "Team"), t("Cosa fanno gli agenti", "What agents do"), home + "#funzioni"],
+  ["monitor", 2, sections.downloads.label, t("Versioni in prova interna", "Apps in internal testing"), sections.downloads.path],
+] as const;
+const languageLabel = t("English", "Italiano");
+const target = t("en", "it");
+const toolLabel = t("Strumenti", "Tools");
+const resourceLabel = t("Risorse", "Resources");
+const currentPath = current && sections[current].path;
+---
+<header class="mast">
+  <nav class="wrap" aria-label={menu}>
+    <Wordmark href={home || "#inizio"} />
+    <div class="left">
+      <a href={home + "#decisioni"}>{t("Prodotto", "Product")}</a>
+      <a href={sections.guide.path} data-guide aria-current={current === "guide" ? "page" : undefined}>{sections.guide.label}</a>
+      <button aria-expanded="false" aria-controls="res" data-menu="res">{resourceLabel}<Icon name="down" size={12} /></button>
+    </div>
+    <div class="right">
+      <button aria-expanded="false" aria-controls="tools" data-menu="tools">{toolLabel}<Icon name="down" size={12} /></button>
+      <a href={sections.pricing.path} data-pricing aria-current={current === "pricing" ? "page" : undefined}>{sections.pricing.label}</a>
+      <a href={alternate} class="language" lang={target} aria-label={languageLabel}><Icon name="globe" size={15} />{target.toUpperCase()}</a>
+      <a class="loz white" href={home + "#demo"}><Icon name="play" size={16} />{t("Prova ora", "Try demo")}</a>
+    </div>
+    <button class="toggle" aria-expanded="false" aria-controls="mobile-menu" data-menu="mobile-menu" aria-label="Menu">
+      <Icon name="menu" size={24} /><Icon name="close" size={24} />
+    </button>
+    <div id="res" class="dropdown" hidden>
+      <div>
+        {resources.map(([icon, color, label, detail, href]) => (
+          <a href={href} aria-current={currentPath === href ? "page" : undefined}>
+            <span class={`gem c${color}`}><Icon name={icon} size={20} /></span>
+            <span><b>{label}</b><small>{detail}</small></span>
+          </a>
+        ))}
+      </div>
+      <a class="promo tint" href={home + latest.href}>
+        <strong>{t("NOVITÀ", "LATEST")}</strong><b>{latest.title}</b><span>{latest.date}</span>
+      </a>
+    </div>
+    <div id="tools" class="dropdown" hidden>
+      <div>
+        {tools.map(({ icon, title, label, href }, i) => (
+          <a href={home + href} data-tool={current ? undefined : i}>
+            <span class={`gem c${i}`}><Icon name={icon} size={20} /></span>
+            <span><b>{title}</b><small>{label}</small></span>
+          </a>
+        ))}
+      </div>
+      <p>{t("Attività di esempio. Servono permessi e connessioni compatibili.", "Sample tasks. Permissions and compatible connections required.")}
+        <a href={home + "#funzioni"}>{t("Scopri", "Explore")}<Icon name="arrow" size={13} /></a>
+      </p>
+    </div>
+    <div id="mobile-menu" hidden>
+      <div>
+        <h3>{toolLabel}</h3>
+        <div class="mobileicons">
+          {tools.map(({ icon, title, href }, i) => (
+            <a href={home + href} data-tool={current ? undefined : i} aria-label={title}>
+              <span class={`gem c${i}`}><Icon name={icon} size={17} /></span>
+            </a>
+          ))}
+        </div>
+        <a href={home + "#funzioni"}>{t("Tutti gli strumenti", "All tools")}</a>
+        <h3>{resourceLabel}</h3>
+        {resources.slice(2).map(([, , label, , href]) => <a href={href} aria-current={currentPath === href ? "page" : undefined}>{label}</a>)}
+      </div>
+      <div class="mobileend">
+        <div>
+          <a href={home + "#decisioni"}>{t("Prodotto", "Product")}</a>
+          <a href={sections.guide.path} data-guide aria-current={current === "guide" ? "page" : undefined}>{sections.guide.label}</a>
+          <a href={sections.pricing.path} data-pricing aria-current={current === "pricing" ? "page" : undefined}>{sections.pricing.label}</a>
+          <a href={alternate} class="language" lang={target} aria-label={languageLabel}><Icon name="globe" size={15} />{target.toUpperCase()}</a>
+        </div>
+        <a class="loz white" href={home + "#demo"}><Icon name="play" size={16} />{t("Prova ora", "Try demo")}</a>
+      </div>
+    </div>
+    <noscript>
+      <div class="links">
+        {Object.values(sections).map(({ path, label }) => <a href={path} aria-current={currentPath === path ? "page" : undefined}>{label}</a>)}
+        <a class="language" lang={target} href={alternate}>{target.toUpperCase()}</a>
+      </div>
+    </noscript>
+  </nav>
+</header>
+<script>
+  import "./navigation";
+</script>

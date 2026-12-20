@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.use({ reducedMotion: "reduce", viewport: { width: 320, height: 568 } });
 
 test("the guided demo preview stays local and clears on dismissal", async ({ page }) => {
-  await page.goto("/en/#story");
+  await page.goto("/en/guide/#story");
   const open = page.locator("#open-trial");
   await open.press("Enter");
   const dialog = page.getByRole("dialog");

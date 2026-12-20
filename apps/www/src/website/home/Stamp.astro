@@ -1,0 +1,14 @@
+---
+import type { IconName } from "../shared/icons";
+import Icon from "../shared/Icon.astro";
+import Face from "./Face.astro";
+interface Props {
+  index: number;
+  task: { icon: IconName; agent: number };
+}
+const { index, task } = Astro.props;
+---
+<span class={`stamp s${index}`}>
+  <Icon name={task.icon} size={18} />
+  <Face agent={task.agent} size={13} />
+</span>

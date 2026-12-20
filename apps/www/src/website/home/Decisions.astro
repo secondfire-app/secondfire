@@ -1,0 +1,116 @@
+---
+import { type Language, localize, people } from "../copy";
+import Icon from "../shared/Icon.astro";
+import Face from "./Face.astro";
+import Pointer from "./Pointer.astro";
+import Stamp from "./Stamp.astro";
+import { records } from "./records";
+
+interface Props {
+  language: Language;
+}
+const { language } = Astro.props;
+const t = localize(language);
+const { cases } = records(language);
+// A stable grid keeps the decorative cards clear of the two active decisions.
+const fragments = Array.from({ length: 81 }, (_, i) => {
+  const x = (i % 9) * 13 - 6 + Math.sin(i * 7) * 4;
+  const y = Math.floor(i / 9) * 11.8 + 1 + Math.cos(i * 13) * 3.5;
+  const clock = 8 + (i % 9) + ":" + String((i * 37) % 60).padStart(2, "0");
+  return {
+    x: x.toFixed(1),
+    y: y.toFixed(1),
+    delay: ((-i * 29) % 100) / 10,
+    layer: [0, 1, 1, 2, 2, 3][(i * 5) % 6],
+    index: (i * 5 + Math.floor(i / 9)) % cases.length,
+    clock,
+    details: i % 3 === 0,
+  };
+}).filter(({ x, y }) => Number(x) <= 29 || Number(x) >= 59 || Number(y) <= 49 || Number(y) >= 71);
+---
+<section id="decisioni">
+  <div class="fragments" aria-hidden="true">
+    {fragments.map(({ x, y, delay, layer, index, clock, details }) => {
+      const task = cases[index];
+      return (
+        <div style={{ left: x + "%", top: y + "%", "--d": delay + "s" }} class={`frag z${layer}`}>
+          <div>
+            <span class={`ink${index}`}>
+              <Icon name={task.icon} size={13} />
+            </span>
+            {task.code}
+            <span>{clock}</span>
+            <Face agent={task.agent} size={11} />
+          </div>
+          <b>{task.title}</b>
+          {details ? (
+            <div>
+              {task.metrics.map(([label, value]) => (
+                <small>
+                  {label}
+                  <em>{value}</em>
+                </small>
+              ))}
+            </div>
+          ) : (
+            <small>{task.detail}</small>
+          )}
+        </div>
+      );
+    })}
+  </div>
+  <div class="wrap reveal">
+    <h2>{t("A te le decisioni che contano.", "You decide what matters.")}</h2>
+    <p class="lead">
+      {t(
+        "Gli agenti fanno i controlli. Tu dai l’ultimo sì.",
+        "Your agents check the details. You give the go-ahead.",
+      )}
+    </p>
+  </div>
+  <div class="decisionstage">
+    <div class="approvals">
+      <header>
+        <b>{t("Tocca a te", "Your turn")}</b>
+        <span data-short>2</span>
+        <em>{t("Simulazione", "Demo")}</em>
+      </header>
+      <div class="asks">
+        {cases.map((task, index) => (
+          <div data-ask={index} hidden={index > 1}>
+            <button class="ask-name" data-case={index}>
+              <Stamp task={task} index={index} />
+              <span>
+                <b>{task.title}</b>
+                <small>
+                  {people[task.agent].name} · {task.code}
+                </small>
+              </span>
+            </button>
+            <button class="do" data-ok={index}>
+              {index === 0 ? t("Prepara bozza", "Draft message") : t("Approva", "Approve")}
+            </button>
+          </div>
+        ))}
+        <button data-about="reset" hidden>
+          <Icon name="again" />
+          {t("Tutte verificate. Riprova", "All checked. Try again")}
+        </button>
+      </div>
+      <div class="runner">
+        <Face agent={0} size={17} />
+        <Face agent={1} size={17} />
+        <Face agent={2} size={17} />
+        <span>{t("3 agenti al lavoro", "3 agents at work")}</span>
+        <button data-about="reset">
+          <Icon name="again" size={13} />
+          {t("Ricomincia", "Restart")}
+        </button>
+      </div>
+    </div>
+    <Pointer color={0} name="Elio" caption={t("Controlla le scorte", "Checking inventory")} />
+    <Pointer color={1} name="Iris" caption={t("Aspetta il tuo sì", "Needs your OK")} />
+    <Pointer color={2} name="Ada" caption={t("Confronta le fatture", "Matching invoices")} />
+    <Pointer color={3} name="Elio" caption={t("Verifica i lotti", "Checking batches")} />
+  </div>
+</section>

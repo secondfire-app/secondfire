@@ -1,0 +1,12 @@
+---
+import type { IconName } from "./icons";
+
+interface Props {
+  name: IconName;
+  size?: number;
+}
+const { name, size = 18 } = Astro.props;
+---
+<svg aria-hidden="true" class={`i i-${name}`} width={size} height={size} viewBox="0 0 24 24">
+  <use href={`#g-${name}`} />
+</svg>

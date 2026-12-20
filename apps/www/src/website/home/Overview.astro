@@ -1,0 +1,281 @@
+---
+import { type Language, localize, people } from "../copy";
+import Icon from "../shared/Icon.astro";
+import Face from "./Face.astro";
+import Stamp from "./Stamp.astro";
+import { records } from "./records";
+
+interface Props {
+  language: Language;
+}
+const { language } = Astro.props;
+const t = localize(language);
+const { cases } = records(language);
+const calendar = [
+  [
+    [2, 1, 0, t("Riunione", "Meeting")],
+    [4, 2, 1, t("Consegne", "Deliveries")],
+    [7, 2, 2, t("Acquisti", "Purchases")],
+  ],
+  [
+    [1, 2, 0, t("Fatture", "Invoices")],
+    [5, 1, 0, t("Riepilogo", "Summary")],
+    [6, 2, 0, t("Trasporto", "Shipping")],
+    [10, 1, 4, t("Pratica", "Case")],
+  ],
+  [
+    [2, 2, 2, "O-4827"],
+    [6, 1, 5, "SV-750"],
+    [8, 2, 2, t("Magazzino", "Stock")],
+  ],
+  [
+    [3, 2, 1, t("Preventivo", "Quote")],
+    [5, 2, 3, "C-219"],
+    [9, 1, 1, "P-073"],
+  ],
+] as const;
+---
+<div class="window">
+  <div class="bar">
+    <span class="lights">
+      <b></b>
+      <b></b>
+      <b></b>
+    </span>
+    <button data-about="company">
+      <b>A</b>Assevia 24
+      <Icon name="down" size={10} />
+    </button>
+    <button data-about="search">
+      <Icon name="search" size={12} />
+      {t("Cerca una pratica", "Find a case")}
+      <kbd>⌘ K</kbd>
+    </button>
+    <button class="demo-label" data-about="company">
+      {t("Simulazione", "Simulation")} · {t("Dati di fantasia", "Fictional data")}
+    </button>
+  </div>
+  <div class="desktop">
+    <div class="rail">
+      <a href="#ada" aria-label="Ada" title="Ada">
+        <Icon name="robot" size={16} />
+      </a>
+      <a href="#demo" aria-label={t("Panoramica", "Overview")} title={t("Panoramica", "Overview")}>
+        <Icon name="blocks" size={16} />
+      </a>
+      <a href="#memoria" aria-label={t("Memoria", "Memory")} title={t("Memoria", "Memory")}>
+        <Icon name="brain" size={16} />
+      </a>
+      <a href="#squadra" aria-label={t("Squadra", "Team")} title={t("Squadra", "Team")}>
+        <Icon name="team" size={16} />
+      </a>
+      <a href="#funzioni" aria-label={t("Strumenti", "Tools")} title={t("Strumenti", "Tools")}>
+        <Icon name="bag" size={16} />
+      </a>
+      <button data-about="reset" aria-label={t("Ricomincia", "Reset")} title={t("Ricomincia", "Reset")}>
+        <Icon name="again" size={16} />
+      </button>
+      <button data-about="config" aria-label={t("Vista", "View")} title={t("Vista", "View")}>
+        <Icon name="gear" size={16} />
+      </button>
+      <button data-about="company" aria-label={t("Azienda", "Company")} title={t("Azienda", "Company")}>
+        A
+      </button>
+    </div>
+    <div class="desk">
+      <div class="deskbar">
+        <strong>
+          {t("Panoramica", "Overview")} <small>{t("Vista illustrativa", "Illustrative view")}</small>
+        </strong>
+        <span>{t("Vista", "View")}</span>
+        <button data-about="config">
+          {t("Squadra", "Team")}
+          <Icon name="down" size={12} />
+        </button>
+        <button data-about="reset">
+          <Icon name="again" size={13} />
+          {t("Ricomincia", "Restart")}
+        </button>
+      </div>
+      <div class="deskcontent">
+        <h3
+          data-draft={t("Bozza per il fornitore pronta.", "Supplier message drafted.")}
+          data-checked={t("Due fatture tornano su tre.", "Two of three invoices match.")}
+        >
+          {t("Buongiorno, Andrea.", "Good morning, Andrea.")}{" "}
+          <span>{t("C’è uno scarto di 180 €.", "A €180 difference.")}</span>
+        </h3>
+        <div class="summary">
+          <span>
+            <span data-num>{cases.length}</span> {t("da decidere", "need you")}
+          </span>
+          <span>3 {t("in corso", "in progress")}</span>
+          <span>
+            <b data-finished>3</b> {t("completate", "done today")}
+          </span>
+        </div>
+        <div class="panels">
+          <div class="tasks">
+            <h4>
+              {t("Tocca a te", "Your turn")} <small data-num>{cases.length}</small>
+            </h4>
+            <div>
+              {cases.map((task, index) => (
+                <div class="task" data-index={index} data-agent={task.agent} data-code={task.code}>
+                  <button data-case={index}>
+                    <Stamp task={task} index={index} />
+                    <span>
+                      <b>{task.title}</b>
+                      <small>
+                        {people[task.agent].name} · {task.detail}
+                      </small>
+                    </span>
+                    <time>{[2, 3, 5, 7, 9, 13][index]}h</time>
+                  </button>
+                  <div class="rowbuttons">
+                    <button data-ok={index}>
+                      {index === 0 ? t("Prepara bozza", "Draft message") : t("Approva", "Approve")}
+                    </button>
+                    <button data-case={index}>{t("Verifica", "Review")}</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button hidden class="endtasks" data-about="reset">
+              <Icon name="again" />
+              {t("Ripeti la demo", "Replay demo")}
+            </button>
+          </div>
+          <div class="working">
+            <h4>
+              {t("Al lavoro", "Working now")} <small>3</small>
+            </h4>
+            <button data-case="0">
+              <Face agent={0} size={20} />
+              <span>
+                <b>Ada</b>
+                <small>{t("Verifica dei documenti", "Checking documents")}</small>
+              </span>
+              <span class="level" style="--level:82%"></span>
+            </button>
+            <button data-case="2">
+              <Face agent={1} size={20} />
+              <span>
+                <b>Elio</b>
+                <small>{t("Verifica delle scorte", "Checking inventory")}</small>
+              </span>
+              <span class="level" style="--level:64%"></span>
+            </button>
+            <button data-case="1">
+              <Face agent={2} size={20} />
+              <span>
+                <b>Iris</b>
+                <small>{t("Bozze per i clienti", "Customer drafts")}</small>
+              </span>
+              <span class="level" style="--level:43%"></span>
+            </button>
+          </div>
+          <div class="working done">
+            <h4>
+              {t("Completate", "Done")} <small data-finished>3</small>
+              <button data-about="search">{t("Tutte", "All")}</button>
+            </h4>
+            <div>
+              <button data-case="2">
+                <Face agent={1} size={19} />
+                <span>
+                  <b>{t("8 pezzi disponibili", "8 units available")}</b>
+                  <small>Elio · 10:20</small>
+                </span>
+                <Icon name="tick" size={13} />
+              </button>
+              <button data-case="0">
+                <Face agent={0} size={19} />
+                <span>
+                  <b>{t("Ordine controllato", "Order checked")}</b>
+                  <small>Ada · 10:04</small>
+                </span>
+                <Icon name="tick" size={13} />
+              </button>
+              <button data-case="1">
+                <Face agent={2} size={19} />
+                <span>
+                  <b>{t("Listino verificato", "Price list checked")}</b>
+                  <small>Iris · 09:41</small>
+                </span>
+                <Icon name="tick" size={13} />
+              </button>
+            </div>
+          </div>
+          <button
+            class="bars"
+            data-case="1"
+            data-discount={t("Sconto dell’8%", "8% off")}
+            data-total={cases[1].metrics[2][1]}
+          >
+            <h4>
+              <Icon name="calculator" size={13} />
+              {t("Preventivo", "Quote")} P-073
+            </h4>
+            <b>{t("9.792 €", "€9,792")}</b>
+            <span>
+              {t("12 pezzi", "12 units")} <em>{t("Sconto del 4%", "4% off")}</em>
+            </span>
+            <div>
+              {[38, 44, 50, 53, 55, 59, 61, 64, 68, 73, 81, 92].map((height, i) => (
+                <span style={`--bar:${height}%`}>
+                  <b></b>
+                  <small>{i + 1}</small>
+                </span>
+              ))}
+            </div>
+          </button>
+          <button class="meter" data-case="2">
+            <h4>{t("Scorte", "In stock")} SV-750</h4>
+            <div>
+              <span>8/12</span>
+              <ul>
+                <li>{t("Ordine verificato", "Order checked")}</li>
+                <li>{t("4 in arrivo", "4 in transit")}</li>
+                <li>{t("Venerdì", "Friday")}</li>
+              </ul>
+            </div>
+          </button>
+          <div class="agenda">
+            <h4>
+              {t("Oggi", "Today")}{" "}
+              <button data-case="5">
+                {t("Giorno", "Day")}
+                <Icon name="down" size={10} />
+              </button>
+            </h4>
+            <div class="agenda-in">
+              <div class="hours">
+                <span>{t("Squadra", "Team")}</span>
+                {Array.from({ length: 12 }, (_, hour) => (
+                  <span>{hour + 8}:00</span>
+                ))}
+              </div>
+              {calendar.map((events, i) => (
+                <div>
+                  <b>
+                    {i === 0 ? <Icon name="calendar" size={15} /> : <Face agent={i - 1} size={17} />}
+                    {i === 0 ? t("Agenda", "Calendar") : people[i - 1].name}
+                  </b>
+                  <div class="events">
+                    {events.map(([start, duration, task, label]) => (
+                      <button style={`grid-column:${start}/span ${duration}`} data-case={task}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <span class="hourline">14:14</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

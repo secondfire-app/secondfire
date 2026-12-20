@@ -1,0 +1,11 @@
+---
+import { type Language, localize } from "../copy";
+import Icon from "./Icon.astro";
+interface Props { language: Language; home?: string }
+const { language, home = "" } = Astro.props;
+const t = localize(language);
+---
+<div class="ctas">
+  <a class="loz white" href={home + "#demo"}><Icon name="play" size={16} />{t("Prova Secondfire", "Try Secondfire")}</a>
+  <a class="loz ghost" href={home + "#ada"}>{t("Scopri Ada", "Meet Ada")}</a>
+</div>

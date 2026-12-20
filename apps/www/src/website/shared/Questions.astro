@@ -1,0 +1,64 @@
+---
+import { type Language, localize } from "../copy";
+import Icon from "./Icon.astro";
+interface Props {
+  language: Language;
+  entries: readonly (readonly [string, string])[];
+  costs?: boolean;
+}
+const { language, entries, costs = false } = Astro.props;
+const t = localize(language);
+const topics = [
+  ["robot", 1, 8, t("Agenti", "Agents")],
+  ["monitor", 3, 0, t("Computer", "Computers")],
+  ["safe", 6, 5, t("Accessi", "Permissions")],
+  ["blocks", 7, 1, t("Modelli", "Models")],
+  ["brain", 8, 7, t("Memoria", "Memory")],
+] as const;
+const group = costs ? "prezzi-faq" : "domande";
+---
+<section id={group} class="questions wrap">
+  <div class="qhead">
+    <h2>{t("Domande", "Questions")}</h2>
+    <p class="lead">{costs ? t("Costi, modelli e gestione.", "Pricing, models and setup.") : t("Risposte brevi su Secondfire e i tuoi dati.", "Quick answers about Secondfire and your data.")}</p>
+    {!costs && (
+      <div class="qfilter">
+        <span>{t("Scegli un tema", "Pick a topic")}</span>
+        <div>
+          {topics.map(([icon, question, color, label]) => (
+            <a title={label} aria-label={label} href={`#domanda-${question}`}>
+              <span class={`ink${color}`}><Icon name={icon} size={21} /></span>
+            </a>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+  <div class="accordion">
+    {entries.map(([question, answer], i) => (
+      <details id={(costs ? "costo-" : "domanda-") + (i + 1)} name={group} open={i === 0}>
+        <summary>{question}<span><Icon name="plus" size={17} /><Icon name="minus" size={17} /></span></summary>
+        <div>
+          <p>{answer}</p>
+          {costs && i === 4 && <a href="#savings">{t("Confronta i costi", "Compare costs")}<Icon name="arrow" size={15} /></a>}
+        </div>
+      </details>
+    ))}
+  </div>
+</section>
+<script>
+  function reveal(hash: string) {
+    const item = document.getElementById(hash.slice(1));
+    if (!(item instanceof HTMLDetailsElement)) return;
+    item.open = true;
+    item.querySelector("summary")?.focus({ preventScroll: true });
+    item.scrollIntoView();
+  }
+  window.addEventListener("hashchange", () => reveal(location.hash));
+  document.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest("a");
+    if (link?.hash && link.hash === location.hash) reveal(link.hash);
+  });
+  reveal(location.hash);
+</script>

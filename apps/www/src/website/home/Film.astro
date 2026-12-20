@@ -1,0 +1,90 @@
+---
+import { type Language, localize } from "../copy";
+import Icon from "../shared/Icon.astro";
+import Face from "./Face.astro";
+import workshop from "./workshop.webp?url";
+
+interface Props {
+  language: Language;
+}
+const { language } = Astro.props;
+const t = localize(language);
+const lines = [
+  [
+    t("Ho confrontato le tre fatture.", "I checked all three invoices."),
+    t("Due tornano.", "Two match."),
+    t("F-2839 e F-2840 · 3.000 €", "F-2839 and F-2840 · €3,000"),
+  ],
+  [
+    t("Sulla F-2841 ci sono", "Invoice F-2841 adds"),
+    t("180 € in più.", "another €180."),
+    t("Ordine 4.800 € · Fattura 4.980 €", "Order €4,800 · Invoice €4,980"),
+  ],
+  [
+    t("Elio ha verificato l’ordine.", "Elio checked the order."),
+    t("Il trasporto era incluso.", "It included shipping."),
+    t("Trasporto già compreso nel prezzo.", "Shipping included in the unit price."),
+  ],
+  [
+    t("Preparo una bozza", "Shall I draft a note"),
+    t("per il fornitore?", "for the supplier?"),
+    t("2 fatture corrette · 1 scarto", "2 invoices match · 1 difference"),
+  ],
+];
+---
+<section id="ada" class="wrap spaced">
+  <div class="reveal">
+    <h2>
+      {t("Ecco", "Meet")} <Face agent={0} size={52} /> Ada.
+    </h2>
+    <p class="lead">
+      {t(
+        "L’agente che confronta le fatture con i tuoi ordini.",
+        "The agent who checks invoices against your orders.",
+      )}
+    </p>
+  </div>
+  <div class="scene" data-lines={JSON.stringify(lines)}>
+    <img
+      width="1672"
+      height="941"
+      loading="lazy"
+      decoding="async"
+      src={workshop}
+      alt={t("Un portatile su un banco di lavoro in officina.", "A laptop on a workshop bench.")}
+    />
+    <div class="screen" aria-hidden="true">
+      <div class="osbar">
+        <img class="logo" src="/secondfire/favicon.svg" alt="" width="9" height="9" />
+        Secondfire <span>14:14</span>
+      </div>
+      <div class="screenchat">
+        <b>
+          <Face agent={0} size={14} /> Ada <small>F-2841</small>
+        </b>
+        <span>{lines[0][2]}</span>
+        <div class="three">
+          <i></i>
+          <i></i>
+          <i></i>
+        </div>
+      </div>
+    </div>
+    <button
+      class="scenecontrol"
+      data-play={t("Riproduci", "Play")}
+      data-pause={t("Pausa", "Pause")}
+      aria-label={t("Pausa", "Pause")}
+    >
+      <Icon name="pause" />
+      <Icon name="play" size={17} />
+    </button>
+    <button class="caption" data-case="0">
+      <Face agent={0} size={26} />
+      <span>
+        {lines[0][0]} <em>{lines[0][1]}</em>
+      </span>
+    </button>
+    <div class="filmline"></div>
+  </div>
+</section>

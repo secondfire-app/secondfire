@@ -11,10 +11,7 @@ export function taskFor(text: string): Job | undefined {
 
 // Match only explicit decisions. A question or a reference to an amount is not approval.
 const answers = {
-  invoices: [
-    /^(?:(?:registra|approva)(?: le)? (?:due|2)(?: fatture)?(?: corrette)?|post (?:the )?two(?: matching)? invoices)$/,
-    /^(?:lascia (?:tutto|tutte|le tre fatture) in bozza|non registrare nulla|keep all as drafts|do not post anything)$/,
-  ],
+  invoices: [/^(?:prepara una bozza|draft a note)$/, /^(?:confronta soltanto|compare only)$/],
   orders: [
     /^(?:8 subito|otto subito|due spedizioni|split shipment|8 now)$/,
     /^(?:12 venerdì|tutti venerdì|una spedizione|one shipment|all on friday)$/,

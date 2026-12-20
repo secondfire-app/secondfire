@@ -20,7 +20,7 @@ const desktop = {
     message: "Per il preventivo P-073 possiamo pagare a 45 giorni?",
     units: "Pezzi",
     actions: {
-      invoices: ["Registra le due corrette", "Salva tre bozze"],
+      invoices: ["Prepara la bozza", "Solo confronto"],
       orders: ["Bozza con due spedizioni", "Bozza con una spedizione"],
       quotes: ["Salva il preventivo in bozza"],
       customer: ["Salva la risposta in bozza"],
@@ -39,7 +39,7 @@ const desktop = {
     message: "Could we pay in 45 days for quote P-073?",
     units: "Units",
     actions: {
-      invoices: ["Post two matching invoices", "Save three drafts"],
+      invoices: ["Draft a message", "Just compare"],
       orders: ["Draft two shipments", "Draft one shipment"],
       quotes: ["Save draft quote"],
       customer: ["Save draft reply"],
@@ -117,7 +117,7 @@ function Desktop({
   const [selected, setSelected] = useState<number>();
   const [filtered, setFiltered] = useState(false);
   const complete = step === Step.Done;
-  const posted = complete && scene.kind === "invoices";
+  const compared = complete && scene.kind === "invoices";
   const byRow = scene.kind === "quotes" || scene.kind === "customer";
   const current = complete
     ? scene.outcomes[choice]
@@ -172,7 +172,7 @@ function Desktop({
                   <tr>
                     {scene.columns.map((column, i) => (
                       <th key={column} scope="col">
-                        {posted && i === 1 ? copy.state : column}
+                        {compared && i === 1 ? copy.state : column}
                       </th>
                     ))}
                   </tr>
@@ -180,7 +180,7 @@ function Desktop({
                 <tbody>
                   {scene.rows.map(([item, amount, result], i) => {
                     if (filtered && (byRow ? i === 0 : i !== 2)) return null;
-                    const state = choice ? copy.draft : i === 2 ? copy.review : copy.posted;
+                    const state = i === 2 ? copy.review : copy.matched;
                     const highlight = complete && byRow ? choice + 1 : 2;
                     return (
                       <tr
@@ -200,7 +200,7 @@ function Desktop({
                             item
                           )}
                         </th>
-                        <td>{posted ? state : amount}</td>
+                        <td>{compared ? state : amount}</td>
                         <td>{result}</td>
                       </tr>
                     );

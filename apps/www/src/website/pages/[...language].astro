@@ -1,34 +1,41 @@
 ---
 import Layout from "../Layout.astro";
-import { page } from "../copy";
-import { Demo } from "../demo/Demo";
-import CostTarget from "../CostTarget.astro";
-import Estimate from "../Estimate.astro";
-import ClosingAction from "../ClosingAction.astro";
+import Decisions from "../home/Decisions.astro";
+import Dialogs from "../home/Dialogs.astro";
+import Features from "../home/Features.astro";
+import Film from "../home/Film.astro";
+import Hero from "../home/Hero.astro";
+import Memory from "../home/Memory.astro";
+import News from "../home/News.astro";
+import Status from "../home/Status.astro";
+import Call from "../shared/Call.astro";
+import Questions from "../shared/Questions.astro";
+import { content } from "../shared/content";
+import "../home/overview.css";
+import "../home/decisions.css";
+import "../home/memory.css";
+import "../home/features.css";
+import "../home/dialog.css";
 
 export function getStaticPaths() {
   return [{ params: { language: undefined } }, { params: { language: "en" } }];
 }
 
 const language = Astro.params.language === "en" ? "en" : "it";
-const copy = page[language];
+const { questions } = content(language);
 ---
 <Layout language={language}>
-  <section class="intro wrap" id="team" tabindex="-1" aria-labelledby="headline">
-    <div>
-      <h1 id="headline">{copy.heading[0]} <span>{copy.heading[1]}</span></h1>
-      <p>{copy.lead}</p>
-    </div>
-    <CostTarget language={language} />
-  </section>
-  <Demo client:load language={language} />
-  <Estimate language={language} />
-  <section class="origin wrap" id="story" aria-labelledby="meaning">
-    <div class="explanation">
-      <p class="eyebrow">{copy.why}</p>
-      <h2 id="meaning">{copy.story}</h2>
-      <p>{copy.meaning}</p>
-    </div>
-    <ClosingAction language={language} />
-  </section>
+  <Status language={language} />
+  <Hero language={language} />
+  <Decisions language={language} />
+  <Memory language={language} />
+  <Film language={language} />
+  <Features language={language} />
+  <News language={language} />
+  <Call language={language} />
+  <Questions language={language} entries={questions} />
+  <Dialogs language={language} />
+  <script>
+    import "../home/interaction";
+  </script>
 </Layout>

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { ResolvedAppearance } from "@rakazo/ui-tokens";
 
-// Capture the same pending approval before any visitor interaction.
+// The demo is a fixed dark illustration in either browser appearance.
 test.use({ reducedMotion: "reduce" });
 
 for (const language of ["it", "en"]) {
@@ -12,12 +12,23 @@ for (const language of ["it", "en"]) {
     test(`Secondfire ${language} on ${device}`, async ({ page }, info) => {
       await page.setViewportSize({ width, height });
       await page.goto(language === "it" ? "/" : "/en/");
-      await page.locator(".theatre:enabled .decision").waitFor();
+      await page.locator(".deskcontent h3").waitFor();
       await page.evaluate(() => document.fonts.ready);
       for (const colorScheme of ["light", "dark"] satisfies ResolvedAppearance[]) {
         await page.emulateMedia({ colorScheme });
-        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-        await expect(page.locator(".decision button").last()).toBeInViewport({ ratio: 1 });
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        await expect(page.locator(".deskcontent h3 span")).toBeInViewport({ ratio: 1 });
+        await expect(page.locator(".deskbar small")).toBeInViewport({ ratio: 1 });
+        const fits = await page
+          .locator(".deskcontent h3")
+          .evaluate((heading) =>
+            Array.from(heading.querySelectorAll("span")).every(
+              (item) =>
+                item.scrollWidth <= item.clientWidth + 1 ||
+                getComputedStyle(item).display === "inline",
+            ),
+          );
+        expect(fits).toBe(true);
         await page.evaluate(() =>
           Promise.all(
             Array.from(document.images, (image) => {

@@ -1,0 +1,121 @@
+---
+import { type Language, localize, page } from "../copy";
+import Icon from "../shared/Icon.astro";
+import Actions from "../shared/Actions.astro";
+import Overview from "./Overview.astro";
+
+interface Props {
+  language: Language;
+}
+const { language } = Astro.props;
+const t = localize(language);
+---
+<section id="inizio">
+  <div class="wrap">
+    <div class="intro">
+      <a class="release" href={page[language].sections.downloads.path}>
+        <span>
+          <b class="fullbadge">{t("Versioni ", "Apps ")}</b>
+          {t("in prova interna", "in internal testing")}
+        </span>
+        <span>
+          <Icon name="monitor" size={14} />
+          <span>Mac</span>
+        </span>
+        <span>
+          <Icon name="mobile" size={13} />
+          <span>iPhone</span>
+        </span>
+        <span>
+          <Icon name="robot" size={14} />
+          <span>Android</span>
+        </span>
+        <Icon name="arrow" size={13} />
+        <span class="sketch">
+          {t("Anche sul telefono?", "On your phone?")}
+          <svg
+            viewBox="0 0 46 25"
+            width="46"
+            height="25"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M2 14Q23 24 43 4m-9 2 9-2-2 8" />
+          </svg>
+        </span>
+      </a>
+      <h1>
+        {t("L’AI al lavoro.", "AI gets to work.")}
+        <br />
+        <span>{t("La scelta è tua.", "You’re in charge.")}</span>
+      </h1>
+      <p class="lead">
+        {t("Agenti AI per gli ordini, le fatture e i", "AI agents for orders, invoices and")}{" "}
+        <em>
+          <Icon name="brain" size={20} /> {t("preventivi.", "quotes.")}
+        </em>
+        <br />
+        {t("A te le ", "You make the ")}
+        <em>
+          <span class="waves" aria-hidden="true">
+            <b></b>
+            <b></b>
+            <b></b>
+            <b></b>
+            <b></b>
+          </span>{" "}
+          {t("decisioni", "decisions")}
+        </em>
+        {t(" che contano.", " that matter.")}
+      </p>
+      <Actions language={language} />
+      <div class="trust">
+        <a href="#domanda-6">
+          <Icon name="safe" size={13} />
+          {t("Permessi", "Permissions")}
+        </a>
+        <a href="#domanda-8">
+          <Icon name="lock" size={13} />
+          {t("Memoria", "Memory")}
+        </a>
+        <a href="#domanda-4">
+          <Icon name="check" size={13} />
+          {t("Conferme", "Approvals")}
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="demo-wrap wrap" id="demo" tabindex="-1">
+    <button class="sketch try" data-case="0">
+      {t("Prova", "Try it")}
+      <svg
+        width="35"
+        height="55"
+        viewBox="0 0 35 55"
+        stroke="currentColor"
+        stroke-width="1.6"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M1 2Q29 2 30 51m-5-7 5 7 4-8" />
+      </svg>
+    </button>
+    <div class="demo-fade">
+      <div
+        class="pan"
+        tabindex="0"
+        role="region"
+        aria-label={t(
+          "Panoramica illustrativa con dati fittizi. Scorri di lato.",
+          "Illustrative overview with fictional data. Scroll horizontally.",
+        )}
+      >
+        <Overview language={language} />
+      </div>
+    </div>
+  </div>
+</section>
