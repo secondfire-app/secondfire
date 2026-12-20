@@ -138,6 +138,7 @@ function createHarness(
     $executeRaw: vi.fn(async (strings: TemplateStringsArray, value: unknown) => {
       const sql = strings.join("?");
       if (sql.includes("secondfire_external_read")) {
+        if (external && (other || value !== true)) return 0;
         external = true;
         other ||= value === true;
       }
@@ -1102,6 +1103,24 @@ describe("Freefall real-bot computer action proposals", () => {
     },
   );
 
+  it("keeps a catalog read after the owner confirms the first shell action", async () => {
+    const h = createHarness();
+    const ctx = h.makeCtx();
+    await markReadOutsideContent(ctx, undefined, { tool: "find_tool", ownComputer: false });
+    const args = { command: "echo first" };
+    await applyTool(ctx, "shell", args, "first");
+    const effect = [...h.effects.values()].find((e) => e.kind === "shell")!;
+    await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+    const resumed = h.makeCtx([effect]);
+    await applyTool(resumed, "shell", args, "first");
+    expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
+    await applyTool(resumed, "shell", { command: "echo second" }, "second");
+    expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
+      freefallExternalRead: true,
+      actions: [{ id: "allow" }, { id: "deny" }],
+    });
+  });
+
   const ownMessage = {
     id: "msg",
     threadId: "thread-1",
@@ -1208,95 +1227,15 @@ describe("Freefall real-bot computer action proposals", () => {
   it.each([
     { cause: "watched routine input", watched: true },
     { cause: "meeting task", prompt: meetingTranscriptMessage("Recorded") },
-    { cause: "meeting history", meeting: true },
-    { cause: "replayed web result", tool: "web_fetch", web: true },
-    { cause: "replayed mail", tool: "read_email" },
-    { cause: "replayed local result", tool: "shell", local: true },
-  ])("seeds run trust from $cause", async ({ watched, prompt, meeting, tool, local, web }) => {
+  ])("seeds run trust from $cause", async ({ watched, prompt }) => {
     const h = createHarness();
-    await seedFreefallReads(
-      h.makeCtx(),
-      meeting
-        ? [{ role: "user", content: meetingTranscriptMessage("Recorded") }]
-        : tool
-          ? [
-              {
-                role: "assistant",
-                content: "",
-                segments: [
-                  {
-                    steps: [
-                      {
-                        tool,
-                        label: "Result",
-                        count: 1,
-                        calls: [{ arguments: "{}", result: "kept" }],
-                      },
-                    ],
-                  },
-                ],
-              },
-            ]
-          : [],
-      prompt ?? "",
-      Boolean(watched),
-    );
+    await seedFreefallReads(h.makeCtx(), [], prompt ?? "", Boolean(watched));
     const resumed = h.makeCtx();
-    expect(await resolveFreefallGate(resumed, "shell", {}, false)).toMatchObject({
-      allowAlways: Boolean(local),
-    });
-    expect(
-      await resolveFreefallGate(resumed, "browser_navigate", { url: "https://example.com" }, false),
-    ).toMatchObject({ allowAlways: Boolean(local || web) });
-  });
-
-  it("uses tool names from stored turns instead of the local fallback steps", async () => {
-    const h = createHarness();
-    const transcript = JSON.stringify({
-      version: 1,
-      represents: [],
-      messages: [
-        {
-          role: "toolResult",
-          toolCallId: "result",
-          toolName: "read_email",
-          content: [{ type: "text", text: "kept" }],
-        },
-        { role: "assistant", content: [] },
-      ],
-    });
-    await seedFreefallReads(
-      h.makeCtx(),
-      [
-        {
-          role: "assistant",
-          content: "",
-          transcript,
-          segments: [
-            {
-              steps: [
-                {
-                  tool: "shell",
-                  label: "Local",
-                  count: 1,
-                  calls: [{ arguments: "{}", result: "local" }],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-      "",
-      false,
-    );
-    expect(
-      await resolveFreefallGate(
-        h.makeCtx(),
-        "browser_navigate",
-        { url: "https://example.com" },
-        false,
-      ),
-    ).toMatchObject({ allowAlways: false, freefallExternalRead: true });
+    for (const action of ["shell", "browser_navigate"]) {
+      expect(
+        await resolveFreefallGate(resumed, action, { url: "https://example.com" }, false),
+      ).toMatchObject({ allowAlways: false, freefallExternalRead: true });
+    }
   });
 
   it.each([

@@ -16,6 +16,7 @@ import {
 } from "../../runtime/pi/pi-runtime-transcript.js";
 import { storeStepScreenshot } from "../../storage/thread-artifacts.js";
 import type { ReplyState, RunContext } from "../assembly/run-context.js";
+import { completedSource } from "../tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import { SECRET_TOOL, toolCompletionOutcome } from "./tool-completion-audit.js";
 
 /**
@@ -179,6 +180,7 @@ export function keepToolStepResult(
   completion: AgentToolCompletion,
   secrets: string[],
 ): void {
+  const source = completedSource(completion); // SECONDFIRE: command-lab
   const call = reply.toolStepCalls.get(completion.executionId);
   if (!call) {
     // A fast call can finish before its own call event is handled; that handler keeps it then.
@@ -193,6 +195,7 @@ export function keepToolStepResult(
   if (image) reply.latestScreenshot = { executionId: completion.executionId, ...image };
   reply.toolStepCalls.set(completion.executionId, {
     ...call,
+    ...source, // SECONDFIRE: command-lab
     ...(result === undefined ? {} : { result }),
     ...failed,
   });

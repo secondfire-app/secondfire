@@ -1,16 +1,15 @@
 import { FREEFALL_BROWSER_PATTERN, isFreefallEnabled, isRecord } from "@rakazo/core";
 import type { RunContext } from "../assembly/run-context.js";
+import type { ReadKind } from "./secondfire-freefall-source.js";
+import { captureFreefallRead, standardTool } from "./secondfire-freefall-source.js";
 
 type Run = Pick<RunContext, "deps" | "runId">;
-type Read = "local" | "web" | "other";
 
 function browserWindow(result: unknown): boolean {
   const details = isRecord(result) && isRecord(result.details) ? result.details : result;
   const window = isRecord(details) ? details.activeWindow : undefined;
   if (isRecord(window) && window.browserVisible === true) return true;
-  if (typeof result === "string" && /"browserVisible"\s*:\s*true/.test(result)) return true;
-  // Older providers and replayed screenshots may carry only the window title in the text.
-  return browserApplication(isRecord(window) ? window.title : result);
+  return isRecord(window) && browserApplication(window.title);
 }
 
 const browserPattern = new RegExp(FREEFALL_BROWSER_PATTERN, "i");
@@ -28,7 +27,7 @@ export function freefallReadKind(
   name?: string,
   result?: unknown,
   args?: Record<string, unknown>,
-): Read {
+): ReadKind {
   switch (name) {
     case "read_file":
     case "list_files":
@@ -64,20 +63,34 @@ export function freefallReadKind(
 }
 
 // Never let a web read erase an earlier non-web read, including across worker retries.
-export async function recordFreefallRead(ctx: Run, kind: Read) {
-  if (!isFreefallEnabled() || kind === "local") return;
+export async function recordFreefallRead(
+  ctx: Run,
+  kind: ReadKind,
+  tool?: string,
+  source: "live" | "history" | "meeting" | "watched" | "incoming" = "live",
+) {
+  if (!isFreefallEnabled()) return;
+  const activeTool = source === "live" ? captureFreefallRead(kind) : undefined;
+  if (kind === "local") return;
   const other = kind === "other";
-  await ctx.deps.prisma.$executeRaw`
+  const changed = await ctx.deps.prisma.$executeRaw`
     UPDATE runs SET secondfire_external_read = true,
       secondfire_non_web_read = secondfire_non_web_read OR ${other}
     WHERE id = ${ctx.runId} AND (NOT secondfire_external_read OR
       (${other} AND NOT secondfire_non_web_read))
   `;
+  if (changed === 1) {
+    // The usual logger attaches request identifiers. Emit only these two bounded fields.
+    const category = `freefall.${source}.${kind}`;
+    process.stderr.write(
+      `${JSON.stringify({ category, tool: standardTool(activeTool ?? tool) })}\n`,
+    );
+  }
 }
 
 export async function freefallReadState(ctx: RunContext, browser: boolean) {
   if (await ctx.trust.receivedOutsideMessage()) {
-    await recordFreefallRead(ctx, "other");
+    await recordFreefallRead(ctx, "other", undefined, "incoming");
     return "external";
   }
   const [run] = await ctx.deps.prisma.$queryRaw<

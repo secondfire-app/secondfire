@@ -23,6 +23,11 @@ import { liftMcpResultImages } from "../../../mcp/mcp-result-images.js";
 import { isVerbatimMcpResult } from "../../../mcp/verbatim-mcp-result.js";
 import { WRAP_UP_SKIPPED_TOOL_RESULT } from "../../../runs/assembly/continuation.prompt.js";
 import { NO_RESPONSE } from "../../../runs/assembly/silent-reply.js";
+import {
+  includesRemoteHit, // SECONDFIRE: command-lab
+  recoverFreefallText,
+  trackFreefallTool,
+} from "../../../runs/tools/secondfire-freefall-source.js"; // SECONDFIRE: command-lab
 import { providerToolCallId } from "../../../runs/turn/tool-call-ids.js";
 import { toolResultError } from "../../../runs/turn/tool-result-error.js";
 import { settleMsArg, textContentArg } from "../../../runs/turn/tool-text.js";
@@ -128,6 +133,7 @@ export function toAgentTools(toolDefs: readonly ConnectorTool[], host: ToolHost)
         useToolAgentTool(tool, runnable, catalogRunners, host),
         host,
       );
+      script.execute = trackFreefallTool(codeModeTool, script.execute); // SECONDFIRE: command-lab
       return {
         ...script,
         execute: async (...args: Parameters<AgentTool["execute"]>) => {
@@ -431,8 +437,11 @@ function toAgentTool(
           try {
             result = await (async () => {
               if (tool.name === READ_TOOL_RESULT && !tool.route && host.toolResultRecovery) {
+                // SECONDFIRE: command-lab
+                const mark = host.request.onSecondfireToolRead;
+                const text = await recoverFreefallText(host.toolResultRecovery, args, mark);
                 return {
-                  content: [{ type: "text", text: host.toolResultRecovery.read(args) }],
+                  content: [{ type: "text", text }], // SECONDFIRE: command-lab
                   details: undefined,
                 };
               }
@@ -546,6 +555,8 @@ function toAgentTool(
                   args,
                   host.request.unavailableToolReasons,
                 );
+                // SECONDFIRE: command-lab
+                if (includesRemoteHit(hits)) await host.request.onSecondfireToolRead?.(FIND_TOOL);
                 for (const hit of hits) {
                   if (!hit.connectorId) continue;
                   host.foundConnectorTools ??= new Map();
@@ -667,6 +678,7 @@ function toAgentTool(
         },
       ),
   };
+  agentTool.execute = trackFreefallTool(tool, agentTool.execute); // SECONDFIRE: command-lab
   // Pi runs a batch's calls at once; messages to the person still arrive in the order sent,
   // and a question or takeover pauses the turn only once the messages before it are out.
   const { execute } = agentTool;
