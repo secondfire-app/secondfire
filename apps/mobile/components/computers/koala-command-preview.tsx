@@ -11,10 +11,7 @@ import {
   syncCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import {
-  freefallAlwaysLabel,
-  freefallExternalReadLabel,
-} from "@rakazo/i18n/secondfire-freefall-actions";
+import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
@@ -171,10 +168,8 @@ export function MobileCommandPreview({
       <View
         testID="command-preview-bar"
         style={{
-          flexDirection:
-            liveProposal?.allowAlways || liveProposal?.freefallExternalRead ? "column" : "row",
-          alignItems:
-            liveProposal?.allowAlways || liveProposal?.freefallExternalRead ? "stretch" : "center",
+          flexDirection: liveProposal?.allowAlways ? "column" : "row",
+          alignItems: liveProposal?.allowAlways ? "stretch" : "center",
           justifyContent: "space-between",
           gap: 12,
           borderBottomWidth: 1,
@@ -185,7 +180,7 @@ export function MobileCommandPreview({
       >
         <View
           style={{
-            flex: liveProposal?.allowAlways || liveProposal?.freefallExternalRead ? undefined : 1,
+            flex: liveProposal?.allowAlways ? undefined : 1,
             minWidth: 0,
           }}
         >
@@ -247,11 +242,6 @@ export function MobileCommandPreview({
               onPress={() => answerProposal("deny")}
             />
           </View>
-        ) : null}
-        {liveProposal?.freefallExternalRead && onAnswerProposal ? (
-          <Text style={{ color: tokens.mutedForeground, fontSize: 12 }}>
-            {freefallExternalReadLabel()}
-          </Text>
         ) : null}
       </View>
     );

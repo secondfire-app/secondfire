@@ -22,7 +22,7 @@ function opensUrl(uri: unknown): boolean {
 }
 
 // Called for every outside read, including ones without a tool name. Unknown sources
-// always block both kinds of standing permission. Only the bot's own tools can be local.
+// are classified conservatively for diagnostics. They do not decide permissions.
 export function freefallReadKind(
   name?: string,
   result?: unknown,
@@ -88,19 +88,17 @@ export async function recordFreefallRead(
   }
 }
 
-export async function freefallReadState(ctx: RunContext, browser: boolean) {
-  if (await ctx.trust.receivedOutsideMessage()) {
+export async function recordIncomingFreefallRead(ctx: RunContext) {
+  if (await ctx.trust.receivedOutsideMessage())
     await recordFreefallRead(ctx, "other", undefined, "incoming");
-    return "external";
-  }
-  const [run] = await ctx.deps.prisma.$queryRaw<
-    { external: boolean; other: boolean; redirect: boolean }[]
-  >`
-    SELECT secondfire_external_read AS external, secondfire_non_web_read AS other,
-      secondfire_redirect_pending AS redirect FROM runs WHERE id = ${ctx.runId}
+}
+
+// A cross-origin redirect still requires a fresh confirmation, regardless of read history.
+export async function freefallRedirectPending(ctx: RunContext) {
+  const [run] = await ctx.deps.prisma.$queryRaw<{ redirect: boolean }[]>`
+    SELECT secondfire_redirect_pending AS redirect FROM runs WHERE id = ${ctx.runId}
   `;
-  if (run?.other !== false || (!browser && run.external !== false)) return "external";
-  return run.redirect ? "redirect" : "allowed";
+  return run?.redirect !== false;
 }
 
 export async function setFreefallRedirect(ctx: Run, pending: boolean) {

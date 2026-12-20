@@ -6,10 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { markReadOutsideContent } from "../../runs/assembly/run-context.js";
 import { searchRunTools } from "../../runs/tools/run-tool-search.js";
-import {
-  freefallReadState,
-  recordFreefallRead,
-} from "../../runs/tools/secondfire-freefall-content.js";
+import { recordFreefallRead } from "../../runs/tools/secondfire-freefall-content.js";
 import {
   historyReadRecorder,
   seedFreefallReads,
@@ -55,8 +52,7 @@ function harness() {
       prisma: {
         message: { findMany: async () => [] },
         spacePolicy: { findUnique: async () => null },
-        $queryRaw: async (sql: unknown) =>
-          String(sql).includes("secondfire_external_read") ? [bits] : [],
+        $queryRaw: async () => [],
         $executeRaw: async (_sql: unknown, other: boolean) => {
           if (bits.external && (!other || bits.other)) return 0;
           bits.external = true;
@@ -67,7 +63,6 @@ function harness() {
     },
     tools: { offered: [] },
     providers: {},
-    trust: { receivedOutsideMessage: async () => false },
     state: { outsideText: "" },
   } as unknown as RunContext;
   const record = historyReadRecorder(ctx);
@@ -224,8 +219,6 @@ it.each([
   const run = harness();
   await run.send(replay(steps(call, "use_tool")));
   expect(run.bits).toMatchObject({ external, other });
-  expect(await freefallReadState(run.ctx, true)).toBe(other ? "external" : "allowed");
-  expect(await freefallReadState(run.ctx, false)).toBe(external ? "external" : "allowed");
 });
 
 const clean = [false, false];
@@ -423,14 +416,10 @@ it.each(["local", "web", "other"] as const)(
   },
 );
 
-it("preserves meeting history and incoming messages without trusting missing provenance", async () => {
+it("records meeting history for diagnostics", async () => {
   const run = harness();
   await run.send(replay([{ role: "user", content: meetingTranscriptMessage("meeting") }]));
   expect(run.bits.other).toBe(true);
-  const incoming = harness();
-  incoming.ctx.trust.receivedOutsideMessage = async () => true;
-  expect(await freefallReadState(incoming.ctx, false)).toBe("external");
-  expect(incoming.bits.other).toBe(true);
 });
 
 it("logs only the two transitions and never downgrades on a retry", async () => {

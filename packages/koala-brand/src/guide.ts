@@ -237,6 +237,8 @@ Se un passaggio comprende più azioni da approvare, l’agente ti chiede di conf
 
 Controlla il documento e il destinatario prima di approvare un invio. Un documento Riservato resta nell’azienda e non va a modelli, strumenti o servizi esterni. Se un invio ha esito incerto, controlla con il destinatario.
 
+Con **Consenti sempre** l’agente può ripetere l’azione autorizzata senza chiederti conferma, anche dopo aver letto pagine web o messaggi di altre persone. Quei contenuti possono influenzare le sue azioni. Sei responsabile dei permessi che concedi. Puoi revocarli in **Approvazioni**.
+
 Se scegli **Consenti sempre** per la shell, autorizzi anche comandi che leggono segreti, inviano email, effettuano pagamenti o scaricano dati da Internet. L’agente tratta come locali i risultati dei comandi e i file che legge sul suo computer.
 
 **Consenti sempre su questo sito** vale solo per quel bot, con lo stesso protocollo, nome del sito e porta. Se il sito reindirizza il browser altrove, l’agente chiede conferma prima della prossima azione. I clic nelle pagine incorporate richiedono conferma ogni volta.

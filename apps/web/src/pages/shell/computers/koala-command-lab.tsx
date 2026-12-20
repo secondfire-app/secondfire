@@ -12,10 +12,7 @@ import {
   syncCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import {
-  freefallAlwaysLabel,
-  freefallExternalReadLabel,
-} from "@rakazo/i18n/secondfire-freefall-actions";
+import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions";
 import { Button } from "@rakazo/ui-web";
 import { ArrowDown, Check, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -212,9 +209,6 @@ export function CommandLab({
               {t({ message: "Stop", context: "computer command preview" })}
             </Button>
           </div>
-        ) : null}
-        {liveProposal?.freefallExternalRead && onAnswerProposal ? (
-          <p className="w-full text-body-sm text-muted-foreground">{freefallExternalReadLabel()}</p>
         ) : null}
       </div>
     );

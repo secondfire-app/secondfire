@@ -111,7 +111,6 @@ function makeComputer(overrides: Partial<ComputerStatus> = {}): ComputerStatus {
 }
 
 const IT_MESSAGES = {
-  "98qOCO": "Motivo della limitazione",
   ZjOawn: "Azione proposta",
   N0ARH1: "Proposta annullata",
   "8x7Ln9": "Stop",
@@ -330,7 +329,7 @@ describe("Secondfire Freefall proposal UI on web", () => {
     expect(toggle?.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it.each([true, undefined])("explains external reads only when flagged (%s)", async (external) => {
+  it("keeps the original two actions of a pending one-time proposal", async () => {
     const onAnswer = vi.fn(async () => undefined);
     await act(async () => {
       root.render(
@@ -340,7 +339,6 @@ describe("Secondfire Freefall proposal UI on web", () => {
               kind: "ask",
               approvalEffectId: "eff-1",
               computerProposal: true,
-              freefallExternalRead: external || undefined,
               text: "Apri il file",
               status: "pending",
               actions: [
@@ -361,7 +359,6 @@ describe("Secondfire Freefall proposal UI on web", () => {
       "Aspetta te",
     );
     expect(container.textContent).toContain("Apri il file");
-    expect(container.textContent?.includes(IT_MESSAGES["98qOCO"])).toBe(Boolean(external));
     const buttons = [...container.querySelectorAll("button")].map((b) => b.textContent);
     expect(buttons).toEqual(["Conferma", "Stop"]);
     await act(async () => {

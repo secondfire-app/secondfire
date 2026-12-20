@@ -156,7 +156,7 @@ function createHarness(
       async (strings: TemplateStringsArray | { sql: string }, ...values: unknown[]) => {
         const sql = "sql" in strings ? strings.sql : strings.join("?");
         if (sql.includes("FROM messages m JOIN threads t")) return options.historyRows ?? [];
-        if (sql.includes("secondfire_external_read")) return [{ external, other, redirect }];
+        if (sql.includes("secondfire_redirect_pending")) return [{ redirect }];
         if (sql.includes("secondfire_freefall_allow_rules")) {
           const key = values.slice(0, 5).map(String).join(":");
           return freefallRules.has(key) ? [{ found: 1 }] : [];
@@ -556,6 +556,7 @@ function createHarness(
     pausedMessages,
     scheduledJobs,
     freefallRules,
+    reads: () => ({ external, other }),
     setAllowPermanentApprovals: (value: boolean) => {
       allowPermanentApprovals = value;
     },
@@ -598,7 +599,8 @@ it.each(["local", "web", "other"] as const)(
     try {
       for (const turn of ["first", "continued", "continued again", "replaced"]) {
         if (turn === "replaced") await rm(`${record}.sessions`);
-        const ctx = createHarness().makeCtx();
+        const h = createHarness();
+        const ctx = h.makeCtx();
         const executeTool = vi.fn(async () => {
           const shell = await resolveFreefallGate(ctx, "shell", { command: "echo ok" }, false);
           const browser = await resolveFreefallGate(
@@ -607,6 +609,7 @@ it.each(["local", "web", "other"] as const)(
             { url: "https://example.test" },
             false,
           );
+          const previous = h.reads();
           if (turn === "first")
             await markReadOutsideContent(
               ctx,
@@ -616,7 +619,7 @@ it.each(["local", "web", "other"] as const)(
                 tool: kind === "web" ? "web_fetch" : kind === "other" ? "read_email" : "shell",
               },
             );
-          return { shell, browser };
+          return { shell, browser, previous };
         });
         const events = runtime.run(
           {
@@ -644,8 +647,12 @@ it.each(["local", "web", "other"] as const)(
         expect(executeTool).toHaveBeenCalledOnce();
         const continued = turn.startsWith("continued");
         await expect(executeTool.mock.results[0]!.value).resolves.toMatchObject({
-          shell: { allowAlways: !continued || kind === "local" },
-          browser: { allowAlways: !continued || kind !== "other" },
+          previous: {
+            external: continued && kind !== "local",
+            other: continued && kind === "other",
+          },
+          shell: { allowAlways: true },
+          browser: { allowAlways: true },
         });
       }
     } finally {
@@ -1148,29 +1155,34 @@ describe("Freefall real-bot computer action proposals", () => {
     "browser_act",
     "read_email",
     "external_connector",
-  ])("remembers %s through a resume and explains missing Always allow", async (name) => {
-    const h = createHarness();
-    h.freefallRules.add("space-1:user-1:bot-1:shell:");
+  ])("offers and honors Always allow after %s, including on resume", async (name) => {
+    const autoReview = vi.fn(async () => ({ decision: "ask" }));
+    const h = createHarness({ freefall: true, approvalMode: "auto", autoReview });
     const ctx = h.makeCtx();
     if (name === "browser_snapshot") await applyTool(ctx, name, {}, name);
     else await markReadOutsideContent(ctx, {}, { tool: name, ownComputer: false });
-    const resumed = h.makeCtx();
-    await applyTool(resumed, "shell", { command: "echo hello" }, "outside");
-    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
-      freefallExternalRead: true,
-      actions: [{ id: "allow" }, { id: "deny" }],
-    });
+    expect(h.reads().external).toBe(true);
     for (const action of ["write_file", "open_path", "launch_app", "computer_act"]) {
-      expect(await resolveFreefallGate(resumed, action, {}, false)).toMatchObject({
+      expect(await resolveFreefallGate(ctx, action, {}, false)).toMatchObject({
         active: true,
-        allowAlways: false,
-        freefallExternalRead: true,
+        allowAlways: true,
       });
     }
+    const proposed = await applyTool(ctx, "shell", { command: "echo first" }, "first");
+    expect(isApprovalPausedResult(proposed)).toBe(true);
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
+    });
+    h.freefallRules.add("space-1:user-1:bot-1:shell:");
+    const resumed = h.makeCtx([], { tainted: true });
+    await applyTool(resumed, "shell", { command: "echo hello" }, "outside");
+    expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
+    expect(h.pausedMessages).toHaveLength(1);
+    expect(autoReview).not.toHaveBeenCalled();
   });
 
   it.each(["read_email", "external_connector", "user_computer_shell", "ask_bot", undefined])(
-    "blocks browser grants after %s even after reading another web page",
+    "honors only the approved origin after %s and a web page",
     async (tool) => {
       const h = createHarness();
       h.freefallRules.add("space-1:user-1:bot-1:browser_navigate:https://example.com");
@@ -1182,10 +1194,15 @@ describe("Freefall real-bot computer action proposals", () => {
       await applyTool(ctx, "browser_snapshot", {}, "read");
       const resumed = h.makeCtx();
       await applyTool(resumed, "browser_navigate", { url: "https://example.com" }, "open");
-      expect(h.mocks.browserNavigate).not.toHaveBeenCalled();
+      expect(h.mocks.browserNavigate).toHaveBeenCalledOnce();
+      await applyTool(resumed, "browser_navigate", { url: "https://other.test" }, "another");
       expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
-        freefallExternalRead: true,
-        actions: [{ id: "allow" }, { id: "deny" }],
+        site: "https://other.test",
+        actions: [
+          { id: "allow" },
+          { id: "always", label: "Always allow on this site" },
+          { id: "deny" },
+        ],
       });
     },
   );
@@ -1202,9 +1219,9 @@ describe("Freefall real-bot computer action proposals", () => {
     await applyTool(resumed, "shell", args, "first");
     expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
     await applyTool(resumed, "shell", { command: "echo second" }, "second");
+    expect(h.reads()).toEqual({ external: true, other: true });
     expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
-      freefallExternalRead: true,
-      actions: [{ id: "allow" }, { id: "deny" }],
+      actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
     });
   });
 
@@ -1224,7 +1241,7 @@ describe("Freefall real-bot computer action proposals", () => {
     { source: "other user", row: { authorUserId: "someone" } },
     { source: "other bot", row: { role: "bot", messageBotId: "bot-2" } },
     { source: "bot message", row: { blocks: [{ kind: "bot_message_received", text: "invoice" }] } },
-  ])("removes Always allow after a history search returns a $source", async ({ row }) => {
+  ])("records history from a $source without suppressing a private chat rule", async ({ row }) => {
     const h = createHarness({ freefall: true, historyRows: [{ ...ownMessage, ...row }] });
     const ctx = h.makeCtx();
     const result = await applyTool(
@@ -1237,10 +1254,9 @@ describe("Freefall real-bot computer action proposals", () => {
     expect(JSON.stringify(result)).not.toContain("authorUserId");
     h.freefallRules.add("space-1:user-1:bot-1:browser_navigate:https://example.com");
     await applyTool(ctx, "browser_navigate", { url: "https://example.com" }, "next");
-    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
-      freefallExternalRead: true,
-      actions: [{ id: "allow" }, { id: "deny" }],
-    });
+    expect(h.reads().other).toBe(true);
+    expect(h.pausedMessages).toHaveLength(0);
+    expect(h.mocks.browserNavigate).toHaveBeenCalledOnce();
   });
 
   it.each(["thread-1", "other"])(
@@ -1260,19 +1276,28 @@ describe("Freefall real-bot computer action proposals", () => {
       const ctx = h.makeCtx();
       await applyTool(ctx, "read_history", { threadId, messageId: "msg" }, "read");
       expect(ctx.computer.copyEarlierFiles).toHaveBeenCalledWith([file]);
+      expect(h.reads().other).toBe(threadId !== "thread-1");
       expect(await resolveFreefallGate(ctx, "shell", {}, false)).toMatchObject({
-        allowAlways: threadId === "thread-1",
+        allowAlways: true,
       });
     },
   );
 
-  it("blocks browser rules after an incoming outside message", async () => {
+  it("keeps browser and shell permissions after an incoming outside message", async () => {
     const h = createHarness();
     const ctx = h.makeCtx();
     ctx.trust.receivedOutsideMessage = async () => true;
     expect(
       await resolveFreefallGate(ctx, "browser_navigate", { url: "https://example.com" }, false),
-    ).toMatchObject({ active: true, allowAlways: false, freefallExternalRead: true });
+    ).toMatchObject({ active: true, allowAlways: true, site: "https://example.com" });
+    expect(h.reads().other).toBe(true);
+    expect(await resolveFreefallGate(ctx, "shell", {}, false)).toMatchObject({
+      active: true,
+      allowAlways: true,
+    });
+    h.freefallRules.add("space-1:user-1:bot-1:shell:");
+    await applyTool(ctx, "shell", { command: "echo hello" }, "incoming");
+    expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -1314,14 +1339,16 @@ describe("Freefall real-bot computer action proposals", () => {
   it.each([
     { cause: "watched routine input", watched: true },
     { cause: "meeting task", prompt: meetingTranscriptMessage("Recorded") },
-  ])("seeds run trust from $cause", async ({ watched, prompt }) => {
+  ])("records diagnostic reads from $cause", async ({ watched, prompt }) => {
     const h = createHarness();
     await seedFreefallReads(h.makeCtx(), [], prompt ?? "", Boolean(watched));
+    expect(h.reads().other).toBe(true);
     const resumed = h.makeCtx();
+    if (watched) resumed.run.trigger = "routine";
     for (const action of ["shell", "browser_navigate"]) {
       expect(
         await resolveFreefallGate(resumed, action, { url: "https://example.com" }, false),
-      ).toMatchObject({ allowAlways: false, freefallExternalRead: true });
+      ).toMatchObject({ allowAlways: !watched });
     }
   });
 
@@ -1346,9 +1373,9 @@ describe("Freefall real-bot computer action proposals", () => {
     Object.assign(action.observation, { activeWindow: { title: "Editor", browserVisible: true } });
     h.mocks.sandboxAct.mockResolvedValueOnce(action);
     await applyTool(ctx, name, args, "desktop");
+    expect(h.reads()).toEqual({ external: true, other: false });
     expect(await resolveFreefallGate(ctx, "shell", {}, false)).toMatchObject({
-      allowAlways: false,
-      freefallExternalRead: true,
+      allowAlways: true,
     });
     expect(
       await resolveFreefallGate(ctx, "browser_navigate", { url: "https://example.com" }, false),
@@ -1422,6 +1449,7 @@ describe("Freefall real-bot computer action proposals", () => {
   it("uses the browser origin, never an argument, a subdomain or an uncertain page", async () => {
     const h = createHarness();
     const ctx = h.makeCtx();
+    await markReadOutsideContent(ctx, {}, { tool: "read_email", ownComputer: false });
     const click = { actions: [{ kind: "click", ref: "e12" }], url: "https://spoof.test" };
     for (const kind of ["browser_act", "browser_navigate"])
       h.freefallRules.add(`space-1:user-1:bot-1:${kind}:https://example.com`);
@@ -1530,7 +1558,7 @@ describe("Freefall real-bot computer action proposals", () => {
     });
   });
 
-  it("never offers or applies Always allow on tainted runs, non-owner runs, disabled org policy, or unshowable actions", async () => {
+  it("never offers or applies Always allow on non-owner runs, disabled org policy, or unshowable actions", async () => {
     const h = createHarness({
       freefall: true,
       approvalMode: "never",
@@ -1539,24 +1567,7 @@ describe("Freefall real-bot computer action proposals", () => {
       ],
     });
 
-    // 1) Tainted run: ignores saved rule and omits Always allow.
-    const outside = h.makeCtx([], { tainted: true });
-    outside.trust.receivedOutsideMessage = async () => true;
-    const taintedPaused = await applyTool(
-      outside,
-      "shell",
-      { command: "echo tainted" },
-      "guard-tainted",
-    );
-    expect(isApprovalPausedResult(taintedPaused)).toBe(true);
-    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
-      actions: [
-        { id: "allow", label: "Confirm" },
-        { id: "deny", label: "Stop" },
-      ],
-    });
-
-    // 2) Run not started by the owner: ignores saved rule and omits Always allow.
+    // Run not started by the owner: ignores saved rule and omits Always allow.
     const nonOwnerPaused = await applyTool(
       h.makeCtx([], { ownerStartedRun: false }),
       "shell",
@@ -1564,14 +1575,14 @@ describe("Freefall real-bot computer action proposals", () => {
       "guard-non-owner",
     );
     expect(isApprovalPausedResult(nonOwnerPaused)).toBe(true);
-    expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
       actions: [
         { id: "allow", label: "Confirm" },
         { id: "deny", label: "Stop" },
       ],
     });
 
-    // 3) Organization policy allowPermanentApprovals = false: ignores saved rule and omits Always allow.
+    // Organization policy allowPermanentApprovals = false: ignores saved rule and omits Always allow.
     h.setAllowPermanentApprovals(false);
     const policyPaused = await applyTool(
       h.makeCtx(),
@@ -1580,14 +1591,14 @@ describe("Freefall real-bot computer action proposals", () => {
       "guard-policy",
     );
     expect(isApprovalPausedResult(policyPaused)).toBe(true);
-    expect(h.pausedMessages[2]?.blocks[0]).toMatchObject({
+    expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
       actions: [
         { id: "allow", label: "Confirm" },
         { id: "deny", label: "Stop" },
       ],
     });
 
-    // 4) Unshowable oversized action is still refused even when policy is on and a rule exists.
+    // Unshowable oversized action is still refused even when policy is on and a rule exists.
     h.setAllowPermanentApprovals(true);
     const hugeCmd = "x".repeat(SECONDFIRE_FREEFALL_MAX_DETAIL_CHARS + 100);
     const refused = await applyTool(h.makeCtx(), "shell", { command: hugeCmd }, "guard-oversized");
