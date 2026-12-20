@@ -18,7 +18,9 @@ import {
 import {
   freefallChannelThread,
   hasFreefallAllowRule,
+  hasTemporaryGrant,
   organizationPolicyForSpace,
+  temporaryTarget,
 } from "@rakazo/db";
 import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
@@ -77,7 +79,7 @@ function checkFreefallAction(
   return true;
 }
 
-type FreefallCard = { site?: string };
+type FreefallCard = { site?: string; temporaryTarget?: string };
 type FreefallGateResolution =
   | { active: false; matched?: true; site?: string }
   | ({ active: true; allowAlways: boolean } & FreefallCard)
@@ -108,6 +110,25 @@ export async function resolveFreefallGate(
   args: Record<string, unknown>,
   onceOnly: boolean,
   env: NodeJS.ProcessEnv = process.env,
+): Promise<FreefallGateResolution> {
+  const result = await permanentGate(ctx, toolName, args, onceOnly, env);
+  if ("refusal" in result || !result.active || !result.allowAlways) return result;
+  const target = temporaryTarget(toolName, args, result.site);
+  if (!target || (target === "browser" && ctx.computer.kind !== "docker")) return result;
+  const { spaceId, userId, botId } = ctx.run;
+  if (
+    await hasTemporaryGrant(ctx.deps.prisma, { spaceId, userId, botId, runId: ctx.runId }, target)
+  )
+    return { active: false, matched: true, site: result.site };
+  return { ...result, temporaryTarget: target };
+}
+
+async function permanentGate(
+  ctx: RunContext,
+  toolName: string,
+  args: Record<string, unknown>,
+  onceOnly: boolean,
+  env: NodeJS.ProcessEnv,
 ): Promise<FreefallGateResolution> {
   const checked = checkFreefallAction(ctx, toolName, args, env);
   if (checked === false) return { active: false };
@@ -256,6 +277,7 @@ export function buildFreefallProposalAskBlock(
     kind: "ask",
     approvalEffectId: effectId,
     computerProposal: true,
+    ...(allowAlways && card?.temporaryTarget ? { temporaryTarget: card.temporaryTarget } : {}),
     ...(allowAlways && card?.site ? { site: card.site } : {}),
     text: described.title,
     ...(described.detail
@@ -297,7 +319,7 @@ export function freefallCardOptions(
     ? {
         freefallProposal: true,
         freefallAllowAlways: state.allowAlways,
-        freefallCard: { site: state.site },
+        freefallCard: { site: state.site, temporaryTarget: state.temporaryTarget },
         elementLabels: ctx.state.pageElementLabels,
       }
     : {};

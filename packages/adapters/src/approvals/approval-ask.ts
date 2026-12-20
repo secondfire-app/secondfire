@@ -77,7 +77,7 @@ export type ApprovalCardOptions = {
   // SECONDFIRE: command-lab
   freefallProposal?: boolean;
   freefallAllowAlways?: boolean;
-  freefallCard?: { site?: string }; // SECONDFIRE: command-lab
+  freefallCard?: { site?: string; temporaryTarget?: string }; // SECONDFIRE: command-lab
   elementLabels?: ReadonlyMap<string, string>;
 };
 

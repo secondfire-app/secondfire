@@ -329,6 +329,40 @@ describe("Secondfire Freefall proposal UI on web", () => {
     expect(toggle?.getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("adds a scoped ten-minute choice locally without changing the server actions", async () => {
+    const onAnswer = vi.fn(async () => undefined);
+    await act(async () =>
+      root.render(
+        <I18nProvider i18n={i18n}>
+          <AskCard
+            block={{
+              kind: "ask",
+              computerProposal: true,
+              approvalEffectId: "eff-timer",
+              text: "Click",
+              site: "https://example.test",
+              temporaryTarget: "https://example.test",
+              status: "pending",
+              actions: [
+                { id: "allow", label: "Confirm" },
+                { id: "always", label: "Always allow" },
+                { id: "deny", label: "Stop" },
+              ],
+            }}
+            canAnswer
+            canDismiss={false}
+            onAnswer={onAnswer}
+            onDismiss={async () => undefined}
+          />
+        </I18nProvider>,
+      ),
+    );
+    const buttons = container.querySelectorAll("button");
+    expect(buttons).toHaveLength(4);
+    await act(async () => buttons[1]!.click());
+    expect(onAnswer).toHaveBeenCalledWith("ten_minutes");
+  });
+
   it("keeps the original two actions of a pending one-time proposal", async () => {
     const onAnswer = vi.fn(async () => undefined);
     await act(async () => {

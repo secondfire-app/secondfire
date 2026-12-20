@@ -39,6 +39,7 @@ import {
 } from "../bots/approval-settings.js";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
 import * as freefallRules from "../computers/secondfire-freefall-rules.js"; // SECONDFIRE: command-lab
+import { saveTemporaryGrant } from "../computers/secondfire-freefall-temporary.js"; // SECONDFIRE: command-lab
 import type { Prisma, PrismaClient } from "../database/client.js";
 import {
   JsonColumnMismatchError,
@@ -329,7 +330,8 @@ async function commitAnswerRunInput(
   } | null = null;
   let editedInstructions: string | undefined;
   let editedDraft: ReturnType<typeof editOutgoingDraft>;
-  let approvalAnswer = input.answer;
+  const temporary = approvalAsk && pendingAsk.computerProposal && input.answer === "ten_minutes"; // SECONDFIRE: command-lab
+  let approvalAnswer = temporary ? "allow" : input.answer; // SECONDFIRE: command-lab
   if (approvalAsk && pendingAsk.instructionUpdate && input.answer.startsWith("{")) {
     try {
       const edited = JSON.parse(input.answer);
@@ -511,6 +513,9 @@ async function commitAnswerRunInput(
     // The run's waiting_input -> queued claim above already serializes answers to this card.
     if (answered.count !== 1)
       throw new ClientError("CONFLICT", "This request was already answered.");
+    // SECONDFIRE: command-lab
+    if (temporary && !(await saveTemporaryGrant(tx, input, run, approvalEffect!, pendingAsk)))
+      throw new ClientError("CONFLICT", "This temporary permission is no longer available.");
     if (standingApproval) {
       const { site, tools } = standingApproval;
       // Saved where the member's confirmations apply in this Space: the account or its override.
@@ -634,7 +639,7 @@ async function commitAnswerRunInput(
   return {
     threadId: updated.threadId,
     seq: updated.seq,
-    freefallRuleSaved: Boolean(freefallActionKind), // SECONDFIRE: command-lab
+    freefallRuleSaved: Boolean(freefallActionKind || temporary), // SECONDFIRE: command-lab
     ...(approvalEffect
       ? {
           approval: {

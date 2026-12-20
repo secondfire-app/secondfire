@@ -14,6 +14,26 @@
     }
   },
   "en": {
+    "MpmaKD": {
+      "message": "Allow browser launch for 10 minutes",
+      "context": "computer command preview",
+      "translation": "Allow browser launch for 10 minutes"
+    },
+    "mnWqpG": {
+      "message": "Allow clicks here for 10 minutes",
+      "context": "computer command preview",
+      "translation": "Allow clicks here for 10 minutes"
+    },
+    "O2dMqG": {
+      "message": "Stop permission",
+      "context": "computer command preview",
+      "translation": "Stop permission"
+    },
+    "lyxGJ3": {
+      "message": "Launch browser",
+      "context": "computer command preview",
+      "translation": "Launch browser"
+    },
     "rVY3Bx": {
       "message": "Test command",
       "translation": "Test command"
@@ -639,6 +659,26 @@
     }
   },
   "it": {
+    "MpmaKD": {
+      "message": "Allow browser launch for 10 minutes",
+      "context": "computer command preview",
+      "translation": "Consenti avvio browser per 10 minuti"
+    },
+    "mnWqpG": {
+      "message": "Allow clicks here for 10 minutes",
+      "context": "computer command preview",
+      "translation": "Consenti clic qui per 10 minuti"
+    },
+    "O2dMqG": {
+      "message": "Stop permission",
+      "context": "computer command preview",
+      "translation": "Interrompi permesso"
+    },
+    "lyxGJ3": {
+      "message": "Launch browser",
+      "context": "computer command preview",
+      "translation": "Avvia browser"
+    },
     "rVY3Bx": {
       "message": "Test command",
       "translation": "Comando di prova"

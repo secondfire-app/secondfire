@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { BotProposalSession } from "@rakazo/chat-ui/command-preview";
 import { activeBotProposal, syncBotProposalSession } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions";
+import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
@@ -173,6 +173,16 @@ export function SecondfireProposalCard({
             busy={current.inFlight === "allow"}
             onPress={() => submit("allow")}
           />
+          {liveProposal.temporaryTarget ? (
+            <NativeActionButton
+              label={temporaryLabel(liveProposal.temporaryTarget)}
+              prominence="secondary"
+              fill={false}
+              disabled={current.inFlight !== null}
+              busy={current.inFlight === "ten_minutes"}
+              onPress={() => submit("ten_minutes")}
+            />
+          ) : null}
           {liveProposal.allowAlways ? (
             <NativeActionButton
               label={freefallAlwaysLabel(liveProposal.site)}

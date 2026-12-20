@@ -11,7 +11,7 @@ import {
   syncCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions";
+import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
@@ -223,6 +223,16 @@ export function MobileCommandPreview({
               busy={currentProposalSession.inFlight === "allow"}
               onPress={() => answerProposal("allow")}
             />
+            {liveProposal.temporaryTarget ? (
+              <NativeActionButton
+                label={temporaryLabel(liveProposal.temporaryTarget)}
+                prominence="secondary"
+                fill={false}
+                disabled={currentProposalSession.inFlight !== null}
+                busy={currentProposalSession.inFlight === "ten_minutes"}
+                onPress={() => answerProposal("ten_minutes")}
+              />
+            ) : null}
             {liveProposal.allowAlways ? (
               <NativeActionButton
                 label={freefallAlwaysLabel(liveProposal.site)}

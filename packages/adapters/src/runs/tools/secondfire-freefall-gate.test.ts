@@ -141,6 +141,7 @@ function createHarness(
   let external = false;
   let other = false;
   let redirect = false;
+  const temporary = new Set<string>();
   const prisma = {
     $executeRaw: vi.fn(async (strings: TemplateStringsArray, value: unknown) => {
       const sql = strings.join("?");
@@ -157,6 +158,8 @@ function createHarness(
         const sql = "sql" in strings ? strings.sql : strings.join("?");
         if (sql.includes("FROM messages m JOIN threads t")) return options.historyRows ?? [];
         if (sql.includes("secondfire_redirect_pending")) return [{ redirect }];
+        if (sql.includes("secondfire_freefall_temporary"))
+          return temporary.has(values.join("|")) ? [{ found: 1 }] : [];
         if (sql.includes("secondfire_freefall_allow_rules")) {
           const key = values.slice(0, 5).map(String).join(":");
           return freefallRules.has(key) ? [{ found: 1 }] : [];
@@ -556,6 +559,7 @@ function createHarness(
     pausedMessages,
     scheduledJobs,
     freefallRules,
+    temporary,
     reads: () => ({ external, other }),
     setAllowPermanentApprovals: (value: boolean) => {
       allowPermanentApprovals = value;
@@ -662,6 +666,80 @@ it.each(["local", "web", "other"] as const)(
 );
 
 describe("Freefall real-bot computer action proposals", () => {
+  it("only offers temporary launch for the managed browser without any arguments", async () => {
+    const h = createHarness();
+    const ctx = h.makeCtx();
+    const args = { application: "browser" };
+    const ask = await applyTool(ctx, "launch_app", args, "launch");
+    expect(isApprovalPausedResult(ask)).toBe(true);
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      temporaryTarget: "browser",
+      actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
+    });
+    h.temporary.add(["space-1", "user-1", "bot-1", ctx.runId, "browser"].join("|"));
+    expect(await resolveFreefallGate(ctx, "launch_app", args, false)).toMatchObject({
+      matched: true,
+    });
+    for (const input of [
+      { ...args, uri: "https://example.test" },
+      { application: "xterm" },
+      { application: "/tmp/browser" },
+    ])
+      expect(await resolveFreefallGate(ctx, "launch_app", input, false)).not.toHaveProperty(
+        "temporaryTarget",
+      );
+    expect(await resolveFreefallGate(ctx, "shell", { command: "browser" }, false)).toMatchObject({
+      active: true,
+    });
+    const desktop = createHarness({ freefall: true, computerKind: "desktop" });
+    expect(
+      await resolveFreefallGate(desktop.makeCtx(), "launch_app", args, false),
+    ).not.toHaveProperty("temporaryTarget");
+  });
+
+  it("checks the exact run, site, private scope, policy and current page on temporary clicks", async () => {
+    const h = createHarness();
+    const ctx = h.makeCtx();
+    const click = { actions: [{ kind: "click", ref: "e12" }] };
+    await applyTool(ctx, "browser_snapshot", {}, "first");
+    const site = "https://example.com";
+    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
+      temporaryTarget: site,
+    });
+    h.temporary.add(["space-1", "user-1", "bot-1", "another", site].join("|"));
+    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
+      active: true,
+    });
+    h.temporary.add(["space-1", "user-1", "bot-1", ctx.runId, site].join("|"));
+    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
+      matched: true,
+      site,
+    });
+    ctx.state.pageUrl = "https://sub.example.com";
+    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
+      active: true,
+    });
+    ctx.state.pageUrl = site;
+    ctx.thread.groupId = "g";
+    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
+      allowAlways: false,
+    });
+    ctx.thread.groupId = null;
+    h.setAllowPermanentApprovals(false);
+    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
+      allowAlways: false,
+    });
+    h.setAllowPermanentApprovals(true);
+    h.mocks.browserSnapshot.mockResolvedValueOnce({
+      url: "https://other.test",
+      title: "Other",
+      tree: "",
+      elements: [],
+    });
+    await applyTool(ctx, "browser_act", click, "click");
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
+  });
+
   it("proposes before executing, runs only the confirmed action, and re-proposes the next action with element labels", async () => {
     const h = createHarness({ freefall: true, approvalMode: "never" });
     const ctx1 = h.makeCtx();

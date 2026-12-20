@@ -10,6 +10,7 @@ import {
   messagingProviderLabel,
   productOffset,
 } from "@rakazo/core";
+import { temporaryActions } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
 import { senderTint } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import type { ComponentProps, ReactNode } from "react";
@@ -589,7 +590,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                   </Text>
                 ) : question && canAnswer ? null : canAnswer && onAnswer ? (
                   <AskActions
-                    actions={askBlock.actions}
+                    actions={temporaryActions(askBlock.actions, askBlock.temporaryTarget) ?? []} // SECONDFIRE: command-lab
                     site={askBlock.site}
                     approval={isApprovalAskBlock(askBlock)}
                     computerProposal={askBlock.computerProposal} // SECONDFIRE: command-lab

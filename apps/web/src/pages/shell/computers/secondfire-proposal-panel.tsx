@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import type { BotProposalSession } from "@rakazo/chat-ui/command-preview";
 import { activeBotProposal, syncBotProposalSession } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
-import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions";
+import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button } from "@rakazo/ui-web";
 import { Check, ChevronDown, ChevronUp, Square } from "lucide-react";
@@ -151,7 +151,9 @@ export function SecondfireProposalPanel({
       data-testid="computer-panel-proposal"
       data-command-preview={
         liveProposal
-          ? current.inFlight === "allow" || current.inFlight === "always"
+          ? current.inFlight === "allow" ||
+            current.inFlight === "always" ||
+            current.inFlight === "ten_minutes"
             ? "running"
             : "proposed"
           : "stopped"
@@ -195,6 +197,18 @@ export function SecondfireProposalPanel({
             <Check aria-hidden data-icon="inline-start" />
             {t({ message: "Confirm", context: "computer command preview" })}
           </Button>
+          {liveProposal.temporaryTarget ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              data-command-action="ten_minutes"
+              disabled={current.inFlight !== null}
+              onClick={() => submit("ten_minutes")}
+            >
+              {temporaryLabel(liveProposal.temporaryTarget)}
+            </Button>
+          ) : null}
           {liveProposal.allowAlways ? (
             <Button
               type="button"
