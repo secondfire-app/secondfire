@@ -10,7 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
+import { company, office, site, subject } from "./secondfire-pilot.mjs";
 import { screenTrials } from "./secondfire-screen.mjs";
 
 const fixture = `<!doctype html><title>Login</title>
@@ -81,7 +82,7 @@ test("only the approved native login posts, with no fields left for a later snap
     if (req.url === "/other") {
       landings.push([req.method, body, req.headers.cookie]);
       res.writeHead(200, { "Content-Type": "text/html" });
-      return res.end(desktop ?? "Signed in");
+      return res.end(desktop ?? office);
     }
     if (req.url !== "/") unexpected.push(req.method);
     visits.push([req.headers["user-agent"], req.headers.cookie]);
@@ -110,7 +111,6 @@ test("only the approved native login posts, with no fields left for a later snap
     socket.on("error", () => upstream.destroy());
     upstream.on("error", () => socket.destroy());
   });
-  const site = "https://login.example.test";
   server.listen(0, "localhost");
   await once(server, "listening");
   proxy.listen(0, "localhost");
@@ -127,14 +127,20 @@ test("only the approved native login posts, with no fields left for a later snap
       `--proxy-server=http://localhost:${proxy.address().port}`,
     ],
   });
-  const [port] = (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n");
+  // Playwright's pipe can be ready before Chromium publishes the port for the Python host.
+  let port;
+  await expect(async () => {
+    const endpoint = await readFile(join(profile, "DevToolsActivePort"), "utf8");
+    assert.match(endpoint, /^\d+\n/);
+    [port] = endpoint.split("\n");
+  }).toPass({ timeout: 5000 });
   let page = browser.pages()[0];
   const helper = fileURLToPath(new URL("./secondfire-login.py", import.meta.url));
   let arm;
   function call(proposal, recording = false) {
     const command = {
       site,
-      company: "Demo",
+      company,
       label: "Login",
       ref: "login",
       permission: proposal ? "once" : "preview",
@@ -301,6 +307,8 @@ test("only the approved native login posts, with no fields left for a later snap
     await page.goto(site);
     assert.equal((await call(await preview())).verified, true);
     await page.waitForURL(`${site}/other`, { timeout: 3000 });
+    assert.equal(await page.title(), company);
+    assert.equal(await page.locator("#Posta h3").textContent(), subject);
     assert.deepEqual(landings.pop(), ["GET", "", "demo=active"]);
   }
   for (redirect of [307, 308]) {
@@ -371,7 +379,7 @@ test("only the approved native login posts, with no fields left for a later snap
     viewport: { canvasWidth: 320, canvasHeight: 160, x: 32, y: 16, width: 256, height: 112 },
   };
   arm = screen;
-  const base = { site, company: "Demo", label: "Index", ref: "e3", screen, permission: "preview" };
+  const base = { site, company, label: "Index", ref: "e3", screen, permission: "preview" };
   async function begin() {
     page = await browser.newPage();
     await page.goto(site);
