@@ -86,7 +86,7 @@ export type LiveVoiceClientMessage =
    */
   | { type: "return"; token: string; received: number }
   /** Caller ended the live session cleanly. */
-  | { type: "end"; automatic?: boolean }; // SECONDFIRE: continuous-voice
+  | { type: "end"; stop?: true }; // SECONDFIRE: continuous-voice
 
 /** What the call's screen and speaker get. */
 export type LiveVoiceCallMessage =

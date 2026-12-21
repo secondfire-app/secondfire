@@ -27,7 +27,7 @@ export interface LiveVoiceClient {
   decide?(id: string, allow: boolean): void;
   setMuted(muted: boolean): void;
   sendText(text: string): void;
-  close(): void;
+  close(action?: "stop"): void; // SECONDFIRE: continuous-voice
 }
 
 interface LiveVoiceSessionHost {
@@ -269,7 +269,11 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
     nextPlayAt = 0;
   };
 
-  const teardown = (reason?: { error?: string; refusal?: string; farewell?: string }) => {
+  // SECONDFIRE: continuous-voice
+  const teardown = (
+    reason?: { error?: string; refusal?: string; farewell?: string },
+    action?: "stop",
+  ) => {
     if (closed) return;
     closed = true;
     timing?.finish(
@@ -287,7 +291,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       audioCtx = null;
     }
     clearTimeout(awayTimer);
-    link.end(Boolean(reason?.error)); // SECONDFIRE: continuous-voice
+    link.end(action); // SECONDFIRE: continuous-voice
     if (reason) {
       options.onClosed({ ...reason, beforeReady: !ready });
     }
@@ -594,8 +598,9 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       if (next) discardSpeech();
       userMuted = next;
     },
-    close() {
-      teardown();
+    close(action) {
+      // SECONDFIRE: continuous-voice
+      teardown(undefined, action);
     },
   };
 }

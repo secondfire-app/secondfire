@@ -11,6 +11,7 @@ import type { OpenedLiveVoice, UserDeviceGateway } from "@rakazo/adapters";
 import {
   defaultLiveRate,
   LiveVoiceBridge,
+  listVoiceCatalog, // SECONDFIRE: continuous-voice
   resolveModelConnectionKey,
   VoiceProviderRefusedError,
   VoiceProviderUnavailableError,
@@ -54,7 +55,11 @@ export async function openInAppRealtime(
     if (!loaded) {
       throw new ClientError(
         "BAD_REQUEST",
-        "Connect a realtime voice provider (OpenAI, Google Gemini, or xAI) in Voice settings.",
+        // SECONDFIRE: continuous-voice
+        `Connect a realtime voice provider (${listVoiceCatalog()
+          .filter((entry) => entry.realtime)
+          .map((entry) => entry.name)
+          .join(", ")}) in Voice settings.`,
       );
     }
     const providerId = loaded.cred.provider;

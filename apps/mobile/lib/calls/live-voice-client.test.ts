@@ -173,7 +173,7 @@ describe("mobile live voice client", () => {
     fakeAudio.emitAudio("CCCC");
     expect(fakeWs.sent).toHaveLength(1);
 
-    client.close();
+    client.close("stop"); // SECONDFIRE: continuous-voice
     expect(reportTiming).toHaveBeenCalledExactlyOnceWith({
       mode: "live",
       outcome: "ended",
@@ -186,7 +186,7 @@ describe("mobile live voice client", () => {
       firstAudioReceivedMs: expect.any(Number),
       elapsedMs: expect.any(Number),
     });
-    expect(fakeWs.sent).toContain(JSON.stringify({ type: "end" }));
+    expect(fakeWs.sent).toContain(JSON.stringify({ type: "end", stop: true })); // SECONDFIRE: continuous-voice
     expect(fakeAudio.native.stop).toHaveBeenCalledTimes(1);
     expect(onFallback).not.toHaveBeenCalled();
     expect(onEnd).not.toHaveBeenCalled();
@@ -230,7 +230,7 @@ describe("mobile live voice client", () => {
     expect(onEnd).toHaveBeenCalledWith("The call ended because its sound was interrupted.");
     expect(onFallback).not.toHaveBeenCalled();
     // SECONDFIRE: continuous-voice
-    expect(fakeWs.sent).toContain(JSON.stringify({ type: "end", automatic: true }));
+    expect(fakeWs.sent).toContain(JSON.stringify({ type: "end" }));
     expect(fakeAudio.native.stop).toHaveBeenCalledTimes(1);
   });
   it.each(["ready", "closed"])("warms up muted while connecting: %s", async (result) => {

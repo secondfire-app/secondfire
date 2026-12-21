@@ -9,6 +9,10 @@ export type MessagingCommand = "approve" | "decline" | "leave" | "stop";
 const STOP_WORDS = new Set([
   "STOP",
   "STOP NOW",
+  // SECONDFIRE: continuous-voice
+  "FERMA",
+  "FERMATI",
+  "BASTA",
   // German
   "STOPP",
   "STOPP JETZT",

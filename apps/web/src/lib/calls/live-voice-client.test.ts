@@ -6,6 +6,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 it.each([
   "disconnect",
+  "button", // SECONDFIRE: continuous-voice
   "voice stop",
   "local failure",
   "local mute",
@@ -193,7 +194,11 @@ it.each([
     expect(stop).toHaveBeenCalledOnce();
     return;
   }
-  if (end === "disconnect") {
+  // SECONDFIRE: continuous-voice
+  if (end === "button") {
+    client.close("stop");
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "end", stop: true });
+  } else if (end === "disconnect") {
     disconnect();
     expect(onEnd).toHaveBeenCalledWith(expect.any(String));
   } else {

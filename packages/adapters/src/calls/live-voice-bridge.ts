@@ -46,7 +46,7 @@ import { loadLiveVoiceOpening, loadRecentVoiceChat } from "./live-voice-opening.
 import { LiveVoiceRuns } from "./live-voice-run.js";
 import type { LevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
 import { liveVoiceLevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
-import type { StopVoiceWork, VoiceStop } from "./secondfire-voice-stop.js";
+import type { StopVoiceWork, VoiceStop } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import { voiceStop } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 
 const MAX_CLIENT_MESSAGE_BYTES = 512 * 1024;
@@ -413,6 +413,7 @@ export class LiveVoiceBridge {
       if (this.calls.get(key)?.device === device) this.calls.delete(key);
       releaseUserSlot();
       await bestEffort("live-voice.flush-transcripts", transcriptChain);
+      error = (await stop?.failure) ?? error; // SECONDFIRE: continuous-voice
       device.close({ ...(error ? { error } : {}), ...(farewell ? { farewell } : {}) });
       await providerClosed;
       // Last: aborting drops the provider's connection, and with it an orderly close.
@@ -787,8 +788,7 @@ export class LiveVoiceBridge {
       if (closed) return;
       // SECONDFIRE: continuous-voice
       if (setup && model.session?.stopWorkOnEnd && this.deps.stopWork) {
-        const target = { botId: setup.bot.id, threadId: setup.threadId };
-        stop = voiceStop(this.deps.stopWork, actor, target, refusal, () => {
+        stop = voiceStop(this.deps.stopWork, actor, setup.bot.id, () => {
           device.send({ type: "speech_started" });
           void cleanup();
         });

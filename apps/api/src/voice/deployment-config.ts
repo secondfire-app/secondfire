@@ -70,6 +70,7 @@ export type DeploymentVoice = z.infer<typeof deploymentVoiceSchema>;
 /** Use the same capability and metering check for status, dispatch and live fallbacks. */
 export function deploymentSupportsRealtime(deployment: DeploymentVoice): boolean {
   return (
+    !knownVoiceProvider(deployment.provider)?.personalLiveOnly && // SECONDFIRE: continuous-voice
     deployment.allowUnmeteredUsage === true &&
     Boolean(deployment.pricing.live) &&
     Boolean(deployment.connection.realtimeModel || voiceCatalogEntry(deployment.provider)?.realtime)

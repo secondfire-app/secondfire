@@ -9,6 +9,7 @@ import { openRealtimeSocket } from "../../../voice/realtime-ws.js";
 import {
   readVoiceJson,
   VoiceProviderUnavailableError,
+  voiceErrorDetail,
   voiceLanguageHint,
   voiceRequestError,
 } from "../../../voice/voice-http.js";
@@ -23,6 +24,7 @@ function agentConfig(request: RealtimeVoiceSessionRequest) {
     platform_settings: {
       auth: { enable_auth: true },
       privacy: {
+        zero_retention_mode: true as true | undefined,
         record_voice: false,
         retention_days: 0,
         delete_audio: true,
@@ -48,7 +50,12 @@ function agentConfig(request: RealtimeVoiceSessionRequest) {
   };
 }
 
-async function agentRequest(apiKey: string, path: string, signal: AbortSignal, body?: unknown) {
+async function agentRequest(
+  apiKey: string,
+  path: string,
+  signal: AbortSignal,
+  body?: ReturnType<typeof agentConfig>,
+): Promise<{ agent_id?: unknown; signed_url?: unknown } | null> {
   const response = await fetch(API + path, {
     method: body ? "POST" : "GET",
     headers: { "xi-api-key": apiKey, "content-type": "application/json" },
@@ -59,7 +66,22 @@ async function agentRequest(apiKey: string, path: string, signal: AbortSignal, b
     throw new VoiceProviderUnavailableError();
   });
   if (!response.ok) {
-    await response.body?.cancel();
+    // Only a definitive plan refusal permits another creation attempt. Never retry an uncertain POST.
+    if (
+      body?.platform_settings.privacy.zero_retention_mode &&
+      [400, 401, 403, 422].includes(response.status)
+    ) {
+      const detail = voiceErrorDetail(await readVoiceJson(response))
+        .toLowerCase()
+        .replaceAll("_", " ");
+      if (
+        detail.includes("zero retention") &&
+        (detail.includes("plan") || detail.includes("enterprise") || detail.includes("tier"))
+      ) {
+        body.platform_settings.privacy.zero_retention_mode = undefined;
+        return agentRequest(apiKey, path, signal, body);
+      }
+    } else await response.body?.cancel();
     throw voiceRequestError(response.status, "ElevenLabs", "starting a call", null);
   }
   return (await readVoiceJson(response, { requireValid: true })) as {

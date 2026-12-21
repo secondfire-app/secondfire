@@ -105,6 +105,15 @@ it("takes focus on a phone screen, shuts out the app behind it, and gives focus 
   expect(composer.closest('[aria-hidden="true"]')).toBeNull();
 });
 
+// SECONDFIRE: continuous-voice
+it("requests Stop only from the hang-up button", async () => {
+  viewport(375);
+  render({});
+  await flushFocus();
+  act(() => document.querySelector<HTMLButtonElement>('[aria-label="Hang up"]')!.click());
+  expect(endCall).toHaveBeenCalledExactlyOnceWith("stop");
+});
+
 it("still hangs up on Escape on a phone screen", async () => {
   viewport(375);
   render({});
@@ -114,7 +123,7 @@ it("still hangs up on Escape on a phone screen", async () => {
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
     );
   });
-  expect(endCall).toHaveBeenCalledOnce();
+  expect(endCall).toHaveBeenCalledExactlyOnceWith(); // SECONDFIRE: continuous-voice
 });
 
 it("leaves focus in the app beside the desktop card", async () => {

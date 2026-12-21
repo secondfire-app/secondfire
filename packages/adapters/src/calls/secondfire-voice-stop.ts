@@ -1,16 +1,13 @@
 import type { Actor } from "@rakazo/contracts";
 import { runAsTenant } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { getLogger } from "@rakazo/logging";
 import { isStopMessage } from "../runs/lifecycle/thread-stop.js";
 
-export type StopVoiceWork = (
-  actor: Actor,
-  target: { botId: string; threadId: string },
-) => Promise<void>;
+export type StopVoiceWork = (actor: Actor, botId: string) => Promise<void>;
 
 /** Only an explicit end or the caller's own Stop can cancel computer work. */
 export class VoiceStop {
-  private stopped = false;
+  failure?: Promise<string | undefined>;
 
   constructor(
     private readonly cancel: () => Promise<void>,
@@ -18,28 +15,24 @@ export class VoiceStop {
   ) {}
 
   // Checked inside the send transaction under the same thread lock as Stop.
-  claim = async () => !this.stopped;
+  claim = async () => !this.failure;
 
   take(words?: string) {
     if (words !== undefined && !isStopMessage({ text: words })) return false;
-    if (!this.stopped) {
-      this.stopped = true;
-      void bestEffort("live-voice.stop-work", this.cancel());
+    if (!this.failure) {
+      this.failure = this.cancel().then(
+        () => undefined,
+        () => {
+          getLogger().warn("Could not confirm live voice Stop");
+          return "Could not confirm Stop. Check the chat and press Stop again.";
+        },
+      );
       this.close();
     }
     return true;
   }
 }
 
-export function voiceStop(
-  stop: StopVoiceWork,
-  actor: Actor,
-  target: { botId: string; threadId: string },
-  refusal: () => Promise<string | undefined>,
-  close: () => void,
-) {
-  return new VoiceStop(async () => {
-    if (await refusal()) return;
-    await runAsTenant(actor, () => stop(actor, target));
-  }, close);
+export function voiceStop(stop: StopVoiceWork, actor: Actor, botId: string, close: () => void) {
+  return new VoiceStop(() => runAsTenant(actor, () => stop(actor, botId)), close);
 }

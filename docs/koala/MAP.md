@@ -1310,19 +1310,21 @@ Guest and Reserved limits are in the Guests and Data levels hooks.
 
 ## `continuous-voice` — Live calls with a bot
 
-A caller can interrupt the voice and give the bot more instructions while it uses its computer. The same chat and Freefall approvals still require a tap. Saying Stop or ending the call explicitly cancels work in that chat. Losing audio does not cancel it.
+A caller can interrupt the voice and give the bot more instructions while it uses its computer. The same chat and Freefall approvals still require a tap. Saying “Stop”, “ferma”, “fermati” or “basta” alone, or tapping Hang up, cancels only the caller’s work in the bot chat. The shared Stop parser also accepts these words in text. Escape, losing audio, signing out, switching chats and starting another call leave work running.
 
 **Activation.** Enable calls and select ElevenLabs in Voice settings. Use a personal key with access to voices, the speech services and ElevenAgents read/write, then choose a voice and call a bot in a non-Reserved chat. No agent ID, new secret or migration is needed. The language defaults to Italian if the client supplies no hint.
 
-**Hooks and decisions.** The server creates a private agent for one call, requests a signed socket and deletes that agent on close. It disables recording and requests scheduled deletion of transcripts. An interrupted cleanup can leave an unused private agent in the account. The provider receives audio, the bot name, recent conversation context and spoken results. It has no tools. Only final speech reaches the same handoff as `ask_bot`. Reserved chats keep the device voice and the live level guard. Direct screen control, external phone lines and deployment fallback calls are outside this provider's live mode.
+**Hooks and decisions.** The server creates a private agent for one call, requests a signed socket and deletes that agent on close. It disables recording and requests zero retention. If the provider explicitly rejects that option for the plan, it requests scheduled deletion of transcripts instead. An interrupted cleanup can leave an unused private agent in the account. The provider receives audio, the bot name, recent conversation context and spoken results. It has no tools. Only final speech reaches the same handoff as `ask_bot`. Reserved chats keep the device voice and the live level guard. Direct screen control, external phone lines and deployment fallback calls are outside this provider's live mode.
 
-The chat routes supply Stop to the socket handler on the same app. The bridge checks a pending send under the thread lock so it cannot start after Stop. The shared link marks automatic audio failures from web, desktop and mobile.
+The chat routes supply Stop to the socket handler on the same app. The bridge checks a pending send under the thread lock so it cannot start after Stop. Only the Hang up button requests `stop: true` over the shared link. An old client’s bare end only closes voice. Stop resolves the current bot chat with the chat Stop permission check, independently of teaching and voice restrictions. It filters runs and steering by the authenticated caller, records the usual cancellation note, and sends a safe error if spoken Stop fails.
 
 **Tests.** Run `pnpm exec vitest run packages/adapters/src/providers/voice/elevenlabs packages/adapters/src/calls/secondfire-live-voice-level.test.ts apps/api/src/calls/voice`. Use the [disposable database](LOCAL-DATABASE.md) with `VERIFY_DATABASE=1` for the bridge tests. REST and the provider socket are simulated.
 
 ### Koala files
 
 - `apps/api/src/calls/secondfire-voice-stop.ts`
+- `apps/mobile/lib/calls/secondfire-call-types.ts` — Native call dependencies and microphone types.
+- `apps/web/src/lib/calls/secondfire-call-identity.ts` — Account changes and sign-out close voice without requesting Stop.
 - `packages/adapters/src/calls/secondfire-voice-stop.ts`
 - `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.ts`
 - `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.prompt.ts`

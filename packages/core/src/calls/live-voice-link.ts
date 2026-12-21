@@ -129,7 +129,7 @@ export class LiveVoiceLink {
   }
 
   /** Ends the call from this side. */
-  end(automatic = false): void {
+  end(action?: "stop"): void {
     // SECONDFIRE: continuous-voice
     if (this.over) return;
     this.finish();
@@ -138,7 +138,7 @@ export class LiveVoiceLink {
     if (!socket) return;
     // SECONDFIRE: continuous-voice
     if (socket.readyState === OPEN)
-      socket.send(JSON.stringify({ type: "end", automatic: automatic || undefined }));
+      socket.send(JSON.stringify({ type: "end", stop: action === "stop" || undefined }));
     socket.close(1000);
   }
 

@@ -41,7 +41,7 @@ it("keeps credentials out of prompts and events, starts privately in Italian and
   const created = JSON.parse(String(rest.mock.calls[0]![1].body));
   expect(created.platform_settings).toMatchObject({
     auth: { enable_auth: true },
-    privacy: { record_voice: false, retention_days: 0 },
+    privacy: { zero_retention_mode: true, record_voice: false, retention_days: 0 },
   });
   expect(created.conversation_config).toMatchObject({
     agent: { language: "it" },
@@ -54,6 +54,25 @@ it("keeps credentials out of prompts and events, starts privately in Italian and
     type: "user_message",
     text: expect.stringContaining("Risposta"),
   });
+});
+
+it("retains scheduled deletion when the plan excludes zero retention", async () => {
+  const { start, rest } = setup();
+  rest.mockResolvedValueOnce(
+    Response.json(
+      { detail: { message: "Zero retention mode requires an enterprise plan" } },
+      { status: 403 },
+    ),
+  );
+  const session = await start();
+  const fallback = JSON.parse(String(rest.mock.calls[1]![1].body));
+  expect(fallback.platform_settings.privacy).toEqual({
+    record_voice: false,
+    retention_days: 0,
+    delete_audio: true,
+    delete_transcript_and_pii: true,
+  });
+  await session.close();
 });
 
 it("drops interrupted audio but accepts the next reply and answers pings", async () => {
@@ -123,6 +142,8 @@ it("discards error messages that quote credentials", async () => {
   const { start, rest, apiKey } = setup();
   rest.mockRejectedValueOnce(new Error(apiKey));
   await expect(start()).rejects.toThrow(expect.not.stringContaining(apiKey));
+  expect(rest).toHaveBeenCalledOnce();
   rest.mockResolvedValueOnce(Response.json({ detail: apiKey }, { status: 403 }));
   await expect(start()).rejects.toThrow(expect.not.stringContaining(apiKey));
+  expect(rest).toHaveBeenCalledTimes(2);
 });

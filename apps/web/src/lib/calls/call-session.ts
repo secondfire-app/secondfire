@@ -59,15 +59,20 @@ import {
 } from "./dictation.js";
 import type { LiveVoiceClient } from "./live-voice-client.js";
 import { claimVoiceMicrophone } from "./meeting-microphone.js";
-import { publishSignedInUser, watchOtherTabs } from "./signed-in-user.js";
+import { createCallIdentity } from "./secondfire-call-identity.js"; // SECONDFIRE: continuous-voice
 import { speaker } from "./tts.js";
 import { ensureVoiceConsent } from "./voice-consent";
 
 let state: CallState | null = null;
-/** The signed-in user this page belongs to; undefined until the session first resolves. */
-let identity: string | null | undefined;
-/** The page is being left for a new session: an answer arriving before it unloads starts nothing. */
-let leaving = false;
+// SECONDFIRE: continuous-voice
+const session = createCallIdentity({
+  stopDictation: () => composerDictation.stop("cancel"),
+  dropCall,
+  hangUp: () => {
+    endCall();
+    return callSends.closesSettled();
+  },
+});
 /** Shared by every message this call sends, so the thread can group one call's exchange. */
 let callId = "";
 /** The Space the call's chat is in and its pinned RPC client, set by `startCall`. */
@@ -80,8 +85,7 @@ let pickup: AbortController | null = null;
 let openingPending = false;
 /** Requests for this call that must persist before its server-side hang-up, and the hang-ups. */
 const callSends = createCallSendTracker();
-/** Bumped when the session ends: a hang-up still queued then would run signed out or as someone else. */
-let sessionEpoch = 0;
+// SECONDFIRE: continuous-voice
 let transcribe: boolean | undefined;
 let deviceVoice: SpeechSynthesisVoice | undefined;
 let deviceLanguage: string | undefined;
@@ -183,7 +187,7 @@ function set(patch: Partial<CallState>) {
 }
 
 export function startCall(call: StartCallOptions): void {
-  if (leaving) return;
+  if (isLeavingSession()) return; // SECONDFIRE: continuous-voice
   endCall();
   if (composerDictation.state.status === "listening") composerDictation.stop("cancel");
   prepareCallAudio();
@@ -381,7 +385,8 @@ export function startCall(call: StartCallOptions): void {
           })
           .catch(() => fallback());
       if (call.liveFallbacks) {
-        void ensureVoiceConsent(spaceId, undefined, signal, identity ?? undefined, true).then(
+        // SECONDFIRE: continuous-voice
+        void ensureVoiceConsent(spaceId, undefined, signal, session.userId ?? undefined, true).then(
           connect,
           neverStarted,
         );
@@ -405,7 +410,8 @@ export function prepareCallAudio(): void {
   speaker.unlock();
 }
 
-export function endCall(): void {
+export function endCall(action?: "stop"): void {
+  // SECONDFIRE: continuous-voice
   // Hanging up while the call still connects is the user's own end to it.
   settleAnswered(true);
   // A caller hang-up closes the call server-side, which files the marker and the wrap-up
@@ -414,11 +420,11 @@ export function endCall(): void {
     const { botId, connectedAt } = state;
     const closingCallId = callId;
     const client = callRpc;
-    const epoch = sessionEpoch;
+    const epoch = session.epoch; // SECONDFIRE: continuous-voice
     const durationSeconds =
       connectedAt === null ? undefined : Math.max(0, Math.round((Date.now() - connectedAt) / 1000));
     const closeServerCall = async () => {
-      if (epoch !== sessionEpoch) return;
+      if (epoch !== session.epoch) return; // SECONDFIRE: continuous-voice
       await client.threads.endCall({
         botId,
         callId: closingCallId,
@@ -427,11 +433,12 @@ export function endCall(): void {
     };
     void callSends.closeAfterSends(closingCallId, closeServerCall);
   }
-  dropCall();
+  dropCall(action); // SECONDFIRE: continuous-voice
 }
 
 /** Stops the call on this device only. */
-function dropCall(): void {
+function dropCall(action?: "stop"): void {
+  // SECONDFIRE: continuous-voice
   settleAnswer = null;
   microphone?.abort();
   microphone = undefined;
@@ -458,7 +465,7 @@ function dropCall(): void {
   unsubSpeech = null;
   unsubDictation = null;
   liveMode = false;
-  liveClient?.close();
+  liveClient?.close(action); // SECONDFIRE: continuous-voice
   liveClient = null;
   dictation.stop("cancel");
   speaker.stop();
@@ -473,66 +480,14 @@ function dropCall(): void {
   }
 }
 
-/** Set once the session changed under this page; a pending sign-out then reloads instead. */
-let sessionChangedHere = false;
-export function sessionChangedUnderPage(): boolean {
-  return sessionChangedHere;
-}
-
-/** The session is already gone: end the call without a hang-up the old user can no longer send. */
-function endCallSignedOut(): void {
-  sessionEpoch += 1;
-  composerDictation.stop("cancel");
-  dropCall();
-}
-
-/**
- * The session changed under this page: end the call here, then load a fresh page so nothing
- * from the old session, such as a pending call start or a queued request, survives.
- */
-function reloadForNewSession(): void {
-  endCallSignedOut();
-  // A sign-out still waiting to send must not send it with the new session's cookie.
-  sessionChangedHere = true;
-  // Already leaving, for example signing out: that page load is fresh too.
-  if (leaving) return;
-  leaving = true;
-  window.location.reload();
-}
-
-/**
- * Hangs up while the session still exists, waiting at most `CALL_HANG_UP_WAIT_MS` for pending
- * sends and hang-ups. Hang-ups still queued after that are dropped: by the time they run, the
- * cookie they send may belong to no one or to another user. The page is left right after.
- */
-export async function endCallBeforeSignOut(): Promise<void> {
-  leaving = true;
-  composerDictation.stop("cancel");
-  endCall();
-  await callSends.closesSettled();
-  sessionEpoch += 1;
-}
-
-/** The page is being left for a new session: nothing more may be sent for the old one. */
-export function isLeavingSession(): boolean {
-  return leaving;
-}
-
-/** A call belongs to the signed-in user: when that user changes or signs out, the page reloads. */
-export function syncCallIdentity(userId: string | null): void {
-  const previous = identity;
-  if (previous === userId) return;
-  identity = userId;
-  publishSignedInUser(userId);
-  if (typeof previous === "string") reloadForNewSession();
-  else if (userId !== null) watchOtherTabs(() => identity, reloadForNewSession);
-}
-
-/** This page signed out and leaves on its own: other tabs reload, this one does not. */
-export function forgetSignedInUser(): void {
-  identity = null;
-  publishSignedInUser(null);
-}
+// SECONDFIRE: continuous-voice
+export const {
+  endCallBeforeSignOut,
+  sessionChangedUnderPage,
+  isLeavingSession,
+  syncCallIdentity,
+  forgetSignedInUser,
+} = session;
 
 export function toggleMute(): void {
   if (!state) return;
@@ -595,7 +550,7 @@ function watchThread(botId: string) {
   const endOnUnauthorized = (error: unknown): never => {
     if (errorStatus(error) === 401 && isCurrent()) {
       recheckSessionOnUnauthorized(401);
-      endCallSignedOut();
+      session.endCallSignedOut(); // SECONDFIRE: continuous-voice
     }
     throw error;
   };
@@ -677,7 +632,9 @@ function speakFarewell(payload: Record<string, unknown>) {
 }
 
 export async function answerCallApproval(approval: CallApproval, answer: string) {
-  if (!identity || state?.approval !== approval) throw new Error(t`Could not submit this answer`);
+  // SECONDFIRE: continuous-voice
+  if (!session.userId || state?.approval !== approval)
+    throw new Error(t`Could not submit this answer`);
   const { botId } = state;
   const { runId, messageId } = approval;
   const { approvalEffectId } = approval.block;
@@ -705,7 +662,7 @@ function commit(next: ThreadSnapshot | null) {
   callThread.recordThreadId(next.threadId);
   recordFinishedRuns(thread, next, finishedRunIds);
   thread = next;
-  const approval = pendingApproval(next, identity);
+  const approval = pendingApproval(next, session.userId); // SECONDFIRE: continuous-voice
   if (!sameCallApproval(state?.approval, approval)) set({ approval });
   reactToThread();
   return next;

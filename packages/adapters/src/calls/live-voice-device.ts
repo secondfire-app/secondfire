@@ -225,7 +225,7 @@ export class LiveVoiceDevice {
     if (!message) return;
     this.messageAt = Date.now();
     if (message.type === "end") {
-      this.host.hungUp(!message.automatic); // SECONDFIRE: continuous-voice
+      this.host.hungUp(message.stop === true); // SECONDFIRE: continuous-voice
       return;
     }
     if (message.type === "audio") this.hear(message);

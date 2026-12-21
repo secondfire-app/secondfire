@@ -41,7 +41,7 @@ export interface NativeLiveAudioModule {
 
 export interface LiveVoiceClient {
   setMuted(muted: boolean): void;
-  close(): void;
+  close(action?: "stop"): void; // SECONDFIRE: continuous-voice
 }
 
 function defaultCreateWebSocket(url: string, headers: Record<string, string>): LiveVoiceSocket {
@@ -157,7 +157,11 @@ export function startMobileLiveVoiceSession(
     if (callSounds) audio?.play(cueAudio(AWAY_NOTES_HZ));
   };
 
-  const teardown = (reason?: { error?: string; farewell?: string; allowFallback?: boolean }) => {
+  // SECONDFIRE: continuous-voice
+  const teardown = (
+    reason?: { error?: string; farewell?: string; allowFallback?: boolean },
+    action?: "stop",
+  ) => {
     if (closed) return;
     closed = true;
     clearCaptureTimer();
@@ -176,7 +180,7 @@ export function startMobileLiveVoiceSession(
       audioStarted = false;
       stopping = bestEffort("live-voice.stop-native-audio", audio.stop());
     }
-    link?.end(Boolean(reason)); // SECONDFIRE: continuous-voice
+    link?.end(action); // SECONDFIRE: continuous-voice
     if (!reason || !host.isActive()) {
       timing?.finish("ended");
       return;
@@ -494,8 +498,9 @@ export function startMobileLiveVoiceSession(
       userMuted = next;
       syncCapture();
     },
-    close() {
-      teardown();
+    close(action) {
+      // SECONDFIRE: continuous-voice
+      teardown(undefined, action);
     },
   };
 }

@@ -236,7 +236,7 @@ export function CallCard({ onSettings }: { onSettings: () => void }) {
           size="icon-lg"
           className="size-14 rounded-full md:size-12"
           aria-label={t`Hang up`}
-          onClick={endCall}
+          onClick={() => endCall("stop")} // SECONDFIRE: continuous-voice
         >
           <PhoneOff className="size-5" />
         </Button>
