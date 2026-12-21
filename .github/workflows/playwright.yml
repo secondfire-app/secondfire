@@ -123,7 +123,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/fonts-noto-cjk
           key: ${{ steps.cjk-key.outputs.key }}
-      # KOALA: freefall-engine
+      # SECONDFIRE: freefall-engine
       - name: Check saved Freefall login
         if: matrix.shard == 1
         run: node --test packages/testkit/secondfire-login.mjs
