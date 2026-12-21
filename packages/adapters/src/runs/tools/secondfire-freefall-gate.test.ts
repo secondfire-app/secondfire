@@ -1128,64 +1128,75 @@ describe("Managed Freefall browser sessions", () => {
       await applyTool(ctx, "browser_snapshot", {}, `look-${index}`);
       return applyTool(ctx, "browser_act", { actions: [steps[index]] }, `login-${index}`);
     };
+    let resumed: RunContext;
     const respond = async (index: number, answer = "allow") => {
       const effect = [...h.effects.values()].at(-1)!;
       await h.events.answerRunInput({ messageId: h.pausedMessages[index]!.id, answer });
-      const ctx = context(answer === "allow" ? [effect] : []);
-      return applyTool(ctx, "browser_act", { actions: [steps[index]] }, `login-${index}`);
+      resumed = context(answer === "allow" ? [effect] : []);
+      return applyTool(resumed, "browser_act", { actions: [steps[index]] }, `login-${index}`);
     };
-    return { ...h, propose, respond, load, values, row, page };
+    const readAfterLogin = () => applyTool(resumed, "browser_snapshot", {}, "after-login");
+    return { ...h, propose, respond, load, values, row, page, readAfterLogin };
   }
 
-  it("keeps all three confirmations separate and reveals values only to the last private dispatch", async () => {
-    const h = signIn();
-    const results = [];
-    for (const index of [0, 1, 2]) {
-      const before = Date.now();
-      expect(isApprovalPausedResult(await h.propose(index))).toBe(true);
-      const block = h.pausedMessages[index]?.blocks[0];
-      expect(block).toMatchObject({
-        computerProposal: true,
-        actions: [{ id: "allow" }, { id: "deny" }],
-        detail: expect.stringContaining("Test account"),
-      });
-      if (block?.kind !== "ask") throw new Error("Missing card");
-      expect(block.temporaryTarget).toBeUndefined();
-      expect(block.engineExpiresAt).toBeGreaterThanOrEqual(before + 600_000);
-      expect(block.engineExpiresAt).toBeLessThanOrEqual(Date.now() + 600_000);
-      expect(h.load).not.toHaveBeenCalled();
-      const result = await h.respond(index);
-      expect(result).toEqual({ ok: true, verified: true, completed: 1 });
-      results.push(result);
-    }
-    expect(h.actions.map((action) => action.permission)).toEqual([
-      "preview",
-      "once",
-      "preview",
-      "once",
-      "preview",
-      "once",
-    ]);
-    expect(h.actions.at(-1)?.login?.values).toEqual(h.values);
-    expect(h.load).toHaveBeenCalledOnce();
-    const visible = JSON.stringify([
-      results,
-      h.actions.slice(0, -1),
-      h.pausedMessages,
-      [...h.effects.values()],
-      h.events.append.mock.calls,
-      h.prisma.auditEvent.create.mock.calls,
-    ]);
-    expect(visible).not.toContain(h.values.password);
-    expect(visible).not.toContain(h.values.username);
-    expect(h.mocks.browserAct).not.toHaveBeenCalled();
-    for (const name of ["computer_observe", "attach_file"]) {
-      expect(await applyTool(h.context(), name, { screenshot: true }, "capture")).toHaveProperty(
-        "error",
-      );
-    }
-    expect(h.mocks.sandboxObserve).not.toHaveBeenCalled();
-  });
+  it.each(["ask", "allow", "temporary"])(
+    "keeps all three approvals and redacts subsequent page text with %s",
+    async (policy) => {
+      const h = signIn();
+      if (policy === "temporary") h.prisma.secret.count.mockResolvedValue(1);
+      else h.row.policy = policy;
+      const results = [];
+      for (const index of [0, 1, 2]) {
+        const before = Date.now();
+        expect(isApprovalPausedResult(await h.propose(index))).toBe(true);
+        const block = h.pausedMessages[index]?.blocks[0];
+        expect(block).toMatchObject({
+          computerProposal: true,
+          actions: [{ id: "allow" }, { id: "deny" }],
+          detail: expect.stringContaining("Test account"),
+        });
+        if (block?.kind !== "ask") throw new Error("Missing card");
+        expect(block.temporaryTarget).toBeUndefined();
+        expect(block.engineExpiresAt).toBeGreaterThanOrEqual(before + 600_000);
+        expect(block.engineExpiresAt).toBeLessThanOrEqual(Date.now() + 600_000);
+        expect(h.load).not.toHaveBeenCalled();
+        const result = await h.respond(index);
+        expect(result).toEqual({ ok: true, verified: true, completed: 1 });
+        results.push(result);
+      }
+      expect(h.actions.map((action) => action.permission)).toEqual([
+        "preview",
+        "once",
+        "preview",
+        "once",
+        "preview",
+        "once",
+      ]);
+      expect(h.actions.at(-1)?.login?.values).toEqual(h.values);
+      expect(h.load).toHaveBeenCalledOnce();
+      h.page.tree = `Account ${h.values.username} echoed ${h.values.password}`;
+      const snapshot = await h.readAfterLogin();
+      expect(JSON.stringify(snapshot)).toContain("echoed");
+      const visible = JSON.stringify([
+        snapshot,
+        results,
+        h.actions.slice(0, -1),
+        h.pausedMessages,
+        [...h.effects.values()],
+        h.events.append.mock.calls,
+        h.prisma.auditEvent.create.mock.calls,
+      ]);
+      expect(visible).not.toContain(h.values.password);
+      expect(visible).not.toContain(h.values.username);
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+      for (const name of ["computer_observe", "attach_file"]) {
+        expect(await applyTool(h.context(), name, { screenshot: true }, "capture")).toHaveProperty(
+          "error",
+        );
+      }
+      expect(h.mocks.sandboxObserve).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(["deny", "expire", "revoke", "replace"])(
     "sends no input after %s at the last confirmation",

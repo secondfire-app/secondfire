@@ -29,21 +29,25 @@ function _loginTarget(operation, spec) {
   const submit = fields.find((node) => node instanceof HTMLButtonElement && node.type === "submit");
   const target = { username, password, submit }[step];
   const action = new URL(form.getAttribute("action") || location.href, document.baseURI);
+  const nativePost = () =>
+    action.protocol === "https:" &&
+    action.origin === site &&
+    !action.username &&
+    !action.password &&
+    new URL(form.getAttribute("action") || location.href, document.baseURI).href === action.href &&
+    form.getAttribute("method")?.toLowerCase() === "post" &&
+    ["", "_self"].includes(form.getAttribute("target") || "") &&
+    !form.matches("[novalidate], [onsubmit], [onformdata], [oninput], [onchange]") &&
+    !submit.matches(
+      "[formaction], [formmethod], [formtarget], [formnovalidate], [formenctype], [onclick]",
+    );
   if (
     !target ||
     !username ||
     !password ||
     !submit ||
     fields.length !== 3 ||
-    action.origin !== site ||
-    action.username ||
-    action.password ||
-    form.getAttribute("method")?.toLowerCase() !== "post" ||
-    !["", "_self"].includes(form.getAttribute("target") || "") ||
-    form.matches("[novalidate], [onsubmit], [onformdata], [oninput], [onchange]") ||
-    submit.matches(
-      "[formaction], [formmethod], [formtarget], [formnovalidate], [formenctype], [onclick]",
-    ) ||
+    !nativePost() ||
     submit.childElementCount ||
     !submit.textContent.trim() ||
     controls.some((node) => node.form !== form || !form.contains(node)) ||
@@ -173,15 +177,20 @@ function _loginTarget(operation, spec) {
     "submit",
     (event) => {
       event.stopImmediatePropagation();
-      if (
-        event.target !== form ||
-        event.submitter !== submit ||
-        event.defaultPrevented ||
-        password.type !== "password" ||
-        Date.now() >= spec.expiresAt
-      )
-        event.preventDefault();
-      else submitted = true;
+      // A capture listener could change POST to GET during the click.
+      // Refuse even a malformed destination before the browser serializes it.
+      try {
+        submitted =
+          event.target === form &&
+          event.submitter === submit &&
+          !event.defaultPrevented &&
+          !document.querySelector("base") &&
+          password.type === "password" &&
+          nativePost() &&
+          Date.now() < spec.expiresAt;
+      } finally {
+        if (!submitted) event.preventDefault();
+      }
     },
     options,
   );

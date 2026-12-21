@@ -149,5 +149,22 @@ test("only the approved native login posts, with no fields left for a later snap
     await page.evaluate(change);
     if (name !== "replaced field") assert.equal(await call("username", "prepare"), null, name);
   }
+  await page.goto(site);
+  await approve("username");
+  await approve("password");
+  const { token } = await call("submit", "prepare");
+  await page.evaluate(() => {
+    window.addEventListener(
+      "click",
+      () => {
+        document.forms[0].method = "get";
+      },
+      true,
+    );
+  });
+  assert.equal(
+    await call("submit", "execute", { token, values, expiresAt: Date.now() + 600_000 }),
+    false,
+  );
   assert.equal(posts.length, 1);
 });
