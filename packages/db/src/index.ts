@@ -110,6 +110,7 @@ export {
   followThreadEvents,
   notifyRealtime,
   observeThreadChanges,
+  threadTopic, // SECONDFIRE: data-levels
 } from "./threads/event-stream.js";
 export * from "./threads/events.js";
 export { callAnswerText, ringingCallForThread } from "./threads/koala-call-text.js"; // KOALA: data-levels

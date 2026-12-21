@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { ReservedChatImages } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import { chatsReserved, ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
 import {
   activeThreadRuns,
@@ -803,7 +803,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         {/* The keyboard's padding shrinks this, so the floating composer rides above it. */}
         <View style={{ flex: 1 }}>
           {/* SECONDFIRE: data-levels */}
-          <ReservedChatImages reserved={snap?.voiceLocalOnly}>
+          <ReservedChatContent reserved={chatsReserved(snap)} chatId={snap?.threadId ?? ""}>
             <NewestPageCards.Provider value={newestPages}>
               <ThreadMessageList
                 scroll={scroll}
@@ -830,7 +830,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
                 showLatest={showLatest}
               />
             </NewestPageCards.Provider>
-          </ReservedChatImages>
+          </ReservedChatContent>
           {headerHeight > 0 ? (
             // Ends halfway down the floating header's 44pt pills.
             <ThreadEdgeFade

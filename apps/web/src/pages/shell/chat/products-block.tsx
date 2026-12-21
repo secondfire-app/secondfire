@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { productIllustration } from "@rakazo/chat-ui/product-art";
+import { RemoteImageScopeContext } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import {
   markRemoteImageLoaded,
   RemoteImagesContext,
@@ -62,8 +63,9 @@ export function ProductsBlockView({
   // The bot writes the photo URL, which can carry chat text to its host, so photos follow the
   // reader's choice about web images.
   const loadRemote = useContext(RemoteImagesContext);
+  const scope = useContext(RemoteImageScopeContext); // SECONDFIRE: data-levels
   const [, setRevision] = useState(0);
-  const loads = (src: string) => remoteImageRenders(src, loadRemote, false);
+  const loads = (src: string) => remoteImageRenders(src, loadRemote, false, scope);
   const held = items.flatMap(productPhotos).filter((src) => !loads(src));
   const measure = useCallback(() => {
     const element = row.current;
@@ -148,7 +150,7 @@ export function ProductsBlockView({
           size="sm"
           className="mt-2"
           onClick={() => {
-            for (const src of held) markRemoteImageLoaded(src);
+            for (const src of held) markRemoteImageLoaded(src, scope);
             setRevision((revision) => revision + 1);
           }}
         >

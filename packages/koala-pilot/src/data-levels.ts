@@ -232,6 +232,11 @@ export async function pilotThreadVoiceFields(prisma: PrismaClient, threadId: str
   };
 }
 
+/** A chat whose level could not be read is treated as Reserved until it can. */
+export function unclassifiedThreadFields() {
+  return pilotEnabled() ? { voiceLocalOnly: true } : {};
+}
+
 /** A saved side chat reads the chat it was opened from. */
 async function sideChatParentReserved(prisma: PrismaClient, threadId: string) {
   const [row] = await prisma.$queryRaw<{ reserved: boolean }[]>`

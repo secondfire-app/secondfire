@@ -1,4 +1,4 @@
-import { ReservedChatImages } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import { chatsReserved, ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import type { Bot } from "@rakazo/contracts";
 import { shownBotThreadId } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
@@ -895,9 +895,12 @@ function SpaceShell({
         ) : (
           <HelperDetailsContext value={helper.context}>
             {/* SECONDFIRE: data-levels */}
-            <ReservedChatImages reserved={activeSnapshot?.voiceLocalOnly}>
+            <ReservedChatContent
+              reserved={chatsReserved(activeSnapshot)}
+              chatId={activeSnapshot?.threadId ?? ""}
+            >
               <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
-            </ReservedChatImages>
+            </ReservedChatContent>
           </HelperDetailsContext>
         )}
       </ChatColumn>

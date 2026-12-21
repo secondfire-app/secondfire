@@ -72,9 +72,10 @@ export async function restrictedMemoryThreadIds(
   threadIds: string[],
 ) {
   if (!isSecondfirePilot() || !threadIds.length) return new Set<string>();
+  // The same rule as the chat itself, so a side chat of a Reserved chat stays out of previews.
   const rows = await prisma.$queryRaw<{ id: string }[]>`
-    SELECT thread_id AS id FROM koala_restricted_memory_threads
-    WHERE thread_id = ANY(${threadIds}::text[])
+    SELECT candidate.id FROM unnest(${threadIds}::text[]) AS candidate(id)
+    WHERE ${reservedThreadSql(Prisma.sql`candidate.id`)}
   `;
   return new Set(rows.map(({ id }) => id));
 }

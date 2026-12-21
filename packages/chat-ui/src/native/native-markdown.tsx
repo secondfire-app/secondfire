@@ -26,6 +26,7 @@ import {
   useLinkFavicons,
 } from "../markdown";
 import { isMermaidFence } from "../mermaid";
+import { RemoteImageScopeContext } from "../secondfire-image-consent"; // SECONDFIRE: data-levels
 import { CodeFence, MermaidDiagramContext, MermaidFence, ProseFence } from "./code";
 import { RemoteMarkdownImage } from "./images";
 import { markBlockDirections } from "./markdown-blocks";
@@ -223,6 +224,7 @@ export function NativeMarkdown({
   }, [websiteLinks, labels, favicons]);
 
   const loadRemote = useContext(RemoteImagesContext);
+  const scope = useContext(RemoteImageScopeContext); // SECONDFIRE: data-levels
   const Diagram = useContext(MermaidDiagramContext);
   const renderers = useMemo(
     () => ({
@@ -269,10 +271,11 @@ export function NativeMarkdown({
     (image: MarkdownImageOccurrence) => {
       if (inlineMarkdownImageSrc(image.url)) return undefined;
       const remote = remoteMarkdownImage(image.url);
-      if (remote && remoteImageRenders(remote.href, loadRemote, false)) return { uri: remote.href };
+      if (remote && remoteImageRenders(remote.href, loadRemote, false, scope))
+        return { uri: remote.href };
       return Promise.reject(new Error("Remote image not allowed"));
     },
-    [loadRemote],
+    [loadRemote, scope],
   );
 
   const onLinkPress = useCallback(

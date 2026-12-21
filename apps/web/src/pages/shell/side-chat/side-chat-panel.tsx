@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ReservedChatImages } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import { chatsReserved, ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import type { Bot } from "@rakazo/contracts";
 import {
   isThreadSnapshotEvent,
@@ -124,7 +124,10 @@ export function SideChatPanel({
       {snapshot ? (
         <>
           {/* SECONDFIRE: data-levels */}
-          <ReservedChatImages reserved={snapshot.voiceLocalOnly}>
+          <ReservedChatContent
+            reserved={chatsReserved(snapshot, composerOptions.activeSnapshot)}
+            chatId={snapshot.threadId}
+          >
             <Transcript
               {...transcriptProps}
               {...view.transcriptProps}
@@ -153,7 +156,7 @@ export function SideChatPanel({
                 await refresh();
               }}
             />
-          </ReservedChatImages>
+          </ReservedChatContent>
           <ChatComposerArea
             {...composerProps}
             startSideChat={undefined}

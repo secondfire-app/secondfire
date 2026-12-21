@@ -8,6 +8,7 @@ import {
   useNativeLinkConfirm,
 } from "@rakazo/chat-ui/native";
 import { productIllustration } from "@rakazo/chat-ui/product-art";
+import { RemoteImageScopeContext } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import type { ProductItem } from "@rakazo/contracts";
 import {
   productLinkHref,
@@ -76,9 +77,11 @@ export function ProductsBlockView({
   // The bot writes the photo URL, which can carry chat text to its host, so photos follow the
   // reader's choice about web images.
   const loadRemote = useContext(RemoteImagesContext);
+  const scope = useContext(RemoteImageScopeContext); // SECONDFIRE: data-levels
   const [, setRevision] = useState(0);
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
-  const loads = (src: string) => !failed.has(src) && remoteImageRenders(src, loadRemote, false);
+  const loads = (src: string) =>
+    !failed.has(src) && remoteImageRenders(src, loadRemote, false, scope);
   // A card shows its first photo that loads, so only a card with none waits for the reader.
   const held = items.flatMap((item) =>
     productPhotos(item).some(loads) ? [] : productPhotos(item).filter((src) => !failed.has(src)),
@@ -136,7 +139,7 @@ export function ProductsBlockView({
           prominence="secondary"
           size="compact"
           onPress={() => {
-            for (const src of held) markRemoteImageLoaded(src);
+            for (const src of held) markRemoteImageLoaded(src, scope);
             setRevision((revision) => revision + 1);
           }}
           style={styles.showPhotos}

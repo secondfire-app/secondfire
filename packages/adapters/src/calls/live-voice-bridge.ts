@@ -44,6 +44,8 @@ import { LiveVoiceModel } from "./live-voice-model.js";
 import { liveVoiceNewsText, repeatsLiveModel, repliesToCaller } from "./live-voice-news.js";
 import { loadLiveVoiceOpening, loadRecentVoiceChat } from "./live-voice-opening.js";
 import { LiveVoiceRuns } from "./live-voice-run.js";
+import type { LevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
+import { liveVoiceLevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
 
 const MAX_CLIENT_MESSAGE_BYTES = 512 * 1024;
 const AUTH_TIMEOUT_MS = 10_000;
@@ -312,6 +314,8 @@ export class LiveVoiceBridge {
     const log = getLogger();
     const controller = new AbortController();
     let model: LiveVoiceModel | undefined;
+    let levelGuard: LevelGuard = (forward) => forward; // SECONDFIRE: data-levels
+    let modelAudio = (payload: string) => model?.appendAudio(payload); // SECONDFIRE: data-levels
     let durationTimer: ReturnType<typeof setTimeout> | null = null;
     let closed = false;
     let hasUserSpoken = false;
@@ -347,7 +351,7 @@ export class LiveVoiceBridge {
       audio: (payload) => {
         if (params.screen) return takeScreenMessage?.({ type: "audio", payload });
         playbackReady();
-        model?.appendAudio(payload);
+        modelAudio(payload); // SECONDFIRE: data-levels
       },
       other: (message) => {
         if (message.type === "playback_ready") playbackReady();
@@ -536,6 +540,18 @@ export class LiveVoiceBridge {
           return error instanceof Error ? error.message : "Action refused.";
         }
       };
+      // SECONDFIRE: data-levels
+      if (setup) {
+        levelGuard = liveVoiceLevelGuard({
+          realtime: this.deps.realtime,
+          spaceId: actor.spaceId,
+          threadId: setup.threadId,
+          refusal,
+          refused: (reason) => void cleanup(reason),
+          signal: controller.signal,
+        });
+        modelAudio = levelGuard(modelAudio);
+      }
 
       const answer = (callId: string, text: string, speak: boolean) =>
         model?.answer(callId, text, speak);
@@ -846,8 +862,9 @@ export class LiveVoiceBridge {
                 context: (text) => session.appendText?.(SCREEN_REPLIES.context(text), false),
                 refused: (error) => void cleanup(error.message),
               });
-              screenAudio = await candidate.openAudio(this.deps.realtime, (payload) =>
-                session.appendAudio(payload),
+              screenAudio = await candidate.openAudio(
+                this.deps.realtime,
+                levelGuard((payload) => session.appendAudio(payload)), // SECONDFIRE: data-levels
               );
               if (closed) return;
               screen = candidate;

@@ -66,6 +66,7 @@ import { MarkdownTable, MarkdownTableSourceContext } from "./markdown-table";
 import { isMermaidFence, mermaidSvgImage } from "./mermaid";
 import { useMermaidSvg } from "./mermaid.web";
 import { PAGE_ICON } from "./page-icon";
+import { RemoteImageScopeContext } from "./secondfire-image-consent"; // SECONDFIRE: data-levels
 import { majorityDirection } from "./text-direction";
 
 function preserveSkippedTableText() {
@@ -460,13 +461,14 @@ function RemoteImageButton({
   title?: string;
   onLoad: () => void;
 }) {
+  const scope = useContext(RemoteImageScopeContext); // SECONDFIRE: data-levels
   return (
     <button
       type="button"
       className="rk-chat-markdown-image"
       title={title}
       onClick={() => {
-        markRemoteImageLoaded(image.href);
+        markRemoteImageLoaded(image.href, scope); // SECONDFIRE: data-levels
         onLoad();
       }}
     >
@@ -480,6 +482,7 @@ function RemoteImageButton({
 function MarkdownImage({ src = "", alt, title }: { src?: string; alt?: string; title?: string }) {
   const enclosingLink = useContext(InsideLinkContext);
   const loadRemote = useContext(RemoteImagesContext);
+  const scope = useContext(RemoteImageScopeContext); // SECONDFIRE: data-levels
   const remote = remoteMarkdownImage(src);
   // Bumping this redraws after a tap. Whether the image shows is read from the current URL.
   const [, setRevision] = useState(0);
@@ -487,7 +490,7 @@ function MarkdownImage({ src = "", alt, title }: { src?: string; alt?: string; t
   if (inlineMarkdownImageSrc(src)) {
     return <img src={src} alt={alt ?? ""} title={title} loading="lazy" />;
   }
-  if (remote && remoteImageRenders(remote.href, loadRemote, rejectedLink)) {
+  if (remote && remoteImageRenders(remote.href, loadRemote, rejectedLink, scope)) {
     return (
       <img
         src={remote.href}
@@ -521,8 +524,9 @@ function LinkedRemoteImage({
   title?: string;
 }) {
   const loadRemote = useContext(RemoteImagesContext);
+  const scope = useContext(RemoteImageScopeContext); // SECONDFIRE: data-levels
   const [, setRevision] = useState(0);
-  if (remoteImageRenders(image.href, loadRemote, false)) {
+  if (remoteImageRenders(image.href, loadRemote, false, scope)) {
     return (
       <ConfirmableAnchor href={href}>
         <img
@@ -615,6 +619,7 @@ function MarkdownAnchor({
   ...props
 }: React.ComponentPropsWithoutRef<"a"> & { node?: MarkdownHast }) {
   const loadRemote = useContext(RemoteImagesContext);
+  const scope = useContext(RemoteImageScopeContext); // SECONDFIRE: data-levels
   const { renderMention, onOpenPage: openPage } = useContext(InlineChipsContext);
   const href = typeof props.href === "string" ? props.href : "";
   const pageId = markdownPageId(href);
@@ -634,7 +639,7 @@ function MarkdownAnchor({
     return chip ?? <span>{props.children}</span>;
   }
   const image = href ? soleRemoteImage(node) : undefined;
-  if (image && !remoteImageRenders(image.href, loadRemote, false)) {
+  if (image && !remoteImageRenders(image.href, loadRemote, false, scope)) {
     return <LinkedRemoteImage href={href} image={image} alt={image.alt} title={image.title} />;
   }
   // urlTransform blanks unsafe URLs. Keep their text without a link that opens the app again.

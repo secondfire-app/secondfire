@@ -15,7 +15,7 @@ const IT_COPY: Readonly<Record<string, string>> = {
     "Questo link scade tra un'ora. Se non hai richiesto questa modifica, ignora questa email.",
 };
 
-function sayFor(locale: string) {
+function copyFor(locale: string) {
   const catalog = locale.toLowerCase().startsWith("it") ? IT_COPY : undefined;
   return (text: string) => koalaDisplayCopy(catalog?.[text] ?? text);
 }
@@ -26,17 +26,17 @@ export function emailChangeVerificationEmail(
   url: string,
   locale = "en",
 ): Promise<TransactionalEmail> {
-  const say = sayFor(locale);
+  const copy = copyFor(locale);
   return message(
     newEmail,
     locale,
-    say("Verify your new Rakazo email"),
+    copy("Verify your new Rakazo email"),
     <>
-      <Text>{say("Confirm your new email address to update your Rakazo account:")}</Text>
-      <Button href={url}>{say("Verify new email")}</Button>
-      <Text>{say("Your current email address stays active until you confirm this link.")}</Text>
+      <Text>{copy("Confirm your new email address to update your Rakazo account:")}</Text>
+      <Button href={url}>{copy("Verify new email")}</Button>
+      <Text>{copy("Your current email address stays active until you confirm this link.")}</Text>
       <FinePrint>
-        {say(
+        {copy(
           "This link expires in one hour. If you did not request this change, ignore this email.",
         )}
       </FinePrint>

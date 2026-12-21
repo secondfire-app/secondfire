@@ -595,21 +595,22 @@ export class McpConnector implements ConnectorProvider {
     const { askPerson } = context;
     const requestedBy =
       server.transport === "stdio" ? undefined : mcpApprovalProvider(server.endpoint);
+    const stillAssigned = async () => {
+      const current = await currentMcpAssignment(this.prisma, server.id, context);
+      if (
+        !current ||
+        current.server.revision !== server.revision ||
+        !mcpToolAllowed(current, toolName)
+      )
+        throw new McpApprovalConnectionChanged();
+    };
     const outcome = await this.invokeMcpTool(
       server,
       context,
       (session) =>
         session.callTool(toolName, call.args, {
           signal: context.signal,
-          authorize: async () => {
-            const current = await currentMcpAssignment(this.prisma, server.id, context);
-            if (
-              !current ||
-              current.server.revision !== server.revision ||
-              !mcpToolAllowed(current, toolName)
-            )
-              throw new McpApprovalConnectionChanged();
-          },
+          authorize: stillAssigned,
           asker: {
             owner: context.runId ?? context.operationId,
             source: server.name,
@@ -643,14 +644,17 @@ export class McpConnector implements ConnectorProvider {
       server.name,
       call.withApp ? appResourceUri : undefined,
       result,
-      (uri) =>
-        this.sessions.withSession(
+      async (uri) => {
+        // SECONDFIRE: data-levels — a space that lost the server during the call gets no card.
+        await stillAssigned();
+        return this.sessions.withSession(
           server,
           context,
           (session) => session.readResource(uri, { signal: context.signal }),
           // Not a tool request, so it carries the session id in either mode.
           { sendsSessionId: true },
-        ),
+        );
+      },
       secrets,
     );
     if (app) yield { type: "app", app };
