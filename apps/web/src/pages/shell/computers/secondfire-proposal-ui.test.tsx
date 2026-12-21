@@ -140,7 +140,7 @@ describe("Secondfire Freefall proposal UI on web", () => {
     i18n.loadAndActivate({ locale: "en", messages: {} });
     const onAnswer = vi.fn(async () => {});
     const detail =
-      "https://login.example.test/session\nTest account\ntest@example.test\nAccedi\nDemo\nhttps://login.example.test/login";
+      "https://login.example.test/session\nTest account\n••••\nAccedi\nDemo\nhttps://login.example.test/login";
     await act(async () =>
       root.render(
         <I18nProvider i18n={i18n}>
@@ -149,6 +149,7 @@ describe("Secondfire Freefall proposal UI on web", () => {
               kind: "ask",
               computerProposal: true,
               approvalEffectId: "login",
+              loginUsername: "test@example.test",
               text: "Open the site and sign in?",
               detail,
               engineExpiresAt: Date.now() + 600000,
@@ -166,7 +167,8 @@ describe("Secondfire Freefall proposal UI on web", () => {
         </I18nProvider>,
       ),
     );
-    for (const value of detail.split("\n")) expect(container.textContent).toContain(value);
+    for (const value of detail.replace("••••", "test@example.test").split("\n"))
+      expect(container.textContent).toContain(value);
     const buttons = [...container.querySelectorAll("button")];
     expect(buttons.map((b) => b.textContent)).toEqual(["Open and sign in", "Stop"]);
     await act(async () => buttons[0]!.click());

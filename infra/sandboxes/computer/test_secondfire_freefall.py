@@ -10,22 +10,16 @@ import test_page_browser
 
 
 class FreefallTest(unittest.TestCase):
-    def test_login_preview_is_anonymous_and_never_follows_a_redirect(self):
+    def test_login_deadline_stops_pending_navigation_before_disconnecting(self):
         host = Path(__file__).parent / "secondfire-freefall" / "page_host.py"
-        public_form = runpy.run_path(str(host))["public_form"]
-        with patch("http.client.HTTPSConnection") as https:
-            connection = https.return_value
-            response = connection.getresponse.return_value.__enter__.return_value
-            response.status = 302
-            with self.assertRaises(ValueError):
-                public_form("https://login.example.test/sign-in")
-            https.assert_called_once_with("login.example.test", timeout=5)
-            connection.request.assert_called_once_with("GET", "/sign-in", headers={"Accept": "text/html"})
-            response.read.assert_not_called()
-            response.status = 200
-            response.headers.get_content_type.return_value = "text/html"
-            response.read.return_value = b"<form></form>"
-            self.assertEqual(public_form("https://login.example.test/sign-in"), "<form></form>")
+        client_type = runpy.run_path(str(host))["LoginClient"]
+        client = client_type.__new__(client_type)
+        client.paused = []
+        with patch.object(client, "call") as call, patch("time.monotonic", side_effect=[0, 4]):
+            with self.assertRaises(TimeoutError):
+                client.submit("tab", "frame", "https://login.example.test/session",
+                              {}, 0, lambda _: None, lambda: True)
+            call.assert_called_with("Page.stopLoading", session_id="tab")
 
     def test_only_top_level_controls_are_eligible_even_without_a_frame_ref(self):
         for frame in ("Iframe [ref=e9]", "Iframe"):

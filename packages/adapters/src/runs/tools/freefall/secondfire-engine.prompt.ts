@@ -9,7 +9,5 @@ export const PRIVATE_REQUIRED =
 export const INVALID_ASSIGNMENT =
   "Freefall cannot verify the assignment. Ask the administrator to check the bot, user and company. Do not use another tool to reach the computer.";
 
-export const LOGIN_UNAVAILABLE =
-  "Questo accesso salvato non è disponibile per me in questo spazio: aprilo nella Cassaforte e scegli me in Disponibile per";
 export const LOGIN_CHANGED =
   "The login page changed before input. No credentials were submitted. Request a fresh saved login confirmation. Never reuse the previous approval.";

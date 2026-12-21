@@ -51,11 +51,7 @@ const entry = z
   });
 const login = z.strictObject({
   entry,
-  username: z
-    .string()
-    .min(1)
-    .max(256)
-    .regex(/^[^\p{C}\p{Zl}\p{Zp}]+$/u),
+  accountFingerprint: z.string().regex(/^[0-9a-f]{64}$/),
   name: BotSecretName,
   title: z
     .string()
@@ -108,7 +104,7 @@ export function freefallPlanDetail(plan: FreefallPlan) {
     return [
       plan.site + plan.path,
       plan.login.title,
-      plan.login.username,
+      "••••",
       plan.button,
       plan.company,
       ...(plan.opens ? [plan.login.entry] : []),

@@ -20,7 +20,7 @@ def disconnect(commands, **_):
         raise ValueError("Recorder still attached")
 
 
-with patch.object(page_host, "public_form", return_value=spec["html"]) as preview, \
+with patch.object(page_host, "public_form", wraps=page_host.public_form) as preview, \
         patch.object(browser.AgentBrowser, "batch", side_effect=disconnect) as recorder:
     try:
         result = page_host.login_session(browser, port, args, lambda age: None)
@@ -32,6 +32,6 @@ with patch.object(page_host, "public_form", return_value=spec["html"]) as previe
             recorder.assert_called_once()
     except page_host.LoginChanged:
         result = dict(ok=False, changed=True)
-    except (ValueError, TimeoutError):
+    except (TimeoutError, ValueError):
         result = dict(ok=False, stopped=True)
     print(json.dumps(result))

@@ -54,10 +54,11 @@ export function enginePhoneCases({ rpc, render, settle, status, buttonByLabel }:
   it("shows a single saved login for an open page and stops it on the phone", async () => {
     const { answers, proposal } = phone();
     proposal.text = "Sign in to the site?";
-    proposal.detail =
-      "https://login.example.test/session\nTest account\ntest@example.test\nAccedi\nDemo";
+    Object.assign(proposal, { loginUsername: "test@example.test" });
+    proposal.detail = "https://login.example.test/session\nTest account\n••••\nAccedi\nDemo";
     const view = await render();
-    for (const value of proposal.detail.split("\n")) expect(view.textContent).toContain(value);
+    for (const value of proposal.detail.replace("••••", "test@example.test").split("\n"))
+      expect(view.textContent).toContain(value);
     expect(buttonByLabel(view, "Sign in")).toBeDefined();
     expect(view.textContent).not.toContain("Always allow");
     await act(async () => buttonByLabel(view, "Stop")!.click());

@@ -24,13 +24,8 @@ import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
-import { loginExecution, loginFill, planLogin } from "./login.js";
-import {
-  ENGINE_STOPPED,
-  ENGINE_UNCERTAIN,
-  LOGIN_CHANGED,
-  LOGIN_UNAVAILABLE,
-} from "./secondfire-engine.prompt.js";
+import { loginExecution, loginFill, loginRefusal, planLogin } from "./login.js";
+import { ENGINE_STOPPED, ENGINE_UNCERTAIN, LOGIN_CHANGED } from "./secondfire-engine.prompt.js";
 
 const { enrollment, privateComputer } = freefallAccess;
 
@@ -248,8 +243,11 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
         return refused();
       if (!(await binding(ctx, computer, target))) return refused();
       login = await planLogin(ctx, target.site, fill.name, entry.href);
-      if (!login) return { refusal: refusal("freefall_login_unavailable", LOGIN_UNAVAILABLE) };
-      if (containsSecret([login.title, login.entry, login.username], ctx.secrets)) return refused();
+      if (!login) {
+        const error = await loginRefusal(ctx, target.site, fill.name);
+        return { refusal: refusal(error.code, error.message) };
+      }
+      if (containsSecret([login.title, login.entry], ctx.secrets)) return refused();
     }
     const scope = await binding(ctx, computer, target, login);
     if (!scope) return refused();
@@ -356,7 +354,8 @@ export async function executeEngine(
     if (!call.claimedEffect || scope !== (await binding(ctx, computer, target, login, effect.id)))
       return stopped();
     const execution = login && once ? await loginExecution(ctx, plan, login) : undefined;
-    if (login && !execution) return { ...stopped(), error: LOGIN_UNAVAILABLE };
+    if (login && !execution)
+      return { ...stopped(), error: (await loginRefusal(ctx, site, login.name)).message };
     if (execution?.recordUse && scope !== (await binding(ctx, computer, target, login, effect.id)))
       return stopped();
     if (!once) proposal.expiresAt = Math.min(proposal.expiresAt, await grantDeadline());

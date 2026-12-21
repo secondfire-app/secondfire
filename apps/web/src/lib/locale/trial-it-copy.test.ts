@@ -122,8 +122,9 @@ it("translates the saved login without changing the displayed destination or acc
   const summary = loginSummary({
     text: "Open the site and sign in?",
     engineExpiresAt: 10,
+    loginUsername: "test@example.test",
     detail:
-      "https://login.example.test/session\nTest account\ntest@example.test\nAccedi\nDemo\nhttps://login.example.test/",
+      "https://login.example.test/session\nTest account\n••••\nAccedi\nDemo\nhttps://login.example.test/",
   });
   expect(summary?.confirm).toBe("Apri e accedi");
   expect(summary?.rows).toContainEqual(["Destinazione", "https://login.example.test/session"]);

@@ -23,7 +23,7 @@
     "./import-need": "./src/import-need.ts",
     "./integration-summary": "./src/integration-summary.ts",
     "./identity-display": "./src/identity-display.ts",
-    "./koala-catalog": "./koala/messages.json",
+    "./secondfire-catalog": "./koala/messages.json",
     "./koala-compile-catalog": "./koala/compile-catalog.ts",
     "./koala-memory-errors": "./src/koala/memory-errors.ts",
     "./koala-computer-defaults": "./src/koala/computer-defaults.ts",

@@ -91,17 +91,17 @@ export const freefallMessages = {
   button: (label: string) => t`Button “${ph({ label })}”`,
 };
 
-type Preview = { text: string; detail?: string; engineExpiresAt?: number };
+type Preview = { loginUsername?: string; text: string; detail?: string; engineExpiresAt?: number };
 
 export function loginSummary(block?: Preview) {
   if (!block?.engineExpiresAt || !block.detail) return;
   const opens = block.text === freefallLoginTitles.open;
   if (!opens && block.text !== freefallLoginTitles.signIn) return;
-  const [destination, vault, username, button, company, entry, extra] = block.detail.split("\n");
+  const [destination, vault, placeholder, button, company, entry, extra] = block.detail.split("\n");
   if (
     !destination ||
     !vault ||
-    !username ||
+    !placeholder ||
     !button ||
     !company ||
     opens !== Boolean(entry) ||
@@ -114,7 +114,10 @@ export function loginSummary(block?: Preview) {
       : []),
     [t({ message: "Destination", context: "computer command preview" }), destination],
     [t({ message: "Vault", context: "computer command preview" }), vault],
-    [t({ message: "Username", context: "computer command preview" }), username],
+    [
+      t({ message: "Username", context: "computer command preview" }),
+      block.loginUsername ?? "••••",
+    ],
     [t({ message: "Button", context: "computer command preview" }), button],
   ] as const;
   return {
@@ -137,7 +140,7 @@ export type LoginSummary = NonNullable<ReturnType<typeof loginSummary>>;
 // Localize the view only. Keep the approved wire data unchanged.
 export function freefallPreview<T extends Preview>(block: T): T {
   if (!block.engineExpiresAt || !block.detail) return block;
-  const summary = loginSummary(block);
+  const summary = loginSummary({ ...block, loginUsername: undefined });
   if (summary)
     return {
       ...block,

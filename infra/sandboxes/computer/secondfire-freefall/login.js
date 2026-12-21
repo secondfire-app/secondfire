@@ -2,16 +2,7 @@
 function _loginTarget(operation, spec) {
   const { site, session, entry } = spec;
   let state = globalThis.__secondfireLogin;
-  if (window !== top || !document.hasFocus() || document.visibilityState !== "visible") return null;
-  if (operation === "release") {
-    if (!state?.active || !state.opening || state.session !== session || state.entry !== entry)
-      return null;
-    state.cancel();
-    return { ...state.preview, age: Math.ceil(performance.now() - state.armed) };
-  }
-
-  // Template contents are inert. No login page scripts, resources or cookies
-  // participate in the anonymous preview, even on a different foreground site.
+  // The anonymous preview runs in a disposable, background blank document.
   const opening = typeof spec.html === "string";
   let root = document;
   if (opening) {
@@ -20,6 +11,9 @@ function _loginTarget(operation, spec) {
     template.innerHTML = spec.html;
     root = template.content;
   } else if (
+    window !== top ||
+    !document.hasFocus() ||
+    document.visibilityState !== "visible" ||
     !isSecureContext ||
     location.origin !== site ||
     location.href !== entry ||
@@ -125,6 +119,7 @@ function _loginTarget(operation, spec) {
       node.closest("label")?.textContent.trim(),
     ]),
   ]);
+  if (opening) return { signature, button, path: action.pathname };
   const layout = JSON.stringify([signature, boxes]);
   if (operation === "prepare") {
     state?.cancel();
@@ -138,7 +133,6 @@ function _loginTarget(operation, spec) {
       submit,
       layout,
       entry,
-      opening,
       active: true,
       armed: performance.now(),
       preview: {
@@ -147,7 +141,7 @@ function _loginTarget(operation, spec) {
         button,
         signature,
         box: boxes[fields.indexOf(submit)],
-        inputs: opening ? [] : [boxes[fields.indexOf(username)], boxes[fields.indexOf(password)]],
+        inputs: [boxes[fields.indexOf(username)], boxes[fields.indexOf(password)]],
       },
       cancel() {
         this.active = false;
@@ -181,7 +175,6 @@ function _loginTarget(operation, spec) {
   }
   if (
     !state?.active ||
-    state.opening !== opening ||
     state.session !== session ||
     state.form !== form ||
     state.username !== username ||
@@ -192,7 +185,7 @@ function _loginTarget(operation, spec) {
     return null;
   if (operation !== "execute")
     return { ...state.preview, age: Math.ceil(performance.now() - state.armed) };
-  if (opening || spec.token !== state.preview.token || !(Date.now() < spec.expiresAt)) return null;
+  if (spec.token !== state.preview.token || !(Date.now() < spec.expiresAt)) return null;
   state.cancel();
   // Native same-origin POST only. Keep the two setters, the click and cleanup
   // in one synchronous task, before paint or another snapshot can run.

@@ -31,7 +31,7 @@ import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
 import { pairedScreen, pairings } from "./freefall/personal.js";
-import { readFreefallStatus } from "./freefall/status.js";
+import { freefallSnapshot, readFreefallStatus } from "./freefall/status.js";
 import { applyTool } from "./run-tools.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
 import { historyReadRecorder, seedFreefallReads } from "./secondfire-freefall-history.js";
@@ -161,6 +161,7 @@ function createHarness(
   let redirect = false;
   const temporary = new Set<string>();
   const prisma = {
+    user: { findUnique: vi.fn(async () => ({ locale: "it-IT" })) },
     $executeRaw: vi.fn(async (strings: TemplateStringsArray, value: unknown) => {
       const sql = strings.join("?");
       if (sql.includes("secondfire_external_read")) {
@@ -1162,7 +1163,7 @@ describe("Managed Freefall browser sessions", () => {
       expect(block.detail?.split("\n")).toEqual([
         `${target.site}/session`,
         h.row.title,
-        h.values.username,
+        "••••",
         "Accedi",
         target.company,
         ...(opens ? [h.action.site] : []),
@@ -1189,7 +1190,7 @@ describe("Managed Freefall browser sessions", () => {
         h.prisma.auditEvent.create.mock.calls,
       ]);
       expect(visible).not.toContain(h.values.password);
-      expect(JSON.stringify(snapshot)).not.toContain(h.values.username);
+      expect(visible).not.toContain(h.values.username);
       expect(h.mocks.browserAct).not.toHaveBeenCalled();
       for (const name of ["computer_observe", "attach_file"]) {
         expect(await applyTool(h.context(), name, { screenshot: true }, "capture")).toHaveProperty(
@@ -1222,10 +1223,66 @@ describe("Managed Freefall browser sessions", () => {
     }
   });
 
+  it("adds the username only to the owner's pending response, never to stored messages or effects", async () => {
+    const h = signIn();
+    await h.propose();
+    const message = h.pausedMessages[0]!;
+    const block = message.blocks[0]!;
+    if (block.kind !== "ask" || !block.approvalEffectId) throw new Error("Missing card");
+    const effect = h.effects.get(block.approvalEffectId)!;
+    const db = {
+      ...h.prisma,
+      externalEffect: { findFirst: async () => ({ ...effect, run: { status: "waiting_input" } }) },
+    };
+    const deps = { prisma: db as never, secrets: { load: h.load } };
+    const snapshot = {
+      threadId: message.threadId,
+      messages: [{ ...message, seq: 1, role: "bot" as const, createdAt: new Date().toISOString() }],
+      computer: {
+        botId: target.botId,
+        computerId: "comp-1",
+        mode: "dedicated",
+        kind: "docker",
+        controlHolder: "none",
+        pendingProposal: {
+          runId: effect.runId,
+          threadId: message.threadId,
+          messageId: message.id,
+          approvalEffectId: effect.id,
+          text: block.text,
+          detail: block.detail,
+          engineExpiresAt: block.engineExpiresAt,
+        },
+      } as ComputerStatus,
+    };
+    const read = (userId: string) => freefallSnapshot(deps, snapshot, target.spaceId, userId);
+    expect(JSON.stringify(await read("other"))).not.toContain(h.values.username);
+    const live = await read(target.userId);
+    expect(live.messages[0]?.blocks[0]).toMatchObject({ loginUsername: h.values.username });
+    expect(live.computer.pendingProposal?.loginUsername).toBe(h.values.username);
+    expect(JSON.stringify(live)).not.toContain(h.values.password);
+    expect(JSON.stringify([snapshot, effect])).not.toContain(h.values.username);
+    h.prisma.vaultCredential.findFirst.mockResolvedValue(null);
+    expect(JSON.stringify(await read(target.userId))).not.toContain(h.values.username);
+  });
+
+  it("distinguishes a missing login from a missing assignment in the owner's language", async () => {
+    const h = signIn();
+    h.prisma.user.findUnique.mockResolvedValue({ locale: "en-US" });
+    h.prisma.vaultCredential.findFirst.mockResolvedValue(null);
+    expect(await h.propose()).toMatchObject({
+      error: expect.stringContaining("Check the name and site"),
+    });
+    h.prisma.vaultCredential.findFirst.mockResolvedValueOnce(null).mockResolvedValue(h.row);
+    expect(await h.propose()).toMatchObject({ error: expect.stringContaining("Available to") });
+    expect(h.load).not.toHaveBeenCalled();
+    expect(h.actions).toEqual([]);
+  });
+
   it("requires an explicit vault assignment in this space", async () => {
     const h = signIn();
     const { userId, spaceId, botId } = target;
-    h.prisma.vaultCredential.findFirst.mockResolvedValue(null);
+    h.prisma.vaultCredential.findFirst.mockResolvedValueOnce(null);
     expect(await h.propose()).toMatchObject({
       error:
         "Questo accesso salvato non è disponibile per me in questo spazio: aprilo nella Cassaforte e scegli me in Disponibile per",

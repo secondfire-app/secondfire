@@ -745,6 +745,16 @@
       "message": "Once only · Expires in",
       "context": "computer command preview",
       "translation": "Once only · Expires in"
+    },
+    "kt4gTh": {
+      "message": "This saved login isn’t available to me in this space. Open it in the Vault and select me under Available to.",
+      "context": "computer command preview",
+      "translation": "This saved login isn’t available to me in this space. Open it in the Vault and select me under Available to."
+    },
+    "TOfDT6": {
+      "message": "I couldn’t find this saved login. Check the name and site in the Vault.",
+      "context": "computer command preview",
+      "translation": "I couldn’t find this saved login. Check the name and site in the Vault."
     }
   },
   "es": {
@@ -2935,6 +2945,16 @@
       "message": "Once only · Expires in",
       "context": "computer command preview",
       "translation": "Una sola volta · Scade tra"
+    },
+    "kt4gTh": {
+      "message": "This saved login isn’t available to me in this space. Open it in the Vault and select me under Available to.",
+      "context": "computer command preview",
+      "translation": "Questo accesso salvato non è disponibile per me in questo spazio: aprilo nella Cassaforte e scegli me in Disponibile per"
+    },
+    "TOfDT6": {
+      "message": "I couldn’t find this saved login. Check the name and site in the Vault.",
+      "context": "computer command preview",
+      "translation": "Non trovo questo accesso salvato. Controlla il nome e il sito nella Cassaforte."
     }
   },
   "ja": {
