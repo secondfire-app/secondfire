@@ -53,7 +53,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Pilot approvals.** While the lab is enabled, sends, payments and destructive built-in tools require fresh approval. Both settings and old cards reject permanent answers. For Pilot bots a plain button or desktop input cannot prove it only reads data, so only verified document or section clicks and desktop scrolling remain eligible for reusable gestures. A short permission covers just the displayed document or section, computer, company, user, bot, space, activation and unfinished run for at most ten minutes. Older site-wide short permissions cannot match the new key. The server checks again before dispatch. Existing vault policies and private owner rule bindings stay unchanged. No migration. Run the local Pilot bench and the PostgreSQL suite above.
 
-**Pilot Stop.** Stop works on the server and on the computer. In the Stop transaction the server deletes the stopped Pilot runs' short permissions and marks their approved but unstarted computer commands as denied. Before teardown it asks the bot computer, through the Freefall route with `freefall_stop`, to stop that screen lease. The supervisor runs `stop.py` as root with absolute paths and leaves a marker the bot's own user cannot remove. The page helper raises a press marker, rereads Stop before each click and refuses every click without the supervisor's key. A helper that loses its supervisor pipe exits, as before. `threads.stop` returns `pilotStop`: `stopped` only when every computer that held a stopped run replied, otherwise `unconfirmed`, and `commandStarted` when a command was executing or a click was under way. A repeated Stop finds nothing running and returns no outcome. Install the computer image and supervisor together. No migration. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/tests/test_stop.py`, the bench above with `-t Stop.at.both.ends` and `pnpm exec vitest run infra/sandboxes/supervisor/src/page-browser-route.test.ts`.
+**Pilot Stop.** Stop works on the server and on the computer. In the Stop transaction the server deletes the stopped Pilot runs' short permissions, marks their approved but unstarted computer and device commands as denied, and records each run in `secondfire_pilot_stops` under the client's `stopId`. The supervisor keeps Stop in its own memory (`stop-gate.ts`): after `freefall_stop` it refuses every request carrying that run's lease on `/exec`, `/actions`, `/browser` and `/freefall`, except Stop's own teardown, and interrupts the run's open Freefall helpers. Each Freefall click waits for the supervisor's go: the helper writes a line on stderr and reads `go` on stdin, so a stopped run gets none, and a helper whose pipe closes exits. The screen helper reviews its pixels in a separate `ready` call, so nothing waits between the go and the event. The command is `freefall-gated`, which an older image refuses. The server closes the gate before teardown and asks again after it, also on the bot's computer when the run held no screen. `pilotStop` is `stopped` only when the same supervisor process replied both times with nothing still running and no device command was under way; otherwise `unconfirmed`. `commandStarted` covers a claimed command and a click already sent. The same `stopId` again returns the recorded outcome, asking computers that had not confirmed, and stops nothing new. A Stop sent as a message writes its chat note only after this outcome. Install the computer image and supervisor together. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/tests/test_stop.py`, `pnpm exec vitest run packages/adapters/src/runs/tools/freefall/pilot-stop.test.ts infra/sandboxes/supervisor/src/page-browser-route.test.ts`; `pnpm test:computer-replay` runs `secondfire-stop.docker.test.ts` on the built image with the real supervisor.
 
 **Navigation pilot.** [Setup, limits and release checks](../secondfire-freefall-updates.md). Per-bot navigation enrollment uses the official Capturer and planner on a dedicated worker with a local vision model. The dispatcher restricts the bot to the enrolled menu and exact document, rejects other tools before connector resolution and passes each vetted element through the existing effect gate. Snapshots expose only allowed entries. The computer image ships the navigation client. The Secondfire server image also includes the private worker runtime tested by the Freefall navigation job. The managed browser verifies the same page and scrolls to the reviewed document section. A pause drops the remainder. Continuous mode is off by default. No migration. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/check_release.py` and `node --test packages/testkit/secondfire-navigation.mjs`.
 
@@ -100,8 +100,10 @@ The official engine proposes opening a document in an enrolled test application.
 - `apps/api/src/computers/secondfire-pilot-routes.ts`
 - `packages/adapters/src/runs/tools/freefall/pilot-choice.ts`
 - `packages/adapters/src/runs/tools/freefall/pilot-stop.ts`
+- `packages/adapters/src/runs/tools/freefall/pilot-stop.test.ts`
 - `packages/contracts/src/computers/secondfire-pilot.ts`
 - `packages/db/prisma/migrations/20270302000000_secondfire_pilot_bots/migration.sql` — Tenant reads by space, writes only through the system role.
+- `packages/db/prisma/migrations/20270303000000_secondfire_pilot_stops/migration.sql` — Additive. Each Pilot Stop's outcome, by space.
 - `packages/db/src/computers/secondfire-pilot-choice.ts`
 - `packages/testkit/secondfire-screen.mjs`
 - `infra/sandboxes/computer/secondfire-freefall/navigation.js`
@@ -111,7 +113,6 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/login.js`
 - `infra/sandboxes/computer/secondfire-freefall/page_host.py`
 - `infra/sandboxes/computer/secondfire-freefall/stage.py`
-- `infra/sandboxes/computer/secondfire-freefall/stop.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_stop.py`
 - `infra/sandboxes/computer/secondfire-freefall/target.js`
 - `infra/sandboxes/computer/secondfire-freefall/tests/image.py`
@@ -120,6 +121,8 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/supervisor/src/freefall/secondfire-engine-cases.ts`
 - `infra/sandboxes/supervisor/src/freefall/engine.ts`
 - `infra/sandboxes/supervisor/src/freefall/image.ts`
+- `infra/sandboxes/supervisor/src/freefall/stop-gate.ts`
+- `packages/testkit/src/computers/secondfire-stop.docker.test.ts`
 - `packages/adapters/src/runs/tools/freefall/approval.ts`
 - `packages/adapters/src/runs/tools/freefall/card.ts` — Check organization policy once when building the approval card and send a private notification for computer proposals.
 - `packages/adapters/src/runs/tools/freefall/computer-access.ts`

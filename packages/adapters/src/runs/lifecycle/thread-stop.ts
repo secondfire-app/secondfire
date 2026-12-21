@@ -18,9 +18,12 @@ import { cancelComputerRunWork } from "../../computers/computer-idle.js";
 import { toComputerRef } from "../../computers/screens/computer-support.js";
 import { returnHelperOutcome } from "../../tasks/background-helpers.js";
 import {
-  confirmPilotStop,
-  pilotStopOutcome,
+  closePilotGate,
+  finishPilotStop,
+  repeatedPilotStop,
   revokePilotWork,
+  settlePilotGate,
+  unlessRepeated,
 } from "../tools/freefall/pilot-stop.js"; // SECONDFIRE: freefall-engine
 
 type StopTarget =
@@ -71,17 +74,26 @@ export async function stopThreadRuns(
   actor: Actor,
   target: StopTarget,
   scope?: StopScope,
+  stopId?: string, // SECONDFIRE: freefall-engine
 ) {
   const stop = await deps.prisma.$transaction(
-    // SECONDFIRE: continuous-voice
-    cancelThreadRuns(
-      actor,
-      target,
-      target.kind === "bot" && target.onlyUserId ? target : undefined,
-      scope,
+    // SECONDFIRE: freefall-engine
+    unlessRepeated(
+      actor.spaceId,
+      target.threadId,
+      stopId,
+      // SECONDFIRE: continuous-voice
+      cancelThreadRuns(
+        actor,
+        target,
+        target.kind === "bot" && target.onlyUserId ? target : undefined,
+        scope,
+        stopId, // SECONDFIRE: freefall-engine
+      ),
     ),
     THREAD_LOCK_TRANSACTION_OPTIONS,
   );
+  if (!stop) return repeatedPilotStop(deps, actor, stopId as string); // SECONDFIRE: freefall-engine
   return finishThreadStop(deps, actor, target, stop); // SECONDFIRE: freefall-engine
 }
 
@@ -96,6 +108,7 @@ export function cancelThreadRuns(
   target: StopTarget,
   note?: { botId: string },
   scope?: StopScope,
+  stopId?: string, // SECONDFIRE: freefall-engine
 ) {
   // Background helpers this chat started work in threads of their own.
   const helpers = {
@@ -133,7 +146,7 @@ export function cancelThreadRuns(
         });
     const ids = cancelled.map((run) => run.id);
     if (!routineRun) await clearEndedRunState(tx, ids);
-    const pilot = await revokePilotWork(tx, cancelled); // SECONDFIRE: freefall-engine
+    const pilot = await revokePilotWork(tx, cancelled, stopId); // SECONDFIRE: freefall-engine
     if (!scope) {
       await tx.steeringMessage.deleteMany({
         where: {
@@ -191,7 +204,8 @@ export function cancelThreadRuns(
     ];
     const notes = [
       ...routineNotes,
-      ...(note && cancelled.some((run) => !named(run))
+      // SECONDFIRE: freefall-engine
+      ...(note && !pilot.length && cancelled.some((run) => !named(run))
         ? [{ botId: note.botId, text: STOPPED_BY_MESSAGE_NOTE }]
         : []),
     ];
@@ -223,6 +237,7 @@ export function cancelThreadRuns(
     return {
       runIds: ids,
       pilot, // SECONDFIRE: freefall-engine
+      pilotNote: pilot.length ? note : undefined, // SECONDFIRE: freefall-engine
       computers,
       leases,
       eventSeq,
@@ -243,6 +258,7 @@ export async function finishThreadStop(
   {
     runIds,
     pilot, // SECONDFIRE: freefall-engine
+    pilotNote, // SECONDFIRE: freefall-engine
     computers,
     leases,
     eventSeq,
@@ -285,7 +301,7 @@ export async function finishThreadStop(
   const confirmations = await Promise.all(
     teardownTargets.map(async ({ computer, botId, runId, lease }) => {
       const pilotRun = pilot.find((item) => item.runId === runId); // SECONDFIRE: freefall-engine
-      if (!computer.providerRef) return pilotRun && { ...pilotRun, confirmed: false }; // SECONDFIRE: freefall-engine
+      if (!computer.providerRef) return pilotRun && { runId, confirmed: false, started: false }; // SECONDFIRE: freefall-engine
       const context = {
         operationId: "stop",
         traceId: "stop",
@@ -298,17 +314,20 @@ export async function finishThreadStop(
         signal: new AbortController().signal,
       };
       const ref = toComputerRef(computer);
-      // SECONDFIRE: freefall-engine
-      const confirmed = pilotRun && (await confirmPilotStop(deps.sandbox, ref, context, pilotRun));
+      const closed = pilotRun && (await closePilotGate(deps.sandbox, ref, context)); // SECONDFIRE: freefall-engine
       await cancelComputerRunWork(deps.sandbox, ref, computer.id, runId, context);
       await deps.sandbox.releaseScreen?.(ref, context).catch(() => undefined);
-      return confirmed; // SECONDFIRE: freefall-engine
+      return pilotRun && settlePilotGate(deps.sandbox, ref, context, runId, closed); // SECONDFIRE: freefall-engine
     }),
   );
   await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });
   // SECONDFIRE: freefall-engine
-  return pilotStopOutcome(
+  return finishPilotStop(
+    deps,
+    actor,
+    target.threadId,
     pilot,
     confirmations.filter((item) => item !== undefined),
+    pilotNote,
   );
 }

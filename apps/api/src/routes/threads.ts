@@ -552,7 +552,13 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       stop: authed.threads.stop.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
-        const pilotStop = await stopThreadRuns(deps, context.actor, target);
+        const pilotStop = await stopThreadRuns(
+          deps,
+          context.actor,
+          target,
+          undefined,
+          input.stopId,
+        ); // SECONDFIRE: freefall-engine
         return { ok: true as const, ...(pilotStop && { pilotStop }) }; // SECONDFIRE: freefall-engine
       }),
       retry: authed.threads.retry.handler(async ({ context, input }) => {

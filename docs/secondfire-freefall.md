@@ -124,6 +124,8 @@ docker exec "$test_id" timeout 200 python3 -I -B /tmp/test/image.py
 docker rm -f "$test_id"
 ```
 
+Per lo Stop di Pilot con il supervisore vero, eseguire `pnpm sandbox:build` e poi `pnpm test:computer-replay`. La prova apre una scheda, ferma la sessione e verifica che la seconda apertura non parta. Controlla anche lo Stop durante un clic, lo Stop ripetuto, una nuova sessione e la perdita del collegamento.
+
 Per Linux ARM64 sostituire `linux/amd64` con `linux/arm64` in entrambi i comandi Docker. La prova usa Chromium, X11, XInput2 e AT-SPI. Il server locale mostra un documento inventato. Lo stesso eseguibile selezionato dal supervisore deve essere presente in `/opt/secondfire-freefall/page-browser`. I messaggi alterati, le conferme incomplete e le risposte doppie devono fermare il motore. I test delle autorizzazioni PostgreSQL richiedono un database migrato e usa e getta.
 
 ```sh

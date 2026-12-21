@@ -174,7 +174,9 @@ export const threadsRpc = {
       .input(chatTarget.safeExtend({ messageId: Id, artifactId: Id }))
       .output(z.object({ ok: z.literal(true) })),
     stop: oc
-      .input(chatTarget)
+      // SECONDFIRE: freefall-engine
+      // `stopId`: named by the client. Sent again, it returns the same outcome and stops nothing new.
+      .input(chatTarget.safeExtend({ stopId: z.uuid().optional() }))
       .output(z.object({ ok: z.literal(true), pilotStop: PilotStopSchema.optional() })), // SECONDFIRE: freefall-engine
     /** Runs a failed reply again from the message that started it. */
     retry: oc.input(chatTarget.safeExtend({ runId: Id })).output(z.object({ runId: Id })),
