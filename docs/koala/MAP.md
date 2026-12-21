@@ -1570,6 +1570,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/koala-pilot/package-mac.mjs`
 - `apps/mobile/certs/certificate.pem`
 - `apps/mobile/components/koala/mobile-update-control.tsx`
+- `apps/mobile/components/koala/mobile-update-control.test.tsx`
 - `apps/mobile/koala-app-config.cjs`
 - `apps/mobile/koala-app-config.d.cts`
 - `apps/mobile/lib/api/koala-mobile-update.ts`
