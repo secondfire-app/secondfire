@@ -1,0 +1,182 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { createInterface } from "node:readline";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { chromium } from "@playwright/test";
+
+const base = new URL("../../infra/sandboxes/computer/secondfire-freefall/", import.meta.url);
+const script = await readFile(new URL("navigation.js", base), "utf8");
+const site = "https://navigation.example.test";
+const company = "Example";
+const sections = ["Alpha", "Beta", "Gamma"].map((label, i) => ({
+  id: label,
+  label,
+  ref: `e${i + 1}`,
+}));
+const html = `<!doctype html>
+<style>header{position:fixed;top:0;background:white;z-index:1}a{display:inline-block;padding:10px}section{height:100vh;padding-top:40vh}</style>
+<main data-secondfire-company="Example"><header><h1>Example</h1><nav>
+<a href="#Alpha" role="menuitem">Alpha</a><a href="#Beta" role="tab">Beta</a><a href="#Gamma">Gamma</a>
+</nav></header>
+${sections.map(({ label }) => `<section id="${label}"><h2>${label}</h2></section>`).join("")}
+</main><script>window.clicks=0;document.addEventListener("click",()=>window.clicks++)</script>`;
+
+test("isolated page rejects changes and dispatches only verified section scrolls", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route("**/*", (route) =>
+    route.request().url() === `${site}/`
+      ? route.fulfill({ contentType: "text/html", body: html })
+      : route.abort(),
+  );
+  const cdp = await page.context().newCDPSession(page);
+  let world, session;
+  async function reset() {
+    await page.goto(site);
+    const { frameTree } = await cdp.send("Page.getFrameTree");
+    world = (
+      await cdp.send("Page.createIsolatedWorld", {
+        frameId: frameTree.frame.id,
+        worldName: "navigation-test",
+      })
+    ).executionContextId;
+    session = randomUUID();
+  }
+  async function call(operation, index, extra = {}) {
+    const value = { site, company, navigation: { session, sections, index }, ...extra };
+    const result = await cdp.send("Runtime.callFunctionOn", {
+      executionContextId: world,
+      functionDeclaration: script,
+      arguments: [{ value: operation }, { value }],
+      returnByValue: true,
+    });
+    assert.equal(result.exceptionDetails, undefined);
+    return result.result.value;
+  }
+  for (const mutate of [
+    () => document.querySelector("a").setAttribute("href", "/send"),
+    () => document.querySelector("a").setAttribute("download", "export"),
+    () => document.querySelector("a").setAttribute("onclick", "window.clicks++"),
+    () => document.querySelector("a").setAttribute("role", "button"),
+    () => document.body.append(document.createElement("input")),
+    () => (document.querySelector("main").dataset.secondfireCompany = "Other"),
+    () => document.querySelector("h2").replaceWith(document.querySelector("h2").cloneNode(true)),
+    () => window.dispatchEvent(new Event("pointerdown")),
+    () => history.pushState(null, "", "/new"),
+    () => {
+      history.pushState(null, "", "/new");
+      history.replaceState(null, "", "/");
+    },
+    () => window.scrollTo(0, 200),
+  ]) {
+    await reset();
+    assert.ok(await call("start"));
+    const { pending } = await call("prepare", 0);
+    await page.evaluate(mutate);
+    assert.equal(
+      await call("press", 0, { token: pending.token, expiresAt: Date.now() + 10000 }),
+      null,
+    );
+    assert.equal(await page.evaluate(() => window.clicks), 0);
+  }
+  await reset();
+  assert.ok(await call("start"));
+  const { pending } = await call("prepare", 0);
+  assert.equal(await call("press", 0, { token: pending.token, expiresAt: 1 }), null);
+  let commands = [];
+  const server = createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const { messages } = JSON.parse(body);
+    const content = messages.at(-1).content;
+    assert.ok(content.some((part) => part.type === "image_url"));
+    const chunks = messages[0].content.startsWith("Evaluate each question")
+      ? [
+          JSON.stringify({
+            answers: JSON.parse(content.at(-1).text).questions.map((q) => ({
+              name: q.name,
+              probability: 0,
+              score: 0,
+            })),
+          }),
+        ]
+      : commands.map((n) => `press #${n}\n`);
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    for (const chunk of chunks)
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: chunk } }] })}\n\n`);
+    res.end("data: [DONE]\n\n");
+  });
+  server.listen(0, "localhost");
+  await once(server, "listening");
+  t.after(() => server.close());
+  async function trial(mode) {
+    await reset();
+    const boot = performance.now();
+    const marks = [];
+    let first = true;
+    for (const order of mode === "step" ? [[1], [2], [3]] : [[1, 2, 3]]) {
+      commands = order;
+      const child = spawn("python3", ["-B", fileURLToPath(new URL("continuous.py", base))], {
+        timeout: 15000,
+        env: { PATH: process.env.PATH },
+      });
+      const send = (data) => child.stdin.write(`${JSON.stringify(data)}\n`);
+      const closed = once(child, "close");
+      const lines = createInterface({ input: child.stdout });
+      send({
+        endpoint: `http://localhost:${server.address().port}/v1`,
+        model: "fixture",
+        labels: sections.map((row) => row.label),
+        order,
+        task: "Visit the requested sections",
+      });
+      try {
+        for await (const line of lines) {
+          const { status, index } = JSON.parse(line);
+          if (status === "finished") break;
+          if (status === "capture") {
+            const view = await call(first ? "start" : "inspect");
+            first = false;
+            const frames = [];
+            for (const box of view.boxes) {
+              const { data } = await cdp.send("Page.captureScreenshot", {
+                format: "jpeg",
+                clip: { ...box, x: box.x + view.scrollX, y: box.y + view.scrollY, scale: 1 },
+              });
+              frames.push(data);
+            }
+            assert.deepEqual(await call("inspect"), view);
+            send({ frames });
+          } else {
+            assert.equal(status, "press");
+            assert.equal(index, marks.length);
+            const view = await call("prepare", index);
+            assert.deepEqual(await call("inspect", index), view);
+            const approval = { token: view.pending.token, expiresAt: Date.now() + 10000 };
+            assert.equal(await call("press", index, approval), true);
+            marks.push(performance.now() - boot);
+            assert.equal(await call("press", index, approval), null);
+            assert.equal(await page.evaluate(() => window.clicks), 0);
+            send({ verified: true });
+          }
+        }
+        assert.equal((await closed)[0], 0);
+      } finally {
+        child.kill();
+      }
+    }
+    assert.equal(marks.length, 3);
+    const actionMs = marks.map((mark, i) => Math.round(mark - (marks[i - 1] ?? 0)));
+    t.diagnostic(
+      JSON.stringify({ mode, firstMs: actionMs[0], actionMs, totalMs: Math.round(marks.at(-1)) }),
+    );
+  }
+  for (const mode of ["step", "continuous", "continuous", "step", "step", "continuous"])
+    await trial(mode);
+});

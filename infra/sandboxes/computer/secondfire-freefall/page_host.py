@@ -13,6 +13,7 @@ from urllib.parse import quote_plus, unquote, unquote_plus, urlsplit
 import page_secrets
 
 HERE = Path(__file__).resolve().parent
+NAVIGATION_TARGET = (HERE / "navigation.js").read_text(encoding="utf-8")
 LOGIN_TARGET = (HERE / "login.js").read_text(encoding="utf-8")
 RECORD_TARGET = (HERE / "target.js").read_text(encoding="utf-8")
 
@@ -343,6 +344,50 @@ def login_session(browser, port, args, check_input):
         return dict(ok=True, completed=1, verified=True)
 
 
+def navigation_step(page, args, identity, check_input, on_page, client, session):
+    nav = args["navigation"]
+    approved = args.get("proposal")
+    index = nav.get("index")
+    capture = index is None
+    require(not args.get("login") and (not capture or not approved))
+    require(not nav.get("start") or capture)
+    operation = "start" if nav.get("start") else "inspect" if capture or approved else "prepare"
+    before = on_page(operation, navigation=nav)
+    check_input(on_page("age", navigation=nav))
+    images = []
+    for item, box in zip(nav["sections"], before["boxes"], strict=True):
+        node = page.control(item["ref"], check_disabled=True)
+        require(not node.frame and node.name == item["label"] and node.role in ("link", "menuitem", "tab"))
+        (actual,) = page.ab.batch([["get", "box", "@" + item["ref"]]])
+        require(actual and all(abs(actual[key] - box[key]) < 2 for key in box))
+        require(page.purchases().click(actual, False) is None)
+        clip = dict(box, x=box["x"] + before["scrollX"], y=box["y"] + before["scrollY"], scale=1)
+        images.append(client.call("Page.captureScreenshot", {
+            "format": "jpeg", "quality": 85, "clip": clip, "captureBeyondViewport": False,
+        }, session_id=session)["data"])
+    require(before == on_page("inspect", navigation=nav))
+    check_input(0)
+    if capture:
+        require(not before["pending"] and on_page("arm", navigation=nav) is True)
+        return dict(ok=True, navigationFrames=images)
+    selected = nav["sections"][index]
+    require((selected["ref"], selected["label"]) == (args["ref"], args["label"]))
+    require(before["pending"]["index"] == index)
+    fingerprint = hashlib.sha256(json.dumps(
+        [identity, nav, before, images, args["company"]], sort_keys=True).encode()).hexdigest()
+    if not approved:
+        require(on_page("arm", navigation=nav) is True)
+        return dict(ok=True, proposal=dict(record=selected["id"], fingerprint=fingerprint, verdict="allow"))
+    require(approved["fingerprint"] == fingerprint and selected["id"] == approved["record"])
+    require(approved["expiresAt"] > time.time() * 1000)
+    check_input(0)
+    require(on_page("press", navigation=nav, token=before["pending"]["token"],
+                    expiresAt=approved["expiresAt"]) is True)
+    check_input(0)
+    require(on_page("arm", navigation=nav) is True)
+    return dict(ok=True, completed=1, verified=True)
+
+
 def run_session(browser, port, args):
     from input_guard import input_guard
 
@@ -364,7 +409,9 @@ def run_session(browser, port, args):
         check_input = stack.enter_context(input_guard())
         page = browser.PageBrowser(port, target, browser.AgentBrowser(port))
         stack.callback(page.close)
-        check_control(page, ref, label)
+        navigation = "navigation" in args
+        if not navigation:
+            check_control(page, ref, label)
         client = page_secrets.connect(port)
         stack.callback(client.close)
         session = page_secrets.attach(client, target)
@@ -378,7 +425,12 @@ def run_session(browser, port, args):
             require((current["id"], current["loaderId"]) == (frame["id"], frame["loaderId"]))
             require(client.call("Browser.getWindowForTarget", {"targetId": target})["windowId"] == window)
             spec = dict(site=args["site"], company=args["company"], label=label, **extra)
-            return page_secrets.call_with(client, session, client.context_id, RECORD_TARGET, operation, spec)
+            return page_secrets.call_with(client, session, client.context_id,
+                                          NAVIGATION_TARGET if navigation else RECORD_TARGET, operation, spec)
+
+        if navigation:
+            return navigation_step(page, args, [target, url, window, frame["loaderId"]], check_input,
+                                   on_page, client, session)
 
         before = on_page("inspect" if approved else "prepare")
         # Chromium may reset the idle clock while capturing a frame. Check the

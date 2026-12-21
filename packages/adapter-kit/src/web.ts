@@ -271,6 +271,7 @@ export type PageBrowserCommand =
 export type PageBrowserResult = Partial<BrowserSnapshotResult & BrowserActResult> & {
   proposal?: import("@rakazo/contracts").FreefallProposal; // SECONDFIRE: freefall-engine
   verified?: boolean;
+  navigationFrames?: string[]; // SECONDFIRE: freefall-engine
   ok: boolean;
   /** Internal browser helper diagnostics, validated before logging. */
   browserHealth?: unknown;

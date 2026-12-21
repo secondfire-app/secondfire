@@ -1,5 +1,6 @@
 """One private Freefall v1 session. The parent owns both policy and the only input backend."""
 import asyncio
+from contextlib import asynccontextmanager
 import base64
 import hmac
 import json
@@ -21,6 +22,17 @@ from websockets.asyncio.client import connect
 from websockets.asyncio.server import Server, ServerConnection, ServerProtocol
 
 import freefall
+
+
+def check_version():
+    version = Path(__file__).with_name("VERSION")
+    if version.exists():
+        expected = version.read_text(encoding="ascii").strip()
+    else:
+        from stage import VERSION as expected
+    if freefall.__version__ != expected:
+        raise ValueError("Unexpected Freefall release")
+
 
 APP = "Secondfire"
 ROUTINE = "show record"
@@ -164,16 +176,26 @@ async def exchange(ws, session, target, label, permission, expected, execute):
 async def run(request, home, execute):
     # Config resolves Path.home at import time. The child has no inherited user profile.
     from freefall.config import Config
-    from freefall.server import Hub
 
     label = request["label"]
-    require(freefall.__version__ == "0.3.0" and isinstance(label, str))
+    check_version()
+    require(isinstance(label, str))
     require(0 < len(label) <= 80 and label.isprintable() and label.strip() == label and '"' not in label)
     frame = base64.b64decode(request["jpeg"], validate=True)
     require(0 < len(frame) <= MAX_FRAME)
-    token = secrets.token_hex(32)
     cfg = Config(provider="fake:demo", decider="local", data_dir=home, runs_dir=home,
                  stt="off", pointer="", app_notes=False, log_sessions=False, confirmations=True)
+    async with private_session(cfg) as (ws, token):
+        session, target = await start(ws, token, frame, label)
+        return await exchange(ws, session, target, label, request["permission"],
+                              request.get("expected"), execute)
+
+
+@asynccontextmanager
+async def private_session(cfg):
+    from freefall.server import Hub
+
+    token = secrets.token_hex(32)
     server = PrivateServer(Hub(cfg, owner_token=token).websocket, open_timeout=2)
     a, b = socket.socketpair()
     with a, b:
@@ -182,9 +204,7 @@ async def run(request, home, execute):
         try:
             async with connect("ws://localhost/v1/session", sock=b, proxy=None,
                                compression=None, open_timeout=2, close_timeout=1) as ws:
-                session, target = await start(ws, token, frame, label)
-                return await exchange(ws, session, target, label, request["permission"],
-                                      request.get("expected"), execute)
+                yield ws, token
         finally:
             transport.close()
             await asyncio.gather(*list(server.handlers.values()))

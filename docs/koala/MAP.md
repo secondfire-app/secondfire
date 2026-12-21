@@ -47,6 +47,8 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. A shared computer shows a localized explanation instead of the pending action. Only a verified server result can report success. The private WebSocket and image never reach the phone.
 
+**Navigation pilot.** [Setup, limits and release checks](../secondfire-freefall-updates.md). Per-bot navigation enrollment uses the official Capturer and planner on a dedicated worker with a local vision model. The dispatcher passes each vetted element through the existing effect gate. The managed browser verifies the same page and scrolls to the reviewed document section. A pause drops the remainder. Continuous mode is off by default. No migration. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/check_release.py` and `node --test packages/testkit/secondfire-navigation.mjs`.
+
 **Saved login.** One ten-minute, one-use approval covers opening the page if needed, filling both fields and pressing the named button. The owner's pending response reads the visible username from the explicitly assigned item in the active vault. Stored messages and effects carry a placeholder and an account fingerprint instead of the username. Missing and unassigned logins use separate messages in the shared language catalog. For a closed site, an isolated Chromium context uses the browser's user agent and proxy. Read only the bounded initial HTML response, before redirects or scripts, without session cookies. Bind the form to the browser and run independently of unrelated tab changes. Recheck the screen, assignment, item version and form before input. A changed form requires fresh consent. Disconnect the recorder before clicking with one-use markers. CDP substitutes credentials only in the matching paused same-origin POST. Allow 301, 302 and 303 only when the next request is the linked bodyless HTTPS GET. Block 307 and 308. Audit uncertain dispatches and never retry them. No grant or run-only item applies. Enrolled remote bots use redacted text snapshots instead of screen captures. No migration. Run `node --test packages/testkit/secondfire-login.mjs` with Python 3, OpenSSL and the workspace Playwright Chromium installed. The test starts a temporary local HTTPS site and proxy. The `SECONDFIRE: freefall-engine` hook in `.github/workflows/playwright.yml` reuses Chromium in the first web shard. `packages/testkit/secondfire-login.py` drives the host's request gate.
 
 **Local window.** The offline page names the company and document headings before the isolated panel fills them with the selected example. The main process checks both values again before accepting the result.
@@ -76,7 +78,12 @@ The official engine proposes opening a document in an enrolled test application.
 - `apps/mobile/lib/computers/secondfire-engine-cases.ts`
 - `docs/secondfire-freefall.md`
 - `docs/secondfire-freefall-notices.md`
+- `docs/secondfire-freefall-updates.md`
 - `infra/sandboxes/computer/secondfire-freefall/bridge.py`
+- `infra/sandboxes/computer/secondfire-freefall/check_release.py`
+- `infra/sandboxes/computer/secondfire-freefall/continuous.py`
+- `infra/sandboxes/computer/secondfire-freefall/navigation.js`
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_continuous.py`
 - `infra/sandboxes/computer/secondfire-freefall/input_guard.py`
 - `infra/sandboxes/computer/secondfire-freefall/install.sh`
 - `infra/sandboxes/computer/secondfire-freefall/login.js`
@@ -92,6 +99,9 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/approval.ts`
 - `packages/adapters/src/runs/tools/freefall/computer-access.ts`
 - `packages/adapters/src/runs/tools/freefall/login.ts`
+- `packages/adapters/src/runs/tools/freefall/navigation.ts`
+- `packages/adapters/src/runs/tools/freefall/navigation.prompt.ts`
+- `packages/testkit/secondfire-navigation.mjs`
 - `packages/adapters/src/runs/tools/freefall/personal.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.prompt.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.ts`

@@ -46,6 +46,9 @@ import { logToolRefusal } from "../turn/tool-completion-audit.js";
 import { locationInputRefusal, refusal, refusalCode } from "../turn/tool-refusal.js";
 import { gateToolCall } from "./freefall/approval.js"; // SECONDFIRE: freefall-engine
 import { computerRefusal } from "./freefall/computer-access.js"; // SECONDFIRE: freefall-engine
+import { navigationRoute } from "./freefall/navigation.js"; // SECONDFIRE: freefall-engine
+import type { EngineRequest } from "./freefall/secondfire-engine.js"; // SECONDFIRE: freefall-engine
+import { navigationStep } from "./freefall/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolHandler } from "./run-tool-gate.js";
 import { prepareToolRequest, resolveToolRequest } from "./run-tool-request.js";
@@ -293,7 +296,8 @@ async function dispatchTool(
   args: Record<string, unknown>,
   executionId: string,
   observer: AgentToolExecutionObserver | undefined,
-) {
+  step?: EngineRequest[typeof navigationStep], // SECONDFIRE: freefall-engine
+): Promise<unknown> {
   ctx.context.signal.throwIfAborted();
   // A call turned away before its tool runs is logged by its refusal code. `target` is the
   // connector tool a catalog call resolved to.
@@ -427,6 +431,14 @@ async function dispatchTool(
   }
   const refused = await prepareToolRequest(ctx, request);
   if (refused) return refuse(refused, request.name);
+  // SECONDFIRE: freefall-engine
+  if (step) (request as EngineRequest)[navigationStep] = step;
+  else if (name === "browser_act" && !request.approvedEffectKey) {
+    const route = navigationRoute(ctx, request, (args, next) =>
+      dispatchTool(ctx, name, args, executionId, observer, next),
+    );
+    if (route) return route;
+  }
   if (await credentialProxySignUpHeld(ctx, request)) {
     request.heldForApproval = true;
     request.ignoresAllowRules = true;
