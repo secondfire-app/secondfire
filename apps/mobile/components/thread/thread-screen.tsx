@@ -453,6 +453,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     if (!inGroup) void refreshMentionGroups();
   }, [inGroup, onMentionRequested, refreshMentionGroups]);
 
+  // SECONDFIRE: data-levels
   const { isCurrentTarget, refresh, applyMessageJump, showLatest, threadContext } = useThreadSync({
     sideThreadId,
     history,

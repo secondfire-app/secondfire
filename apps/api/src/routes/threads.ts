@@ -51,7 +51,6 @@ import {
 import { exportChat } from "../threads/chat-export.js";
 import { assertShownThread } from "../threads/chat-moved.js";
 import { koalaThreadNoticeEvent } from "../threads/koala-thread-notice-event.js"; // KOALA: data-levels
-import { threadLevelFields } from "../threads/secondfire-thread-level.js"; // SECONDFIRE: data-levels
 import {
   addThreadCartItem,
   assertCartCheckoutTarget,
@@ -79,7 +78,7 @@ import {
 import { retryThreadRun } from "../threads/thread-retry.js";
 import type { UserSendInput } from "../threads/thread-send.js";
 import { sendAsUser } from "../threads/thread-send.js";
-import { threadSnapshot } from "../threads/thread-snapshot.js";
+import { threadLevelFields, threadSnapshot } from "../threads/thread-snapshot.js"; // SECONDFIRE: data-levels
 import { takeoverReleaser } from "../threads/thread-takeover.js";
 import type { ThreadTarget } from "../threads/thread-target.js";
 import { resolveThreadTarget, threadHead } from "../threads/thread-target.js";

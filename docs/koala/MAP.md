@@ -551,7 +551,6 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/chat-ui/src/secondfire-image-consent.ts`
 - `apps/web/src/pages/shell/chat/secondfire-chat-level.ts`
 - `apps/mobile/lib/thread/secondfire-chat-level.ts`
-- `apps/api/src/threads/secondfire-thread-level.ts`
 - `packages/adapters/src/calls/secondfire-live-voice-level.ts`
 - `packages/adapters/src/calls/secondfire-live-voice-level.test.ts`
 - `packages/koala-pilot/migrations/20270301000100_secondfire_link_prompt_default/migration.sql`
@@ -608,7 +607,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `apps/mobile/lib/thread/thread-sync.ts` — Shares the open chat's request context for the level read.
 - `apps/api/src/routes/threads.ts` and `packages/contracts/src/threads/threads-rpc.ts` — Send the chat's level with the thread head.
 - `packages/chat-ui/src/markdown.ts`, `packages/chat-ui/src/markdown.web.tsx`, `packages/chat-ui/src/native/images.tsx`, `packages/chat-ui/src/native/native-markdown.tsx`, `apps/web/src/pages/shell/chat/products-block.tsx` and `apps/mobile/components/thread/products-block.tsx` — Count an image tap in a Reserved chat for that chat only.
-- `apps/api/src/threads/thread-snapshot.ts` — Sends a chat whose level could not be read as Reserved.
+- `apps/api/src/threads/thread-snapshot.ts` — Sends a chat whose level could not be read as Reserved, in the snapshot and the head.
 - `packages/adapters/src/calls/live-voice-bridge.ts` and `apps/api/src/calls/app-live-voice.ts` — Pass call audio through the level check, for voice and screen calls, with the server's connection state.
 - `packages/adapters/src/mcp/mcp-connector.ts` and `packages/adapters/src/mcp/mcp-connector.test.ts` — Check the bot's server again on every attempt to read an interactive card.
 

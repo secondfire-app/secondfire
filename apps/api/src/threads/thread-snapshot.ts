@@ -16,10 +16,12 @@ import {
   Prisma,
   spaceIsShared,
 } from "@rakazo/db";
+// KOALA: local-voice
+import { pilotThreadVoiceFields, unclassifiedThreadFields } from "@rakazo/koala-pilot/data-levels";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { resolveComputerWork, toComputerStatus } from "../computers/computer-status.js";
 import { findPendingComputerProposalFromMessages } from "../computers/secondfire-pending-proposal.js"; // SECONDFIRE: command-lab
 import { THREAD_INITIAL_PAGE_SIZE } from "../routes/shared.js";
-import { threadLevelFields } from "./secondfire-thread-level.js"; // SECONDFIRE: local-voice
 import { loadMessagePage } from "./thread-message-pages.js";
 import { findRetryableReplySource } from "./thread-retry.js";
 import type { ThreadTarget } from "./thread-target.js";
@@ -62,6 +64,16 @@ export async function threadSnapshot(
 ): Promise<ThreadSnapshot> {
   const snapshot = await loadThreadSnapshot(deps, target, viewerId);
   return { ...snapshot, ...(await threadLevelFields(deps.prisma, target.threadId)) };
+}
+
+// SECONDFIRE: data-levels
+/** The chat's data level for clients. A level that could not be read comes back Reserved. */
+export async function threadLevelFields(prisma: PrismaClient, threadId: string) {
+  const fields = await bestEffort(
+    "classify thread for voice",
+    pilotThreadVoiceFields(prisma, threadId),
+  );
+  return fields ?? unclassifiedThreadFields();
 }
 
 async function loadThreadSnapshot(
