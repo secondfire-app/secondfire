@@ -256,7 +256,7 @@ export interface BrowserPurchaseCheckResult {
 /** A sandbox must route these commands through its owned screen, never generic host execution. */
 export type PageBrowserCommand =
   | import("@rakazo/contracts").FreefallBrowserCommand // SECONDFIRE: freefall-engine
-  | import("@rakazo/contracts").FreefallStopCommand // SECONDFIRE: pilot-stop
+  | import("@rakazo/contracts").FreefallStopCommand // SECONDFIRE: freefall-engine
   | { command: "navigate"; url: string; downloads?: string }
   | { command: "snapshot"; query?: string; downloads?: string }
   | { command: "act"; actions: BrowserActStep[]; downloads?: string }

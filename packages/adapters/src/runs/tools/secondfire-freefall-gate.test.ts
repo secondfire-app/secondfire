@@ -30,9 +30,9 @@ import type { HostComputerRequest } from "../../computers/host/host-computer-pro
 import { checkRoutineWatch } from "../../routines/routine-watch.js";
 import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
 import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
-import { stopThreadRuns } from "../lifecycle/thread-stop.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
+import { stopThreadRuns } from "../lifecycle/thread-stop.js";
 import { gateToolCall } from "./freefall/approval.js";
 import { navigationRoute } from "./freefall/navigation.js";
 import { pairedScreen, pairings } from "./freefall/personal.js";
@@ -3631,13 +3631,9 @@ describe("Stop at both ends", () => {
   });
 
   it("says so when the computer does not confirm or a command had already started", async () => {
-    const silent = stopBench(
-      "bot-1",
-      async () => {
-        throw new Error("Computer unreachable");
-      },
-      [queued("run-bot-1", "executing")],
-    );
+    const silent = stopBench("bot-1", async () => {
+      throw new Error("Computer unreachable");
+    }, [queued("run-bot-1", "executing")]);
     expect(await silent.stop()).toEqual({ state: "unconfirmed", commandStarted: true });
     expect(silent.order).toEqual(["freefall_stop", "cancel", "release"]);
 

@@ -53,6 +53,8 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Pilot approvals.** While the lab is enabled, sends, payments and destructive built-in tools require fresh approval. Both settings and old cards reject permanent answers. For Pilot bots a plain button or desktop input cannot prove it only reads data, so only verified document or section clicks and desktop scrolling remain eligible for reusable gestures. A short permission covers just the displayed document or section, computer, company, user, bot, space, activation and unfinished run for at most ten minutes. Older site-wide short permissions cannot match the new key. The server checks again before dispatch. Existing vault policies and private owner rule bindings stay unchanged. No migration. Run the local Pilot bench and the PostgreSQL suite above.
 
+**Pilot Stop.** Stop works on the server and on the computer. In the Stop transaction the server deletes the stopped Pilot runs' short permissions and marks their approved but unstarted computer commands as denied. Before teardown it asks the bot computer, through the Freefall route with `freefall_stop`, to stop that screen lease. The supervisor runs `stop.py` as root with absolute paths and leaves a marker the bot's own user cannot remove. The page helper raises a press marker, rereads Stop before each click and refuses every click without the supervisor's key. A helper that loses its supervisor pipe exits, as before. `threads.stop` returns `pilotStop`: `stopped` only when every computer that held a stopped run replied, otherwise `unconfirmed`, and `commandStarted` when a command was executing or a click was under way. A repeated Stop finds nothing running and returns no outcome. Install the computer image and supervisor together. No migration. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/tests/test_stop.py`, the bench above with `-t Stop.at.both.ends` and `pnpm exec vitest run infra/sandboxes/supervisor/src/page-browser-route.test.ts`.
+
 **Navigation pilot.** [Setup, limits and release checks](../secondfire-freefall-updates.md). Per-bot navigation enrollment uses the official Capturer and planner on a dedicated worker with a local vision model. The dispatcher restricts the bot to the enrolled menu and exact document, rejects other tools before connector resolution and passes each vetted element through the existing effect gate. Snapshots expose only allowed entries. The computer image ships the navigation client. The Secondfire server image also includes the private worker runtime tested by the Freefall navigation job. The managed browser verifies the same page and scrolls to the reviewed document section. A pause drops the remainder. Continuous mode is off by default. No migration. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/check_release.py` and `node --test packages/testkit/secondfire-navigation.mjs`.
 
 **Screen navigation.** [Set up a read-only account and a list of tab titles](../secondfire-freefall-updates.md#remote-desktop-on-a-canvas). The optional `screen` enrollment requires an interactive run and the pinned vault login first. An isolated world ties the resulting canvas to this run. One separate approval starts the official planner for a single destination. Stop discards queued input. The browser checks the exact origin, title, screen revision, focus, deadline and allowed gestures before dispatch. Screen assignments also require a fixed application viewport and a reviewed native pixel digest per title. Only the cropped application reaches the worker. A mismatch ends the approval and requests a fresh step. Rebuild the worker, supervisor and browser together. Older title-only settings are rejected. Account permissions enforce read-only access. No migration. Run `node packages/testkit/secondfire-login.mjs local` with the pinned worker dependencies.
@@ -97,6 +99,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/testkit/secondfire-pilot.mjs`
 - `apps/api/src/computers/secondfire-pilot-routes.ts`
 - `packages/adapters/src/runs/tools/freefall/pilot-choice.ts`
+- `packages/adapters/src/runs/tools/freefall/pilot-stop.ts`
 - `packages/contracts/src/computers/secondfire-pilot.ts`
 - `packages/db/prisma/migrations/20270302000000_secondfire_pilot_bots/migration.sql` — Tenant reads by space, writes only through the system role.
 - `packages/db/src/computers/secondfire-pilot-choice.ts`
@@ -108,6 +111,8 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/login.js`
 - `infra/sandboxes/computer/secondfire-freefall/page_host.py`
 - `infra/sandboxes/computer/secondfire-freefall/stage.py`
+- `infra/sandboxes/computer/secondfire-freefall/stop.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_stop.py`
 - `infra/sandboxes/computer/secondfire-freefall/target.js`
 - `infra/sandboxes/computer/secondfire-freefall/tests/image.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/record.html`

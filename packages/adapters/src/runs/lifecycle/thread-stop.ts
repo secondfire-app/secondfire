@@ -16,12 +16,12 @@ import { getLogger } from "@rakazo/logging";
 import { screenLeaseIdForRun } from "../../computers/computer-execution-lease.js";
 import { cancelComputerRunWork } from "../../computers/computer-idle.js";
 import { toComputerRef } from "../../computers/screens/computer-support.js";
+import { returnHelperOutcome } from "../../tasks/background-helpers.js";
 import {
   confirmPilotStop,
   pilotStopOutcome,
   revokePilotWork,
-} from "../tools/freefall/pilot-stop.js"; // SECONDFIRE: pilot-stop
-import { returnHelperOutcome } from "../../tasks/background-helpers.js";
+} from "../tools/freefall/pilot-stop.js"; // SECONDFIRE: freefall-engine
 
 type StopTarget =
   | { kind: "bot"; botId: string; threadId: string; onlyUserId?: string } // SECONDFIRE: continuous-voice
@@ -82,7 +82,7 @@ export async function stopThreadRuns(
     ),
     THREAD_LOCK_TRANSACTION_OPTIONS,
   );
-  return finishThreadStop(deps, actor, target, stop);
+  return finishThreadStop(deps, actor, target, stop); // SECONDFIRE: freefall-engine
 }
 
 /**
@@ -133,7 +133,7 @@ export function cancelThreadRuns(
         });
     const ids = cancelled.map((run) => run.id);
     if (!routineRun) await clearEndedRunState(tx, ids);
-    const pilot = await revokePilotWork(tx, cancelled); // SECONDFIRE: pilot-stop
+    const pilot = await revokePilotWork(tx, cancelled); // SECONDFIRE: freefall-engine
     if (!scope) {
       await tx.steeringMessage.deleteMany({
         where: {
@@ -222,7 +222,7 @@ export function cancelThreadRuns(
     }
     return {
       runIds: ids,
-      pilot, // SECONDFIRE: pilot-stop
+      pilot, // SECONDFIRE: freefall-engine
       computers,
       leases,
       eventSeq,
@@ -242,7 +242,7 @@ export async function finishThreadStop(
   target: { threadId: string },
   {
     runIds,
-    pilot,
+    pilot, // SECONDFIRE: freefall-engine
     computers,
     leases,
     eventSeq,
@@ -284,8 +284,8 @@ export async function finishThreadStop(
   }
   const confirmations = await Promise.all(
     teardownTargets.map(async ({ computer, botId, runId, lease }) => {
-      const pilotRun = pilot.find((item) => item.runId === runId); // SECONDFIRE: pilot-stop
-      if (!computer.providerRef) return pilotRun && { ...pilotRun, confirmed: false }; // SECONDFIRE: pilot-stop
+      const pilotRun = pilot.find((item) => item.runId === runId); // SECONDFIRE: freefall-engine
+      if (!computer.providerRef) return pilotRun && { ...pilotRun, confirmed: false }; // SECONDFIRE: freefall-engine
       const context = {
         operationId: "stop",
         traceId: "stop",
@@ -298,13 +298,17 @@ export async function finishThreadStop(
         signal: new AbortController().signal,
       };
       const ref = toComputerRef(computer);
-      // SECONDFIRE: pilot-stop
+      // SECONDFIRE: freefall-engine
       const confirmed = pilotRun && (await confirmPilotStop(deps.sandbox, ref, context, pilotRun));
       await cancelComputerRunWork(deps.sandbox, ref, computer.id, runId, context);
       await deps.sandbox.releaseScreen?.(ref, context).catch(() => undefined);
-      return confirmed;
+      return confirmed; // SECONDFIRE: freefall-engine
     }),
   );
   await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });
-  return pilotStopOutcome(pilot, confirmations.filter((item) => item !== undefined)); // SECONDFIRE: pilot-stop
+  // SECONDFIRE: freefall-engine
+  return pilotStopOutcome(
+    pilot,
+    confirmations.filter((item) => item !== undefined),
+  );
 }
