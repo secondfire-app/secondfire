@@ -28,18 +28,19 @@ export function OpenChatContent({
   children: ReactNode;
 }) {
   const head = target ?? (chat?.groupId ? { groupId: chat.groupId } : { botId: chat?.botId });
+  const levels = Boolean(import.meta.env.SECONDFIRE_PILOT) || chat?.voiceLocalOnly !== undefined;
   const { reserved, recheck } = useConfirmedChatLevel(
+    levels,
     chat,
     (signal) => rpc.threads.head(head, { signal }),
     parent,
   );
-  const levels = chat?.voiceLocalOnly !== undefined;
   useEffect(() => {
     if (!levels || !spaceId) return;
     return watchWorkspace(spaceId, recheck);
   }, [levels, spaceId, recheck]);
   return (
-    <ReservedChatContent reserved={reserved} chatId={levels ? chat.threadId : ""}>
+    <ReservedChatContent reserved={reserved} chatId={chat?.threadId ?? ""}>
       {children}
     </ReservedChatContent>
   );

@@ -7,6 +7,9 @@ export EXPO_PUBLIC_SECONDFIRE_PILOT=1
 export EXPO_PUBLIC_KOALA_PILOT=1
 export RAKAZO_THEME="$PWD/apps/koala-pilot/theme.json"
 export VITE_DEFAULT_UI_LOCALE=it
+# Web images in chats wait for a tap until the reader turns them on.
+export VITE_DEFAULT_REMOTE_IMAGES=off
+export EXPO_PUBLIC_DEFAULT_REMOTE_IMAGES=off
 export SIGNUPS_ENABLED=false
 export SIGNUP_ALLOWLIST=
 export OIDC_ALLOW_SIGNUP_BYPASS=false

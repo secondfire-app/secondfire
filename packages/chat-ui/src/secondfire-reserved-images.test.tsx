@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { deferred, flush } from "@rakazo/core/test-async";
-import { act, useContext } from "react";
+import { act, useContext, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { markRemoteImageLoaded, RemoteImagesContext, remoteImageRenders } from "./markdown";
@@ -78,14 +78,37 @@ it("counts a tap in a Reserved chat for that chat only", async () => {
   markRemoteImageLoaded(image, "/chat-a");
   expect(await loads(image, false, true)).toBe(true);
   expect(await loads(image, false, true, "chat-b")).toBe(false);
+  // Messages between bots name the whole conversation, so a tap with one peer stays there.
+  markRemoteImageLoaded(image, "/bot-1/peer/bot-2");
+  expect(await loads(image, false, undefined, "bot-1/peer/bot-2")).toBe(true);
+  expect(await loads(image, false, undefined, "bot-1/peer/bot-3")).toBe(false);
 });
 
-it("keeps showing an image the chat already showed while its level is checked, and holds new ones", async () => {
-  const shown = imageFor("shown");
-  expect(await loads(shown, true, false)).toBe(true);
-  expect(await loads(shown, true, undefined)).toBe(true);
-  expect(await loads(shown, true, undefined, "chat-b")).toBe(false);
-  expect(await loads(imageFor("new"), true, undefined)).toBe(false);
+it("never lets a render count as consent: a guarded chat waits for a real tap", async () => {
+  const image = imageFor("render");
+  expect(await loads(image, true, false)).toBe(true);
+  expect(await loads(image, true, undefined)).toBe(false);
+  expect(await loads(image, true, true)).toBe(false);
+});
+
+it("keeps the transcript mounted while the level moves between open and unknown", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const mounts = vi.fn();
+  function Counter() {
+    useEffect(() => mounts(), []);
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  for (const reserved of [false, undefined, false, true])
+    await act(async () =>
+      root.render(
+        <ReservedChatContent reserved={reserved} chatId="chat-a">
+          <Counter />
+        </ReservedChatContent>,
+      ),
+    );
+  expect(mounts).toHaveBeenCalledTimes(1);
+  act(() => root.unmount());
 });
 
 it("asks before every external link in a Reserved or unclassified chat", async () => {
@@ -95,7 +118,7 @@ it("asks before every external link in a Reserved or unclassified chat", async (
     expect(await read(image, true, reserved)).toMatchObject({ sites: [], canTrust: false });
 });
 
-type Level = { voiceLocalOnly?: boolean; threadId?: string } | undefined;
+type Level = { voiceLocalOnly?: unknown; threadId?: string; cursor?: number };
 type Chat = {
   threadId: string;
   voiceLocalOnly?: boolean;
@@ -103,23 +126,25 @@ type Chat = {
 };
 
 function LevelProbe({
+  levels,
   chat,
   parent,
   read,
   seen,
 }: {
+  levels: boolean;
   chat: Chat;
   parent?: Chat;
   read: () => Promise<Level>;
   seen: { reserved?: boolean; recheck?: () => void };
 }) {
-  const { reserved, recheck } = useConfirmedChatLevel(chat, read, parent);
+  const { reserved, recheck } = useConfirmedChatLevel(levels, chat, read, parent);
   seen.reserved = reserved;
   seen.recheck = recheck;
   return null;
 }
 
-function openLevelProbe() {
+function openLevelProbe(levels = true) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const reads: ReturnType<typeof deferred<Level>>[] = [];
   const read = () => {
@@ -131,11 +156,13 @@ function openLevelProbe() {
   const root = createRoot(document.createElement("div"));
   const show = (chat: Chat, parent?: Chat) =>
     act(async () =>
-      root.render(<LevelProbe chat={chat} parent={parent} read={read} seen={seen} />),
+      root.render(
+        <LevelProbe levels={levels} chat={chat} parent={parent} read={read} seen={seen} />,
+      ),
     );
   const answer = (level: Level) =>
     act(async () => {
-      reads.at(-1)!.resolve(level);
+      reads.at(-1)!.resolve({ threadId: "chat-a", ...level });
       await flush();
     });
   return { reads, seen, show, answer, close: () => act(() => root.unmount()) };
@@ -197,7 +224,7 @@ it("opens a chat as soon as the server says it is no longer Reserved, whatever t
   probe.close();
 });
 
-it("keeps a chat guarded when its level cannot be read, and reads nothing without levels", async () => {
+it("keeps a chat guarded when its level cannot be read or the answer is not an explicit level for it", async () => {
   const probe = openLevelProbe();
   await probe.show(open([]));
   await act(async () => {
@@ -205,11 +232,25 @@ it("keeps a chat guarded when its level cannot be read, and reads nothing withou
     await flush();
   });
   expect(probe.seen.reserved).toBeUndefined();
-  await act(async () => probe.seen.recheck!());
-  await probe.answer({ threadId: "chat-other", voiceLocalOnly: false });
-  expect(probe.seen.reserved).toBeUndefined();
-  await probe.show({ threadId: "chat-b", messages: [] });
-  expect(probe.reads).toHaveLength(2);
-  expect(probe.seen.reserved).toBe(false);
+  // Another chat's answer, and a server from before levels that sends only id and cursor.
+  for (const level of [{ threadId: "chat-other", voiceLocalOnly: false }, { cursor: 4 }]) {
+    await act(async () => probe.seen.recheck!());
+    await probe.answer(level);
+    expect(probe.seen.reserved).toBeUndefined();
+  }
   probe.close();
+});
+
+it("guards a chat without a level field where the installation has levels, and opens it where not", async () => {
+  const guarded = openLevelProbe(true);
+  await guarded.show({ threadId: "chat-a", messages: [] });
+  expect(guarded.seen.reserved).toBeUndefined();
+  await guarded.answer({ voiceLocalOnly: false });
+  expect(guarded.seen.reserved).toBe(false);
+  guarded.close();
+  const plain = openLevelProbe(false);
+  await plain.show({ threadId: "chat-a", messages: [] });
+  expect(plain.reads).toHaveLength(0);
+  expect(plain.seen.reserved).toBe(false);
+  plain.close();
 });

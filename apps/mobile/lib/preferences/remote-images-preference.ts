@@ -1,5 +1,9 @@
 import type { RemoteImagesPreference } from "@rakazo/core";
-import { normalizeRemoteImagesPreference, REMOTE_IMAGES_STORAGE_KEY } from "@rakazo/core";
+import {
+  installationRemoteImagesDefault,
+  normalizeRemoteImagesPreference,
+  REMOTE_IMAGES_STORAGE_KEY,
+} from "@rakazo/core";
 import { createDevicePreference } from "./device-preference";
 
 export type { RemoteImagesPreference };
@@ -8,7 +12,12 @@ const preference = createDevicePreference<RemoteImagesPreference>({
   key: REMOTE_IMAGES_STORAGE_KEY,
   // Wait for SecureStore before making requests the reader may have disabled.
   initialValue: "off",
-  parse: normalizeRemoteImagesPreference,
+  // SECONDFIRE: data-levels
+  parse: (raw) =>
+    normalizeRemoteImagesPreference(
+      raw,
+      installationRemoteImagesDefault(process.env.EXPO_PUBLIC_DEFAULT_REMOTE_IMAGES),
+    ),
   serialize: (value) => value,
 });
 

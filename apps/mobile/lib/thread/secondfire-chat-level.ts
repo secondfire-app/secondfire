@@ -1,21 +1,27 @@
 import { useConfirmedChatLevel } from "@rakazo/chat-ui/reserved-images";
+import { useEffect, useRef } from "react";
 import type { ApiRequestContext } from "../api/api";
 import { rpc } from "../api/api";
-import { useRosterSignals, useSpaceChanges } from "../api/roster-signals";
+import { subscribeThread } from "../api/api-live";
+import { useSpaceChanges } from "../api/roster-signals";
+import { followSideChatParent } from "./secondfire-side-chat-parent";
+
+type Target = { groupId?: string; botId?: string; sideThreadId?: string };
 
 /**
- * The open chat's level for `ReservedChatContent`. A saved or cached copy keeps the level it was
- * stored with, so only the server's latest answer counts: the chat stays guarded until it comes,
- * and again from the moment new contents or a document or permission change may have moved it.
- * A side chat's answer includes its parent, whose changes this screen only hears as chat
- * activity in the space, so each such signal asks again.
+ * The open chat's level for `ReservedChatContent`. Only the server's latest explicit answer
+ * counts, so a saved or cached copy leaves the chat guarded until it comes, and again from the
+ * moment new contents, a change in the parent of a side chat, or a document or permission change
+ * may have moved it.
  */
 export function useOpenChatLevel(
-  chat: Parameters<typeof useConfirmedChatLevel>[0],
-  target: { groupId?: string; botId?: string; sideThreadId?: string },
+  chat: Parameters<typeof useConfirmedChatLevel>[1],
+  target: Target,
   context: () => Promise<ApiRequestContext>,
 ) {
-  const { reserved, recheck } = useConfirmedChatLevel(chat, async (signal) =>
+  const levels =
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT === "1" || chat?.voiceLocalOnly !== undefined;
+  const { reserved, recheck } = useConfirmedChatLevel(levels, chat, async (signal) =>
     rpc(
       "threads/head",
       target.groupId
@@ -24,8 +30,25 @@ export function useOpenChatLevel(
       { signal, requestContext: await context() },
     ),
   );
-  const levels = chat?.voiceLocalOnly !== undefined;
   useSpaceChanges("koalaWorkspace", recheck, levels);
-  useRosterSignals(recheck, levels && Boolean(target.sideThreadId));
-  return { reserved, chatId: levels ? chat.threadId : "" };
+  const contextRef = useRef(context);
+  contextRef.current = context;
+  const parentBotId = levels && target.sideThreadId ? target.botId : undefined;
+  useEffect(() => {
+    if (!parentBotId) return;
+    const controller = new AbortController();
+    const target = { botId: parentBotId };
+    void followSideChatParent(
+      {
+        head: async (signal) =>
+          rpc("threads/head", target, { signal, requestContext: await contextRef.current() }),
+        subscribe: async (cursor, onEvent, signal) =>
+          subscribeThread(target, cursor, onEvent, signal, await contextRef.current()),
+      },
+      recheck,
+      controller.signal,
+    );
+    return () => controller.abort();
+  }, [parentBotId, recheck]);
+  return { reserved, chatId: chat?.threadId ?? "" };
 }

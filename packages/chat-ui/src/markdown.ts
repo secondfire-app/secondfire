@@ -10,12 +10,7 @@ import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } f
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-// SECONDFIRE: data-levels
-import {
-  remoteImageConsentKeys,
-  remoteImageShownKeys,
-  remoteImageTapKeys,
-} from "./secondfire-image-consent";
+import { remoteImageConsentKey } from "./secondfire-image-consent"; // SECONDFIRE: data-levels
 
 export type ChatMarkdownProps = {
   children: string;
@@ -446,7 +441,7 @@ export const RemoteImagesContext = createContext(false);
 const loadedRemoteImages = new Set<string>();
 
 export function remoteImageLoaded(href: string, scope = ""): boolean {
-  return remoteImageConsentKeys(href, scope).some((key) => loadedRemoteImages.has(key)); // SECONDFIRE: data-levels
+  return loadedRemoteImages.has(remoteImageConsentKey(href, scope)); // SECONDFIRE: data-levels
 }
 
 /** The current URL only. A link that cannot open stays text, so its image is not requested. */
@@ -456,14 +451,11 @@ export function remoteImageRenders(
   rejectedLink: boolean,
   scope = "", // SECONDFIRE: data-levels
 ): boolean {
-  // SECONDFIRE: data-levels
-  if (loadRemote && !rejectedLink)
-    for (const key of remoteImageShownKeys(href, scope)) loadedRemoteImages.add(key);
   return !rejectedLink && (loadRemote || remoteImageLoaded(href, scope));
 }
 
 export function markRemoteImageLoaded(href: string, scope = ""): void {
-  for (const key of remoteImageTapKeys(href, scope)) loadedRemoteImages.add(key); // SECONDFIRE: data-levels
+  loadedRemoteImages.add(remoteImageConsentKey(href, scope)); // SECONDFIRE: data-levels
 }
 
 /** The origin a link's site icon is looked up by, or undefined for links that get no icon. */

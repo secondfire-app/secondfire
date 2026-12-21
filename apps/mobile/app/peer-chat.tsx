@@ -204,7 +204,7 @@ export default function PeerChat() {
                   </Text>
                   {/* SECONDFIRE: data-levels */}
                   {/* Messages between bots come without their chat's level, so they stay guarded. */}
-                  <ReservedChatContent reserved={undefined} chatId={botId}>
+                  <ReservedChatContent reserved={undefined} chatId={`${botId}/peer/${peerBotId}`}>
                     <ChatMarkdown palette={tokens} colorScheme={colorScheme}>
                       {item.text}
                     </ChatMarkdown>

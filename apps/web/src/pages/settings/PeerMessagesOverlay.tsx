@@ -215,7 +215,10 @@ export function PeerMessagesOverlay({
                     <div className="text-body-lg leading-[1.5] text-foreground/90" dir="auto">
                       {/* SECONDFIRE: data-levels */}
                       {/* Messages between bots come without their chat's level, so they stay guarded. */}
-                      <ReservedChatContent reserved={undefined} chatId={botId}>
+                      <ReservedChatContent
+                        reserved={undefined}
+                        chatId={`${botId}/peer/${peerBotId}`}
+                      >
                         <ChatMarkdown>{peerMessage.text}</ChatMarkdown>
                       </ReservedChatContent>
                       {peerMessage.blocks?.map((block, index) =>
