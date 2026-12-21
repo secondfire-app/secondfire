@@ -57,6 +57,7 @@ jobs:
             "$worker" test_bridge test_continuous
           pnpm --dir packages/testkit exec playwright install chromium
           node packages/testkit/secondfire-navigation.mjs "$worker"
+          node packages/testkit/secondfire-login.mjs "$worker"
 
   unit-tests:
     name: Unit tests (${{ matrix.shard }}/4)

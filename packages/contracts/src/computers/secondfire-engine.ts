@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { BotSecretName } from "../bots/bot-secrets.js";
 
-// Private, server-to-computer contract. No raw image, code, coordinates or selectors.
+// Private server-to-computer contract. Only the screen session accepts canvas coordinates.
 const displayName = z
   .string()
   .trim()
@@ -23,6 +23,53 @@ export const FreefallTargetSchema = z.strictObject({
   company: displayName,
   label: displayName,
   ref: z.string().regex(/^(?:e\d{1,10}|login)$/),
+});
+
+// The operator certifies the account rights in the remote application.
+const titles = z
+  .array(displayName)
+  .min(2)
+  .max(16)
+  .refine((rows) => new Set(rows).size === rows.length);
+const maxSeconds = z.number().int().min(1).max(90);
+const forbiddenKeys = z
+  .array(
+    z
+      .string()
+      .toLowerCase()
+      .regex(/^[a-z0-9+_-]{1,32}$/)
+      .transform((key) =>
+        key === "escape" ? "esc" : key.replace(/^arrow(?=left$|right$|up$|down$)/, ""),
+      ),
+  )
+  .max(64);
+export const FreefallScreenSettings = z.strictObject({
+  readOnlyLogin: z.strictObject({
+    name: BotSecretName,
+    credentialId: z.string().min(1).max(256),
+    savedAt: z.iso.datetime(),
+  }),
+  titles,
+  maxSeconds: maxSeconds.default(60),
+  forbiddenKeys: forbiddenKeys.default([]),
+});
+export type FreefallScreen = z.infer<typeof FreefallScreenSettings>;
+const screenSession = z.string().regex(/^[a-f0-9]{64}$/);
+export const FreefallScreenGesture = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("click"),
+    x: z.number().int().min(0).max(1279),
+    y: z.number().int().min(0).max(1279),
+  }),
+  z.strictObject({
+    kind: z.literal("press"),
+    key: z.enum(["left", "right", "up", "down", "home", "end", "pageup", "pagedown", "tab", "esc"]),
+  }),
+]);
+const screenPlan = z.strictObject({ session: screenSession, titles, maxSeconds, forbiddenKeys });
+const screenCommand = screenPlan.extend({
+  gesture: FreefallScreenGesture.optional(),
+  revision: z.number().int().nonnegative().optional(),
 });
 
 const section = z.strictObject({
@@ -110,6 +157,7 @@ function validProposal(proposal: z.infer<typeof FreefallProposalSchema>, managed
 
 export const FreefallPlanSchema = FreefallTargetSchema.extend({
   login: login.optional(),
+  screen: screenPlan.optional(),
   navigation: navigation.optional(),
   ...FreefallProposalSchema.shape,
   expiresAt: z.number().int().positive(),
@@ -117,6 +165,12 @@ export const FreefallPlanSchema = FreefallTargetSchema.extend({
   binding: z.string().regex(/^[0-9a-f]{64}$/),
 }).refine(
   (plan) =>
+    (!plan.screen ||
+      (!plan.navigation &&
+        !plan.login &&
+        plan.verdict === "confirm" &&
+        plan.record === "screen" &&
+        plan.screen.titles[Number(plan.ref.slice(1)) - 1] === plan.label)) &&
     (!plan.navigation ||
       (!plan.login &&
         !plan.navigation.start &&
@@ -136,11 +190,20 @@ export const freefallLoginTitles = {
 } as const;
 
 export function freefallPlanTitle(plan: FreefallPlan) {
+  if (plan.screen) return "Allow a screen navigation session?";
   if (!plan.login) return "Open this document?";
   return plan.opens ? freefallLoginTitles.open : freefallLoginTitles.signIn;
 }
 
 export function freefallPlanDetail(plan: FreefallPlan) {
+  if (plan.screen)
+    return [
+      plan.company,
+      plan.site,
+      `Destination: ${plan.label}`,
+      `Clicks and navigation keys for up to ${plan.screen.maxSeconds} seconds`,
+      `Allowed screens: ${plan.screen.titles.join(" / ")}`,
+    ].join("\n");
   // Keep the summary readable on older clients that treat four lines as a document.
   if (plan.login)
     return [
@@ -166,7 +229,7 @@ export function matchesFreefallCard(
   },
 ) {
   return (
-    (!plan.login || card.text === freefallPlanTitle(plan)) &&
+    (!(plan.login || plan.screen) || card.text === freefallPlanTitle(plan)) &&
     card.engineExpiresAt === plan.expiresAt &&
     card.detail === freefallPlanDetail(plan) &&
     (!card.site || card.site === plan.site) &&
@@ -178,10 +241,12 @@ export function matchesFreefallCard(
 
 export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
   command: z.literal("freefall"),
+  screen: screenCommand.optional(),
   navigation: navigation.optional(),
   login: z
     .strictObject({
       entry,
+      screen: z.strictObject({ session: screenSession, titles }).optional(),
       session: z.string().regex(/^[0-9a-f]{64}$/),
       values: z
         .strictObject({ username: z.string().min(1), password: z.string().min(1) })
@@ -191,6 +256,19 @@ export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
   permission: z.enum(["preview", "once", "grant"]),
   proposal: FreefallProposalSchema.extend({ expiresAt: z.number().int().positive() }).optional(),
 })
+  .refine(
+    ({ screen, login, navigation, permission, proposal, label, ref }) =>
+      !screen ||
+      (!login &&
+        !navigation &&
+        screen.titles[Number(ref.slice(1)) - 1] === label &&
+        (permission === "preview"
+          ? !screen.gesture && screen.revision === undefined
+          : permission === "once" &&
+            proposal?.verdict === "confirm" &&
+            proposal.record === "screen" &&
+            Boolean(screen.gesture) === (screen.revision !== undefined))),
+  )
   .refine(
     ({ navigation, login, permission }) =>
       !navigation ||

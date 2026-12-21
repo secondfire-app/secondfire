@@ -32,7 +32,38 @@ The document’s only `main[data-secondfire-company]` and visible `h1` identify 
 
 Ask for up to eight distinct visible sections in order. A snapshot provides top-level references. Freefall receives only crops of the requested controls and their enrolled labels. Each complete, safety-cleared element press must match the next requested reference. Secondfire rechecks the run, assignment, lease, grant, page and action before it scrolls the heading into view. It never clicks through to a site's handler. Arbitrary URLs, buttons, forms, keyboard input, downloads, coordinate clicks and unrelated computer tools are outside this mode. Stop, changes to the document, loss of focus, human input, expiry or an uncertain result end the route. A Secondfire approval pause closes the planner and drops the remaining commands. Only the displayed action can resume once. Check that the second of three sections needs approval after a grant is withdrawn. Confirm just that section, then repeat with Stop, expiry, a changed list and a same-origin redirect. No third section should open. A Freefall confirmation summary alone cannot prove the full command, so the client stops.
 
-This is a test of a controlled document. An arbitrary application can run its own code even on scroll. Do not infer read-only access from a label or use this as a write barrier for live business data. A real application requires an independently enforced read-only account, review of its navigation and an isolated trial. The pilot does not support generic scripted menus, frames or canvas controls.
+This is a test of a controlled document. An arbitrary application can run its own code even on scroll. Do not infer read-only access from a label or use this as a write barrier for live business data. A real application requires an independently enforced read-only account, review of its navigation and an isolated trial. The document mode does not support generic scripted menus, frames or canvas controls.
+
+## Remote desktop on a canvas
+
+Keep this mode disabled until the application owner has verified a dedicated read-only account. A click on a painted control can have side effects. Only the application can enforce account permissions. Use a clean, dedicated browser profile without existing sessions. Never put usernames, passwords or customer information in configuration or titles.
+
+Use the same isolated worker and local vision model described above. Set the exact HTTPS origin in `site` and add the following field to one operator, space and bot assignment on both API and worker. Omit `navigation` and `deviceId`.
+
+```json
+{
+  "screen": {
+    "readOnlyLogin": {
+      "name": "demo",
+      "credentialId": "saved-1",
+      "savedAt": "2026-01-01T00:00:00.000Z"
+    },
+    "titles": ["Lobby", "Library", "Index"],
+    "maxSeconds": 45,
+    "forbiddenKeys": ["home", "F10", "ctrl+s"]
+  }
+}
+```
+
+By setting `readOnlyLogin`, the operator certifies the remote permissions. Use the saved login name, vault item ID and exact UTC `updatedAt` timestamp with milliseconds. Assign the login to this bot and space for that origin. Recheck permissions before updating a changed pin. Missing, replaced or disabled logins stop the route.
+
+1. Request the saved login using a single `browser_act` action such as `{"kind":"fill_secret","field":"login","secret":"demo","site":"https://login.example.test/"}`. Confirm the login separately. The protected HTML form must submit a native POST and open the desktop in the same tab and origin within six seconds. A previously open desktop cannot start a session.
+2. Use `browser_snapshot` for the configured destinations. These references stand for goals. The bot receives no page text. Ask for one destination with `browser_act`, for example `{"kind":"click","ref":"e3"}`. Review the site, destination, allowed screens and duration. Confirm once for this route. Standing grants do not apply.
+3. Freefall receives canvas images in memory until the destination or Stop. List every permitted tab title exactly, including the starting screen (2–16 titles). A change invalidates commands from the previous title. Losing focus, human input, navigation, a title outside the list, revoked access, an uncertain result or a Freefall safety challenge stops execution. Start again with a fresh login. The session lasts at most 32 gestures and 1–90 seconds (default 60), subject to approval expiry.
+
+The helper needs one fully visible top-level canvas with readable pixels, stable geometry and no form fields or frames. It sends synthetic mouse and keyboard events to that canvas only. Applications requiring trusted input, a different login flow or native windows need separate review. Only single left clicks, arrows, Home, End, Page Up, Page Down, Tab and Escape are supported. Add restrictions using `left`, `right`, `up`, `down`, `home`, `end`, `pageup`, `pagedown`, `tab` or `esc`. Text, Enter, shortcuts, function keys and deletion are always blocked. The bot cannot use other tools.
+
+Run `node packages/testkit/secondfire-login.mjs local` with Chromium and the pinned Freefall dependencies on the Python path. The offline fixture compares restarting the official planner per gesture with keeping one planner for the same two gestures. It uses scripted local model responses. Timings exclude login, human approval and real inference. The runtime logs only the mode, elapsed milliseconds and count.
 
 ## Compare and upgrade
 

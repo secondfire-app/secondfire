@@ -4,6 +4,7 @@ import { DEV_SANDBOX_TOOL } from "../../../computers/dev-sandboxes/dev-sandbox.t
 import { sandboxKindCapabilities } from "../../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
+import { loginFill } from "./login.js";
 import {
   ENGINE_STOPPED,
   INVALID_ASSIGNMENT,
@@ -32,6 +33,21 @@ export async function navigationSnapshot(
   const target = freefallAccess.enrollment(ctx.run);
   const blocked = { url: "", title: "", tree: "", elements: [], error: ENGINE_STOPPED };
   if (target === false) return blocked;
+  if (target?.screen) {
+    // These are destinations from operator settings, never controls read from a canvas.
+    const elements = target.screen.titles.map((name, i) => ({
+      name,
+      ref: `e${i + 1}`,
+      role: "link",
+      topLevel: true,
+    }));
+    return {
+      url: target.site,
+      title: "",
+      elements,
+      tree: elements.map(({ name, ref }) => `link "${name}" [ref=${ref}]`).join("\n"),
+    };
+  }
   if (!target?.navigation) return read();
   const { path, sections } = target.navigation;
   try {
@@ -99,11 +115,13 @@ export async function computerRefusal(
   // Check before connector resolution, even for a connector shadowing a builtin.
   const target = enrollment(owner);
   if (target === false) return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
-  if (target?.navigation) {
+  if (target?.navigation || target?.screen) {
     const allowed =
       name === "browser_snapshot" ||
       (name === "browser_act" &&
-        (ctx.tools.approvedReplays.nextToolName() === name || navigationClicks(args)));
+        (ctx.tools.approvedReplays.nextToolName() === name ||
+          navigationClicks(args) ||
+          (target.screen && loginFill(args)?.name === target.screen.readOnlyLogin.name)));
     if (!allowed || ctx.tools.connector.has(name))
       return refusal("freefall_stopped", ENGINE_STOPPED);
   }

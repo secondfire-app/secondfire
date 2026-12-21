@@ -7,6 +7,7 @@ export const browserImageFiles = [
   "secondfire-freefall/input_guard.py",
   "secondfire-freefall/page_host.py",
   "secondfire-freefall/navigation.js",
+  "secondfire-freefall/screen.js",
   "secondfire-freefall/login.js",
   "secondfire-freefall/target.js",
 ] as const;

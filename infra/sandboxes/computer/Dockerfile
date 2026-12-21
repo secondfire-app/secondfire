@@ -284,7 +284,7 @@ ENV PIP_USER=1 \
 WORKDIR /home/${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}
 # SECONDFIRE: freefall-engine
 COPY --chmod=644 secondfire-freefall/bridge.py secondfire-freefall/continuous.py secondfire-freefall/input_guard.py secondfire-freefall/page_host.py \
-    secondfire-freefall/stage.py secondfire-freefall/navigation.js secondfire-freefall/login.js secondfire-freefall/target.js secondfire-freefall/install.sh /tmp/secondfire-freefall/
+    secondfire-freefall/stage.py secondfire-freefall/screen.js secondfire-freefall/navigation.js secondfire-freefall/login.js secondfire-freefall/target.js secondfire-freefall/install.sh /tmp/secondfire-freefall/
 RUN /bin/sh /tmp/secondfire-freefall/install.sh "$TARGETARCH" && rm -rf /tmp/secondfire-freefall
 RUN /tmp/apt-security.sh --check && rm -f /tmp/apt-security.sh
 EXPOSE 7070 6080 6081 6082 6083 6084 6085 6086 6087 6088 6089 6090 6091 6092 6093 6094 6095
