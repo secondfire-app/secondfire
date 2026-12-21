@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import { company, office, site, subject } from "./secondfire-pilot.mjs";
 import { screenTrials } from "./secondfire-screen.mjs";
 
@@ -127,7 +127,13 @@ test("only the approved native login posts, with no fields left for a later snap
       `--proxy-server=http://localhost:${proxy.address().port}`,
     ],
   });
-  const [port] = (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n");
+  // Playwright's pipe can be ready before Chromium publishes the port for the Python host.
+  let port;
+  await expect(async () => {
+    const endpoint = await readFile(join(profile, "DevToolsActivePort"), "utf8");
+    assert.match(endpoint, /^\d+\n/);
+    [port] = endpoint.split("\n");
+  }).toPass({ timeout: 5000 });
   let page = browser.pages()[0];
   const helper = fileURLToPath(new URL("./secondfire-login.py", import.meta.url));
   let arm;
