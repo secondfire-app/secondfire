@@ -23,6 +23,9 @@ def disconnect(commands, **_):
 with patch.object(page_host, "public_form", wraps=page_host.public_form) as preview, \
         patch.object(browser.AgentBrowser, "batch", side_effect=disconnect) as recorder:
     try:
+        if "screen" in args:
+            print(json.dumps(page_host.screen_step(browser, port, args, lambda age: None)))
+            sys.exit(0)
         result = page_host.login_session(browser, port, args, lambda age: None)
         if args["permission"] == "preview":
             assert preview.call_count == int(result["proposal"]["opens"])

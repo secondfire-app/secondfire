@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { screenTrials } from "./secondfire-screen.mjs";
 
 const fixture = `<!doctype html><title>Login</title>
 <form method="post" action="/session">
@@ -56,6 +57,7 @@ test("only the approved native login posts, with no fields left for a later snap
   const visits = [];
   let redirect;
   let landing = "/other";
+  let desktop;
   let html = fixture;
   let previewRedirect = false;
   const server = createServer({ key: await readFile(keyPath), cert }, async (req, res) => {
@@ -79,7 +81,7 @@ test("only the approved native login posts, with no fields left for a later snap
     if (req.url === "/other") {
       landings.push([req.method, body, req.headers.cookie]);
       res.writeHead(200, { "Content-Type": "text/html" });
-      return res.end("Signed in");
+      return res.end(desktop ?? "Signed in");
     }
     if (req.url !== "/") unexpected.push(req.method);
     visits.push([req.headers["user-agent"], req.headers.cookie]);
@@ -128,6 +130,7 @@ test("only the approved native login posts, with no fields left for a later snap
   const [port] = (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n");
   let page = browser.pages()[0];
   const helper = fileURLToPath(new URL("./secondfire-login.py", import.meta.url));
+  let arm;
   function call(proposal, recording = false) {
     const command = {
       site,
@@ -135,9 +138,16 @@ test("only the approved native login posts, with no fields left for a later snap
       label: "Login",
       ref: "login",
       permission: proposal ? "once" : "preview",
-      login: { entry: `${site}/`, session: "a".repeat(64), ...(proposal && { values }) },
+      login: {
+        entry: `${site}/`,
+        session: "a".repeat(64),
+        ...(proposal && { values, screen: arm }),
+      },
       proposal,
     };
+    return host(command, recording);
+  }
+  function host(command, recording = false) {
     return new Promise((resolve, reject) => {
       const child = execFile(
         "python3",
@@ -314,4 +324,96 @@ test("only the approved native login posts, with no fields left for a later snap
     posts.map((post) => post.url),
     Array(9).fill(`${site}/session`),
   );
+
+  desktop = `<!doctype html><title>Lobby</title>
+  <canvas width="320" height="160"></canvas>
+  <script>
+    const canvas = document.querySelector("canvas");
+    const context = canvas.getContext("2d");
+    window.gestures = [];
+    function show(title) {
+      document.title=title;
+      context.fillStyle=title==="Library"?"#83c3ed":"white";context.fillRect(0,0,320,160);
+      context.fillStyle="black";context.fillText(title,20,20);
+    }
+    show("Lobby");
+    canvas.onclick = event => {
+      gestures.push([event.offsetX,event.offsetY]);
+      show("Library");
+    };
+    canvas.onkeydown = event => {
+      gestures.push(event.key);
+      if(event.key==="ArrowDown")show("Index");
+    };
+  </script>`;
+  arm = { session: "b".repeat(64), titles: ["Lobby", "Library", "Index"] };
+  landing = "/other";
+  const screen = { ...arm, maxSeconds: 45, forbiddenKeys: ["home"] };
+  const base = { site, company: "Demo", label: "Index", ref: "e3", screen, permission: "preview" };
+  async function begin() {
+    page = await browser.newPage();
+    await page.goto(site);
+    assert.ok((await host(base)).stopped);
+    assert.ok((await call(await preview())).verified);
+    const { proposal } = await host(base);
+    assert.equal(proposal?.verdict, "confirm");
+    return {
+      ...base,
+      permission: "once",
+      proposal: { ...proposal, expiresAt: Date.now() + 45000 },
+    };
+  }
+  if (process.argv[2]) await screenTrials(t, process.argv[2], begin, host);
+  const route = await begin();
+  const act = (command, gesture, revision) =>
+    host({ ...command, screen: { ...screen, gesture, revision } });
+  const capture = async (command) => {
+    const { navigationFrames } = await host(command);
+    assert.ok(navigationFrames?.[0]?.length > 0);
+    return Number(navigationFrames[1]);
+  };
+  assert.ok((await host({ ...route, proposal: { ...route.proposal, expiresAt: 1 } })).stopped);
+  assert.ok((await host({ ...route, screen: { ...screen, session: "c".repeat(64) } })).stopped);
+  const initial = await capture(route);
+  const click = { kind: "click", x: 40, y: 20 };
+  const down = { kind: "press", key: "down" };
+  for (const invalid of [
+    { kind: "type", text: "test" },
+    { kind: "press", key: "home" },
+    { kind: "press", key: "Enter" },
+    { kind: "press", key: "ctrl+s" },
+    { kind: "press", key: "x" },
+    { ...click, x: 500 },
+  ])
+    assert.ok((await act(route, invalid, initial)).stopped);
+  assert.deepEqual(await page.evaluate(() => gestures), []);
+  assert.equal((await act(route, click, initial)).completed, 0);
+  assert.ok((await act(route, down, initial)).stopped);
+  assert.equal((await act(route, down, await capture(route))).completed, 1);
+  assert.deepEqual(await page.evaluate(() => gestures), [[40, 20], "ArrowDown"]);
+  assert.ok((await host(route)).stopped);
+  for (const interrupt of [
+    () => {
+      document.title = "Outside";
+      document.title = "Lobby";
+    },
+    () => {
+      const title = document.querySelector("title");
+      title.remove();
+      document.head.append(title);
+    },
+    () => history.pushState(null, "", "/changed"),
+    () => document.body.append(document.createElement("input")),
+  ]) {
+    const command = await begin();
+    const rev = await capture(command);
+    await page.evaluate(interrupt);
+    assert.ok((await act(command, click, rev)).stopped);
+    assert.deepEqual(await page.evaluate(() => gestures), []);
+  }
+  const interrupted = await begin();
+  const revision = await capture(interrupted);
+  await page.mouse.move(11, 12);
+  assert.ok((await act(interrupted, click, revision)).stopped);
+  assert.deepEqual(await page.evaluate(() => gestures), []);
 });

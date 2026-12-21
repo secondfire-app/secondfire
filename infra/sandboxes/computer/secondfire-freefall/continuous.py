@@ -6,6 +6,7 @@ import ipaddress
 import json
 import logging
 import os
+import re
 import secrets
 import struct
 import sys
@@ -29,6 +30,7 @@ class Controls:
     def __init__(self, labels):
         self.lock = threading.Lock()
         self.labels = labels
+        self.revisions = {}
         self.elements = []
         self.failed = False
 
@@ -45,6 +47,12 @@ class Controls:
     def grab(self, display, max_edge):
         try:
             crops = self.request(status="capture")["frames"]
+            if self.labels is None:
+                crop, revision = crops
+                image = Image.open(BytesIO(base64.b64decode(crop, validate=True)), formats=["JPEG"])
+                require(0 < image.width <= max_edge and 0 < image.height <= max_edge)
+                self.revision = int(revision)
+                return image.convert("RGB")
             images, elements = [], []
             height = 0
             for n, (label, crop) in enumerate(zip(self.labels, crops, strict=True), 1):
@@ -69,17 +77,37 @@ async def publish(ws, frame, controls):
     await ws.send(struct.pack(">BdI", 1, time.monotonic(), frame.seq) + frame.jpeg)
     await send(ws, "media.frame.meta", seq=frame.seq, width=frame.width, height=frame.height,
                display=1, scale=1)
-    await send(ws, "ax.elements", table="navigation", frame_seq=frame.seq,
-               frame=[frame.width, frame.height], elements=controls.elements)
+    if controls.labels is not None:
+        await send(ws, "ax.elements", table="navigation", frame_seq=frame.seq,
+                   frame=[frame.width, frame.height], elements=controls.elements)
+
+
+def screen_command(data, pending, controls):
+    command, = data["cmds"]
+    seq = command["frame_seq"]
+    line = command["line"]
+    expected = dict(cmd_id=pending["cmd_id"], line=line, seq=seq, frame_seq=seq, mode=MODE)
+    click = re.fullmatch(r"click ([0-9]{1,4}) ([0-9]{1,4})(?: left)?", line)
+    if click:
+        x, y = map(int, click.groups())
+        expected["target"] = dict(display=1, x=x, y=y)
+        require(pending["target"] == expected["target"] and pending["frame_seq"] == seq)
+        gesture = dict(kind="click", x=x, y=y)
+    else:
+        require("target" not in pending and re.fullmatch(r"press (left|right|up|down|home|end|pageup|pagedown|tab|esc)", line))
+        gesture = dict(kind="press", key=line.split()[1])
+    require(command == expected and seq in controls.revisions)
+    return dict(status="gesture", gesture=gesture, revision=controls.revisions[seq])
 
 
 async def drive(ws, session, controls, capture, order):
     active = pending = None
     allowed = False
     seen = set()
-    for n in order:
-        element = controls.elements[n - 1]
-        point = dict(display=1, x=element["w"] // 2, y=element["y"] + element["h"] // 2)
+    for n in order if order else range(32):
+        if order:
+            element = controls.elements[n - 1]
+            point = dict(display=1, x=element["w"] // 2, y=element["y"] + element["h"] // 2)
         while True:
             event = json.loads(await ws.recv())
             require(event["session"] == session and not controls.failed)
@@ -93,7 +121,8 @@ async def drive(ws, session, controls, capture, order):
             require(active)
             if kind == "computer.safety.started":
                 require(not pending and data["cmd_id"] and data["cmd_id"] not in seen)
-                require(data["target"] == point and 1 <= data["frame_seq"] <= capture.ring.seq)
+                if order:
+                    require(data["target"] == point and 1 <= data["frame_seq"] <= capture.ring.seq)
                 pending = data
                 seen.add(data["cmd_id"])
             elif kind == "computer.safety.finished":
@@ -103,11 +132,17 @@ async def drive(ws, session, controls, capture, order):
                 allowed = True
             elif kind == "computer.commands":
                 require(allowed and pending)
-                seq = pending["frame_seq"]
-                command = dict(cmd_id=pending["cmd_id"], line=f"press #{n}", seq=seq,
-                               frame_seq=seq, mode=MODE, target=point, element=dict(table="navigation", n=n))
-                require(data == {"cmds": [command]})
-                reply = await asyncio.to_thread(controls.request, status="press", index=n-1)
+                if order:
+                    seq = pending["frame_seq"]
+                    command = dict(cmd_id=pending["cmd_id"], line=f"press #{n}", seq=seq,
+                                   frame_seq=seq, mode=MODE, target=point, element=dict(table="navigation", n=n))
+                    require(data == {"cmds": [command]})
+                    packet = dict(status="press", index=n-1)
+                else:
+                    packet = screen_command(data, pending, controls)
+                reply = await asyncio.to_thread(controls.request, **packet)
+                if not order and reply == {"done": True}:
+                    return
                 require(reply == {"verified": True})
                 await send(ws, "computer.command.results", results=[
                     dict(cmd_id=pending["cmd_id"], ok=True, at=time.monotonic())])
@@ -116,6 +151,7 @@ async def drive(ws, session, controls, capture, order):
             else:
                 raise ValueError("Unexpected event")
     # The worker has verified the entire requested route. Discard any further model output.
+    require(order)
     await bridge.stop(ws, command["cmd_id"])
 
 
@@ -135,15 +171,17 @@ async def run(request, home):
     cfg = Config(provider=provider, decider="structured:" + provider, stt="off", pointer="",
                  data_dir=home, runs_dir=home, app_notes=False, log_sessions=False, confirmations=True)
     cfg.base_urls["openai-compatible"] = request["endpoint"]
-    controls = Controls(request["labels"])
-    order = request["order"]
-    require(0 < len(order) <= 8 and all(1 <= n <= len(controls.labels) for n in order))
+    screen = request.get("screen") is True
+    controls = Controls(None if screen else request["labels"])
+    order = None if screen else request["order"]
+    if not screen:
+        require(0 < len(order) <= 8 and all(1 <= n <= len(controls.labels) for n in order))
     async with bridge.private_session(cfg) as (ws, token):
         capture = Capturer(controls, DisplayGeometry(1, 0, 0, 1280, 1280, 1), SessionClock(), fps=cfg.fps)
         first = await asyncio.to_thread(capture.capture_once)
         nonce = secrets.token_hex(32)
         await send(ws, "session.create", client=APP, capture="app", platform="linux", target_app=APP,
-                   modes=[MODE], mode=MODE, capabilities=["ax.elements"], confirmations=True,
+                   modes=[MODE], mode=MODE, capabilities=[] if screen else ["ax.elements"], confirmations=True,
                    app_notes=False, owner_nonce=nonce, owner_proof=owner_proof(token, OWNER_APP_ROLE, nonce),
                    displays=[dict(id=1, width_pt=first.width, height_pt=first.height, scale=1, origin=[0,0])])
         event = json.loads(await ws.recv())
@@ -151,13 +189,19 @@ async def run(request, home):
         require(event["type"] == "session.created" and session and data["session"] == session)
         require((data["provider"], data["decider"], data["stt"]) == (provider, cfg.decider, "off"))
         require(hmac.compare_digest(data["owner_proof"], owner_proof(token, OWNER_BRAIN_ROLE, nonce)))
+        if screen:
+            controls.revisions[first.seq] = controls.revision
         await publish(ws, first, controls)
         await send(ws, "client.state", held=[], pointer=dict(x=0, y=0), frontmost_app=APP)
         await send(ws, "input.text.append", text=request["task"])
         loop = asyncio.get_running_loop()
         lost = asyncio.Event()
         frames = asyncio.Queue()
-        capture.on_frame = lambda frame: loop.call_soon_threadsafe(frames.put_nowait, frame)
+        def received(frame):
+            if screen:
+                controls.revisions[frame.seq] = controls.revision
+            loop.call_soon_threadsafe(frames.put_nowait, frame)
+        capture.on_frame = received
         capture.on_capture_lost = lambda: loop.call_soon_threadsafe(lost.set)
 
         async def feed():

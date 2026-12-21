@@ -66,7 +66,7 @@ export async function loginRefusal(ctx: RunContext, site: string, name: string) 
 
 // A saved login is always read from the current vault. Neither a run-only login
 // of the same name nor a secondary origin can take the approved item's place.
-async function savedLogin(
+export async function savedLogin(
   ctx: LoginSource,
   site: string,
   name: string,
@@ -120,8 +120,14 @@ async function readLogin(
   return { fields, username, password };
 }
 
-export async function planLogin(ctx: RunContext, site: string, name: string, entry: string) {
-  const row = await savedLogin(ctx, site, name);
+export async function planLogin(
+  ctx: RunContext,
+  site: string,
+  name: string,
+  entry: string,
+  pinned?: Pick<FreefallLogin, "credentialId" | "savedAt">,
+) {
+  const row = await savedLogin(ctx, site, name, pinned);
   if (!row) return;
   const values = await readLogin(ctx, row);
   if (

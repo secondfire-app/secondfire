@@ -1,29 +1,18 @@
-import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { createInterface } from "node:readline";
 import type { FreefallNavigation } from "@rakazo/contracts";
 import { containsSecret, isRecord } from "@rakazo/core";
 import { freefallAccess } from "@rakazo/db";
-import {
-  LOCAL_PROVIDER_ID,
-  localModelIds,
-  localModelsApiKey,
-} from "../../../runtime/pi/models/pi-local-provider-id.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import type { ToolRequest } from "../run-tool-request.js";
 import { rememberBrowserElementLabels } from "../secondfire-freefall-gate.js";
 import { navigationClicks, navigationSnapshot } from "./computer-access.js";
 import { navigationTask } from "./navigation.prompt.js";
+import type { Planner } from "./planner.js";
+import { planner, visionConnection } from "./planner.js";
 import { binding, stopped } from "./secondfire-engine.js";
 
 type Dispatch = (args: Record<string, unknown>, step: FreefallNavigation) => Promise<unknown>;
 type Enrollment = Exclude<ReturnType<typeof freefallAccess.enrollment>, false | undefined>;
-
-type Planner = {
-  lines: AsyncIterable<string>;
-  send: (value: unknown) => void;
-  close: () => void;
-};
 
 export function navigationRoute(
   ctx: RunContext,
@@ -57,7 +46,6 @@ async function navigate(
     ctx.state.pageUrl !== site + settings.path ||
     !ctx.deps.sandbox.pageBrowser ||
     !ctx.computer.modelSeesImages ||
-    localModelsApiKey() ||
     containsSecret([site, company, settings, request.args.actions], ctx.secrets)
   )
     return stopped();
@@ -169,62 +157,11 @@ async function connectPlanner(
   ctx: RunContext,
   labels: string[],
 ): Promise<((order: number[]) => Planner) | undefined> {
-  const { localBaseUrl, localVisionModelIds } = await import(
-    "../../../runtime/pi/models/pi-local-provider.js"
-  );
-  // The run record in memory can predate model selection or a fallback.
-  const active = await ctx.deps.prisma.run.findFirst({
-    where: {
-      id: ctx.runId,
-      spaceId: ctx.run.spaceId,
-      userId: ctx.run.userId,
-      botId: ctx.run.botId,
-      status: "running",
-      leaseOwner: ctx.workerId,
-      leaseFence: ctx.fence,
-      modelProvider: LOCAL_PROVIDER_ID,
-    },
-    select: { modelId: true },
-  });
-  const modelId = active?.modelId;
-  if (!modelId || !localModelIds().includes(modelId) || !localVisionModelIds().has(modelId)) return;
-  const endpoint = localBaseUrl();
+  const model = await visionConnection(ctx);
+  if (!model) return;
   return (order) => {
     const task = navigationTask(order.map((n) => labels[n - 1]!));
-    return planner(ctx.context.signal, { endpoint, model: modelId, order, task, labels });
-  };
-}
-
-function planner(
-  signal: AbortSignal,
-  config: { order: number[]; labels: string[]; task: string; endpoint: string; model: string },
-): Planner {
-  signal.throwIfAborted();
-  const child = spawn(
-    "/opt/secondfire-freefall/python/bin/python3.13",
-    ["-I", "-B", "-S", "/opt/secondfire-freefall/continuous.py"],
-    {
-      env: { PATH: "/usr/bin:/bin" },
-      stdio: ["pipe", "pipe", "ignore"],
-      timeout: 95000,
-      killSignal: "SIGKILL",
-    },
-  );
-  const stop = () => child.kill("SIGKILL");
-  child.on("error", stop);
-  child.stdin.on("error", stop);
-  signal.addEventListener("abort", stop, { once: true });
-  const output = createInterface({ input: child.stdout });
-  const send = (value: unknown) => child.stdin.write(`${JSON.stringify(value)}\n`);
-  send(config);
-  return {
-    lines: output,
-    send,
-    close() {
-      signal.removeEventListener("abort", stop);
-      output.close();
-      stop();
-    },
+    return planner(ctx.context.signal, { ...model, order, task, labels });
   };
 }
 

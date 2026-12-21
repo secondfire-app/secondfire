@@ -25,6 +25,7 @@ import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
 import { loginExecution, loginFill, loginRefusal, planLogin } from "./login.js";
+import { runScreen, screenPolicy } from "./screen.js";
 import { ENGINE_STOPPED, ENGINE_UNCERTAIN, LOGIN_CHANGED } from "./secondfire-engine.prompt.js";
 
 const { enrollment, privateComputer } = freefallAccess;
@@ -103,7 +104,7 @@ export async function binding(
       true,
       ctx.thread,
       ctx.source.channelId,
-      login ? null : ctx.run.routineId,
+      login || enrolled.screen ? null : ctx.run.routineId,
     )
   )
     return;
@@ -182,9 +183,12 @@ export async function binding(
         target.site,
         target.company,
         ...(enrolled.navigation ? [enrolled.navigation] : []),
+        ...(enrolled.screen ? [enrolled.screen] : []),
         ...(login
           ? [login.credentialId, login.savedAt, login.name, login.entry]
-          : [target.label, target.ref]),
+          : enrolled.screen
+            ? []
+            : [target.label, target.ref]),
       ]),
     )
     .digest("hex");
@@ -219,6 +223,7 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
       ))
   )
     return refused();
+  if (enrolled.screen && name !== "browser_act") return refused();
   if (name === "browser_navigate" && freefallOrigin(args.url) === enrolled.site) {
     const stopped = await previousStop(ctx);
     return stopped ? refused() : undefined;
@@ -232,6 +237,14 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
     return refused();
   const fill = loginFill(args);
   const ref = fill ? "login" : singleButton(args);
+  if (
+    enrolled.screen &&
+    (fill
+      ? fill.name !== enrolled.screen.readOnlyLogin.name
+      : !ref ||
+        enrolled.screen.titles[Number(ref.slice(1)) - 1] !== ctx.state.pageElementLabels?.get(ref))
+  )
+    return refused();
   if (
     !ref ||
     (!fill &&
@@ -271,7 +284,13 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
       )
         return refused();
       if (!(await binding(ctx, computer, target))) return refused();
-      login = await planLogin(ctx, target.site, fill.name, entry.href);
+      login = await planLogin(
+        ctx,
+        target.site,
+        fill.name,
+        entry.href,
+        enrolled.screen?.readOnlyLogin,
+      );
       if (!login) {
         const error = await loginRefusal(ctx, target.site, fill.name);
         return { refusal: refusal(error.code, error.message) };
@@ -280,6 +299,10 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
     }
     const scope = await binding(ctx, computer, target, login);
     if (!scope) return refused();
+    const screen =
+      enrolled.screen && !login
+        ? await screenPolicy(ctx, target.site, enrolled.screen, scope)
+        : undefined;
     const started = Date.now();
     ctx.context.signal.throwIfAborted();
     const response = await ctx.deps.sandbox.pageBrowser(
@@ -288,6 +311,7 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
         command: "freefall",
         permission: "preview",
         ...(navigation && { navigation }),
+        ...(screen && { screen }),
         ...target,
         ...(login && { login: { entry: login.entry, session: scope } }),
       },
@@ -304,13 +328,16 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
       return refused();
     const expiresAt =
       started +
-      (!login && proposed.data.verdict === "confirm" ? 60_000 : SECONDFIRE_FREEFALL_EXPIRY_MS);
+      (!login && !screen && proposed.data.verdict === "confirm"
+        ? 60_000
+        : SECONDFIRE_FREEFALL_EXPIRY_MS);
     const engine = FreefallPlanSchema.parse({
       ...target,
       ...proposed.data,
       expiresAt,
       binding: scope,
       ...(navigation && { navigation }),
+      ...(screen && { screen }),
       computerId: ctx.computer.stored.id,
       ...(login && { login }),
     });
@@ -368,11 +395,16 @@ export async function executeEngine(
     binding: scope,
     login,
     navigation,
+    screen,
     ...proposal
   } = plan;
   const target = { site, company, label, ref };
   const current = enrollment(ctx.run);
   if (!current || Boolean(current.navigation) !== Boolean(navigation)) return stopped();
+  if (
+    current.screen ? (login ? login.name !== current.screen.readOnlyLogin.name : !screen) : screen
+  )
+    return stopped();
   const fill = loginFill(call.args);
   const once = effect.status === "approved" && call.claimedEffect;
   if (
@@ -396,12 +428,32 @@ export async function executeEngine(
   try {
     if (!call.claimedEffect || scope !== (await binding(ctx, computer, target, login, effect.id)))
       return stopped();
+    if (screen && current.screen) {
+      if (!once) return stopped();
+      const settings = current.screen;
+      const check = async () =>
+        scope === (await binding(ctx, computer, target, undefined, effect.id)) &&
+        screen.session === (await screenPolicy(ctx, site, settings, scope)).session;
+      if (!(await check())) return stopped();
+      dispatched = true;
+      return await runScreen(ctx, computer, plan, screen, check);
+    }
     const execution = login && once ? await loginExecution(ctx, plan, login) : undefined;
     if (login && !execution)
       return { ...stopped(), error: (await loginRefusal(ctx, site, login.name)).message };
     if (execution?.recordUse && scope !== (await binding(ctx, computer, target, login, effect.id)))
       return stopped();
     if (!once) proposal.expiresAt = Math.min(proposal.expiresAt, await grantDeadline());
+    ctx.context.signal.throwIfAborted();
+    if (Date.now() >= proposal.expiresAt) return stopped();
+    let arm: Pick<NonNullable<FreefallPlan["screen"]>, "session" | "titles"> | undefined;
+    if (execution && current.screen && login) {
+      // Use the same computer/run scope as the subsequent destination request.
+      const common = await binding(ctx, computer, target, undefined, effect.id);
+      if (!common) return stopped();
+      const row = await screenPolicy(ctx, site, current.screen, common, login);
+      arm = { session: row.session, titles: row.titles };
+    }
     ctx.context.signal.throwIfAborted();
     if (Date.now() >= proposal.expiresAt) return stopped();
     recordUse = execution?.recordUse;
@@ -414,7 +466,7 @@ export async function executeEngine(
         ...target,
         proposal,
         ...(navigation && { navigation }),
-        ...(execution && { login: execution.command }),
+        ...(execution && { login: { ...execution.command, ...(arm && { screen: arm }) } }),
       },
       ctx.context,
     );

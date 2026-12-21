@@ -13,7 +13,7 @@ from PIL import Image
 
 
 class SessionTest(unittest.IsolatedAsyncioTestCase):
-    async def session(self, lines, verify=True):
+    async def session(self, lines, verify=True, screen=False):
         self.presses = []
         self.captures = 0
         self.plans = self.decisions = 0
@@ -24,7 +24,10 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         def request(**data):
             if data["status"] == "capture":
                 self.captures += 1
-                return dict(frames=[image, image])
+                return dict(frames=[image, "7" if screen else image])
+            if screen:
+                self.presses.append((data["gesture"], data["revision"]))
+                return dict(done=True) if len(self.presses) == 2 else dict(verified=True)
             self.presses.append(data["index"])
             return dict(verified=verify)
 
@@ -58,7 +61,12 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
             with tempfile.TemporaryDirectory() as home, patch.object(continuous.Controls, "request", staticmethod(request)):
                 config = dict(endpoint=f"http://localhost:{port}/v1", model="fixture",
                               labels=["Alpha", "Beta"], order=[1, 2], task="Visit Alpha then Beta")
+                config["screen"] = screen
                 await asyncio.wait_for(continuous.run(config, home), 8)
+
+    async def test_screen_commands(self):
+        await self.session(["click 40 20\npress down\n"], screen=True)
+        self.assertEqual(self.presses, [(dict(kind="click", x=40, y=20), 7), (dict(kind="press", key="down"), 7)])
 
     async def test_real_planner_and_structured_safety(self):
         await self.session(["press #", "1\npress #2\n"])

@@ -7,9 +7,11 @@ import type {
   ActionApprovalRule,
   ComputerStatus,
   FreefallBrowserCommand,
+  FreefallPlan,
   MessageBlock,
 } from "@rakazo/contracts";
 import {
+  FreefallBrowserCommandSchema,
   meetingTranscriptMessage,
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
@@ -33,6 +35,7 @@ import { markReadOutsideContent } from "../assembly/run-context.js";
 import { gateToolCall } from "./freefall/approval.js";
 import { navigationRoute } from "./freefall/navigation.js";
 import { pairedScreen, pairings } from "./freefall/personal.js";
+import { runScreen } from "./freefall/screen.js";
 import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { navigationStep } from "./freefall/secondfire-engine.js";
 import { freefallSnapshot, readFreefallStatus } from "./freefall/status.js";
@@ -1383,6 +1386,157 @@ describe("Managed Freefall browser sessions", () => {
     const readAfterLogin = () => applyTool(resumed, "browser_snapshot", {}, "after-login");
     return { ...h, propose, respond, load, values, row, page, action, readAfterLogin };
   }
+
+  function desktop() {
+    const h = signIn();
+    const screen = {
+      titles: ["Lobby", "Index"],
+      maxSeconds: 30,
+      forbiddenKeys: ["home"],
+      readOnlyLogin: {
+        name: h.row.name,
+        credentialId: h.row.id,
+        savedAt: h.row.updatedAt.toISOString(),
+      },
+    };
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([{ ...target, screen }]);
+    return { ...h, screen };
+  }
+
+  it("keeps screen destinations out of scheduled runs even for the owner", async () => {
+    const h = desktop();
+    Object.assign(h.ctx.run, { trigger: "routine", routineId: "routine-1" });
+    h.ctx.deps.secretStore.load = h.load;
+    expect(await applyTool(h.ctx, "browser_snapshot", {}, "look")).toHaveProperty("error");
+    expect(await applyTool(h.ctx, "browser_act", { actions: [h.action] }, "login")).toHaveProperty(
+      "error",
+    );
+    expect(h.load).not.toHaveBeenCalled();
+    expect(h.actions).toEqual([]);
+  });
+
+  it("restricts the canvas bot to the pinned login and approved destinations", async () => {
+    const h = desktop();
+    for (const [name, args] of [
+      ["computer_act", { actions: [{ kind: "click", x: 20, y: 10 }] }],
+      ["browser_act", { actions: [{ ...h.action, secret: "other" }] }],
+      ["browser_act", { actions: [{ kind: "type", text: "test" }] }],
+      ["send_email", {}],
+      ["shell", {}],
+      ["custom_write", {}],
+    ] as const)
+      expect(await applyTool(h.ctx, name, args, name)).toHaveProperty("error");
+    expect(h.load).not.toHaveBeenCalled();
+    h.row.updatedAt = new Date(5000);
+    expect(await h.propose()).toHaveProperty("error");
+    expect(h.load).not.toHaveBeenCalled();
+    expect(h.actions).toHaveLength(0);
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+      { ...target, screen: { titles: ["Lobby", "Index"] } },
+    ]);
+    expect(await applyTool(h.ctx, "browser_snapshot", {}, "look")).toHaveProperty("error");
+    expect(h.mocks.browserSnapshot).not.toHaveBeenCalled();
+  });
+
+  it.each(["complete", "deny", "stop", "forbidden", "revoke", "expiry"])(
+    "binds one screen approval to the verified login and handles %s",
+    async (change) => {
+      const h = desktop();
+      expect(isApprovalPausedResult(await h.propose())).toBe(true);
+      expect(await h.respond()).toMatchObject({ verified: true });
+      const marker = h.actions.at(-1)?.login?.screen;
+      expect(marker?.titles).toEqual(h.screen.titles);
+      const ctx = h.context();
+      const view = await applyTool(ctx, "browser_snapshot", {}, "look");
+      expect(view).toMatchObject({ details: { tree: expect.stringContaining("Index") } });
+      expect(h.mocks.browserSnapshot).not.toHaveBeenCalled();
+      const posted: unknown[] = [];
+      ctx.deps.sandbox.pageBrowser = async (_computer, command) => {
+        FreefallBrowserCommandSchema.parse(command);
+        if (
+          command.command !== "freefall" ||
+          !command.screen ||
+          command.screen.session !== marker?.session
+        )
+          throw new Error("Missing browser marker");
+        if (command.permission === "preview")
+          return {
+            ok: true,
+            proposal: { record: "screen", verdict: "confirm", fingerprint: "a".repeat(64) },
+          };
+        if (!command.screen.gesture)
+          return { ok: true, verified: true, completed: 0, navigationFrames: ["image", "0"] };
+        posted.push(command.screen.gesture);
+        return { ok: true, verified: true, completed: posted.length === 2 ? 1 : 0 };
+      };
+      const args = { actions: [{ kind: "click", ref: "e2" }] };
+      expect(isApprovalPausedResult(await applyTool(ctx, "browser_act", args, "screen"))).toBe(
+        true,
+      );
+      const card = h.pausedMessages.at(-1)!;
+      expect(card.blocks[0]).toMatchObject({
+        detail: expect.stringContaining("30 seconds"),
+        actions: [{ id: "allow" }, { id: "deny" }],
+      });
+      const effect = [...h.effects.values()].at(-1)!;
+      await h.events.answerRunInput({
+        messageId: card.id,
+        answer: change === "deny" ? "deny" : "allow",
+      });
+      if (change === "deny" || change === "revoke") {
+        if (change === "revoke") h.row.policy = "off";
+        expect(
+          await applyTool(
+            h.context(change === "deny" ? [] : [effect]),
+            "browser_act",
+            args,
+            "screen",
+          ),
+        ).toHaveProperty("error");
+        expect(posted).toHaveLength(0);
+        return;
+      }
+      const plan = (effect.request as { freefallEngine: FreefallPlan }).freefallEngine;
+      const controller = new AbortController();
+      ctx.context.signal = controller.signal;
+      const close = vi.fn();
+      const send = vi.fn();
+      async function* lines() {
+        yield JSON.stringify({ status: "capture" });
+        yield JSON.stringify({
+          status: "gesture",
+          revision: 0,
+          gesture: { kind: "click", x: 40, y: 20 },
+        });
+        if (change === "stop") controller.abort();
+        if (change === "expiry") vi.spyOn(Date, "now").mockReturnValue(plan.expiresAt + 1);
+        yield JSON.stringify({
+          status: "gesture",
+          revision: 0,
+          gesture: { kind: "press", key: change === "forbidden" ? "home" : "down" },
+        });
+      }
+      const run = runScreen(
+        ctx,
+        await ctx.computer.get("tool", "browser_act"),
+        plan,
+        plan.screen!,
+        async () => true,
+        async () => ({ lines: lines(), send, close }),
+      );
+      if (change === "complete")
+        await expect(run).resolves.toMatchObject({
+          verified: true,
+          completed: 1,
+          record: "screen",
+        });
+      else await expect(run).rejects.toThrow();
+      vi.restoreAllMocks();
+      expect(posted).toHaveLength(change === "complete" ? 2 : 1);
+      expect(close).toHaveBeenCalled();
+      expect(h.pausedMessages).toHaveLength(2);
+    },
+  );
 
   it("keeps a saved login out of scheduled work before the vault lookup", async () => {
     const h = signIn();

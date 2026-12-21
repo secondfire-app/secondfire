@@ -14,6 +14,7 @@ import page_secrets
 
 HERE = Path(__file__).resolve().parent
 NAVIGATION_TARGET = (HERE / "navigation.js").read_text(encoding="utf-8")
+SCREEN_TARGET = (HERE / "screen.js").read_text(encoding="utf-8")
 LOGIN_TARGET = (HERE / "login.js").read_text(encoding="utf-8")
 RECORD_TARGET = (HERE / "target.js").read_text(encoding="utf-8")
 
@@ -190,6 +191,9 @@ class LoginClient(page_secrets.CdpClient):
             status = response.get("responseStatusCode")
             if (response["requestId"] == request_id and status is not None
                     and (not 300 <= status < 400 or status in (301, 302, 303))):
+                if getattr(self, "screen_site", None) and not 200 <= status < 400:
+                    self.block(session, response["requestId"])
+                    raise ValueError("Login failed")
                 self.call("Fetch.continueRequest", dict(requestId=request_id), session_id=session)
                 if status in (301, 302, 303):
                     follow = self.next_request(session, deadline - time.monotonic())
@@ -200,6 +204,8 @@ class LoginClient(page_secrets.CdpClient):
                         require(not get.get("hasPostData") and not get.get("postData"))
                         url = urlsplit(get["url"])
                         require(url.scheme == "https" and url.username is None and url.password is None)
+                        if getattr(self, "screen_site", None):
+                            require("https://" + url.netloc == self.screen_site)
                         path, query = unquote(url.path), unquote_plus(url.query)
                         require(not any(value in path or value in query for value in values.values()))
                     except Exception:
@@ -338,10 +344,52 @@ def login_session(browser, port, args, check_input):
             return on_page("execute", token=current["token"], expiresAt=approved["expiresAt"],
                            values=login["values"])
 
+        if "screen" in login:
+            client.screen_site = site
         require(client.submit(session, frame["id"], site + approved["path"], login["values"],
                               approved["expiresAt"], check_input, click))
         check_input(0)
+        if "screen" in login:
+            client.call("Fetch.disable", session_id=session)
+            deadline = time.monotonic() + 6
+            while time.monotonic() < deadline:
+                check_input(0)
+                current = page_secrets.main_frame(client, session)
+                if current["loaderId"] != frame["loaderId"]:
+                    require(current["securityOrigin"] == site and browser.front_tab(port)[0] == target)
+                    world = page_secrets.world_in(client, session, current["id"])
+                    if page_secrets.call_with(client, session, world, SCREEN_TARGET, "login",
+                                              dict(site=site, screen=login["screen"])) is True:
+                        break
+                time.sleep(0.05)
+            else:
+                raise TimeoutError("Remote desktop unavailable")
         return dict(ok=True, completed=1, verified=True)
+
+
+def screen_step(browser, port, args, check_input):
+    target, url = browser.front_tab(port)
+    with contextlib.closing(page_secrets.connect(port)) as client:
+        session = page_secrets.attach(client, target)
+        frame = page_secrets.main_frame(client, session)
+        require(frame["url"] == url and frame["securityOrigin"] == args["site"])
+
+        def call(operation):
+            require(browser.front_tab(port) == (target, url))
+            return page_secrets.call_with(client, session, client.context_id, SCREEN_TARGET, operation, args)
+
+        check_input(call("age"))
+        if args["permission"] == "preview":
+            fingerprint = call("preview")
+            require(fingerprint)
+            return dict(ok=True, proposal=dict(record="screen", verdict="confirm", fingerprint=fingerprint))
+        require(args["permission"] == "once" and args["proposal"]["verdict"] == "confirm")
+        result = call("execute")
+        check_input(0)
+        require(result and browser.front_tab(port) == (target, url))
+        if "frames" in result:
+            return dict(ok=True, verified=True, completed=0, navigationFrames=result["frames"])
+        return dict(ok=True, verified=True, completed=int(result["done"]))
 
 
 def navigation_step(page, args, identity, check_input, on_page, client, session):
@@ -391,6 +439,9 @@ def navigation_step(page, args, identity, check_input, on_page, client, session)
 def run_session(browser, port, args):
     from input_guard import input_guard
 
+    if "screen" in args:
+        with input_guard() as check_input:
+            return screen_step(browser, port, args, check_input)
     if "login" in args:
         with input_guard() as check_input:
             return login_session(browser, port, args, check_input)
