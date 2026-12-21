@@ -58,6 +58,8 @@ export async function computerRefusal(
       ctx.context.runId !== ctx.runId
     )
       return refusal("freefall_stopped", ENGINE_STOPPED);
+    if (target.navigation && name !== "browser_snapshot" && name !== "browser_act")
+      return refusal("freefall_stopped", ENGINE_STOPPED);
     if (ctx.computer.kind === "docker" && (await privateRun(ctx))) {
       // A site can echo a submission in pixels even after navigation. Only
       // redacted browser snapshots are suitable for an enrolled bot.

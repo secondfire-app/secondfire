@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { FreefallLogin, FreefallPlan } from "@rakazo/contracts";
+import type { FreefallLogin, FreefallNavigation, FreefallPlan } from "@rakazo/contracts";
 import {
   FreefallPlanSchema,
   FreefallProposalSchema,
@@ -31,7 +31,11 @@ const { enrollment, privateComputer } = freefallAccess;
 
 // Model JSON cannot supply this marker. Only the server gate may attach a plan.
 export const trustedPlan = Symbol("freefallPlan");
-export type EngineRequest = ToolRequest & { [trustedPlan]?: FreefallPlan };
+export const navigationStep = Symbol("navigationStep");
+export type EngineRequest = ToolRequest & {
+  [trustedPlan]?: FreefallPlan;
+  [navigationStep]?: FreefallNavigation;
+};
 type Target = z.infer<typeof FreefallTargetSchema>;
 
 function refused() {
@@ -64,7 +68,7 @@ function previousStop(ctx: RunContext, currentEffect?: string) {
   });
 }
 
-async function binding(
+export async function binding(
   ctx: RunContext,
   computer: ComputerRef,
   target: Target,
@@ -169,13 +173,14 @@ async function binding(
         machine.screenGeneration,
         target.site,
         target.company,
+        ...(enrolled.navigation ? [enrolled.navigation] : []),
         ...(login ? [login.credentialId, login.savedAt, login.name] : [target.label, target.ref]),
       ]),
     )
     .digest("hex");
 }
 
-export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
+export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
   const { name, args } = request;
   if (!isFreefallProposedAction(name, args)) return;
   const enrolled = enrollment(
@@ -192,6 +197,15 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
   }
   if (enrolled === undefined) return;
   if (!enrolled || enrolled.deviceId || !isFreefallEnabled()) return refused();
+  const navigation = request[navigationStep];
+  if (Boolean(navigation) !== Boolean(enrolled.navigation)) return refused();
+  if (
+    navigation &&
+    !navigation.sections.every(({ id, label }) =>
+      enrolled.navigation?.sections.some((section) => section.id === id && section.label === label),
+    )
+  )
+    return refused();
   if (name === "browser_navigate" && freefallOrigin(args.url) === enrolled.site) {
     const stopped = await previousStop(ctx);
     return stopped ? refused() : undefined;
@@ -223,7 +237,9 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
   const target = parsed.data;
   try {
     const computer = await ctx.computer.get("tool", name);
-    const login = await planLogin(ctx, target.site, fill);
+    const login = navigation ? undefined : await planLogin(ctx, target.site, fill);
+    if (navigation && (fill || request.purchase || request.cardUse || request.loginUse))
+      return refused();
     if (
       login === false ||
       (login && (request.purchase || request.cardUse || containsSecret(login.title, ctx.secrets)))
@@ -238,6 +254,7 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
       {
         command: "freefall",
         permission: "preview",
+        ...(navigation && { navigation }),
         ...target,
         ...(login && { login: { step: login.step, session: scope } }),
       },
@@ -260,6 +277,7 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
       ...proposed.data,
       expiresAt,
       binding: scope,
+      ...(navigation && { navigation }),
       computerId: ctx.computer.stored.id,
       ...(login && { login }),
     });
@@ -308,8 +326,20 @@ export async function executeEngine(
   )
     return stopped();
   const plan = parsed.data;
-  const { site, company, label, ref, computerId, binding: scope, login, ...proposal } = plan;
+  const {
+    site,
+    company,
+    label,
+    ref,
+    computerId,
+    binding: scope,
+    login,
+    navigation,
+    ...proposal
+  } = plan;
   const target = { site, company, label, ref };
+  const current = enrollment(ctx.run);
+  if (!current || Boolean(current.navigation) !== Boolean(navigation)) return stopped();
   const fill = loginFill(call.args);
   const once = effect.status === "approved" && call.claimedEffect;
   if (
@@ -347,6 +377,7 @@ export async function executeEngine(
         permission: once ? "once" : "grant",
         ...target,
         proposal,
+        ...(navigation && { navigation }),
         ...(execution && { login: execution.command }),
       },
       ctx.context,

@@ -12,9 +12,8 @@ import tomllib
 import urllib.request
 from pathlib import Path
 
-REVISION = "8fc22dd0255aebf05d1aa777dd2920ebdcdd472a"  # v0.3.0
+VERSION, REVISION, DIGEST = "0.3.0", "8fc22dd0255aebf05d1aa777dd2920ebdcdd472a", "5d19fe200c88838aa18325b6a6969c311d799bee8b71dfe540a7461db8e1339b"
 SOURCE = f"https://codeload.github.com/walidboulanouar/freefall/tar.gz/{REVISION}"
-DIGEST = "5d19fe200c88838aa18325b6a6969c311d799bee8b71dfe540a7461db8e1339b"
 PLATFORMS = {
     "linux-x64": ("linux", "x86_64-unknown-linux-gnu"),
     "linux-arm64": ("linux", "aarch64-unknown-linux-gnu"),
@@ -33,7 +32,7 @@ def download(url, digest, path):
             raise ValueError(f"Bad checksum for {path.name}")
 
 
-# Only the WebSocket server in local Demo mode. No MCP, capture drivers, voice,
+# The WebSocket server, capture and compatible local model client. No MCP, capture drivers, voice,
 # pointer or self-updater. The installed official Python sources remain unchanged.
 SERVER_WHEELS = {
     "anyio", "certifi", "h11", "httpcore", "httpx", "idna", "pillow",
@@ -43,7 +42,7 @@ SERVER_WHEELS = {
 
 def locked_dependencies(source, platform):
     project = tomllib.loads((source / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    if (project["name"], project["version"]) != ("freefall", "0.3.0"):
+    if (project["name"], project["version"]) != ("freefall", VERSION):
         raise ValueError("Unexpected Freefall release")
     lock = "brain-lock-windows.txt" if platform == "win32" else "brain-lock.txt"
     entries = (source / "scripts" / lock).read_text(encoding="utf-8").replace("\\\n", "").splitlines()
@@ -74,6 +73,7 @@ def stage(destination, target, uv):
         shutil.copytree(source / "src" / "freefall", vendor / "freefall")
         shutil.copyfile(source / "LICENSE", destination / "Freefall-LICENSE.txt")
         shutil.copyfile(source / "protocol" / "freefall-protocol.v1.json", destination / "protocol.json")
+    (destination / "VERSION").write_text(VERSION, encoding="ascii")
     write_notices(destination)
 
 
@@ -82,7 +82,7 @@ def write_notices(destination):
     found = {package.name.lower().replace("_", "-") for package in packages}
     if found != SERVER_WHEELS or len(found) != len(packages):
         raise ValueError("Unexpected Freefall distribution set")
-    notices = ["Freefall 0.3.0", SOURCE, (destination / "Freefall-LICENSE.txt").read_text(encoding="utf-8")]
+    notices = [f"Freefall {VERSION}", SOURCE, (destination / "Freefall-LICENSE.txt").read_text(encoding="utf-8")]
     for package in sorted(packages, key=lambda p: p.name.lower()):
         notices.extend([f"\n{package.name} {package.version}",
                         f"https://pypi.org/project/{package.name}/{package.version}/"])

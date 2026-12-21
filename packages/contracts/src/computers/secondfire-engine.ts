@@ -25,6 +25,33 @@ export const FreefallTargetSchema = z.strictObject({
   ref: z.string().regex(/^e\d{1,10}$/),
 });
 
+const section = z.strictObject({
+  id: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,47}$/),
+  label: displayName,
+});
+export const FreefallNavigationSettings = z.strictObject({
+  continuous: z.boolean().default(false),
+  sections: z
+    .array(section)
+    .min(1)
+    .max(8)
+    .refine(
+      (rows) =>
+        new Set(rows.map((row) => row.id)).size === rows.length &&
+        new Set(rows.map((row) => row.label)).size === rows.length,
+    ),
+});
+const navigation = z.strictObject({
+  session: z.uuid(),
+  sections: z
+    .array(section.extend({ ref: FreefallTargetSchema.shape.ref }))
+    .min(1)
+    .max(8),
+  index: z.number().int().min(0).max(7).optional(),
+  start: z.literal(true).optional(),
+});
+export type FreefallNavigation = z.infer<typeof navigation>;
+
 export const FreefallProposalSchema = z.strictObject({
   path: z
     .string()
@@ -52,12 +79,20 @@ export type FreefallLogin = z.infer<typeof login>;
 
 export const FreefallPlanSchema = FreefallTargetSchema.extend({
   login: login.optional(),
+  navigation: navigation.optional(),
   ...FreefallProposalSchema.shape,
   expiresAt: z.number().int().positive(),
   computerId: z.string().min(1),
   binding: z.string().regex(/^[0-9a-f]{64}$/),
 }).refine(
   (plan) =>
+    (!plan.navigation ||
+      (!plan.login &&
+        !plan.navigation.start &&
+        plan.navigation.index !== undefined &&
+        plan.navigation.sections[plan.navigation.index]?.ref === plan.ref &&
+        plan.navigation.sections[plan.navigation.index]?.id === plan.record &&
+        plan.navigation.sections[plan.navigation.index]?.label === plan.label)) &&
     (plan.path !== undefined) === (plan.login?.step === "submit") &&
     (!plan.login ||
       (plan.verdict === "confirm" &&
@@ -108,6 +143,7 @@ export function matchesFreefallCard(
 
 export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
   command: z.literal("freefall"),
+  navigation: navigation.optional(),
   login: z
     .strictObject({
       step: loginStep,
@@ -120,6 +156,11 @@ export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
   permission: z.enum(["preview", "once", "grant"]),
   proposal: FreefallProposalSchema.extend({ expiresAt: z.number().int().positive() }).optional(),
 })
+  .refine(
+    ({ navigation, login, permission }) =>
+      !navigation ||
+      (!login && (navigation.index !== undefined ? !navigation.start : permission === "preview")),
+  )
   .refine(
     ({ login, proposal }) =>
       !proposal || (proposal.path !== undefined) === (login?.step === "submit"),
