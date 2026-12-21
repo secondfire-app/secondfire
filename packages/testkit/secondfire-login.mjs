@@ -333,22 +333,44 @@ test("only the approved native login posts, with no fields left for a later snap
     window.gestures = [];
     function show(title) {
       document.title=title;
-      context.fillStyle=title==="Library"?"#83c3ed":"white";context.fillRect(0,0,320,160);
-      context.fillStyle="black";context.fillText(title,20,20);
+      context.fillStyle="#333";context.fillRect(0,0,320,160);
+      context.fillStyle="white";context.fillText("Start",4,150);context.fillText("Exit",290,150);
+      context.fillStyle=title==="Library"?"#83c3ed":"white";context.fillRect(32,16,256,112);
+      context.fillStyle="black";context.fillText(title,50,36);
     }
     show("Lobby");
     canvas.onclick = event => {
       gestures.push([event.offsetX,event.offsetY]);
       show("Library");
     };
-    canvas.onkeydown = event => {
+    canvas.onkeyup = event => {
       gestures.push(event.key);
       if(event.key==="ArrowDown")show("Index");
     };
   </script>`;
-  arm = { session: "b".repeat(64), titles: ["Lobby", "Library", "Index"] };
   landing = "/other";
-  const screen = { ...arm, maxSeconds: 45, forbiddenKeys: ["home"] };
+  page = await browser.newPage();
+  await page.goto(site + landing);
+  const titles = ["Lobby", "Library", "Index"];
+  const fingerprints = await page.evaluate(async (names) => {
+    const hashes = [];
+    for (const name of names) {
+      show(name);
+      const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+      hashes.push(Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join(""));
+    }
+    return hashes;
+  }, titles);
+  const screen = {
+    session: "b".repeat(64),
+    titles,
+    maxSeconds: 45,
+    forbiddenKeys: ["home"],
+    fingerprints,
+    viewport: { canvasWidth: 320, canvasHeight: 160, x: 32, y: 16, width: 256, height: 112 },
+  };
+  arm = screen;
   const base = { site, company: "Demo", label: "Index", ref: "e3", screen, permission: "preview" };
   async function begin() {
     page = await browser.newPage();
@@ -364,7 +386,7 @@ test("only the approved native login posts, with no fields left for a later snap
     };
   }
   if (process.argv[2]) await screenTrials(t, process.argv[2], begin, host);
-  const route = await begin();
+  const expired = await begin();
   const act = (command, gesture, revision) =>
     host({ ...command, screen: { ...screen, gesture, revision } });
   const capture = async (command) => {
@@ -372,7 +394,9 @@ test("only the approved native login posts, with no fields left for a later snap
     assert.ok(navigationFrames?.[0]?.length > 0);
     return Number(navigationFrames[1]);
   };
-  assert.ok((await host({ ...route, proposal: { ...route.proposal, expiresAt: 1 } })).stopped);
+  assert.ok((await host({ ...expired, proposal: { ...expired.proposal, expiresAt: 1 } })).stopped);
+  assert.ok((await host(expired)).stopped);
+  const route = await begin();
   assert.ok((await host({ ...route, screen: { ...screen, session: "c".repeat(64) } })).stopped);
   const initial = await capture(route);
   const click = { kind: "click", x: 40, y: 20 };
@@ -384,14 +408,83 @@ test("only the approved native login posts, with no fields left for a later snap
     { kind: "press", key: "ctrl+s" },
     { kind: "press", key: "x" },
     { ...click, x: 500 },
+    { ...click, x: 256 },
+    { ...click, x: -1 },
+    { ...click, y: 112 },
+    { ...click, y: 141 },
   ])
     assert.ok((await act(route, invalid, initial)).stopped);
   assert.deepEqual(await page.evaluate(() => gestures), []);
   assert.equal((await act(route, click, initial)).completed, 0);
-  assert.ok((await act(route, down, initial)).stopped);
   assert.equal((await act(route, down, await capture(route))).completed, 1);
-  assert.deepEqual(await page.evaluate(() => gestures), [[40, 20], "ArrowDown"]);
+  assert.deepEqual(await page.evaluate(() => gestures), [[72, 36], "ArrowDown"]);
   assert.ok((await host(route)).stopped);
+
+  const spoofed = await begin();
+  const prior = await capture(spoofed);
+  await page.evaluate(() => {
+    canvas.onclick = () => {
+      document.title = "Index";
+    };
+  });
+  assert.equal((await act(spoofed, click, prior)).error, "freefall_pixels_changed");
+  assert.ok((await host(spoofed)).stopped);
+
+  const stale = await begin();
+  const first = await capture(stale);
+  assert.equal((await act(stale, click, first)).completed, 0);
+  assert.ok((await act(stale, down, first)).stopped);
+  assert.ok((await host(stale)).stopped);
+
+  for (const [gesture, mutate] of [
+    [click, () => context.fillRect(72, 36, 1, 1)],
+    [down, () => context.fillRect(200, 80, 60, 30)],
+    [click, () => context.fillRect(2, 148, 1, 1)],
+    [
+      click,
+      () => {
+        context.fillStyle = "#83c3ed";
+        context.fillRect(32, 16, 256, 112);
+        context.fillStyle = "black";
+        context.fillText("Library", 50, 36);
+      },
+    ],
+    [
+      click,
+      () => {
+        canvas.onmousedown = () => context.fillRect(60, 28, 110, 50);
+      },
+    ],
+    [
+      down,
+      () => {
+        canvas.onkeydown = () => context.fillRect(90, 40, 110, 50);
+      },
+    ],
+  ]) {
+    const command = await begin();
+    const rev = await capture(command);
+    await page.evaluate(mutate);
+    assert.ok((await act(command, gesture, rev)).stopped);
+    assert.deepEqual(await page.evaluate(() => gestures), []);
+    assert.ok((await host(command)).stopped);
+  }
+  const cover = await begin();
+  const { navigationFrames } = await host(cover);
+  const dimensions = await page.evaluate(async (jpeg) => {
+    const image = new Image();
+    image.src = `data:image/jpeg;base64,${jpeg}`;
+    await image.decode();
+    return [image.width, image.height];
+  }, navigationFrames[0]);
+  assert.deepEqual(dimensions, [256, 112]);
+  const shifted = { ...screen, viewport: { ...screen.viewport, x: 0, y: 0 } };
+  assert.ok(
+    (await host({ ...cover, screen: { ...shifted, gesture: click, revision: 0 } })).stopped,
+  );
+  assert.deepEqual(await page.evaluate(() => gestures), []);
+  await page.evaluate(() => context.fillRect(60, 28, 110, 50));
+  assert.equal((await host(cover)).error, "freefall_pixels_changed");
   for (const interrupt of [
     () => {
       document.title = "Outside";
@@ -401,6 +494,9 @@ test("only the approved native login posts, with no fields left for a later snap
       const title = document.querySelector("title");
       title.remove();
       document.head.append(title);
+    },
+    () => {
+      document.body.style.transform = "scaleX(-1)";
     },
     () => history.pushState(null, "", "/changed"),
     () => document.body.append(document.createElement("input")),

@@ -8,6 +8,7 @@ import { savedLogin } from "./login.js";
 import { screenTask } from "./navigation.prompt.js";
 import type { Planner } from "./planner.js";
 import { planner, visionConnection } from "./planner.js";
+import { SCREEN_CHANGED } from "./secondfire-engine.prompt.js";
 
 type Policy = NonNullable<FreefallPlan["screen"]>;
 
@@ -94,6 +95,16 @@ export async function runScreen(
         { ...ctx.context, signal },
       );
       signal.throwIfAborted();
+      if (view.error === "freefall_pixels_changed")
+        return {
+          ok: false,
+          completed: 0,
+          freefallStopped: true,
+          stopped: true,
+          uncertain: true,
+          error: SCREEN_CHANGED,
+          newConfirmationRequired: true,
+        };
       if (
         !view.ok ||
         view.error ||

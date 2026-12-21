@@ -1391,6 +1391,8 @@ describe("Managed Freefall browser sessions", () => {
     const h = signIn();
     const screen = {
       titles: ["Lobby", "Index"],
+      viewport: { canvasWidth: 320, canvasHeight: 160, x: 16, y: 8, width: 256, height: 128 },
+      fingerprints: ["a".repeat(64), "b".repeat(64)],
       maxSeconds: 30,
       forbiddenKeys: ["home"],
       readOnlyLogin: {
@@ -1402,6 +1404,22 @@ describe("Managed Freefall browser sessions", () => {
     process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([{ ...target, screen }]);
     return { ...h, screen };
   }
+
+  it("rejects title-only enrollment, ambiguous pixels and out-of-bounds windows before login", async () => {
+    const h = desktop();
+    for (const override of [
+      { fingerprints: undefined, viewport: undefined },
+      { fingerprints: ["a".repeat(64), "a".repeat(64)] },
+      { viewport: { ...h.screen.viewport, x: 180 } },
+    ]) {
+      process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+        { ...target, screen: { ...h.screen, ...override } },
+      ]);
+      expect(await h.propose()).toHaveProperty("error");
+    }
+    expect(h.load).not.toHaveBeenCalled();
+    expect(h.actions).toHaveLength(0);
+  });
 
   it("keeps screen destinations out of scheduled runs even for the owner", async () => {
     const h = desktop();
@@ -1438,7 +1456,7 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.mocks.browserSnapshot).not.toHaveBeenCalled();
   });
 
-  it.each(["complete", "deny", "stop", "forbidden", "revoke", "expiry"])(
+  it.each(["complete", "deny", "stop", "forbidden", "revoke", "expiry", "pixels"])(
     "binds one screen approval to the verified login and handles %s",
     async (change) => {
       const h = desktop();
@@ -1462,10 +1480,12 @@ describe("Managed Freefall browser sessions", () => {
         if (command.permission === "preview")
           return {
             ok: true,
-            proposal: { record: "screen", verdict: "confirm", fingerprint: "a".repeat(64) },
+            proposal: { record: "canvas", verdict: "confirm", fingerprint: "a".repeat(64) },
           };
         if (!command.screen.gesture)
           return { ok: true, verified: true, completed: 0, navigationFrames: ["image", "0"] };
+        if (change === "pixels" && posted.length === 1)
+          return { ok: false, error: "freefall_pixels_changed", uncertain: true };
         posted.push(command.screen.gesture);
         return { ok: true, verified: true, completed: posted.length === 2 ? 1 : 0 };
       };
@@ -1528,7 +1548,14 @@ describe("Managed Freefall browser sessions", () => {
         await expect(run).resolves.toMatchObject({
           verified: true,
           completed: 1,
-          record: "screen",
+          record: "canvas",
+        });
+      else if (change === "pixels")
+        await expect(run).resolves.toMatchObject({
+          ok: false,
+          stopped: true,
+          newConfirmationRequired: true,
+          uncertain: true,
         });
       else await expect(run).rejects.toThrow();
       vi.restoreAllMocks();

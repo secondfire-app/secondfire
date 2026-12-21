@@ -49,17 +49,62 @@ Start an interactive owner run. Scheduled routines cannot use this mode. Use the
       "savedAt": "2026-01-01T00:00:00.000Z"
     },
     "titles": ["Lobby", "Library", "Index"],
+    "viewport": {
+      "canvasWidth": 320,
+      "canvasHeight": 160,
+      "x": 32,
+      "y": 16,
+      "width": 256,
+      "height": 112
+    },
+    "fingerprints": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
     "maxSeconds": 45,
     "forbiddenKeys": ["home", "F10", "ctrl+s"]
   }
 }
 ```
 
+### Review the application window
+
+Stop old runs and update all components together. Title-only enrollments and pending screen approvals from older versions cannot run. Keep the application in the foreground on a dedicated, fixed-size canvas. Prefer a single published application. A raster cannot prove which process holds remote keyboard focus. Disable access to the operating system and unrelated programs on the remote host. If the host cannot enforce this boundary, keep screen mode off.
+
+Measure `viewport` in native canvas pixels from the top left. Include only the safe interior of the application. Exclude launchers, other windows, title controls, system bars and sign-out controls. The visible canvas must use one CSS pixel per native pixel with no transforms, padding or border. A click at (0, 0) in the model's crop hits the top left of this rectangle at native scale. The browser maps resized crops back to the same bounds.
+
+Replace all example fingerprints. In the same browser build and layout, review each permitted static screen manually using invented data. With one visible canvas, the following local browser expression returns its SHA-256 digest. It sends nothing and writes no files. Keep only the lowercase hex values in the same order as `titles`. Never enroll a confirmation dialog. Never learn a new digest automatically after a mismatch.
+
+```js
+await (async () => {
+  const source = document.querySelector("canvas");
+  const frame = document.createElement("canvas");
+  frame.width = source.width;
+  frame.height = source.height;
+  const ctx = frame.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0);
+  const bytes = ctx.getImageData(0, 0, frame.width, frame.height).data;
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+})();
+```
+
+Every title has one distinct, exact full-canvas digest. The planner's frame revision identifies the reviewed pixels for that title. Before each mouse or key event, the browser checks a 17×17 patch around the click or the window center and compares the entire native raster synchronously. A one-pixel difference anywhere, including a clock, caret, changed data or an overlay, can stop the route. This mode is limited to repeatable static views. If content varies, keep it off. A stopped gesture may have delivered an earlier event. Check the application before requesting a fresh step.
+
+### Image handling
+
+Full native pixels stay in the managed browser. An isolated script takes temporary copies per call. Only a JPEG crop crosses the authenticated supervisor route to the worker. Freefall holds frames in process memory and uses the same dedicated loopback vision endpoint for planning and safety. No session telemetry, image files, screenshots in logs or images in approval records. The configured titles, bounds and digests are part of the approval metadata. Treat them as private.
+
+Stop, completion or timeout (90 seconds maximum) terminates the planner. Temporary browser and worker buffers become eligible for reclamation. This does not securely erase memory or clear the source application. Sign out and discard the dedicated browser profile after testing. Disable model request logging, persistent caches, traces, crash dumps, proxy body logging and external forwarding before use. Verify retention settings independently. Clear the model service's caches or restart its isolated instance after use. Secondfire cannot erase data held by a separately administered provider.
+
+### Start a route
+
 By setting `readOnlyLogin`, the operator certifies the remote permissions. Use the saved login name, vault item ID and exact UTC `updatedAt` timestamp with milliseconds. Assign the login to this bot and space for that origin. Recheck permissions before updating a changed pin. Missing, replaced or disabled logins stop the route.
 
 1. Request the saved login using a single `browser_act` action such as `{"kind":"fill_secret","field":"login","secret":"demo","site":"https://login.example.test/"}`. Confirm the login separately. The protected HTML form must submit a native POST and open the desktop in the same tab and origin within six seconds. A previously open desktop cannot start a session.
 2. Use `browser_snapshot` for the configured destinations. These references stand for goals. The bot receives no page text. Ask for one destination with `browser_act`, for example `{"kind":"click","ref":"e3"}`. Review the site, destination, allowed screens and duration. Confirm once for this route. Standing grants do not apply.
-3. Freefall receives canvas images in memory until the destination or Stop. List every permitted tab title exactly, including the starting screen (2–16 titles). A change invalidates commands from the previous title. Losing focus, human input, navigation, a title outside the list, revoked access, an uncertain result or a Freefall safety challenge stops execution. Start again with a fresh login. The session lasts at most 32 gestures and 1–90 seconds (default 60), subject to approval expiry.
+3. Freefall receives cropped images in memory until the destination or Stop. List every permitted tab title exactly, including the starting screen (2–16 titles). A change invalidates commands from the previous title. Losing focus, human input, navigation, a title outside the list, revoked access, an uncertain result or a Freefall safety challenge stops execution. Start again with a fresh login. The session lasts at most 32 gestures and 1–90 seconds (default 60), subject to approval expiry.
 
 The helper needs one fully visible top-level canvas with readable pixels, stable geometry and no form fields or frames. It sends synthetic mouse and keyboard events to that canvas only. Applications requiring trusted input, a different login flow or native windows need separate review. Only single left clicks, arrows, Home, End, Page Up, Page Down, Tab and Escape are supported. Add restrictions using `left`, `right`, `up`, `down`, `home`, `end`, `pageup`, `pagedown`, `tab` or `esc`. Text, Enter, shortcuts, function keys and deletion are always blocked. The bot cannot use other tools.
 
