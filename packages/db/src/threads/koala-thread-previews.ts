@@ -2,9 +2,27 @@ import { isSecondfirePilot } from "@rakazo/core";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 
-/** A thread is Reserved when it is marked, or when a Reserved document is in it, quoted, or produced by one of its runs. */
+/**
+ * A thread is Reserved when it is marked, or when a Reserved document is in it, quoted, or produced by one of its runs.
+ * A saved side chat reads the chat it was opened from, so it is Reserved when that chat is.
+ */
 export function reservedThreadSql(threadId: Prisma.Sql): Prisma.Sql {
   if (!isSecondfirePilot()) return Prisma.sql`FALSE`;
+  return Prisma.sql`(${ownReservedThreadSql(threadId)} OR ${reservedSideChatParentSql(threadId)})`;
+}
+
+/** The chat a saved side chat was opened from is Reserved. */
+export function reservedSideChatParentSql(threadId: Prisma.Sql): Prisma.Sql {
+  if (!isSecondfirePilot()) return Prisma.sql`FALSE`;
+  return Prisma.sql`EXISTS (
+    SELECT 1 FROM threads side_chat
+    JOIN messages side_anchor ON side_anchor.id = side_chat."sideChatOfMessageId"
+    WHERE side_chat.id = ${threadId}
+      AND ${ownReservedThreadSql(Prisma.sql`side_anchor."threadId"`)}
+  )`;
+}
+
+function ownReservedThreadSql(threadId: Prisma.Sql): Prisma.Sql {
   return Prisma.sql`EXISTS (
     SELECT 1 FROM koala_restricted_memory_threads WHERE thread_id = ${threadId}
     UNION ALL
@@ -54,9 +72,10 @@ export async function restrictedMemoryThreadIds(
   threadIds: string[],
 ) {
   if (!isSecondfirePilot() || !threadIds.length) return new Set<string>();
+  // The same rule as the chat itself, so a side chat of a Reserved chat stays out of previews.
   const rows = await prisma.$queryRaw<{ id: string }[]>`
-    SELECT thread_id AS id FROM koala_restricted_memory_threads
-    WHERE thread_id = ANY(${threadIds}::text[])
+    SELECT candidate.id FROM unnest(${threadIds}::text[]) AS candidate(id)
+    WHERE ${reservedThreadSql(Prisma.sql`candidate.id`)}
   `;
   return new Set(rows.map(({ id }) => id));
 }

@@ -1,8 +1,8 @@
-# API, MCP and CLI
+# Bot API
 
 <!-- KOALA: brand -->
-With Bot Access enabled, hand work to your Secondfire bots from scripts and other agents. An API key acts as you: it can use the bots
-you can use, in every Space you belong to, and nothing else in your account.
+With Bot Access enabled, send messages and start tasks from your code. To connect another agent, use the
+[MCP server](./mcp-server.md). To work from a terminal, use the [CLI](./cli.md).
 
 The examples use `https://secondfire.app` for the address you open Secondfire at. Replace it with
 yours.
@@ -12,9 +12,11 @@ Use your installation’s address and a Bot Access key. A program key scoped to 
 
 ## API keys
 
-<!-- KOALA: brand -->
-In **Settings**, under **API keys**, choose **Create key** and give it a name. Secondfire asks you to
-confirm it's you, then shows the key once. Copy it then: Secondfire keeps only a hash.
+An API key acts as you. It can use the bots you can use in every Space you belong to,
+and nothing else in your account.
+
+In **Settings**, under **API keys**, choose **Create key** and give it a name. Rakazo asks you to
+confirm it's you, then shows the key once. Copy it then: Rakazo keeps only a hash.
 
 Send the key as `Authorization: Bearer <key>`. Delete a key in the same place to stop everything
 using it at once. By default each key may make 60 requests a minute (self-host operators can tune
@@ -40,6 +42,11 @@ tools that read OpenAPI.
 <!-- KOALA: brand -->
 Point any OpenAI SDK at `https://secondfire.app/api/v1` with your key. Models are your bots:
 `GET /models` lists them, and `model` takes a bot's id or its exact name.
+
+`GET /models` can include an `avatar` path alongside each bot's name.
+Fetch it from the same Rakazo origin with the same API key in the request header.
+The path is not a public link. Each request checks access and returns the current PNG or JPEG
+thumbnail. Fall back to initials if the field is absent or the image is unavailable.
 
 ```ts
 import OpenAI from "openai";
@@ -113,66 +120,3 @@ key sends to the same address; a new key gets a new secret. Each callback carrie
 where the signature is the hex HMAC-SHA256 of `<t>.<raw body>` with that secret. Check it, and
 reject an old `t`. A failed delivery is retried with backoff. The address must be public: private
 and local addresses are refused.
-
-## MCP server
-
-<!-- KOALA: brand -->
-`https://secondfire.app/api/mcp` is a Streamable HTTP MCP server. Add that URL to an MCP client
-that supports OAuth, then sign in to Secondfire and approve access to your bots. OAuth is available on
-HTTPS and on HTTP loopback addresses for local development.
-
-Disconnect a signed-in client under **Settings → General → MCP clients**.
-
-<!-- KOALA: brand -->
-1. To use an API key instead, add this server to your client's JSON configuration.
-
-   ```json
-   {
-     "mcpServers": {
-       "secondfire": {
-         "type": "http",
-         "url": "https://secondfire.app/api/mcp",
-         "headers": { "Authorization": "Bearer <your key>" }
-       }
-     }
-   }
-   ```
-
-2. Replace `<your key>` with your Bot Access key and save the configuration.
-
-<!-- KOALA: brand -->
-Its tools are `list_bots`, `create_task`, `get_task` and `send_task_message`. The task tools wait up
-to `wait_seconds` (60 by default, 600 maximum) for the task to settle. Set it to 0 to return immediately. When a task needs input, use `send_task_message` to answer a question. Ask the person to approve actions in Secondfire.
-
-## CLI
-
-<!-- KOALA: brand -->
-The Secondfire CLI lets you chat with bots and delegate tasks from your terminal. Install
-[`@rakazo/cli` from npm](https://www.npmjs.com/package/@rakazo/cli) with Node.js 24.24.0 or newer in the 24.x line, or Node.js 26.15.1 or newer.
-
-```sh
-npm install --global @rakazo/cli
-```
-
-<!-- KOALA: brand -->
-```sh
-rakazo login --url https://secondfire.app   # asks for the key, saves both
-rakazo bots
-rakazo chat Research "What changed on our pricing page this week?"
-rakazo task create Research "Watch for new model releases and report daily" --wait
-rakazo task wait <task id>
-rakazo task send <task id> "Yes, post it"
-```
-
-`RAKAZO_URL` and `RAKAZO_API_KEY` override the saved login. Add `--json` for machine-readable
-output.
-
-### Build from source
-
-From a checkout of the repository, run:
-
-```sh
-pnpm install
-pnpm --filter @rakazo/cli build
-alias rakazo="node $PWD/apps/cli/dist/rakazo.js"
-```

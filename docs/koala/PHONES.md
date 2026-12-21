@@ -1,6 +1,6 @@
 # Secondfire on phones
 
-Build the app from the Secondfire checkout with `EXPO_PUBLIC_KOALA_PILOT=1`. Use a trial account already created on the server. Default the server origin to `https://secondfire.app` (or substitute another operator-configured origin when targeting a separate environment). The repository requires Node `^24.15.0 || >=26.0.0` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time.
+Build the app from the Secondfire checkout with the preset `apps/koala-pilot/deployment.sh` loaded: it sets the pilot flags and keeps web images off until the reader turns them on. Use a trial account already created on the server. Default the server origin to `https://secondfire.app` (or substitute another operator-configured origin when targeting a separate environment). The repository requires Node `^24.15.0 || >=26.0.0` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time.
 
 ## Tools on the Mac
 
@@ -23,7 +23,7 @@ A clean Expo prebuild creates the `ios/Secondfire` project, `Secondfire.xcworksp
 2. In the working copy, start from the root. Set `RAKAZO_IOS_BUNDLE_ID` to a unique personal identifier. The commands remove capabilities that need a different profile from the trial build, including push notifications, app groups, associated domains and Sign in with Apple. For this trial use email and password. The Share, Watch and widget extensions stay out of the build.
 
    ```sh
-   export EXPO_PUBLIC_KOALA_PILOT=1
+   . apps/koala-pilot/deployment.sh
    export RAKAZO_IOS_BUNDLE_ID=com.example.koalateam.prova
    export RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest
    export RAKAZO_UPDATES_CHANNEL=pilot
@@ -57,8 +57,8 @@ A clean Expo prebuild creates the `ios/Secondfire` project, `Secondfire.xcworksp
    /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.applesignin' \
      apps/mobile/ios/Secondfire/Secondfire.entitlements
    printf 'export NODE_BINARY="%s"\n' "$(command -v node)" > apps/mobile/ios/.xcode.env.local
-   printf '%s\n' 'export EXPO_PUBLIC_KOALA_PILOT=1' \
-     "export EXPO_PUBLIC_API_URL=$KOALA_TRIAL_ORIGIN" \
+   grep '^export EXPO_PUBLIC_' apps/koala-pilot/deployment.sh >> apps/mobile/ios/.xcode.env.local
+   printf '%s\n' "export EXPO_PUBLIC_API_URL=$KOALA_TRIAL_ORIGIN" \
      "export RAKAZO_IOS_BUNDLE_ID=$RAKAZO_IOS_BUNDLE_ID" \
      "export RAKAZO_UPDATES_URL=$RAKAZO_UPDATES_URL" \
      "export RAKAZO_UPDATES_CHANNEL=$RAKAZO_UPDATES_CHANNEL" \
@@ -84,7 +84,7 @@ node apps/mobile/scripts/publish-update.mjs --platform ios --channel pilot \
   --bundle-id "$RAKAZO_IOS_BUNDLE_ID"
 ```
 
-The script reads `RAKAZO_IOS_BUNDLE_ID` from `--bundle-id`, the environment, or `apps/mobile/ios/.xcode.env.local`, computes the matching `fingerprint` runtime version, exports the iOS bundle with `EXPO_PUBLIC_KOALA_PILOT=1` and `EXPO_PUBLIC_API_URL=https://secondfire.app`, runs `python3 apps/koala-pilot/check-mobile-package.py` on the bundle, populates `extra.expoClient` from `expo config --type public --json` (preserving `extra.passkeyRpIds` and `extra.iosAppGroup`), signs the manifest with the local private key, verifies it against `apps/mobile/certs/certificate.pem`, prunes staging releases beyond the newest 10, and writes `apps/mobile/.ota-staging/pilot/ios/<fingerprint>/`. Upload the new `<releaseId>/` directory first, then replace `current.json` atomically so partial uploads are never served.
+The script reads `RAKAZO_IOS_BUNDLE_ID` from `--bundle-id`, the environment, or `apps/mobile/ios/.xcode.env.local`, computes the matching `fingerprint` runtime version, exports the iOS bundle with the preset's `EXPO_PUBLIC_*` values and `EXPO_PUBLIC_API_URL=https://secondfire.app`, runs `python3 apps/koala-pilot/check-mobile-package.py` on the bundle, populates `extra.expoClient` from `expo config --type public --json` (preserving `extra.passkeyRpIds` and `extra.iosAppGroup`), signs the manifest with the local private key, verifies it against `apps/mobile/certs/certificate.pem`, prunes staging releases beyond the newest 10, and writes `apps/mobile/.ota-staging/pilot/ios/<fingerprint>/`. Upload the new `<releaseId>/` directory first, then replace `current.json` atomically so partial uploads are never served.
 
 To roll back to a previous OTA release, re-sign it with a new update ID:
 
@@ -115,7 +115,7 @@ The free Apple Personal Team profile still expires after 7 days; over-the-air up
    export ANDROID_HOME="$HOME/Library/Android/sdk"
    export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
    export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
-   export EXPO_PUBLIC_KOALA_PILOT=1
+   . apps/koala-pilot/deployment.sh
    export EXPO_PUBLIC_API_URL=https://secondfire.app
    export EXPO_NO_DOTENV=1
    export EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1

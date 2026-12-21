@@ -277,7 +277,7 @@ export class Dictation {
     this.deviceLanguage = opts.deviceLanguage;
     this.requestThreadId = opts.threadId; // KOALA: local-voice
     const mine = this.token;
-    const spaceId = selectedSpaceId();
+    const spaceId = opts.spaceId === undefined ? selectedSpaceId() : opts.spaceId;
     // KOALA: local-voice
     if (!opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
       this.set({

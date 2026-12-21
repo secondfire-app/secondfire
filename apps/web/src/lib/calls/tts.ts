@@ -201,7 +201,7 @@ export class Speaker {
   }
 
   private newFeed(opts: SpeakOptions): SpeechFeed {
-    const spaceId = opts.spaceId ?? selectedSpaceId();
+    const spaceId = opts.spaceId === undefined ? selectedSpaceId() : opts.spaceId;
     const voice = opts.deviceVoice;
     return createSpeechFeed<Blob | SpeechSynthesisVoice>({
       prepare: async (text, signal) =>

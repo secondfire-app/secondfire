@@ -9,6 +9,7 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  Disclosure,
   Input,
   SectionHeading,
 } from "@rakazo/ui-web";
@@ -77,7 +78,11 @@ export function ScratchpadSection({
   });
   const busy = change.pending;
   // Parked work waits behind Show more, so what is still open leads the list.
-  const shown = shownOpenWork(items, showAll);
+  // KOALA: work-continuity
+  const shown = shownOpenWork(items, showAll).map((item) => ({
+    ...item,
+    notes: visibleWorkNotes(item.notes),
+  }));
   // Parked work is set aside behind Show more, so the folded count leaves it out too.
   const openCount = items.filter((item) => item.status !== "parked").length;
   const input = change.input;
@@ -153,18 +158,33 @@ export function ScratchpadSection({
                 className="mt-[3px]"
               />
               <div className="min-w-0 flex-1 break-words">
-                <div
-                  className={`text-start text-body-lg ${item.status === "done" ? "text-muted-foreground/80 line-through" : item.status === "parked" ? "text-muted-foreground" : "text-foreground"}`}
-                  dir="auto"
-                >
-                  {item.title}
-                </div>
-                {/* KOALA: work-continuity */}
-                {visibleWorkNotes(item.notes) ? (
-                  <div className="mt-0.5 text-body-sm text-muted-foreground/80" dir="auto">
-                    {visibleWorkNotes(item.notes)}
+                {item.notes ? (
+                  <Disclosure
+                    summaryClassName={`w-full items-start text-body-lg [&>svg]:mt-1 ${item.status === "parked" ? "text-muted-foreground" : "text-foreground"}`}
+                    summary={
+                      <span
+                        dir="auto"
+                        className="min-w-0 flex-1 line-clamp-2 group-data-open/disclosure:line-clamp-none"
+                      >
+                        {item.title}
+                      </span>
+                    }
+                  >
+                    <div
+                      className="mt-1 whitespace-pre-wrap text-body-sm text-muted-foreground"
+                      dir="auto"
+                    >
+                      {item.notes}
+                    </div>
+                  </Disclosure>
+                ) : (
+                  <div
+                    className={`text-start text-body-lg ${item.status === "parked" ? "text-muted-foreground" : "text-foreground"}`}
+                    dir="auto"
+                  >
+                    {item.title}
                   </div>
-                ) : null}
+                )}
               </div>
               {item.status === "parked" ? (
                 <Button

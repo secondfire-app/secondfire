@@ -4,6 +4,7 @@ import { useContext, useState } from "react";
 import type { ImageProps } from "react-native";
 import { Pressable, Text, View } from "react-native";
 import { markRemoteImageLoaded, RemoteImagesContext, remoteImageRenders } from "../markdown";
+import { RemoteImageScopeContext } from "../secondfire-image-consent"; // SECONDFIRE: data-levels
 import type { FenceStyles } from "./styles";
 
 // Its declared props extend a type React Native's public API no longer exports.
@@ -21,9 +22,10 @@ export function RemoteMarkdownImage({
   styles: FenceStyles;
 }) {
   const loadRemote = useContext(RemoteImagesContext);
+  const scope = useContext(RemoteImageScopeContext); // SECONDFIRE: data-levels
   // Bumping this redraws after a tap. Whether the image shows is read from the current URL.
   const [, setRevision] = useState(0);
-  if (remoteImageRenders(image.href, loadRemote, false)) {
+  if (remoteImageRenders(image.href, loadRemote, false, scope)) {
     return (
       <FitImage
         indicator
@@ -44,7 +46,8 @@ export function RemoteMarkdownImage({
       onPress={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        markRemoteImageLoaded(image.href);
+        // SECONDFIRE: data-levels
+        markRemoteImageLoaded(image.href, scope);
         setRevision((revision) => revision + 1);
       }}
       style={styles.image_placeholder}

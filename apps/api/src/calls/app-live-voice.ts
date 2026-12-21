@@ -254,6 +254,7 @@ function meteredSession(
     maxDurationSeconds,
     session: {
       delegates: session.delegates,
+      historySeeded: session.historySeeded,
       interrupt: session.interrupt?.bind(session),
       appendImage: session.appendImage?.bind(session),
       appendText: session.appendText?.bind(session),
@@ -279,7 +280,7 @@ export function apiLiveVoice(
     userDevices?: UserDeviceGateway;
     events: ThreadEvents;
     jobs: JobPublisher;
-    realtime: Pick<RealtimeFanout, "subscribe">;
+    realtime: Pick<RealtimeFanout, "subscribe" | "watchConnection">; // SECONDFIRE: data-levels
     authenticate: (request: Request) => Promise<Actor | null>;
     trustedOrigin: (origin: string) => boolean;
   },

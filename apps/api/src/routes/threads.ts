@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import { createAdapterContext, runJobKey } from "@rakazo/adapter-kit";
 import {
@@ -77,7 +78,7 @@ import {
 import { retryThreadRun } from "../threads/thread-retry.js";
 import type { UserSendInput } from "../threads/thread-send.js";
 import { sendAsUser } from "../threads/thread-send.js";
-import { threadSnapshot } from "../threads/thread-snapshot.js";
+import { threadLevelFields, threadSnapshot } from "../threads/thread-snapshot.js"; // SECONDFIRE: data-levels
 import { takeoverReleaser } from "../threads/thread-takeover.js";
 import type { ThreadTarget } from "../threads/thread-target.js";
 import { resolveThreadTarget, threadHead } from "../threads/thread-target.js";
@@ -241,11 +242,71 @@ export function threadsRoutes(ctx: RouterContext) {
   };
   return {
     threads: {
+      sideChats: authed.threads.sideChats.handler(async ({ context: { actor }, input }) => {
+        const { threadId } = await resolveThreadTarget(deps.prisma, actor, input);
+        const chats = await deps.prisma.thread.findMany({
+          where: { memberUserId: actor.userId, sideChatOfMessage: { threadId } },
+          select: {
+            id: true,
+            sideChatOfMessageId: true,
+            messages: {
+              where: { role: "user" },
+              orderBy: { seq: "asc" },
+              take: 1,
+              select: { id: true, blocks: true },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        });
+        return chats.flatMap(({ id, sideChatOfMessageId, messages: [first] }) =>
+          first && sideChatOfMessageId
+            ? [
+                {
+                  id,
+                  messageId: sideChatOfMessageId,
+                  question:
+                    storedMessageBlocks(first).find((block) => block.kind === "text")?.text ?? "",
+                },
+              ]
+            : [],
+        );
+      }),
+      startSideChat: authed.threads.startSideChat.handler(async ({ context: { actor }, input }) => {
+        const { threadId } = await resolveThreadTarget(deps.prisma, actor, input);
+        const anchor = await deps.prisma.message.findFirst({
+          where: { id: input.messageId, threadId },
+          select: { id: true, blocks: true },
+        });
+        if (!anchor || !canReadThreadBlocks(anchor.blocks, actor.userId))
+          throw new IsolationError();
+        const data = {
+          spaceId: actor.spaceId,
+          userId: actor.userId,
+          memberUserId: actor.userId,
+          sideChatOfMessageId: anchor.id,
+        };
+        if (!input.clientNonce) return deps.prisma.thread.create({ data, select: { id: true } });
+        // A retry must reach the same thread for the send receipt to deduplicate it.
+        const id = createHash("sha256")
+          .update(JSON.stringify([threadId, actor.userId, input.clientNonce]))
+          .digest("hex");
+        return deps.prisma.thread.upsert({
+          where: { id },
+          create: { id, ...data },
+          update: {},
+          select: { id: true },
+        });
+      }),
       head: authed.threads.head.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,
         });
-        return threadHead(deps.prisma, target);
+        // SECONDFIRE: data-levels
+        const [head, level] = await Promise.all([
+          threadHead(deps.prisma, target),
+          threadLevelFields(deps.prisma, target.threadId),
+        ]);
+        return { ...head, ...level };
       }),
       get: authed.threads.get.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
@@ -861,6 +922,8 @@ export function threadsRoutes(ctx: RouterContext) {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
         if (input.messageId) {
           await markThreadUnreadFrom(deps.prisma, context.actor, target, input.messageId);
+          // The read position moved back, so a waiting question past it is listed again.
+          await deps.events.publishSpaceChange?.(context.actor.spaceId, "runs");
         } else {
           await setThreadUnreadState(deps.prisma, context.actor, target, true);
         }

@@ -20,10 +20,10 @@ vi.mock("./tts.js", () => ({
     },
   },
 }));
-vi.mock("../query/rpc.js", () => ({
-  selectedSpaceId: () => "space",
-  rpc: { threads: { endCall: vi.fn(async () => ({})), get: vi.fn() } },
-}));
+vi.mock("../query/rpc.js", () => {
+  const client = { threads: { endCall: vi.fn(async () => ({})), get: vi.fn() } };
+  return { selectedSpaceId: () => "space", rpc: client, createSpaceRpc: () => client };
+});
 
 afterEach(() => {
   endCall();

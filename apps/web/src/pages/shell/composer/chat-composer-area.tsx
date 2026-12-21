@@ -9,27 +9,38 @@ import type {
   ThreadMessage,
   ThreadSnapshot,
 } from "@rakazo/contracts";
-import { chatThreadKey, messageAuthorName, shownBotThreadId } from "@rakazo/core";
+import type { SlashActionId } from "@rakazo/core";
+import { chatThreadKey, messageAuthorName, shownBotThreadId, sideChatQuestion } from "@rakazo/core";
 // KOALA: local-voice
 import { needsLocalVoice } from "@rakazo/koala-brand/voice";
+import { Button, toast } from "@rakazo/ui-web";
 import type { ComponentProps } from "react";
 // KOALA: johnny
 import { lazy, Suspense, useEffect } from "react";
+import { ErrorBoundary } from "../../../components/ErrorBoundary";
 import { forwardComposerOffers } from "../../../lib/composer/composer-draft";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
+import { lazyComponent } from "../../../lib/platform/preload-recovery";
 // KOALA: johnny
 import { createSpaceRpc } from "../../../lib/query/rpc";
+import { useMemberLimits } from "../../../lib/spaces/space-policy";
 import { watchJohnny } from "../chat/watch-johnny";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { Composer } from "./composer";
-import { ComposerModelPicker } from "./composer-model-picker";
 import { KoalaChatQueue, useKoalaChatQueue } from "./koala-chat-queue"; // KOALA: chat-send-queue
 import type { useComposerActions } from "./use-composer-actions";
+
+const ComposerModelPicker = lazyComponent(() =>
+  import("./composer-model-picker").then((module) => module.ComposerModelPicker),
+);
 
 type ComposerProps = ComponentProps<typeof Composer>;
 // KOALA: johnny
 const JohnnyStatus = lazy(() => import("@rakazo/koala-pilot-guide/johnny-status"));
+
+/** The side chat reads one bot's chat; a group has no single bot to ask yet. */
+const GROUP_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat"];
 
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
 export function ChatComposerArea({
@@ -57,6 +68,7 @@ export function ChatComposerArea({
   onSlashOpen,
   openSettings,
   openChatSettings,
+  startSideChat,
   setPanel,
   setModelFocusRequest,
 }: {
@@ -93,10 +105,12 @@ export function ChatComposerArea({
     provider?: string | null,
   ) => void;
   openChatSettings: (kind: "bot" | "group", id: string) => void;
+  startSideChat?: (question: string, clientNonce?: string) => Promise<boolean>;
   setPanel: (panel: Panel) => void;
   setModelFocusRequest: (request: number) => void;
 }) {
   const { t } = useLingui();
+  const lockedModel = useMemberLimits().model;
   const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
   // A bot that moves this person between its shared and private chats leaves each its own draft.
   const point = composer.pointAsk;
@@ -105,24 +119,25 @@ export function ChatComposerArea({
     ? activeGroup?.threadId
     : shownBotThreadId(active?.id, activeSnapshot, active?.threadId);
   const draftKey = inGroup ? chatKey : chatThreadKey(chatKey, threadId);
-  const pointWindow = Boolean(point);
+  const acceptsOffers = !point && !composer.sideThreadId;
   useEffect(
-    () => (pointWindow ? undefined : forwardComposerOffers(chatKey, draftKey)),
-    [chatKey, draftKey, pointWindow],
+    () => (acceptsOffers ? forwardComposerOffers(chatKey, draftKey) : undefined),
+    [chatKey, draftKey, acceptsOffers],
   );
   // KOALA: chat-send-queue
   const queueDisabled = space?.webAliasRestricted === true; // KOALA: web-alias-access
   const queue = useKoalaChatQueue({
     composer,
-    chat: point
-      ? null
-      : inGroup
-        ? groupId
-          ? { groupId }
-          : null
-        : active
-          ? { botId: active.id }
-          : null,
+    chat:
+      point || composer.sideThreadId
+        ? null
+        : inGroup
+          ? groupId
+            ? { groupId }
+            : null
+          : active
+            ? { botId: active.id }
+            : null,
     draftKey,
     threadId,
     snapshot: activeSnapshot,
@@ -141,6 +156,30 @@ export function ChatComposerArea({
   const johnnySpaceId = space?.navLinks?.some(({ id }) => id === "koala-officina")
     ? space.spaceId
     : undefined;
+  const openModels = () => {
+    // A group's failed run belongs to one member; change that bot's model.
+    const failedBotId = inGroup && composer.displayedRunError ? activeSnapshot?.run?.botId : null;
+    if (active && !inGroup) {
+      setPanel("settings");
+      setModelFocusRequest(Date.now());
+    } else if (failedBotId) {
+      openChatSettings("bot", failedBotId);
+      setModelFocusRequest(Date.now());
+    } else openSettings("models");
+  };
+  const sendMessage: ComposerProps["onSend"] = async (text, ...rest) => {
+    const question = inGroup || !active ? null : sideChatQuestion(text);
+    if (question === null) return queue.send(text, ...rest); // KOALA: chat-send-queue
+    if (!startSideChat) {
+      toast.error(t`Send a message before starting a side chat.`);
+      return false;
+    }
+    if (composer.activePendingAttachments.length || replyTarget || composer.replyQuotes.length) {
+      toast.error(t`Open Side chat first to attach files or reply.`);
+      return false;
+    }
+    return startSideChat(question, rest[1]);
+  };
   const pointProps = point?.composerProps?.(point.state, point.active, active, inGroup);
   return (
     // Let messages continue behind the composer's rounded top corners.
@@ -184,15 +223,31 @@ export function ChatComposerArea({
         enterToSend={enterToSend}
         sendColors={sendColors}
         modelPicker={
-          modelPicker && active && !inGroup && !point ? (
-            <ComposerModelPicker
-              bot={active}
-              disabled={recordingSkill}
-              {...modelPicker}
-              onConnect={() => openSettings("models")}
-              onConnectProvider={(provider) => openSettings("models", null, provider)}
-              onSaved={onBotSaved}
-            />
+          modelPicker && active && !inGroup && !point && !lockedModel ? (
+            <ErrorBoundary
+              fallback={
+                <Button
+                  type="button"
+                  variant="link"
+                  disabled={recordingSkill}
+                  onClick={openModels}
+                  className="h-auto p-0 text-label text-muted-foreground"
+                >
+                  {t`Change model`}
+                </Button>
+              }
+            >
+              <Suspense fallback={null}>
+                <ComposerModelPicker
+                  bot={active}
+                  disabled={recordingSkill}
+                  {...modelPicker}
+                  onConnect={() => openSettings("models")}
+                  onConnectProvider={(provider) => openSettings("models", null, provider)}
+                  onSaved={onBotSaved}
+                />
+              </Suspense>
+            </ErrorBoundary>
           ) : undefined
         }
         activeName={inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name}
@@ -203,18 +258,7 @@ export function ChatComposerArea({
         sendError={composer.sendError}
         imageConfirmation={composer.imageConfirmation}
         onDraftEdited={composer.clearImageConfirmation}
-        onOpenModels={() => {
-          // A group's failed run belongs to one member; change that bot's model.
-          const failedBotId =
-            inGroup && composer.displayedRunError ? activeSnapshot?.run?.botId : null;
-          if (active && !inGroup) {
-            setPanel("settings");
-            setModelFocusRequest(Date.now());
-          } else if (failedBotId) {
-            openChatSettings("bot", failedBotId);
-            setModelFocusRequest(Date.now());
-          } else openSettings("models");
-        }}
+        onOpenModels={openModels}
         onOpenConnections={() => openSettings("models")}
         onOpenBilling={() => openSettings("billing")}
         runError={composer.displayedRunError}
@@ -227,7 +271,7 @@ export function ChatComposerArea({
         fileInputRef={composer.fileInputRef}
         onAttachmentPick={composer.onAttachmentPick}
         onRemoveAttachment={composer.removeAttachment}
-        onSend={queue.send} // KOALA: chat-send-queue
+        onSend={sendMessage}
         onStop={composer.stopRun}
         phoneCallsEnabled={phoneCallsEnabled}
         voiceCall={point ? undefined : voiceCall}
@@ -245,7 +289,12 @@ export function ChatComposerArea({
         mentionTargets={mentionTargets}
         agentSkills={agentSkills}
         onSlashOpen={onSlashOpen}
+        hiddenSlashActions={!startSideChat ? GROUP_HIDDEN_SLASH_ACTIONS : undefined}
         onSlashAction={(action) => {
+          if (action === "side-chat") {
+            void startSideChat?.("");
+            return;
+          }
           if (action === "chat-settings") {
             setPanel(inGroup ? "group-settings" : "settings");
             return;

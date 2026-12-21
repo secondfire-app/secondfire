@@ -4,8 +4,8 @@ import { loadUserIncomingCalls } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { callRequestClientNonce } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb } from "@rakazo/db";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { asSystem, createDb, restrictedMemoryThreadIds } from "@rakazo/db";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 
@@ -38,6 +38,10 @@ describe.skipIf(!enabled || !databaseUrl)(
     async function markReserved(threadId: string) {
       await system.$executeRaw`INSERT INTO koala_restricted_memory_threads (thread_id) VALUES (${threadId})`;
     }
+
+    beforeEach(() => {
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+    });
 
     beforeAll(async () => {
       app = createDb(databaseUrl!, { encryptContent: false });
@@ -81,7 +85,6 @@ describe.skipIf(!enabled || !databaseUrl)(
     it.each([true, false])(
       "keeps the correct preview during group edits (Reserved=%s)",
       async (reserved) => {
-        vi.stubEnv("KOALA_PILOT", "1");
         const client = api();
         const botIds = bots.map(({ botId }) => botId);
         const group = await client.groups.create({
@@ -114,8 +117,22 @@ describe.skipIf(!enabled || !databaseUrl)(
       },
     );
 
+    it("treats a side chat of a Reserved chat as Reserved for previews", async () => {
+      const parent = bots[2]!.threadId;
+      const anchor = await system.message.create({
+        data: { threadId: parent, seq: 10, role: "user", blocks: [{ kind: "text", text: "Ask" }] },
+      });
+      const side = await system.thread.create({
+        data: { spaceId, userId, memberUserId: userId, sideChatOfMessageId: anchor.id },
+      });
+      await expect(restrictedMemoryThreadIds(system, [side.id])).resolves.toEqual(new Set());
+      await markReserved(parent);
+      await expect(restrictedMemoryThreadIds(system, [side.id, parent])).resolves.toEqual(
+        new Set([side.id, parent]),
+      );
+    });
+
     it("rings and answers calls while keeping Reserved text in the chat", async () => {
-      vi.stubEnv("KOALA_PILOT", "1");
       const client = api();
       const expiresAt = new Date(Date.now() + 300_000).toISOString();
       const text = { reason: "Sample reason", opening: "Sample opening" };

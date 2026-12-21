@@ -1,9 +1,16 @@
-import { normalizeRemoteImagesPreference, REMOTE_IMAGES_STORAGE_KEY } from "@rakazo/core";
+// SECONDFIRE: data-levels
+import {
+  installationRemoteImagesDefault,
+  normalizeRemoteImagesPreference,
+  REMOTE_IMAGES_STORAGE_KEY,
+} from "@rakazo/core";
 import { createStoredPreference } from "./stored-preference";
 
-/** Saved choice wins. Nothing saved keeps web images behind a tap. */
+// SECONDFIRE: data-levels
+const unset = installationRemoteImagesDefault(import.meta.env.VITE_DEFAULT_REMOTE_IMAGES);
+
 export const remoteImagesPreference = createStoredPreference({
   key: REMOTE_IMAGES_STORAGE_KEY,
-  parse: (raw) => normalizeRemoteImagesPreference(raw) === "on",
+  parse: (raw) => normalizeRemoteImagesPreference(raw, unset) === "on", // SECONDFIRE: data-levels
   serialize: (enabled) => (enabled ? "on" : "off"),
 });

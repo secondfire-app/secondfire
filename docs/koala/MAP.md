@@ -26,7 +26,7 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
-The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, and then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main. Installation and service activation remain separate.
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, and then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main. Installation and service activation remain separate.
 
 ## Features
 
@@ -486,13 +486,21 @@ Members classify documents and can approve allowed deliveries, while Reserved ma
 
 **Activation.** `KOALA_PILOT=1`, Levels and approvals page. Allowed delivery destinations are set with `KOALA_PILOT_DELIVERY_URLS`. Voice for Reserved threads follows [the local rule](#local-voice--voice-and-dictation).
 
-**Migrations.** `20270130020000_koala_data_levels`, `20270130030000_koala_approvals_and_keys` and `20270130100000_koala_document_level_insider`.
+**Migrations.** `20270130020000_koala_data_levels`, `20270130030000_koala_approvals_and_keys`, `20270130100000_koala_document_level_insider` and `20270301000100_secondfire_link_prompt_default`.
 
 **Tests.** `pnpm exec vitest run apps/web/src/pages/koala-workspace.test.tsx apps/api/src/meetings/meeting-koala.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts packages/db/src/threads/koala-thread-previews.test.ts`. On the [local trial database](LOCAL-DATABASE.md), run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/bots/koala-restricted-previews.postgres.test.ts` with the application login.
 
 For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lifecycle/koala-work-activity.test.ts apps/api/src/threads/koala-thread-notice-event.test.ts apps/web/src/lib/platform/koala-browser-notice.test.ts`.
 
 For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/koala-public-task.test.ts`.
+
+A saved side chat (`/btw`) reads the chat it was opened from, so it is Reserved when that chat is: the run, the voice rule, exports, pages, previews, Live Activities, notices and memory search treat it the same way, and an open side chat follows its parent's level. In a Reserved chat, or one whose level is not known yet, web and phone keep web images waiting for a tap and ask before every external link, whatever the reader's settings say, because an image address or a link can carry chat text to its host. An image tap there counts for that chat only. A snapshot whose level could not be read comes back Reserved. An open chat or side chat takes its level only from the server's latest explicit true or false for that chat, which for a side chat includes its parent: a cached or saved copy, a missing field or an answer without a level leave it guarded, and a confirmed answer decides in either direction. Where the installation has levels, a chat without the field is guarded too. The level is not known from the render that shows new contents (a new message, or attachments or cards added to one) in the chat or its parent, and from a document or permission change the space signals, until the server answers again. On the phone a side chat takes its parent's cursor and listens from it; only once the server has opened that stream does it ask again, and it asks again at each new content there. Until the stream opens, and from when it closes, the chat stays guarded; calls from an ended stream are dropped. The phone guard knows both the current and the older pilot flag. Only a real tap lets a guarded chat load a web image, and it counts for that conversation only (for messages between bots, the bot and its peer). The guard keeps the transcript mounted and changes only provider values. Messages between bots are shown without their chat's level and stay guarded. The installation preset sets `VITE_DEFAULT_REMOTE_IMAGES=off` and `EXPO_PUBLIC_DEFAULT_REMOTE_IMAGES=off`, so web images wait for a tap until a reader turns them on. Every build path loads that one preset: the web image, the phone builds in the phone guide and the iPhone update script. The desktop renderer the native server serves takes only the image default from it, through a Node runner every Windows shell can start, because the native server keeps levels off unless its own configuration turns the pilot on. EAS profiles, which cannot load a shell file, carry the same value and a test keeps them equal. Run `pnpm exec vitest run packages/chat-ui/src/secondfire-reserved-images.test.tsx`.
+
+The upstream preference that opens links without asking starts off in Secondfire: migration `20270301000100_secondfire_link_prompt_default` turns it off for everyone and makes off the default. Each person can still turn it on in Settings.
+
+A live call that is already open stops sending audio to the voice provider once its chat becomes Reserved. Each change to the chat or the space holds the caller's audio until access is checked again, and a refusal ends the call. While the server cannot hear those changes, the audio is dropped, including audio already held for a check, and it resumes only after a fresh check. Run `pnpm exec vitest run packages/adapters/src/calls/secondfire-live-voice-level.test.ts`.
+
+An MCP tool's interactive card is read only while the bot still has the server, checked on every read attempt, so a space that lost the server during the call gets the result without the card. Run `pnpm exec vitest run packages/adapters/src/mcp/mcp-connector.test.ts -t "lost the server"`.
 
 A reply from a Reserved chat cannot become a page, because a page cannot carry a data level. Replies queued for an external messaging app, including routine replies, and bot email use the same Reserved rule as export and pages: a memory mark or a Reserved document in the chat, quoted, or produced by one of its runs. Run `pnpm exec vitest run apps/api/src/content/koala-reply-page.test.ts packages/adapters/src/messaging/koala-outbound-source.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts packages/adapters/src/runs/tools/run-tools-email.test.ts -t "Reserved"`.
 
@@ -538,6 +546,20 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/koala-pilot/src/permissions-routes.ts`
 - `packages/contracts/src/content/koala-reply-page.ts`
 - `packages/i18n/src/koala/data-levels.ts`
+- `packages/chat-ui/src/secondfire-reserved-images.tsx`
+- `packages/chat-ui/src/secondfire-reserved-images.test.tsx`
+- `packages/chat-ui/src/secondfire-image-consent.ts`
+- `apps/web/src/pages/shell/chat/secondfire-chat-level.tsx`
+- `apps/mobile/lib/thread/secondfire-chat-level.ts`
+- `apps/mobile/lib/thread/secondfire-side-chat-parent.ts`
+- `apps/mobile/lib/thread/secondfire-side-chat-parent.test.ts`
+- `apps/mobile/lib/thread/secondfire-chat-levels-on.ts`
+- `apps/mobile/lib/thread/secondfire-chat-levels-on.test.ts`
+- `apps/koala-pilot/renderer-build.mjs`
+- `apps/desktop/src/main/updates/secondfire-renderer-build.test.ts`
+- `packages/adapters/src/calls/secondfire-live-voice-level.ts`
+- `packages/adapters/src/calls/secondfire-live-voice-level.test.ts`
+- `packages/koala-pilot/migrations/20270301000100_secondfire_link_prompt_default/migration.sql`
 
 ### Upstream hooks
 
@@ -569,7 +591,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/db/src/account/account-export.ts` — Skips protected threads and checks each message page again before export.
 - `packages/db/src/bots/bot-previews.ts` — Drops direct chat snippets while keeping recency.
 - `packages/db/src/bots/bot-repository.ts` — Keeps Reserved text out of the roster's incoming call.
-- `packages/db/src/index.ts` — Exposes the thread marker lookup and call text guards for server queries.
+- `packages/db/src/index.ts` — Exposes the thread marker lookup, call text guards and the chat change topic for server queries.
 - `packages/db/src/spaces/groups.ts` — Clears the newest-message preview in group details and edits.
 - `packages/db/src/threads/preview-messages.ts` — Suppresses protected snippets in group, bot and external conversation listings.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
@@ -583,10 +605,21 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/tools/run-tools.ts` — Checks the level before preparing or calling an external tool.
 - `packages/adapters/src/runs/tools/run-tool-search.ts` — Skips external tool and public MCP directory search when the run has Reserved data, and gates public MCP directory search behind `INTEGRATIONS_CATALOG_URL`.
 - `packages/adapters/src/runs/tools/run-tool-review.ts` — Carries the source message into the decision review's authorization and audit.
-- `packages/adapters/src/runs/turn/run-auto-review.ts` — Wraps decision-model HTTP calls with the Koala model policy.
+- `packages/adapters/src/runs/turn/run-auto-review.ts` — Wraps decision-model HTTP calls with the Secondfire model policy.
 - `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Passes the secret-redaction services to the memory-retention job.
 - `packages/adapters/src/runtime/context/history-compaction.ts` — Excludes external memory from the protected summary.
 - `packages/db/src/database/row-security.ts` — Applies the expected RLS context to attempts.
+- `apps/web/src/pages/Shell.tsx`, `apps/web/src/pages/shell/side-chat/side-chat-panel.tsx` and `apps/mobile/components/thread/thread-screen.tsx` — Keep web images waiting for a tap and ask before every external link in a Reserved chat or side chat, or while its level is not confirmed by the server.
+- `apps/mobile/lib/thread/thread-sync.ts` — Shares the open chat's request context for the level read.
+- `apps/api/src/routes/threads.ts` and `packages/contracts/src/threads/threads-rpc.ts` — Send the chat's level with the thread head.
+- `packages/chat-ui/src/markdown.ts`, `packages/chat-ui/src/markdown.web.tsx`, `packages/chat-ui/src/native/images.tsx`, `packages/chat-ui/src/native/native-markdown.tsx`, `apps/web/src/pages/shell/chat/products-block.tsx` and `apps/mobile/components/thread/products-block.tsx` — Count an image tap in a Reserved chat for that chat only.
+- `packages/core/src/messages/remote-images.ts`, `packages/core/src/messages/remote-images.test.ts`, `apps/web/src/lib/preferences/remote-images-preference.ts`, `apps/web/src/vite-env.d.ts` and `apps/mobile/lib/preferences/remote-images-preference.ts` — Read the installation's default for web images in chats when the reader made no choice.
+- `apps/mobile/eas.json`, `apps/desktop/package.json` and `.github/workflows/release-desktop.yml` — Give EAS builds the preset's image default and build the desktop renderer with the preset's image default.
+- `apps/mobile/lib/api/api-live.ts` — Tells a thread subscriber when the server has opened the stream.
+- `apps/web/src/pages/settings/PeerMessagesOverlay.tsx` and `apps/mobile/app/peer-chat.tsx` — Keep messages between bots guarded, since they come without their chat's level.
+- `apps/api/src/threads/thread-snapshot.ts` — Sends a chat whose level could not be read as Reserved, in the snapshot and the head.
+- `packages/adapters/src/calls/live-voice-bridge.ts` and `apps/api/src/calls/app-live-voice.ts` — Pass call audio through the level check, for voice and screen calls, with the server's connection state.
+- `packages/adapters/src/mcp/mcp-connector.ts` and `packages/adapters/src/mcp/mcp-connector.test.ts` — Check the bot's server again on every attempt to read an interactive card.
 
 For calls and synthesis, see also Voice and dictation.
 
@@ -1113,6 +1146,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `packages/adapters/src/cli-models/personal-cli-connections.test.ts` — Expects the Koala Antigravity sign-in command.
 - `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.test.ts` — Expects the Koala Antigravity profile directory.
 - `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.test.ts` — Expects the Koala Kimi profile directory and agent description.
+- `docs/bot-api.md`, `apps/cli/README.md`, `apps/www/src/agent-integration.ts` and `server.json` — Name Secondfire and use the Secondfire address in the API guide, the CLI readme and the MCP server card. The MCP and CLI guides stay as upstream wrote them: the site publishes them through the same name rewrite as the other guides.
 
 ## `memory` — Notes and memory
 
@@ -1720,7 +1754,7 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the queue on the queue's signal from the Shell's notification stream.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the "While the bot is working" setting under Preferences.
 - `apps/web/src/pages/shell/chat/use-thread-sync.ts` — Re-reads the queue when the chat on screen, a bot's or a group's, is cleared. A head check that answers after the chat was left returns at once: it touches neither the computer state nor the side data of the chat open now.
-- `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows the queue above the composer, for the thread the composer shows, and routes the composer's send through it.
+- `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows the queue above the composer, for the thread the composer shows, and routes the composer's send through it after a `/btw` question. A side chat sends directly.
 - `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Sends a plain message through the queue's route instead of `threads.send`, and shows it in the chat at once only when the bot is idle and nothing waits.
 - `packages/contracts/src/index.ts` — Exports the queue's API and the code of a queued send refused for a waiting question.
 - `packages/contracts/src/spaces/space.ts` — Declares the content-free signal that a person's queue changed.
@@ -1762,7 +1796,7 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 ### Upstream hooks
 
 - `apps/api/src/routes/memory.ts` — Signals a scratchpad change after a note is created, updated, or removed.
-- `apps/mobile/components/bots/bot-context-cards.tsx` — Hides the machine line when a note is shown.
+- `apps/mobile/components/bots/bot-context-cards.tsx` — Hides the machine line before the expandable note is built.
 - `apps/mobile/components/thread/thread-composer-dock.tsx` — Leaves the bottom safe area to the footer while it is visible.
 - `apps/mobile/components/thread/thread-screen.tsx` — Passes the account capability so guests skip the work read and see no cached status. Places the status below the dock, includes its height for overlays, preserves the native list origin and leaves bottom spacing to the call controls during a call.
 - `apps/mobile/lib/api/roster-signals.ts` — Re-reads the scratchpad when its signal arrives.
@@ -1772,7 +1806,7 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 - `apps/web/src/pages/shell/chat/chat-column.tsx` — Renders the status after the composer and confines search to the chat width.
 - `apps/web/src/pages/shell/chat/chat-find-bar.tsx` — Allows a long match count to wrap beside the search input.
 - `apps/web/src/pages/shell/chat/transcript.tsx` — Runs its alignment through `useKoalaAlignedTranscript`, which reuses the existing scroll and reply anchors when the footer changes the available height.
-- `apps/web/src/pages/space/ScratchpadSection.tsx` — Hides the machine line when a note is shown.
+- `apps/web/src/pages/space/ScratchpadSection.tsx` — Hides the machine line before the expandable note is built.
 - `packages/adapter-kit/src/agent-runtime.ts` — Lets a turn ask whether open work should continue.
 - `packages/adapters/src/messaging/bot-messages.test.ts` — Covers that wake and the reopened note.
 - `packages/adapters/src/messaging/bot-messages.ts` — A result for this bot's own request continues the work and reopens a note waiting on the sender.
@@ -1823,7 +1857,8 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `apps/www/vercel.json`                                                               | `brand`                 | JSON has no comments. Use the product domain for published links.                                                                                     |
 | `server.json`                                                                        | `brand`                 | JSON has no comments. Keep the MCP registry identifier.                                                                                               |
 | `apps/api/package.json`                                                              | `install`               | JSON has no comments. The server depends on the pilot package.                                                                                        |
-| `apps/desktop/package.json`                                                          | `distribution`          | JSON has no comments. Sets the packaged desktop version above 0.32.0.                                                                                 |
+| `apps/desktop/package.json`                                                          | `distribution`          | JSON has no comments. Sets the packaged desktop version above 0.32.0 and builds the renderer with the preset's image default.                         |
+| `apps/mobile/eas.json`                                                               | `data-levels`           | JSON has no comments. EAS builds get the preset's default for web images.                                                                             |
 | `apps/mobile/package.json`                                                           | `distribution`          | JSON has no comments. Expo depends on the Koala brand and assets.                                                                                     |
 | `apps/web/package.json`                                                              | `install`               | JSON has no comments. Web depends on the Koala brand and pages.                                                                                       |
 | `infra/compose/docker-compose.standalone.yml`                                        | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
@@ -1834,7 +1869,7 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `packages/testkit/package.json`                                                      | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
 | `packages/ui-web/package.json`                                                       | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
 | `pnpm-lock.yaml`                                                                     | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
-| `packages/chat-ui/package.json`                                                      | `agent-desktop`         | JSON has no comments. Exports the shared computer preview hint.                                                                                       |
+| `packages/chat-ui/package.json`                                                      | `agent-desktop`         | JSON has no comments. Exports the shared computer preview hint and the Reserved chat image rule.                                                      |
 | `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme and `./published-copy` for the site, auth emails and offline evaluation fixtures.                                          |
 | `scripts/checks/no-unreferenced-exports.baseline.json`                               | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
@@ -1976,7 +2011,7 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 - `apps/api/src/app.ts` — Loads the alias config, passes the auth policy to `createAuth`, mounts `webAliasAccessMiddleware` with a session reader for the full-access HTTP exception, passes `readPendingAliasUser` to `mountRpcRoute`, and wraps WebSocket upgrade handlers with alias refusal. The messaging webhook URL uses `publishedInboundOrigin`, the public ingress origin.
 - `apps/api/src/auth/auth-capabilities.ts` — Restricts `/api/auth/capabilities` to email/password web login on the alias.
 - `apps/api/src/auth/request-session.ts` — Binds a secondary alias session to the designated Space, binds a canonical apex session to the caller's membership, and exposes `readPendingAliasUser`. One request that reads the session twice shares that read. A stream recheck reads the session again.
-- `apps/api/src/bots/bot-avatar-file.ts` — Enforces the designated Space on a secondary alias. On the canonical apex, enforces the account allowlist, membership, and `pilotCanEnterSpace`.
+- `apps/api/src/bots/bot-avatar-file.ts` — In the shared avatar lookup, so session and listed avatar links follow the same rule, enforces the designated Space on a secondary alias. On the canonical apex, enforces the account allowlist, membership, and `pilotCanEnterSpace`.
 - `apps/api/src/content/page-app-routes.ts` — Refuses installed page-app token requests on the alias.
 - `apps/api/src/http/client-ip.ts` — Exposes `isTrustedProxy` on the client IP resolver for trusted `X-Forwarded-Host` verification.
 - `apps/api/src/http/rpc-route.ts` — Enforces the secondary-alias header Space check, procedure allowlist/denylist, pending-invite-only principal, and `stillAuthorized` for SSE streams. On the canonical apex the header selects a membership. A listed full-access account skips the member allowlist; a pending invitation does not. A stream recheck reads the session again. Denied procedures return the RPC error envelope to native and web clients.

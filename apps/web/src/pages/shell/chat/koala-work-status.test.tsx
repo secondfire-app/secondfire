@@ -11,6 +11,7 @@ import { KoalaWorkStatus } from "./koala-work-status";
 const rpcMock = vi.hoisted(() => ({
   scratchpad: { list: vi.fn() },
   threads: { pins: vi.fn(), cart: vi.fn() },
+  pages: { chatPins: vi.fn() },
 }));
 vi.mock("../../../lib/query/rpc", () => ({
   rpc: rpcMock,

@@ -10,6 +10,7 @@ import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } f
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import { remoteImageConsentKey } from "./secondfire-image-consent"; // SECONDFIRE: data-levels
 
 export type ChatMarkdownProps = {
   children: string;
@@ -359,14 +360,17 @@ export function markdownLinkSite(url: string): string | undefined {
   return urlSite(url);
 }
 
+/** Sites a reader opens without the prompt, or "all" once they turned the prompt off. */
+export type TrustedLinkSites = readonly string[] | "all";
+
 /** Whether a link shows the external-link prompt: it leaves the app to a site not trusted. */
 export function markdownLinkNeedsPrompt(
   url: string,
   appOrigin?: string | null,
-  trustedSites: readonly string[] = [],
+  trustedSites: TrustedLinkSites = [],
 ): boolean {
   const destination = externalMarkdownLink(url, appOrigin);
-  if (!destination) return false;
+  if (!destination || trustedSites === "all") return false;
   const site = markdownLinkSite(destination.href);
   return !site || !trustedSites.includes(site);
 }
@@ -411,11 +415,7 @@ export function sanitizeMarkdownImageUrl(url: string): string | undefined {
 const inlineImagePattern = /^data:image\/(?:png|gif|jpe?g|webp);base64,[a-z\d+/=]+$/i;
 const MAX_INLINE_IMAGE_URL_LENGTH = 1024 * 1024;
 
-/**
- * Markdown images in bot output never fetch on their own: an image URL can carry conversation
- * data to any host the moment a reply renders. Only embedded raster data renders at once; a
- * remote image waits for the reader's tap unless they turned on loading web images.
- */
+/** Embedded raster images need no network request, so the web image setting does not apply. */
 export function inlineMarkdownImageSrc(url: string): string | undefined {
   const value = url.trim();
   return value.length <= MAX_INLINE_IMAGE_URL_LENGTH && inlineImagePattern.test(value)
@@ -440,8 +440,8 @@ export const RemoteImagesContext = createContext(false);
 // Images the reader chose to load stay loaded for the session, even after a bubble remounts.
 const loadedRemoteImages = new Set<string>();
 
-export function remoteImageLoaded(href: string): boolean {
-  return loadedRemoteImages.has(href);
+export function remoteImageLoaded(href: string, scope = ""): boolean {
+  return loadedRemoteImages.has(remoteImageConsentKey(href, scope)); // SECONDFIRE: data-levels
 }
 
 /** The current URL only. A link that cannot open stays text, so its image is not requested. */
@@ -449,12 +449,13 @@ export function remoteImageRenders(
   href: string,
   loadRemote: boolean,
   rejectedLink: boolean,
+  scope = "", // SECONDFIRE: data-levels
 ): boolean {
-  return !rejectedLink && (loadRemote || remoteImageLoaded(href));
+  return !rejectedLink && (loadRemote || remoteImageLoaded(href, scope));
 }
 
-export function markRemoteImageLoaded(href: string): void {
-  loadedRemoteImages.add(href);
+export function markRemoteImageLoaded(href: string, scope = ""): void {
+  loadedRemoteImages.add(remoteImageConsentKey(href, scope)); // SECONDFIRE: data-levels
 }
 
 /** The origin a link's site icon is looked up by, or undefined for links that get no icon. */
@@ -645,10 +646,13 @@ export function closeUnterminatedFence(markdown: string): string {
   return openFence ? `${markdown}\n${openFence.marker.repeat(openFence.length)}` : markdown;
 }
 
-/**
- * A fence explicitly marked as plain text, such as a draft email: it wraps in the body font. Every
- * other fence, including one with no language, keeps the monospaced font and sideways scrolling.
- */
-export function isProseFence(language: string): boolean {
-  return ["text", "txt", "plaintext"].includes(language.toLowerCase());
+/** Plain-text drafts wrap, but diagrams need fixed-width columns and horizontal scrolling. */
+export function isProseFence(language: string, code: string): boolean {
+  if (!["text", "txt", "plaintext"].includes(language.toLowerCase())) return false;
+
+  let drawingLines = 0;
+  for (const line of code.split("\n")) {
+    if (/[\u2500-\u257f]|\+[-=]{2,}\+|\|.*\|/.test(line) && ++drawingLines === 2) return false;
+  }
+  return true;
 }
