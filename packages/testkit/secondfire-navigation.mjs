@@ -8,6 +8,7 @@ import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { company, office, sections, site, subject } from "./secondfire-pilot.mjs";
 
 const base = new URL("../../infra/sandboxes/computer/secondfire-freefall/", import.meta.url);
 const worker = process.argv[2];
@@ -16,20 +17,6 @@ const args = worker
   ? ["-I", "-B", "-S", `${worker}/continuous.py`]
   : ["-B", fileURLToPath(new URL("continuous.py", base))];
 const script = await readFile(new URL("navigation.js", base), "utf8");
-const site = "https://navigation.example.test";
-const company = "Example";
-const sections = ["Alpha", "Beta", "Gamma"].map((label, i) => ({
-  id: label,
-  label,
-  ref: `e${i + 1}`,
-}));
-const html = `<!doctype html>
-<style>header{position:fixed;top:0;background:white;z-index:1}a{display:inline-block;padding:10px}section{height:100vh;padding-top:40vh}</style>
-<main data-secondfire-company="Example"><header><h1>Example</h1><nav>
-<a href="#Alpha" role="menuitem">Alpha</a><a href="#Beta" role="tab">Beta</a><a href="#Gamma">Gamma</a>
-</nav></header>
-${sections.map(({ label }) => `<section id="${label}"><h2>${label}</h2></section>`).join("")}
-</main><script>window.clicks=0;document.addEventListener("click",()=>window.clicks++)</script>`;
 
 test("isolated page rejects changes and dispatches only verified section scrolls", async (t) => {
   const browser = await chromium.launch();
@@ -37,7 +24,7 @@ test("isolated page rejects changes and dispatches only verified section scrolls
   const page = await browser.newPage();
   await page.route("**/*", (route) =>
     route.request().url() === `${site}/`
-      ? route.fulfill({ contentType: "text/html", body: html })
+      ? route.fulfill({ contentType: "text/html", body: office })
       : route.abort(),
   );
   let cdp = await page.context().newCDPSession(page);
@@ -127,7 +114,17 @@ test("isolated page rejects changes and dispatches only verified section scrolls
   server.listen(0, "localhost");
   await once(server, "listening");
   t.after(() => server.close());
-  async function trial(mode, pause = false) {
+  function visibleSections() {
+    return page.locator("section h2").evaluateAll((headings) =>
+      headings
+        .filter((heading) => {
+          const { top, bottom } = heading.getBoundingClientRect();
+          return top >= 0 && bottom <= innerHeight;
+        })
+        .map((heading) => heading.textContent),
+    );
+  }
+  async function trial(mode, interrupt) {
     await reset();
     const boot = performance.now();
     const marks = [];
@@ -171,10 +168,15 @@ test("isolated page rejects changes and dispatches only verified section scrolls
             const view = await call("prepare", index);
             assert.deepEqual(await call("inspect", index), view);
             const approval = { token: view.pending.token, expiresAt: Date.now() + 10000 };
-            if (pause && index === 1) {
+            if (interrupt && index === 1) {
               // The pending token outlives the planner. Its remaining queue must not.
               child.kill("SIGKILL");
               assert.equal((await closed)[1], "SIGKILL");
+              if (interrupt === "stop") {
+                assert.equal(marks.length, 1);
+                assert.deepEqual(await visibleSections(), ["Vendite"]);
+                return;
+              }
               await cdp.detach();
               cdp = await page.context().newCDPSession(page);
               world = undefined;
@@ -203,14 +205,17 @@ test("isolated page rejects changes and dispatches only verified section scrolls
         child.kill();
       }
     }
-    assert.equal(pause, false);
+    assert.equal(interrupt, undefined);
+    assert.deepEqual(await visibleSections(), ["Posta"]);
+    assert.equal(await page.locator("#Posta h3").textContent(), subject);
     assert.equal(marks.length, 3);
     const actionMs = marks.map((mark, i) => Math.round(mark - (marks[i - 1] ?? 0)));
     t.diagnostic(
       JSON.stringify({ mode, firstMs: actionMs[0], actionMs, totalMs: Math.round(marks.at(-1)) }),
     );
   }
-  await trial("continuous", true);
+  await trial("continuous", "stop");
+  await trial("continuous", "pause");
   for (const mode of ["step", "continuous", "continuous", "step", "step", "continuous"])
     await trial(mode);
 });

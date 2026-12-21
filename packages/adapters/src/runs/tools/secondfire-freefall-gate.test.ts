@@ -466,7 +466,7 @@ function createHarness(
       attempt: { id: "attempt-1" },
       workerId: "worker-1",
       fence: 1,
-      bot: { id: botId, name: botId === "bot-1" ? "Ada" : "Bruno" },
+      bot: { id: botId, name: botId === "bot-1" ? "Contabilità" : "Vendite" },
       thread: { id: "thread-1", groupId: null },
       replyMode: "chat",
       secrets: [],
@@ -862,7 +862,7 @@ describe("Managed Freefall on the user's own computer", () => {
         ...owner,
         deviceId,
         runId: "run-1",
-        botName: "Ada",
+        botName: "Contabilità",
         site: "https://records.example.test",
         company: "Officina Luna",
         method: "screenFreefall",
@@ -1091,7 +1091,7 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.mocks.browserSnapshot).toHaveBeenCalledOnce();
   });
 
-  const sections = ["Alpha", "Beta", "Gamma"].map((label) => ({ id: label, label }));
+  const sections = ["Vendite", "Acquisti", "Posta"].map((label) => ({ id: label, label }));
   const navigation = { continuous: true, path: "/review", sections };
   const page = {
     url: target.site + navigation.path,
@@ -1118,7 +1118,7 @@ describe("Managed Freefall browser sessions", () => {
     const view = await applyTool(h.ctx, "browser_snapshot", {}, "look");
     expect(JSON.stringify(view)).not.toContain("Hidden");
     expect(view).toMatchObject({
-      details: { elements: page.elements, tree: expect.stringContaining("Alpha") },
+      details: { elements: page.elements, tree: expect.stringContaining("Vendite") },
     });
     expect(h.ctx.state.freefallTopLevelRefs?.has("e4")).toBe(false);
     for (const url of [
@@ -1215,9 +1215,9 @@ describe("Managed Freefall browser sessions", () => {
       ]);
       expect(isApprovalPausedResult(paused)).toBe(true);
       expect(h.actions.map((row) => [row.label, row.permission])).toEqual([
-        ["Alpha", "preview"],
-        ["Alpha", "grant"],
-        ["Beta", "preview"],
+        ["Vendite", "preview"],
+        ["Vendite", "grant"],
+        ["Acquisti", "preview"],
       ]);
       expect(h.pausedMessages).toHaveLength(1);
       const effect = [...h.effects.values()].at(-1)!;
@@ -1243,7 +1243,7 @@ describe("Managed Freefall browser sessions", () => {
       if (change === "allow") {
         expect(resumed).toMatchObject({ ok: true, verified: true, completed: 1 });
         expect(h.actions.at(-1)).toMatchObject({
-          label: "Beta",
+          label: "Acquisti",
           permission: "once",
           navigation: h.actions[2]!.navigation,
         });
@@ -1861,7 +1861,7 @@ describe("Managed Freefall browser sessions", () => {
       state: "running",
       controlHolder: "bot",
       controlBotId: null,
-      busyBotName: "Ada",
+      busyBotName: "Contabilità",
       takeoverRequested: false,
       screenWidth: 1024,
       screenHeight: 768,
