@@ -260,7 +260,8 @@ export async function saveStandingApproval(
   target: Pick<ApprovalRuleInput, "matchKind" | "matchValue">,
 ) {
   const anySite = target.matchKind === "site" && target.matchValue === ANY_SITE_RULE_VALUE;
-  await saveApprovalRule(
+  // SECONDFIRE: command-lab
+  return saveApprovalRule(
     tx,
     scope,
     { effect: "always_allow", ...target },

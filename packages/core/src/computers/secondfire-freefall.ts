@@ -51,8 +51,16 @@ const MAX_TITLE_CHARS = 500;
 const SHORT_PREVIEW_CHARS = 40;
 const SHORT_CMD_CHARS = 60;
 
-export function isFreefallEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+export function isFreefallEnabled(env?: NodeJS.ProcessEnv): boolean {
   return isSecondfirePilot(env) && readSecondfireEnv("COMPUTER_LAB", env) === "1";
+}
+
+// These actions require fresh consent throughout the installation, even on ordinary bots.
+export function freefallOnceOnly(name: string): boolean {
+  return (
+    isFreefallEnabled() &&
+    ["send_email", "secret_request", "forget_secret", "paid_request"].includes(name)
+  );
 }
 
 function parseWatchInput(value: unknown): RoutineWatch | undefined {

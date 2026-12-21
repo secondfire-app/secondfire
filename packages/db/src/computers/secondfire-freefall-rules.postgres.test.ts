@@ -6,6 +6,7 @@ import {
   listApprovalRules,
   OrganizationApprovalError,
   removeApprovalRule,
+  saveApprovalRule,
 } from "../bots/approval-settings.js";
 import { createDb } from "../database/client.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
@@ -13,6 +14,7 @@ import { answerRunInput } from "../threads/thread-ask.js";
 import { isPrivateComputer, unassignedComputer } from "./secondfire-freefall-access.js";
 import {
   answerKind,
+  freefallAccountRuleApplies,
   hasFreefallAllowRule,
   listFreefallAllowRules,
   removeFreefallAllowRule,
@@ -295,6 +297,86 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       const rule = { ...scope, site, actionKind: "browser_act" as const };
       expect(await hasFreefallAllowRule(db.prisma, rule)).toBe(true);
       await removeFreefallAllowRule(db.prisma, rule);
+    });
+  });
+
+  async function ordinaryCard(kind: string) {
+    const { card, scope, answer } = await proposal("allow", "legacy");
+    vi.stubEnv("SECONDFIRE_FREEFALL_TARGETS", "");
+    await runAsSystem("prepare an ordinary tool approval", async () => {
+      await db.prisma.externalEffect.update({
+        where: { id: card.approvalEffectId },
+        data: {
+          kind,
+          request: kind === "shell" ? { command: "ls" } : { url: "https://example.test/" },
+        },
+      });
+      await db.prisma.message.update({
+        where: { id: card.messageId },
+        data: {
+          blocks: [
+            {
+              kind: "ask",
+              approvalEffectId: card.approvalEffectId,
+              text: kind,
+              status: "pending",
+              actions: [
+                { id: "allow", label: "Allow" },
+                { id: "always", label: "Always allow" },
+                { id: "deny", label: "Stop" },
+              ],
+            },
+          ],
+        },
+      });
+    });
+    return { scope, answer };
+  }
+
+  it("binds an ordinary account approval to its original bot and space until revoked", async () => {
+    const { scope, answer } = await ordinaryCard("shell");
+    expect(await answer("always")).toBe(true);
+    const [saved] = await runAsTenant(scope, () => listApprovalRules(db.prisma, scope));
+    const shell = { effect: "always_allow", matchKind: "tool", matchValue: "shell" } as const;
+    expect(saved).toMatchObject(shell);
+    const rules = [{ ...shell, id: saved!.id }];
+    const applies = (owner: Parameters<typeof freefallAccountRuleApplies>[1] = scope) =>
+      freefallAccountRuleApplies(db.prisma, owner, "shell", rules);
+    await runAsTenant(scope, async () => {
+      expect(await applies()).toBe(true);
+      expect(await applies({ ...scope, botId: bot2 })).toBe(false);
+      expect(await applies({ ...scope, spaceId: space2 })).toBe(false);
+      expect(await applies({ ...scope, userId: userB })).toBe(false);
+      expect(await freefallAccountRuleApplies(db.prisma, scope, "write_file", rules)).toBe(false);
+    });
+    // The original scope in the query must not bypass the tenant on the connection.
+    expect(await runAsTenant({ spaceId: space1, userId: userB }, () => applies())).toBe(false);
+    expect(await runAsTenant({ spaceId: space2, userId: userA }, () => applies())).toBe(false);
+    await runAsTenant(scope, async () => {
+      await removeApprovalRule(db.prisma, scope, saved!.id);
+      expect(await applies()).toBe(false);
+      const reset = await db.prisma.$transaction((tx) => saveApprovalRule(tx, scope, shell));
+      const replacement = { ...shell, id: reset.id };
+      expect(await freefallAccountRuleApplies(db.prisma, scope, "shell", [replacement])).toBe(
+        false,
+      );
+      await removeApprovalRule(db.prisma, scope, reset.id);
+    });
+  });
+
+  it("rejects a stale permanent payment answer and sensitive tool settings across the installation", async () => {
+    const { scope, answer } = await ordinaryCard("paid_request");
+    expect(await answer("always")).toBe(false);
+    expect(await answer("allow")).toBe(true);
+    await runAsTenant(scope, async () => {
+      for (const matchValue of ["send_email", "secret_request", "forget_secret", "paid_request"]) {
+        await expect(
+          db.prisma.$transaction((tx) =>
+            saveApprovalRule(tx, scope, { effect: "always_allow", matchKind: "tool", matchValue }),
+          ),
+        ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      }
+      expect(await listApprovalRules(db.prisma, scope)).toEqual([]);
     });
   });
 

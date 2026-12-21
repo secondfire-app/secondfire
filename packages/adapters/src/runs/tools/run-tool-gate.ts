@@ -10,7 +10,7 @@ import {
   connectorToolApprovalIdentity,
   connectorToolRequiresApproval,
   decisiveActionApprovalRules,
-  // SECONDFIRE: command-lab
+  freefallOnceOnly, // SECONDFIRE: command-lab
   outboundSiteGate,
   outsideRunToolRequiresApproval,
   ownComputerActionNeedsReview,
@@ -408,7 +408,7 @@ export async function gateToolCall(
         ? { ...resolvedRules, source: "default" as const }
         : resolvedRules;
   // SECONDFIRE: command-lab
-  const freefallOnce = freefallGate.freefallOnceOnly(run, name);
+  const freefallOnce = freefallOnceOnly(name);
   const freefallState = await freefallGate.forRequest(
     ctx,
     request,

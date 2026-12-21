@@ -4,13 +4,16 @@ import { FreefallPlanSchema, matchesFreefallCard } from "@rakazo/contracts";
 import {
   ClientError,
   freefallCompany,
+  freefallOnceOnly,
   isApprovalAskBlock,
   isFreefallEnabled,
   isRecord,
 } from "@rakazo/core";
+import { saveStandingApproval } from "../../bots/approval-settings.js";
 import { enrollment, isPrivateComputer } from "../../computers/secondfire-freefall-access.js";
 import {
   answerKind,
+  rememberFreefallOrigin,
   saveFreefallAllowRule,
   validEngineAnswer,
 } from "../../computers/secondfire-freefall-rules.js";
@@ -55,6 +58,7 @@ export function forAnswer(
     },
     async valid(effect: Effect) {
       if (answer === "deny") return true;
+      if (answer === "always" && freefallOnceOnly(effect.kind)) return false;
       if (always && run.userId !== userId) return false;
       const { request } = effect;
       if (isRecord(request) && "freefallEngine" in request) {
@@ -81,6 +85,13 @@ export function forAnswer(
       } else if (card.engineExpiresAt) return false;
       if (always) actionKind = await answerKind(tx, run, effect, card.site);
       return true;
+    },
+    async saveStanding(
+      target: Parameters<typeof saveStandingApproval>[2],
+      batch: Prisma.JsonValue,
+    ) {
+      const rule = await saveStandingApproval(tx, owner, target);
+      if (!batch) await rememberFreefallOrigin(tx, run, rule);
     },
     // Only the transaction that won the answer and effect claims can grant access.
     async save(effect: Effect) {

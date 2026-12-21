@@ -21,6 +21,7 @@ import {
 } from "@rakazo/core";
 import {
   freefallAccess,
+  freefallAccountRuleApplies,
   freefallChannelThread,
   freefallRuleDecision,
   freefallStandingRun,
@@ -114,11 +115,9 @@ export async function forRequest(
     result.active &&
     result.allowAlways &&
     !result.site &&
+    account.decision === "allow" &&
     account.source === "always_allow" &&
-    account.matchingRules.some(
-      (rule) =>
-        rule.effect === "always_allow" && rule.matchKind === "tool" && rule.matchValue === name,
-    )
+    (await freefallAccountRuleApplies(ctx.deps.prisma, ctx.run, name, account.matchingRules))
   )
     return { active: false, matched: true };
   if (!engine) return result;
@@ -141,13 +140,6 @@ export function runManagedClick(ctx: RunContext, call: ToolCall, computer: Compu
       return 0;
     return policy.deadline ?? Number.MAX_SAFE_INTEGER;
   });
-}
-
-export function freefallOnceOnly(run: RunContext["run"], name: string): boolean {
-  return (
-    ["send_email", "secret_request", "forget_secret", "paid_request"].includes(name) &&
-    freefallAccess.enabledForBot(run)
-  );
 }
 
 /** Apply a standing rule only in owner runs, within the scope shown on the card. */

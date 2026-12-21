@@ -1,5 +1,6 @@
 import type { SecondfireFreefallActionKind, SecondfireFreefallAllowRule } from "@rakazo/contracts";
 import { SecondfireFreefallActionKindSchema } from "@rakazo/contracts";
+import type { ActionApprovalRule } from "@rakazo/core";
 import {
   ClientError,
   freefallBrowserAction,
@@ -8,6 +9,7 @@ import {
   freefallStandingActionKind,
   freefallUserRun,
   isRecord,
+  isSecondfirePilot,
 } from "@rakazo/core";
 import { GUEST_ROLE } from "../billing/billing.js";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
@@ -117,6 +119,49 @@ export async function freefallStandingRun(
   // The queued task keeps the original boundary even if the watch was edited.
   const task = current.task;
   return task.routinePromptSnapshot || task.routinePromptLength === task.prompt.length;
+}
+
+// A settings edit has no bot. Only a verified owner approval in a private run
+// can bind the account rule to that bot, in the same transaction as the save.
+export async function rememberFreefallOrigin(
+  tx: Prisma.TransactionClient,
+  run: StandingRun,
+  rule: { id: string; userId?: string; effect: string; matchKind: string; matchValue: string },
+) {
+  if (
+    !isSecondfirePilot() ||
+    rule.userId !== run.userId ||
+    rule.effect !== "always_allow" ||
+    rule.matchKind !== "tool" ||
+    freefallBrowserAction(rule.matchValue) ||
+    !SecondfireFreefallActionKindSchema.safeParse(rule.matchValue).success ||
+    !(await freefallStandingRun(tx, run)) ||
+    (await freefallChannelThread(tx, run.threadId))
+  )
+    return;
+  await tx.$executeRaw`
+    INSERT INTO secondfire_freefall_rule_origins (space_id, user_id, bot_id, rule_id)
+    VALUES (${run.spaceId}, ${run.userId}, ${run.botId}, ${rule.id})
+    ON CONFLICT DO NOTHING
+  `;
+}
+
+export async function freefallAccountRuleApplies(
+  db: Pick<Prisma.TransactionClient, "$queryRaw">,
+  scope: { spaceId: string; userId: string; botId: string },
+  name: string,
+  rules: ActionApprovalRule[],
+) {
+  const rule = rules.find(
+    (r) => r.effect === "always_allow" && r.matchKind === "tool" && r.matchValue === name,
+  );
+  if (!rule || !("id" in rule) || typeof rule.id !== "string") return false;
+  const rows = await db.$queryRaw<{ found: number }[]>`
+    SELECT 1 AS found FROM secondfire_freefall_rule_origins
+    WHERE rule_id = ${rule.id} AND space_id = ${scope.spaceId}
+      AND user_id = ${scope.userId} AND bot_id = ${scope.botId}
+  `;
+  return rows.length > 0;
 }
 
 export async function answerKind(

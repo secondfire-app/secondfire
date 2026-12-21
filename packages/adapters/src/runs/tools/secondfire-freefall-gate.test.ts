@@ -82,6 +82,7 @@ function createHarness(
     reservedPeer?: boolean;
     approvalMode?: "ask" | "auto" | "never";
     approvalRules?: ActionApprovalRule[];
+    accountOrigin?: { botId: string; spaceId: string };
     autoReview?: ReturnType<typeof vi.fn>;
     allowPermanentApprovals?: boolean;
     ownerStartedRun?: boolean;
@@ -191,6 +192,12 @@ function createHarness(
           return temporary.has(values.join("|"))
             ? [{ expires_at: new Date(Date.now() + 45_000) }]
             : [];
+        if (sql.includes("secondfire_freefall_rule_origins")) {
+          const origin = options.accountOrigin;
+          return origin && values.includes(origin.spaceId) && values.includes(origin.botId)
+            ? [{ found: 1 }]
+            : [];
+        }
         if (sql.includes("secondfire_freefall_allow_rules")) {
           const key = values.slice(0, 5).map(String).join(":");
           return freefallRules.has(key) ? [{ found: 1 }] : [];
@@ -2384,6 +2391,7 @@ describe("Freefall real-bot computer action proposals", () => {
         freefall: true,
         approvalMode: "auto",
         approvalRules: [shellRule],
+        accountOrigin: { spaceId: "space-1", botId: "bot-1" },
         autoReview,
       });
       const ctx = h.makeCtx();
@@ -2394,6 +2402,49 @@ describe("Freefall real-bot computer action proposals", () => {
       expect(autoReview).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    { spaceId: "space-1", botId: "bot-2" },
+    { spaceId: "space-2", botId: "bot-1" },
+    undefined,
+  ])(
+    "keeps the proposal for a shell rule with a different or unknown origin %j",
+    async (accountOrigin) => {
+      const h = createHarness({
+        freefall: true,
+        approvalMode: "never",
+        approvalRules: [shellRule],
+        accountOrigin,
+      });
+      await applyTool(h.makeCtx(), "shell", { command: "echo hi" }, "shell");
+      expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+      expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+        computerProposal: true,
+        actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
+      });
+    },
+  );
+
+  it.each([
+    ["send_email", { to: "recipient@example.test", subject: "Test", body: "Body" }],
+    ["secret_request", { name: "test" }],
+    ["forget_secret", { name: "test" }],
+    ["paid_request", { url: "https://example.test/" }],
+  ] as const)("asks once for %s on an unselected bot despite a saved allow", async (name, args) => {
+    const h = createHarness({
+      freefall: true,
+      approvalMode: "never",
+      approvalRules: [{ ...shellRule, matchValue: name }],
+    });
+    delete process.env.SECONDFIRE_FREEFALL_BOTS;
+    const ctx = h.makeCtx();
+    const request = await resolveToolRequest(ctx, name, args, "sensitive");
+    if ("error" in request) throw new Error(request.error);
+    await gateToolCall(ctx, request, undefined);
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      actions: [{ id: "allow" }, { id: "deny" }],
+    });
+  });
 
   it("offers and applies a bot rule on the owner's scheduled run", async () => {
     const h = createHarness();
@@ -2418,6 +2469,7 @@ describe("Freefall real-bot computer action proposals", () => {
         approvalMode: "never",
         allowPermanentApprovals: reason !== "disabled",
         approvalRules: [{ ...shellRule, matchValue: tool }],
+        accountOrigin: { spaceId: "space-1", botId: "bot-1" },
         ownerStartedRun: reason !== "webhook",
         channelPost: reason === "channel",
       });
