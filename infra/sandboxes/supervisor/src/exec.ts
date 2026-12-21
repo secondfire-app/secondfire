@@ -27,6 +27,7 @@ interface ContainerCommandOptions {
   stdin?: string;
   /** Live output, including the timeout note. A pending callback holds the Docker reader. */
   onOutput?: (chunk: DockerStreamChunk) => void | Promise<void>;
+  onStdin?: (stdin: NodeJS.WritableStream) => void; // SECONDFIRE: freefall-engine
 }
 
 export async function runContainerCommand(
@@ -72,6 +73,7 @@ async function execContainerCommand(
   options.signal?.throwIfAborted();
   const stream = await exec.start({ hijack: true, stdin: Boolean(options.signal) });
   if (options.stdin !== undefined) stream.write(options.stdin);
+  options.onStdin?.(stream); // SECONDFIRE: freefall-engine
   const { onOutput, signal } = options;
   const onAbort = () => stream.destroy();
   signal?.addEventListener("abort", onAbort, { once: true });

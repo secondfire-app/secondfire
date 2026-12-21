@@ -1,8 +1,7 @@
-import { createHash } from "node:crypto";
-import { Duplex, Readable } from "node:stream";
+import { Duplex, PassThrough, Writable } from "node:stream";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 import type { Mock } from "vitest";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import type { supervisorApp } from "../index.js";
 
 export async function verifyEngineRoute(
@@ -42,11 +41,9 @@ export async function verifyEngineRoute(
   expect(mock.exec).not.toHaveBeenCalled();
   expect(await (await send(request, "run:2")).json()).toMatchObject({ ok: true });
   const command: string[] = mock.exec.mock.calls.at(-1)?.[0].Cmd;
-  expect(command.slice(-2)).toEqual(["/opt/secondfire-freefall/page-browser", "freefall"]);
-  // The helper refuses every click once Stop marks this lease.
-  expect(mock.exec.mock.calls.at(-1)?.[0].Env).toContain(
-    `SECONDFIRE_FREEFALL_STOP_KEY=${createHash("sha256").update("run:2").digest("hex")}`,
-  );
+  expect(command.slice(-2)).toEqual(["/opt/secondfire-freefall/page-browser", "freefall-gated"]);
+  // The helper reads stdin itself: each click's go arrives there.
+  expect(mock.exec.mock.calls.at(-1)?.[0].Env).not.toContain("RAKAZO_BROWSER_WATCH_STDIN=1");
   expect(command.join(" ")).not.toContain(request.label);
   expect(JSON.parse(mock.stdin.at(-1)!)).toEqual(request);
   mock.exec.mockClear();
@@ -103,44 +100,166 @@ export async function verifyEngineRoute(
     error: "freefall_stopped",
   });
   expect(mock.exec).toHaveBeenCalledTimes(1);
-  expect(mock.exec.mock.calls[0]?.[0].Cmd).toContain("freefall");
+  expect(mock.exec.mock.calls[0]?.[0].Cmd).toContain("freefall-gated");
 }
 
-// Stop reaches the computer without a live screen and writes its marker as root.
-export async function verifyStopRoute(
-  app: typeof supervisorApp,
-  mock: { exec: Mock; inspect: Mock; stdin: string[] },
-) {
-  const key = createHash("sha256").update("run:2").digest("hex");
-  const send = (body: object, home = "home") =>
-    app.request("/computers/engine/freefall", {
+type Docker = { exec: Mock; inspect: Mock; stdin: string[] };
+const PAGE = "/opt/secondfire-freefall/page-browser";
+
+function frame(text: string, stream: 1 | 2) {
+  const payload = Buffer.from(text);
+  const header = Buffer.alloc(8);
+  header[0] = stream;
+  header.writeUInt32BE(payload.length, 4);
+  return Buffer.concat([header, payload]);
+}
+
+/** Commands the test drives: it writes their output and reads what the supervisor sends in. */
+function commands(mock: Docker) {
+  const queue: Array<{ match: string; exec: object }> = [];
+  const base = mock.exec.getMockImplementation();
+  mock.exec.mockImplementation(async (options: { Cmd: string[] }) => {
+    const index = queue.findIndex((item) => options.Cmd.includes(item.match));
+    if (index < 0) return base?.(options);
+    return queue.splice(index, 1)[0]!.exec;
+  });
+  return (match: string) => {
+    const output = new PassThrough();
+    const input: string[] = [];
+    const stream = Duplex.from({
+      readable: output,
+      writable: new Writable({
+        write(chunk, _encoding, callback) {
+          input.push(String(chunk));
+          callback();
+        },
+      }),
+    });
+    queue.push({
+      match,
+      exec: { start: async () => stream, inspect: async () => ({ ExitCode: 0 }) },
+    });
+    return {
+      input,
+      stream,
+      press: () => output.write(frame("\nSECONDFIRE-FREEFALL-PRESS\n", 2)),
+      finish: (stdout: string) => output.end(frame(stdout, 1)),
+    };
+  };
+}
+
+// Stop lives in the supervisor: it refuses the run's next command, withholds the go for a
+// click still waiting, and reports one already sent until it ends.
+export async function verifyPilotStop(app: typeof supervisorApp, mock: Docker) {
+  const identity = await mock.inspect();
+  mock.inspect.mockResolvedValue({ ...identity, State: { Running: true, StartedAt: "boot" } });
+  const command = commands(mock);
+  const call = (
+    computer: string,
+    route: string,
+    lease: string,
+    body: object,
+    extra: Record<string, string> = {},
+  ) =>
+    app.request(`/computers/${computer}/${route}`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${resolveSupervisorToken(process.env)}`,
         "content-type": "application/json",
-        "x-rakazo-bot-id": home,
+        "x-rakazo-bot-id": extra.bot ?? "home",
         "x-rakazo-space-id": "space",
-        "x-rakazo-screen-lease-id": "run:2",
+        "x-rakazo-screen-id": "first",
+        "x-rakazo-screen-lease-id": lease,
+        ...extra,
       },
       body: JSON.stringify(body),
     });
-  const reply = (stdout: string) => ({
-    start: async () => Duplex.from({ readable: Readable.from([Buffer.from(stdout)]) }),
-    inspect: async () => ({ ExitCode: 0 }),
-  });
-  const stopped = { ok: true, stopped: true, started: true };
-  mock.exec.mockResolvedValueOnce(reply(JSON.stringify(stopped)));
-  expect(await (await send({ command: "freefall_stop" })).json()).toEqual(stopped);
-  expect(mock.exec.mock.calls.at(-1)?.[0]).toMatchObject({
-    Cmd: ["/usr/bin/python3", "-I", "-B", "-S", "/opt/secondfire-freefall/stop.py", key],
-    User: "0:0",
-    Env: ["LD_PRELOAD="],
-  });
-  mock.exec.mockResolvedValueOnce(reply('{"ok": true, "stopped": true}'));
-  expect(await (await send({ command: "freefall_stop" })).json()).toEqual({ ok: false });
-  mock.exec.mockClear();
-  expect(await (await send({ command: "freefall_stop" }, "foreign-home")).json()).toEqual({
+  const stop = async (computer: string, lease: string, settleMs?: number, bot = "home") =>
+    (await (
+      await call(computer, "freefall", lease, { command: "freefall_stop", settleMs }, { bot })
+    ).json()) as Record<string, unknown>;
+  const click = {
+    command: "freefall",
+    permission: "once",
+    site: "https://records.example.test",
+    company: "Officina Luna",
+    label: "Apri scheda D14",
+    ref: "e12",
+    proposal: {
+      record: "D14",
+      verdict: "confirm",
+      fingerprint: "a".repeat(64),
+      expiresAt: Date.now() + 60_000,
+    },
+  };
+
+  // Stop while the helper still reviews the page: the click never gets its go.
+  const waiting = command(PAGE);
+  const refused = call("stop-waiting", "freefall", "waiting-run:1", click);
+  await vi.waitFor(() => expect(waiting.input).toHaveLength(1));
+  const first = await stop("stop-waiting", "waiting-run:1");
+  expect(first).toMatchObject({ ok: true, stopped: true, started: false, pending: 0 });
+  waiting.press();
+  expect(await (await refused).json()).toEqual({
     ok: false,
+    stopped: true,
+    uncertain: false,
+    error: "freefall_stopped",
   });
+  expect(waiting.input).not.toContain("go\n");
+  expect(waiting.stream.destroyed).toBe(true);
+
+  // Stop during a click: reported as started, and settled once the helper has ended.
+  const pressing = command(PAGE);
+  const interrupted = call("stop-pressing", "freefall", "pressing-run:1", click);
+  await vi.waitFor(() => expect(pressing.input).toHaveLength(1));
+  pressing.press();
+  await vi.waitFor(() => expect(pressing.input).toContain("go\n"));
+  expect(await stop("stop-pressing", "pressing-run:1")).toMatchObject({ started: true });
+  expect(await (await interrupted).json()).toMatchObject({ ok: false, uncertain: true });
+  expect(await stop("stop-pressing", "pressing-run:1", 1_000)).toEqual({
+    ...first,
+    started: true,
+    pending: 0,
+  });
+
+  // Every later request of the stopped run is refused before it reaches the computer.
+  mock.exec.mockClear();
+  const act = { command: "act", actions: [{ kind: "click", ref: "e1" }] };
+  for (const [route, body] of [
+    ["browser", act],
+    ["exec", { argv: ["/bin/true"] }],
+    ["actions", { actions: [{ kind: "key", key: "Return" }] }],
+    ["freefall", click],
+  ] as const) {
+    const reply = await call("stop-pressing", route, "pressing-run:1", body);
+    expect(await reply.json()).toMatchObject({ stopped: true });
+  }
   expect(mock.exec).not.toHaveBeenCalled();
+  // Stop's own teardown still reaches it, and so does the next run.
+  const teardown = await call(
+    "stop-pressing",
+    "exec",
+    "pressing-run:1",
+    { argv: ["/bin/true"] },
+    { "x-rakazo-cancel-run-work": "1" },
+  );
+  expect(teardown.status).toBe(200);
+  await teardown.text();
+  const next = await call("stop-pressing", "browser", "next-run:2", { command: "snapshot" });
+  expect(await next.json()).toMatchObject({ ok: true });
+
+  // A command still running counts as pending until it ends, even after its caller left.
+  const running = command("exec-fixture");
+  const streamed = await call("stop-exec", "exec", "exec-run:1", { argv: ["exec-fixture"] });
+  await streamed.body?.cancel();
+  expect(await stop("stop-exec", "exec-run:1")).toMatchObject({ started: true, pending: 1 });
+  const settling = stop("stop-exec", "exec-run:1", 2_000);
+  running.finish("");
+  expect(await settling).toMatchObject({ started: true, pending: 0 });
+
+  // Another bot cannot stop this run, and its attempt closes nothing.
+  expect(await stop("stop-foreign", "foreign-run:1", 0, "foreign-home")).toEqual({ ok: false });
+  const own = await call("stop-foreign", "browser", "foreign-run:1", { command: "snapshot" });
+  expect(await own.json()).toMatchObject({ ok: true });
 }

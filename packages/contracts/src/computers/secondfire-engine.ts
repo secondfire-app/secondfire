@@ -320,12 +320,19 @@ export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
   );
 
 // Stop names no target: it must reach the computer even after the enrollment changed.
-export const FreefallStopCommandSchema = z.strictObject({ command: z.literal("freefall_stop") });
-// `started`: a click was under way when Stop arrived, so it may have reached the page.
+// `settleMs`: how long to wait for commands already sent to end.
+export const FreefallStopCommandSchema = z.strictObject({
+  command: z.literal("freefall_stop"),
+  settleMs: z.number().int().min(0).max(5_000).optional(),
+});
+// `started`: a command had reached the computer when Stop arrived. `pending`: still
+// running. `boot`: the supervisor process, which forgets every Stop when it restarts.
 export const FreefallStopReplySchema = z.strictObject({
   ok: z.literal(true),
   stopped: z.literal(true),
   started: z.boolean(),
+  pending: z.number().int().min(0),
+  boot: z.string().min(1),
 });
 export const PilotStopSchema = z.strictObject({
   state: z.enum(["stopped", "unconfirmed"]),

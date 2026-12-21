@@ -1,13 +1,13 @@
-import { createHash } from "node:crypto";
-import {
-  FreefallBrowserCommandSchema,
-  FreefallStopCommandSchema,
-  FreefallStopReplySchema,
-} from "@rakazo/core";
+import { FreefallBrowserCommandSchema, FreefallStopCommandSchema } from "@rakazo/core";
+import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
 import { runContainerCommand } from "../exec.js";
 import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
 import { managedScreen } from "../screens.js";
+import { admitPilotWork, stopPilotRun } from "./stop-gate.js";
+
+/** The helper's line on stderr right before a click. It waits for "go" on stdin. */
+const PRESS = "SECONDFIRE-FREEFALL-PRESS";
 
 // Register after the supervisor's authentication and body limits. The ordinary
 // browser handler may retry a stale screen, which is unsafe for a managed click.
@@ -15,79 +15,84 @@ export function registerFreefall(app: typeof supervisorApp) {
   app.post("/computers/:id/freefall", async (c) => {
     const signal = c.req.raw.signal;
     signal.throwIfAborted();
+    const id = c.req.param("id");
     const bot = c.req.header("x-rakazo-bot-id");
     const space = c.req.header("x-rakazo-space-id");
     const screen = c.req.header("x-rakazo-screen-id");
     const lease = c.req.header("x-rakazo-screen-lease-id");
     const request: unknown = await c.req.json();
-    if (bot && space && lease && FreefallStopCommandSchema.safeParse(request).success)
-      return c.json(await stop(c.req.param("id"), bot, space, lease));
+    const stop = FreefallStopCommandSchema.safeParse(request);
+    if (bot && space && lease && stop.success) {
+      // Stop needs no live screen: it must work while the screen is busy or already gone.
+      try {
+        await managedContainer(id, bot, space);
+      } catch {
+        return c.json({ ok: false });
+      }
+      return c.json(await stopPilotRun(id, parseScreenLeaseId(lease).ownerId, stop.data.settleMs));
+    }
     const parsed = FreefallBrowserCommandSchema.safeParse(request);
     if (!bot || !space || !screen || !lease || !parsed.success)
       return c.json({ ok: false, code: "invalid_browser_request" }, 400);
 
     const body = parsed.data;
-    const failure = {
-      ok: false,
-      stopped: true,
-      uncertain: body.permission !== "preview",
-      error: "freefall_stopped",
-    };
+    const work = admitPilotWork(id, lease);
+    if (!work)
+      return c.json({ ok: false, stopped: true, uncertain: false, error: "freefall_stopped" });
+    const interrupted = new AbortController();
+    work.onStop(() => interrupted.abort());
+    let pressed = false;
     try {
-      const { container, layout } = await managedScreen(
-        c.req.param("id"),
-        bot,
-        space,
-        screen,
-        lease,
-        true,
-        true,
-      );
+      const { container, layout } = await managedScreen(id, bot, space, screen, lease, true, true);
       signal.throwIfAborted();
+      let stdin: NodeJS.WritableStream | undefined;
+      let line = "";
       const result = await runContainerCommand(
         container,
-        ["/opt/secondfire-freefall/page-browser", "freefall"],
+        ["/opt/secondfire-freefall/page-browser", "freefall-gated"],
         {
           env: [
             `DISPLAY=${layout.display}`,
             `RAKAZO_CDP_PORT=${layout.debugPort}`,
-            "RAKAZO_BROWSER_WATCH_STDIN=1",
+            // The helper watches stdin itself: it carries the go for each click.
             "RAKAZO_BROWSER_ARGS_STDIN=1",
-            `SECONDFIRE_FREEFALL_STOP_KEY=${stopKey(lease)}`,
           ],
           timeoutMs: 25_000,
-          signal,
+          signal: AbortSignal.any([signal, interrupted.signal]),
           stdin: `${JSON.stringify(body)}\n`,
+          onStdin: (writer) => {
+            stdin = writer;
+          },
+          onOutput: ({ stream, data }) => {
+            if (stream !== "stderr") return;
+            const lines = (line + data).split("\n");
+            line = lines.pop()?.slice(-PRESS.length) ?? "";
+            for (const text of lines) {
+              if (text !== PRESS) continue;
+              // The last check, in the supervisor: a stopped run gets no go, and its helper ends.
+              if (!work.dispatch()) return interrupted.abort();
+              pressed = true;
+              stdin?.write("go\n");
+            }
+          },
         },
       );
       if (result.code !== 0 || Buffer.byteLength(result.stdout) > 512 * 1024)
-        return c.json(failure);
+        return c.json(failure(body.permission, pressed || !interrupted.signal.aborted));
       return c.json(JSON.parse(result.stdout));
     } catch {
-      return c.json(failure);
+      return c.json(failure(body.permission, pressed || !interrupted.signal.aborted));
+    } finally {
+      work.end();
     }
   });
 }
 
-function stopKey(lease: string) {
-  return createHash("sha256").update(lease).digest("hex");
-}
-
-// Stop needs no live screen: it must work while the screen is busy or already gone.
-// Root writes the marker, so the bot's own user cannot remove it. As root, use absolute
-// paths only and no timeout wrapper, which would resolve through the bot's PATH.
-async function stop(id: string, bot: string, space: string, lease: string) {
-  try {
-    const { container } = await managedContainer(id, bot, space);
-    const result = await runContainerCommand(
-      container,
-      ["/usr/bin/python3", "-I", "-B", "-S", "/opt/secondfire-freefall/stop.py", stopKey(lease)],
-      { user: "0:0", workingDir: "/", env: ["LD_PRELOAD="], signal: AbortSignal.timeout(5_000) },
-    );
-    const reply = FreefallStopReplySchema.safeParse(JSON.parse(result.stdout));
-    if (result.code === 0 && reply.success) return reply.data;
-  } catch {
-    // Report the missing confirmation instead.
-  }
-  return { ok: false };
+function failure(permission: string, maybePressed: boolean) {
+  return {
+    ok: false,
+    stopped: true,
+    uncertain: permission !== "preview" && maybePressed,
+    error: "freefall_stopped",
+  };
 }

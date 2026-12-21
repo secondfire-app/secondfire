@@ -1,11 +1,10 @@
-"""Stop on the bot computer: the helper rechecks Stop before every click."""
+"""Stop on the bot computer: every click waits for the supervisor's go on the helper's own pipe."""
 import contextlib
-import hashlib
 import io
 import json
-import os
+import queue
 import sys
-import tempfile
+import threading
 import types
 import unittest
 from pathlib import Path
@@ -14,117 +13,128 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 # Append, so the staged runtime the runner put first keeps precedence.
 sys.path += [str(HERE.parent), str(HERE.parent.parent)]
-import stop  # noqa: E402
-
-KEY = hashlib.sha256(b"run-1:1").hexdigest()
 SITE = "https://desk.example.test"
 
 
-class StopMarkerTest(unittest.TestCase):
+class Supervisor:
+    """The supervisor's end of the pipe: what it reads on stderr and writes on stdin."""
+
+    def __init__(self, answer=None):
+        self.stdin = queue.SimpleQueue()
+        self.presses = 0
+        self.answer = answer
+        self.closed = threading.Event()
+
+    def write(self, fd, data):
+        if fd == 2 and data == b"\nSECONDFIRE-FREEFALL-PRESS\n":
+            self.presses += 1
+            if self.answer is not None:
+                self.stdin.put(self.answer)
+        return len(data)
+
+    def gate(self, page_host):
+        return page_host.Gate(read=self.stdin.get, closed=self.closed.set).start()
+
+
+def host():
+    with patch.dict(sys.modules, {"input_guard": types.SimpleNamespace(input_guard=no_input)}):
+        import page_host
+    return page_host
+
+
+class GateTest(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        patcher = patch.object(stop, "ROOT", folder.name)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        self.root = Path(folder.name)
+        self.host = host()
 
-    def test_a_click_cannot_start_after_stop(self):
-        guard = stop.Guard(KEY)
-        guard.check()
-        self.assertEqual(stop.stop(KEY), {"ok": True, "stopped": True, "started": False})
-        with self.assertRaises(ValueError):
-            guard.check()
+    def press(self, supervisor):
         clicked = []
-        with self.assertRaises(ValueError), guard.pressing():
-            clicked.append(True)
+        with patch.object(self.host.os, "write", supervisor.write):
+            gate = supervisor.gate(self.host)
+            with contextlib.suppress(ValueError), gate.pressing():
+                clicked.append(True)
+        return clicked
+
+    def test_a_click_runs_only_after_the_supervisor_says_go(self):
+        supervisor = Supervisor(b"go\n")
+        self.assertEqual(self.press(supervisor), [True])
+        self.assertEqual(supervisor.presses, 1)
+
+    def test_a_stopped_session_gets_no_click(self):
+        self.assertEqual(self.press(Supervisor(b"stop\n")), [])
+
+    def test_a_lost_pipe_ends_the_helper_and_refuses_the_click(self):
+        supervisor = Supervisor(b"")
+        self.assertEqual(self.press(supervisor), [])
+        self.assertTrue(supervisor.closed.wait(1))
+
+    def test_the_pipe_closing_while_a_click_waits_refuses_it(self):
+        supervisor = Supervisor()
+        gate = supervisor.gate(self.host)
+        clicked = []
+
+        def click():
+            with contextlib.suppress(ValueError), gate.pressing():
+                clicked.append(True)
+
+        with patch.object(self.host.os, "write", supervisor.write):
+            waiting = threading.Thread(target=click)
+            waiting.start()
+            supervisor.stdin.put(b"")
+            waiting.join(2)
+        self.assertFalse(waiting.is_alive())
         self.assertEqual(clicked, [])
-        self.assertFalse(stop.stop(KEY)["started"])
 
-    def test_stop_reports_a_click_already_under_way(self):
-        guard = stop.Guard(KEY)
-        with guard.pressing():
-            self.assertTrue(stop.stop(KEY)["started"])
-        self.assertFalse(stop.stop(KEY)["started"])
-
-    def test_a_failed_click_still_counts_as_started(self):
-        with self.assertRaises(RuntimeError), stop.Guard(KEY).pressing():
-            raise RuntimeError("Page closed")
-        self.assertTrue(stop.stop(KEY)["started"])
-
-    def test_a_planted_link_stops_without_writing_through_it(self):
-        target = self.root / "elsewhere"
-        target.write_text("kept", encoding="utf-8")
-        os.symlink(target, self.root / f"secondfire-freefall-stop-{KEY}")
-        self.assertTrue(stop.stop(KEY)["ok"])
-        self.assertEqual(target.read_text(encoding="utf-8"), "kept")
-        with self.assertRaises(ValueError):
-            stop.Guard(KEY).check()
-
-    def test_a_missing_or_malformed_key_allows_no_click(self):
-        for key in (None, "", "run-1:1", KEY.upper()):
-            with self.subTest(key=key), self.assertRaises(ValueError):
-                stop.Guard(key)
+    def test_one_go_opens_one_click(self):
+        supervisor = Supervisor()
+        supervisor.stdin.put(b"go\ngo")
+        with patch.object(self.host.os, "write", supervisor.write):
+            gate = supervisor.gate(self.host)
+            with gate.pressing():
+                pass
+            supervisor.stdin.put(b"")
+            with self.assertRaises(ValueError), gate.pressing():
+                self.fail("A partial line is not a go")
 
 
 class PageHostStopTest(unittest.TestCase):
-    """Stop arrives while the helper is between its last checks and the click."""
+    """A screen click: the page reviews first, and the go comes right before the event."""
 
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        for patcher in (
-            patch.object(stop, "ROOT", folder.name),
-            patch.dict(os.environ, {"SECONDFIRE_FREEFALL_STOP_KEY": KEY}),
-            patch.dict(sys.modules, {"input_guard": types.SimpleNamespace(input_guard=no_input)}),
-        ):
-            patcher.start()
-            self.addCleanup(patcher.stop)
-        import page_host
-
-        self.host = page_host
+        self.host = host()
         self.operations = []
-        self.tabs = []
-
-    def front_tab(self, _port):
-        self.tabs.append(True)
-        return "tab", SITE + "/"
 
     def screen_call(self, _client, _session, _world, operation, _spec):
         self.operations.append(operation)
-        if operation == "age":
-            stop.stop(KEY)
-            return 0
-        return {"done": True}
+        return {"age": 0, "ready": True}.get(operation, {"done": True})
 
-    def run_screen(self):
-        browser = types.SimpleNamespace(front_tab=self.front_tab, cdp_port=lambda: 0)
+    def run_screen(self, supervisor):
+        browser = types.SimpleNamespace(front_tab=lambda _port: ("tab", SITE + "/"), cdp_port=lambda: 0)
         client = types.SimpleNamespace(context_id=1, close=lambda: None)
         frame = {"url": SITE + "/", "securityOrigin": SITE}
         request = {
-            "site": SITE, "permission": "once", "screen": {},
+            "site": SITE, "permission": "once", "screen": {"gesture": {"kind": "click", "x": 1, "y": 1}},
             "proposal": {"verdict": "confirm", "record": "canvas"},
         }
         output = io.StringIO()
-        with patch.object(self.host.page_secrets, "connect", return_value=client), \
+        with patch.dict(sys.modules, {"input_guard": types.SimpleNamespace(input_guard=no_input)}), \
+                patch.object(self.host.page_secrets, "connect", return_value=client), \
                 patch.object(self.host.page_secrets, "attach", return_value="session"), \
                 patch.object(self.host.page_secrets, "main_frame", return_value=frame), \
                 patch.object(self.host, "screen_call", side_effect=self.screen_call), \
+                patch.object(self.host.os, "write", supervisor.write), \
                 contextlib.redirect_stdout(output):
-            self.host.run(browser, json.dumps(request))
+            self.host.run(browser, json.dumps(request), supervisor.gate(self.host))
         return json.loads(output.getvalue())
 
-    def test_the_click_is_refused_when_stop_arrives_after_the_last_check(self):
-        result = self.run_screen()
-        self.assertEqual(self.operations, ["age"])
+    def test_stop_before_the_go_leaves_the_page_untouched(self):
+        result = self.run_screen(Supervisor(b"stop\n"))
+        self.assertEqual(self.operations, ["age", "ready"])
         self.assertEqual(result["error"], "freefall_stopped")
-        self.assertFalse(stop.stop(KEY)["started"])
 
-    def test_no_click_without_the_stop_key(self):
-        with patch.dict(os.environ, {"SECONDFIRE_FREEFALL_STOP_KEY": ""}):
-            result = self.run_screen()
-        self.assertEqual((self.operations, self.tabs), ([], []))
-        self.assertEqual(result["error"], "freefall_stopped")
+    def test_the_go_dispatches_the_reviewed_gesture(self):
+        result = self.run_screen(Supervisor(b"go\n"))
+        self.assertEqual(self.operations, ["age", "ready", "execute"])
+        self.assertTrue(result["verified"])
 
 
 @contextlib.contextmanager

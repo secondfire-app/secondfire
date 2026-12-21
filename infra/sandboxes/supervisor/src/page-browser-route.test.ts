@@ -12,7 +12,7 @@ vi.mock("dockerode", () => ({
   },
 }));
 
-import { verifyEngineRoute, verifyStopRoute } from "./freefall/secondfire-engine-cases.js"; // SECONDFIRE: freefall-engine
+import { verifyEngineRoute, verifyPilotStop } from "./freefall/secondfire-engine-cases.js"; // SECONDFIRE: freefall-engine
 import { supervisorApp } from "./index.js";
 import { SCREEN_REUSE_MS } from "./supervisor-logic.js";
 
@@ -72,7 +72,7 @@ async function snapshot(id: string, screen: string, lease: string, home = "home"
 
 // SECONDFIRE: freefall-engine
 it("fences managed input and keeps it off argv", () => verifyEngineRoute(supervisorApp, mock));
-it("stops managed clicks as root without a screen", () => verifyStopRoute(supervisorApp, mock)); // SECONDFIRE: freefall-engine
+it("stops a Pilot run in the supervisor", () => verifyPilotStop(supervisorApp, mock)); // SECONDFIRE: freefall-engine
 
 it("resolves the owned display and refuses an older fence before running the helper", async () => {
   expect(await (await snapshot("computer-lease", "first", "run:2")).json()).toMatchObject({

@@ -4,15 +4,16 @@ import contextlib
 import hashlib
 import json
 import os
+import queue
 import re
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from urllib.parse import quote_plus, unquote, unquote_plus, urlsplit
 
 import page_secrets
-import stop
 
 HERE = Path(__file__).resolve().parent
 NAVIGATION_TARGET = (HERE / "navigation.js").read_text(encoding="utf-8")
@@ -26,28 +27,61 @@ def require(ok):
         raise ValueError("Target unavailable")
 
 
-class Input:
-    """Each input check also rereads Stop. Clicks run inside `pressing`."""
+class Gate:
+    """The supervisor answers each click on stdin. No click runs without its go."""
 
-    def __init__(self, check_input):
-        # Without the supervisor's key no click can be stopped, so none may run.
-        self.guard = stop.Guard(os.environ.get("SECONDFIRE_FREEFALL_STOP_KEY"))
-        self.check_input = check_input
+    PRESS = b"\nSECONDFIRE-FREEFALL-PRESS\n"
+
+    def __init__(self, read=lambda: os.read(0, 64), closed=lambda: os._exit(130)):
+        self.answers = queue.SimpleQueue()
+        self.read, self.closed = read, closed
+
+    def start(self):
+        threading.Thread(target=self.watch, daemon=True).start()
+        return self
+
+    def watch(self):
+        # The supervisor owns this pipe. Losing it ends the helper before another click.
+        pending = b""
+        try:
+            while len(pending) <= 64 and (chunk := self.read()):
+                *lines, pending = (pending + chunk).split(b"\n")
+                for line in lines:
+                    self.answers.put(line == b"go")
+        finally:
+            self.answers.put(False)
+            self.closed()
+
+    @contextlib.contextmanager
+    def pressing(self):
+        os.write(2, self.PRESS)
+        try:
+            go = self.answers.get(timeout=5)
+        except queue.Empty:
+            go = False
+        require(go)
+        yield
+
+
+class Input:
+    """The input checks, and the supervisor's go right before each click."""
+
+    def __init__(self, check_input, gate):
+        self.check_input, self.gate = check_input, gate
 
     def __call__(self, age_ms):
-        self.guard.check()
         self.check_input(age_ms)
 
     def pressing(self):
-        return self.guard.pressing()
+        return self.gate.pressing()
 
 
 @contextlib.contextmanager
-def guarded_input():
+def guarded_input(gate):
     from input_guard import input_guard
 
     with input_guard() as check_input:
-        yield Input(check_input)
+        yield Input(check_input, gate)
 
 
 def exchange(request, press):
@@ -421,7 +455,12 @@ def screen_step(browser, port, args, check_input):
             return dict(ok=True, proposal=dict(record="canvas", verdict="confirm", fingerprint=fingerprint))
         require(args["permission"] == "once" and args["proposal"]["verdict"] == "confirm")
         require(args["proposal"]["record"] == "canvas")
-        with check_input.pressing():
+        if args["screen"].get("gesture"):
+            # The page reviews its pixels first, so nothing waits between the go and the event.
+            require(call("ready") is True)
+            with check_input.pressing():
+                result = call("execute")
+        else:
             result = call("execute")
         check_input(0)
         require(result and browser.front_tab(port) == (target, url))
@@ -477,12 +516,12 @@ def navigation_step(page, args, identity, check_input, on_page, client, session)
     return dict(ok=True, completed=1, verified=True)
 
 
-def run_session(browser, port, args):
+def run_session(browser, port, args, gate):
     if "screen" in args:
-        with guarded_input() as check_input:
+        with guarded_input(gate) as check_input:
             return screen_step(browser, port, args, check_input)
     if "login" in args:
-        with guarded_input() as check_input:
+        with guarded_input(gate) as check_input:
             return login_session(browser, port, args, check_input)
 
     target, url = browser.front_tab(port)
@@ -496,7 +535,7 @@ def run_session(browser, port, args):
     require((args["permission"] == "preview") == (approved is None))
 
     with contextlib.ExitStack() as stack:
-        check_input = stack.enter_context(guarded_input())
+        check_input = stack.enter_context(guarded_input(gate))
         page = browser.PageBrowser(port, target, browser.AgentBrowser(port))
         stack.callback(page.close)
         navigation = "navigation" in args
@@ -569,12 +608,12 @@ def run_session(browser, port, args):
         ))
 
 
-def run(browser, raw):
+def run(browser, raw, gate=None):
     preview = False
     try:
         args = json.loads(raw)
         preview = args["permission"] == "preview"
-        result = run_session(browser, browser.cdp_port(), args)
+        result = run_session(browser, browser.cdp_port(), args, gate or Gate().start())
     except LoginChanged:
         result = dict(ok=False, completed=0, uncertain=False, error="freefall_login_changed")
     except Exception:

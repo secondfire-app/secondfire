@@ -61,6 +61,7 @@ import {
   runContainerCommand,
   writeContainerFile,
 } from "./exec.js";
+import { holdPilotWork, pilotStopGate } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import { assertComputerHomeWritable } from "./home-ownership.js";
 import {
   assertBotHomePath,
@@ -159,6 +160,7 @@ app.get("/diagnostics/egress", (c) => c.text(computerEgressReport()));
 
 app.use("/computers", limitSupervisorRequestBody);
 app.use("/computers/*", limitSupervisorRequestBody);
+app.use("/computers/:id/*", pilotStopGate); // SECONDFIRE: freefall-engine
 
 app.post("/computers", async (c) => {
   const headers = identityHeaders(c);
@@ -495,6 +497,7 @@ app.post("/computers/:id/exec", async (c) => {
       };
       // Returning a pending start promise would prevent pull() from running.
       void (async () => {
+        const ended = holdPilotWork(c.req.raw); // SECONDFIRE: freefall-engine
         try {
           const result = await runContainerCommand(
             container,
@@ -521,6 +524,7 @@ app.post("/computers/:id/exec", async (c) => {
         } finally {
           if (!closed) controller.close();
           stopKeepAlive();
+          ended(); // SECONDFIRE: freefall-engine
         }
       })();
     },

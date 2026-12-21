@@ -6,7 +6,6 @@ export const browserImageFiles = [
   "secondfire-freefall/continuous.py",
   "secondfire-freefall/input_guard.py",
   "secondfire-freefall/page_host.py",
-  "secondfire-freefall/stop.py",
   "secondfire-freefall/navigation.js",
   "secondfire-freefall/screen.js",
   "secondfire-freefall/login.js",
