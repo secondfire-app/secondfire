@@ -190,7 +190,7 @@ export async function computerStatus(
     shared,
     actor.userId,
   );
-  const status = await readFreefallStatus(deps.prisma, current, actor); // SECONDFIRE: freefall-engine
+  const status = await readFreefallStatus(deps.prisma, current, actor, Date.now(), deps); // SECONDFIRE: freefall-engine
   if (
     bot.computer?.state === "running" &&
     bot.computer.providerRef &&

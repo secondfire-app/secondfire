@@ -1,12 +1,10 @@
+import { createHash } from "node:crypto";
+import type { SecretStore } from "@rakazo/adapter-kit";
 import type { FreefallLogin, FreefallPlan } from "@rakazo/contracts";
-import {
-  BotSecretAuth,
-  BotSecretName,
-  decodeLoginSecret,
-  FreefallPlanSchema,
-} from "@rakazo/contracts";
-import { isRecord } from "@rakazo/core";
-import { usableVaultFields } from "../../../secrets/vault/vault-access.js";
+import { BotSecretAuth, BotSecretName, decodeLoginSecret } from "@rakazo/contracts";
+import { containsSecret, isRecord } from "@rakazo/core";
+import type { PrismaClient } from "@rakazo/db";
+import { usableVaultFields, vaultFields } from "../../../secrets/vault/vault-access.js";
 import {
   loginFillRedactions,
   passwordRedactionForms,
@@ -20,20 +18,60 @@ export function loginFill(args: Record<string, unknown>) {
   if (
     !isRecord(action) ||
     action.kind !== "fill_secret" ||
-    Object.keys(action).some((key) => !["kind", "ref", "secret", "field"].includes(key)) ||
-    typeof action.ref !== "string" ||
+    Object.keys(action).some((key) => !["kind", "secret", "field", "site"].includes(key)) ||
+    action.field !== "login" ||
     typeof action.secret !== "string" ||
-    !BotSecretName.safeParse(action.secret).success
+    !BotSecretName.safeParse(action.secret).success ||
+    (action.site !== undefined && typeof action.site !== "string")
   )
     return;
-  const step = typeof action.field === "string" ? action.field.toLowerCase() : "";
-  if (step !== "username" && step !== "password") return;
-  return { ref: action.ref, name: action.secret, step } as const;
+  return { name: action.secret, site: action.site };
+}
+
+type Owner = { userId: string; spaceId: string; botId: string };
+type LoginSource = {
+  run: Owner;
+  deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> };
+  context: { signal?: AbortSignal };
+};
+
+export async function loginRefusal(ctx: RunContext, site: string, name: string) {
+  const { prisma } = ctx.deps;
+  // Only test for existence inside the requesting person's active vault. Do
+  // not read any unassigned credential, even to construct the error message.
+  const item = await prisma.vaultCredential.findFirst({
+    where: { ...(await vaultFields(prisma, ctx.run)), name, origin: site },
+    select: { id: true },
+  });
+  const user = await prisma.user.findUnique({
+    where: { id: ctx.run.userId },
+    select: { locale: true },
+  });
+  const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
+    with: { type: "json" },
+  });
+  const locale = user?.locale ?? "en";
+  const languages: Record<string, Record<string, { translation: string }>> = catalog;
+  const messages = languages[locale] ?? languages[locale.split("-")[0] ?? "en"];
+  return item
+    ? {
+        code: "freefall_login_unavailable",
+        message: messages?.kt4gTh?.translation ?? catalog.en.kt4gTh.translation,
+      }
+    : {
+        code: "freefall_login_missing",
+        message: messages?.TOfDT6?.translation ?? catalog.en.TOfDT6.translation,
+      };
 }
 
 // A saved login is always read from the current vault. Neither a run-only login
 // of the same name nor a secondary origin can take the approved item's place.
-async function savedLogin(ctx: RunContext, site: string, name: string, pinned?: FreefallLogin) {
+async function savedLogin(
+  ctx: LoginSource,
+  site: string,
+  name: string,
+  pinned?: Pick<FreefallLogin, "credentialId" | "savedAt">,
+) {
   if (!site.startsWith("https://")) return;
   const { prisma } = ctx.deps;
   // Freefall needs an explicit choice in this space, even for an account-wide item.
@@ -61,63 +99,95 @@ async function savedLogin(ctx: RunContext, site: string, name: string, pinned?: 
   return row;
 }
 
-// The screen can outlive a worker. Only the last verified step in this run
-// may authorize the next one, and the isolated browser world checks it too.
-export async function planLogin(ctx: RunContext, site: string, fill: ReturnType<typeof loginFill>) {
-  if (fill?.step === "username") {
-    const row = await savedLogin(ctx, site, fill.name);
-    if (!row) return false;
-    return {
-      step: fill.step,
-      name: row.name,
-      title: row.title || row.name,
-      credentialId: row.id,
-      savedAt: row.updatedAt.toISOString(),
-    };
-  }
-  const last = await ctx.deps.prisma.externalEffect.findFirst({
-    where: { runId: ctx.runId, spaceId: ctx.run.spaceId, kind: "browser_act", status: "completed" },
-    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-    select: { request: true, result: true },
-  });
-  const prior = isRecord(last?.request)
-    ? FreefallPlanSchema.safeParse(last.request.freefallEngine).data
-    : undefined;
-  const login = prior?.login;
-  if (!login || login.step === "submit") return fill ? false : undefined;
-  if (
-    !isRecord(last?.result) ||
-    last.result.verified !== true ||
-    last.result.ok !== true ||
-    !prior ||
-    prior.site !== site ||
-    prior.expiresAt <= Date.now() ||
-    (fill ? login.step !== "username" || fill.name !== login.name : login.step !== "password") ||
-    !(await savedLogin(ctx, site, login.name, login))
-  )
-    return false;
-  return { ...login, step: fill ? "password" : "submit" } as const;
-}
-
-export async function loginExecution(ctx: RunContext, plan: FreefallPlan, login: FreefallLogin) {
-  const row = await savedLogin(ctx, plan.site, login.name, login);
-  if (!row) return;
-  const command = { step: login.step, session: plan.binding };
-  if (login.step !== "submit") return { command };
+async function readLogin(
+  ctx: LoginSource,
+  row: NonNullable<Awaited<ReturnType<typeof savedLogin>>>,
+) {
   const { fields } = decodeLoginSecret(
     await openVaultValue(ctx.deps.prisma, ctx.deps.secretStore, row, ctx.context.signal),
   );
   const username = fields.find((field) => !field.hidden)?.value;
   const password = fields.find((field) => field.hidden)?.value;
-  if (fields.length !== 2 || !username || !password || username === password) return;
+  if (
+    fields.length !== 2 ||
+    !username ||
+    username.length > 256 ||
+    /[\p{C}\p{Zl}\p{Zp}]/u.test(username) ||
+    !password ||
+    containsSecret([username, row.name, row.title], passwordRedactionForms(password))
+  )
+    return;
+  return { fields, username, password };
+}
+
+export async function planLogin(ctx: RunContext, site: string, name: string, entry: string) {
+  const row = await savedLogin(ctx, site, name);
+  if (!row) return;
+  const values = await readLogin(ctx, row);
+  if (
+    !values ||
+    containsSecret(values.username, ctx.secrets) ||
+    !(await savedLogin(ctx, site, name, rowPin(row)))
+  )
+    return;
+  const { addRunSecrets } = await import("../../assembly/run-context.js");
+  addRunSecrets(ctx, passwordRedactionForms(values.password));
+  return {
+    entry,
+    name: row.name,
+    title: row.title && !row.title.includes(values.username) ? row.title : row.name,
+    accountFingerprint: accountFingerprint(row.id, values.username),
+    ...rowPin(row),
+  };
+}
+
+function accountFingerprint(id: string, username: string) {
+  return createHash("sha256")
+    .update(JSON.stringify([id, username]))
+    .digest("hex");
+}
+
+export async function pendingUsername(
+  prisma: PrismaClient,
+  secretStore: Pick<SecretStore, "load">,
+  owner: Owner,
+  site: string,
+  login: FreefallLogin,
+) {
+  const source = { deps: { prisma, secretStore }, run: owner, context: {} };
+  const row = await savedLogin(source, site, login.name, login);
+  if (!row) return;
+  const values = await readLogin(source, row);
+  if (
+    !values ||
+    accountFingerprint(row.id, values.username) !== login.accountFingerprint ||
+    !(await savedLogin(source, site, login.name, login))
+  )
+    return;
+  return values.username;
+}
+
+function rowPin(row: { id: string; updatedAt: Date }) {
+  return { credentialId: row.id, savedAt: row.updatedAt.toISOString() };
+}
+
+export async function loginExecution(ctx: RunContext, plan: FreefallPlan, login: FreefallLogin) {
+  const row = await savedLogin(ctx, plan.site, login.name, login);
+  if (!row) return;
+  const values = await readLogin(ctx, row);
+  if (!values || accountFingerprint(row.id, values.username) !== login.accountFingerprint) return;
+  const { fields, username, password } = values;
+  const command = { entry: login.entry, session: plan.binding };
   // The approval gate also builds cards before run assembly has loaded.
   const { addRunSecrets, recordVaultUse } = await import("../../assembly/run-context.js");
-  addRunSecrets(ctx, [...loginFillRedactions(fields), ...passwordRedactionForms(password)]);
+  addRunSecrets(ctx, passwordRedactionForms(password));
   if (!(await savedLogin(ctx, plan.site, login.name, login))) return;
   return {
     command: { ...command, values: { username, password } },
-    recordUse: () =>
-      recordVaultUse(
+    recordUse: () => {
+      // Only a dispatched form can echo the visible account in a later snapshot.
+      addRunSecrets(ctx, loginFillRedactions(fields));
+      return recordVaultUse(
         ctx,
         "browser_act",
         {
@@ -127,6 +197,7 @@ export async function loginExecution(ctx: RunContext, plan: FreefallPlan, login:
           kind: "login",
         },
         plan.site,
-      ),
+      );
+    },
   };
 }

@@ -1,25 +1,50 @@
-import type { ComputerStatus } from "@rakazo/contracts";
+import type { SecretStore } from "@rakazo/adapter-kit";
+import type { ComputerStatus, ThreadMessage } from "@rakazo/contracts";
 import { FreefallPlanSchema, matchesFreefallCard } from "@rakazo/contracts";
 import { isFreefallEnabled, isRecord, SECONDFIRE_FREEFALL_EXPIRY_MS } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { freefallAccess } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging/best-effort";
+import { pendingUsername } from "./login.js";
 
 const { enrollment, isPrivateComputer } = freefallAccess;
 
 type Viewer = { spaceId: string; userId?: string; threadId?: string };
+type VaultSource = { prisma: PrismaClient; secrets?: Pick<SecretStore, "load"> };
 
-export async function freefallSnapshot<T extends { computer: ComputerStatus; threadId: string }>(
-  db: Pick<PrismaClient, "externalEffect" | "computer">,
-  snapshot: T,
-  spaceId: string,
-  userId?: string,
-) {
-  const computer = await readFreefallStatus(db, snapshot.computer, {
-    spaceId,
-    userId,
-    threadId: snapshot.threadId,
-  });
-  return { ...snapshot, computer };
+export async function freefallSnapshot<
+  T extends { computer: ComputerStatus; threadId: string; messages: ThreadMessage[] },
+>(deps: VaultSource, snapshot: T, spaceId: string, userId?: string) {
+  const computer = await readFreefallStatus(
+    deps.prisma,
+    snapshot.computer,
+    {
+      spaceId,
+      userId,
+      threadId: snapshot.threadId,
+    },
+    Date.now(),
+    deps,
+  );
+  const pending = computer.pendingProposal;
+  if (!pending?.loginUsername) return { ...snapshot, computer };
+  // Only the owner's live response carries the visible username. Keep stored
+  // messages, events, approval details and the model's history unchanged.
+  const messages = snapshot.messages.map((message) =>
+    message.id !== pending.messageId
+      ? message
+      : {
+          ...message,
+          blocks: message.blocks.map((block) =>
+            block.kind === "ask" &&
+            block.status === "pending" &&
+            block.approvalEffectId === pending.approvalEffectId
+              ? { ...block, loginUsername: pending.loginUsername }
+              : block,
+          ),
+        },
+  );
+  return { ...snapshot, messages, computer };
 }
 
 // Read only the requesting person's recent action on this computer. An answer to
@@ -29,6 +54,7 @@ export async function readFreefallStatus(
   computer: ComputerStatus,
   viewer: Viewer,
   now = Date.now(),
+  vault?: VaultSource,
 ): Promise<ComputerStatus> {
   const {
     pendingProposal: pending,
@@ -132,6 +158,14 @@ export async function readFreefallStatus(
   if (effect.status === "intended" && pending && effect.run.status === "waiting_input") {
     if (plan.expiresAt <= now) return report("expired");
     if (pending.approvalEffectId !== effect.id || !matchesFreefallCard(plan, pending)) return rest;
+    if (plan.login && vault?.secrets) {
+      const loginUsername = await bestEffort(
+        "read pending login username",
+        pendingUsername(vault.prisma, vault.secrets, owner, plan.site, plan.login),
+      );
+      if (loginUsername && Date.now() < plan.expiresAt)
+        return { ...rest, pendingProposal: { ...pending, loginUsername } };
+    }
     return { ...rest, pendingProposal: pending };
   }
   if (
