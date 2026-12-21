@@ -1,4 +1,4 @@
-import { isFreefallProposedAction } from "@rakazo/core";
+import { freefallOnceOnly, isFreefallProposedAction } from "@rakazo/core";
 import { freefallAccess } from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
@@ -12,7 +12,8 @@ export async function pilotRefusal(
   args: Record<string, unknown>,
   computerTools: ReadonlySet<string>,
 ) {
-  if (!computerTools.has(name) && !isFreefallProposedAction(name, args)) return;
+  const sensitive = freefallOnceOnly(name);
+  if (!sensitive && !computerTools.has(name) && !isFreefallProposedAction(name, args)) return;
   const owner = ctx.run;
   const db = ctx.deps.prisma;
   const admitted = freefallAccess.enabledForBot(owner);
@@ -21,6 +22,7 @@ export async function pilotRefusal(
   // A listed bot's private computer stays closed to other bots, and a listed bot
   // stays off the private computers of others.
   if (
+    !sensitive &&
     home &&
     home !== owner.botId &&
     (admitted || freefallAccess.enabledForBot({ spaceId: owner.spaceId, botId: home }))
@@ -31,12 +33,18 @@ export async function pilotRefusal(
   const approved = key
     ? await db.externalEffect.findUnique({
         where: { idempotencyKey: key },
-        select: { id: true, createdAt: true },
+        select: { id: true, createdAt: true, status: true, kind: true, runId: true },
       })
     : null;
+  if (
+    key &&
+    (sensitive || (admitted && (name === "browser_act" || name === "computer_act"))) &&
+    (approved?.status !== "approved" || approved.kind !== name || approved.runId !== ctx.runId)
+  )
+    return refusal("freefall_stopped", ENGINE_STOPPED);
   if (approved && !(await freefallAccess.pilotConfirmationValid(db, owner, approved)))
     return refusal("secondfire_pilot_off", PILOT_OFF);
-  if (!admitted) return;
+  if (sensitive || !admitted) return;
   if (
     ctx.bot.id !== owner.botId ||
     ctx.context.botId !== owner.botId ||

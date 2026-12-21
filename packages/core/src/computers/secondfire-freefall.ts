@@ -59,7 +59,36 @@ export function isFreefallEnabled(env?: NodeJS.ProcessEnv): boolean {
 export function freefallOnceOnly(name: string): boolean {
   return (
     isFreefallEnabled() &&
-    ["send_email", "secret_request", "forget_secret", "paid_request"].includes(name)
+    [
+      "send_email",
+      "send_mac_message",
+      "paid_request",
+      "secret_request",
+      "forget_secret",
+      "delete_email",
+      "delete_shared_memory",
+      "forget_memory",
+      "skill_delete",
+      "remove_mcp_server",
+    ].includes(name)
+  );
+}
+
+// A button label or a key cannot prove that the gesture only reads data.
+// Only the server's managed document or section plan can make a click reusable.
+export function freefallSingleUseInput(name: string, request: unknown) {
+  if (name !== "browser_act" && name !== "computer_act") return false;
+  if (!isRecord(request)) return true;
+  if (request.purchaseApproval || request.cardApproval) return true;
+  if (name === "browser_act") {
+    const plan = request.freefallEngine;
+    return !isRecord(plan) || plan.verdict !== "allow";
+  }
+  const actions = request.actions;
+  return (
+    !Array.isArray(actions) ||
+    !actions.length ||
+    actions.some((action) => action?.kind !== "scroll")
   );
 }
 

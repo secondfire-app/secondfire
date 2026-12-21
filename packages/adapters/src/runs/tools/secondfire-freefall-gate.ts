@@ -8,7 +8,7 @@ import {
   freefallBrowserAction,
   freefallCompany,
   freefallOrigin,
-  freefallRuleSite,
+  freefallSingleUseInput,
   freefallStandingActionKind,
   freefallUserRun,
   isFreefallEnabled,
@@ -153,21 +153,21 @@ export async function resolveFreefallGate(
   const result = await permanentGate(ctx, toolName, args, onceOnly, env);
   if ("refusal" in result || !result.active || !result.allowAlways) return result;
   const target = temporaryTarget(toolName, args, result.site);
-  if (!target || (target === "browser" && ctx.computer.kind !== "docker")) return result;
+  if (!target) return result;
   const { spaceId, userId, botId } = ctx.run;
   const deadline = await temporaryGrantDeadline(
     ctx.deps.prisma,
     { spaceId, userId, botId, runId: ctx.runId },
-    freefallRuleSite(target, freefallCompany(args)),
+    target,
   );
   if (deadline)
     return {
       active: false,
       matched: true,
       site: result.site,
-      ...(freefallCompany(args) ? { deadline } : {}),
+      deadline,
     };
-  return { ...result, temporaryTarget: target };
+  return { ...result, temporaryTarget: result.site };
 }
 
 async function permanentGate(
@@ -214,6 +214,7 @@ async function permanentGate(
     );
     if (!site || containsSecret(site, ctx.secrets)) return once;
   }
+  if (freefallSingleUseInput(toolName, args)) return { ...once, site };
   const [owner, channel, redirect] = await Promise.all([
     freefallStandingRun(ctx.deps.prisma, ctx.run),
     freefallChannelThread(ctx.deps.prisma, ctx.thread.id),
@@ -327,7 +328,7 @@ export function buildFreefallProposalAskBlock(
     if (login) allowAlways = false;
     described.detail = freefallPlanDetail(card.engine);
     described.detailFormat = "text";
-  } else if (toolName === "browser_act" && allowAlways && card?.site) {
+  } else if (toolName === "browser_act" && card?.site) {
     described.detail = card.site;
     described.detailFormat = "text";
   }
@@ -337,7 +338,7 @@ export function buildFreefallProposalAskBlock(
     computerProposal: true,
     ...(card?.engine ? { engineExpiresAt: card.engine.expiresAt } : {}),
     ...(allowAlways && card?.temporaryTarget ? { temporaryTarget: card.temporaryTarget } : {}),
-    ...(allowAlways && card?.site ? { site: card.site } : {}),
+    ...(card?.site ? { site: card.site } : {}),
     text: described.title,
     ...(described.detail
       ? {

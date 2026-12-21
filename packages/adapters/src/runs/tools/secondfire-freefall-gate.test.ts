@@ -206,6 +206,10 @@ function createHarness(
     $queryRaw: vi.fn(
       async (strings: TemplateStringsArray | { sql: string }, ...values: unknown[]) => {
         const sql = "sql" in strings ? strings.sql : strings.join("?");
+        if (sql.includes("secondfire_freefall_temporary"))
+          return temporary.has(values.join("|")) || temporary.has("*")
+            ? [{ expires_at: new Date(Date.now() + 45_000) }]
+            : [];
         if (sql.includes("FROM messages m JOIN threads t")) return options.historyRows ?? [];
         if (sql.includes("secondfire_pilot_confirmations")) {
           const activation = confirmations.get(String(values[0]));
@@ -216,10 +220,6 @@ function createHarness(
             ? []
             : [{ activation: pilot.activation, created_at: pilot.since }];
         if (sql.includes("secondfire_redirect_pending")) return [{ redirect }];
-        if (sql.includes("secondfire_freefall_temporary"))
-          return temporary.has(values.join("|"))
-            ? [{ expires_at: new Date(Date.now() + 45_000) }]
-            : [];
         if (sql.includes("secondfire_freefall_rule_origins")) {
           const origin = options.accountOrigin;
           return origin && values.includes(origin.spaceId) && values.includes(origin.botId)
@@ -2006,13 +2006,37 @@ describe("Managed Freefall browser sessions", () => {
     expect((await readFreefallStatus(db, status, owner)).freefallStatus).toBeUndefined();
   });
 
+  it("does not extend a temporary document permission to another record on the same site", async () => {
+    const h = managed();
+    await h.open();
+    const lookup = h.prisma.$queryRaw.mock.calls.find(
+      ([query]) => Array.isArray(query) && query.join("").includes("secondfire_freefall_temporary"),
+    );
+    expect(lookup).toBeDefined();
+    h.temporary.add(lookup!.slice(1).join("|"));
+    const request = [...h.effects.values()].find((e) => e.kind === "browser_act")!.request as {
+      freefallEngine: FreefallPlan;
+    };
+    const check = (record: string) =>
+      resolveFreefallGate(
+        h.ctx,
+        "browser_act",
+        {
+          ...click,
+          freefallEngine: { ...request.freefallEngine, record },
+        },
+        false,
+      );
+    expect(await check("D14")).toMatchObject({ matched: true });
+    expect(await check("D15")).toMatchObject({ active: true });
+  });
+
   it.each(["permanent", "temporary"])(
     "rechecks the %s rule and never follows uncertainty with another click",
     async (kind) => {
       const h = managed("allow", false);
       if (kind === "permanent") h.freefallRules.add(rule);
-      else
-        h.temporary.add("space-1|user-1|bot-1|run-1|https://example.com#company=Officina%20Luna");
+      else h.temporary.add("*");
       expect(await h.open()).toMatchObject({ ok: false, uncertain: true, stopped: true });
       await h.open();
       expect(h.actions.map((a) => a.permission)).toEqual(["preview", "grant"]);
@@ -2277,7 +2301,7 @@ describe("Freefall real-bot computer action proposals", () => {
       computerProposal: true,
       text: "Clicca su “Invia”",
       site: "https://example.com",
-      actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
+      actions: [{ id: "allow" }, { id: "deny" }],
     });
   });
 
@@ -2672,6 +2696,7 @@ describe("Freefall real-bot computer action proposals", () => {
 
   it.each([
     ["send_email", { to: "recipient@example.test", subject: "Test", body: "Body" }],
+    ["delete_email", { id: "fake-mail" }],
     ["secret_request", { name: "test" }],
     ["forget_secret", { name: "test" }],
     ["paid_request", { url: "https://example.test/" }],
@@ -2852,7 +2877,7 @@ describe("Freefall real-bot computer action proposals", () => {
     if (name === "browser_snapshot") await applyTool(ctx, name, {}, name);
     else await markReadOutsideContent(ctx, {}, { tool: name, ownComputer: false });
     expect(h.reads().external).toBe(true);
-    for (const action of ["write_file", "open_path", "launch_app", "computer_act"]) {
+    for (const action of ["write_file", "open_path", "launch_app"]) {
       expect(await resolveFreefallGate(ctx, action, {}, false)).toMatchObject({
         active: true,
         allowAlways: true,
@@ -3048,7 +3073,7 @@ describe("Freefall real-bot computer action proposals", () => {
     { name: "launch_app", args: { application: "Chromium" } },
     { name: "launch_app", args: { application: "Viewer" } },
     { name: "computer_observe", args: {} },
-    { name: "computer_act", args: { actions: [{ kind: "key", key: "Return" }] } },
+    { name: "computer_act", args: { actions: [{ kind: "scroll", direction: "down", amount: 3 }] } },
   ])("counts a browser seen through $name as web with $args", async ({ name, args }) => {
     const h = createHarness();
     const ctx = h.makeCtx();
@@ -3075,7 +3100,7 @@ describe("Freefall real-bot computer action proposals", () => {
   it.each([
     { name: "open_path", args: { path: "notes.txt" } },
     { name: "launch_app", args: { application: "Archive Manager" } },
-    { name: "computer_act", args: { actions: [{ kind: "key", key: "Return" }] } },
+    { name: "computer_act", args: { actions: [{ kind: "scroll", direction: "down", amount: 3 }] } },
   ])("keeps local $name eligible for standing permissions", async ({ name, args }) => {
     const h = createHarness();
     const ctx = h.makeCtx();
@@ -3136,79 +3161,60 @@ describe("Freefall real-bot computer action proposals", () => {
     });
   });
 
-  it("only offers temporary launch for the managed browser without any arguments", async () => {
+  it("refuses a consumed send confirmation instead of reporting another successful send", async () => {
     const h = createHarness();
-    const ctx = h.makeCtx();
-    const args = { application: "browser" };
-    const ask = await applyTool(ctx, "launch_app", args, "launch");
-    expect(isApprovalPausedResult(ask)).toBe(true);
-    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
-      temporaryTarget: "browser",
-      actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
-    });
-    h.temporary.add(["space-1", "user-1", "bot-1", ctx.runId, "browser"].join("|"));
-    expect(await resolveFreefallGate(ctx, "launch_app", args, false)).toMatchObject({
-      matched: true,
-    });
-    for (const input of [
-      { ...args, uri: "https://example.test" },
-      { application: "xterm" },
-      { application: "/tmp/browser" },
-    ])
-      expect(await resolveFreefallGate(ctx, "launch_app", input, false)).not.toHaveProperty(
-        "temporaryTarget",
-      );
-    expect(await resolveFreefallGate(ctx, "shell", { command: "browser" }, false)).toMatchObject({
-      active: true,
-    });
-    const desktop = createHarness({ freefall: true, computerKind: "desktop" });
-    expect(
-      await resolveFreefallGate(desktop.makeCtx(), "launch_app", args, false),
-    ).not.toHaveProperty("temporaryTarget");
+    const args = { to: "recipient@example.test", subject: "Test", body: "Body" };
+    await applyTool(h.makeCtx(), "send_email", args, "send");
+    const effect = [...h.effects.values()][0]!;
+    effect.status = "completed";
+    effect.result = { ok: true };
+    const replay = h.makeCtx([effect]);
+    expect(await applyTool(replay, "send_email", args, "again")).toHaveProperty("error");
   });
 
-  it("checks the exact run, site, private scope, policy and current page on temporary clicks", async () => {
+  it("does not let a saved desktop rule press Return to submit a form", async () => {
     const h = createHarness();
-    const ctx = h.makeCtx();
-    const click = { actions: [{ kind: "click", ref: "e12" }] };
-    await applyTool(ctx, "browser_snapshot", {}, "first");
-    const site = "https://example.com";
-    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
-      temporaryTarget: site,
-    });
-    h.temporary.add(["space-1", "user-1", "bot-1", "another", site].join("|"));
-    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
-      active: true,
-    });
-    h.temporary.add(["space-1", "user-1", "bot-1", ctx.runId, site].join("|"));
-    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
-      matched: true,
-      site,
-    });
-    ctx.state.pageUrl = "https://sub.example.com";
-    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
-      active: true,
-    });
-    ctx.state.pageUrl = site;
-    ctx.thread.groupId = "g";
-    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
-      allowAlways: false,
-    });
-    ctx.thread.groupId = null;
-    h.setAllowPermanentApprovals(false);
-    expect(await resolveFreefallGate(ctx, "browser_act", click, false)).toMatchObject({
-      allowAlways: false,
-    });
-    h.setAllowPermanentApprovals(true);
-    h.mocks.browserSnapshot.mockResolvedValueOnce({
-      url: "https://other.test",
-      title: "Other",
-      tree: "",
-      elements: [],
-    });
-    await applyTool(ctx, "browser_act", click, "click");
-    expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    h.freefallRules.add("space-1:user-1:bot-1:computer_act:");
+    const result = await resolveFreefallGate(
+      h.makeCtx(),
+      "computer_act",
+      { actions: [{ kind: "key", key: "Return" }] },
+      false,
+    );
+    expect(result).toMatchObject({ active: true, allowAlways: false });
   });
+
+  it("does not grant ten minutes for launching the browser", async () => {
+    const h = createHarness();
+    h.temporary.add("space-1|user-1|bot-1|run-1|browser");
+    const result = await resolveFreefallGate(
+      h.makeCtx(),
+      "launch_app",
+      { application: "browser" },
+      false,
+    );
+    expect(result).toMatchObject({ active: true });
+    expect(result).not.toHaveProperty("temporaryTarget");
+  });
+
+  it.each(["standing", "temporary"])(
+    "ignores an old %s rule for an unverified send button",
+    async (kind) => {
+      const h = createHarness();
+      const ctx = h.makeCtx();
+      await applyTool(ctx, "browser_snapshot", {}, "look");
+      if (kind === "standing")
+        h.freefallRules.add("space-1:user-1:bot-1:browser_act:https://example.com");
+      else h.temporary.add("space-1|user-1|bot-1|run-1|https://example.com");
+      await applyTool(ctx, "browser_act", { actions: [{ kind: "click", ref: "e12" }] }, "send");
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+      expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+        text: "Clicca su “Invia”",
+        actions: [{ id: "allow" }, { id: "deny" }],
+      });
+      expect(h.pausedMessages[0]?.blocks[0]).not.toHaveProperty("temporaryTarget");
+    },
+  );
 
   it("uses the browser origin, never an argument, a subdomain or an uncertain page", async () => {
     const h = createHarness();
@@ -3223,7 +3229,7 @@ describe("Freefall real-bot computer action proposals", () => {
     });
     await applyTool(ctx, "browser_snapshot", {}, "snap");
     await applyTool(ctx, "browser_act", click, "click");
-    expect(h.mocks.browserAct).toHaveBeenCalledOnce();
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
     expect(
       await resolveFreefallGate(
         ctx,
@@ -3247,7 +3253,7 @@ describe("Freefall real-bot computer action proposals", () => {
       for (const kind of ["browser_navigate", "browser_act"]) {
         expect(
           await resolveFreefallGate(ctx, kind, kind === "browser_act" ? click : { url }, false),
-        ).toMatchObject({ active: true, allowAlways: true, site: url });
+        ).toMatchObject({ active: true, allowAlways: kind === "browser_navigate", site: url });
       }
     }
     ctx.state.pageUrlUncertain = true;
@@ -3272,25 +3278,22 @@ describe("Freefall real-bot computer action proposals", () => {
     async ({ standing, page, movedIntoFrame }) => {
       const h = createHarness();
       if (standing) h.freefallRules.add("space-1:user-1:bot-1:browser_act:https://example.com");
-      let ctx = h.makeCtx();
+      const ctx = h.makeCtx();
       await applyTool(ctx, "browser_snapshot", {}, "snap");
       const click = {
         actions: [{ kind: "click", ref: "e12" }],
         freefallSite: "https://other.test",
       };
-      if (!standing) {
-        await applyTool(ctx, "browser_act", click, "click");
-        const effect = [...h.effects.values()].find((e) => e.kind === "browser_act")!;
-        await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
-        ctx = h.makeCtx([effect]);
-      }
+      await applyTool(ctx, "browser_act", click, "click");
+      const effect = [...h.effects.values()].find((e) => e.kind === "browser_act")!;
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
       h.mocks.browserSnapshot.mockResolvedValueOnce({
         ...page,
         title: "Other",
         tree: "",
         elements: [{ ref: "e12", role: "button", name: "Invia", topLevel: !movedIntoFrame }],
       });
-      const result = await applyTool(ctx, "browser_act", click, "click");
+      const result = await applyTool(h.makeCtx([effect]), "browser_act", click, "click");
       expect(result).toMatchObject({ error: "freefall_origin_changed", completed: 0 });
       expect(h.mocks.browserAct).not.toHaveBeenCalled();
     },
