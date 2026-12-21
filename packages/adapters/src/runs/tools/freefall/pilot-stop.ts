@@ -6,7 +6,7 @@ import type { Prisma } from "@rakazo/db";
 import { freefallAccess } from "@rakazo/db";
 
 type Run = { id: string; spaceId: string; botId: string };
-export type PilotRunStop = { runId: string; started: boolean };
+type PilotRunStop = { runId: string; started: boolean };
 type Confirmation = PilotRunStop & { confirmed: boolean };
 
 const commands = { in: [...SECONDFIRE_FREEFALL_PROPOSED_TOOLS] };

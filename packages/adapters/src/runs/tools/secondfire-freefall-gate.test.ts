@@ -3576,10 +3576,12 @@ describe("Stop at both ends", () => {
       $transaction: vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx)),
       computerExecutionLease: { updateMany: vi.fn(async () => ({ count: 1 })) },
     };
-    const pageBrowser = vi.fn(async (_computer: unknown, request: { command: string }) => {
-      order.push(request.command);
-      return reply();
-    });
+    const pageBrowser = vi.fn(
+      async (_computer: unknown, request: { command: string }, _context: unknown) => {
+        order.push(request.command);
+        return reply();
+      },
+    );
     const sandbox = {
       pageBrowser,
       execute: async function* () {
