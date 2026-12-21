@@ -5,6 +5,7 @@ import { sandboxKindCapabilities } from "../../../computers/sandbox/sandbox-kind
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import { loginFill } from "./login.js";
+import { pilotRefusal } from "./pilot-choice.js";
 import {
   ENGINE_STOPPED,
   INVALID_ASSIGNMENT,
@@ -111,6 +112,8 @@ export async function computerRefusal(
   const rows = assignments();
   if (!rows || (isFreefallEnabled() && !assignments(process.env.SECONDFIRE_FREEFALL_BOTS ?? "")))
     return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
+  const pilot = await pilotRefusal(ctx, name, args, computerTools);
+  if (pilot) return pilot;
   if (!rows.length) return;
   const owner = ctx.run;
   // Check before connector resolution, even for a connector shadowing a builtin.

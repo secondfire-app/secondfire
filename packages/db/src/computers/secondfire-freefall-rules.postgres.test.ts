@@ -11,7 +11,7 @@ import {
 import { createDb } from "../database/client.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
 import { answerRunInput } from "../threads/thread-ask.js";
-import { isPrivateComputer, unassignedComputer } from "./secondfire-freefall-access.js";
+import { isPrivateComputer, pilotOn, unassignedComputer } from "./secondfire-freefall-access.js";
 import {
   answerKind,
   freefallAccountRuleApplies,
@@ -26,6 +26,7 @@ import {
   temporaryGrantApplies,
   temporaryGrants,
 } from "./secondfire-freefall-temporary.js";
+import { readPilot, setPilot } from "./secondfire-pilot-choice.js";
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
 
@@ -104,6 +105,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           },
         ],
       });
+      for (const botId of [bot1, bot2]) await turnOn(space1, botId);
     });
   });
 
@@ -118,6 +120,12 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
   });
 
   afterEach(() => vi.unstubAllEnvs());
+
+  function turnOn(spaceId: string, botId: string) {
+    return db.prisma.$executeRaw`
+      INSERT INTO secondfire_pilot_bots (space_id, bot_id, user_id) VALUES (${spaceId}, ${botId}, ${userA})
+    `;
+  }
 
   function selectBot(scope: { spaceId: string; botId: string }) {
     vi.stubEnv("SECONDFIRE_PILOT", "1");
@@ -161,6 +169,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           computerId,
         },
       });
+      await turnOn(space1, scope.botId);
       const thread = await db.prisma.thread.create({ data: { ...scope, nextMessageSeq: 2 } });
       const data = { ...scope, threadId: thread.id, status: "waiting_input" };
       const task = await db.prisma.task.create({ data: { ...data, prompt: "Prova D14" } });
@@ -935,6 +944,41 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         WHERE space_id = ${space1} AND user_id = ${userB}
       `;
       expect(afterLeave).toEqual([]);
+    });
+  });
+  it("saves Pilot per bot for its manager, inside the server list and the space", async () => {
+    const botId = randomUUID();
+    const bot = { spaceId: space1, botId };
+    await runAsSystem("create a bot for the Pilot choice", () =>
+      db.prisma.bot.create({
+        data: { id: botId, spaceId: space1, userId: userA, name: "Elsa", color: "#4F5BD5" },
+      }),
+    );
+    selectBot(bot);
+    const owner = { spaceId: space1, userId: userA };
+    expect(await readPilot(db.prisma, owner, botId)).toEqual({ botId, admitted: true, on: false });
+    await expect(
+      setPilot(db.prisma, { spaceId: space1, userId: userB }, botId, true),
+    ).rejects.toThrow("Only the bot's owner");
+    expect(await setPilot(db.prisma, owner, botId, true)).toMatchObject({ on: true });
+    const read = (scope: { spaceId: string; userId: string }) =>
+      runAsTenant(scope, () => pilotOn(db.prisma, { ...bot, userId: scope.userId }));
+    expect(await read({ spaceId: space1, userId: userA })).toBe(true);
+    // Row security keeps the choice inside its space.
+    expect(await read({ spaceId: space2, userId: userA })).toBe(false);
+    await runAsSystem("archive the Pilot bot", () =>
+      db.prisma.bot.update({ where: { id: botId }, data: { archivedAt: new Date() } }),
+    );
+    expect(await read({ spaceId: space1, userId: userA })).toBe(false);
+    await runAsSystem("restore the Pilot bot", () =>
+      db.prisma.bot.update({ where: { id: botId }, data: { archivedAt: null } }),
+    );
+    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
+    await expect(setPilot(db.prisma, owner, botId, true)).rejects.toThrow("not part of the Pilot");
+    expect(await setPilot(db.prisma, owner, botId, false)).toEqual({
+      botId,
+      admitted: false,
+      on: false,
     });
   });
 });

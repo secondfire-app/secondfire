@@ -65,6 +65,25 @@ export function enabledForBot(
   );
 }
 
+// The server list caps the trial. Within it, a bot runs Pilot only once someone
+// turned it on, the bot is still active and the run's person still belongs here.
+export async function pilotOn(
+  db: Pick<Prisma.TransactionClient, "$queryRaw">,
+  run: Pick<Owner, "spaceId" | "botId"> & { userId?: string },
+) {
+  if (!enabledForBot(run)) return false;
+  const userId = run.userId ?? null;
+  const rows = await db.$queryRaw<{ found: number }[]>`
+    SELECT 1 AS found FROM secondfire_pilot_bots p
+    JOIN bots b ON b.id = p.bot_id AND b."spaceId" = p.space_id AND b."archivedAt" IS NULL
+    WHERE p.space_id = ${run.spaceId} AND p.bot_id = ${run.botId}
+      AND (${userId}::text IS NULL OR EXISTS (
+        SELECT 1 FROM space_members m WHERE m."spaceId" = p.space_id AND m."userId" = ${userId}::text
+      ))
+  `;
+  return rows.length > 0;
+}
+
 // A bot may have exactly one operator, company and application. A paired
 // device also belongs to one assignment, even across spaces.
 export function enrollment(

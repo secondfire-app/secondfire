@@ -21,6 +21,7 @@ import { ComputerCommandSchema } from "./computer-command.js";
 import { koalaComputerDefaultsRpc } from "./koala-computer-defaults.js";
 import { koalaWindowWatchRpc } from "./koala-window-watch.js"; // KOALA: own-window-watch
 import { secondfireFreefallRulesRpc } from "./secondfire-computer-proposal.js"; // SECONDFIRE: command-lab
+import { secondfirePilotRpc } from "./secondfire-pilot.js"; // SECONDFIRE: freefall-engine
 
 const repairTarget = botId.extend({ expectedComputerId: Id.optional() });
 const restartTarget = botId.extend({ expectedComputerId: Id });
@@ -28,6 +29,7 @@ const restartTarget = botId.extend({ expectedComputerId: Id });
 export const computersRpc = {
   computerDefaults: koalaComputerDefaultsRpc, // KOALA: bot-computer-defaults
   freefallRules: secondfireFreefallRulesRpc, // SECONDFIRE: command-lab
+  pilot: secondfirePilotRpc, // SECONDFIRE: freefall-engine
   windowWatch: koalaWindowWatchRpc, // KOALA: own-window-watch
   /** Admin choice of where new computers run, with that provider's connection settings. */
   computerProvider: {

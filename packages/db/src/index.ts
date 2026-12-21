@@ -44,6 +44,7 @@ export * from "./computers/koala-computer-defaults.js"; // KOALA: bot-computer-d
 export * as freefallAccess from "./computers/secondfire-freefall-access.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-freefall-rules.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-freefall-temporary.js"; // SECONDFIRE: command-lab
+export * from "./computers/secondfire-pilot-choice.js"; // SECONDFIRE: freefall-engine
 export * from "./database/client.js";
 export * from "./database/database-access.js";
 export * from "./database/database-outage.js";
