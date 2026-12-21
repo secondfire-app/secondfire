@@ -38,7 +38,7 @@ export async function koalaChatNotice(
     people.filter(({ locale }) => locale?.split("-")[0] === "it").map(({ id }) => id),
   );
   if (!italian.size) return () => generic;
-  const { default: catalog } = await import("@rakazo/i18n/koala-catalog", {
+  const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
     with: { type: "json" },
   });
   const localized = {

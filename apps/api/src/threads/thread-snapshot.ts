@@ -21,6 +21,7 @@ import { pilotThreadVoiceFields, unclassifiedThreadFields } from "@rakazo/koala-
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { resolveComputerWork, toComputerStatus } from "../computers/computer-status.js";
 import { findPendingComputerProposalFromMessages } from "../computers/secondfire-pending-proposal.js"; // SECONDFIRE: command-lab
+import type { RouterDeps } from "../router.js"; // SECONDFIRE: freefall-engine
 import { THREAD_INITIAL_PAGE_SIZE } from "../routes/shared.js";
 import { loadMessagePage } from "./thread-message-pages.js";
 import { findRetryableReplySource } from "./thread-retry.js";
@@ -57,7 +58,7 @@ function loadLiveEvents(tx: Prisma.TransactionClient, threadId: string, runs: { 
 }
 
 export async function threadSnapshot(
-  deps: { prisma: PrismaClient },
+  deps: { prisma: PrismaClient; secrets?: RouterDeps["secrets"] }, // SECONDFIRE: freefall-engine
   target: ThreadTarget,
   viewerId?: string,
   // KOALA: local-voice
@@ -77,7 +78,7 @@ export async function threadLevelFields(prisma: PrismaClient, threadId: string) 
 }
 
 async function loadThreadSnapshot(
-  deps: { prisma: PrismaClient },
+  deps: { prisma: PrismaClient; secrets?: RouterDeps["secrets"] }, // SECONDFIRE: freefall-engine
   target: ThreadTarget,
   viewerId?: string,
 ): Promise<ThreadSnapshot> {
@@ -211,7 +212,7 @@ async function loadThreadSnapshot(
       ),
     };
     // SECONDFIRE: freefall-engine
-    return freefallSnapshot(deps.prisma, snapshot, target.bot.spaceId, viewerId);
+    return freefallSnapshot(deps, snapshot, target.bot.spaceId, viewerId);
   }
 
   const core = await deps.prisma.$transaction(

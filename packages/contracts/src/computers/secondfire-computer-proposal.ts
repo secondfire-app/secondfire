@@ -30,6 +30,7 @@ export const ComputerProposalSchema = z.object({
   site: z.string().optional(),
   temporaryTarget: z.string().optional(),
   allowAlways: z.boolean().optional(),
+  loginUsername: z.string().optional(), // SECONDFIRE: freefall-engine
   engineExpiresAt: z.number().int().positive().optional(),
 });
 export type ComputerProposal = z.infer<typeof ComputerProposalSchema>;

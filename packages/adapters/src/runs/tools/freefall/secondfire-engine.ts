@@ -24,8 +24,8 @@ import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
-import { loginExecution, loginFill, planLogin } from "./login.js";
-import { ENGINE_STOPPED, ENGINE_UNCERTAIN } from "./secondfire-engine.prompt.js";
+import { loginExecution, loginFill, loginRefusal, planLogin } from "./login.js";
+import { ENGINE_STOPPED, ENGINE_UNCERTAIN, LOGIN_CHANGED } from "./secondfire-engine.prompt.js";
 
 const { enrollment, privateComputer } = freefallAccess;
 
@@ -174,7 +174,9 @@ export async function binding(
         target.site,
         target.company,
         ...(enrolled.navigation ? [enrolled.navigation] : []),
-        ...(login ? [login.credentialId, login.savedAt, login.name] : [target.label, target.ref]),
+        ...(login
+          ? [login.credentialId, login.savedAt, login.name, login.entry]
+          : [target.label, target.ref]),
       ]),
     )
     .digest("hex");
@@ -221,33 +223,51 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
   )
     return refused();
   const fill = loginFill(args);
-  const ref = fill?.ref ?? singleButton(args);
+  const ref = fill ? "login" : singleButton(args);
   if (
     !ref ||
-    !ctx.state.freefallTopLevelRefs?.has(ref) ||
-    ctx.state.pageUrlUncertain ||
-    freefallOrigin(ctx.state.pageUrl) !== enrolled.site ||
+    (!fill &&
+      (!ctx.state.freefallTopLevelRefs?.has(ref) ||
+        ctx.state.pageUrlUncertain ||
+        freefallOrigin(ctx.state.pageUrl) !== enrolled.site)) ||
     containsSecret(args, ctx.secrets)
   )
     return refused();
   const parsed = FreefallTargetSchema.safeParse({
     site: enrolled.site,
     company: enrolled.company,
-    label: ctx.state.pageElementLabels?.get(ref),
+    label: fill ? "Login" : ctx.state.pageElementLabels?.get(ref),
     ref,
   });
   if (!parsed.success || containsSecret(parsed.data, ctx.secrets)) return refused();
   const target = parsed.data;
   try {
     const computer = await ctx.computer.get("tool", name);
-    const login = navigation ? undefined : await planLogin(ctx, target.site, fill);
     if (navigation && (fill || request.purchase || request.cardUse || request.loginUse))
       return refused();
-    if (
-      login === false ||
-      (login && (request.purchase || request.cardUse || containsSecret(login.title, ctx.secrets)))
-    )
-      return refused();
+    let login: FreefallLogin | undefined;
+    if (fill) {
+      const current =
+        !ctx.state.pageUrlUncertain && freefallOrigin(ctx.state.pageUrl) === target.site
+          ? ctx.state.pageUrl
+          : undefined;
+      const entry = URL.parse(fill.site ?? current ?? target.site);
+      if (
+        entry?.protocol !== "https:" ||
+        entry.origin !== target.site ||
+        entry.href !== entry.origin + entry.pathname ||
+        request.purchase ||
+        request.cardUse
+      )
+        return refused();
+      if (!(await binding(ctx, computer, target))) return refused();
+      login = await planLogin(ctx, target.site, fill.name, entry.href);
+      if (!login) {
+        const error = await loginRefusal(ctx, target.site, fill.name);
+        return { refusal: refusal(error.code, error.message) };
+      }
+      if (containsSecret([login.title, login.entry], ctx.secrets)) return refused();
+    }
     const scope = await binding(ctx, computer, target, login);
     if (!scope) return refused();
     const started = Date.now();
@@ -259,7 +279,7 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
         permission: "preview",
         ...(navigation && { navigation }),
         ...target,
-        ...(login && { login: { step: login.step, session: scope } }),
+        ...(login && { login: { entry: login.entry, session: scope } }),
       },
       ctx.context,
     );
@@ -269,7 +289,7 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
       response.error ||
       response.uncertain ||
       !proposed.success ||
-      containsSecret([proposed.data.record, proposed.data.path], ctx.secrets)
+      containsSecret([proposed.data.record, proposed.data.path, proposed.data.button], ctx.secrets)
     )
       return refused();
     const expiresAt =
@@ -348,8 +368,10 @@ export async function executeEngine(
   if (
     site !== saved?.freefallSite ||
     computerId !== ctx.computer.stored.id ||
-    (login && login.step !== "submit"
-      ? !fill || fill.ref !== ref || fill.name !== login.name || fill.step !== login.step
+    (login
+      ? !fill ||
+        fill.name !== login.name ||
+        (fill.site !== undefined && URL.parse(fill.site)?.href !== login.entry)
       : ref !== singleButton(call.args)) ||
     proposal.expiresAt <= Date.now() ||
     (!once && (proposal.verdict === "confirm" || effect.status !== "intended"))
@@ -365,7 +387,8 @@ export async function executeEngine(
     if (!call.claimedEffect || scope !== (await binding(ctx, computer, target, login, effect.id)))
       return stopped();
     const execution = login && once ? await loginExecution(ctx, plan, login) : undefined;
-    if (login && !execution) return stopped();
+    if (login && !execution)
+      return { ...stopped(), error: (await loginRefusal(ctx, site, login.name)).message };
     if (execution?.recordUse && scope !== (await binding(ctx, computer, target, login, effect.id)))
       return stopped();
     if (!once) proposal.expiresAt = Math.min(proposal.expiresAt, await grantDeadline());
@@ -385,6 +408,16 @@ export async function executeEngine(
       },
       ctx.context,
     );
+    if (
+      login &&
+      result.error === "freefall_login_changed" &&
+      !result.ok &&
+      result.uncertain === false &&
+      result.completed === 0
+    ) {
+      recordUse = undefined;
+      return { ok: false, completed: 0, error: LOGIN_CHANGED, newConfirmationRequired: true };
+    }
     if (
       !result.ok ||
       result.verified !== true ||

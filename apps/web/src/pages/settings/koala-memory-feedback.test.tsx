@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import catalog from "@rakazo/i18n/koala-catalog";
+import catalog from "@rakazo/i18n/secondfire-catalog";
 import { QueryClient } from "@tanstack/react-query";
 import { act } from "react";
 import { expect, it, vi } from "vitest";

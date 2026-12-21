@@ -34,7 +34,7 @@ async function workActivityCopy(prisma: PrismaClient, userId: string) {
     return null;
   });
   if (person?.locale?.split("-")[0] !== "it") return "At work";
-  const { default: catalog } = await import("@rakazo/i18n/koala-catalog", {
+  const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
     with: { type: "json" },
   });
   return catalog.it.MGQJAy.translation;

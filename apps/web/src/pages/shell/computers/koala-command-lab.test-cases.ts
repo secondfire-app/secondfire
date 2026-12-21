@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { commandPreview } from "@rakazo/chat-ui/command-preview";
 import type { Bot, ComputerStatus } from "@rakazo/contracts";
-import catalog from "@rakazo/i18n/koala-catalog";
+import catalog from "@rakazo/i18n/secondfire-catalog";
 import type { ComponentProps } from "react";
 import { act } from "react";
 import { expect, it, vi } from "vitest";

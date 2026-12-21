@@ -1,29 +1,37 @@
-"""Drive the bot's real network gate against the offline Playwright tab."""
+"""Drive the real bot host against an offline Playwright profile."""
 import json
 from pathlib import Path
 import sys
+from unittest.mock import patch
 
 computer = Path(__file__).resolve().parents[2] / "infra/sandboxes/computer"
 sys.path[:0] = [str(computer), str(computer / "secondfire-freefall")]
 import page_host
-import page_secrets
+from test_page_browser import helper as browser
 
 spec = json.load(sys.stdin)
-client = page_host.LoginClient(int(sys.argv[1]))
-try:
-    session = page_secrets.attach(client, sys.argv[2])
-    frame = page_secrets.main_frame(client, session)["id"]
-    world = client.call("Page.createIsolatedWorld", {"frameId": frame, "worldName": "login-test"},
-                        session_id=session)["executionContextId"]
+args = spec["command"]
+port = int(sys.argv[1])
 
-    def click():
-        return page_secrets.call_with(client, session, world, page_host.LOGIN_TARGET, "execute", spec)
 
+def disconnect(commands, **_):
+    assert commands == [["close"]]
+    if spec.get("recording"):
+        raise ValueError("Recorder still attached")
+
+
+with patch.object(page_host, "public_form", wraps=page_host.public_form) as preview, \
+        patch.object(browser.AgentBrowser, "batch", side_effect=disconnect) as recorder:
     try:
-        result = client.submit(session, frame, spec["site"] + "/session", spec["values"],
-                               spec["expiresAt"], lambda _: None, click)
-    except ValueError:
-        result = False
+        result = page_host.login_session(browser, port, args, lambda age: None)
+        if args["permission"] == "preview":
+            assert preview.call_count == int(result["proposal"]["opens"])
+            recorder.assert_not_called()
+        else:
+            preview.assert_not_called()
+            recorder.assert_called_once()
+    except page_host.LoginChanged:
+        result = dict(ok=False, changed=True)
+    except (TimeoutError, ValueError):
+        result = dict(ok=False, stopped=True)
     print(json.dumps(result))
-finally:
-    client.close()

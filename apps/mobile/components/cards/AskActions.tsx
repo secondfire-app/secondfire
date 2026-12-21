@@ -27,6 +27,7 @@ export function AskActions({
   actions,
   site,
   approval,
+  loginConfirm, // SECONDFIRE: freefall-engine
   computerProposal, // SECONDFIRE: command-lab
   instructions,
   routineUpdate,
@@ -40,6 +41,7 @@ export function AskActions({
   actions: AskAction[];
   site?: string;
   approval: boolean;
+  loginConfirm?: string; // SECONDFIRE: freefall-engine
   computerProposal?: boolean; // SECONDFIRE: command-lab
   instructions?: string;
   routineUpdate?: boolean;
@@ -147,6 +149,7 @@ export function AskActions({
               />
             );
           const label =
+            (action.id === "allow" && loginConfirm) || // SECONDFIRE: freefall-engine
             (routineUpdate && routineApprovalActionLabel(action.id)) ||
             askActionLabel(action, { approval, site, computerProposal }); // SECONDFIRE: command-lab
           if (approval)
