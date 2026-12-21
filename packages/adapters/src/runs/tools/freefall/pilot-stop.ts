@@ -27,7 +27,7 @@ type Deps = {
 const commands = { in: [...SECONDFIRE_FREEFALL_PROPOSED_TOOLS, USER_COMPUTER_ACT_TOOL] };
 const SETTLE_MS = 5_000;
 
-export const PILOT_STOPPED_NOTE = "Stopped. The computer confirmed that nothing else will run.";
+const PILOT_STOPPED_NOTE = "Stopped. The computer confirmed that nothing else will run.";
 export const PILOT_STOPPED_STARTED_NOTE =
   "Stopped. A command had already started on the computer: check its result.";
 export const PILOT_UNCONFIRMED_NOTE =

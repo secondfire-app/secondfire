@@ -230,7 +230,7 @@ describe("Pilot Stop", () => {
           return value;
         },
       });
-      expect((await stop.stop()).state).toBe("unconfirmed");
+      expect((await stop.stop())?.state).toBe("unconfirmed");
       expect(stop.stops[0]?.state).toBe("unconfirmed");
     }
   });

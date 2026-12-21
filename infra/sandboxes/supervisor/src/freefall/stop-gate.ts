@@ -113,7 +113,7 @@ const READ_ONLY_PAGE_COMMANDS = new Set(["snapshot", "purchase_check"]);
 async function readsOnly(c: Context) {
   if (c.req.method === "GET" || c.req.path.endsWith("/observe")) return true;
   if (!c.req.path.endsWith("/browser")) return false;
-  const body: unknown = await c.req.json().catch(() => undefined);
+  const body: unknown = await c.req.json();
   const command = (body as { command?: unknown } | undefined)?.command;
   return typeof command === "string" && READ_ONLY_PAGE_COMMANDS.has(command);
 }
