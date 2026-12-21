@@ -1,6 +1,10 @@
 import type { RoutineWatch, SecondfireFreefallActionKind } from "@rakazo/contracts";
 
-export { FreefallBrowserCommandSchema } from "@rakazo/contracts"; // SECONDFIRE: freefall-engine
+export {
+  FreefallBrowserCommandSchema,
+  FreefallStopCommandSchema,
+  FreefallStopReplySchema,
+} from "@rakazo/contracts"; // SECONDFIRE: freefall-engine
 
 import { RoutineWatchSchema } from "@rakazo/contracts";
 import { isSecondfirePilot, readSecondfireEnv } from "../deployment/secondfire-env.js";

@@ -1,5 +1,11 @@
-import { FreefallBrowserCommandSchema } from "@rakazo/core";
+import { createHash } from "node:crypto";
+import {
+  FreefallBrowserCommandSchema,
+  FreefallStopCommandSchema,
+  FreefallStopReplySchema,
+} from "@rakazo/core";
 import { runContainerCommand } from "../exec.js";
+import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
 import { managedScreen } from "../screens.js";
 
@@ -13,7 +19,10 @@ export function registerFreefall(app: typeof supervisorApp) {
     const space = c.req.header("x-rakazo-space-id");
     const screen = c.req.header("x-rakazo-screen-id");
     const lease = c.req.header("x-rakazo-screen-lease-id");
-    const parsed = FreefallBrowserCommandSchema.safeParse(await c.req.json());
+    const request: unknown = await c.req.json();
+    if (bot && space && lease && FreefallStopCommandSchema.safeParse(request).success)
+      return c.json(await stop(c.req.param("id"), bot, space, lease));
+    const parsed = FreefallBrowserCommandSchema.safeParse(request);
     if (!bot || !space || !screen || !lease || !parsed.success)
       return c.json({ ok: false, code: "invalid_browser_request" }, 400);
 
@@ -44,6 +53,7 @@ export function registerFreefall(app: typeof supervisorApp) {
             `RAKAZO_CDP_PORT=${layout.debugPort}`,
             "RAKAZO_BROWSER_WATCH_STDIN=1",
             "RAKAZO_BROWSER_ARGS_STDIN=1",
+            `SECONDFIRE_FREEFALL_STOP_KEY=${stopKey(lease)}`,
           ],
           timeoutMs: 25_000,
           signal,
@@ -57,4 +67,27 @@ export function registerFreefall(app: typeof supervisorApp) {
       return c.json(failure);
     }
   });
+}
+
+function stopKey(lease: string) {
+  return createHash("sha256").update(lease).digest("hex");
+}
+
+// Stop needs no live screen: it must work while the screen is busy or already gone.
+// Root writes the marker, so the bot's own user cannot remove it. As root, use absolute
+// paths only and no timeout wrapper, which would resolve through the bot's PATH.
+async function stop(id: string, bot: string, space: string, lease: string) {
+  try {
+    const { container } = await managedContainer(id, bot, space);
+    const result = await runContainerCommand(
+      container,
+      ["/usr/bin/python3", "-I", "-B", "-S", "/opt/secondfire-freefall/stop.py", stopKey(lease)],
+      { user: "0:0", workingDir: "/", env: ["LD_PRELOAD="], signal: AbortSignal.timeout(5_000) },
+    );
+    const reply = FreefallStopReplySchema.safeParse(JSON.parse(result.stdout));
+    if (result.code === 0 && reply.success) return reply.data;
+  } catch {
+    // Report the missing confirmation instead.
+  }
+  return { ok: false };
 }

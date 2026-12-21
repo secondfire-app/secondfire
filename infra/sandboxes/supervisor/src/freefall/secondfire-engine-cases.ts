@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { Duplex, Readable } from "node:stream";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 import type { Mock } from "vitest";
 import { expect } from "vitest";
@@ -41,6 +43,10 @@ export async function verifyEngineRoute(
   expect(await (await send(request, "run:2")).json()).toMatchObject({ ok: true });
   const command: string[] = mock.exec.mock.calls.at(-1)?.[0].Cmd;
   expect(command.slice(-2)).toEqual(["/opt/secondfire-freefall/page-browser", "freefall"]);
+  // The helper refuses every click once Stop marks this lease.
+  expect(mock.exec.mock.calls.at(-1)?.[0].Env).toContain(
+    `SECONDFIRE_FREEFALL_STOP_KEY=${createHash("sha256").update("run:2").digest("hex")}`,
+  );
   expect(command.join(" ")).not.toContain(request.label);
   expect(JSON.parse(mock.stdin.at(-1)!)).toEqual(request);
   mock.exec.mockClear();
@@ -98,4 +104,43 @@ export async function verifyEngineRoute(
   });
   expect(mock.exec).toHaveBeenCalledTimes(1);
   expect(mock.exec.mock.calls[0]?.[0].Cmd).toContain("freefall");
+}
+
+// Stop reaches the computer without a live screen and writes its marker as root.
+export async function verifyStopRoute(
+  app: typeof supervisorApp,
+  mock: { exec: Mock; inspect: Mock; stdin: string[] },
+) {
+  const key = createHash("sha256").update("run:2").digest("hex");
+  const send = (body: object, home = "home") =>
+    app.request("/computers/engine/freefall", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${resolveSupervisorToken(process.env)}`,
+        "content-type": "application/json",
+        "x-rakazo-bot-id": home,
+        "x-rakazo-space-id": "space",
+        "x-rakazo-screen-lease-id": "run:2",
+      },
+      body: JSON.stringify(body),
+    });
+  const reply = (stdout: string) => ({
+    start: async () => Duplex.from({ readable: Readable.from([Buffer.from(stdout)]) }),
+    inspect: async () => ({ ExitCode: 0 }),
+  });
+  const stopped = { ok: true, stopped: true, started: true };
+  mock.exec.mockResolvedValueOnce(reply(JSON.stringify(stopped)));
+  expect(await (await send({ command: "freefall_stop" })).json()).toEqual(stopped);
+  expect(mock.exec.mock.calls.at(-1)?.[0]).toMatchObject({
+    Cmd: ["/usr/bin/python3", "-I", "-B", "-S", "/opt/secondfire-freefall/stop.py", key],
+    User: "0:0",
+    Env: ["LD_PRELOAD="],
+  });
+  mock.exec.mockResolvedValueOnce(reply('{"ok": true, "stopped": true}'));
+  expect(await (await send({ command: "freefall_stop" })).json()).toEqual({ ok: false });
+  mock.exec.mockClear();
+  expect(await (await send({ command: "freefall_stop" }, "foreign-home")).json()).toEqual({
+    ok: false,
+  });
+  expect(mock.exec).not.toHaveBeenCalled();
 }

@@ -552,8 +552,8 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       stop: authed.threads.stop.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
-        await stopThreadRuns(deps, context.actor, target);
-        return { ok: true as const };
+        const pilotStop = await stopThreadRuns(deps, context.actor, target);
+        return { ok: true as const, ...(pilotStop && { pilotStop }) }; // SECONDFIRE: pilot-stop
       }),
       retry: authed.threads.retry.handler(async ({ context, input }) => {
         const { actor } = context;

@@ -30,6 +30,7 @@ import type { HostComputerRequest } from "../../computers/host/host-computer-pro
 import { checkRoutineWatch } from "../../routines/routine-watch.js";
 import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
 import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
+import { stopThreadRuns } from "../lifecycle/thread-stop.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
 import { gateToolCall } from "./freefall/approval.js";
@@ -3492,5 +3493,158 @@ describe("Pilot choice per bot", () => {
     expect(
       await freefallAccess.pilotOn(h.prisma as never, { spaceId: "space-1", botId: "bot-1" }),
     ).toBe(false);
+  });
+});
+
+describe("Stop at both ends", () => {
+  type Effect = { id: string; runId: string; kind: string; status: string; result: unknown };
+  type Where = { runId?: { in: string[] }; kind?: string | { in: string[] }; status?: unknown };
+  const listed = (value: unknown, item: string) =>
+    value === undefined ||
+    (typeof value === "string" ? value === item : (value as { in: string[] }).in.includes(item));
+
+  // Contabilità (bot-1) is the Pilot bot.
+  function stopBench(botId: string, reply: () => Promise<unknown>, effects: Effect[] = []) {
+    process.env.SECONDFIRE_PILOT = "1";
+    process.env.SECONDFIRE_COMPUTER_LAB = "1";
+    process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([{ spaceId: "space-1", botId: "bot-1" }]);
+    const runId = `run-${botId}`;
+    const order: string[] = [];
+    const grants = [runId, "run-other"];
+    const matches = (effect: Effect, where: Where) =>
+      (!where.runId || where.runId.in.includes(effect.runId)) &&
+      listed(where.kind, effect.kind) &&
+      listed(where.status, effect.status);
+    let seq = 0;
+    const tx = {
+      $queryRaw: vi.fn(async () => []),
+      $executeRaw: vi.fn(async (sql: TemplateStringsArray, ...values: unknown[]) => {
+        if (!sql.join("?").includes("DELETE FROM secondfire_freefall_temporary")) return 0;
+        const ids = values[0] as string[];
+        const kept = grants.filter((id) => !ids.includes(id));
+        const removed = grants.length - kept.length;
+        grants.splice(0, grants.length, ...kept);
+        return removed;
+      }),
+      run: {
+        updateManyAndReturn: vi.fn(async () => [
+          {
+            id: runId,
+            taskId: null,
+            botId,
+            userId: "user-1",
+            spaceId: "space-1",
+            threadId: "thread-1",
+            trigger: "user",
+            sourceMessageId: null,
+            routineId: null,
+            routine: null,
+          },
+        ]),
+        findMany: vi.fn(async () => [{ id: runId, userId: "user-1", spaceId: "space-1" }]),
+        findUnique: vi.fn(async () => ({ status: "cancelled" })),
+      },
+      externalEffect: {
+        deleteMany: vi.fn(async () => ({ count: 0 })),
+        updateMany: vi.fn(async ({ where, data }: { where: Where; data: Partial<Effect> }) => {
+          const hit = effects.filter((effect) => matches(effect, where));
+          for (const effect of hit) Object.assign(effect, data);
+          return { count: hit.length };
+        }),
+        findMany: vi.fn(async ({ where }: { where: Where }) =>
+          effects.filter((effect) => matches(effect, where)),
+        ),
+      },
+      message: { findMany: vi.fn(async () => []) },
+      secret: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+      steeringMessage: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+      computerExecutionLease: {
+        findMany: vi.fn(async () => [{ computerId: "computer-db-1", botId, runId, fence: 1 }]),
+      },
+      computer: {
+        findMany: vi.fn(async () => [
+          { id: "computer-db-1", homeKey: botId, kind: "docker", providerRef: "computer-1" },
+        ]),
+      },
+      thread: { update: vi.fn(async () => ({ nextEventSeq: ++seq })) },
+      event: {
+        create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => data),
+        deleteMany: vi.fn(async () => ({ count: 0 })),
+      },
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx)),
+      computerExecutionLease: { updateMany: vi.fn(async () => ({ count: 1 })) },
+    };
+    const pageBrowser = vi.fn(async (_computer: unknown, request: { command: string }) => {
+      order.push(request.command);
+      return reply();
+    });
+    const sandbox = {
+      pageBrowser,
+      execute: async function* () {
+        order.push("cancel");
+        yield { type: "exit" as const, code: 0 };
+      },
+      releaseScreen: vi.fn(async () => {
+        order.push("release");
+      }),
+    };
+    const stop = () =>
+      stopThreadRuns(
+        {
+          prisma: prisma as never,
+          sandbox: sandbox as never,
+          events: { notify: vi.fn(async () => undefined) } as never,
+        },
+        { spaceId: "space-1", userId: "user-1" } as never,
+        { kind: "bot", botId, threadId: "thread-1" },
+      );
+    return { stop, order, grants, effects, pageBrowser };
+  }
+
+  const queued = (runId: string, status = "approved"): Effect => ({
+    id: `${runId}-${status}`,
+    runId,
+    kind: "browser_act",
+    status,
+    result: null,
+  });
+
+  it("cancels the queue and short permissions, and confirms only after the computer replies", async () => {
+    const effects = [queued("run-bot-1"), queued("run-other")];
+    const bench = stopBench(
+      "bot-1",
+      async () => ({ ok: true, stopped: true, started: false }),
+      effects,
+    );
+    expect(await bench.stop()).toEqual({ state: "stopped", commandStarted: false });
+    // The marker lands before any teardown, while the screen lease still names this run.
+    expect(bench.order).toEqual(["freefall_stop", "cancel", "release"]);
+    expect(bench.pageBrowser.mock.calls[0]?.[2]).toMatchObject({
+      runId: "run-bot-1",
+      screenLeaseId: expect.any(String),
+    });
+    expect(bench.grants).toEqual(["run-other"]);
+    expect(effects.map(({ status }) => status)).toEqual(["denied", "approved"]);
+    expect(effects[0]?.result).toMatchObject({ freefallStopped: true, uncertain: false });
+  });
+
+  it("says so when the computer does not confirm or a command had already started", async () => {
+    const silent = stopBench(
+      "bot-1",
+      async () => {
+        throw new Error("Computer unreachable");
+      },
+      [queued("run-bot-1", "executing")],
+    );
+    expect(await silent.stop()).toEqual({ state: "unconfirmed", commandStarted: true });
+    expect(silent.order).toEqual(["freefall_stop", "cancel", "release"]);
+
+    const partial = stopBench("bot-1", async () => ({ ok: true, stopped: true }));
+    expect(await partial.stop()).toEqual({ state: "unconfirmed", commandStarted: false });
+
+    const pressing = stopBench("bot-1", async () => ({ ok: true, stopped: true, started: true }));
+    expect(await pressing.stop()).toEqual({ state: "stopped", commandStarted: true });
   });
 });

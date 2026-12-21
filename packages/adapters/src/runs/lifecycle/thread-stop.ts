@@ -16,6 +16,11 @@ import { getLogger } from "@rakazo/logging";
 import { screenLeaseIdForRun } from "../../computers/computer-execution-lease.js";
 import { cancelComputerRunWork } from "../../computers/computer-idle.js";
 import { toComputerRef } from "../../computers/screens/computer-support.js";
+import {
+  confirmPilotStop,
+  pilotStopOutcome,
+  revokePilotWork,
+} from "../tools/freefall/pilot-stop.js"; // SECONDFIRE: pilot-stop
 import { returnHelperOutcome } from "../../tasks/background-helpers.js";
 
 type StopTarget =
@@ -77,7 +82,7 @@ export async function stopThreadRuns(
     ),
     THREAD_LOCK_TRANSACTION_OPTIONS,
   );
-  await finishThreadStop(deps, actor, target, stop);
+  return finishThreadStop(deps, actor, target, stop);
 }
 
 /**
@@ -128,6 +133,7 @@ export function cancelThreadRuns(
         });
     const ids = cancelled.map((run) => run.id);
     if (!routineRun) await clearEndedRunState(tx, ids);
+    const pilot = await revokePilotWork(tx, cancelled); // SECONDFIRE: pilot-stop
     if (!scope) {
       await tx.steeringMessage.deleteMany({
         where: {
@@ -216,6 +222,7 @@ export function cancelThreadRuns(
     }
     return {
       runIds: ids,
+      pilot, // SECONDFIRE: pilot-stop
       computers,
       leases,
       eventSeq,
@@ -235,6 +242,7 @@ export async function finishThreadStop(
   target: { threadId: string },
   {
     runIds,
+    pilot,
     computers,
     leases,
     eventSeq,
@@ -274,9 +282,10 @@ export async function finishThreadStop(
       lease,
     });
   }
-  await Promise.all(
+  const confirmations = await Promise.all(
     teardownTargets.map(async ({ computer, botId, runId, lease }) => {
-      if (!computer.providerRef) return;
+      const pilotRun = pilot.find((item) => item.runId === runId); // SECONDFIRE: pilot-stop
+      if (!computer.providerRef) return pilotRun && { ...pilotRun, confirmed: false }; // SECONDFIRE: pilot-stop
       const context = {
         operationId: "stop",
         traceId: "stop",
@@ -289,9 +298,13 @@ export async function finishThreadStop(
         signal: new AbortController().signal,
       };
       const ref = toComputerRef(computer);
+      // SECONDFIRE: pilot-stop
+      const confirmed = pilotRun && (await confirmPilotStop(deps.sandbox, ref, context, pilotRun));
       await cancelComputerRunWork(deps.sandbox, ref, computer.id, runId, context);
       await deps.sandbox.releaseScreen?.(ref, context).catch(() => undefined);
+      return confirmed;
     }),
   );
   await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });
+  return pilotStopOutcome(pilot, confirmations.filter((item) => item !== undefined)); // SECONDFIRE: pilot-stop
 }

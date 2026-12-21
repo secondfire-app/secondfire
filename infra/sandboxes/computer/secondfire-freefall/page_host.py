@@ -3,6 +3,7 @@ import base64
 import contextlib
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -11,6 +12,7 @@ from pathlib import Path
 from urllib.parse import quote_plus, unquote, unquote_plus, urlsplit
 
 import page_secrets
+import stop
 
 HERE = Path(__file__).resolve().parent
 NAVIGATION_TARGET = (HERE / "navigation.js").read_text(encoding="utf-8")
@@ -22,6 +24,30 @@ RECORD_TARGET = (HERE / "target.js").read_text(encoding="utf-8")
 def require(ok):
     if not ok:
         raise ValueError("Target unavailable")
+
+
+class Input:
+    """Each input check also rereads Stop. Clicks run inside `pressing`."""
+
+    def __init__(self, check_input):
+        # Without the supervisor's key no click can be stopped, so none may run.
+        self.guard = stop.Guard(os.environ.get("SECONDFIRE_FREEFALL_STOP_KEY"))
+        self.check_input = check_input
+
+    def __call__(self, age_ms):
+        self.guard.check()
+        self.check_input(age_ms)
+
+    def pressing(self):
+        return self.guard.pressing()
+
+
+@contextlib.contextmanager
+def guarded_input():
+    from input_guard import input_guard
+
+    with input_guard() as check_input:
+        yield Input(check_input)
 
 
 def exchange(request, press):
@@ -346,8 +372,9 @@ def login_session(browser, port, args, check_input):
 
         if "screen" in login:
             client.screen_site = site
-        require(client.submit(session, frame["id"], site + approved["path"], login["values"],
-                              approved["expiresAt"], check_input, click))
+        with check_input.pressing():
+            require(client.submit(session, frame["id"], site + approved["path"], login["values"],
+                                  approved["expiresAt"], check_input, click))
         check_input(0)
         if "screen" in login:
             client.call("Fetch.disable", session_id=session)
@@ -394,7 +421,8 @@ def screen_step(browser, port, args, check_input):
             return dict(ok=True, proposal=dict(record="canvas", verdict="confirm", fingerprint=fingerprint))
         require(args["permission"] == "once" and args["proposal"]["verdict"] == "confirm")
         require(args["proposal"]["record"] == "canvas")
-        result = call("execute")
+        with check_input.pressing():
+            result = call("execute")
         check_input(0)
         require(result and browser.front_tab(port) == (target, url))
         if result.get("changed"):
@@ -441,21 +469,20 @@ def navigation_step(page, args, identity, check_input, on_page, client, session)
     require(approved["fingerprint"] == fingerprint and selected["id"] == approved["record"])
     require(approved["expiresAt"] > time.time() * 1000)
     check_input(0)
-    require(on_page("press", navigation=nav, token=before["pending"]["token"],
-                    expiresAt=approved["expiresAt"]) is True)
+    with check_input.pressing():
+        require(on_page("press", navigation=nav, token=before["pending"]["token"],
+                        expiresAt=approved["expiresAt"]) is True)
     check_input(0)
     require(on_page("arm", navigation=nav) is True)
     return dict(ok=True, completed=1, verified=True)
 
 
 def run_session(browser, port, args):
-    from input_guard import input_guard
-
     if "screen" in args:
-        with input_guard() as check_input:
+        with guarded_input() as check_input:
             return screen_step(browser, port, args, check_input)
     if "login" in args:
-        with input_guard() as check_input:
+        with guarded_input() as check_input:
             return login_session(browser, port, args, check_input)
 
     target, url = browser.front_tab(port)
@@ -469,7 +496,7 @@ def run_session(browser, port, args):
     require((args["permission"] == "preview") == (approved is None))
 
     with contextlib.ExitStack() as stack:
-        check_input = stack.enter_context(input_guard())
+        check_input = stack.enter_context(guarded_input())
         page = browser.PageBrowser(port, target, browser.AgentBrowser(port))
         stack.callback(page.close)
         navigation = "navigation" in args
@@ -523,7 +550,8 @@ def run_session(browser, port, args):
             require(on_page("inspect") == before)
             require(time.monotonic() < deadline)
             check_input(0)
-            require(on_page("press", token=before["token"], expiresAt=approved["expiresAt"]) is True)
+            with check_input.pressing():
+                require(on_page("press", token=before["token"], expiresAt=approved["expiresAt"]) is True)
             verified = on_page("verify") is True
             check_input(0)
             return verified
