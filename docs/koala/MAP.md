@@ -9,7 +9,7 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 ## Add a feature
 
 1. Give it a short, stable identifier. Add a section headed ``## `identifier` — Name`` and state the outcome for the user, the project files, the hooks, activation, migrations, the test command and the decisions.
-2. Put new code in Koala files and reuse the upstream extension points. Keep shared what web, Electron and Expo all need.
+2. Put new code in Secondfire files and reuse the upstream extension points. Keep shared what web, Electron and Expo all need.
 3. In upstream files leave only short hooks. Put `SECONDFIRE: <identifier>` (or legacy `KOALA: <identifier>`) next to each hook, in that file's comment syntax. In TypeScript you can also use a trailing `// SECONDFIRE: <identifier>` (or `// KOALA: <identifier>`) comment. Record formats that cannot carry a marker in the exceptions table, with the path, the feature and the reason.
 4. Update the map in the same commit. Under `### Koala files` use one Markdown bullet per path, with the path in backticks. The check verifies these paths in Git.
 5. After the commit run `pnpm koala:check-map` and the tests of the features you touched. The check reads only `HEAD`.
@@ -1307,6 +1307,28 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/web/src/lib/spaces/organizations.ts` — Rereads organization memory settings after the organization signal.
 
 Guest and Reserved limits are in the Guests and Data levels hooks.
+
+## `continuous-voice` — Live calls with a bot
+
+A caller can interrupt the voice and give the bot more instructions while it uses its computer. The same chat and Freefall approvals still require a tap. Saying Stop or ending the call explicitly cancels work in that chat. Losing audio does not cancel it.
+
+**Activation.** Enable calls and select ElevenLabs in Voice settings. Use a personal key with access to voices, the speech services and ElevenAgents read/write, then choose a voice and call a bot in a non-Reserved chat. No agent ID, new secret or migration is needed. The language defaults to Italian if the client supplies no hint.
+
+**Hooks and decisions.** The server creates a private agent for one call, requests a signed socket and deletes that agent on close. It disables recording and requests scheduled deletion of transcripts. An interrupted cleanup can leave an unused private agent in the account. The provider receives audio, the bot name, recent conversation context and spoken results. It has no tools. Only final speech reaches the same handoff as `ask_bot`. Reserved chats keep the device voice and the live level guard. Direct screen control, external phone lines and deployment fallback calls are outside this provider's live mode.
+
+The chat routes supply Stop to the socket handler on the same app. The bridge checks a pending send under the thread lock so it cannot start after Stop. The shared link marks automatic audio failures from web, desktop and mobile.
+
+**Tests.** Run `pnpm exec vitest run packages/adapters/src/providers/voice/elevenlabs packages/adapters/src/calls/secondfire-live-voice-level.test.ts apps/api/src/calls/voice`. Use the [disposable database](LOCAL-DATABASE.md) with `VERIFY_DATABASE=1` for the bridge tests. REST and the provider socket are simulated.
+
+### Koala files
+
+- `apps/api/src/calls/secondfire-voice-stop.ts`
+- `packages/adapters/src/calls/secondfire-voice-stop.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.prompt.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.test-support.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.test.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`
 
 ## `local-voice` — Voice and dictation
 

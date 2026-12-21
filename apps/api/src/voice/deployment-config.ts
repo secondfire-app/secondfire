@@ -3,6 +3,7 @@ import {
   isModelConnectionVoiceSecret,
   isSpeechModelId,
   isVoiceProviderId,
+  knownVoiceProvider, // SECONDFIRE: continuous-voice
   voiceCatalogEntry,
   voiceDeploymentConnectionSupported,
   voiceDeploymentModelSupported,
@@ -160,6 +161,7 @@ export function deploymentVoiceFromEnv(
           seen.has(provider) ||
           !isVoiceProviderId(provider) ||
           !voiceCatalogEntry(provider)?.realtime ||
+          knownVoiceProvider(provider)?.personalLiveOnly || // SECONDFIRE: continuous-voice
           !voiceDeploymentConnectionSupported(provider, connection) ||
           isModelConnectionVoiceSecret(connection.plaintext) ||
           pricing.microsPerUnit > pricing.maxRequestMicros

@@ -176,7 +176,7 @@ export function startMobileLiveVoiceSession(
       audioStarted = false;
       stopping = bestEffort("live-voice.stop-native-audio", audio.stop());
     }
-    link?.end();
+    link?.end(Boolean(reason)); // SECONDFIRE: continuous-voice
     if (!reason || !host.isActive()) {
       timing?.finish("ended");
       return;

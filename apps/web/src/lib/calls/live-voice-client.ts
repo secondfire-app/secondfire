@@ -287,7 +287,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       audioCtx = null;
     }
     clearTimeout(awayTimer);
-    link.end();
+    link.end(Boolean(reason?.error)); // SECONDFIRE: continuous-voice
     if (reason) {
       options.onClosed({ ...reason, beforeReady: !ready });
     }

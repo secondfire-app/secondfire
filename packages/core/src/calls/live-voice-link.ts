@@ -129,13 +129,16 @@ export class LiveVoiceLink {
   }
 
   /** Ends the call from this side. */
-  end(): void {
+  end(automatic = false): void {
+    // SECONDFIRE: continuous-voice
     if (this.over) return;
     this.finish();
     const { socket } = this;
     this.socket = null;
     if (!socket) return;
-    if (socket.readyState === OPEN) socket.send(JSON.stringify({ type: "end" }));
+    // SECONDFIRE: continuous-voice
+    if (socket.readyState === OPEN)
+      socket.send(JSON.stringify({ type: "end", automatic: automatic || undefined }));
     socket.close(1000);
   }
 

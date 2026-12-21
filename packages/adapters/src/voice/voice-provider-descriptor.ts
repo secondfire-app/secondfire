@@ -21,6 +21,7 @@ export interface VoiceConnectionFields {
 
 /** One voice provider: everything the factory, the catalog Settings reads, and tests read about it. */
 export interface VoiceProviderDefinition {
+  personalLiveOnly?: boolean; // SECONDFIRE: continuous-voice
   /** What Settings shows and what the connection form needs; the id is the registry key. */
   catalog: Omit<VoiceCatalogEntry, "id">;
   /** Whether this server can run it at all; without it the id is unknown here. */

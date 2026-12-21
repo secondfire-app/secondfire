@@ -229,7 +229,8 @@ describe("mobile live voice client", () => {
 
     expect(onEnd).toHaveBeenCalledWith("The call ended because its sound was interrupted.");
     expect(onFallback).not.toHaveBeenCalled();
-    expect(fakeWs.sent).toContain(JSON.stringify({ type: "end" }));
+    // SECONDFIRE: continuous-voice
+    expect(fakeWs.sent).toContain(JSON.stringify({ type: "end", automatic: true }));
     expect(fakeAudio.native.stop).toHaveBeenCalledTimes(1);
   });
   it.each(["ready", "closed"])("warms up muted while connecting: %s", async (result) => {

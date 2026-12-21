@@ -34,7 +34,7 @@ describe("toVoiceStatus", () => {
       configured: true,
       ready: false,
       transcribe: true,
-      realtime: false,
+      realtime: true, // SECONDFIRE: continuous-voice
       provider: "elevenlabs",
       voiceId: "",
     });

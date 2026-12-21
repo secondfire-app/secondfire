@@ -22,18 +22,23 @@ import {
 } from "../../../voice/voice-http.js";
 import type { VoiceProviderDefinition } from "../../../voice/voice-provider-descriptor.js";
 
+import { openElevenLive } from "./secondfire-live.js"; // SECONDFIRE: continuous-voice
+
 const API = "https://api.elevenlabs.io/v1";
 const MODEL = "eleven_flash_v2_5";
 const FORMAT = "mp3_44100_64";
 const TRANSCRIBE_MODEL = "scribe_v2";
 
 export class ElevenLabsVoiceProvider implements VoiceProvider {
+  openRealtimeSession = openElevenLive; // SECONDFIRE: continuous-voice
+
   describe(): AdapterDescriptor<VoiceCapabilities> {
     return {
       id: "elevenlabs",
       contractVersion: "1",
       adapterVersion: "0.1.0",
-      capabilities: { catalog: true, synthesize: true, transcribe: true },
+      // SECONDFIRE: continuous-voice
+      capabilities: { catalog: true, synthesize: true, transcribe: true, realtime: true },
     };
   }
 
@@ -145,9 +150,11 @@ function asLabel(labels: unknown, key: string): string {
 }
 
 export const elevenlabsVoice: VoiceProviderDefinition = {
+  personalLiveOnly: true, // SECONDFIRE: continuous-voice
   catalog: {
     name: "ElevenLabs",
     description: "Highest quality and cloning. Flash v2.5 for conversational calls.",
+    realtime: true, // SECONDFIRE: continuous-voice
     transcribe: true,
     speechModel: true,
     speechModels: true,

@@ -117,6 +117,7 @@ export type RealtimeVoiceEvent =
   | { type: "closed"; error?: string; renewable?: boolean };
 
 export interface RealtimeVoiceSessionRequest {
+  botName?: string; // SECONDFIRE: continuous-voice
   apiKey: string;
   /** Without one, the adapter uses its default realtime model. */
   model?: string;
@@ -144,6 +145,7 @@ export interface RealtimeVoiceSessionRequest {
 
 /** A live speech-to-speech session with a realtime model. */
 export interface RealtimeVoiceSession {
+  readonly stopWorkOnEnd?: boolean; // SECONDFIRE: continuous-voice
   /** Available after close when the provider reported priced turns. */
   liveUsage?(): LiveVoiceUsage | undefined;
   /** The model sends `delegation` events, and takes any number of results for each. */

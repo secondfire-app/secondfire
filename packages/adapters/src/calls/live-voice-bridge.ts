@@ -46,6 +46,8 @@ import { loadLiveVoiceOpening, loadRecentVoiceChat } from "./live-voice-opening.
 import { LiveVoiceRuns } from "./live-voice-run.js";
 import type { LevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
 import { liveVoiceLevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
+import type { StopVoiceWork, VoiceStop } from "./secondfire-voice-stop.js";
+import { voiceStop } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 
 const MAX_CLIENT_MESSAGE_BYTES = 512 * 1024;
 const AUTH_TIMEOUT_MS = 10_000;
@@ -58,6 +60,7 @@ const CALL_OVER =
 const SAFE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 interface LiveVoiceBridgeDeps {
+  stopWork?: StopVoiceWork; // SECONDFIRE: continuous-voice
   userDevices?: UserDeviceGateway;
   prisma: PrismaClient;
   events: ThreadEvents;
@@ -318,6 +321,7 @@ export class LiveVoiceBridge {
     let modelAudio = (payload: string) => model?.appendAudio(payload); // SECONDFIRE: data-levels
     let durationTimer: ReturnType<typeof setTimeout> | null = null;
     let closed = false;
+    let stop: VoiceStop | undefined; // SECONDFIRE: continuous-voice
     let hasUserSpoken = false;
     let nextTyped = -Infinity;
     let selecting = false;
@@ -384,7 +388,10 @@ export class LiveVoiceBridge {
           stillTrue: () => true,
         });
       },
-      hungUp: () => void cleanup(),
+      // SECONDFIRE: continuous-voice
+      hungUp: (explicit) => {
+        if (!explicit || !stop?.take()) void cleanup();
+      },
     });
     const key = callKey(actor, params.callId);
 
@@ -455,7 +462,7 @@ export class LiveVoiceBridge {
             const chat = opening ? "" : (recent ?? "");
             const prompt = {
               screen: params.screen,
-              botName: bot.name,
+              botName: bot.name.trim() || "Secondfire", // SECONDFIRE: continuous-voice
               botInstructions: bot.instructions,
             };
 
@@ -612,7 +619,8 @@ export class LiveVoiceBridge {
           const sending = transcriptChain.then(async () => {
             const refused = await refusal();
             if (refused) return { refused };
-            return this.sendToBot(actor, setup.bot.id, setup.threadId, params.callId, words);
+            // SECONDFIRE: continuous-voice
+            return this.sendToBot(actor, setup.bot.id, setup.threadId, params.callId, words, stop);
           });
           transcriptChain = bestEffort("live-voice.send-words", sending).then(() => undefined);
           const sent = await sending;
@@ -708,6 +716,7 @@ export class LiveVoiceBridge {
             return;
           case "transcript": {
             const speaker = event.speaker === "party" ? "user" : "bot";
+            if (speaker === "user" && stop?.take(event.text)) return; // SECONDFIRE: continuous-voice
             if (speaker === "user" && (!screen || event.currentFinal)) {
               if (!hasUserSpoken) screen?.begin();
               screen?.transcript(event.text);
@@ -752,10 +761,12 @@ export class LiveVoiceBridge {
                 text: text.trim().slice(-4096),
               });
           },
+          botName: setup?.bot.name.trim() || "Secondfire", // SECONDFIRE: continuous-voice
           voiceId: setup?.voiceId,
           instructions:
             setup?.instructions ??
-            liveVoiceInstructions({ botName: "Rakazo", screen: true, standalone: true }),
+            // SECONDFIRE: continuous-voice
+            liveVoiceInstructions({ botName: "Secondfire", screen: true, standalone: true }),
           initialHistory: setup?.chat || undefined,
           delegation: setup?.delegation,
           tools: params.screen
@@ -774,6 +785,14 @@ export class LiveVoiceBridge {
       });
       const opened = await model.open();
       if (closed) return;
+      // SECONDFIRE: continuous-voice
+      if (setup && model.session?.stopWorkOnEnd && this.deps.stopWork) {
+        const target = { botId: setup.bot.id, threadId: setup.threadId };
+        stop = voiceStop(this.deps.stopWork, actor, target, refusal, () => {
+          device.send({ type: "speech_started" });
+          void cleanup();
+        });
+      }
       if (setup && !params.screen && model.delegates) delegations = delegated;
       else if (setup?.chat && !model.session?.historySeeded)
         model.session?.appendText?.(setup.chat, false);
@@ -940,6 +959,7 @@ export class LiveVoiceBridge {
     threadId: string,
     callId: string,
     text: string,
+    stop?: VoiceStop, // SECONDFIRE: continuous-voice
   ) {
     const sent = await runAsTenant(actor, () =>
       this.deps.events.sendUserMessage({
@@ -951,6 +971,7 @@ export class LiveVoiceBridge {
         blocks: [{ kind: "text", text }],
         prompt: text,
         trigger: "user",
+        claim: stop?.claim, // SECONDFIRE: continuous-voice
         clientNonce: callClientNonce(callId, { live: true }),
       }),
     );

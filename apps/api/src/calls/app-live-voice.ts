@@ -29,6 +29,7 @@ import {
 } from "../voice/deployment-config.js";
 import { hasDeploymentVoiceConsent } from "../voice/deployment-consent.js";
 import { includedBotVoice } from "./bot-voice.js";
+import type { voiceStopFor } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import type { VoiceDeps } from "./voice.js";
 import {
   loadDefaultVoiceCredential,
@@ -276,6 +277,7 @@ function meteredSession(
 export function apiLiveVoice(
   enabled: boolean,
   deps: VoiceDeps & {
+    stopWork: ReturnType<typeof voiceStopFor>; // SECONDFIRE: continuous-voice
     prisma: PrismaClient;
     userDevices?: UserDeviceGateway;
     events: ThreadEvents;
@@ -295,6 +297,7 @@ export function apiLiveVoice(
     realtime: deps.realtime,
     authenticate: deps.authenticate,
     trustedOrigin: deps.trustedOrigin,
+    stopWork: deps.stopWork, // SECONDFIRE: continuous-voice
     resolveBotThread: async (actor, botId) => {
       const target = await resolveThreadTarget(deps.prisma, actor, { botId });
       await assertVoiceSourceAllowed(deps.prisma, actor, target); // KOALA: local-voice
