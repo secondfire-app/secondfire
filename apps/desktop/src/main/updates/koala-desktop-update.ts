@@ -29,7 +29,8 @@ export function menuCheck(manual: boolean, alertParent: () => BrowserWindow | nu
 
 async function check(manual: boolean, alertParent: () => BrowserWindow | null) {
   const updater = desktop.desktopUpdater;
-  if (!manual || updater.state().phase === "ready") return updater.state();
+  const { phase } = updater.state();
+  if (!manual || phase === "ready" || phase === "installing") return updater.state();
   const parent = alertParent();
   const message = t("Checking for and downloading updates…");
   const dismiss = new AbortController();
@@ -89,7 +90,7 @@ export function watchInstallFailure(
   report(updater.state());
 
   function report(state: DesktopUpdateState) {
-    if (state.phase === "ready" && !state.message) return;
+    if ((state.phase === "ready" || state.phase === "installing") && !state.message) return;
     unsubscribe();
     if (state.message) {
       void alert({

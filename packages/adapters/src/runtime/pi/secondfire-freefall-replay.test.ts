@@ -148,7 +148,7 @@ async function search(names: string[], catalog = false, run = harness()) {
   } as Message;
   tagFreefallResult(message);
   const transcript = captureTurnTranscript(
-    [message],
+    [{ role: "user", content: "search", timestamp: 0 } as Message, message],
     { role: "assistant", stopReason: "stop", content: [{ type: "text", text: "done" }] } as Message,
     [],
   );

@@ -44,6 +44,7 @@ const earlier = { id: "m-1", seq: 1, role: "assistant", blocks: [] } as unknown 
 let rpc: {
   threads: Record<"get" | "send" | "stop", ReturnType<typeof vi.fn>>;
   notifications: { subscribe: ReturnType<typeof vi.fn> };
+  spacePolicy: { get: ReturnType<typeof vi.fn> };
 };
 let inGroup = false;
 let chatSend: "queue" | "steer" = "queue";
@@ -247,6 +248,7 @@ beforeEach(async () => {
       stop: vi.fn(async () => undefined),
     },
     notifications: { subscribe: vi.fn() },
+    spacePolicy: { get: vi.fn(async () => null) },
   };
   vi.stubGlobal(
     "fetch",
