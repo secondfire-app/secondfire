@@ -466,7 +466,7 @@ function createHarness(
       attempt: { id: "attempt-1" },
       workerId: "worker-1",
       fence: 1,
-      bot: { id: botId, name: botId === "bot-1" ? "Contabilità" : "Vendite" },
+      bot: { id: botId, name: botId === "bot-1" ? "Contabilità" : "Commerciale" },
       thread: { id: "thread-1", groupId: null },
       replyMode: "chat",
       secrets: [],

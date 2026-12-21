@@ -172,7 +172,7 @@ test("isolated page rejects changes and dispatches only verified section scrolls
               // The pending token outlives the planner. Its remaining queue must not.
               child.kill("SIGKILL");
               assert.equal((await closed)[1], "SIGKILL");
-              if (interrupt === "stop") {
+              if (interrupt === "kill") {
                 assert.equal(marks.length, 1);
                 assert.deepEqual(await visibleSections(), ["Vendite"]);
                 return;
@@ -214,7 +214,7 @@ test("isolated page rejects changes and dispatches only verified section scrolls
       JSON.stringify({ mode, firstMs: actionMs[0], actionMs, totalMs: Math.round(marks.at(-1)) }),
     );
   }
-  await trial("continuous", "stop");
+  await trial("continuous", "kill");
   await trial("continuous", "pause");
   for (const mode of ["step", "continuous", "continuous", "step", "step", "continuous"])
     await trial(mode);
