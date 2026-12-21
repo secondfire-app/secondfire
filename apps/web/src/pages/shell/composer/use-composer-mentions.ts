@@ -25,21 +25,23 @@ function connectedAppMarksOf(
 
 /** What the composer can @mention, and the connected apps the sidebar footer shows. */
 export function useComposerMentions({
+  spaceId,
+  userId,
   rpc,
   queries,
   bots,
   groups,
-  inGroup,
   groupId,
   integrationsOpen,
   initialBotsLoaded,
   connectionsEnabled = true, // KOALA: web-alias-access
 }: {
+  spaceId: string | null;
+  userId: string | undefined;
   rpc: ReturnType<typeof createSpaceRpc>;
   queries: SpaceQueries;
   bots: Bot[];
   groups: Group[];
-  inGroup: boolean;
   groupId: string | undefined;
   integrationsOpen: boolean;
   initialBotsLoaded: boolean;
@@ -111,12 +113,19 @@ export function useComposerMentions({
     const { catalog, connections } = composerConnections.data ?? {};
     return bots.length === 0 ? [] : mentionConnectorsFrom(connections ?? [], catalog ?? []);
   }, [bots.length, composerConnections.data]);
+  const inGroup = Boolean(groupId);
+  const people = useQuery({
+    ...queries.spaces.members.list.queryOptions({ input: { spaceId: spaceId ?? "" } }),
+    enabled: inGroup && Boolean(spaceId) && connectionsEnabled, // SECONDFIRE: web-alias-access
+  }).data?.members;
   const groupMembers = groups.find((group) => group.id === groupId)?.members;
   const composerMentionTargets = useMemo(
     () =>
       buildComposerMentionOptions({
         query: "",
         includeEveryone: inGroup,
+        people,
+        myUserId: userId,
         currentGroupId: groupId,
         groupMemberNames: groupMembers?.map((member) => member.name),
         groupMemberBotIds: groupMembers?.map((member) => member.botId),
@@ -137,7 +146,18 @@ export function useComposerMentions({
         connectors: mentionConnectors,
         cronLabels: cronLabels(i18n.locale),
       }),
-    [bots, groupId, groupMembers, groups, i18n.locale, inGroup, mentionConnectors, mentionRoutines],
+    [
+      bots,
+      people,
+      userId,
+      groupId,
+      groupMembers,
+      groups,
+      i18n.locale,
+      inGroup,
+      mentionConnectors,
+      mentionRoutines,
+    ],
   );
   return { composerMentionTargets, footerLogos, setFooterLogos };
 }

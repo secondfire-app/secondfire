@@ -31,12 +31,23 @@ function fixture(space: string) {
     [...botIds].reverse().map((botId) => ({ botId, routines: rows(botId, space) })),
   );
   const single = vi.fn(async ({ botId }: { botId: string }) => rows(botId, space));
+  const members = vi.fn(async () => ({ members: [] }));
   const props = {
     rpc: {
       routines: { listForMentions: batch, list: single },
       connections: { catalog: async () => [], list: async () => [] },
     },
     queries: {
+      spaces: {
+        members: {
+          list: {
+            queryOptions: () => ({
+              queryKey: [space, "members"],
+              queryFn: members,
+            }),
+          },
+        },
+      },
       routines: {
         list: {
           queryOptions: ({ input }: { input: { botId: string } }) => ({
@@ -52,12 +63,11 @@ function fixture(space: string) {
     },
     bots,
     groups: [],
-    inGroup: false,
     groupId: undefined,
     integrationsOpen: false,
     initialBotsLoaded: true,
   } as unknown as Parameters<typeof useComposerMentions>[0];
-  return { props, batch, single };
+  return { props, batch, single, members };
 }
 let latest: ReturnType<typeof useComposerMentions>;
 function Probe({ props }: { props: Parameters<typeof useComposerMentions>[0] }) {
@@ -132,5 +142,29 @@ it("keeps per-bot cache data and one-bot invalidation while batching the cold ro
   });
   expect(queryClient.getQueryData(key("space-a", "bot-99"))).toEqual(rows("bot-99", "space-a"));
   expect(other.batch).toHaveBeenCalledTimes(1);
+  act(() => root.unmount());
+});
+
+// SECONDFIRE: web-alias-access
+it("reads the people of a group chat only where the address allows it", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const f = fixture("space-c");
+  const root = createRoot(document.createElement("div"));
+  const render = (connectionsEnabled: boolean) =>
+    act(async () =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(Probe, {
+            props: { ...f.props, spaceId: "space-c", groupId: "group-1", connectionsEnabled },
+          }),
+        ),
+      ),
+    );
+  await render(false);
+  expect(f.members).not.toHaveBeenCalled();
+  await render(true);
+  expect(f.members).toHaveBeenCalledOnce();
   act(() => root.unmount());
 });

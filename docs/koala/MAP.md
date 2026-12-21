@@ -26,7 +26,7 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
-The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, and then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main. Installation and service activation remain separate.
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, and then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main. Installation and service activation remain separate.
 
 ## Features
 
@@ -421,7 +421,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 - `packages/adapters/src/computers/screens/extra-displays.ts` and `packages/adapters/src/computers/screens/extra-displays.test.ts` — Use the desktop runtime directory and report PNG dimensions to the Linux desktop adapter.
 - `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` — Tells agents to use the persistent `$HOME`.
 - `packages/adapters/src/index.ts` and `apps/api/src/routes/computer.ts` — Resolve saved identities and validate upload paths against the same workspace rules.
-- `packages/adapters/src/browser/browser-tools.ts`, `packages/adapters/src/routines/routine-watch.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Resolve aliases before enforcing upload and watch path scope.
+- `packages/adapters/src/browser/browser-tools.ts`, `packages/adapters/src/routines/routine-watch.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Resolve aliases before enforcing upload and watch path scope. A watched path under a renamed home also passes the scope check made before the computer starts.
 - `packages/adapters/src/runs/tools/run-tools-files.ts`, `packages/adapters/src/runs/tools/run-tools-files.test.ts` and `packages/adapters/src/runs/tools/run-tools-messaging.ts` — Resolve alias paths before identifying workspace files to attach or share.
 
 ## `map` — Map and check
@@ -1510,7 +1510,6 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
 - `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows case status and follow-up; checks the thread level before dictation.
-- `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Updates the turn only when the message started a job.
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Connects internal pages to the menu on Electron too and shows the Workshop when it is available.
 - `packages/contracts/src/threads/thread-send.ts` — Declares a send receipt without an agent turn.
 
@@ -1775,7 +1774,7 @@ People can attach XML, TSV, YAML, OpenDocument text, sheets and presentations, R
 
 Whoever writes while the bot is still answering sees the message wait as a card above the composer, on web and Electron, and every tab and window shows the same cards: the queue lives on the server, per chat thread and per sender. When a turn ends the server sends the first card, and each card waits for the turn before it. Each card can be edited in place, reordered by drag or arrow keys, sent now into the running turn, or deleted; the queue can be sent all at once while the bot is idle, or cleared. The design and the mapping to Orca's queue are in [chat-send-queue.md](chat-send-queue.md). The new English and Italian copy is in the Koala catalog, `packages/i18n/koala/messages.json`.
 
-**Activation.** No switch. A plain send (no reply, quotes, open page, skill, group or routine mention, or file resend) goes through `POST /api/koala-pilot/chat-queue/submit`: the server sends it at once when the bot is idle, or when the bot asks the person something, and queues it otherwise. The setting "While the bot is working" in account settings chooses between Queue (the default) and Send now (into the running turn); where Enter sends, Cmd or Ctrl+Enter does the other one, and where it does not, Cmd or Ctrl+Enter follows the setting. A send or a queue change aimed at a chat the bot has moved away from is refused, so private words never reach a shared chat. Clearing the chat drops its queued cards. Nothing leaves the queue while the bot asks the sender something, and Send now is refused then with a message saying why. After Stop or a failed turn the queue pauses until Resume or a new message the person writes into that chat. A card being edited stops the queue there; a card the server cannot send stays, held, with the reason, and a card whose pictures the model cannot see offers "Send as file". Mobile keeps the original behaviour for now: the routes take its bearer token, but the app has no cards yet.
+**Activation.** No switch. A plain send (no reply, quotes, open page, skill, group or routine mention, or file resend) goes through `POST /api/koala-pilot/chat-queue/submit`: the server sends it at once when the bot is idle, when the bot asks the person something, or when a group message names only people and so starts no turn, and queues it otherwise. The setting "While the bot is working" in account settings chooses between Queue (the default) and Send now (into the running turn); where Enter sends, Cmd or Ctrl+Enter does the other one, and where it does not, Cmd or Ctrl+Enter follows the setting. A send or a queue change aimed at a chat the bot has moved away from is refused, so private words never reach a shared chat. Clearing the chat drops its queued cards. Nothing leaves the queue while the bot asks the sender something, and Send now is refused then with a message saying why. After Stop or a failed turn the queue pauses until Resume or a new message the person writes into that chat. A card being edited stops the queue there; a card the server cannot send stays, held, with the reason, and a card whose pictures the model cannot see offers "Send as file". Mobile keeps the original behaviour for now: the routes take its bearer token, but the app has no cards yet.
 
 **Migrations.** `20270130250000_koala_chat_send_queue` adds `koala_chat_send_queue` (one row per card, words sealed with the space's content key, files as uploaded artifact ids, the token of the send that claimed it) and `koala_chat_send_queue_marks` (the last Resume), both with forced row-level security, and the `chat_send` column of `koala_appearance`.
 
@@ -1878,7 +1877,7 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 - `packages/adapters/src/messaging/bot-messages.ts` — A result for this bot's own request continues the work and reopens a note waiting on the sender.
 - `packages/adapters/src/runtime/pi/pi-runtime-output.ts` — Starts another step after a text-only stop when open work remains.
 - `packages/adapters/src/runs/tools/run-tools-tasks.ts` — Signals a scratchpad change after a tool writes a note.
-- `packages/adapters/src/runs/turn/run-model-turn.ts` — Adds the continuity instruction and wires the thread's scratchpad continuation, spent counter, and cap-stop marker.
+- `packages/adapters/src/runs/turn/run-model-turn.ts` — Adds the continuity instruction, with its own cache fingerprint, and wires the thread's scratchpad continuation, spent counter, and cap-stop marker.
 - `packages/adapters/src/tasks/background-helpers.test.ts` — Covers a note reopened when a helper returns.
 - `packages/adapters/src/tasks/background-helpers.ts` — Reopens a note waiting on a helper when that helper returns.
 - `packages/contracts/src/spaces/space.ts` — Names the scratchpad change signal.
@@ -2100,7 +2099,7 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 - `apps/web/src/pages/shell/bots/bot-picker.tsx` — Omits Import an agent and New private space rows when their callbacks are not provided.
 - `apps/web/src/pages/shell/chat/message-cards.tsx` — Disables background `connections.list` reads on the restricted web alias.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Disables the async chat send queue, sends directly via `composer.sendMessage`, and guards the Usage slash action on the restricted web alias.
-- `apps/web/src/pages/shell/composer/use-composer-mentions.ts` — Disables background `connections.catalog` and `connections.list` reads on the restricted web alias.
+- `apps/web/src/pages/shell/composer/use-composer-mentions.ts` — Disables background `connections.catalog`, `connections.list` and `spaces.members.list` reads on the restricted web alias. The group people picker stays empty there, and a typed `@Name` still reaches the person because the server resolves it.
 - `apps/web/src/pages/shell/shell-overlays.tsx` — Blocks mounting Integrations, Agent Import, and MCP overlays on the restricted web alias.
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Integrations, Usage, SidebarPins, New private space, and Import an agent on the restricted web alias.
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Hides the Integrations button and Usage row when omitted.

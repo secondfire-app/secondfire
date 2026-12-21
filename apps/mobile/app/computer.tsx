@@ -21,6 +21,7 @@ import type { RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   AppState,
   Modal,
   Pressable,
@@ -651,11 +652,13 @@ export default function Computer() {
         )}
       </View>
       {backup ? (
-        <View style={{ marginTop: 16, gap: 4 }}>
-          <Text style={{ color: tokens.warning }}>{backup.reason}</Text>
-          {backup.detail ? (
-            <Text style={{ color: tokens.mutedForeground }}>{backup.detail}</Text>
-          ) : null}
+        <View style={{ marginTop: 16, alignItems: "flex-start" }}>
+          <Text style={{ color: tokens.warning }}>{backup.summary}</Text>
+          <NativeActionButton
+            label={t`How to fix`}
+            prominence="plain"
+            onPress={() => Alert.alert(backup.summary, backup.start)}
+          />
         </View>
       ) : null}
       {computer?.diskFullPercent !== undefined ? (

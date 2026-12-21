@@ -585,6 +585,10 @@ msgstr "{duration} opgeslagen op dit apparaat"
 msgid "{email} on {server}"
 msgstr "{email} op {server}"
 
+#: packages/i18n/src/computer-preview.ts
+msgid "{excess, plural, one {Backup skipped. Move at least # file out of the workspace.} other {Backup skipped. Move at least # files out of the workspace.}}"
+msgstr "{excess, plural, one {Back-up overgeslagen. Verplaats minstens # bestand uit de werkruimte.} other {Back-up overgeslagen. Verplaats minstens # bestanden uit de werkruimte.}}"
+
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "{from} messaged {to}"
 msgstr "{from} stuurde een bericht naar {to}"
@@ -983,14 +987,6 @@ msgstr "{schedule}, gepauzeerd tot je hem aanzet"
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "{seats, plural, one {# seat} other {# seats}}"
 msgstr "{seats, plural, one {# plaats} other {# plaatsen}}"
-
-#: packages/i18n/src/computer-preview.ts
-msgid "{selected} files selected"
-msgstr "{selected} bestanden geselecteerd"
-
-#: packages/i18n/src/computer-preview.ts
-msgid "{selected} selected"
-msgstr "{selected} geselecteerd"
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 msgid "{sender} rollup hours"
@@ -1626,11 +1622,6 @@ msgstr "Authenticatorsleutel toevoegen"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Add an HTTPS server URL."
 msgstr "Voeg een HTTPS-server-URL toe."
-
-#: apps/mobile/components/thread/quote-sheet.tsx
-#: apps/web/src/pages/shell/composer/composer-quotes.tsx
-msgid "Add an optional comment…"
-msgstr "Voeg een optionele opmerking toe…"
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/composer/bot-chip-picker.tsx
@@ -2640,6 +2631,10 @@ msgstr "Vraag deze Bot in de chat om een routine in te stellen."
 msgid "Ask your bot about anything on your screen."
 msgstr "Vraag je bot naar alles op je scherm."
 
+#: packages/i18n/src/computer-preview.ts
+msgid "Ask your bot to find files to move. Save a copy elsewhere first."
+msgstr "Vraag je bot om bestanden te zoeken om te verplaatsen. Bewaar eerst ergens anders een kopie."
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/PasswordResetUnavailable.tsx
 msgid "Ask your server administrator for help, or configure an email provider on the server to enable password resets."
@@ -2907,20 +2902,16 @@ msgid "Back to sign in"
 msgstr "Terug naar aanmelden"
 
 #: packages/i18n/src/computer-preview.ts
-msgid "Backup skipped. Check for large files in the workspace."
-msgstr "Back-up overgeslagen. Controleer de werkruimte op grote bestanden."
+msgid "Backup skipped. Check for large files."
+msgstr "Back-up overgeslagen. Controleer op grote bestanden."
 
 #: packages/i18n/src/computer-preview.ts
-msgid "Backup skipped. Reduce the number of files in the workspace."
-msgstr "Back-up overgeslagen. Verminder het aantal bestanden in de werkruimte."
+msgid "Backup skipped. Move at least {size} out of the workspace."
+msgstr "Back-up overgeslagen. Verplaats minstens {size} uit de werkruimte."
 
 #: packages/i18n/src/computer-preview.ts
-msgid "Backup skipped. Reduce the workspace to {maximum} files or fewer."
-msgstr "Back-up overgeslagen. Verklein de werkruimte tot maximaal {maximum} bestanden."
-
-#: packages/i18n/src/computer-preview.ts
-msgid "Backup skipped. Reduce the workspace to {maximum} or less."
-msgstr "Back-up overgeslagen. Verklein de werkruimte tot maximaal {maximum}."
+msgid "Backup skipped. Too many files."
+msgstr "Back-up overgeslagen. Te veel bestanden."
 
 #: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
@@ -4319,6 +4310,10 @@ msgstr "Code"
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Code from {host}"
 msgstr "Code van {host}"
+
+#: apps/web/src/components/messages/CodeModeActivity.tsx
+msgid "Code Mode for this run"
+msgstr "Codemodus voor deze run"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -6813,6 +6808,10 @@ msgstr "Kon de Live-toestemming niet vergeten."
 msgid "Couldn't install this app. Try again."
 msgstr "Deze app installeren mislukt. Probeer het opnieuw."
 
+#: apps/web/src/components/messages/CodeModeActivity.tsx
+msgid "Couldn’t load activity. Reopen to retry."
+msgstr "Activiteit kon niet worden geladen. Open opnieuw om het nogmaals te proberen."
+
 #: apps/mobile/app/mail/index.tsx
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Couldn't load conversation"
@@ -9077,6 +9076,10 @@ msgstr "Portret genereren"
 msgid "Generate a set"
 msgstr "Een set genereren"
 
+#: apps/web/src/components/messages/CodeModeActivity.tsx
+msgid "Generated"
+msgstr "Gegenereerd"
+
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Get a free month for each friend who starts a trial."
 msgstr "Krijg een gratis maand voor elke vriend die een proefperiode start."
@@ -9505,6 +9508,10 @@ msgstr "Hoe vaak"
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "How other bots see it"
 msgstr "Hoe andere bots deze zien"
+
+#: apps/mobile/app/computer.tsx
+msgid "How to fix"
+msgstr "Zo los je het op"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "How to get access"
@@ -10201,10 +10208,6 @@ msgstr "Laatste controle {checkedAt}: gewijzigd"
 msgid "Last check {checkedAt}: no changes"
 msgstr "Laatste controle {checkedAt}: geen wijzigingen"
 
-#: packages/i18n/src/computer-preview.ts
-msgid "Last saved {date}"
-msgstr "Laatst opgeslagen {date}"
-
 #: packages/i18n/src/chat/working-label.ts
 msgid "Last step · Command"
 msgstr "Laatste stap · Commando"
@@ -10546,6 +10549,7 @@ msgstr "Spraakanbieders laden…"
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
+#: apps/web/src/components/messages/CodeModeActivity.tsx
 #: apps/web/src/components/PageLoading.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
@@ -12051,6 +12055,10 @@ msgstr "Geen runs komen overeen met deze filters."
 msgid "No runs yet"
 msgstr "Nog geen runs"
 
+#: apps/web/src/components/messages/CodeModeActivity.tsx
+msgid "No script available."
+msgstr "Geen script beschikbaar."
+
 #: apps/web/src/components/views/board-view.tsx
 msgid "No select field for board view"
 msgstr "Geen keuzeveld voor bordweergave"
@@ -13232,6 +13240,10 @@ msgstr "In afwachting"
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Permissions"
 msgstr "Machtigingen"
+
+#: apps/web/src/pages/shell/composer/composer-parts.tsx
+msgid "Person"
+msgstr "Persoon"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Persona"
@@ -14544,6 +14556,10 @@ msgstr "Vervangt de opgeslagen login voor {0}"
 msgid "Replaces the login saved for {site}"
 msgstr "Vervangt de opgeslagen login voor {site}"
 
+#: apps/web/src/components/messages/CodeModeActivity.tsx
+msgid "Replay"
+msgstr "Opnieuw afspelen"
+
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Replies and completed work"
 msgstr "Antwoorden en afgerond werk"
@@ -15743,7 +15759,6 @@ msgid "Sending when transcription finishes…"
 msgstr "Verzenden zodra de transcriptie klaar is…"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
-#: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -16630,6 +16645,10 @@ msgstr "Geluid voor meldingen die aandacht vragen"
 msgid "Source"
 msgstr "Bron"
 
+#: apps/web/src/components/messages/CodeModeActivity.tsx
+msgid "Source withheld for privacy."
+msgstr "Bron verborgen om privacyredenen."
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
@@ -16792,6 +16811,10 @@ msgstr "Aan de slag met Rakazo"
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 msgid "Start voice chat"
 msgstr "Stemchat starten"
+
+#: packages/i18n/src/computer-preview.ts
+msgid "Start with old archives. Back them up elsewhere before removing them."
+msgstr "Begin met oude archieven. Maak er eerst ergens anders een back-up van voordat je ze verwijdert."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -18134,6 +18157,12 @@ msgstr "Toolargumenten moeten een JSON-object zijn"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Tool arguments must be JSON"
 msgstr "Toolargumenten moeten JSON zijn"
+
+#. placeholder {0}: item.inputBytes
+#. placeholder {1}: item.outputBytes
+#: apps/web/src/components/messages/CodeModeActivity.tsx
+msgid "Tool data {0} bytes, returned {1} bytes"
+msgstr "Tooldata {0} bytes, teruggegeven {1} bytes"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Tool name"

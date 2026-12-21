@@ -40,6 +40,7 @@ import {
   QueuedCardGoneError,
   sendQueuedCards,
 } from "./koala-chat-send-queue.js";
+import { groupMentionPeople, resolveThreadTarget, sendTargetBotIds } from "./thread-target.js";
 
 type Tx = Prisma.TransactionClient;
 type Mentions = ChatQueueSubmitInput["mentions"];
@@ -512,10 +513,25 @@ async function sendAll(
   );
 }
 
+/** A group message that names only people starts no turn, so it has no turn to wait for. */
+async function namesOnlyPeople(
+  prisma: PrismaClient,
+  actor: Actor,
+  target: ChatQueueTarget,
+  input: ChatQueueSubmitInput,
+) {
+  if (!("groupId" in target)) return false;
+  const people = await groupMentionPeople(prisma, actor, input);
+  if (!people.length) return false;
+  const group = await resolveThreadTarget(prisma, actor, { groupId: target.groupId });
+  return !sendTargetBotIds(group, input, undefined, people).length;
+}
+
 /**
  * A plain composer send. It goes at once when the bot is idle and the queue is empty or stopped
- * (Stop, a failed turn, a held or edited first card), or when the bot waits on the person, as
- * their answer; a new send also clears a pause. Otherwise it waits at the end of the queue.
+ * (Stop, a failed turn, a held or edited first card), when the bot waits on the person, as
+ * their answer, or when it names only people; a new send also clears a pause. Otherwise it waits
+ * at the end of the queue.
  */
 export async function submitToChatQueue(
   deps: ChatQueueDeps,
@@ -530,12 +546,13 @@ export async function submitToChatQueue(
     text: input.text ?? "",
     ...(input.mentions?.length ? { mentions: input.mentions } : {}),
   });
+  const forPeople = await namesOnlyPeople(deps.prisma, actor, target, input);
   const decision = await inQueue(deps.prisma, actor, target, async (tx) => {
     const list = await rows(tx, actor, target);
     const state = await chatState(tx, actor, target, oldestOf(list));
     const head = list[0];
     const stopped = !head || Boolean(state.paused || head.state === "held" || head.editing);
-    if (state.asking || (!state.busy && stopped)) return { waiting: list.length > 0 };
+    if (forPeople || state.asking || (!state.busy && stopped)) return { waiting: list.length > 0 };
     await assertQueueFiles(tx, deps, actor, target, input.artifactIds);
     await tx.$executeRaw`
       INSERT INTO koala_chat_send_queue

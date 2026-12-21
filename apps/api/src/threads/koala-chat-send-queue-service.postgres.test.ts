@@ -743,6 +743,16 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
   async function groupFollowedByJohnny() {
     vi.stubEnv("KOALA_PILOT", "1");
     vi.stubEnv("KOALA_JOHNNY_ENABLED", "true");
+    const group = await groupChat();
+    await asPerson(
+      () => prisma.$executeRaw`
+        INSERT INTO koala_johnny_followed (space_id, thread_id)
+        VALUES (${actor.spaceId}, ${group.target.threadId})`,
+    );
+    return group;
+  }
+
+  async function groupChat() {
     const peer = await system.bot.create({
       data: { spaceId: actor.spaceId, userId: actor.userId, name: "Beta", color: "primary" },
     });
@@ -757,14 +767,10 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
       include: { thread: true },
     });
     const target = { threadId: group.thread!.id, groupId: group.id };
-    await asPerson(
-      () => prisma.$executeRaw`
-        INSERT INTO koala_johnny_followed (space_id, thread_id)
-        VALUES (${actor.spaceId}, ${target.threadId})`,
-    );
     const routed = {
       prisma,
       events: { notify: vi.fn(), publishSpaceChange: vi.fn() },
+      env: { deploymentModelConfigured: true },
     } as unknown as RouterDeps;
     deps.send = (who, input) => {
       sends.push(input);
@@ -792,6 +798,35 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
       drain: () => asPerson(() => drainChatQueue(deps, actor, target)),
     };
   }
+
+  it("sends a group message that names only people at once, while a bot works", async () => {
+    const group = await groupChat();
+    const colleague = await system.user.create({
+      data: { id: randomUUID(), name: "Giulia Prova", email: `${randomUUID()}@example.com` },
+    });
+    const { organizationId } = await system.space.findUniqueOrThrow({
+      where: { id: actor.spaceId },
+      select: { organizationId: true },
+    });
+    // The database adds a new member to the organization's own space.
+    await system.member.create({
+      data: {
+        id: randomUUID(),
+        organizationId,
+        userId: colleague.id,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+    await turn("running", group.target.threadId);
+
+    expect((await group.submit("@Giulia Prova can you check?")).queued).toBe(false);
+    expect((await group.submit("@Giulia Prova and @Beta, please check")).queued).toBe(true);
+
+    expect(await stored(group.target.threadId)).toEqual(["@Giulia Prova can you check?"]);
+    expect(await system.run.count({ where: { threadId: group.target.threadId } })).toBe(1);
+    await system.user.delete({ where: { id: colleague.id } });
+  });
 
   it("writes nothing into a chat Johnny follows when it was cleared after the card was claimed", async () => {
     const group = await groupFollowedByJohnny();

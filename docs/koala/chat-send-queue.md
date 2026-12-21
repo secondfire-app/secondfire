@@ -4,7 +4,7 @@ Design note for the `chat-send-queue` feature in [MAP.md](MAP.md#chat-send-queue
 
 ## What the person sees
 
-- While the bot is idle, a message goes at once, as in the original. While the bot asks the person something, a new message goes at once too, as the answer.
+- While the bot is idle, a message goes at once, as in the original. While the bot asks the person something, a new message goes at once too, as the answer. A group message that names only people goes at once as well: it starts no turn, so it has none to wait for.
 - While the bot works, the message waits as a card above the composer. Every tab, the Mac app and, later, the phone show the same cards. They survive reloads and server restarts.
 - A setting chooses what a plain send does while the bot works: queue (the default) or send to the bot now, into the running turn. Where Enter sends, Cmd/Ctrl+Enter does the other one; where the person turned "Enter to send" off, Cmd/Ctrl+Enter is the send itself and follows the setting. A message with a reply, quotes, an open page, a skill, or a group or routine mention goes as in the original, and still clears a pause.
 - A send, or any change to the queue, is refused (`CHAT_MOVED`) when the chat the client shows is no longer the bot's chat for the person, so words written in a private chat never go to a shared one, and Clear never empties a queue the person did not see.

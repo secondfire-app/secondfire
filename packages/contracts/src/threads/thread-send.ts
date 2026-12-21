@@ -41,6 +41,7 @@ export const threadTarget = z
   });
 
 const structuredMentionTarget = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("person"), id: Id }),
   z.object({ kind: z.literal("bot"), id: Id }),
   z.object({ kind: z.literal("group"), id: Id }),
   z.object({ kind: z.literal("routine"), id: Id }),
@@ -53,6 +54,8 @@ export const chatTarget = threadTarget
     if (input.sideThreadId && !input.botId)
       ctx.addIssue({ code: "custom", path: ["sideThreadId"] });
   });
+
+export type MentionTargetInput = string | z.infer<typeof structuredMentionTarget>;
 
 const sendFields = chatTarget.safeExtend({
   imageHandling: z.enum(["confirm", "file"]).optional(),
@@ -177,8 +180,8 @@ export const threadSendInput = threadSendFields
 // KOALA: johnny
 export const threadSendOutput = z.union([
   z.object({
-    taskId: Id,
-    runId: Id,
+    taskId: Id.optional(),
+    runId: Id.optional(),
     seq: z.number().int(),
     runIds: z.array(Id).optional(),
     personCallOnly: z.undefined().optional(),
