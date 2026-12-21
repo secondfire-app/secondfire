@@ -13,6 +13,7 @@ import { saveStandingApproval } from "../../bots/approval-settings.js";
 import {
   enrollment,
   isPrivateComputer,
+  lockPilot,
   pilotConfirmationValid,
 } from "../../computers/secondfire-freefall-access.js";
 import {
@@ -62,9 +63,13 @@ export function forAnswer(
     },
     async valid(effect: Effect & { createdAt?: Date }) {
       if (answer === "deny") return true;
-      // A card asked under an earlier Pilot activation grants nothing.
-      if (computer && !(await pilotConfirmationValid(tx, { ...owner, userId: run.userId }, effect)))
-        return false;
+      // A card asked under an earlier Pilot activation grants nothing. The lock
+      // keeps the activation until this answer commits.
+      if (computer) {
+        await lockPilot(tx, owner, "answer");
+        if (!(await pilotConfirmationValid(tx, { ...owner, userId: run.userId }, effect)))
+          return false;
+      }
       if (answer === "always" && freefallOnceOnly(effect.kind)) return false;
       if (always && run.userId !== userId) return false;
       const { request } = effect;

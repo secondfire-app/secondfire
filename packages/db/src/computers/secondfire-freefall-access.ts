@@ -94,6 +94,20 @@ export async function pilotWatchAllowed(db: Reader, routine: Runner) {
   return !enabledForBot(routine) || pilotOn(db, routine);
 }
 
+// Turning Pilot on or off waits for answers in progress, and an answer waits for a
+// switch in progress, so a permission is saved only under the activation it checked.
+export async function lockPilot(
+  tx: Pick<Prisma.TransactionClient, "$queryRaw">,
+  bot: Pick<Owner, "spaceId" | "botId">,
+  mode: "switch" | "answer",
+) {
+  const key = `${bot.spaceId}/${bot.botId}`;
+  if (mode === "switch")
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('secondfire_pilot'), hashtext(${key}))::text`;
+  else
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtext('secondfire_pilot'), hashtext(${key}))::text`;
+}
+
 // Ties a confirmation card to the activation it was asked under.
 export async function rememberPilotConfirmation(
   db: Pick<Prisma.TransactionClient, "$executeRaw">,

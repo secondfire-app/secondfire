@@ -39,21 +39,21 @@ CREATE POLICY secondfire_pilot_bots_system ON secondfire_pilot_bots
 CREATE POLICY secondfire_pilot_confirmations_tenant ON secondfire_pilot_confirmations FOR SELECT
   USING (space_id = NULLIF(current_setting('app.space_id', true), ''));
 
--- The worker records a confirmation while it runs for the space, only for an
--- effect of that space and the bot's current activation.
+-- The worker records a confirmation while it runs for the space: only for an
+-- action of that bot and person, asked during the bot's current activation.
 CREATE POLICY secondfire_pilot_confirmations_insert ON secondfire_pilot_confirmations FOR INSERT
   WITH CHECK (
     space_id = NULLIF(current_setting('app.space_id', true), '')
     AND EXISTS (
       SELECT 1 FROM external_effects e
+      JOIN runs r ON r.id = e."runId" AND r."spaceId" = e."spaceId"
+      JOIN secondfire_pilot_bots p ON p.space_id = e."spaceId" AND p.bot_id = r."botId"
       WHERE e.id = secondfire_pilot_confirmations.effect_id
         AND e."spaceId" = secondfire_pilot_confirmations.space_id
-    )
-    AND EXISTS (
-      SELECT 1 FROM secondfire_pilot_bots p
-      WHERE p.space_id = secondfire_pilot_confirmations.space_id
-        AND p.bot_id = secondfire_pilot_confirmations.bot_id
+        AND r."botId" = secondfire_pilot_confirmations.bot_id
+        AND r."userId" = NULLIF(current_setting('app.user_id', true), '')
         AND p.activation = secondfire_pilot_confirmations.activation
+        AND e."createdAt" >= p.created_at
     )
   );
 

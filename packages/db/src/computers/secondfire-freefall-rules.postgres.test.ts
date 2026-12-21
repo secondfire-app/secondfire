@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ALLOW_ANY_SITE_ANSWER, ANY_SITE_RULE_VALUE } from "@rakazo/contracts";
-import { freefallRuleSite } from "@rakazo/core";
+import { freefallRuleSite, pollUntil } from "@rakazo/core";
+import { deferred } from "@rakazo/core/test-async";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   listApprovalRules,
@@ -13,6 +14,7 @@ import { runAsSystem, runAsTenant } from "../database/row-security.js";
 import { answerRunInput } from "../threads/thread-ask.js";
 import {
   isPrivateComputer,
+  lockPilot,
   pilotConfirmationValid,
   pilotOn,
   rememberPilotConfirmation,
@@ -131,6 +133,14 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     return db.prisma.$executeRaw`
       INSERT INTO secondfire_pilot_bots (space_id, bot_id, user_id) VALUES (${spaceId}, ${botId}, ${userA})
     `;
+  }
+
+  async function waitingForPilot() {
+    const [row] = await db.prisma.$queryRaw<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM pg_locks
+      WHERE locktype = 'advisory' AND NOT granted AND classid = hashtext('secondfire_pilot')::oid
+    `;
+    return row!.n > 0;
   }
 
   function selectBot(scope: { spaceId: string; botId: string }) {
@@ -1007,6 +1017,87 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       `,
     );
     expect(saved).toEqual([{ n: 0 }]);
+  });
+  it("records a confirmation only for the bot, person and activation that asked it", async () => {
+    const { scope, card } = await proposal("allow");
+    const effectId = card.approvalEffectId;
+    const otherBot = randomUUID();
+    await runAsSystem("turn Pilot on for another bot in the space", async () => {
+      await db.prisma.bot.create({
+        data: { id: otherBot, spaceId: space1, userId: userA, name: "Nora", color: "#4F5BD5" },
+      });
+      await turnOn(space1, otherBot);
+    });
+    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", JSON.stringify([{ spaceId: space1, botId: otherBot }]));
+    const remember = (run: typeof scope) =>
+      runAsTenant(run, () => rememberPilotConfirmation(db.prisma, run, effectId));
+    const refused = /row-level security/;
+    await expect(remember({ ...scope, botId: otherBot })).rejects.toThrow(refused);
+    await expect(remember({ ...scope, userId: userB })).rejects.toThrow(refused);
+    const owner = { spaceId: space1, userId: userA };
+    await setPilot(db.prisma, owner, scope.botId, false);
+    await setPilot(db.prisma, owner, scope.botId, true);
+    // The action was proposed before this activation.
+    await expect(remember(scope)).rejects.toThrow(refused);
+  });
+  it("saves no permission while Pilot is being turned off", async () => {
+    const { answer, scope } = await proposal("allow");
+    const locked = deferred();
+    const release = deferred();
+    const off = runAsSystem("turn Pilot off while an answer arrives", () =>
+      db.prisma.$transaction(
+        async (tx) => {
+          await lockPilot(tx, scope, "switch");
+          await tx.$executeRaw`
+            DELETE FROM secondfire_pilot_bots WHERE space_id = ${space1} AND bot_id = ${scope.botId}
+          `;
+          locked.resolve();
+          await release.promise;
+        },
+        { timeout: 30_000 },
+      ),
+    );
+    await locked.promise;
+    let answered = false;
+    const reply = answer("ten_minutes").finally(() => {
+      answered = true;
+    });
+    // The answer either finishes or waits for the switch; only then can it commit.
+    await pollUntil(async () => answered || (await waitingForPilot()), {
+      intervalMs: 20,
+      timeoutMs: 5_000,
+      waitingFor: "the answer to reach Pilot",
+    });
+    release.resolve();
+    await off;
+    expect(await reply).toBe(false);
+  });
+  it("turns Pilot off only after an answer in progress commits", async () => {
+    const { scope } = await proposal("allow");
+    const owner = { spaceId: space1, userId: userA };
+    const locked = deferred();
+    const release = deferred();
+    const answering = runAsSystem("hold an answer open", () =>
+      db.prisma.$transaction(
+        async (tx) => {
+          await lockPilot(tx, scope, "answer");
+          locked.resolve();
+          await release.promise;
+        },
+        { timeout: 30_000 },
+      ),
+    );
+    await locked.promise;
+    const off = setPilot(db.prisma, owner, scope.botId, false);
+    await pollUntil(waitingForPilot, {
+      intervalMs: 20,
+      timeoutMs: 5_000,
+      waitingFor: "the Pilot switch to wait for the answer",
+    });
+    expect(await runAsTenant(owner, () => pilotOn(db.prisma, scope))).toBe(true);
+    release.resolve();
+    await answering;
+    expect(await off).toMatchObject({ on: false });
   });
   it("ties each confirmation to one Pilot activation", async () => {
     const { scope, card } = await proposal("allow");

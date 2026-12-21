@@ -5,7 +5,7 @@ import type { PrismaClient } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import { IsolationError } from "../database/scope.js";
 import { isSpaceOwner } from "../spaces/space-members.js";
-import { enabledForBot, pilotOn } from "./secondfire-freefall-access.js";
+import { enabledForBot, lockPilot, pilotOn } from "./secondfire-freefall-access.js";
 
 type Actor = { spaceId: string; userId: string };
 
@@ -48,16 +48,19 @@ export async function setPilot(db: PrismaClient, actor: Actor, botId: string, on
     await managedBot(db, actor, botId);
     // Turning off always works, so an owner can stop a bot even after the list changed.
     if (on && !enabledForBot({ spaceId: actor.spaceId, botId })) throw new PilotNotAdmittedError();
-    if (on)
-      await db.$executeRaw`
-        INSERT INTO secondfire_pilot_bots (space_id, bot_id, user_id)
-        VALUES (${actor.spaceId}, ${botId}, ${actor.userId})
-        ON CONFLICT DO NOTHING
-      `;
-    else
-      await db.$executeRaw`
-        DELETE FROM secondfire_pilot_bots WHERE space_id = ${actor.spaceId} AND bot_id = ${botId}
-      `;
+    await db.$transaction(async (tx) => {
+      await lockPilot(tx, { spaceId: actor.spaceId, botId }, "switch");
+      if (on)
+        await tx.$executeRaw`
+          INSERT INTO secondfire_pilot_bots (space_id, bot_id, user_id)
+          VALUES (${actor.spaceId}, ${botId}, ${actor.userId})
+          ON CONFLICT DO NOTHING
+        `;
+      else
+        await tx.$executeRaw`
+          DELETE FROM secondfire_pilot_bots WHERE space_id = ${actor.spaceId} AND bot_id = ${botId}
+        `;
+    });
   });
   await recordAuditEvent({
     action: "secondfire.pilot.changed",
