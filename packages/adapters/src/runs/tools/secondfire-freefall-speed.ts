@@ -1,14 +1,15 @@
-import { isFreefallEnabled } from "@rakazo/core";
+import { freefallAccess } from "@rakazo/db";
 
 // A final explicit wait already gives the screen time to settle. Never shorten
 // an explicit settle interval or an intermediate wait before another input.
 export function freefallSettleMs(
+  run: freefallAccess.Owner,
   actions: readonly { kind: string; ms?: number }[],
   explicit: unknown,
   delay: number,
 ) {
   const last = actions.at(-1);
-  if (explicit != null || last?.kind !== "wait" || !isFreefallEnabled()) return delay;
+  if (explicit != null || last?.kind !== "wait" || !freefallAccess.enabledForBot(run)) return delay;
   return Math.max(0, delay - (last.ms ?? 0));
 }
 
@@ -26,12 +27,13 @@ const categories = new Map([
 
 // Avoid request-scoped logging, which would add user and run identifiers.
 export async function timedFreefall<T>(
+  run: freefallAccess.Owner,
   phase: "gate" | "execute",
   name: string,
   work: () => Promise<T>,
 ): Promise<T> {
   const category = categories.get(name);
-  if (!category || !isFreefallEnabled()) return work();
+  if (!category || !freefallAccess.enabledForBot(run)) return work();
   const start = performance.now();
   try {
     return await work();

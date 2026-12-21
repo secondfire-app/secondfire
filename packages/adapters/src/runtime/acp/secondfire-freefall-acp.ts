@@ -1,5 +1,4 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { isFreefallEnabled } from "@rakazo/core";
 import type { FreefallSource } from "../../runs/tools/secondfire-freefall-source.js";
 import { resultSource } from "../../runs/tools/secondfire-freefall-source.js";
 import type { AgentSession } from "./acp-sessions.js";
@@ -10,7 +9,7 @@ const remembered = new WeakMap<AgentSession, FreefallSource>();
 const unknown: FreefallSource = { kind: "other", tool: "none" };
 
 export function acpSessionReads(request: AgentRunRequest) {
-  const enabled = isFreefallEnabled();
+  const enabled = Boolean(request.onSecondfireHistoryRead);
   let active: AgentSession | undefined;
   return {
     // The local tool server is already listening during session setup.

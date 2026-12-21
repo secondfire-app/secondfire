@@ -27,6 +27,7 @@ import {
   OrganizationApprovalError,
   organizationPolicyForSpace,
   readEffectiveApprovalRules,
+  rememberFreefallOrigin, // SECONDFIRE: command-lab
   removeApprovalRule,
   saveApprovalRule,
 } from "@rakazo/db";
@@ -323,9 +324,16 @@ async function suggestApprovalRule(ctx: RunContext, call: ToolCall) {
         (effect ? !approvalRuleApplies("never", effect) : currentEffect(current) !== "deny")
       )
         throw new ApprovalRulesChangedError();
-      if (effect)
-        await saveApprovalRule(tx, scope, { effect, matchKind, matchValue }, undefined, target);
-      else
+      if (effect) {
+        const rule = await saveApprovalRule(
+          tx,
+          scope,
+          { effect, matchKind, matchValue },
+          undefined,
+          target,
+        );
+        await rememberFreefallOrigin(tx, run, rule); // SECONDFIRE: command-lab
+      } else
         for (const rule of current) await removeApprovalRule(tx, scope, rule.id, undefined, target);
     });
   } catch (error) {

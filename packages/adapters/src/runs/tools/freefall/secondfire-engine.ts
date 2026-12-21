@@ -17,7 +17,7 @@ import {
   SECONDFIRE_FREEFALL_EXPIRY_MS,
 } from "@rakazo/core";
 import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
-import { freefallAccess, freefallChannelThread } from "@rakazo/db";
+import { freefallAccess, freefallChannelThread, freefallStandingRun } from "@rakazo/db";
 import type { z } from "zod";
 import { getActiveTeachingSession } from "../../../bots/teaching-session.js";
 import type { RunContext } from "../../assembly/run-context.js";
@@ -98,12 +98,20 @@ export async function binding(
     stored.homeKey !== botId ||
     ctx.computer.mode !== "dedicated" ||
     !ctx.source.ownerStartedRun ||
-    !freefallUserRun(ctx.run.trigger, true, ctx.thread, ctx.source.channelId)
+    ctx.source.messagingChannelRun ||
+    !freefallUserRun(
+      ctx.run.trigger,
+      true,
+      ctx.thread,
+      ctx.source.channelId,
+      login || enrolled.screen ? null : ctx.run.routineId,
+    )
   )
     return;
   const lease = parseScreenLeaseId(ctx.context.screenLeaseId);
   if (lease.ownerId !== ctx.runId || lease.fence < 1) return;
   const db = ctx.deps.prisma;
+  if (ctx.run.trigger === "routine" && !(await freefallStandingRun(db, ctx.run))) return;
   const [machine, run, teaching, channel, stopped] = await Promise.all([
     db.computer.findUnique({
       where: {
@@ -260,6 +268,8 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
       return refused();
     let login: FreefallLogin | undefined;
     if (fill) {
+      // The first binding precedes the vault lookup and has no login plan yet.
+      if (ctx.run.trigger === "routine") return refused();
       const current =
         !ctx.state.pageUrlUncertain && freefallOrigin(ctx.state.pageUrl) === target.site
           ? ctx.state.pageUrl

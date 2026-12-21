@@ -5,6 +5,7 @@ import {
   FreefallScreenSettings,
   FreefallTargetSchema,
 } from "@rakazo/contracts";
+import { isFreefallEnabled } from "@rakazo/core";
 import { z } from "zod";
 import type { Prisma } from "../database/client.js";
 import { computerScopeKey } from "./computers.js";
@@ -47,6 +48,21 @@ export function assignments(setting = process.env.SECONDFIRE_FREEFALL_TARGETS) {
   } catch {
     return null;
   }
+}
+
+// A managed target is already an explicit opt-in. Proposal-only bots do not
+// reserve a computer, device or site. Selection covers every caller of the bot.
+export function enabledForBot(
+  bot: Pick<Owner, "spaceId" | "botId">,
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  if (!isFreefallEnabled(env)) return false;
+  const matches = (entry: Pick<Owner, "spaceId" | "botId">) =>
+    entry.spaceId === bot.spaceId && entry.botId === bot.botId;
+  return Boolean(
+    assignments(env.SECONDFIRE_FREEFALL_TARGETS ?? "")?.some(matches) ||
+      assignments(env.SECONDFIRE_FREEFALL_BOTS ?? "")?.some(matches),
+  );
 }
 
 // A bot may have exactly one operator, company and application. A paired

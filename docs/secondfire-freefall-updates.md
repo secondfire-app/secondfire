@@ -38,7 +38,7 @@ This is a test of a controlled document. An arbitrary application can run its ow
 
 Keep this mode disabled until the application owner has verified a dedicated read-only account. A click on a painted control can have side effects. Only the application can enforce account permissions. Use a clean, dedicated browser profile without existing sessions. Never put usernames, passwords or customer information in configuration or titles.
 
-Use the same isolated worker and local vision model described above. Set the exact HTTPS origin in `site` and add the following field to one operator, space and bot assignment on both API and worker. Omit `navigation` and `deviceId`.
+Start an interactive owner run. Scheduled routines cannot use this mode. Use the same isolated worker and local vision model described above. Set the exact HTTPS origin in `site` and add the following field to one operator, space and bot assignment on both API and worker. Omit `navigation` and `deviceId`.
 
 ```json
 {

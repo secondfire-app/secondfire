@@ -35,6 +35,7 @@ import { hostFor } from "./tools/tool-host.fixture.js";
 beforeEach(() => {
   vi.stubEnv("SECONDFIRE_PILOT", "1");
   vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+  vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", JSON.stringify([{ spaceId: "space", botId: "bot" }]));
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -46,7 +47,7 @@ function harness() {
   const ctx = {
     runId: "run",
     thread: { id: "thread" },
-    run: { trigger: "user" },
+    run: { trigger: "user", spaceId: "space", botId: "bot" },
     context: { spaceId: "space", userId: "user", signal: new AbortController().signal },
     deps: {
       prisma: {

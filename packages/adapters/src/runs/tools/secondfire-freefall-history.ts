@@ -1,6 +1,7 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { containsMeetingTranscript, isFreefallEnabled, isRecord } from "@rakazo/core";
+import { containsMeetingTranscript, isRecord } from "@rakazo/core";
 import type { HistoryScope } from "@rakazo/db";
+import { freefallAccess } from "@rakazo/db";
 import type { RunContext } from "../assembly/run-context.js";
 import { recordFreefallRead } from "./secondfire-freefall-content.js";
 
@@ -33,7 +34,7 @@ export function freefallHistoryPage(ctx: RunContext, tool: string) {
   };
 }
 
-type Run = Pick<RunContext, "deps" | "runId">;
+type Run = Pick<RunContext, "deps" | "runId" | "run">;
 
 export async function seedFreefallReads(
   run: Run,
@@ -52,7 +53,7 @@ export async function seedFreefallReads(
 }
 
 export function historyReadRecorder(run: Run): AgentRunRequest["onSecondfireHistoryRead"] {
-  if (!isFreefallEnabled()) return;
+  if (!freefallAccess.enabledForBot(run.run)) return;
   let previous: "web" | "other" | undefined;
   return async (kind, tool) => {
     if (previous === "other" || previous === kind) return;

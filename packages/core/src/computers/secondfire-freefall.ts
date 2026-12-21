@@ -51,8 +51,16 @@ const MAX_TITLE_CHARS = 500;
 const SHORT_PREVIEW_CHARS = 40;
 const SHORT_CMD_CHARS = 60;
 
-export function isFreefallEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+export function isFreefallEnabled(env?: NodeJS.ProcessEnv): boolean {
   return isSecondfirePilot(env) && readSecondfireEnv("COMPUTER_LAB", env) === "1";
+}
+
+// These actions require fresh consent throughout the installation, even on ordinary bots.
+export function freefallOnceOnly(name: string): boolean {
+  return (
+    isFreefallEnabled() &&
+    ["send_email", "secret_request", "forget_secret", "paid_request"].includes(name)
+  );
 }
 
 function parseWatchInput(value: unknown): RoutineWatch | undefined {
@@ -99,18 +107,21 @@ export function isFreefallProposedAction(
 export const FREEFALL_BROWSER_PATTERN =
   "(^|[^a-z0-9])(browser|chrome|chromium|firefox|brave|safari|edge|msedge|vivaldi|opera|arc|zen|epiphany|falkon|midori|konqueror|librewolf|waterfox)([^a-z0-9]|$)";
 
-/** Only direct user requests in a private thread can create or use standing permissions. */
+/** A routine also needs the database ownership and trigger checks in freefallStandingRun. */
 export function freefallUserRun(
   trigger: string,
   fromUser: boolean,
   thread: { groupId: string | null; externalConversationId?: string | null },
   channelId?: string,
+  routineId?: string | null,
 ) {
   return (
     !thread.groupId &&
     !thread.externalConversationId &&
     !channelId &&
-    (trigger === "user" || (trigger === "follow_up" && fromUser))
+    (trigger === "user" ||
+      (trigger === "follow_up" && fromUser) ||
+      (trigger === "routine" && Boolean(routineId)))
   );
 }
 

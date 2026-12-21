@@ -12,6 +12,18 @@ La build scarica il sorgente alla revisione fissata, controlla SHA-256 e install
 
 Se cambia l'impronta di un archivio generato da GitHub, la build si ferma. Anche a parità di revisione, GitHub può rigenerare l'archivio. Prima di aggiornare l'impronta, confrontare i file estratti con il sorgente della revisione fissata e far rileggere la modifica. Mantenere attiva la verifica.
 
+## Scegliere i bot
+
+Su API e worker impostare gli stessi valori. `SECONDFIRE_PILOT=1` e `SECONDFIRE_COMPUTER_LAB=1` rendono disponibile Freefall. I bot già assegnati in `SECONDFIRE_FREEFALL_TARGETS` sono selezionati. Per chiedere conferma delle azioni sul computer di altri bot senza assegnare un sito, aggiungerli a `SECONDFIRE_FREEFALL_BOTS`. Esempio con valori inventati
+
+```json
+[{ "spaceId": "space-1", "botId": "bot-2" }]
+```
+
+Per disattivare Freefall su un bot toglierlo da entrambi gli elenchi e riavviare API e worker insieme. Con gli elenchi vuoti nessun bot propone azioni del computer tramite Freefall. Con il laboratorio abilitato, tutti i bot richiedono comunque una conferma ogni volta per `send_email`, `secret_request`, `forget_secret` e `paid_request`. Un elenco illeggibile blocca gli strumenti del computer finché viene corretto. La selezione per le conferme non riserva un computer. Per usare il motore ufficiale seguire la procedura qui sotto.
+
+Se l’organizzazione lo permette, **Consenti sempre** vale nella chat privata del proprietario e nelle sue routine programmate o avviate a mano sullo stesso bot. La chat principale deve essere accessibile solo al proprietario. Una regola dell’account per lo strumento esatto, per esempio `shell`, vale solo dove il proprietario l’ha confermata in privato per lo stesso bot e spazio. La migrazione `20270301000200_secondfire_freefall_rule_origins` registra questo legame per i nuovi consensi. Le vecchie regole e quelle create nelle impostazioni senza un bot richiedono una nuova conferma in Freefall. Revocare la regola elimina il legame. Per il browser serve il permesso sul sito e, quando prevista, sulla ditta. Restano escluse le richieste di altri utenti, degli ospiti, dei gruppi e dei canali, gli avvii esterni e i controlli che allegano dati all’avvio. Le conferme obbligatorie e gli accessi salvati restano separati.
+
 ## Computer del bot
 
 Scegliere **Privato per ogni bot** (**Private per bot**) e attendere la fine del cambio di computer. Usare un computer nuovo e un solo bot per ditta. Un computer di squadra resta condiviso anche quando lo usa un solo bot. Su un computer di squadra, per membro o con più bot, Freefall resta spento e Secondfire mostra come scegliere il computer privato.
