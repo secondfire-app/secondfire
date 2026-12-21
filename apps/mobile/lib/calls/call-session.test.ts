@@ -271,23 +271,6 @@ afterEach(() => endCall());
 describe("mobile call session", () => {
   const waitForListening = () => vi.waitFor(() => expect(getSnapshot()?.phase).toBe("listening"));
 
-  // SECONDFIRE: continuous-voice
-  it.each(["button", "cleanup"])("sends Stop only for the live hang-up button (%s)", (reason) => {
-    const close = vi.fn();
-    startCall(
-      {
-        botId: "bot-1",
-        botName: "Ada",
-        realtime: true,
-        requestContext: { apiBase: "https://example.test", headers: {} },
-      },
-      { ...fakes().deps, startLive: () => ({ close, setMuted: vi.fn() }) },
-    );
-    if (reason === "button") hangUp();
-    else endCall();
-    expect(close).toHaveBeenCalledExactlyOnceWith(reason === "button" ? "stop" : undefined);
-  });
-
   it("notifies React once per speaking transition even when audio arrives in a burst", () => {
     const startLive = vi.fn<NonNullable<CallDeps["startLive"]>>(() => ({
       close: vi.fn(),

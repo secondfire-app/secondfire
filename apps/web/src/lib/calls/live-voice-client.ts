@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import type { LiveScreenTarget, ScreenApproval } from "@rakazo/contracts/voice-live";
 import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
 import type { LiveVoiceLinkMessage } from "@rakazo/core";
-import { bytesToBase64, LiveVoiceLink, voiceTiming } from "@rakazo/core";
+import { bytesToBase64, LiveVoiceLink, takeVoiceStop, voiceTiming } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { analyticsSurface } from "../platform/desktop.js";
 import { createSpaceRpc } from "../query/rpc.js";
@@ -27,7 +27,7 @@ export interface LiveVoiceClient {
   decide?(id: string, allow: boolean): void;
   setMuted(muted: boolean): void;
   sendText(text: string): void;
-  close(action?: "stop"): void; // SECONDFIRE: continuous-voice
+  close(): void;
 }
 
 interface LiveVoiceSessionHost {
@@ -269,11 +269,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
     nextPlayAt = 0;
   };
 
-  // SECONDFIRE: continuous-voice
-  const teardown = (
-    reason?: { error?: string; refusal?: string; farewell?: string },
-    action?: "stop",
-  ) => {
+  const teardown = (reason?: { error?: string; refusal?: string; farewell?: string }) => {
     if (closed) return;
     closed = true;
     timing?.finish(
@@ -291,7 +287,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       audioCtx = null;
     }
     clearTimeout(awayTimer);
-    link.end(action); // SECONDFIRE: continuous-voice
+    link.end(reason || options.screen ? undefined : takeVoiceStop(options.botId)); // SECONDFIRE: continuous-voice
     if (reason) {
       options.onClosed({ ...reason, beforeReady: !ready });
     }
@@ -598,9 +594,8 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       if (next) discardSpeech();
       userMuted = next;
     },
-    close(action) {
-      // SECONDFIRE: continuous-voice
-      teardown(undefined, action);
+    close() {
+      teardown();
     },
   };
 }

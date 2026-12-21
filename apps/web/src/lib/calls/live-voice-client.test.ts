@@ -1,3 +1,4 @@
+import { hangUpAndStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { deferred, flush } from "@rakazo/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { startLiveVoiceSession } from "./live-voice-client.js";
@@ -59,7 +60,7 @@ it.each([
       onclose?: () => void;
       onmessage?: (event: { data: string }) => void;
       constructor(url: string) {
-        expect(new URL(url).searchParams.has("botId")).toBe(false);
+        expect(new URL(url).searchParams.has("botId")).toBe(end === "button"); // SECONDFIRE: continuous-voice
         disconnect = () => this.onclose?.();
         receive = (data) => this.onmessage?.({ data: JSON.stringify(data) });
       }
@@ -75,7 +76,10 @@ it.each([
     onApproval,
     callId: "call",
     transcribe: end.startsWith("local") ? transcribe : undefined,
-    screen: { app: "Notes", deviceId: "desktop", liveGrant: "grant" },
+    // SECONDFIRE: continuous-voice
+    ...(end === "button"
+      ? { botId: "bot-1" }
+      : { screen: { app: "Notes", deviceId: "desktop", liveGrant: "grant" } }),
     isActive: () => true,
     isMuted: () => false,
     onApp,
@@ -84,6 +88,12 @@ it.each([
     onFallback: vi.fn(),
     onEnd,
   });
+  // SECONDFIRE: continuous-voice
+  if (end === "button") {
+    hangUpAndStop("bot-1", () => client.close());
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "end", stop: true });
+    return;
+  }
   receive({ type: "select_screen" });
   expect(getUserMedia).not.toHaveBeenCalled();
   receive({ type: "ready", screen: true });
@@ -194,11 +204,7 @@ it.each([
     expect(stop).toHaveBeenCalledOnce();
     return;
   }
-  // SECONDFIRE: continuous-voice
-  if (end === "button") {
-    client.close("stop");
-    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "end", stop: true });
-  } else if (end === "disconnect") {
+  if (end === "disconnect") {
     disconnect();
     expect(onEnd).toHaveBeenCalledWith(expect.any(String));
   } else {

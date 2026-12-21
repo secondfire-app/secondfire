@@ -72,6 +72,7 @@ export * from "./calls/echo.js";
 export * from "./calls/farewell.js";
 export * from "./calls/live-voice-link.js";
 export * from "./calls/pcm-wav.js";
+export * from "./calls/secondfire-hang-up.js"; // SECONDFIRE: continuous-voice
 export * from "./calls/speech-feed.js";
 export * from "./calls/speech-locale.js";
 export * from "./calls/speech-rate.js";

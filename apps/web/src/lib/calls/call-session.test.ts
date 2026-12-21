@@ -5,9 +5,11 @@ import {
   CALL_ECHO_GUARD_MS,
   callIdFromClientNonce,
   groupVoiceChats,
+  hangUpAndStop, // SECONDFIRE: continuous-voice
   INTERIM_BARGE_IN_MS,
   reduceThreadSnapshot,
   runThreadSubscription,
+  takeVoiceStop, // SECONDFIRE: continuous-voice
 } from "@rakazo/core";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
@@ -100,7 +102,11 @@ const toastError = vi.hoisted(() => vi.fn());
 vi.mock("@rakazo/ui-web", () => ({ toast: { error: toastError } }));
 
 vi.mock("./live-voice-client.js", () => ({
-  startLiveVoiceSession: vi.fn(() => ({ setMuted: vi.fn(), close: vi.fn() })),
+  // SECONDFIRE: continuous-voice
+  startLiveVoiceSession: vi.fn(({ botId }) => ({
+    setMuted: vi.fn(),
+    close: vi.fn(() => takeVoiceStop(botId)),
+  })),
 }));
 
 const listen = vi.mocked(dictation.listen);
@@ -145,7 +151,7 @@ describe("call session", () => {
   it.each(["replacement", "session lost", "button"])("ends live voice after %s", async (reason) => {
     await liveCall();
     const client = vi.mocked(startLiveVoiceSession).mock.results[0]!.value;
-    if (reason === "button") endCall("stop");
+    if (reason === "button") hangUpAndStop("call-bot", endCall);
     else if (reason === "replacement") startCall({ botId: "another", botName: "Other" });
     else {
       getThread.mockRejectedValueOnce(new ORPCError("UNAUTHORIZED"));
@@ -153,7 +159,7 @@ describe("call session", () => {
         vi.mocked(runThreadSubscription).mock.calls.at(-1)![0].refresh(),
       ).rejects.toMatchObject({ status: 401 });
     }
-    expect(client.close).toHaveBeenCalledExactlyOnceWith(reason === "button" ? "stop" : undefined);
+    expect(client.close).toHaveReturnedWith(reason === "button" ? "stop" : undefined);
   });
 
   // SECONDFIRE: continuous-voice
@@ -168,9 +174,9 @@ describe("call session", () => {
       await vi.mocked(runThreadSubscription).mock.calls.at(-1)![0].refresh();
       answer.mockRejectedValueOnce(new ORPCError("CHAT_MOVED", { status: 409 }));
       await expect(answerCallApproval(getSnapshot()!.approval!, "deny")).rejects.toThrow();
-      expect(
-        vi.mocked(startLiveVoiceSession).mock.results[0]!.value.close,
-      ).toHaveBeenCalledExactlyOnceWith(undefined);
+      expect(vi.mocked(startLiveVoiceSession).mock.results[0]!.value.close).toHaveReturnedWith(
+        undefined,
+      );
     } finally {
       forgetSignedInUser();
       vi.unstubAllGlobals();
@@ -2637,7 +2643,7 @@ it("leaves work running when signing out", async () => {
   startCall({ botId: "call-bot", botName: "Ada", realtime: true });
   await vi.waitFor(() => expect(startLiveVoiceSession).toHaveBeenCalledOnce());
   await endCallBeforeSignOut();
-  expect(
-    vi.mocked(startLiveVoiceSession).mock.results[0]!.value.close,
-  ).toHaveBeenCalledExactlyOnceWith(undefined);
+  expect(vi.mocked(startLiveVoiceSession).mock.results[0]!.value.close).toHaveReturnedWith(
+    undefined,
+  );
 });

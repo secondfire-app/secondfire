@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useNow } from "@rakazo/chat-ui/hooks";
+import { hangUpAndStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { BotAvatar, Button, cn, defaultBotAvatarValue } from "@rakazo/ui-web";
 import { Captions, ChevronDown, Mic, MicOff, PhoneOff, Settings } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -236,7 +237,7 @@ export function CallCard({ onSettings }: { onSettings: () => void }) {
           size="icon-lg"
           className="size-14 rounded-full md:size-12"
           aria-label={t`Hang up`}
-          onClick={() => endCall("stop")} // SECONDFIRE: continuous-voice
+          onClick={() => hangUpAndStop(call.botId, endCall)} // SECONDFIRE: continuous-voice
         >
           <PhoneOff className="size-5" />
         </Button>

@@ -1,4 +1,4 @@
-import { AiConsentBlocked } from "@rakazo/core";
+import { AiConsentBlocked, hangUpAndStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { deferred, flush } from "@rakazo/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NativeLiveAudioModule } from "./live-voice-client";
@@ -173,7 +173,7 @@ describe("mobile live voice client", () => {
     fakeAudio.emitAudio("CCCC");
     expect(fakeWs.sent).toHaveLength(1);
 
-    client.close("stop"); // SECONDFIRE: continuous-voice
+    hangUpAndStop("bot-1", () => client.close()); // SECONDFIRE: continuous-voice
     expect(reportTiming).toHaveBeenCalledExactlyOnceWith({
       mode: "live",
       outcome: "ended",

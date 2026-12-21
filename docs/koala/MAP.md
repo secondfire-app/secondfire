@@ -1323,8 +1323,8 @@ The chat routes supply Stop to the socket handler on the same app. The bridge ch
 ### Koala files
 
 - `apps/api/src/calls/secondfire-voice-stop.ts`
-- `apps/mobile/lib/calls/secondfire-call-types.ts` — Native call dependencies and microphone types.
-- `apps/web/src/lib/calls/secondfire-call-identity.ts` — Account changes and sign-out close voice without requesting Stop.
+- `packages/core/src/calls/secondfire-hang-up.test.ts`
+- `packages/core/src/calls/secondfire-hang-up.ts` — The web, Android and iOS buttons pass Stop to the matching live client only during synchronous hang-up. Both upstream session stores stay unchanged.
 - `packages/adapters/src/calls/secondfire-voice-stop.ts`
 - `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.ts`
 - `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.prompt.ts`

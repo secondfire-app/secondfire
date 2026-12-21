@@ -3,7 +3,7 @@ import type { VoiceTiming } from "@rakazo/contracts";
 import type { LiveVoiceResume } from "@rakazo/contracts/voice-live";
 import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
 import type { LiveVoiceLinkMessage, LiveVoiceSocket } from "@rakazo/core";
-import { AiConsentBlocked, LiveVoiceLink, voiceTiming } from "@rakazo/core";
+import { AiConsentBlocked, LiveVoiceLink, takeVoiceStop, voiceTiming } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
 import { reportMobileError } from "../platform/monitoring";
@@ -41,7 +41,7 @@ export interface NativeLiveAudioModule {
 
 export interface LiveVoiceClient {
   setMuted(muted: boolean): void;
-  close(action?: "stop"): void; // SECONDFIRE: continuous-voice
+  close(): void;
 }
 
 function defaultCreateWebSocket(url: string, headers: Record<string, string>): LiveVoiceSocket {
@@ -157,11 +157,7 @@ export function startMobileLiveVoiceSession(
     if (callSounds) audio?.play(cueAudio(AWAY_NOTES_HZ));
   };
 
-  // SECONDFIRE: continuous-voice
-  const teardown = (
-    reason?: { error?: string; farewell?: string; allowFallback?: boolean },
-    action?: "stop",
-  ) => {
+  const teardown = (reason?: { error?: string; farewell?: string; allowFallback?: boolean }) => {
     if (closed) return;
     closed = true;
     clearCaptureTimer();
@@ -180,7 +176,7 @@ export function startMobileLiveVoiceSession(
       audioStarted = false;
       stopping = bestEffort("live-voice.stop-native-audio", audio.stop());
     }
-    link?.end(action); // SECONDFIRE: continuous-voice
+    link?.end(reason ? undefined : takeVoiceStop(host.botId)); // SECONDFIRE: continuous-voice
     if (!reason || !host.isActive()) {
       timing?.finish("ended");
       return;
@@ -498,9 +494,8 @@ export function startMobileLiveVoiceSession(
       userMuted = next;
       syncCapture();
     },
-    close(action) {
-      // SECONDFIRE: continuous-voice
-      teardown(undefined, action);
+    close() {
+      teardown();
     },
   };
 }
