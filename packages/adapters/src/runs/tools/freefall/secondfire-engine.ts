@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { FreefallPlan } from "@rakazo/contracts";
+import type { FreefallLogin, FreefallPlan } from "@rakazo/contracts";
 import {
   FreefallPlanSchema,
   FreefallProposalSchema,
@@ -24,6 +24,7 @@ import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
+import { loginExecution, loginFill, planLogin } from "./login.js";
 import { ENGINE_STOPPED, ENGINE_UNCERTAIN } from "./secondfire-engine.prompt.js";
 
 const { enrollment, privateComputer } = freefallAccess;
@@ -67,6 +68,7 @@ async function binding(
   ctx: RunContext,
   computer: ComputerRef,
   target: Target,
+  login?: FreefallLogin,
   currentEffect?: string,
 ) {
   const { spaceId, userId, botId } = ctx.run;
@@ -167,8 +169,7 @@ async function binding(
         machine.screenGeneration,
         target.site,
         target.company,
-        target.label,
-        target.ref,
+        ...(login ? [login.credentialId, login.savedAt, login.name] : [target.label, target.ref]),
       ]),
     )
     .digest("hex");
@@ -202,7 +203,8 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
     !ctx.deps.sandbox.pageBrowser
   )
     return refused();
-  const ref = singleButton(args);
+  const fill = loginFill(args);
+  const ref = fill?.ref ?? singleButton(args);
   if (
     !ref ||
     !ctx.state.freefallTopLevelRefs?.has(ref) ||
@@ -221,13 +223,24 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
   const target = parsed.data;
   try {
     const computer = await ctx.computer.get("tool", name);
-    const scope = await binding(ctx, computer, target);
+    const login = await planLogin(ctx, target.site, fill);
+    if (
+      login === false ||
+      (login && (request.purchase || request.cardUse || containsSecret(login.title, ctx.secrets)))
+    )
+      return refused();
+    const scope = await binding(ctx, computer, target, login);
     if (!scope) return refused();
     const started = Date.now();
     ctx.context.signal.throwIfAborted();
     const response = await ctx.deps.sandbox.pageBrowser(
       computer,
-      { command: "freefall", permission: "preview", ...target },
+      {
+        command: "freefall",
+        permission: "preview",
+        ...target,
+        ...(login && { login: { step: login.step, session: scope } }),
+      },
       ctx.context,
     );
     const proposed = FreefallProposalSchema.safeParse(response.proposal);
@@ -240,16 +253,17 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
     )
       return refused();
     const expiresAt =
-      started + (proposed.data.verdict === "confirm" ? 60_000 : SECONDFIRE_FREEFALL_EXPIRY_MS);
-    return {
-      engine: {
-        ...target,
-        ...proposed.data,
-        expiresAt,
-        binding: scope,
-        computerId: ctx.computer.stored.id,
-      },
-    };
+      started +
+      (!login && proposed.data.verdict === "confirm" ? 60_000 : SECONDFIRE_FREEFALL_EXPIRY_MS);
+    const engine = FreefallPlanSchema.parse({
+      ...target,
+      ...proposed.data,
+      expiresAt,
+      binding: scope,
+      computerId: ctx.computer.stored.id,
+      ...(login && { login }),
+    });
+    return { engine };
   } catch {
     ctx.context.signal.throwIfAborted();
     return refused();
@@ -294,13 +308,16 @@ export async function executeEngine(
   )
     return stopped();
   const plan = parsed.data;
-  const { site, company, label, ref, computerId, binding: scope, ...proposal } = plan;
+  const { site, company, label, ref, computerId, binding: scope, login, ...proposal } = plan;
   const target = { site, company, label, ref };
+  const fill = loginFill(call.args);
   const once = effect.status === "approved" && call.claimedEffect;
   if (
     site !== saved?.freefallSite ||
     computerId !== ctx.computer.stored.id ||
-    ref !== singleButton(call.args) ||
+    (login && login.step !== "submit"
+      ? !fill || fill.ref !== ref || fill.name !== login.name || fill.step !== login.step
+      : ref !== singleButton(call.args)) ||
     proposal.expiresAt <= Date.now() ||
     (!once && (proposal.verdict === "confirm" || effect.status !== "intended"))
   )
@@ -311,7 +328,11 @@ export async function executeEngine(
   }
   let dispatched = false;
   try {
-    if (!call.claimedEffect || scope !== (await binding(ctx, computer, target, effect.id)))
+    if (!call.claimedEffect || scope !== (await binding(ctx, computer, target, login, effect.id)))
+      return stopped();
+    const execution = login && once ? await loginExecution(ctx, plan, login) : undefined;
+    if (login && !execution) return stopped();
+    if (execution?.typed && scope !== (await binding(ctx, computer, target, login, effect.id)))
       return stopped();
     if (!once) proposal.expiresAt = Math.min(proposal.expiresAt, await grantDeadline());
     ctx.context.signal.throwIfAborted();
@@ -319,7 +340,13 @@ export async function executeEngine(
     dispatched = true;
     const result = await ctx.deps.sandbox.pageBrowser(
       computer,
-      { command: "freefall", permission: once ? "once" : "grant", ...target, proposal },
+      {
+        command: "freefall",
+        permission: once ? "once" : "grant",
+        ...target,
+        proposal,
+        ...(execution && { login: execution.command }),
+      },
       ctx.context,
     );
     if (
@@ -330,6 +357,10 @@ export async function executeEngine(
       result.error
     )
       return stopped(true);
+    if (execution) {
+      await execution.typed?.();
+      return { ok: true, completed: 1, verified: true };
+    }
     return { ok: true, completed: 1, verified: true, record: plan.record };
   } catch {
     return stopped(dispatched);

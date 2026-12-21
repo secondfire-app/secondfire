@@ -1,5 +1,6 @@
 import { ph, t } from "@lingui/core/macro";
 import type { SecondfireFreefallActionKind } from "@rakazo/contracts";
+import { freefallLoginTitles } from "@rakazo/contracts";
 
 /** Human-readable label for each Freefall standing-approval action kind. */
 export function freefallActionLabel(actionKind: SecondfireFreefallActionKind): string {
@@ -96,6 +97,25 @@ export function freefallPreview<
   T extends { text: string; detail?: string; engineExpiresAt?: number },
 >(block: T): T {
   if (!block.engineExpiresAt || !block.detail) return block;
+  if (block.text === freefallLoginTitles.username)
+    return {
+      ...block,
+      text: t({ message: "Allow the saved username?", context: "computer command preview" }),
+    };
+  if (block.text === freefallLoginTitles.password)
+    return {
+      ...block,
+      text: t({ message: "Allow the saved password?", context: "computer command preview" }),
+    };
+  if (block.text === freefallLoginTitles.submit) {
+    const [account, site, button] = block.detail.split("\n");
+    if (!account || !site || !button) return block;
+    return {
+      ...block,
+      text: t({ message: "Fill both fields and sign in?", context: "computer command preview" }),
+      detail: [account, site, freefallMessages.button(button)].join("\n"),
+    };
+  }
   const [company, record, site, label, extra] = block.detail.split("\n");
   if (!company || !record || !site || !label || extra !== undefined) return block;
   return {

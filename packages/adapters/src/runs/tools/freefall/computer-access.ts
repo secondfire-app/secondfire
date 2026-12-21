@@ -59,6 +59,10 @@ export async function computerRefusal(
     )
       return refusal("freefall_stopped", ENGINE_STOPPED);
     if (ctx.computer.kind === "docker" && (await privateRun(ctx))) {
+      // A site can echo a submission in pixels even after navigation. Only
+      // redacted browser snapshots are suitable for an enrolled bot.
+      if (name === "computer_observe" || (name === "attach_file" && args.screenshot === true))
+        return refusal("freefall_stopped", ENGINE_STOPPED);
       if (name === DEV_SANDBOX_TOOL) return refusal("freefall_stopped", ENGINE_STOPPED);
       return;
     }

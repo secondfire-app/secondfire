@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { BotSecretName } from "../bots/bot-secrets.js";
 
 // Private, server-to-computer contract. No raw image, code, coordinates or selectors.
 const displayName = z
@@ -30,22 +31,53 @@ export const FreefallProposalSchema = z.strictObject({
   verdict: z.enum(["allow", "confirm"]),
 });
 
+const loginStep = z.enum(["username", "password", "submit"]);
+const login = z.strictObject({
+  step: loginStep,
+  name: BotSecretName,
+  title: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(/^[^\p{C}\p{Zl}\p{Zp}]+$/u),
+  credentialId: z.string().min(1),
+  savedAt: z.iso.datetime(),
+});
+export type FreefallLogin = z.infer<typeof login>;
+
 export const FreefallPlanSchema = FreefallTargetSchema.extend({
+  login: login.optional(),
   ...FreefallProposalSchema.shape,
   expiresAt: z.number().int().positive(),
   computerId: z.string().min(1),
   binding: z.string().regex(/^[0-9a-f]{64}$/),
-});
+}).refine(
+  (plan) =>
+    !plan.login ||
+    (plan.verdict === "confirm" &&
+      plan.record === plan.login.step &&
+      plan.site.startsWith("https://")),
+);
 export type FreefallPlan = z.infer<typeof FreefallPlanSchema>;
+
+export const freefallLoginTitles = {
+  username: "Allow the saved username?",
+  password: "Allow the saved password?",
+  submit: "Fill both fields and sign in?",
+} as const;
 
 export function freefallPlanDetail(plan: FreefallPlan) {
   // Each validated field is single-line. Store the values independently of UI language.
+  // Older clients interpret every four-line detail as a document opening.
+  if (plan.login)
+    return [`${plan.company} (${plan.login.title})`, plan.site, plan.label].join("\n");
   return [plan.company, plan.record, plan.site, plan.label].join("\n");
 }
 
 export function matchesFreefallCard(
   plan: FreefallPlan,
   card: {
+    text?: string;
     engineExpiresAt?: number;
     detail?: string;
     site?: string;
@@ -54,6 +86,7 @@ export function matchesFreefallCard(
   },
 ) {
   return (
+    (!plan.login || card.text === freefallLoginTitles[plan.login.step]) &&
     card.engineExpiresAt === plan.expiresAt &&
     card.detail === freefallPlanDetail(plan) &&
     (!card.site || card.site === plan.site) &&
@@ -65,15 +98,33 @@ export function matchesFreefallCard(
 
 export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
   command: z.literal("freefall"),
+  login: z
+    .strictObject({
+      step: loginStep,
+      session: z.string().regex(/^[0-9a-f]{64}$/),
+      values: z
+        .strictObject({ username: z.string().min(1), password: z.string().min(1) })
+        .optional(),
+    })
+    .optional(),
   permission: z.enum(["preview", "once", "grant"]),
   proposal: FreefallProposalSchema.extend({ expiresAt: z.number().int().positive() }).optional(),
-}).refine((input) =>
-  input.permission === "preview"
-    ? input.proposal === undefined
-    : Boolean(
-        input.proposal && (input.permission === "once" || input.proposal.verdict === "allow"),
-      ),
-);
+})
+  .refine(
+    ({ login, site, permission, proposal }) =>
+      !login ||
+      (site.startsWith("https://") &&
+        permission !== "grant" &&
+        Boolean(login.values) === (permission === "once" && login.step === "submit") &&
+        (!proposal || (proposal.verdict === "confirm" && proposal.record === login.step))),
+  )
+  .refine((input) =>
+    input.permission === "preview"
+      ? input.proposal === undefined
+      : Boolean(
+          input.proposal && (input.permission === "once" || input.proposal.verdict === "allow"),
+        ),
+  );
 
 export type FreefallBrowserCommand = z.infer<typeof FreefallBrowserCommandSchema>;
 export type FreefallProposal = z.infer<typeof FreefallProposalSchema>;

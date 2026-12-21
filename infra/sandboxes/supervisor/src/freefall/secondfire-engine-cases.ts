@@ -57,6 +57,26 @@ export async function verifyEngineRoute(
       expiresAt: Date.now() + 10000,
     },
   };
+  const login = {
+    step: "submit",
+    session: "a".repeat(64),
+    values: { username: "test@example.test", password: "example-only-value" },
+  };
+  const submission = {
+    ...confirmed,
+    login,
+    proposal: { ...confirmed.proposal, record: "submit" },
+  };
+  expect((await send({ ...request, login }, "run:2")).status).toBe(400);
+  expect((await send({ ...submission, permission: "grant" }, "run:2")).status).toBe(400);
+  expect(
+    (await send({ ...submission, login: { ...login, step: "username" } }, "run:2")).status,
+  ).toBe(400);
+  expect(mock.exec).not.toHaveBeenCalled();
+  expect(await (await send(submission, "run:2")).json()).toMatchObject({ ok: true });
+  expect(JSON.stringify(mock.exec.mock.calls.at(-1)?.[0])).not.toContain(login.values.password);
+  expect(JSON.parse(mock.stdin.at(-1)!)).toEqual(submission);
+  mock.exec.mockClear();
   mock.exec.mockRejectedValueOnce(new Error("interrupted"));
   expect(await (await send(confirmed, "run:2")).json()).toEqual({
     ok: false,

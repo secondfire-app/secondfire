@@ -47,6 +47,8 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. A shared computer shows a localized explanation instead of the pending action. Only a verified server result can report success. The private WebSocket and image never reach the phone.
 
+**Saved login.** On an assigned HTTPS site, three separate one-use cards authorize the username, password and sign-in button. The first two only reserve controls in the isolated top frame. The final claim rechecks the saved vault item, its version, the assignment, the screen and the same native POST form. The private command carries both values on stdin only then. Neither a grant nor a run-only login can replace the three decisions. Enrolled remote bots use redacted text snapshots instead of screen captures. No migration. Run `node --test packages/testkit/secondfire-login.mjs` with the workspace Playwright Chromium installed.
+
 **Local window.** The offline page names the company and document headings before the isolated panel fills them with the selected example. The main process checks both values again before accepting the result.
 
 **Attribution.** Both packages ship the upstream MIT license and a collection of the actual wheel and runtime notices. The desktop Help menu reveals the local file. The offline protocol suite checks those notices against the installed files.
@@ -75,6 +77,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/bridge.py`
 - `infra/sandboxes/computer/secondfire-freefall/input_guard.py`
 - `infra/sandboxes/computer/secondfire-freefall/install.sh`
+- `infra/sandboxes/computer/secondfire-freefall/login.js`
 - `infra/sandboxes/computer/secondfire-freefall/page_host.py`
 - `infra/sandboxes/computer/secondfire-freefall/stage.py`
 - `infra/sandboxes/computer/secondfire-freefall/target.js`
@@ -86,6 +89,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/supervisor/src/freefall/image.ts`
 - `packages/adapters/src/runs/tools/freefall/approval.ts`
 - `packages/adapters/src/runs/tools/freefall/computer-access.ts`
+- `packages/adapters/src/runs/tools/freefall/login.ts`
 - `packages/adapters/src/runs/tools/freefall/personal.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.prompt.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.ts`
@@ -94,6 +98,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/contracts/src/computers/secondfire-engine.ts`
 - `packages/db/src/computers/secondfire-freefall-access.ts`
 - `packages/db/src/threads/approval/secondfire-standing.ts`
+- `packages/testkit/secondfire-login.mjs`
 
 ## `command-lab` — Computer command preview
 

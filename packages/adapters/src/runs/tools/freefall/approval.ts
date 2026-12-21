@@ -13,6 +13,8 @@ export const gateToolCall: typeof gate = async (ctx, request, observer) => {
   const { engine } = prepared;
   const managed: EngineRequest = {
     ...request,
+    // Use the managed card even for a vault item whose normal policy is "ask".
+    ...(engine.login && { fleetSummary: undefined }),
     effectRequest: { ...request.args, freefallSite: engine.site, freefallEngine: engine },
     [trustedPlan]: engine,
   };

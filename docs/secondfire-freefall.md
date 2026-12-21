@@ -44,6 +44,19 @@ Sul computer del bot, anche muovere il puntatore durante l'attesa annulla il ber
 
 Il controllo dei gesti non governa le API esterne. Nella prova isolata, disabilitare i connettori e le richieste a pagamento e tenere l'applicazione di esempio fuori dalla rete. Il bot assegnato non può usare neppure la sandbox di sviluppo. Verificare sempre sul sito di prova che i dati mostrati dopo il clic siano attendibili. Una pagina ostile può dichiarare un risultato falso.
 
+## Accesso salvato sul computer del bot
+
+Usare un sito HTTPS di prova assegnato al bot, con un solo modulo HTML visibile nella pagina principale. Il modulo deve avere un campo di testo o email, un campo `type=password` e un pulsante di invio. Entrambi i campi devono essere vuoti, con nome ed etichetta. L’invio deve usare POST sulla stessa origine. Un’altra porta, un sottodominio, una cornice, un campo sostituito o un cambio di scheda fermano l’operazione. I moduli con invio automatico, i flussi su più pagine e il secondo fattore richiedono intervento manuale.
+
+1. Nel deposito dell’utente salvare un accesso di prova per l’origine principale esatta. Abilitarlo per il bot. Usare un nome utente inventato come `test@example.test` e una password di prova. Mai scrivere la password in chat.
+2. Dalla chat privata chiedere l’accesso indicando la voce salvata. Il bot usa una richiesta `browser_act` per volta, con `fill_secret` per `username`, poi `password`, poi `click` sul pulsante di accesso. Prima di ogni richiesta legge la pagina con `browser_snapshot`.
+3. Controllare azienda, voce, sito e campo nelle prime due conferme. I campi restano vuoti. Solo la terza conferma autorizza la compilazione e il clic insieme. Ogni richiesta scade dopo dieci minuti. Stop lascia vuoto il modulo. Non sono disponibili permessi permanenti o temporanei.
+4. Verificare l’esito sul sito. La conferma del clic non dimostra che il sito abbia accettato l’accesso. Se l’esito è incerto, non ripetere l’invio.
+
+Il servizio rilegge la stessa voce salvata e la sua versione. Un accesso temporaneo omonimo non la sostituisce. Il browser del bot compila e svuota i campi prima di ridisegnare la pagina. Il bot assegnato usa letture testuali filtrate e non può catturare o allegare immagini dello schermo. Il sito autorizzato riceve le credenziali e deve essere fidato.
+
+Per la prova senza rete, con Chromium di Playwright già disponibile, eseguire `node --test packages/testkit/secondfire-login.mjs`. La prova intercetta tutte le richieste, controlla il singolo invio e simula modifiche del modulo tra proposta e conferma.
+
 ## Computer personale
 
 L'installazione di Secondfire per macOS, Linux e Windows include un interprete privato e il motore. La preparazione del pacchetto richiede Python aggiornato dalla versione 3.11 in poi e accesso ai file di rilascio. Il computer di chi usa l'app non deve scaricare componenti. Per tutte le piattaforme usare la configurazione di distribuzione di Secondfire. La finestra viene attivata solo da un dispositivo abilitato. Il programma autonomo di Freefall resta chiuso.
