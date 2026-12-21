@@ -43,8 +43,8 @@ export function useOpenChatLevel(
       {
         head: async (signal) =>
           rpc("threads/head", target, { signal, requestContext: await contextRef.current() }),
-        subscribe: async (cursor, onEvent, signal) =>
-          subscribeThread(target, cursor, onEvent, signal, await contextRef.current()),
+        subscribe: async (cursor, onEvent, onOpen, signal) =>
+          subscribeThread(target, cursor, onEvent, signal, await contextRef.current(), onOpen),
       },
       recheck,
       (following) => setFollowedParent(following ? parentBotId : undefined),

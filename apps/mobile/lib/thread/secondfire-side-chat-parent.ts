@@ -12,10 +12,11 @@ const CONTENT_EVENTS = new Set([
 
 /**
  * Follows the chat a side chat was opened from, which the phone does not show next to it. Each
- * connection takes the parent's cursor first, then calls `changed` so the level is read again,
- * then listens from that cursor, so no change falls between the read and the stream. `live` says
- * whether a stream is following; while it is not, a change could go unseen, so the chat stays
- * guarded.
+ * connection takes the parent's cursor, then listens from it. Once the server has opened the
+ * stream, it calls `changed` so the level is read again for that connection, and `live(true)`;
+ * every new content in the parent calls `changed` again. When the stream closes it calls
+ * `live(false)`, so the chat stays guarded until the next connection opens. Calls from a
+ * connection that has already ended, or after `signal` aborts, are dropped.
  */
 export async function followSideChatParent(
   parent: {
@@ -23,6 +24,7 @@ export async function followSideChatParent(
     subscribe: (
       cursor: number,
       onEvent: (event: { type: string }) => void,
+      onOpen: () => void,
       signal: AbortSignal,
     ) => Promise<unknown>;
   },
@@ -32,24 +34,33 @@ export async function followSideChatParent(
 ) {
   let retryMs = 500;
   while (!signal.aborted) {
+    const connection = new AbortController();
+    const stop = () => connection.abort();
+    signal.addEventListener("abort", stop, { once: true });
     await bestEffort(
       "follow side chat parent",
       (async () => {
-        const { cursor } = await parent.head(signal);
-        changed();
-        live(true);
+        const { cursor } = await parent.head(connection.signal);
         await parent.subscribe(
           cursor,
           (event) => {
+            if (connection.signal.aborted) return;
             if (CONTENT_EVENTS.has(event.type)) changed();
             retryMs = 500;
           },
-          signal,
+          () => {
+            if (connection.signal.aborted) return;
+            changed();
+            live(true);
+          },
+          connection.signal,
         );
       })(),
     );
-    live(false);
+    connection.abort();
+    signal.removeEventListener("abort", stop);
     if (signal.aborted) return;
+    live(false);
     await abortableDelay(retryMs, signal);
     retryMs = Math.min(retryMs * 2, 30_000);
   }

@@ -10,7 +10,7 @@
   "main": "dist/launch.js",
   "scripts": {
     "dev": "pnpm build && electron .",
-    "build:web": "cd ../.. && . apps/koala-pilot/deployment.sh && pnpm --filter @rakazo/web build",
+    "build:web": "node ../koala-pilot/renderer-build.mjs",
     "build": "node scripts/build.mjs && node scripts/copy-static.mjs && node scripts/build-helpers.mjs",
     "pack": "pnpm build:web && pnpm build && electron-builder --mac --win --linux",
     "pack:dir": "pnpm build:web && pnpm build && electron-builder --dir",

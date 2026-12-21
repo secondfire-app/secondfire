@@ -44,6 +44,7 @@ export async function subscribeThread(
   onEvent: (event: ThreadEvent) => void,
   signal: AbortSignal,
   requestContext?: ApiRequestContext,
+  onOpen?: () => void, // SECONDFIRE: data-levels
 ) {
   const context = requestContext ?? (await captureApiRequestContext());
   syncMobileAvatarSession(currentApiBase(), currentSessionGeneration());
@@ -67,6 +68,8 @@ export async function subscribeThread(
     signal,
     context,
     () => mobileLogoAvatarActivity.resetSource(activityFeed.source),
+    undefined,
+    onOpen, // SECONDFIRE: data-levels
   );
 }
 export async function subscribeIncomingCallEvents(
@@ -191,6 +194,7 @@ export async function subscribeRpcEvents<Event = ThreadEvent>(
   read: (json: ThreadEvent) => Event | null = threadEventFrame as (
     json: ThreadEvent,
   ) => Event | null,
+  onOpen: () => void = () => {}, // SECONDFIRE: data-levels
 ) {
   const current = () =>
     context.apiBase === currentApiBase() &&
@@ -242,6 +246,7 @@ export async function subscribeRpcEvents<Event = ThreadEvent>(
     throw refusal();
   }
   const reader = res.body.getReader();
+  onOpen(); // SECONDFIRE: data-levels
   let finished = false;
   try {
     const decoder = new TextDecoder();
