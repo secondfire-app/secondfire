@@ -1,10 +1,11 @@
+import { deferred } from "@rakazo/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { liveVoiceLevelGuard } from "./secondfire-live-voice-level.js";
 
 afterEach(() => vi.unstubAllEnvs());
 
 function setup(refusal: () => Promise<string | undefined>) {
-  vi.stubEnv("KOALA_PILOT", "1");
+  vi.stubEnv("SECONDFIRE_PILOT", "1");
   const listeners: Array<(payload: string) => void> = [];
   const realtime = {
     subscribe: vi.fn(async (_topic: string, listener: (payload: string) => void) => {
@@ -27,23 +28,23 @@ function setup(refusal: () => Promise<string | undefined>) {
 }
 
 it("holds audio while a chat change is rechecked and sends it once the call may go on", async () => {
-  let answer!: (reason: string | undefined) => void;
-  const call = setup(() => new Promise((resolve) => (answer = resolve)));
+  const answer = deferred<string | undefined>();
+  const call = setup(() => answer.promise);
   call.send("a");
   call.change();
   call.send("b");
   expect(call.sent).toEqual(["a"]);
-  answer(undefined);
+  answer.resolve(undefined);
   await vi.waitFor(() => expect(call.sent).toEqual(["a", "b"]));
   expect(call.refused).not.toHaveBeenCalled();
 });
 
 it("drops held audio and ends the call once the chat became Reserved", async () => {
-  let answer!: (reason: string | undefined) => void;
-  const call = setup(() => new Promise((resolve) => (answer = resolve)));
+  const answer = deferred<string | undefined>();
+  const call = setup(() => answer.promise);
   call.change();
   call.send("secret");
-  answer("Reserved chat");
+  answer.resolve("Reserved chat");
   await vi.waitFor(() => expect(call.refused).toHaveBeenCalledWith("Reserved chat"));
   call.send("later");
   expect(call.sent).toEqual([]);

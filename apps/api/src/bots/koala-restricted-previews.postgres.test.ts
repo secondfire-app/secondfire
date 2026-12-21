@@ -40,7 +40,7 @@ describe.skipIf(!enabled || !databaseUrl)(
     }
 
     beforeEach(() => {
-      vi.stubEnv("KOALA_PILOT", "1");
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
     });
 
     beforeAll(async () => {
