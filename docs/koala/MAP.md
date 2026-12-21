@@ -63,7 +63,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 ### Koala files
 
-- `apps/desktop/freefall/desktop.py`
+- `apps/desktop/freefall/desktop.py` — Stage the private interpreter for desktop and server builds. The Linux x64 build tool has a manylinux-only wheel tag.
 - `apps/desktop/freefall/panel.js`
 - `apps/desktop/freefall/record.html`
 - `apps/desktop/freefall/verify-window.mjs`
