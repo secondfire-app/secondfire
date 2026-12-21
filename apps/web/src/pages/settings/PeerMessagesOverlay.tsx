@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
 import type { BotAvatarSet } from "@rakazo/contracts";
 import {
@@ -212,7 +213,11 @@ export function PeerMessagesOverlay({
                       {sent ? botName : peerBotName}
                     </div>
                     <div className="text-body-lg leading-[1.5] text-foreground/90" dir="auto">
-                      <ChatMarkdown>{peerMessage.text}</ChatMarkdown>
+                      {/* SECONDFIRE: data-levels */}
+                      {/* Messages between bots come without their chat's level, so they stay guarded. */}
+                      <ReservedChatContent reserved={undefined} chatId={botId}>
+                        <ChatMarkdown>{peerMessage.text}</ChatMarkdown>
+                      </ReservedChatContent>
                       {peerMessage.blocks?.map((block, index) =>
                         block.kind === "image" ? (
                           <ArtifactImage

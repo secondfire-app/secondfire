@@ -1,8 +1,4 @@
-import {
-  chatsReserved,
-  ReservedChatContent,
-  useConfirmedChatLevel,
-} from "@rakazo/chat-ui/reserved-images";
+import { ReservedChatContent, useConfirmedChatLevel } from "@rakazo/chat-ui/reserved-images";
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
@@ -12,9 +8,9 @@ import { watchWorkspace } from "../../koala-watch";
 type HeadTarget = Parameters<RpcClient["threads"]["head"]>[0];
 
 /**
- * An open chat's content, read as Reserved until the server confirms its level, and again from
- * the moment a document or permission change may have moved it. A side chat also follows the chat
- * it was opened from: `parent` is null while that chat loads.
+ * An open chat's content, guarded as Reserved until the server confirms its level, and again from
+ * the moment new contents or a document or permission change may have moved it. A side chat
+ * also reads its level again when the chat it was opened from changes.
  */
 export function OpenChatContent({
   rpc,
@@ -32,7 +28,7 @@ export function OpenChatContent({
   children: ReactNode;
 }) {
   const head = target ?? (chat?.groupId ? { groupId: chat.groupId } : { botId: chat?.botId });
-  const { level, recheck } = useConfirmedChatLevel(
+  const { reserved, recheck } = useConfirmedChatLevel(
     chat,
     (signal) => rpc.threads.head(head, { signal }),
     parent,
@@ -42,10 +38,8 @@ export function OpenChatContent({
     if (!levels || !spaceId) return;
     return watchWorkspace(spaceId, recheck);
   }, [levels, spaceId, recheck]);
-  const reserved =
-    parent === undefined ? chatsReserved(chat, level) : chatsReserved(chat, parent, level);
   return (
-    <ReservedChatContent reserved={reserved} chatId={chat?.threadId ?? ""}>
+    <ReservedChatContent reserved={reserved} chatId={levels ? chat.threadId : ""}>
       {children}
     </ReservedChatContent>
   );

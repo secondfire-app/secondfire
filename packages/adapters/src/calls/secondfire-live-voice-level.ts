@@ -12,8 +12,9 @@ export type LevelGuard = (forward: (payload: string) => void) => (payload: strin
  * A call reaches an outside voice provider, so a chat that becomes Reserved mid-call must stop
  * sending it audio. Each change to the chat or the space's levels holds the caller's audio until
  * `refusal` answers again. While the server cannot hear those changes, the caller's audio is
- * dropped, and it flows again only after a fresh check once the signal is back. A refusal, or a
- * subscription that fails, drops what was held and ends the call through `refused`.
+ * dropped, held audio included, and it flows again only after a fresh check once the signal is
+ * back. A refusal, or a subscription that fails, drops what was held and ends the call through
+ * `refused`.
  */
 export function liveVoiceLevelGuard(input: {
   realtime: Pick<RealtimeFanout, "subscribe" | "watchConnection">;
@@ -55,7 +56,10 @@ export function liveVoiceLevelGuard(input: {
     } finally {
       checking = false;
     }
-    for (const send of held.splice(0)) send();
+    const release = held.splice(0);
+    // Only a check that ends with the signal still heard may release what it held.
+    if (denied || input.signal.aborted || !connected) return;
+    for (const send of release) send();
   }
 
   const subscriptions = [
@@ -71,8 +75,10 @@ export function liveVoiceLevelGuard(input: {
   const unwatch = input.realtime.watchConnection?.((now) => {
     if (now === connected) return;
     connected = now;
+    // Audio held for a check is dropped with the signal, not sent once that check ends.
+    if (!now) held.length = 0;
     // A change may have gone unheard while the signal was lost.
-    if (now) void recheck();
+    else void recheck();
   });
   const stop = () => {
     unwatch?.();

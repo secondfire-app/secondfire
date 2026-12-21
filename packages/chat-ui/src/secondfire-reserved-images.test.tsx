@@ -7,17 +7,17 @@ import { expect, it, vi } from "vitest";
 import { markRemoteImageLoaded, RemoteImagesContext, remoteImageRenders } from "./markdown";
 import { MarkdownLinkPromptProvider, useMarkdownLinkTrust } from "./markdown-link-prompt";
 import {
-  chatsReserved,
   RemoteImageScopeContext,
   ReservedChatContent,
   useConfirmedChatLevel,
 } from "./secondfire-reserved-images";
 
-const image = "https://images.example.test/photo.png";
+// Loaded images are remembered for the session, so each test uses its own address.
+const imageFor = (name: string) => `https://images.example.test/${name}.png`;
 
 type Seen = { image: boolean; sites: unknown; canTrust: boolean };
 
-function Probe({ seen }: { seen: { current: Seen | null } }) {
+function Probe({ image, seen }: { image: string; seen: { current: Seen | null } }) {
   const load = useContext(RemoteImagesContext);
   const scope = useContext(RemoteImageScopeContext);
   const trust = useMarkdownLinkTrust();
@@ -29,7 +29,12 @@ function Probe({ seen }: { seen: { current: Seen | null } }) {
   return null;
 }
 
-async function read(device: boolean, reserved: boolean | undefined, chatId = "chat-a") {
+async function read(
+  image: string,
+  device: boolean,
+  reserved: boolean | undefined,
+  chatId = "chat-a",
+) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const seen = { current: null as Seen | null };
   const root = createRoot(document.createElement("div"));
@@ -38,7 +43,7 @@ async function read(device: boolean, reserved: boolean | undefined, chatId = "ch
       <MarkdownLinkPromptProvider trustedSites="all" trustSite={() => {}}>
         <RemoteImagesContext.Provider value={device}>
           <ReservedChatContent reserved={reserved} chatId={chatId}>
-            <Probe seen={seen} />
+            <Probe image={image} seen={seen} />
           </ReservedChatContent>
         </RemoteImagesContext.Provider>
       </MarkdownLinkPromptProvider>,
@@ -48,53 +53,68 @@ async function read(device: boolean, reserved: boolean | undefined, chatId = "ch
   return seen.current!;
 }
 
-async function loads(device: boolean, reserved: boolean | undefined, chatId = "chat-a") {
-  return (await read(device, reserved, chatId)).image;
+async function loads(
+  image: string,
+  device: boolean,
+  reserved: boolean | undefined,
+  chatId = "chat-a",
+) {
+  return (await read(image, device, reserved, chatId)).image;
 }
 
 it("keeps web images waiting in a Reserved or unclassified chat and follows the device elsewhere", async () => {
-  expect(await loads(true, true)).toBe(false);
-  expect(await loads(true, undefined)).toBe(false);
-  expect(await loads(true, false)).toBe(true);
-  expect(await loads(false, false)).toBe(false);
+  const image = imageFor("device");
+  expect(await loads(image, true, true)).toBe(false);
+  expect(await loads(image, true, undefined)).toBe(false);
+  expect(await loads(image, false, false)).toBe(false);
+  expect(await loads(image, true, false)).toBe(true);
 });
 
 it("counts a tap in a Reserved chat for that chat only", async () => {
+  const image = imageFor("tap");
   markRemoteImageLoaded(image);
-  expect(await loads(false, false)).toBe(true);
-  expect(await loads(false, true)).toBe(false);
+  expect(await loads(image, false, false)).toBe(true);
+  expect(await loads(image, false, true)).toBe(false);
   markRemoteImageLoaded(image, "/chat-a");
-  expect(await loads(false, true)).toBe(true);
-  expect(await loads(false, true, "chat-b")).toBe(false);
+  expect(await loads(image, false, true)).toBe(true);
+  expect(await loads(image, false, true, "chat-b")).toBe(false);
 });
 
-it("reads a side chat as Reserved when its parent is", () => {
-  const open = { voiceLocalOnly: false };
-  expect(chatsReserved(open, { voiceLocalOnly: true })).toBe(true);
-  expect(chatsReserved(open, {})).toBe(false);
-  expect(chatsReserved(open, null)).toBeUndefined();
+it("keeps showing an image the chat already showed while its level is checked, and holds new ones", async () => {
+  const shown = imageFor("shown");
+  expect(await loads(shown, true, false)).toBe(true);
+  expect(await loads(shown, true, undefined)).toBe(true);
+  expect(await loads(shown, true, undefined, "chat-b")).toBe(false);
+  expect(await loads(imageFor("new"), true, undefined)).toBe(false);
 });
 
 it("asks before every external link in a Reserved or unclassified chat", async () => {
-  expect(await read(true, false)).toMatchObject({ sites: "all", canTrust: true });
+  const image = imageFor("links");
+  expect(await read(image, true, false)).toMatchObject({ sites: "all", canTrust: true });
   for (const reserved of [true, undefined])
-    expect(await read(true, reserved)).toMatchObject({ sites: [], canTrust: false });
+    expect(await read(image, true, reserved)).toMatchObject({ sites: [], canTrust: false });
 });
 
 type Level = { voiceLocalOnly?: boolean; threadId?: string } | undefined;
-type Chat = { threadId: string; voiceLocalOnly?: boolean; messages: { id: string }[] };
+type Chat = {
+  threadId: string;
+  voiceLocalOnly?: boolean;
+  messages: { id: string; blocks?: unknown[] }[];
+};
 
 function LevelProbe({
   chat,
+  parent,
   read,
   seen,
 }: {
   chat: Chat;
+  parent?: Chat;
   read: () => Promise<Level>;
   seen: { reserved?: boolean; recheck?: () => void };
 }) {
-  const { level, recheck } = useConfirmedChatLevel(chat, read);
-  seen.reserved = chatsReserved(chat, level);
+  const { reserved, recheck } = useConfirmedChatLevel(chat, read, parent);
+  seen.reserved = reserved;
   seen.recheck = recheck;
   return null;
 }
@@ -109,8 +129,10 @@ function openLevelProbe() {
   };
   const seen: { reserved?: boolean; recheck?: () => void } = {};
   const root = createRoot(document.createElement("div"));
-  const show = (chat: Chat) =>
-    act(async () => root.render(<LevelProbe chat={chat} read={read} seen={seen} />));
+  const show = (chat: Chat, parent?: Chat) =>
+    act(async () =>
+      root.render(<LevelProbe chat={chat} parent={parent} read={read} seen={seen} />),
+    );
   const answer = (level: Level) =>
     act(async () => {
       reads.at(-1)!.resolve(level);
@@ -119,10 +141,15 @@ function openLevelProbe() {
   return { reads, seen, show, answer, close: () => act(() => root.unmount()) };
 }
 
+const open = (messages: Chat["messages"]): Chat => ({
+  threadId: "chat-a",
+  voiceLocalOnly: false,
+  messages,
+});
+
 it("treats a stored level as unknown until the server confirms it, and again after a change signal", async () => {
   const probe = openLevelProbe();
-  const chat = { threadId: "chat-a", voiceLocalOnly: false, messages: [{ id: "m1" }] };
-  await probe.show(chat);
+  await probe.show(open([{ id: "m1" }]));
   expect(probe.seen.reserved).toBeUndefined();
   await probe.answer({ voiceLocalOnly: false });
   expect(probe.seen.reserved).toBe(false);
@@ -134,25 +161,45 @@ it("treats a stored level as unknown until the server confirms it, and again aft
   probe.close();
 });
 
-it("reads the level again on a new message without hiding the chat meanwhile", async () => {
+it("guards new contents from the render that shows them until the server answers", async () => {
   const probe = openLevelProbe();
-  await probe.show({ threadId: "chat-a", voiceLocalOnly: false, messages: [{ id: "m1" }] });
+  await probe.show(open([{ id: "m1", blocks: [] }]));
   await probe.answer({ voiceLocalOnly: false });
-  await probe.show({
-    threadId: "chat-a",
-    voiceLocalOnly: false,
-    messages: [{ id: "m1" }, { id: "m2" }],
-  });
-  expect(probe.reads).toHaveLength(2);
+  // A new message, then an attachment added to a message already shown.
+  await probe.show(open([{ id: "m1", blocks: [] }, { id: "m2" }]));
+  expect(probe.seen.reserved).toBeUndefined();
+  await probe.answer({ voiceLocalOnly: false });
   expect(probe.seen.reserved).toBe(false);
+  await probe.show(open([{ id: "m1", blocks: [{ kind: "file" }] }, { id: "m2" }]));
+  expect(probe.seen.reserved).toBeUndefined();
   await probe.answer({ voiceLocalOnly: true });
   expect(probe.seen.reserved).toBe(true);
   probe.close();
 });
 
+it("guards a side chat when the chat it was opened from changes", async () => {
+  const probe = openLevelProbe();
+  const side = open([{ id: "s1" }]);
+  await probe.show(side, open([{ id: "p1" }]));
+  await probe.answer({ voiceLocalOnly: false });
+  await probe.show(side, open([{ id: "p1" }, { id: "p2" }]));
+  expect(probe.seen.reserved).toBeUndefined();
+  await probe.answer({ voiceLocalOnly: true });
+  expect(probe.seen.reserved).toBe(true);
+  probe.close();
+});
+
+it("opens a chat as soon as the server says it is no longer Reserved, whatever the stored copy says", async () => {
+  const probe = openLevelProbe();
+  await probe.show({ threadId: "chat-a", voiceLocalOnly: true, messages: [] });
+  await probe.answer({ voiceLocalOnly: false });
+  expect(probe.seen.reserved).toBe(false);
+  probe.close();
+});
+
 it("keeps a chat guarded when its level cannot be read, and reads nothing without levels", async () => {
   const probe = openLevelProbe();
-  await probe.show({ threadId: "chat-a", voiceLocalOnly: false, messages: [] });
+  await probe.show(open([]));
   await act(async () => {
     probe.reads[0]!.reject(new Error("offline"));
     await flush();

@@ -77,7 +77,7 @@ import {
   latestArrivalMessage,
   latestThreadRowKey,
 } from "../../lib/thread/scroll/thread-scroll";
-import { useOpenChatReserved } from "../../lib/thread/secondfire-chat-level"; // SECONDFIRE: data-levels
+import { useOpenChatLevel } from "../../lib/thread/secondfire-chat-level"; // SECONDFIRE: data-levels
 import {
   useIncomingShareImport,
   useThreadAttachments,
@@ -476,7 +476,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     markReadIfVisible,
   });
   // SECONDFIRE: data-levels
-  const reserved = useOpenChatReserved(snap, { groupId, botId, sideThreadId }, threadContext);
+  const level = useOpenChatLevel(snap, { groupId, botId, sideThreadId }, threadContext);
   // KOALA: johnny
   const koala = useKoalaThreadScreen({
     focused,
@@ -807,7 +807,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         {/* The keyboard's padding shrinks this, so the floating composer rides above it. */}
         <View style={{ flex: 1 }}>
           {/* SECONDFIRE: data-levels */}
-          <ReservedChatContent reserved={reserved} chatId={snap?.threadId ?? ""}>
+          <ReservedChatContent reserved={level.reserved} chatId={level.chatId}>
             <NewestPageCards.Provider value={newestPages}>
               <ThreadMessageList
                 scroll={scroll}

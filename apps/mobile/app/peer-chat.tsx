@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@rakazo/chat-ui/native";
+import { ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import type { PeerConversation } from "@rakazo/core";
 import {
   botNameColor,
@@ -201,9 +202,13 @@ export default function PeerChat() {
                   >
                     {sent ? botName : peerName}
                   </Text>
-                  <ChatMarkdown palette={tokens} colorScheme={colorScheme}>
-                    {item.text}
-                  </ChatMarkdown>
+                  {/* SECONDFIRE: data-levels */}
+                  {/* Messages between bots come without their chat's level, so they stay guarded. */}
+                  <ReservedChatContent reserved={undefined} chatId={botId}>
+                    <ChatMarkdown palette={tokens} colorScheme={colorScheme}>
+                      {item.text}
+                    </ChatMarkdown>
+                  </ReservedChatContent>
                 </View>
                 {item.blocks?.map((block, index) => {
                   if (block.kind === "page")

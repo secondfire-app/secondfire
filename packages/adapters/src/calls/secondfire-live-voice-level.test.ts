@@ -53,8 +53,12 @@ it("drops held audio and ends the call once the chat became Reserved", async () 
 function watched(refusal: () => Promise<string | undefined>) {
   vi.stubEnv("SECONDFIRE_PILOT", "1");
   let watcher: (connected: boolean) => void = () => {};
+  const listeners: Array<(payload: string) => void> = [];
   const realtime = {
-    subscribe: vi.fn(async () => async () => undefined),
+    subscribe: vi.fn(async (_topic: string, listener: (payload: string) => void) => {
+      listeners.push(listener);
+      return async () => undefined;
+    }),
     watchConnection: (listener: (connected: boolean) => void) => {
       watcher = listener;
       listener(true);
@@ -72,7 +76,13 @@ function watched(refusal: () => Promise<string | undefined>) {
     signal: new AbortController().signal,
   });
   const send = guard((payload) => sent.push(payload));
-  return { connection: (connected: boolean) => watcher(connected), refused, send, sent };
+  return {
+    change: () => listeners[0]!(""),
+    connection: (connected: boolean) => watcher(connected),
+    refused,
+    send,
+    sent,
+  };
 }
 
 it("sends no audio while the server cannot hear level changes, and checks again first", async () => {
@@ -99,4 +109,27 @@ it("resumes audio after the signal is back and the chat may still be heard", asy
   call.send("held");
   await vi.waitFor(() => expect(call.sent).toEqual(["held"]));
   expect(call.refused).not.toHaveBeenCalled();
+});
+
+it("drops audio held for a check when the signal is lost before that check ends", async () => {
+  const answers: Array<ReturnType<typeof deferred<string | undefined>>> = [];
+  const call = watched(() => {
+    const answer = deferred<string | undefined>();
+    answers.push(answer);
+    return answer.promise;
+  });
+  // The check every call starts with, once the signal is heard.
+  answers[0]!.resolve(undefined);
+  await flush();
+  call.change();
+  call.send("held");
+  call.connection(false);
+  answers[1]!.resolve(undefined);
+  await flush();
+  call.send("unheard");
+  expect(call.sent).toEqual([]);
+  call.connection(true);
+  call.send("after");
+  answers[2]!.resolve(undefined);
+  await vi.waitFor(() => expect(call.sent).toEqual(["after"]));
 });

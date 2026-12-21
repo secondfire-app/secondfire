@@ -6,69 +6,66 @@ import {
   useMarkdownLinkAppOrigin,
   useMarkdownLinkCopy,
 } from "./markdown-link-prompt";
-import { RemoteImageScopeContext } from "./secondfire-image-consent";
+import { chatImageScope, RemoteImageScopeContext } from "./secondfire-image-consent";
 
 export { RemoteImageScopeContext } from "./secondfire-image-consent";
-
-type Classified = { voiceLocalOnly?: boolean } | null | undefined;
-
-/**
- * Whether chats read together are Reserved: true when one is, undefined while one is still
- * loading. The server always sends the level when levels are on, so a loaded chat without one
- * is open.
- */
-export function chatsReserved(...chats: Classified[]): boolean | undefined {
-  if (chats.some((chat) => chat?.voiceLocalOnly === true)) return true;
-  if (chats.some((chat) => !chat)) return undefined;
-  return false;
-}
 
 type LevelChat = {
   threadId: string;
   voiceLocalOnly?: boolean;
-  messages: readonly { id: string }[];
+  messages: readonly { id: string; blocks?: readonly unknown[] }[];
 };
 
+type ReadLevel = (
+  signal: AbortSignal,
+) => Promise<{ voiceLocalOnly?: boolean; threadId?: string } | undefined>;
+
+/** Changes when a message arrives or a message's attachments or cards change, not as text streams. */
+function contents(chat: LevelChat | null | undefined) {
+  return chat?.messages.map((message) => `${message.id}:${message.blocks?.length ?? 0}`).join();
+}
+
 /**
- * The open chat's level as the server reads it now. A cached or reused snapshot can carry a level
- * from before a reclassification, so the level is unknown until a fresh read confirms it, and
- * again after every `recheck` (a level change the server signalled). A new message in the chat or
- * in the chat it was opened from reads it again without hiding anything meanwhile.
+ * Whether the open chat is Reserved, as the server answers now. A level carried by a cached or
+ * reused snapshot can predate a change, so only the server's latest answer counts, whichever way
+ * it moved the level; a side chat's answer already includes its parent. The level is unknown from
+ * the render that shows new contents in the chat or its parent, or after `recheck` (a change the
+ * server signalled), until the read that follows answers. Unknown and a failed read both keep the
+ * chat guarded. Without levels a loaded chat is open.
  */
 export function useConfirmedChatLevel(
   chat: LevelChat | null | undefined,
-  read: (
-    signal: AbortSignal,
-  ) => Promise<{ voiceLocalOnly?: boolean; threadId?: string } | undefined>,
+  read: ReadLevel,
   parent?: LevelChat | null,
-): { level: Classified; recheck: () => void } {
+): { reserved: boolean | undefined; recheck: () => void } {
   const readRef = useRef(read);
   readRef.current = read;
   const [round, setRound] = useState(0);
-  const [seen, setSeen] = useState<{ key: string; level: Classified }>();
-  // Without levels the server sends none, and a chat is open.
+  const [seen, setSeen] = useState<{ key: string; reserved: boolean | undefined }>();
   const threadId = chat?.voiceLocalOnly === undefined ? undefined : chat.threadId;
-  const key = threadId === undefined ? undefined : `${threadId}#${round}`;
-  const latest = `${chat?.messages.at(-1)?.id}/${parent?.messages.at(-1)?.id}`;
+  const key =
+    threadId === undefined
+      ? undefined
+      : `${threadId}#${round}#${contents(chat)}#${contents(parent)}`;
   useEffect(() => {
     if (key === undefined) return;
     const controller = new AbortController();
     readRef.current(controller.signal).then(
-      // A level read for another chat says nothing about this one.
       (level) => {
-        const mine = level?.threadId === undefined || level.threadId === threadId;
-        if (!controller.signal.aborted) setSeen({ key, level: mine ? level : undefined });
+        if (controller.signal.aborted) return;
+        // A level read for another chat says nothing about this one.
+        const mine = level !== undefined && (level.threadId ?? threadId) === threadId;
+        setSeen({ key, reserved: mine ? level.voiceLocalOnly === true : undefined });
       },
-      // A level that could not be read stays unknown, which keeps the chat guarded.
       () => {
-        if (!controller.signal.aborted) setSeen({ key, level: undefined });
+        if (!controller.signal.aborted) setSeen({ key, reserved: undefined });
       },
     );
     return () => controller.abort();
-  }, [key, threadId, latest]);
+  }, [key, threadId]);
   const recheck = useCallback(() => setRound((n) => n + 1), []);
-  if (key === undefined) return { level: {}, recheck };
-  return { level: seen?.key === key ? seen.level : undefined, recheck };
+  if (key === undefined) return { reserved: chat ? false : undefined, recheck };
+  return { reserved: seen?.key === key ? seen.reserved : undefined, recheck };
 }
 
 const noTrustedSites: readonly string[] = [];
@@ -77,6 +74,8 @@ const noTrustedSites: readonly string[] = [];
  * A web image request or an opened link can carry chat text to its host. So a Reserved chat, or
  * one whose level is not known yet, keeps web images waiting for a tap and asks before every
  * external link, whatever the reader's settings say. An image tap there counts for that chat only.
+ * With a `chatId`, an image the chat already showed stays shown while its level is rechecked: its
+ * host already has the request, and only new images wait.
  */
 export function ReservedChatContent({
   reserved,
@@ -90,10 +89,17 @@ export function ReservedChatContent({
   const outerScope = useContext(RemoteImageScopeContext);
   const copy = useMarkdownLinkCopy();
   const appOrigin = useMarkdownLinkAppOrigin();
-  if (reserved === false) return children;
+  if (reserved === false)
+    return chatId ? (
+      <RemoteImageScopeContext.Provider value={chatImageScope(outerScope, chatId, true)}>
+        {children}
+      </RemoteImageScopeContext.Provider>
+    ) : (
+      children
+    );
   return (
     <RemoteImagesContext.Provider value={false}>
-      <RemoteImageScopeContext.Provider value={`${outerScope}/${chatId}`}>
+      <RemoteImageScopeContext.Provider value={chatImageScope(outerScope, chatId, false)}>
         <MarkdownLinkPromptProvider copy={copy} appOrigin={appOrigin} trustedSites={noTrustedSites}>
           {children}
         </MarkdownLinkPromptProvider>
