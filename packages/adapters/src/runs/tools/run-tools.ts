@@ -290,7 +290,8 @@ function errorText(result: unknown): string {
   return typeof error === "string" ? error : "it was refused.";
 }
 
-async function dispatchTool(
+// SECONDFIRE: freefall-engine
+export async function dispatchTool(
   ctx: RunContext,
   name: string,
   args: Record<string, unknown>,

@@ -34,6 +34,30 @@ jobs:
       - name: Check Compose dual-read overlays with docker compose config
         run: node scripts/koala/check-compose-env.mjs
 
+  navigation:
+    name: Freefall navigation
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          playwright: "true"
+      - name: Exercise the packaged planner, approvals and local browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          worker="$RUNNER_TEMP/freefall"
+          docker buildx build --file infra/sandboxes/computer/secondfire-freefall/worker.Dockerfile \
+            --target freefall-worker --output "type=local,dest=$worker" .
+          "$worker/python/bin/python3.13" -I -B -S -c \
+            'import sys,unittest; sys.path[:0]=[sys.argv.pop(1),"infra/sandboxes/computer/secondfire-freefall/tests"]; unittest.main(module=None)' \
+            "$worker" test_bridge test_continuous
+          pnpm --dir packages/testkit exec playwright install chromium
+          node packages/testkit/secondfire-navigation.mjs "$worker"
+
   unit-tests:
     name: Unit tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest

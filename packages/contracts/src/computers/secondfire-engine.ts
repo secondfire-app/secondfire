@@ -29,7 +29,13 @@ const section = z.strictObject({
   id: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,47}$/),
   label: displayName,
 });
+// One exact document. No URL parameters, fragments, encoded separators or traversal.
+const documentPath = z
+  .string()
+  .max(512)
+  .regex(/^\/(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*(?:[A-Za-z0-9_-][A-Za-z0-9._-]*)?$/);
 export const FreefallNavigationSettings = z.strictObject({
+  path: documentPath.default("/"),
   continuous: z.boolean().default(false),
   sections: z
     .array(section)
@@ -43,6 +49,7 @@ export const FreefallNavigationSettings = z.strictObject({
 });
 const navigation = z.strictObject({
   session: z.uuid(),
+  path: documentPath.optional(),
   sections: z
     .array(section.extend({ ref: FreefallTargetSchema.shape.ref }))
     .min(1)

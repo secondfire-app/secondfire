@@ -27,11 +27,15 @@ def check(reviewed_digest):
     tag = github("releases/latest")["tag_name"]
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
         raise SystemExit("Unrecognized release tag")
+    newer = tuple(map(int, tag[1:].split("."))) > tuple(map(int, VERSION.split(".")))
+    print("FREEFALL_UPDATE_AVAILABLE=" + ("yes" if newer else "no"), flush=True)
     revision = github(f"commits/{tag}")["sha"]
     if not re.fullmatch("[a-f0-9]{40}", revision):
         raise SystemExit("Unrecognized revision")
     current = (tag, revision) == ("v" + VERSION, REVISION)
     print(f"Pinned v{VERSION}, latest {tag} at {revision}", flush=True)
+    if not current and not newer:
+        raise SystemExit("Pinned release moved or latest release is older. Review release identity.")
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         archive = root / "release.tar.gz"

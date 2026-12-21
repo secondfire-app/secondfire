@@ -29,6 +29,7 @@ import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { refusal } from "../turn/tool-refusal.js";
+import { navigationSnapshot } from "./freefall/computer-access.js";
 import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { executeEngine, stopped, trustedPlan } from "./freefall/secondfire-engine.js";
 import type { ToolCall } from "./run-tool-gate.js";
@@ -253,10 +254,8 @@ export async function freefallClickRefusal(ctx: RunContext, call: ToolCall, comp
   )
     return;
   try {
-    const page = await ctx.providers.browser.snapshot(
-      computer,
-      { signal: ctx.context.signal },
-      ctx.context,
+    const page = await navigationSnapshot(ctx, () =>
+      ctx.providers.browser.snapshot(computer, { signal: ctx.context.signal }, ctx.context),
     );
     const ref = clickRef(call.args);
     if (

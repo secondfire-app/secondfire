@@ -18,4 +18,13 @@ replaceLine(
 const webBuild = "RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --filter @rakazo/web build";
 replaceLine(`RUN ${webBuild}`, `RUN . apps/koala-pilot/deployment.sh && ${webBuild}`);
 
-process.stdout.write(dockerfile);
+// The model runs beside the server worker. Never expose its socket to the browser.
+const freefall = await readFile(
+  new URL("../../infra/sandboxes/computer/secondfire-freefall/worker.Dockerfile", import.meta.url),
+  "utf8",
+);
+replaceLine(
+  "USER node",
+  "COPY --link --from=freefall-worker / /opt/secondfire-freefall/\nUSER node",
+);
+process.stdout.write(`${freefall}\n${dockerfile}`);
