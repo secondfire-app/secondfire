@@ -490,6 +490,7 @@ function MarkdownImage({ src = "", alt, title }: { src?: string; alt?: string; t
   if (inlineMarkdownImageSrc(src)) {
     return <img src={src} alt={alt ?? ""} title={title} loading="lazy" />;
   }
+  // SECONDFIRE: data-levels
   if (remote && remoteImageRenders(remote.href, loadRemote, rejectedLink, scope)) {
     return (
       <img
@@ -639,6 +640,7 @@ function MarkdownAnchor({
     return chip ?? <span>{props.children}</span>;
   }
   const image = href ? soleRemoteImage(node) : undefined;
+  // SECONDFIRE: data-levels
   if (image && !remoteImageRenders(image.href, loadRemote, false, scope)) {
     return <LinkedRemoteImage href={href} image={image} alt={image.alt} title={image.title} />;
   }

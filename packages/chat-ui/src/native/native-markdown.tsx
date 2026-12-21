@@ -271,11 +271,12 @@ export function NativeMarkdown({
     (image: MarkdownImageOccurrence) => {
       if (inlineMarkdownImageSrc(image.url)) return undefined;
       const remote = remoteMarkdownImage(image.url);
+      // SECONDFIRE: data-levels
       if (remote && remoteImageRenders(remote.href, loadRemote, false, scope))
         return { uri: remote.href };
       return Promise.reject(new Error("Remote image not allowed"));
     },
-    [loadRemote, scope],
+    [loadRemote, scope], // SECONDFIRE: data-levels
   );
 
   const onLinkPress = useCallback(

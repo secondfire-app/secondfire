@@ -139,6 +139,7 @@ export function ProductsBlockView({
           prominence="secondary"
           size="compact"
           onPress={() => {
+            // SECONDFIRE: data-levels
             for (const src of held) markRemoteImageLoaded(src, scope);
             setRevision((revision) => revision + 1);
           }}

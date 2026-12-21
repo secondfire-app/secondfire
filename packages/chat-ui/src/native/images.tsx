@@ -46,6 +46,7 @@ export function RemoteMarkdownImage({
       onPress={(event) => {
         event.preventDefault();
         event.stopPropagation();
+        // SECONDFIRE: data-levels
         markRemoteImageLoaded(image.href, scope);
         setRevision((revision) => revision + 1);
       }}

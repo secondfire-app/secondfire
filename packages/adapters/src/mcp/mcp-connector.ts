@@ -656,7 +656,7 @@ export class McpConnector implements ConnectorProvider {
           // Not a tool request, so it carries the session id in either mode.
           { sendsSessionId: true },
         );
-      },
+      }, // SECONDFIRE: data-levels
       secrets,
     );
     if (app) yield { type: "app", app };

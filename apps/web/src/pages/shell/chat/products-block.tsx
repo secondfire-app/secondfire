@@ -150,6 +150,7 @@ export function ProductsBlockView({
           size="sm"
           className="mt-2"
           onClick={() => {
+            // SECONDFIRE: data-levels
             for (const src of held) markRemoteImageLoaded(src, scope);
             setRevision((revision) => revision + 1);
           }}
