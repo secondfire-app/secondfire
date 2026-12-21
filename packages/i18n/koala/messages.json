@@ -690,6 +690,21 @@
     "yk7Dj8": {
       "message": "Could not restart. Close and reopen the app.",
       "translation": "Could not restart. Close and reopen the app."
+    },
+    "Q-sxaC": {
+      "message": "Allow the saved username?",
+      "context": "computer command preview",
+      "translation": "Allow the saved username?"
+    },
+    "bQZGVt": {
+      "message": "Allow the saved password?",
+      "context": "computer command preview",
+      "translation": "Allow the saved password?"
+    },
+    "VKi-Ou": {
+      "message": "Fill both fields and sign in?",
+      "context": "computer command preview",
+      "translation": "Fill both fields and sign in?"
     }
   },
   "es": {
@@ -2825,6 +2840,21 @@
     "yk7Dj8": {
       "message": "Could not restart. Close and reopen the app.",
       "translation": "Non riesco a riavviare. Chiudi e riapri l’app."
+    },
+    "Q-sxaC": {
+      "message": "Allow the saved username?",
+      "context": "computer command preview",
+      "translation": "Autorizzi l’uso del nome utente salvato?"
+    },
+    "bQZGVt": {
+      "message": "Allow the saved password?",
+      "context": "computer command preview",
+      "translation": "Autorizzi l’uso della password salvata?"
+    },
+    "VKi-Ou": {
+      "message": "Fill both fields and sign in?",
+      "context": "computer command preview",
+      "translation": "Compilare entrambi i campi e accedere?"
     }
   },
   "ja": {

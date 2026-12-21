@@ -1,9 +1,17 @@
 import { isFreefallEnabled } from "@rakazo/core";
+import { freefallAccess } from "@rakazo/db";
 
-export function freefallWorkInstruction(tools: readonly { name: string }[]) {
+export function freefallWorkInstruction(
+  tools: readonly { name: string }[],
+  run?: { spaceId: string; userId: string; botId: string },
+) {
   if (!isFreefallEnabled()) return "";
   const names = new Set(tools.map((tool) => tool.name));
+  const target = run && freefallAccess.enrollment(run);
   return [
+    target && !target.deviceId && names.has("browser_act")
+      ? "For a requested sign-in on the assigned HTTPS site use three separate browser_act calls: fill_secret field username, fill_secret field password with the same saved login name, then click the sign-in button. Take a fresh browser_snapshot before each call. The fields stay empty until the third confirmation. Never request values. Stop on refusal, expiry or uncertainty."
+      : "",
     names.has("shell")
       ? "Group independent read-only checks in one short, readable command that stops on the first failure or unexpected result. Stop before any write. Never combine unrelated actions to bypass approval."
       : "",

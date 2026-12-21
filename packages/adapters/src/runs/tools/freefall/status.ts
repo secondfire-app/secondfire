@@ -108,6 +108,9 @@ export async function readFreefallStatus(
   )
     return rest;
 
+  // A login approval is not evidence that a document opened or sign-in succeeded.
+  if (plan.login && (!pending || effect.status !== "intended" || plan.expiresAt <= now))
+    return rest;
   const report = (state: NonNullable<ComputerStatus["freefallStatus"]>["state"]) => ({
     ...rest,
     freefallStatus: { effectId: effect.id, state, company: plan.company, record: plan.record },

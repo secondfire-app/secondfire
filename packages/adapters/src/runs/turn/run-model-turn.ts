@@ -279,7 +279,7 @@ function modelTurnRequest(
     ...(run.trigger === BACKGROUND_HELPER_TRIGGER ? HELPER_RUN_LIMITS : {}),
     recentRoutineHistory: turn.records.historyReach === "recent",
     instructions: [
-      turn.computer.computerAvailable ? freefallWorkInstruction(tools) : "", // SECONDFIRE: command-lab
+      turn.computer.computerAvailable ? freefallWorkInstruction(tools, run) : "", // SECONDFIRE: command-lab
       // KOALA: work-continuity
       workContinuityInstruction({
         trigger: run.trigger,

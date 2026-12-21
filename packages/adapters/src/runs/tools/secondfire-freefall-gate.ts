@@ -1,6 +1,6 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import type { FreefallPlan, MessageBlock } from "@rakazo/contracts";
-import { freefallPlanDetail } from "@rakazo/contracts";
+import { freefallLoginTitles, freefallPlanDetail } from "@rakazo/contracts";
 import {
   containsSecret,
   describeFreefallAction,
@@ -313,7 +313,9 @@ export function buildFreefallProposalAskBlock(
 ): MessageBlock {
   const described = describeFreefallAction(toolName, args, secrets, { elementLabels });
   if (toolName === "browser_act" && card?.engine) {
-    described.title = "Open this document?";
+    const { login } = card.engine;
+    described.title = login ? freefallLoginTitles[login.step] : "Open this document?";
+    if (login) allowAlways = false;
     described.detail = freefallPlanDetail(card.engine);
     described.detailFormat = "text";
   } else if (toolName === "browser_act" && allowAlways && card?.site) {

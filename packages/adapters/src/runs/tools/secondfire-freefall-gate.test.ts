@@ -17,7 +17,7 @@ import {
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
-import { APPROVAL_EXPIRED_RESULT } from "@rakazo/db";
+import { APPROVAL_EXPIRED_RESULT, installAuditEventStore } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createApprovedEffectReplayQueue,
@@ -245,21 +245,31 @@ function createHarness(
     secret: {
       findMany: vi.fn(async () => []),
       findFirst: vi.fn(async () => null),
+      count: vi.fn(async () => 0),
     },
-    vaultCredential: { findMany: vi.fn(async () => []) },
+    vaultCredential: {
+      findMany: vi.fn(async (): Promise<unknown[]> => []),
+      findFirst: vi.fn(async (): Promise<unknown> => null),
+    },
+    vaultCredentialLimit: { findMany: vi.fn(async () => []) },
+    vaultCredentialBot: { findMany: vi.fn(async () => []) },
     vaultItem: { findMany: vi.fn(async () => []) },
     vaultGrant: { findMany: vi.fn(async () => []) },
     spaceSettingOverride: { findUnique: vi.fn(async () => null) },
     externalEffect: {
-      findFirst: vi.fn(
-        async ({ where }: { where: { id?: { not: string } } }) =>
-          [...effects.values()].find(
-            (effect) =>
-              effect.id !== where.id?.not &&
-              (["denied", "executing", "uncertain"].includes(effect.status) ||
-                (effect.kind === "user_computer_act" && effect.status === "completed") ||
-                (effect.result as { freefallStopped?: boolean } | null)?.freefallStopped),
-          ) ?? null,
+      findFirst: vi.fn(async ({ where }: { where: { id?: { not: string }; status?: string } }) =>
+        where.status === "completed"
+          ? ([...effects.values()]
+              .reverse()
+              .find((effect) => effect.kind === "browser_act" && effect.status === "completed") ??
+            null)
+          : ([...effects.values()].find(
+              (effect) =>
+                effect.id !== where.id?.not &&
+                (["denied", "executing", "uncertain"].includes(effect.status) ||
+                  (effect.kind === "user_computer_act" && effect.status === "completed") ||
+                  (effect.result as { freefallStopped?: boolean } | null)?.freefallStopped),
+            ) ?? null),
       ),
       create: vi.fn(async ({ data }: { data: Omit<StoredEffect, "id" | "updatedAt"> }) => {
         const existing = [...effects.values()].find(
@@ -581,7 +591,7 @@ function createHarness(
           toolOutcomes: new Map(),
           toolStepCalls: new Map(),
           keptResultChars: 0,
-          redactor: { push: (s: string) => s, flush: () => "" },
+          redactor: { push: (s: string) => s, flush: () => "", finish: () => "" },
         },
       },
       trust: {
@@ -1050,6 +1060,229 @@ describe("Managed Freefall browser sessions", () => {
     const ctx = h.makeCtx([], { botId: "bot-2" });
     await applyTool(ctx, "browser_snapshot", {}, "look");
     expect(h.mocks.browserSnapshot).toHaveBeenCalledOnce();
+  });
+
+  function signIn(outcome: "verified" | "uncertain" | "lost" = "verified") {
+    const h = managed("confirm");
+    h.freefallRules.add(rule);
+    const row = {
+      id: "saved-1",
+      userId: target.userId,
+      spaceId: null,
+      name: "demo",
+      title: "Test account",
+      origin: target.site,
+      auth: { type: "login" },
+      policy: "ask",
+      ciphertext: "opaque",
+      updatedAt: new Date(1000),
+    };
+    h.prisma.vaultCredential.findFirst.mockResolvedValue(row);
+    h.prisma.vaultCredential.findMany.mockResolvedValue([row]);
+    const values = { username: "test@example.test", password: "example-only-value" };
+    const load = vi.fn(async () => JSON.stringify(values));
+    const steps = [
+      { kind: "fill_secret", ref: "e10", secret: row.name, field: "username" },
+      { kind: "fill_secret", ref: "e11", secret: row.name, field: "password" },
+      { kind: "click", ref: "e12" },
+    ];
+    const page = {
+      url: target.site,
+      title: "Example",
+      tree: "",
+      elements: steps.map(({ ref }, i) => ({
+        ref,
+        name: ["User", "Password", "Accedi"][i]!,
+        role: i === 2 ? "button" : "textbox",
+        topLevel: true,
+      })),
+    };
+    h.mocks.browserSnapshot.mockResolvedValue(page);
+    const context = (effects: StoredEffect[] = []) => {
+      const ctx = h.context(effects);
+      ctx.deps.secretStore.load = load;
+      ctx.deps.sandbox.pageBrowser = async (_computer, command) => {
+        if (command.command !== "freefall" || !command.login) throw new Error("Unmanaged login");
+        h.actions.push(command);
+        if (command.permission === "preview")
+          return {
+            ok: true,
+            proposal: {
+              verdict: "confirm",
+              record: command.login.step,
+              ...(command.login.step === "submit" && { path: "/session" }),
+              fingerprint: "a".repeat(64),
+            },
+          };
+        if (command.login.step === "submit") {
+          if (outcome === "lost") throw new Error("Connection lost");
+          if (outcome === "uncertain") return { ok: false, uncertain: true };
+        }
+        return {
+          ok: true,
+          completed: 1,
+          verified: true,
+          title: values.password,
+          tree: values.password,
+        };
+      };
+      return ctx;
+    };
+    const propose = async (index: number) => {
+      const ctx = context();
+      await applyTool(ctx, "browser_snapshot", {}, `look-${index}`);
+      return applyTool(ctx, "browser_act", { actions: [steps[index]] }, `login-${index}`);
+    };
+    let resumed: RunContext;
+    const respond = async (index: number, answer = "allow") => {
+      const effect = [...h.effects.values()].at(-1)!;
+      await h.events.answerRunInput({ messageId: h.pausedMessages[index]!.id, answer });
+      resumed = context(answer === "allow" ? [effect] : []);
+      return applyTool(resumed, "browser_act", { actions: [steps[index]] }, `login-${index}`);
+    };
+    const readAfterLogin = () => applyTool(resumed, "browser_snapshot", {}, "after-login");
+    return { ...h, propose, respond, load, values, row, page, readAfterLogin };
+  }
+
+  it.each(["ask", "allow", "temporary"])(
+    "keeps all three approvals and redacts subsequent page text with %s",
+    async (policy) => {
+      const h = signIn();
+      if (policy === "temporary") h.prisma.secret.count.mockResolvedValue(1);
+      else h.row.policy = policy;
+      const results = [];
+      for (const index of [0, 1, 2]) {
+        const before = Date.now();
+        expect(isApprovalPausedResult(await h.propose(index))).toBe(true);
+        const block = h.pausedMessages[index]?.blocks[0];
+        expect(block).toMatchObject({
+          computerProposal: true,
+          actions: [{ id: "allow" }, { id: "deny" }],
+          detail: expect.stringContaining("Test account"),
+        });
+        if (block?.kind !== "ask") throw new Error("Missing card");
+        expect(block.detail?.split("\n")[1]).toBe(target.site + (index === 2 ? "/session" : ""));
+        expect(block.temporaryTarget).toBeUndefined();
+        expect(block.engineExpiresAt).toBeGreaterThanOrEqual(before + 600_000);
+        expect(block.engineExpiresAt).toBeLessThanOrEqual(Date.now() + 600_000);
+        expect(h.load).not.toHaveBeenCalled();
+        const result = await h.respond(index);
+        expect(result).toEqual({ ok: true, verified: true, completed: 1 });
+        results.push(result);
+      }
+      expect(h.actions.map((action) => action.permission)).toEqual([
+        "preview",
+        "once",
+        "preview",
+        "once",
+        "preview",
+        "once",
+      ]);
+      expect(h.actions.at(-1)?.login?.values).toEqual(h.values);
+      expect(h.load).toHaveBeenCalledOnce();
+      h.page.tree = `Account ${h.values.username} echoed ${h.values.password}`;
+      const snapshot = await h.readAfterLogin();
+      expect(JSON.stringify(snapshot)).toContain("echoed");
+      const visible = JSON.stringify([
+        snapshot,
+        results,
+        h.actions.slice(0, -1),
+        h.pausedMessages,
+        [...h.effects.values()],
+        h.events.append.mock.calls,
+        h.prisma.auditEvent.create.mock.calls,
+      ]);
+      expect(visible).not.toContain(h.values.password);
+      expect(visible).not.toContain(h.values.username);
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+      for (const name of ["computer_observe", "attach_file"]) {
+        expect(await applyTool(h.context(), name, { screenshot: true }, "capture")).toHaveProperty(
+          "error",
+        );
+      }
+      expect(h.mocks.sandboxObserve).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["uncertain", "lost"] as const)("records the login on %s dispatch", async (outcome) => {
+    const h = signIn(outcome);
+    const uses: unknown[] = [];
+    const createMany = async ({ data }: { data: { action: string }[] }) => {
+      uses.push(...data.filter((row) => row.action === "credential.used"));
+    };
+    installAuditEventStore({
+      auditEvent: { createMany },
+      space: { findUnique: async () => ({ organizationId: "org", name: "Test" }) },
+      member: { findUnique: async () => ({ role: "member" }) },
+    } as never);
+    try {
+      for (const index of [0, 1]) {
+        await h.propose(index);
+        await h.respond(index);
+        expect(uses).toEqual([]);
+      }
+      await h.propose(2);
+      expect(await h.respond(2)).toMatchObject({ uncertain: true });
+      expect(uses).toEqual([expect.objectContaining({ targetId: h.row.id })]);
+      expect(JSON.stringify(uses)).not.toContain(h.values.password);
+    } finally {
+      installAuditEventStore(undefined);
+    }
+  });
+
+  it("requires an explicit vault assignment in this space", async () => {
+    const h = signIn();
+    const { userId, spaceId, botId } = target;
+    h.prisma.vaultCredential.findFirst.mockResolvedValue(null);
+    await h.propose(0);
+    expect(h.prisma.vaultCredential.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          limits: { some: { userId, spaceId } },
+          bots: { some: { userId, spaceId, botId } },
+        }),
+      }),
+    );
+    expect(h.actions).toEqual([]);
+    expect(h.load).not.toHaveBeenCalled();
+  });
+
+  it.each(["deny", "expire", "revoke", "replace"])(
+    "sends no input after %s at the last confirmation",
+    async (change) => {
+      const h = signIn();
+      for (const index of [0, 1]) {
+        await h.propose(index);
+        await h.respond(index);
+      }
+      await h.propose(2);
+      if (change === "expire") {
+        const request = [...h.effects.values()].at(-1)!.request as {
+          freefallEngine: { expiresAt: number };
+        };
+        request.freefallEngine.expiresAt = Date.now() - 1;
+      }
+      if (change === "revoke") h.row.policy = "off";
+      if (change === "replace") h.row.id = "replacement";
+      expect(await h.respond(2, change === "deny" ? "deny" : "allow")).toHaveProperty("error");
+      expect(h.load).not.toHaveBeenCalled();
+      expect(h.actions).toHaveLength(5);
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses an unassigned origin, secondary login site and password before username", async () => {
+    const h = signIn();
+    h.page.url = "https://other.example.test";
+    await h.propose(0);
+    h.page.url = target.site;
+    h.row.origin = "https://other.example.test";
+    await h.propose(0);
+    h.row.origin = target.site;
+    await h.propose(1);
+    expect(h.actions).toEqual([]);
+    expect(h.pausedMessages).toEqual([]);
+    expect(h.load).not.toHaveBeenCalled();
   });
 
   it("binds the single card to the approved action through a worker change", async () => {
