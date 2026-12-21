@@ -34,6 +34,8 @@ const DISALLOWED_HOSTS = new Set(["u.expo.dev", "rakazo.com"]);
 const ALLOWED_XCODE_ENV_KEYS = new Set([
   "EXPO_PUBLIC_API_URL",
   "EXPO_PUBLIC_KOALA_PILOT",
+  "EXPO_PUBLIC_SECONDFIRE_PILOT",
+  "EXPO_PUBLIC_DEFAULT_REMOTE_IMAGES",
   "RAKAZO_IOS_BUNDLE_ID",
   "RAKAZO_UPDATES_URL",
   "RAKAZO_UPDATES_CHANNEL",
@@ -63,6 +65,8 @@ const MIME_BY_EXT = {
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const mobileDir = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(mobileDir, "../..");
+// The same preset the web build and the phone build instructions load.
+const presetPath = path.join(repoRoot, "apps", "koala-pilot", "deployment.sh");
 
 export function validateBaseUrl(rawUrl) {
   const trimmed = String(rawUrl ?? "")
@@ -209,6 +213,11 @@ export function buildPilotExportEnv({
   baseEnv = process.env,
 }) {
   const fromXcode = parseXcodeEnvLocal(xcodeEnvPath);
+  const preset = Object.fromEntries(
+    Object.entries(parseXcodeEnvLocal(presetPath)).filter(([key]) =>
+      key.startsWith("EXPO_PUBLIC_"),
+    ),
+  );
   const resolvedBundleId =
     bundleId?.trim() ||
     baseEnv.RAKAZO_IOS_BUNDLE_ID?.trim() ||
@@ -223,7 +232,7 @@ export function buildPilotExportEnv({
   const env = {
     ...baseEnv,
     ...fromXcode,
-    EXPO_PUBLIC_KOALA_PILOT: "1",
+    ...preset,
     EXPO_PUBLIC_API_URL: normalizedBaseUrl,
     RAKAZO_IOS_BUNDLE_ID: resolvedBundleId,
     RAKAZO_UPDATES_URL: `${normalizedBaseUrl}/api/mobile-updates/manifest`,

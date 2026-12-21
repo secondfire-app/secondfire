@@ -237,6 +237,37 @@ describe("publish-update script", () => {
     ).toThrow(/RAKAZO_IOS_BUNDLE_ID/);
   });
 
+  it("exports the bundle with the preset's image default and pilot flags over stale shell or Xcode values", () => {
+    const root = makeTempDir();
+    const xcodeEnv = path.join(root, ".xcode.env.local");
+    writeFileSync(
+      xcodeEnv,
+      "export RAKAZO_IOS_BUNDLE_ID=com.example.secondfire.personal\nexport EXPO_PUBLIC_DEFAULT_REMOTE_IMAGES=on\n",
+      "utf8",
+    );
+    const env = buildPilotExportEnv({
+      baseUrl: "https://secondfire.app",
+      channel: "pilot",
+      xcodeEnvPath: xcodeEnv,
+      baseEnv: { EXPO_PUBLIC_DEFAULT_REMOTE_IMAGES: "on" },
+    });
+    expect(env.EXPO_PUBLIC_DEFAULT_REMOTE_IMAGES).toBe("off");
+    expect(env.EXPO_PUBLIC_SECONDFIRE_PILOT).toBe("1");
+    expect(env.EXPO_PUBLIC_KOALA_PILOT).toBe("1");
+
+    // EAS cannot load a shell file, so its build profiles must agree with the preset.
+    const eas = JSON.parse(readFileSync(path.join(import.meta.dirname, "../../eas.json"), "utf8"));
+    const profileEnv = (name: string): Record<string, string> => {
+      const profile = eas.build[name];
+      return { ...(profile.extends ? profileEnv(profile.extends) : {}), ...profile.env };
+    };
+    for (const name of Object.keys(eas.build)) {
+      expect(profileEnv(name).EXPO_PUBLIC_DEFAULT_REMOTE_IMAGES, name).toBe(
+        env.EXPO_PUBLIC_DEFAULT_REMOTE_IMAGES,
+      );
+    }
+  });
+
   it("re-publishes a previous release on rollback with a new update id and valid signature", () => {
     const root = makeTempDir();
     const { keyPath, certPath } = generateTestCert(root);
