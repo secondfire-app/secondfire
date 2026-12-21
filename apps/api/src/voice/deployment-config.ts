@@ -3,6 +3,7 @@ import {
   isModelConnectionVoiceSecret,
   isSpeechModelId,
   isVoiceProviderId,
+  knownVoiceProvider, // SECONDFIRE: continuous-voice
   voiceCatalogEntry,
   voiceDeploymentConnectionSupported,
   voiceDeploymentModelSupported,
@@ -69,6 +70,7 @@ export type DeploymentVoice = z.infer<typeof deploymentVoiceSchema>;
 /** Use the same capability and metering check for status, dispatch and live fallbacks. */
 export function deploymentSupportsRealtime(deployment: DeploymentVoice): boolean {
   return (
+    !knownVoiceProvider(deployment.provider)?.personalLiveOnly && // SECONDFIRE: continuous-voice
     deployment.allowUnmeteredUsage === true &&
     Boolean(deployment.pricing.live) &&
     Boolean(deployment.connection.realtimeModel || voiceCatalogEntry(deployment.provider)?.realtime)
@@ -160,6 +162,7 @@ export function deploymentVoiceFromEnv(
           seen.has(provider) ||
           !isVoiceProviderId(provider) ||
           !voiceCatalogEntry(provider)?.realtime ||
+          knownVoiceProvider(provider)?.personalLiveOnly || // SECONDFIRE: continuous-voice
           !voiceDeploymentConnectionSupported(provider, connection) ||
           isModelConnectionVoiceSecret(connection.plaintext) ||
           pricing.microsPerUnit > pricing.maxRequestMicros

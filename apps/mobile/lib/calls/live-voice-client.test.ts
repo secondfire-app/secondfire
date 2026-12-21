@@ -1,4 +1,4 @@
-import { AiConsentBlocked } from "@rakazo/core";
+import { AiConsentBlocked, hangUpAndStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { deferred, flush } from "@rakazo/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NativeLiveAudioModule } from "./live-voice-client";
@@ -173,7 +173,7 @@ describe("mobile live voice client", () => {
     fakeAudio.emitAudio("CCCC");
     expect(fakeWs.sent).toHaveLength(1);
 
-    client.close();
+    hangUpAndStop("bot-1", () => client.close()); // SECONDFIRE: continuous-voice
     expect(reportTiming).toHaveBeenCalledExactlyOnceWith({
       mode: "live",
       outcome: "ended",
@@ -186,7 +186,7 @@ describe("mobile live voice client", () => {
       firstAudioReceivedMs: expect.any(Number),
       elapsedMs: expect.any(Number),
     });
-    expect(fakeWs.sent).toContain(JSON.stringify({ type: "end" }));
+    expect(fakeWs.sent).toContain(JSON.stringify({ type: "end", stop: true })); // SECONDFIRE: continuous-voice
     expect(fakeAudio.native.stop).toHaveBeenCalledTimes(1);
     expect(onFallback).not.toHaveBeenCalled();
     expect(onEnd).not.toHaveBeenCalled();
@@ -229,6 +229,7 @@ describe("mobile live voice client", () => {
 
     expect(onEnd).toHaveBeenCalledWith("The call ended because its sound was interrupted.");
     expect(onFallback).not.toHaveBeenCalled();
+    // SECONDFIRE: continuous-voice
     expect(fakeWs.sent).toContain(JSON.stringify({ type: "end" }));
     expect(fakeAudio.native.stop).toHaveBeenCalledTimes(1);
   });

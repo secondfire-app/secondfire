@@ -3,7 +3,7 @@ import type { VoiceTiming } from "@rakazo/contracts";
 import type { LiveVoiceResume } from "@rakazo/contracts/voice-live";
 import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
 import type { LiveVoiceLinkMessage, LiveVoiceSocket } from "@rakazo/core";
-import { AiConsentBlocked, LiveVoiceLink, voiceTiming } from "@rakazo/core";
+import { AiConsentBlocked, LiveVoiceLink, takeVoiceStop, voiceTiming } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
 import { reportMobileError } from "../platform/monitoring";
@@ -176,7 +176,7 @@ export function startMobileLiveVoiceSession(
       audioStarted = false;
       stopping = bestEffort("live-voice.stop-native-audio", audio.stop());
     }
-    link?.end();
+    link?.end(reason ? undefined : takeVoiceStop(host.botId)); // SECONDFIRE: continuous-voice
     if (!reason || !host.isActive()) {
       timing?.finish("ended");
       return;

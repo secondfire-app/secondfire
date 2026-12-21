@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { takeVoiceStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import type { ReactNode } from "react";
 import { act, createElement, useEffect } from "react";
 import type { Root } from "react-dom/client";
@@ -268,6 +269,34 @@ describe("CallCard background lifetime", () => {
       idlePlayback.status = "idle";
       delete idlePlayback.callId;
     }
+  });
+
+  // SECONDFIRE: continuous-voice
+  it("sends Stop through the session only for a Hang up tap", async () => {
+    const close = vi.fn(() => takeVoiceStop("bot-1"));
+    const start = () =>
+      startCall(
+        {
+          botId: "bot-1",
+          botName: "Ada",
+          realtime: true,
+          requestContext: { apiBase: "https://example.test", headers: {} },
+        },
+        { ...deps, startLive: () => ({ close, setMuted: vi.fn() }) },
+      );
+    act(() => root.render(<CallCard />));
+    await act(async () => {
+      start();
+    });
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Hang up"]')!.click(),
+    );
+    expect(close).toHaveLastReturnedWith("stop");
+    await act(async () => {
+      start();
+      endCall();
+    });
+    expect(close).toHaveLastReturnedWith(undefined);
   });
 
   it("uses explicit hang-up feedback only when the Hang up button is pressed", async () => {

@@ -1,0 +1,149 @@
+import type { RealtimeVoiceEvent, RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
+import { afterEach, expect, it, vi } from "vitest";
+import { LIVE_VOICE_TOOLS } from "../../../calls/live-voice.tool-definition.js";
+import { openElevenLive } from "./secondfire-live.js";
+import { context, elevenFixture } from "./secondfire-live.test-support.js";
+
+afterEach(() => vi.unstubAllGlobals());
+
+function setup() {
+  const fixture = elevenFixture();
+  const events: RealtimeVoiceEvent[] = [];
+  const request: RealtimeVoiceSessionRequest = {
+    apiKey: fixture.apiKey,
+    instructions: "",
+    voiceId: "voice-test",
+    tools: LIVE_VOICE_TOOLS,
+    audioFormat: "pcm16_24k",
+    delegation: { instructions: "", context: "recent chat" },
+    onEvent: (event) => events.push(event),
+  };
+  return {
+    ...fixture,
+    events,
+    start: (options?: Partial<RealtimeVoiceSessionRequest>) =>
+      openElevenLive({ ...request, ...options }, context, fixture.connect),
+  };
+}
+
+it("keeps credentials out of prompts and events, starts privately in Italian and deletes the temporary agent once", async () => {
+  const { start, rest, frames, apiKey, events, hear } = setup();
+  const session = await start();
+  session.appendAudio("AQI=");
+  hear("Ciao", 1);
+  session.toolResult("1", "Risposta", true);
+  await session.close();
+  expect(rest.mock.calls.map(([, init]) => init.method)).toEqual(["POST", "GET", "DELETE"]);
+  for (const [url, init] of rest.mock.calls) {
+    expect(init.headers).toMatchObject({ "xi-api-key": apiKey });
+    expect(JSON.stringify([url, init.body, frames, events])).not.toContain(apiKey);
+  }
+  const created = JSON.parse(String(rest.mock.calls[0]![1].body));
+  expect(created.platform_settings).toMatchObject({
+    auth: { enable_auth: true },
+    privacy: { zero_retention_mode: true, record_voice: false, retention_days: 0 },
+  });
+  expect(created.conversation_config).toMatchObject({
+    agent: { language: "it" },
+    tts: { voice_id: "voice-test" },
+  });
+  expect(JSON.stringify(created)).not.toContain("recent chat");
+  expect(frames[0]).toMatchObject({ dynamic_variables: { bot_name: "Secondfire" } });
+  expect(frames).toContainEqual({ user_audio_chunk: "AQI=" });
+  expect(frames.at(-1)).toMatchObject({
+    type: "user_message",
+    text: expect.stringContaining("Risposta"),
+  });
+});
+
+it("retains scheduled deletion when the plan excludes zero retention", async () => {
+  const { start, rest } = setup();
+  rest.mockResolvedValueOnce(
+    Response.json(
+      { detail: { message: "Zero retention mode requires an enterprise plan" } },
+      { status: 403 },
+    ),
+  );
+  const session = await start();
+  const fallback = JSON.parse(String(rest.mock.calls[1]![1].body));
+  expect(fallback.platform_settings.privacy).toEqual({
+    record_voice: false,
+    retention_days: 0,
+    delete_audio: true,
+    delete_transcript_and_pii: true,
+  });
+  await session.close();
+});
+
+it("drops interrupted audio but accepts the next reply and answers pings", async () => {
+  const { start, emit, frames, events } = setup();
+  const session = await start({ language: "it-IT", botName: "Aurora" });
+  expect(frames[0]).toMatchObject({ dynamic_variables: { bot_name: "Aurora" } });
+  const play = (id: number) =>
+    emit({ type: "audio", audio_event: { event_id: id, audio_base_64: "AQI=" } });
+  play(1);
+  emit({ type: "interruption", interruption_event: { event_id: 2 } });
+  play(1);
+  play(2);
+  emit({ type: "ping", ping_event: { event_id: 3 } });
+  expect(frames.at(-1)).toEqual({ type: "pong", event_id: 3 });
+  expect(events.map((e) => e.type)).toEqual(["audio", "speech_started", "audio"]);
+  await session.close();
+});
+
+it("delegates each final utterance once, ignoring provider tools, drafts and echoed reports", async () => {
+  const { start, emit, hear, events, frames } = setup();
+  const session = await start();
+  hear("Apri il documento", 1);
+  hear("Apri il documento", 1);
+  emit({ type: "tentative_user_transcript", user_transcription_event: { user_transcript: "Sì" } });
+  emit({
+    type: "client_tool_call",
+    client_tool_call: { tool_name: "approve", parameters: { allow: true } },
+  });
+  session.toolResult("1", "Serve conferma", true);
+  hear(String(frames.at(-1)?.text), 2);
+  hear("Solo in lettura", 3);
+  expect(events.filter((e) => e.type === "tool_call")).toEqual([]);
+  expect(events.filter((e) => e.type === "delegation")).toHaveLength(2);
+  expect(events.flatMap((e) => (e.type === "transcript" ? [e.text] : []))).toEqual([
+    "Apri il documento",
+    "Solo in lettura",
+  ]);
+  await session.close();
+});
+
+it("refuses direct control and phone lines before contacting the service", async () => {
+  const { start, rest } = setup();
+  await expect(start({ delegation: undefined, tools: [] })).rejects.toThrow();
+  await expect(start({ audioFormat: "pcmu_8k" })).rejects.toThrow();
+  expect(rest).not.toHaveBeenCalled();
+});
+
+it("does not follow a foreign socket address or disclose it on failure", async () => {
+  const { start, rest, apiKey } = setup();
+  rest
+    .mockResolvedValueOnce(Response.json({ agent_id: "agent_test" }))
+    .mockResolvedValueOnce(Response.json({ signed_url: `wss://example.test/${apiKey}` }));
+  await expect(start()).rejects.toThrow(expect.not.stringContaining(apiKey));
+  expect(rest.mock.calls.at(-1)?.[1].method).toBe("DELETE");
+});
+
+it("removes an agent created during hangup without signing a call", async () => {
+  const { start, rest } = setup();
+  const controller = new AbortController();
+  const opening = start({ signal: controller.signal });
+  controller.abort();
+  await expect(opening).rejects.toMatchObject({ name: "AbortError" });
+  expect(rest.mock.calls.map(([, init]) => init.method)).toEqual(["POST", "DELETE"]);
+});
+
+it("discards error messages that quote credentials", async () => {
+  const { start, rest, apiKey } = setup();
+  rest.mockRejectedValueOnce(new Error(apiKey));
+  await expect(start()).rejects.toThrow(expect.not.stringContaining(apiKey));
+  expect(rest).toHaveBeenCalledOnce();
+  rest.mockResolvedValueOnce(Response.json({ detail: apiKey }, { status: 403 }));
+  await expect(start()).rejects.toThrow(expect.not.stringContaining(apiKey));
+  expect(rest).toHaveBeenCalledTimes(2);
+});

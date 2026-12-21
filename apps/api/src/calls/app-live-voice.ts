@@ -11,6 +11,7 @@ import type { OpenedLiveVoice, UserDeviceGateway } from "@rakazo/adapters";
 import {
   defaultLiveRate,
   LiveVoiceBridge,
+  listVoiceCatalog, // SECONDFIRE: continuous-voice
   resolveModelConnectionKey,
   VoiceProviderRefusedError,
   VoiceProviderUnavailableError,
@@ -29,6 +30,7 @@ import {
 } from "../voice/deployment-config.js";
 import { hasDeploymentVoiceConsent } from "../voice/deployment-consent.js";
 import { includedBotVoice } from "./bot-voice.js";
+import type { voiceStopFor } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import type { VoiceDeps } from "./voice.js";
 import {
   loadDefaultVoiceCredential,
@@ -53,7 +55,11 @@ export async function openInAppRealtime(
     if (!loaded) {
       throw new ClientError(
         "BAD_REQUEST",
-        "Connect a realtime voice provider (OpenAI, Google Gemini, or xAI) in Voice settings.",
+        // SECONDFIRE: continuous-voice
+        `Connect a realtime voice provider (${listVoiceCatalog()
+          .filter((entry) => entry.realtime)
+          .map((entry) => entry.name)
+          .join(", ")}) in Voice settings.`,
       );
     }
     const providerId = loaded.cred.provider;
@@ -276,6 +282,7 @@ function meteredSession(
 export function apiLiveVoice(
   enabled: boolean,
   deps: VoiceDeps & {
+    stopWork: ReturnType<typeof voiceStopFor>; // SECONDFIRE: continuous-voice
     prisma: PrismaClient;
     userDevices?: UserDeviceGateway;
     events: ThreadEvents;
@@ -295,6 +302,7 @@ export function apiLiveVoice(
     realtime: deps.realtime,
     authenticate: deps.authenticate,
     trustedOrigin: deps.trustedOrigin,
+    stopWork: deps.stopWork, // SECONDFIRE: continuous-voice
     resolveBotThread: async (actor, botId) => {
       const target = await resolveThreadTarget(deps.prisma, actor, { botId });
       await assertVoiceSourceAllowed(deps.prisma, actor, target); // KOALA: local-voice

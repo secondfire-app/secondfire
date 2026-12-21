@@ -20,7 +20,7 @@ import {
   transcribeVoice,
   voiceContext,
 } from "../calls/voice.js";
-import { deploymentVoiceFromEnv } from "./deployment-config.js";
+import { deploymentSupportsRealtime, deploymentVoiceFromEnv } from "./deployment-config.js"; // SECONDFIRE: continuous-voice
 
 vi.mock("@rakazo/db", async (original) => ({
   ...(await original<typeof Database>()),
@@ -743,6 +743,20 @@ describe("included live calls", () => {
     vi.mocked(settleSpeech).mockClear();
     return { d, open, create };
   }
+  // SECONDFIRE: continuous-voice
+  it("excludes a personal-only live provider even with deployment pricing", () => {
+    const deployment = deploymentVoiceFromEnv(JSON.stringify(primary))!;
+    expect(deploymentSupportsRealtime(deployment)).toBe(true);
+    expect(deploymentSupportsRealtime({ ...deployment, provider: "elevenlabs" })).toBe(false);
+  });
+
+  // SECONDFIRE: continuous-voice
+  it("offers personal live providers before a connection is selected", async () => {
+    const d = deps();
+    d.env!.deploymentVoice = undefined;
+    await expect(openInAppRealtime(d, actor, request)).rejects.toThrow("ElevenLabs");
+  });
+
   it("dispatches the priced Google call model without inheriting the default rate", async () => {
     const { d, open } = setup();
     const model = "gemini-live-duplex-1";
