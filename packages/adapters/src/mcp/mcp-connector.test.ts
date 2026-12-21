@@ -303,6 +303,59 @@ describe("MCP connector session cache", () => {
     }
   });
 
+  // SECONDFIRE: data-levels
+  it("reads no app view on a fresh session once the bot lost the server", async () => {
+    const state = { failNext: false, initializations: 0 };
+    const legacy = mcpFetch(state);
+    let revoked = false;
+    let reads = 0;
+    vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
+      const message = init?.method === "POST" ? await new Response(init.body).json() : undefined;
+      const reply = (result: unknown) => Response.json({ jsonrpc: "2.0", id: message.id, result });
+      if (message?.method === "server/discover")
+        return reply({ supportedVersions: ["2026-07-28"] });
+      if (message?.method !== "resources/read") return legacy(input, init);
+      reads += 1;
+      // The server forgot the session while the space lost the server.
+      revoked = true;
+      return new Response("Session not found", { status: 404 });
+    });
+    const prisma = {
+      spacePolicy: { findUnique: async () => null },
+      mcpServer: NO_SHARED_SERVERS,
+      botMcpServer: { findFirst: vi.fn(async () => (revoked ? null : ASSIGNMENT)) },
+    };
+    const connector = new McpConnector(prisma as never, {} as never, { network: TEST_NETWORK });
+    try {
+      const events: unknown[] = [];
+      for await (const event of connector.execute(
+        {
+          tool: "mcp__demo__echo",
+          args: {},
+          withApp: true,
+          route: {
+            connectorId: "mcp",
+            resourceId: SERVER.id,
+            toolName: "echo",
+            appResourceUri: "ui://demo/view",
+          },
+        } as never,
+        {
+          spaceId: "w1",
+          userId: "u1",
+          botId: "bot-1",
+          signal: new AbortController().signal,
+        } as never,
+      ))
+        events.push(event);
+      expect(events).toMatchObject([{ type: "result" }]);
+      expect(events).toHaveLength(1);
+      expect(reads).toBe(1);
+    } finally {
+      await connector.close();
+    }
+  });
+
   it.each([
     "revision",
     "discovery failure",

@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { chatsReserved, ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import { ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import type { Bot } from "@rakazo/contracts";
 import {
   isThreadSnapshotEvent,
@@ -13,6 +13,7 @@ import type { ComponentProps } from "react";
 import { useEffect, useRef, useState } from "react";
 import { prependThreadMessagePage } from "../../../lib/query/thread-events";
 import { errorText } from "../../../lib/query/user-error";
+import { useOpenChatReserved } from "../chat/secondfire-chat-level"; // SECONDFIRE: data-levels
 import { Transcript } from "../chat/transcript";
 import { useThreadState } from "../chat/use-thread-state";
 import { useTranscriptView } from "../chat/use-transcript-view";
@@ -42,6 +43,13 @@ export function SideChatPanel({
   const thread = useThreadState(true);
   const { snapshot, snapshotRef, commitSnapshot } = thread;
   const target = { botId: bot.id, sideThreadId };
+  // SECONDFIRE: data-levels
+  const reserved = useOpenChatReserved(
+    composerOptions.spaceId,
+    snapshot,
+    (signal) => rpc.threads.head(target, { signal }),
+    composerOptions.activeSnapshot,
+  );
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [jump, setJump] = useState<{ messageId: string; nonce: number } | null>(null);
   const refresh = async () => {
@@ -124,10 +132,7 @@ export function SideChatPanel({
       {snapshot ? (
         <>
           {/* SECONDFIRE: data-levels */}
-          <ReservedChatContent
-            reserved={chatsReserved(snapshot, composerOptions.activeSnapshot)}
-            chatId={snapshot.threadId}
-          >
+          <ReservedChatContent reserved={reserved} chatId={snapshot.threadId}>
             <Transcript
               {...transcriptProps}
               {...view.transcriptProps}

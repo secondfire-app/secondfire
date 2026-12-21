@@ -280,7 +280,7 @@ export function apiLiveVoice(
     userDevices?: UserDeviceGateway;
     events: ThreadEvents;
     jobs: JobPublisher;
-    realtime: Pick<RealtimeFanout, "subscribe">;
+    realtime: Pick<RealtimeFanout, "subscribe" | "watchConnection">; // SECONDFIRE: data-levels
     authenticate: (request: Request) => Promise<Actor | null>;
     trustedOrigin: (origin: string) => boolean;
   },

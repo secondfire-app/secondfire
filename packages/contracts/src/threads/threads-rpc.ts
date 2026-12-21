@@ -80,6 +80,7 @@ export const threadsRpc = {
       z.object({
         threadId: Id,
         cursor: z.number().int().min(-1),
+        voiceLocalOnly: z.boolean().optional(), // SECONDFIRE: data-levels
       }),
     ),
     get: oc.input(chatTarget).output(ThreadSnapshotSchema),

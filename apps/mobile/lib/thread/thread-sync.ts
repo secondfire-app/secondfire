@@ -434,5 +434,5 @@ export function useThreadSync({
     startMessageJump(messageId);
   }, [botId, groupId, messageId, sessionEpoch]);
 
-  return { isCurrentTarget, refresh, applyMessageJump, showLatest };
+  return { isCurrentTarget, refresh, applyMessageJump, showLatest, threadContext }; // SECONDFIRE: data-levels
 }

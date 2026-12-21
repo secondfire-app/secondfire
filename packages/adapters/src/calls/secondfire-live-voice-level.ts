@@ -11,11 +11,12 @@ export type LevelGuard = (forward: (payload: string) => void) => (payload: strin
 /**
  * A call reaches an outside voice provider, so a chat that becomes Reserved mid-call must stop
  * sending it audio. Each change to the chat or the space's levels holds the caller's audio until
- * `refusal` answers again. A refusal, or a lost way to hear changes, drops what was held and ends
- * the call through `refused`.
+ * `refusal` answers again. While the server cannot hear those changes, the caller's audio is
+ * dropped, and it flows again only after a fresh check once the signal is back. A refusal, or a
+ * subscription that fails, drops what was held and ends the call through `refused`.
  */
 export function liveVoiceLevelGuard(input: {
-  realtime: Pick<RealtimeFanout, "subscribe">;
+  realtime: Pick<RealtimeFanout, "subscribe" | "watchConnection">;
   spaceId: string;
   threadId: string;
   /** Why the call may no longer go on, or undefined while it may. */
@@ -28,6 +29,8 @@ export function liveVoiceLevelGuard(input: {
   let checking = false;
   let again = false;
   let denied = false;
+  // A fanout without a watcher delivers in this process, so its changes are never missed.
+  let connected = !input.realtime.watchConnection;
 
   function deny(reason: string) {
     if (denied) return;
@@ -65,7 +68,14 @@ export function liveVoiceLevelGuard(input: {
       return async () => undefined;
     }),
   );
+  const unwatch = input.realtime.watchConnection?.((now) => {
+    if (now === connected) return;
+    connected = now;
+    // A change may have gone unheard while the signal was lost.
+    if (now) void recheck();
+  });
   const stop = () => {
+    unwatch?.();
     for (const subscription of subscriptions)
       void bestEffort(
         "live-voice.level-unsubscribe",
@@ -76,7 +86,7 @@ export function liveVoiceLevelGuard(input: {
   else input.signal.addEventListener("abort", stop, { once: true });
 
   return (forward) => (payload) => {
-    if (denied || input.signal.aborted) return;
+    if (denied || input.signal.aborted || !connected) return;
     if (!checking) return forward(payload);
     if (held.length < MAX_HELD) held.push(() => forward(payload));
   };

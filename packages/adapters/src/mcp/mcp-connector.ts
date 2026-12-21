@@ -645,18 +645,19 @@ export class McpConnector implements ConnectorProvider {
       server.name,
       call.withApp ? appResourceUri : undefined,
       result,
-      async (uri) => {
-        // SECONDFIRE: data-levels
-        // A space that lost the server during the call gets no card.
-        await stillAssigned();
-        return this.sessions.withSession(
+      (uri) =>
+        this.sessions.withSession(
           server,
           context,
-          (session) => session.readResource(uri, { signal: context.signal }),
+          // SECONDFIRE: data-levels
+          // Checked on every attempt, right before the read: a space that lost the server gets no card.
+          async (session) => {
+            await stillAssigned();
+            return session.readResource(uri, { signal: context.signal });
+          }, // SECONDFIRE: data-levels
           // Not a tool request, so it carries the session id in either mode.
           { sendsSessionId: true },
-        );
-      }, // SECONDFIRE: data-levels
+        ),
       secrets,
     );
     if (app) yield { type: "app", app };

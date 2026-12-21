@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { chatsReserved, ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import { ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
 import {
   activeThreadRuns,
@@ -39,6 +39,7 @@ import {
 import { Alert, I18nManager, Platform, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { rpc } from "../../lib/api/api"; // SECONDFIRE: data-levels
 import { useLiveStream } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import { mobileTokens } from "../../lib/appearance/appearance";
@@ -77,6 +78,7 @@ import {
   latestArrivalMessage,
   latestThreadRowKey,
 } from "../../lib/thread/scroll/thread-scroll";
+import { useOpenChatReserved } from "../../lib/thread/secondfire-chat-level"; // SECONDFIRE: data-levels
 import {
   useIncomingShareImport,
   useThreadAttachments,
@@ -451,7 +453,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     if (!inGroup) void refreshMentionGroups();
   }, [inGroup, onMentionRequested, refreshMentionGroups]);
 
-  const { isCurrentTarget, refresh, applyMessageJump, showLatest } = useThreadSync({
+  const { isCurrentTarget, refresh, applyMessageJump, showLatest, threadContext } = useThreadSync({
     sideThreadId,
     history,
     scroll,
@@ -473,6 +475,13 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     refreshMentionBots,
     markReadIfVisible,
   });
+  // SECONDFIRE: data-levels
+  const reserved = useOpenChatReserved(snap, async (signal) =>
+    rpc("threads/head", groupId ? { groupId } : { botId: botId ?? "", sideThreadId }, {
+      signal,
+      requestContext: await threadContext(),
+    }),
+  );
   // KOALA: johnny
   const koala = useKoalaThreadScreen({
     focused,
@@ -803,7 +812,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         {/* The keyboard's padding shrinks this, so the floating composer rides above it. */}
         <View style={{ flex: 1 }}>
           {/* SECONDFIRE: data-levels */}
-          <ReservedChatContent reserved={chatsReserved(snap)} chatId={snap?.threadId ?? ""}>
+          <ReservedChatContent reserved={reserved} chatId={snap?.threadId ?? ""}>
             <NewestPageCards.Provider value={newestPages}>
               <ThreadMessageList
                 scroll={scroll}

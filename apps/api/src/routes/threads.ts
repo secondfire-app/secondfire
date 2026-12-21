@@ -51,6 +51,7 @@ import {
 import { exportChat } from "../threads/chat-export.js";
 import { assertShownThread } from "../threads/chat-moved.js";
 import { koalaThreadNoticeEvent } from "../threads/koala-thread-notice-event.js"; // KOALA: data-levels
+import { threadLevelFields } from "../threads/secondfire-thread-level.js"; // SECONDFIRE: data-levels
 import {
   addThreadCartItem,
   assertCartCheckoutTarget,
@@ -301,7 +302,12 @@ export function threadsRoutes(ctx: RouterContext) {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,
         });
-        return threadHead(deps.prisma, target);
+        // SECONDFIRE: data-levels
+        const [head, level] = await Promise.all([
+          threadHead(deps.prisma, target),
+          threadLevelFields(deps.prisma, target.threadId),
+        ]);
+        return { ...head, ...level };
       }),
       get: authed.threads.get.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {

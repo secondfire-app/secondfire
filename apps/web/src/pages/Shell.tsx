@@ -1,4 +1,4 @@
-import { chatsReserved, ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
+import { ReservedChatContent } from "@rakazo/chat-ui/reserved-images"; // SECONDFIRE: data-levels
 import type { Bot } from "@rakazo/contracts";
 import { shownBotThreadId } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
@@ -35,6 +35,7 @@ import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
 import { HelperDetailsContext, useHelperDetails } from "./shell/chat/helper-details";
 import { KoalaWorkStatus } from "./shell/chat/koala-work-status"; // KOALA: work-continuity
+import { useOpenChatReserved } from "./shell/chat/secondfire-chat-level"; // SECONDFIRE: data-levels
 import { Transcript } from "./shell/chat/transcript";
 import { useChatRead } from "./shell/chat/use-chat-read";
 import { useMessageActions } from "./shell/chat/use-message-actions";
@@ -430,6 +431,10 @@ function SpaceShell({
     meId: userId,
   });
   const { activeSnapshot, transcript, composerRunning } = view;
+  // SECONDFIRE: data-levels
+  const reserved = useOpenChatReserved(openSpaceId, activeSnapshot, (signal) =>
+    rpc.threads.head(groupId ? { groupId } : { botId: active?.id ?? "" }, { signal }),
+  );
   const sideChats = useSideChats(rpc, userId, view, setPanel);
   const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
     rpc,
@@ -895,10 +900,7 @@ function SpaceShell({
         ) : (
           <HelperDetailsContext value={helper.context}>
             {/* SECONDFIRE: data-levels */}
-            <ReservedChatContent
-              reserved={chatsReserved(activeSnapshot)}
-              chatId={activeSnapshot?.threadId ?? ""}
-            >
+            <ReservedChatContent reserved={reserved} chatId={activeSnapshot?.threadId ?? ""}>
               <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
             </ReservedChatContent>
           </HelperDetailsContext>

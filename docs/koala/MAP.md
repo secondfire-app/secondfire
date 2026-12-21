@@ -494,13 +494,13 @@ For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lif
 
 For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/koala-public-task.test.ts`.
 
-A saved side chat (`/btw`) reads the chat it was opened from, so it is Reserved when that chat is: the run, the voice rule, exports, pages, previews, Live Activities, notices and memory search treat it the same way, and an open side chat follows its parent's level. In a Reserved chat, or one whose level is not known yet, web and phone keep web images waiting for a tap and ask before every external link, whatever the reader's settings say, because an image address or a link can carry chat text to its host. An image tap there counts for that chat only. A snapshot whose level could not be read comes back Reserved. Run `pnpm exec vitest run packages/chat-ui/src/secondfire-reserved-images.test.tsx`.
+A saved side chat (`/btw`) reads the chat it was opened from, so it is Reserved when that chat is: the run, the voice rule, exports, pages, previews, Live Activities, notices and memory search treat it the same way, and an open side chat follows its parent's level. In a Reserved chat, or one whose level is not known yet, web and phone keep web images waiting for a tap and ask before every external link, whatever the reader's settings say, because an image address or a link can carry chat text to its host. An image tap there counts for that chat only. A snapshot whose level could not be read comes back Reserved. An open chat or side chat reads its level from the server when it opens, so a cached or saved copy counts as not known until then. It reads it again, and is not known meanwhile, when the space signals a document or permission change, and reads it again on each new message in the chat or in its parent. Run `pnpm exec vitest run packages/chat-ui/src/secondfire-reserved-images.test.tsx`.
 
 The upstream preference that opens links without asking starts off in Secondfire: migration `20270301000100_secondfire_link_prompt_default` turns it off for everyone and makes off the default. Each person can still turn it on in Settings.
 
-A live call that is already open stops sending audio to the voice provider once its chat becomes Reserved. Each change to the chat or the space holds the caller's audio until access is checked again, and a refusal ends the call. Run `pnpm exec vitest run packages/adapters/src/calls/secondfire-live-voice-level.test.ts`.
+A live call that is already open stops sending audio to the voice provider once its chat becomes Reserved. Each change to the chat or the space holds the caller's audio until access is checked again, and a refusal ends the call. While the server cannot hear those changes, the audio is dropped, and it resumes only after a fresh check. Run `pnpm exec vitest run packages/adapters/src/calls/secondfire-live-voice-level.test.ts`.
 
-An MCP tool's interactive card is read only while the bot still has the server, so a space that lost the server during the call gets the result without the card. Run `pnpm exec vitest run packages/adapters/src/mcp/mcp-connector.test.ts -t "lost the server"`.
+An MCP tool's interactive card is read only while the bot still has the server, checked on every read attempt, so a space that lost the server during the call gets the result without the card. Run `pnpm exec vitest run packages/adapters/src/mcp/mcp-connector.test.ts -t "lost the server"`.
 
 A reply from a Reserved chat cannot become a page, because a page cannot carry a data level. Replies queued for an external messaging app, including routine replies, and bot email use the same Reserved rule as export and pages: a memory mark or a Reserved document in the chat, quoted, or produced by one of its runs. Run `pnpm exec vitest run apps/api/src/content/koala-reply-page.test.ts packages/adapters/src/messaging/koala-outbound-source.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts packages/adapters/src/runs/tools/run-tools-email.test.ts -t "Reserved"`.
 
@@ -549,6 +549,9 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/chat-ui/src/secondfire-reserved-images.tsx`
 - `packages/chat-ui/src/secondfire-reserved-images.test.tsx`
 - `packages/chat-ui/src/secondfire-image-consent.ts`
+- `apps/web/src/pages/shell/chat/secondfire-chat-level.ts`
+- `apps/mobile/lib/thread/secondfire-chat-level.ts`
+- `apps/api/src/threads/secondfire-thread-level.ts`
 - `packages/adapters/src/calls/secondfire-live-voice-level.ts`
 - `packages/adapters/src/calls/secondfire-live-voice-level.test.ts`
 - `packages/koala-pilot/migrations/20270301000100_secondfire_link_prompt_default/migration.sql`
@@ -601,11 +604,13 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Passes the secret-redaction services to the memory-retention job.
 - `packages/adapters/src/runtime/context/history-compaction.ts` — Excludes external memory from the protected summary.
 - `packages/db/src/database/row-security.ts` — Applies the expected RLS context to attempts.
-- `apps/web/src/pages/Shell.tsx`, `apps/web/src/pages/shell/side-chat/side-chat-panel.tsx` and `apps/mobile/components/thread/thread-screen.tsx` — Keep web images waiting for a tap and ask before every external link in a Reserved chat or side chat, or while its level is loading.
+- `apps/web/src/pages/Shell.tsx`, `apps/web/src/pages/shell/side-chat/side-chat-panel.tsx` and `apps/mobile/components/thread/thread-screen.tsx` — Keep web images waiting for a tap and ask before every external link in a Reserved chat or side chat, or while its level is not confirmed by the server.
+- `apps/mobile/lib/thread/thread-sync.ts` — Shares the open chat's request context for the level read.
+- `apps/api/src/routes/threads.ts` and `packages/contracts/src/threads/threads-rpc.ts` — Send the chat's level with the thread head.
 - `packages/chat-ui/src/markdown.ts`, `packages/chat-ui/src/markdown.web.tsx`, `packages/chat-ui/src/native/images.tsx`, `packages/chat-ui/src/native/native-markdown.tsx`, `apps/web/src/pages/shell/chat/products-block.tsx` and `apps/mobile/components/thread/products-block.tsx` — Count an image tap in a Reserved chat for that chat only.
 - `apps/api/src/threads/thread-snapshot.ts` — Sends a chat whose level could not be read as Reserved.
-- `packages/adapters/src/calls/live-voice-bridge.ts` — Passes call audio through the level check, for voice and screen calls.
-- `packages/adapters/src/mcp/mcp-connector.ts` and `packages/adapters/src/mcp/mcp-connector.test.ts` — Check the bot's server again before reading an interactive card.
+- `packages/adapters/src/calls/live-voice-bridge.ts` and `apps/api/src/calls/app-live-voice.ts` — Pass call audio through the level check, for voice and screen calls, with the server's connection state.
+- `packages/adapters/src/mcp/mcp-connector.ts` and `packages/adapters/src/mcp/mcp-connector.test.ts` — Check the bot's server again on every attempt to read an interactive card.
 
 For calls and synthesis, see also Voice and dictation.
 
