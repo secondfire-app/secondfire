@@ -57,6 +57,11 @@ function bench({
   vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", JSON.stringify([{ spaceId: "space-1", botId: "bot-1" }]));
   const order: string[] = [];
   const running = ["run-1"];
+  const created = ["run-1"];
+  const start = (runId: string) => {
+    running.push(runId);
+    created.push(runId);
+  };
   const stops: Row[] = [];
   const notes: string[] = [];
   const grants = ["run-1", "run-other"];
@@ -85,6 +90,16 @@ function bench({
   });
   const queryRaw = vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
     const text = sql(strings);
+    if (text.includes("NOT EXISTS")) {
+      const last = stops.findLast(
+        (row) =>
+          row.spaceId === values[0] &&
+          created
+            .slice(created.indexOf(row.runId) + 1)
+            .every((id) => stops.some((other) => other.runId === id && other.stopId === row.stopId)),
+      );
+      return last ? [{ stopId: last.stopId }] : [];
+    }
     const request = stops.filter((row) => row.spaceId === values[0] && row.stopId === values[1]);
     if (text.includes("SELECT 1 FROM secondfire_pilot_stops")) return request;
     if (text.includes("FROM secondfire_pilot_stops s"))
@@ -197,7 +212,20 @@ function bench({
     );
     return finishThreadStop(deps, actor, target, cancelled as never);
   };
-  return { stop, byMessage, order, grants, effects, stops, notes, running, tx, pageBrowser };
+  return {
+    stop,
+    byMessage,
+    start,
+    created,
+    order,
+    grants,
+    effects,
+    stops,
+    notes,
+    running,
+    tx,
+    pageBrowser,
+  };
 }
 
 describe("Pilot Stop", () => {
@@ -268,7 +296,7 @@ describe("Pilot Stop", () => {
     const stop = bench({ answer: async () => (reachable ? reply() : unreachable()) });
     const stopId = "00000000-0000-4000-8000-000000000001";
     expect(await stop.stop(stopId)).toMatchObject({ state: "unconfirmed" });
-    stop.running.push("run-new");
+    stop.start("run-new");
     reachable = true;
     // The reply was lost; the client sends the same request twice, at once.
     const [first, second] = await Promise.all([stop.stop(stopId), stop.stop(stopId)]);
@@ -277,6 +305,20 @@ describe("Pilot Stop", () => {
     expect(stop.running).toEqual(["run-new"]);
     expect(stop.tx.run.updateManyAndReturn).toHaveBeenCalledTimes(1);
     expect(stop.stops).toMatchObject([{ runId: "run-1", state: "stopped" }]);
+  });
+
+  it("answers a second press with the first one's outcome until the chat runs again", async () => {
+    let reachable = false;
+    const stop = bench({ answer: async () => (reachable ? reply() : unreachable()) });
+    expect(await stop.stop()).toMatchObject({ state: "unconfirmed" });
+    reachable = true;
+    // A new press, without the first one's id: nothing is left to stop, so it asks again.
+    expect(await stop.stop()).toEqual({ state: "stopped", commandStarted: false });
+    expect(stop.stops).toMatchObject([{ runId: "run-1", state: "stopped" }]);
+
+    // The chat ran something since, so that outcome no longer answers a Stop.
+    stop.created.push("run-later");
+    expect(await stop.stop()).toBeUndefined();
   });
 
   it("writes the chat note of a Stop sent as a message only after the computer answers", async () => {

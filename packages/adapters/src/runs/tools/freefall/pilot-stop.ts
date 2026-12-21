@@ -184,7 +184,7 @@ export async function finishPilotStop(
   confirmations: Confirmation[],
   note?: { botId: string },
 ): Promise<PilotStop | undefined> {
-  if (!pilot.length) return;
+  if (!pilot.length) return lastPilotStop(deps, actor, threadId);
   const outcome = await settle(
     deps,
     await Promise.all(
@@ -258,6 +258,28 @@ export async function repeatedPilotStop(
       }),
     ),
   );
+}
+
+/**
+ * A Stop that found nothing to stop, such as a second press after a lost reply: the chat's
+ * last Pilot Stop, unless the chat has run anything since.
+ */
+async function lastPilotStop(
+  deps: Deps,
+  actor: Pick<Actor, "spaceId" | "userId">,
+  threadId: string,
+): Promise<PilotStop | undefined> {
+  const [last] = await deps.prisma.$queryRaw<Array<{ stopId: string }>>`
+    SELECT s.stop_id AS "stopId"
+    FROM secondfire_pilot_stops s JOIN runs r ON r.id = s.run_id
+    WHERE s.space_id = ${actor.spaceId} AND r."threadId" = ${threadId}
+      AND NOT EXISTS (
+        SELECT 1 FROM runs later
+        WHERE later."threadId" = ${threadId} AND later."createdAt" > r."createdAt"
+          AND later.id NOT IN (SELECT run_id FROM secondfire_pilot_stops WHERE stop_id = s.stop_id))
+    ORDER BY r."createdAt" DESC
+    LIMIT 1`;
+  return last && repeatedPilotStop(deps, actor, last.stopId);
 }
 
 async function postNote(
