@@ -549,7 +549,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/chat-ui/src/secondfire-reserved-images.tsx`
 - `packages/chat-ui/src/secondfire-reserved-images.test.tsx`
 - `packages/chat-ui/src/secondfire-image-consent.ts`
-- `apps/web/src/pages/shell/chat/secondfire-chat-level.ts`
+- `apps/web/src/pages/shell/chat/secondfire-chat-level.tsx`
 - `apps/mobile/lib/thread/secondfire-chat-level.ts`
 - `packages/adapters/src/calls/secondfire-live-voice-level.ts`
 - `packages/adapters/src/calls/secondfire-live-voice-level.test.ts`

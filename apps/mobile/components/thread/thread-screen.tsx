@@ -39,7 +39,6 @@ import {
 import { Alert, I18nManager, Platform, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { rpc } from "../../lib/api/api"; // SECONDFIRE: data-levels
 import { useLiveStream } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import { mobileTokens } from "../../lib/appearance/appearance";
@@ -477,12 +476,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     markReadIfVisible,
   });
   // SECONDFIRE: data-levels
-  const reserved = useOpenChatReserved(snap, async (signal) =>
-    rpc("threads/head", groupId ? { groupId } : { botId: botId ?? "", sideThreadId }, {
-      signal,
-      requestContext: await threadContext(),
-    }),
-  );
+  const reserved = useOpenChatReserved(snap, { groupId, botId, sideThreadId }, threadContext);
   // KOALA: johnny
   const koala = useKoalaThreadScreen({
     focused,

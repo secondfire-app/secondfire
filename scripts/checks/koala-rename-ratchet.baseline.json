@@ -574,7 +574,7 @@
   "apps/web/src/pages/shell/chat/message-cards.test.tsx": 1,
   "apps/web/src/pages/shell/chat/message-cards.tsx": 8,
   "apps/web/src/pages/shell/chat/message-view.tsx": 5,
-  "apps/web/src/pages/shell/chat/secondfire-chat-level.ts": 1,
+  "apps/web/src/pages/shell/chat/secondfire-chat-level.tsx": 1,
   "apps/web/src/pages/shell/chat/transcript.tsx": 5,
   "apps/web/src/pages/shell/chat/use-browser-read-aloud.ts": 1,
   "apps/web/src/pages/shell/chat/use-read-aloud-koala.test.tsx": 2,

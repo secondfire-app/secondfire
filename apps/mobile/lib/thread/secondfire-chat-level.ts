@@ -1,4 +1,6 @@
 import { chatsReserved, useConfirmedChatLevel } from "@rakazo/chat-ui/reserved-images";
+import type { ApiRequestContext } from "../api/api";
+import { rpc } from "../api/api";
 import { useSpaceChanges } from "../api/roster-signals";
 
 /**
@@ -8,9 +10,18 @@ import { useSpaceChanges } from "../api/roster-signals";
  */
 export function useOpenChatReserved(
   chat: Parameters<typeof useConfirmedChatLevel>[0],
-  read: Parameters<typeof useConfirmedChatLevel>[1],
+  target: { groupId?: string; botId?: string; sideThreadId?: string },
+  context: () => Promise<ApiRequestContext>,
 ) {
-  const { level, recheck } = useConfirmedChatLevel(chat, read);
+  const { level, recheck } = useConfirmedChatLevel(chat, async (signal) =>
+    rpc(
+      "threads/head",
+      target.groupId
+        ? { groupId: target.groupId }
+        : { botId: target.botId ?? "", sideThreadId: target.sideThreadId },
+      { signal, requestContext: await context() },
+    ),
+  );
   useSpaceChanges("koalaWorkspace", recheck, chat?.voiceLocalOnly !== undefined);
   return chatsReserved(chat, level);
 }

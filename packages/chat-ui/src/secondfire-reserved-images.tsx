@@ -37,7 +37,9 @@ type LevelChat = {
  */
 export function useConfirmedChatLevel(
   chat: LevelChat | null | undefined,
-  read: (signal: AbortSignal) => Promise<Classified>,
+  read: (
+    signal: AbortSignal,
+  ) => Promise<{ voiceLocalOnly?: boolean; threadId?: string } | undefined>,
   parent?: LevelChat | null,
 ): { level: Classified; recheck: () => void } {
   const readRef = useRef(read);
@@ -45,14 +47,17 @@ export function useConfirmedChatLevel(
   const [round, setRound] = useState(0);
   const [seen, setSeen] = useState<{ key: string; level: Classified }>();
   // Without levels the server sends none, and a chat is open.
-  const key = chat?.voiceLocalOnly === undefined ? undefined : `${chat.threadId}#${round}`;
+  const threadId = chat?.voiceLocalOnly === undefined ? undefined : chat.threadId;
+  const key = threadId === undefined ? undefined : `${threadId}#${round}`;
   const latest = `${chat?.messages.at(-1)?.id}/${parent?.messages.at(-1)?.id}`;
   useEffect(() => {
     if (key === undefined) return;
     const controller = new AbortController();
     readRef.current(controller.signal).then(
+      // A level read for another chat says nothing about this one.
       (level) => {
-        if (!controller.signal.aborted) setSeen({ key, level });
+        const mine = level?.threadId === undefined || level.threadId === threadId;
+        if (!controller.signal.aborted) setSeen({ key, level: mine ? level : undefined });
       },
       // A level that could not be read stays unknown, which keeps the chat guarded.
       () => {
@@ -60,7 +65,7 @@ export function useConfirmedChatLevel(
       },
     );
     return () => controller.abort();
-  }, [key, latest]);
+  }, [key, threadId, latest]);
   const recheck = useCallback(() => setRound((n) => n + 1), []);
   if (key === undefined) return { level: {}, recheck };
   return { level: seen?.key === key ? seen.level : undefined, recheck };

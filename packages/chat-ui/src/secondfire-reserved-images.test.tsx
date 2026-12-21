@@ -81,7 +81,7 @@ it("asks before every external link in a Reserved or unclassified chat", async (
     expect(await read(true, reserved)).toMatchObject({ sites: [], canTrust: false });
 });
 
-type Level = { voiceLocalOnly?: boolean } | undefined;
+type Level = { voiceLocalOnly?: boolean; threadId?: string } | undefined;
 type Chat = { threadId: string; voiceLocalOnly?: boolean; messages: { id: string }[] };
 
 function LevelProbe({
@@ -158,8 +158,11 @@ it("keeps a chat guarded when its level cannot be read, and reads nothing withou
     await flush();
   });
   expect(probe.seen.reserved).toBeUndefined();
+  await act(async () => probe.seen.recheck!());
+  await probe.answer({ threadId: "chat-other", voiceLocalOnly: false });
+  expect(probe.seen.reserved).toBeUndefined();
   await probe.show({ threadId: "chat-b", messages: [] });
-  expect(probe.reads).toHaveLength(1);
+  expect(probe.reads).toHaveLength(2);
   expect(probe.seen.reserved).toBe(false);
   probe.close();
 });
