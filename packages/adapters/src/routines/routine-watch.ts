@@ -332,6 +332,8 @@ async function readComputer(
   // SECONDFIRE: freefall-engine
   if (!(await freefallAccess.unassignedComputer(deps.prisma, routine.spaceId, bot.computer.id)))
     throw new RoutineWatchError("This computer is reserved for Freefall.");
+  if (!(await freefallAccess.pilotWatchAllowed(deps.prisma, routine)))
+    throw new RoutineWatchError("Pilot is off for this bot."); // SECONDFIRE: freefall-engine
   const mode = parseComputerMode(bot.computer.scope);
   if (watch.kind === "command") {
     // The guard reads bash, so it protects the Linux desktop and never a native shell.

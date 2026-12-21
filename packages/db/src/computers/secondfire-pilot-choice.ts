@@ -9,7 +9,7 @@ import { enabledForBot, pilotOn } from "./secondfire-freefall-access.js";
 
 type Actor = { spaceId: string; userId: string };
 
-export class PilotNotAdmittedError extends ClientError {
+class PilotNotAdmittedError extends ClientError {
   constructor() {
     super(
       "FORBIDDEN",
@@ -44,11 +44,10 @@ export async function readPilot(db: PrismaClient, actor: Actor, botId: string) {
 }
 
 export async function setPilot(db: PrismaClient, actor: Actor, botId: string, on: boolean) {
-  const bot = { spaceId: actor.spaceId, botId };
-  // Turning off always works, so an owner can stop a bot even after the list changed.
-  if (on && !enabledForBot(bot)) throw new PilotNotAdmittedError();
   await runAsSystem("save a bot's Pilot choice for its manager", async () => {
     await managedBot(db, actor, botId);
+    // Turning off always works, so an owner can stop a bot even after the list changed.
+    if (on && !enabledForBot({ spaceId: actor.spaceId, botId })) throw new PilotNotAdmittedError();
     if (on)
       await db.$executeRaw`
         INSERT INTO secondfire_pilot_bots (space_id, bot_id, user_id)

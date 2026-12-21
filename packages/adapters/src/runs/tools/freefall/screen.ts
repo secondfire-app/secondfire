@@ -6,6 +6,7 @@ import { deadlineSignal, isRecord } from "@rakazo/core";
 import type { RunContext } from "../../assembly/run-context.js";
 import { savedLogin } from "./login.js";
 import { screenTask } from "./navigation.prompt.js";
+import { pilotSession } from "./pilot-choice.js";
 import type { Planner } from "./planner.js";
 import { planner, visionConnection } from "./planner.js";
 import { SCREEN_CHANGED } from "./secondfire-engine.prompt.js";
@@ -55,6 +56,7 @@ export async function runScreen(
   };
   try {
     const { site, company, ref, label, record, verdict, fingerprint } = plan;
+    const pilot = await pilotSession(ctx);
     session = await connect(ctx, signal, label);
     signal.throwIfAborted();
     signal.addEventListener("abort", stop, { once: true });
@@ -75,7 +77,7 @@ export async function runScreen(
         )
           break;
       } else if (packet.status !== "capture") break;
-      if (!(await check()) || Date.now() >= expiresAt) break;
+      if (!(await check()) || !(await pilot()) || Date.now() >= expiresAt) break;
       signal.throwIfAborted();
       const view = await ctx.deps.sandbox.pageBrowser!(
         computer,
@@ -111,6 +113,7 @@ export async function runScreen(
         view.uncertain ||
         view.verified !== true ||
         !(await check()) ||
+        !(await pilot()) ||
         Date.now() >= expiresAt
       )
         break;

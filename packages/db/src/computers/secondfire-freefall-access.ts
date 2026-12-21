@@ -65,23 +65,65 @@ export function enabledForBot(
   );
 }
 
+type Runner = Pick<Owner, "spaceId" | "botId"> & { userId?: string };
+type Reader = Pick<Prisma.TransactionClient, "$queryRaw">;
+
 // The server list caps the trial. Within it, a bot runs Pilot only once someone
 // turned it on, the bot is still active and the run's person still belongs here.
-export async function pilotOn(
-  db: Pick<Prisma.TransactionClient, "$queryRaw">,
-  run: Pick<Owner, "spaceId" | "botId"> & { userId?: string },
-) {
-  if (!enabledForBot(run)) return false;
+// Each time Pilot is turned on it gets a new activation.
+export async function pilotActivation(db: Reader, run: Runner) {
+  if (!enabledForBot(run)) return null;
   const userId = run.userId ?? null;
-  const rows = await db.$queryRaw<{ found: number }[]>`
-    SELECT 1 AS found FROM secondfire_pilot_bots p
+  const [row] = await db.$queryRaw<{ activation: string; created_at: Date }[]>`
+    SELECT p.activation, p.created_at FROM secondfire_pilot_bots p
     JOIN bots b ON b.id = p.bot_id AND b."spaceId" = p.space_id AND b."archivedAt" IS NULL
     WHERE p.space_id = ${run.spaceId} AND p.bot_id = ${run.botId}
       AND (${userId}::text IS NULL OR EXISTS (
         SELECT 1 FROM space_members m WHERE m."spaceId" = p.space_id AND m."userId" = ${userId}::text
       ))
   `;
-  return rows.length > 0;
+  return row ? { id: row.activation, since: row.created_at } : null;
+}
+
+export async function pilotOn(db: Reader, run: Runner) {
+  return Boolean(await pilotActivation(db, run));
+}
+
+// Scheduled checks of a listed bot read its computer only while Pilot is on.
+export async function pilotWatchAllowed(db: Reader, routine: Runner) {
+  return !enabledForBot(routine) || pilotOn(db, routine);
+}
+
+// Ties a confirmation card to the activation it was asked under.
+export async function rememberPilotConfirmation(
+  db: Pick<Prisma.TransactionClient, "$executeRaw">,
+  run: Runner,
+  effectId: string,
+) {
+  if (!enabledForBot(run)) return;
+  await db.$executeRaw`
+    INSERT INTO secondfire_pilot_confirmations (effect_id, space_id, bot_id, activation)
+    SELECT ${effectId}, p.space_id, p.bot_id, p.activation FROM secondfire_pilot_bots p
+    WHERE p.space_id = ${run.spaceId} AND p.bot_id = ${run.botId}
+    ON CONFLICT (effect_id) DO NOTHING
+  `;
+}
+
+// A Pilot confirmation runs only under the activation it was asked in. Turning
+// Pilot off and on, or leaving the list, invalidates it. A listed bot's older
+// confirmation from before this activation is refused too.
+export async function pilotConfirmationValid(
+  db: Reader,
+  run: Runner,
+  effect: { id: string; createdAt?: Date },
+) {
+  const [record] = await db.$queryRaw<{ activation: string }[]>`
+    SELECT activation FROM secondfire_pilot_confirmations WHERE effect_id = ${effect.id}
+  `;
+  if (!record && !enabledForBot(run)) return true;
+  const current = await pilotActivation(db, run);
+  if (record) return current?.id === record.activation;
+  return Boolean(current && effect.createdAt && effect.createdAt >= current.since);
 }
 
 // A bot may have exactly one operator, company and application. A paired

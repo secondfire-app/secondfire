@@ -212,7 +212,8 @@ export async function runPersonal(
       select: { id: true },
     }),
   ]);
-  if (!active || channel || previous) return stop();
+  if (!active || channel || previous || !(await freefallAccess.pilotOn(prisma, request)))
+    return stop();
   const { signal } = ctx.context;
   signal.throwIfAborted();
   try {

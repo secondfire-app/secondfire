@@ -11,7 +11,13 @@ import {
 import { createDb } from "../database/client.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
 import { answerRunInput } from "../threads/thread-ask.js";
-import { isPrivateComputer, pilotOn, unassignedComputer } from "./secondfire-freefall-access.js";
+import {
+  isPrivateComputer,
+  pilotConfirmationValid,
+  pilotOn,
+  rememberPilotConfirmation,
+  unassignedComputer,
+} from "./secondfire-freefall-access.js";
 import {
   answerKind,
   freefallAccountRuleApplies,
@@ -980,5 +986,37 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       admitted: false,
       on: false,
     });
+  });
+  it("ties each confirmation to one Pilot activation", async () => {
+    const { scope, card } = await proposal("allow");
+    const owner = { spaceId: space1, userId: userA };
+    const effect = await runAsSystem("read the proposed effect", () =>
+      db.prisma.externalEffect.findUniqueOrThrow({
+        where: { id: card.approvalEffectId },
+        select: { id: true, createdAt: true },
+      }),
+    );
+    const valid = () =>
+      runAsSystem("check the confirmation", () => pilotConfirmationValid(db.prisma, scope, effect));
+    await runAsSystem("remember the confirmation", () =>
+      rememberPilotConfirmation(db.prisma, scope, effect.id),
+    );
+    expect(await valid()).toBe(true);
+    await setPilot(db.prisma, owner, scope.botId, false);
+    await setPilot(db.prisma, owner, scope.botId, true);
+    expect(await valid()).toBe(false);
+    // An unrecorded confirmation older than this activation is refused as well.
+    await runAsSystem(
+      "forget the record",
+      () =>
+        db.prisma
+          .$executeRaw`DELETE FROM secondfire_pilot_confirmations WHERE effect_id = ${effect.id}`,
+    );
+    expect(await valid()).toBe(false);
+    // The manager check comes before the list, so others learn nothing about it.
+    vi.stubEnv("SECONDFIRE_FREEFALL_TARGETS", "[]");
+    await expect(
+      setPilot(db.prisma, { spaceId: space1, userId: userB }, scope.botId, true),
+    ).rejects.toThrow("Only the bot's owner");
   });
 });
