@@ -19,7 +19,7 @@ import {
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
-import { APPROVAL_EXPIRED_RESULT, installAuditEventStore } from "@rakazo/db";
+import { APPROVAL_EXPIRED_RESULT, freefallAccess, installAuditEventStore } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createApprovedEffectReplayQueue,
@@ -38,6 +38,11 @@ import { pairedScreen, pairings } from "./freefall/personal.js";
 import { runScreen } from "./freefall/screen.js";
 import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { navigationStep } from "./freefall/secondfire-engine.js";
+import {
+  ENGINE_STOPPED,
+  PILOT_OFF,
+  PRIVATE_REQUIRED,
+} from "./freefall/secondfire-engine.prompt.js";
 import { freefallSnapshot, readFreefallStatus } from "./freefall/status.js";
 import { resolveToolRequest } from "./run-tool-request.js";
 import { applyTool, dispatchTool } from "./run-tools.js";
@@ -74,6 +79,7 @@ type StoredEffect = {
   result: unknown;
   reviewDecision?: string;
   reviewReason?: string;
+  createdAt?: Date;
   updatedAt: Date;
 };
 
@@ -92,6 +98,8 @@ function createHarness(
     tainted?: boolean;
     historyRows?: unknown[];
     channelPost?: boolean;
+    /** Bots whose saved Pilot choice is off; every other bot has it on. */
+    pilotOff?: string[];
     freefallRules?: Array<{
       spaceId: string;
       userId: string;
@@ -110,6 +118,8 @@ function createHarness(
     ["bot-1", "bot-2"].map((botId) => ({ spaceId: "space-1", botId })),
   );
   const homeKey = options.dedicated ? "bot-1" : "team-home";
+  const pilot = { off: options.pilotOff ?? [], activation: "activation-1", since: new Date(0) };
+  const confirmations = new Map<string, string>();
   const effects = new Map<string, StoredEffect>();
   let effectSeq = 0;
   let runStatus = "running";
@@ -176,20 +186,35 @@ function createHarness(
   const temporary = new Set<string>();
   const prisma = {
     user: { findUnique: vi.fn(async () => ({ locale: "it-IT" })) },
-    $executeRaw: vi.fn(async (strings: TemplateStringsArray, value: unknown) => {
-      const sql = strings.join("?");
-      if (sql.includes("secondfire_external_read")) {
-        if (external && (other || value !== true)) return 0;
-        external = true;
-        other ||= value === true;
-      }
-      if (sql.includes("secondfire_redirect_pending")) redirect = value === true;
-      return 1;
-    }),
+    $executeRaw: vi.fn(
+      async (strings: TemplateStringsArray, value: unknown, ...rest: unknown[]) => {
+        const sql = strings.join("?");
+        if (sql.includes("secondfire_pilot_confirmations")) {
+          if (!pilot.off.includes(String(rest[1])))
+            confirmations.set(String(value), pilot.activation);
+          return 1;
+        }
+        if (sql.includes("secondfire_external_read")) {
+          if (external && (other || value !== true)) return 0;
+          external = true;
+          other ||= value === true;
+        }
+        if (sql.includes("secondfire_redirect_pending")) redirect = value === true;
+        return 1;
+      },
+    ),
     $queryRaw: vi.fn(
       async (strings: TemplateStringsArray | { sql: string }, ...values: unknown[]) => {
         const sql = "sql" in strings ? strings.sql : strings.join("?");
         if (sql.includes("FROM messages m JOIN threads t")) return options.historyRows ?? [];
+        if (sql.includes("secondfire_pilot_confirmations")) {
+          const activation = confirmations.get(String(values[0]));
+          return activation ? [{ activation }] : [];
+        }
+        if (sql.includes("secondfire_pilot_bots"))
+          return pilot.off.includes(String(values[1]))
+            ? []
+            : [{ activation: pilot.activation, created_at: pilot.since }];
         if (sql.includes("secondfire_redirect_pending")) return [{ redirect }];
         if (sql.includes("secondfire_freefall_temporary"))
           return temporary.has(values.join("|"))
@@ -313,6 +338,7 @@ function createHarness(
           ...data,
           id: `eff-${++effectSeq}`,
           result: data.result ?? null,
+          createdAt: new Date(),
           updatedAt: new Date(),
         };
         effects.set(created.id, created);
@@ -642,6 +668,7 @@ function createHarness(
 
   return {
     prisma,
+    pilot,
     jobs,
     events,
     effects,
@@ -759,11 +786,16 @@ describe("Managed Freefall on the user's own computer", () => {
   const deviceId = "personal-test";
   const app = { app: "Secondfire Demo", computerId: deviceId };
   const click = { ...app, actions: [{ kind: "click", element: 1 }] };
-  function personal(platform: string, status: string = "verified", dedicated = true) {
+  function personal(
+    platform: string,
+    status: string = "verified",
+    dedicated = true,
+    approvalMode: "never" | "ask" = "never",
+  ) {
     process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
       { ...owner, site: "https://records.example.test", company: "Officina Luna", deviceId },
     ]);
-    const h = createHarness({ freefall: true, approvalMode: "never", dedicated });
+    const h = createHarness({ freefall: true, approvalMode, dedicated });
     const ctx = h.makeCtx();
     const requests: unknown[] = [];
     ctx.source.userComputerOwner = owner.userId;
@@ -878,6 +910,36 @@ describe("Managed Freefall on the user's own computer", () => {
       expect(h.mocks.browserAct).not.toHaveBeenCalled();
     },
   );
+  it("opens no window on the paired computer while Pilot is off", async () => {
+    const { ctx, requests, h } = personal("darwin");
+    h.pilot.off.push("bot-1");
+    expect(await applyTool(ctx, "user_computer_act", click, "off")).toMatchObject({
+      completed: 0,
+      stopped: true,
+    });
+    expect(requests).toEqual([]);
+  });
+  it("opens no window from a confirmation asked before Pilot was turned on again", async () => {
+    const { ctx, requests, h } = personal("darwin", "verified", true, "ask");
+    // An unpaired owner is asked before every gesture.
+    ctx.deps.userDevices!.pairedSince = async () => null;
+    expect(isApprovalPausedResult(await applyTool(ctx, "user_computer_act", click, "open"))).toBe(
+      true,
+    );
+    h.pilot.activation = "activation-2";
+    const effect = [...h.effects.values()][0]!;
+    await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+    const replay = h.makeCtx([
+      { kind: effect.kind, request: effect.request, idempotencyKey: effect.idempotencyKey },
+    ]);
+    replay.source.userComputerOwner = owner.userId;
+    replay.deps.userDevices = ctx.deps.userDevices;
+    expect(await applyTool(replay, "user_computer_act", click, "open")).toMatchObject({
+      completed: 0,
+      stopped: true,
+    });
+    expect(requests).toEqual([]);
+  });
   it.each(["stopped", "uncertain", "unexpected"])(
     "ends the run's managed actions after %s",
     async (status) => {
@@ -1456,7 +1518,7 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.mocks.browserSnapshot).not.toHaveBeenCalled();
   });
 
-  it.each(["complete", "deny", "stop", "forbidden", "revoke", "expiry", "pixels"])(
+  it.each(["complete", "deny", "stop", "forbidden", "revoke", "expiry", "pixels", "pilot"])(
     "binds one screen approval to the verified login and handles %s",
     async (change) => {
       const h = desktop();
@@ -1529,6 +1591,8 @@ describe("Managed Freefall browser sessions", () => {
           gesture: { kind: "click", x: 40, y: 20 },
         });
         if (change === "stop") controller.abort();
+        // Pilot turned off and on again between two gestures of the same session.
+        if (change === "pilot") h.pilot.activation = "activation-2";
         if (change === "expiry") vi.spyOn(Date, "now").mockReturnValue(plan.expiresAt + 1);
         yield JSON.stringify({
           status: "gesture",
@@ -3306,5 +3370,124 @@ describe("Freefall real-bot computer action proposals", () => {
       error: SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
     });
     expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+  });
+});
+
+describe("Pilot choice per bot", () => {
+  const shell = { command: "echo hi" };
+
+  it("starts off for every admitted bot, including an assigned one", async () => {
+    const h = createHarness({ freefall: true, approvalMode: "never", pilotOff: ["bot-1"] });
+    expect(await applyTool(h.makeCtx(), "shell", shell, "off")).toEqual({ error: PILOT_OFF });
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+      {
+        spaceId: "space-1",
+        userId: "user-1",
+        botId: "bot-1",
+        company: "Officina Luna",
+        site: "https://example.com",
+      },
+    ]);
+    const assigned = createHarness({ freefall: true, dedicated: true, pilotOff: ["bot-1"] });
+    expect(await applyTool(assigned.makeCtx(), "browser_snapshot", {}, "look")).toEqual({
+      error: PILOT_OFF,
+    });
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+    expect(assigned.mocks.browserSnapshot).not.toHaveBeenCalled();
+    expect(h.pausedMessages).toHaveLength(0);
+  });
+
+  it("rechecks the choice before an approved action runs", async () => {
+    const h = createHarness({ freefall: true });
+    expect(isApprovalPausedResult(await applyTool(h.makeCtx(), "shell", shell, "exec-1"))).toBe(
+      true,
+    );
+    h.pilot.off.push("bot-1");
+    const effect = [...h.effects.values()][0]!;
+    await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+    const replay = h.makeCtx([
+      { kind: effect.kind, request: effect.request, idempotencyKey: effect.idempotencyKey },
+    ]);
+    expect(await applyTool(replay, "shell", shell, "exec-1")).toEqual({ error: PILOT_OFF });
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+  });
+
+  it("keeps Commerciale off the private computer of Contabilità", async () => {
+    const h = createHarness({ freefall: true, approvalMode: "never", dedicated: true });
+    const sales = h.makeCtx([], { botId: "bot-2" });
+    expect(await applyTool(sales, "shell", shell, "in")).toEqual({ error: PRIVATE_REQUIRED });
+    // Outside the trial list Commerciale still cannot reach a Pilot bot's computer.
+    process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([{ spaceId: "space-1", botId: "bot-1" }]);
+    expect(await applyTool(sales, "read_file", { path: "notes.txt" }, "out")).toEqual({
+      error: PRIVATE_REQUIRED,
+    });
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+    expect(h.mocks.sandboxReadFile).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["person", { userId: "user-2" }],
+    ["space", { spaceId: "space-2" }],
+    ["bot", { botId: "bot-2" }],
+  ])("stops an action whose %s does not match the run", async (_label, change) => {
+    const h = createHarness({ freefall: true, approvalMode: "never" });
+    const ctx = h.makeCtx();
+    Object.assign(ctx.context, change);
+    expect(await applyTool(ctx, "shell", shell, "mismatch")).toEqual({ error: ENGINE_STOPPED });
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+  });
+
+  it("skips a scheduled check of a listed bot while Pilot is off", async () => {
+    const h = createHarness({ freefall: true, pilotOff: ["bot-1"] });
+    const ctx = h.makeCtx();
+    const prisma = {
+      ...h.prisma,
+      bot: { findUnique: async () => ({ id: "bot-1", computer: ctx.computer.stored }) },
+    };
+    const routine = {
+      ...ctx.run,
+      id: "watch",
+      watch: { kind: "command", command: "echo demo", everyMinutes: 15 },
+      watchState: null,
+    };
+    await expect(
+      checkRoutineWatch({ ...ctx.deps, prisma: prisma as never }, routine),
+    ).rejects.toThrow("Pilot is off");
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+  });
+
+  it.each(["turned off and on", "removed from the list"])(
+    "drops a pending confirmation once the bot is %s",
+    async (change) => {
+      const h = createHarness({ freefall: true });
+      expect(isApprovalPausedResult(await applyTool(h.makeCtx(), "shell", shell, "exec-1"))).toBe(
+        true,
+      );
+      if (change === "turned off and on") h.pilot.activation = "activation-2";
+      else
+        process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([
+          { spaceId: "space-1", botId: "bot-2" },
+        ]);
+      const effect = [...h.effects.values()][0]!;
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+      const replay = h.makeCtx([
+        { kind: effect.kind, request: effect.request, idempotencyKey: effect.idempotencyKey },
+      ]);
+      expect(await applyTool(replay, "shell", shell, "exec-1")).toEqual({ error: PILOT_OFF });
+      expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+    },
+  );
+
+  it("lets the server list cap the trial", async () => {
+    const h = createHarness({ freefall: true, approvalMode: "never" });
+    process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([{ spaceId: "space-1", botId: "bot-1" }]);
+    // A choice saved earlier gives nothing once the bot leaves the list.
+    expect(
+      await freefallAccess.pilotOn(h.prisma as never, { spaceId: "space-1", botId: "bot-2" }),
+    ).toBe(false);
+    process.env.SECONDFIRE_COMPUTER_LAB = "0";
+    expect(
+      await freefallAccess.pilotOn(h.prisma as never, { spaceId: "space-1", botId: "bot-1" }),
+    ).toBe(false);
   });
 });

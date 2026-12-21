@@ -101,7 +101,7 @@ import { executeConfirmedComputerCommand } from "../computers/koala-command-prev
 import { koalaComputerDefaultRoutes } from "../computers/koala-computer-default-routes.js";
 import { recordTeachingInputBatch } from "../computers/koala-teaching-input.js"; // KOALA: teach-fast-input
 import { koalaWindowWatchRoutes } from "../computers/koala-window-watch-routes.js"; // KOALA: own-window-watch
-import { secondfireFreefallRuleRoutes } from "../computers/secondfire-freefall-rules.js"; // SECONDFIRE: command-lab
+import { secondfireComputerRoutes } from "../computers/secondfire-pilot-routes.js"; // SECONDFIRE: command-lab
 import type { RouterContext } from "./context.js";
 import { computerContext } from "./shared.js";
 
@@ -234,7 +234,7 @@ export function computerRoutes(ctx: RouterContext) {
   }
   return {
     computerDefaults: koalaComputerDefaultRoutes(ctx), // KOALA: bot-computer-defaults
-    freefallRules: secondfireFreefallRuleRoutes(ctx), // SECONDFIRE: command-lab
+    ...secondfireComputerRoutes(ctx), // SECONDFIRE: command-lab
     windowWatch: koalaWindowWatchRoutes(ctx), // KOALA: own-window-watch
     computer: {
       status: authed.computer.status.handler(async ({ context, input }) =>

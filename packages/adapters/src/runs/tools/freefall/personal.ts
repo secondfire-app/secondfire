@@ -212,7 +212,14 @@ export async function runPersonal(
       select: { id: true },
     }),
   ]);
-  if (!active || channel || previous) return stop();
+  // The confirmation must come from the Pilot activation that is still on.
+  if (
+    !active ||
+    channel ||
+    previous ||
+    !(await freefallAccess.pilotConfirmationValid(prisma, request, effect))
+  )
+    return stop();
   const { signal } = ctx.context;
   signal.throwIfAborted();
   try {

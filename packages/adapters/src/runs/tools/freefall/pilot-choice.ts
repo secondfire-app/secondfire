@@ -1,0 +1,57 @@
+import { isFreefallProposedAction } from "@rakazo/core";
+import { freefallAccess } from "@rakazo/db";
+import type { RunContext } from "../../assembly/run-context.js";
+import { refusal } from "../../turn/tool-refusal.js";
+import { ENGINE_STOPPED, PILOT_OFF, PRIVATE_REQUIRED } from "./secondfire-engine.prompt.js";
+
+// Recheck person, space, bot and computer before every computer action, so
+// turning Pilot off or moving a bot takes effect on the next step.
+export async function pilotRefusal(
+  ctx: RunContext,
+  name: string,
+  args: Record<string, unknown>,
+  computerTools: ReadonlySet<string>,
+) {
+  if (!computerTools.has(name) && !isFreefallProposedAction(name, args)) return;
+  const owner = ctx.run;
+  const db = ctx.deps.prisma;
+  const admitted = freefallAccess.enabledForBot(owner);
+  const stored = ctx.computer?.stored;
+  const home = stored?.scope === "dedicated" && stored.homeKey;
+  // A listed bot's private computer stays closed to other bots, and a listed bot
+  // stays off the private computers of others.
+  if (
+    home &&
+    home !== owner.botId &&
+    (admitted || freefallAccess.enabledForBot({ spaceId: owner.spaceId, botId: home }))
+  )
+    return refusal("freefall_private_required", PRIVATE_REQUIRED);
+  const replays = ctx.tools.approvedReplays;
+  const key = replays.nextToolName() === name ? replays.nextIdempotencyKey() : undefined;
+  const approved = key
+    ? await db.externalEffect.findUnique({
+        where: { idempotencyKey: key },
+        select: { id: true, createdAt: true },
+      })
+    : null;
+  if (approved && !(await freefallAccess.pilotConfirmationValid(db, owner, approved)))
+    return refusal("secondfire_pilot_off", PILOT_OFF);
+  if (!admitted) return;
+  if (
+    ctx.bot.id !== owner.botId ||
+    ctx.context.botId !== owner.botId ||
+    ctx.context.spaceId !== owner.spaceId ||
+    ctx.context.userId !== owner.userId ||
+    ctx.context.runId !== ctx.runId
+  )
+    return refusal("freefall_stopped", ENGINE_STOPPED);
+  if (!(await freefallAccess.pilotOn(db, owner))) return refusal("secondfire_pilot_off", PILOT_OFF);
+}
+
+// A started session keeps going only while the activation it began under lasts.
+export async function pilotSession(ctx: Pick<RunContext, "deps" | "run">) {
+  const read = async () =>
+    (await freefallAccess.pilotActivation(ctx.deps.prisma, ctx.run))?.id ?? null;
+  const start = await read();
+  return async () => start !== null && start === (await read());
+}

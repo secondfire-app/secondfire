@@ -15,7 +15,7 @@ import { GUEST_ROLE } from "../billing/billing.js";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
-import { enabledForBot } from "./secondfire-freefall-access.js";
+import { pilotOn } from "./secondfire-freefall-access.js";
 
 // Channel posts land in the bot's regular thread. An app request in that same
 // thread has a user trigger and no channel marker of its own.
@@ -170,7 +170,7 @@ export async function answerKind(
   effect: Parameters<typeof actionKindForEffect>[1],
   site?: string,
 ) {
-  if (!enabledForBot(run) || !(await freefallStandingRun(tx, run))) return null;
+  if (!(await pilotOn(tx, run)) || !(await freefallStandingRun(tx, run))) return null;
   const kind = actionKindForEffect(run, effect, site);
   return kind && !(await freefallChannelThread(tx, run.threadId)) ? kind : null;
 }

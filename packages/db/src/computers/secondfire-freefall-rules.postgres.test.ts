@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ALLOW_ANY_SITE_ANSWER, ANY_SITE_RULE_VALUE } from "@rakazo/contracts";
-import { freefallRuleSite } from "@rakazo/core";
+import { freefallRuleSite, pollUntil } from "@rakazo/core";
+import { deferred } from "@rakazo/core/test-async";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   listApprovalRules,
@@ -10,8 +11,16 @@ import {
 } from "../bots/approval-settings.js";
 import { createDb } from "../database/client.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
+import { IsolationError } from "../database/scope.js";
 import { answerRunInput } from "../threads/thread-ask.js";
-import { isPrivateComputer, unassignedComputer } from "./secondfire-freefall-access.js";
+import {
+  isPrivateComputer,
+  lockPilot,
+  pilotConfirmationValid,
+  pilotOn,
+  rememberPilotConfirmation,
+  unassignedComputer,
+} from "./secondfire-freefall-access.js";
 import {
   answerKind,
   freefallAccountRuleApplies,
@@ -26,6 +35,7 @@ import {
   temporaryGrantApplies,
   temporaryGrants,
 } from "./secondfire-freefall-temporary.js";
+import { readPilot, setPilot } from "./secondfire-pilot-choice.js";
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
 
@@ -104,6 +114,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           },
         ],
       });
+      for (const botId of [bot1, bot2]) await turnOn(space1, botId);
     });
   });
 
@@ -118,6 +129,20 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
   });
 
   afterEach(() => vi.unstubAllEnvs());
+
+  function turnOn(spaceId: string, botId: string) {
+    return db.prisma.$executeRaw`
+      INSERT INTO secondfire_pilot_bots (space_id, bot_id, user_id) VALUES (${spaceId}, ${botId}, ${userA})
+    `;
+  }
+
+  async function waitingForPilot() {
+    const [row] = await db.prisma.$queryRaw<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM pg_locks
+      WHERE locktype = 'advisory' AND NOT granted AND classid = hashtext('secondfire_pilot')::oid
+    `;
+    return row!.n > 0;
+  }
 
   function selectBot(scope: { spaceId: string; botId: string }) {
     vi.stubEnv("SECONDFIRE_PILOT", "1");
@@ -161,6 +186,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           computerId,
         },
       });
+      await turnOn(space1, scope.botId);
       const thread = await db.prisma.thread.create({ data: { ...scope, nextMessageSeq: 2 } });
       const data = { ...scope, threadId: thread.id, status: "waiting_input" };
       const task = await db.prisma.task.create({ data: { ...data, prompt: "Prova D14" } });
@@ -936,5 +962,230 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       `;
       expect(afterLeave).toEqual([]);
     });
+  });
+  it("saves Pilot per bot for its manager, inside the server list and the space", async () => {
+    const botId = randomUUID();
+    const bot = { spaceId: space1, botId };
+    await runAsSystem("create a bot for the Pilot choice", () =>
+      db.prisma.bot.create({
+        data: { id: botId, spaceId: space1, userId: userA, name: "Elsa", color: "#4F5BD5" },
+      }),
+    );
+    selectBot(bot);
+    const owner = { spaceId: space1, userId: userA };
+    expect(await readPilot(db.prisma, owner, botId)).toEqual({ botId, admitted: true, on: false });
+    await expect(
+      setPilot(db.prisma, { spaceId: space1, userId: userB }, botId, true),
+    ).rejects.toThrow("Only the bot's owner");
+    expect(await setPilot(db.prisma, owner, botId, true)).toMatchObject({ on: true });
+    const read = (scope: { spaceId: string; userId: string }) =>
+      runAsTenant(scope, () => pilotOn(db.prisma, { ...bot, userId: scope.userId }));
+    expect(await read({ spaceId: space1, userId: userA })).toBe(true);
+    // Row security keeps the choice inside its space.
+    expect(await read({ spaceId: space2, userId: userA })).toBe(false);
+    await runAsSystem("archive the Pilot bot", () =>
+      db.prisma.bot.update({ where: { id: botId }, data: { archivedAt: new Date() } }),
+    );
+    expect(await read({ spaceId: space1, userId: userA })).toBe(false);
+    await runAsSystem("restore the Pilot bot", () =>
+      db.prisma.bot.update({ where: { id: botId }, data: { archivedAt: null } }),
+    );
+    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
+    await expect(setPilot(db.prisma, owner, botId, true)).rejects.toThrow("not part of the Pilot");
+    expect(await setPilot(db.prisma, owner, botId, false)).toEqual({
+      botId,
+      admitted: false,
+      on: false,
+    });
+  });
+  it("refuses every positive answer to a card asked before Pilot was turned on again", async () => {
+    const { answer, scope, card } = await proposal("allow");
+    await runAsTenant(scope, () =>
+      rememberPilotConfirmation(db.prisma, scope, card.approvalEffectId),
+    );
+    const owner = { spaceId: space1, userId: userA };
+    await setPilot(db.prisma, owner, scope.botId, false);
+    await setPilot(db.prisma, owner, scope.botId, true);
+    for (const choice of ["allow", "ten_minutes", "always"])
+      expect(await answer(choice)).toBe(false);
+    expect(await answer("deny")).toBe(true);
+    const saved = await runAsSystem(
+      "read saved permissions",
+      () =>
+        db.prisma.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM secondfire_freefall_allow_rules
+        WHERE space_id = ${space1} AND bot_id = ${scope.botId}
+      `,
+    );
+    expect(saved).toEqual([{ n: 0 }]);
+  });
+  it("records a confirmation only for the bot, person and activation that asked it", async () => {
+    const { scope, card } = await proposal("allow");
+    const effectId = card.approvalEffectId;
+    const otherBot = randomUUID();
+    await runAsSystem("turn Pilot on for another bot in the space", async () => {
+      await db.prisma.bot.create({
+        data: { id: otherBot, spaceId: space1, userId: userA, name: "Nora", color: "#4F5BD5" },
+      });
+      await turnOn(space1, otherBot);
+    });
+    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", JSON.stringify([{ spaceId: space1, botId: otherBot }]));
+    const remember = (run: typeof scope) =>
+      runAsTenant(run, () => rememberPilotConfirmation(db.prisma, run, effectId));
+    const refused = /row-level security/;
+    await expect(remember({ ...scope, botId: otherBot })).rejects.toThrow(refused);
+    await expect(remember({ ...scope, userId: userB })).rejects.toThrow(refused);
+    const owner = { spaceId: space1, userId: userA };
+    await setPilot(db.prisma, owner, scope.botId, false);
+    await setPilot(db.prisma, owner, scope.botId, true);
+    // The action was proposed before this activation.
+    await expect(remember(scope)).rejects.toThrow(refused);
+  });
+  it("saves no permission while Pilot is being turned off", async () => {
+    const { answer, scope } = await proposal("allow");
+    const locked = deferred();
+    const release = deferred();
+    const off = runAsSystem("turn Pilot off while an answer arrives", () =>
+      db.prisma.$transaction(
+        async (tx) => {
+          await lockPilot(tx, scope, "switch");
+          await tx.$executeRaw`
+            DELETE FROM secondfire_pilot_bots WHERE space_id = ${space1} AND bot_id = ${scope.botId}
+          `;
+          locked.resolve();
+          await release.promise;
+        },
+        { timeout: 30_000 },
+      ),
+    );
+    await locked.promise;
+    let answered = false;
+    const reply = answer("ten_minutes").finally(() => {
+      answered = true;
+    });
+    // The answer either finishes or waits for the switch; only then can it commit.
+    await pollUntil(async () => answered || (await waitingForPilot()), {
+      intervalMs: 20,
+      timeoutMs: 5_000,
+      waitingFor: "the answer to reach Pilot",
+    });
+    release.resolve();
+    await off;
+    expect(await reply).toBe(false);
+  });
+  it("turns Pilot off only after an answer in progress commits", async () => {
+    const { scope } = await proposal("allow");
+    const owner = { spaceId: space1, userId: userA };
+    const locked = deferred();
+    const release = deferred();
+    const answering = runAsSystem("hold an answer open", () =>
+      db.prisma.$transaction(
+        async (tx) => {
+          await lockPilot(tx, scope, "answer");
+          locked.resolve();
+          await release.promise;
+        },
+        { timeout: 30_000 },
+      ),
+    );
+    await locked.promise;
+    const off = setPilot(db.prisma, owner, scope.botId, false);
+    await pollUntil(waitingForPilot, {
+      intervalMs: 20,
+      timeoutMs: 5_000,
+      waitingFor: "the Pilot switch to wait for the answer",
+    });
+    expect(await runAsTenant(owner, () => pilotOn(db.prisma, scope))).toBe(true);
+    release.resolve();
+    await answering;
+    expect(await off).toMatchObject({ on: false });
+  });
+  it("finishes an answer, a Pilot switch and a bot removal arriving together", async () => {
+    const { answer, scope } = await proposal("allow");
+    const owner = { spaceId: space1, userId: userA };
+    await setPilot(db.prisma, owner, scope.botId, false);
+    const waiting = async () => {
+      const [row] = await db.prisma.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted
+      `;
+      return row!.n > 0;
+    };
+    const poll = (check: () => Promise<boolean>, waitingFor: string) =>
+      pollUntil(check, { intervalMs: 20, timeoutMs: 5_000, waitingFor });
+    const locked = deferred();
+    const release = deferred();
+    // Removing a bot locks its row first, then deletes its chat.
+    const removal = runAsSystem("remove the bot while others act on it", () =>
+      db.prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM bots WHERE id = ${scope.botId} FOR UPDATE`;
+          locked.resolve();
+          await release.promise;
+          await tx.$executeRaw`DELETE FROM bots WHERE id = ${scope.botId}`;
+        },
+        { timeout: 30_000 },
+      ),
+    );
+    await locked.promise;
+    const switching = setPilot(db.prisma, owner, scope.botId, true);
+    await poll(waiting, "the Pilot switch to wait for the bot");
+    let answered = false;
+    const reply = answer("ten_minutes").finally(() => {
+      answered = true;
+    });
+    await poll(async () => answered || (await waitingForPilot()), "the answer to settle or wait");
+    release.resolve();
+    const [replied, switched, removed] = await Promise.allSettled([reply, switching, removal]);
+    expect(removed.status).toBe("fulfilled");
+    expect(replied).toEqual({ status: "fulfilled", value: false });
+    expect(switched).toMatchObject({ status: "rejected", reason: expect.any(IsolationError) });
+    const saved = await runAsSystem(
+      "read permissions after the removal",
+      () =>
+        db.prisma.$queryRaw<{ n: number }[]>`
+        SELECT (SELECT count(*) FROM secondfire_freefall_allow_rules WHERE bot_id = ${scope.botId})::int
+          + (SELECT count(*) FROM secondfire_freefall_temporary WHERE bot_id = ${scope.botId})::int AS n
+      `,
+    );
+    expect(saved).toEqual([{ n: 0 }]);
+  });
+  it("ties each confirmation to one Pilot activation", async () => {
+    const { scope, card } = await proposal("allow");
+    const owner = { spaceId: space1, userId: userA };
+    const effect = await runAsSystem("read the proposed effect", () =>
+      db.prisma.externalEffect.findUniqueOrThrow({
+        where: { id: card.approvalEffectId },
+        select: { id: true, createdAt: true },
+      }),
+    );
+    const valid = () =>
+      runAsSystem("check the confirmation", () => pilotConfirmationValid(db.prisma, scope, effect));
+    // The worker records it while it runs for the space, not as the system.
+    await runAsTenant(scope, () => rememberPilotConfirmation(db.prisma, scope, effect.id));
+    const recorded = await runAsTenant(
+      scope,
+      () =>
+        db.prisma.$queryRaw<{ activation: string }[]>`
+          SELECT activation FROM secondfire_pilot_confirmations WHERE effect_id = ${effect.id}
+        `,
+    );
+    expect(recorded).toHaveLength(1);
+    expect(await valid()).toBe(true);
+    await setPilot(db.prisma, owner, scope.botId, false);
+    await setPilot(db.prisma, owner, scope.botId, true);
+    expect(await valid()).toBe(false);
+    // An unrecorded confirmation older than this activation is refused as well.
+    await runAsSystem(
+      "forget the record",
+      () =>
+        db.prisma
+          .$executeRaw`DELETE FROM secondfire_pilot_confirmations WHERE effect_id = ${effect.id}`,
+    );
+    expect(await valid()).toBe(false);
+    // The manager check comes before the list, so others learn nothing about it.
+    vi.stubEnv("SECONDFIRE_FREEFALL_TARGETS", "[]");
+    await expect(
+      setPilot(db.prisma, { spaceId: space1, userId: userB }, scope.botId, true),
+    ).rejects.toThrow("Only the bot's owner");
   });
 });

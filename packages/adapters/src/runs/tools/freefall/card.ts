@@ -1,5 +1,5 @@
 import { displayName } from "@rakazo/core";
-import { organizationPolicyForSpace } from "@rakazo/db";
+import { freefallAccess, organizationPolicyForSpace } from "@rakazo/db";
 import type { ApprovalCardOptions } from "../../../approvals/approval-ask.js";
 import { approvalActionName, buildApprovalAskBlock } from "../../../approvals/approval-ask.js";
 import type { RunContext } from "../../assembly/run-context.js";
@@ -9,6 +9,7 @@ import type { ToolCall } from "../run-tool-gate.js";
 
 export async function approvalBlock(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
   const { name, args, applied } = call;
+  await freefallAccess.rememberPilotConfirmation(ctx.deps.prisma, ctx.run, applied!.effect.id);
   const allowPermanentApprovals =
     (!card.onceOnly || card.freefallAllowAlways) &&
     (await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId)).allowPermanentApprovals;

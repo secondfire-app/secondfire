@@ -8,6 +8,8 @@ export const ENGINE_EXPIRED =
   "The managed action expired. Do not retry. Tell the person the proposal is no longer valid.";
 export const PRIVATE_REQUIRED =
   "Freefall is off on this computer. Ask the person to choose “Private per bot” for this bot. Do not use another tool to reach the computer.";
+export const PILOT_OFF =
+  "Pilot is off for this bot. Do not retry or use another tool to reach the computer. Tell the person that the bot's owner can turn Pilot on.";
 export const INVALID_ASSIGNMENT =
   "Freefall cannot verify the assignment. Ask the administrator to check the bot, user and company. Do not use another tool to reach the computer.";
 
