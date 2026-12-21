@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import type { LiveScreenTarget, ScreenApproval } from "@rakazo/contracts/voice-live";
 import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
 import type { LiveVoiceLinkMessage } from "@rakazo/core";
-import { bytesToBase64, LiveVoiceLink, voiceTiming } from "@rakazo/core";
+import { bytesToBase64, LiveVoiceLink, takeVoiceStop, voiceTiming } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { analyticsSurface } from "../platform/desktop.js";
 import { createSpaceRpc } from "../query/rpc.js";
@@ -287,7 +287,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       audioCtx = null;
     }
     clearTimeout(awayTimer);
-    link.end();
+    link.end(reason || options.screen ? undefined : takeVoiceStop(options.botId)); // SECONDFIRE: continuous-voice
     if (reason) {
       options.onClosed({ ...reason, beforeReady: !ready });
     }

@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { accountDisplay } from "@rakazo/core";
+import { accountDisplay, hangUpAndStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { typeScale } from "@rakazo/ui-tokens";
 import { useQuery } from "@tanstack/react-query";
 import { AudioModule } from "expo-audio";
@@ -193,7 +193,7 @@ export function CallCard() {
           color={tokens.destructiveForeground}
           border={tokens.destructiveFill}
           background={tokens.destructiveFill}
-          onPress={hangUp}
+          onPress={() => hangUpAndStop(call.botId, hangUp)} // SECONDFIRE: continuous-voice
         />
       </View>
       {call.transcriptOpen ? (

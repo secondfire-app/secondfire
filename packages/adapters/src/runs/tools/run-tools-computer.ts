@@ -80,6 +80,7 @@ import { computerScreenToolResult } from "../lifecycle/run-lifecycle.js";
 import { awaitScreenTurn } from "../turn/screen-turn.js";
 import { DESKTOP_HELD_FOR_TAKEOVER_MESSAGE } from "../turn/takeover-resume.prompt.js";
 import { settleMsArg } from "../turn/tool-text.js";
+import { navigationSnapshot } from "./freefall/computer-access.js"; // SECONDFIRE: freefall-engine
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { screenOpeningTool } from "./run-tool-selection.js";
@@ -294,7 +295,7 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
       await checkFreefallDestination(ctx, call, result.url); // SECONDFIRE: command-lab
       return result;
     },
-    snapshot: async (...args) => seen(await raw.snapshot(...args)),
+    snapshot: async (...args) => seen(await navigationSnapshot(ctx, () => raw.snapshot(...args))), // SECONDFIRE: freefall-engine
     act: async (...args) => seen(await raw.act(...args)),
     ...(raw.purchaseCheck && { purchaseCheck: (...args) => raw.purchaseCheck!(...args) }),
   };

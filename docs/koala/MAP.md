@@ -9,7 +9,7 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 ## Add a feature
 
 1. Give it a short, stable identifier. Add a section headed ``## `identifier` — Name`` and state the outcome for the user, the project files, the hooks, activation, migrations, the test command and the decisions.
-2. Put new code in Koala files and reuse the upstream extension points. Keep shared what web, Electron and Expo all need.
+2. Put new code in Secondfire files and reuse the upstream extension points. Keep shared what web, Electron and Expo all need.
 3. In upstream files leave only short hooks. Put `SECONDFIRE: <identifier>` (or legacy `KOALA: <identifier>`) next to each hook, in that file's comment syntax. In TypeScript you can also use a trailing `// SECONDFIRE: <identifier>` (or `// KOALA: <identifier>`) comment. Record formats that cannot carry a marker in the exceptions table, with the path, the feature and the reason.
 4. Update the map in the same commit. Under `### Koala files` use one Markdown bullet per path, with the path in backticks. The check verifies these paths in Git.
 5. After the commit run `pnpm koala:check-map` and the tests of the features you touched. The check reads only `HEAD`.
@@ -47,7 +47,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. A shared computer shows a localized explanation instead of the pending action. Only a verified server result can report success. The private WebSocket and image never reach the phone.
 
-**Navigation pilot.** [Setup, limits and release checks](../secondfire-freefall-updates.md). Per-bot navigation enrollment uses the official Capturer and planner on a dedicated worker with a local vision model. The dispatcher passes each vetted element through the existing effect gate. The managed browser verifies the same page and scrolls to the reviewed document section. A pause drops the remainder. Continuous mode is off by default. No migration. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/check_release.py` and `node --test packages/testkit/secondfire-navigation.mjs`.
+**Navigation pilot.** [Setup, limits and release checks](../secondfire-freefall-updates.md). Per-bot navigation enrollment uses the official Capturer and planner on a dedicated worker with a local vision model. The dispatcher restricts the bot to the enrolled menu and exact document, rejects other tools before connector resolution and passes each vetted element through the existing effect gate. Snapshots expose only allowed entries. The computer image ships the navigation client. The Secondfire server image also includes the private worker runtime tested by the Freefall navigation job. The managed browser verifies the same page and scrolls to the reviewed document section. A pause drops the remainder. Continuous mode is off by default. No migration. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/check_release.py` and `node --test packages/testkit/secondfire-navigation.mjs`.
 
 **Saved login.** One ten-minute, one-use approval covers opening the page if needed, filling both fields and pressing the named button. The owner's pending response reads the visible username from the explicitly assigned item in the active vault. Stored messages and effects carry a placeholder and an account fingerprint instead of the username. Missing and unassigned logins use separate messages in the shared language catalog. For a closed site, an isolated Chromium context uses the browser's user agent and proxy. Read only the bounded initial HTML response, before redirects or scripts, without session cookies. Bind the form to the browser and run independently of unrelated tab changes. Recheck the screen, assignment, item version and form before input. A changed form requires fresh consent. Disconnect the recorder before clicking with one-use markers. CDP substitutes credentials only in the matching paused same-origin POST. Allow 301, 302 and 303 only when the next request is the linked bodyless HTTPS GET. Block 307 and 308. Audit uncertain dispatches and never retry them. No grant or run-only item applies. Enrolled remote bots use redacted text snapshots instead of screen captures. No migration. Run `node --test packages/testkit/secondfire-login.mjs` with Python 3, OpenSSL and the workspace Playwright Chromium installed. The test starts a temporary local HTTPS site and proxy. The `SECONDFIRE: freefall-engine` hook in `.github/workflows/playwright.yml` reuses Chromium in the first web shard. `packages/testkit/secondfire-login.py` drives the host's request gate.
 
@@ -65,7 +65,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 - `apps/mobile/components/computers/secondfire-login-summary.tsx`
 - `apps/web/src/pages/shell/computers/secondfire-login-summary.tsx`
-- `apps/desktop/freefall/desktop.py`
+- `apps/desktop/freefall/desktop.py` — Stage the private interpreter for desktop and server builds. The Linux x64 build tool has a manylinux-only wheel tag.
 - `apps/desktop/freefall/panel.js`
 - `apps/desktop/freefall/record.html`
 - `apps/desktop/freefall/verify-window.mjs`
@@ -82,6 +82,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/bridge.py`
 - `infra/sandboxes/computer/secondfire-freefall/check_release.py`
 - `infra/sandboxes/computer/secondfire-freefall/continuous.py`
+- `infra/sandboxes/computer/secondfire-freefall/worker.Dockerfile`
 - `infra/sandboxes/computer/secondfire-freefall/navigation.js`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_continuous.py`
 - `infra/sandboxes/computer/secondfire-freefall/input_guard.py`
@@ -1322,6 +1323,30 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/web/src/lib/spaces/organizations.ts` — Rereads organization memory settings after the organization signal.
 
 Guest and Reserved limits are in the Guests and Data levels hooks.
+
+## `continuous-voice` — Live calls with a bot
+
+A caller can interrupt the voice and give the bot more instructions while it uses its computer. The same chat and Freefall approvals still require a tap. Saying “Stop”, “ferma”, “fermati” or “basta” alone, or tapping Hang up, cancels only the caller’s work in the bot chat. The shared Stop parser also accepts these words in text. Escape, losing audio, signing out, switching chats and starting another call leave work running.
+
+**Activation.** Enable calls and select ElevenLabs in Voice settings. Use a personal key with access to voices, the speech services and ElevenAgents read/write, then choose a voice and call a bot in a non-Reserved chat. No agent ID, new secret or migration is needed. The language defaults to Italian if the client supplies no hint.
+
+**Hooks and decisions.** The server creates a private agent for one call, requests a signed socket and deletes that agent on close. It disables recording and requests zero retention. If the provider explicitly rejects that option for the plan, it requests scheduled deletion of transcripts instead. An interrupted cleanup can leave an unused private agent in the account. The provider receives audio, the bot name, recent conversation context and spoken results. It has no tools. Only final speech reaches the same handoff as `ask_bot`. Reserved chats keep the device voice and the live level guard. Direct screen control, external phone lines and deployment fallback calls are outside this provider's live mode.
+
+The chat routes supply Stop to the socket handler on the same app. The bridge checks a pending send under the thread lock so it cannot start after Stop. Only the Hang up button requests `stop: true` over the shared link. An old client’s bare end only closes voice. Stop resolves the current bot chat with the chat Stop permission check, independently of teaching and voice restrictions. It filters runs and steering by the authenticated caller, records the usual cancellation note, and sends a safe error if spoken Stop fails.
+
+**Tests.** Run `pnpm exec vitest run packages/adapters/src/providers/voice/elevenlabs packages/adapters/src/calls/secondfire-live-voice-level.test.ts apps/api/src/calls/voice`. Use the [disposable database](LOCAL-DATABASE.md) with `VERIFY_DATABASE=1` for the bridge tests. REST and the provider socket are simulated.
+
+### Koala files
+
+- `apps/api/src/calls/secondfire-voice-stop.ts`
+- `packages/core/src/calls/secondfire-hang-up.test.ts`
+- `packages/core/src/calls/secondfire-hang-up.ts` — The web, Android and iOS buttons pass Stop to the matching live client only during synchronous hang-up. Both upstream session stores stay unchanged.
+- `packages/adapters/src/calls/secondfire-voice-stop.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.prompt.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.test-support.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.test.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`
 
 ## `local-voice` — Voice and dictation
 

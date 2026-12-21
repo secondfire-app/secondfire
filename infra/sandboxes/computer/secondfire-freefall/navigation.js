@@ -34,6 +34,7 @@ function _navigate(operation, spec) {
   if (
     window !== top ||
     location.origin !== site ||
+    location.href !== site + (navigation.path ?? "/") ||
     location.username ||
     location.password ||
     document.visibilityState !== "visible" ||

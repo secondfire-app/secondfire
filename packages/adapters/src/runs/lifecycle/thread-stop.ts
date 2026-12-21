@@ -19,7 +19,7 @@ import { toComputerRef } from "../../computers/screens/computer-support.js";
 import { returnHelperOutcome } from "../../tasks/background-helpers.js";
 
 type StopTarget =
-  | { kind: "bot"; botId: string; threadId: string }
+  | { kind: "bot"; botId: string; threadId: string; onlyUserId?: string } // SECONDFIRE: continuous-voice
   | { kind: "group"; memberBotIds: string[]; threadId: string };
 
 /** A bare "stop" or "stop now" with nothing attached: the owner's Stop, sent as text. */
@@ -68,7 +68,13 @@ export async function stopThreadRuns(
   scope?: StopScope,
 ) {
   const stop = await deps.prisma.$transaction(
-    cancelThreadRuns(actor, target, undefined, scope),
+    // SECONDFIRE: continuous-voice
+    cancelThreadRuns(
+      actor,
+      target,
+      target.kind === "bot" && target.onlyUserId ? target : undefined,
+      scope,
+    ),
     THREAD_LOCK_TRANSACTION_OPTIONS,
   );
   await finishThreadStop(deps, actor, target, stop);
@@ -91,6 +97,8 @@ export function cancelThreadRuns(
     trigger: BACKGROUND_HELPER_TRIGGER,
     sourceMessage: { threadId: target.threadId },
   };
+  // SECONDFIRE: continuous-voice
+  const caller = target.kind === "bot" && target.onlyUserId ? { userId: target.onlyUserId } : {};
   const helperMessageId = typeof scope === "string" ? scope : undefined;
   const routineRun = typeof scope === "object" ? scope : undefined;
   const work = helperMessageId
@@ -105,7 +113,7 @@ export function cancelThreadRuns(
       : conversationRunsWhere(target.threadId);
   return async (tx: Prisma.TransactionClient) => {
     await tx.$queryRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR UPDATE`;
-    const where = { ...work, status: runStatusSources("cancelled") };
+    const where = { ...work, ...caller, status: runStatusSources("cancelled") }; // SECONDFIRE: continuous-voice
     const stoppedAt = new Date();
     const cancelled = routineRun
       ? await cancelRunsInTransaction(
@@ -123,6 +131,7 @@ export function cancelThreadRuns(
     if (!scope) {
       await tx.steeringMessage.deleteMany({
         where: {
+          ...caller, // SECONDFIRE: continuous-voice
           botId: { in: target.kind === "bot" ? [target.botId] : target.memberBotIds },
           message: { threadId: target.threadId },
         },

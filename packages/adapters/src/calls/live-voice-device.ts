@@ -61,7 +61,7 @@ interface LiveVoiceDeviceHost {
   /** The device is out of reach, and may come back. */
   away(): void;
   back(missed: LiveVoiceReturn): void;
-  hungUp(): void;
+  hungUp(explicit?: boolean): void; // SECONDFIRE: continuous-voice
 }
 
 function audioMs(payload: string): number {
@@ -225,7 +225,7 @@ export class LiveVoiceDevice {
     if (!message) return;
     this.messageAt = Date.now();
     if (message.type === "end") {
-      this.host.hungUp();
+      this.host.hungUp(message.stop === true); // SECONDFIRE: continuous-voice
       return;
     }
     if (message.type === "audio") this.hear(message);

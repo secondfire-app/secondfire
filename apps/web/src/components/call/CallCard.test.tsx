@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { takeVoiceStop } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -103,6 +104,19 @@ it("takes focus on a phone screen, shuts out the app behind it, and gives focus 
   await flushFocus();
   expect(document.activeElement).toBe(composer);
   expect(composer.closest('[aria-hidden="true"]')).toBeNull();
+});
+
+// SECONDFIRE: continuous-voice
+it("requests Stop only from the hang-up button", async () => {
+  viewport(375);
+  render({});
+  await flushFocus();
+  let action: string | undefined;
+  vi.mocked(endCall).mockImplementationOnce(() => {
+    action = takeVoiceStop("bot-1");
+  });
+  act(() => document.querySelector<HTMLButtonElement>('[aria-label="Hang up"]')!.click());
+  expect(action).toBe("stop");
 });
 
 it("still hangs up on Escape on a phone screen", async () => {

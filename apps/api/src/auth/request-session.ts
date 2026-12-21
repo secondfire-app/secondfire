@@ -14,6 +14,7 @@ import { isJohnnyAccount } from "@rakazo/koala-pilot/runtime";
 import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
+import { mountVoiceStop } from "../calls/secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import { noStore } from "../http/no-store.js";
 // KOALA: guests
 import type { createRouter, RouterDeps } from "../router.js";
@@ -183,6 +184,7 @@ export function mountPilot(
   runtime: AgentRuntime,
   chatQueue: Parameters<typeof mountChatSendQueue>[4], // KOALA: chat-send-queue
 ) {
+  mountVoiceStop(app, deps); // SECONDFIRE: continuous-voice
   mountPilotPermissions(app, {
     ...deps,
     origin: deps.env.webOrigin,

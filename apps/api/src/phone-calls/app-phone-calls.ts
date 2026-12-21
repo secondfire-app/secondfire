@@ -8,6 +8,7 @@ import type { ThreadEvents } from "@rakazo/db";
 import type { Hono } from "hono";
 import { isTrustedOrigin } from "../auth/trusted-origins.js";
 import { apiLiveVoice } from "../calls/app-live-voice.js";
+import { voiceStopFor } from "../calls/secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import type { VoiceDeps } from "../calls/voice.js";
 import type { AppEnv } from "../env.js";
 import { allowPhoneHandover } from "../http/drain.js";
@@ -65,6 +66,7 @@ export async function apiPhoneCalls(
             deps.env.phoneCallsEnabled,
             {
               ...deps,
+              stopWork: voiceStopFor(app), // SECONDFIRE: continuous-voice
               authenticate,
               userDevices,
               trustedOrigin: (origin) => isTrustedOrigin(origin, deps.env),

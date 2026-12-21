@@ -211,9 +211,12 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
   if (Boolean(navigation) !== Boolean(enrolled.navigation)) return refused();
   if (
     navigation &&
-    !navigation.sections.every(({ id, label }) =>
-      enrolled.navigation?.sections.some((section) => section.id === id && section.label === label),
-    )
+    ((navigation.path ?? "/") !== enrolled.navigation?.path ||
+      !navigation.sections.every(({ id, label }) =>
+        enrolled.navigation?.sections.some(
+          (section) => section.id === id && section.label === label,
+        ),
+      ))
   )
     return refused();
   if (name === "browser_navigate" && freefallOrigin(args.url) === enrolled.site) {

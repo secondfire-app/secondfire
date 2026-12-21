@@ -9,7 +9,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
 import { useNow } from "@rakazo/chat-ui/hooks";
-import { resolvePersonaColorDef } from "@rakazo/core";
+import { hangUpAndStop, resolvePersonaColorDef } from "@rakazo/core"; // SECONDFIRE: continuous-voice
 import { typeScale } from "@rakazo/ui-tokens";
 import { useKeepAwake } from "expo-keep-awake";
 import { useRouter } from "expo-router";
@@ -268,7 +268,15 @@ function CallView({ call }: { call: CallState }) {
       onPress={toggleMute}
     />
   );
-  const end = <Control label={t`Hang up`} icon="phone.down.fill" red onPress={hangUp} />;
+  // SECONDFIRE: continuous-voice
+  const end = (
+    <Control
+      label={t`Hang up`}
+      icon="phone.down.fill"
+      red
+      onPress={() => hangUpAndStop(call.botId, hangUp)}
+    />
+  );
   const status = call.reconnecting
     ? t`Reconnecting…`
     : call.muted

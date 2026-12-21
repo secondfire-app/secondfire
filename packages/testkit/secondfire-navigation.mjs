@@ -10,6 +10,11 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const base = new URL("../../infra/sandboxes/computer/secondfire-freefall/", import.meta.url);
+const worker = process.argv[2];
+const interpreter = worker ? `${worker}/python/bin/python3.13` : "python3";
+const args = worker
+  ? ["-I", "-B", "-S", `${worker}/continuous.py`]
+  : ["-B", fileURLToPath(new URL("continuous.py", base))];
 const script = await readFile(new URL("navigation.js", base), "utf8");
 const site = "https://navigation.example.test";
 const company = "Example";
@@ -35,7 +40,7 @@ test("isolated page rejects changes and dispatches only verified section scrolls
       ? route.fulfill({ contentType: "text/html", body: html })
       : route.abort(),
   );
-  const cdp = await page.context().newCDPSession(page);
+  let cdp = await page.context().newCDPSession(page);
   let world, session;
   async function reset() {
     await page.goto(site);
@@ -59,6 +64,13 @@ test("isolated page rejects changes and dispatches only verified section scrolls
     assert.equal(result.exceptionDetails, undefined);
     return result.result.value;
   }
+  await reset();
+  for (const path of ["/other", "/?other", "/#other"]) {
+    await page.evaluate((path) => history.replaceState(null, "", path), path);
+    assert.equal(await call("start"), null);
+  }
+  await page.evaluate(() => history.replaceState(null, "", "/review"));
+  assert.ok(await call("start", undefined, { navigation: { session, sections, path: "/review" } }));
   for (const mutate of [
     () => document.querySelector("a").setAttribute("href", "/send"),
     () => document.querySelector("a").setAttribute("download", "export"),
@@ -115,14 +127,14 @@ test("isolated page rejects changes and dispatches only verified section scrolls
   server.listen(0, "localhost");
   await once(server, "listening");
   t.after(() => server.close());
-  async function trial(mode) {
+  async function trial(mode, pause = false) {
     await reset();
     const boot = performance.now();
     const marks = [];
     let first = true;
     for (const order of mode === "step" ? [[1], [2], [3]] : [[1, 2, 3]]) {
       commands = order;
-      const child = spawn("python3", ["-B", fileURLToPath(new URL("continuous.py", base))], {
+      const child = spawn(interpreter, args, {
         timeout: 15000,
         env: { PATH: process.env.PATH },
       });
@@ -159,6 +171,26 @@ test("isolated page rejects changes and dispatches only verified section scrolls
             const view = await call("prepare", index);
             assert.deepEqual(await call("inspect", index), view);
             const approval = { token: view.pending.token, expiresAt: Date.now() + 10000 };
+            if (pause && index === 1) {
+              // The pending token outlives the planner. Its remaining queue must not.
+              child.kill("SIGKILL");
+              assert.equal((await closed)[1], "SIGKILL");
+              await cdp.detach();
+              cdp = await page.context().newCDPSession(page);
+              world = undefined;
+              cdp.on("Runtime.executionContextCreated", ({ context }) => {
+                if (context.name === "navigation-test" && context.auxData?.type === "isolated")
+                  world = context.id;
+              });
+              await cdp.send("Runtime.enable");
+              assert.ok(world);
+              assert.deepEqual(await call("inspect", index), view);
+              assert.equal(await call("press", index, approval), true);
+              assert.equal(await call("press", index, approval), null);
+              assert.equal(await call("press", index + 1, approval), null);
+              assert.equal(await page.evaluate(() => window.clicks), 0);
+              return;
+            }
             assert.equal(await call("press", index, approval), true);
             marks.push(performance.now() - boot);
             assert.equal(await call("press", index, approval), null);
@@ -171,12 +203,14 @@ test("isolated page rejects changes and dispatches only verified section scrolls
         child.kill();
       }
     }
+    assert.equal(pause, false);
     assert.equal(marks.length, 3);
     const actionMs = marks.map((mark, i) => Math.round(mark - (marks[i - 1] ?? 0)));
     t.diagnostic(
       JSON.stringify({ mode, firstMs: actionMs[0], actionMs, totalMs: Math.round(marks.at(-1)) }),
     );
   }
+  await trial("continuous", true);
   for (const mode of ["step", "continuous", "continuous", "step", "step", "continuous"])
     await trial(mode);
 });

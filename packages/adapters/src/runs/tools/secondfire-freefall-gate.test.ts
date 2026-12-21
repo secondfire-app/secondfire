@@ -31,12 +31,13 @@ import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
 import { gateToolCall } from "./freefall/approval.js";
+import { navigationRoute } from "./freefall/navigation.js";
 import { pairedScreen, pairings } from "./freefall/personal.js";
 import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { navigationStep } from "./freefall/secondfire-engine.js";
 import { freefallSnapshot, readFreefallStatus } from "./freefall/status.js";
 import { resolveToolRequest } from "./run-tool-request.js";
-import { applyTool } from "./run-tools.js";
+import { applyTool, dispatchTool } from "./run-tools.js";
 import { pageBrowserTool } from "./run-tools-computer.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
 import { historyReadRecorder, seedFreefallReads } from "./secondfire-freefall-history.js";
@@ -1080,6 +1081,169 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.mocks.browserSnapshot).toHaveBeenCalledOnce();
   });
 
+  const sections = ["Alpha", "Beta", "Gamma"].map((label) => ({ id: label, label }));
+  const navigation = { continuous: true, path: "/review", sections };
+  const page = {
+    url: target.site + navigation.path,
+    title: "Hidden title",
+    tree: "Hidden data",
+    elements: sections.map(({ label }, i) => ({
+      ref: `e${i + 1}`,
+      role: "menuitem",
+      name: label,
+      topLevel: true,
+    })),
+  };
+
+  it("only exposes approved menu entries on the assigned document", async () => {
+    const h = managed();
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([{ ...target, navigation }]);
+    h.mocks.browserSnapshot.mockResolvedValue({
+      ...page,
+      elements: [
+        ...page.elements,
+        { ref: "e4", role: "menuitem", name: "Hidden section", topLevel: true },
+      ],
+    });
+    const view = await applyTool(h.ctx, "browser_snapshot", {}, "look");
+    expect(JSON.stringify(view)).not.toContain("Hidden");
+    expect(view).toMatchObject({
+      details: { elements: page.elements, tree: expect.stringContaining("Alpha") },
+    });
+    expect(h.ctx.state.freefallTopLevelRefs?.has("e4")).toBe(false);
+    for (const url of [
+      `${target.site}/other`,
+      `${page.url}?other`,
+      `${page.url}#other`,
+      "https://other.example.test/review",
+    ]) {
+      h.mocks.browserSnapshot.mockResolvedValue({ ...page, url });
+      const blocked = await applyTool(h.ctx, "browser_snapshot", {}, url);
+      expect(blocked).toHaveProperty("details.error");
+      expect(JSON.stringify(blocked)).not.toContain("Hidden");
+      expect(h.ctx.state.freefallTopLevelRefs?.size).toBe(0);
+    }
+    expect(h.actions).toEqual([]);
+  });
+
+  it("blocks connectors, sends, delegations and unknown tools before resolution, including shadowed browser tools", async () => {
+    const h = managed();
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([{ ...target, navigation }]);
+    for (const name of [
+      "send_email",
+      "message_agent",
+      "paid_request",
+      "update_bot",
+      "catalog_execute",
+      "custom_write",
+      "browser_snapshot",
+      "browser_act",
+    ]) {
+      if (name.startsWith("browser_") || name === "custom_write")
+        h.ctx.tools.connector.set(name, { route: { toolName: name } } as never);
+      expect(await applyTool(h.ctx, name, {}, name)).toHaveProperty(
+        "error",
+        expect.stringContaining("managed action"),
+      );
+    }
+    expect(h.effects.size).toBe(0);
+    expect(h.pausedMessages).toHaveLength(0);
+    expect(h.mocks.browserSnapshot).not.toHaveBeenCalled();
+    expect(h.ctx.computer.get).not.toHaveBeenCalled();
+  });
+
+  it.each(["allow", "deny", "expire", "change", "redirect"])(
+    "drops the tail when the second section pauses and handles %s",
+    async (change) => {
+      const h = managed();
+      h.freefallRules.add(rule);
+      process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([{ ...target, navigation }]);
+      h.mocks.browserSnapshot.mockResolvedValue(page);
+      const ctx = h.ctx;
+      ctx.deps.sandbox.pageBrowser = async (_computer, command) => {
+        if (command.command !== "freefall" || !command.navigation)
+          throw new Error("Unmanaged gesture");
+        const { index } = command.navigation;
+        if (index === undefined) return { ok: true, navigationFrames: sections.map(() => "image") };
+        h.actions.push(command);
+        if (command.permission === "preview")
+          return {
+            ok: true,
+            proposal: {
+              verdict: "allow",
+              record: sections[index]!.id,
+              fingerprint: "a".repeat(64),
+            },
+          };
+        h.freefallRules.delete(rule);
+        return { ok: true, completed: 1, verified: true };
+      };
+      await applyTool(ctx, "browser_snapshot", {}, "look");
+      const route = { actions: page.elements.map(({ ref }) => ({ kind: "click", ref })) };
+      const request = await resolveToolRequest(ctx, "browser_act", route, "route");
+      if ("error" in request) throw new Error("Missing browser request");
+      const send = vi.fn();
+      const close = vi.fn();
+      async function* lines() {
+        for (const index of [0, 1, 2]) {
+          yield JSON.stringify({ status: "capture" });
+          yield JSON.stringify({ status: "press", index });
+        }
+        yield JSON.stringify({ status: "finished" });
+      }
+      const paused = await navigationRoute(
+        ctx,
+        request,
+        (args, next) => dispatchTool(ctx, "browser_act", args, "route", undefined, next),
+        async () => () => ({ lines: lines(), send, close }),
+      );
+      expect(close).toHaveBeenCalledOnce();
+      expect(send.mock.calls.map(([packet]) => Object.keys(packet))).toEqual([
+        ["frames"],
+        ["verified"],
+        ["frames"],
+      ]);
+      expect(isApprovalPausedResult(paused)).toBe(true);
+      expect(h.actions.map((row) => [row.label, row.permission])).toEqual([
+        ["Alpha", "preview"],
+        ["Alpha", "grant"],
+        ["Beta", "preview"],
+      ]);
+      expect(h.pausedMessages).toHaveLength(1);
+      const effect = [...h.effects.values()].at(-1)!;
+      if (change === "expire")
+        (effect.request as { freefallEngine: { expiresAt: number } }).freefallEngine.expiresAt =
+          Date.now() - 1;
+      if (change === "redirect")
+        h.mocks.browserSnapshot.mockResolvedValue({ ...page, url: `${target.site}/other` });
+      if (change === "change")
+        process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+          { ...target, navigation: { ...navigation, sections: [sections[0]] } },
+        ]);
+      await h.events.answerRunInput({
+        messageId: h.pausedMessages[0]!.id,
+        answer: change === "deny" ? "deny" : "allow",
+      });
+      const resumed = await applyTool(
+        h.context(change === "deny" ? [] : [effect]),
+        "browser_act",
+        route,
+        "route",
+      );
+      if (change === "allow") {
+        expect(resumed).toMatchObject({ ok: true, verified: true, completed: 1 });
+        expect(h.actions.at(-1)).toMatchObject({
+          label: "Beta",
+          permission: "once",
+          navigation: h.actions[2]!.navigation,
+        });
+      } else expect(resumed).toHaveProperty("error");
+      expect(h.actions).toHaveLength(change === "allow" ? 4 : 3);
+      expect(h.pausedMessages).toHaveLength(1);
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    },
+  );
+
   it.each(["once", "grant"])("binds the navigation session to each %s effect", async (mode) => {
     const h = managed();
     if (mode === "grant") h.freefallRules.add(rule);
@@ -1088,7 +1252,7 @@ describe("Managed Freefall browser sessions", () => {
       { ...target, navigation: { continuous: true, sections: [section] } },
     ]);
     h.mocks.browserSnapshot.mockResolvedValue({
-      url: target.site,
+      url: `${target.site}/`,
       title: "Example",
       tree: "",
       elements: [{ ref: "e12", role: "link", name: "Alpha", topLevel: true }],
@@ -1220,6 +1384,18 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.prisma.vaultCredential.findFirst).not.toHaveBeenCalled();
     expect(h.actions).toEqual([]);
     expect(h.pausedMessages).toEqual([]);
+  });
+
+  it("cannot start or resume a saved login after switching to navigation", async () => {
+    const h = signIn();
+    expect(isApprovalPausedResult(await h.propose())).toBe(true);
+    h.load.mockClear();
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([{ ...target, navigation }]);
+    expect(await h.respond()).toHaveProperty("error");
+    expect(await h.propose()).toHaveProperty("error");
+    expect(h.actions).toHaveLength(1);
+    expect(h.load).not.toHaveBeenCalled();
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
   });
 
   it.each(["ask", "allow", "temporary", "already open"])(

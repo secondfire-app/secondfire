@@ -1,0 +1,38 @@
+import type { Actor } from "@rakazo/contracts";
+import { runAsTenant } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
+import { isStopMessage } from "../runs/lifecycle/thread-stop.js";
+
+export type StopVoiceWork = (actor: Actor, botId: string) => Promise<void>;
+
+/** Only an explicit end or the caller's own Stop can cancel computer work. */
+export class VoiceStop {
+  failure?: Promise<string | undefined>;
+
+  constructor(
+    private readonly cancel: () => Promise<void>,
+    private readonly close: () => void,
+  ) {}
+
+  // Checked inside the send transaction under the same thread lock as Stop.
+  claim = async () => !this.failure;
+
+  take(words?: string) {
+    if (words !== undefined && !isStopMessage({ text: words })) return false;
+    if (!this.failure) {
+      this.failure = this.cancel().then(
+        () => undefined,
+        () => {
+          getLogger().warn("Could not confirm live voice Stop");
+          return "Could not confirm Stop. Check the chat and press Stop again.";
+        },
+      );
+      this.close();
+    }
+    return true;
+  }
+}
+
+export function voiceStop(stop: StopVoiceWork, actor: Actor, botId: string, close: () => void) {
+  return new VoiceStop(() => runAsTenant(actor, () => stop(actor, botId)), close);
+}
