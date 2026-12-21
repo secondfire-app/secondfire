@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const script = await readFile(
@@ -14,13 +18,22 @@ const fixture = `<!doctype html><title>Login</title>
 <label>Password <input name="password" type="password" required></label>
 <button type="submit">Accedi</button>
 </form>`;
-const values = { username: "test@example.test", password: "example-only-value" };
+const values = { username: "test@example.test", password: "example only +&=%!è" };
 
 test("only the approved native login posts, with no fields left for a later snapshot", async (t) => {
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const page = await browser.newPage();
+  const profile = await mkdtemp(join(tmpdir(), "freefall-login-"));
+  const browser = await chromium.launchPersistentContext(profile, {
+    args: ["--remote-debugging-port=0"],
+  });
+  t.after(async () => {
+    await browser.close();
+    await rm(profile, { recursive: true, force: true });
+  });
+  const [port] = (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n");
+  const page = browser.pages()[0];
+  const unexpected = [];
   const posts = [];
+  let redirect = false;
   await page.route("**/*", (route) => {
     const request = route.request();
     if (request.method() === "POST") {
@@ -28,8 +41,10 @@ test("only the approved native login posts, with no fields left for a later snap
         url: request.url(),
         body: Object.fromEntries(new URLSearchParams(request.postData())),
       });
+      if (redirect) return route.fulfill({ status: 307, headers: { location: "/other" } });
       return route.fulfill({ status: 204 });
     }
+    if (request.url() !== `${site}/`) unexpected.push(request.method());
     return route.fulfill({ contentType: "text/html", body: fixture });
   });
 
@@ -50,6 +65,19 @@ test("only the approved native login posts, with no fields left for a later snap
         box: await target.boundingBox(),
         ...extra,
       };
+      if (step === "submit" && operation === "execute" && extra.network) {
+        const { targetInfo } = await cdp.send("Target.getTargetInfo");
+        const helper = fileURLToPath(new URL("./secondfire-login.py", import.meta.url));
+        return await new Promise((resolve, reject) => {
+          const child = execFile(
+            "python3",
+            ["-B", helper, port, targetInfo.targetId],
+            { timeout: 15000 },
+            (error, stdout) => (error ? reject(error) : resolve(stdout.trim() === "true")),
+          );
+          child.stdin.end(JSON.stringify(spec));
+        });
+      }
       const result = await cdp.send("Runtime.callFunctionOn", {
         executionContextId,
         functionDeclaration: script,
@@ -72,7 +100,7 @@ test("only the approved native login posts, with no fields left for a later snap
       expiresAt: Date.now() + 600_000,
       ...(step === "submit" && { values }),
     };
-    assert.equal(await call(step, "execute", args), true);
+    assert.equal(await call(step, "execute", { ...args, network: true }), true);
     assert.equal(
       await page.locator("input").evaluateAll((fields) => fields.every((field) => !field.value)),
       true,
@@ -166,5 +194,52 @@ test("only the approved native login posts, with no fields left for a later snap
     await call("submit", "execute", { token, values, expiresAt: Date.now() + 600_000 }),
     false,
   );
+  assert.equal(await page.locator("meta[http-equiv=Content-Security-Policy]").count(), 0);
+  await page.goto(site);
+  await approve("username");
+  await approve("password");
+  const preview = await call("submit", "prepare");
+  assert.equal(preview.path, "/session");
+  await page.evaluate(() => {
+    window.addEventListener(
+      "click",
+      (event) => {
+        event.preventDefault();
+        const form = document.forms[0];
+        form.method = "get";
+        form.submit();
+      },
+      true,
+    );
+  });
+  assert.equal(
+    await call("submit", "execute", {
+      token: preview.token,
+      values,
+      expiresAt: Date.now() + 600_000,
+      network: true,
+    }),
+    false,
+  );
+  assert.deepEqual(unexpected, []);
   assert.equal(posts.length, 1);
+
+  await page.goto(site);
+  await approve("username");
+  await approve("password");
+  const final = await call("submit", "prepare");
+  redirect = true;
+  assert.equal(
+    await call("submit", "execute", {
+      token: final.token,
+      values,
+      expiresAt: Date.now() + 600_000,
+      network: true,
+    }),
+    false,
+  );
+  assert.deepEqual(
+    posts.map((post) => post.url),
+    [`${site}/session`, `${site}/session`],
+  );
 });

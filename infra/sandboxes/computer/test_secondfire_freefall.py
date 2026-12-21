@@ -32,7 +32,7 @@ class FreefallTest(unittest.TestCase):
                 events.append("submitted")
                 return True
             self.assertNotIn("values", spec)
-            return dict(token="test", age=0)
+            return dict(token="test", age=0, path="/session")
 
         button = SimpleNamespace(frame=None, name="Sign in", role="button")
         page = SimpleNamespace(control=lambda *a, **k: button, ab=SimpleNamespace(batch=batch),
@@ -43,6 +43,10 @@ class FreefallTest(unittest.TestCase):
         args.update(permission="once", proposal=dict(**preview["proposal"], expiresAt=4102444800000))
         args["login"]["values"] = values
         fail = True
+        self.assertEqual(args["proposal"]["path"], "/session")
+        with self.assertRaises(ValueError):
+            login_step(page, {**args, "proposal": dict(args["proposal"], path="/other")},
+                       ["tab"], lambda age: None, on_page)
         with self.assertRaises(RuntimeError):
             login_step(page, args, ["tab"], lambda age: None, on_page)
         self.assertEqual(events, [])

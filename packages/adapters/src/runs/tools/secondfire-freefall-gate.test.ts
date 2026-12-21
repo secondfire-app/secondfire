@@ -17,7 +17,7 @@ import {
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
-import { APPROVAL_EXPIRED_RESULT } from "@rakazo/db";
+import { APPROVAL_EXPIRED_RESULT, installAuditEventStore } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createApprovedEffectReplayQueue,
@@ -1062,7 +1062,7 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.mocks.browserSnapshot).toHaveBeenCalledOnce();
   });
 
-  function signIn() {
+  function signIn(outcome: "verified" | "uncertain" | "lost" = "verified") {
     const h = managed("confirm");
     h.freefallRules.add(rule);
     const row = {
@@ -1110,9 +1110,14 @@ describe("Managed Freefall browser sessions", () => {
             proposal: {
               verdict: "confirm",
               record: command.login.step,
+              ...(command.login.step === "submit" && { path: "/session" }),
               fingerprint: "a".repeat(64),
             },
           };
+        if (command.login.step === "submit") {
+          if (outcome === "lost") throw new Error("Connection lost");
+          if (outcome === "uncertain") return { ok: false, uncertain: true };
+        }
         return {
           ok: true,
           completed: 1,
@@ -1156,6 +1161,7 @@ describe("Managed Freefall browser sessions", () => {
           detail: expect.stringContaining("Test account"),
         });
         if (block?.kind !== "ask") throw new Error("Missing card");
+        expect(block.detail?.split("\n")[1]).toBe(target.site + (index === 2 ? "/session" : ""));
         expect(block.temporaryTarget).toBeUndefined();
         expect(block.engineExpiresAt).toBeGreaterThanOrEqual(before + 600_000);
         expect(block.engineExpiresAt).toBeLessThanOrEqual(Date.now() + 600_000);
@@ -1197,6 +1203,49 @@ describe("Managed Freefall browser sessions", () => {
       expect(h.mocks.sandboxObserve).not.toHaveBeenCalled();
     },
   );
+
+  it.each(["uncertain", "lost"] as const)("records the login on %s dispatch", async (outcome) => {
+    const h = signIn(outcome);
+    const uses: unknown[] = [];
+    const createMany = async ({ data }: { data: { action: string }[] }) => {
+      uses.push(...data.filter((row) => row.action === "credential.used"));
+    };
+    installAuditEventStore({
+      auditEvent: { createMany },
+      space: { findUnique: async () => ({ organizationId: "org", name: "Test" }) },
+      member: { findUnique: async () => ({ role: "member" }) },
+    } as never);
+    try {
+      for (const index of [0, 1]) {
+        await h.propose(index);
+        await h.respond(index);
+        expect(uses).toEqual([]);
+      }
+      await h.propose(2);
+      expect(await h.respond(2)).toMatchObject({ uncertain: true });
+      expect(uses).toEqual([expect.objectContaining({ targetId: h.row.id })]);
+      expect(JSON.stringify(uses)).not.toContain(h.values.password);
+    } finally {
+      installAuditEventStore(undefined);
+    }
+  });
+
+  it("requires an explicit vault assignment in this space", async () => {
+    const h = signIn();
+    const { userId, spaceId, botId } = target;
+    h.prisma.vaultCredential.findFirst.mockResolvedValue(null);
+    await h.propose(0);
+    expect(h.prisma.vaultCredential.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          limits: { some: { userId, spaceId } },
+          bots: { some: { userId, spaceId, botId } },
+        }),
+      }),
+    );
+    expect(h.actions).toEqual([]);
+    expect(h.load).not.toHaveBeenCalled();
+  });
 
   it.each(["deny", "expire", "revoke", "replace"])(
     "sends no input after %s at the last confirmation",

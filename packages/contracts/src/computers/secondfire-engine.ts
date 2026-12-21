@@ -26,6 +26,11 @@ export const FreefallTargetSchema = z.strictObject({
 });
 
 export const FreefallProposalSchema = z.strictObject({
+  path: z
+    .string()
+    .max(256)
+    .regex(/^\/(?!\/)[A-Za-z0-9._~/-]*$/)
+    .optional(),
   record: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{0,47}$/),
   fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
   verdict: z.enum(["allow", "confirm"]),
@@ -53,10 +58,11 @@ export const FreefallPlanSchema = FreefallTargetSchema.extend({
   binding: z.string().regex(/^[0-9a-f]{64}$/),
 }).refine(
   (plan) =>
-    !plan.login ||
-    (plan.verdict === "confirm" &&
-      plan.record === plan.login.step &&
-      plan.site.startsWith("https://")),
+    (plan.path !== undefined) === (plan.login?.step === "submit") &&
+    (!plan.login ||
+      (plan.verdict === "confirm" &&
+        plan.record === plan.login.step &&
+        plan.site.startsWith("https://"))),
 );
 export type FreefallPlan = z.infer<typeof FreefallPlanSchema>;
 
@@ -70,7 +76,11 @@ export function freefallPlanDetail(plan: FreefallPlan) {
   // Each validated field is single-line. Store the values independently of UI language.
   // Older clients interpret every four-line detail as a document opening.
   if (plan.login)
-    return [`${plan.company} (${plan.login.title})`, plan.site, plan.label].join("\n");
+    return [
+      `${plan.company} (${plan.login.title})`,
+      plan.site + (plan.path ?? ""),
+      plan.label,
+    ].join("\n");
   return [plan.company, plan.record, plan.site, plan.label].join("\n");
 }
 
@@ -110,6 +120,10 @@ export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
   permission: z.enum(["preview", "once", "grant"]),
   proposal: FreefallProposalSchema.extend({ expiresAt: z.number().int().positive() }).optional(),
 })
+  .refine(
+    ({ login, proposal }) =>
+      !proposal || (proposal.path !== undefined) === (login?.step === "submit"),
+  )
   .refine(
     ({ login, site, permission, proposal }) =>
       !login ||

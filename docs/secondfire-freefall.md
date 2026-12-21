@@ -46,16 +46,16 @@ Il controllo dei gesti non governa le API esterne. Nella prova isolata, disabili
 
 ## Accesso salvato sul computer del bot
 
-Usare un sito HTTPS di prova assegnato al bot, con un solo modulo HTML visibile nella pagina principale. Il modulo deve avere un campo di testo o email, un campo `type=password` e un pulsante di invio. Entrambi i campi devono essere vuoti, con nome ed etichetta. L’invio deve usare POST sulla stessa origine. Un’altra porta, un sottodominio, una cornice, un campo sostituito o un cambio di scheda fermano l’operazione. I moduli con invio automatico, i flussi su più pagine e il secondo fattore richiedono intervento manuale.
+Usare un sito HTTPS di prova assegnato al bot, con un solo modulo HTML visibile nella pagina principale. Il modulo deve avere un campo di testo o email, un campo `type=password` e un pulsante di invio. Entrambi i campi devono essere vuoti, con nome ed etichetta. L’invio deve usare POST sulla stessa origine, con codifica standard del modulo e un percorso semplice senza parametri o frammenti. Un’altra porta, un sottodominio, una cornice, un campo sostituito o un cambio di scheda fermano l’operazione. I moduli con invio automatico, i flussi su più pagine e il secondo fattore richiedono intervento manuale.
 
-1. Nel deposito dell’utente salvare un accesso di prova per l’origine principale esatta. Abilitarlo per il bot. Usare un nome utente inventato come `test@example.test` e una password di prova. Mai scrivere la password in chat.
+1. Nel deposito dell’utente salvare un accesso di prova per l’origine principale esatta. Selezionare esplicitamente il bot nello spazio. Una voce disponibile a tutti i bot non basta. Usare un nome utente inventato come `test@example.test` e una password di prova. Mai scrivere la password in chat.
 2. Dalla chat privata chiedere l’accesso indicando la voce salvata. Il bot usa una richiesta `browser_act` per volta, con `fill_secret` per `username`, poi `password`, poi `click` sul pulsante di accesso. Prima di ogni richiesta legge la pagina con `browser_snapshot`.
-3. Controllare azienda, voce, sito e campo nelle prime due conferme. I campi restano vuoti. Solo la terza conferma autorizza la compilazione e il clic insieme. Ogni richiesta scade dopo dieci minuti. Stop lascia vuoto il modulo. Non sono disponibili permessi permanenti o temporanei.
+3. Controllare azienda, voce, sito e campo nelle prime due conferme. I campi restano vuoti. La terza conferma mostra anche il percorso di destinazione e autorizza la compilazione e il clic insieme. Ogni richiesta scade dopo dieci minuti. Stop lascia vuoto il modulo. Non sono disponibili permessi permanenti o temporanei.
 4. Verificare l’esito sul sito. La conferma del clic non dimostra che il sito abbia accettato l’accesso. Se l’esito è incerto, non ripetere l’invio.
 
-Il servizio rilegge la stessa voce salvata e la sua versione. Un accesso temporaneo omonimo non la sostituisce. Il browser del bot compila e svuota i campi prima di ridisegnare la pagina. Il bot assegnato usa letture testuali filtrate e non può catturare o allegare immagini dello schermo. Il sito autorizzato riceve le credenziali e deve essere fidato.
+Il servizio rilegge la stessa voce salvata e la sua versione. Un accesso temporaneo omonimo non la sostituisce. Il browser del bot verifica i valori nei campi e li sostituisce con segnaposto casuali prima del clic. Ripristina i valori solo nella richiesta POST verificata. I campi si svuotano prima del ridisegno. Il registro conserva l’uso anche se manca la risposta. Il bot assegnato usa letture testuali filtrate e non può catturare o allegare immagini dello schermo. Il sito autorizzato riceve le credenziali e deve essere fidato.
 
-Per la prova senza rete, con Chromium di Playwright già disponibile, eseguire `node --test packages/testkit/secondfire-login.mjs`. La prova intercetta tutte le richieste, controlla il singolo invio e simula modifiche del modulo tra proposta e conferma.
+Per la prova senza rete, con Python 3 e Chromium di Playwright già disponibili, eseguire `node --test packages/testkit/secondfire-login.mjs`. La prova intercetta tutte le richieste, controlla il singolo invio e simula modifiche del modulo tra proposta e conferma.
 
 ## Computer personale
 

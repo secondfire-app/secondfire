@@ -65,7 +65,7 @@ export async function verifyEngineRoute(
   const submission = {
     ...confirmed,
     login,
-    proposal: { ...confirmed.proposal, record: "submit" },
+    proposal: { ...confirmed.proposal, record: "submit", path: "/session" },
   };
   expect((await send({ ...request, login }, "run:2")).status).toBe(400);
   expect((await send({ ...submission, permission: "grant" }, "run:2")).status).toBe(400);

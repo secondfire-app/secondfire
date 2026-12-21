@@ -32,6 +32,8 @@ function _loginTarget(operation, spec) {
   const nativePost = () =>
     action.protocol === "https:" &&
     action.origin === site &&
+    action.href === site + action.pathname &&
+    form.enctype === "application/x-www-form-urlencoded" &&
     !action.username &&
     !action.password &&
     new URL(form.getAttribute("action") || location.href, document.baseURI).href === action.href &&
@@ -152,7 +154,11 @@ function _loginTarget(operation, spec) {
   }
   if (!state.token) return null;
   if (operation !== "execute")
-    return { token: state.token, age: Math.ceil(performance.now() - state.armed) };
+    return {
+      path: action.pathname,
+      token: state.token,
+      age: Math.ceil(performance.now() - state.armed),
+    };
   if (spec.token !== state.token || !(Date.now() < spec.expiresAt)) return null;
   state.token = null;
   if (step !== "submit") {
@@ -165,10 +171,20 @@ function _loginTarget(operation, spec) {
   // in one synchronous task, before paint or another snapshot can run.
   const values = spec.values;
   if (!values?.username || !values.password) return null;
-  const policy = document.createElement("meta");
-  policy.httpEquiv = "Content-Security-Policy";
-  policy.content = "form-action 'self'";
-  document.head.append(policy);
+  // Removing a CSP meta element does not undo its policy. The host gates
+  // the request instead, without changing the site's policy.
+  const markers = {
+    username: `${crypto.randomUUID()}@example.test`,
+    password: crypto.randomUUID(),
+  };
+  const expected = new URLSearchParams();
+  for (const node of controls) {
+    if (!node.name || node.matches(":disabled")) continue;
+    expected.append(
+      node.name,
+      node === username ? markers.username : node === password ? markers.password : node.value,
+    );
+  }
   const events = new AbortController();
   const options = { capture: true, signal: events.signal };
   let submitted = false;
@@ -206,8 +222,12 @@ function _loginTarget(operation, spec) {
       Date.now() >= spec.expiresAt
     )
       return null;
+    // A page listener can call form.submit() before our click handler. Never
+    // expose the real values to a listener, a queued GET or browser history.
+    username.value = markers.username;
+    password.value = markers.password;
     submit.click();
-    return submitted;
+    return submitted && { body: expected.toString(), markers };
   } finally {
     username.value = "";
     password.value = "";

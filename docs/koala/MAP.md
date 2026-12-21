@@ -47,7 +47,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. A shared computer shows a localized explanation instead of the pending action. Only a verified server result can report success. The private WebSocket and image never reach the phone.
 
-**Saved login.** On an assigned HTTPS site, three separate one-use cards authorize the username, password and sign-in button. The first two only reserve controls in the isolated top frame. The final claim rechecks the saved vault item, its version, the assignment, the screen and the same native POST form. Only then does the private command carry both values on stdin. The browser disconnects the request recorder before filling and checks the POST method and destination again during submission. Neither a grant nor a run-only login can replace the three decisions. Enrolled remote bots use redacted text snapshots instead of screen captures. No migration. Run `node --test packages/testkit/secondfire-login.mjs` with the workspace Playwright Chromium installed.
+**Saved login.** On an assigned HTTPS site, three separate one-use cards authorize the username, password and sign-in button. The first two only reserve controls in the isolated top frame. The final claim rechecks the saved vault item, its version, the assignment, the screen and the same native POST form. Only then does the private command carry both values on stdin. The item must explicitly include this bot in this space. The last card shows the destination path. The browser disconnects the request recorder, checks the real fields and clicks with one-use markers. CDP substitutes the values only into the matching paused POST. Audit dispatched uses even on lost replies. Neither a grant nor a run-only login can replace the three decisions. Enrolled remote bots use redacted text snapshots instead of screen captures. No migration. Run `node --test packages/testkit/secondfire-login.mjs` with Python 3 and the workspace Playwright Chromium installed. The first web CI shard in `.github/workflows/playwright.yml` runs it too, with `packages/testkit/secondfire-login.py` driving the same request gate as the host.
 
 **Local window.** The offline page names the company and document headings before the isolated panel fills them with the selected example. The main process checks both values again before accepting the result.
 
@@ -99,6 +99,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/db/src/computers/secondfire-freefall-access.ts`
 - `packages/db/src/threads/approval/secondfire-standing.ts`
 - `packages/testkit/secondfire-login.mjs`
+- `packages/testkit/secondfire-login.py`
 
 ## `command-lab` — Computer command preview
 

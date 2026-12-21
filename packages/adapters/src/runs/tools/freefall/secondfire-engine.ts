@@ -249,7 +249,7 @@ export async function prepareEngine(ctx: RunContext, request: ToolRequest) {
       response.error ||
       response.uncertain ||
       !proposed.success ||
-      containsSecret(proposed.data.record, ctx.secrets)
+      containsSecret([proposed.data.record, proposed.data.path], ctx.secrets)
     )
       return refused();
     const expiresAt =
@@ -327,16 +327,18 @@ export async function executeEngine(
     if (prior !== undefined) return prior;
   }
   let dispatched = false;
+  let recordUse: (() => Promise<void>) | undefined;
   try {
     if (!call.claimedEffect || scope !== (await binding(ctx, computer, target, login, effect.id)))
       return stopped();
     const execution = login && once ? await loginExecution(ctx, plan, login) : undefined;
     if (login && !execution) return stopped();
-    if (execution?.typed && scope !== (await binding(ctx, computer, target, login, effect.id)))
+    if (execution?.recordUse && scope !== (await binding(ctx, computer, target, login, effect.id)))
       return stopped();
     if (!once) proposal.expiresAt = Math.min(proposal.expiresAt, await grantDeadline());
     ctx.context.signal.throwIfAborted();
     if (Date.now() >= proposal.expiresAt) return stopped();
+    recordUse = execution?.recordUse;
     dispatched = true;
     const result = await ctx.deps.sandbox.pageBrowser(
       computer,
@@ -357,10 +359,7 @@ export async function executeEngine(
       result.error
     )
       return stopped(true);
-    if (execution) {
-      await execution.typed?.();
-      return { ok: true, completed: 1, verified: true };
-    }
+    if (execution) return { ok: true, completed: 1, verified: true };
     return { ok: true, completed: 1, verified: true, record: plan.record };
   } catch {
     return stopped(dispatched);
@@ -368,5 +367,6 @@ export async function executeEngine(
     ctx.state.pageUrlUncertain = true;
     ctx.state.freefallTopLevelRefs?.clear();
     ctx.state.pageElementLabels?.clear();
+    await recordUse?.();
   }
 }

@@ -36,9 +36,13 @@ export function loginFill(args: Record<string, unknown>) {
 async function savedLogin(ctx: RunContext, site: string, name: string, pinned?: FreefallLogin) {
   if (!site.startsWith("https://")) return;
   const { prisma } = ctx.deps;
+  // Freefall needs an explicit choice in this space, even for an account-wide item.
+  const { botId, spaceId, userId } = ctx.run;
   const row = await prisma.vaultCredential.findFirst({
     where: {
       ...(await usableVaultFields(prisma, ctx.run)),
+      limits: { some: { spaceId, userId } },
+      bots: { some: { spaceId, userId, botId } },
       name,
       origin: site,
       ...(pinned && { AND: { id: pinned.credentialId, updatedAt: new Date(pinned.savedAt) } }),
@@ -112,7 +116,7 @@ export async function loginExecution(ctx: RunContext, plan: FreefallPlan, login:
   if (!(await savedLogin(ctx, plan.site, login.name, login))) return;
   return {
     command: { ...command, values: { username, password } },
-    typed: () =>
+    recordUse: () =>
       recordVaultUse(
         ctx,
         "browser_act",
