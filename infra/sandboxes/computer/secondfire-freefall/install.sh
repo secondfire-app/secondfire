@@ -12,7 +12,7 @@ apt-get install -y --no-install-recommends at-spi2-core gir1.2-atspi-2.0 python3
 rm -rf /var/lib/apt/lists/*
 destination=/opt/secondfire-freefall
 python3 -I -B stage.py "$destination" "$target"
-cp bridge.py input_guard.py page_host.py navigation.js login.js target.js "$destination/"
+cp bridge.py continuous.py input_guard.py page_host.py navigation.js login.js target.js "$destination/"
 chmod -R a+rX "$destination"
 # The desktop installer names the helper before this step. Pin one root-owned
 # executable during the build so the supervisor needs no image-specific alias.
@@ -23,4 +23,4 @@ if [ "$#" -ne 1 ] || [ ! -f "$1" ] || [ ! -x "$1" ] || [ "$(stat -c %u "$1")" !=
 fi
 ln -s "$1" "$destination/page-browser"
 cd "$destination"
-python3 -I -S -B -c 'import sys; sys.path.insert(0,"."); import bridge, freefall.server; bridge.check_version()'
+python3 -I -S -B -c 'import sys; sys.path.insert(0,"."); import bridge, continuous, freefall.server; bridge.check_version()'

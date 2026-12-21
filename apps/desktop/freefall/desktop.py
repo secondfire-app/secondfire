@@ -38,7 +38,7 @@ WHEELS = {
     "darwin-x64": ("macosx_10_12_x86_64", "13e1f008a379b71f07a2f8caf62c0baac9d9039f4238e2e9192f7ddcfc0a1913"),
     "linux-arm64": ("manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64",
                     "b466eb0f74645883df52446d54474905e8515d75fdf0b313bf099dedc3237896"),
-    "linux-x64": ("manylinux_2_17_x86_64.manylinux2014_x86_64.musllinux_1_1_x86_64",
+    "linux-x64": ("manylinux_2_17_x86_64.manylinux2014_x86_64",
                   "a63d18a0aa38ee9f21a5406afbbaeb41303bcd954be9d6b7c1b95ac275e53958"),
     "win32-x64": ("win_amd64", "dcbc531a96762569bbfe9639b4f45f00aabff51f427540711f63e7c23f225fdf"),
     "win32-arm64": ("win_arm64", "76b48a93e5c9e38cf3b41dcb02f9170935dcb9cd2f99aa0dd44caaa2d8dc2b9d"),
