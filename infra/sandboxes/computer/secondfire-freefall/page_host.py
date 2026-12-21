@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.parse import quote_plus, urlsplit
+from urllib.parse import quote_plus, unquote, unquote_plus, urlsplit
 
 import page_secrets
 
@@ -57,14 +57,17 @@ def check_control(page, ref, label):
     require(box and page.purchases().click(box, False) is None)
 
 
-def check_accessibility(client, session, box, label):
-    point = dict(x=box["x"] + box["width"] // 2, y=box["y"] + box["height"] // 2)
+def check_accessibility(client, session, box, label=None):
+    point = dict(x=int(box["x"] + box["width"] / 2), y=int(box["y"] + box["height"] / 2))
     hit = client.call("DOM.getNodeForLocation", point, session_id=session)
     node = hit["backendNodeId"]
     tree = client.call("Accessibility.getPartialAXTree", {"backendNodeId": node}, session_id=session)
-    buttons = [entry for entry in tree["nodes"] if entry.get("role", {}).get("value") == "button"]
-    require(len(buttons) == 1 and not buttons[0]["ignored"] and buttons[0]["name"]["value"] == label)
-    return buttons[0]["backendDOMNodeId"]
+    role = "textbox" if label is None else "button"
+    matches = [entry for entry in tree["nodes"] if entry.get("role", {}).get("value") == role]
+    require(len(matches) == 1 and not matches[0]["ignored"])
+    name = matches[0]["name"]["value"]
+    require(name and (label is None or name == label))
+    return matches[0]["backendDOMNodeId"]
 
 
 class LoginClient(page_secrets.CdpClient):
@@ -73,9 +76,50 @@ class LoginClient(page_secrets.CdpClient):
     def __init__(self, port):
         super().__init__(page_secrets.discover_ws_url(port))
         self.paused = []
+        self.opening = None
         self.connect()
 
+    def open_login(self, entry):
+        target = self.call("Target.createTarget", {"url": "about:blank"})["targetId"]
+        session = page_secrets.attach(self, target)
+        self.opening = (session, entry)
+        self.loaded = False
+        self.call("Network.setBypassServiceWorker", {"bypass": True}, session_id=session)
+        self.call("Fetch.enable", {"patterns": [{"resourceType": "Document"}]}, session_id=session)
+        try:
+            nav = self.call("Page.navigate", {"url": entry}, session_id=session)
+            if nav.get("errorText") or not nav.get("loaderId"):
+                raise LoginChanged()
+            deadline = time.monotonic() + 7
+            while not self.loaded:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Login page unavailable")
+                self._sock.settimeout(remaining)
+                self._handle_event(json.loads(self._read_frame()))
+            frame = page_secrets.main_frame(self, session)
+            if frame["url"] != entry or frame["loaderId"] != nav["loaderId"]:
+                raise LoginChanged()
+            self.context_id = page_secrets.world_in(self, session, frame["id"])
+            return target, session, frame
+        finally:
+            self.opening = None
+            self.call("Fetch.disable", session_id=session)
+
     def _handle_event(self, message):
+        if self.opening and message.get("sessionId") == self.opening[0]:
+            session, entry = self.opening
+            if message.get("method") == "Page.loadEventFired":
+                self.loaded = True
+            if message.get("method") == "Fetch.requestPaused":
+                params = message["params"]
+                request = params["request"]
+                if entry and request["method"] == "GET" and request["url"] == entry:
+                    self.opening = (session, None)
+                    self.call("Fetch.continueRequest", {"requestId": params["requestId"]}, session_id=session)
+                else:
+                    self.block(session, params["requestId"])
+                return
         if message.get("method") == "Fetch.requestPaused":
             self.paused.append(message)
         else:
@@ -85,7 +129,8 @@ class LoginClient(page_secrets.CdpClient):
         deadline = time.monotonic() + timeout
         while not self.paused:
             remaining = deadline - time.monotonic()
-            require(remaining > 0)
+            if remaining <= 0:
+                raise TimeoutError("Login request unavailable")
             self._sock.settimeout(remaining)
             self._handle_event(json.loads(self._read_frame()))
         event = self.paused.pop(0)
@@ -96,7 +141,10 @@ class LoginClient(page_secrets.CdpClient):
         self.call("Network.setBypassServiceWorker", {"bypass": True}, session_id=session)
         self.call("Fetch.enable", {}, session_id=session)
         try:
-            return self._post(session, frame, destination, values, expires, check_input, click())
+            result = click()
+            if result is None:
+                raise LoginChanged()
+            return self._post(session, frame, destination, values, expires, check_input, result)
         except TimeoutError:
             # Do not let a pending navigation resume when the CDP connection closes.
             self.call("Page.stopLoading", session_id=session)
@@ -134,52 +182,166 @@ class LoginClient(page_secrets.CdpClient):
         self.call("Fetch.continueRequest", dict(requestId=request_id, interceptResponse=True,
                                                postData=base64.b64encode(body.encode()).decode()),
                   session_id=session)
-        # Reject redirects that would replay the POST body to another URL.
+        # Chromium converts a POST into a bodyless GET for these three statuses.
+        # Never release a redirect that can replay the POST body.
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
             response = self.next_request(session, deadline - time.monotonic())
-            if (response["requestId"] == request_id and "responseStatusCode" in response
-                    and response["responseStatusCode"] not in (307, 308)):
+            status = response.get("responseStatusCode")
+            if (response["requestId"] == request_id and status is not None
+                    and (not 300 <= status < 400 or status in (301, 302, 303))):
                 self.call("Fetch.continueRequest", dict(requestId=request_id), session_id=session)
+                if status in (301, 302, 303):
+                    follow = self.next_request(session, deadline - time.monotonic())
+                    get = follow["request"]
+                    try:
+                        require(follow.get("redirectedRequestId") == request_id and follow["frameId"] == frame)
+                        require(follow["resourceType"] == "Document" and get["method"] == "GET")
+                        require(not get.get("hasPostData") and not get.get("postData"))
+                        url = urlsplit(get["url"])
+                        require(url.scheme == "https" and url.username is None and url.password is None)
+                        path, query = unquote(url.path), unquote_plus(url.query)
+                        require(not any(value in path or value in query for value in values.values()))
+                    except Exception:
+                        self.block(session, follow["requestId"])
+                        raise
+                    self.call("Fetch.continueRequest", {"requestId": follow["requestId"]}, session_id=session)
                 return True
             self.block(session, response["requestId"])
             require(response["requestId"] != request_id)
         raise TimeoutError("Login response unavailable")
 
 
-def login_step(page, args, identity, check_input, on_page):
+class LoginChanged(Exception):
+    """Only before the host has attempted any input."""
+
+
+def public_form(client, entry, site):
+    # Let Chromium apply its own user agent and proxy configuration. A fresh
+    # context has no session cookies, service workers or stored HTTP auth.
+    context = client.call("Target.createBrowserContext", {"disposeOnDetach": True})["browserContextId"]
+    try:
+        target = client.call("Target.createTarget", {
+            "url": "about:blank", "browserContextId": context, "background": True,
+        })["targetId"]
+        session = page_secrets.attach(client, target)
+        client.call("Fetch.enable", {"patterns": [{"requestStage": "Response"}]}, session_id=session)
+        page_secrets.call_with(client, session, client.context_id,
+                               "function(url) { location.assign(url); return true; }", entry)
+        # Read the first response while paused, before committing any page,
+        # following a redirect, fetching subresources or running site scripts.
+        event = client.next_request(session, 5)
+        require(event["request"]["url"] == entry and event["request"]["method"] == "GET"
+                and event["resourceType"] == "Document" and event.get("responseStatusCode") == 200)
+        headers = {h["name"].lower(): h["value"] for h in event["responseHeaders"]}
+        require(headers.get("content-type", "").split(";")[0].strip().lower() == "text/html")
+        stream = client.call("Fetch.takeResponseBodyAsStream", {"requestId": event["requestId"]},
+                             session_id=session)["stream"]
+        data = bytearray()
+        while True:
+            chunk = client.call("IO.read", {"handle": stream, "size": 65536}, session_id=session)
+            data.extend(base64.b64decode(chunk["data"]) if chunk.get("base64Encoded")
+                        else chunk["data"].encode())
+            require(len(data) <= 512 * 1024)
+            if chunk["eof"]:
+                break
+        # A renderer with a pending navigation can defer Runtime calls. Use
+        # a separate empty document, still inside this disposable context.
+        blank = client.call("Target.createTarget", {
+            "url": "about:blank", "browserContextId": context, "background": True,
+        })["targetId"]
+        session = page_secrets.attach(client, blank)
+        spec = dict(site=site, entry=entry, html=data.decode("utf-8"))
+        return page_secrets.call_with(client, session, client.context_id, LOGIN_TARGET, "prepare", spec)
+    finally:
+        client.call("Target.disposeBrowserContext", {"browserContextId": context})
+
+
+def login_proposal(client, args, current, identity=None):
     login = args["login"]
-    step = login["step"]
-    approved = args.get("proposal")
-    require(args["site"].startswith("https://") and args["permission"] in ("preview", "once"))
-    require(step in ("username", "password", "submit"))
-    require(("values" in login) == bool(approved and step == "submit"))
-    ref = args["ref"]
-    node = page.control(ref, check_disabled=True)
-    require(not node.frame and node.name == args["label"])
-    require(node.role == ("button" if step == "submit" else "textbox"))
-    (box,) = page.ab.batch([["get", "box", f"@{ref}"]])
-    require(box and (step != "submit" or page.purchases().click(box, False) is None))
-    spec = dict(step=step, session=login["session"], box=box)
-    current = on_page("inspect" if approved else "prepare", **spec)
-    check_input(current["age"])
-    path = dict(path=current["path"]) if step == "submit" else {}
-    context = [identity, ref, args["label"], args["company"], spec, current["token"], path]
+    context = [client._ws_url, args["company"], login["session"], login["entry"], current["signature"]]
+    if identity:
+        context.extend([identity, current["token"], current["box"], current["inputs"]])
     fingerprint = hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest()
-    if not approved:
-        return dict(ok=True, proposal=dict(record=step, fingerprint=fingerprint, verdict="confirm", **path))
-    require(approved["fingerprint"] == fingerprint and approved["verdict"] == "confirm")
-    require(approved["record"] == step and approved["expiresAt"] > time.time() * 1000)
-    # The attached agent-browser daemon keeps POST bodies in its request log.
-    # Disconnect it before submitting via the independent isolated CDP session.
-    if step == "submit":
-        require(approved["path"] == current["path"])
-        page.ab.batch([["close"]], timeout=4)
-    check_input(0)
-    require(on_page("execute", **spec, token=current["token"], expiresAt=approved["expiresAt"],
-                    values=login.get("values")) is True)
-    check_input(0)
-    return dict(ok=True, completed=1, verified=True)
+    return dict(record="login", verdict="confirm", fingerprint=fingerprint,
+                opens=identity is None, path=current["path"], button=current["button"])
+
+
+def login_session(browser, port, args, check_input):
+    login = args["login"]
+    site, entry = args["site"], login["entry"]
+    approved = args.get("proposal")
+    require(site.startswith("https://") and args["permission"] in ("preview", "once"))
+    require((args["permission"] == "preview") == (approved is None))
+    address = urlsplit(entry)
+    require(f"https://{address.netloc}" == site and entry == site + address.path)
+    require(not address.username and not address.password and re.fullmatch(r"/(?!/)[A-Za-z0-9._~/-]*", address.path))
+    require(("values" in login) == bool(approved))
+    if approved:
+        require(approved["verdict"] == "confirm" and approved["record"] == "login")
+        require(approved["expiresAt"] > time.time() * 1000)
+    with contextlib.closing(LoginClient(port)) as client:
+        target, url = browser.front_tab(port)
+        opening = url != entry
+        if approved and approved["opens"] != opening:
+            raise LoginChanged()
+        if opening and not approved:
+            current = public_form(client, entry, site)
+            require(current)
+            check_input(0)
+            return dict(ok=True, proposal=login_proposal(client, args, current))
+        if opening:
+            # The server claim is single-use. Bind the anonymous form to this
+            # browser and run, never to the unrelated tab that was in front.
+            check_input(max(0, int(time.time() * 1000) - (approved["expiresAt"] - 600_000)))
+            target, session, frame = client.open_login(entry)
+        else:
+            session = page_secrets.attach(client, target)
+            frame = page_secrets.main_frame(client, session)
+        window = client.call("Browser.getWindowForTarget", {"targetId": target})["windowId"]
+
+        def on_page(operation, **extra):
+            current = page_secrets.main_frame(client, session)
+            if (browser.front_tab(port) != (target, entry) or current["url"] != entry
+                    or current["id"] != frame["id"] or current["loaderId"] != frame["loaderId"]
+                    or client.call("Browser.getWindowForTarget", {"targetId": target})["windowId"] != window
+                    or current["securityOrigin"] != site):
+                raise LoginChanged()
+            spec = dict(site=site, entry=entry, session=login["session"], **extra)
+            return page_secrets.call_with(client, session, client.context_id, LOGIN_TARGET, operation, spec)
+
+        current = on_page("inspect" if approved and not opening else "prepare")
+        if approved and not current:
+            raise LoginChanged()
+        require(current)
+        check_input(current["age"])
+        identity = None if opening else [target, window, frame["loaderId"]]
+        proposal = login_proposal(client, args, current, identity)
+        if approved and any(approved.get(key) != value for key, value in proposal.items()):
+            raise LoginChanged()
+        for field in current["inputs"]:
+            check_accessibility(client, session, field)
+        box = current["box"]
+        check_accessibility(client, session, box, current["button"])
+        with contextlib.closing(browser.Purchases(port, target)) as purchases:
+            require(purchases.click(box, False) is None)
+        if not approved:
+            return dict(ok=True, proposal=proposal)
+        # Disconnect the daemon that records POST bodies before the isolated click.
+        browser.AgentBrowser(port).batch([["close"]], timeout=4)
+        check_input(0)
+        verified = on_page("inspect")
+        if not verified or verified["token"] != current["token"]:
+            raise LoginChanged()
+
+        def click():
+            return on_page("execute", token=current["token"], expiresAt=approved["expiresAt"],
+                           values=login["values"])
+
+        require(client.submit(session, frame["id"], site + approved["path"], login["values"],
+                              approved["expiresAt"], check_input, click))
+        check_input(0)
+        return dict(ok=True, completed=1, verified=True)
 
 
 def navigation_step(page, args, identity, check_input, on_page, client, session):
@@ -229,6 +391,10 @@ def navigation_step(page, args, identity, check_input, on_page, client, session)
 def run_session(browser, port, args):
     from input_guard import input_guard
 
+    if "login" in args:
+        with input_guard() as check_input:
+            return login_session(browser, port, args, check_input)
+
     target, url = browser.front_tab(port)
     address = urlsplit(url)
     local = address.scheme == "http" and address.hostname == "localhost"
@@ -243,11 +409,10 @@ def run_session(browser, port, args):
         check_input = stack.enter_context(input_guard())
         page = browser.PageBrowser(port, target, browser.AgentBrowser(port))
         stack.callback(page.close)
-        login = "login" in args
         navigation = "navigation" in args
-        if not login and not navigation:
+        if not navigation:
             check_control(page, ref, label)
-        client = LoginClient(port) if login else page_secrets.connect(port)
+        client = page_secrets.connect(port)
         stack.callback(client.close)
         session = page_secrets.attach(client, target)
         frame = page_secrets.main_frame(client, session)
@@ -260,20 +425,12 @@ def run_session(browser, port, args):
             require((current["id"], current["loaderId"]) == (frame["id"], frame["loaderId"]))
             require(client.call("Browser.getWindowForTarget", {"targetId": target})["windowId"] == window)
             spec = dict(site=args["site"], company=args["company"], label=label, **extra)
-            def call():
-                return page_secrets.call_with(client, session, client.context_id,
-                                              NAVIGATION_TARGET if navigation else LOGIN_TARGET if login else RECORD_TARGET, operation, spec)
-
-            if login and operation == "execute" and spec["step"] == "submit":
-                return client.submit(session, frame["id"], args["site"] + approved["path"],
-                                     spec["values"], approved["expiresAt"], check_input, call)
-            return call()
+            return page_secrets.call_with(client, session, client.context_id,
+                                          NAVIGATION_TARGET if navigation else RECORD_TARGET, operation, spec)
 
         if navigation:
             return navigation_step(page, args, [target, url, window, frame["loaderId"]], check_input,
                                    on_page, client, session)
-        if login:
-            return login_step(page, args, [target, url, window, frame["loaderId"]], check_input, on_page)
 
         before = on_page("inspect" if approved else "prepare")
         # Chromium may reset the idle clock while capturing a frame. Check the
@@ -327,6 +484,8 @@ def run(browser, raw):
         args = json.loads(raw)
         preview = args["permission"] == "preview"
         result = run_session(browser, browser.cdp_port(), args)
+    except LoginChanged:
+        result = dict(ok=False, completed=0, uncertain=False, error="freefall_login_changed")
     except Exception:
         # Never suggest a raw click, disclose page contents or retry an interrupted action.
         result = dict(ok=False, stopped=True, uncertain=not preview, error="freefall_stopped")

@@ -91,31 +91,65 @@ export const freefallMessages = {
   button: (label: string) => t`Button “${ph({ label })}”`,
 };
 
-// The server signs off on the four data fields. Translate only the view, so
-// changing language never changes the stored card or the answer to its effect.
-export function freefallPreview<
-  T extends { text: string; detail?: string; engineExpiresAt?: number },
->(block: T): T {
+type Preview = { loginUsername?: string; text: string; detail?: string; engineExpiresAt?: number };
+
+export function loginSummary(block?: Preview) {
+  if (!block?.engineExpiresAt || !block.detail) return;
+  const opens = block.text === freefallLoginTitles.open;
+  if (!opens && block.text !== freefallLoginTitles.signIn) return;
+  const [destination, vault, placeholder, button, company, entry, extra] = block.detail.split("\n");
+  if (
+    !destination ||
+    !vault ||
+    !placeholder ||
+    !button ||
+    !company ||
+    opens !== Boolean(entry) ||
+    extra !== undefined
+  )
+    return;
+  const rows = [
+    ...(entry && entry !== destination
+      ? [[t({ message: "Open page", context: "computer command preview" }), entry] as const]
+      : []),
+    [t({ message: "Destination", context: "computer command preview" }), destination],
+    [t({ message: "Vault", context: "computer command preview" }), vault],
+    [
+      t({ message: "Username", context: "computer command preview" }),
+      block.loginUsername ?? "••••",
+    ],
+    [t({ message: "Button", context: "computer command preview" }), button],
+  ] as const;
+  return {
+    heading: t({ message: "Saved login", context: "computer command preview" }),
+    title: opens
+      ? t({ message: "Open the site and sign in?", context: "computer command preview" })
+      : t({ message: "Sign in to the site?", context: "computer command preview" }),
+    confirm: opens
+      ? t({ message: "Open and sign in", context: "computer command preview" })
+      : t({ message: "Sign in", context: "computer command preview" }),
+    rows,
+    company,
+    expiresAt: new Date(block.engineExpiresAt).toISOString(),
+    once: t({ message: "Once only · Expires in", context: "computer command preview" }),
+  };
+}
+
+export type LoginSummary = NonNullable<ReturnType<typeof loginSummary>>;
+
+// Localize the view only. Keep the approved wire data unchanged.
+export function freefallPreview<T extends Preview>(block: T): T {
   if (!block.engineExpiresAt || !block.detail) return block;
-  if (block.text === freefallLoginTitles.username)
+  const summary = loginSummary({ ...block, loginUsername: undefined });
+  if (summary)
     return {
       ...block,
-      text: t({ message: "Allow the saved username?", context: "computer command preview" }),
+      text: summary.title,
+      detail: [
+        summary.company,
+        ...summary.rows.map(([label, value]) => `${label} · ${value}`),
+      ].join("\n"),
     };
-  if (block.text === freefallLoginTitles.password)
-    return {
-      ...block,
-      text: t({ message: "Allow the saved password?", context: "computer command preview" }),
-    };
-  if (block.text === freefallLoginTitles.submit) {
-    const [account, site, button] = block.detail.split("\n");
-    if (!account || !site || !button) return block;
-    return {
-      ...block,
-      text: t({ message: "Fill both fields and sign in?", context: "computer command preview" }),
-      detail: [account, site, freefallMessages.button(button)].join("\n"),
-    };
-  }
   const [company, record, site, label, extra] = block.detail.split("\n");
   if (!company || !record || !site || !label || extra !== undefined) return block;
   return {
