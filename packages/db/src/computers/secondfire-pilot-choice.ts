@@ -49,7 +49,8 @@ export async function setPilot(db: PrismaClient, actor: Actor, botId: string, on
     // Turning off always works, so an owner can stop a bot even after the list changed.
     if (on && !enabledForBot({ spaceId: actor.spaceId, botId })) throw new PilotNotAdmittedError();
     await db.$transaction(async (tx) => {
-      await lockPilot(tx, { spaceId: actor.spaceId, botId }, "switch");
+      if (!(await lockPilot(tx, { spaceId: actor.spaceId, botId }, "switch")))
+        throw new IsolationError();
       if (on)
         await tx.$executeRaw`
           INSERT INTO secondfire_pilot_bots (space_id, bot_id, user_id)

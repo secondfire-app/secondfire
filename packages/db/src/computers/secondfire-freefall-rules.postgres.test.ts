@@ -11,6 +11,7 @@ import {
 } from "../bots/approval-settings.js";
 import { createDb } from "../database/client.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
+import { IsolationError } from "../database/scope.js";
 import { answerRunInput } from "../threads/thread-ask.js";
 import {
   isPrivateComputer,
@@ -1098,6 +1099,55 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     release.resolve();
     await answering;
     expect(await off).toMatchObject({ on: false });
+  });
+  it("finishes an answer, a Pilot switch and a bot removal arriving together", async () => {
+    const { answer, scope } = await proposal("allow");
+    const owner = { spaceId: space1, userId: userA };
+    await setPilot(db.prisma, owner, scope.botId, false);
+    const waiting = async () => {
+      const [row] = await db.prisma.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted
+      `;
+      return row!.n > 0;
+    };
+    const poll = (check: () => Promise<boolean>, waitingFor: string) =>
+      pollUntil(check, { intervalMs: 20, timeoutMs: 5_000, waitingFor });
+    const locked = deferred();
+    const release = deferred();
+    // Removing a bot locks its row first, then deletes its chat.
+    const removal = runAsSystem("remove the bot while others act on it", () =>
+      db.prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM bots WHERE id = ${scope.botId} FOR UPDATE`;
+          locked.resolve();
+          await release.promise;
+          await tx.$executeRaw`DELETE FROM bots WHERE id = ${scope.botId}`;
+        },
+        { timeout: 30_000 },
+      ),
+    );
+    await locked.promise;
+    const switching = setPilot(db.prisma, owner, scope.botId, true);
+    await poll(waiting, "the Pilot switch to wait for the bot");
+    let answered = false;
+    const reply = answer("ten_minutes").finally(() => {
+      answered = true;
+    });
+    await poll(async () => answered || (await waitingForPilot()), "the answer to settle or wait");
+    release.resolve();
+    const [replied, switched, removed] = await Promise.allSettled([reply, switching, removal]);
+    expect(removed.status).toBe("fulfilled");
+    expect(replied).toEqual({ status: "fulfilled", value: false });
+    expect(switched).toMatchObject({ status: "rejected", reason: expect.any(IsolationError) });
+    const saved = await runAsSystem(
+      "read permissions after the removal",
+      () =>
+        db.prisma.$queryRaw<{ n: number }[]>`
+        SELECT (SELECT count(*) FROM secondfire_freefall_allow_rules WHERE bot_id = ${scope.botId})::int
+          + (SELECT count(*) FROM secondfire_freefall_temporary WHERE bot_id = ${scope.botId})::int AS n
+      `,
+    );
+    expect(saved).toEqual([{ n: 0 }]);
   });
   it("ties each confirmation to one Pilot activation", async () => {
     const { scope, card } = await proposal("allow");

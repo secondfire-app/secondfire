@@ -66,8 +66,10 @@ export function forAnswer(
       // A card asked under an earlier Pilot activation grants nothing. The lock
       // keeps the activation until this answer commits.
       if (computer) {
-        await lockPilot(tx, owner, "answer");
-        if (!(await pilotConfirmationValid(tx, { ...owner, userId: run.userId }, effect)))
+        if (
+          !(await lockPilot(tx, owner, "answer")) ||
+          !(await pilotConfirmationValid(tx, { ...owner, userId: run.userId }, effect))
+        )
           return false;
       }
       if (answer === "always" && freefallOnceOnly(effect.kind)) return false;

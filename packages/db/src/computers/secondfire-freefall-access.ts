@@ -96,16 +96,30 @@ export async function pilotWatchAllowed(db: Reader, routine: Runner) {
 
 // Turning Pilot on or off waits for answers in progress, and an answer waits for a
 // switch in progress, so a permission is saved only under the activation it checked.
+// Every path takes the bot row before Pilot, and nobody waits for the bot row while
+// holding Pilot. An answer already holds its chat, which removing the bot waits for,
+// so it never waits for the bot row: during a removal it gets no lock and grants nothing.
 export async function lockPilot(
   tx: Pick<Prisma.TransactionClient, "$queryRaw">,
   bot: Pick<Owner, "spaceId" | "botId">,
   mode: "switch" | "answer",
 ) {
-  const key = `${bot.spaceId}/${bot.botId}`;
+  const { spaceId, botId } = bot;
+  const key = `${spaceId}/${botId}`;
+  const held =
+    mode === "switch"
+      ? await tx.$queryRaw<unknown[]>`
+          SELECT id FROM bots WHERE id = ${botId} AND "spaceId" = ${spaceId} FOR KEY SHARE
+        `
+      : await tx.$queryRaw<unknown[]>`
+          SELECT id FROM bots WHERE id = ${botId} AND "spaceId" = ${spaceId} FOR KEY SHARE SKIP LOCKED
+        `;
+  if (!held.length) return false;
   if (mode === "switch")
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('secondfire_pilot'), hashtext(${key}))::text`;
   else
     await tx.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtext('secondfire_pilot'), hashtext(${key}))::text`;
+  return true;
 }
 
 // Ties a confirmation card to the activation it was asked under.
