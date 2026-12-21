@@ -1,4 +1,5 @@
 import type { RemoteImagesPreference } from "@rakazo/core";
+// SECONDFIRE: data-levels
 import {
   installationRemoteImagesDefault,
   normalizeRemoteImagesPreference,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+// SECONDFIRE: data-levels
 import {
   installationRemoteImagesDefault,
   normalizeRemoteImagesPreference,

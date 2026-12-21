@@ -1,3 +1,4 @@
+// SECONDFIRE: data-levels
 import {
   installationRemoteImagesDefault,
   normalizeRemoteImagesPreference,
