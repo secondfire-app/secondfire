@@ -136,6 +136,43 @@ afterEach(async () => {
 });
 
 describe("Secondfire Freefall proposal UI on web", () => {
+  it("binds the login summary and its one answer to the same chat card", async () => {
+    i18n.loadAndActivate({ locale: "en", messages: {} });
+    const onAnswer = vi.fn(async () => {});
+    const detail =
+      "https://login.example.test/session\nTest account\ntest@example.test\nAccedi\nDemo\nhttps://login.example.test/login";
+    await act(async () =>
+      root.render(
+        <I18nProvider i18n={i18n}>
+          <AskCard
+            block={{
+              kind: "ask",
+              computerProposal: true,
+              approvalEffectId: "login",
+              text: "Open the site and sign in?",
+              detail,
+              engineExpiresAt: Date.now() + 600000,
+              status: "pending",
+              actions: [
+                { id: "allow", label: "Confirm" },
+                { id: "deny", label: "Stop" },
+              ],
+            }}
+            canAnswer
+            canDismiss={false}
+            onAnswer={onAnswer}
+            onDismiss={async () => undefined}
+          />
+        </I18nProvider>,
+      ),
+    );
+    for (const value of detail.split("\n")) expect(container.textContent).toContain(value);
+    const buttons = [...container.querySelectorAll("button")];
+    expect(buttons.map((b) => b.textContent)).toEqual(["Open and sign in", "Stop"]);
+    await act(async () => buttons[0]!.click());
+    expect(onAnswer.mock.calls).toEqual([["allow"]]);
+  });
+
   it("explains the required private setting without offering stale actions", async () => {
     i18n.loadAndActivate({ locale: "en", messages: {} });
     await act(async () =>

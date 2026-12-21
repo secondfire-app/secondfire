@@ -1,24 +1,39 @@
-// Runs only in the top frame's isolated world. Keep references, never field values,
-// across the three approvals. No input event can submit a half-approved login.
+// Only the isolated top frame keeps the token and references between preview and consent.
 function _loginTarget(operation, spec) {
-  const { site, session, step, box, label } = spec;
-  if (
-    window !== top ||
+  const { site, session, entry } = spec;
+  let state = globalThis.__secondfireLogin;
+  if (window !== top || !document.hasFocus() || document.visibilityState !== "visible") return null;
+  if (operation === "release") {
+    if (!state?.active || !state.opening || state.session !== session || state.entry !== entry)
+      return null;
+    state.cancel();
+    return { ...state.preview, age: Math.ceil(performance.now() - state.armed) };
+  }
+
+  // Template contents are inert. No login page scripts, resources or cookies
+  // participate in the anonymous preview, even on a different foreground site.
+  const opening = typeof spec.html === "string";
+  let root = document;
+  if (opening) {
+    if (operation !== "prepare") return null;
+    const template = document.createElement("template");
+    template.innerHTML = spec.html;
+    root = template.content;
+  } else if (
     !isSecureContext ||
-    location.protocol !== "https:" ||
     location.origin !== site ||
-    location.username ||
-    location.password ||
-    !document.hasFocus() ||
-    document.visibilityState !== "visible" ||
-    document.readyState !== "complete" ||
-    document.forms.length !== 1 ||
-    document.querySelector("iframe, frame, object, embed, base, dialog[open], [contenteditable]")
+    location.href !== entry ||
+    document.readyState !== "complete"
   )
     return null;
-
-  const form = document.forms[0];
-  const controls = [...document.querySelectorAll("input, button, select, textarea")];
+  const forms = root.querySelectorAll("form");
+  if (
+    forms.length !== 1 ||
+    root.querySelector("iframe, frame, object, embed, base, dialog[open], [contenteditable]")
+  )
+    return null;
+  const form = forms[0];
+  const controls = [...root.querySelectorAll("input, button, select, textarea")];
   const fields = controls.filter((node) => node.type !== "hidden");
   const username = fields.find(
     (node) => node instanceof HTMLInputElement && ["email", "text"].includes(node.type),
@@ -27,8 +42,8 @@ function _loginTarget(operation, spec) {
     (node) => node instanceof HTMLInputElement && node.type === "password",
   );
   const submit = fields.find((node) => node instanceof HTMLButtonElement && node.type === "submit");
-  const target = { username, password, submit }[step];
-  const action = new URL(form.getAttribute("action") || location.href, document.baseURI);
+  const action = URL.parse(form.getAttribute("action") || entry, entry);
+  if (!action) return null;
   const nativePost = () =>
     action.protocol === "https:" &&
     action.origin === site &&
@@ -36,7 +51,7 @@ function _loginTarget(operation, spec) {
     form.enctype === "application/x-www-form-urlencoded" &&
     !action.username &&
     !action.password &&
-    new URL(form.getAttribute("action") || location.href, document.baseURI).href === action.href &&
+    URL.parse(form.getAttribute("action") || entry, entry)?.href === action.href &&
     form.getAttribute("method")?.toLowerCase() === "post" &&
     ["", "_self"].includes(form.getAttribute("target") || "") &&
     !form.matches("[novalidate], [onsubmit], [onformdata], [oninput], [onchange]") &&
@@ -44,7 +59,6 @@ function _loginTarget(operation, spec) {
       "[formaction], [formmethod], [formtarget], [formnovalidate], [formenctype], [onclick]",
     );
   if (
-    !target ||
     !username ||
     !password ||
     !submit ||
@@ -66,10 +80,14 @@ function _loginTarget(operation, spec) {
 
   const boxes = [];
   for (const node of fields) {
-    const rect = node.getBoundingClientRect();
     if (
       node.matches(":disabled, [aria-disabled=true], [role]") ||
-      node.closest("[hidden], [inert], [aria-hidden=true]") ||
+      node.closest("[hidden], [inert], [aria-hidden=true]")
+    )
+      return null;
+    if (opening) continue;
+    const rect = node.getBoundingClientRect();
+    if (
       !node.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
       rect.left < 0 ||
       rect.top < 0 ||
@@ -82,16 +100,33 @@ function _loginTarget(operation, spec) {
       return null;
     boxes.push(rect.toJSON());
   }
-  if (
-    document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) !== target ||
-    (step === "submit" && submit.textContent.trim() !== label)
-  )
-    return null;
-
-  const layout = JSON.stringify([location.href, action.href, boxes, submit.textContent]);
-  let state = globalThis.__secondfireLogin;
-  if (operation === "prepare" && step === "username") {
-    if (state?.session === session) return null;
+  const button = submit.textContent.trim();
+  const labels = Array.from(root.querySelectorAll("label"), (label) => [
+    label.htmlFor,
+    label.textContent.trim(),
+  ]);
+  const signature = JSON.stringify([
+    entry,
+    action.href,
+    button,
+    labels,
+    controls.map((node) => [
+      node.tagName,
+      node.name,
+      node.type,
+      node.id,
+      node.autocomplete,
+      node.required,
+      node.getAttribute("placeholder"),
+      node.getAttribute("pattern"),
+      node.getAttribute("maxlength"),
+      node.getAttribute("aria-labelledby"),
+      node.getAttribute("aria-label"),
+      node.closest("label")?.textContent.trim(),
+    ]),
+  ]);
+  const layout = JSON.stringify([signature, boxes]);
+  if (operation === "prepare") {
     state?.cancel();
     const controller = new AbortController();
     const observer = new MutationObserver(() => state.cancel());
@@ -102,10 +137,18 @@ function _loginTarget(operation, spec) {
       password,
       submit,
       layout,
-      step,
+      entry,
+      opening,
       active: true,
       armed: performance.now(),
-      token: null,
+      preview: {
+        token: Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
+        path: action.pathname,
+        button,
+        signature,
+        box: boxes[fields.indexOf(submit)],
+        inputs: opening ? [] : [boxes[fields.indexOf(username)], boxes[fields.indexOf(password)]],
+      },
       cancel() {
         this.active = false;
         observer.disconnect();
@@ -133,11 +176,12 @@ function _loginTarget(operation, spec) {
       attributes: true,
       characterData: true,
     });
+    state.timer = setTimeout(() => state.cancel(), 600_000);
     globalThis.__secondfireLogin = state;
   }
   if (
     !state?.active ||
-    state.step !== step ||
+    state.opening !== opening ||
     state.session !== session ||
     state.form !== form ||
     state.username !== username ||
@@ -146,26 +190,9 @@ function _loginTarget(operation, spec) {
     state.layout !== layout
   )
     return null;
-  if (operation === "prepare") {
-    if (state.token) return null;
-    state.token = crypto.randomUUID();
-    clearTimeout(state.timer);
-    state.timer = setTimeout(() => state.cancel(), 600_000);
-  }
-  if (!state.token) return null;
   if (operation !== "execute")
-    return {
-      path: action.pathname,
-      token: state.token,
-      age: Math.ceil(performance.now() - state.armed),
-    };
-  if (spec.token !== state.token || !(Date.now() < spec.expiresAt)) return null;
-  state.token = null;
-  if (step !== "submit") {
-    state.step = step === "username" ? "password" : "submit";
-    return true;
-  }
-
+    return { ...state.preview, age: Math.ceil(performance.now() - state.armed) };
+  if (opening || spec.token !== state.preview.token || !(Date.now() < spec.expiresAt)) return null;
   state.cancel();
   // Native same-origin POST only. Keep the two setters, the click and cleanup
   // in one synchronous task, before paint or another snapshot can run.

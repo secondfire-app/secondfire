@@ -1062,7 +1062,10 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.mocks.browserSnapshot).toHaveBeenCalledOnce();
   });
 
-  function signIn(outcome: "verified" | "uncertain" | "lost" = "verified") {
+  function signIn(
+    outcome: "verified" | "uncertain" | "lost" | "changed" = "verified",
+    opens = true,
+  ) {
     const h = managed("confirm");
     h.freefallRules.add(rule);
     const row = {
@@ -1081,22 +1084,13 @@ describe("Managed Freefall browser sessions", () => {
     h.prisma.vaultCredential.findMany.mockResolvedValue([row]);
     const values = { username: "test@example.test", password: "example-only-value" };
     const load = vi.fn(async () => JSON.stringify(values));
-    const steps = [
-      { kind: "fill_secret", ref: "e10", secret: row.name, field: "username" },
-      { kind: "fill_secret", ref: "e11", secret: row.name, field: "password" },
-      { kind: "click", ref: "e12" },
-    ];
-    const page = {
-      url: target.site,
-      title: "Example",
-      tree: "",
-      elements: steps.map(({ ref }, i) => ({
-        ref,
-        name: ["User", "Password", "Accedi"][i]!,
-        role: i === 2 ? "button" : "textbox",
-        topLevel: true,
-      })),
+    const action = {
+      kind: "fill_secret",
+      secret: row.name,
+      field: "login",
+      site: `${target.site}/login`,
     };
+    const page = { url: target.site, title: "Example", tree: "", elements: [] };
     h.mocks.browserSnapshot.mockResolvedValue(page);
     const context = (effects: StoredEffect[] = []) => {
       const ctx = h.context(effects);
@@ -1109,15 +1103,17 @@ describe("Managed Freefall browser sessions", () => {
             ok: true,
             proposal: {
               verdict: "confirm",
-              record: command.login.step,
-              ...(command.login.step === "submit" && { path: "/session" }),
+              record: "login",
+              opens,
+              path: h.pausedMessages.length ? "/new-session" : "/session",
+              button: "Accedi",
               fingerprint: "a".repeat(64),
             },
           };
-        if (command.login.step === "submit") {
-          if (outcome === "lost") throw new Error("Connection lost");
-          if (outcome === "uncertain") return { ok: false, uncertain: true };
-        }
+        if (outcome === "lost") throw new Error("Connection lost");
+        if (outcome === "uncertain") return { ok: false, uncertain: true };
+        if (outcome === "changed" && h.pausedMessages.length === 1)
+          return { ok: false, completed: 0, uncertain: false, error: "freefall_login_changed" };
         return {
           ok: true,
           completed: 1,
@@ -1128,58 +1124,58 @@ describe("Managed Freefall browser sessions", () => {
       };
       return ctx;
     };
-    const propose = async (index: number) => {
-      const ctx = context();
-      await applyTool(ctx, "browser_snapshot", {}, `look-${index}`);
-      return applyTool(ctx, "browser_act", { actions: [steps[index]] }, `login-${index}`);
-    };
     let resumed: RunContext;
-    const respond = async (index: number, answer = "allow") => {
+    const propose = () =>
+      applyTool(
+        resumed ?? context(),
+        "browser_act",
+        { actions: [action] },
+        `login-${h.pausedMessages.length}`,
+      );
+    const respond = async (answer = "allow") => {
       const effect = [...h.effects.values()].at(-1)!;
+      const index = h.pausedMessages.length - 1;
       await h.events.answerRunInput({ messageId: h.pausedMessages[index]!.id, answer });
       resumed = context(answer === "allow" ? [effect] : []);
-      return applyTool(resumed, "browser_act", { actions: [steps[index]] }, `login-${index}`);
+      return applyTool(resumed, "browser_act", { actions: [action] }, `login-${index}`);
     };
     const readAfterLogin = () => applyTool(resumed, "browser_snapshot", {}, "after-login");
-    return { ...h, propose, respond, load, values, row, page, readAfterLogin };
+    return { ...h, propose, respond, load, values, row, page, action, readAfterLogin };
   }
 
-  it.each(["ask", "allow", "temporary"])(
-    "keeps all three approvals and redacts subsequent page text with %s",
+  it.each(["ask", "allow", "temporary", "already open"])(
+    "asks once for the whole login and redacts subsequent page text with %s",
     async (policy) => {
-      const h = signIn();
+      const opens = policy !== "already open";
+      const h = signIn("verified", opens);
       if (policy === "temporary") h.prisma.secret.count.mockResolvedValue(1);
-      else h.row.policy = policy;
-      const results = [];
-      for (const index of [0, 1, 2]) {
-        const before = Date.now();
-        expect(isApprovalPausedResult(await h.propose(index))).toBe(true);
-        const block = h.pausedMessages[index]?.blocks[0];
-        expect(block).toMatchObject({
-          computerProposal: true,
-          actions: [{ id: "allow" }, { id: "deny" }],
-          detail: expect.stringContaining("Test account"),
-        });
-        if (block?.kind !== "ask") throw new Error("Missing card");
-        expect(block.detail?.split("\n")[1]).toBe(target.site + (index === 2 ? "/session" : ""));
-        expect(block.temporaryTarget).toBeUndefined();
-        expect(block.engineExpiresAt).toBeGreaterThanOrEqual(before + 600_000);
-        expect(block.engineExpiresAt).toBeLessThanOrEqual(Date.now() + 600_000);
-        expect(h.load).not.toHaveBeenCalled();
-        const result = await h.respond(index);
-        expect(result).toEqual({ ok: true, verified: true, completed: 1 });
-        results.push(result);
-      }
-      expect(h.actions.map((action) => action.permission)).toEqual([
-        "preview",
-        "once",
-        "preview",
-        "once",
-        "preview",
-        "once",
+      else if (opens) h.row.policy = policy;
+      const before = Date.now();
+      expect(isApprovalPausedResult(await h.propose())).toBe(true);
+      expect(h.pausedMessages).toHaveLength(1);
+      const block = h.pausedMessages[0]?.blocks[0];
+      expect(block).toMatchObject({
+        computerProposal: true,
+        actions: [{ id: "allow" }, { id: "deny" }],
+      });
+      if (block?.kind !== "ask") throw new Error("Missing card");
+      expect(block.detail?.split("\n")).toEqual([
+        `${target.site}/session`,
+        h.row.title,
+        h.values.username,
+        "Accedi",
+        target.company,
+        ...(opens ? [h.action.site] : []),
       ]);
+      expect(block.temporaryTarget).toBeUndefined();
+      expect(block.engineExpiresAt).toBeGreaterThanOrEqual(before + 600_000);
+      expect(block.engineExpiresAt).toBeLessThanOrEqual(Date.now() + 600_000);
+      expect(h.actions[0]?.login?.values).toBeUndefined();
+      const results = await h.respond();
+      expect(results).toEqual({ ok: true, verified: true, completed: 1 });
+      expect(h.actions.map((action) => action.permission)).toEqual(["preview", "once"]);
       expect(h.actions.at(-1)?.login?.values).toEqual(h.values);
-      expect(h.load).toHaveBeenCalledOnce();
+      expect(h.load).toHaveBeenCalledTimes(2);
       h.page.tree = `Account ${h.values.username} echoed ${h.values.password}`;
       const snapshot = await h.readAfterLogin();
       expect(JSON.stringify(snapshot)).toContain("echoed");
@@ -1193,7 +1189,7 @@ describe("Managed Freefall browser sessions", () => {
         h.prisma.auditEvent.create.mock.calls,
       ]);
       expect(visible).not.toContain(h.values.password);
-      expect(visible).not.toContain(h.values.username);
+      expect(JSON.stringify(snapshot)).not.toContain(h.values.username);
       expect(h.mocks.browserAct).not.toHaveBeenCalled();
       for (const name of ["computer_observe", "attach_file"]) {
         expect(await applyTool(h.context(), name, { screenshot: true }, "capture")).toHaveProperty(
@@ -1216,13 +1212,9 @@ describe("Managed Freefall browser sessions", () => {
       member: { findUnique: async () => ({ role: "member" }) },
     } as never);
     try {
-      for (const index of [0, 1]) {
-        await h.propose(index);
-        await h.respond(index);
-        expect(uses).toEqual([]);
-      }
-      await h.propose(2);
-      expect(await h.respond(2)).toMatchObject({ uncertain: true });
+      await h.propose();
+      expect(uses).toEqual([]);
+      expect(await h.respond()).toMatchObject({ uncertain: true });
       expect(uses).toEqual([expect.objectContaining({ targetId: h.row.id })]);
       expect(JSON.stringify(uses)).not.toContain(h.values.password);
     } finally {
@@ -1234,7 +1226,10 @@ describe("Managed Freefall browser sessions", () => {
     const h = signIn();
     const { userId, spaceId, botId } = target;
     h.prisma.vaultCredential.findFirst.mockResolvedValue(null);
-    await h.propose(0);
+    expect(await h.propose()).toMatchObject({
+      error:
+        "Questo accesso salvato non è disponibile per me in questo spazio: aprilo nella Cassaforte e scegli me in Disponibile per",
+    });
     expect(h.prisma.vaultCredential.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -1251,11 +1246,7 @@ describe("Managed Freefall browser sessions", () => {
     "sends no input after %s at the last confirmation",
     async (change) => {
       const h = signIn();
-      for (const index of [0, 1]) {
-        await h.propose(index);
-        await h.respond(index);
-      }
-      await h.propose(2);
+      await h.propose();
       if (change === "expire") {
         const request = [...h.effects.values()].at(-1)!.request as {
           freefallEngine: { expiresAt: number };
@@ -1264,22 +1255,37 @@ describe("Managed Freefall browser sessions", () => {
       }
       if (change === "revoke") h.row.policy = "off";
       if (change === "replace") h.row.id = "replacement";
-      expect(await h.respond(2, change === "deny" ? "deny" : "allow")).toHaveProperty("error");
-      expect(h.load).not.toHaveBeenCalled();
-      expect(h.actions).toHaveLength(5);
+      expect(await h.respond(change === "deny" ? "deny" : "allow")).toHaveProperty("error");
+      expect(h.load).toHaveBeenCalledOnce();
+      expect(h.actions).toHaveLength(1);
       expect(h.mocks.browserAct).not.toHaveBeenCalled();
     },
   );
 
-  it("refuses an unassigned origin, secondary login site and password before username", async () => {
+  it("requires a fresh card after a changed page, even in the same run", async () => {
+    const h = signIn("changed");
+    await h.propose();
+    expect(await h.respond()).toMatchObject({ completed: 0, newConfirmationRequired: true });
+    expect(isApprovalPausedResult(await h.propose())).toBe(true);
+    expect(h.pausedMessages).toHaveLength(2);
+    expect(h.actions.map((action) => action.permission)).toEqual(["preview", "once", "preview"]);
+    expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({
+      detail: expect.stringContaining("/new-session"),
+    });
+    expect(await h.respond()).toMatchObject({ verified: true });
+    expect(h.actions.at(-1)?.proposal?.path).toBe("/new-session");
+  });
+
+  it("refuses unassigned origins and single-field fills", async () => {
     const h = signIn();
-    h.page.url = "https://other.example.test";
-    await h.propose(0);
-    h.page.url = target.site;
+    h.action.site = "https://other.example.test";
+    await h.propose();
+    h.action.site = target.site;
     h.row.origin = "https://other.example.test";
-    await h.propose(0);
+    await h.propose();
     h.row.origin = target.site;
-    await h.propose(1);
+    h.action.field = "password";
+    await h.propose();
     expect(h.actions).toEqual([]);
     expect(h.pausedMessages).toEqual([]);
     expect(h.load).not.toHaveBeenCalled();

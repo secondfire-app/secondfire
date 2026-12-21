@@ -47,7 +47,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. A shared computer shows a localized explanation instead of the pending action. Only a verified server result can report success. The private WebSocket and image never reach the phone.
 
-**Saved login.** On an assigned HTTPS site, three separate one-use cards authorize the username, password and sign-in button. The first two only reserve controls in the isolated top frame. The final claim rechecks the saved vault item, its version, the assignment, the screen and the same native POST form. Only then does the private command carry both values on stdin. The item must explicitly include this bot in this space. The last card shows the destination path. The browser disconnects the request recorder, checks the real fields and clicks with one-use markers. CDP substitutes the values only into the matching paused POST. Audit dispatched uses even on lost replies. Neither a grant nor a run-only login can replace the three decisions. Enrolled remote bots use redacted text snapshots instead of screen captures. No migration. Run `node --test packages/testkit/secondfire-login.mjs` with Python 3 and the workspace Playwright Chromium installed. The `SECONDFIRE: freefall-engine` hook in `.github/workflows/playwright.yml` reuses Chromium in the first web shard. `packages/testkit/secondfire-login.py` drives the host's request gate.
+**Saved login.** One ten-minute, one-use approval covers opening the page if needed, filling both fields and pressing the named button. Web, chat and phone show the same destination, saved item, visible username and button. For a closed site, an anonymous HTTPS read of the assigned page supplies inert HTML without cookies or redirects. Only approval opens a browser tab. Compare the live native form with the preview. Require a fresh decision after changes before input. Never retry an uncertain submission. Recheck the screen, explicit bot and space assignment, item version and visible username. Only the private execution command carries the password over stdin. Disconnect the recorder before clicking with one-use markers. CDP substitutes credentials only in the matching paused same-origin POST. Audit dispatched uses even on lost replies. No grant or run-only item applies. Enrolled remote bots use redacted text snapshots instead of screen captures. No migration. Run `node --test packages/testkit/secondfire-login.mjs` with Python 3 and the workspace Playwright Chromium installed. The `SECONDFIRE: freefall-engine` hook in `.github/workflows/playwright.yml` reuses Chromium in the first web shard. `packages/testkit/secondfire-login.py` drives the host's request gate.
 
 **Local window.** The offline page names the company and document headings before the isolated panel fills them with the selected example. The main process checks both values again before accepting the result.
 
@@ -61,6 +61,8 @@ The official engine proposes opening a document in an enrolled test application.
 
 ### Koala files
 
+- `apps/mobile/components/computers/secondfire-login-summary.tsx`
+- `apps/web/src/pages/shell/computers/secondfire-login-summary.tsx`
 - `apps/desktop/freefall/desktop.py`
 - `apps/desktop/freefall/panel.js`
 - `apps/desktop/freefall/record.html`

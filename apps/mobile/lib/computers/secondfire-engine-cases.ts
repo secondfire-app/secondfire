@@ -51,6 +51,22 @@ export function enginePhoneCases({ rpc, render, settle, status, buttonByLabel }:
     };
   }
 
+  it("shows a single saved login for an open page and stops it on the phone", async () => {
+    const { answers, proposal } = phone();
+    proposal.text = "Sign in to the site?";
+    proposal.detail =
+      "https://login.example.test/session\nTest account\ntest@example.test\nAccedi\nDemo";
+    const view = await render();
+    for (const value of proposal.detail.split("\n")) expect(view.textContent).toContain(value);
+    expect(buttonByLabel(view, "Sign in")).toBeDefined();
+    expect(view.textContent).not.toContain("Always allow");
+    await act(async () => buttonByLabel(view, "Stop")!.click());
+    await settle();
+    expect(answers).toEqual([
+      expect.objectContaining({ approvalEffectId: proposal.approvalEffectId, answer: "deny" }),
+    ]);
+  });
+
   it("explains a team restriction instead of showing the old proposal", async () => {
     const { answers, proposal } = phone({
       mode: "team",

@@ -691,20 +691,60 @@
       "message": "Could not restart. Close and reopen the app.",
       "translation": "Could not restart. Close and reopen the app."
     },
-    "Q-sxaC": {
-      "message": "Allow the saved username?",
+    "hJVA2K": {
+      "message": "Saved login",
       "context": "computer command preview",
-      "translation": "Allow the saved username?"
+      "translation": "Saved login"
     },
-    "bQZGVt": {
-      "message": "Allow the saved password?",
+    "tyll8q": {
+      "message": "Destination",
       "context": "computer command preview",
-      "translation": "Allow the saved password?"
+      "translation": "Destination"
     },
-    "VKi-Ou": {
-      "message": "Fill both fields and sign in?",
+    "aboE6n": {
+      "message": "Vault",
       "context": "computer command preview",
-      "translation": "Fill both fields and sign in?"
+      "translation": "Vault"
+    },
+    "ZMiS4b": {
+      "message": "Username",
+      "context": "computer command preview",
+      "translation": "Username"
+    },
+    "s3cf_3": {
+      "message": "Button",
+      "context": "computer command preview",
+      "translation": "Button"
+    },
+    "HuGQpc": {
+      "message": "Open page",
+      "context": "computer command preview",
+      "translation": "Open page"
+    },
+    "Dq4I2Y": {
+      "message": "Open the site and sign in?",
+      "context": "computer command preview",
+      "translation": "Open the site and sign in?"
+    },
+    "xOd81o": {
+      "message": "Sign in to the site?",
+      "context": "computer command preview",
+      "translation": "Sign in to the site?"
+    },
+    "b4zyIy": {
+      "message": "Open and sign in",
+      "context": "computer command preview",
+      "translation": "Open and sign in"
+    },
+    "tAHiCM": {
+      "message": "Sign in",
+      "context": "computer command preview",
+      "translation": "Sign in"
+    },
+    "_zc6tW": {
+      "message": "Once only · Expires in",
+      "context": "computer command preview",
+      "translation": "Once only · Expires in"
     }
   },
   "es": {
@@ -2841,20 +2881,60 @@
       "message": "Could not restart. Close and reopen the app.",
       "translation": "Non riesco a riavviare. Chiudi e riapri l’app."
     },
-    "Q-sxaC": {
-      "message": "Allow the saved username?",
+    "hJVA2K": {
+      "message": "Saved login",
       "context": "computer command preview",
-      "translation": "Autorizzi l’uso del nome utente salvato?"
+      "translation": "Accesso salvato"
     },
-    "bQZGVt": {
-      "message": "Allow the saved password?",
+    "tyll8q": {
+      "message": "Destination",
       "context": "computer command preview",
-      "translation": "Autorizzi l’uso della password salvata?"
+      "translation": "Destinazione"
     },
-    "VKi-Ou": {
-      "message": "Fill both fields and sign in?",
+    "aboE6n": {
+      "message": "Vault",
       "context": "computer command preview",
-      "translation": "Compilare entrambi i campi e accedere?"
+      "translation": "Cassaforte"
+    },
+    "ZMiS4b": {
+      "message": "Username",
+      "context": "computer command preview",
+      "translation": "Utente"
+    },
+    "s3cf_3": {
+      "message": "Button",
+      "context": "computer command preview",
+      "translation": "Pulsante"
+    },
+    "HuGQpc": {
+      "message": "Open page",
+      "context": "computer command preview",
+      "translation": "Pagina da aprire"
+    },
+    "Dq4I2Y": {
+      "message": "Open the site and sign in?",
+      "context": "computer command preview",
+      "translation": "Aprire il sito e accedere?"
+    },
+    "xOd81o": {
+      "message": "Sign in to the site?",
+      "context": "computer command preview",
+      "translation": "Accedere al sito?"
+    },
+    "b4zyIy": {
+      "message": "Open and sign in",
+      "context": "computer command preview",
+      "translation": "Apri e accedi"
+    },
+    "tAHiCM": {
+      "message": "Sign in",
+      "context": "computer command preview",
+      "translation": "Accedi"
+    },
+    "_zc6tW": {
+      "message": "Once only · Expires in",
+      "context": "computer command preview",
+      "translation": "Una sola volta · Scade tra"
     }
   },
   "ja": {

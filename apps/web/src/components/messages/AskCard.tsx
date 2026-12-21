@@ -29,6 +29,7 @@ import { routineApprovalActionLabel } from "@rakazo/i18n/routine-approval";
 import {
   freefallAlwaysLabel,
   freefallPreview,
+  loginSummary,
   temporaryActions,
 } from "@rakazo/i18n/secondfire-freefall-actions";
 import {
@@ -49,6 +50,7 @@ import { useState } from "react";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc as selectedSpaceRpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
+import { SecondfireLoginSummary } from "../../pages/shell/computers/secondfire-login-summary"; // SECONDFIRE: freefall-engine
 import { BuiCard } from "../ai/primitives";
 import { ChatCard } from "./ChatCard";
 import { ChatCardStatus } from "./ChatCardStatus";
@@ -196,12 +198,12 @@ export function AskCard(props: AskCardProps) {
   return isSecretAskBlock(props.block) ? (
     <SecretAskCard {...props} />
   ) : (
-    <PromptAskCard {...props} block={freefallPreview(props.block)} /> // SECONDFIRE: freefall-engine
+    <PromptAskCard {...props} /> // SECONDFIRE: freefall-engine
   );
 }
 
 function PromptAskCard({
-  block,
+  block: rawBlock, // SECONDFIRE: freefall-engine
   canAnswer,
   answerIsSeparate,
   onAnswer,
@@ -209,6 +211,9 @@ function PromptAskCard({
   onOpenAgentImport,
   onOpenApprovalSettings,
 }: AskCardProps) {
+  // SECONDFIRE: freefall-engine
+  const login = loginSummary(rawBlock);
+  const block = freefallPreview(rawBlock);
   const { t } = useLingui();
   const [editing, setEditing] = useState(false);
   const [answer, setAnswer] = useState(block.instructionUpdate?.after ?? "");
@@ -437,7 +442,7 @@ function PromptAskCard({
       className="@container"
     >
       {/* SECONDFIRE: command-lab */}
-      {block.computerProposal && !answered ? (
+      {block.computerProposal && !answered && !login ? (
         <div
           data-testid="computer-proposal-badge"
           className="mb-1 text-label font-medium text-warning"
@@ -453,7 +458,10 @@ function PromptAskCard({
             optionQuestion && !answered && !canAnswer && "text-foreground/55",
           )}
         >
-          {block.instructionUpdate ? (
+          {/* SECONDFIRE: freefall-engine */}
+          {login ? (
+            <SecondfireLoginSummary login={login} />
+          ) : block.instructionUpdate ? (
             <Trans>Update instructions?</Trans>
           ) : (
             <ChatMarkdown>{block.text}</ChatMarkdown>
@@ -494,7 +502,8 @@ function PromptAskCard({
           </DropdownMenu>
         ) : null}
       </div>
-      {routineUpdate ? (
+      {/* SECONDFIRE: freefall-engine */}
+      {login ? null : routineUpdate ? (
         <RoutineApprovalDetail review={routineUpdate} />
       ) : block.receipt ? (
         <AskReceiptView receipt={block.receipt} />
@@ -742,6 +751,7 @@ function PromptAskCard({
                   t`Dismiss`
                 )
               ) : (
+                (login && action.id === "allow" && login.confirm) || // SECONDFIRE: freefall-engine
                 (routineUpdate && routineApprovalActionLabel(action.id)) ||
                 approvalActionLabel(
                   action.id,

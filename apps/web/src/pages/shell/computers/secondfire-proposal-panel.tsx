@@ -10,6 +10,7 @@ import {
   freefallAlwaysLabel,
   freefallMessages,
   freefallPreview,
+  loginSummary,
   temporaryLabel,
 } from "@rakazo/i18n/secondfire-freefall-actions";
 import { bestEffort } from "@rakazo/logging/best-effort";
@@ -19,6 +20,7 @@ import { useState } from "react";
 import { Notice } from "../../../components/Notice";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
+import { SecondfireLoginSummary } from "./secondfire-login-summary";
 
 const EXPANDABLE_DETAIL_CHARS = 240;
 const EXPANDABLE_DETAIL_LINES = 4;
@@ -100,6 +102,7 @@ export function SecondfireProposalPanel({
   const computerId = computer && computer.botId === botId ? (computer.computerId ?? null) : null;
   const engine = useEngineCard(computer, botId, freefallMessages);
   const inControl = engine.blocked;
+  const login = loginSummary(engine.proposal);
   const pendingProposal = engine.proposal && freefallPreview(engine.proposal);
   const [session, setSession] = useState<BotProposalSession>(() => ({
     botId,
@@ -179,7 +182,9 @@ export function SecondfireProposalPanel({
       className="mt-2 flex flex-col gap-2 rounded-[14px] border border-sidebar-border px-3 py-2.5"
     >
       <div role="status" className="min-w-0">
-        {liveProposal ? (
+        {liveProposal && login ? (
+          <SecondfireLoginSummary login={login} />
+        ) : liveProposal ? (
           <>
             <div className="text-label font-medium text-muted-foreground">{t`Proposed action`}</div>
             <div className="break-words text-body font-medium text-foreground">
@@ -213,9 +218,9 @@ export function SecondfireProposalPanel({
             onClick={() => submit("allow")}
           >
             <Check aria-hidden data-icon="inline-start" />
-            {t({ message: "Confirm", context: "computer command preview" })}
+            {login?.confirm ?? t({ message: "Confirm", context: "computer command preview" })}
           </Button>
-          {liveProposal.temporaryTarget ? (
+          {!login && liveProposal.temporaryTarget ? (
             <Button
               type="button"
               size="sm"
@@ -227,7 +232,7 @@ export function SecondfireProposalPanel({
               {temporaryLabel(liveProposal.temporaryTarget)}
             </Button>
           ) : null}
-          {liveProposal.allowAlways ? (
+          {!login && liveProposal.allowAlways ? (
             <Button
               type="button"
               size="sm"

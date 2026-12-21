@@ -58,19 +58,31 @@ export async function verifyEngineRoute(
     },
   };
   const login = {
-    step: "submit",
+    entry: `${request.site}/`,
     session: "a".repeat(64),
     values: { username: "test@example.test", password: "example-only-value" },
   };
   const submission = {
     ...confirmed,
     login,
-    proposal: { ...confirmed.proposal, record: "submit", path: "/session" },
+    ref: "login",
+    proposal: {
+      ...confirmed.proposal,
+      record: "login",
+      path: "/session",
+      opens: true,
+      button: "Accedi",
+    },
   };
   expect((await send({ ...request, login }, "run:2")).status).toBe(400);
   expect((await send({ ...submission, permission: "grant" }, "run:2")).status).toBe(400);
   expect(
-    (await send({ ...submission, login: { ...login, step: "username" } }, "run:2")).status,
+    (
+      await send(
+        { ...submission, login: { ...login, entry: "https://other.example.test/" } },
+        "run:2",
+      )
+    ).status,
   ).toBe(400);
   expect(mock.exec).not.toHaveBeenCalled();
   expect(await (await send(submission, "run:2")).json()).toMatchObject({ ok: true });

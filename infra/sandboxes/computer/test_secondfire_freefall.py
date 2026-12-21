@@ -3,7 +3,6 @@ import runpy
 import subprocess
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import test_focus_or_launch
@@ -11,49 +10,22 @@ import test_page_browser
 
 
 class FreefallTest(unittest.TestCase):
-    def test_login_disconnects_request_recording_before_dispatch_or_aborts(self):
+    def test_login_preview_is_anonymous_and_never_follows_a_redirect(self):
         host = Path(__file__).parent / "secondfire-freefall" / "page_host.py"
-        login_step = runpy.run_path(str(host))["login_step"]
-        events = []
-        values = dict(username="test@example.test", password="example-only-value")
-
-        def batch(commands, **_):
-            if commands == [["close"]]:
-                if fail:
-                    raise RuntimeError("Still recording")
-                events.append("disconnected")
-                return [{}]
-            return [dict(x=0, y=0, width=80, height=20)]
-
-        def on_page(operation, **spec):
-            if operation == "execute":
-                self.assertEqual(events, ["disconnected"])
-                self.assertEqual(spec["values"], values)
-                events.append("submitted")
-                return True
-            self.assertNotIn("values", spec)
-            return dict(token="test", age=0, path="/session")
-
-        button = SimpleNamespace(frame=None, name="Sign in", role="button")
-        page = SimpleNamespace(control=lambda *a, **k: button, ab=SimpleNamespace(batch=batch),
-                               purchases=lambda: SimpleNamespace(click=lambda *a: None))
-        args = dict(site="https://login.example.test", label=button.name, ref="e1", company="Demo",
-                    permission="preview", login=dict(step="submit", session="test"))
-        preview = login_step(page, args, ["tab"], lambda age: None, on_page)
-        args.update(permission="once", proposal=dict(**preview["proposal"], expiresAt=4102444800000))
-        args["login"]["values"] = values
-        fail = True
-        self.assertEqual(args["proposal"]["path"], "/session")
-        with self.assertRaises(ValueError):
-            login_step(page, {**args, "proposal": dict(args["proposal"], path="/other")},
-                       ["tab"], lambda age: None, on_page)
-        with self.assertRaises(RuntimeError):
-            login_step(page, args, ["tab"], lambda age: None, on_page)
-        self.assertEqual(events, [])
-        fail = False
-        result = login_step(page, args, ["tab"], lambda age: None, on_page)
-        self.assertEqual(events, ["disconnected", "submitted"])
-        self.assertEqual(result, dict(ok=True, completed=1, verified=True))
+        public_form = runpy.run_path(str(host))["public_form"]
+        with patch("http.client.HTTPSConnection") as https:
+            connection = https.return_value
+            response = connection.getresponse.return_value.__enter__.return_value
+            response.status = 302
+            with self.assertRaises(ValueError):
+                public_form("https://login.example.test/sign-in")
+            https.assert_called_once_with("login.example.test", timeout=5)
+            connection.request.assert_called_once_with("GET", "/sign-in", headers={"Accept": "text/html"})
+            response.read.assert_not_called()
+            response.status = 200
+            response.headers.get_content_type.return_value = "text/html"
+            response.read.return_value = b"<form></form>"
+            self.assertEqual(public_form("https://login.example.test/sign-in"), "<form></form>")
 
     def test_only_top_level_controls_are_eligible_even_without_a_frame_ref(self):
         for frame in ("Iframe [ref=e9]", "Iframe"):

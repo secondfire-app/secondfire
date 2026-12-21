@@ -5,7 +5,11 @@ import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { compileKoalaCatalog } from "@rakazo/i18n/koala-compile-catalog";
-import { freefallMessages, freefallPreview } from "@rakazo/i18n/secondfire-freefall-actions";
+import {
+  freefallMessages,
+  freefallPreview,
+  loginSummary,
+} from "@rakazo/i18n/secondfire-freefall-actions";
 import { afterEach, beforeAll, expect, it } from "vitest";
 
 let messages: Messages;
@@ -111,4 +115,17 @@ it("translates shared memory labels into Italian", () => {
     });
   expect(count(1)).toBe("1 memoria");
   expect(count(3)).toBe("3 memorie");
+});
+
+it("translates the saved login without changing the displayed destination or account", () => {
+  italian();
+  const summary = loginSummary({
+    text: "Open the site and sign in?",
+    engineExpiresAt: 10,
+    detail:
+      "https://login.example.test/session\nTest account\ntest@example.test\nAccedi\nDemo\nhttps://login.example.test/",
+  });
+  expect(summary?.confirm).toBe("Apri e accedi");
+  expect(summary?.rows).toContainEqual(["Destinazione", "https://login.example.test/session"]);
+  expect(summary?.rows).toContainEqual(["Utente", "test@example.test"]);
 });
