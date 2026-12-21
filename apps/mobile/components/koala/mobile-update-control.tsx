@@ -64,6 +64,9 @@ export function KoalaMobileUpdateControl() {
     <View style={styles.container}>
       <NativeActionButton
         disabled={busy}
+        // Keep intrinsic width when switching to primary prominence; default fill=true with
+        // alignSelf:"center" collapses the iOS SwiftUI Host horizontally into a tall vertical bar.
+        fill={false}
         label={ready ? t`Restart to update` : t`Update`}
         onPress={() => void handlePress()}
         prominence={ready ? "primary" : "secondary"}
