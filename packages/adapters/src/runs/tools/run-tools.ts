@@ -446,7 +446,7 @@ export async function dispatchTool(
   }
   noteComputerTaskStep(ctx.state.reply, request.name);
   // SECONDFIRE: command-lab
-  const gate = await timedFreefall("gate", request.name, () =>
+  const gate = await timedFreefall(ctx.run, "gate", request.name, () =>
     gateToolCall(ctx, request, observer),
   );
   if ("result" in gate) {
@@ -477,7 +477,7 @@ export async function dispatchTool(
     let result: unknown;
     try {
       // SECONDFIRE: command-lab
-      result = await timedFreefall("execute", gate.call.name, () =>
+      result = await timedFreefall(ctx.run, "execute", gate.call.name, () =>
         toolHandler(gate.call.name)(ctx, gate.call),
       );
       return result;

@@ -31,11 +31,8 @@ import {
 } from "@rakazo/core";
 import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
 import { recordSecurityEvent } from "../account/security-events.js";
-import {
-  currentBatchStandingApproval,
-  saveStandingApproval,
-  storedBatchActions,
-} from "../bots/approval-settings.js";
+// SECONDFIRE: command-lab
+import { currentBatchStandingApproval, storedBatchActions } from "../bots/approval-settings.js";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import {
@@ -516,11 +513,8 @@ async function commitAnswerRunInput(
                 matchKind: "connection_tool",
                 matchValue: connectionToolRuleValue(tool),
               };
-        await saveStandingApproval(
-          tx,
-          { userId: input.answeredByUserId, spaceId: input.spaceId },
-          target,
-        );
+        // SECONDFIRE: command-lab
+        await grant.saveStanding(target, approvalEffect!.batchActions);
       }
     }
   } else if (dismissed) {

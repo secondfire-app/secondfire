@@ -8,6 +8,7 @@ import {
 
 export { isSecretAskBlock } from "../asks/ask-kind.js";
 
+import { freefallOnceOnly } from "../computers/secondfire-freefall.js"; // SECONDFIRE: command-lab
 import { urlSite } from "../primitives/egress.js";
 import { isRecord } from "../primitives/records.js";
 import { argumentGiven, writesRoutinePrompt } from "./given-arguments.js";
@@ -272,6 +273,7 @@ const MCP_CONTINUATION_RULE_NAME =
 /** Standing rules store only names, including legacy names from approval cards. */
 export function toolAllowsStandingApproval(toolName: string): boolean {
   const name = toolName.trim().toLowerCase();
+  if (freefallOnceOnly(name)) return false; // SECONDFIRE: command-lab
   return !toolRequiresExplicitApproval(name) && !MCP_CONTINUATION_RULE_NAME.test(name);
 }
 

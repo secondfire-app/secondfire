@@ -4,10 +4,10 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   containsMeetingTranscript,
   isAppConnectionFollowUp,
-  isFreefallEnabled, // SECONDFIRE: command-lab
   redactSecrets,
 } from "@rakazo/core";
 import {
+  freefallAccess, // SECONDFIRE: command-lab
   isDatabaseUnavailable,
   loadRunTurnCheckpoint,
   recordUsage,
@@ -442,7 +442,7 @@ function modelTurnRequest(
     emptyResponseText,
     // SECONDFIRE: command-lab
     onSecondfireHistoryRead: historyReadRecorder(ctx),
-    onSecondfireToolRead: isFreefallEnabled()
+    onSecondfireToolRead: freefallAccess.enabledForBot(run)
       ? (tool, kind) =>
           kind === "web" // SECONDFIRE: command-lab
             ? recordFreefallRead(ctx, kind, tool)

@@ -590,7 +590,7 @@ export const computerTools: ToolHandlers = {
           actions: physical, // KOALA: agent-desktop
           observe: args.observe !== false,
           // SECONDFIRE: command-lab
-          settleMs: freefallSettleMs(actions, args.settle_ms, settleMsArg(args.settle_ms)),
+          settleMs: freefallSettleMs(ctx.run, actions, args.settle_ms, settleMsArg(args.settle_ms)),
         },
         context,
       );

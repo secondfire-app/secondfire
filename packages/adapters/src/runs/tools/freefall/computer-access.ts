@@ -93,7 +93,8 @@ export async function computerRefusal(
   computerTools: ReadonlySet<string>,
 ) {
   const rows = assignments();
-  if (!rows) return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
+  if (!rows || (isFreefallEnabled() && !assignments(process.env.SECONDFIRE_FREEFALL_BOTS ?? "")))
+    return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
   if (!rows.length) return;
   const owner = ctx.run;
   // Check before connector resolution, even for a connector shadowing a builtin.

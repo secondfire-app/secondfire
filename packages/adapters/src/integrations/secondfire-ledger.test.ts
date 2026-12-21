@@ -29,6 +29,7 @@ const data = { ...identity, operation: "due", rows: [row], complete: true };
 beforeEach(() => {
   vi.stubEnv("SECONDFIRE_PILOT", "1");
   vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+  vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", JSON.stringify([{ spaceId: "space", botId: "bot" }]));
 });
 afterEach(() => {
   vi.unstubAllEnvs();

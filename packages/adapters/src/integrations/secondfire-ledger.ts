@@ -6,9 +6,9 @@ import type {
   ConnectorTool,
 } from "@rakazo/adapter-kit";
 import { ConnectionSetupError } from "@rakazo/contracts";
-import { cancelResponseBody, freefallUserRun, isFreefallEnabled, isRecord } from "@rakazo/core";
+import { cancelResponseBody, freefallUserRun, isRecord } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { freefallChannelThread, organizationPolicyForSpace } from "@rakazo/db";
+import { freefallAccess, freefallChannelThread, organizationPolicyForSpace } from "@rakazo/db";
 import { z } from "zod";
 import type { RemoteTransportDependencies, RemoteUrlPolicy } from "../mcp/remote-mcp.js";
 import { createSafeRemoteFetch } from "../mcp/remote-mcp.js";
@@ -126,7 +126,11 @@ export async function prepareLedger(input: ApiInstallInput) {
   try {
     const { ledger } = settings.parse(input.config);
     const owner = input.ledgerOwner;
-    if (!isFreefallEnabled() || !owner || !input.credential)
+    if (
+      !owner ||
+      !input.credential ||
+      !freefallAccess.enabledForBot({ spaceId: owner.actor.spaceId, botId: ledger.botId })
+    )
       throw new Error("Missing ledger access");
     const {
       prisma,
@@ -167,9 +171,9 @@ export async function prepareLedger(input: ApiInstallInput) {
 async function authorizedLedger(db: PrismaClient, install: InstalledRow, context: AdapterContext) {
   const { spaceId, userId, botId, threadId, runId } = context;
   if (
-    !isFreefallEnabled() ||
     !runId ||
     !botId ||
+    !freefallAccess.enabledForBot({ spaceId, botId }) ||
     !threadId ||
     context.privateMemberUserId ||
     !install.secretId ||
