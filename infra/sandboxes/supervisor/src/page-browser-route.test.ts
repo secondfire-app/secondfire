@@ -4,6 +4,11 @@ import { deferred } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mock = vi.hoisted(() => ({ exec: vi.fn(), inspect: vi.fn(), stdin: [] as string[] }));
+// SECONDFIRE: freefall-engine: Pilot Stops are written to the data folder.
+await vi.hoisted(async () => {
+  const { mkdtempSync } = await import("node:fs"); // SECONDFIRE: freefall-engine
+  process.env.DATA_DIR = mkdtempSync(`${(await import("node:os")).tmpdir()}/supervisor-`);
+}); // SECONDFIRE: freefall-engine
 vi.mock("dockerode", () => ({
   default: class {
     getContainer() {

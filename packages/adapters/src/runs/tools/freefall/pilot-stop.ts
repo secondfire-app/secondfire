@@ -15,8 +15,25 @@ import { USER_COMPUTER_ACT_TOOL } from "../../../computers/host/user-computer-to
 import { toComputerRef } from "../../../computers/screens/computer-support.js";
 
 type Run = { id: string; spaceId: string; botId: string };
-type PilotRunStop = { runId: string; botId: string; started: boolean; device: boolean };
-type Confirmation = { runId: string; confirmed: boolean; started: boolean; boot?: string };
+type Computer = { id: string; homeKey: string; kind: string; providerRef: string | null };
+/** One computer a stopped Pilot run must confirm on, as it stood at Stop. */
+type PilotTarget = {
+  threadId: string;
+  stopId: string;
+  runId: string;
+  botId: string;
+  computerId: string;
+  computer: ComputerRef | null;
+  started: boolean;
+  device: boolean;
+};
+type Confirmation = {
+  runId: string;
+  computerId: string;
+  confirmed: boolean;
+  started: boolean;
+  boot?: string;
+};
 type Reply = z.infer<typeof FreefallStopReplySchema>;
 type Deps = {
   prisma: PrismaClient;
@@ -33,16 +50,32 @@ export const PILOT_STOPPED_STARTED_NOTE =
 export const PILOT_UNCONFIRMED_NOTE =
   "Stop sent, but the computer has not confirmed it. Check the computer before going on.";
 
+/** What Stop tells the person, in the chat or by message, once the computers answered. */
+export function pilotStopNote(outcome: PilotStop) {
+  if (outcome.state === "unconfirmed") return PILOT_UNCONFIRMED_NOTE;
+  return outcome.commandStarted ? PILOT_STOPPED_STARTED_NOTE : PILOT_STOPPED_NOTE;
+}
+
 /**
- * In the Stop transaction: revoke the stopped runs' short permissions, cancel the approved
- * commands that never started, and record the request. A command already claimed is
- * reported: the update waits for a worker claiming the same row.
+ * In the Stop transaction: record the request, even one that finds nothing, so the same id
+ * never stops later work. Then revoke the stopped Pilot runs' short permissions, cancel their
+ * approved commands that never started, and note each computer that must confirm, as it is
+ * now. A command already claimed is reported: the update waits for a worker claiming the row.
  */
 export async function revokePilotWork(
   tx: Prisma.TransactionClient,
+  request: { spaceId: string; threadId: string; stopId?: string },
   runs: Run[],
-  stopId: string = randomUUID(),
-): Promise<PilotRunStop[]> {
+  leases: Array<{ computerId: string; runId: string }>,
+  computers: Computer[],
+): Promise<PilotTarget[]> {
+  if (!isFreefallEnabled()) return [];
+  const { spaceId, threadId } = request;
+  const stopId = request.stopId ?? randomUUID();
+  await tx.$executeRaw`
+    INSERT INTO secondfire_pilot_stops (thread_id, stop_id, space_id)
+    VALUES (${threadId}, ${stopId}, ${spaceId})
+    ON CONFLICT DO NOTHING`;
   const pilot = runs.filter((run) => freefallAccess.enabledForBot(run));
   const ids = pilot.map((run) => run.id);
   if (!ids.length) return [];
@@ -58,22 +91,44 @@ export async function revokePilotWork(
     where: { runId: { in: ids }, kind: commands, status: "executing" },
     select: { runId: true, kind: true },
   });
-  return Promise.all(
-    pilot.map(async (run) => {
-      const own = claimed.filter((effect) => effect.runId === run.id);
-      await tx.$executeRaw`
-        INSERT INTO secondfire_pilot_stops (run_id, space_id, stop_id, command_started)
-        VALUES (${run.id}, ${run.spaceId}, ${stopId}, ${own.length > 0})
-        ON CONFLICT (run_id) DO NOTHING`;
-      return {
+  const targets: PilotTarget[] = [];
+  for (const run of pilot) {
+    const own = claimed.filter((effect) => effect.runId === run.id);
+    const leased = computers.filter((computer) =>
+      leases.some((lease) => lease.runId === run.id && lease.computerId === computer.id),
+    );
+    // A run without a screen lease is asked on the bot's own computer.
+    const asked = leased.length
+      ? leased
+      : await tx.computer.findMany({
+          where: { spaceId, homeKey: run.botId, kind: "docker" },
+          select: { id: true, homeKey: true, kind: true, providerRef: true },
+        });
+    for (const computer of asked.length ? asked : [undefined]) {
+      targets.push({
+        threadId,
+        stopId,
         runId: run.id,
         botId: run.botId,
+        // No computer to ask is recorded too, and it never counts as confirmed.
+        computerId: computer?.id ?? "",
+        computer: computer?.providerRef ? toComputerRef(computer) : null,
         started: own.length > 0,
         // Only the person's own device answers its command; this server cannot.
         device: own.some((effect) => effect.kind === USER_COMPUTER_ACT_TOOL),
-      };
-    }),
-  );
+      });
+    }
+  }
+  for (const target of targets) {
+    await tx.$executeRaw`
+      INSERT INTO secondfire_pilot_stop_runs
+        (thread_id, stop_id, run_id, computer_id, computer, space_id, command_started, device)
+      VALUES (${threadId}, ${stopId}, ${target.runId}, ${target.computerId},
+        ${target.computer ? JSON.stringify(target.computer) : null}::jsonb, ${spaceId},
+        ${target.started}, ${target.device})
+      ON CONFLICT DO NOTHING`;
+  }
+  return targets;
 }
 
 async function gate(
@@ -112,97 +167,102 @@ export async function settlePilotGate(
   sandbox: Pick<SandboxProvider, "pageBrowser">,
   computer: ComputerRef,
   context: AdapterContext,
-  runId: string,
+  target: { runId: string; computerId: string },
   closed: Pick<Reply, "boot" | "started"> | undefined,
 ): Promise<Confirmation> {
   const settled = await gate(sandbox, computer, context, SETTLE_MS);
   return {
-    runId,
+    ...target,
     confirmed: Boolean(closed && settled && settled.boot === closed.boot && !settled.pending),
     started: Boolean(closed?.started || settled?.started),
     boot: settled?.boot,
   };
 }
 
-/** A run without a screen lease: ask the bot's own computer anyway. */
-async function confirmOnBotComputer(
+/** Ask a computer that the Stop did not reach while tearing down, as it stood at Stop. */
+async function askComputer(
   deps: Deps,
   actor: Pick<Actor, "spaceId" | "userId">,
-  run: { runId: string; botId: string },
+  target: Pick<PilotTarget, "runId" | "botId" | "computerId" | "computer">,
   boot?: string | null,
 ): Promise<Confirmation> {
-  const computer = await deps.prisma.computer.findFirst({
-    where: { spaceId: actor.spaceId, homeKey: run.botId, kind: "docker" },
-    select: { homeKey: true, kind: true, providerRef: true },
-  });
-  // Nothing was ever started for this bot, so nothing of the run can run there.
-  if (!computer?.providerRef) return { runId: run.runId, confirmed: true, started: false };
-  const ref = toComputerRef(computer);
+  const { runId, computerId, computer } = target;
+  if (!computer) return { runId, computerId, confirmed: false, started: false };
   const context = {
     operationId: "stop",
     traceId: "stop",
     spaceId: actor.spaceId,
     userId: actor.userId,
-    botId: run.botId,
-    runId: run.runId,
-    screenLeaseId: screenLeaseId(run.runId, 0),
+    botId: target.botId,
+    runId,
+    screenLeaseId: screenLeaseId(runId, 0),
     signal: new AbortController().signal,
   };
-  const closed = boot ? { boot, started: false } : await closePilotGate(deps.sandbox, ref, context);
-  return settlePilotGate(deps.sandbox, ref, context, run.runId, closed);
+  const closed = boot
+    ? { boot, started: false }
+    : await closePilotGate(deps.sandbox, computer, context);
+  return settlePilotGate(deps.sandbox, computer, context, { runId, computerId }, closed);
 }
 
+/**
+ * Records each answer and reads the request's outcome back. A confirmation already recorded
+ * stays, even when a reply that came at the same time was not one.
+ */
 async function settle(
   deps: Deps,
-  confirmations: Array<Confirmation & { device: boolean }>,
+  request: { threadId: string; stopId: string },
+  answers: Array<Confirmation & { device: boolean }>,
 ): Promise<PilotStop> {
-  for (const { runId, confirmed, device, started, boot } of confirmations) {
+  for (const { runId, computerId, confirmed, device, started, boot } of answers) {
     const state = confirmed && !device ? "stopped" : "unconfirmed";
     await deps.prisma.$executeRaw`
-      UPDATE secondfire_pilot_stops
-      SET state = ${state}, command_started = command_started OR ${started},
+      UPDATE secondfire_pilot_stop_runs
+      SET state = CASE WHEN state = 'stopped' THEN state ELSE ${state} END,
+        command_started = command_started OR ${started},
         boot = COALESCE(boot, ${boot ?? null}), updated_at = now()
-      WHERE run_id = ${runId}`;
+      WHERE run_id = ${runId} AND computer_id = ${computerId}`;
   }
+  const rows = await deps.prisma.$queryRaw<Array<{ state: string; started: boolean }>>`
+    SELECT state, command_started AS started FROM secondfire_pilot_stop_runs
+    WHERE thread_id = ${request.threadId} AND stop_id = ${request.stopId}`;
   return {
-    state: confirmations.every((item) => item.confirmed && !item.device)
-      ? "stopped"
-      : "unconfirmed",
-    commandStarted: confirmations.some((item) => item.started),
+    // No computer to ask is no confirmation.
+    state: rows.length && rows.every((row) => row.state === "stopped") ? "stopped" : "unconfirmed",
+    commandStarted: rows.some((row) => row.started),
   };
 }
 
 /**
- * After teardown: the outcome for every stopped Pilot run, recorded so a repeated request
- * reads it again. A Stop sent as a message says so in the chat only now.
+ * After teardown: the outcome for every computer the stopped Pilot runs used, recorded so a
+ * repeated request reads it again. A Stop sent as a message says so in the chat only now.
  */
 export async function finishPilotStop(
   deps: Deps,
   actor: Pick<Actor, "spaceId" | "userId">,
   threadId: string,
-  pilot: PilotRunStop[],
-  confirmations: Confirmation[],
+  pilot: PilotTarget[],
+  confirmations: Array<Confirmation | undefined>,
   note?: { botId: string },
 ): Promise<PilotStop | undefined> {
-  if (!pilot.length) return lastPilotStop(deps, actor, threadId);
-  const outcome = await settle(
-    deps,
-    await Promise.all(
-      pilot.map(async (run) => {
-        const found =
-          confirmations.find((item) => item.runId === run.runId) ??
-          (await confirmOnBotComputer(deps, actor, run));
-        return { ...found, started: found.started || run.started, device: run.device };
-      }),
-    ),
+  const [first] = pilot;
+  if (!first) return lastPilotStop(deps, actor, threadId);
+  const answers = await Promise.all(
+    pilot.map(async (target) => {
+      const found =
+        confirmations.find(
+          (item) => item?.runId === target.runId && item.computerId === target.computerId,
+        ) ?? (await askComputer(deps, actor, target));
+      return { ...found, started: found.started || target.started, device: target.device };
+    }),
   );
+  const outcome = await settle(deps, first, answers);
   if (note) await postNote(deps, actor, threadId, note.botId, outcome);
   return outcome;
 }
 
 /**
- * In the Stop transaction, under the thread lock: a request already seen stops nothing,
- * not even work that started since.
+ * In the Stop transaction, under the thread lock: a request this chat already saw stops
+ * nothing, not even work that started since.
  */
 export function unlessRepeated<T>(
   spaceId: string,
@@ -211,53 +271,52 @@ export function unlessRepeated<T>(
   cancel: (tx: Prisma.TransactionClient) => Promise<T>,
 ) {
   return async (tx: Prisma.TransactionClient): Promise<T | null> => {
-    if (stopId) {
+    if (stopId && isFreefallEnabled()) {
       await tx.$queryRaw`SELECT id FROM threads WHERE id = ${threadId} FOR UPDATE`;
       const seen = await tx.$queryRaw<unknown[]>`
-        SELECT 1 FROM secondfire_pilot_stops WHERE space_id = ${spaceId} AND stop_id = ${stopId}
-        LIMIT 1`;
+        SELECT 1 FROM secondfire_pilot_stops
+        WHERE space_id = ${spaceId} AND thread_id = ${threadId} AND stop_id = ${stopId}`;
       if (seen.length) return null;
     }
     return cancel(tx);
   };
 }
 
-/** The same request again: its outcome, asking the computers that have not confirmed yet. */
+/**
+ * The same request again: its outcome, asking again only the computers that have not
+ * confirmed, as they stood at the first Stop. A request that found nothing answers as it did.
+ */
 export async function repeatedPilotStop(
   deps: Deps,
   actor: Pick<Actor, "spaceId" | "userId">,
+  threadId: string,
   stopId: string,
-): Promise<PilotStop> {
+): Promise<PilotStop | undefined> {
   const rows = await deps.prisma.$queryRaw<
-    Array<{ runId: string; botId: string; state: string; started: boolean; boot: string | null }>
+    Array<{
+      runId: string;
+      botId: string;
+      computerId: string;
+      computer: ComputerRef | null;
+      state: string;
+      device: boolean;
+      boot: string | null;
+    }>
   >`
-    SELECT s.run_id AS "runId", r."botId" AS "botId", s.state, s.command_started AS started, s.boot
-    FROM secondfire_pilot_stops s JOIN runs r ON r.id = s.run_id
-    WHERE s.space_id = ${actor.spaceId} AND s.stop_id = ${stopId}`;
-  const device = await deps.prisma.externalEffect.findMany({
-    where: {
-      runId: { in: rows.map((row) => row.runId) },
-      kind: USER_COMPUTER_ACT_TOOL,
-      status: "executing",
-    },
-    select: { runId: true },
-  });
-  return settle(
-    deps,
-    await Promise.all(
-      rows.map(async (row) => {
-        const found =
-          row.state === "stopped"
-            ? { runId: row.runId, confirmed: true, started: false }
-            : await confirmOnBotComputer(deps, actor, row, row.boot);
-        return {
-          ...found,
-          started: found.started || row.started,
-          device: device.some((effect) => effect.runId === row.runId),
-        };
-      }),
-    ),
+    SELECT s.run_id AS "runId", r."botId" AS "botId", s.computer_id AS "computerId", s.computer,
+      s.state, s.device, s.boot
+    FROM secondfire_pilot_stop_runs s JOIN runs r ON r.id = s.run_id
+    WHERE s.space_id = ${actor.spaceId} AND s.thread_id = ${threadId} AND s.stop_id = ${stopId}`;
+  if (!rows.length) return lastPilotStop(deps, actor, threadId);
+  const answers = await Promise.all(
+    rows
+      .filter((row) => row.state !== "stopped")
+      .map(async (row) => ({
+        ...(await askComputer(deps, actor, row, row.boot)),
+        device: row.device,
+      })),
   );
+  return settle(deps, { threadId, stopId }, answers);
 }
 
 /**
@@ -272,15 +331,17 @@ async function lastPilotStop(
   if (!isFreefallEnabled()) return;
   const [last] = await deps.prisma.$queryRaw<Array<{ stopId: string }>>`
     SELECT s.stop_id AS "stopId"
-    FROM secondfire_pilot_stops s JOIN runs r ON r.id = s.run_id
-    WHERE s.space_id = ${actor.spaceId} AND r."threadId" = ${threadId}
+    FROM secondfire_pilot_stop_runs s JOIN runs r ON r.id = s.run_id
+    WHERE s.space_id = ${actor.spaceId} AND s.thread_id = ${threadId}
       AND NOT EXISTS (
         SELECT 1 FROM runs later
         WHERE later."threadId" = ${threadId} AND later."createdAt" > r."createdAt"
-          AND later.id NOT IN (SELECT run_id FROM secondfire_pilot_stops WHERE stop_id = s.stop_id))
+          AND later.id NOT IN (
+            SELECT run_id FROM secondfire_pilot_stop_runs
+            WHERE thread_id = s.thread_id AND stop_id = s.stop_id))
     ORDER BY r."createdAt" DESC
     LIMIT 1`;
-  return last && repeatedPilotStop(deps, actor, last.stopId);
+  return last && repeatedPilotStop(deps, actor, threadId, last.stopId);
 }
 
 async function postNote(
@@ -290,13 +351,7 @@ async function postNote(
   botId: string,
   outcome: PilotStop,
 ) {
-  const text =
-    outcome.state === "unconfirmed"
-      ? PILOT_UNCONFIRMED_NOTE
-      : outcome.commandStarted
-        ? PILOT_STOPPED_STARTED_NOTE
-        : PILOT_STOPPED_NOTE;
-  const blocks: MessageBlock[] = [{ kind: "meta", text }];
+  const blocks: MessageBlock[] = [{ kind: "meta", text: pilotStopNote(outcome) }];
   const seq = await deps.prisma.$transaction(async (tx) => {
     const message = await createThreadMessageInTransaction(tx, {
       threadId,

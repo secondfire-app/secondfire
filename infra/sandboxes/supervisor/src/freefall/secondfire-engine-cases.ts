@@ -1,5 +1,6 @@
 import { Duplex, PassThrough, Writable } from "node:stream";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
+import { deferred } from "@rakazo/core/test-async";
 import type { Mock } from "vitest";
 import { expect, vi } from "vitest";
 import type { supervisorApp } from "../index.js";
@@ -126,6 +127,7 @@ function commands(mock: Docker) {
   return (match: string) => {
     const output = new PassThrough();
     const input: string[] = [];
+    const process = { running: false };
     const stream = Duplex.from({
       readable: output,
       writable: new Writable({
@@ -137,11 +139,15 @@ function commands(mock: Docker) {
     });
     queue.push({
       match,
-      exec: { start: async () => stream, inspect: async () => ({ ExitCode: 0 }) },
+      exec: {
+        start: async () => stream,
+        inspect: async () => ({ ExitCode: 0, Running: process.running }),
+      },
     });
     return {
       input,
       stream,
+      process,
       press: () => output.write(frame("\nSECONDFIRE-FREEFALL-PRESS\n", 2)),
       finish: (stdout: string) => output.end(frame(stdout, 1)),
     };
@@ -209,23 +215,57 @@ export async function verifyPilotStop(app: typeof supervisorApp, mock: Docker) {
   expect(waiting.input).not.toContain("go\n");
   expect(waiting.stream.destroyed).toBe(true);
 
-  // Stop during a click: reported as started, and settled once the helper has ended.
+  // Stop during a click: reported as started, and settled only once the helper's process
+  // has exited, not when its stream closed.
   const pressing = command(PAGE);
+  pressing.process.running = true;
   const interrupted = call("stop-pressing", "freefall", "pressing-run:1", click);
   await vi.waitFor(() => expect(pressing.input).toHaveLength(1));
   pressing.press();
   await vi.waitFor(() => expect(pressing.input).toContain("go\n"));
   expect(await stop("stop-pressing", "pressing-run:1")).toMatchObject({ started: true });
   expect(await (await interrupted).json()).toMatchObject({ ok: false, uncertain: true });
+  expect(pressing.stream.destroyed).toBe(true);
+  expect(await stop("stop-pressing", "pressing-run:1", 300)).toMatchObject({ pending: 1 });
+  pressing.process.running = false;
   expect(await stop("stop-pressing", "pressing-run:1", 1_000)).toEqual({
     ...first,
     started: true,
     pending: 0,
   });
 
+  // Stop meets a request still waiting for its computer: it ends in 409 and its command never
+  // starts, so it is not counted as sent.
+  const act = { command: "act", actions: [{ kind: "click", ref: "e1" }] };
+  for (const [route, body, marker] of [
+    ["browser", act, "-page-browser"],
+    ["exec", { argv: ["/bin/true"] }, "/bin/true"],
+    ["actions", { actions: [{ kind: "key", key: "Return" }] }, "Return"],
+  ] as const) {
+    const ready = { ...(await mock.inspect()), HostConfig: { NetworkMode: "none" } };
+    mock.inspect.mockResolvedValue(ready);
+    const held = deferred();
+    let reached = false;
+    mock.inspect.mockImplementationOnce(async () => {
+      reached = true;
+      await held.promise;
+      return ready;
+    });
+    mock.exec.mockClear();
+    const waiting = call(`stop-held-${route}`, route, "held-run:1", body);
+    await vi.waitFor(() => expect(reached).toBe(true));
+    expect(await stop(`stop-held-${route}`, "held-run:1")).toMatchObject({ started: false });
+    held.resolve();
+    const reply = await waiting;
+    expect([route, reply.status]).toEqual([route, 409]);
+    expect(await reply.json()).toMatchObject({ stopped: true });
+    const ran = mock.exec.mock.calls.some(([options]) => options.Cmd.join(" ").includes(marker));
+    expect([route, ran]).toEqual([route, false]);
+    expect(await stop(`stop-held-${route}`, "held-run:1")).toMatchObject({ started: false });
+  }
+
   // Every later request of the stopped run is refused before it reaches the computer.
   mock.exec.mockClear();
-  const act = { command: "act", actions: [{ kind: "click", ref: "e1" }] };
   for (const [route, body] of [
     ["browser", act],
     ["exec", { argv: ["/bin/true"] }],

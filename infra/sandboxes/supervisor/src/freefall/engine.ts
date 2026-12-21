@@ -1,5 +1,6 @@
 import { FreefallBrowserCommandSchema, FreefallStopCommandSchema } from "@rakazo/core";
 import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
+import type Docker from "dockerode";
 import { runContainerCommand } from "../exec.js";
 import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
@@ -42,6 +43,9 @@ export function registerFreefall(app: typeof supervisorApp) {
     const interrupted = new AbortController();
     work.onStop(() => interrupted.abort());
     let pressed = false;
+    // Stop's confirmation waits for the helper to exit, not just for its stream to close.
+    const release = work.hold();
+    let started: Docker.Exec | undefined;
     try {
       const { container, layout } = await managedScreen(id, bot, space, screen, lease, true, true);
       signal.throwIfAborted();
@@ -63,6 +67,9 @@ export function registerFreefall(app: typeof supervisorApp) {
           onStdin: (writer) => {
             stdin = writer;
           },
+          onExec: (exec) => {
+            started = exec;
+          },
           onOutput: ({ stream, data }) => {
             if (stream !== "stderr") return;
             const lines = (line + data).split("\n");
@@ -83,6 +90,7 @@ export function registerFreefall(app: typeof supervisorApp) {
     } catch {
       return c.json(failure(body.permission, pressed || !interrupted.signal.aborted));
     } finally {
+      release(started);
       work.end();
     }
   });

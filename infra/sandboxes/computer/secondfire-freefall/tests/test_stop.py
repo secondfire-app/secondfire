@@ -5,6 +5,7 @@ import json
 import queue
 import sys
 import threading
+import time
 import types
 import unittest
 from pathlib import Path
@@ -24,10 +25,13 @@ class Supervisor:
         self.presses = 0
         self.answer = answer
         self.closed = threading.Event()
+        # Everything the helper does, in order, with "go" where it asks for the go.
+        self.log = []
 
     def write(self, fd, data):
         if fd == 2 and data == b"\nSECONDFIRE-FREEFALL-PRESS\n":
             self.presses += 1
+            self.log.append("go")
             if self.answer is not None:
                 self.stdin.put(self.answer)
         return len(data)
@@ -102,13 +106,20 @@ class PageHostStopTest(unittest.TestCase):
     def setUp(self):
         self.host = host()
         self.operations = []
+        self.log = []
 
     def screen_call(self, _client, _session, _world, operation, _spec):
         self.operations.append(operation)
+        self.log.append(operation)
         return {"age": 0, "ready": True}.get(operation, {"done": True})
 
+    def front_tab(self, _port):
+        self.log.append("front_tab")
+        return ("tab", SITE + "/")
+
     def run_screen(self, supervisor):
-        browser = types.SimpleNamespace(front_tab=lambda _port: ("tab", SITE + "/"), cdp_port=lambda: 0)
+        supervisor.log = self.log
+        browser = types.SimpleNamespace(front_tab=self.front_tab, cdp_port=lambda: 0)
         client = types.SimpleNamespace(context_id=1, close=lambda: None)
         frame = {"url": SITE + "/", "securityOrigin": SITE}
         request = {
@@ -135,6 +146,54 @@ class PageHostStopTest(unittest.TestCase):
         result = self.run_screen(Supervisor(b"go\n"))
         self.assertEqual(self.operations, ["age", "ready", "execute"])
         self.assertTrue(result["verified"])
+
+    def test_nothing_but_the_gesture_follows_the_go(self):
+        self.run_screen(Supervisor(b"go\n"))
+        self.assertEqual(self.log[self.log.index("go") + 1], "execute")
+
+
+class LoginStopTest(unittest.TestCase):
+    """A login: the click only submits placeholders the browser holds; the go comes right
+    before the real values leave."""
+
+    def setUp(self):
+        self.host = host()
+
+    def submit(self, supervisor):
+        log = supervisor.log
+        client = object.__new__(self.host.LoginClient)
+        client.paused = []
+        client.call = lambda method, params=None, session_id=None: log.append(method) or {}
+        body = "username=U&password=P"
+        events = iter([
+            {"requestId": "post", "frameId": "frame", "resourceType": "Document",
+             "request": {"method": "POST", "url": SITE + "/session", "postData": body}},
+            {"requestId": "post", "responseStatusCode": 200},
+        ])
+        client.next_request = lambda _session, _timeout: next(events)
+
+        def click():
+            log.append("click")
+            return {"body": body, "markers": {"username": "U", "password": "P"}}
+
+        check_input = self.host.Input(lambda _age: None, supervisor.gate(self.host))
+        with patch.object(self.host.os, "write", supervisor.write):
+            return client.submit("session", "frame", SITE + "/session", {"username": "a", "password": "b"},
+                                 time.time() * 1000 + 60_000, check_input, click)
+
+    def test_the_go_comes_right_before_the_values_leave(self):
+        supervisor = Supervisor(b"go\n")
+        self.assertTrue(self.submit(supervisor))
+        log = supervisor.log
+        self.assertLess(log.index("click"), log.index("go"))
+        self.assertEqual(log[log.index("go") + 1], "Fetch.continueRequest")
+
+    def test_a_stopped_login_never_sends_its_values(self):
+        supervisor = Supervisor(b"stop\n")
+        with self.assertRaises(ValueError):
+            self.submit(supervisor)
+        self.assertNotIn("Fetch.continueRequest", supervisor.log)
+        self.assertIn("Fetch.failRequest", supervisor.log)
 
 
 @contextlib.contextmanager

@@ -1,18 +1,24 @@
+import { deferred } from "@rakazo/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cancelThreadRuns, finishThreadStop, stopThreadRuns } from "../../lifecycle/thread-stop.js";
 import { PILOT_STOPPED_STARTED_NOTE, PILOT_UNCONFIRMED_NOTE } from "./pilot-stop.js";
 
 type Effect = { id: string; runId: string; kind: string; status: string; result: unknown };
 type Where = { runId?: { in: string[] }; kind?: string | { in: string[] }; status?: unknown };
+type Request = { threadId: string; stopId: string; spaceId: string };
 type Row = {
-  runId: string;
-  spaceId: string;
+  threadId: string;
   stopId: string;
+  runId: string;
+  computerId: string;
+  computer: unknown;
+  spaceId: string;
   state: string;
   started: boolean;
+  device: boolean;
   boot: string | null;
 };
-type Request = { command: string; settleMs?: number };
+type Asked = { command: string; settleMs?: number };
 
 const listed = (value: unknown, item: string) =>
   value === undefined ||
@@ -47,10 +53,12 @@ function bench({
   answer,
   effects = [],
   leased = true,
+  botComputer = true,
 }: {
-  answer: (request: Request) => Promise<unknown>;
+  answer: (request: Asked) => Promise<unknown>;
   effects?: Effect[];
   leased?: boolean;
+  botComputer?: boolean;
 }) {
   vi.stubEnv("SECONDFIRE_PILOT", "1");
   vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
@@ -62,9 +70,11 @@ function bench({
     running.push(runId);
     created.push(runId);
   };
+  const requests: Request[] = [];
   const stops: Row[] = [];
   const notes: string[] = [];
   const grants = ["run-1", "run-other"];
+  const written = deferred();
   let seq = 0;
   const matches = (effect: Effect, where: Where) =>
     (!where.runId || where.runId.in.includes(effect.runId)) &&
@@ -76,15 +86,53 @@ function bench({
     if (text.includes("DELETE FROM secondfire_freefall_temporary")) {
       const ids = values[0] as string[];
       grants.splice(0, grants.length, ...grants.filter((id) => !ids.includes(id)));
-    } else if (text.includes("INSERT INTO secondfire_pilot_stops")) {
-      const [runId, spaceId, stopId, started] = values as [string, string, string, boolean];
-      if (!stops.some((row) => row.runId === runId))
-        stops.push({ runId, spaceId, stopId, state: "requested", started, boot: null });
-    } else if (text.includes("UPDATE secondfire_pilot_stops")) {
-      const [state, started, boot, runId] = values as [string, boolean, string | null, string];
-      const row = stops.find((item) => item.runId === runId);
+    } else if (text.includes("INSERT INTO secondfire_pilot_stops ")) {
+      const [threadId, stopId, spaceId] = values as string[];
+      if (!requests.some((row) => row.threadId === threadId && row.stopId === stopId))
+        requests.push({ threadId: threadId!, stopId: stopId!, spaceId: spaceId! });
+    } else if (text.includes("INSERT INTO secondfire_pilot_stop_runs")) {
+      const [threadId, stopId, runId, computerId, computer, spaceId, started, device] = values as [
+        string,
+        string,
+        string,
+        string,
+        string | null,
+        string,
+        boolean,
+        boolean,
+      ];
+      if (!stops.some((row) => row.runId === runId && row.computerId === computerId))
+        stops.push({
+          threadId,
+          stopId,
+          runId,
+          computerId,
+          computer: computer && JSON.parse(computer),
+          spaceId,
+          state: "requested",
+          started,
+          device,
+          boot: null,
+        });
+    } else if (text.includes("UPDATE secondfire_pilot_stop_runs")) {
+      const [state, started, boot, runId, computerId] = values as [
+        string,
+        boolean,
+        string | null,
+        string,
+        string,
+      ];
+      const row = stops.find((item) => item.runId === runId && item.computerId === computerId);
+      // Plays the statement as written: only a guarded update keeps a recorded confirmation.
+      const kept =
+        text.includes("CASE WHEN state = 'stopped' THEN state") && row?.state === "stopped";
       if (row)
-        Object.assign(row, { state, started: row.started || started, boot: row.boot ?? boot });
+        Object.assign(row, {
+          state: kept ? row.state : state,
+          started: row.started || started,
+          boot: row.boot ?? boot,
+        });
+      if (state === "stopped") written.resolve();
     }
     return 0;
   });
@@ -94,16 +142,29 @@ function bench({
       const last = stops.findLast(
         (row) =>
           row.spaceId === values[0] &&
+          row.threadId === values[1] &&
           created
             .slice(created.indexOf(row.runId) + 1)
-            .every((id) => stops.some((other) => other.runId === id && other.stopId === row.stopId)),
+            .every((id) =>
+              stops.some((other) => other.runId === id && other.stopId === row.stopId),
+            ),
       );
       return last ? [{ stopId: last.stopId }] : [];
     }
-    const request = stops.filter((row) => row.spaceId === values[0] && row.stopId === values[1]);
-    if (text.includes("SELECT 1 FROM secondfire_pilot_stops")) return request;
-    if (text.includes("FROM secondfire_pilot_stops s"))
-      return request.map((row) => ({ ...row, botId: "bot-1" }));
+    if (text.includes("SELECT 1 FROM secondfire_pilot_stops"))
+      return requests.filter(
+        (row) =>
+          row.spaceId === values[0] && row.threadId === values[1] && row.stopId === values[2],
+      );
+    if (text.includes("FROM secondfire_pilot_stop_runs s"))
+      return stops
+        .filter(
+          (row) =>
+            row.spaceId === values[0] && row.threadId === values[1] && row.stopId === values[2],
+        )
+        .map((row) => ({ ...row, botId: "bot-1" }));
+    if (text.includes("FROM secondfire_pilot_stop_runs"))
+      return stops.filter((row) => row.threadId === values[0] && row.stopId === values[1]);
     return [];
   });
   const effectModel = {
@@ -155,9 +216,11 @@ function bench({
       ),
     },
     computer: {
-      findMany: vi.fn(async () => [
-        { id: "computer-db-1", homeKey: "bot-1", kind: "docker", providerRef: "computer-1" },
-      ]),
+      findMany: vi.fn(async () =>
+        botComputer
+          ? [{ id: "computer-db-1", homeKey: "bot-1", kind: "docker", providerRef: "computer-1" }]
+          : [],
+      ),
     },
     thread: { update: vi.fn(async () => ({ nextEventSeq: ++seq, nextMessageSeq: seq })) },
     event: {
@@ -184,7 +247,7 @@ function bench({
     },
     computerExecutionLease: { updateMany: vi.fn(async () => ({ count: 1 })) },
   };
-  const pageBrowser = vi.fn(async (_computer: unknown, request: Request, _context: unknown) => {
+  const pageBrowser = vi.fn(async (_computer: unknown, request: Asked, _context: unknown) => {
     order.push(request.settleMs ? "settle" : "close");
     return answer(request);
   });
@@ -220,8 +283,10 @@ function bench({
     order,
     grants,
     effects,
+    requests,
     stops,
     notes,
+    written: written.promise,
     running,
     tx,
     pageBrowser,
@@ -305,6 +370,50 @@ describe("Pilot Stop", () => {
     expect(stop.running).toEqual(["run-new"]);
     expect(stop.tx.run.updateManyAndReturn).toHaveBeenCalledTimes(1);
     expect(stop.stops).toMatchObject([{ runId: "run-1", state: "stopped" }]);
+  });
+
+  it("records a Stop that found nothing, so the same request never stops a later run", async () => {
+    const stop = bench({ answer: async () => reply() });
+    stop.running.splice(0);
+    const stopId = "00000000-0000-4000-8000-000000000002";
+    expect(await stop.stop(stopId)).toBeUndefined();
+    expect(stop.requests).toEqual([{ threadId: "thread-1", stopId, spaceId: "space-1" }]);
+    stop.start("run-new");
+    expect(await stop.stop(stopId)).toBeUndefined();
+    expect(stop.running).toEqual(["run-new"]);
+    expect(stop.tx.run.updateManyAndReturn).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a confirmation when an unconfirmed reply for the same request lands after it", async () => {
+    let settled = 0;
+    let reachable = false;
+    const stop = bench({
+      answer: async (request) => {
+        if (!reachable) return unreachable();
+        if (!request.settleMs) return reply();
+        settled += 1;
+        if (settled === 1) return reply();
+        await stop.written;
+        return unreachable();
+      },
+    });
+    const stopId = "00000000-0000-4000-8000-000000000003";
+    expect(await stop.stop(stopId)).toMatchObject({ state: "unconfirmed" });
+    reachable = true;
+    const answers = await Promise.all([stop.stop(stopId), stop.stop(stopId)]);
+    expect(settled).toBe(2);
+    expect(answers).toEqual([
+      { state: "stopped", commandStarted: false },
+      { state: "stopped", commandStarted: false },
+    ]);
+    expect(stop.stops).toMatchObject([{ runId: "run-1", state: "stopped" }]);
+  });
+
+  it("never confirms a run with no computer to ask", async () => {
+    const stop = bench({ leased: false, botComputer: false, answer: async () => reply() });
+    expect(await stop.stop()).toEqual({ state: "unconfirmed", commandStarted: false });
+    expect(stop.pageBrowser).not.toHaveBeenCalled();
+    expect(stop.stops).toMatchObject([{ runId: "run-1", computerId: "", state: "unconfirmed" }]);
   });
 
   it("answers a second press with the first one's outcome until the chat runs again", async () => {

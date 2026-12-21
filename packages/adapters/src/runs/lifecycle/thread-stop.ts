@@ -93,7 +93,7 @@ export async function stopThreadRuns(
     ),
     THREAD_LOCK_TRANSACTION_OPTIONS,
   );
-  if (!stop) return repeatedPilotStop(deps, actor, stopId as string); // SECONDFIRE: freefall-engine
+  if (!stop) return repeatedPilotStop(deps, actor, target.threadId, stopId as string); // SECONDFIRE: freefall-engine
   return finishThreadStop(deps, actor, target, stop); // SECONDFIRE: freefall-engine
 }
 
@@ -146,7 +146,6 @@ export function cancelThreadRuns(
         });
     const ids = cancelled.map((run) => run.id);
     if (!routineRun) await clearEndedRunState(tx, ids);
-    const pilot = await revokePilotWork(tx, cancelled, stopId); // SECONDFIRE: freefall-engine
     if (!scope) {
       await tx.steeringMessage.deleteMany({
         where: {
@@ -171,6 +170,8 @@ export function cancelThreadRuns(
           select: { id: true, homeKey: true, kind: true, providerRef: true },
         })
       : [];
+    const request = { spaceId: actor.spaceId, threadId: target.threadId, stopId }; // SECONDFIRE: freefall-engine
+    const pilot = await revokePilotWork(tx, request, cancelled, leases, computers); // SECONDFIRE: freefall-engine
     // One terminal event per cancelled run, in the same commit as the status
     // flip and the progress purge below. Other clients learn the run ended, and
     // the fresh seq keeps max(seq) above every deleted progress row so a client
@@ -301,7 +302,8 @@ export async function finishThreadStop(
   const confirmations = await Promise.all(
     teardownTargets.map(async ({ computer, botId, runId, lease }) => {
       const pilotRun = pilot.find((item) => item.runId === runId); // SECONDFIRE: freefall-engine
-      if (!computer.providerRef) return pilotRun && { runId, confirmed: false, started: false }; // SECONDFIRE: freefall-engine
+      const asked = { runId, computerId: computer.id }; // SECONDFIRE: freefall-engine
+      if (!computer.providerRef) return pilotRun && { ...asked, confirmed: false, started: false }; // SECONDFIRE: freefall-engine
       const context = {
         operationId: "stop",
         traceId: "stop",
@@ -317,17 +319,10 @@ export async function finishThreadStop(
       const closed = pilotRun && (await closePilotGate(deps.sandbox, ref, context)); // SECONDFIRE: freefall-engine
       await cancelComputerRunWork(deps.sandbox, ref, computer.id, runId, context);
       await deps.sandbox.releaseScreen?.(ref, context).catch(() => undefined);
-      return pilotRun && settlePilotGate(deps.sandbox, ref, context, runId, closed); // SECONDFIRE: freefall-engine
+      return pilotRun && settlePilotGate(deps.sandbox, ref, context, asked, closed); // SECONDFIRE: freefall-engine
     }),
   );
   await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });
   // SECONDFIRE: freefall-engine
-  return finishPilotStop(
-    deps,
-    actor,
-    target.threadId,
-    pilot,
-    confirmations.filter((item) => item !== undefined),
-    pilotNote,
-  );
+  return finishPilotStop(deps, actor, target.threadId, pilot, confirmations, pilotNote);
 }

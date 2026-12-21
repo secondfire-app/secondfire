@@ -15,7 +15,8 @@ spec = json.load(sys.stdin)
 args = spec["command"]
 port = int(sys.argv[1])
 # This script stands in for the supervisor, so every click gets its go.
-unguarded = page_host.Input(lambda age: None, types.SimpleNamespace(pressing=contextlib.nullcontext))
+unguarded = page_host.Input(
+    lambda age: None, types.SimpleNamespace(pressing=contextlib.nullcontext, go=lambda: None))
 
 
 def disconnect(commands, **_):

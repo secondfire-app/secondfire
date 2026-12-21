@@ -52,14 +52,17 @@ class Gate:
             self.answers.put(False)
             self.closed()
 
-    @contextlib.contextmanager
-    def pressing(self):
+    def go(self):
         os.write(2, self.PRESS)
         try:
             go = self.answers.get(timeout=5)
         except queue.Empty:
             go = False
         require(go)
+
+    @contextlib.contextmanager
+    def pressing(self):
+        self.go()
         yield
 
 
@@ -74,6 +77,9 @@ class Input:
 
     def pressing(self):
         return self.gate.pressing()
+
+    def go(self):
+        self.gate.go()
 
 
 @contextlib.contextmanager
@@ -237,6 +243,8 @@ class LoginClient(page_secrets.CdpClient):
                 body = body.replace(marker, quote_plus(values[field]))
             check_input(0)
             require(expires > time.time() * 1000)
+            # Last, right before the real values leave: a stopped run gets no go.
+            check_input.go()
         except Exception:
             self.block(session, request_id)
             raise
@@ -406,9 +414,9 @@ def login_session(browser, port, args, check_input):
 
         if "screen" in login:
             client.screen_site = site
-        with check_input.pressing():
-            require(client.submit(session, frame["id"], site + approved["path"], login["values"],
-                                  approved["expiresAt"], check_input, click))
+        # The click submits placeholders the browser holds; the go comes before the real values.
+        require(client.submit(session, frame["id"], site + approved["path"], login["values"],
+                              approved["expiresAt"], check_input, click))
         check_input(0)
         if "screen" in login:
             client.call("Fetch.disable", session_id=session)
@@ -444,8 +452,9 @@ def screen_step(browser, port, args, check_input):
         frame = page_secrets.main_frame(client, session)
         require(frame["url"] == url and frame["securityOrigin"] == args["site"])
 
-        def call(operation):
-            require(browser.front_tab(port) == (target, url))
+        def call(operation, checked=False):
+            if not checked:
+                require(browser.front_tab(port) == (target, url))
             return screen_call(client, session, client.context_id, operation, args)
 
         check_input(call("age"))
@@ -458,8 +467,9 @@ def screen_step(browser, port, args, check_input):
         if args["screen"].get("gesture"):
             # The page reviews its pixels first, so nothing waits between the go and the event.
             require(call("ready") is True)
+            require(browser.front_tab(port) == (target, url))
             with check_input.pressing():
-                result = call("execute")
+                result = call("execute", checked=True)
         else:
             result = call("execute")
         check_input(0)
@@ -471,7 +481,7 @@ def screen_step(browser, port, args, check_input):
         return dict(ok=True, verified=True, completed=int(result["done"]))
 
 
-def navigation_step(page, args, identity, check_input, on_page, client, session):
+def navigation_step(page, args, identity, check_input, on_page, client, session, checks):
     nav = args["navigation"]
     approved = args.get("proposal")
     index = nav.get("index")
@@ -508,8 +518,9 @@ def navigation_step(page, args, identity, check_input, on_page, client, session)
     require(approved["fingerprint"] == fingerprint and selected["id"] == approved["record"])
     require(approved["expiresAt"] > time.time() * 1000)
     check_input(0)
+    checks()
     with check_input.pressing():
-        require(on_page("press", navigation=nav, token=before["pending"]["token"],
+        require(on_page("press", checked=True, navigation=nav, token=before["pending"]["token"],
                         expiresAt=approved["expiresAt"]) is True)
     check_input(0)
     require(on_page("arm", navigation=nav) is True)
@@ -548,18 +559,23 @@ def run_session(browser, port, args, gate):
         window = client.call("Browser.getWindowForTarget", {"targetId": target})["windowId"]
         require(frame["url"] == url and frame["securityOrigin"] == args["site"])
 
-        def on_page(operation, **extra):
+        def checks():
             require(browser.front_tab(port) == (target, url))
             current = page_secrets.main_frame(client, session)
             require((current["id"], current["loaderId"]) == (frame["id"], frame["loaderId"]))
             require(client.call("Browser.getWindowForTarget", {"targetId": target})["windowId"] == window)
+
+        def on_page(operation, checked=False, **extra):
+            # A press is checked before its go, so nothing but the event follows the go.
+            if not checked:
+                checks()
             spec = dict(site=args["site"], company=args["company"], label=label, **extra)
             return page_secrets.call_with(client, session, client.context_id,
                                           NAVIGATION_TARGET if navigation else RECORD_TARGET, operation, spec)
 
         if navigation:
             return navigation_step(page, args, [target, url, window, frame["loaderId"]], check_input,
-                                   on_page, client, session)
+                                   on_page, client, session, checks)
 
         before = on_page("inspect" if approved else "prepare")
         # Chromium may reset the idle clock while capturing a frame. Check the
@@ -589,8 +605,10 @@ def run_session(browser, port, args, gate):
             require(on_page("inspect") == before)
             require(time.monotonic() < deadline)
             check_input(0)
+            checks()
             with check_input.pressing():
-                require(on_page("press", token=before["token"], expiresAt=approved["expiresAt"]) is True)
+                require(on_page("press", checked=True, token=before["token"],
+                                expiresAt=approved["expiresAt"]) is True)
             verified = on_page("verify") is True
             check_input(0)
             return verified
