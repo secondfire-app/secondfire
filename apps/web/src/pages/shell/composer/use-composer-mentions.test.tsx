@@ -31,7 +31,7 @@ function fixture(space: string) {
     [...botIds].reverse().map((botId) => ({ botId, routines: rows(botId, space) })),
   );
   const single = vi.fn(async ({ botId }: { botId: string }) => rows(botId, space));
-  const members = vi.fn(async () => ({ members: [] }));
+  const members = vi.fn(async () => ({ members: [] })); // SECONDFIRE: web-alias-access
   const props = {
     rpc: {
       routines: { listForMentions: batch, list: single },
@@ -43,7 +43,7 @@ function fixture(space: string) {
           list: {
             queryOptions: () => ({
               queryKey: [space, "members"],
-              queryFn: members,
+              queryFn: members, // SECONDFIRE: web-alias-access
             }),
           },
         },
@@ -67,7 +67,7 @@ function fixture(space: string) {
     integrationsOpen: false,
     initialBotsLoaded: true,
   } as unknown as Parameters<typeof useComposerMentions>[0];
-  return { props, batch, single, members };
+  return { props, batch, single, members }; // SECONDFIRE: web-alias-access
 }
 let latest: ReturnType<typeof useComposerMentions>;
 function Probe({ props }: { props: Parameters<typeof useComposerMentions>[0] }) {

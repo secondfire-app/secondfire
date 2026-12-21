@@ -43,7 +43,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Decisions and migrations.** No new tables. Company-scoped grants extend the existing site key in storage only. A plain site permission cannot authorize a company action. An interrupted or uncertain gesture ends the run's managed actions. Official v0.3.0 runs unmodified in Demo over a private WebSocket pair, with a fresh owner proof, no listener, no voice and no frame history.
 
-**Hooks.** The computer image stages the locked engine and binds the installed browser helper at `/opt/secondfire-freefall/page-browser`. The supervisor registers an authenticated, lease-checked route that forwards the request on stdin to the page helper. The tool dispatcher checks computer ownership before reads or writes and passes a trusted plan to the standard approval gate. The original pause and standing grant transaction stay in place. The status reader and answer transaction check the same proposal against its stored plan. A managed click never falls through to the ordinary browser executor. The desktop packager includes a private interpreter and the same engine. The device transport binds the window to the active pairing or local consent. An enrolled personal computer exposes only the bundled offline document. Sharing and each click require consent in that window. In desktop builds the screen-control refusal uses the embedded product name. Only macOS bundles must include the native Mac speech helper.
+**Hooks.** The computer image stages the locked engine and binds the installed browser helper at `/opt/secondfire-freefall/page-browser`. The supervisor registers an authenticated, lease-checked route that forwards the request on stdin to the page helper. The tool dispatcher checks computer ownership before reads or writes and passes a trusted plan to the standard approval gate. The original pause and standing grant transaction stay in place. The status reader and answer transaction check the same proposal against its stored plan. A managed click never falls through to the ordinary browser executor. The desktop packager includes a private interpreter and the same engine. The device transport binds the window to the active pairing or local consent. An enrolled personal computer exposes only the bundled offline document. Sharing and each click require consent in that window. In desktop builds the screen-control refusal uses the embedded product name. Only macOS bundles must include the native Mac speech helper. `packages/testkit/src/product/authorization.test.ts` covers the Pilot calls without a session.
 
 **Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. A shared computer shows a localized explanation instead of the pending action. Only a verified server result can report success. The private WebSocket and image never reach the phone.
 
@@ -381,6 +381,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 
 ### Upstream hooks
 
+- `packages/adapters/src/routines/routine-watch.test.ts` — Checks watched paths under a renamed home before and after the computer starts.
 - `packages/core/src/index.ts` — Exposes the shared desktop coordinate helpers.
 - `packages/adapters/src/computers/screens/computer-tools.ts` and `computer-tools.test.ts` in the same directory — Fit model images before serializing tool results.
 - `packages/adapters/src/payments/purchase-gate.ts` and `purchase-gate.test.ts` in the same directory — Check the physical point the desktop will receive.
@@ -718,6 +719,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 
 ### Upstream hooks
 
+- `apps/api/src/computers/computer-stop.postgres.test.ts` — The fixture user belongs to the space, as row security requires.
 - `apps/api/src/auth/watch-call-access.ts` — Rechecks Space visibility when the watch uses an existing call credential.
 - `apps/api/src/account/account-import.ts` — Leaves skills out of a guest's account restore.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
@@ -2073,6 +2075,7 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 
 ### Upstream hooks
 
+- `apps/web/src/pages/shell/composer/use-composer-mentions.test.tsx` — Checks that the restricted alias never asks for the group people.
 - `apps/api/src/app.ts` — Loads the alias config, passes the auth policy to `createAuth`, mounts `webAliasAccessMiddleware` with a session reader for the full-access HTTP exception, passes `readPendingAliasUser` to `mountRpcRoute`, and wraps WebSocket upgrade handlers with alias refusal. The messaging webhook URL uses `publishedInboundOrigin`, the public ingress origin.
 - `apps/api/src/auth/auth-capabilities.ts` — Restricts `/api/auth/capabilities` to email/password web login on the alias.
 - `apps/api/src/auth/request-session.ts` — Binds a secondary alias session to the designated Space, binds a canonical apex session to the caller's membership, and exposes `readPendingAliasUser`. One request that reads the session twice shares that read. A stream recheck reads the session again.
