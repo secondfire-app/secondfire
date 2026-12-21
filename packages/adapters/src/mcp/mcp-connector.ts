@@ -595,6 +595,7 @@ export class McpConnector implements ConnectorProvider {
     const { askPerson } = context;
     const requestedBy =
       server.transport === "stdio" ? undefined : mcpApprovalProvider(server.endpoint);
+    // SECONDFIRE: data-levels
     const stillAssigned = async () => {
       const current = await currentMcpAssignment(this.prisma, server.id, context);
       if (
@@ -610,7 +611,7 @@ export class McpConnector implements ConnectorProvider {
       (session) =>
         session.callTool(toolName, call.args, {
           signal: context.signal,
-          authorize: stillAssigned,
+          authorize: stillAssigned, // SECONDFIRE: data-levels
           asker: {
             owner: context.runId ?? context.operationId,
             source: server.name,
@@ -645,7 +646,8 @@ export class McpConnector implements ConnectorProvider {
       call.withApp ? appResourceUri : undefined,
       result,
       async (uri) => {
-        // SECONDFIRE: data-levels — a space that lost the server during the call gets no card.
+        // SECONDFIRE: data-levels
+        // A space that lost the server during the call gets no card.
         await stillAssigned();
         return this.sessions.withSession(
           server,
