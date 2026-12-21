@@ -28,7 +28,7 @@ ALTER TABLE secondfire_pilot_bots FORCE ROW LEVEL SECURITY;
 ALTER TABLE secondfire_pilot_confirmations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE secondfire_pilot_confirmations FORCE ROW LEVEL SECURITY;
 
--- Every member's run reads the bot's choice. Writes go through the system role.
+-- Every member's run reads the bot's choice. Choices change through the system role.
 CREATE POLICY secondfire_pilot_bots_tenant ON secondfire_pilot_bots FOR SELECT
   USING (space_id = NULLIF(current_setting('app.space_id', true), ''));
 
@@ -38,6 +38,24 @@ CREATE POLICY secondfire_pilot_bots_system ON secondfire_pilot_bots
 
 CREATE POLICY secondfire_pilot_confirmations_tenant ON secondfire_pilot_confirmations FOR SELECT
   USING (space_id = NULLIF(current_setting('app.space_id', true), ''));
+
+-- The worker records a confirmation while it runs for the space, only for an
+-- effect of that space and the bot's current activation.
+CREATE POLICY secondfire_pilot_confirmations_insert ON secondfire_pilot_confirmations FOR INSERT
+  WITH CHECK (
+    space_id = NULLIF(current_setting('app.space_id', true), '')
+    AND EXISTS (
+      SELECT 1 FROM external_effects e
+      WHERE e.id = secondfire_pilot_confirmations.effect_id
+        AND e."spaceId" = secondfire_pilot_confirmations.space_id
+    )
+    AND EXISTS (
+      SELECT 1 FROM secondfire_pilot_bots p
+      WHERE p.space_id = secondfire_pilot_confirmations.space_id
+        AND p.bot_id = secondfire_pilot_confirmations.bot_id
+        AND p.activation = secondfire_pilot_confirmations.activation
+    )
+  );
 
 CREATE POLICY secondfire_pilot_confirmations_system ON secondfire_pilot_confirmations
   USING ((SELECT app_rls_bypass()))

@@ -987,6 +987,27 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       on: false,
     });
   });
+  it("refuses every positive answer to a card asked before Pilot was turned on again", async () => {
+    const { answer, scope, card } = await proposal("allow");
+    await runAsTenant(scope, () =>
+      rememberPilotConfirmation(db.prisma, scope, card.approvalEffectId),
+    );
+    const owner = { spaceId: space1, userId: userA };
+    await setPilot(db.prisma, owner, scope.botId, false);
+    await setPilot(db.prisma, owner, scope.botId, true);
+    for (const choice of ["allow", "ten_minutes", "always"])
+      expect(await answer(choice)).toBe(false);
+    expect(await answer("deny")).toBe(true);
+    const saved = await runAsSystem(
+      "read saved permissions",
+      () =>
+        db.prisma.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM secondfire_freefall_allow_rules
+        WHERE space_id = ${space1} AND bot_id = ${scope.botId}
+      `,
+    );
+    expect(saved).toEqual([{ n: 0 }]);
+  });
   it("ties each confirmation to one Pilot activation", async () => {
     const { scope, card } = await proposal("allow");
     const owner = { spaceId: space1, userId: userA };
@@ -998,9 +1019,16 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     );
     const valid = () =>
       runAsSystem("check the confirmation", () => pilotConfirmationValid(db.prisma, scope, effect));
-    await runAsSystem("remember the confirmation", () =>
-      rememberPilotConfirmation(db.prisma, scope, effect.id),
+    // The worker records it while it runs for the space, not as the system.
+    await runAsTenant(scope, () => rememberPilotConfirmation(db.prisma, scope, effect.id));
+    const recorded = await runAsTenant(
+      scope,
+      () =>
+        db.prisma.$queryRaw<{ activation: string }[]>`
+          SELECT activation FROM secondfire_pilot_confirmations WHERE effect_id = ${effect.id}
+        `,
     );
+    expect(recorded).toHaveLength(1);
     expect(await valid()).toBe(true);
     await setPilot(db.prisma, owner, scope.botId, false);
     await setPilot(db.prisma, owner, scope.botId, true);

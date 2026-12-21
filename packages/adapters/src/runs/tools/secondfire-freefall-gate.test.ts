@@ -786,11 +786,16 @@ describe("Managed Freefall on the user's own computer", () => {
   const deviceId = "personal-test";
   const app = { app: "Secondfire Demo", computerId: deviceId };
   const click = { ...app, actions: [{ kind: "click", element: 1 }] };
-  function personal(platform: string, status: string = "verified", dedicated = true) {
+  function personal(
+    platform: string,
+    status: string = "verified",
+    dedicated = true,
+    approvalMode: "never" | "ask" = "never",
+  ) {
     process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
       { ...owner, site: "https://records.example.test", company: "Officina Luna", deviceId },
     ]);
-    const h = createHarness({ freefall: true, approvalMode: "never", dedicated });
+    const h = createHarness({ freefall: true, approvalMode, dedicated });
     const ctx = h.makeCtx();
     const requests: unknown[] = [];
     ctx.source.userComputerOwner = owner.userId;
@@ -909,6 +914,27 @@ describe("Managed Freefall on the user's own computer", () => {
     const { ctx, requests, h } = personal("darwin");
     h.pilot.off.push("bot-1");
     expect(await applyTool(ctx, "user_computer_act", click, "off")).toMatchObject({
+      completed: 0,
+      stopped: true,
+    });
+    expect(requests).toEqual([]);
+  });
+  it("opens no window from a confirmation asked before Pilot was turned on again", async () => {
+    const { ctx, requests, h } = personal("darwin", "verified", true, "ask");
+    // An unpaired owner is asked before every gesture.
+    ctx.deps.userDevices!.pairedSince = async () => null;
+    expect(isApprovalPausedResult(await applyTool(ctx, "user_computer_act", click, "open"))).toBe(
+      true,
+    );
+    h.pilot.activation = "activation-2";
+    const effect = [...h.effects.values()][0]!;
+    await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+    const replay = h.makeCtx([
+      { kind: effect.kind, request: effect.request, idempotencyKey: effect.idempotencyKey },
+    ]);
+    replay.source.userComputerOwner = owner.userId;
+    replay.deps.userDevices = ctx.deps.userDevices;
+    expect(await applyTool(replay, "user_computer_act", click, "open")).toMatchObject({
       completed: 0,
       stopped: true,
     });
