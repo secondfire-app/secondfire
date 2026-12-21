@@ -30,9 +30,14 @@ import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
 import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
+import { gateToolCall } from "./freefall/approval.js";
 import { pairedScreen, pairings } from "./freefall/personal.js";
+import type { EngineRequest } from "./freefall/secondfire-engine.js";
+import { navigationStep } from "./freefall/secondfire-engine.js";
 import { readFreefallStatus } from "./freefall/status.js";
+import { resolveToolRequest } from "./run-tool-request.js";
 import { applyTool } from "./run-tools.js";
+import { pageBrowserTool } from "./run-tools-computer.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
 import { historyReadRecorder, seedFreefallReads } from "./secondfire-freefall-history.js";
 import { freefallSettleMs } from "./secondfire-freefall-speed.js";
@@ -1060,6 +1065,58 @@ describe("Managed Freefall browser sessions", () => {
     const ctx = h.makeCtx([], { botId: "bot-2" });
     await applyTool(ctx, "browser_snapshot", {}, "look");
     expect(h.mocks.browserSnapshot).toHaveBeenCalledOnce();
+  });
+
+  it.each(["once", "grant"])("binds the navigation session to each %s effect", async (mode) => {
+    const h = managed();
+    if (mode === "grant") h.freefallRules.add(rule);
+    const section = { id: "D14", label: "Alpha" };
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+      { ...target, navigation: { continuous: true, sections: [section] } },
+    ]);
+    h.mocks.browserSnapshot.mockResolvedValue({
+      url: target.site,
+      title: "Example",
+      tree: "",
+      elements: [{ ref: "e12", role: "link", name: "Alpha", topLevel: true }],
+    });
+    await applyTool(h.ctx, "browser_snapshot", {}, "look");
+    const request = await resolveToolRequest(h.ctx, "browser_act", click, "open");
+    if ("error" in request) throw new Error("Missing browser request");
+    const navigation = { session: randomUUID(), sections: [{ ...section, ref: "e12" }], index: 0 };
+    const step: EngineRequest = { ...request, [navigationStep]: navigation };
+    const result = await gateToolCall(h.ctx, step, undefined);
+    if ("result" in result) {
+      expect(mode).toBe("once");
+      expect(isApprovalPausedResult(result.result)).toBe(true);
+      expect(await h.resume()).toMatchObject({ ok: true, verified: true });
+    } else {
+      expect(mode).toBe("grant");
+      expect(await pageBrowserTool(h.ctx, result.call)).toMatchObject({ ok: true, verified: true });
+    }
+    expect(h.actions.map((row) => row.permission)).toEqual(["preview", mode]);
+    expect(h.actions[1]?.navigation).toEqual(navigation);
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
+  });
+
+  it("blocks alternate tools, unlisted controls and replay across navigation policy changes", async () => {
+    const h = managed();
+    await h.open();
+    expect(h.actions).toHaveLength(1);
+    const navigation = { continuous: true, sections: [{ id: "Alpha", label: "Alpha" }] };
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([{ ...target, navigation }]);
+    expect(await h.resume()).toMatchObject({ stopped: true });
+    const ctx = h.context();
+    for (const [name, args] of [
+      ["browser_navigate", { url: target.site }],
+      ["browser_act", click],
+      ["browser_act", { actions: [{ kind: "fill", ref: "e12", text: "test" }] }],
+      ["shell", { command: "echo test" }],
+    ] as const)
+      expect(await applyTool(ctx, name, args, name)).toHaveProperty("error");
+    expect(h.actions).toHaveLength(1);
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    expect(h.mocks.browserNavigate).not.toHaveBeenCalled();
   });
 
   function signIn(outcome: "verified" | "uncertain" | "lost" = "verified") {

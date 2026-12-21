@@ -8,6 +8,8 @@ export function freefallWorkInstruction(
   if (!isFreefallEnabled()) return "";
   const names = new Set(tools.map((tool) => tool.name));
   const target = run && freefallAccess.enrollment(run);
+  if (target !== false && target?.navigation && names.has("browser_act"))
+    return "On the already open page, take browser_snapshot and request only the person's visible document sections in order as one browser_act with distinct click refs. After a pause, check which section opened. Stop on uncertainty. Never submit, type, navigate by URL or try another tool.";
   return [
     target && !target.deviceId && names.has("browser_act")
       ? "For a requested sign-in on the assigned HTTPS site use three separate browser_act calls: fill_secret field username, fill_secret field password with the same saved login name, then click the sign-in button. Take a fresh browser_snapshot before each call. The fields stay empty until the third confirmation. Never request values. Stop on refusal, expiry or uncertainty."

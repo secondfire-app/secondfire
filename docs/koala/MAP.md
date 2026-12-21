@@ -47,6 +47,8 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. A shared computer shows a localized explanation instead of the pending action. Only a verified server result can report success. The private WebSocket and image never reach the phone.
 
+**Navigation pilot.** [Setup, limits and release checks](../secondfire-freefall-updates.md). Per-bot navigation enrollment uses the official Capturer and planner on a dedicated worker with a local vision model. The dispatcher passes each vetted element through the existing effect gate. The managed browser verifies the same page and scrolls to the reviewed document section. A pause drops the remainder. Continuous mode is off by default. No migration. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/check_release.py` and `node --test packages/testkit/secondfire-navigation.mjs`.
+
 **Saved login.** On an assigned HTTPS site, three separate one-use cards authorize the username, password and sign-in button. The first two only reserve controls in the isolated top frame. The final claim rechecks the saved vault item, its version, the assignment, the screen and the same native POST form. Only then does the private command carry both values on stdin. The item must explicitly include this bot in this space. The last card shows the destination path. The browser disconnects the request recorder, checks the real fields and clicks with one-use markers. CDP substitutes the values only into the matching paused POST. Audit dispatched uses even on lost replies. Neither a grant nor a run-only login can replace the three decisions. Enrolled remote bots use redacted text snapshots instead of screen captures. No migration. Run `node --test packages/testkit/secondfire-login.mjs` with Python 3 and the workspace Playwright Chromium installed. The `SECONDFIRE: freefall-engine` hook in `.github/workflows/playwright.yml` reuses Chromium in the first web shard. `packages/testkit/secondfire-login.py` drives the host's request gate.
 
 **Local window.** The offline page names the company and document headings before the isolated panel fills them with the selected example. The main process checks both values again before accepting the result.
@@ -74,7 +76,12 @@ The official engine proposes opening a document in an enrolled test application.
 - `apps/mobile/lib/computers/secondfire-engine-cases.ts`
 - `docs/secondfire-freefall.md`
 - `docs/secondfire-freefall-notices.md`
+- `docs/secondfire-freefall-updates.md`
 - `infra/sandboxes/computer/secondfire-freefall/bridge.py`
+- `infra/sandboxes/computer/secondfire-freefall/check_release.py`
+- `infra/sandboxes/computer/secondfire-freefall/continuous.py`
+- `infra/sandboxes/computer/secondfire-freefall/navigation.js`
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_continuous.py`
 - `infra/sandboxes/computer/secondfire-freefall/input_guard.py`
 - `infra/sandboxes/computer/secondfire-freefall/install.sh`
 - `infra/sandboxes/computer/secondfire-freefall/login.js`
@@ -90,6 +97,9 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/approval.ts`
 - `packages/adapters/src/runs/tools/freefall/computer-access.ts`
 - `packages/adapters/src/runs/tools/freefall/login.ts`
+- `packages/adapters/src/runs/tools/freefall/navigation.ts`
+- `packages/adapters/src/runs/tools/freefall/navigation.prompt.ts`
+- `packages/testkit/secondfire-navigation.mjs`
 - `packages/adapters/src/runs/tools/freefall/personal.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.prompt.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.ts`

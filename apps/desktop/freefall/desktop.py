@@ -121,19 +121,20 @@ def runtime_notices(work, root, target):
             file.write(f"\n{name}\n{text}\n")
 
 
-def prepare(root, target):
+def prepare(root, target, worker=False):
     with tempfile.TemporaryDirectory() as work:
         temp = Path(work)
         stage(root, target, str(build_tool(temp)))
         exe = runtime(temp, root, target)
         runtime_notices(temp, root, target)
-        for file in ("target.js", "bridge.py"):
+        for file in (("continuous.py", "bridge.py") if worker else ("target.js", "bridge.py")):
             shutil.copyfile(ENGINE / file, root / file)
-        for file in ("record.html", "panel.js"):
-            shutil.copyfile(HERE / file, root / file)
+        if not worker:
+            for file in ("record.html", "panel.js"):
+                shutil.copyfile(HERE / file, root / file)
         if target == host():
             subprocess.run([exe, "-I", "-B", "-S", "-c",
-                            'import sys; sys.path.insert(0,"."); import bridge, freefall.server; assert bridge.freefall.__version__ == "0.3.0"'],
+                            'import sys; sys.path.insert(0,"."); import bridge, freefall.server; bridge.check_version()'],
                            cwd=root, check=True)
 
 
@@ -141,5 +142,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("destination", type=Path)
     parser.add_argument("target", choices=CHECKSUMS)
+    parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
-    prepare(args.destination.resolve(), args.target)
+    prepare(args.destination.resolve(), args.target, args.worker)

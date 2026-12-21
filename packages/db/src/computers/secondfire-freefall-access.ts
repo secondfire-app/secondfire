@@ -1,6 +1,7 @@
 import {
   FREEFALL_DESKTOP_SITE,
   FreefallDesktopCompany,
+  FreefallNavigationSettings,
   FreefallTargetSchema,
 } from "@rakazo/contracts";
 import { z } from "zod";
@@ -19,7 +20,9 @@ const Enrollment = FreefallTargetSchema.pick({ site: true, company: true })
     userId: id,
     botId: id,
     deviceId: id.max(64).optional(),
+    navigation: FreefallNavigationSettings.optional(),
   })
+  .refine((value) => !value.navigation || !value.deviceId)
   .refine(
     (value) =>
       !value.deviceId ||
