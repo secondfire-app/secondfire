@@ -43,13 +43,41 @@ const forbiddenKeys = z
       ),
   )
   .max(64);
-export const FreefallScreenSettings = z.strictObject({
+// Native canvas pixels. Only this reviewed interior is exposed to the planner.
+const edge = z.number().int().min(0).max(4096);
+const size = edge.min(32);
+const viewport = z
+  .strictObject({
+    canvasWidth: size,
+    canvasHeight: size,
+    x: edge,
+    y: edge,
+    width: size,
+    height: size,
+  })
+  .refine(
+    (v) =>
+      v.x + v.width <= v.canvasWidth &&
+      v.y + v.height <= v.canvasHeight &&
+      v.canvasWidth * v.canvasHeight <= 8_388_608,
+  );
+const reviewedView = z
+  .strictObject({
+    titles,
+    viewport,
+    fingerprints: z.array(z.string().regex(/^[a-f0-9]{64}$/)).max(16),
+  })
+  .refine(
+    (view) =>
+      view.titles.length === view.fingerprints.length &&
+      new Set(view.fingerprints).size === view.titles.length,
+  );
+export const FreefallScreenSettings = reviewedView.safeExtend({
   readOnlyLogin: z.strictObject({
     name: BotSecretName,
     credentialId: z.string().min(1).max(256),
     savedAt: z.iso.datetime(),
   }),
-  titles,
   maxSeconds: maxSeconds.default(60),
   forbiddenKeys: forbiddenKeys.default([]),
 });
@@ -66,8 +94,8 @@ export const FreefallScreenGesture = z.discriminatedUnion("kind", [
     key: z.enum(["left", "right", "up", "down", "home", "end", "pageup", "pagedown", "tab", "esc"]),
   }),
 ]);
-const screenPlan = z.strictObject({ session: screenSession, titles, maxSeconds, forbiddenKeys });
-const screenCommand = screenPlan.extend({
+const screenPlan = reviewedView.safeExtend({ session: screenSession, maxSeconds, forbiddenKeys });
+const screenCommand = screenPlan.safeExtend({
   gesture: FreefallScreenGesture.optional(),
   revision: z.number().int().nonnegative().optional(),
 });
@@ -169,7 +197,7 @@ export const FreefallPlanSchema = FreefallTargetSchema.extend({
       (!plan.navigation &&
         !plan.login &&
         plan.verdict === "confirm" &&
-        plan.record === "screen" &&
+        plan.record === "canvas" &&
         plan.screen.titles[Number(plan.ref.slice(1)) - 1] === plan.label)) &&
     (!plan.navigation ||
       (!plan.login &&
@@ -246,7 +274,7 @@ export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
   login: z
     .strictObject({
       entry,
-      screen: z.strictObject({ session: screenSession, titles }).optional(),
+      screen: screenPlan.optional(),
       session: z.string().regex(/^[0-9a-f]{64}$/),
       values: z
         .strictObject({ username: z.string().min(1), password: z.string().min(1) })
@@ -266,7 +294,7 @@ export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
           ? !screen.gesture && screen.revision === undefined
           : permission === "once" &&
             proposal?.verdict === "confirm" &&
-            proposal.record === "screen" &&
+            proposal.record === "canvas" &&
             Boolean(screen.gesture) === (screen.revision !== undefined))),
   )
   .refine(

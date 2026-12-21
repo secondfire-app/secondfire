@@ -1,3 +1,5 @@
+export const SCREEN_CHANGED =
+  "The remote screen changed. The session has stopped. Ask the person to review the screen and choose a new step. Never replay the previous action.";
 export const ENGINE_STOPPED =
   "Secondfire stopped this managed action. Do not retry or use another input method. Ask the person to check the selected company, site and window.";
 export const ENGINE_UNCERTAIN =

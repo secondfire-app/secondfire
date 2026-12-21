@@ -358,13 +358,22 @@ def login_session(browser, port, args, check_input):
                 if current["loaderId"] != frame["loaderId"]:
                     require(current["securityOrigin"] == site and browser.front_tab(port)[0] == target)
                     world = page_secrets.world_in(client, session, current["id"])
-                    if page_secrets.call_with(client, session, world, SCREEN_TARGET, "login",
-                                              dict(site=site, screen=login["screen"])) is True:
+                    if screen_call(client, session, world, "login",
+                                   dict(site=site, screen=login["screen"])) is True:
                         break
                 time.sleep(0.05)
             else:
                 raise TimeoutError("Remote desktop unavailable")
         return dict(ok=True, completed=1, verified=True)
+
+
+def screen_call(client, session, world, operation, spec):
+    # Wait for the isolated world's Web Crypto digest, never the application's JS.
+    return page_secrets.page_value(client.call("Runtime.callFunctionOn", {
+        "functionDeclaration": SCREEN_TARGET, "executionContextId": world,
+        "arguments": [{"value": operation}, {"value": spec}],
+        "awaitPromise": True, "returnByValue": True,
+    }, session_id=session))
 
 
 def screen_step(browser, port, args, check_input):
@@ -376,17 +385,20 @@ def screen_step(browser, port, args, check_input):
 
         def call(operation):
             require(browser.front_tab(port) == (target, url))
-            return page_secrets.call_with(client, session, client.context_id, SCREEN_TARGET, operation, args)
+            return screen_call(client, session, client.context_id, operation, args)
 
         check_input(call("age"))
         if args["permission"] == "preview":
             fingerprint = call("preview")
             require(fingerprint)
-            return dict(ok=True, proposal=dict(record="screen", verdict="confirm", fingerprint=fingerprint))
+            return dict(ok=True, proposal=dict(record="canvas", verdict="confirm", fingerprint=fingerprint))
         require(args["permission"] == "once" and args["proposal"]["verdict"] == "confirm")
+        require(args["proposal"]["record"] == "canvas")
         result = call("execute")
         check_input(0)
         require(result and browser.front_tab(port) == (target, url))
+        if result.get("changed"):
+            return dict(ok=False, stopped=True, uncertain=True, error="freefall_pixels_changed")
         if "frames" in result:
             return dict(ok=True, verified=True, completed=0, navigationFrames=result["frames"])
         return dict(ok=True, verified=True, completed=int(result["done"]))

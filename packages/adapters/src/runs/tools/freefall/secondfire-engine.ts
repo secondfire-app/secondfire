@@ -446,13 +446,12 @@ export async function executeEngine(
     if (!once) proposal.expiresAt = Math.min(proposal.expiresAt, await grantDeadline());
     ctx.context.signal.throwIfAborted();
     if (Date.now() >= proposal.expiresAt) return stopped();
-    let arm: Pick<NonNullable<FreefallPlan["screen"]>, "session" | "titles"> | undefined;
+    let arm: FreefallPlan["screen"];
     if (execution && current.screen && login) {
       // Use the same computer/run scope as the subsequent destination request.
       const common = await binding(ctx, computer, target, undefined, effect.id);
       if (!common) return stopped();
-      const row = await screenPolicy(ctx, site, current.screen, common, login);
-      arm = { session: row.session, titles: row.titles };
+      arm = await screenPolicy(ctx, site, current.screen, common, login);
     }
     ctx.context.signal.throwIfAborted();
     if (Date.now() >= proposal.expiresAt) return stopped();
