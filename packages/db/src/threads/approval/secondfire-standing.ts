@@ -1,10 +1,11 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type { MessageBlock, SecondfireFreefallActionKind } from "@rakazo/contracts";
-import { FreefallPlanSchema, matchesFreefallCard } from "@rakazo/contracts";
+import { ALLOW_ANY_SITE_ANSWER, FreefallPlanSchema, matchesFreefallCard } from "@rakazo/contracts";
 import {
   ClientError,
   freefallCompany,
   freefallOnceOnly,
+  freefallSingleUseInput,
   isApprovalAskBlock,
   isFreefallEnabled,
   isRecord,
@@ -65,16 +66,25 @@ export function forAnswer(
       if (answer === "deny") return true;
       // A card asked under an earlier Pilot activation grants nothing. The lock
       // keeps the activation until this answer commits.
-      if (computer) {
+      const sensitive = freefallOnceOnly(effect.kind);
+      if (computer || sensitive) {
         if (
           !(await lockPilot(tx, owner, "answer")) ||
           !(await pilotConfirmationValid(tx, { ...owner, userId: run.userId }, effect))
         )
           return false;
       }
-      if (answer === "always" && freefallOnceOnly(effect.kind)) return false;
-      if (always && run.userId !== userId) return false;
+      if (sensitive && answer !== "allow") return false;
       const { request } = effect;
+      if (temporary && (!isRecord(request) || !("freefallEngine" in request))) return false;
+      if (
+        (answer === "always" || answer === ALLOW_ANY_SITE_ANSWER) &&
+        isFreefallEnabled() &&
+        (computer || (isRecord(request) && (request.purchaseApproval || request.cardApproval))) &&
+        freefallSingleUseInput(effect.kind, request)
+      )
+        return false;
+      if (always && run.userId !== userId) return false;
       if (isRecord(request) && "freefallEngine" in request) {
         const parsed = FreefallPlanSchema.safeParse(request.freefallEngine);
         if (!parsed.success) return false;

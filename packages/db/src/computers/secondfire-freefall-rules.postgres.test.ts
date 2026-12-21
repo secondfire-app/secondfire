@@ -30,10 +30,10 @@ import {
   saveFreefallAllowRule,
 } from "./secondfire-freefall-rules.js";
 import {
-  saveTemporaryGrant,
   stopTemporaryGrant,
   temporaryGrantApplies,
   temporaryGrants,
+  temporaryTarget,
 } from "./secondfire-freefall-temporary.js";
 import { readPilot, setPilot } from "./secondfire-pilot-choice.js";
 
@@ -269,11 +269,21 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         approvalEffectId: effect.id,
       };
     });
+    if (variant === "current")
+      await runAsTenant(scope, () =>
+        rememberPilotConfirmation(db.prisma, scope, card.approvalEffectId),
+      );
+    const readKey = async () => {
+      const effect = await db.prisma.externalEffect.findUniqueOrThrow({
+        where: { id: card.approvalEffectId },
+      });
+      return temporaryTarget(effect.kind, effect.request, site)!;
+    };
     const answer = (value: string, userId = userA) =>
       runAsTenant({ spaceId: space1, userId }, () =>
         answerRunInput(db.prisma, { ...card, answeredByUserId: userId, answer: value }),
       );
-    return { answer, scope, card, site, computerId };
+    return { answer, scope, card, site, computerId, readKey };
   }
 
   it("reserves the enrolled home and the current shared computer, even for an unrelated bot", async () => {
@@ -315,12 +325,19 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     expect(await check()).toEqual([false, false, false, false]);
   });
 
-  it("does not grant a legacy computer permission for another person's run", async () => {
-    const { answer, scope, site } = await proposal("allow", "legacy");
+  it("rejects a stale Always or ten-minute answer for an unverified click", async () => {
+    const { answer } = await proposal("allow", "legacy");
+    expect(await answer("always")).toBe(false);
+    expect(await answer("ten_minutes")).toBe(false);
+    expect(await answer("allow")).toBe(true);
+  });
+
+  it("does not grant a computer permission for another person's run", async () => {
+    const { answer, scope, site } = await proposal("allow");
     expect(await answer("always", userB)).toBe(false);
     expect(await answer("always")).toBe(true);
     await runAsTenant(scope, async () => {
-      const rule = { ...scope, site, actionKind: "browser_act" as const };
+      const rule = { ...scope, site, company: "Officina Luna", actionKind: "browser_act" as const };
       expect(await hasFreefallAllowRule(db.prisma, rule)).toBe(true);
       await removeFreefallAllowRule(db.prisma, rule);
     });
@@ -356,7 +373,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         },
       });
     });
-    return { scope, answer };
+    return { scope, answer, card };
   }
 
   it("binds an ordinary account approval to its original bot and space until revoked", async () => {
@@ -388,6 +405,35 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       );
       await removeApprovalRule(db.prisma, scope, reset.id);
     });
+  });
+
+  it("refuses Always allow for deletion on an old card and in settings", async () => {
+    const { scope, answer } = await ordinaryCard("delete_email");
+    expect(await answer("always")).toBe(false);
+    expect(await answer("allow")).toBe(true);
+    await runAsTenant(scope, async () => {
+      await expect(
+        db.prisma.$transaction((tx) =>
+          saveApprovalRule(tx, scope, {
+            effect: "always_allow",
+            matchKind: "tool",
+            matchValue: "delete_email",
+          }),
+        ),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+  });
+
+  it("rejects a pending send after switching Pilot off and back on", async () => {
+    const { scope, card, answer } = await ordinaryCard("send_email");
+    selectBot(scope);
+    await runAsTenant(scope, () =>
+      rememberPilotConfirmation(db.prisma, scope, card.approvalEffectId),
+    );
+    await setPilot(db.prisma, scope, scope.botId, false);
+    await setPilot(db.prisma, scope, scope.botId, true);
+    expect(await answer("allow")).toBe(false);
+    expect(await answer("deny")).toBe(true);
   });
 
   it("rejects a stale permanent payment answer and sensitive tool settings across the installation", async () => {
@@ -471,17 +517,39 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     });
   });
 
+  it.each(["completion", "reactivation"])(
+    "never applies a ten-minute grant after %s",
+    async (change) => {
+      const { scope, answer, card, readKey } = await proposal("allow");
+      expect(await answer("ten_minutes")).toBe(true);
+      await runAsTenant(scope, async () => {
+        const key = await readKey();
+        const check = () => temporaryGrantApplies(db.prisma, { ...scope, runId: card.runId }, key);
+        expect(await check()).toBe(true);
+        if (change === "completion")
+          await db.prisma.run.update({ where: { id: card.runId }, data: { status: "completed" } });
+        else {
+          await setPilot(db.prisma, scope, scope.botId, false);
+          await setPilot(db.prisma, scope, scope.botId, true);
+        }
+        expect(await check()).toBe(false);
+        expect(await temporaryGrants(db.prisma, scope)).toEqual([]);
+      });
+    },
+  );
+
   it.each(["always", "ten_minutes"])(
     "saves the %s answer only for the displayed company",
     async (choice) => {
       vi.stubEnv("SECONDFIRE_PILOT", "1");
       vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
       try {
-        const { answer, card, scope, site } = await proposal("allow");
+        const { answer, card, scope, site, readKey } = await proposal("allow");
         expect(await answer(choice)).toBe(true);
         expect(await answer("allow")).toBe(false);
         await runAsTenant(scope, async () => {
           const run = { ...scope, runId: card.runId };
+          const key = await readKey();
           const rule = { ...scope, actionKind: "browser_act" as const, site };
           for (const company of ["Officina Luna", "Officina Sole", undefined]) {
             const own = company === "Officina Luna";
@@ -489,7 +557,14 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
               own && choice === "always",
             );
             expect(
-              await temporaryGrantApplies(db.prisma, run, freefallRuleSite(site, company)),
+              await temporaryGrantApplies(
+                db.prisma,
+                run,
+                key.replace(
+                  freefallRuleSite(site, "Officina Luna"),
+                  freefallRuleSite(site, company),
+                ),
+              ),
             ).toBe(own && choice === "ten_minutes");
           }
           await removeFreefallAllowRule(db.prisma, rule);
@@ -497,9 +572,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           expect(await hasFreefallAllowRule(db.prisma, { ...rule, company: "Officina Luna" })).toBe(
             false,
           );
-          expect(
-            await temporaryGrantApplies(db.prisma, run, freefallRuleSite(site, "Officina Luna")),
-          ).toBe(false);
+          expect(await temporaryGrantApplies(db.prisma, run, key)).toBe(false);
         });
       } finally {
         vi.unstubAllEnvs();
@@ -508,7 +581,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
   );
 
   it("rechecks the routine, bot, actor, space and original input when saving Always allow", async () => {
-    const { scope, card, answer, site } = await proposal("allow", "legacy");
+    const { scope, card, answer, site } = await proposal("allow");
     selectBot(scope);
     await runAsSystem("prepare scheduled proposal", async () => {
       const dbRun = await db.prisma.run.findUniqueOrThrow({
@@ -601,7 +674,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     });
     expect(await answer("always")).toBe(true);
     await runAsTenant(scope, async () => {
-      const rule = { ...scope, actionKind: "browser_act" as const, site };
+      const rule = { ...scope, actionKind: "browser_act" as const, site, company: "Officina Luna" };
       expect(await hasFreefallAllowRule(db.prisma, rule)).toBe(true);
       await removeFreefallAllowRule(db.prisma, rule);
     });
@@ -640,66 +713,14 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
   });
 
   it("isolates temporary grants, expires them by server time and revokes only the intended grant", async () => {
-    const scope = { spaceId: space1, botId: bot2, userId: userA };
-    const target = "https://example.test";
-    const grantId = randomUUID();
-    const runId = await runAsSystem("create a running job", async () => {
-      const thread = await db.prisma.thread.create({ data: scope });
-      const data = { ...scope, threadId: thread.id, status: "running" };
-      const task = await db.prisma.task.create({ data: { ...data, prompt: "test" } });
-      const source = await db.prisma.message.create({
-        data: { threadId: thread.id, seq: 0, role: "user", authorUserId: userA, blocks: [] },
-      });
-      const run = await db.prisma.run.create({
-        data: { ...data, taskId: task.id, trigger: "user", sourceMessageId: source.id },
-      });
-      return run.id;
-    });
+    const { scope, site, card, answer, readKey } = await proposal("allow");
+    const { runId, approvalEffectId: grantId } = card;
+    expect(await answer("ten_minutes")).toBe(true);
+    const target = await runAsTenant(scope, readKey);
     const check = () => temporaryGrantApplies(db.prisma, { ...scope, runId }, target);
-    await runAsTenant({ spaceId: space1, userId: userA }, async () => {
-      vi.stubEnv("SECONDFIRE_PILOT", "1");
-      vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
-      try {
-        await db.prisma.$transaction(async (tx) => {
-          const thread = await tx.thread.findUniqueOrThrow({ where: { botId: bot2 } });
-          selectBot(scope);
-          const run = {
-            ...scope,
-            id: runId,
-            routineId: null,
-            threadId: thread.id,
-            thread,
-            trigger: "user",
-            sourceMessage: { role: "user" },
-          };
-          const input = { spaceId: space1, runId, answeredByUserId: userA };
-          const effect = {
-            kind: "browser_act",
-            id: grantId,
-            request: { freefallSite: target, actions: [{ kind: "click", ref: "e1" }] },
-          };
-          const ask = {
-            site: target,
-            temporaryTarget: target,
-            computerProposal: true,
-            actions: [{ id: "always" }],
-          };
-          expect(
-            await saveTemporaryGrant(tx, input, run, effect, {
-              ...ask,
-              temporaryTarget: "https://other.test",
-            }),
-          ).toBe(false);
-          expect(await saveTemporaryGrant(tx, input, run, { ...effect, kind: "shell" }, ask)).toBe(
-            false,
-          );
-          expect(await saveTemporaryGrant(tx, input, run, effect, ask)).toBe(true);
-        });
-      } finally {
-        vi.unstubAllEnvs();
-      }
+    await runAsTenant(scope, async () => {
       expect(await check()).toBe(true);
-      expect(await temporaryGrants(db.prisma, scope)).toMatchObject([{ grantId, site: target }]);
+      expect(await temporaryGrants(db.prisma, scope)).toMatchObject([{ grantId, site }]);
     });
     for (const viewer of [
       { spaceId: space1, userId: userB },
