@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
 import type { Actor, MessageBlock, PilotStop } from "@rakazo/contracts";
 import { FreefallStopReplySchema } from "@rakazo/contracts";
-import { SECONDFIRE_FREEFALL_PROPOSED_TOOLS } from "@rakazo/core";
+import { isFreefallEnabled, SECONDFIRE_FREEFALL_PROPOSED_TOOLS } from "@rakazo/core";
 import { screenLeaseId } from "@rakazo/core/node/screen-lease";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
@@ -269,6 +269,7 @@ async function lastPilotStop(
   actor: Pick<Actor, "spaceId" | "userId">,
   threadId: string,
 ): Promise<PilotStop | undefined> {
+  if (!isFreefallEnabled()) return;
   const [last] = await deps.prisma.$queryRaw<Array<{ stopId: string }>>`
     SELECT s.stop_id AS "stopId"
     FROM secondfire_pilot_stops s JOIN runs r ON r.id = s.run_id
