@@ -84,8 +84,22 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       }
       await db.prisma.bot.createMany({
         data: [
-          { id: bot1, spaceId: space1, userId: userA, name: "Ada", color: "#4F5BD5" },
-          { id: bot2, spaceId: space1, userId: userA, name: "Bruno", color: "#4F5BD5" },
+          {
+            id: bot1,
+            spaceId: space1,
+            userId: userA,
+            name: "Ada",
+            access: "selected",
+            color: "#4F5BD5",
+          },
+          {
+            id: bot2,
+            spaceId: space1,
+            userId: userA,
+            name: "Bruno",
+            access: "selected",
+            color: "#4F5BD5",
+          },
         ],
       });
     });
@@ -102,6 +116,12 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
   });
 
   afterEach(() => vi.unstubAllEnvs());
+
+  function selectBot(scope: { spaceId: string; botId: string }) {
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", JSON.stringify([scope]));
+  }
 
   async function proposal(
     verdict: "allow" | "confirm",
@@ -134,6 +154,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
           spaceId: space1,
           userId: userA,
           name: "Dora",
+          access: "selected",
           color: "#4F5BD5",
           computerId,
         },
@@ -141,8 +162,11 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       const thread = await db.prisma.thread.create({ data: { ...scope, nextMessageSeq: 2 } });
       const data = { ...scope, threadId: thread.id, status: "waiting_input" };
       const task = await db.prisma.task.create({ data: { ...data, prompt: "Prova D14" } });
+      const source = await db.prisma.message.create({
+        data: { threadId: thread.id, seq: 0, role: "user", authorUserId: userA, blocks: [] },
+      });
       const run = await db.prisma.run.create({
-        data: { ...data, taskId: task.id, trigger: "user" },
+        data: { ...data, taskId: task.id, trigger: "user", sourceMessageId: source.id },
       });
       const expiresAt = Date.now() + 60_000;
       const effect = await db.prisma.externalEffect.create({
@@ -375,13 +399,123 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     },
   );
 
+  it("rechecks the routine, bot, actor, space and original input when saving Always allow", async () => {
+    const { scope, card, answer, site } = await proposal("allow", "legacy");
+    selectBot(scope);
+    await runAsSystem("prepare scheduled proposal", async () => {
+      const dbRun = await db.prisma.run.findUniqueOrThrow({
+        where: { id: card.runId },
+        include: { task: true },
+      });
+      const routine = await db.prisma.routine.create({
+        data: { ...scope, name: "Test", prompt: dbRun.task.prompt, crons: [] },
+      });
+      await db.prisma.task.update({
+        where: { id: dbRun.taskId },
+        data: { routinePromptLength: dbRun.task.prompt.length },
+      });
+      const run = await db.prisma.run.update({
+        where: { id: card.runId },
+        data: { trigger: "routine", routineId: routine.id, sourceMessageId: null },
+        include: { thread: true, sourceMessage: true },
+      });
+      const effect = { kind: "shell", request: {} };
+      const check = () => answerKind(db.prisma, run, effect);
+      expect(await check()).toBe("shell");
+      await db.prisma.bot.update({ where: { id: scope.botId }, data: { access: "space" } });
+      expect(await check()).toBeNull();
+      await db.prisma.bot.update({
+        where: { id: scope.botId },
+        data: { conversationMode: "private" },
+      });
+      const privateChat = await db.prisma.thread.create({
+        data: { spaceId: space1, userId: userA, memberBotId: scope.botId, memberUserId: userA },
+      });
+      const privateScope = { ...scope, threadId: privateChat.id, status: "running" };
+      const privateTask = await db.prisma.task.create({
+        data: {
+          ...privateScope,
+          prompt: routine.prompt,
+          routinePromptLength: routine.prompt.length,
+        },
+      });
+      const privateRun = await db.prisma.run.create({
+        data: {
+          ...privateScope,
+          trigger: "routine",
+          routineId: routine.id,
+          taskId: privateTask.id,
+        },
+        include: { thread: true, sourceMessage: true },
+      });
+      expect(await answerKind(db.prisma, privateRun, effect)).toBe("shell");
+      await db.prisma.bot.update({
+        where: { id: scope.botId },
+        data: { conversationMode: "shared", access: "selected" },
+      });
+      for (const change of [
+        { userId: userB },
+        { spaceId: space2 },
+        { botId: bot2 },
+        { memberUserId: userB },
+      ]) {
+        await db.prisma.routine.update({ where: { id: routine.id }, data: change });
+        expect(await check()).toBeNull();
+        await db.prisma.routine.update({
+          where: { id: routine.id },
+          data: { ...scope, memberUserId: null },
+        });
+      }
+      await db.prisma.bot.update({ where: { id: scope.botId }, data: { userId: userB } });
+      expect(await check()).toBeNull();
+      await db.prisma.bot.update({ where: { id: scope.botId }, data: { userId: userA } });
+      await db.prisma.member.update({ where: { id: userA }, data: { role: "guest" } });
+      try {
+        expect(await check()).toBeNull();
+      } finally {
+        await db.prisma.member.update({ where: { id: userA }, data: { role: "member" } });
+      }
+      await db.prisma.task.update({
+        where: { id: dbRun.taskId },
+        data: { prompt: `${dbRun.task.prompt} external` },
+      });
+      expect(await check()).toBeNull();
+      await db.prisma.task.update({
+        where: { id: dbRun.taskId },
+        data: { prompt: dbRun.task.prompt, routinePromptLength: null },
+      });
+      expect(await check()).toBeNull();
+      await db.prisma.task.update({
+        where: { id: dbRun.taskId },
+        data: { routinePromptSnapshot: true },
+      });
+      expect(await check()).toBe("shell");
+    });
+    expect(await answer("always")).toBe(true);
+    await runAsTenant(scope, async () => {
+      const rule = { ...scope, actionKind: "browser_act" as const, site };
+      expect(await hasFreefallAllowRule(db.prisma, rule)).toBe(true);
+      await removeFreefallAllowRule(db.prisma, rule);
+    });
+  });
+
   it("downgrades a pending card when a channel post reaches the same bot thread", async () => {
     await runAsTenant({ spaceId: space1, userId: userA }, async () => {
       await db.prisma.$transaction(async (tx) => {
         const thread = await tx.thread.create({
           data: { spaceId: space1, botId: bot1, userId: userA },
         });
-        const run = { trigger: "user", sourceMessage: { role: "user" }, thread };
+        const scope = { spaceId: space1, botId: bot1, userId: userA };
+        selectBot(scope);
+        const data = { ...scope, threadId: thread.id, status: "waiting_input" };
+        const task = await tx.task.create({ data: { ...data, prompt: "test" } });
+        const sourceMessage = await tx.message.create({
+          data: { threadId: thread.id, seq: 0, role: "user", authorUserId: userA, blocks: [] },
+        });
+        const row = await tx.run.create({
+          data: { ...data, trigger: "user", taskId: task.id, sourceMessageId: sourceMessage.id },
+        });
+        const run = { ...row, sourceMessage, thread };
         const shell = { kind: "shell", request: { command: "ls" } };
         expect(await answerKind(tx, run, shell)).toBe("shell");
         await tx.message.create({
@@ -405,8 +539,11 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       const thread = await db.prisma.thread.create({ data: scope });
       const data = { ...scope, threadId: thread.id, status: "running" };
       const task = await db.prisma.task.create({ data: { ...data, prompt: "test" } });
+      const source = await db.prisma.message.create({
+        data: { threadId: thread.id, seq: 0, role: "user", authorUserId: userA, blocks: [] },
+      });
       const run = await db.prisma.run.create({
-        data: { ...data, taskId: task.id, trigger: "user" },
+        data: { ...data, taskId: task.id, trigger: "user", sourceMessageId: source.id },
       });
       return run.id;
     });
@@ -417,7 +554,16 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       try {
         await db.prisma.$transaction(async (tx) => {
           const thread = await tx.thread.findUniqueOrThrow({ where: { botId: bot2 } });
-          const run = { ...scope, thread, trigger: "user", sourceMessage: { role: "user" } };
+          selectBot(scope);
+          const run = {
+            ...scope,
+            id: runId,
+            routineId: null,
+            threadId: thread.id,
+            thread,
+            trigger: "user",
+            sourceMessage: { role: "user" },
+          };
           const input = { spaceId: space1, runId, answeredByUserId: userA };
           const effect = {
             kind: "browser_act",

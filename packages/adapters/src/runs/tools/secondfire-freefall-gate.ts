@@ -1,6 +1,7 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import type { FreefallPlan, MessageBlock } from "@rakazo/contracts";
 import { freefallLoginTitles, freefallPlanDetail } from "@rakazo/contracts";
+import type { ActionApprovalResolved } from "@rakazo/core";
 import {
   containsSecret,
   describeFreefallAction,
@@ -19,9 +20,10 @@ import {
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
 import {
+  freefallAccess,
   freefallChannelThread,
   freefallRuleDecision,
-  organizationPolicyForSpace,
+  freefallStandingRun,
   temporaryGrantDeadline,
   temporaryTarget,
 } from "@rakazo/db";
@@ -48,12 +50,13 @@ const MAX_REMEMBERED_ELEMENTS = 500;
  * tools and the user's own local-machine `user_computer_*` tools stay free).
  */
 function isFreefallComputerAction(
-  ctx: Pick<RunContext, "computer">,
+  ctx: Pick<RunContext, "run" | "computer">,
   toolName: string,
   args?: Record<string, unknown>,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  if (!isFreefallEnabled(env) || !isFreefallProposedAction(toolName, args)) return false;
+  if (!isFreefallProposedAction(toolName, args) || !freefallAccess.enabledForBot(ctx.run, env))
+    return false;
   if (!ctx.computer || ctx.computer.available === false) return false;
   const kind = ctx.computer.kind ?? ctx.computer.stored?.kind;
   if (!kind) return false;
@@ -68,7 +71,7 @@ function isFreefallComputerAction(
  * - `true` when the action must pause as a Confirm/Stop proposal.
  */
 function checkFreefallAction(
-  ctx: Pick<RunContext, "computer" | "secrets" | "state">,
+  ctx: Pick<RunContext, "run" | "computer" | "secrets" | "state">,
   toolName: string,
   args: Record<string, unknown>,
   env: NodeJS.ProcessEnv = process.env,
@@ -93,6 +96,7 @@ export async function forRequest(
   ctx: RunContext,
   request: EngineRequest,
   mandatory: boolean,
+  account: ActionApprovalResolved,
 ): Promise<FreefallGateResolution> {
   const { name, args, heldForApproval, ignoresAllowRules } = request;
   const engine = request[trustedPlan];
@@ -102,7 +106,21 @@ export async function forRequest(
     engine ? { ...args, freefallEngine: engine } : args,
     mandatory || heldForApproval || ignoresAllowRules || engine?.verdict === "confirm",
   );
-  if (!engine || "refusal" in result) return result;
+  if ("refusal" in result) return result;
+  // A tool-wide rule cannot express the exact site or company on a browser card.
+  if (
+    !engine &&
+    result.active &&
+    result.allowAlways &&
+    !result.site &&
+    account.source === "always_allow" &&
+    account.matchingRules.some(
+      (rule) =>
+        rule.effect === "always_allow" && rule.matchKind === "tool" && rule.matchValue === name,
+    )
+  )
+    return { active: false, matched: true };
+  if (!engine) return result;
   if (!result.active && !result.matched)
     return { refusal: refusal("freefall_stopped", SECONDFIRE_FREEFALL_STOPPED_ERROR) };
   // The effect already contains the full plan. Skip the site's legacy rewrite.
@@ -124,16 +142,10 @@ export function runManagedClick(ctx: RunContext, call: ToolCall, computer: Compu
   });
 }
 
-export async function freefallCardPolicy(ctx: RunContext, offered?: boolean) {
-  if (!offered) return {};
-  const policy = await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId);
-  return { freefallAllowAlways: policy.allowPermanentApprovals };
-}
-
-export function freefallOnceOnly(name: string): boolean {
+export function freefallOnceOnly(run: RunContext["run"], name: string): boolean {
   return (
-    isFreefallEnabled() &&
-    ["send_email", "secret_request", "forget_secret", "paid_request"].includes(name)
+    ["send_email", "secret_request", "forget_secret", "paid_request"].includes(name) &&
+    freefallAccess.enabledForBot(run)
   );
 }
 
@@ -182,11 +194,14 @@ async function permanentGate(
     onceOnly ||
     !actionKind ||
     !ctx.source.ownerStartedRun ||
+    ctx.run.threadId !== ctx.thread.id ||
+    ctx.source.messagingChannelRun ||
     !freefallUserRun(
       ctx.run.trigger,
       ctx.source.ownerStartedRun,
       ctx.thread,
       ctx.source.channelId,
+      ctx.run.routineId,
     ) ||
     containsSecret(args, ctx.secrets)
   )
@@ -206,12 +221,13 @@ async function permanentGate(
     );
     if (!site || containsSecret(site, ctx.secrets)) return once;
   }
-  const [channel, redirect] = await Promise.all([
+  const [owner, channel, redirect] = await Promise.all([
+    freefallStandingRun(ctx.deps.prisma, ctx.run),
     freefallChannelThread(ctx.deps.prisma, ctx.thread.id),
     freefallRedirectPending(ctx),
     recordIncomingFreefallRead(ctx),
   ]);
-  if (channel || redirect) return once;
+  if (!owner || channel || redirect) return once;
   const decision = await freefallRuleDecision(ctx.deps.prisma, {
     spaceId: ctx.run.spaceId,
     userId: ctx.run.userId,
@@ -280,7 +296,7 @@ export function rememberBrowserElementLabels(
   result: unknown,
   env: NodeJS.ProcessEnv = process.env,
 ): void {
-  if (!isFreefallEnabled(env)) return;
+  if (!freefallAccess.enabledForBot(ctx.run, env)) return;
   if (!result || typeof result !== "object") return;
   // A frame's src can change or redirect. Only a provider-confirmed top-level
   // control is covered by the page origin, including on older computer images.

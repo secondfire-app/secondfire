@@ -1,13 +1,12 @@
-import { isFreefallEnabled } from "@rakazo/core";
 import { freefallAccess } from "@rakazo/db";
 
 export function freefallWorkInstruction(
   tools: readonly { name: string }[],
-  run?: { spaceId: string; userId: string; botId: string },
+  run: freefallAccess.Owner,
 ) {
-  if (!isFreefallEnabled()) return "";
+  if (!freefallAccess.enabledForBot(run)) return "";
   const names = new Set(tools.map((tool) => tool.name));
-  const target = run && freefallAccess.enrollment(run);
+  const target = freefallAccess.enrollment(run);
   if (target !== false && target?.navigation && names.has("browser_act"))
     return "On the already open page, take browser_snapshot and request only the person's visible document sections in order as one browser_act with distinct click refs. After a pause, check which section opened. Stop on uncertainty. Never submit, type, navigate by URL or try another tool.";
   return [

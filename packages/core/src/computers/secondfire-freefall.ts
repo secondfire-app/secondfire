@@ -99,18 +99,21 @@ export function isFreefallProposedAction(
 export const FREEFALL_BROWSER_PATTERN =
   "(^|[^a-z0-9])(browser|chrome|chromium|firefox|brave|safari|edge|msedge|vivaldi|opera|arc|zen|epiphany|falkon|midori|konqueror|librewolf|waterfox)([^a-z0-9]|$)";
 
-/** Only direct user requests in a private thread can create or use standing permissions. */
+/** A routine also needs the database ownership and trigger checks in freefallStandingRun. */
 export function freefallUserRun(
   trigger: string,
   fromUser: boolean,
   thread: { groupId: string | null; externalConversationId?: string | null },
   channelId?: string,
+  routineId?: string | null,
 ) {
   return (
     !thread.groupId &&
     !thread.externalConversationId &&
     !channelId &&
-    (trigger === "user" || (trigger === "follow_up" && fromUser))
+    (trigger === "user" ||
+      (trigger === "follow_up" && fromUser) ||
+      (trigger === "routine" && Boolean(routineId)))
   );
 }
 

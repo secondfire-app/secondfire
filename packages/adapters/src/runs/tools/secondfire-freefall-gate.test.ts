@@ -47,6 +47,7 @@ const ENV_KEYS = [
   "SECONDFIRE_PILOT",
   "SECONDFIRE_COMPUTER_LAB",
   "SECONDFIRE_FREEFALL_TARGETS",
+  "SECONDFIRE_FREEFALL_BOTS",
 ] as const;
 
 const savedEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -100,6 +101,9 @@ function createHarness(
   process.env.SECONDFIRE_PILOT = options.freefall ? "1" : "0";
   process.env.SECONDFIRE_COMPUTER_LAB = options.freefall ? "1" : "0";
 
+  process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify(
+    ["bot-1", "bot-2"].map((botId) => ({ spaceId: "space-1", botId })),
+  );
   const homeKey = options.dedicated ? "bot-1" : "team-home";
   const effects = new Map<string, StoredEffect>();
   let effectSeq = 0;
@@ -214,7 +218,15 @@ function createHarness(
     },
     run: {
       findMany: vi.fn(async () => []),
-      findFirst: vi.fn(async () => ({ id: "run-1" })),
+      findFirst: vi.fn(
+        async (): Promise<{
+          id: string;
+          task: { prompt: string; routinePromptLength: number; routinePromptSnapshot: boolean };
+        } | null> => ({
+          id: "run-1",
+          task: { prompt: "run", routinePromptLength: 3, routinePromptSnapshot: false },
+        }),
+      ),
       findUnique: vi.fn(async () => ({
         id: "run-1",
         status: runStatus,
@@ -1342,6 +1354,17 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.load).not.toHaveBeenCalled();
   });
 
+  it("checks routine ownership before a managed preview and applies only the company grant", async () => {
+    const h = managed();
+    Object.assign(h.ctx.run, { trigger: "routine", routineId: "routine-1" });
+    h.freefallRules.add(rule);
+    h.prisma.run.findFirst.mockResolvedValueOnce(null);
+    expect(await h.open()).toHaveProperty("error");
+    expect(h.actions).toEqual([]);
+    expect(await h.open()).toMatchObject({ ok: true, verified: true });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview", "grant"]);
+  });
+
   it("binds the single card to the approved action through a worker change", async () => {
     const h = managed();
     h.freefallRules.add(rule.split("#")[0]!);
@@ -1649,17 +1672,18 @@ describe("Managed Freefall browser sessions", () => {
 
 describe("Freefall real-bot computer action proposals", () => {
   it("only credits a final wait against implicit settling on a Freefall computer", () => {
+    const run = { spaceId: "space-1", botId: "bot-1", userId: "user-1" };
     const wait = { kind: "wait", ms: 200 };
     createHarness({ freefall: false });
-    expect(freefallSettleMs([wait], undefined, 350)).toBe(350);
-    expect(freefallWorkInstruction([{ name: "shell" }])).toBe("");
+    expect(freefallSettleMs(run, [wait], undefined, 350)).toBe(350);
+    expect(freefallWorkInstruction([{ name: "shell" }], run)).toBe("");
     createHarness();
-    expect(freefallWorkInstruction([{ name: "read_file" }])).toBe("");
-    expect(freefallWorkInstruction([{ name: "shell" }])).not.toBe("");
-    expect(freefallSettleMs([wait], undefined, 350)).toBe(150);
-    expect(freefallSettleMs([{ ...wait, ms: 600 }], undefined, 350)).toBe(0);
-    expect(freefallSettleMs([wait], 500, 500)).toBe(500);
-    expect(freefallSettleMs([wait, { kind: "key" }], undefined, 350)).toBe(350);
+    expect(freefallWorkInstruction([{ name: "read_file" }], run)).toBe("");
+    expect(freefallWorkInstruction([{ name: "shell" }], run)).not.toBe("");
+    expect(freefallSettleMs(run, [wait], undefined, 350)).toBe(150);
+    expect(freefallSettleMs(run, [{ ...wait, ms: 600 }], undefined, 350)).toBe(0);
+    expect(freefallSettleMs(run, [wait], 500, 500)).toBe(500);
+    expect(freefallSettleMs(run, [wait, { kind: "key" }], undefined, 350)).toBe(350);
   });
 
   it("retains read provenance without repeated updates and checks policy afresh for every action", async () => {
@@ -2060,32 +2084,123 @@ describe("Freefall real-bot computer action proposals", () => {
     expect(expireJobs).toHaveLength(3);
   });
 
-  it("ignores Always-allow rules and Auto Review for Freefall proposals", async () => {
-    const autoReview = vi.fn(async () => ({ decision: "allow" as const, reason: "looks fine" }));
-    const h = createHarness({
-      freefall: true,
-      approvalMode: "auto",
-      approvalRules: [
-        {
-          id: "rule-1",
-          matchKind: "tool",
-          matchValue: "shell",
-          effect: "always_allow",
-          createdAt: "2026-01-01T00:00:00Z",
-        },
-      ],
-      autoReview,
-    });
+  const shellRule = {
+    id: "rule-1",
+    matchKind: "tool",
+    matchValue: "shell",
+    effect: "always_allow",
+    createdAt: "2026-01-01T00:00:00Z",
+  } as const;
 
-    const paused = await applyTool(h.makeCtx(), "shell", { command: "echo hi" }, "bypass-1");
-    expect(isApprovalPausedResult(paused)).toBe(true);
-    expect(autoReview).not.toHaveBeenCalled();
-    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
-    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
-      kind: "ask",
-      computerProposal: true,
-    });
+  it("leaves unselected bots on normal approval policy even with the lab available", async () => {
+    const h = createHarness({ freefall: true, approvalMode: "never" });
+    const selected = h.makeCtx();
+    const peer = h.makeCtx([], { botId: "bot-2" });
+    process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([{ spaceId: "space-1", botId: "bot-1" }]);
+    await applyTool(peer, "shell", { command: "echo normal" }, "normal");
+    expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
+    expect(h.pausedMessages).toHaveLength(0);
+    expect(freefallWorkInstruction([{ name: "shell" }], peer.run)).toBe("");
+    expect(await resolveFreefallGate(selected, "shell", {}, false)).toMatchObject({ active: true });
+    selected.run.spaceId = "other";
+    expect(await resolveFreefallGate(selected, "shell", {}, false)).toEqual({ active: false });
+    delete process.env.SECONDFIRE_FREEFALL_BOTS;
+    selected.run.spaceId = "space-1";
+    expect(await resolveFreefallGate(selected, "shell", {}, false)).toEqual({ active: false });
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+      {
+        spaceId: "space-1",
+        botId: "bot-1",
+        userId: "user-1",
+        company: "Example",
+        site: "https://example.test",
+      },
+    ]);
+    expect(await resolveFreefallGate(selected, "shell", {}, false)).toMatchObject({ active: true });
+    process.env.SECONDFIRE_COMPUTER_LAB = "0";
+    expect(await resolveFreefallGate(selected, "shell", {}, false)).toEqual({ active: false });
   });
+
+  it("refuses a broken bot list instead of running without approval", async () => {
+    const h = createHarness({ freefall: true, approvalMode: "never" });
+    process.env.SECONDFIRE_FREEFALL_BOTS = "[";
+    await applyTool(h.makeCtx(), "shell", { command: "echo normal" }, "normal");
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+  });
+
+  it.each(["user", "routine"])(
+    "honors the account shell rule on a private owner %s run",
+    async (trigger) => {
+      const autoReview = vi.fn(async () => ({ decision: "allow" as const, reason: "looks fine" }));
+      const h = createHarness({
+        freefall: true,
+        approvalMode: "auto",
+        approvalRules: [shellRule],
+        autoReview,
+      });
+      const ctx = h.makeCtx();
+      if (trigger === "routine") Object.assign(ctx.run, { trigger, routineId: "routine-1" });
+      await applyTool(ctx, "shell", { command: "echo hi" }, "shell");
+      expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
+      expect(h.pausedMessages).toHaveLength(0);
+      expect(autoReview).not.toHaveBeenCalled();
+    },
+  );
+
+  it("offers and applies a bot rule on the owner's scheduled run", async () => {
+    const h = createHarness();
+    const ctx = h.makeCtx();
+    Object.assign(ctx.run, { trigger: "routine", routineId: "routine-1" });
+    await applyTool(ctx, "shell", { command: "echo scheduled" }, "scheduled");
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      computerProposal: true,
+      actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
+    });
+    h.freefallRules.add("space-1:user-1:bot-1:shell:");
+    expect(await resolveFreefallGate(ctx, "shell", {}, false)).toMatchObject({ matched: true });
+  });
+
+  it.each(["disabled", "webhook", "channel", "group", "unverified", "browser", "watch"])(
+    "keeps confirmation despite an account rule for %s",
+    async (reason) => {
+      const browser = reason === "browser";
+      const tool = browser ? "browser_navigate" : "shell";
+      const h = createHarness({
+        freefall: true,
+        approvalMode: "never",
+        allowPermanentApprovals: reason !== "disabled",
+        approvalRules: [{ ...shellRule, matchValue: tool }],
+        ownerStartedRun: reason !== "webhook",
+        channelPost: reason === "channel",
+      });
+      const ctx = h.makeCtx();
+      if (reason === "group") ctx.thread.groupId = "group";
+      if (reason === "unverified") h.prisma.run.findFirst.mockResolvedValueOnce(null);
+      if (reason === "watch") {
+        Object.assign(ctx.run, { trigger: "routine", routineId: "routine-1" });
+        h.prisma.run.findFirst.mockResolvedValueOnce({
+          id: "run-1",
+          task: {
+            prompt: "run with outside data",
+            routinePromptLength: 3,
+            routinePromptSnapshot: false,
+          },
+        });
+      }
+      await applyTool(
+        ctx,
+        tool,
+        browser ? { url: "https://example.test" } : { command: "echo hi" },
+        "protected",
+      );
+      expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+      expect(h.mocks.browserNavigate).not.toHaveBeenCalled();
+      expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+        computerProposal: true,
+        ...(!browser && { actions: [{ id: "allow" }, { id: "deny" }] }),
+      });
+    },
+  );
 
   it("applies a per-user, per-bot standing rule only to that bot, user, and action kind, and pauses again after revoke", async () => {
     const h = createHarness({

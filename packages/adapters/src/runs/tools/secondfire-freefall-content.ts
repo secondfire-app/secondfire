@@ -1,9 +1,10 @@
-import { FREEFALL_BROWSER_PATTERN, isFreefallEnabled, isRecord } from "@rakazo/core";
+import { FREEFALL_BROWSER_PATTERN, isRecord } from "@rakazo/core";
+import { freefallAccess } from "@rakazo/db";
 import type { RunContext } from "../assembly/run-context.js";
 import type { ReadKind } from "./secondfire-freefall-source.js";
 import { captureFreefallRead, standardTool } from "./secondfire-freefall-source.js";
 
-type Run = Pick<RunContext, "deps" | "runId">;
+type Run = Pick<RunContext, "deps" | "runId" | "run">;
 
 function browserWindow(result: unknown): boolean {
   const details = isRecord(result) && isRecord(result.details) ? result.details : result;
@@ -73,7 +74,7 @@ export async function recordFreefallRead(
   tool?: string,
   source: "live" | "history" | "meeting" | "watched" | "incoming" = "live",
 ) {
-  if (!isFreefallEnabled()) return;
+  if (!freefallAccess.enabledForBot(ctx.run)) return;
   const activeTool = source === "live" ? captureFreefallRead(kind) : undefined;
   if (kind === "local") return;
   const previous = recorded.get(ctx);

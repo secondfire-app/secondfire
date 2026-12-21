@@ -33,7 +33,8 @@ export async function computerRefusal(
 ) {
   if (!computerTools.has(name) && !isFreefallProposedAction(name, args)) return;
   const rows = assignments();
-  if (!rows) return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
+  if (!rows || (isFreefallEnabled() && !assignments(process.env.SECONDFIRE_FREEFALL_BOTS ?? "")))
+    return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
   if (!rows.length) return;
   const owner = ctx.run;
   // A native sandbox and the local desktop share an OS account across spaces.

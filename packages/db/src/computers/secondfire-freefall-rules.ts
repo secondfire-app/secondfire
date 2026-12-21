@@ -9,9 +9,11 @@ import {
   freefallUserRun,
   isRecord,
 } from "@rakazo/core";
+import { GUEST_ROLE } from "../billing/billing.js";
 import { OrganizationApprovalError } from "../bots/approval-settings.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
+import { enabledForBot } from "./secondfire-freefall-access.js";
 
 // Channel posts land in the bot's regular thread. An app request in that same
 // thread has a user trigger and no channel marker of its own.
@@ -24,20 +26,115 @@ export async function freefallChannelThread(db: Pick<PrismaClient, "message">, t
   );
 }
 
+type StandingRun = {
+  id: string;
+  spaceId: string;
+  botId: string;
+  userId: string;
+  trigger: string;
+  routineId: string | null;
+  threadId: string;
+};
+
+// Read current ownership at both use and answer time. Run.userId alone can
+// identify a member working with someone else's bot.
+export async function freefallStandingRun(
+  db: Pick<Prisma.TransactionClient, "run">,
+  run: StandingRun,
+) {
+  const { id, spaceId, userId, botId, threadId, trigger, routineId } = run;
+  const scheduled = trigger === "routine";
+  if (scheduled ? !routineId : routineId || (trigger !== "user" && trigger !== "follow_up"))
+    return false;
+  const scope = { spaceId, userId, botId };
+  const current = await db.run.findFirst({
+    where: {
+      id,
+      ...scope,
+      threadId,
+      trigger,
+      bot: { spaceId, userId, archivedAt: null },
+      task: { ...scope, threadId },
+      thread: {
+        spaceId,
+        userId,
+        groupId: null,
+        externalConversationId: null,
+        OR: [
+          { memberBotId: botId, memberUserId: userId, memberBot: { conversationMode: "private" } },
+          // The default bot thread is private only while nobody else can read it.
+          {
+            botId,
+            memberUserId: null,
+            bot: {
+              conversationMode: "shared",
+              OR: [
+                { space: { memberships: { none: { userId: { not: userId } } } } },
+                {
+                  access: "selected",
+                  members: { none: { userId: { not: userId } } },
+                  space: {
+                    memberships: { none: { userId: { not: userId }, role: { contains: "owner" } } },
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+      space: { memberships: { some: { userId, member: { role: { not: GUEST_ROLE } } } } },
+      delegatedFromRunId: null,
+      externalMessage: null,
+      ...(scheduled
+        ? {
+            routineId,
+            routine: {
+              ...scope,
+              AND: [
+                { OR: [{ threadId: null }, { threadId }] },
+                { OR: [{ memberUserId: null }, { memberUserId: userId }] },
+              ],
+            },
+            sourceMessageId: null,
+            steeringMessages: {
+              none: { OR: [{ originTrigger: { not: null } }, { userId: { not: userId } }] },
+            },
+          }
+        : {
+            routineId: null,
+            sourceMessage: { threadId, role: "user", authorUserId: userId },
+          }),
+    },
+    select: {
+      id: true,
+      task: scheduled && {
+        select: { prompt: true, routinePromptLength: true, routinePromptSnapshot: true },
+      },
+    },
+  });
+  if (!current) return false;
+  if (!scheduled) return true;
+  // The queued task keeps the original boundary even if the watch was edited.
+  const task = current.task;
+  return task.routinePromptSnapshot || task.routinePromptLength === task.prompt.length;
+}
+
 export async function answerKind(
   tx: Prisma.TransactionClient,
-  run: Parameters<typeof actionKindForEffect>[0] & { thread: { id: string } },
+  run: Parameters<typeof actionKindForEffect>[0] & StandingRun,
   effect: Parameters<typeof actionKindForEffect>[1],
   site?: string,
 ) {
+  if (!enabledForBot(run) || !(await freefallStandingRun(tx, run))) return null;
   const kind = actionKindForEffect(run, effect, site);
-  return kind && !(await freefallChannelThread(tx, run.thread.id)) ? kind : null;
+  return kind && !(await freefallChannelThread(tx, run.threadId)) ? kind : null;
 }
 
 /** Recheck the run too: pending cards may predate the private user-run restriction. */
 export function actionKindForEffect(
   run: {
     trigger: string;
+    routineId?: string | null;
     sourceMessage: { role: string } | null;
     thread: { groupId: string | null; externalConversationId?: string | null };
   },
@@ -47,7 +144,16 @@ export function actionKindForEffect(
   },
   site?: string,
 ): SecondfireFreefallActionKind | null {
-  if (!freefallUserRun(run.trigger, run.sourceMessage?.role === "user", run.thread)) return null;
+  if (
+    !freefallUserRun(
+      run.trigger,
+      run.sourceMessage?.role === "user",
+      run.thread,
+      undefined,
+      run.routineId,
+    )
+  )
+    return null;
   const args = isRecord(effect.request) ? effect.request : undefined;
   if (freefallBrowserAction(effect.kind)) {
     const expected = freefallOrigin(

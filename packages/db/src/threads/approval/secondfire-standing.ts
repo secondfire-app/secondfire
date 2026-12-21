@@ -20,6 +20,10 @@ import { accountPreferencesChangesScope, publishSpaceChange } from "../../spaces
 import type { AnswerRunInput, PauseRunForInput } from "../thread-ask.js";
 
 export const runFields = {
+  id: true,
+  spaceId: true,
+  routineId: true,
+  threadId: true,
   sourceMessage: { select: { role: true } },
   thread: { select: { id: true, groupId: true, externalConversationId: true } },
 } as const;

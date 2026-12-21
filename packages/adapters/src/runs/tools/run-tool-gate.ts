@@ -10,7 +10,7 @@ import {
   connectorToolApprovalIdentity,
   connectorToolRequiresApproval,
   decisiveActionApprovalRules,
-  displayName,
+  // SECONDFIRE: command-lab
   outboundSiteGate,
   outsideRunToolRequiresApproval,
   ownComputerActionNeedsReview,
@@ -28,14 +28,10 @@ import {
 import { normalizedHttpUrl, urlSite } from "@rakazo/core/egress";
 import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
 import type { Prisma } from "@rakazo/db";
-import { organizationPolicyForSpace, readJsonColumn, runSecretKind } from "@rakazo/db";
+import { readJsonColumn, runSecretKind } from "@rakazo/db"; // SECONDFIRE: command-lab
 import { z } from "zod";
 import type { ApprovalCardOptions } from "../../approvals/approval-ask.js";
-import {
-  approvalActionName,
-  buildApprovalAskBlock,
-  MAX_FETCH_URL_LENGTH,
-} from "../../approvals/approval-ask.js";
+import { MAX_FETCH_URL_LENGTH } from "../../approvals/approval-ask.js";
 import {
   approvalRequestRoute,
   approvalRoutesMatch,
@@ -80,11 +76,10 @@ import {
   uncertainEffectError,
 } from "../lifecycle/run-effects.js";
 import { enqueueSteeringContinuation, renewRunLease } from "../lifecycle/run-lifecycle.js";
-import { notifyRun } from "../lifecycle/run-notifications.js";
-import { publishNarrationBeforeAsk } from "../lifecycle/run-progress.js";
-import { proposalNotice } from "../lifecycle/secondfire-proposal-notice.js"; // SECONDFIRE: command-lab
+import { publishNarrationBeforeAsk } from "../lifecycle/run-progress.js"; // SECONDFIRE: command-lab
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads } from "./connector-reads.js";
+import { approvalBlock, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolRequest } from "./run-tool-request.js";
 import { prepareScheduleUpdateApproval } from "./run-tool-request.js";
@@ -352,16 +347,7 @@ export async function gateToolCall(
   const { purchase, cardUse, loginUse } = request;
   // Saved logins that ask first require the owner on every use, like saved cards.
   const paying = Boolean(purchase) || Boolean(cardUse) || Boolean(loginUse);
-  // SECONDFIRE: command-lab
-  const freefallOnce = freefallGate.freefallOnceOnly(name);
-  const freefallState = await freefallGate.forRequest(ctx, request, paying || explicitApproval);
-  if ("refusal" in freefallState) return { result: freefallState.refusal }; // SECONDFIRE: command-lab
-  const freefall = freefallState.active; // SECONDFIRE: command-lab
-  if (freefallState.site && (name === "browser_act" || !freefall))
-    effectRequest = { ...args, freefallSite: freefallState.site }; // SECONDFIRE: command-lab
-  const requiresApprovalByDefault =
-    freefall ||
-    freefallOnce || // SECONDFIRE: command-lab
+  const standardApproval = // SECONDFIRE: command-lab
     request.heldForApproval ||
     paying ||
     unattendedWatch ||
@@ -380,10 +366,7 @@ export async function gateToolCall(
           ) ||
           (!viaConnector && outsideRunToolRequiresApproval(run.trigger, toolName)),
       ));
-  // A reviewed call still fails closed when its review errors, and keeps its approval key.
-  const gated = requiresApprovalByDefault || reviewOnly;
-  // In Ask and Auto these ask a person every time, whatever started the run.
-  const mandatoryInAnyRun = paying || unattendedWatch || explicitApproval || freefall; // SECONDFIRE: command-lab
+  // SECONDFIRE: command-lab
   // Outside text may have asked for these, so an Always allow rule saved for calls the owner asked
   // for does not skip them; they still go through the approval mode.
   const ignoresAllowRules = routineWrittenAfterOutside || request.ignoresAllowRules;
@@ -424,6 +407,23 @@ export async function gateToolCall(
       : ignoresAllowRules && resolvedRules.source === "always_allow"
         ? { ...resolvedRules, source: "default" as const }
         : resolvedRules;
+  // SECONDFIRE: command-lab
+  const freefallOnce = freefallGate.freefallOnceOnly(run, name);
+  const freefallState = await freefallGate.forRequest(
+    ctx,
+    request,
+    paying || explicitApproval,
+    approvalResolved,
+  );
+  if ("refusal" in freefallState) return { result: freefallState.refusal }; // SECONDFIRE: command-lab
+  const freefall = freefallState.active; // SECONDFIRE: command-lab
+  if (freefallState.site && (name === "browser_act" || !freefall))
+    effectRequest = { ...args, freefallSite: freefallState.site }; // SECONDFIRE: command-lab
+  const requiresApprovalByDefault = freefall || freefallOnce || standardApproval; // SECONDFIRE: command-lab
+  // A reviewed call still fails closed when its review errors, and keeps its approval key.
+  const gated = requiresApprovalByDefault || reviewOnly;
+  // In Ask and Auto these ask a person every time, whatever started the run.
+  const mandatoryInAnyRun = paying || unattendedWatch || explicitApproval || freefall; // SECONDFIRE: command-lab
   const matchedFreefall = !freefallState.active && freefallState.matched; // SECONDFIRE: command-lab
   const reviewable = mode === "auto" && !mandatoryInAnyRun && !matchedFreefall && !freefallOnce; // SECONDFIRE: command-lab
   const injectedReview = reviewable ? deps.autoReview : undefined;
@@ -943,8 +943,8 @@ function requestApproval(ctx: RunContext, call: ToolCall, card: ApprovalCardOpti
 }
 
 async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
-  const { deps, run, runId, bot, thread } = ctx;
-  const { name, args, executionId, applied } = call;
+  const { deps, run, runId, bot } = ctx; // SECONDFIRE: command-lab
+  const { name, executionId, applied } = call;
   if (!(await renewRunLease(deps, runId, ctx.workerId, ctx.fence))) {
     // Another worker owns the run now; exit without leaving a local pause card.
     return pauseForApproval(ctx);
@@ -973,21 +973,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
         expireAfterMs: freefallGate.freefallExpiryMs(card.freefallProposal), // SECONDFIRE: command-lab
       });
     },
-    blocks: [
-      buildApprovalAskBlock(
-        applied!.effect.id,
-        name,
-        name === "update_bot" && "previousInstructions" in args ? { ...args, botId: bot.id } : args,
-        ctx.secrets,
-        {
-          ...card,
-          ...(await freefallGate.freefallCardPolicy(ctx, card.freefallAllowAlways)), // SECONDFIRE: command-lab
-          onceOnly:
-            card.onceOnly ||
-            !(await organizationPolicyForSpace(deps.prisma, run.spaceId)).allowPermanentApprovals,
-        },
-      ),
-    ],
+    blocks: [await approvalBlock(ctx, call, card)], // SECONDFIRE: command-lab
   });
   // pauseRunForInput returning false after a successful renew means the run row no
   // longer matches this worker. Exiting via pauseForApproval() would leave the run
@@ -997,20 +983,6 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
   }
   await enqueueSteeringContinuation(deps, paused.continuationRunId);
   await reportBotMessageWait(deps, run, bot, `approve ${name}`, ctx.attempt.id);
-  // SECONDFIRE: command-lab
-  if (card.freefallProposal)
-    await notifyRun(deps, run, proposalNotice(bot.id, thread.id, paused.messageId), {
-      privateProposal: true,
-    });
-  else
-    await notifyRun(deps, run, {
-      kind: "help",
-      title: `${displayName(bot.name, "Bot")} needs approval`,
-      // Only the action, with no verb: the card's title can name a recipient or subject, and a call
-      // can decline rather than allow, so both stay on the card.
-      body: approvalActionName(name, args, card.batch, ctx.secrets),
-      botId: bot.id,
-      threadId: thread.id,
-    });
+  await notifyApproval(ctx, call, card, paused.messageId); // SECONDFIRE: command-lab
   return pauseForApproval(ctx);
 }
