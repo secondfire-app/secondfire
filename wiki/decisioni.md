@@ -10,6 +10,18 @@ updated_at: 2026-12-19T03:05:00Z
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
+## 20/12/2026 — Compatibilità in ogni PR e più versioni per ogni proposta grafica
+
+Decisioni dell'owner. Ogni PR ha una sezione sulla compatibilità con le prove fatte: piattaforme (telefono, computer, Mac, Linux, Windows, browser) e agenti (Claude Code, Codex); se una voce non riguarda il lavoro lo si scrive. Ogni proposta grafica mostra all'owner 3 o 4 versioni affiancate, compresa quella di oggi; sceglie lui prima che si scriva codice.
+
+## 20/12/2026 — Freefall: si usa il programma ufficiale, dappertutto
+
+Dopo il confronto con il sito di Freefall (53 funzioni: 12 presenti, 32 in parte, 9 mancanti), l'owner ha detto «Usiamo il programma ufficiale» e poi «No installala dappertutto» (voce 459). Ordine: computer del bot, app per computer, telefono come telecomando; solo dati inventati e modalità senza costi. Dopo la rilettura di sicurezza Freefall gira solo su un computer dedicato a un bot. PR 34 unita e installata sul server di prova con il suo sì; prima ha detto sì a togliere tre versioni vecchie per fare spazio.
+
+## 20/12/2026 — Migliorie di Freefall, logo morbido e sito nuovo sul server di prova
+
+L'owner ha approvato le cinque migliorie di Freefall e ha detto «Sì, installale» (voce 459, PR 28-31). Per il logo ha detto «Sì, togli e installa» (voce 539, PR 32): logo nuovo su app e sito, le app per computer e telefono lo prendono alla versione dopo. Il sito nuovo in italiano e inglese, sul modello di un sito di prodotto di alto livello ma con testi, immagini e codice nostri, è stato riletto, unito (PR 33 e 35) e messo online da Server (voci 541 e 542).
+
 ## 19/12/2026 — «Consenti sempre» installato sul server di prova
 
 L'owner ha detto «Sì, installalo» (voce 459). Dopo una copia di sicurezza, Server ha installato `c83f9c70b1` della linea attiva su secondfire.app e i controlli sono passati. Poi l'owner ha detto «Sì, toglile» alle immagini vecchie: Server ne ha tolte sei e ha tenuto la versione che gira e quella per tornare indietro.
