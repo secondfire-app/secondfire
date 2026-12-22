@@ -19,7 +19,7 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging"; // SECONDFIRE: single-turn-chat
 import { ExpoPushProvider } from "../../notifications/expo-push.js";
 import { notificationIdentity } from "../../notifications/notification-identity.js";
 import { wakeRun } from "../wakeups/wake-run.js";
@@ -460,7 +460,7 @@ async function expireOne(
   await deps.events?.notify(run.threadId, expired.seq);
   await deps.events?.publishSpaceChange?.(run.spaceId, "runs");
   if (expired.continuationRunId) await wakeRun(deps.jobs, expired.continuationRunId);
-  await startRunsWaitingOnChat(deps, run); // SECONDFIRE: single-turn-chat
+  await bestEffort("start runs waiting on the chat", startRunsWaitingOnChat(deps, run)); // SECONDFIRE: single-turn-chat
   if (!noticesEnabled(run)) return;
   const stopped = stuckWorkStoppedNotification(run.status, run.bot.name);
   const message = {

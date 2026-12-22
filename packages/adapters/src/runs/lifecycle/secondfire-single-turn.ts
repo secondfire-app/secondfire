@@ -123,13 +123,14 @@ export async function holdPrivateChatRun(
       },
     },
   });
+  const thread = current?.thread;
   if (
     current?.status !== "queued" ||
     current.checkpoint === "quota" ||
-    (current.routine && !current.routine.inChat)
+    (current.routine && !current.routine.inChat) ||
+    !thread
   )
     return;
-  const thread = current.thread;
   const isPrivate =
     thread.groupId === null &&
     thread.helperBotId === null &&
@@ -176,6 +177,8 @@ export async function findHeldPrivateChatRunIds(
     },
   });
   return candidates
-    .filter((candidate) => candidate.attempts[0]?.status !== "setup_failed")
+    .filter(
+      (candidate) => candidate.id !== run.id && candidate.attempts?.[0]?.status !== "setup_failed",
+    )
     .map((candidate) => candidate.id);
 }

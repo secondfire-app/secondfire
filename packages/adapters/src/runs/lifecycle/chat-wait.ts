@@ -211,5 +211,5 @@ export async function startRunsWaitingOnChat(
   });
   const heldPrivate = await findHeldPrivateChatRunIds(deps.prisma, run); // SECONDFIRE: single-turn-chat
   for (const id of new Set([...waiting.map((row) => row.id), ...heldPrivate]))
-    await wakeRun(deps.jobs, id); // SECONDFIRE: single-turn-chat
+    if (id !== run.id) await wakeRun(deps.jobs, id); // SECONDFIRE: single-turn-chat
 }
