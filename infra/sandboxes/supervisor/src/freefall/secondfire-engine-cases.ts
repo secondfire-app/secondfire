@@ -120,14 +120,14 @@ function commands(mock: Docker) {
   const queue: Array<{ match: string; exec: object }> = [];
   const base = mock.exec.getMockImplementation();
   mock.exec.mockImplementation(async (options: { Cmd: string[] }) => {
-    const index = queue.findIndex((item) => options.Cmd.includes(item.match));
+    const index = queue.findIndex((item) => options.Cmd.some((part) => part.includes(item.match)));
     if (index < 0) return base?.(options);
     return queue.splice(index, 1)[0]!.exec;
   });
   return (match: string) => {
     const output = new PassThrough();
     const input: string[] = [];
-    const process = { running: false };
+    const process = { running: false, started: false };
     const stream = Duplex.from({
       readable: output,
       writable: new Writable({
@@ -140,7 +140,10 @@ function commands(mock: Docker) {
     queue.push({
       match,
       exec: {
-        start: async () => stream,
+        start: async () => {
+          process.started = true;
+          return stream;
+        },
         inspect: async () => ({ ExitCode: 0, Running: process.running }),
       },
     });
@@ -263,6 +266,47 @@ export async function verifyPilotStop(app: typeof supervisorApp, mock: Docker) {
     expect([route, ran]).toEqual([route, false]);
     expect(await stop(`stop-held-${route}`, "held-run:1")).toMatchObject({ started: false });
   }
+
+  // Stop while the Docker replay prepares its command: Docker never starts it.
+  const actionStep = { actions: [{ kind: "key", key: "F6" }], observe: false };
+  const creating = deferred();
+  const unstarted = { start: vi.fn(), inspect: async () => ({ ExitCode: 0, Running: false }) };
+  let preparing = false;
+  const base = mock.exec.getMockImplementation();
+  mock.exec.mockImplementation(async (options: { Cmd: string[] }) => {
+    if (!options.Cmd.join(" ").includes("F6")) return base?.(options);
+    preparing = true;
+    await creating.promise;
+    return unstarted;
+  });
+  const replay = call("stop-replay", "actions", "replay-run:1", actionStep);
+  await vi.waitFor(() => expect(preparing).toBe(true));
+  // Preparing the screen already ran commands, so Stop reports work as started.
+  expect(await stop("stop-replay", "replay-run:1")).toMatchObject({ stopped: true });
+  creating.resolve();
+  expect((await replay).status).toBe(409);
+  expect(unstarted.start).not.toHaveBeenCalled();
+  mock.exec.mockImplementation(base!);
+
+  // Stop between two actions of one request: the first runs, the second never starts.
+  mock.exec.mockClear();
+  const firstKey = command("F7");
+  const pair = call("stop-pair", "actions", "pair-run:1", {
+    actions: [
+      { kind: "key", key: "F7" },
+      { kind: "key", key: "F8" },
+    ],
+    observe: false,
+  });
+  await vi.waitFor(() => expect(firstKey.process.started).toBe(true));
+  expect(await stop("stop-pair", "pair-run:1")).toMatchObject({ started: true });
+  firstKey.finish("");
+  expect((await pair).status).toBe(409);
+  const sent = mock.exec.mock.calls.map(([options]) => options.Cmd.join(" "));
+  expect([sent.some((cmd) => cmd.includes("F7")), sent.some((cmd) => cmd.includes("F8"))]).toEqual([
+    true,
+    false,
+  ]);
 
   // Every later request of the stopped run is refused before it reaches the computer.
   mock.exec.mockClear();

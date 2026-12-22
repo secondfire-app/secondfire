@@ -53,6 +53,10 @@ class Gate:
             self.closed()
 
     def go(self):
+        # A late answer to an earlier press never passes for this one's go.
+        while not self.answers.empty():
+            if not self.answers.get_nowait():
+                require(False)
         os.write(2, self.PRESS)
         try:
             go = self.answers.get(timeout=5)
@@ -208,6 +212,8 @@ class LoginClient(page_secrets.CdpClient):
         self.call("Network.setBypassServiceWorker", {"bypass": True}, session_id=session)
         self.call("Fetch.enable", {}, session_id=session)
         try:
+            # The click is a gesture of its own: it waits for its go, like the values after it.
+            check_input.go()
             result = click()
             if result is None:
                 raise LoginChanged()
@@ -414,7 +420,8 @@ def login_session(browser, port, args, check_input):
 
         if "screen" in login:
             client.screen_site = site
-        # The click submits placeholders the browser holds; the go comes before the real values.
+        # The click submits placeholders the browser holds. It and the real values each wait
+        # for their own go.
         require(client.submit(session, frame["id"], site + approved["path"], login["values"],
                               approved["expiresAt"], check_input, click))
         check_input(0)

@@ -60,6 +60,18 @@ Sul computer del bot, anche muovere il puntatore durante l'attesa annulla il ber
 
 Il controllo dei gesti non governa le API esterne. Nella prova isolata, disabilitare i connettori e le richieste a pagamento e tenere l'applicazione di esempio fuori dalla rete. Il bot assegnato non può usare neppure la sandbox di sviluppo. Verificare sempre sul sito di prova che i dati mostrati dopo il clic siano attendibili. Una pagina ostile può dichiarare un risultato falso.
 
+## Regola dello Stop
+
+Lo Stop di Pilot sul computer del bot segue questa regola.
+
+1. Dopo che il supervisore ha registrato lo Stop, non dà più il via a niente per quella corsa. Ogni strada che porta al computer ricontrolla subito prima di partire, compresi ripieghi e tentativi ripetuti.
+2. Un lavoro composto da più azioni ricontrolla prima di ogni azione. Se il programma dentro il computer non può farlo da solo, il supervisore manda un'azione alla volta oppure chiude il processo.
+3. «Fermato» si dice solo con la prova che i processi di allora sono usciti. Tempo scaduto, controllo fallito, riavvio nel mezzo, zero righe o nessun computer danno «non confermato». È una risposta corretta, non un errore da nascondere.
+4. Nel dubbio si rifiuta: se il file degli Stop non si scrive o non si legge, le corse Pilot restano bloccate e i comandi in corso si interrompono lo stesso.
+5. Limite accettato: il singolo evento il cui via è già stato letto dal programma sul computer può arrivare a Chromium. Vale per un solo evento, mai per una sequenza. In quel caso la conferma aspetta l'uscita del processo.
+
+Il supervisore scrive ogni Stop in `secondfire-pilot-stops.log`, nella sua cartella dati. Il file va conservato fra i riavvii. Una riga tagliata o con campi errati blocca tutte le corse con un lease finché qualcuno non corregge il file. Il file cresce a ogni Stop e viene riletto per intero all'avvio: oggi non viene compattato.
+
 ## Accesso salvato sul computer del bot
 
 Usare un sito HTTPS di prova assegnato al bot, con un solo modulo HTML visibile nella pagina principale. Il modulo deve avere un campo di testo o email, un campo `type=password` e un pulsante di invio. Entrambi i campi devono essere vuoti, con nome ed etichetta. L’invio deve usare POST sulla stessa origine, con codifica standard del modulo e un percorso semplice senza parametri o frammenti. Un’altra porta, un sottodominio, una cornice, un campo sostituito o un cambio di scheda fermano l’operazione. I moduli con invio automatico, i flussi su più pagine e il secondo fattore richiedono intervento manuale.

@@ -5,7 +5,7 @@ import { runContainerCommand } from "../exec.js";
 import { managedContainer } from "../identity.js";
 import type { supervisorApp } from "../routes.js";
 import { managedScreen } from "../screens.js";
-import { admitPilotWork, stopPilotRun } from "./stop-gate.js";
+import { admitPilotWork, foreignExecs, stopPilotRun } from "./stop-gate.js";
 
 /** The helper's line on stderr right before a click. It waits for "go" on stdin. */
 const PRESS = "SECONDFIRE-FREEFALL-PRESS";
@@ -26,11 +26,15 @@ export function registerFreefall(app: typeof supervisorApp) {
     if (bot && space && lease && stop.success) {
       // Stop needs no live screen: it must work while the screen is busy or already gone.
       try {
-        await managedContainer(id, bot, space);
+        const { container } = await managedContainer(id, bot, space);
+        const runId = parseScreenLeaseId(lease).ownerId;
+        return c.json(
+          await stopPilotRun(id, runId, stop.data.settleMs, () => foreignExecs(container)),
+        );
       } catch {
+        // No proof, so Stop stays unconfirmed; the run is refused all the same.
         return c.json({ ok: false });
       }
-      return c.json(await stopPilotRun(id, parseScreenLeaseId(lease).ownerId, stop.data.settleMs));
     }
     const parsed = FreefallBrowserCommandSchema.safeParse(request);
     if (!bot || !space || !screen || !lease || !parsed.success)

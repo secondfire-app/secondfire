@@ -239,6 +239,7 @@ export function cancelThreadRuns(
       runIds: ids,
       pilot, // SECONDFIRE: freefall-engine
       pilotNote: pilot.length ? note : undefined, // SECONDFIRE: freefall-engine
+      stopId, // SECONDFIRE: freefall-engine
       computers,
       leases,
       eventSeq,
@@ -260,6 +261,7 @@ export async function finishThreadStop(
     runIds,
     pilot, // SECONDFIRE: freefall-engine
     pilotNote, // SECONDFIRE: freefall-engine
+    stopId, // SECONDFIRE: freefall-engine
     computers,
     leases,
     eventSeq,
@@ -324,5 +326,6 @@ export async function finishThreadStop(
   );
   await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });
   // SECONDFIRE: freefall-engine
-  return finishPilotStop(deps, actor, target.threadId, pilot, confirmations, pilotNote);
+  const request = { threadId: target.threadId, stopId }; // SECONDFIRE: freefall-engine
+  return finishPilotStop(deps, actor, request, pilot, confirmations, pilotNote);
 }

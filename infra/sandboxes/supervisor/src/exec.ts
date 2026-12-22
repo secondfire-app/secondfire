@@ -4,7 +4,7 @@ import { BoundedCommandOutput } from "@rakazo/core/node/sandbox-command";
 import type Docker from "dockerode";
 import type { z } from "zod";
 import { warnNearLimits } from "./computer-limits.js";
-import { pilotCommand } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
+import { pilotCommand, replayEachAction } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import type { computerActionSchema, DockerStreamChunk } from "./supervisor-logic.js";
 import {
   containerActionSteps,
@@ -29,7 +29,6 @@ interface ContainerCommandOptions {
   /** Live output, including the timeout note. A pending callback holds the Docker reader. */
   onOutput?: (chunk: DockerStreamChunk) => void | Promise<void>;
   onStdin?: (stdin: NodeJS.WritableStream) => void; // SECONDFIRE: freefall-engine
-  pilot?: Request; // SECONDFIRE: freefall-engine
   onExec?: (exec: Docker.Exec) => void; // SECONDFIRE: freefall-engine
 }
 
@@ -146,7 +145,15 @@ async function consumeCompletionMarker(container: Docker.Container, marker: stri
   return result.code === 0;
 }
 
-export async function applyContainerActions(
+// SECONDFIRE: freefall-engine
+export const applyContainerActions = (
+  container: Docker.Container,
+  actions: Array<z.infer<typeof computerActionSchema>>,
+  display = ":1",
+  browserProfile?: string,
+) => replayEachAction(actions, (batch) => applyActions(container, batch, display, browserProfile));
+
+async function applyActions(
   container: Docker.Container,
   actions: Array<z.infer<typeof computerActionSchema>>,
   display = ":1",

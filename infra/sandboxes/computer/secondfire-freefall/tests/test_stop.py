@@ -32,8 +32,9 @@ class Supervisor:
         if fd == 2 and data == b"\nSECONDFIRE-FREEFALL-PRESS\n":
             self.presses += 1
             self.log.append("go")
-            if self.answer is not None:
-                self.stdin.put(self.answer)
+            answer = self.answer.pop(0) if isinstance(self.answer, list) else self.answer
+            if answer is not None:
+                self.stdin.put(answer)
         return len(data)
 
     def gate(self, page_host):
@@ -89,13 +90,11 @@ class GateTest(unittest.TestCase):
         self.assertEqual(clicked, [])
 
     def test_one_go_opens_one_click(self):
-        supervisor = Supervisor()
-        supervisor.stdin.put(b"go\ngo")
+        supervisor = Supervisor([b"go\ngo", b""])
         with patch.object(self.host.os, "write", supervisor.write):
             gate = supervisor.gate(self.host)
             with gate.pressing():
                 pass
-            supervisor.stdin.put(b"")
             with self.assertRaises(ValueError), gate.pressing():
                 self.fail("A partial line is not a go")
 
@@ -181,17 +180,27 @@ class LoginStopTest(unittest.TestCase):
             return client.submit("session", "frame", SITE + "/session", {"username": "a", "password": "b"},
                                  time.time() * 1000 + 60_000, check_input, click)
 
-    def test_the_go_comes_right_before_the_values_leave(self):
+    def test_the_click_and_the_values_each_wait_for_their_go(self):
         supervisor = Supervisor(b"go\n")
         self.assertTrue(self.submit(supervisor))
         log = supervisor.log
-        self.assertLess(log.index("click"), log.index("go"))
-        self.assertEqual(log[log.index("go") + 1], "Fetch.continueRequest")
+        self.assertEqual(log.count("go"), 2)
+        self.assertEqual(log[log.index("go") + 1], "click")
+        last = len(log) - 1 - log[::-1].index("go")
+        self.assertEqual(log[last + 1], "Fetch.continueRequest")
 
-    def test_a_stopped_login_never_sends_its_values(self):
+    def test_a_stopped_login_never_clicks(self):
         supervisor = Supervisor(b"stop\n")
         with self.assertRaises(ValueError):
             self.submit(supervisor)
+        self.assertNotIn("click", supervisor.log)
+        self.assertNotIn("Fetch.continueRequest", supervisor.log)
+
+    def test_a_login_stopped_after_its_click_never_sends_its_values(self):
+        supervisor = Supervisor([b"go\n", b"stop\n"])
+        with self.assertRaises(ValueError):
+            self.submit(supervisor)
+        self.assertIn("click", supervisor.log)
         self.assertNotIn("Fetch.continueRequest", supervisor.log)
         self.assertIn("Fetch.failRequest", supervisor.log)
 

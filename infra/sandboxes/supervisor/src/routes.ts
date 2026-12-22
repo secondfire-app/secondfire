@@ -61,7 +61,7 @@ import {
   runContainerCommand,
   writeContainerFile,
 } from "./exec.js";
-import { dispatchPilot, pilotStopGate, pilotStopped } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
+import { pilotStopGate } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import { assertComputerHomeWritable } from "./home-ownership.js";
 import {
   assertBotHomePath,
@@ -512,7 +512,6 @@ app.post("/computers/:id/exec", async (c) => {
                 ...Object.entries(body.env ?? {}).map(([k, v]) => `${k}=${v}`),
               ],
               timeoutMs,
-              pilot: c.req.raw, // SECONDFIRE: freefall-engine
               onOutput: (chunk) => send({ type: chunk.stream, data: chunk.data }),
             },
           );
@@ -693,7 +692,6 @@ app.post("/computers/:id/browser", async (c) => {
         timeoutMs: 25_000,
         signal,
         stdin: `${JSON.stringify(body)}\n`,
-        pilot: c.req.raw, // SECONDFIRE: freefall-engine
       },
     );
   try {
@@ -806,7 +804,6 @@ app.post("/computers/:id/actions", async (c) => {
     const endpoint = computerControlEndpoint(info);
     const control =
       endpoint && controlHandlesActions(info.Config.Labels, actions) ? endpoint : undefined; // KOALA: agent-desktop
-    if (!dispatchPilot(c.req.raw)) return pilotStopped(c); // SECONDFIRE: freefall-engine
     const attempt = await attemptComputerControl(
       control
         ? () =>

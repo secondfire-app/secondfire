@@ -384,6 +384,41 @@ describe("Pilot Stop", () => {
     expect(stop.tx.run.updateManyAndReturn).toHaveBeenCalledTimes(1);
   });
 
+  it("never lets a later supervisor process vouch for the one that closed the gate", async () => {
+    let restarted = false;
+    const stop = bench({
+      answer: async (request) =>
+        request.settleMs || restarted ? reply(false, 0, "boot-2") : reply(false, 0, "boot-1"),
+    });
+    const stopId = "00000000-0000-4000-8000-000000000004";
+    // The supervisor restarted between the two replies.
+    expect(await stop.stop(stopId)).toMatchObject({ state: "unconfirmed" });
+    restarted = true;
+    expect(await stop.stop(stopId)).toMatchObject({ state: "unconfirmed" });
+    expect(stop.stops).toMatchObject([{ state: "unconfirmed", boot: "boot-1" }]);
+  });
+
+  it("keeps a request with its own id from inheriting an earlier Stop's outcome", async () => {
+    const stop = bench({ answer: async () => reply() });
+    expect(await stop.stop()).toEqual({ state: "stopped", commandStarted: false });
+    const stopId = "00000000-0000-4000-8000-000000000005";
+    expect(await stop.stop(stopId)).toBeUndefined();
+    expect(await stop.stop(stopId)).toBeUndefined();
+    // A press without an id still reads the chat's last Pilot Stop.
+    expect(await stop.stop()).toEqual({ state: "stopped", commandStarted: false });
+  });
+
+  it("still knows a request after the lab is turned off", async () => {
+    const stop = bench({ answer: async () => reply() });
+    const stopId = "00000000-0000-4000-8000-000000000006";
+    expect(await stop.stop(stopId)).toMatchObject({ state: "stopped" });
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "0");
+    stop.start("run-new");
+    await stop.stop(stopId);
+    expect(stop.running).toEqual(["run-new"]);
+    expect(stop.tx.run.updateManyAndReturn).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps a confirmation when an unconfirmed reply for the same request lands after it", async () => {
     let settled = 0;
     let reachable = false;

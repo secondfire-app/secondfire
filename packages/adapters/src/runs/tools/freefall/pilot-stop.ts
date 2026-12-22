@@ -69,13 +69,15 @@ export async function revokePilotWork(
   leases: Array<{ computerId: string; runId: string }>,
   computers: Computer[],
 ): Promise<PilotTarget[]> {
-  if (!isFreefallEnabled()) return [];
   const { spaceId, threadId } = request;
-  const stopId = request.stopId ?? randomUUID();
-  await tx.$executeRaw`
-    INSERT INTO secondfire_pilot_stops (thread_id, stop_id, space_id)
-    VALUES (${threadId}, ${stopId}, ${spaceId})
-    ON CONFLICT DO NOTHING`;
+  // A client's id is kept even with the lab off, so the same request never stops later work.
+  const stopId = request.stopId ?? (isFreefallEnabled() ? randomUUID() : undefined);
+  if (stopId)
+    await tx.$executeRaw`
+      INSERT INTO secondfire_pilot_stops (thread_id, stop_id, space_id)
+      VALUES (${threadId}, ${stopId}, ${spaceId})
+      ON CONFLICT DO NOTHING`;
+  if (!stopId || !isFreefallEnabled()) return [];
   const pilot = runs.filter((run) => freefallAccess.enabledForBot(run));
   const ids = pilot.map((run) => run.id);
   if (!ids.length) return [];
@@ -160,8 +162,9 @@ export function closePilotGate(
 }
 
 /**
- * After teardown: confirmed only when the same supervisor process that closed the gate
- * has nothing of the run still running.
+ * After teardown: confirmed only when the supervisor process that closed the gate answers
+ * again with nothing of the run still running. The boot kept is the one that closed it:
+ * a later process never vouches for an earlier one.
  */
 export async function settlePilotGate(
   sandbox: Pick<SandboxProvider, "pageBrowser">,
@@ -175,7 +178,7 @@ export async function settlePilotGate(
     ...target,
     confirmed: Boolean(closed && settled && settled.boot === closed.boot && !settled.pending),
     started: Boolean(closed?.started || settled?.started),
-    boot: settled?.boot,
+    boot: closed?.boot,
   };
 }
 
@@ -239,13 +242,15 @@ async function settle(
 export async function finishPilotStop(
   deps: Deps,
   actor: Pick<Actor, "spaceId" | "userId">,
-  threadId: string,
+  request: { threadId: string; stopId?: string },
   pilot: PilotTarget[],
   confirmations: Array<Confirmation | undefined>,
   note?: { botId: string },
 ): Promise<PilotStop | undefined> {
+  const { threadId } = request;
   const [first] = pilot;
-  if (!first) return lastPilotStop(deps, actor, threadId);
+  // A request with its own id that found nothing answers so; it never inherits an outcome.
+  if (!first) return request.stopId ? undefined : lastPilotStop(deps, actor, threadId);
   const answers = await Promise.all(
     pilot.map(async (target) => {
       const found =
@@ -271,7 +276,7 @@ export function unlessRepeated<T>(
   cancel: (tx: Prisma.TransactionClient) => Promise<T>,
 ) {
   return async (tx: Prisma.TransactionClient): Promise<T | null> => {
-    if (stopId && isFreefallEnabled()) {
+    if (stopId) {
       await tx.$queryRaw`SELECT id FROM threads WHERE id = ${threadId} FOR UPDATE`;
       const seen = await tx.$queryRaw<unknown[]>`
         SELECT 1 FROM secondfire_pilot_stops
@@ -307,7 +312,7 @@ export async function repeatedPilotStop(
       s.state, s.device, s.boot
     FROM secondfire_pilot_stop_runs s JOIN runs r ON r.id = s.run_id
     WHERE s.space_id = ${actor.spaceId} AND s.thread_id = ${threadId} AND s.stop_id = ${stopId}`;
-  if (!rows.length) return lastPilotStop(deps, actor, threadId);
+  if (!rows.length) return;
   const answers = await Promise.all(
     rows
       .filter((row) => row.state !== "stopped")
