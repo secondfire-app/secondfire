@@ -118,17 +118,28 @@ const PILOT_COMPUTER_GONE = "pilot_computer_gone";
  * starts again, it starts as it is, with its files and the settings it already has, and is
  * never replaced for a changed setting.
  */
-async function roundState(prisma: Pick<PrismaClient, "$queryRaw">, computerId: string) {
-  const [state] = await prisma.$queryRaw<Array<{ count: number; keep: string | null }>>`
+async function roundState(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  computerId: string,
+  runId: string | undefined,
+) {
+  const [state] = await prisma.$queryRaw<
+    Array<{ count: number; keep: string | null; status: RunStatus | null }>
+  >`
     SELECT
       (SELECT count(*)::int FROM secondfire_pilot_burned_starts
         WHERE computer_id = ${computerId}) AS count,
+      (SELECT status FROM runs WHERE id = ${runId ?? null}) AS status,
       (SELECT (b.computer->>'id') || ' ' || b.boot
         FROM secondfire_pilot_burned_starts b
         JOIN computers c ON c.id = b.computer_id AND c."providerRef" = b.computer->>'id'
         WHERE b.computer_id = ${computerId}
         ORDER BY b.created_at DESC LIMIT 1) AS keep`;
-  return { count: state?.count ?? 0, keep: state?.keep ?? undefined };
+  return {
+    count: state?.count ?? 0,
+    keep: state?.keep ?? undefined,
+    ended: Boolean(state?.status && isTerminal(state.status)),
+  };
 }
 
 /** The start a container is on when it is no longer on the one asked for: "pilot_keep_stale". */
@@ -190,7 +201,9 @@ export async function admitPilotWork(
     const run = await runState(deps.prisma, context.runId);
     if (run === "ended") throw new Error("This run was stopped.");
     await turnOffBurnedStarts(deps, computerId);
-    const { count, keep } = await roundState(deps.prisma, computerId);
+    // The run is read with the starts Stop burned: one stopped since is never started for.
+    const { count, keep, ended } = await roundState(deps.prisma, computerId, context.runId);
+    if (ended) throw new Error("This run was stopped.");
     if (count !== arrived && run === "none") throw new PilotStoppedMeanwhileError();
     context.pilotKeep = usualAt === count ? undefined : keep;
     let computer: ComputerRef;
@@ -209,9 +222,10 @@ export async function admitPilotWork(
     }
     const now = await deps.prisma.$transaction(async (tx) => {
       await advisoryLock(tx, BOOT_LOCK, computerId);
-      return burnedCount(tx, computerId);
+      return roundState(tx, computerId, context.runId);
     });
-    if (now === count) return computer;
+    if (now.ended) throw new Error("This run was stopped.");
+    if (now.count === count) return computer;
     if (run === "none") throw new PilotStoppedMeanwhileError();
   }
   throw new PilotStopUnconfirmedError();

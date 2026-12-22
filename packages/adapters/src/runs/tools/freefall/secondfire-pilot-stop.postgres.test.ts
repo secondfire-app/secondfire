@@ -881,4 +881,46 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     ).rejects.toThrow("This run was stopped");
     expect(asked).toEqual([]);
   });
+
+  it("never starts the computer for a run a Stop cancels while it is let on", async () => {
+    const providerRef = (value: string | null) =>
+      runAsSystem("pilot stop container", () =>
+        system.computer.update({ where: { id: computerId }, data: { providerRef: value } }),
+      );
+    const ref = { id: "container-1", botId: identity.botId, kind: "docker", providerRef: "c" };
+    const unproved = (boot: string) =>
+      system.$executeRaw`
+        INSERT INTO secondfire_pilot_burned_starts
+          (computer_id, boot, space_id, bot_id, user_id, computer)
+        VALUES (${computerId}, ${boot}, ${identity.spaceId}, ${identity.botId},
+          ${identity.userId}, ${JSON.stringify(ref)}::jsonb)`;
+    const cancel = (runId: string) =>
+      runAsSystem("stop the run", () =>
+        system.run.update({ where: { id: runId }, data: { status: "cancelled" } }),
+      );
+    await providerRef("container-1");
+    try {
+      // The run reads as going on; its Stop is confirmed right after, before the next read.
+      const first = await startRun(await chat());
+      await unproved("start-f");
+      machine.onStop = () => cancel(first);
+      const firstContext = context(first);
+      const provisions = vi.fn(start(firstContext));
+      await expect(admitPilotWork(deps(), computerId, firstContext, provisions)).rejects.toThrow(
+        "This run was stopped",
+      );
+      expect(provisions).not.toHaveBeenCalled();
+      // Stopped while the computer starts: the run is not let on.
+      const second = await startRun(await chat());
+      const secondContext = context(second);
+      await expect(
+        admitPilotWork(deps(), computerId, secondContext, async () => {
+          await cancel(second);
+          return ref as ComputerRef;
+        }),
+      ).rejects.toThrow("This run was stopped");
+    } finally {
+      await providerRef(null);
+    }
+  });
 });
