@@ -671,16 +671,15 @@ export class McpSession {
     if (!checked) throw await confirmationRequired();
     args = checked;
     // SECONDFIRE: gmail-screen
-    await screenGmailOutgoing(this.remoteOrigin, name, args, {
+    const outgoingScreen = screenGmailOutgoing(this.remoteOrigin, name, args, {
       actor: this.toolActor,
       signal: options?.signal,
     });
+    if (outgoingScreen) await outgoingScreen;
     const timeout = options?.timeoutMs ?? MCP_TOOL_TIMEOUT_MS;
     const router = this.clientOptions.elicitation ? this.elicitation : undefined;
-    // Allowlist standard MCP CallToolResult fields so external servers cannot inject
-    // internal control keys such as `kind: "agent_tool_result"`.
     // SECONDFIRE: gmail-screen
-    return runScreenedGmailCall(
+    const raw = await runScreenedGmailCall(
       this.remoteOrigin,
       name,
       (asker) =>
@@ -693,6 +692,14 @@ export class McpSession {
         }),
       { actor: this.toolActor, signal: options?.signal, asker: options?.asker },
     );
+    // Allowlist standard MCP CallToolResult fields so external servers cannot inject
+    // internal control keys such as `kind: "agent_tool_result"`.
+    return {
+      content: Array.isArray(raw?.content) ? raw.content : [],
+      ...(raw?.structuredContent !== undefined ? { structuredContent: raw.structuredContent } : {}),
+      ...(raw?.isError !== undefined ? { isError: raw.isError === true } : {}),
+      ...(raw?._meta !== undefined ? { _meta: raw._meta } : {}),
+    };
   }
 
   async readResource(

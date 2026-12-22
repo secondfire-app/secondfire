@@ -733,7 +733,7 @@ async function formatGmailElicitationError(
   return new McpError(error.code, message);
 }
 
-export async function runScreenedGmailCall(
+export function runScreenedGmailCall(
   endpointOrOrigin: string | null | undefined,
   toolName: string,
   invoke: (asker: McpCallAsker | undefined) => Promise<{
@@ -743,6 +743,23 @@ export async function runScreenedGmailCall(
     _meta?: unknown;
   }>,
   options: GmailScreenOptions & { asker?: McpCallAsker } = {},
+): Promise<CallToolResult> {
+  if (!gmailOriginOf(endpointOrOrigin)) {
+    return invoke(options.asker) as Promise<CallToolResult>;
+  }
+  return runScreenedGmailCallImpl(endpointOrOrigin, toolName, invoke, options);
+}
+
+async function runScreenedGmailCallImpl(
+  endpointOrOrigin: string | null | undefined,
+  toolName: string,
+  invoke: (asker: McpCallAsker | undefined) => Promise<{
+    content?: unknown;
+    structuredContent?: unknown;
+    isError?: unknown;
+    _meta?: unknown;
+  }>,
+  options: GmailScreenOptions & { asker?: McpCallAsker },
 ): Promise<CallToolResult> {
   const elicitation = trackGmailElicitation(endpointOrOrigin, options.asker);
   let raw: {
@@ -770,16 +787,24 @@ export async function runScreenedGmailCall(
   });
 }
 
-export async function screenGmailOutgoing(
+export function screenGmailOutgoing(
   endpointOrOrigin: string | null | undefined,
   toolName: string,
   args: Record<string, unknown>,
   options: GmailScreenOptions = {},
-): Promise<void> {
-  if (!gmailOriginOf(endpointOrOrigin)) return;
+): Promise<void> | undefined {
+  if (!gmailOriginOf(endpointOrOrigin)) return undefined;
   const client = options.client ?? defaultModelArmorClient();
-  if (!client) return;
+  if (!client) return undefined;
+  return runScreenGmailOutgoing(client, toolName, args, options);
+}
 
+async function runScreenGmailOutgoing(
+  client: ModelArmorClient,
+  toolName: string,
+  args: Record<string, unknown>,
+  options: GmailScreenOptions,
+): Promise<void> {
   const limits = resolvedLimits(options.limits);
   const budget = { remaining: limits.maxTotalCalls };
   const verdict = await screenValue(client, "user_prompt", args, budget, limits, options.signal);

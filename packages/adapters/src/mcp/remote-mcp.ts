@@ -213,10 +213,14 @@ export async function callRemoteMcpTool(
   if (!checked) throw await confirmationRequired();
   args = checked;
   // SECONDFIRE: gmail-screen
-  await screenGmailOutgoing(options.endpoint, toolName, args, {
+  const outgoingScreen = screenGmailOutgoing(options.endpoint, toolName, args, {
     actor: options.toolActor,
     signal: options.signal,
   });
+  if (outgoingScreen) {
+    options = { ...options, headers: options.headers ? { ...options.headers } : undefined };
+    await outgoingScreen;
+  }
   const long = options.longToolCalls === true;
   return withScopedMcpClient(
     options,
