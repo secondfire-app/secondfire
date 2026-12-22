@@ -30,7 +30,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 ## Features
 
-- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
+- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
@@ -100,6 +100,32 @@ Only a personal connection owned by the run user can send. Replies show the supp
 - `packages/adapters/src/mcp/mcp-connector.ts` checks the server revision before dispatch.
 - `packages/adapters/src/mcp/mcp-transport.ts` and `packages/adapters/src/mcp/remote-mcp.ts` require a single-use approval at dispatch.
 - `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` shares its run fixture with Gmail tests.
+
+## `gmail-screen` — Gmail safety screening
+
+Outgoing arguments and incoming results for the official Gmail MCP origin (`https://gmailmcp.googleapis.com`, including trailing dot) are screened with Google Cloud Model Armor (`sanitizeUserPrompt` and `sanitizeModelResponse`) over the regional `modelarmor.<location>.rep.googleapis.com` endpoint derived from the template resource name. Screening fails closed on network errors, timeouts, quota limits, rejected credentials, `EXECUTION_SKIPPED`, missing `pi_and_jailbreak` results, partial invocations, unrecognized states, or oversized payloads. Large payloads are split into overlapping chunks with bounded concurrency and a total cap; both original text and decoded views (hidden HTML, HTML entities, zero-width/tag characters, URL encoding, and Base64/Base64URL) are checked. In multi-message searches and threads, individual suspicious messages are dropped only after the remaining set passes a combined re-screen. Outgoing write arguments are screened before dispatch without altering confirmed send arguments, and a failed response check after a write never retries the write. MCP client metadata identifies the client as `Secondfire`, and bare `"The user declined"` responses from Google Gmail elicitation become localized messages explaining that Google requested confirmation without auto-approving.
+
+**Activation and migrations.** Set `SECONDFIRE_GMAIL_MODEL_ARMOR_TEMPLATE` and `SECONDFIRE_GMAIL_MODEL_ARMOR_CREDENTIALS_FILE` on API and worker ([setup guide](../secondfire-gmail-screen.md)). Unset leaves existing behavior unchanged; partial or invalid settings fail at startup without printing secrets. No schema migration.
+
+**Test.** `pnpm exec vitest run packages/adapters/src/mcp/secondfire-mail-screen.test.ts`
+
+### Secondfire files
+
+- `docs/secondfire-gmail-screen.md`
+- `packages/adapters/src/mcp/secondfire-mail-screen.ts`
+- `packages/adapters/src/mcp/secondfire-mail-screen.test.ts`
+- `packages/adapters/src/mcp/secondfire-model-armor.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/mcp/mcp-request-mode.ts` sets the default MCP client name to `Secondfire`.
+- `packages/adapters/src/mcp/mcp-transport.ts` screens Gmail outgoing arguments, incoming results and elicitation errors on `McpSession`.
+- `packages/adapters/src/mcp/remote-mcp.ts` screens Gmail outgoing arguments, incoming results and elicitation errors on `callRemoteMcpTool`.
+- `packages/adapters/src/integrations/installed-connectors.ts` passes the user actor for localized Gmail screening messages.
+- `packages/adapters/src/mcp/events/event-client.ts` screens Gmail MCP event poll arguments and event batches.
+- `packages/adapters/src/index.ts` exports startup config validation for API and worker.
+- `apps/api/src/env.ts` and `apps/worker/src/index.ts` validate Model Armor configuration at startup.
+- `.env.example`, `infra/compose/.env.images.example`, `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.images.yml`, `infra/compose/docker-compose.standalone.yml`, and the pilot Compose overlay declare and forward the installation variables.
 
 ## `freefall-engine` — Official Freefall sessions
 

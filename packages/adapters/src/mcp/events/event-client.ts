@@ -33,6 +33,8 @@ import {
 import { mcpBearerHeader, oauthMaterialSecrets } from "../oauth/mcp-oauth-secrets.js";
 import type { RemoteTransportDependencies } from "../remote-mcp.js";
 import { ConnectorRedirectError, RemoteRequestSentError } from "../remote-mcp.js";
+// SECONDFIRE: gmail-screen
+import { screenGmailEventBatch, screenGmailOutgoing } from "../secondfire-mail-screen.js";
 import {
   EventProtocol,
   eventList,
@@ -199,6 +201,9 @@ export class McpEventClient {
   async poll(scope: Scope, event: McpRoutineEvent, previous?: EventState) {
     const server = await this.requireServer(scope, event.serverId);
     const cursor = previous?.revision === server.revision ? previous.cursor : null;
+    // SECONDFIRE: gmail-screen
+    const actor = { prisma: this.prisma, userId: scope.userId };
+    await screenGmailOutgoing(server.endpoint, event.name, event.arguments, { actor });
     return this.withProtocol(server, scope, async (client, secrets) => {
       const headers = await this.pollHeaders(client, event);
       const parsed = eventPoll.safeParse(
@@ -218,13 +223,21 @@ export class McpEventClient {
         throw new McpEventRequestError("The MCP server returned an invalid event batch.");
       }
       const result = parsed.data;
+      // SECONDFIRE: gmail-screen
+      const screenedEvents = await screenGmailEventBatch(
+        server.endpoint,
+        event.name,
+        result.events,
+        { actor },
+      );
       const credentialValues = secrets();
       return {
         revision: server.revision,
         cursor: result.cursor ?? null,
         truncated: cursor !== null && result.truncated === true,
         nextPollMs: result.hasMore ? 0 : Math.min(result.nextPollMs ?? 0, DAY_MS),
-        events: result.events.map(({ eventId, timestamp, data }) => ({
+        // SECONDFIRE: gmail-screen
+        events: screenedEvents.map(({ eventId, timestamp, data }) => ({
           eventId,
           timestamp,
           // Keep opaque ids and cursors intact internally. Only redacted data enters the task.

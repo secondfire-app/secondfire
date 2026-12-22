@@ -372,6 +372,9 @@ x-app-environment: &app-environment # Runtime
   MCP_PACKAGES_DIR:
   MCP_ALLOW_PRIVATE_ENDPOINT:
   MCP_OAUTH_DEFAULT_CLIENTS:
+  # SECONDFIRE: gmail-screen
+  SECONDFIRE_GMAIL_MODEL_ARMOR_TEMPLATE:
+  SECONDFIRE_GMAIL_MODEL_ARMOR_CREDENTIALS_FILE:
   # Messaging (outbound delivery runs in the worker)
   # KOALA: install
   MESSAGING_ENABLED:

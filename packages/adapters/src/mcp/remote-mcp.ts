@@ -51,6 +51,8 @@ import { limitMcpResponseBody } from "./mcp-response-limit.js";
 import { limitRemoteMcpPayload } from "./mcp-result-limit.js";
 import { withoutDuplicatedStructuredText } from "./mcp-structured-text.js";
 import { checkSend, confirmationRequired } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
+import type { GmailScreenOptions } from "./secondfire-mail-screen.js"; // SECONDFIRE: gmail-screen
+import { runScreenedGmailCall, screenGmailOutgoing } from "./secondfire-mail-screen.js"; // SECONDFIRE: gmail-screen
 import { McpConnectWaiters } from "./sessions/mcp-connect-waiters.js";
 import { remoteMcpSessionKey } from "./sessions/mcp-session-fingerprint.js";
 
@@ -112,6 +114,7 @@ export interface RemoteMcpOptions extends RemoteTransportDependencies, RemoteUrl
   elicitation?: boolean;
   /** Who a call's questions go to; without an `ask` they are declined. */
   asker?: McpCallAsker;
+  toolActor?: GmailScreenOptions["actor"]; // SECONDFIRE: gmail-screen
 }
 
 /** A reusable Streamable HTTP session failed below the protocol: the guarded
@@ -209,12 +212,28 @@ export async function callRemoteMcpTool(
   const checked = checkSend(options.endpoint, toolName, args);
   if (!checked) throw await confirmationRequired();
   args = checked;
+  // SECONDFIRE: gmail-screen
+  await screenGmailOutgoing(options.endpoint, toolName, args, {
+    actor: options.toolActor,
+    signal: options.signal,
+  });
   const long = options.longToolCalls === true;
   return withScopedMcpClient(
     options,
     (client, signal, router) => {
       const dispatch = () =>
-        callMcpTool(client, signal, router, options.asker, toolName, args, long, projectResult);
+        callMcpTool(
+          client,
+          signal,
+          router,
+          options.asker,
+          toolName,
+          args,
+          long,
+          projectResult,
+          options.endpoint,
+          options.toolActor,
+        ); // SECONDFIRE: gmail-screen
       return options.authorizeTool ? options.authorizeTool(toolName).then(dispatch) : dispatch();
     },
     // A long call keeps its own clock, which leaves out the time a person spends answering.
@@ -246,19 +265,27 @@ async function callMcpTool(
   args: Record<string, unknown>,
   long: boolean,
   projectResult?: (result: unknown) => unknown,
+  endpoint?: string, // SECONDFIRE: gmail-screen
+  toolActor?: GmailScreenOptions["actor"], // SECONDFIRE: gmail-screen
 ): Promise<unknown> {
-  const result =
-    long || router
-      ? await callMcpToolAsking(client, router, toolName, args, {
-          signal,
-          idleMs: long ? MCP_TOOL_TIMEOUT_MS : MCP_TIMEOUT_MS,
-          totalMs: long ? MCP_TOOL_MAX_TOTAL_MS : MCP_TIMEOUT_MS,
-          asker,
-        })
-      : await client.callTool({ name: toolName, arguments: args }, undefined, {
-          signal,
-          timeout: MCP_TIMEOUT_MS,
-        });
+  // SECONDFIRE: gmail-screen
+  const result = await runScreenedGmailCall(
+    endpoint,
+    toolName,
+    (trackedAsker) =>
+      long || router
+        ? callMcpToolAsking(client, router, toolName, args, {
+            signal,
+            idleMs: long ? MCP_TOOL_TIMEOUT_MS : MCP_TIMEOUT_MS,
+            totalMs: long ? MCP_TOOL_MAX_TOTAL_MS : MCP_TIMEOUT_MS,
+            asker: trackedAsker,
+          })
+        : client.callTool({ name: toolName, arguments: args }, undefined, {
+            signal,
+            timeout: MCP_TIMEOUT_MS,
+          }),
+    { actor: toolActor, signal, asker },
+  );
   const isError = result.isError === true;
   const envelope = {
     content: withoutDuplicatedStructuredText(result.content, result.structuredContent, isError),

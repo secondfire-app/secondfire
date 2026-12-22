@@ -41,6 +41,7 @@ import {
   drainRunAttempts,
   emailProviderConfigFromEnv,
   GraphileJobPublisher,
+  gmailScreenConfigFromEnv, // SECONDFIRE: gmail-screen
   homeCacheSweeper,
   homeStorageSweeper,
   InMemoryJobQueue,
@@ -126,6 +127,7 @@ async function main() {
   await startOrganizationMemorySync({ prisma, secrets }, realtime); // KOALA: memory
   // Fail at boot rather than on the first catalog read, which would fail a run.
   liveModelCatalogEnabled(process.env);
+  gmailScreenConfigFromEnv(process.env); // SECONDFIRE: gmail-screen
   const env = runRuntimeEnvFromProcess(process.env);
   // Read per request by model connections; refuse a bad value at boot like the API does.
   openAiCompatAllowPublicHosts();

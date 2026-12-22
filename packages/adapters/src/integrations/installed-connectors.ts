@@ -377,6 +377,7 @@ export class InstalledConnectorProvider implements ConnectorProvider {
         const session = {
           ...remote,
           endpoint: install.source,
+          toolActor: { prisma: this.prisma, userId: context.userId }, // SECONDFIRE: gmail-screen
           headers: connectorHeaders(config, credential),
           signal: context.signal,
           // Sources people add (gateways such as Executor) run tools that take minutes.
