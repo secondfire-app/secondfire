@@ -65,6 +65,10 @@ const Dockerode = createRequire(
     getContainer(id: string): {
       restart(options: { t: number }): Promise<unknown>;
       start(): Promise<unknown>;
+      inspect(): Promise<{ State: unknown; ExecIDs: string[] | null }>;
+    };
+    getExec(id: string): {
+      inspect(): Promise<{ ExitCode: number | null; ProcessConfig: unknown }>;
     };
   };
   prototype: Record<string, Method>;
@@ -424,7 +428,17 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           )
           [Symbol.asyncIterator]();
         await output.next();
-        expect(await stop(later.sandbox, fifthStart)).toEqual({ ok: true, stopped: true });
+        const readerStop = await stop(later.sandbox, fifthStart);
+        if (!readerStop.ok) {
+          // What Docker shows when this Stop finds no proof: the start, and each command's end.
+          const client = new Dockerode();
+          const info = await client.getContainer(ref.id).inspect();
+          const execs = await Promise.all(
+            (info.ExecIDs ?? []).map((id) => client.getExec(id).inspect()),
+          );
+          console.error(JSON.stringify({ fifthStart, state: info.State, execs }).slice(0, 6000));
+        }
+        expect(readerStop).toEqual({ ok: true, stopped: true });
         await later.sandbox.provision({ botId, homePath }, base);
         await output.return?.(undefined);
         const fifth = await bootOf(later.sandbox);
