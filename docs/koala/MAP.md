@@ -31,7 +31,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 ## Features
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
@@ -2222,3 +2222,29 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `apps/api/src/spaces/organizations.postgres.test.ts` — Verifies the default `false` value of `unifiedInbox` before opting in to test unified inbox listing.
 - `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
 - `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.
+
+## `claude-5-6` — Claude Opus 5.6 and Sonnet 5.6 defaults
+
+Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low` effort), Anthropic API-key deployment defaults to `claude-sonnet-5-6`, and the internal catalog-translation and PR-screenshot Claude workflows to `claude-sonnet-5-6` (keeping `PR_SCREENSHOT_MODEL` as the override variable and pinning `@anthropic-ai/claude-code@2.1.355` so the CLI natively supports Claude 5.6). Registers `claude-opus-5-6` and `claude-sonnet-5-6` on Pi's `anthropic` provider ahead of `@earendil-works/pi-ai` 1.7.0, preferring Pi's native entries once shipped. Haiku, Fable, saved user choices and other providers stay unchanged.
+
+**Activation.** Always on.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/runtime/pi/models/secondfire-claude-5-6-compat.test.ts packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts packages/adapters/src/models/deployment-model.test.ts packages/adapters/src/models/model-selection.test.ts`.
+
+**Decision.** Owner decision (item 567): move these four Anthropic defaults to Claude Opus 5.6 and Claude Sonnet 5.6 without changing Haiku, Fable, saved user selections or other providers.
+
+### Secondfire files
+
+- `packages/adapters/src/runtime/pi/models/secondfire-claude-5-6-compat.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-claude-5-6-compat.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` — Registers `claude-opus-5-6` and `claude-sonnet-5-6` on Pi's `anthropic` provider ahead of Pi's static catalog.
+- `packages/adapters/src/models/model-provider-registry.ts` — Sets `anthropic.subscriptionModel.id` to `claude-opus-5-6` and `anthropic.deployment.defaultModel` to `claude-sonnet-5-6`.
+- `.github/scripts/translate-catalogs.sh` — Runs catalog translation with `--model claude-sonnet-5-6`.
+- `.github/workflows/pr-screenshots.yml` — Uses `claude-sonnet-5-6` as the fallback for `PR_SCREENSHOT_MODEL`.
+- `.github/scripts/install-claude-cli.sh` — Pins `@anthropic-ai/claude-code@2.1.355` for native Claude 5.6 support.
+- `packages/adapters/src/models/deployment-model.test.ts`, `packages/adapters/src/models/model-selection.test.ts` and `packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts` — Update assertions that depend on the Anthropic defaults and compatibility boundary.

@@ -40,9 +40,10 @@ translate_batch() {
     echo "::warning::Out of time; $name waits for the next run."
     return
   fi
+  # SECONDFIRE: claude-5-6
   (cd "$work/source" && CLAUDE_RESULT_FILE="$work/results/$name" timeout 300 \
     bash "$GITHUB_WORKSPACE/.github/scripts/run-claude-inference.sh" \
-    --model claude-sonnet-5-5 --effort medium --max-turns 30 \
+    --model claude-sonnet-5-6 --effort medium --max-turns 30 \
     --tools Read,Grep,Glob --disallowedTools 'mcp__*' \
     --append-system-prompt-file "$GITHUB_WORKSPACE/.github/prompts/translate-catalog.md" \
     --print "Translate these entries for the \`$locale\` catalog: $(cat "$batch")" \
