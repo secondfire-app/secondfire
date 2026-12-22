@@ -424,6 +424,7 @@ function fixture({
     | undefined;
   const spending = fakeSpendingPrisma(spendingLimit);
   const prisma = {
+    mcpServer: { findUnique: vi.fn(async () => ({ userId: "user-1" as string | null })) }, // SECONDFIRE: gmail-send
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     $executeRaw: vi.fn(async () => 0),
     $queryRaw: vi.fn(async () => []),

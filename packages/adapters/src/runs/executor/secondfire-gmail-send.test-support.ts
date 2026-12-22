@@ -22,6 +22,9 @@ type GmailFixture = (options: {
   execute: { mock: { calls: [ConnectorCall][] } };
   pauseRunForInput: { mock: { calls: unknown[] } };
   results: unknown[];
+  prisma: {
+    mcpServer: { findUnique: { mockResolvedValue(value: { userId: string | null }): unknown } };
+  };
 };
 
 const endpoint = "https://gmailmcp.googleapis.com/mcp/v1";
@@ -51,6 +54,38 @@ const route = {
 
 export function gmailSendTests(fixture: GmailFixture) {
   describe("Gmail send confirmation", () => {
+    it.each([null, "another-user"])("refuses a connection owned by %s", async (userId) => {
+      const f = fixture({ name, fields, route, skipApprovals: true });
+      f.prisma.mcpServer.findUnique.mockResolvedValue({ userId });
+      f.setCalls([{ args, executionId: "first" }]);
+      await f.run();
+      expect(f.pauseRunForInput).not.toHaveBeenCalled();
+      expect(f.execute).not.toHaveBeenCalled();
+      expect(f.results[0]).toMatchObject({ error: expect.stringContaining("your own Gmail") });
+    });
+
+    it("identifies the conversation and message before approving a reply", async () => {
+      const f = fixture({ name, fields, route, skipApprovals: true });
+      f.setCalls([
+        {
+          args: { ...args, replyThreadId: "thread-7", replyToMessageId: "message-9" },
+          executionId: "reply",
+        },
+      ]);
+      await f.run();
+      expect(f.pauseRunForInput).toHaveBeenCalledWith(
+        expect.objectContaining({
+          blocks: [
+            expect.objectContaining({
+              detail: expect.stringMatching(
+                /Reply to an existing conversation.*thread-7.*message-9/s,
+              ),
+            }),
+          ],
+        }),
+      );
+    });
+
     it.each([false, true])(
       "asks once with complete content even under standing rules (catalog %s)",
       async (catalog) => {

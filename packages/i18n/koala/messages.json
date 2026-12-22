@@ -833,6 +833,26 @@
       "message": "I couldn’t find this saved login. Check the name and site in the Vault.",
       "context": "computer command preview",
       "translation": "I couldn’t find this saved login. Check the name and site in the Vault."
+    },
+    "nBpAyt": {
+      "message": "Gmail did not send the email. Use your own Gmail connection to send it.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail did not send the email. Use your own Gmail connection to send it."
+    },
+    "exLugd": {
+      "message": "Reply to an existing conversation",
+      "context": "Gmail send confirmation",
+      "translation": "Reply to an existing conversation"
+    },
+    "_z8kVt": {
+      "message": "Conversation ID",
+      "context": "Gmail send confirmation",
+      "translation": "Conversation ID"
+    },
+    "5sZaM4": {
+      "message": "Message ID",
+      "context": "Gmail send confirmation",
+      "translation": "Message ID"
     }
   },
   "es": {
@@ -3115,6 +3135,26 @@
       "message": "I couldn’t find this saved login. Check the name and site in the Vault.",
       "context": "computer command preview",
       "translation": "Non trovo questo accesso salvato. Controlla il nome e il sito nella Cassaforte."
+    },
+    "nBpAyt": {
+      "message": "Gmail did not send the email. Use your own Gmail connection to send it.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail non ha inviato questa email. Per inviarla, usa il tuo collegamento Gmail."
+    },
+    "exLugd": {
+      "message": "Reply to an existing conversation",
+      "context": "Gmail send confirmation",
+      "translation": "Risposta a una conversazione esistente"
+    },
+    "_z8kVt": {
+      "message": "Conversation ID",
+      "context": "Gmail send confirmation",
+      "translation": "ID conversazione"
+    },
+    "5sZaM4": {
+      "message": "Message ID",
+      "context": "Gmail send confirmation",
+      "translation": "ID messaggio"
     }
   },
   "ja": {

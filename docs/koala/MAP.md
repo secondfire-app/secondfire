@@ -58,7 +58,7 @@ Configured OAuth clients keep their requested scope through discovery and challe
 
 ## `gmail-send` — One confirmation per Gmail send
 
-The owner sees the complete To, Cc, Bcc, subject, plain text, HTML source and attachment names before sending. The standard approval card uses plain text on web, desktop and mobile. Its two choices allow this send once or deny it. A private routine pauses for the owner and expires under the existing approval policy. Other unattended contexts cannot send and receive guidance to save a draft. Google can still ask its own separate question.
+Only a personal connection owned by the run user can send. Replies show the supplied conversation and message IDs. The owner sees the complete To, Cc, Bcc, subject, plain text, HTML source and attachment names before sending. The standard approval card uses plain text on web, desktop and mobile. Its two choices allow this send once or deny it. A private routine pauses for the owner and expires under the existing approval policy. Other unattended contexts cannot send and receive guidance to save a draft. Google can still ask its own separate question.
 
 **Activation and migrations.** Always active for `send_message` at the Gmail MCP origin, including its trailing-dot spelling and static-credential installs. No schema migration. A previous approval without a Gmail review marker cannot authorize a send.
 

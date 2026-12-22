@@ -111,12 +111,21 @@ export async function gmailReview(ctx: RunContext, args: Args, request: unknown)
     return { error: m.x9ZQEF.translation };
   const invalid = { error: m["3Fs4Ph"].translation };
   const route = approvalRequestRoute(request, CATALOG_APPROVAL_TOOL);
+  if (route?.toolName !== "send_message") return invalid;
+  const server = await ctx.deps.prisma.mcpServer.findUnique({
+    where: { id: route.resourceId },
+    select: { userId: true },
+  });
+  if (!server?.userId || server.userId !== ctx.run.userId) return { error: m.nBpAyt.translation };
+  const { replyThreadId, replyToMessageId } = args;
   const to = headers(args.to ?? []),
     cc = headers(args.cc ?? []),
     bcc = headers(args.bcc ?? []);
   const { subject = "", body = "", htmlBody = "", attachments = [] } = args;
   if (
-    route?.toolName !== "send_message" ||
+    [replyThreadId, replyToMessageId].some(
+      (id) => id !== undefined && (typeof id !== "string" || !id.trim() || /[\r\n]/.test(id)),
+    ) ||
     Object.keys(args).some((key) => !reviewedFields.has(key)) ||
     args.draftId ||
     args.includeSignature ||
@@ -137,6 +146,9 @@ export async function gmailReview(ctx: RunContext, args: Args, request: unknown)
   if (files.some((file) => typeof file !== "string" || !file.trim() || /[\r\n]/.test(file)))
     return invalid;
   const lines = [
+    (replyThreadId || replyToMessageId) && m.exLugd.translation,
+    replyThreadId && `${m._z8kVt.translation}: ${replyThreadId}`,
+    replyToMessageId && `${m["5sZaM4"].translation}: ${replyToMessageId}`,
     to && `${m.Mzc75O.translation}: ${to}`,
     cc && `${m.vjFihW.translation}: ${cc}`,
     bcc && `${m["2wJb1y"].translation}: ${bcc}`,
