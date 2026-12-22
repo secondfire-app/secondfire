@@ -1,59 +1,9 @@
-const MAX_HTML_ATTRIBUTES = 5_000;
 const SEGMENT_DECODE_THRESHOLD = 4_000;
 const LONG_LINE_CONTEXT_RADIUS = 256;
-
-const BLOCK_TAG_NAMES = new Set(
-  "p div br li ul ol tr td th table thead tbody tfoot h1 h2 h3 h4 h5 h6 section article header footer nav aside main blockquote pre hr address dt dd figure figcaption title style script template noscript".split(
-    " ",
-  ),
-);
-
-const NAMED_HTML_ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  tab: "\t",
-  newline: "\n",
-  colon: ":",
-  semi: ";",
-  lpar: "(",
-  rpar: ")",
-  lsqb: "[",
-  rsqb: "]",
-  lcub: "{",
-  rcub: "}",
-  sol: "/",
-  bsol: "\\",
-  num: "#",
-  percnt: "%",
-  commat: "@",
-  excl: "!",
-  quest: "?",
-  period: ".",
-  comma: ",",
-  ast: "*",
-  plus: "+",
-  equals: "=",
-  lowbar: "_",
-  hyphen: "-",
-  dash: "-",
-  ndash: "-",
-  mdash: "-",
-  rsquo: "'",
-  lsquo: "'",
-  rdquo: '"',
-  ldquo: '"',
-};
 
 const INVISIBLE_AND_VS_CHARS =
   /(?:\u00AD|\u180B|\u180C|\u180D|\u180E|\u180F|[\u200B-\u200F]|[\u202A-\u202E]|[\u2060-\u206F]|[\uFE00-\uFE0F]|\uFEFF|[\u{E0100}-\u{E01EF}])/gu;
 const UNICODE_TAG_RANGE = /[\u{E0020}-\u{E007E}]/gu;
-const HTML_TAG_ATTR_VALUE =
-  /\b(alt|title|content|aria-label|placeholder|href|srcdoc|value|data-[a-z0-9_-]{1,64})[ \t\r\n]{0,32}=[ \t\r\n]{0,32}(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
-const HTML_ENTITY = /&(?:#x([0-9a-fA-F]{1,6})|#(\d{1,7})|([a-zA-Z]{2,12}));?/g;
 const PERCENT_SEQ = /(?:%[0-9A-Fa-f]{2})+/g;
 const DATA_BASE64 = /data:[^;,\s]{0,128};base64,([A-Za-z0-9+/_=\r\n \t-]{12,})/gi;
 const MAXIMAL_BASE64_RUN = /[A-Za-z0-9+/_=-]{16,}/g;
@@ -215,171 +165,6 @@ export function decodeVariationSelectors(text: string): string[] {
   }
   if (bytes.length > 0) flush();
   return results;
-}
-
-function decodeHtmlEntitiesOnce(text: string): string {
-  if (!text.includes("&")) return text;
-  return text.replace(HTML_ENTITY, (match, hex?: string, dec?: string, named?: string) => {
-    if (hex) {
-      const code = Number.parseInt(hex, 16);
-      if (code >= 0x09 && code <= 0x10ffff) {
-        try {
-          return String.fromCodePoint(code);
-        } catch {
-          return match;
-        }
-      }
-      return match;
-    }
-    if (dec) {
-      const code = Number.parseInt(dec, 10);
-      if (code >= 0x09 && code <= 0x10ffff) {
-        try {
-          return String.fromCodePoint(code);
-        } catch {
-          return match;
-        }
-      }
-      return match;
-    }
-    if (named) {
-      const mapped = NAMED_HTML_ENTITIES[named.toLowerCase()];
-      if (mapped !== undefined) return mapped;
-    }
-    return match;
-  });
-}
-
-type HtmlExtractionResult =
-  | { status: "none" }
-  | { status: "ok"; text: string }
-  | { status: "attribute_limit_exceeded" };
-
-export function extractHtmlText(text: string): HtmlExtractionResult {
-  const hasLt = text.includes("<");
-  const hasAmp = text.includes("&");
-  if (!hasLt && !hasAmp) return { status: "none" };
-
-  let hasMarkup = false;
-  const plainChunks: string[] = [];
-  const extras: string[] = [];
-  const seenExtras = new Set<string>();
-  let attrCount = 0;
-
-  const pushExtra = (raw: string) => {
-    const cleaned = normalizeText(decodeHtmlEntitiesOnce(raw)).trim();
-    if (cleaned.length < 4 || seenExtras.has(cleaned)) return;
-    seenExtras.add(cleaned);
-    extras.push(cleaned);
-  };
-
-  if (hasLt) {
-    let i = 0;
-    while (i < text.length) {
-      const lt = text.indexOf("<", i);
-      if (lt === -1) {
-        plainChunks.push(text.slice(i));
-        break;
-      }
-      if (lt > i) plainChunks.push(text.slice(i, lt));
-
-      if (text.startsWith("<!--", lt)) {
-        const endComment = text.indexOf("-->", lt + 4);
-        if (endComment === -1) {
-          plainChunks.push(text.slice(lt));
-          break;
-        }
-        hasMarkup = true;
-        const inner = text.slice(lt + 4, endComment);
-        plainChunks.push("\n", inner, "\n");
-        if (inner.trim()) pushExtra(inner);
-        i = endComment + 3;
-        continue;
-      }
-
-      const isClose = text[lt + 1] === "/";
-      const nameStart = isClose ? lt + 2 : lt + 1;
-      const firstChar = text.charCodeAt(nameStart);
-      const isAlpha = (firstChar >= 65 && firstChar <= 90) || (firstChar >= 97 && firstChar <= 122);
-      if (!isAlpha) {
-        plainChunks.push("<");
-        i = lt + 1;
-        continue;
-      }
-
-      const gt = text.indexOf(">", nameStart);
-      if (gt === -1) {
-        plainChunks.push(text.slice(lt));
-        break;
-      }
-      hasMarkup = true;
-      const tagContent = text.slice(nameStart, gt);
-      let nameEnd = 0;
-      while (nameEnd < tagContent.length) {
-        const c = tagContent.charCodeAt(nameEnd);
-        const ok =
-          (c >= 65 && c <= 90) ||
-          (c >= 97 && c <= 122) ||
-          (c >= 48 && c <= 57) ||
-          c === 45 ||
-          c === 58;
-        if (!ok) break;
-        nameEnd += 1;
-      }
-      const tagName = tagContent.slice(0, nameEnd).toLowerCase();
-      if (BLOCK_TAG_NAMES.has(tagName)) plainChunks.push("\n");
-
-      if (!isClose && nameEnd < tagContent.length) {
-        const attrSlice = tagContent.slice(nameEnd);
-        if (attrSlice.includes("=")) {
-          for (const attrMatch of attrSlice.matchAll(HTML_TAG_ATTR_VALUE)) {
-            attrCount += 1;
-            if (attrCount > MAX_HTML_ATTRIBUTES) {
-              return { status: "attribute_limit_exceeded" };
-            }
-            const attrName = (attrMatch[1] ?? "").toLowerCase();
-            const value = attrMatch[2] ?? attrMatch[3] ?? attrMatch[4] ?? "";
-            if (!value) continue;
-            // Plain http(s) hrefs are already verbatim in the raw HTML (and any %XX encoding is
-            // decoded by decodeUrlTextOnce), so only duplicate href when entities transformed it
-            // or it is not an ordinary http(s) URL.
-            if (
-              attrName === "href" &&
-              /^https?:\/\//i.test(value) &&
-              decodeHtmlEntitiesOnce(value) === value
-            ) {
-              continue;
-            }
-            pushExtra(value);
-          }
-        }
-      }
-      i = gt + 1;
-    }
-  }
-
-  if (!hasMarkup) {
-    if (!hasAmp) return { status: "none" };
-    const decoded = normalizeText(decodeHtmlEntitiesOnce(text)).trim();
-    if (!decoded || decoded === text.trim()) return { status: "none" };
-    return { status: "ok", text: decoded };
-  }
-
-  const plain = normalizeText(decodeHtmlEntitiesOnce(plainChunks.join("")));
-  const plainLines = plain.split("\n").map((line) => line.trimEnd());
-  const plainLineSet = new Set<string>();
-  for (const line of plainLines) {
-    const trimmed = line.trim();
-    if (trimmed) plainLineSet.add(trimmed);
-  }
-  const uniqueExtras = extras.filter((item) => !plainLineSet.has(item));
-  const combined =
-    uniqueExtras.length > 0
-      ? `${plainLines.join("\n")}\n${uniqueExtras.join("\n")}`
-      : plainLines.join("\n");
-  const normalized = combined.replace(/\n{3,}/g, "\n\n").trim();
-  if (!normalized || normalized === text.trim()) return { status: "none" };
-  return { status: "ok", text: normalized };
 }
 
 function isHexCode(code: number): boolean {
@@ -844,16 +629,98 @@ function extractMultilineBase64Linear(text: string): string[] {
 }
 
 const MAX_SLASH_SUFFIXES = 8;
+const MAX_TRAILING_SEP_PREFIXES = 8;
+
+function extractReadableUtf8Prefix(bytes: Buffer): string | undefined {
+  let pos = 0;
+  let chars = 0;
+  let alnum = 0;
+  while (pos < bytes.length) {
+    const b0 = bytes[pos]!;
+    let cp: number;
+    let width: number;
+    if (b0 < 0x80) {
+      cp = b0;
+      width = 1;
+    } else if (b0 >= 0xc2 && b0 <= 0xdf && pos + 1 < bytes.length) {
+      const b1 = bytes[pos + 1]!;
+      if ((b1 & 0xc0) !== 0x80) break;
+      cp = ((b0 & 0x1f) << 6) | (b1 & 0x3f);
+      width = 2;
+    } else if (b0 >= 0xe0 && b0 <= 0xef && pos + 2 < bytes.length) {
+      const b1 = bytes[pos + 1]!;
+      const b2 = bytes[pos + 2]!;
+      if ((b1 & 0xc0) !== 0x80 || (b2 & 0xc0) !== 0x80) break;
+      if ((b0 === 0xe0 && b1 < 0xa0) || (b0 === 0xed && b1 >= 0xa0)) break;
+      cp = ((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f);
+      width = 3;
+    } else if (b0 >= 0xf0 && b0 <= 0xf4 && pos + 3 < bytes.length) {
+      const b1 = bytes[pos + 1]!;
+      const b2 = bytes[pos + 2]!;
+      const b3 = bytes[pos + 3]!;
+      if ((b1 & 0xc0) !== 0x80 || (b2 & 0xc0) !== 0x80 || (b3 & 0xc0) !== 0x80) break;
+      if ((b0 === 0xf0 && b1 < 0x90) || (b0 === 0xf4 && b1 >= 0x90)) break;
+      cp = ((b0 & 0x07) << 18) | ((b1 & 0x3f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f);
+      width = 4;
+    } else {
+      break;
+    }
+    if (!(cp === 0x09 || cp === 0x0a || cp === 0x0d || (cp >= 0x20 && cp !== 0x7f))) break;
+    pos += width;
+    chars += 1;
+    if ((cp >= 48 && cp <= 57) || (cp >= 65 && cp <= 90) || (cp >= 97 && cp <= 122) || cp >= 0xc0) {
+      alnum += 1;
+    }
+  }
+  if (chars < 12 || alnum < 8 || alnum / chars < 0.5) return undefined;
+  return bytes.subarray(0, pos).toString("utf8");
+}
+
+function tryDecodeBase64LeadingPrefix(
+  seg: string,
+  pushToken: (candidate: string) => boolean,
+  pushDecoded: (decoded: string) => void,
+  hasBudget: () => boolean,
+): void {
+  if (!hasBudget() || seg.length < 20 || !VALID_BASE64_TOKEN.test(seg)) return;
+
+  // First try cutting before up to 8 trailing `-` / `_` separators (e.g., `<base64url>-2Bq9xYz0AbC1`).
+  let tried = 0;
+  for (let idx = seg.length - 1; idx >= 16 && tried < MAX_TRAILING_SEP_PREFIXES; idx -= 1) {
+    const code = seg.charCodeAt(idx);
+    if (code === 45 || code === 95) {
+      tried += 1;
+      if (pushToken(seg.slice(0, idx))) return;
+      if (!hasBudget()) return;
+    }
+  }
+
+  // Fallback for `<base64><alnum_tail>` with no separator: decode once in O(seg.length) and keep
+  // any long readable UTF-8 prefix before the first non-UTF8/control byte.
+  const standard = seg.replace(/-/g, "+").replace(/_/g, "/");
+  const usableLen = standard.length - (standard.length % 4 === 1 ? 1 : 0);
+  if (usableLen < 16) return;
+  const trimmed = standard.slice(0, usableLen);
+  const padded =
+    trimmed.length % 4 === 0 ? trimmed : trimmed + "=".repeat(4 - (trimmed.length % 4));
+  const prefix = extractReadableUtf8Prefix(Buffer.from(padded, "base64"));
+  if (prefix) pushDecoded(prefix);
+}
 
 function emitBase64Segment(
   seg: string,
-  push: (candidate: string) => void,
+  push: (candidate: string) => boolean,
+  pushDecoded: (decoded: string) => void,
   hasBudget: () => boolean,
 ): void {
   if (!hasBudget() || seg.length < 16) return;
   if (VALID_BASE64_TOKEN.test(seg)) {
-    push(seg);
+    const wholeDecoded = push(seg);
     if (!hasBudget()) return;
+    if (!wholeDecoded) {
+      tryDecodeBase64LeadingPrefix(seg, push, pushDecoded, hasBudget);
+      if (!hasBudget()) return;
+    }
   }
   if (!seg.includes("/")) return;
 
@@ -866,7 +733,7 @@ function emitBase64Segment(
     if (end - start >= 16) {
       const piece = seg.slice(start, end);
       if (VALID_BASE64_TOKEN.test(piece)) {
-        push(piece);
+        if (!push(piece)) tryDecodeBase64LeadingPrefix(piece, push, pushDecoded, hasBudget);
         if (!hasBudget()) return;
       }
     }
@@ -884,17 +751,20 @@ function emitBase64Segment(
     if (!hasBudget()) return;
     if (seg.length - slashPos - 1 < 16) continue;
     const suffix = seg.slice(slashPos + 1);
-    if (VALID_BASE64_TOKEN.test(suffix)) push(suffix);
+    if (VALID_BASE64_TOKEN.test(suffix)) {
+      if (!push(suffix)) tryDecodeBase64LeadingPrefix(suffix, push, pushDecoded, hasBudget);
+    }
   }
 }
 
 function emitBase64Run(
   token: string,
-  push: (candidate: string) => void,
+  push: (candidate: string) => boolean,
+  pushDecoded: (decoded: string) => void,
   hasBudget: () => boolean,
 ): void {
   if (!token.includes("=")) {
-    emitBase64Segment(token, push, hasBudget);
+    emitBase64Segment(token, push, pushDecoded, hasBudget);
     return;
   }
   let segStart = 0;
@@ -902,7 +772,7 @@ function emitBase64Run(
   while (i < token.length && hasBudget()) {
     const eqPos = token.indexOf("=", i);
     if (eqPos === -1) {
-      emitBase64Segment(token.slice(segStart), push, hasBudget);
+      emitBase64Segment(token.slice(segStart), push, pushDecoded, hasBudget);
       return;
     }
     let eqEnd = eqPos;
@@ -913,12 +783,12 @@ function emitBase64Run(
     const body = token.slice(segStart, eqPos);
     if (body.length >= 16) {
       if (eqLen <= 2) {
-        emitBase64Segment(`${body}${"=".repeat(eqLen)}`, push, hasBudget);
+        emitBase64Segment(`${body}${"=".repeat(eqLen)}`, push, pushDecoded, hasBudget);
         if (eqEnd < token.length && hasBudget()) {
-          emitBase64Segment(body, push, hasBudget);
+          emitBase64Segment(body, push, pushDecoded, hasBudget);
         }
       } else {
-        emitBase64Segment(body, push, hasBudget);
+        emitBase64Segment(body, push, pushDecoded, hasBudget);
       }
     }
     segStart = eqEnd;
@@ -932,15 +802,21 @@ export function extractBase64Texts(text: string, maxDecodedChars: number): strin
   let budget = maxDecodedChars;
   const hasBudget = () => budget > 0;
 
-  const push = (candidate: string) => {
+  const pushDecoded = (decoded: string) => {
     if (budget <= 0) return;
-    const decoded = tryDecodeBase64Token(candidate);
-    if (!decoded) return;
     const normalized = normalizeText(decoded).trim();
     if (!normalized || seen.has(normalized)) return;
     seen.add(normalized);
     results.push(normalized);
     budget -= normalized.length;
+  };
+
+  const push = (candidate: string): boolean => {
+    if (budget <= 0) return false;
+    const decoded = tryDecodeBase64Token(candidate);
+    if (!decoded) return false;
+    pushDecoded(decoded);
+    return true;
   };
 
   if (text.includes(";base64,")) {
@@ -969,7 +845,7 @@ export function extractBase64Texts(text: string, maxDecodedChars: number): strin
 
   for (const match of text.matchAll(MAXIMAL_BASE64_RUN)) {
     if (budget <= 0) break;
-    emitBase64Run(match[0], push, hasBudget);
+    emitBase64Run(match[0], push, pushDecoded, hasBudget);
   }
   return results;
 }

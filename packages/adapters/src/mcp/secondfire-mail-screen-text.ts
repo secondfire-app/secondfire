@@ -6,11 +6,11 @@ import {
   decodeUrlTextOnce,
   decodeVariationSelectors,
   extractBase64Texts,
-  extractHtmlText,
   normalizeText,
   tryDecodeBase64Token,
   VALID_BASE64_TOKEN,
 } from "./secondfire-mail-screen-decode.js";
+import { extractHtmlText } from "./secondfire-mail-screen-html.js";
 
 /**
  * Chunk and total-size limits calibrated against Model Armor's 65,536-token unary cutoff and

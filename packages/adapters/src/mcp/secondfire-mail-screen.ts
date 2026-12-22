@@ -5,9 +5,11 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import { ClientError, isAbortError, isRecord, isTimeoutError } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
+import { combineSignals } from "../integrations/connector-safety.js";
 import type { McpCallAsker } from "./mcp-elicitation.js";
 import { McpOAuthRefusedError, McpReauthorizationRequiredError } from "./oauth/mcp-oauth-errors.js";
 import { isGmail, messagesFor } from "./secondfire-gmail.js";
+import { stripHiddenHtmlDeep, stripHiddenHtmlFromResult } from "./secondfire-mail-screen-html.js";
 import {
   appendTextNotice,
   buildResultScreenPayload,
@@ -36,6 +38,8 @@ export { chunkScreenText };
 
 type Actor = Parameters<typeof messagesFor>[0];
 
+const DEFAULT_MAX_TOTAL_DURATION_MS = 90_000;
+
 interface GmailScreenLimits {
   chunkChars?: number;
   overlapChars?: number;
@@ -43,6 +47,7 @@ interface GmailScreenLimits {
   maxChunks?: number;
   maxConcurrency?: number;
   maxTotalCalls?: number;
+  maxTotalDurationMs?: number;
 }
 
 export interface GmailScreenOptions {
@@ -59,40 +64,19 @@ type ScreenVerdict =
 
 type GmailToolKind = "read" | "send" | "draft" | "write" | "unknown";
 
-const READ_TOOLS = new Set([
-  "search_threads",
-  "get_thread",
-  "list_messages",
-  "get_message",
-  "list_threads",
-  "list_labels",
-  "get_label",
-  "get_draft",
-  "list_drafts",
-  "get_profile",
-  "get_attachment",
-  "list_history",
-]);
+const READ_TOOLS = new Set(
+  "search_threads get_thread list_messages get_message list_threads list_labels get_label get_draft list_drafts get_profile get_attachment list_history".split(
+    " ",
+  ),
+);
 
 const DRAFT_TOOLS = new Set(["create_draft", "update_draft", "delete_draft", "send_draft"]);
 
-const KNOWN_WRITE_TOOLS = new Set([
-  "modify_message",
-  "modify_thread",
-  "trash_message",
-  "trash_thread",
-  "untrash_message",
-  "untrash_thread",
-  "delete_message",
-  "delete_thread",
-  "create_label",
-  "update_label",
-  "delete_label",
-  "batch_modify_messages",
-  "batch_delete_messages",
-  "import_message",
-  "insert_message",
-]);
+const KNOWN_WRITE_TOOLS = new Set(
+  "modify_message modify_thread trash_message trash_thread untrash_message untrash_thread delete_message delete_thread create_label update_label delete_label batch_modify_messages batch_delete_messages import_message insert_message".split(
+    " ",
+  ),
+);
 
 const BARE_USER_DECLINED = /^(?:the\s+)?user\s+declined(?:\s+the\s+request)?\.?$/i;
 const BARE_MISSING_CREDENTIAL =
@@ -112,6 +96,10 @@ function classifyGmailTool(toolName: string): GmailToolKind {
   return "unknown";
 }
 
+const LARGE_CHUNK_CONCURRENCY_THRESHOLD = 16_000;
+const LARGE_CHUNK_MAX_CONCURRENCY = 2;
+const LARGE_CHUNK_SKIP_RETRY_THRESHOLD = 10_000;
+
 async function screenTextWithChunks(
   client: ModelArmorClient,
   direction: ModelArmorDirection,
@@ -121,6 +109,7 @@ async function screenTextWithChunks(
   signal?: AbortSignal,
 ): Promise<ScreenVerdict> {
   if (!text.trim()) return { status: "allowed" };
+  if (signal?.aborted) return { status: "unavailable", reason: "timeout" };
   if (text.length > limits.maxTotalChars) {
     return { status: "too_large", reason: "size_limit_exceeded" };
   }
@@ -133,42 +122,95 @@ async function screenTextWithChunks(
   }
   budget.remaining -= chunks.length;
 
+  const callClient = (chunk: string, reqSignal?: AbortSignal) =>
+    direction === "user_prompt"
+      ? client.sanitizeUserPrompt(chunk, reqSignal)
+      : client.sanitizeModelResponse(chunk, reqSignal);
+
+  const minLargeChunkChars = Math.min(
+    LARGE_CHUNK_SKIP_RETRY_THRESHOLD,
+    Math.max(200, Math.floor(limits.chunkChars / 2)),
+  );
+  const hasLargeMultiChunk =
+    chunks.length > 1 && chunks.some((c) => c.length >= LARGE_CHUNK_CONCURRENCY_THRESHOLD);
+  const effectiveConcurrency = hasLargeMultiChunk
+    ? Math.min(limits.maxConcurrency, LARGE_CHUNK_MAX_CONCURRENCY)
+    : limits.maxConcurrency;
+
   const abort = new AbortController();
   const combinedSignal = signal ? AbortSignal.any([signal, abort.signal]) : abort.signal;
   let nextIndex = 0;
   let blocked = false;
-  let unavailable: { status: "unavailable"; reason: string } | undefined;
+  let hardUnavailable: { status: "unavailable"; reason: string } | undefined;
+  const skippedLargeChunks: string[] = [];
 
   const worker = async () => {
     for (;;) {
-      if (blocked || unavailable || combinedSignal.aborted) return;
+      if (blocked || hardUnavailable || combinedSignal.aborted) return;
       const index = nextIndex;
       if (index >= chunks.length) return;
       nextIndex += 1;
       const chunk = chunks[index]!;
-      const verdict =
-        direction === "user_prompt"
-          ? await client.sanitizeUserPrompt(chunk, combinedSignal)
-          : await client.sanitizeModelResponse(chunk, combinedSignal);
+      const verdict = await callClient(chunk, combinedSignal);
       if (verdict.status === "blocked") {
         blocked = true;
         abort.abort();
         return;
       }
       if (verdict.status === "unavailable") {
-        unavailable ??= verdict;
+        if (verdict.reason === "execution_skipped" && chunk.length >= minLargeChunkChars) {
+          // Do not abort sibling chunks: let them finish, then retry this chunk alone.
+          skippedLargeChunks.push(chunk);
+          continue;
+        }
+        hardUnavailable ??= verdict;
         abort.abort();
         return;
       }
     }
   };
 
-  const concurrency = Math.max(1, Math.min(limits.maxConcurrency, chunks.length));
+  const concurrency = Math.max(1, Math.min(effectiveConcurrency, chunks.length));
   await Promise.all(Array.from({ length: concurrency }, () => worker()));
 
   if (blocked) return { status: "blocked" };
-  if (unavailable) return unavailable;
-  if (signal?.aborted) return { status: "unavailable", reason: "aborted" };
+  if (hardUnavailable) return hardUnavailable;
+  if (signal?.aborted) return { status: "unavailable", reason: "timeout" };
+
+  // Retry skipped large chunks sequentially (alone, using caller/deadline signal — never the internal abort).
+  let totalChunksCount = chunks.length;
+  for (const chunk of skippedLargeChunks) {
+    if (signal?.aborted) return { status: "unavailable", reason: "timeout" };
+    if (budget.remaining < 1) {
+      return { status: "unavailable", reason: "execution_skipped" };
+    }
+    budget.remaining -= 1;
+    const soloVerdict = await callClient(chunk, signal);
+    if (soloVerdict.status === "allowed") continue;
+    if (soloVerdict.status === "blocked") return { status: "blocked" };
+    if (soloVerdict.reason !== "execution_skipped") return soloVerdict;
+
+    // Still EXECUTION_SKIPPED solo -> split into two overlapping halves within existing caps.
+    if (totalChunksCount + 1 > limits.maxChunks || budget.remaining < 2) {
+      return { status: "unavailable", reason: "execution_skipped" };
+    }
+    const mid = Math.floor(chunk.length / 2);
+    const halfOverlap = Math.min(Math.floor(limits.overlapChars / 2), Math.floor(mid / 2));
+    const leftHalf = chunk.slice(0, Math.min(chunk.length, mid + halfOverlap));
+    const rightHalf = chunk.slice(Math.max(0, mid - halfOverlap));
+    if (leftHalf.length >= chunk.length || rightHalf.length >= chunk.length) {
+      return { status: "unavailable", reason: "execution_skipped" };
+    }
+    totalChunksCount += 1;
+    budget.remaining -= 2;
+
+    for (const half of [leftHalf, rightHalf]) {
+      const halfVerdict = await callClient(half, signal);
+      if (halfVerdict.status === "blocked") return { status: "blocked" };
+      if (halfVerdict.status === "unavailable") return halfVerdict;
+    }
+  }
+
   return { status: "allowed" };
 }
 
@@ -180,7 +222,15 @@ function resolvedLimits(limits?: GmailScreenLimits): Required<GmailScreenLimits>
     maxChunks: limits?.maxChunks ?? DEFAULT_MAX_CHUNKS,
     maxConcurrency: limits?.maxConcurrency ?? DEFAULT_MAX_CONCURRENCY,
     maxTotalCalls: limits?.maxTotalCalls ?? DEFAULT_MAX_TOTAL_CALLS,
+    maxTotalDurationMs: limits?.maxTotalDurationMs ?? DEFAULT_MAX_TOTAL_DURATION_MS,
   };
+}
+
+function screeningDeadlineSignal(
+  callerSignal: AbortSignal | undefined,
+  limits: Required<GmailScreenLimits>,
+): AbortSignal {
+  return combineSignals(callerSignal, AbortSignal.timeout(limits.maxTotalDurationMs));
 }
 
 async function screenValue(
@@ -199,6 +249,63 @@ async function screenValue(
     return { status: "unscreenable", reason: extracted.reason };
   }
   return screenTextWithChunks(client, direction, extracted.text, budget, limits, signal);
+}
+
+async function screenValueWithSeparateHidden(
+  client: ModelArmorClient,
+  visiblePayload: unknown,
+  hiddenTexts: readonly string[],
+  attributeLimitExceeded: boolean,
+  sizeLimitExceeded: boolean,
+  budget: { remaining: number },
+  limits: Required<GmailScreenLimits>,
+  signal?: AbortSignal,
+): Promise<ScreenVerdict> {
+  if (signal?.aborted) {
+    return { status: "unavailable", reason: "timeout" };
+  }
+  if (sizeLimitExceeded) {
+    return { status: "too_large", reason: "size_limit_exceeded" };
+  }
+  if (attributeLimitExceeded) {
+    return { status: "unscreenable", reason: "attribute_limit_exceeded" };
+  }
+  const visibleVerdict = await screenValue(
+    client,
+    "model_response",
+    visiblePayload,
+    budget,
+    limits,
+    signal,
+  );
+  if (visibleVerdict.status !== "allowed") return visibleVerdict;
+  if (hiddenTexts.length === 0) return { status: "allowed" };
+  return screenValue(client, "model_response", hiddenTexts, budget, limits, signal);
+}
+
+async function screenGroupWithHiddenHtml(
+  client: ModelArmorClient,
+  group: readonly unknown[],
+  budget: { remaining: number },
+  limits: Required<GmailScreenLimits>,
+  signal?: AbortSignal,
+): Promise<ScreenVerdict> {
+  const {
+    value: visibleGroup,
+    hiddenTexts,
+    attributeLimitExceeded,
+    sizeLimitExceeded,
+  } = stripHiddenHtmlDeep(group, limits.maxTotalChars);
+  return screenValueWithSeparateHidden(
+    client,
+    visibleGroup,
+    hiddenTexts,
+    attributeLimitExceeded,
+    sizeLimitExceeded,
+    budget,
+    limits,
+    signal,
+  );
 }
 
 type RemovableProblemStatus = "blocked" | "too_large" | "unscreenable";
@@ -237,13 +344,13 @@ async function isolateCleanItemsFromProblemGroup<T>(
   const left = group.slice(0, mid);
   const right = group.slice(mid);
 
-  const leftVerdict = await screenValue(client, "model_response", left, budget, limits, signal);
+  const leftVerdict = await screenGroupWithHiddenHtml(client, left, budget, limits, signal);
   if (leftVerdict.status === "unavailable") return leftVerdict;
   if (leftVerdict.status === "too_large" && leftVerdict.reason === "call_budget_exceeded") {
     return { status: "inseparable" };
   }
 
-  const rightVerdict = await screenValue(client, "model_response", right, budget, limits, signal);
+  const rightVerdict = await screenGroupWithHiddenHtml(client, right, budget, limits, signal);
   if (rightVerdict.status === "unavailable") return rightVerdict;
   if (rightVerdict.status === "too_large" && rightVerdict.reason === "call_budget_exceeded") {
     return { status: "inseparable" };
@@ -454,6 +561,7 @@ async function handleGmailCallError(
       : String(error);
 
   const limits = resolvedLimits(options.limits);
+  const deadlineSignal = screeningDeadlineSignal(options.signal, limits);
   const budget = { remaining: limits.maxTotalCalls };
   const verdict = await screenValue(
     client,
@@ -461,7 +569,7 @@ async function handleGmailCallError(
     payload,
     budget,
     limits,
-    options.signal,
+    deadlineSignal,
   );
   if (verdict.status === "allowed") return error;
   return await throwIncomingVerdictError(verdict, toolName, options.actor);
@@ -600,8 +708,9 @@ async function runScreenGmailOutgoing(
   options: GmailScreenOptions,
 ): Promise<void> {
   const limits = resolvedLimits(options.limits);
+  const deadlineSignal = screeningDeadlineSignal(options.signal, limits);
   const budget = { remaining: limits.maxTotalCalls };
-  const verdict = await screenValue(client, "user_prompt", args, budget, limits, options.signal);
+  const verdict = await screenValue(client, "user_prompt", args, budget, limits, deadlineSignal);
   if (verdict.status === "allowed") return;
 
   const m = await messagesFor(options.actor).catch(() => messagesFor());
@@ -653,19 +762,28 @@ export async function screenGmailIncoming(
   const client = options.client ?? defaultModelArmorClient();
   if (!client) return result;
 
-  const { result: sanitized, strippedNonText } = sanitizeGmailResultForScreening(result);
   const limits = resolvedLimits(options.limits);
+  const deadlineSignal = screeningDeadlineSignal(options.signal, limits);
+  const { result: nonTextCleaned, strippedNonText } = sanitizeGmailResultForScreening(result);
+  const {
+    result: sanitized,
+    hiddenTexts,
+    attributeLimitExceeded,
+    sizeLimitExceeded,
+  } = stripHiddenHtmlFromResult(nonTextCleaned, limits.maxTotalChars);
   const budget = { remaining: limits.maxTotalCalls };
   const kind = classifyGmailTool(toolName);
-  const screenPayload = buildResultScreenPayload(sanitized);
+  const screenPayload = sizeLimitExceeded ? [] : buildResultScreenPayload(sanitized);
 
-  const verdict = await screenValue(
+  const verdict = await screenValueWithSeparateHidden(
     client,
-    "model_response",
     screenPayload,
+    hiddenTexts,
+    attributeLimitExceeded,
+    sizeLimitExceeded,
     budget,
     limits,
-    options.signal,
+    deadlineSignal,
   );
   if (verdict.status === "allowed") {
     if (!strippedNonText) return sanitized;
@@ -680,7 +798,8 @@ export async function screenGmailIncoming(
       (verdict.status === "too_large" && verdict.reason !== "call_budget_exceeded"));
 
   if (canPartiallyRemove) {
-    const collection = decomposeGmailCollection(sanitized);
+    // Decompose pre-hidden-strip result so binary-search isolation sees each item's hidden HTML.
+    const collection = decomposeGmailCollection(nonTextCleaned);
     if (collection) {
       const m = await messagesFor(options.actor).catch(() => messagesFor());
       const outcome = await isolateCleanItemsFromProblemGroup(
@@ -689,7 +808,7 @@ export async function screenGmailIncoming(
         verdict.status,
         budget,
         limits,
-        options.signal,
+        deadlineSignal,
       );
       if (outcome.status === "unavailable") {
         throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
@@ -697,14 +816,22 @@ export async function screenGmailIncoming(
       const totalRemoved =
         outcome.status === "filtered" ? outcome.suspiciousRemoved + outcome.unscreenableRemoved : 0;
       if (outcome.status === "filtered" && outcome.kept.length > 0 && totalRemoved > 0) {
-        const candidate = collection.rebuild(outcome.kept, []);
-        const combinedVerdict = await screenValue(
+        const {
+          value: visibleKept,
+          hiddenTexts: keptHiddenTexts,
+          attributeLimitExceeded: keptAttrExceeded,
+          sizeLimitExceeded: keptSizeExceeded,
+        } = stripHiddenHtmlDeep(outcome.kept, limits.maxTotalChars);
+        const candidate = collection.rebuild(visibleKept, []);
+        const combinedVerdict = await screenValueWithSeparateHidden(
           client,
-          "model_response",
-          buildResultScreenPayload(candidate),
+          keptSizeExceeded ? [] : buildResultScreenPayload(candidate),
+          keptHiddenTexts,
+          keptAttrExceeded,
+          keptSizeExceeded,
           budget,
           limits,
-          options.signal,
+          deadlineSignal,
         );
         if (combinedVerdict.status === "allowed") {
           const notices: string[] = [];
@@ -726,9 +853,9 @@ export async function screenGmailIncoming(
           getLogger().warn("secondfire.gmail_screen.partial_blocked", {
             tool: toolName,
             removedCount: totalRemoved,
-            keptCount: outcome.kept.length,
+            keptCount: visibleKept.length,
           });
-          return collection.rebuild(outcome.kept, notices);
+          return collection.rebuild(visibleKept, notices);
         }
         if (combinedVerdict.status === "unavailable") {
           throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
@@ -752,23 +879,33 @@ export async function screenGmailEventBatch<
   const client = options.client ?? defaultModelArmorClient();
   if (!client) return [...events];
 
+  const limits = resolvedLimits(options.limits);
+  const deadlineSignal = screeningDeadlineSignal(options.signal, limits);
   const sanitizedEvents = events.map((event) => {
     const state = { stripped: false, visited: new WeakMap<object, unknown>() };
     const cleanedData = stripBinaryBase64Deep(event.data, state);
     return state.stripped ? { ...event, data: cleanedData } : event;
   });
 
-  const limits = resolvedLimits(options.limits);
+  const {
+    value: visibleEvents,
+    hiddenTexts: eventHiddenTexts,
+    attributeLimitExceeded: eventAttrExceeded,
+    sizeLimitExceeded: eventSizeExceeded,
+  } = stripHiddenHtmlDeep(sanitizedEvents, limits.maxTotalChars);
+
   const budget = { remaining: limits.maxTotalCalls };
-  const whole = await screenValue(
+  const whole = await screenValueWithSeparateHidden(
     client,
-    "model_response",
-    sanitizedEvents,
+    visibleEvents,
+    eventHiddenTexts,
+    eventAttrExceeded,
+    eventSizeExceeded,
     budget,
     limits,
-    options.signal,
+    deadlineSignal,
   );
-  if (whole.status === "allowed") return sanitizedEvents;
+  if (whole.status === "allowed") return visibleEvents;
 
   const m = await messagesFor(options.actor).catch(() => messagesFor());
   const canFilterEvents =
@@ -783,7 +920,7 @@ export async function screenGmailEventBatch<
       whole.status,
       budget,
       limits,
-      options.signal,
+      deadlineSignal,
     );
     if (outcome.status === "unavailable") {
       throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
@@ -791,21 +928,29 @@ export async function screenGmailEventBatch<
     const totalRemoved =
       outcome.status === "filtered" ? outcome.suspiciousRemoved + outcome.unscreenableRemoved : 0;
     if (outcome.status === "filtered" && outcome.kept.length > 0 && totalRemoved > 0) {
-      const combined = await screenValue(
+      const {
+        value: visibleKept,
+        hiddenTexts: keptHiddenTexts,
+        attributeLimitExceeded: keptAttrExceeded,
+        sizeLimitExceeded: keptSizeExceeded,
+      } = stripHiddenHtmlDeep(outcome.kept, limits.maxTotalChars);
+      const combined = await screenValueWithSeparateHidden(
         client,
-        "model_response",
-        outcome.kept,
+        visibleKept,
+        keptHiddenTexts,
+        keptAttrExceeded,
+        keptSizeExceeded,
         budget,
         limits,
-        options.signal,
+        deadlineSignal,
       );
       if (combined.status === "allowed") {
         getLogger().warn("secondfire.gmail_screen.partial_blocked", {
           tool: eventName,
           removedCount: totalRemoved,
-          keptCount: outcome.kept.length,
+          keptCount: visibleKept.length,
         });
-        return outcome.kept;
+        return visibleKept;
       }
       if (combined.status === "unavailable") {
         throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
