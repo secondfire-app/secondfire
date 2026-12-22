@@ -4,6 +4,7 @@ import type {
   OAuthClientInformationMixed,
   OAuthTokens,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
+import { excessGoogleScope } from "../secondfire-gmail.js"; // SECONDFIRE: gmail-scopes
 import type { McpOAuthDefaultClients } from "./mcp-oauth-default-clients.js";
 import { defaultClientApplies } from "./mcp-oauth-default-clients.js";
 
@@ -146,7 +147,10 @@ export function summarize(
   defaults: McpOAuthDefaultClients,
   endpoint: string | null,
 ): McpOAuthSummary {
-  const status = material.oauth?.tokens ? "connected" : material.oauth ? "reconnect" : "none";
+  // SECONDFIRE: gmail-scopes
+  const excess = excessGoogleScope(material, { defaultClients: defaults, mcpEndpoint: endpoint });
+  const status =
+    material.oauth?.tokens && !excess ? "connected" : material.oauth ? "reconnect" : "none";
   return {
     status,
     clientId: material.oauthClient?.client_id ?? null,

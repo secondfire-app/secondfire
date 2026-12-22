@@ -38,6 +38,7 @@ import {
   MCP_TOOL_MAX_TOTAL_MS,
   MCP_TOOL_TIMEOUT_MS,
 } from "./remote-mcp.js";
+import { gmailTools } from "./secondfire-gmail.js"; // SECONDFIRE: gmail-scopes
 
 export type McpRemoteTransport = "streamable-http" | "sse";
 
@@ -69,11 +70,16 @@ export interface McpRemoteOptions {
   allowLegacySse?: boolean;
   /** Fall back to SSE only after a fresh Streamable HTTP client fails. */
   fallbackToSse?: boolean;
+  // SECONDFIRE: gmail-scopes
+  configuredScope?: string;
+  toolActor?: Parameters<typeof gmailTools>[2];
   /**
    * Let the official SDK own re-authentication and request retry. `wrapFetch`
    * lets the provider serve the SDK's token refresh itself.
    */
   authProvider?: OAuthClientProvider & {
+    // SECONDFIRE: gmail-scopes
+    readonly configuredScope?: string;
     wrapFetch?: (fetch: typeof globalThis.fetch) => typeof globalThis.fetch;
   };
   network?: RemoteTransportDependencies;
@@ -441,6 +447,7 @@ export class McpSession {
   private connected = false;
   private connecting?: Promise<void>;
   private http?: ReturnType<typeof createMcpHttpConnection>;
+  private toolPolicy?: ReturnType<typeof gmailTools>; // SECONDFIRE: gmail-scopes
   /** The session's last tool list, reused until the server's `ttlMs` runs out (for the life
    * of the session when it sends none) or it announces `tools/list_changed`. */
   private toolList?: { result: ListToolsResult; freshUntil: number };
@@ -526,6 +533,12 @@ export class McpSession {
       this.http = http;
       await this.client.connect(transport, { signal, timeout: options.timeoutMs ?? 15_000 });
       await http?.discover(options.signal, signal);
+      // SECONDFIRE: gmail-scopes
+      this.toolPolicy = gmailTools(
+        url.origin,
+        options.authProvider?.configuredScope ?? options.configuredScope,
+        options.toolActor,
+      );
       this.connected = true;
     };
     const requested = options.transport ?? "streamable-http";
@@ -621,7 +634,11 @@ export class McpSession {
       { signal: options?.signal },
       this.clientOptions.elicitation === true,
     );
-    const result = { tools };
+    // SECONDFIRE: gmail-scopes
+    const allowed = this.toolPolicy;
+    const result = {
+      tools: allowed ? tools.filter((tool) => allowed.tools.has(tool.name)) : tools,
+    };
     if (version === this.toolListVersion)
       this.toolList = {
         result,
@@ -641,6 +658,8 @@ export class McpSession {
     },
   ): Promise<CallToolResult> {
     this.assertConnected();
+    // SECONDFIRE: gmail-scopes
+    if (this.toolPolicy && !this.toolPolicy.tools.has(name)) throw await this.toolPolicy.refusal();
     const timeout = options?.timeoutMs ?? MCP_TOOL_TIMEOUT_MS;
     const router = this.clientOptions.elicitation ? this.elicitation : undefined;
     const raw = (await callMcpToolAsking(this.client, router, name, args, {

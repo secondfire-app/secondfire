@@ -18,6 +18,7 @@ import { bestEffort } from "@rakazo/logging";
 import { REFRESH_REQUEST_TIMEOUT_MS } from "../../locks/refresh-lock.js";
 import { MCP_DYNAMIC_REGISTRATION_UNSUPPORTED } from "../mcp-server-health.js";
 import { MAX_AUTHORIZATION_URL_LENGTH, validateUrl } from "../mcp-transport.js";
+import { ExcessGoogleScopeError, excessGoogleScope } from "../secondfire-gmail.js"; // SECONDFIRE: gmail-scopes
 import type { McpOAuthDefaultClient, McpOAuthDefaultClients } from "./mcp-oauth-default-clients.js";
 import { deploymentClient } from "./mcp-oauth-default-clients.js";
 import {
@@ -350,6 +351,11 @@ export class StoredMcpOAuthProvider implements OAuthClientProvider {
   }: {
     allowStale?: boolean;
   } = {}): Promise<OAuthTokens | undefined> {
+    // SECONDFIRE: gmail-scopes
+    if (excessGoogleScope(this.material, this.options)) {
+      if (!this.options.onAuthorization) throw new McpReauthorizationRequiredError(this.serverId);
+      return undefined;
+    }
     if (this.options.refresh && accessTokenExpired(this.material.oauth)) {
       // Transient setup or transport failures must not discard a usable token.
       const refresh = this.renew();
@@ -444,6 +450,9 @@ export class StoredMcpOAuthProvider implements OAuthClientProvider {
     // The locked refresh behind `wrapFetch` already stored this grant.
     if (this.served && oauth.tokens === this.served && isDeepStrictEqual(value, this.served))
       return;
+    // SECONDFIRE: gmail-scopes
+    if (excessGoogleScope(this.material, this.options, value))
+      throw await ExcessGoogleScopeError.create();
     oauth.tokens = value;
     oauth.obtainedAt = Date.now();
     await this.persist(true);
@@ -487,6 +496,8 @@ export class StoredMcpOAuthProvider implements OAuthClientProvider {
       prompts.add("select_account");
       params.set("prompt", [...prompts].join(" "));
     }
+    // SECONDFIRE: gmail-scopes
+    if (this.configuredScope) authorizationUrl.searchParams.set("scope", this.configuredScope);
     requestOfflineAccess(authorizationUrl, this.material.oauth?.discoveryState);
     // Configured parameters are added after validation; keep the final URL within bounds too.
     if (authorizationUrl.href.length > MAX_AUTHORIZATION_URL_LENGTH)
@@ -586,7 +597,8 @@ export async function requestRefresh(
     if (defaultsIntact) throw new InvalidGrantError("The OAuth client was removed");
     throw new Error("MCP OAuth state cannot refresh");
   }
-  return refreshAuthorization(discovery.authorizationServerUrl, {
+  // SECONDFIRE: gmail-scopes
+  const renewed = await refreshAuthorization(discovery.authorizationServerUrl, {
     metadata: discovery.authorizationServerMetadata,
     clientInformation,
     refreshToken,
@@ -594,4 +606,8 @@ export async function requestRefresh(
     fetchFn: (input, init) =>
       fetchFn(input, { ...init, signal: AbortSignal.timeout(REFRESH_REQUEST_TIMEOUT_MS) }),
   });
+  // SECONDFIRE: gmail-scopes
+  if (excessGoogleScope(material, { defaultClients, mcpEndpoint }, renewed))
+    throw await ExcessGoogleScopeError.create();
+  return renewed;
 }
