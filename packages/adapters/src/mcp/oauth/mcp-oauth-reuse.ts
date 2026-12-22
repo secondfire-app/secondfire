@@ -3,7 +3,7 @@ import {
   GOOGLE_MCP_ENDPOINTS,
   sharedGoogleClientSource,
 } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db"; // SECONDFIRE: tests
 import { mcpServerIn } from "@rakazo/db";
 import type { McpOAuthDefaultClients } from "./mcp-oauth-default-clients.js";
 import { defaultListsServer } from "./mcp-oauth-default-clients.js";
@@ -16,6 +16,13 @@ export type PersonalServer = ServerRef & {
   accountOfId?: string | null;
 };
 
+// SECONDFIRE: tests
+type ReusableClient = {
+  parent: ServerRef;
+  parentWhere: Prisma.McpServerWhereInput;
+  oauthClient: PreRegisteredClient;
+};
+
 export async function reusableClient(
   prisma: PrismaClient,
   server: PersonalServer,
@@ -23,7 +30,7 @@ export async function reusableClient(
   material: OAuthMaterial,
   defaults: McpOAuthDefaultClients,
   readClient: (server: ServerRef) => Promise<PreRegisteredClient | undefined>,
-) {
+): Promise<ReusableClient | undefined> {
   if (
     server.userId !== context.userId ||
     server.organizationId ||

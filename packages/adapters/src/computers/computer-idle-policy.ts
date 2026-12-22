@@ -1,6 +1,7 @@
 import type { ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
+import type { LoadedComputer } from "./secondfire-loaded-computer.js"; // SECONDFIRE: tests
 
 export const DEFAULT_SANDBOX_IDLE_MS = 10 * 60 * 1000;
 /**
@@ -98,7 +99,11 @@ export function idleState(
   return { phase: "inspect", until };
 }
 
-export function loadComputer(prisma: Pick<PrismaClient, "computer">, computerId: string) {
+export function loadComputer(
+  prisma: Pick<PrismaClient, "computer">,
+  computerId: string,
+): Promise<LoadedComputer | null> {
+  // SECONDFIRE: tests
   return prisma.computer.findUnique({
     where: { id: computerId },
     select: {

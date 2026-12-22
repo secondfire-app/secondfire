@@ -74,6 +74,8 @@ export type MobileMe = Pick<
   | "navLinks"
   // KOALA: guests
   | "canCreateSkills"
+  // SECONDFIRE: web-alias-access
+  | "webAliasRestricted"
   | "needsModel"
   | "starterCredits"
   | "isDeploymentOwner"

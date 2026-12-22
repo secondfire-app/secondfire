@@ -31,7 +31,9 @@ function fixture(space: string) {
     [...botIds].reverse().map((botId) => ({ botId, routines: rows(botId, space) })),
   );
   const single = vi.fn(async ({ botId }: { botId: string }) => rows(botId, space));
-  const members = vi.fn(async () => ({ members: [] })); // SECONDFIRE: web-alias-access
+  const members = vi.fn(async () => ({
+    members: [{ userId: "giulia", name: "Giulia", email: "" }],
+  })); // SECONDFIRE: web-alias-access
   const props = {
     rpc: {
       routines: { listForMentions: batch, list: single },
@@ -164,7 +166,14 @@ it("reads the people of a group chat only where the address allows it", async ()
     );
   await render(false);
   expect(f.members).not.toHaveBeenCalled();
+  const names = () =>
+    latest.composerMentionTargets.flatMap(({ kind, name }) => (kind === "person" ? [name] : []));
   await render(true);
   expect(f.members).toHaveBeenCalledOnce();
+  await act(() => vi.waitFor(() => expect(names()).toEqual(["Giulia"])));
+  // The earlier read is still cached.
+  await render(false);
+  expect(f.members).toHaveBeenCalledOnce();
+  expect(names()).toEqual([]);
   act(() => root.unmount());
 });

@@ -20,8 +20,6 @@ import {
   PrivateChatComputerOffError,
   parseComputerMode,
 } from "@rakazo/db";
-import { guestRestrictedTools } from "@rakazo/koala-pilot/guest-tools"; // KOALA: guests
-import { pilotRunChoiceForTurn } from "@rakazo/koala-pilot/turn-choice"; // KOALA: model-grants
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { createApprovedEffectReplayQueue } from "../../approvals/approval-effect.js";
 import { appendOutsideText, taskPromptIsOutside } from "../../approvals/review-target-sources.js";
@@ -103,7 +101,7 @@ import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
 import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
 import { historyReplaysOutsideContent, historyToolResults } from "../turn/tool-step-calls.js";
-import { mainTurnModel, organizationMemoryDisabledTools } from "./koala-memory-turn.js"; // KOALA: memory
+import { mainTurnModel } from "./koala-memory-turn.js"; // KOALA: memory
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
 import { runBrowserRouting } from "./run-browser-routing.js";
@@ -116,6 +114,7 @@ import {
 import { BOT_DIRECTORY_LIMIT } from "./run-instructions.prompt.js";
 import { runReplyMode } from "./run-replies.prompt.js";
 import { createRunTrustLoaders } from "./run-trust.js";
+import { turnDisabledTools, turnPilotChoice } from "./secondfire-turn-choice.js"; // SECONDFIRE: model-grants
 
 /** Undefined when the run cannot start its model: it was failed instead of starting a turn. */
 export async function startTurnModel(
@@ -135,13 +134,7 @@ export async function startTurnModel(
       (await memberHoldsUnspentCreditGrant(deps.prisma, run)),
   };
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
-  // KOALA: model-grants
-  const pilot = await pilotRunChoiceForTurn(deps.prisma, run, modelChoice, {
-    pinned: Boolean(pinnedTurnModels),
-    connected: Boolean(overrideCredential),
-    preferred: Boolean(main),
-    deploymentProvider: runDeployment?.provider,
-  });
+  const pilot = await turnPilotChoice(hold, parts, runDeployment?.provider); // SECONDFIRE: model-grants
   const pinError =
     !pilot && // KOALA: model-grants
     !pinnedTurnModels &&
@@ -609,12 +602,7 @@ export async function resolveRunCapabilities(
     browser.describe().capabilities.page &&
     ((await deps.sandbox.offersPageBrowser?.(parts.computer.storedComputer.homeKey)) ?? true) &&
     !heldForTakeover;
-  const botDisabledTools = organizationMemoryDisabledTools(
-    // KOALA: memory
-    guestRestrictedTools(bot.disabledBuiltinTools, parts.records.spaceInsider),
-    parts.connected,
-    parts.memoryUnavailable, // KOALA: memory
-  );
+  const botDisabledTools = turnDisabledTools(parts); // SECONDFIRE: memory
   const disabledBuiltinTools = disabledBuiltinToolSet(botDisabledTools);
   const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
   const emailName = deps.inboundEmailDomain

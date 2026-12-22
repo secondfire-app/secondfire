@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Actor, MessageBlock } from "@rakazo/contracts";
+import type { Actor, ChatQueueSubmitInput, MessageBlock } from "@rakazo/contracts";
 import {
   CHAT_MOVED_ERROR_CODE,
   CHAT_QUEUE_BUSY_ERROR_CODE,
@@ -784,11 +784,13 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     return {
       target,
       cases,
-      submit: (text: string) =>
+      peer,
+      submit: (text: string, mentions?: ChatQueueSubmitInput["mentions"]) =>
         asPerson(() =>
           submitToChatQueue(deps, actor, target, {
             groupId: group.id,
             text,
+            ...(mentions ? { mentions } : {}),
             clientNonce: randomUUID(),
           }),
         ),
@@ -825,6 +827,19 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
 
     expect(await stored(group.target.threadId)).toEqual(["@Giulia Prova can you check?"]);
     expect(await system.run.count({ where: { threadId: group.target.threadId } })).toBe(1);
+
+    // A person picked from the list is never read again as a bot with a longer name, or as everyone.
+    await system.bot.update({ where: { id: group.peer.id }, data: { name: "Giulia Prova Bot" } });
+    await system.bot.update({ where: { id: chat.botId }, data: { name: "Everyone Prova" } });
+    const picked = [{ kind: "person" as const, id: colleague.id }];
+    const sent = async (text: string, mentions?: typeof picked) =>
+      (await group.submit(text, mentions)).queued === false;
+    expect(await sent("@Giulia Prova Bot is down, can you check?", picked)).toBe(true);
+    await system.user.update({ where: { id: colleague.id }, data: { name: "Everyone" } });
+    expect(await sent("@Everyone Prova was fine yesterday", picked)).toBe(true);
+    expect(await sent("@Everyone can you check?", picked)).toBe(true);
+    expect(await system.run.count({ where: { threadId: group.target.threadId } })).toBe(1);
+    expect(await sent("@Everyone can you check?")).toBe(false);
     await system.user.delete({ where: { id: colleague.id } });
   });
 
