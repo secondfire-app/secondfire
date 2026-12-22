@@ -143,7 +143,7 @@ Nelle chat Riservate o di livello ignoto la voce deve restare sul dispositivo. P
 ## Parlare con ElevenLabs
 Se l’installazione consente le chiamate, apri **Impostazioni → Voce**, scegli **ElevenLabs**, inserisci la tua chiave personale e scegli una voce. La voce continua con ElevenLabs non è disponibile nelle chat Riservate.
 
-Avvia la chiamata con **Avvia chat vocale** o, sul telefono, **Chiama**. Puoi dare altre istruzioni mentre il bot lavora. Per fermare il tuo lavoro in quella chat, di’ solo «Stop» o «Fermati». **Riaggancia** chiude la chiamata e ferma anche il tuo lavoro. Se cade la linea, controlla la chat. Il lavoro può proseguire.
+Avvia la chiamata con **Avvia chat vocale** o, sul telefono, **Chiama**. Puoi dare altre istruzioni mentre il bot lavora. Per fermare il tuo lavoro in quella chat, di’ solo «Stop», «Ferma», «Fermati» o «Basta». **Riaggancia** chiude la chiamata e ferma anche il tuo lavoro. Se cade la linea, controlla la chat. Il lavoro può proseguire.
 
 ## Seguire un lavoro
 Nella chat diretta, una riga sopra i messaggi indica a cosa lavora l’agente o da chi aspetta una risposta.
