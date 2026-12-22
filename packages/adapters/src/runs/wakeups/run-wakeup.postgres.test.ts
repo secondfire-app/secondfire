@@ -670,6 +670,7 @@ describePostgres("direct run dispatch (PostgreSQL)", () => {
       leaseFence: replacement!.fence,
     });
     expect(enqueue).not.toHaveBeenCalled();
+    await system.run.update({ where: { id: run.id }, data: { status: "completed" } }); // SECONDFIRE: single-turn-chat
   });
 
   it.each(["waiting_input", "waiting_takeover"] as const)(
@@ -685,6 +686,7 @@ describePostgres("direct run dispatch (PostgreSQL)", () => {
         data: { wakeAt: new Date(0) },
       });
       await expect(claimRun(deps, due, "worker")).resolves.toBeDefined();
+      await system.run.update({ where: { id: due.id }, data: { status: "completed" } }); // SECONDFIRE: single-turn-chat
     },
   );
 

@@ -17,6 +17,7 @@ import {
   publishMidTurnNarration,
   publishNarrationBeforeAsk,
 } from "../lifecycle/run-progress.js";
+import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
 import { clampUserProgressMessage } from "../lifecycle/user-progress.js";
 import { wakeRun } from "../wakeups/wake-run.js";
 import type { RuntimeEvent } from "./run-turn.js";
@@ -51,7 +52,11 @@ export async function pauseForAnswer(ctx: RunContext, event: RuntimeEvent<"ask">
     attemptId: ctx.attempt.id,
     leaseOwner: workerId,
     leaseFence: fence,
-    onPaused: scheduleRunSecretsExpiry(deps.jobs, runId),
+    // SECONDFIRE: single-turn-chat
+    onPaused: async (tx) => {
+      await scheduleRunSecretsExpiry(deps.jobs, runId)(tx);
+      await scheduleHeldPendingSteering(deps.jobs, run)(tx);
+    },
     blocks: [
       {
         kind: "ask",

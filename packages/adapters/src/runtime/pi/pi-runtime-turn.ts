@@ -39,6 +39,11 @@ import {
 import { thinkingLevelFor } from "./pi-runtime-models.js";
 import type { TurnOutput } from "./pi-runtime-output.js";
 import type { PiSessionHandle, PiSessionRecorder } from "./pi-session.js";
+// SECONDFIRE: single-turn-chat
+import {
+  preserveInterveningResumeTail,
+  replayInterleavedResumeHistory,
+} from "./secondfire-intervening-resume.js";
 import { savedScriptFailure } from "./tools/code-mode/code-mode.tool-definition.js";
 import type { ToolHost } from "./tools/pi-runtime-tools.js";
 import { agentToolDefinitions } from "./tools/pi-runtime-tools.js";
@@ -395,27 +400,17 @@ export async function preparePiTurn(
     }
     // Our own updates travel with the final reply. Inserting them before steering
     // would mark the preceding tool calls as history and cut them out of the saved turn.
-    const replayed = interleaved
-      ? toHistory(addedHistory, "", undefined, offeredToolNames, deferredToolNames)
-      : [];
-    for (const id of runToolCallIds(replayed as Message[]).used) toolCallIds.used.add(id);
-    // A checkpoint saved by a run that loaded no thread history (for
-    // example a routine strategic-initiative check-in) owns only its
-    // own pause turn, so the history loaded on resume predates that
-    // turn. Appending it after the answered ask_user toolResult and
-    // then popping trailing historical replies leaves an already
-    // answered older user message as the final turn; the model then
-    // re-answers that stale message instead of the card choice
-    // (elie222/rakazo#8232). Put that pre-checkpoint history before
-    // the restored pause turn. Checkpoints that already represented
-    // the thread history keep the append path for intervening turns.
-    const historyPredatesCheckpoint =
-      (restored.historyMessageIds?.length ?? 0) === 0 && replayed.length > 0;
-    if (historyPredatesCheckpoint) {
-      agent.state.messages.unshift(...replayed);
-    } else {
-      agent.state.messages.push(...replayed);
-    }
+    // SECONDFIRE: single-turn-chat
+    const { intervening, replayed, interveningReplayedCount, historyPredatesCheckpoint } =
+      replayInterleavedResumeHistory(agent.state.messages, {
+        interleaved,
+        addedHistory,
+        restoredHistoryIds: restored.historyMessageIds,
+        checkpointMessages: history,
+        offeredToolNames,
+        deferredToolNames,
+      });
+    for (const id of runToolCallIds(replayed).used) toolCallIds.used.add(id);
     for (const message of addedHistory) if (message.id) representedHistoryIds.add(message.id);
     for (const item of initialSteering) {
       // Messages this run took up mid-turn stay its steering until it ends, and the
@@ -431,22 +426,43 @@ export async function preparePiTurn(
         timestamp: Date.now(),
       });
     }
+    const resumeChoiceText = resumedAnsweredInteraction
+      ? (request.resumeToolResult?.content ?? [])
+          .map((part) => part.text)
+          .join("\n")
+          .trim()
+      : "";
+    // SECONDFIRE: single-turn-chat
+    const interveningResume = preserveInterveningResumeTail(agent.state.messages, {
+      runId: request.runId,
+      interveningHistory: intervening,
+      replayedInterveningCount: interveningReplayedCount,
+      resumeChoiceText,
+    });
     // A run cannot continue from an assistant message. What trails here is this
     // bot's own earlier reply, which the restored transcript already carries; a
     // continue from its tool results would extend that old reply. The unshift
     // branch above keeps the answered choice toolResult at the tail; the push
     // branch can still expose a historical user turn after this cleanup.
-    for (let last = agent.state.messages.at(-1); isHistoryReply(last); ) {
-      agent.state.messages.pop();
-      last = agent.state.messages.at(-1);
-    }
+    if (!interveningResume.keepTrailingReply) {
+      // SECONDFIRE: single-turn-chat
+      for (let last = agent.state.messages.at(-1); isHistoryReply(last); ) {
+        agent.state.messages.pop();
+        last = agent.state.messages.at(-1);
+      }
+    } // SECONDFIRE: single-turn-chat
     // Alternative rakazo#8232 trigger: a regular card whose checkpoint already
     // represented the earlier history replays turns that arrived while the card
     // waited. After popping trailing historical replies, an intervening user
     // message can be left as the final turn, so the model answers that newer
     // message instead of the card choice. When the tail is not the answered
     // ask_user result, carry the same choice text as the final user turn.
-    if (resumedAnsweredInteraction && !historyPredatesCheckpoint && replayed.length > 0) {
+    if (
+      resumedAnsweredInteraction &&
+      !historyPredatesCheckpoint &&
+      replayed.length > 0 &&
+      !interveningResume.handledChoiceFollowUp // SECONDFIRE: single-turn-chat
+    ) {
       const tail = agent.state.messages.at(-1);
       const endsOnAnsweredResult = isAnsweredOnResumeResult(tail, agent.state.messages);
       if (!endsOnAnsweredResult) {

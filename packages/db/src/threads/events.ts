@@ -83,6 +83,7 @@ import {
   RunHistoryWriteError,
 } from "./messages.js";
 import { captureRunAnalytics } from "./run-analytics.js";
+import { settlePrivateWaitingRunInSendUserMessage } from "./secondfire-single-turn-send.js"; // SECONDFIRE: single-turn-chat
 import type { AnswerRunInput, PauseRunForInput, RunSecretWriter } from "./thread-ask.js";
 import { answerRunInput, pauseRunForInput } from "./thread-ask.js";
 import { clearThreadReads } from "./thread-reads.js";
@@ -572,6 +573,12 @@ export async function sendUserMessage(
           : [];
       // A group text never ends the owner's paused app task: it waits for it like any other turn.
       const fromGroup = hasChannelMessage(input.blocks);
+      const answered = await settlePrivateWaitingRunInSendUserMessage(
+        tx,
+        input,
+        message,
+        fromGroup,
+      ); // SECONDFIRE: single-turn-chat
       const channelId = messagingChannelId(input.blocks);
       // A run acts with its sender's accounts, so another person's message waits for a run of
       // their own.
@@ -594,9 +601,10 @@ export async function sendUserMessage(
         holdingRuns.find((run) => isConversationalRun(run.trigger)) ??
         holdingRuns[0] ??
         null;
-      let task = null;
-      let run = null;
-      if (createRun && !busy) {
+      let task: { id: string } | null = answered ? { id: answered.taskId } : null; // SECONDFIRE: single-turn-chat
+      let run: { id: string } | null = answered ? { id: answered.id } : null; // SECONDFIRE: single-turn-chat
+      if (!answered && createRun && !busy) {
+        // SECONDFIRE: single-turn-chat
         task = await tx.task.create({
           data: {
             spaceId: input.spaceId,
@@ -631,7 +639,8 @@ export async function sendUserMessage(
         if (input.linkMessageToRun) {
           await tx.message.update({ where: { id: message.id }, data: { runId: run.id } });
         }
-      } else if (createRun && busy) {
+      } else if (!answered && createRun && busy) {
+        // SECONDFIRE: single-turn-chat
         const held = !steersRun(busy);
         await tx.steeringMessage.create({
           data: {

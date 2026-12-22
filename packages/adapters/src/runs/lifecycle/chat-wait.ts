@@ -12,6 +12,13 @@ import { dueRoutineHandoverPrompt } from "../../routines/routine-conversation.pr
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { wakeRun } from "../wakeups/wake-run.js";
 import { routineHandoverInstructions } from "./routine-skills.js";
+// SECONDFIRE: single-turn-chat
+import {
+  findHeldPrivateChatRunIds,
+  holdPrivateChatRun,
+  privateChatWaitDeadline,
+  withPrivateChatWaitingInput,
+} from "./secondfire-single-turn.js";
 
 /** How long a run waits for its busy chat before it looks again, or a scheduled task hands over. */
 export const CHAT_WAIT_MS = 5 * 60_000;
@@ -23,11 +30,14 @@ interface ChatWaitingRun {
   botId: string;
   threadId: string;
   taskId: string;
+  userId?: string; // SECONDFIRE: single-turn-chat
   trigger: string;
   clientNonce: string | null;
   status: string;
+  checkpoint?: string | null; // SECONDFIRE: single-turn-chat
   startedAt: Date | null;
   wakeAt: Date | null;
+  leaseExpiresAt?: Date | null; // SECONDFIRE: single-turn-chat
   createdAt: Date;
   routine: { name: string; inChat: boolean } | null;
 }
@@ -51,7 +61,7 @@ export function isWaitingForFirstChatTurn(
  * in the chat.
  */
 export function claimWaitsForChat(
-  run: Pick<ChatWaitingRun, "id" | "botId" | "trigger" | "createdAt">,
+  run: Pick<ChatWaitingRun, "id" | "botId" | "trigger" | "createdAt" | "userId">, // SECONDFIRE: single-turn-chat
   now: Date,
 ): Prisma.RunWhereInput {
   const chatFree: Prisma.RunWhereInput = { thread: { runs: { none: busyRunWhere(run, now) } } };
@@ -74,10 +84,10 @@ const PERSON_TURN: Prisma.RunWhereInput = {
  * person's turn, since someone waiting for an answer goes before work queued for the bot.
  */
 function busyRunWhere(
-  run: Pick<ChatWaitingRun, "id" | "botId" | "createdAt">,
+  run: Pick<ChatWaitingRun, "id" | "botId" | "createdAt" | "userId">, // SECONDFIRE: single-turn-chat
   now: Date,
 ): Prisma.RunWhereInput {
-  return {
+  const busy: Prisma.RunWhereInput = {
     id: { not: run.id },
     botId: run.botId,
     status: { in: [...QUEUE_HOLDING_RUN_STATUSES] },
@@ -95,6 +105,7 @@ function busyRunWhere(
       },
     ],
   };
+  return withPrivateChatWaitingInput(run, now, busy, CHAT_WAIT_MS); // SECONDFIRE: single-turn-chat
 }
 
 /**
@@ -103,7 +114,10 @@ function busyRunWhere(
  * own, because its reply goes back to that bot.
  */
 export async function holdRunForChat(deps: ExecutorDeps, run: ChatWaitingRun): Promise<void> {
-  if (!waitsForChat(run) || run.status !== "queued" || run.startedAt) return;
+  if (!waitsForChat(run) || run.status !== "queued" || run.startedAt) {
+    await holdPrivateChatRun(deps, run); // SECONDFIRE: single-turn-chat
+    return;
+  }
   // Read again: the claim saw the routine as it is now, which an edit may have changed since the
   // run was loaded.
   const current = await deps.prisma.run.findUnique({
@@ -154,16 +168,15 @@ export async function holdRunForChat(deps: ExecutorDeps, run: ChatWaitingRun): P
     }
   }
   // The run ending first starts this one sooner; see startRunsWaitingOnChat.
-  await wakeRun(deps.jobs, run.id, {
-    at: now < waitEnds ? waitEnds : new Date(now.getTime() + CHAT_WAIT_MS),
-  });
+  const wakeAt = await privateChatWaitDeadline(deps.prisma, run, now, waitEnds, CHAT_WAIT_MS); // SECONDFIRE: single-turn-chat
+  await wakeRun(deps.jobs, run.id, { at: wakeAt }); // SECONDFIRE: single-turn-chat
   // A run that ended before the wake time was saved found nothing to start.
   if (!(await chatBusy())) await wakeRun(deps.jobs, run.id);
 }
 
 /** A run stopped working on its chat: runs waiting on it may start now. */
 export async function startRunsWaitingOnChat(
-  deps: ExecutorDeps,
+  deps: Pick<ExecutorDeps, "prisma" | "jobs">, // SECONDFIRE: single-turn-chat
   run: { id: string; botId: string; threadId: string },
 ): Promise<void> {
   const waiting = await deps.prisma.run.findMany({
@@ -192,5 +205,7 @@ export async function startRunsWaitingOnChat(
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: { id: true },
   });
-  for (const { id } of waiting) await wakeRun(deps.jobs, id);
+  const heldPrivate = await findHeldPrivateChatRunIds(deps.prisma, run); // SECONDFIRE: single-turn-chat
+  for (const id of new Set([...waiting.map((row) => row.id), ...heldPrivate]))
+    if (id !== run.id) await wakeRun(deps.jobs, id); // SECONDFIRE: single-turn-chat
 }

@@ -17,6 +17,7 @@ import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";
 import { returnHelperOutcome } from "../../tasks/background-helpers.js";
 import { messageBlocksText } from "../assembly/run-replies.prompt.js";
 import { findRunRecoveryBlockers } from "../lifecycle/run-recovery.js";
+import { reconcilePendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
 import { reconcileStuckWork } from "../lifecycle/stuck-work.js";
 import { isUserProgressClientNonce } from "../lifecycle/user-progress.js";
 import { isLoopGuardStopText } from "../turn/tool-loop.js";
@@ -232,6 +233,12 @@ export function createJobReconciler(
         });
       } catch (error) {
         report("stuck work reconciliation", error);
+      }
+      // SECONDFIRE: single-turn-chat
+      try {
+        await reconcilePendingSteering(deps, batchSize);
+      } catch (error) {
+        report("pending steering reconciliation", error);
       }
       const runCursorFilter = runCursor
         ? {
