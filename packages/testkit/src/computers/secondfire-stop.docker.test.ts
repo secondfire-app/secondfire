@@ -339,12 +339,13 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
 
         // Docker creates a command of this start only after Stop turned the computer off and
         // it started again, the same container: the start guard refuses it on the new start.
+        // Stop comes from another supervisor, so the command's request stays open meanwhile.
         const docker = new Dockerode().getContainer(ref.id);
         const late = holdCreate((options) => options.includes("late-command"));
         holds.push(late);
         const lateCommand = command("echo late-command > late.txt", fresh, later.sandbox);
         await late.arrived;
-        expect(await stop(later.sandbox, next)).toEqual({ ok: true, stopped: true });
+        expect(await stop(first.sandbox, next)).toEqual({ ok: true, stopped: true });
         await docker.start();
         const third = await bootOf(later.sandbox);
         expect(third).not.toBe(next);
@@ -364,7 +365,7 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           .act(ref, { actions: [{ kind: "key", key: "a" }] }, { ...fresh, pilotBoot: third })
           .catch((error: unknown) => error);
         await acts.arrived;
-        expect(await stop(later.sandbox, third)).toEqual({ ok: true, stopped: true });
+        expect(await stop(first.sandbox, third)).toEqual({ ok: true, stopped: true });
         await docker.start();
         const fourth = await bootOf(later.sandbox);
         expect(fourth).not.toBe(third);
