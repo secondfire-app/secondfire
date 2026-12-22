@@ -105,6 +105,9 @@ export async function stopPilotComputer(
     // Docker's answer proves nothing, so it is not awaited: only the start ending is proof.
     void bestEffort("launch Pilot Stop in the computer", exec.start({ Detach: true }));
     turnedOff = true;
+    // The start's requests end now: Docker reports the start ended only once no command's
+    // output waits for a reader, and these requests could never go on anyway.
+    endPilotRequests(id, boot);
     return pollUntil(async () => ended(await inspect(container, signal)), {
       intervalMs: STOP_LOOK_MS,
       timeoutMs: STOP_ANSWER_MS,

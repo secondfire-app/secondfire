@@ -22,10 +22,13 @@ const machine = vi.hoisted(() => ({
   outside: vi.fn(),
   /** Runs when Docker creates the next command, before it is launched. */
   onCreate: undefined as (() => void) | undefined,
+  /** Shut down, but Docker reports it only once no command's output waits for a reader. */
+  stopping: false,
+  outputs: new Set<unknown>(),
 }));
 
 /** Runs a command in the computer as the shell inside would, with its exit status. */
-function runInside(cmd: string[]): { output: string; code: number } {
+function runInside(cmd: string[]): { output: string; code: number; work?: true } {
   if (!machine.running) throw Object.assign(new Error("not running"), { statusCode: 409 });
   if (cmd[0] === "/bin/sh" && cmd[1] === "-c" && cmd[2]?.includes("printf"))
     return { output: machine.identity, code: 0 };
@@ -36,9 +39,11 @@ function runInside(cmd: string[]): { output: string; code: number } {
     command = cmd.slice(4);
   }
   if (command.join(" ").includes("kill -TERM 1")) {
-    machine.running = false;
-  } else machine.ran(command, machine.startedAt);
-  return { output: "", code: 0 };
+    machine.stopping = true;
+    return { output: "", code: 0 };
+  }
+  machine.ran(command, machine.startedAt);
+  return { output: "", code: 0, work: true };
 }
 
 const docker = vi.hoisted(() => ({
@@ -46,6 +51,10 @@ const docker = vi.hoisted(() => ({
   inspect: async () => {
     if (!machine.answers) throw new Error("Docker is not answering");
     if (machine.removed) throw Object.assign(new Error("no such container"), { statusCode: 404 });
+    if (machine.stopping && !machine.outputs.size) {
+      machine.running = false;
+      machine.stopping = false;
+    }
     return {
       State: { Running: machine.running, StartedAt: machine.startedAt },
       HostConfig: { NetworkMode: "computers" },
@@ -79,6 +88,10 @@ const docker = vi.hoisted(() => ({
         const output = new PassThrough();
         const ran = runInside(options.Cmd);
         code = ran.code;
+        if (ran.work) {
+          machine.outputs.add(output);
+          output.once("close", () => machine.outputs.delete(output));
+        }
         output.end(ran.output);
         return output;
       },
@@ -110,6 +123,8 @@ beforeEach(() => {
     removed: false,
     launchHeld: undefined,
     onCreate: undefined,
+    stopping: false,
+    outputs: new Set(),
   });
   vi.useRealTimers();
   machine.ran.mockReset();
@@ -119,6 +134,8 @@ beforeEach(() => {
 /** The computer starts again, as the same container with its files. */
 function startAgain() {
   machine.running = true;
+  machine.stopping = false;
+  machine.outputs.clear();
   machine.startedAt = "start-2";
   machine.identity = "boot:2";
 }
@@ -214,7 +231,7 @@ describe("Pilot Stop on the bot's computer", () => {
     expect(await inPilotRequest(async () => computerControlEndpoint(info))).toBeUndefined();
   });
 
-  it("closes a stream nobody reads once Stop turned the computer off", async () => {
+  it("closes a stream nobody reads as Stop turns the computer off, so Docker can report it off", async () => {
     const { command } = computerRoutes();
     const response = await command("start-1");
     expect(response.status).toBe(200);

@@ -65,8 +65,6 @@ const Dockerode = createRequire(
     getContainer(id: string): {
       restart(options: { t: number }): Promise<unknown>;
       start(): Promise<unknown>;
-      inspect(): Promise<{ State: unknown; ExecIDs: string[] | null }>;
-      top(options: { ps_args: string }): Promise<unknown>;
     };
     getExec(id: string): {
       inspect(): Promise<{ ExitCode: number | null; ProcessConfig: unknown }>;
@@ -418,8 +416,8 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         await later.sandbox.provision({ botId, homePath }, base);
         expect(await bootOf(later.sandbox)).toBe(fifthStart);
 
-        // A command whose output nobody reads to the end holds nothing: Stop closes its output,
-        // and the computer starts again instead of waiting for that reader.
+        // A command whose output nobody reads to the end holds nothing: Stop closes its output
+        // as it turns the computer off, since Docker reports the start ended only after that.
         const reader = { ...fresh, runId: "reader-run", screenLeaseId: "reader-run:4" };
         const output = later.sandbox
           .execute(
@@ -429,20 +427,7 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           )
           [Symbol.asyncIterator]();
         await output.next();
-        const readerStop = await stop(later.sandbox, fifthStart);
-        if (!readerStop.ok) {
-          // What Docker shows when this Stop finds no proof: the start, and each command's end.
-          const client = new Dockerode();
-          const info = await client.getContainer(ref.id).inspect();
-          const execs = await Promise.all(
-            (info.ExecIDs ?? []).map((id) => client.getExec(id).inspect()),
-          );
-          const processes = await client
-            .getContainer(ref.id)
-            .top({ ps_args: "-eo pid,ppid,user,stat,wchan:24,args" });
-          console.error(JSON.stringify({ fifthStart, state: info.State, execs, processes }));
-        }
-        expect(readerStop).toEqual({ ok: true, stopped: true });
+        expect(await stop(later.sandbox, fifthStart)).toEqual({ ok: true, stopped: true });
         await later.sandbox.provision({ botId, homePath }, base);
         await output.return?.(undefined);
         const fifth = await bootOf(later.sandbox);
