@@ -48,6 +48,7 @@ import {
 import { pagePaymentPrecheck, paysWithWallet } from "../../billing/spending-gate.js";
 import { resumeDeviceInvocation } from "../../devices/execution/device-invocations.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
+import { confirmSend, gmailReview, needsGmailReview } from "../../mcp/secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { paidRequestEffect } from "../../payments/paid-request.js";
@@ -186,6 +187,11 @@ export async function gateToolCall(
   const approvalToolNames = batch?.actions.length
     ? batch.actions
     : [approvalName, ...(attachesScreenshot ? ["computer_observe"] : [])];
+  // SECONDFIRE: gmail-send
+  const gmail = needsGmailReview(connectorTool)
+    ? await gmailReview(ctx, args, effectRequest)
+    : undefined;
+  if (gmail?.error) return { result: refusal("gmail_review_required", gmail.error) };
   const explicitApproval =
     toolRequiresExplicitApproval(name) || connectorTool?.explicitApproval === true;
   const { toolDiscoveryRead, declaredReadOnlyFor, vettedReadFor } = await connectorReads(
@@ -465,7 +471,8 @@ export async function gateToolCall(
         // A suggested rule changes what the owner approves, so it waits for them even in Never ask.
         mode: name === SUGGEST_APPROVAL_RULE && mode === "never" ? "ask" : mode,
         mandatory: mandatoryInAnyRun,
-        everyMode: toolAsksInEveryMode(name) || freefall || freefallOnce, // SECONDFIRE: command-lab
+        // SECONDFIRE: gmail-send
+        everyMode: Boolean(gmail) || toolAsksInEveryMode(name) || freefall || freefallOnce, // SECONDFIRE: command-lab
         steerable:
           mode === "never" &&
           (outsideScreenshot ||
@@ -743,6 +750,7 @@ export async function gateToolCall(
   const card = {
     reviewReason,
     summary: request.fleetSummary,
+    gmailCard: gmail?.card, // SECONDFIRE: gmail-send
     batch: connectorTool?.batch,
     // A standing rule from this card would allow attachments without changing screen permissions.
     onceOnly: asksEveryTime || explicitApproval || attachesScreenshot || freefall || freefallOnce, // SECONDFIRE: command-lab
@@ -819,6 +827,11 @@ export async function gateToolCall(
     } else if (gate.action === "execute") {
       const early = await call.claimOrReturn("approved");
       if (early !== undefined) return { result: early, replayed: true };
+      // SECONDFIRE: gmail-send
+      if (gmail) {
+        const refused = await confirmSend(args, applied.effect.request, effectRequest);
+        if (refused) return { result: await call.finish(refused) };
+      }
       if (freefall) await freefallGate.setFreefallRedirect(ctx, false); // SECONDFIRE: command-lab
     }
   } else if (needsApproval && applied) {

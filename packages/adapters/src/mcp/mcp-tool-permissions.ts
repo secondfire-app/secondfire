@@ -4,6 +4,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { usableMcpServerIn } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { mcpToolFields } from "../integrations/mcp-tool-metadata.js";
+import { needsGmailReview } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 
 export function organizationToolAllowed(server: { organizationTools: unknown }, tool: string) {
   const allowed = server.organizationTools;
@@ -125,7 +126,11 @@ export function mcpPermissionTools(
       peer,
     });
     // A batch tool's rules apply to the actions it names, and a continuation asks every time.
-    const configurable = !fields.batch && !mcpContinuationApproval(tool.name).explicitApproval;
+    // SECONDFIRE: gmail-send
+    const configurable =
+      !needsGmailReview(fields) &&
+      !fields.batch &&
+      !mcpContinuationApproval(tool.name).explicitApproval;
     if (!configurable && !server.organizationId) return [];
     return [
       {

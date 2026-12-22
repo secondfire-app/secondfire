@@ -50,6 +50,7 @@ import { mcpRequestDecoration } from "./mcp-request-protocol.js";
 import { limitMcpResponseBody } from "./mcp-response-limit.js";
 import { limitRemoteMcpPayload } from "./mcp-result-limit.js";
 import { withoutDuplicatedStructuredText } from "./mcp-structured-text.js";
+import { checkSend, confirmationRequired } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 import { McpConnectWaiters } from "./sessions/mcp-connect-waiters.js";
 import { remoteMcpSessionKey } from "./sessions/mcp-session-fingerprint.js";
 
@@ -204,6 +205,10 @@ export async function callRemoteMcpTool(
   args: Record<string, unknown>,
   projectResult?: (result: unknown) => unknown,
 ): Promise<unknown> {
+  // SECONDFIRE: gmail-send
+  const checked = checkSend(options.endpoint, toolName, args);
+  if (!checked) throw await confirmationRequired();
+  args = checked;
   const long = options.longToolCalls === true;
   return withScopedMcpClient(
     options,

@@ -1,0 +1,203 @@
+import type { ConnectorTool } from "@rakazo/adapter-kit";
+import type { MessageBlock } from "@rakazo/contracts";
+import { CATALOG_APPROVAL_TOOL } from "@rakazo/contracts";
+import { ClientError, isRecord, redactSecrets } from "@rakazo/core";
+import { stableJsonValue } from "@rakazo/core/node/approval-effect-key";
+import {
+  approvalRequestRoute,
+  approvalRoutesMatch,
+  boundDirectApprovalDetails,
+  catalogApprovalDetails,
+  catalogApprovalInnerArgs,
+  catalogIdForRoute,
+} from "../approvals/approval-effect.js";
+import type { RunContext } from "../runs/assembly/run-context.js";
+import { isGmail, messagesFor } from "./secondfire-gmail.js";
+
+type Args = Record<string, unknown>;
+const gmailSend = Symbol("Gmail send");
+export function isGmailSend(endpoint: string | null | undefined, name: string) {
+  return name === "send_message" && isGmail(URL.parse(endpoint ?? "")?.origin);
+}
+
+export function gmailSendFields(endpoint: string | null | undefined, name: string) {
+  return isGmailSend(endpoint, name)
+    ? { [gmailSend]: true, explicitApproval: true, readOnly: false }
+    : {};
+}
+
+export function needsGmailReview(tool?: Partial<ConnectorTool>) {
+  return !!tool && gmailSend in tool;
+}
+
+function savedSend(request: unknown) {
+  const route = approvalRequestRoute(request, CATALOG_APPROVAL_TOOL);
+  if (!route || !("gmailConfirmation" in route) || route.gmailConfirmation !== true) return;
+  const catalog = catalogApprovalDetails(request, CATALOG_APPROVAL_TOOL);
+  const args = catalog
+    ? catalogApprovalInnerArgs(catalog)
+    : boundDirectApprovalDetails(request, CATALOG_APPROVAL_TOOL)?.args;
+  if (args) return { route, args };
+}
+
+// Other connectors restore the old arguments on replay. A changed Gmail message needs a new card.
+export async function retireChangedSend(
+  ctx: RunContext,
+  name: string,
+  args: Args,
+  catalog: boolean,
+) {
+  const queue = ctx.tools.approvedReplays;
+  const previous = savedSend(queue.nextRequest());
+  if (!previous) return;
+  const next = queue.nextToolName();
+  const key = queue.nextIdempotencyKey();
+  if (!next || !key || (!catalog && next !== name)) return;
+  const current = catalog ? args.arguments : args;
+  const sameTarget = !catalog || args.id === catalogIdForRoute(previous.route);
+  if (
+    sameTarget &&
+    isRecord(current) &&
+    stableJsonValue(previous.args) === stableJsonValue(current)
+  )
+    return;
+  const { claimEffect, completeEffect } = await import("../runs/lifecycle/run-effects.js");
+  const row = await ctx.deps.prisma.externalEffect.findUnique({ where: { idempotencyKey: key } });
+  if (
+    !row ||
+    row.runId !== ctx.runId ||
+    !(await claimEffect(ctx.deps, ctx.runId, row.id, "approved"))
+  )
+    throw await confirmationRequired();
+  if (
+    !(await completeEffect(ctx.deps.prisma, row.id, "executing", {
+      sent: false,
+      reason: "changed",
+    }))
+  )
+    throw await confirmationRequired();
+  queue.take(next);
+}
+
+// Do not accept a newly introduced message format until the card can display it.
+const reviewedFields = new Set([
+  "to",
+  "cc",
+  "bcc",
+  "subject",
+  "body",
+  "htmlBody",
+  "attachments",
+  "replyThreadId",
+  "replyToMessageId",
+  "includeSignature",
+  "draftId",
+]);
+
+const headers = (value: unknown) => {
+  const values = Array.isArray(value) ? value : [value];
+  if (!values.every((v) => typeof v === "string" && !/[\r\n]/.test(v))) return;
+  return values.join(", ");
+};
+
+export async function gmailReview(ctx: RunContext, args: Args, request: unknown) {
+  const m = await messagesFor({ prisma: ctx.deps.prisma, userId: ctx.run.userId });
+  if (
+    !ctx.source.ownerStartedRun ||
+    ctx.source.messagingChannelRun ||
+    ctx.thread.groupId ||
+    !["user", "follow_up", "routine"].includes(ctx.run.trigger)
+  )
+    return { error: m.x9ZQEF.translation };
+  const invalid = { error: m["3Fs4Ph"].translation };
+  const route = approvalRequestRoute(request, CATALOG_APPROVAL_TOOL);
+  if (route?.toolName !== "send_message") return invalid;
+  const server = await ctx.deps.prisma.mcpServer.findUnique({
+    where: { id: route.resourceId },
+    select: { userId: true },
+  });
+  if (!server?.userId || server.userId !== ctx.run.userId) return { error: m.nBpAyt.translation };
+  const { replyThreadId, replyToMessageId } = args;
+  const to = headers(args.to ?? []),
+    cc = headers(args.cc ?? []),
+    bcc = headers(args.bcc ?? []);
+  const { subject = "", body = "", htmlBody = "", attachments = [] } = args;
+  if (
+    [replyThreadId, replyToMessageId].some(
+      (id) => id !== undefined && (typeof id !== "string" || !id.trim() || /[\r\n]/.test(id)),
+    ) ||
+    Object.keys(args).some((key) => !reviewedFields.has(key)) ||
+    args.draftId ||
+    args.includeSignature ||
+    to === undefined ||
+    cc === undefined ||
+    bcc === undefined ||
+    !(to || cc || bcc) ||
+    typeof subject !== "string" ||
+    /[\r\n]/.test(subject) ||
+    typeof body !== "string" ||
+    typeof htmlBody !== "string" ||
+    !Array.isArray(attachments)
+  )
+    return invalid;
+  const files = attachments.map((item) =>
+    isRecord(item) ? (item.filename ?? item.fileName) : undefined,
+  );
+  if (files.some((file) => typeof file !== "string" || !file.trim() || /[\r\n]/.test(file)))
+    return invalid;
+  const lines = [
+    (replyThreadId || replyToMessageId) && m.exLugd.translation,
+    replyThreadId && `${m._z8kVt.translation}: ${replyThreadId}`,
+    replyToMessageId && `${m["5sZaM4"].translation}: ${replyToMessageId}`,
+    to && `${m.Mzc75O.translation}: ${to}`,
+    cc && `${m.vjFihW.translation}: ${cc}`,
+    bcc && `${m["2wJb1y"].translation}: ${bcc}`,
+    `${m.loo4Ol.translation}: ${subject}`,
+    files.length && `${m.JXGkBy.translation}: ${files.join(", ")}`,
+    `\n${m.O8yRkP.translation}\n${body}`,
+    htmlBody && `\n${m.XsZbZl.translation}\n${htmlBody}`,
+  ];
+  const detail = lines.filter(Boolean).join("\n");
+  if (redactSecrets(detail, ctx.secrets) !== detail) return invalid;
+  Object.assign(route, { gmailConfirmation: true });
+  return {
+    card: (approvalEffectId: string): MessageBlock => ({
+      kind: "ask",
+      approvalEffectId,
+      status: "pending",
+      detailFormat: "text",
+      detail,
+      text: ctx.run.trigger === "routine" ? m.HOTp5C.translation : m.RXly2o.translation,
+      actions: [
+        { id: "allow", label: m.pPk8f4.translation },
+        { id: "deny", label: m["6K9o3s"].translation },
+      ],
+    }),
+  };
+}
+
+// Only an atomic claim of a human-approved effect can issue this in-process, single-use grant.
+const confirmed = new WeakMap<Args, string>();
+export async function confirmSend(args: Args, saved: unknown, live: unknown) {
+  const approved = savedSend(saved);
+  const content = stableJsonValue(args);
+  if (
+    !approved ||
+    !approvalRoutesMatch(approved.route, approvalRequestRoute(live, CATALOG_APPROVAL_TOOL)) ||
+    stableJsonValue(approved.args) !== content
+  )
+    return { error: (await confirmationRequired()).message };
+  confirmed.set(args, content);
+}
+
+export async function confirmationRequired() {
+  return new ClientError("FORBIDDEN", (await messagesFor())["1Qa_jQ"].translation);
+}
+
+export function checkSend(origin: string | undefined, name: string, args: Args) {
+  if (!isGmailSend(origin, name)) return args;
+  const expected = confirmed.get(args);
+  confirmed.delete(args);
+  if (!expected || expected !== stableJsonValue(args)) return;
+  return structuredClone(args);
+}
