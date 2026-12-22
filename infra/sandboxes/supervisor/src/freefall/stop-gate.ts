@@ -68,8 +68,9 @@ export const pilotStopped = (c: Context) => c.json(pilotRefusal, 409);
 /**
  * The first start of a computer after a Pilot Stop turned it off: the same container starts
  * again as it is, with its files and the settings it already has, and is never replaced for a
- * changed setting; a later start applies those. Once it started since, the usual start
- * decides. A container that is no longer there is not replaced either.
+ * changed setting; a later start applies those. A container that is no longer there is not
+ * replaced either. When the container is no longer on that start, running or not, nothing is
+ * touched: the answer names the start it is on, and the caller decides again.
  */
 export async function pilotKeep(
   c: Context,
@@ -83,7 +84,8 @@ export async function pilotKeep(
   if (!container || container.id !== id) return gone();
   const info = await inspect(container, AbortSignal.timeout(CHECK_ANSWER_MS));
   if (!info) return gone();
-  if (info.State.Running || info.State.StartedAt !== boot) return undefined;
+  if (info.State.Running || info.State.StartedAt !== boot)
+    return c.json({ ok: false, error: "pilot_keep_stale", boot: info.State.StartedAt }, 409);
   await container.start();
   await setup(container);
   return c.json({ id: container.id, image: info.Config.Image, resumed: true, started: true });

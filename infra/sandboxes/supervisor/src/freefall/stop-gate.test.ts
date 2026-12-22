@@ -22,6 +22,7 @@ const machine = vi.hoisted(() => ({
   outside: vi.fn(),
   /** Runs when Docker creates the next command, before it is launched. */
   onCreate: undefined as (() => void) | undefined,
+  startFails: false,
   /** Shut down, but Docker reports it only once no command's output waits for a reader. */
   stopping: false,
   outputs: new Set<unknown>(),
@@ -72,6 +73,11 @@ const docker = vi.hoisted(() => ({
   kill: async () => machine.outside("kill"),
   remove: async () => machine.outside("remove"),
   restart: async () => machine.outside("restart"),
+  start: async () => {
+    if (machine.startFails) throw new Error("Docker could not start the computer");
+    machine.running = true;
+    machine.startedAt = "start-kept";
+  },
   exec: async (options: { Cmd: string[] }) => {
     if (!machine.answers) throw new Error("Docker is not answering");
     const created = machine.onCreate;
@@ -107,7 +113,9 @@ vi.mock("dockerode", () => ({
   },
 }));
 
-const { pilotBootGate, pilotStartCheck, stopPilotComputer } = await import("./stop-gate.js");
+const { pilotBootGate, pilotKeep, pilotStartCheck, stopPilotComputer } = await import(
+  "./stop-gate.js"
+);
 const { closeOnPilotEnd, dockerRead, pilotContainer, pilotRequest, pilotSetup, startIdentity } =
   await import("./pilot-work.js");
 const { computerControlEndpoint } = await import("../computer-control.js");
@@ -125,6 +133,7 @@ beforeEach(() => {
     onCreate: undefined,
     stopping: false,
     outputs: new Set(),
+    startFails: false,
   });
   vi.useRealTimers();
   machine.ran.mockReset();
@@ -360,5 +369,53 @@ describe("Pilot Stop on the bot's computer", () => {
     );
     const chunk = await response.body?.getReader().read();
     expect(new TextDecoder().decode(chunk?.value)).toBe("started\n");
+  });
+
+  it("starts a container a Pilot Stop turned off only on that start, and changes nothing else", async () => {
+    const setup = vi.fn(async () => undefined);
+    const app = new Hono();
+    app.post("/computers", async (c) => {
+      const kept = await pilotKeep(c, machine.removed ? undefined : (docker as never), setup);
+      return kept ?? c.json({ usual: true });
+    });
+    const start = async (keep?: string) => {
+      const headers: Record<string, string> = keep ? { "x-rakazo-pilot-keep": keep } : {};
+      const response = await app.request("/computers", { method: "POST", headers });
+      const text = await response.text();
+      return {
+        status: response.status,
+        body: response.ok || response.status === 409 ? JSON.parse(text) : text,
+      };
+    };
+    const stale = (boot: string) => ({
+      status: 409,
+      body: { ok: false, error: "pilot_keep_stale", boot },
+    });
+    const gone = { status: 409, body: { ok: false, error: "pilot_computer_gone" } };
+    // Without the header the usual start decides.
+    expect(await start()).toEqual({ status: 200, body: { usual: true } });
+    // Another container, or none: refused, nothing created in its place.
+    expect(await start(`${"b".repeat(64)} start-1`)).toEqual(gone);
+    machine.removed = true;
+    expect(await start(`${ID} start-1`)).toEqual(gone);
+    machine.removed = false;
+    // On another start, running or off: refused with that start, nothing touched.
+    expect(await start(`${ID} start-0`)).toEqual(stale("start-1"));
+    machine.running = false;
+    expect(await start(`${ID} start-0`)).toEqual(stale("start-1"));
+    expect(machine.running).toBe(false);
+    // Still off on that start: it starts again as it is, and is set up.
+    expect(await start(`${ID} start-1`)).toMatchObject({
+      status: 200,
+      body: { id: ID, resumed: true, started: true },
+    });
+    expect(setup).toHaveBeenCalledTimes(1);
+    // Docker fails to start it: an error, and nothing else is tried.
+    machine.running = false;
+    machine.startedAt = "start-1";
+    machine.startFails = true;
+    expect((await start(`${ID} start-1`)).status).toBe(500);
+    expect(setup).toHaveBeenCalledTimes(1);
+    expect(machine.outside).not.toHaveBeenCalled();
   });
 });

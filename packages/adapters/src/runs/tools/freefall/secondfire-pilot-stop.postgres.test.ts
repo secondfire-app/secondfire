@@ -779,4 +779,48 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       await providerRef(null);
     }
   });
+
+  it("decides again when the container is no longer on the stopped start, and never blocks for good", async () => {
+    const providerRef = (value: string | null) =>
+      runAsSystem("pilot stop container", () =>
+        system.computer.update({ where: { id: computerId }, data: { providerRef: value } }),
+      );
+    await providerRef("container-1");
+    try {
+      const first = await chat();
+      await begin(first);
+      const a = machine.boot;
+      expect(await stop(first, "stop-stale")).toEqual({ state: "stopped", commandStarted: false });
+      const stale = (boot: string) =>
+        new Error(
+          `sandbox provision failed: 409 {"ok":false,"error":"pilot_keep_stale","boot":"${boot}"}`,
+        );
+      const keeps: Array<string | undefined> = [];
+      const ref = { id: "container-1", botId: identity.botId, kind: "docker", providerRef: "c" };
+      // The container is on a start a later Stop burned: that start is asked for as it is.
+      const wake = context("wake");
+      await admitPilotWork(deps(), computerId, wake, async () => {
+        keeps.push(wake.pilotKeep);
+        if (keeps.length > 1) return ref as ComputerRef;
+        await system.$executeRaw`
+          INSERT INTO secondfire_pilot_burned_starts
+            (computer_id, boot, space_id, bot_id, user_id, computer, proved_at)
+          VALUES (${computerId}, 'start-b', ${identity.spaceId}, ${identity.botId},
+            ${identity.userId}, ${JSON.stringify(ref)}::jsonb, now())`;
+        throw stale("start-b");
+      });
+      expect(keeps).toEqual([`container-1 ${a}`, "container-1 start-b"]);
+      // It started outside this admission since: the usual start, not a refusal for good.
+      keeps.length = 0;
+      const later = context("later");
+      await admitPilotWork(deps(), computerId, later, async () => {
+        keeps.push(later.pilotKeep);
+        if (keeps.length > 1) return ref as ComputerRef;
+        throw stale("start-c");
+      });
+      expect(keeps).toEqual(["container-1 start-b", undefined]);
+    } finally {
+      await providerRef(null);
+    }
+  });
 });

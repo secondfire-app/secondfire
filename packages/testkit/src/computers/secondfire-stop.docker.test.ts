@@ -65,9 +65,8 @@ const Dockerode = createRequire(
     getContainer(id: string): {
       restart(options: { t: number }): Promise<unknown>;
       start(): Promise<unknown>;
-    };
-    getExec(id: string): {
-      inspect(): Promise<{ ExitCode: number | null; ProcessConfig: unknown }>;
+      stop(options: { t: number }): Promise<unknown>;
+      inspect(): Promise<{ Id: string; State: { Running: boolean } }>;
     };
   };
   prototype: Record<string, Method>;
@@ -495,6 +494,31 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         expect((await command("test -f /tmp/pilot-temporary.txt", base, later.sandbox)).code).toBe(
           0,
         );
+
+        // A late request naming the start before the last Stop changes nothing, even with
+        // another time zone: it is refused with the start the container is on, which stays off.
+        const second = await bootOf(later.sandbox);
+        await run("echo second > /tmp/pilot-second.txt");
+        expect(await stop(later.sandbox, second)).toEqual({ ok: true, stopped: true });
+        const oldPair = { ...base, pilotKeep: `${ref.id} ${eighth}` };
+        await expect(later.sandbox.provision(settings, oldPair)).rejects.toThrow(
+          `"boot":"${second}"`,
+        );
+        const off = await docker.inspect();
+        expect([off.Id, off.State.Running]).toEqual([ref.id, false]);
+        const asked = { ...base, pilotKeep: `${ref.id} ${second}` };
+        expect((await later.sandbox.provision(settings, asked)).id).toBe(ref.id);
+        expect((await command("test -f /tmp/pilot-second.txt", base, later.sandbox)).code).toBe(0);
+        // Started outside the admission since, then turned off the usual way: the pair is
+        // refused with that start, and the usual start works instead of a refusal for good.
+        await docker.restart({ t: 2 });
+        const outside = await bootOf(later.sandbox);
+        await docker.stop({ t: 2 });
+        await expect(later.sandbox.provision(settings, asked)).rejects.toThrow(
+          `"boot":"${outside}"`,
+        );
+        expect((await later.sandbox.provision({ botId, homePath }, base)).id).toBe(ref.id);
+        expect((await command("test -f /tmp/pilot-second.txt", base, later.sandbox)).code).toBe(0);
       } finally {
         for (const held of holds) held.restore();
         try {

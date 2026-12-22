@@ -116,6 +116,22 @@ async function keptStart(prisma: Pick<PrismaClient, "$queryRaw">, computerId: st
   return kept?.keep;
 }
 
+/** The start a container is on when it is no longer on the one asked for: "pilot_keep_stale". */
+function startSince(error: unknown) {
+  return /"error":"pilot_keep_stale","boot":"([^"]+)"/.exec(String(error))?.[1];
+}
+
+const isBurned = async (
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  computerId: string,
+  boot: string,
+) =>
+  (
+    await prisma.$queryRaw<unknown[]>`
+      SELECT 1 FROM secondfire_pilot_burned_starts
+      WHERE computer_id = ${computerId} AND boot = ${boot}`
+  ).length > 0;
+
 /** How many starts of the computer Stop ever burned; a burned start is never forgotten. */
 const burnedCount = async (db: Pick<PrismaClient, "$queryRaw">, computerId: string) =>
   (
@@ -139,17 +155,26 @@ export async function admitPilotWork(
   provision: () => Promise<ComputerRef>,
 ): Promise<ComputerRef> {
   if (!isSecondfirePilot()) return provision();
+  // Set once the container started since the last Stop outside this admission: it starts the
+  // usual way from then on.
+  let usual = false;
   for (let start = 1; start <= STARTS; start += 1) {
     const burned = await burnedCount(deps.prisma, computerId);
     await turnOffBurnedStarts(deps, computerId);
-    context.pilotKeep = await keptStart(deps.prisma, computerId);
-    const computer = await provision()
-      .catch((error: unknown) => {
-        throw String(error).includes(PILOT_COMPUTER_GONE) ? new PilotComputerGoneError() : error;
-      })
-      .finally(() => {
-        delete context.pilotKeep;
-      });
+    context.pilotKeep = usual ? undefined : await keptStart(deps.prisma, computerId);
+    let computer: ComputerRef;
+    try {
+      computer = await provision();
+    } catch (error) {
+      if (String(error).includes(PILOT_COMPUTER_GONE)) throw new PilotComputerGoneError();
+      const since = startSince(error);
+      if (since === undefined) throw error;
+      // A start a later Stop burned is asked for as it is; any other start is the usual one.
+      usual = !(await isBurned(deps.prisma, computerId, since));
+      continue;
+    } finally {
+      delete context.pilotKeep;
+    }
     const now = await deps.prisma.$transaction(async (tx) => {
       await advisoryLock(tx, BOOT_LOCK, computerId);
       return burnedCount(tx, computerId);
