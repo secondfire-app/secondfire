@@ -5,6 +5,7 @@ import { desktop, deviceServerOrigin } from "../desktop-state.js";
 import { t } from "../i18n.js";
 import type { IpcCaller } from "../ipc/ipc.js";
 import { handleIpc, sentFrom } from "../ipc/ipc.js";
+import { pairingMessage } from "./pairing-failure.js"; // SECONDFIRE: web-alias-access
 import { deviceName } from "./user-device.js";
 
 export async function confirmBrowserEgress(
@@ -40,7 +41,12 @@ export function registerUserDeviceIpc() {
   handleIpc("desktop.device.setAllowed", async (event, allowed) => {
     const origin = deviceOrigin(event);
     if (origin === null || typeof allowed !== "boolean") return null;
-    await desktop.userDevices?.setAllowed(origin, allowed);
+    // SECONDFIRE: web-alias-access
+    const win = desktop.mainWindow;
+    await desktop.userDevices?.setAllowed(origin, allowed).catch(async (error) => {
+      const message = pairingMessage(error);
+      if (win && !win.isDestroyed()) await dialog.showMessageBox(win, { type: "warning", message });
+    });
     return deviceState(deviceOrigin(event));
   });
   handleIpc("desktop.device.setBrowserEgress", async (event, botId, hosts) => {
