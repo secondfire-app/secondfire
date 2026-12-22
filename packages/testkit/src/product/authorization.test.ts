@@ -622,6 +622,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["threads/startSideChat", { botId: "missing-bot", messageId: "missing-message" }],
       ["threads/get", { groupId: "missing-group" }],
       ["threads/messages", { botId: "missing-bot", before: 1 }],
+      ["threads/codeModeActivity", { threadId: "missing-thread", messageId: "missing-message" }],
       ["threads/exportMarkdown", { botId: "missing-bot" }],
       ["threads/pins", { botId: "missing-bot" }],
       ["threads/createReplyPage", { botId: "missing-bot", messageId: "missing-message" }],
@@ -747,6 +748,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
         { deviceId: "missing-device", proposal: { kind: "click", x: 0.5, y: 0.5 } },
       ], // KOALA: own-window-watch
       ["windowWatch/stop", { deviceId: "missing-device" }], // KOALA: own-window-watch
+      ["pilot/get", { botId: "missing-bot" }], // SECONDFIRE: freefall-engine
+      ["pilot/set", { botId: "missing-bot", enabled: true }], // SECONDFIRE: freefall-engine
       ["memory/list", {}],
       ["memory/budget", { botId: "missing-bot" }],
       ["memory/update", { documentId: "missing-memory", content: "Nope" }],

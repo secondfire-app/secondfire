@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { ComputerBackup } from "@rakazo/contracts";
+import { ComputerHomeInventorySchema } from "@rakazo/contracts";
 import { retry } from "@rakazo/core";
 import type {
   ContentKeyRing,
@@ -15,6 +16,7 @@ import {
   ciphertextKeyId,
   decryptText,
   encryptText,
+  readJsonColumn,
   runAsSystem,
 } from "@rakazo/db";
 import type { CacheWork, HomeCacheState } from "./home-cache-lock.js";
@@ -40,9 +42,16 @@ export interface StoredHome {
   storageId: string;
   /** The current revision, or null before the first save. */
   revision: string | null;
+  inventory?: (ComputerBackup & { revision: string }) | null;
   key: DataKey;
   restoreId: string | null;
 }
+
+export type ExportClaim = {
+  state: "suspending";
+  providerRef?: string;
+  updatedAt: { gte: Date; lt: Date };
+};
 
 export type MountedHomeCheckpoint = { lease: HeldLease; at: Date; screenGeneration: number };
 
@@ -72,6 +81,7 @@ export interface AgentHomeRecords {
     to: string,
     publication?: HomePublication,
     inventory?: ComputerBackup,
+    claim?: ExportClaim,
   ): Promise<boolean>;
   /** Forgets the versions no longer kept and returns their revisions, never the current one. */
   prune(homeKey: string, storageId: string, now: Date): Promise<string[]>;
@@ -112,6 +122,7 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
           homeStorageId: true,
           homeStorageKey: true,
           homeStorageRevision: true,
+          homeInventory: true,
           homeRestoreId: true,
           homeRevisionAt: true,
           updatedAt: true,
@@ -182,6 +193,12 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
     return {
       storageId: row.homeStorageId,
       revision: row.homeStorageRevision,
+      inventory: readJsonColumn(
+        ComputerHomeInventorySchema.nullable(),
+        row.homeInventory,
+        { table: "computers", column: "homeInventory", id: row.id },
+        { fallback: null },
+      ),
       restoreId: row.homeRestoreId,
       key: await this.unwrap({
         ...row,
@@ -214,6 +231,7 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
     to: string,
     publication?: HomePublication,
     inventory?: ComputerBackup,
+    claim?: ExportClaim,
   ) {
     const checkpoint = publication?.checkpoint;
     // Prisma can expire a transaction while a filesystem rename is still running.
@@ -243,6 +261,9 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
       {
         homeStorageId: storageId,
         homeStorageRevision: from,
+        // updateKeepingClaim also compares the latest row stamp. Keep the original
+        // claim in AND so a retry cannot adopt a newer suspension on the same disk.
+        ...(claim && { AND: [claim] }),
         ...(publication && { homeRestoreId: publication.restoreId }),
         ...(checkpoint && { state: "running", screenGeneration: checkpoint.screenGeneration }),
       },

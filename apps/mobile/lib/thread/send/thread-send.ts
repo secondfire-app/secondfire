@@ -9,6 +9,7 @@ import type { SlashActionId } from "@rakazo/core";
 import {
   applyThreadSendReceipt,
   attachmentsForThread,
+  finalSend, // SECONDFIRE: group-mentions
   isRunningHelperCard,
   newClientId,
   pageReply,
@@ -291,10 +292,12 @@ export function useThreadSend({
     const botTarget = reroutedToGroup ? undefined : initialBotTarget;
     // As on the web: a page's reply goes to its card here, or names the page when none is loaded.
     const messages = history.snapRef.current?.messages ?? [];
-    const fromPage =
+    // SECONDFIRE: group-mentions
+    const fromPage = finalSend(plan, (text) =>
       plan.shouldSend && !reroutedToGroup
-        ? pageReply(plan.trimmed, messages, replyPage.current, replyTarget?.id)
-        : { text: plan.trimmed };
+        ? pageReply(text, messages, replyPage.current, replyTarget?.id)
+        : { text },
+    );
     const pageCard = messages.find((message) => message.id === fromPage.replyToMessageId);
     const sentQuotes = (pageCard || reroutedToGroup ? NO_QUOTES : replyQuotes).map(
       ({ message, text, comment }) => ({
@@ -335,7 +338,8 @@ export function useThreadSend({
         botTarget,
         groupTarget,
         reroutedToGroup,
-        plan: { ...plan, trimmed: fromPage.text },
+        // SECONDFIRE: group-mentions
+        plan: { ...plan, trimmed: fromPage.text, mentionPayload: fromPage.mentions },
         attachments,
         helperReply:
           !pageCard && !sentQuotes.length && isRunningHelperCard(replyTarget) ? true : undefined,

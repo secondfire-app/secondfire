@@ -574,6 +574,34 @@ it("names the open page only on text the chat itself sends", async () => {
   );
 });
 
+// SECONDFIRE: group-mentions
+it.each(["at once", "to the queue"])(
+  "moves the picked people with the text when it names the open page, sent %s",
+  async (way) => {
+    pageSession.dock.set({ page: { id: "p1", title: "Sales" } });
+    switchChat("bot-1", "group-1");
+    rpc.threads.send.mockResolvedValue(null);
+    const submit = vi.fn(async (_payload: { text?: string; mentions?: unknown }) => undefined);
+    const text = "@Beta please ask @Luca";
+    const luca = {
+      kind: "person" as const,
+      id: "luca",
+      name: "Luca",
+      ranges: [{ start: 17, end: 22 }],
+    };
+    const queue = way === "to the queue" ? { showAtOnce: false, submit } : undefined;
+    await act(
+      async () => void (await latest.sendMessage(text, [luca], "nonce-1", undefined, queue)),
+    );
+
+    const sent = (queue ? submit : rpc.threads.send).mock.calls[0]?.[0];
+    expect(sent).toMatchObject({
+      text: `> [Sales](page:p1)\n\n${text}`,
+      mentions: [{ kind: "person", id: "luca", ranges: [{ start: 37, end: 42 }] }],
+    });
+  },
+);
+
 it("reuses an attachment's upload nonce across send retries", async () => {
   const file = new File(["a"], "a.txt", { type: "text/plain" });
   vi.mocked(uploadArtifactFile).mockResolvedValue({ id: "artifact-1" });

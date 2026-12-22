@@ -23,6 +23,7 @@ import {
   attachmentsForThread,
   canRetryRun,
   chatThreadKey,
+  finalSend, // SECONDFIRE: group-mentions
   foldPeerReplies,
   inferAttachmentMimeType,
   isImageInputConfirmation,
@@ -58,6 +59,7 @@ import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import type { PageSession } from "../../../lib/pages/pages";
 import { requestBrowserNotificationPermission } from "../../../lib/platform/browser-notifications";
 import { foregroundMacAppsDeviceKey } from "../../../lib/platform/desktop-mac-apps";
+import { trackSend } from "../../../lib/platform/reply-timing";
 import type { SpaceQueries } from "../../../lib/query/query";
 import { useSave } from "../../../lib/query/query";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
@@ -532,6 +534,7 @@ export function useComposerActions({
     ) => {
       const initialBotTarget = activeBotId.current;
       const initialGroupTarget = activeGroupId.current;
+      const sendStarted = performance.now();
       const originThreadKey = initialGroupTarget ?? initialBotTarget;
       const busy = (key: string) =>
         sendingThreadsRef.current.has(key) || stoppingThreadsRef.current.has(key);
@@ -604,11 +607,13 @@ export function useComposerActions({
         if (permissionRequest) void permissionRequest.then(flushPendingBrowserNotifications);
       }
       // The open page rides only on text this chat sends, never on a group or routine-only send.
-      const fromPage =
+      // SECONDFIRE: group-mentions
+      const fromPage = finalSend(plan, (text) =>
         plan.shouldSend && !reroutedToGroup && !sideThreadId
-          ? pageSession.send(plan.trimmed, activeSnapshot?.messages ?? [], replyAtSend?.id)
-          : { text: plan.trimmed, replyToMessageId: undefined };
-      const trimmed = fromPage.text.trim();
+          ? pageSession.send(text, activeSnapshot?.messages ?? [], replyAtSend?.id)
+          : { text, replyToMessageId: undefined },
+      );
+      const trimmed = fromPage.text;
       const replyToMessageId = fromPage.replyToMessageId;
       const sentQuotes = (reroutedToGroup || replyToMessageId ? NO_QUOTES : quotesAtSend).map(
         ({ message, text, comment }) => ({
@@ -759,7 +764,7 @@ export function useComposerActions({
           clientNonce,
           imageHandling: imageHandling ?? "confirm",
           text: trimmed || undefined,
-          mentions: plan.mentionPayload.length ? plan.mentionPayload : undefined,
+          mentions: fromPage.mentions.length ? fromPage.mentions : undefined, // SECONDFIRE: group-mentions
           artifactIds: artifactIds.length ? artifactIds : undefined,
           pointSources,
           replyToMessageId:
@@ -786,6 +791,7 @@ export function useComposerActions({
             ? await koala.submit(payload)
             : await rpc.threads.send(payload);
         if (sent?.runId && botTarget) {
+          trackSend(sent.runId, sendStarted);
           const ids = sentRunIds.current;
           ids.add(sent.runId);
           if (ids.size > 100) {
@@ -796,18 +802,10 @@ export function useComposerActions({
         accepted = true;
         if (pointSend && sent) pointSend.sent(sent.seq);
         settlePendingSend(sent?.seq);
-        // KOALA: johnny
-        if (sent?.runId && botTarget && activeBotId.current === botTarget) {
+        if (sent?.runId && sent.taskId && botTarget && activeBotId.current === botTarget) {
+          const receipt = { botId: botTarget, runId: sent.runId, taskId: sent.taskId };
           updateSnapshot((current) =>
-            applyThreadSendReceipt(
-              current,
-              {
-                botId: botTarget,
-                runId: sent.runId,
-                taskId: sent.taskId,
-              },
-              terminalRunReceipts.current,
-            ),
+            applyThreadSendReceipt(current, receipt, terminalRunReceipts.current),
           );
         }
         uploadedSendArtifacts.current.delete(clientNonce);

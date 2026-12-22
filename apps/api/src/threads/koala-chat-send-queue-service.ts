@@ -20,6 +20,8 @@ import {
   ClientError,
   errorCode,
   isImageInputConfirmation,
+  selectedPeopleAfterEdit,
+  selectedPeopleMovedBy,
 } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
@@ -40,6 +42,7 @@ import {
   QueuedCardGoneError,
   sendQueuedCards,
 } from "./koala-chat-send-queue.js";
+import { groupMentionPeople, resolveThreadTarget, sendTargetBotIds } from "./thread-target.js";
 
 type Tx = Prisma.TransactionClient;
 type Mentions = ChatQueueSubmitInput["mentions"];
@@ -488,13 +491,17 @@ async function sendAll(
   if (!claimed.list.length) return;
   const cards = await Promise.all(claimed.list.map((row) => open(deps.prisma, actor, row)));
   const mentions = new Map<string, NonNullable<Mentions>[number]>();
-  for (const mention of cards.flatMap((card) => card.mentions ?? []))
-    mentions.set(JSON.stringify(mention), mention);
+  let text = "";
+  for (const card of cards) {
+    const words = card.text.trim();
+    if (text && words) text += "\n\n";
+    const moved = text.length - (card.text.length - card.text.trimStart().length);
+    text += words;
+    for (const mention of selectedPeopleMovedBy(card.mentions ?? [], moved))
+      mentions.set(JSON.stringify(mention), mention);
+  }
   const joined = {
-    text: cards
-      .map((card) => card.text.trim())
-      .filter(Boolean)
-      .join("\n\n"),
+    text,
     mentions: [...mentions.values()],
     artifact_ids: [...new Set(cards.flatMap((card) => card.artifact_ids))],
     // The same cards joined again are the same message: a retry never stores it twice.
@@ -512,10 +519,25 @@ async function sendAll(
   );
 }
 
+/** A group message that names only people starts no turn, so it has no turn to wait for. */
+async function namesOnlyPeople(
+  prisma: PrismaClient,
+  actor: Actor,
+  target: ChatQueueTarget,
+  input: ChatQueueSubmitInput,
+) {
+  if (!("groupId" in target)) return false;
+  const people = await groupMentionPeople(prisma, actor, input);
+  if (!people.length) return false;
+  const group = await resolveThreadTarget(prisma, actor, { groupId: target.groupId });
+  return !sendTargetBotIds(group, input, undefined, people).length;
+}
+
 /**
  * A plain composer send. It goes at once when the bot is idle and the queue is empty or stopped
- * (Stop, a failed turn, a held or edited first card), or when the bot waits on the person, as
- * their answer; a new send also clears a pause. Otherwise it waits at the end of the queue.
+ * (Stop, a failed turn, a held or edited first card), when the bot waits on the person, as
+ * their answer, or when it names only people; a new send also clears a pause. Otherwise it waits
+ * at the end of the queue.
  */
 export async function submitToChatQueue(
   deps: ChatQueueDeps,
@@ -530,12 +552,13 @@ export async function submitToChatQueue(
     text: input.text ?? "",
     ...(input.mentions?.length ? { mentions: input.mentions } : {}),
   });
+  const forPeople = await namesOnlyPeople(deps.prisma, actor, target, input);
   const decision = await inQueue(deps.prisma, actor, target, async (tx) => {
     const list = await rows(tx, actor, target);
     const state = await chatState(tx, actor, target, oldestOf(list));
     const head = list[0];
     const stopped = !head || Boolean(state.paused || head.state === "held" || head.editing);
-    if (state.asking || (!state.busy && stopped)) return { waiting: list.length > 0 };
+    if (forPeople || state.asking || (!state.busy && stopped)) return { waiting: list.length > 0 };
     await assertQueueFiles(tx, deps, actor, target, input.artifactIds);
     await tx.$executeRaw`
       INSERT INTO koala_chat_send_queue
@@ -654,7 +677,9 @@ export async function changeChatQueue(
       const card = await open(prisma, actor, row);
       const body = await seal(prisma, actor, change.id, {
         text: change.text,
-        ...(card.mentions?.length ? { mentions: card.mentions } : {}),
+        ...(card.mentions?.length
+          ? { mentions: selectedPeopleAfterEdit(card.mentions, card.text, change.text) }
+          : {}),
       });
       await inLock(async (tx) => {
         // An edit can fix what the server refused, so a refused card waits again. New words are

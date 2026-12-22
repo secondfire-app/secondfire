@@ -317,6 +317,25 @@ it("does not confirm a card answer accepted after navigation leaves the mounted 
   }
 });
 
+// SECONDFIRE: group-mentions
+it("moves the picked people with the text when it names the open page", async () => {
+  const view = await chat([]);
+  try {
+    await view.tapOnPage("p1", "Sales", "@Beta please ask @Luca");
+    const composer = view.sender().composerRef.current!;
+    const ranges = [{ start: 17, end: 22 }];
+    const mentions = [{ kind: "person" as const, id: "luca", name: "Luca", ranges }];
+    const snapshot = composer.snapshot;
+    composer.snapshot = () => ({ ...snapshot(), mentions });
+    expect(await view.sent()).toMatchObject({
+      text: "> [Sales](page:p1)\n\n@Beta please ask @Luca",
+      mentions: [{ kind: "person", id: "luca", ranges: [{ start: 37, end: 42 }] }],
+    });
+  } finally {
+    await act(async () => view.root.unmount());
+  }
+});
+
 it("targets a saved running helper from the ordinary Reply action", async () => {
   const helper = {
     id: "card",

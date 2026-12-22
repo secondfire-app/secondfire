@@ -1,5 +1,7 @@
 import type { ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
+import type { PrismaClient } from "@rakazo/db";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
+import type { LoadedComputer } from "./secondfire-loaded-computer.js"; // SECONDFIRE: tests
 
 export const DEFAULT_SANDBOX_IDLE_MS = 10 * 60 * 1000;
 /**
@@ -95,4 +97,41 @@ export function idleState(
   if (capped && (!until || until.getTime() <= now))
     return { phase: "restricted", reason: "active_limit" };
   return { phase: "inspect", until };
+}
+
+export function loadComputer(
+  prisma: Pick<PrismaClient, "computer">,
+  computerId: string,
+): Promise<LoadedComputer | null> {
+  // SECONDFIRE: tests
+  return prisma.computer.findUnique({
+    where: { id: computerId },
+    select: {
+      id: true,
+      homeKey: true,
+      providerRef: true,
+      kind: true,
+      ownConnection: true,
+      scope: true,
+      state: true,
+      spaceId: true,
+      userId: true,
+      memberBotId: true,
+      controlHolder: true,
+      controlLeaseId: true,
+      controlLeaseExpiresAt: true,
+      controlBotId: true,
+      runningSince: true,
+      awakeUntil: true,
+      lastForegroundAt: true,
+      homeRevisionAt: true,
+      homeBackupPendingAt: true,
+      homeSaveLimit: true,
+      homeRevision: true,
+      homeStorageRevision: true,
+      homeDiskId: true,
+      restorePending: true,
+      updatedAt: true,
+    },
+  });
 }

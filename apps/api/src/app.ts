@@ -45,7 +45,7 @@ import {
   createRunRuntime,
   createRunSandbox,
   createTicketChangeNotifier,
-  drainRuns,
+  drainRunAttempts,
   fetchGitHubRepo,
   GraphileJobPublisher,
   InMemoryJobQueue,
@@ -57,7 +57,6 @@ import {
   piSessionsRoot,
   RemoteDiskAgentHomeStore,
   RoutingMemoryStore, // KOALA: memory
-  RUN_DRAIN_MS,
   RunJobPublisher,
   RunStarter,
   resolveDeploymentModel,
@@ -327,7 +326,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     throw new Error("Graphile job publisher requires a PostgreSQL pool");
   const seatPool = jobPool ?? (billingProvider && (await migratedSeatPool(created.pool)));
   const shutdown = new AbortController();
-  const runDrain = drainRuns(shutdown.signal, RUN_DRAIN_MS);
+  const runDrain = drainRunAttempts(shutdown.signal);
   // Chat starts in the process that receives it; the worker only takes what this one can't.
   const runs = inMemoryJobs ? undefined : new RunStarter(realtime, { signal: shutdown.signal });
   const jobs =
@@ -609,8 +608,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       realtime,
       web,
       browser,
-      stoppingSignal: shutdown.signal,
-      shutdownSignal: runDrain.signal,
+      ...runDrain.signals,
       now,
     });
 
@@ -693,6 +691,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     });
   const pluginMarketplace = createPluginMarketplace(pluginMarketplaceRead);
   const routerDeps: RouterDeps = {
+    realtime,
     phoneCalls: phoneCalls.service,
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
     // The server's own screen is independent of a routine's paired-computer approval.
