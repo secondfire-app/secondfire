@@ -69,10 +69,45 @@
       "context": "Gmail safety screening",
       "translation": "Gmail answered after the action, but the response could not be verified by the safety filter. Do not repeat it; check Gmail to verify the outcome."
     },
-    "sfGmEu": {
-      "message": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Open the chat to approve the request if you want the bot to read it.",
+    "sfGmNt": {
+      "message": "Non-text Gmail content (such as images, audio, or binary attachments) was omitted because it cannot be checked by the safety filter.",
       "context": "Gmail safety screening",
-      "translation": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Open the chat to approve the request if you want the bot to read it."
+      "translation": "Non-text Gmail content (such as images, audio, or binary attachments) was omitted because it cannot be checked by the safety filter."
+    },
+    "sfGmTl": {
+      "message": "This Gmail content is too large for the safety filter to check, so it was withheld. Narrow the search or open it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail content is too large for the safety filter to check, so it was withheld. Narrow the search or open it in Gmail."
+    },
+    "sfGmTo": {
+      "message": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail."
+    },
+    "sfGmUb": {
+      "message": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change."
+    },
+    "sfGmUu": {
+      "message": "Gmail returned a response for this request, but the safety check failed. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail returned a response for this request, but the safety check failed. Do not repeat the request automatically; check Gmail if it may have made a change."
+    },
+    "sfGmUl": {
+      "message": "Gmail returned a response for this request, but it is too large for the safety filter to check. Do not repeat the request automatically; check Gmail directly.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail returned a response for this request, but it is too large for the safety filter to check. Do not repeat the request automatically; check Gmail directly."
+    },
+    "sfGmEn": {
+      "message": "Google asked for confirmation to access this Gmail content, which cannot be approved in an unattended or scheduled run. Open the chat and ask the bot to read the email there.",
+      "context": "Gmail safety screening",
+      "translation": "Google asked for confirmation to access this Gmail content, which cannot be approved in an unattended or scheduled run. Open the chat and ask the bot to read the email there."
+    },
+    "sfGmEu": {
+      "message": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Ask the bot again in chat if you want it to read the email.",
+      "context": "Gmail safety screening",
+      "translation": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Ask the bot again in chat if you want it to read the email."
     },
     "sfGmEd": {
       "message": "Google asked for confirmation to access this Gmail content, and the request was declined. The email was not read.",
@@ -1023,10 +1058,45 @@
       "context": "Gmail safety screening",
       "translation": "Gmail ha risposto dopo l’operazione, ma la risposta non è stata verificata dal filtro di sicurezza. Non ripetere l’operazione: controlla in Gmail per verificare l’esito."
     },
-    "sfGmEu": {
-      "message": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Open the chat to approve the request if you want the bot to read it.",
+    "sfGmNt": {
+      "message": "Non-text Gmail content (such as images, audio, or binary attachments) was omitted because it cannot be checked by the safety filter.",
       "context": "Gmail safety screening",
-      "translation": "Google ha chiesto conferma per accedere a questo contenuto Gmail e nessuno ha risposto in tempo. L’email non è stata letta. Apri la chat per approvare la richiesta se vuoi che il bot la legga."
+      "translation": "Contenuti Gmail non testuali (come immagini, audio o allegati binari) sono stati omessi perché non possono essere controllati dal filtro di sicurezza."
+    },
+    "sfGmTl": {
+      "message": "This Gmail content is too large for the safety filter to check, so it was withheld. Narrow the search or open it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "Questo contenuto Gmail è troppo grande per essere controllato dal filtro di sicurezza, quindi non è stato mostrato. Restringi la ricerca o aprilo in Gmail."
+    },
+    "sfGmTo": {
+      "message": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "Questa richiesta Gmail è troppo grande per essere controllata dal filtro di sicurezza, quindi non è stata eseguita. Accorcia la richiesta o eseguila in Gmail."
+    },
+    "sfGmUb": {
+      "message": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto a questa richiesta, ma la risposta è stata bloccata perché sospetta. Non ripetere la richiesta in automatico: controlla in Gmail nel caso abbia prodotto un effetto."
+    },
+    "sfGmUu": {
+      "message": "Gmail returned a response for this request, but the safety check failed. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto a questa richiesta, ma il controllo di sicurezza non è riuscito. Non ripetere la richiesta in automatico: controlla in Gmail nel caso abbia prodotto un effetto."
+    },
+    "sfGmUl": {
+      "message": "Gmail returned a response for this request, but it is too large for the safety filter to check. Do not repeat the request automatically; check Gmail directly.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto a questa richiesta, ma è troppo grande per essere controllata dal filtro di sicurezza. Non ripetere la richiesta in automatico: controlla direttamente in Gmail."
+    },
+    "sfGmEn": {
+      "message": "Google asked for confirmation to access this Gmail content, which cannot be approved in an unattended or scheduled run. Open the chat and ask the bot to read the email there.",
+      "context": "Gmail safety screening",
+      "translation": "Google ha chiesto conferma per accedere a questo contenuto Gmail, ma in un lavoro programmato o senza nessuno presente non è possibile rispondere. Apri la chat e chiedi al bot di leggere l’email da lì."
+    },
+    "sfGmEu": {
+      "message": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Ask the bot again in chat if you want it to read the email.",
+      "context": "Gmail safety screening",
+      "translation": "Google ha chiesto conferma per accedere a questo contenuto Gmail e nessuno ha risposto in tempo. L’email non è stata letta. Chiedi di nuovo al bot in chat se vuoi che la legga."
     },
     "sfGmEd": {
       "message": "Google asked for confirmation to access this Gmail content, and the request was declined. The email was not read.",

@@ -51,8 +51,8 @@ import { limitMcpResponseBody } from "./mcp-response-limit.js";
 import { limitRemoteMcpPayload } from "./mcp-result-limit.js";
 import { withoutDuplicatedStructuredText } from "./mcp-structured-text.js";
 import { checkSend, confirmationRequired } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
-import type { GmailScreenOptions } from "./secondfire-mail-screen.js"; // SECONDFIRE: gmail-screen
-import { runScreenedGmailCall, screenGmailOutgoing } from "./secondfire-mail-screen.js"; // SECONDFIRE: gmail-screen
+import type { GmailRemoteCallHook, GmailScreenOptions } from "./secondfire-mail-screen.js"; // SECONDFIRE: gmail-screen
+import { prepareGmailRemoteCall } from "./secondfire-mail-screen.js"; // SECONDFIRE: gmail-screen
 import { McpConnectWaiters } from "./sessions/mcp-connect-waiters.js";
 import { remoteMcpSessionKey } from "./sessions/mcp-session-fingerprint.js";
 
@@ -213,13 +213,10 @@ export async function callRemoteMcpTool(
   if (!checked) throw await confirmationRequired();
   args = checked;
   // SECONDFIRE: gmail-screen
-  const outgoingScreen = screenGmailOutgoing(options.endpoint, toolName, args, {
-    actor: options.toolActor,
-    signal: options.signal,
-  });
-  if (outgoingScreen) {
-    options = { ...options, headers: options.headers ? { ...options.headers } : undefined };
-    await outgoingScreen;
+  const gmail = prepareGmailRemoteCall(options, toolName, args);
+  if (gmail) {
+    options = gmail.options;
+    await gmail.screenOutgoing();
   }
   const long = options.longToolCalls === true;
   return withScopedMcpClient(
@@ -235,8 +232,7 @@ export async function callRemoteMcpTool(
           args,
           long,
           projectResult,
-          options.endpoint,
-          options.toolActor,
+          gmail,
         ); // SECONDFIRE: gmail-screen
       return options.authorizeTool ? options.authorizeTool(toolName).then(dispatch) : dispatch();
     },
@@ -269,27 +265,22 @@ async function callMcpTool(
   args: Record<string, unknown>,
   long: boolean,
   projectResult?: (result: unknown) => unknown,
-  endpoint?: string, // SECONDFIRE: gmail-screen
-  toolActor?: GmailScreenOptions["actor"], // SECONDFIRE: gmail-screen
+  gmail?: GmailRemoteCallHook<RemoteMcpOptions>, // SECONDFIRE: gmail-screen
 ): Promise<unknown> {
-  // SECONDFIRE: gmail-screen
-  const result = await runScreenedGmailCall(
-    endpoint,
-    toolName,
-    (trackedAsker) =>
-      long || router
-        ? callMcpToolAsking(client, router, toolName, args, {
-            signal,
-            idleMs: long ? MCP_TOOL_TIMEOUT_MS : MCP_TIMEOUT_MS,
-            totalMs: long ? MCP_TOOL_MAX_TOTAL_MS : MCP_TIMEOUT_MS,
-            asker: trackedAsker,
-          })
-        : client.callTool({ name: toolName, arguments: args }, undefined, {
-            signal,
-            timeout: MCP_TIMEOUT_MS,
-          }),
-    { actor: toolActor, signal, asker },
-  );
+  const pending = // SECONDFIRE: gmail-screen
+    long || router
+      ? callMcpToolAsking(client, router, toolName, args, {
+          signal,
+          idleMs: long ? MCP_TOOL_TIMEOUT_MS : MCP_TIMEOUT_MS,
+          totalMs: long ? MCP_TOOL_MAX_TOTAL_MS : MCP_TIMEOUT_MS,
+          asker,
+        })
+      : // SECONDFIRE: gmail-screen
+        client.callTool({ name: toolName, arguments: args }, undefined, {
+          signal,
+          timeout: MCP_TIMEOUT_MS,
+        });
+  const result = await (gmail ? gmail.screenCall(pending) : pending); // SECONDFIRE: gmail-screen
   const isError = result.isError === true;
   const envelope = {
     content: withoutDuplicatedStructuredText(result.content, result.structuredContent, isError),

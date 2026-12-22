@@ -1,6 +1,6 @@
 # Gmail safety screening with Google Cloud Model Armor
 
-Secondfire can screen outgoing arguments (`sanitizeUserPrompt`) and incoming results (`sanitizeModelResponse`) for the official Gmail MCP origin (`https://gmailmcp.googleapis.com`) using a regional Google Cloud Model Armor template before any email content reaches the model, history, recovery cache, or memory.
+Secondfire can screen outgoing arguments (`sanitizeUserPrompt`) and incoming results (`sanitizeModelResponse`) for the official Gmail MCP origin (`https://gmailmcp.googleapis.com`, including trailing dot) using a regional Google Cloud Model Armor template before any email content reaches the model, history, recovery cache, or memory.
 
 Without configuration, Gmail MCP behavior stays unchanged. With a partial or invalid configuration, both API and worker fail at startup without printing secrets.
 
@@ -17,13 +17,39 @@ Without configuration, Gmail MCP behavior stays unchanged. With a partial or inv
 
 Secondfire derives the HTTPS endpoint strictly from the template's `<location>` as `https://modelarmor.<location>.rep.googleapis.com/v1/<template>:<method>`. Arbitrary hostnames or URLs are never accepted.
 
-## 2. Create a minimal service account
+## 2. Create a minimal service account and prepare the key file
 
 1. Create a dedicated service account for Model Armor screening only.
 2. Grant only the minimal invocation role: **`roles/modelarmor.user`** (Model Armor User). Do not grant project editor, admin, or Gmail roles.
-3. Generate a JSON key for that service account, store it outside the repository with restrictive permissions (`chmod 600`), and mount it read-only into both the API and worker containers (for example `/run/secrets/model-armor-sa.json`).
+3. Generate a JSON key for that service account and place it outside the repository (for example `/etc/secondfire/model-armor-sa.json`).
+4. Set the file owner and permissions so the container user can read it while other host users cannot. In the repository's Compose image (`infra/compose/Dockerfile`), both `api` and `worker` run as **`USER node` (UID `1000`, GID `1000`)**:
 
-## 3. Configure the installation
+```sh
+sudo install -d -m 0750 -o 1000 -g 1000 /etc/secondfire
+sudo chown 1000:1000 /etc/secondfire/model-armor-sa.json
+sudo chmod 0400 /etc/secondfire/model-armor-sa.json
+```
+
+If you prefer the file to stay owned by `root`, grant read-only group access to GID `1000` instead (`sudo chown root:1000 /etc/secondfire/model-armor-sa.json && sudo chmod 0440 /etc/secondfire/model-armor-sa.json`).
+
+- **World-accessible files are rejected at startup:** if any `other` permission bit is set (for example `0644`), Secondfire refuses to start with a clear error and prints no secrets.
+- **Root-only `0600` files cannot be read by containers:** if the key is owned by `root:root` with mode `0600`, `api` and `worker` (running as UID `1000`) fail at startup with a permission error.
+
+For local (non-container) runs, set ownership to the OS user running `api` and `worker` with `chmod 0400` or `0600`.
+
+## 3. Mount the key read-only and configure the installation
+
+Mount the key file read-only (`:ro`) into **both** `api` and `worker` containers using a Compose override file (for example `docker-compose.gmail-screen.yml`):
+
+```yaml
+services:
+  api:
+    volumes:
+      - /etc/secondfire/model-armor-sa.json:/run/secrets/model-armor-sa.json:ro
+  worker:
+    volumes:
+      - /etc/secondfire/model-armor-sa.json:/run/secrets/model-armor-sa.json:ro
+```
 
 Set both environment variables on the API and worker processes:
 
@@ -36,9 +62,11 @@ When configured, Secondfire authenticates to `https://oauth2.googleapis.com/toke
 
 ## 4. Behavior, limits, and costs
 
-- **Fail-closed:** If Model Armor is unreachable, times out, returns HTTP 401/403/429/5xx, skips any filter (`EXECUTION_SKIPPED`), returns a partial/failed invocation, omits `pi_and_jailbreak`, or returns an unrecognized status, Secondfire withholds the content and never passes it to the model.
-- **Per-message removal:** In searches and threads with multiple unambiguous messages, suspicious messages are removed while clean messages remain only after the remaining payload passes a combined re-screen. If messages cannot be separated cleanly, the whole result is blocked.
-- **Chunking and decoding:** Model Armor skips checks above 65,536 tokens and does not decode Base64, URL percent-encoding, HTML entities, or hidden HTML markup. Secondfire checks both original text and decoded views (including hidden HTML, comments, attributes, entities, zero-width characters, URL encoding, and Base64/Base64URL), splits large payloads into overlapping chunks well under the token limit with bounded concurrency, and blocks payloads above the total size cap.
-- **Writes (`send_message`, `create_draft`):** Outgoing arguments are screened before calling Gmail without altering confirmed send arguments. If screening fails on the response after Gmail answered a write, Secondfire does not retry the write and instructs the person to check Sent mail or Drafts in Gmail.
+- **Fail-closed:** If Model Armor is unreachable, times out, returns HTTP 401/403/429/5xx, skips any filter (`EXECUTION_SKIPPED`), returns a partial/failed invocation, omits `pi_and_jailbreak`, or returns an unrecognized status, Secondfire withholds the content and never passes it to the model. Thrown Gmail server errors are also screened fail-closed so unscreened server error text cannot reach the model.
+- **Non-text content stripped:** When screening is active, non-text MCP parts (`image`, `audio`, `resource`, blobs) and unreadable binary Base64 payloads are removed from both the screening input and the returned result. Secondfire adds a neutral localized notice containing no filenames or email text.
+- **Per-message removal with group splitting:** In searches and threads with multiple unambiguous messages, Secondfire isolates suspicious messages via binary-search group splitting (handling 50+ results within the call cap) and drops derived outer fields such as `snippet`, keeping only safe outer metadata (`id`, `threadId`, `historyId`, counts, page tokens). If unattributable text exists outside the message list, or if the remaining set fails the mandatory combined re-screen, the whole result is blocked.
+- **Chunking, deduplication, and decoding:** Model Armor skips checks above 65,536 tokens and does not decode obfuscated text. Secondfire deduplicates identical strings, strips unreadable binary Base64 from both count and output, splits text into overlapping chunks of up to 40,000 characters (and at most 48,000 UTF-8 bytes, staying safely under 65,536 tokens even under worst-case byte tokenization) with 2,000-character overlap, up to 28 chunks, 1,000,000 total characters (matching the MCP payload limit), 4 concurrent calls, and 64 total calls. Payloads above the total limit fail closed with a distinct "too large" message without asking the person to retry. Decoders iterate until fixed point (up to 6 passes; still-changing text at the cap is blocked as suspicious) and cover NFKC normalization, Unicode tags, invisible characters, variation-selector smuggling and stripping, HTML hidden text/comments/quoted and unquoted attributes/entities, quoted-printable, URL percent-encoding, and standard/URL-safe/MIME-wrapped/space-separated Base64.
+- **Writes and unlisted tools:** Outgoing arguments are screened before calling Gmail without altering confirmed send arguments. If screening fails on the response after Gmail answered `send_message`, a draft tool, or a known write tool, Secondfire never retries and instructs the person to check Gmail. Unlisted Gmail tools use a distinct cautious refusal that never repeats automatically and does not treat the tool as a message write.
+- **Unattended external-email confirmation:** When Google requests confirmation (`elicitation`) during a scheduled or unattended run where no person can answer, Secondfire declines without auto-approving and explains to ask the bot from chat rather than pointing to a non-existent approval card.
 - **Pricing (Google Cloud Model Armor):** The first **2 million tokens per month are free**, then **$0.10 USD per million tokens** beyond the free allowance. Token counts include screened requests, responses, overlapping chunks, and decoded views, and exclude LLM, hosting, and logging costs.
 - **Residual risks:** Screening covers only the official Gmail MCP origin (`https://gmailmcp.googleapis.com`). Other mail connectors, already-approved third-party connectors, remote images loaded automatically in the reader, and non-Gmail tools are outside this filter.

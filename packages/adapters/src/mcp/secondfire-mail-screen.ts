@@ -1,16 +1,36 @@
 import { isDeepStrictEqual } from "node:util";
+import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
+import { SseError } from "@modelcontextprotocol/sdk/client/sse.js";
+import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { McpError } from "@modelcontextprotocol/sdk/types.js";
-import { ClientError, isRecord } from "@rakazo/core";
+import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
+import { ClientError, isAbortError, isRecord, isTimeoutError } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { McpCallAsker } from "./mcp-elicitation.js";
+import { McpOAuthRefusedError, McpReauthorizationRequiredError } from "./oauth/mcp-oauth-errors.js";
 import { isGmail, messagesFor } from "./secondfire-gmail.js";
+import {
+  buildResultScreenPayload,
+  chunkScreenText,
+  DEFAULT_CHUNK_CHARS,
+  DEFAULT_MAX_CHUNKS,
+  DEFAULT_MAX_CONCURRENCY,
+  DEFAULT_MAX_TOTAL_CALLS,
+  DEFAULT_MAX_TOTAL_CHARS,
+  DEFAULT_OVERLAP_CHARS,
+  extractScreenDocument,
+  isPlainTextBlock,
+  sanitizeGmailResultForScreening,
+  stripBinaryBase64Deep,
+} from "./secondfire-mail-screen-text.js";
 import type {
   ModelArmorClient,
   ModelArmorDirection,
   ModelArmorVerdict,
 } from "./secondfire-model-armor.js";
 import { defaultModelArmorClient } from "./secondfire-model-armor.js";
+
+export { chunkScreenText };
 
 type Actor = Parameters<typeof messagesFor>[0];
 
@@ -30,14 +50,9 @@ export interface GmailScreenOptions {
   limits?: GmailScreenLimits;
 }
 
-const DEFAULT_CHUNK_CHARS = 24_000;
-const DEFAULT_OVERLAP_CHARS = 2_000;
-const DEFAULT_MAX_TOTAL_CHARS = 240_000;
-const DEFAULT_MAX_CHUNKS = 12;
-const DEFAULT_MAX_CONCURRENCY = 4;
-const DEFAULT_MAX_TOTAL_CALLS = 48;
-const MAX_WALK_DEPTH = 32;
-const MAX_DECODE_PASSES = 2;
+type ScreenVerdict = ModelArmorVerdict | { status: "too_large"; reason: string };
+
+type GmailToolKind = "read" | "send" | "draft" | "write" | "unknown";
 
 const READ_TOOLS = new Set([
   "search_threads",
@@ -46,69 +61,49 @@ const READ_TOOLS = new Set([
   "get_message",
   "list_threads",
   "list_labels",
+  "get_label",
   "get_draft",
   "list_drafts",
   "get_profile",
+  "get_attachment",
+  "list_history",
 ]);
 
 const DRAFT_TOOLS = new Set(["create_draft", "update_draft", "delete_draft", "send_draft"]);
 
-const NAMED_HTML_ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  tab: "\t",
-  newline: "\n",
-  colon: ":",
-  semi: ";",
-  lpar: "(",
-  rpar: ")",
-  lsqb: "[",
-  rsqb: "]",
-  lcub: "{",
-  rcub: "}",
-  sol: "/",
-  bsol: "\\",
-  num: "#",
-  percnt: "%",
-  commat: "@",
-  excl: "!",
-  quest: "?",
-  period: ".",
-  comma: ",",
-  ast: "*",
-  plus: "+",
-  equals: "=",
-  lowbar: "_",
-  hyphen: "-",
-  dash: "-",
-  ndash: "-",
-  mdash: "-",
-  rsquo: "'",
-  lsquo: "'",
-  rdquo: '"',
-  ldquo: '"',
-};
+const KNOWN_WRITE_TOOLS = new Set([
+  "modify_message",
+  "modify_thread",
+  "trash_message",
+  "trash_thread",
+  "untrash_message",
+  "untrash_thread",
+  "delete_message",
+  "delete_thread",
+  "create_label",
+  "update_label",
+  "delete_label",
+  "batch_modify_messages",
+  "batch_delete_messages",
+  "import_message",
+  "insert_message",
+]);
 
-const INVISIBLE_CHARS = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
-const UNICODE_TAG_RANGE = /[\u{E0020}-\u{E007E}]/gu;
-const HTML_COMMENT = /<!--([\s\S]*?)-->/g;
-const HTML_BLOCK_TAG =
-  /<\/?(?:p|div|br|li|ul|ol|tr|td|th|table|thead|tbody|tfoot|h[1-6]|section|article|header|footer|nav|aside|main|blockquote|pre|hr|address|dt|dd|figure|figcaption|title|style|script|template|noscript)(?:\s[^>]*)?>/gi;
-const HTML_ANY_TAG = /<\/?[a-zA-Z][^>]*>/g;
-const HTML_ATTR_VALUE =
-  /\b(?:alt|title|content|aria-label|placeholder|href|data-[a-z0-9_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-const HTML_ENTITY = /&(?:#x([0-9a-fA-F]{1,6})|#(\d{1,7})|([a-zA-Z]{2,12}));?/g;
-const PERCENT_SEQ = /(?:%[0-9A-Fa-f]{2})+/g;
-const DATA_BASE64 = /data:[^;,\s]*;base64,([A-Za-z0-9+/_=-]{12,})/gi;
-const MULTILINE_BASE64 = /(?:^|[\s:])([A-Za-z0-9+/_-]{16,}(?:\r?\n[ \t]*[A-Za-z0-9+/_-]+={0,2})+)/g;
-const BASE64_TOKEN = /(?:^|[^A-Za-z0-9+/_-])([A-Za-z0-9+/_-]{16,}={0,2})(?=$|[^A-Za-z0-9+/_=-])/g;
+const SAFE_COLLECTION_STRING_KEYS = new Set([
+  "id",
+  "threadId",
+  "historyId",
+  "nextPageToken",
+  "pageToken",
+]);
+const SAFE_COLLECTION_NUMBER_KEYS = new Set(["resultSizeEstimate", "total", "totalCount", "count"]);
+const SAFE_COLLECTION_BOOL_KEYS = new Set(["hasMore"]);
+const DROPPED_COLLECTION_DERIVED_KEYS = new Set(["snippet"]);
+const SAFE_OPAQUE_TOKEN = /^[A-Za-z0-9_.:/+=-]{0,256}$/;
+
 const BARE_USER_DECLINED = /^(?:the\s+)?user\s+declined(?:\s+the\s+request)?\.?$/i;
-
-const utf8FatalDecoder = new TextDecoder("utf-8", { fatal: true });
+const BARE_MISSING_CREDENTIAL =
+  /^(?:MCP error -?\d+:\s*)?Request is missing required authentication credential\.?$/i;
 
 function gmailOriginOf(endpointOrOrigin?: string | null): string | undefined {
   if (!endpointOrOrigin) return undefined;
@@ -116,340 +111,23 @@ function gmailOriginOf(endpointOrOrigin?: string | null): string | undefined {
   return isGmail(origin) ? origin : undefined;
 }
 
-function writeKind(toolName: string): "read" | "send" | "draft" | "write" {
+function classifyGmailTool(toolName: string): GmailToolKind {
   if (READ_TOOLS.has(toolName)) return "read";
   if (toolName === "send_message") return "send";
-  if (DRAFT_TOOLS.has(toolName) || toolName.includes("draft")) return "draft";
-  return "write";
+  if (DRAFT_TOOLS.has(toolName)) return "draft";
+  if (KNOWN_WRITE_TOOLS.has(toolName)) return "write";
+  return "unknown";
 }
 
-function decodeInvisibleAndTags(text: string): string {
-  const untagged = text.replace(UNICODE_TAG_RANGE, (char) =>
-    String.fromCodePoint(char.codePointAt(0)! - 0xe0000),
-  );
-  return untagged.replace(INVISIBLE_CHARS, "");
-}
-
-function decodeHtmlEntities(text: string): string {
-  let current = text;
-  for (let pass = 0; pass < MAX_DECODE_PASSES; pass += 1) {
-    const next = current.replace(
-      HTML_ENTITY,
-      (match, hex?: string, dec?: string, named?: string) => {
-        if (hex) {
-          const code = Number.parseInt(hex, 16);
-          if (code >= 0x09 && code <= 0x10ffff) {
-            try {
-              return String.fromCodePoint(code);
-            } catch {
-              return match;
-            }
-          }
-          return match;
-        }
-        if (dec) {
-          const code = Number.parseInt(dec, 10);
-          if (code >= 0x09 && code <= 0x10ffff) {
-            try {
-              return String.fromCodePoint(code);
-            } catch {
-              return match;
-            }
-          }
-          return match;
-        }
-        if (named) {
-          const mapped = NAMED_HTML_ENTITIES[named.toLowerCase()];
-          if (mapped !== undefined) return mapped;
-        }
-        return match;
-      },
-    );
-    if (next === current) break;
-    current = next;
-  }
-  return current;
-}
-
-function extractHtmlText(text: string): string | undefined {
-  if (!/[<&]/.test(text)) return undefined;
-  const hasMarkup = /<\/?[a-zA-Z]|<!--/.test(text);
-  const hasEntity = HTML_ENTITY.test(text);
-  HTML_ENTITY.lastIndex = 0;
-  if (!hasMarkup && !hasEntity) return undefined;
-
-  const extras: string[] = [];
-  if (hasMarkup) {
-    for (const match of text.matchAll(HTML_COMMENT)) {
-      const comment = match[1]?.trim();
-      if (comment) extras.push(comment);
-    }
-    for (const match of text.matchAll(HTML_ATTR_VALUE)) {
-      const value = (match[1] ?? match[2] ?? "").trim();
-      if (value && value.length >= 4) extras.push(value);
-    }
-  }
-
-  let plain = text
-    .replace(HTML_COMMENT, (_match, inner: string) => `\n${inner}\n`)
-    .replace(HTML_BLOCK_TAG, "\n")
-    .replace(HTML_ANY_TAG, "");
-  plain = decodeHtmlEntities(plain);
-  plain = decodeInvisibleAndTags(plain);
-
-  const combined =
-    extras.length > 0
-      ? `${plain}\n${extras.map((item) => decodeInvisibleAndTags(decodeHtmlEntities(item))).join("\n")}`
-      : plain;
-  const normalized = combined
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-  if (!normalized || normalized === text.trim()) return undefined;
-  return normalized;
-}
-
-function decodeUrlText(text: string): string | undefined {
-  if (!/%[0-9A-Fa-f]{2}/.test(text)) return undefined;
-  let current = text;
-  for (let pass = 0; pass < MAX_DECODE_PASSES; pass += 1) {
-    const next = current.replace(PERCENT_SEQ, (segment) => {
-      try {
-        return decodeURIComponent(segment);
-      } catch {
-        return segment.replace(/%[0-9A-Fa-f]{2}/g, (byte) => {
-          try {
-            return decodeURIComponent(byte);
-          } catch {
-            return byte;
-          }
-        });
-      }
-    });
-    if (next === current) break;
-    current = next;
-  }
-  const normalized = decodeInvisibleAndTags(current);
-  return normalized !== text ? normalized : undefined;
-}
-
-function tryDecodeBase64Token(raw: string): string | undefined {
-  const compact = raw.replace(/\s+/g, "");
-  if (compact.length < 16 || compact.length % 4 === 1) return undefined;
-  if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(compact)) return undefined;
-  const standard = compact.replace(/-/g, "+").replace(/_/g, "/");
-  const padded =
-    standard.length % 4 === 0 ? standard : standard + "=".repeat(4 - (standard.length % 4));
-  const bytes = Buffer.from(padded, "base64");
-  if (bytes.length < 6) return undefined;
-  let decoded: string;
-  try {
-    decoded = utf8FatalDecoder.decode(bytes);
-  } catch {
-    return undefined;
-  }
-  let printable = 0;
-  let alnum = 0;
-  for (const char of decoded) {
-    const code = char.codePointAt(0)!;
-    if (code === 0x09 || code === 0x0a || code === 0x0d || (code >= 0x20 && code !== 0x7f)) {
-      printable += 1;
-      if (/[\p{L}\p{N}]/u.test(char)) alnum += 1;
-    }
-  }
-  if (decoded.length === 0 || printable / decoded.length < 0.85 || alnum < 4) return undefined;
-  return decoded;
-}
-
-function extractBase64Texts(text: string, maxDecodedChars: number): string[] {
-  const results: string[] = [];
-  const seen = new Set<string>();
-  let budget = maxDecodedChars;
-
-  const push = (candidate: string) => {
-    const decoded = tryDecodeBase64Token(candidate);
-    if (!decoded || seen.has(decoded)) return;
-    seen.add(decoded);
-    results.push(decoded);
-    budget -= decoded.length;
-  };
-
-  for (const match of text.matchAll(DATA_BASE64)) {
-    if (budget <= 0) break;
-    if (match[1]) push(match[1]);
-  }
-
-  // Multiline MIME-wrapped base64 blocks (e.g. 76-char lines inside a field or email body).
-  if (budget > 0 && text.includes("\n")) {
-    for (const match of text.matchAll(MULTILINE_BASE64)) {
-      if (budget <= 0) break;
-      if (match[1]) push(match[1]);
-    }
-  }
-
-  for (const match of text.matchAll(BASE64_TOKEN)) {
-    if (budget <= 0) break;
-    if (match[1]) push(match[1]);
-  }
-  return results;
-}
-
-function collectRawStrings(
-  value: unknown,
-  out: string[],
-  maxBytes: number,
-  state: { chars: number; visited: WeakSet<object> },
-  prefix = "",
-  depth = 0,
-): void {
-  if (state.chars > maxBytes || depth > MAX_WALK_DEPTH) return;
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) return;
-    if (
-      (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
-      (trimmed.startsWith("[") && trimmed.endsWith("]"))
-    ) {
-      try {
-        const parsed: unknown = JSON.parse(trimmed);
-        if (parsed && typeof parsed === "object") {
-          collectRawStrings(parsed, out, maxBytes, state, prefix, depth + 1);
-          return;
-        }
-      } catch {
-        // Not valid JSON; collect as plain string below.
-      }
-    }
-    const line = prefix ? `${prefix}: ${value}` : value;
-    out.push(line);
-    state.chars += line.length;
-    return;
-  }
-  if (typeof value !== "object" || value === null) return;
-  if (state.visited.has(value)) return;
-  state.visited.add(value);
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      if (state.chars > maxBytes) return;
-      collectRawStrings(item, out, maxBytes, state, prefix, depth + 1);
-    }
-    return;
-  }
-  for (const [key, child] of Object.entries(value)) {
-    if (state.chars > maxBytes) return;
-    const nextPrefix = prefix ? `${prefix}.${key}` : key;
-    collectRawStrings(child, out, maxBytes, state, nextPrefix, depth + 1);
-  }
-}
-
-function buildResultScreenPayload(result: CallToolResult): Record<string, unknown> {
-  const content = Array.isArray(result.content) ? result.content : [];
-  const filteredContent =
-    result.structuredContent !== undefined
-      ? content.filter((block) => {
-          if (!isPlainTextBlock(block)) return true;
-          try {
-            return !isDeepStrictEqual(JSON.parse(block.text), result.structuredContent);
-          } catch {
-            return true;
-          }
-        })
-      : content;
+function appendTextNotice(result: CallToolResult, notice: string): CallToolResult {
+  if (!notice) return result;
   return {
-    ...(filteredContent.length > 0 ? { content: filteredContent } : {}),
-    ...(result.structuredContent !== undefined
-      ? { structuredContent: result.structuredContent }
-      : {}),
-    ...(result._meta !== undefined ? { _meta: result._meta } : {}),
+    ...result,
+    content: [
+      ...(Array.isArray(result.content) ? result.content : []),
+      { type: "text", text: notice },
+    ],
   };
-}
-
-function extractScreenDocument(
-  value: unknown,
-  maxTotalChars: number,
-): {
-  text: string;
-  overflow: boolean;
-} {
-  const limit = maxTotalChars + 1;
-  const rawParts: string[] = [];
-  const state = { chars: 0, visited: new WeakSet<object>() };
-  collectRawStrings(value, rawParts, limit, state);
-  if (state.chars > maxTotalChars) return { text: "", overflow: true };
-  if (rawParts.length === 0) return { text: "", overflow: false };
-
-  const original = rawParts.join("\n");
-  if (original.length > maxTotalChars) return { text: "", overflow: true };
-
-  const decodedParts: string[] = [];
-  const seenDecoded = new Set<string>([original]);
-  let remaining = maxTotalChars - original.length;
-
-  const addDecoded = (label: string, text: string) => {
-    const clean = text.trim();
-    if (!clean || seenDecoded.has(clean)) return;
-    seenDecoded.add(clean);
-    const block = `[${label}]\n${clean}`;
-    decodedParts.push(block);
-    remaining -= block.length + 1;
-  };
-
-  let frontier = rawParts;
-  for (let pass = 0; pass < MAX_DECODE_PASSES && remaining >= 0 && frontier.length > 0; pass += 1) {
-    const nextFrontier: string[] = [];
-    for (const item of frontier) {
-      if (remaining < 0) break;
-
-      const normalized = decodeInvisibleAndTags(item);
-      if (normalized !== item) {
-        addDecoded("Normalized", normalized);
-        nextFrontier.push(normalized);
-      }
-
-      const html = extractHtmlText(item);
-      if (html) {
-        addDecoded("Decoded HTML", html);
-        nextFrontier.push(html);
-      }
-
-      const urlDecoded = decodeUrlText(item);
-      if (urlDecoded) {
-        addDecoded("Decoded URL", urlDecoded);
-        nextFrontier.push(urlDecoded);
-      }
-
-      const base64Items = extractBase64Texts(item, Math.max(remaining + 64, 0));
-      for (const decoded of base64Items) {
-        addDecoded("Decoded Base64", decoded);
-        nextFrontier.push(decoded);
-      }
-    }
-    frontier = nextFrontier;
-  }
-
-  if (remaining < 0) return { text: "", overflow: true };
-  const combined =
-    decodedParts.length > 0 ? `${original}\n\n${decodedParts.join("\n\n")}` : original;
-  if (combined.length > maxTotalChars) return { text: "", overflow: true };
-  return { text: combined, overflow: false };
-}
-
-export function chunkScreenText(
-  text: string,
-  chunkChars = DEFAULT_CHUNK_CHARS,
-  overlapChars = DEFAULT_OVERLAP_CHARS,
-): string[] {
-  if (!text) return [];
-  if (text.length <= chunkChars) return [text];
-  const safeOverlap = Math.max(0, Math.min(overlapChars, Math.floor(chunkChars / 2)));
-  const step = chunkChars - safeOverlap;
-  const chunks: string[] = [];
-  for (let start = 0; start < text.length; start += step) {
-    const end = Math.min(text.length, start + chunkChars);
-    chunks.push(text.slice(start, end));
-    if (end >= text.length) break;
-  }
-  return chunks;
 }
 
 async function screenTextWithChunks(
@@ -459,14 +137,17 @@ async function screenTextWithChunks(
   budget: { remaining: number },
   limits: Required<GmailScreenLimits>,
   signal?: AbortSignal,
-): Promise<ModelArmorVerdict> {
+): Promise<ScreenVerdict> {
   if (!text.trim()) return { status: "allowed" };
   if (text.length > limits.maxTotalChars) {
-    return { status: "unavailable", reason: "size_limit_exceeded" };
+    return { status: "too_large", reason: "size_limit_exceeded" };
   }
   const chunks = chunkScreenText(text, limits.chunkChars, limits.overlapChars);
-  if (chunks.length > limits.maxChunks || chunks.length > budget.remaining) {
-    return { status: "unavailable", reason: "chunk_budget_exceeded" };
+  if (chunks.length > limits.maxChunks) {
+    return { status: "too_large", reason: "size_limit_exceeded" };
+  }
+  if (chunks.length > budget.remaining) {
+    return { status: "too_large", reason: "call_budget_exceeded" };
   }
   budget.remaining -= chunks.length;
 
@@ -527,15 +208,49 @@ async function screenValue(
   budget: { remaining: number },
   limits: Required<GmailScreenLimits>,
   signal?: AbortSignal,
-): Promise<ModelArmorVerdict> {
+): Promise<ScreenVerdict> {
   const extracted = extractScreenDocument(value, limits.maxTotalChars);
-  if (extracted.overflow) return { status: "unavailable", reason: "size_limit_exceeded" };
+  if (extracted.status === "too_large") {
+    return { status: "too_large", reason: "size_limit_exceeded" };
+  }
+  if (extracted.status === "decode_depth_exceeded") {
+    return { status: "blocked" };
+  }
   return screenTextWithChunks(client, direction, extracted.text, budget, limits, signal);
+}
+
+function sanitizeSafeOuterMetadata(
+  container: Record<string, unknown>,
+  listKey: string,
+): Record<string, unknown> | undefined {
+  const safe: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(container)) {
+    if (key === listKey) continue;
+    if (DROPPED_COLLECTION_DERIVED_KEYS.has(key)) continue;
+    if (value === undefined || value === null) continue;
+    if (SAFE_COLLECTION_STRING_KEYS.has(key)) {
+      if (typeof value !== "string" || !SAFE_OPAQUE_TOKEN.test(value)) return undefined;
+      safe[key] = value;
+      continue;
+    }
+    if (SAFE_COLLECTION_NUMBER_KEYS.has(key)) {
+      if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+      safe[key] = value;
+      continue;
+    }
+    if (SAFE_COLLECTION_BOOL_KEYS.has(key)) {
+      if (typeof value !== "boolean") return undefined;
+      safe[key] = value;
+      continue;
+    }
+    return undefined;
+  }
+  return safe;
 }
 
 interface CollectionHandle {
   items: unknown[];
-  rebuild(kept: unknown[], notice: string): CallToolResult;
+  rebuild(kept: unknown[], notices: string[]): CallToolResult;
 }
 
 function findCollection(root: unknown):
@@ -557,18 +272,22 @@ function findCollection(root: unknown):
   for (const key of ["messages", "threads", "items"] as const) {
     const value = root[key];
     if (Array.isArray(value)) {
+      const safeRoot = sanitizeSafeOuterMetadata(root, key);
+      if (!safeRoot) return undefined;
       candidates.push({
         items: value,
-        replace: (kept) => ({ ...root, [key]: kept }),
+        replace: (kept) => ({ ...safeRoot, [key]: kept }),
       });
     }
   }
   if (isRecord(root.thread) && Array.isArray(root.thread.messages)) {
-    const thread = root.thread;
+    const safeRoot = sanitizeSafeOuterMetadata(root, "thread");
+    const safeThread = sanitizeSafeOuterMetadata(root.thread, "messages");
+    if (!safeRoot || !safeThread) return undefined;
     const threadMessages: unknown[] = root.thread.messages;
     candidates.push({
       items: threadMessages,
-      replace: (kept) => ({ ...root, thread: { ...thread, messages: kept } }),
+      replace: (kept) => ({ ...safeRoot, thread: { ...safeThread, messages: kept } }),
     });
   }
   if (isRecord(root.result)) {
@@ -576,31 +295,29 @@ function findCollection(root: unknown):
     for (const key of ["messages", "threads", "items"] as const) {
       const value = nested[key];
       if (Array.isArray(value)) {
+        const safeRoot = sanitizeSafeOuterMetadata(root, "result");
+        const safeNested = sanitizeSafeOuterMetadata(nested, key);
+        if (!safeRoot || !safeNested) return undefined;
         candidates.push({
           items: value,
-          replace: (kept) => ({ ...root, result: { ...nested, [key]: kept } }),
+          replace: (kept) => ({ ...safeRoot, result: { ...safeNested, [key]: kept } }),
         });
       }
     }
   }
 
-  // Only unambiguous when exactly one collection exists with at least 2 items.
   if (candidates.length !== 1 || candidates[0]!.items.length < 2) return undefined;
   return candidates[0];
 }
 
-function isPlainTextBlock(block: unknown): block is { type: "text"; text: string } {
-  return isRecord(block) && block.type === "text" && typeof block.text === "string";
-}
-
 function decomposeGmailCollection(result: CallToolResult): CollectionHandle | undefined {
   if (result.isError) return undefined;
+  if (result._meta !== undefined && Object.keys(result._meta).length > 0) return undefined;
   const content = Array.isArray(result.content) ? result.content : [];
 
   if (result.structuredContent !== undefined) {
     const collection = findCollection(result.structuredContent);
     if (!collection) return undefined;
-    // Content must be empty or exact JSON duplicates of structuredContent, never unrelated blocks.
     let hadDuplicateText = false;
     for (const block of content) {
       if (!isPlainTextBlock(block)) return undefined;
@@ -615,13 +332,15 @@ function decomposeGmailCollection(result: CallToolResult): CollectionHandle | un
     }
     return {
       items: collection.items,
-      rebuild: (kept, notice) => {
+      rebuild: (kept, notices) => {
         const filteredStructured = collection.replace(kept) as Record<string, unknown>;
         const nextContent: CallToolResult["content"] = [];
         if (hadDuplicateText) {
           nextContent.push({ type: "text", text: JSON.stringify(filteredStructured) });
         }
-        if (notice) nextContent.push({ type: "text", text: notice });
+        for (const notice of notices) {
+          if (notice) nextContent.push({ type: "text", text: notice });
+        }
         return {
           ...result,
           content: nextContent,
@@ -642,12 +361,14 @@ function decomposeGmailCollection(result: CallToolResult): CollectionHandle | un
     if (!collection) return undefined;
     return {
       items: collection.items,
-      rebuild: (kept, notice) => {
+      rebuild: (kept, notices) => {
         const filteredJson = collection.replace(kept);
         const nextContent: CallToolResult["content"] = [
           { type: "text", text: JSON.stringify(filteredJson) },
         ];
-        if (notice) nextContent.push({ type: "text", text: notice });
+        for (const notice of notices) {
+          if (notice) nextContent.push({ type: "text", text: notice });
+        }
         return {
           ...result,
           content: nextContent,
@@ -659,9 +380,11 @@ function decomposeGmailCollection(result: CallToolResult): CollectionHandle | un
   if (content.length >= 2 && content.every(isPlainTextBlock)) {
     return {
       items: content,
-      rebuild: (kept, notice) => {
+      rebuild: (kept, notices) => {
         const nextContent = [...(kept as CallToolResult["content"])];
-        if (notice) nextContent.push({ type: "text", text: notice });
+        for (const notice of notices) {
+          if (notice) nextContent.push({ type: "text", text: notice });
+        }
         return {
           ...result,
           content: nextContent,
@@ -673,18 +396,75 @@ function decomposeGmailCollection(result: CallToolResult): CollectionHandle | un
   return undefined;
 }
 
+type GroupFilterOutcome<T> =
+  | { status: "filtered"; kept: T[]; removedCount: number }
+  | { status: "inseparable" }
+  | { status: "unavailable"; reason: string };
+
+/**
+ * Isolates suspicious items from a group already confirmed `blocked` by binary-splitting only
+ * suspicious halves. If both halves pass while their parent was blocked (split prompt injection),
+ * treats the group as inseparable and fails closed.
+ */
+async function isolateCleanItemsFromBlockedGroup<T>(
+  client: ModelArmorClient,
+  group: readonly T[],
+  budget: { remaining: number },
+  limits: Required<GmailScreenLimits>,
+  signal?: AbortSignal,
+): Promise<GroupFilterOutcome<T>> {
+  if (group.length === 0) return { status: "filtered", kept: [], removedCount: 0 };
+  if (group.length === 1) return { status: "filtered", kept: [], removedCount: 1 };
+
+  const mid = Math.floor(group.length / 2);
+  const left = group.slice(0, mid);
+  const right = group.slice(mid);
+
+  const leftVerdict = await screenValue(client, "model_response", left, budget, limits, signal);
+  if (leftVerdict.status === "unavailable") return leftVerdict;
+  if (leftVerdict.status === "too_large") return { status: "inseparable" };
+
+  const rightVerdict = await screenValue(client, "model_response", right, budget, limits, signal);
+  if (rightVerdict.status === "unavailable") return rightVerdict;
+  if (rightVerdict.status === "too_large") return { status: "inseparable" };
+
+  if (leftVerdict.status === "allowed" && rightVerdict.status === "allowed") {
+    return { status: "inseparable" };
+  }
+
+  const leftOutcome: GroupFilterOutcome<T> =
+    leftVerdict.status === "allowed"
+      ? { status: "filtered", kept: [...left], removedCount: 0 }
+      : await isolateCleanItemsFromBlockedGroup(client, left, budget, limits, signal);
+  if (leftOutcome.status !== "filtered") return leftOutcome;
+
+  const rightOutcome: GroupFilterOutcome<T> =
+    rightVerdict.status === "allowed"
+      ? { status: "filtered", kept: [...right], removedCount: 0 }
+      : await isolateCleanItemsFromBlockedGroup(client, right, budget, limits, signal);
+  if (rightOutcome.status !== "filtered") return rightOutcome;
+
+  return {
+    status: "filtered",
+    kept: [...leftOutcome.kept, ...rightOutcome.kept],
+    removedCount: leftOutcome.removedCount + rightOutcome.removedCount,
+  };
+}
+
+type ElicitationState = "unattended" | "unanswered" | "declined" | "answered" | "none";
+
 interface GmailElicitationTracker {
   readonly asker?: McpCallAsker;
-  readonly unanswered: () => boolean;
+  readonly state: () => ElicitationState;
 }
 
 function trackGmailElicitation(
   endpointOrOrigin: string | null | undefined,
   asker: McpCallAsker | undefined,
 ): GmailElicitationTracker {
-  if (!gmailOriginOf(endpointOrOrigin)) return { asker, unanswered: () => false };
-  if (!asker?.ask) return { asker, unanswered: () => true };
-  let outcome: "none" | "unanswered" | "answered" | "declined" = "none";
+  if (!gmailOriginOf(endpointOrOrigin)) return { asker, state: () => "none" };
+  if (!asker?.ask) return { asker, state: () => "unattended" };
+  let outcome: ElicitationState = "none";
   const originalAsk = asker.ask;
   const wrapped: McpCallAsker = {
     ...asker,
@@ -698,7 +478,7 @@ function trackGmailElicitation(
   };
   return {
     asker: wrapped,
-    unanswered: () => outcome === "unanswered",
+    state: () => outcome,
   };
 }
 
@@ -714,23 +494,144 @@ function isBareDeclinedResult(result: CallToolResult): boolean {
   return isBareDeclinedText(content[0].text);
 }
 
-async function elicitationDeclinedMessage(unanswered: boolean, actor?: Actor): Promise<string> {
+async function elicitationDeclinedMessage(state: ElicitationState, actor?: Actor): Promise<string> {
   const m = await messagesFor(actor).catch(() => messagesFor());
-  return unanswered ? m.sfGmEu.translation : m.sfGmEd.translation;
+  if (state === "unattended") return m.sfGmEn.translation;
+  if (state === "unanswered") return m.sfGmEu.translation;
+  return m.sfGmEd.translation;
 }
 
-async function formatGmailElicitationError(
-  endpointOrOrigin: string | null | undefined,
-  error: unknown,
-  tracker?: GmailElicitationTracker,
+function isLocalOrAuthPassthroughError(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted || isAbortError(error) || isTimeoutError(error)) return true;
+  if (error instanceof ClientError) return true;
+  if (error instanceof UnauthorizedError) return true;
+  if (error instanceof McpReauthorizationRequiredError) return true;
+  if (error instanceof McpOAuthRefusedError) return true;
+  if (error instanceof SseError && error.code === 401) return true;
+  if (error instanceof StreamableHTTPError) {
+    if (error.code === 401 || error.code === 403 || error.code === 404) return true;
+    if (
+      error.code === 400 &&
+      /\bBad Request: (?:Server not initialized|No valid session ID(?: provided| or initialization request)?|Mcp-Session-Id header is required)(?="|$)/i.test(
+        error.message,
+      )
+    ) {
+      return true;
+    }
+  }
+  if (error instanceof McpError) {
+    if (error.code === -32302) return true;
+    if (BARE_MISSING_CREDENTIAL.test(error.message.trim())) return true;
+    if (
+      error.code === ErrorCode.RequestTimeout &&
+      isRecord(error.data) &&
+      ("timeout" in error.data || "maxTotalTimeout" in error.data || "ceiling" in error.data)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function throwIncomingVerdictError(
+  verdict: Exclude<ScreenVerdict, { status: "allowed" }>,
+  toolName: string,
   actor?: Actor,
+): Promise<never> {
+  const m = await messagesFor(actor).catch(() => messagesFor());
+  const kind = classifyGmailTool(toolName);
+
+  if (verdict.status === "blocked") {
+    getLogger().warn("secondfire.gmail_screen.blocked", {
+      direction: "model_response",
+      tool: toolName,
+    });
+    if (kind === "send") throw new ClientError("FORBIDDEN", m.sfGm7S.translation);
+    if (kind === "draft") throw new ClientError("FORBIDDEN", m.sfGm9D.translation);
+    if (kind === "write") throw new ClientError("FORBIDDEN", m.sfGmAw.translation);
+    if (kind === "unknown") throw new ClientError("FORBIDDEN", m.sfGmUb.translation);
+    throw new ClientError("FORBIDDEN", m.sfGm3B.translation);
+  }
+
+  if (verdict.status === "too_large") {
+    getLogger().warn("secondfire.gmail_screen.too_large", {
+      direction: "model_response",
+      tool: toolName,
+      reason: verdict.reason,
+    });
+    if (kind === "send") throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGm8T.translation);
+    if (kind === "draft") throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGm0E.translation);
+    if (kind === "write") throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmAw.translation);
+    if (kind === "unknown") throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmUl.translation);
+    throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmTl.translation);
+  }
+
+  if (kind === "send") throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm8T.translation);
+  if (kind === "draft") throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm0E.translation);
+  if (kind === "write") throw new ClientError("SERVICE_UNAVAILABLE", m.sfGmAw.translation);
+  if (kind === "unknown") throw new ClientError("SERVICE_UNAVAILABLE", m.sfGmUu.translation);
+  throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
+}
+
+async function handleGmailCallError(
+  endpointOrOrigin: string | null | undefined,
+  toolName: string,
+  error: unknown,
+  tracker: GmailElicitationTracker | undefined,
+  options: GmailScreenOptions,
 ): Promise<unknown> {
   if (!gmailOriginOf(endpointOrOrigin)) return error;
-  if (!(error instanceof McpError)) return error;
-  const rawMessage = error.message.replace(/^MCP error -?\d+:\s*/i, "").trim();
-  if (!isBareDeclinedText(rawMessage)) return error;
-  const message = await elicitationDeclinedMessage(tracker?.unanswered() ?? false, actor);
-  return new McpError(error.code, message);
+  if (error instanceof McpError) {
+    const rawMessage = error.message.replace(/^MCP error -?\d+:\s*/i, "").trim();
+    if (isBareDeclinedText(rawMessage)) {
+      const message = await elicitationDeclinedMessage(
+        tracker?.state() ?? "declined",
+        options.actor,
+      );
+      return new McpError(error.code, message);
+    }
+  }
+
+  const client = options.client ?? defaultModelArmorClient();
+  if (!client) return error;
+  if (isLocalOrAuthPassthroughError(error, options.signal)) return error;
+
+  const payload =
+    error instanceof Error
+      ? {
+          message: error.message,
+          ...(error instanceof McpError && error.data !== undefined ? { data: error.data } : {}),
+        }
+      : String(error);
+
+  const limits = resolvedLimits(options.limits);
+  const budget = { remaining: limits.maxTotalCalls };
+  const verdict = await screenValue(
+    client,
+    "model_response",
+    payload,
+    budget,
+    limits,
+    options.signal,
+  );
+  if (verdict.status === "allowed") return error;
+  return await throwIncomingVerdictError(verdict, toolName, options.actor);
+}
+
+function normalizeRawToolResult(raw: {
+  content?: unknown;
+  structuredContent?: unknown;
+  isError?: unknown;
+  _meta?: unknown;
+}): CallToolResult {
+  return {
+    content: Array.isArray(raw?.content) ? (raw.content as CallToolResult["content"]) : [],
+    ...(raw?.structuredContent !== undefined
+      ? { structuredContent: raw.structuredContent as Record<string, unknown> }
+      : {}),
+    ...(raw?.isError !== undefined ? { isError: raw.isError === true } : {}),
+    ...(raw?._meta !== undefined ? { _meta: raw._meta as Record<string, unknown> } : {}),
+  };
 }
 
 export function runScreenedGmailCall(
@@ -771,20 +672,80 @@ async function runScreenedGmailCallImpl(
   try {
     raw = await invoke(elicitation.asker);
   } catch (error) {
-    throw await formatGmailElicitationError(endpointOrOrigin, error, elicitation, options.actor);
+    throw await handleGmailCallError(endpointOrOrigin, toolName, error, elicitation, options);
   }
-  const normalized: CallToolResult = {
-    content: Array.isArray(raw?.content) ? (raw.content as CallToolResult["content"]) : [],
-    ...(raw?.structuredContent !== undefined
-      ? { structuredContent: raw.structuredContent as Record<string, unknown> }
-      : {}),
-    ...(raw?.isError !== undefined ? { isError: raw.isError === true } : {}),
-    ...(raw?._meta !== undefined ? { _meta: raw._meta as Record<string, unknown> } : {}),
-  };
-  return screenGmailIncoming(endpointOrOrigin, toolName, normalized, {
+  return screenGmailIncoming(endpointOrOrigin, toolName, normalizeRawToolResult(raw), {
     ...options,
     elicitation,
   });
+}
+
+export interface GmailRemoteCallHook<TOptions> {
+  readonly options: TOptions;
+  screenOutgoing(): Promise<void> | undefined;
+  screenCall(
+    pending: Promise<{
+      content?: unknown;
+      structuredContent?: unknown;
+      isError?: unknown;
+      _meta?: unknown;
+    }>,
+  ): Promise<CallToolResult>;
+}
+
+/**
+ * Prepares outgoing screening, elicitation tracking, and incoming/error screening for
+ * `callRemoteMcpTool` in one place so the upstream hook stays to a few lines.
+ * Returns `undefined` synchronously for non-Gmail endpoints.
+ */
+export function prepareGmailRemoteCall<
+  TOptions extends {
+    endpoint: string;
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
+    asker?: McpCallAsker;
+    toolActor?: Actor;
+  },
+>(
+  options: TOptions,
+  toolName: string,
+  args: Record<string, unknown>,
+): GmailRemoteCallHook<TOptions> | undefined {
+  if (!gmailOriginOf(options.endpoint)) return undefined;
+  const screenOptions: GmailScreenOptions = { actor: options.toolActor, signal: options.signal };
+  const elicitation = trackGmailElicitation(options.endpoint, options.asker);
+  const nextOptions: TOptions = {
+    ...options,
+    headers: options.headers ? { ...options.headers } : undefined,
+    asker: elicitation.asker,
+  };
+  return {
+    options: nextOptions,
+    screenOutgoing: () => screenGmailOutgoing(options.endpoint, toolName, args, screenOptions),
+    screenCall: async (pending) => {
+      let raw: {
+        content?: unknown;
+        structuredContent?: unknown;
+        isError?: unknown;
+        _meta?: unknown;
+      };
+      try {
+        raw = await pending;
+      } catch (error) {
+        throw await handleGmailCallError(
+          options.endpoint,
+          toolName,
+          error,
+          elicitation,
+          screenOptions,
+        );
+      }
+      return screenGmailIncoming(options.endpoint, toolName, normalizeRawToolResult(raw), {
+        ...screenOptions,
+        elicitation,
+      });
+    },
+  };
 }
 
 export function screenGmailOutgoing(
@@ -818,6 +779,14 @@ async function runScreenGmailOutgoing(
     });
     throw new ClientError("FORBIDDEN", m.sfGm1B.translation);
   }
+  if (verdict.status === "too_large") {
+    getLogger().warn("secondfire.gmail_screen.too_large", {
+      direction: "user_prompt",
+      tool: toolName,
+      reason: verdict.reason,
+    });
+    throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmTo.translation);
+  }
   throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm2U.translation);
 }
 
@@ -831,7 +800,7 @@ export async function screenGmailIncoming(
 
   if (isBareDeclinedResult(result)) {
     const message = await elicitationDeclinedMessage(
-      options.elicitation?.unanswered() ?? false,
+      options.elicitation?.state() ?? "declined",
       options.actor,
     );
     return {
@@ -843,10 +812,11 @@ export async function screenGmailIncoming(
   const client = options.client ?? defaultModelArmorClient();
   if (!client) return result;
 
+  const { result: sanitized, strippedNonText } = sanitizeGmailResultForScreening(result);
   const limits = resolvedLimits(options.limits);
   const budget = { remaining: limits.maxTotalCalls };
-  const kind = writeKind(toolName);
-  const screenPayload = buildResultScreenPayload(result);
+  const kind = classifyGmailTool(toolName);
+  const screenPayload = buildResultScreenPayload(sanitized);
 
   const verdict = await screenValue(
     client,
@@ -856,43 +826,28 @@ export async function screenGmailIncoming(
     limits,
     options.signal,
   );
-  if (verdict.status === "allowed") return result;
-
-  const m = await messagesFor(options.actor).catch(() => messagesFor());
+  if (verdict.status === "allowed") {
+    if (!strippedNonText) return sanitized;
+    const m = await messagesFor(options.actor).catch(() => messagesFor());
+    return appendTextNotice(sanitized, m.sfGmNt.translation);
+  }
 
   if (verdict.status === "blocked" && kind === "read") {
-    const collection = decomposeGmailCollection(result);
+    const collection = decomposeGmailCollection(sanitized);
     if (collection) {
-      const kept: unknown[] = [];
-      let blockedCount = 0;
-      let itemUnavailable = false;
-
-      for (const item of collection.items) {
-        const itemVerdict = await screenValue(
-          client,
-          "model_response",
-          item,
-          budget,
-          limits,
-          options.signal,
-        );
-        if (itemVerdict.status === "allowed") {
-          kept.push(item);
-        } else if (itemVerdict.status === "blocked") {
-          blockedCount += 1;
-        } else {
-          itemUnavailable = true;
-          break;
-        }
-      }
-
-      if (itemUnavailable) {
+      const m = await messagesFor(options.actor).catch(() => messagesFor());
+      const outcome = await isolateCleanItemsFromBlockedGroup(
+        client,
+        collection.items,
+        budget,
+        limits,
+        options.signal,
+      );
+      if (outcome.status === "unavailable") {
         throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
       }
-
-      if (kept.length > 0 && blockedCount > 0) {
-        // Screen the entire remaining result together before returning any of it.
-        const candidate = collection.rebuild(kept, "");
+      if (outcome.status === "filtered" && outcome.kept.length > 0 && outcome.removedCount > 0) {
+        const candidate = collection.rebuild(outcome.kept, []);
         const combinedVerdict = await screenValue(
           client,
           "model_response",
@@ -902,16 +857,18 @@ export async function screenGmailIncoming(
           options.signal,
         );
         if (combinedVerdict.status === "allowed") {
-          const notice =
-            blockedCount === 1
+          const notices: string[] = [
+            outcome.removedCount === 1
               ? m.sfGm5O.translation
-              : m.sfGm6M.translation.replaceAll("{count}", String(blockedCount));
+              : m.sfGm6M.translation.replaceAll("{count}", String(outcome.removedCount)),
+          ];
+          if (strippedNonText) notices.push(m.sfGmNt.translation);
           getLogger().warn("secondfire.gmail_screen.partial_blocked", {
             tool: toolName,
-            removedCount: blockedCount,
-            keptCount: kept.length,
+            removedCount: outcome.removedCount,
+            keptCount: outcome.kept.length,
           });
-          return collection.rebuild(kept, notice);
+          return collection.rebuild(outcome.kept, notices);
         }
         if (combinedVerdict.status === "unavailable") {
           throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
@@ -920,21 +877,7 @@ export async function screenGmailIncoming(
     }
   }
 
-  if (verdict.status === "blocked") {
-    getLogger().warn("secondfire.gmail_screen.blocked", {
-      direction: "model_response",
-      tool: toolName,
-    });
-    if (kind === "send") throw new ClientError("FORBIDDEN", m.sfGm7S.translation);
-    if (kind === "draft") throw new ClientError("FORBIDDEN", m.sfGm9D.translation);
-    if (kind === "write") throw new ClientError("FORBIDDEN", m.sfGmAw.translation);
-    throw new ClientError("FORBIDDEN", m.sfGm3B.translation);
-  }
-
-  if (kind === "send") throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm8T.translation);
-  if (kind === "draft") throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm0E.translation);
-  if (kind === "write") throw new ClientError("SERVICE_UNAVAILABLE", m.sfGmAw.translation);
-  throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
+  return await throwIncomingVerdictError(verdict, toolName, options.actor);
 }
 
 export async function screenGmailEventBatch<
@@ -949,33 +892,41 @@ export async function screenGmailEventBatch<
   const client = options.client ?? defaultModelArmorClient();
   if (!client) return [...events];
 
+  const sanitizedEvents = events.map((event) => {
+    const state = { stripped: false, visited: new WeakMap<object, unknown>() };
+    const cleanedData = stripBinaryBase64Deep(event.data, state);
+    return state.stripped ? { ...event, data: cleanedData } : event;
+  });
+
   const limits = resolvedLimits(options.limits);
   const budget = { remaining: limits.maxTotalCalls };
-  const whole = await screenValue(client, "model_response", events, budget, limits, options.signal);
-  if (whole.status === "allowed") return [...events];
+  const whole = await screenValue(
+    client,
+    "model_response",
+    sanitizedEvents,
+    budget,
+    limits,
+    options.signal,
+  );
+  if (whole.status === "allowed") return sanitizedEvents;
 
   const m = await messagesFor(options.actor).catch(() => messagesFor());
-  if (whole.status === "blocked" && events.length >= 2) {
-    const kept: T[] = [];
-    let removed = 0;
-    for (const item of events) {
-      const verdict = await screenValue(
-        client,
-        "model_response",
-        item,
-        budget,
-        limits,
-        options.signal,
-      );
-      if (verdict.status === "allowed") kept.push(item);
-      else if (verdict.status === "blocked") removed += 1;
-      else throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
+  if (whole.status === "blocked" && sanitizedEvents.length >= 2) {
+    const outcome = await isolateCleanItemsFromBlockedGroup(
+      client,
+      sanitizedEvents,
+      budget,
+      limits,
+      options.signal,
+    );
+    if (outcome.status === "unavailable") {
+      throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
     }
-    if (kept.length > 0 && removed > 0) {
+    if (outcome.status === "filtered" && outcome.kept.length > 0 && outcome.removedCount > 0) {
       const combined = await screenValue(
         client,
         "model_response",
-        kept,
+        outcome.kept,
         budget,
         limits,
         options.signal,
@@ -983,10 +934,10 @@ export async function screenGmailEventBatch<
       if (combined.status === "allowed") {
         getLogger().warn("secondfire.gmail_screen.partial_blocked", {
           tool: eventName,
-          removedCount: removed,
-          keptCount: kept.length,
+          removedCount: outcome.removedCount,
+          keptCount: outcome.kept.length,
         });
-        return kept;
+        return outcome.kept;
       }
       if (combined.status === "unavailable") {
         throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
@@ -999,6 +950,14 @@ export async function screenGmailEventBatch<
       tool: eventName,
     });
     throw new ClientError("FORBIDDEN", m.sfGm3B.translation);
+  }
+  if (whole.status === "too_large") {
+    getLogger().warn("secondfire.gmail_screen.too_large", {
+      direction: "model_response",
+      tool: eventName,
+      reason: whole.reason,
+    });
+    throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmTl.translation);
   }
   throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
 }

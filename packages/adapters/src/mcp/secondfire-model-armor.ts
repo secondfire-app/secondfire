@@ -1,6 +1,6 @@
 import type { KeyObject } from "node:crypto";
 import { createPrivateKey, createSign } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import {
   cancelResponseBody,
   isAbortError,
@@ -87,10 +87,34 @@ function loadServiceAccountCredentials(filePath: string): {
   privateKey: KeyObject;
   privateKeyId?: string;
 } {
+  let stats: ReturnType<typeof statSync>;
+  try {
+    stats = statSync(filePath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "EACCES") {
+      throw new Error(
+        `${CREDENTIALS_FILE_ENV} could not be read due to file permissions (ensure the runtime user, UID 1000 in containers, can read the mounted file)`,
+      );
+    }
+    throw new Error(`${CREDENTIALS_FILE_ENV} could not be read`);
+  }
+  if (!stats.isFile()) {
+    throw new Error(`${CREDENTIALS_FILE_ENV} must point to a regular file`);
+  }
+  if (process.platform !== "win32" && (stats.mode & 0o007) !== 0) {
+    throw new Error(
+      `${CREDENTIALS_FILE_ENV} must not be accessible to other users (restrict permissions to 0400 or 0600 owned by the runtime user, UID 1000 in containers)`,
+    );
+  }
   let raw: string;
   try {
     raw = readFileSync(filePath, "utf8");
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "EACCES") {
+      throw new Error(
+        `${CREDENTIALS_FILE_ENV} could not be read due to file permissions (ensure the runtime user, UID 1000 in containers, can read the mounted file)`,
+      );
+    }
     throw new Error(`${CREDENTIALS_FILE_ENV} could not be read`);
   }
   let parsed: unknown;
