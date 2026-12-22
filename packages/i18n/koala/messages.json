@@ -3427,6 +3427,10 @@
     "6lGV3K": {
       "message": "Show less",
       "translation": "Mostra meno"
+    },
+    "This model is unavailable. Choose another model.": {
+      "message": "This model is unavailable. Choose another model.",
+      "translation": "Questo modello non è disponibile. Scegli un altro modello."
     }
   },
   "ja": {

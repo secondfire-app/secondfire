@@ -9,7 +9,8 @@ import type {
   ModelCallObserver,
 } from "@rakazo/adapter-kit";
 import { ModelAccountError, ModelOutputError, TransientModelError } from "@rakazo/adapter-kit";
-import { MODEL_IMAGE_INPUT_ERROR, normalizeRunError } from "@rakazo/core";
+// SECONDFIRE: model-catalog
+import { MODEL_IMAGE_INPUT_ERROR, normalizeRunError, SAVED_MODEL_UNAVAILABLE } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import { deliverFinishedShells } from "../../computers/sandbox/shell-command-stream.js";
 import { withAutomatedLabels } from "../../messaging/automated-messages.js";
@@ -215,14 +216,7 @@ export class PiAgentRuntime implements AgentRuntime {
           request = { ...request, model: await restoreTurnModel(request, saved.backupModel) };
         }
         const selectedModel = resolveRuntimeModel(request.model);
-        if (!selectedModel.model) {
-          queue.push({
-            type: "text",
-            text: `Unknown model ${selectedModel.provider}/${selectedModel.modelId}`,
-          });
-          queue.push({ type: "done" });
-          return;
-        }
+        if (!selectedModel.model) throw new Error(SAVED_MODEL_UNAVAILABLE); // SECONDFIRE: model-catalog
         const { models, model, apiKey } = selectedModel;
         const toolDefs = request.tools;
         const completionModel = modelForCompletion(

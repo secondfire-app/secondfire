@@ -1,0 +1,133 @@
+import { builtinModels } from "@earendil-works/pi-ai/providers/all";
+import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import { normalizeRunError } from "@rakazo/core";
+import { describe, expect, it, vi } from "vitest";
+import { turnCheckpointModelResolver } from "../../../computers/computer-model-settings.js";
+import { selectConfiguredModel } from "../../../models/model-roles.js";
+import { runModelChoice } from "../../../models/model-selection.js";
+import { PiAgentRuntime } from "../pi-runtime.js";
+import { resolveRuntimeModel } from "../pi-runtime-models.js";
+import { computerTarget } from "../tools/pi-runtime-computer-mode.js";
+import { listAvailablePiCatalog } from "./pi-catalog-availability.js";
+import { listPiCatalog, offeredCatalog } from "./pi-models.js";
+
+describe("saved model compatibility", () => {
+  it.each(["oauth", "api_key"] as const)("offers both native Claude models with %s", (auth) => {
+    const ids = offeredCatalog(listAvailablePiCatalog({ anthropic: auth }))
+      .filter((entry) => entry.provider === "anthropic")
+      .map((entry) => entry.id);
+    for (const id of ["claude-opus-5-6", "claude-sonnet-5-6"])
+      expect(builtinModels().getModel("anthropic", id)).toBeDefined();
+    expect(ids).toEqual(expect.arrayContaining(["claude-opus-5-6", "claude-sonnet-5-6"]));
+  });
+
+  it.each([
+    ["anthropic", "claude-sonnet-4-5"],
+    ["anthropic", "claude-sonnet-4-5-20250929"],
+    ["openai", "gpt-5"],
+    ["openai", "o3"],
+    ["openrouter", "google/gemini-2.5-pro"],
+  ])("keeps %s/%s only for saved selections", (provider, id) => {
+    const catalog = listPiCatalog();
+    const card = expect.objectContaining({ provider, id });
+    expect(offeredCatalog(catalog)).not.toContainEqual(card);
+    expect(offeredCatalog(catalog, new Set([`${provider}:${id}`]))).toContainEqual(card);
+    expect(resolveRuntimeModel({ provider, id }).model).toMatchObject({ provider, id });
+  });
+
+  it.each([false, true])("keeps the original bot or routine model (pinned %s)", (modelPinned) => {
+    const saved = { modelProvider: "anthropic", modelId: "claude-sonnet-4-5", thinkingLevel: null };
+    const other = { ...saved, modelId: "claude-sonnet-5-6" };
+    const choice = runModelChoice(
+      { ...(modelPinned ? saved : other), modelPinned },
+      modelPinned ? other : saved,
+    );
+    expect(
+      resolveRuntimeModel({ provider: choice.modelProvider!, id: choice.modelId! }).model?.id,
+    ).toBe(saved.modelId);
+  });
+
+  it("retains the organization connection and the saved model instead of the deployment default", () => {
+    const selected = selectConfiguredModel({
+      main: {
+        provider: "anthropic",
+        modelId: "claude-sonnet-4-5",
+        credential: null,
+        organizationConnectionId: "shared",
+      },
+      override: null,
+      overrideCredential: null,
+      defaults: {
+        settings: null,
+        deployment: { provider: "anthropic", model: "claude-sonnet-5-6" },
+      },
+    });
+    expect(selected.connectionId).toBe("organization:shared");
+    expect(resolveRuntimeModel({ provider: selected.provider!, id: selected.id! }).model?.id).toBe(
+      "claude-sonnet-4-5",
+    );
+  });
+
+  it("resumes computer use on the saved card and refuses another connection", async () => {
+    const main = { provider: "openai", id: "gpt-5", connectionId: "main", apiKey: "fixture" };
+    const computer = {
+      provider: "anthropic",
+      id: "claude-sonnet-4-5",
+      connectionId: "screen",
+      auth: "api-key",
+    };
+    const blob = JSON.stringify({
+      version: 1,
+      provider: main.provider,
+      model: main.id,
+      systemPrompt: "",
+      pendingToolCallId: "tool",
+      messages: [],
+      computerMode: {
+        version: 1,
+        mode: "computer",
+        main: {
+          provider: main.provider,
+          id: main.id,
+          connectionId: main.connectionId,
+          auth: "api-key",
+        },
+        computer,
+      },
+    });
+    const resolve = turnCheckpointModelResolver(blob, main, async (provider, id, connectionId) => ({
+      provider,
+      id,
+      connectionId,
+      apiKey: "fixture",
+    }));
+    const config = await resolve!(computer.provider, computer.id, computer.connectionId);
+    expect(computerTarget(config).model.id).toBe(computer.id);
+    await expect(resolve!(computer.provider, computer.id, "other")).rejects.toThrow(/pinned/);
+  });
+
+  it("switches Google's standard rates at the January boundary without a restart", () => {
+    const card = resolveRuntimeModel({ provider: "google", id: "gemini-3.8-flash" }).model!;
+    const clock = vi.spyOn(Date, "now");
+    try {
+      clock.mockReturnValue(Date.UTC(2027, 0, 1) - 1);
+      expect(card.cost).toMatchObject({ input: 0.75, output: 3.75, cacheRead: 0.075 });
+      clock.mockReturnValue(Date.UTC(2027, 0, 1));
+      expect(card.cost).toMatchObject({ input: 1.5, output: 7.5, cacheRead: 0.15 });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("fails an unresolved turn before emitting any text or completion", async () => {
+    const runtime = new PiAgentRuntime({});
+    const events = runtime.run({
+      runId: "missing",
+      model: { provider: "anthropic", id: "missing-model" },
+    } as AgentRunRequest);
+    const first = events.next();
+    await expect(first).rejects.toThrow("Choose another model");
+    const error = await first.catch((reason: Error) => reason.message);
+    expect(normalizeRunError(String(error))).toMatchObject({ summary: error, recovery: "model" });
+  });
+});

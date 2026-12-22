@@ -24,6 +24,8 @@ export function modelRetryLabel(
 /** Static descriptors keep shared run-error messages in Lingui extraction. */
 export const translateRunError: RunErrorTranslator = (message, values) => {
   switch (message) {
+    case "This model is unavailable. Choose another model.": // SECONDFIRE: model-catalog
+      return i18n._({ id: message, message });
     case "This connection's request limit is too small. Choose another model.":
       return i18n._({
         id: "This connection's request limit is too small. Choose another model.",
