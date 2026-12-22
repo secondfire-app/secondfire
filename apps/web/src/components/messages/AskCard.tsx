@@ -396,17 +396,15 @@ function PromptAskCard({
           <span className="shrink-0 text-muted-foreground">{statusLabel}</span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <pre
-            data-testid="ask-detail"
-            dir={detailDirection}
-            className={
-              block.detailFormat === "text"
-                ? "ms-5 mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words border-s border-border py-1 ps-3 font-sans text-body-sm leading-[1.5] text-muted-foreground"
-                : "ms-5 mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all border-s border-border py-1 ps-3 font-mono text-body-sm leading-[1.5] text-muted-foreground"
-            }
-          >
-            {block.detail}
-          </pre>
+          {/* SECONDFIRE: ask-card-full-text */}
+          <SecondfireAskDetail
+            detail={block.detail}
+            detailDirection={detailDirection}
+            detailFormat={block.detailFormat}
+            markdown={false}
+            compact={false}
+            variant="settled"
+          />
         </CollapsibleContent>
       </Collapsible>
     );
@@ -524,12 +522,16 @@ function PromptAskCard({
               <Trans>Details</Trans>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <pre
-                dir={majorityDirection(collapsibleDetail.rest)}
-                className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words border-s border-border py-1 ps-3 font-mono text-body-sm leading-[1.5] text-muted-foreground"
-              >
-                {collapsibleDetail.rest}
-              </pre>
+              {/* SECONDFIRE: ask-card-full-text */}
+              <SecondfireAskDetail
+                detail={collapsibleDetail.rest}
+                detailDirection={majorityDirection(collapsibleDetail.rest)}
+                detailFormat="code"
+                markdown={false}
+                compact={false}
+                variant="site-detail"
+                omitTestId
+              />
             </CollapsibleContent>
           </Collapsible>
         </div>

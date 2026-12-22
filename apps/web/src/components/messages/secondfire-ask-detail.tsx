@@ -43,10 +43,32 @@ function askDetailPreview(detail: string, markdown: boolean): string | null {
   return `${detail.slice(0, boundary).trimEnd()}…`;
 }
 
+function detailPreClassName(
+  variant: "card" | "settled" | "site-detail",
+  detailFormat: "text" | "code" | undefined,
+  compact: boolean,
+): string {
+  if (variant === "settled") {
+    return detailFormat === "text"
+      ? "ms-5 mt-1 whitespace-pre-wrap break-words border-s border-border py-1 ps-3 font-sans text-body-sm leading-[1.5] text-muted-foreground"
+      : "ms-5 mt-1 whitespace-pre-wrap break-all border-s border-border py-1 ps-3 font-mono text-body-sm leading-[1.5] text-muted-foreground";
+  }
+  if (variant === "site-detail") {
+    return "mt-1 whitespace-pre-wrap break-words border-s border-border py-1 ps-3 font-mono text-body-sm leading-[1.5] text-muted-foreground";
+  }
+  if (detailFormat === "text") {
+    return "mt-3 whitespace-pre-wrap break-words font-sans text-body-lg leading-[1.5] text-foreground";
+  }
+  if (compact) {
+    return "mt-1.5 whitespace-pre-wrap break-all font-mono text-body-sm leading-[1.5] text-muted-foreground";
+  }
+  return "mt-2.5 whitespace-pre-wrap break-words rounded-lg border border-border/60 bg-background/50 px-3 py-2 font-mono text-body-sm leading-[1.55] text-foreground/90";
+}
+
 /**
  * Renders an AskCard's detail inline without an internal vertical scroll box that clips lines
  * on macOS/web. Very long details collapse on a clean line boundary behind an explicit "Show all"
- * button, except computer proposals which always render in full.
+ * / "Show less" button, except computer proposals which always render in full.
  */
 export function SecondfireAskDetail({
   detail,
@@ -55,6 +77,8 @@ export function SecondfireAskDetail({
   markdown,
   compact,
   neverCollapse,
+  variant = "card",
+  omitTestId,
 }: {
   detail: string;
   detailDirection: "ltr" | "rtl" | "auto";
@@ -62,18 +86,21 @@ export function SecondfireAskDetail({
   markdown: boolean;
   compact: boolean;
   neverCollapse?: boolean;
+  variant?: "card" | "settled" | "site-detail";
+  omitTestId?: boolean;
 }) {
   const { t } = useLingui();
   const [expandedDetail, setExpandedDetail] = useState<string | null>(null);
   const expanded = expandedDetail === detail;
   const preview = neverCollapse ? null : askDetailPreview(detail, markdown);
   const shown = preview !== null && !expanded ? preview : detail;
+  const testId = omitTestId ? undefined : "ask-detail";
 
   return (
     <>
       {markdown ? (
         <div
-          data-testid="ask-detail"
+          data-testid={testId}
           dir={detailDirection}
           className="mt-3 break-words text-body-lg leading-[1.5] text-foreground"
         >
@@ -81,15 +108,9 @@ export function SecondfireAskDetail({
         </div>
       ) : (
         <pre
-          data-testid="ask-detail"
+          data-testid={testId}
           dir={detailDirection}
-          className={
-            detailFormat === "text"
-              ? "mt-3 whitespace-pre-wrap break-words font-sans text-body-lg leading-[1.5] text-foreground"
-              : compact
-                ? "mt-1.5 whitespace-pre-wrap break-all font-mono text-body-sm leading-[1.5] text-muted-foreground"
-                : "mt-2.5 whitespace-pre-wrap break-words rounded-lg border border-border/60 bg-background/50 px-3 py-2 font-mono text-body-sm leading-[1.55] text-foreground/90"
-          }
+          className={detailPreClassName(variant, detailFormat, compact)}
         >
           {shown}
         </pre>
@@ -100,10 +121,10 @@ export function SecondfireAskDetail({
           data-ask-detail-toggle=""
           aria-expanded={expanded}
           onClick={() => setExpandedDetail(expanded ? null : detail)}
-          className="mt-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md py-0.5 text-label font-medium text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className={`${variant === "settled" ? "ms-5 " : ""}mt-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md py-0.5 text-label font-medium text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
         >
           {expanded ? <ChevronUp aria-hidden size={13} /> : <ChevronDown aria-hidden size={13} />}
-          {expanded ? t`Compact` : t`Show all`}
+          {expanded ? t`Show less` : t`Show all`}
         </button>
       ) : null}
     </>

@@ -2007,7 +2007,7 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 
 ## `single-turn-chat` — Single active turn per private chat
 
-In a bot's direct chat (shared or per-member private thread), at most one in-chat run works at a time. A message sent while a `bot_message` run is working no longer launches a parallel `follow_up` run when that run pauses for `ask_user`; it waits until the open run finishes. An incoming `bot_message` or in-chat routine also waits behind an open `waiting_input` run for the same person instead of starting beside it, and wakes when that run finishes or expires. A person's normal message (including an attachment-only send, or after a queued hidden peer message arrived) answers and resumes the open question instead of leaving the card pending or cancelling the open turn. Two already-open runs racing to claim or resume in the same private chat are serialized under the thread lock so only one executes at a time, and when the second resumes after the first completes it preserves the first run's reply in context before acting or asking again. Group chats, background helpers (`trigger: "helper"`), non-in-chat routines (`inChat: false`), takeover waits, and tool/secret approval cards keep their existing rules (typed text never approves or dismisses a confirmation).
+In a bot's direct chat (shared or per-member private thread), at most one in-chat run works at a time. A message sent while a `bot_message` run is working no longer launches a parallel `follow_up` run when that run pauses for `ask_user`; pending steering waits while the open `waiting_input` card is fresh (`CHAT_WAIT_MS`). Incoming `bot_message`, `inChat` routine, and app-connection `follow_up` turns wait behind a fresh `waiting_input` run for the same person for up to `CHAT_WAIT_MS` (waking earlier if the waiting run finishes or expires), and start once `CHAT_WAIT_MS` elapses — including immediately for days-old unanswered cards already present on deploy, across server restarts, and without infinite wakeups. Any turn that starts while an open card remains receives a per-turn `<open_waiting_questions>` prompt note telling it what is still awaiting the user and instructing it not to repeat the question or duplicate the operation. A person's normal message in the app, on the direct line (`messaging`), or on live voice (`user`) — including an attachment-only send or after a queued hidden peer message arrived — answers and resumes the open question when eligible, or closes the superseded question card and cancels the stale waiting run before starting one new run. Two already-open runs (or crash-recovered expired-lease runs) racing to claim or resume in the same private chat are serialized under the thread lock so only one executes at a time; a losing crash-recovered run gets a backup wake and wakes immediately when the active run finishes. When a paused turn resumes after intervening activity in the chat (whether ending on a bot reply with or without a stored transcript, tool steps, a user/peer message, or a system note, including in brand-new chats), it keeps the intervening turns in chronological order and continues without repeating questions or actions already done. Group chats, background helpers (`trigger: "helper"`), non-in-chat routines (`inChat: false`), takeover waits, and tool/secret approval cards keep their existing rules (typed text never approves, grants, or dismisses a confirmation, and another user can never answer or retire someone else's question).
 
 **Activation and migrations.** Always on for private bot chats. No schema migration.
 
@@ -2016,29 +2016,36 @@ In a bot's direct chat (shared or per-member private thread), at most one in-cha
 ### Secondfire files
 
 - `apps/api/src/threads/secondfire-single-turn-send.postgres.test.ts`
+- `packages/adapters/src/runs/assembly/secondfire-open-question-context.prompt.ts`
+- `packages/adapters/src/runs/assembly/secondfire-open-question-context.ts`
 - `packages/adapters/src/runs/lifecycle/secondfire-single-turn.postgres.test.ts`
 - `packages/adapters/src/runs/lifecycle/secondfire-single-turn.ts`
 - `packages/adapters/src/runtime/pi/secondfire-intervening-resume.prompt.ts`
 - `packages/adapters/src/runtime/pi/secondfire-intervening-resume.test.ts`
 - `packages/adapters/src/runtime/pi/secondfire-intervening-resume.ts`
 - `packages/db/src/runs/secondfire-single-turn.ts`
+- `packages/db/src/threads/secondfire-single-turn-send.ts`
 
 ### Upstream hooks
 
-- `apps/api/src/threads/thread-dispatch.ts` — Supplies attachment-derived fallback answer text for private-chat sends so attachment-only replies close and resume open questions.
-- `packages/adapters/src/runs/lifecycle/chat-wait.ts` — Holds first-turn chat-waiting runs behind `waiting_input` in private bot chats, holds resumed/conversational runs that lost a claim to a live peer, and wakes held private-chat runs when the active turn releases.
+- `apps/api/src/threads/thread-dispatch.ts` — Reuses `settlePrivateWaitingQuestionsInTransaction` and attachment-derived fallback answer text for private-chat sends so text and attachment-only replies answer or retire open questions.
+- `packages/adapter-kit/src/agent-runtime.ts` — Adds optional `runId` on `AgentRunRequest["history"]` entries so resumed turns can identify intervening replies even without a stored transcript.
+- `packages/adapters/src/runs/assembly/run-assembly-context.ts` — Appends the per-turn `<open_waiting_questions>` note when a private-chat turn starts while another run has an open `waiting_input` card.
+- `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Populates `runId` on history entries mapped from persisted messages.
+- `packages/adapters/src/runs/lifecycle/chat-wait.ts` — Composes `busyRunWhere` with bounded `CHAT_WAIT_MS` waiting behind fresh `waiting_input` cards via `withPrivateChatWaitingInput`, schedules exact wait-expiry wakes, holds resumed/conversational/expired-lease runs that lost a claim, and wakes held private-chat runs when the active turn releases.
 - `packages/adapters/src/runs/lifecycle/run-lifecycle.ts` — Locks the thread and applies `privateChatClaimGate` in `claimRun` so at most one in-chat run executes at a time in a private bot chat while ignoring expired leases during crash recovery.
-- `packages/adapters/src/runs/lifecycle/stuck-work.ts` — Wakes chat-waiting runs immediately when an expired wait frees the chat.
+- `packages/adapters/src/runs/lifecycle/stuck-work.ts` — Wakes chat-waiting runs (wrapped in `bestEffort`) when an expired wait frees the chat.
 - `packages/adapters/src/runs/wakeups/run-wakeup.postgres.test.ts` — Marks claimed test runs completed between independent test cases sharing one bot thread.
-- `packages/adapters/src/runtime/pi/pi-runtime-turn.ts` — Preserves trailing historical replies written by another run while this run waited instead of popping them before the model continues.
+- `packages/adapters/src/runtime/pi/pi-runtime-turn.ts` — Splits predating vs post-checkpoint intervening history and preserves intervening turns (regardless of trailing message kind) before resuming.
 - `packages/db/src/index.ts` — Exports the private-chat single-turn helpers.
-- `packages/db/src/threads/events.test.ts` — Updates the unit test for `createPendingSteeringRun` to match holding pending steering behind a private-chat `waiting_input` run.
+- `packages/db/src/threads/events.test.ts` — Updates the unit test for `createPendingSteeringRun` to match holding pending steering behind a fresh private-chat `waiting_input` run.
+- `packages/db/src/threads/events.ts` — Calls `settlePrivateWaitingRunInSendUserMessage` in `sendUserMessage` so direct-line messaging and live voice follow the same private-chat waiting-question rules as the app composer.
 - `packages/db/src/threads/thread-ask.ts` — Skips queued hidden `bot_message_received` entries when checking whether a typed reply targets the open question card.
-- `packages/db/src/threads/thread-steering.ts` — Holds pending steering behind a same-user `waiting_input` run in a private bot chat.
+- `packages/db/src/threads/thread-steering.ts` — Holds pending steering behind a fresh same-user `waiting_input` run in a private bot chat.
 
 ## `ask-card-full-text` — Unclipped question card text
 
-On web and Electron desktop, question and approval card details render inline without an internal vertical scroll box (`max-h-72 overflow-auto`), so lines are no longer silently sliced in half above the answer options when OS scrollbars are hidden. Very long details (> 24 lines or > 1,600 characters, excluding computer proposals which always display in full) collapse on a clean line or word boundary (never inside an open Markdown fence) behind an explicit **Show all** / **Compact** toggle using existing localized copy. Mobile already renders card details inline at full height.
+On web and Electron desktop, question card details, settled approval details, and collapsible site request details render inline through `SecondfireAskDetail` without an internal vertical scroll box (`max-h-72 overflow-auto` / `max-h-60 overflow-auto`), so lines are no longer silently sliced in half when OS scrollbars are hidden. Very long details (> 24 lines or > 1,600 characters, excluding computer proposals which always display in full) collapse on a clean line or word boundary (never inside an open Markdown fence) behind an explicit **Show all** / **Show less** (`Mostra tutto` / `Mostra meno` in Italian) toggle. Mobile already renders card details inline at full height.
 
 **Activation and migrations.** Always on on web and Electron desktop. No migration.
 
@@ -2051,7 +2058,7 @@ On web and Electron desktop, question and approval card details render inline wi
 
 ### Upstream hooks
 
-- `apps/web/src/components/messages/AskCard.tsx` — Delegates `block.detail` rendering to `SecondfireAskDetail`.
+- `apps/web/src/components/messages/AskCard.tsx` — Renders question details, settled approval details, and collapsible site request details via `SecondfireAskDetail`.
 
 ## `tests` — Product tests
 

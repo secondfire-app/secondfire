@@ -3,6 +3,9 @@ import { blocksToAgentHistoryText } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
 import { HOLDS_CHAT } from "./chat-holding-runs.js";
 
+/** Maximum time a fresh waiting_input card holds queued work or pending steering in private chat. */
+const PRIVATE_WAITING_INPUT_HOLD_MS = 5 * 60_000;
+
 /** A bot's direct chat (shared or per-member private thread), never a group, helper or team chat. */
 export function privateBotThreadFor(botId: string): Prisma.ThreadWhereInput {
   return {
@@ -14,30 +17,39 @@ export function privateBotThreadFor(botId: string): Prisma.ThreadWhereInput {
 }
 
 /** Matches an open in-chat waiting_input run in this bot's private chat. */
-export function privateWaitingInputBlocker(botId: string, userId?: string): Prisma.RunWhereInput {
+export function privateWaitingInputBlocker(
+  botId: string,
+  userId?: string,
+  options?: { since?: Date },
+): Prisma.RunWhereInput {
   return {
     botId,
     status: { in: ["waiting_input"] },
     ...(userId ? { userId } : {}),
+    ...(options?.since ? { updatedAt: { gt: options.since } } : {}),
     ...HOLDS_CHAT,
     thread: privateBotThreadFor(botId),
   };
 }
 
 /**
- * Whether an in-chat run in a private bot chat is currently waiting on user input, so pending
+ * Whether a fresh in-chat run in a private bot chat is currently waiting on user input, so pending
  * steering (such as a message sent while a bot_message run was working) waits for that turn
- * instead of spawning a parallel follow_up run alongside the open card.
+ * instead of spawning a parallel follow_up run alongside the open card, without stranding steering
+ * forever behind an unanswered days-old card.
  */
 export async function hasPrivateWaitingInput(
   tx: Prisma.TransactionClient,
   input: { threadId: string; botId: string },
   userId?: string,
+  now = new Date(),
 ): Promise<boolean> {
   const waiting = await tx.run.findFirst({
     where: {
       threadId: input.threadId,
-      ...privateWaitingInputBlocker(input.botId, userId),
+      ...privateWaitingInputBlocker(input.botId, userId, {
+        since: new Date(now.getTime() - PRIVATE_WAITING_INPUT_HOLD_MS),
+      }),
     },
     select: { id: true },
   });

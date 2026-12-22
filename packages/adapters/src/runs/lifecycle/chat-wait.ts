@@ -16,7 +16,8 @@ import { routineHandoverInstructions } from "./routine-skills.js";
 import {
   findHeldPrivateChatRunIds,
   holdPrivateChatRun,
-  privateChatWaitingInputClause,
+  privateChatWaitDeadline,
+  withPrivateChatWaitingInput,
 } from "./secondfire-single-turn.js";
 
 /** How long a run waits for its busy chat before it looks again, or a scheduled task hands over. */
@@ -36,6 +37,7 @@ interface ChatWaitingRun {
   checkpoint?: string | null; // SECONDFIRE: single-turn-chat
   startedAt: Date | null;
   wakeAt: Date | null;
+  leaseExpiresAt?: Date | null; // SECONDFIRE: single-turn-chat
   createdAt: Date;
   routine: { name: string; inChat: boolean } | null;
 }
@@ -85,30 +87,25 @@ function busyRunWhere(
   run: Pick<ChatWaitingRun, "id" | "botId" | "createdAt" | "userId">, // SECONDFIRE: single-turn-chat
   now: Date,
 ): Prisma.RunWhereInput {
-  return {
+  const busy: Prisma.RunWhereInput = {
     id: { not: run.id },
     botId: run.botId,
+    status: { in: [...QUEUE_HOLDING_RUN_STATUSES] },
     ...HOLDS_CHAT,
-    // SECONDFIRE: single-turn-chat
     OR: [
+      { startedAt: { not: null } },
+      { status: { not: "queued" } },
       {
-        status: { in: [...QUEUE_HOLDING_RUN_STATUSES] },
         OR: [
-          { startedAt: { not: null } },
-          { status: { not: "queued" } },
-          {
-            OR: [
-              { createdAt: { lt: run.createdAt } },
-              { createdAt: run.createdAt, id: { lt: run.id } },
-              PERSON_TURN,
-            ],
-            AND: [{ OR: [{ wakeAt: null }, { wakeAt: { lte: now } }] }],
-          },
+          { createdAt: { lt: run.createdAt } },
+          { createdAt: run.createdAt, id: { lt: run.id } },
+          PERSON_TURN,
         ],
+        AND: [{ OR: [{ wakeAt: null }, { wakeAt: { lte: now } }] }],
       },
-      privateChatWaitingInputClause(run), // SECONDFIRE: single-turn-chat
     ],
   };
+  return withPrivateChatWaitingInput(run, now, busy, CHAT_WAIT_MS); // SECONDFIRE: single-turn-chat
 }
 
 /**
@@ -171,9 +168,8 @@ export async function holdRunForChat(deps: ExecutorDeps, run: ChatWaitingRun): P
     }
   }
   // The run ending first starts this one sooner; see startRunsWaitingOnChat.
-  await wakeRun(deps.jobs, run.id, {
-    at: now < waitEnds ? waitEnds : new Date(now.getTime() + CHAT_WAIT_MS),
-  });
+  const wakeAt = await privateChatWaitDeadline(deps.prisma, run, now, waitEnds, CHAT_WAIT_MS); // SECONDFIRE: single-turn-chat
+  await wakeRun(deps.jobs, run.id, { at: wakeAt }); // SECONDFIRE: single-turn-chat
   // A run that ended before the wake time was saved found nothing to start.
   if (!(await chatBusy())) await wakeRun(deps.jobs, run.id);
 }

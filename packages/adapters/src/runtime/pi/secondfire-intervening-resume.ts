@@ -4,37 +4,97 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { isHistoryReply } from "./pi-runtime-history.js";
 import { INTERVENING_HISTORY_RESUME_PROMPT } from "./secondfire-intervening-resume.prompt.js";
 
+type HistoryEntry = AgentRunRequest["history"][number];
+
+function entryRunId(entry: HistoryEntry | undefined): string | undefined {
+  return entry?.runId ?? entry?.turn?.runId;
+}
+
 /**
- * When a resumed run appends intervening turns written by another run that completed while it
- * waited, keep a trailing historical assistant reply in context instead of popping it. If no card
- * answer will follow as the final user turn, append a short continuation turn so the model resumes
- * from a user message while seeing everything that happened in the meantime.
+ * Separates newly loaded history entries into those that genuinely predate a checkpoint with no
+ * recorded history IDs (for example a strategic-initiative check-in) versus messages written AFTER
+ * the checkpoint paused (for example another turn that ran in a brand-new chat while this question
+ * waited). Entries without `createdAt` keep the upstream predating placement.
+ */
+export function splitPredatingAndInterveningHistory(
+  addedHistory: readonly HistoryEntry[],
+  restoredHistoryIds: readonly string[] | undefined,
+  checkpointMessages: readonly { timestamp?: number }[],
+): { predating: HistoryEntry[]; intervening: HistoryEntry[] } {
+  if ((restoredHistoryIds?.length ?? 0) > 0 || addedHistory.length === 0) {
+    return { predating: [], intervening: [...addedHistory] };
+  }
+  let checkpointAt = 0;
+  for (const message of checkpointMessages) {
+    if (typeof message.timestamp === "number" && message.timestamp > checkpointAt) {
+      checkpointAt = message.timestamp;
+    }
+  }
+  if (checkpointAt <= 0) {
+    return { predating: [...addedHistory], intervening: [] };
+  }
+  const predating: HistoryEntry[] = [];
+  const intervening: HistoryEntry[] = [];
+  for (const entry of addedHistory) {
+    const createdAt = entry.createdAt ? Date.parse(entry.createdAt) : Number.NaN;
+    if (!Number.isNaN(createdAt) && createdAt >= checkpointAt) {
+      intervening.push(entry);
+    } else {
+      predating.push(entry);
+    }
+  }
+  return { predating, intervening };
+}
+
+/**
+ * Keeps intervening chat activity written while a paused run waited — whether the last message is
+ * a bot reply (with or without a stored transcript), a tool-step reply, a user/peer message, or a
+ * system note — and appends a clear continuation turn (including the card choice when present) so
+ * the resumed turn always sees what happened in the meantime without repeating questions or work.
  */
 export function preserveInterveningResumeTail(
   messages: AgentMessage[],
   options: {
     runId: string;
-    addedHistory: readonly AgentRunRequest["history"][number][];
-    historyPredatesCheckpoint: boolean;
-    replayedCount: number;
-    hasChoiceFollowUp: boolean;
+    interveningHistory: readonly HistoryEntry[];
+    replayedInterveningCount: number;
+    resumeChoiceText?: string;
   },
-): boolean {
-  if (options.historyPredatesCheckpoint || options.replayedCount === 0) return false;
-  const tail = messages.at(-1) as (Message & { rakazoMessageId?: string }) | undefined;
-  if (!isHistoryReply(tail)) return false;
-  const trailingEntry = tail?.rakazoMessageId
-    ? options.addedHistory.find((entry) => entry.id === tail.rakazoMessageId)
-    : undefined;
-  const fromAnotherRun =
-    Boolean(trailingEntry?.turn?.runId) && trailingEntry!.turn!.runId !== options.runId;
-  if (!fromAnotherRun) return false;
-  if (!options.hasChoiceFollowUp) {
-    messages.push({
-      role: "user",
-      content: INTERVENING_HISTORY_RESUME_PROMPT,
-      timestamp: Date.now(),
-    });
+): { keepTrailingReply: boolean; handledChoiceFollowUp: boolean } {
+  if (options.replayedInterveningCount === 0) {
+    return { keepTrailingReply: false, handledChoiceFollowUp: false };
   }
-  return true;
+
+  const tail = messages.at(-1) as (Message & { rakazoMessageId?: string }) | undefined;
+  const trailingIsHistoryReply = isHistoryReply(tail);
+  const trailingEntry = tail?.rakazoMessageId
+    ? options.interveningHistory.find((entry) => entry.id === tail.rakazoMessageId)
+    : undefined;
+  const trailingOwner = entryRunId(trailingEntry);
+  const trailingFromAnotherRun = Boolean(trailingOwner) && trailingOwner !== options.runId;
+
+  const hasInterveningActivity = options.interveningHistory.some((entry) => {
+    const owner = entryRunId(entry);
+    if (owner && owner !== options.runId) return true;
+    return entry.role === "user" || entry.role === "system";
+  });
+
+  if (!hasInterveningActivity) {
+    return { keepTrailingReply: false, handledChoiceFollowUp: false };
+  }
+  // If an unowned or same-run historical reply trails (such as synthetic legacy fixtures), let
+  // upstream trim it first; otherwise keep all intervening messages intact.
+  if (trailingIsHistoryReply && !trailingFromAnotherRun) {
+    return { keepTrailingReply: false, handledChoiceFollowUp: false };
+  }
+
+  const choice = options.resumeChoiceText?.trim();
+  messages.push({
+    role: "user",
+    content: choice
+      ? `${INTERVENING_HISTORY_RESUME_PROMPT}\n\n${choice}`
+      : INTERVENING_HISTORY_RESUME_PROMPT,
+    timestamp: Date.now(),
+  });
+  return { keepTrailingReply: true, handledChoiceFollowUp: Boolean(choice) };
 }

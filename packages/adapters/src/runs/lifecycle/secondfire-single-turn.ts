@@ -1,4 +1,4 @@
-import { BACKGROUND_HELPER_TRIGGER } from "@rakazo/core";
+import { BACKGROUND_HELPER_TRIGGER, QUEUE_HOLDING_RUN_STATUSES } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { HOLDS_CHAT, privateBotThreadFor, privateWaitingInputBlocker } from "@rakazo/db";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
@@ -14,6 +14,16 @@ export function participatesInSingleTurnChat(run: {
 }): boolean {
   if (run.trigger === BACKGROUND_HELPER_TRIGGER) return false;
   return !(run.trigger === "routine" && run.routine && !run.routine.inChat);
+}
+
+function isExpiredLeaseRun(
+  run: { status: string; leaseExpiresAt?: Date | null },
+  now: Date,
+): boolean {
+  return (
+    (run.status === "running" || run.status === "leased") &&
+    Boolean(run.leaseExpiresAt && run.leaseExpiresAt <= now)
+  );
 }
 
 /**
@@ -69,25 +79,71 @@ export function privateChatClaimGate(
 }
 
 /**
- * Waiting-input blocker for first-turn chat-waiting runs (bot_message, inChat routine, app
- * follow-up) in a private bot chat: keeps them queued while an open question/approval waits on
- * the same user instead of launching a parallel turn.
+ * Composes the upstream chat-busy predicate with a bounded `waitMs` wait behind an open
+ * `waiting_input` card in a private bot chat. Stops blocking once either this queued run has
+ * waited `waitMs` OR the open `waiting_input` card has been unanswered for `waitMs` (so
+ * unanswered questions — including days-old cards already present on deploy — never stall
+ * `bot_message`, `inChat` routines, or follow-ups, and work across restarts with no migration).
  */
-export function privateChatWaitingInputClause(run: {
-  id: string;
-  botId: string;
-  userId?: string;
-}): Prisma.RunWhereInput {
-  return {
+export function withPrivateChatWaitingInput(
+  run: { id: string; botId: string; createdAt?: Date | null; userId?: string },
+  now: Date,
+  upstreamBusy: Prisma.RunWhereInput,
+  waitMs: number,
+): Prisma.RunWhereInput {
+  if (run.createdAt && now.getTime() - run.createdAt.getTime() >= waitMs) return upstreamBusy;
+  const waitingInput: Prisma.RunWhereInput = {
     id: { not: run.id },
-    ...privateWaitingInputBlocker(run.botId, run.userId),
+    ...privateWaitingInputBlocker(run.botId, run.userId, {
+      since: new Date(now.getTime() - waitMs),
+    }),
   };
+  return { OR: [upstreamBusy, waitingInput] };
 }
 
 /**
- * Holds a resumed or conversational run that lost claimRun because another in-chat run is
- * currently executing in the same private bot chat. Sets a backup wakeAt and double-checks so a
- * concurrent release never strands it.
+ * Earliest wake time for a chat-waiting run held behind a fresh `waiting_input` card: wakes right
+ * when the card's `waitMs` window expires if no active queue-holding run is also busy.
+ */
+export async function privateChatWaitDeadline(
+  prisma: PrismaClient,
+  run: { id: string; botId: string; threadId: string; userId?: string },
+  now: Date,
+  waitEnds: Date,
+  waitMs: number,
+): Promise<Date> {
+  if (now >= waitEnds) return new Date(now.getTime() + waitMs);
+  const queueBusy = await prisma.run.findFirst({
+    where: {
+      id: { not: run.id },
+      threadId: run.threadId,
+      botId: run.botId,
+      ...HOLDS_CHAT,
+      status: { in: [...QUEUE_HOLDING_RUN_STATUSES] },
+    },
+    select: { id: true },
+  });
+  if (queueBusy) return waitEnds;
+  const newestWait = await prisma.run.findFirst({
+    where: {
+      id: { not: run.id },
+      threadId: run.threadId,
+      ...privateWaitingInputBlocker(run.botId, run.userId, {
+        since: new Date(now.getTime() - waitMs),
+      }),
+    },
+    orderBy: { updatedAt: "desc" },
+    select: { updatedAt: true },
+  });
+  if (!newestWait) return waitEnds;
+  const waitExpiresAt = new Date(newestWait.updatedAt.getTime() + waitMs);
+  return waitExpiresAt < waitEnds ? waitExpiresAt : waitEnds;
+}
+
+/**
+ * Holds a resumed, conversational, or crash-recovered (expired-lease) run that lost claimRun
+ * because another in-chat run is currently executing in the same private bot chat. Sets a backup
+ * wake and double-checks so a concurrent release never strands it.
  */
 export async function holdPrivateChatRun(
   deps: ExecutorDeps,
@@ -99,18 +155,20 @@ export async function holdPrivateChatRun(
     status: string;
     checkpoint?: string | null;
     wakeAt: Date | null;
+    leaseExpiresAt?: Date | null;
     routine?: { inChat: boolean } | null;
   },
 ): Promise<void> {
-  if (run.status !== "queued" || !participatesInSingleTurnChat(run) || run.checkpoint === "quota")
-    return;
   const now = new Date();
-  if (run.wakeAt && run.wakeAt > now) return;
+  const recoverable = run.status === "queued" || isExpiredLeaseRun(run, now);
+  if (!recoverable || !participatesInSingleTurnChat(run) || run.checkpoint === "quota") return;
+  if (run.status === "queued" && run.wakeAt && run.wakeAt > now) return;
   const current = await deps.prisma.run.findUnique({
     where: { id: run.id },
     select: {
       status: true,
       checkpoint: true,
+      leaseExpiresAt: true,
       routine: { select: { inChat: true } },
       thread: {
         select: {
@@ -125,7 +183,8 @@ export async function holdPrivateChatRun(
   });
   const thread = current?.thread;
   if (
-    current?.status !== "queued" ||
+    !current ||
+    !(current.status === "queued" || isExpiredLeaseRun(current, now)) ||
     current.checkpoint === "quota" ||
     (current.routine && !current.routine.inChat) ||
     !thread
@@ -144,41 +203,54 @@ export async function holdPrivateChatRun(
     })) !== null;
   if (!(await chatBusy())) return;
   await wakeRun(deps.jobs, run.id, { at: new Date(now.getTime() + PRIVATE_CHAT_WAIT_MS) });
-  // A run that ended before wakeAt was saved found nothing to wake.
+  // A run that ended before the backup wake was saved found nothing to wake.
   if (!(await chatBusy())) await wakeRun(deps.jobs, run.id);
 }
 
 /**
- * Finds queued runs held for a private bot chat (resumed waiting_input runs, follow_ups, user
- * turns, helper_results) while excluding quota waits and setup-failure backoffs.
+ * Finds runs held for a private bot chat: queued runs waiting on the active turn (resumed
+ * waiting_input runs, follow_ups, user turns, helper_results) and crash-recovered expired-lease
+ * runs waiting for the live peer to finish, while excluding quota waits and setup-failure backoffs.
  */
 export async function findHeldPrivateChatRunIds(
   prisma: PrismaClient,
   run: { id: string; botId: string; threadId: string },
 ): Promise<string[]> {
+  const now = new Date();
   const candidates = await prisma.run.findMany({
     where: {
       id: { not: run.id },
       threadId: run.threadId,
       botId: run.botId,
-      status: "queued",
       trigger: { not: BACKGROUND_HELPER_TRIGGER },
       ...HOLDS_CHAT,
       thread: privateBotThreadFor(run.botId),
-      wakeAt: { gt: new Date() },
-      error: null,
-      retryOfRunId: null,
-      OR: [{ checkpoint: null }, { checkpoint: { not: "quota" } }],
+      OR: [
+        {
+          status: "queued",
+          wakeAt: { gt: now },
+          error: null,
+          retryOfRunId: null,
+          OR: [{ checkpoint: null }, { checkpoint: { not: "quota" } }],
+        },
+        {
+          status: { in: ["leased", "running"] },
+          leaseExpiresAt: { lte: now },
+        },
+      ],
     },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: {
       id: true,
+      status: true,
       attempts: { orderBy: { fence: "desc" }, take: 1, select: { status: true } },
     },
   });
   return candidates
     .filter(
-      (candidate) => candidate.id !== run.id && candidate.attempts?.[0]?.status !== "setup_failed",
+      (candidate) =>
+        candidate.id !== run.id &&
+        (candidate.status !== "queued" || candidate.attempts?.[0]?.status !== "setup_failed"),
     )
     .map((candidate) => candidate.id);
 }

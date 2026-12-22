@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Actor, MessageBlock } from "@rakazo/contracts";
+import { callClientNonce } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
@@ -9,6 +10,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
+  sendUserMessage,
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendThreadMessage } from "./thread-dispatch.js";
@@ -222,7 +224,7 @@ describe.skipIf(!enabled)("single-turn private chat user sends (PostgreSQL)", ()
     expect(await system.run.count({ where: { threadId } })).toBe(1);
   });
 
-  it("never implicitly approves a pending tool approval on typed text and serializes the resumed approval against the new user run", async () => {
+  it("never implicitly approves a pending tool approval on typed text and holds fresh pending steering", async () => {
     const effectId = randomUUID();
     const open = await waitingAsk({
       kind: "ask",
@@ -269,7 +271,7 @@ describe.skipIf(!enabled)("single-turn private chat user sends (PostgreSQL)", ()
       blocks: [expect.objectContaining({ kind: "ask", status: "pending" })],
     });
 
-    // Pending steering from the same user also waits behind the pending approval card
+    // Pending steering from the same user waits behind a fresh pending approval card
     // instead of spawning a parallel follow_up run.
     await system.run.update({ where: { id: result.runId! }, data: { status: "completed" } });
     const pendingMsg = await createThreadMessage(system, {
@@ -286,5 +288,163 @@ describe.skipIf(!enabled)("single-turn private chat user sends (PostgreSQL)", ()
         createPendingSteeringRun(tx, { spaceId: actor.spaceId, threadId, botId }),
       ),
     ).toBeNull();
+  });
+
+  it("answers or retires an open private-chat question via sendUserMessage (direct line and voice), blocks other users, and never approves confirmations", async () => {
+    // 1. Direct line (messaging trigger) from the same person answers the open question.
+    const openDirect = await waitingAsk(question, "bot_message");
+    const directResult = await sendUserMessage(system, {
+      spaceId: actor.spaceId,
+      threadId,
+      botId,
+      userId: actor.userId,
+      authorUserId: actor.userId,
+      blocks: [{ kind: "text", text: "Sì, procedi" }],
+      prompt: "Sì, procedi",
+      trigger: "messaging",
+      clientNonce: `direct-${randomUUID()}`,
+    });
+    expect(directResult.runId).toBe(openDirect.run.id);
+    expect(directResult.taskId).toBe(openDirect.task.id);
+    expect(await system.run.findUniqueOrThrow({ where: { id: openDirect.run.id } })).toMatchObject({
+      status: "queued",
+    });
+    expect(
+      await system.message.findUniqueOrThrow({ where: { id: openDirect.message.id } }),
+    ).toMatchObject({
+      blocks: [expect.objectContaining({ kind: "ask", status: "answered" })],
+    });
+    expect(await system.run.count({ where: { threadId } })).toBe(1);
+    await system.run.update({ where: { id: openDirect.run.id }, data: { status: "completed" } });
+
+    // 2. Live voice (user trigger + live call nonce) from the same person answers the open
+    // question, returns taskId+runId so live-voice-bridge wakes it, and creates no duplicate message.
+    const openVoice = await waitingAsk(question, "bot_message");
+    const messagesBeforeVoice = await system.message.count({ where: { threadId } });
+    const voiceResult = await sendUserMessage(system, {
+      spaceId: actor.spaceId,
+      threadId,
+      botId,
+      userId: actor.userId,
+      authorUserId: actor.userId,
+      blocks: [{ kind: "text", text: "Sì" }],
+      prompt: "Sì",
+      trigger: "user",
+      clientNonce: callClientNonce("call-voice-1", { live: true }),
+    });
+    expect(voiceResult.runId).toBe(openVoice.run.id);
+    expect(voiceResult.taskId).toBe(openVoice.task.id);
+    expect(await system.message.count({ where: { threadId } })).toBe(messagesBeforeVoice + 1);
+    await system.run.update({ where: { id: openVoice.run.id }, data: { status: "completed" } });
+
+    // 3. When conversation moved past the open question, direct line retires the old card and
+    // cancels the stale waiting_input run instead of leaving two open runs.
+    const stale = await waitingAsk(question, "bot_message");
+    await createThreadMessage(system, {
+      threadId,
+      botId,
+      role: "bot",
+      blocks: [{ kind: "text", text: "Altro messaggio successivo" }],
+    });
+    const afterStale = await sendUserMessage(system, {
+      spaceId: actor.spaceId,
+      threadId,
+      botId,
+      userId: actor.userId,
+      authorUserId: actor.userId,
+      blocks: [{ kind: "text", text: "Nuova richiesta da WhatsApp" }],
+      prompt: "Nuova richiesta da WhatsApp",
+      trigger: "messaging",
+      clientNonce: `stale-${randomUUID()}`,
+    });
+    expect(afterStale.runId).not.toBe(stale.run.id);
+    expect(await system.run.findUniqueOrThrow({ where: { id: stale.run.id } })).toMatchObject({
+      status: "cancelled",
+    });
+    expect(
+      await system.message.findUniqueOrThrow({ where: { id: stale.message.id } }),
+    ).toMatchObject({
+      blocks: [expect.objectContaining({ kind: "ask", status: "answered" })],
+    });
+    await system.run.update({ where: { id: afterStale.runId! }, data: { status: "completed" } });
+
+    // 4. Another person MUST NOT answer or retire the owner's open question.
+    const otherUser = await system.user.create({
+      data: { id: randomUUID(), email: `other-${randomUUID()}@rakazo.test`, name: "Other" },
+    });
+    const ownersQuestion = await waitingAsk(question, "bot_message");
+    const otherResult = await sendUserMessage(system, {
+      spaceId: actor.spaceId,
+      threadId,
+      botId,
+      userId: otherUser.id,
+      authorUserId: otherUser.id,
+      blocks: [{ kind: "text", text: "Risposta di un'altra persona" }],
+      prompt: "Risposta di un'altra persona",
+      trigger: "messaging",
+      clientNonce: `other-${randomUUID()}`,
+    });
+    expect(otherResult.runId).not.toBe(ownersQuestion.run.id);
+    expect(
+      await system.run.findUniqueOrThrow({ where: { id: ownersQuestion.run.id } }),
+    ).toMatchObject({ status: "waiting_input" });
+    expect(
+      await system.message.findUniqueOrThrow({ where: { id: ownersQuestion.message.id } }),
+    ).toMatchObject({
+      blocks: [expect.objectContaining({ kind: "ask", status: "pending" })],
+    });
+    await system.run.update({ where: { id: otherResult.runId! }, data: { status: "completed" } });
+    await system.run.update({
+      where: { id: ownersQuestion.run.id },
+      data: { status: "completed" },
+    });
+
+    // 5. Direct line MUST NEVER approve or retire a pending tool approval or secret request.
+    const effectId = randomUUID();
+    const approval = await waitingAsk({
+      kind: "ask",
+      text: "Send email?",
+      approvalEffectId: effectId,
+      status: "pending",
+      actions: [
+        { id: "allow", label: "Allow once" },
+        { id: "deny", label: "Deny" },
+      ],
+    });
+    await system.externalEffect.create({
+      data: {
+        id: effectId,
+        spaceId: actor.spaceId,
+        runId: approval.run.id,
+        kind: "send_message",
+        status: "intended",
+        idempotencyKey: `approval:${effectId}`,
+        request: { to: "demo@example.test" },
+      },
+    });
+    const approvalReply = await sendUserMessage(system, {
+      spaceId: actor.spaceId,
+      threadId,
+      botId,
+      userId: actor.userId,
+      authorUserId: actor.userId,
+      blocks: [{ kind: "text", text: "allow" }],
+      prompt: "allow",
+      trigger: "messaging",
+      clientNonce: `approval-${randomUUID()}`,
+    });
+    expect(approvalReply.runId).not.toBe(approval.run.id);
+    expect(await system.run.findUniqueOrThrow({ where: { id: approval.run.id } })).toMatchObject({
+      status: "waiting_input",
+    });
+    expect(
+      await system.externalEffect.findUniqueOrThrow({ where: { id: effectId } }),
+    ).toMatchObject({ status: "intended" });
+    expect(
+      await system.message.findUniqueOrThrow({ where: { id: approval.message.id } }),
+    ).toMatchObject({
+      blocks: [expect.objectContaining({ kind: "ask", status: "pending" })],
+    });
+    await system.user.delete({ where: { id: otherUser.id } });
   });
 });

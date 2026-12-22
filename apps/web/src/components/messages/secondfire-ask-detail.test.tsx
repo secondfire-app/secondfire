@@ -118,9 +118,72 @@ it("collapses very long question details on a clean line boundary with an explic
   await act(async () => toggle!.click());
 
   expect(container.querySelector('[data-testid="ask-detail"]')!.textContent).toContain("Line 30:");
-  const collapse = buttonByText("Compact");
+  const collapse = buttonByText("Show less");
   expect(collapse).toBeDefined();
   expect(collapse?.getAttribute("aria-expanded")).toBe("true");
+});
+
+it("uses SecondfireAskDetail with Show all / Show less for settled approvals and collapsible site details", async () => {
+  const longBody = Array.from(
+    { length: 30 },
+    (_, i) => `Payload line ${i + 1}: request field value`,
+  ).join("\n");
+
+  // 1. Settled approval card (opened collapsible) must collapse cleanly with Show all / Show less.
+  await renderCard({
+    kind: "ask",
+    approvalEffectId: "eff-settled",
+    text: "Send message?",
+    detail: longBody,
+    detailFormat: "text",
+    status: "answered",
+    answer: "allow",
+    actions: [
+      { id: "allow", label: "Allow once" },
+      { id: "deny", label: "Deny" },
+    ],
+  });
+  const settledTrigger = container.querySelector('[data-testid="settled-approval"] button')!;
+  await act(async () => (settledTrigger as HTMLButtonElement).click());
+  expect(container.querySelector('[data-testid="ask-detail"]')!.textContent).not.toContain(
+    "Payload line 30:",
+  );
+  const settledToggle = buttonByText("Show all");
+  expect(settledToggle).toBeDefined();
+  await act(async () => settledToggle!.click());
+  expect(container.querySelector('[data-testid="ask-detail"]')!.textContent).toContain(
+    "Payload line 30:",
+  );
+  expect(buttonByText("Show less")).toBeDefined();
+
+  // 2. Site request collapsible detail must use Show all / Show less without duplicate test ids.
+  await renderCard({
+    kind: "ask",
+    approvalEffectId: "eff-site",
+    site: "api.example.test",
+    text: "POST to api.example.test?",
+    detail: `POST https://api.example.test/items\n${longBody}`,
+    status: "pending",
+    actions: [
+      { id: "allow", label: "Allow once" },
+      { id: "deny", label: "Deny" },
+    ],
+  });
+  expect(container.querySelectorAll('[data-testid="ask-detail"]')).toHaveLength(1);
+  const detailsTrigger = buttonByText("Details");
+  expect(detailsTrigger).toBeDefined();
+  await act(async () => detailsTrigger!.click());
+  expect(container.querySelectorAll('[data-testid="ask-detail"]')).toHaveLength(1);
+  expect(container.querySelector('[data-testid="ask-detail"]')!.textContent).not.toContain(
+    "Payload line 30:",
+  );
+  const siteToggle = buttonByText("Show all");
+  expect(siteToggle).toBeDefined();
+  await act(async () => siteToggle!.click());
+  expect(container.querySelector('[data-testid="ask-detail"]')!.textContent).toContain(
+    "Payload line 30:",
+  );
+  expect(buttonByText("Show less")).toBeDefined();
 });
 
 it("never collapses a computer proposal detail or splits a Markdown fenced code block", async () => {

@@ -67,6 +67,7 @@ import {
   VOICE_CALL_RESULT_INSTRUCTION,
   voiceCallInstruction,
 } from "./run-instructions.prompt.js";
+import { loadOpenWaitingQuestionsNote } from "./secondfire-open-question-context.js"; // SECONDFIRE: single-turn-chat
 import { loadSharedSpaceNote } from "./shared-space-note.js";
 
 export async function createRunContext(
@@ -456,7 +457,14 @@ export async function buildTurnPrompt(
           }),
         )
       : undefined;
-  const [replyContextRow, userTimeZone, routine, sharedSpaceNote, subagents] = await Promise.all([
+  const [
+    replyContextRow,
+    userTimeZone,
+    routine,
+    sharedSpaceNote,
+    subagents,
+    openWaitingQuestionsNote, // SECONDFIRE: single-turn-chat
+  ] = await Promise.all([
     loadReplyContext(deps.prisma, thread.id, run.sourceMessageId),
     deps.prisma.user
       .findUnique({
@@ -501,6 +509,11 @@ export async function buildTurnPrompt(
           runningHelpers(deps.prisma, { threadId: thread.id, botId: run.botId }),
         )
       : Promise.resolve(undefined),
+    // SECONDFIRE: single-turn-chat
+    bestEffort(
+      "load open waiting questions",
+      loadOpenWaitingQuestionsNote(deps.prisma, run, thread, runSecrets),
+    ),
   ]);
   const runningSubagents = runningHelpersPrompt(subagents ?? []);
   const replyContext = replyContextRow?.note;
@@ -543,6 +556,7 @@ export async function buildTurnPrompt(
       ? VOICE_CALL_RESULT_INSTRUCTION
       : undefined,
     runningSubagents,
+    openWaitingQuestionsNote, // SECONDFIRE: single-turn-chat
     // Per-turn, not in the system prompt: the timestamp changes every call and would break the cacheable prefix.
     // Tagged so it is never read as part of what the user asked for, such as text to save.
     `<current_time>\n${[

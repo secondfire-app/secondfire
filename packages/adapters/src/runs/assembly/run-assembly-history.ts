@@ -218,6 +218,7 @@ export async function readThreadHistory(hold: RunHold, parts: { records: RunReco
             : undefined;
         return {
           ...(turn && { turn }),
+          ...(m.runId ? { runId: m.runId } : {}), // SECONDFIRE: single-turn-chat
           id: m.id,
           createdAt: m.createdAt?.toISOString(),
           seq: m.seq,

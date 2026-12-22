@@ -12,6 +12,7 @@ import {
   runAsSystem,
 } from "@rakazo/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { loadOpenWaitingQuestionsNote } from "../assembly/secondfire-open-question-context.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { CHAT_WAIT_MS, holdRunForChat, startRunsWaitingOnChat } from "./chat-wait.js";
 import { claimRun } from "./run-lifecycle.js";
@@ -263,7 +264,7 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
     expect(await claimRun(deps, peerMsg, "worker-2")).toBeUndefined();
     await holdRunForChat(deps, peerMsg);
     expect(jobs).toHaveLength(1);
-    expect(jobs[0]?.availableAt?.getTime()).toBe(peerMsg.createdAt.getTime() + CHAT_WAIT_MS);
+    expect(jobs[0]?.availableAt?.getTime()).toBe(runA.updatedAt.getTime() + CHAT_WAIT_MS);
     await system.run.update({ where: { id: peerMsg.id }, data: { wakeAt: jobs[0]!.availableAt } });
 
     // Once run A finishes, startRunsWaitingOnChat wakes the queued bot_message so it is never lost.
@@ -363,7 +364,7 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
     expect(await claimRun(deps, resumedA, "worker-2")).toBeDefined();
   });
 
-  it("recovers cleanly after server crash when two legacy runs have expired leases (no deadlock)", async () => {
+  it("recovers cleanly after server crash when two legacy runs have expired leases and wakes the losing run", async () => {
     const expired = new Date(Date.now() - 60_000);
     const runA = await createRun({
       trigger: "bot_message",
@@ -386,15 +387,57 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
       claimRun(deps, runA, "recovered-1"),
       claimRun(deps, runB, "recovered-2"),
     ]);
+    const winner = claimA ? runA : claimB ? runB : null;
     expect([Boolean(claimA), Boolean(claimB)].filter(Boolean)).toHaveLength(1);
+    const loser = winner!.id === runA.id ? runB : runA;
+
+    // The losing crashed run receives a backup wake instead of waiting for the periodic reconciler.
+    await holdRunForChat(deps, loser);
+    expect(jobs.map((job) => job.payload)).toContainEqual(
+      expect.objectContaining({ runId: loser.id }),
+    );
+
+    // And wakes immediately when the recovered winner finishes.
+    jobs = [];
+    await system.run.update({
+      where: { id: winner!.id },
+      data: {
+        status: "completed",
+        completedAt: new Date(),
+        leaseOwner: null,
+        leaseExpiresAt: null,
+      },
+    });
+    await startRunsWaitingOnChat(deps, winner!);
+    expect(jobs.map((job) => job.payload)).toContainEqual(
+      expect.objectContaining({ runId: loser.id }),
+    );
+    expect(await claimRun(deps, loser, "recovered-3")).toBeDefined();
   });
 
-  it("holds an inChat routine behind waiting_input, but wakes it on wait expiry and keeps inChat=false parallel", async () => {
+  it("bounds waiting behind a real unanswered waiting_input question to CHAT_WAIT_MS without infinite wakeups", async () => {
     const waiting = await createRun({
       trigger: "user",
       status: "waiting_input",
-      startedAt: new Date(Date.now() - 60_000),
-      updatedAt: new Date(Date.now() - 72 * 3_600_000),
+      startedAt: new Date(Date.now() - 10_000),
+      updatedAt: new Date(Date.now() - 10_000),
+    });
+    await createThreadMessage(system, {
+      threadId: identity.threadId,
+      botId: identity.botId,
+      runId: waiting.id,
+      role: "bot",
+      blocks: [
+        {
+          kind: "ask",
+          text: "Confermi la registrazione della fattura 123?",
+          status: "pending",
+          actions: [
+            { id: "choice-1", label: "Sì" },
+            { id: "choice-2", label: "No" },
+          ],
+        },
+      ],
     });
     const inChatRoutine = await system.routine.create({
       data: { ...identity, name: "InChat", prompt: "Check", crons: [], inChat: true },
@@ -407,28 +450,111 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
       status: "queued",
       routineId: inChatRoutine.id,
     });
+    const queuedPeer = await createRun({
+      trigger: "bot_message",
+      status: "queued",
+      prompt: "Aggiornamento dall'altro bot",
+    });
     const queuedSide = await createRun({
       trigger: "routine",
       status: "queued",
       routineId: sideRoutine.id,
     });
 
+    // While the open question is fresh (< CHAT_WAIT_MS), in-chat routine and bot_message wait;
+    // inChat=false runs immediately.
     expect(await claimRun(deps, queuedInChat, "worker-2")).toBeUndefined();
-    expect(await claimRun(deps, queuedSide, "worker-3")).toBeDefined();
+    expect(await claimRun(deps, queuedPeer, "worker-3")).toBeUndefined();
+    expect(await claimRun(deps, queuedSide, "worker-4")).toBeDefined();
 
     await holdRunForChat(deps, queuedInChat);
     expect(jobs).toHaveLength(1);
-    await system.run.update({
+    expect(jobs[0]?.availableAt?.getTime()).toBeLessThanOrEqual(
+      queuedInChat.createdAt.getTime() + CHAT_WAIT_MS,
+    );
+
+    // Simulate CHAT_WAIT_MS elapsing (including across a server restart) while the question
+    // stays unanswered in waiting_input: queued runs now claim and execute one at a time.
+    const pastLimit = new Date(Date.now() - CHAT_WAIT_MS - 5_000);
+    await system.run.update({ where: { id: waiting.id }, data: { updatedAt: pastLimit } });
+    await system.run.update({ where: { id: queuedInChat.id }, data: { createdAt: pastLimit } });
+    await system.run.update({ where: { id: queuedPeer.id }, data: { createdAt: pastLimit } });
+
+    const refreshedRoutine = await system.run.findUniqueOrThrow({
       where: { id: queuedInChat.id },
-      data: { wakeAt: jobs[0]!.availableAt },
+      include: { routine: { select: { name: true, inChat: true } } },
+    });
+    const refreshedPeer = await system.run.findUniqueOrThrow({
+      where: { id: queuedPeer.id },
+      include: { routine: { select: { name: true, inChat: true } } },
+    });
+    // Still strictly serialized against each other (never work at the same instant).
+    const [routineClaim, peerClaim] = await Promise.all([
+      claimRun(deps, refreshedRoutine, "worker-after-1"),
+      claimRun(deps, refreshedPeer, "worker-after-2"),
+    ]);
+    expect([Boolean(routineClaim), Boolean(peerClaim)].filter(Boolean)).toHaveLength(1);
+
+    // Finish the winner and confirm the second claims cleanly too, while waiting_input stays open.
+    const first = routineClaim ? refreshedRoutine : refreshedPeer;
+    const second = routineClaim ? refreshedPeer : refreshedRoutine;
+    await system.run.update({
+      where: { id: first.id },
+      data: {
+        status: "completed",
+        completedAt: new Date(),
+        leaseOwner: null,
+        leaseExpiresAt: null,
+      },
+    });
+    expect(await claimRun(deps, second, "worker-after-3")).toBeDefined();
+    expect(await system.run.findUniqueOrThrow({ where: { id: waiting.id } })).toMatchObject({
+      status: "waiting_input",
     });
 
-    // When a waiting run expires (e.g. takeover/secret wait), waiting runs wake without getting stuck.
-    jobs = [];
-    await system.run.update({
-      where: { id: waiting.id },
-      data: { status: "waiting_takeover", updatedAt: new Date(Date.now() - 72 * 3_600_000) },
+    // The turn that starts after CHAT_WAIT_MS is told about the still-open question and instructed
+    // not to repeat that question or duplicate the related operation.
+    const privateThread = await system.thread.findUniqueOrThrow({
+      where: { id: identity.threadId },
     });
+    const note = await loadOpenWaitingQuestionsNote(system, refreshedPeer, privateThread, []);
+    expect(note).toContain("<open_waiting_questions>");
+    expect(note).toContain("Confermi la registrazione della fattura 123?");
+    expect(note).toContain("Do not ask the same question again");
+  });
+
+  it("does not block queued bot_message or inChat routines behind days-old open questions or approvals already present on deploy", async () => {
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 3_600_000);
+    const oldQuestion = await createRun({
+      trigger: "user",
+      status: "waiting_input",
+      startedAt: threeDaysAgo,
+      createdAt: threeDaysAgo,
+      updatedAt: threeDaysAgo,
+    });
+    await createThreadMessage(system, {
+      threadId: identity.threadId,
+      botId: identity.botId,
+      runId: oldQuestion.id,
+      role: "bot",
+      blocks: [{ kind: "ask", text: "Domanda di 3 giorni fa", status: "pending" }],
+    });
+    const inChatRoutine = await system.routine.create({
+      data: { ...identity, name: "MorningDigest", prompt: "Report", crons: [], inChat: true },
+    });
+    const peerMsg = await createRun({
+      trigger: "bot_message",
+      status: "queued",
+      prompt: "Messaggio di oggi",
+    });
+    const digest = await createRun({
+      trigger: "routine",
+      status: "queued",
+      routineId: inChatRoutine.id,
+    });
+
+    // Even before CHAT_WAIT_MS has passed for the new runs, a days-old unanswered question must
+    // not block them (and reconcileStuckWork is not required to unblock them).
     await reconcileStuckWork({
       prisma: system,
       jobs: deps.jobs,
@@ -436,9 +562,83 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
       now: new Date(),
       batchSize: 50,
     });
-    expect(jobs.map((job) => job.payload)).toContainEqual(
-      expect.objectContaining({ runId: queuedInChat.id }),
-    );
+    const claimedPeer = await claimRun(deps, peerMsg, "worker-old-1");
+    expect(claimedPeer).toBeDefined();
+    await system.run.update({
+      where: { id: peerMsg.id },
+      data: {
+        status: "completed",
+        completedAt: new Date(),
+        leaseOwner: null,
+        leaseExpiresAt: null,
+      },
+    });
+    expect(await claimRun(deps, digest, "worker-old-2")).toBeDefined();
+  });
+
+  it("serializes a resumed approval run against a concurrent user run in the same private chat", async () => {
+    const effectId = randomUUID();
+    const approvalRun = await createRun({
+      trigger: "bot_message",
+      status: "waiting_input",
+      startedAt: new Date(Date.now() - 5_000),
+    });
+    await system.attempt.create({
+      data: { runId: approvalRun.id, fence: 1, status: "waiting_input", finishedAt: new Date() },
+    });
+    const approvalMsg = await createThreadMessage(system, {
+      threadId: identity.threadId,
+      botId: identity.botId,
+      runId: approvalRun.id,
+      role: "bot",
+      blocks: [
+        {
+          kind: "ask",
+          text: "Send email?",
+          approvalEffectId: effectId,
+          status: "pending",
+          actions: [
+            { id: "allow", label: "Allow once" },
+            { id: "deny", label: "Deny" },
+          ],
+        },
+      ],
+    });
+    await system.externalEffect.create({
+      data: {
+        id: effectId,
+        spaceId: identity.spaceId,
+        runId: approvalRun.id,
+        kind: "send_message",
+        status: "intended",
+        idempotencyKey: `approval:${effectId}`,
+        request: { to: "demo@example.test" },
+      },
+    });
+    // User typed a message while the approval was pending -> a new user run is queued.
+    const userRun = await createRun({ trigger: "user", status: "queued" });
+    // User clicks Allow on the approval card -> approvalRun is now queued too.
+    expect(
+      await answerRunInput(system, {
+        spaceId: identity.spaceId,
+        threadId: identity.threadId,
+        runId: approvalRun.id,
+        messageId: approvalMsg.id,
+        answeredByUserId: identity.userId,
+        answer: "allow",
+      }),
+    ).toBe(true);
+    const refreshedApproval = await system.run.findUniqueOrThrow({
+      where: { id: approvalRun.id },
+      include: { routine: { select: { name: true, inChat: true } } },
+    });
+
+    // True concurrent claims: ONLY ONE of the two runs may execute at a time.
+    const [claimApproval, claimUser] = await Promise.all([
+      claimRun(deps, refreshedApproval, "worker-approval"),
+      claimRun(deps, userRun, "worker-user"),
+    ]);
+    expect([Boolean(claimApproval), Boolean(claimUser)].filter(Boolean)).toHaveLength(1);
   });
 
   it("keeps background helpers parallel while serializing helper_result in the private chat", async () => {

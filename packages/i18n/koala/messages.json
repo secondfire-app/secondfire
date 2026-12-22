@@ -865,6 +865,10 @@
       "message": "Message ID",
       "context": "Gmail send confirmation",
       "translation": "Message ID"
+    },
+    "6lGV3K": {
+      "message": "Show less",
+      "translation": "Show less"
     }
   },
   "es": {
@@ -3179,6 +3183,10 @@
       "message": "Message ID",
       "context": "Gmail send confirmation",
       "translation": "ID messaggio"
+    },
+    "6lGV3K": {
+      "message": "Show less",
+      "translation": "Mostra meno"
     }
   },
   "ja": {
