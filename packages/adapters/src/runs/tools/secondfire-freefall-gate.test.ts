@@ -1024,7 +1024,7 @@ describe("Managed Freefall browser sessions", () => {
   }
 
   it.each(["bot-1", "bot-2"])(
-    "keeps a reserved team computer off limits to %s before the first read",
+    "keeps changes on a reserved team computer off limits to %s, and lets only its bot read",
     async (botId) => {
       process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([target]);
       const h = createHarness({
@@ -1062,10 +1062,15 @@ describe("Managed Freefall browser sessions", () => {
         ],
         ["read_file", { path: "demo.txt" }],
       ] as const;
+      // The assigned bot reads, with Pilot on or off; its pixels stay closed, as on its own computer.
+      const assigned = botId === target.botId;
       for (const [tool, args] of attempts) {
-        expect(await applyTool(ctx, tool, args, tool)).toEqual({
-          error: expect.stringContaining("Private per bot"),
-        });
+        const result = await applyTool(ctx, tool, args, tool);
+        if (assigned && (tool === "browser_snapshot" || tool === "read_file"))
+          expect(result).not.toHaveProperty("error");
+        else if (assigned && tool === "computer_observe")
+          expect(result).toEqual({ error: expect.any(String) });
+        else expect(result).toEqual({ error: expect.stringContaining("Private per bot") });
       }
       const status = await readFreefallStatus(
         h.prisma as never,
@@ -1079,8 +1084,10 @@ describe("Managed Freefall browser sessions", () => {
         ctx.run,
       );
       expect(status.freefallUnavailable).toBe("private_required");
-      expect(ctx.computer.get).not.toHaveBeenCalled();
-      for (const mock of Object.values(h.mocks)) expect(mock).not.toHaveBeenCalled();
+      if (!assigned) {
+        expect(ctx.computer.get).not.toHaveBeenCalled();
+        for (const mock of Object.values(h.mocks)) expect(mock).not.toHaveBeenCalled();
+      }
       expect(h.pausedMessages).toHaveLength(0);
       expect(h.effects.size).toBe(0);
     },
@@ -2615,28 +2622,56 @@ describe("Freefall real-bot computer action proposals", () => {
     createdAt: "2026-01-01T00:00:00Z",
   } as const;
 
-  it("lets a listed bot read the team computer but not change it, and leaves other bots as they were", async () => {
-    const h = createHarness({ freefall: true, approvalMode: "never", dedicated: false });
-    const listed = h.makeCtx();
-    for (const [tool, args] of [
-      ["shell", { command: "echo hi" }],
-      ["browser_navigate", { url: "https://example.com" }],
-      ["write_file", { path: "notes.txt", content: "ciao" }],
-    ] as const)
-      expect(await applyTool(listed, tool, args, tool)).toEqual({
-        error: expect.stringContaining("Private per bot"),
+  it.each([
+    ["SECONDFIRE_FREEFALL_BOTS", []],
+    ["SECONDFIRE_FREEFALL_BOTS", ["bot-1"]],
+    ["SECONDFIRE_FREEFALL_TARGETS", []],
+    ["SECONDFIRE_FREEFALL_TARGETS", ["bot-1"]],
+  ])(
+    "lets a bot from %s read the team computer (Pilot off for %j) but never change it, and leaves other bots as they were",
+    async (list, pilotOff) => {
+      const h = createHarness({
+        freefall: true,
+        approvalMode: "never",
+        dedicated: false,
+        pilotOff,
       });
-    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
-    expect(h.mocks.browserNavigate).not.toHaveBeenCalled();
-    expect(h.mocks.sandboxWriteFile).not.toHaveBeenCalled();
-    expect(h.pausedMessages).toHaveLength(0);
-    await applyTool(listed, "read_file", { path: "notes.txt" }, "read");
-    expect(h.mocks.sandboxReadFile).toHaveBeenCalledOnce();
-    process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([{ spaceId: "space-1", botId: "bot-1" }]);
-    await applyTool(h.makeCtx([], { botId: "bot-2" }), "shell", { command: "echo normal" }, "peer");
-    expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
-    expect(h.pausedMessages).toHaveLength(0);
-  });
+      const bot1 = { spaceId: "space-1", botId: "bot-1" };
+      if (list === "SECONDFIRE_FREEFALL_TARGETS") {
+        process.env.SECONDFIRE_FREEFALL_BOTS = "[]";
+        process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
+          { ...bot1, userId: "user-1", site: "https://example.com", company: "Officina Luna" },
+        ]);
+      } else process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([bot1]);
+      const listed = h.makeCtx();
+      for (const [tool, args] of [
+        ["shell", { command: "echo hi" }],
+        ["browser_navigate", { url: "https://example.com" }],
+        ["write_file", { path: "notes.txt", content: "ciao" }],
+      ] as const)
+        expect(await applyTool(listed, tool, args, tool)).toEqual({
+          error: expect.stringContaining("Private per bot"),
+        });
+      expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+      expect(h.mocks.browserNavigate).not.toHaveBeenCalled();
+      expect(h.mocks.sandboxWriteFile).not.toHaveBeenCalled();
+      expect(h.pausedMessages).toHaveLength(0);
+      expect(
+        await applyTool(listed, "read_file", { path: "notes.txt" }, "read"),
+      ).not.toHaveProperty("error");
+      expect(h.mocks.sandboxReadFile).toHaveBeenCalledOnce();
+      if (list === "SECONDFIRE_FREEFALL_BOTS") {
+        await applyTool(
+          h.makeCtx([], { botId: "bot-2" }),
+          "shell",
+          { command: "echo normal" },
+          "peer",
+        );
+        expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
+      }
+      expect(h.pausedMessages).toHaveLength(0);
+    },
+  );
 
   it("leaves unselected bots on normal approval policy even with the lab available", async () => {
     const h = createHarness({ freefall: true, approvalMode: "never", dedicated: false });

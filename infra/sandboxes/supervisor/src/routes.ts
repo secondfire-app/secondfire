@@ -61,7 +61,8 @@ import {
   runContainerCommand,
   writeContainerFile,
 } from "./exec.js";
-import { pilotBootGate, pilotRequestsEnded } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
+import { holdPilotRequest, pilotRequestsEnded } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
+import { pilotBootGate, pilotStartRefused } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import { assertComputerHomeWritable } from "./home-ownership.js";
 import {
   assertBotHomePath,
@@ -206,6 +207,8 @@ app.post("/computers", async (c) => {
       );
       const computerUser = runtimeInfo ? COMPUTER_USER : hostComputerUser(hostUid, hostGid);
       const existing = await findBotContainer(body.botId, body.spaceId);
+      const pilotStopped = await pilotStartRefused(c, existing); // SECONDFIRE: freefall-engine
+      if (pilotStopped) return pilotStopped; // SECONDFIRE: freefall-engine
       if (existing) {
         const info = await existing.inspect();
         const desired = await docker.getImage(COMPUTER_IMAGE).inspect();
@@ -495,6 +498,7 @@ app.post("/computers/:id/exec", async (c) => {
         closed = true;
         clearInterval(keepAlive);
       };
+      const pilotWork = holdPilotRequest(); // SECONDFIRE: freefall-engine
       // Returning a pending start promise would prevent pull() from running.
       void (async () => {
         try {
@@ -523,6 +527,7 @@ app.post("/computers/:id/exec", async (c) => {
         } finally {
           if (!closed) controller.close();
           stopKeepAlive();
+          pilotWork(); // SECONDFIRE: freefall-engine
         }
       })();
     },

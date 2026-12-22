@@ -1,0 +1,389 @@
+import { randomUUID } from "node:crypto";
+import type {
+  AdapterContext,
+  ComputerRef,
+  PageBrowserCommand,
+  SandboxProvider,
+} from "@rakazo/adapter-kit";
+import type { Actor } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  provisionMessagingIdentity,
+  runAsSystem,
+  THREAD_LOCK_TRANSACTION_OPTIONS,
+} from "@rakazo/db";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { USER_COMPUTER_ACT_TOOL } from "../../../computers/host/user-computer-tools.js";
+import { cancelThreadRuns, finishThreadStop, stopThreadRuns } from "../../lifecycle/thread-stop.js";
+import { pilotComputer } from "./pilot-stop.js";
+
+const url = process.env.DATABASE_URL;
+const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe : describe.skip;
+
+/** Whether the promise settled within a moment: a transaction waiting on a lock does not. */
+const settled = async (promise: Promise<unknown>) =>
+  Promise.race([
+    promise.then(
+      () => true,
+      () => true,
+    ),
+    new Promise((resolve) => setTimeout(() => resolve(false), 400)),
+  ]);
+
+describePostgres("Pilot Stop on PostgreSQL", () => {
+  let db: ReturnType<typeof createDb>;
+  let system: PrismaClient;
+  let identity: { userId: string; spaceId: string; botId: string; threadId: string };
+  let otherBot: string;
+  let computerId: string;
+  const address = `pilot-stop-${randomUUID()}@rakazo.test`;
+  let starts = 0;
+  /** The bot's Docker computer as the supervisor shows it: its current start, if it runs. */
+  const machine = { boot: undefined as string | undefined, answers: true };
+  const asked: Array<{ command: string; boot?: string; pilotBoot?: string }> = [];
+  const events = { notify: vi.fn(), publishSpaceChange: vi.fn() };
+
+  const pageBrowser = async (
+    _computer: ComputerRef,
+    command: PageBrowserCommand,
+    context: AdapterContext,
+  ) => {
+    const boot = "boot" in command ? String(command.boot) : undefined;
+    asked.push({ command: command.command, boot, pilotBoot: context.pilotBoot });
+    if (command.command === "freefall_boot")
+      return machine.boot ? { ok: true, boot: machine.boot } : { ok: false };
+    if (command.command !== "freefall_stop") throw new Error("Unexpected command");
+    if (!machine.answers) throw new Error("Docker is not answering");
+    if (machine.boot === boot) machine.boot = undefined;
+    return { ok: true, stopped: true };
+  };
+  const sandbox = { pageBrowser } as unknown as SandboxProvider;
+  const deps = () => ({ prisma: system, sandbox, events: events as unknown as ThreadEvents });
+  const actor = () => ({ spaceId: identity.spaceId, userId: identity.userId }) as Actor;
+  const context = (runId: string): AdapterContext => ({
+    operationId: "run",
+    traceId: "run",
+    spaceId: identity.spaceId,
+    userId: identity.userId,
+    botId: identity.botId,
+    runId,
+    signal: AbortSignal.timeout(60_000),
+  });
+  /** Starts the computer when it is off; a Pilot run's request on another start gets 409. */
+  const provision = (runContext: AdapterContext) => async () => {
+    asked.push({ command: "provision", pilotBoot: runContext.pilotBoot });
+    if (runContext.pilotBoot && runContext.pilotBoot !== machine.boot)
+      throw new Error(
+        'sandbox provision failed: 409 {"ok":false,"error":"pilot_computer_stopped"}',
+      );
+    starts += 1;
+    machine.boot ??= `start-${starts}`;
+    const ref = { id: "container-1", botId: identity.botId, kind: "docker", providerRef: "c" };
+    return ref as ComputerRef;
+  };
+  const chat = () =>
+    runAsSystem("pilot stop chat", async () => {
+      // A chat of its own each time: the bot has one main chat, and many helper chats.
+      const { spaceId, userId, botId } = identity;
+      const thread = await system.thread.create({
+        data: { spaceId, userId, helperBotId: botId, nextMessageSeq: 1 },
+      });
+      return thread.id;
+    });
+  const startRun = (threadId: string) =>
+    runAsSystem("pilot stop run", async () => {
+      const { spaceId, userId, botId } = identity;
+      const scope = { spaceId, userId, botId, threadId };
+      const task = await system.task.create({
+        data: { ...scope, status: "running", prompt: "Prova" },
+      });
+      const run = await system.run.create({
+        data: { ...scope, taskId: task.id, status: "running", trigger: "user" },
+      });
+      return run.id;
+    });
+  const begin = async (threadId: string) => {
+    const runId = await startRun(threadId);
+    const runContext = context(runId);
+    const run = { ...identity, id: runId, threadId };
+    await pilotComputer(deps(), run, computerId, runContext, provision(runContext));
+    return { runId, run, runContext };
+  };
+  const stop = (threadId: string, stopId?: string) =>
+    stopThreadRuns(
+      deps(),
+      actor(),
+      { kind: "bot", botId: identity.botId, threadId },
+      undefined,
+      stopId,
+    );
+  const recorded = async (runId: string) =>
+    (
+      await system.$queryRaw<Array<{ boot: string }>>`
+        SELECT boot FROM secondfire_pilot_runs WHERE run_id = ${runId}`
+    )[0]?.boot;
+  const stopsAsked = () =>
+    asked.filter((item) => item.command === "freefall_stop").map((item) => item.boot);
+
+  beforeAll(async () => {
+    db = createDb(url!);
+    system = asSystem(db.prisma);
+    const provisioned = await runAsSystem("pilot stop fixture", () =>
+      provisionMessagingIdentity(db.prisma, { provider: "email", address }),
+    );
+    const { userId, spaceId, botId, threadId } = provisioned;
+    identity = { userId, spaceId, botId, threadId };
+    computerId = randomUUID();
+    otherBot = randomUUID();
+    await runAsSystem("pilot stop computer", async () => {
+      await system.computer.create({
+        data: {
+          id: computerId,
+          spaceId,
+          userId,
+          kind: "docker",
+          scope: "dedicated",
+          scopeKey: `bot:${botId}`,
+          homeKey: botId,
+        },
+      });
+      await system.bot.update({ where: { id: botId }, data: { computerId } });
+      await system.bot.create({
+        data: { id: otherBot, spaceId, userId, name: "Altro", color: "#4F5BD5" },
+      });
+    });
+  });
+  beforeEach(() => {
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+    vi.stubEnv(
+      "SECONDFIRE_FREEFALL_BOTS",
+      JSON.stringify([{ spaceId: identity.spaceId, botId: identity.botId }]),
+    );
+    Object.assign(machine, { boot: undefined, answers: true });
+    asked.length = 0;
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+  afterAll(async () => {
+    if (identity) {
+      await system.messagingIdentity.deleteMany({ where: { address } });
+      await system.organization.deleteMany({ where: { id: identity.spaceId } });
+      await system.user.deleteMany({ where: { id: identity.userId } });
+    }
+    if (db) {
+      await db.prisma.$disconnect();
+      await db.pool.end();
+    }
+  });
+
+  it("marks the start as Stop commits: work after it waits for the computer to turn off and starts it anew", async () => {
+    const first = await chat();
+    const a = await begin(first);
+    const boot = await recorded(a.runId);
+    expect(boot).toBe(machine.boot);
+    // Stop's transaction flipped the run and marked the start, and has not committed yet.
+    const inside = deferred();
+    const commit = deferred();
+    const target = { kind: "bot" as const, botId: identity.botId, threadId: first };
+    const cancelled = system.$transaction(async (tx) => {
+      const result = await cancelThreadRuns(actor(), target, undefined, undefined, "stop-a")(tx);
+      inside.resolve();
+      await commit.promise;
+      return result;
+    }, THREAD_LOCK_TRANSACTION_OPTIONS);
+    await inside.promise;
+    // New work in another chat finds the computer still on that start and waits for Stop.
+    const b = await startRun(await chat());
+    const bContext = context(b);
+    const next = pilotComputer(
+      deps(),
+      { ...identity, id: b },
+      computerId,
+      bContext,
+      provision(bContext),
+    );
+    expect(await settled(next)).toBe(false);
+    commit.resolve();
+    const outcome = await finishThreadStop(deps(), actor(), target, await cancelled);
+    expect(outcome).toEqual({ state: "stopped", commandStarted: false });
+    await next;
+    // It never used the start Stop asked for: it started the computer anew.
+    expect(bContext.pilotBoot).toBe(machine.boot);
+    expect(bContext.pilotBoot).not.toBe(boot);
+    expect(await recorded(b)).toBe(bContext.pilotBoot);
+    // The same Stop again keeps its outcome and never reaches the new work.
+    expect(await stop(first, "stop-a")).toEqual({ state: "stopped", commandStarted: false });
+    expect(stopsAsked()).toEqual([boot]);
+    expect(machine.boot).toBe(bContext.pilotBoot);
+  });
+
+  it("lets work that recorded the start first commit, then Stop marks that start", async () => {
+    const first = await chat();
+    const a = await begin(first);
+    const boot = await recorded(a.runId);
+    // The other chat's run holds its transaction open right after recording the same start.
+    const inside = deferred();
+    const commit = deferred();
+    const paused = new Proxy(system, {
+      get(target, property) {
+        if (property === "$transaction")
+          return (work: (tx: unknown) => Promise<unknown>) =>
+            target.$transaction(async (tx) => {
+              const result = await work(tx);
+              inside.resolve();
+              await commit.promise;
+              return result;
+            });
+        const value = Reflect.get(target, property, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const b = await startRun(await chat());
+    const bContext = context(b);
+    const recording = pilotComputer(
+      { prisma: paused, sandbox },
+      { ...identity, id: b },
+      computerId,
+      bContext,
+      provision(bContext),
+    );
+    await inside.promise;
+    const stopping = stop(first, "stop-b");
+    expect(await settled(stopping)).toBe(false);
+    commit.resolve();
+    await recording;
+    // It recorded before Stop marked the start, so the work on that start ends with it.
+    expect(bContext.pilotBoot).toBe(boot);
+    expect(await stopping).toEqual({ state: "stopped", commandStarted: false });
+    expect(machine.boot).toBeUndefined();
+    const c = await begin(await chat());
+    expect(c.runContext.pilotBoot).toBe(machine.boot);
+    expect(c.runContext.pilotBoot).not.toBe(boot);
+  });
+
+  it("turns new work away without touching the computer while a Stop is not confirmed", async () => {
+    const first = await chat();
+    await begin(first);
+    const boot = machine.boot;
+    machine.answers = false;
+    expect(await stop(first, "stop-c")).toEqual({ state: "unconfirmed", commandStarted: false });
+    const b = await startRun(await chat());
+    const bContext = context(b);
+    asked.length = 0;
+    await expect(
+      pilotComputer(deps(), { ...identity, id: b }, computerId, bContext, provision(bContext)),
+    ).rejects.toThrow("has not confirmed an earlier Stop");
+    expect(asked.map((item) => item.command)).toEqual(["provision", "freefall_boot"]);
+    expect(machine.boot).toBe(boot);
+    expect(await recorded(b)).toBeUndefined();
+    // The same id asks again, and its confirmation holds even when Docker goes quiet again.
+    machine.answers = true;
+    expect(await stop(first, "stop-c")).toEqual({ state: "stopped", commandStarted: false });
+    machine.answers = false;
+    expect(await stop(first, "stop-c")).toEqual({ state: "stopped", commandStarted: false });
+  });
+
+  it("keeps a resumed Pilot run on its start, and never starts the computer again for it", async () => {
+    const a = await begin(await chat());
+    const boot = machine.boot;
+    // The bot left the list, then the worker restarted: the run still names its start.
+    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
+    asked.length = 0;
+    const resumed = context(a.runId);
+    await pilotComputer(deps(), a.run, computerId, resumed, provision(resumed));
+    expect(resumed.pilotBoot).toBe(boot);
+    expect(asked).toEqual([{ command: "provision", pilotBoot: boot }]);
+    // Once that start ended, it ends with a clear error instead of starting the computer.
+    machine.boot = undefined;
+    asked.length = 0;
+    const again = context(a.runId);
+    await expect(pilotComputer(deps(), a.run, computerId, again, provision(again))).rejects.toThrow(
+      "Stop turned off the computer this task started on",
+    );
+    expect(asked).toEqual([{ command: "provision", pilotBoot: boot }]);
+    expect(machine.boot).toBeUndefined();
+  });
+
+  it("never turns off a computer another bot can use, and leaves bots outside the list alone", async () => {
+    const first = await chat();
+    await begin(first);
+    const boot = machine.boot;
+    await runAsSystem("share the computer", () =>
+      system.bot.update({ where: { id: otherBot }, data: { computerId } }),
+    );
+    try {
+      expect(await stop(first, "stop-d")).toEqual({ state: "unconfirmed", commandStarted: false });
+      expect(stopsAsked()).toEqual([]);
+      expect(machine.boot).toBe(boot);
+    } finally {
+      await runAsSystem("unshare the computer", () =>
+        system.bot.update({ where: { id: otherBot }, data: { computerId: null } }),
+      );
+    }
+    // A bot outside the list records nothing, and its Stop finds nothing to turn off.
+    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
+    asked.length = 0;
+    const free = await chat();
+    const plain = await begin(free);
+    expect(plain.runContext.pilotBoot).toBeUndefined();
+    expect(await recorded(plain.runId)).toBeUndefined();
+    expect(await stop(free, "stop-e")).toEqual({ state: "nothing", commandStarted: false });
+    expect(asked.map((item) => item.command)).toEqual(["provision"]);
+  });
+
+  it("gives every request an explicit outcome that lasts as long as its id", async () => {
+    const idle = await chat();
+    expect(await stop(idle)).toEqual({ state: "nothing", commandStarted: false });
+    expect(await stop(idle, "stop-f")).toEqual({ state: "nothing", commandStarted: false });
+    // The same id never stops later work, and never inherits another request's outcome.
+    const later = await begin(idle);
+    expect(await stop(idle, "stop-f")).toEqual({ state: "nothing", commandStarted: false });
+    expect(await recorded(later.runId)).toBe(machine.boot);
+    // A second press without an id after a lost reply answers with the last outcome.
+    expect(await stop(idle, "stop-g")).toEqual({ state: "stopped", commandStarted: false });
+    expect(await stop(idle)).toEqual({ state: "stopped", commandStarted: false });
+    // The outcome stays after the run is deleted.
+    await runAsSystem("delete the stopped run", () =>
+      system.run.delete({ where: { id: later.runId } }),
+    );
+    expect(await stop(idle, "stop-g")).toEqual({ state: "stopped", commandStarted: false });
+  });
+
+  it("confirms a command on the person's device only once it finished with a known result", async () => {
+    const first = await chat();
+    const a = await begin(first);
+    const effect = (status: string) =>
+      runAsSystem("device command", () =>
+        system.externalEffect.create({
+          data: {
+            spaceId: identity.spaceId,
+            runId: a.runId,
+            kind: USER_COMPUTER_ACT_TOOL,
+            status,
+            idempotencyKey: randomUUID(),
+            request: {},
+          },
+        }),
+      );
+    const unknown = await effect("uncertain");
+    const running = await effect("executing");
+    const waiting = { state: "unconfirmed", commandStarted: true };
+    expect(await stop(first, "stop-h")).toEqual(waiting);
+    const finish = (id: string, result: object) =>
+      runAsSystem("device answer", () =>
+        system.externalEffect.update({ where: { id }, data: { status: "completed", result } }),
+      );
+    // A later answer closes Stop only once every command proved it ended.
+    await finish(running.id, { completed: 0, stopped: true, uncertain: false });
+    expect(await stop(first, "stop-h")).toEqual(waiting);
+    await finish(unknown.id, { completed: 0, stopped: true, uncertain: true });
+    expect(await stop(first, "stop-h")).toEqual(waiting);
+    await finish(unknown.id, { completed: 1, verified: true });
+    expect(await stop(first, "stop-h")).toEqual({ state: "stopped", commandStarted: true });
+  });
+});

@@ -4675,6 +4675,7 @@ describe("stopThreadRuns", () => {
       },
     };
     const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
       $transaction: vi.fn(async (callback: (client: typeof transaction) => unknown) =>
         callback(transaction),
       ),
@@ -4819,6 +4820,7 @@ describe("stopThreadRuns", () => {
       },
     };
     const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
       $transaction: vi.fn(async (callback: (client: typeof transaction) => unknown) =>
         callback(transaction),
       ),
@@ -4929,6 +4931,7 @@ describe("stopThreadRuns", () => {
       event: { create: vi.fn(), deleteMany: vi.fn() },
     };
     const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
       $transaction: vi.fn(async (callback: (client: typeof transaction) => unknown) =>
         callback(transaction),
       ),
@@ -4975,6 +4978,7 @@ describe("stopThreadRuns", () => {
       callback(transaction),
     );
     const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
       $transaction,
       computer: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
       computerExecutionLease: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },

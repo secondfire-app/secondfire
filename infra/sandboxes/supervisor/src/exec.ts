@@ -4,6 +4,7 @@ import { BoundedCommandOutput } from "@rakazo/core/node/sandbox-command";
 import type Docker from "dockerode";
 import type { z } from "zod";
 import { warnNearLimits } from "./computer-limits.js";
+import { assertPilotBoot } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
 import type { computerActionSchema, DockerStreamChunk } from "./supervisor-logic.js";
 import {
   containerActionSteps,
@@ -60,6 +61,7 @@ async function execContainerCommand(
     completionMarker && timeoutMs !== undefined
       ? sandboxTimeoutCommand(argv, timeoutMs, completionMarker)
       : argv;
+  await assertPilotBoot(container); // SECONDFIRE: freefall-engine
   const exec = await container.exec({
     Cmd: command,
     AttachStdout: true,
@@ -210,6 +212,7 @@ async function writeFileInContainer(
     "with open(target, 'wb') as f: f.write(sys.stdin.buffer.read())",
     `os.chmod(target, ${executable ? "0o700" : "0o600"})`,
   ].join("\n");
+  await assertPilotBoot(container); // SECONDFIRE: freefall-engine
   const exec = await container.exec({
     Cmd: ["python3", "-c", script, target],
     AttachStdin: true,

@@ -30,7 +30,7 @@ Il permesso breve vale solo per il documento o la sezione indicati nella scheda.
 
 Scegliere **Privato per ogni bot** (**Private per bot**) e attendere la fine del cambio di computer. Prima di installare questa versione, dare un computer privato a ogni bot degli elenchi che oggi usa il computer di squadra: dopo l'installazione lì non può più agire. Usare un computer nuovo e un solo bot per ditta. Un computer di squadra resta condiviso anche quando lo usa un solo bot. Su un computer di squadra, per membro o con più bot, Freefall resta spento e Secondfire mostra come scegliere il computer privato.
 
-Secondfire verifica la proprietà prima di leggere la pagina, proporre il gesto, registrare il permesso ed eseguire il clic. Finché un bot assegnato usa per errore un computer di squadra, Secondfire blocca anche gli strumenti degli altri bot su quel computer, compresi browser, terminale e lettura dei file. Un permesso già salvato non supera il controllo. Prima di cambiare l'assegnazione fermare i lavori e chiudere le pagine di prova. Per passare a un'altra ditta usare un bot e un profilo nuovi.
+Secondfire verifica la proprietà prima di leggere la pagina, proporre il gesto, registrare il permesso ed eseguire il clic. Un bot degli elenchi (`SECONDFIRE_FREEFALL_BOTS` o `SECONDFIRE_FREEFALL_TARGETS`) su un computer di squadra può sempre leggere la pagina e i file, con Pilot acceso o spento; ogni azione è rifiutata con la richiesta di un computer privato. Finché un bot assegnato usa per errore un computer di squadra, Secondfire blocca gli strumenti degli altri bot su quel computer, compresi browser, terminale e lettura dei file. Un permesso già salvato non supera il controllo. Prima di cambiare l'assegnazione fermare i lavori e chiudere le pagine di prova. Per passare a un'altra ditta usare un bot e un profilo nuovi.
 
 Abilitare `SECONDFIRE_PILOT=1` e `SECONDFIRE_COMPUTER_LAB=1` in un ambiente isolato. Impostare anche `SECONDFIRE_FREEFALL_TARGETS` su API e worker con lo stesso elenco JSON. Esempio con valori inventati
 
@@ -64,13 +64,17 @@ Il controllo dei gesti non governa le API esterne. Nella prova isolata, disabili
 
 Lo Stop di Pilot spegne il computer del bot. Vale solo per le corse Pilot: gli altri bot e lo Stop normale restano com'erano.
 
-1. Allo Stop il server segna subito la corsa come fermata e il supervisore spegne il computer su cui la corsa è nata: due secondi di arresto, poi arresto forzato. Con il computer finisce tutto quello che gira lì dentro: comandi, pagine, controllo dello schermo e azioni in attesa.
-2. «Fermato» lo prova Docker: l'avvio del computer su cui la corsa era nata non è più in esecuzione, oppure il computer ha un avvio successivo. La prova vale anche dopo un riavvio del supervisore. Se Docker non risponde o quell'avvio gira ancora, l'esito è «non confermato» e lo Stop si può ripetere.
-3. Ogni richiesta di una corsa Pilot porta l'avvio su cui la corsa è nata. Se il computer è spento o ha un altro avvio, il supervisore risponde 409. Prima di riaccendere il computer, il supervisore aspetta che finiscano le richieste Pilot già passate.
-4. Lo Stop spegne solo un computer Docker privato di quel solo bot, ricontrollato subito prima. Se nel frattempo lo usano altri bot, il computer resta acceso, la corsa resta fermata e l'esito è «non confermato». Un comando sul dispositivo della persona resta «non confermato» finché il dispositivo non risponde.
-5. Ogni ID di Stop ha un esito: «fermato», «non confermato» oppure «niente da fermare». Lo stesso ID ripetuto dà lo stesso esito e non ferma i lavori partiti dopo.
+A. **Avvio bruciato.** Un avvio del computer per cui è stato chiesto uno Stop è bruciato. Il server lo segna nel database nella stessa transazione che ferma la corsa. Nessun lavoro si registra su un avvio bruciato: aspetta lo spegnimento e parte su un avvio nuovo. Se lo spegnimento non è confermato entro 30 secondi, il lavoro nuovo viene rifiutato con un messaggio chiaro e non tocca il computer. Per questo anche uno Stop ripetuto non colpisce mai un lavoro nuovo.
 
-Una corsa diventa Pilot quando usa il computer per la prima volta e resta Pilot fino alla fine, anche se cambiano la scelta o l'elenco. Il computer si riaccende solo per un lavoro nuovo. Restano i file nella cartella personale e il profilo del browser. Si perdono le pagine aperte, il testo non inviato e quello che un programma non aveva ancora scritto su disco. Lo Stop dura pochi secondi; il lavoro successivo aspetta che il desktop si riaccenda.
+B. **Spegnimento.** Il supervisore spegne il computer su cui la corsa è nata: due secondi di arresto, poi arresto forzato. Con il computer finisce tutto quello che gira lì dentro: comandi, pagine, controllo dello schermo e azioni in attesa. «Fermato» lo prova Docker: quell'avvio non è più in esecuzione, oppure il computer ha un avvio successivo. La prova vale anche dopo un riavvio del supervisore. Ogni chiamata a Docker ha un limite di tempo: se Docker non risponde entro 12 secondi, l'esito è «non confermato», il bot torna libero e lo Stop si può ripetere.
+
+C. **Richieste in corso.** Ogni richiesta di una corsa Pilot porta l'avvio su cui la corsa è nata. Se il computer è spento o ha un altro avvio, il supervisore risponde 409. Una richiesta resta in corso finché il suo lavoro è finito, anche dopo l'uscita della risposta, come un comando che manda ancora il suo output. Prima di riaccendere il computer il supervisore aspetta la fine di quelle richieste. Subito prima di ogni comando nel computer ricontrolla l'avvio.
+
+D. **Ripresa.** Una corsa nata Pilot tiene il suo avvio fino alla fine, anche se cambiano la scelta o l'elenco dei bot. Se quell'avvio non gira più, la corsa non riaccende il computer e finisce con un errore chiaro. Il computer si riaccende solo per un lavoro nuovo.
+
+E. **Esito.** Ogni Stop riceve un esito esplicito: «fermato», «non confermato» oppure «niente da fermare», anche senza ID. Lo stesso ID ridà lo stesso esito o uno più avanzato: «non confermato» può diventare «fermato», mai il contrario. L'esito dura quanto l'ID, anche se la corsa viene cancellata. Lo Stop spegne solo un computer Docker privato di quel solo bot, ricontrollato subito prima: se nel frattempo lo usano altri bot, il computer resta acceso e l'esito è «non confermato». Sul dispositivo della persona un comando già «incerto» conta come non confermato. Una risposta arrivata dopo chiude lo Stop solo se prova che il comando è finito. Fino alla PR del piano «Portare Stop sul telefono» l'app su web, computer e telefono non mostra l'esito.
+
+Dopo la riaccensione restano i file nella cartella personale e il profilo del browser. Si perdono le pagine aperte, il testo non inviato e quello che un programma non aveva ancora scritto su disco. Lo Stop dura pochi secondi; il lavoro successivo aspetta che il desktop si riaccenda.
 
 ## Accesso salvato sul computer del bot
 
@@ -136,7 +140,9 @@ docker exec "$test_id" timeout 200 python3 -I -B /tmp/test/image.py
 docker rm -f "$test_id"
 ```
 
-Per lo Stop di Pilot con il supervisore vero, eseguire `pnpm sandbox:build` e poi `pnpm test:computer-replay`. La prova apre una scheda, ferma la sessione e verifica che la seconda apertura non parta. Controlla anche lo Stop durante un clic, lo Stop ripetuto, una nuova sessione e la perdita del collegamento.
+Per lo Stop di Pilot con il supervisore vero, eseguire `pnpm sandbox:build` e poi `pnpm test:computer-replay`. La prova ferma una lista di clic e un tasto in attesa, poi verifica che le richieste successive della corsa non arrivino al computer, anche dopo un riavvio del supervisore. Controlla anche che la corsa ripresa non riaccenda il computer, che un comando sospeso faccia aspettare la riaccensione e non giri sul nuovo avvio, che lo Stop ripetuto non colpisca il lavoro nuovo e che il profilo del browser resti leggibile dopo la riaccensione.
+
+La gara fra Stop e lavoro nuovo, la ripresa, il computer condiviso e gli esiti si provano su PostgreSQL vero. In CI li esegue il job «Secondfire on PostgreSQL» con `pnpm test:integration --spec=secondfire-`.
 
 Per Linux ARM64 sostituire `linux/amd64` con `linux/arm64` in entrambi i comandi Docker. La prova usa Chromium, X11, XInput2 e AT-SPI. Il server locale mostra un documento inventato. Lo stesso eseguibile selezionato dal supervisore deve essere presente in `/opt/secondfire-freefall/page-browser`. I messaggi alterati, le conferme incomplete e le risposte doppie devono fermare il motore. I test delle autorizzazioni PostgreSQL richiedono un database migrato e usa e getta.
 

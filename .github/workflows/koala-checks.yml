@@ -132,3 +132,19 @@ jobs:
           else
             pnpm exec vitest run "${projects[@]}" "${test_files[@]}" --shard="${SHARD}/4"
           fi
+
+  # Postgres journeys run only on main, so our own PostgreSQL suites run here on every PR.
+  postgres:
+    name: Secondfire on PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Start Postgres
+        uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup-workspace
+      - name: Wait for Postgres
+        run: bash .github/actions/start-postgres/wait.sh
+      - run: pnpm test:integration --spec=secondfire-

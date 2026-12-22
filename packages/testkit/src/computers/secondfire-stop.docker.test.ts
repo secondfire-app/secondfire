@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import type { Server } from "node:http";
+import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { serve } from "@hono/node-server";
@@ -15,6 +16,7 @@ const PAGE = `${SITE}/record.html`;
 
 // Each press and key reaches the fixture server, which counts it in the bot's home. In "hold"
 // mode the first button's press waits there, so a list of clicks stops between two of them.
+// The page keeps a value in the browser's profile and shows it in its title on a later visit.
 const page = `<!doctype html><html lang="it"><meta charset="utf-8"><title>Prova locale</title>
 <main><button type="button" id="first">Primo</button><button type="button" id="second">Secondo</button></main>
 <script>
@@ -22,6 +24,9 @@ const post = (path) => { const r = new XMLHttpRequest(); r.open("POST", path, fa
 document.querySelector("#first").onclick = () => post("/press");
 document.querySelector("#second").onclick = () => post("/second");
 document.addEventListener("keydown", () => post("/key"));
+const kept = localStorage.getItem("kept");
+if (kept) document.title = "Profilo " + kept;
+else localStorage.setItem("kept", ["dato", "profilo"].join("-"));
 </script></html>`;
 
 const server = `import time
@@ -49,6 +54,32 @@ class Handler(BaseHTTPRequestHandler):
         self.reply()
 ThreadingHTTPServer(("127.0.0.1", ${PORT}), Handler).serve_forever()
 `;
+
+type Method = (this: unknown, ...args: unknown[]) => Promise<unknown>;
+// The supervisor's own Docker client, so a test can hold one of its calls.
+const { Container } = createRequire(
+  new URL("../../../../infra/sandboxes/supervisor/package.json", import.meta.url),
+)("dockerode") as { Container: { prototype: Record<"exec", Method> } };
+
+/** Holds the supervisor's next Docker exec whose options match, until released. */
+function holdExec(matches: (options: unknown) => boolean) {
+  const original = Container.prototype.exec;
+  let reached = () => {};
+  const arrived = new Promise<void>((resolve) => {
+    reached = resolve;
+  });
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  Container.prototype.exec = function (...args) {
+    if (!matches(args[0])) return original.apply(this, args);
+    Container.prototype.exec = original;
+    reached();
+    return released.then(() => original.apply(this, args));
+  };
+  return { arrived, release, restore: () => (Container.prototype.exec = original) };
+}
 
 /** A supervisor process of its own: a new one knows nothing of what an earlier one saw. */
 async function startSupervisor() {
@@ -82,26 +113,35 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
       const base: AdapterContext = {
         ...computerReplayContext(),
         botId,
-        signal: AbortSignal.timeout(280_000),
+        signal: AbortSignal.timeout(400_000),
       };
       const homePath = path.join(process.env.DATA_DIR, "homes", botId);
       await mkdir(homePath, { recursive: true });
       let computer: ComputerRef | undefined;
+      let held: ReturnType<typeof holdExec> | undefined;
       try {
         computer = await first.sandbox.provision({ botId, homePath }, base);
         await first.sandbox.prepare(computer, base);
         const ref = computer;
-        const run = async (command: string) => {
+        const command = async (
+          command: string,
+          context = base,
+          sandbox: DockerSandboxProvider = first.sandbox,
+        ) => {
           let code: number | undefined;
           let stderr = "";
-          for await (const event of first.sandbox.execute(
+          for await (const event of sandbox.execute(
             ref,
             { argv: ["bash", "-c", command] },
-            base,
+            context,
           )) {
             if (event.type === "exit") code = event.code;
             if (event.type === "stderr") stderr += event.data;
           }
+          return { code, stderr };
+        };
+        const run = async (line: string) => {
+          const { code, stderr } = await command(line);
           expect(code, stderr.slice(0, 1000)).toBe(0);
         };
         const post = (route: string) =>
@@ -148,6 +188,11 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           pilotBoot: boot,
         };
         await browse(first.sandbox, { command: "navigate", url: PAGE }, pilot);
+        // The page's value reaches the browser's profile on disk before Stop.
+        await vi.waitFor(() => run('grep -rqa dato-profilo "$HOME"'), {
+          timeout: 30_000,
+          interval: 1_000,
+        });
         const snapshot = await browse(first.sandbox, { command: "snapshot" }, pilot);
         const refOf = (name: string) => {
           const found = (snapshot.elements as Array<{ ref: string; name: string }>).find(
@@ -198,6 +243,13 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         const later = await startSupervisor();
         supervisors.push(later);
         await expect(browse(later.sandbox, { command: "snapshot" }, pilot)).rejects.toThrow("409");
+        // A resumed Pilot run never starts the computer again: its start ended with Stop.
+        await expect(later.sandbox.provision({ botId, homePath }, pilot)).rejects.toThrow(
+          "pilot_computer_stopped",
+        );
+        expect(await browse(later.sandbox, { command: "freefall_boot" }, base)).toEqual({
+          ok: false,
+        });
         // New work starts the computer again; the stopped run's start is not this one.
         await later.sandbox.provision({ botId, homePath }, base);
         const next = await bootOf(later.sandbox);
@@ -224,7 +276,39 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         const fresh = { ...pilot, runId: "next-run", screenLeaseId: "next-run:2", pilotBoot: next };
         const reached = await later.sandbox.readFile(ref, "kept.txt", fresh);
         expect(new TextDecoder().decode(reached)).toBe("kept");
+        // The browser's profile kept what the page wrote before Stop.
+        await browse(later.sandbox, { command: "navigate", url: PAGE }, fresh);
+        await vi.waitFor(
+          async () =>
+            expect((await browse(later.sandbox, { command: "snapshot" }, fresh)).title).toBe(
+              "Profilo dato-profilo",
+            ),
+          { timeout: 10_000, interval: 500 },
+        );
+
+        // A command let through on this start waits between its start check and Docker. Stop
+        // turns the computer off, and starting it again waits until that command has ended.
+        held = holdExec((options) => JSON.stringify(options).includes("late-command"));
+        const late = command("echo late-command > late.txt", fresh, later.sandbox);
+        await held.arrived;
+        expect(await stop(later.sandbox, next)).toEqual({ ok: true, stopped: true });
+        let started = false;
+        const restart = later.sandbox.provision({ botId, homePath }, base).then(() => {
+          started = true;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 15_000));
+        expect(started).toBe(false);
+        held.release();
+        expect((await late).code).not.toBe(0);
+        await restart;
+        expect(await bootOf(later.sandbox)).not.toBe(next);
+        const absent = await later.sandbox.readFile(ref, "late.txt", base).then(
+          () => "written",
+          () => "absent",
+        );
+        expect(absent).toBe("absent");
       } finally {
+        held?.restore();
         try {
           if (computer)
             await first.sandbox.destroy(computer, { ...base, signal: AbortSignal.timeout(30_000) });
@@ -232,6 +316,6 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           for (const supervisor of supervisors) await supervisor.close();
         }
       }
-    }, 300_000);
+    }, 420_000);
   },
 );
