@@ -16,6 +16,7 @@ import {
   withTransactionRetry,
 } from "../database/transaction-retry.js";
 import { HOLDS_CHAT } from "../runs/chat-holding-runs.js";
+import { hasPrivateWaitingInput } from "../runs/secondfire-single-turn.js"; // SECONDFIRE: single-turn-chat
 import { spacePaused } from "../spaces/space-pause.js";
 import { appendEventInTransaction } from "./events.js";
 import { mayBeChannelMessage, readMessageBlocks, storedMessageBlocks } from "./message-blocks.js";
@@ -375,8 +376,9 @@ export async function createPendingSteeringRun(
     ? "private"
     : steeringOrigin(pending[0]!);
   let automatic = origin === "webhook" || origin === "routine";
-  const blockingRun = (ignoreWaitingAutomation: boolean) =>
-    tx.run.findFirst({
+  // SECONDFIRE: single-turn-chat
+  const blockingRun = async (ignoreWaitingAutomation: boolean, waitingUserId?: string) =>
+    (await tx.run.findFirst({
       where: {
         threadId: input.threadId,
         botId: input.botId,
@@ -393,13 +395,15 @@ export async function createPendingSteeringRun(
           : undefined,
       },
       select: { id: true },
-    });
-  if (await blockingRun(!automatic)) {
+    })) !== null || (await hasPrivateWaitingInput(tx, input, waitingUserId)); // SECONDFIRE: single-turn-chat
+  const originUserId = (candidate: string) =>
+    pending.find((item) => steeringOrigin(item) === candidate)?.userId; // SECONDFIRE: single-turn-chat
+  if (await blockingRun(!automatic, automatic ? undefined : originUserId(origin))) {
     // A blocked webhook or handover must not keep a person in a channel waiting too.
     const channel = automatic
       ? pending.map(steeringOrigin).find((candidate) => candidate.startsWith("channel:"))
       : undefined;
-    if (!channel || (await blockingRun(true))) return null;
+    if (!channel || (await blockingRun(true, originUserId(channel)))) return null; // SECONDFIRE: single-turn-chat
     origin = channel;
     automatic = false;
   }

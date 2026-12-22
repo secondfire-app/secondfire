@@ -31,8 +31,8 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 ## Features
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
+- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `mcp-refusal` — MCP refusals
@@ -2004,6 +2004,54 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 - `packages/adapters/src/tasks/background-helpers.test.ts` — Covers a note reopened when a helper returns.
 - `packages/adapters/src/tasks/background-helpers.ts` — Reopens a note waiting on a helper when that helper returns.
 - `packages/contracts/src/spaces/space.ts` — Names the scratchpad change signal.
+
+## `single-turn-chat` — Single active turn per private chat
+
+In a bot's direct chat (shared or per-member private thread), at most one in-chat run works at a time. A message sent while a `bot_message` run is working no longer launches a parallel `follow_up` run when that run pauses for `ask_user`; it waits until the open run finishes. An incoming `bot_message` or in-chat routine also waits behind an open `waiting_input` run for the same person instead of starting beside it, and wakes when that run finishes or expires. A person's normal message (including an attachment-only send, or after a queued hidden peer message arrived) answers and resumes the open question instead of leaving the card pending or cancelling the open turn. Two already-open runs racing to claim or resume in the same private chat are serialized under the thread lock so only one executes at a time, and when the second resumes after the first completes it preserves the first run's reply in context before acting or asking again. Group chats, background helpers (`trigger: "helper"`), non-in-chat routines (`inChat: false`), takeover waits, and tool/secret approval cards keep their existing rules (typed text never approves or dismisses a confirmation).
+
+**Activation and migrations.** Always on for private bot chats. No schema migration.
+
+**Tests.** `VERIFY_DATABASE=1 pnpm exec vitest run --no-file-parallelism packages/adapters/src/runs/lifecycle/secondfire-single-turn.postgres.test.ts apps/api/src/threads/secondfire-single-turn-send.postgres.test.ts` and `pnpm exec vitest run packages/adapters/src/runtime/pi/secondfire-intervening-resume.test.ts`.
+
+### Secondfire files
+
+- `apps/api/src/threads/secondfire-single-turn-send.postgres.test.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-single-turn.postgres.test.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-single-turn.ts`
+- `packages/adapters/src/runtime/pi/secondfire-intervening-resume.prompt.ts`
+- `packages/adapters/src/runtime/pi/secondfire-intervening-resume.test.ts`
+- `packages/adapters/src/runtime/pi/secondfire-intervening-resume.ts`
+- `packages/db/src/runs/secondfire-single-turn.ts`
+
+### Upstream hooks
+
+- `apps/api/src/threads/thread-dispatch.ts` — Supplies attachment-derived fallback answer text for private-chat sends so attachment-only replies close and resume open questions.
+- `packages/adapters/src/runs/lifecycle/chat-wait.ts` — Holds first-turn chat-waiting runs behind `waiting_input` in private bot chats, holds resumed/conversational runs that lost a claim to a live peer, and wakes held private-chat runs when the active turn releases.
+- `packages/adapters/src/runs/lifecycle/run-lifecycle.ts` — Locks the thread and applies `privateChatClaimGate` in `claimRun` so at most one in-chat run executes at a time in a private bot chat while ignoring expired leases during crash recovery.
+- `packages/adapters/src/runs/lifecycle/stuck-work.ts` — Wakes chat-waiting runs immediately when an expired wait frees the chat.
+- `packages/adapters/src/runs/wakeups/run-wakeup.postgres.test.ts` — Marks claimed test runs completed between independent test cases sharing one bot thread.
+- `packages/adapters/src/runtime/pi/pi-runtime-turn.ts` — Preserves trailing historical replies written by another run while this run waited instead of popping them before the model continues.
+- `packages/db/src/index.ts` — Exports the private-chat single-turn helpers.
+- `packages/db/src/threads/events.test.ts` — Updates the unit test for `createPendingSteeringRun` to match holding pending steering behind a private-chat `waiting_input` run.
+- `packages/db/src/threads/thread-ask.ts` — Skips queued hidden `bot_message_received` entries when checking whether a typed reply targets the open question card.
+- `packages/db/src/threads/thread-steering.ts` — Holds pending steering behind a same-user `waiting_input` run in a private bot chat.
+
+## `ask-card-full-text` — Unclipped question card text
+
+On web and Electron desktop, question and approval card details render inline without an internal vertical scroll box (`max-h-72 overflow-auto`), so lines are no longer silently sliced in half above the answer options when OS scrollbars are hidden. Very long details (> 24 lines or > 1,600 characters, excluding computer proposals which always display in full) collapse on a clean line or word boundary (never inside an open Markdown fence) behind an explicit **Show all** / **Compact** toggle using existing localized copy. Mobile already renders card details inline at full height.
+
+**Activation and migrations.** Always on on web and Electron desktop. No migration.
+
+**Tests.** `pnpm exec vitest run apps/web/src/components/messages/secondfire-ask-detail.test.tsx apps/web/src/components/messages/AskCard.test.tsx`.
+
+### Secondfire files
+
+- `apps/web/src/components/messages/secondfire-ask-detail.test.tsx`
+- `apps/web/src/components/messages/secondfire-ask-detail.tsx`
+
+### Upstream hooks
+
+- `apps/web/src/components/messages/AskCard.tsx` — Delegates `block.detail` rendering to `SecondfireAskDetail`.
 
 ## `tests` — Product tests
 

@@ -57,6 +57,7 @@ import { ChatCardStatus } from "./ChatCardStatus";
 import { OptionRow } from "./OptionRow";
 import { RoutineApprovalDetail } from "./RoutineApprovalDetail";
 import { SecretAskCard } from "./SecretAskCard";
+import { SecondfireAskDetail } from "./secondfire-ask-detail"; // SECONDFIRE: ask-card-full-text
 
 export type AskBlock = Extract<ThreadMessage["blocks"][number], { kind: "ask" }>;
 
@@ -533,29 +534,15 @@ function PromptAskCard({
           </Collapsible>
         </div>
       ) : block.detail ? (
-        askDetailIsMarkdown(block) ? (
-          <div
-            data-testid="ask-detail"
-            dir={detailDirection}
-            className="mt-3 max-h-72 overflow-auto break-words text-body-lg leading-[1.5] text-foreground"
-          >
-            <ChatMarkdown>{block.detail}</ChatMarkdown>
-          </div>
-        ) : (
-          <pre
-            data-testid="ask-detail"
-            dir={detailDirection}
-            className={
-              block.detailFormat === "text"
-                ? "mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words font-sans text-body-lg leading-[1.5] text-foreground"
-                : compactDetail
-                  ? "mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-body-sm leading-[1.5] text-muted-foreground"
-                  : "mt-2.5 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border/60 bg-background/50 px-3 py-2 font-mono text-body-sm leading-[1.55] text-foreground/90"
-            }
-          >
-            {block.detail}
-          </pre>
-        )
+        // SECONDFIRE: ask-card-full-text
+        <SecondfireAskDetail
+          detail={block.detail}
+          detailDirection={detailDirection}
+          detailFormat={block.detailFormat}
+          markdown={askDetailIsMarkdown(block)}
+          compact={compactDetail}
+          neverCollapse={Boolean(block.computerProposal)}
+        />
       ) : null}
       {block.instructionUpdate && editing && canAnswer && !answered ? (
         <form

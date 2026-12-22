@@ -41,6 +41,7 @@ import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   answerWaitingRunWithTextInTransaction,
   appendEventInTransaction,
+  attachmentOnlyAnswerText, // SECONDFIRE: single-turn-chat
   clearEndedRunState,
   createThreadMessageInTransaction,
   eligibleWaitingTextAnswer,
@@ -515,19 +516,15 @@ export async function sendThreadMessage(
             run.userId === actor.userId,
         )) {
           if (targetedRunId && run.id !== targetedRunId) continue;
-          if (
-            await answerWaitingRunWithTextInTransaction(tx, {
-              ...composerAnswerInput(message),
-              runId: run.id,
-            })
-          )
+          const answerInput = {
+            ...composerAnswerInput(message),
+            answer: attachmentOnlyAnswerText(text, blocks),
+            runId: run.id,
+          }; // SECONDFIRE: single-turn-chat
+          if (await answerWaitingRunWithTextInTransaction(tx, answerInput))
             answered.push({ ...run, status: "queued" });
           else
-            await retireWaitingQuestionInTransaction(tx, {
-              ...composerAnswerInput(message),
-              botId: target.botId,
-              runId: run.id,
-            });
+            await retireWaitingQuestionInTransaction(tx, { ...answerInput, botId: target.botId }); // SECONDFIRE: single-turn-chat
         }
         if (answered.length) {
           const primary = answered[0];

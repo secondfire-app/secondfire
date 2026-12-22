@@ -1,0 +1,571 @@
+import { randomUUID } from "node:crypto";
+import type { BackgroundJob } from "@rakazo/adapter-kit";
+import type { PrismaClient } from "@rakazo/db";
+import {
+  answerRunInput,
+  asSystem,
+  createDb,
+  createThreadMessage,
+  finalizeRun,
+  pauseRunForInput,
+  provisionMessagingIdentity,
+  runAsSystem,
+} from "@rakazo/db";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { ExecutorDeps } from "../executor/executor-deps.js";
+import { CHAT_WAIT_MS, holdRunForChat, startRunsWaitingOnChat } from "./chat-wait.js";
+import { claimRun } from "./run-lifecycle.js";
+import { reconcileStuckWork } from "./stuck-work.js";
+
+const url = process.env.DATABASE_URL;
+const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe : describe.skip;
+
+describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
+  let db: ReturnType<typeof createDb>;
+  let system: PrismaClient;
+  let identity: { userId: string; spaceId: string; botId: string; threadId: string };
+  let peerBot: { id: string; threadId: string };
+  let groupChat: { id: string; threadId: string };
+  let jobs: BackgroundJob[];
+  let deps: ExecutorDeps;
+  const address = `single-turn-${randomUUID()}@rakazo.test`;
+
+  beforeAll(async () => {
+    db = createDb(url!);
+    system = asSystem(db.prisma);
+    const provisioned = await runAsSystem("single-turn fixture", () =>
+      provisionMessagingIdentity(db.prisma, { provider: "email", address }),
+    );
+    identity = {
+      userId: provisioned.userId,
+      spaceId: provisioned.spaceId,
+      botId: provisioned.botId,
+      threadId: provisioned.threadId,
+    };
+    const peer = await system.bot.create({
+      data: {
+        spaceId: identity.spaceId,
+        userId: identity.userId,
+        name: "PeerBot",
+        color: "primary",
+        thread: { create: { spaceId: identity.spaceId, userId: identity.userId } },
+      },
+      include: { thread: true },
+    });
+    peerBot = { id: peer.id, threadId: peer.thread!.id };
+    const group = await system.chatGroup.create({
+      data: {
+        spaceId: identity.spaceId,
+        userId: identity.userId,
+        name: "Group",
+        members: { create: [{ botId: identity.botId }, { botId: peerBot.id }] },
+        thread: { create: { spaceId: identity.spaceId, userId: identity.userId } },
+      },
+      include: { thread: true },
+    });
+    groupChat = { id: group.id, threadId: group.thread!.id };
+  });
+
+  beforeEach(async () => {
+    for (const threadId of [identity.threadId, peerBot.threadId, groupChat.threadId]) {
+      await system.steeringMessage.deleteMany({ where: { message: { threadId } } });
+      await system.run.deleteMany({ where: { threadId } });
+      await system.message.deleteMany({ where: { threadId } });
+    }
+    await system.routine.deleteMany({ where: { spaceId: identity.spaceId } });
+    jobs = [];
+    deps = {
+      prisma: system,
+      jobs: { enqueue: async (job: BackgroundJob) => void jobs.push(job) },
+      events: { notify: async () => undefined },
+    } as unknown as ExecutorDeps;
+  });
+
+  afterAll(async () => {
+    if (identity) {
+      await system.messagingIdentity.deleteMany({ where: { address } });
+      await system.organization.deleteMany({ where: { id: identity.spaceId } });
+      await system.user.deleteMany({ where: { id: identity.userId } });
+    }
+    if (db) {
+      await db.prisma.$disconnect();
+      await db.pool.end();
+    }
+  });
+
+  async function createRun(data: {
+    trigger: string;
+    status: string;
+    botId?: string;
+    threadId?: string;
+    userId?: string;
+    prompt?: string;
+    startedAt?: Date | null;
+    createdAt?: Date;
+    updatedAt?: Date;
+    leaseOwner?: string | null;
+    leaseFence?: number;
+    leaseExpiresAt?: Date | null;
+    routineId?: string;
+    clientNonce?: string;
+  }) {
+    const botId = data.botId ?? identity.botId;
+    const threadId = data.threadId ?? identity.threadId;
+    const userId = data.userId ?? identity.userId;
+    const task = await system.task.create({
+      data: {
+        spaceId: identity.spaceId,
+        botId,
+        threadId,
+        userId,
+        prompt: data.prompt ?? "work",
+        status: data.status === "running" ? "running" : "queued",
+      },
+    });
+    return system.run.create({
+      data: {
+        spaceId: identity.spaceId,
+        botId,
+        threadId,
+        taskId: task.id,
+        userId,
+        trigger: data.trigger,
+        status: data.status,
+        startedAt: data.startedAt === undefined ? null : data.startedAt,
+        createdAt: data.createdAt,
+        updatedAt: data.updatedAt,
+        routineId: data.routineId,
+        clientNonce: data.clientNonce,
+        leaseOwner:
+          data.leaseOwner !== undefined
+            ? data.leaseOwner
+            : data.status === "running"
+              ? "worker-1"
+              : null,
+        leaseFence: data.leaseFence ?? (data.status === "running" ? 1 : 0),
+        leaseExpiresAt:
+          data.leaseExpiresAt !== undefined
+            ? data.leaseExpiresAt
+            : data.status === "running"
+              ? new Date(Date.now() + 5 * 60_000)
+              : null,
+      },
+      include: { routine: { select: { name: true, inChat: true } } },
+    });
+  }
+
+  it("reproduces 22/12 sequence: does not start a parallel follow_up when a bot_message run pauses for ask_user", async () => {
+    const runA = await createRun({
+      trigger: "bot_message",
+      status: "running",
+      startedAt: new Date(),
+    });
+    const attemptA = await system.attempt.create({
+      data: { runId: runA.id, fence: 1, status: "running" },
+    });
+    // Person writes a normal message while bot_message run A is running: stored as unclaimed steering.
+    const userMsg = await createThreadMessage(system, {
+      threadId: identity.threadId,
+      role: "user",
+      authorUserId: identity.userId,
+      blocks: [{ kind: "text", text: "Controlla la fattura 123" }],
+    });
+    await system.steeringMessage.create({
+      data: { messageId: userMsg.id, botId: identity.botId, userId: identity.userId, runId: null },
+    });
+
+    // Run A asks a question and pauses into waiting_input.
+    const paused = await pauseRunForInput(system, {
+      spaceId: identity.spaceId,
+      threadId: identity.threadId,
+      botId: identity.botId,
+      runId: runA.id,
+      attemptId: attemptA.id,
+      leaseOwner: "worker-1",
+      leaseFence: 1,
+      blocks: [
+        {
+          kind: "ask",
+          text: "Confermi la registrazione?",
+          status: "pending",
+          actions: [
+            { id: "choice-1", label: "Sì" },
+            { id: "choice-2", label: "No" },
+          ],
+        },
+      ],
+    });
+    expect(paused).toBeTruthy();
+    // Must NOT launch a parallel follow_up run while run A is waiting_input.
+    expect(paused ? paused.continuationRunId : "missing").toBeNull();
+    const runsWhileWaiting = await system.run.findMany({
+      where: { threadId: identity.threadId },
+      select: { id: true, status: true, trigger: true },
+    });
+    expect(runsWhileWaiting).toEqual([
+      { id: runA.id, status: "waiting_input", trigger: "bot_message" },
+    ]);
+
+    // Answer run A's card, resume it, and complete it: ONLY THEN does follow_up run B start.
+    const askCard = await system.message.findFirstOrThrow({
+      where: { threadId: identity.threadId, runId: runA.id, role: "bot" },
+      orderBy: { seq: "desc" },
+    });
+    expect(
+      await answerRunInput(system, {
+        spaceId: identity.spaceId,
+        threadId: identity.threadId,
+        runId: runA.id,
+        messageId: askCard.id,
+        answeredByUserId: identity.userId,
+        answer: "choice-1",
+      }),
+    ).toBe(true);
+    const refreshedA = await system.run.findUniqueOrThrow({ where: { id: runA.id } });
+    const claimedA = await claimRun(deps, refreshedA, "worker-2");
+    expect(claimedA).toBeDefined();
+    const attemptA2 = await system.attempt.create({
+      data: { runId: runA.id, fence: claimedA!.fence, status: "running" },
+    });
+    const finalized = await finalizeRun(system, {
+      spaceId: identity.spaceId,
+      threadId: identity.threadId,
+      botId: identity.botId,
+      runId: runA.id,
+      taskId: runA.taskId,
+      attemptId: attemptA2.id,
+      leaseOwner: "worker-2",
+      leaseFence: claimedA!.fence,
+      outcome: "completed",
+      blocks: [{ kind: "text", text: "Registrata." }],
+    });
+    expect(finalized ? finalized.continuationRunId : null).toEqual(expect.any(String));
+    const followUp = await system.run.findUniqueOrThrow({
+      where: { id: (finalized as { continuationRunId: string }).continuationRunId },
+    });
+    expect(followUp.trigger).toBe("follow_up");
+    expect(followUp.sourceMessageId).toBe(userMsg.id);
+  });
+
+  it("holds an incoming bot_message while a question is open in waiting_input, then runs it after completion", async () => {
+    const runA = await createRun({
+      trigger: "user",
+      status: "waiting_input",
+      startedAt: new Date(Date.now() - 5_000),
+    });
+    const peerMsg = await createRun({
+      trigger: "bot_message",
+      status: "queued",
+      prompt: "Aggiornamento dall'altro bot",
+    });
+
+    // Peer bot_message MUST NOT start in parallel while run A is waiting_input.
+    expect(await claimRun(deps, peerMsg, "worker-2")).toBeUndefined();
+    await holdRunForChat(deps, peerMsg);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.availableAt?.getTime()).toBe(peerMsg.createdAt.getTime() + CHAT_WAIT_MS);
+    await system.run.update({ where: { id: peerMsg.id }, data: { wakeAt: jobs[0]!.availableAt } });
+
+    // Once run A finishes, startRunsWaitingOnChat wakes the queued bot_message so it is never lost.
+    jobs = [];
+    await system.run.update({
+      where: { id: runA.id },
+      data: { status: "completed", completedAt: new Date() },
+    });
+    await startRunsWaitingOnChat(deps, runA);
+    expect(jobs.map((job) => job.payload)).toEqual([
+      expect.objectContaining({ runId: peerMsg.id }),
+    ]);
+    await system.run.update({ where: { id: peerMsg.id }, data: { wakeAt: null } });
+    expect(await claimRun(deps, peerMsg, "worker-2")).toBeDefined();
+  });
+
+  it("serializes two already-open runs racing concurrently on PostgreSQL so only one claims at a time", async () => {
+    const runA = await createRun({
+      trigger: "bot_message",
+      status: "queued",
+      startedAt: new Date(Date.now() - 10_000),
+      createdAt: new Date(Date.now() - 10_000),
+    });
+    const runB = await createRun({
+      trigger: "follow_up",
+      status: "queued",
+      startedAt: new Date(Date.now() - 5_000),
+      createdAt: new Date(Date.now() - 5_000),
+    });
+
+    // True concurrent claims from two workers against the same private chat.
+    const [claimA, claimB] = await Promise.all([
+      claimRun(deps, runA, "worker-a"),
+      claimRun(deps, runB, "worker-b"),
+    ]);
+    const winners = [claimA ? runA : null, claimB ? runB : null].filter(Boolean);
+    expect(winners).toHaveLength(1);
+    const winner = winners[0]!;
+    const loser = winner.id === runA.id ? runB : runA;
+
+    // Loser is held with a backup wakeAt, and wakes immediately when the winner finishes.
+    await holdRunForChat(deps, loser);
+    expect(jobs).toHaveLength(1);
+    await system.run.update({ where: { id: loser.id }, data: { wakeAt: jobs[0]!.availableAt } });
+
+    jobs = [];
+    await system.run.update({
+      where: { id: winner.id },
+      data: {
+        status: "completed",
+        completedAt: new Date(),
+        leaseOwner: null,
+        leaseExpiresAt: null,
+      },
+    });
+    await startRunsWaitingOnChat(deps, winner);
+    expect(jobs.map((job) => job.payload)).toEqual([expect.objectContaining({ runId: loser.id })]);
+    await system.run.update({ where: { id: loser.id }, data: { wakeAt: null } });
+    expect(await claimRun(deps, loser, "worker-c")).toBeDefined();
+  });
+
+  it("prevents a resumed waiting_input run from claiming while another run is actively running", async () => {
+    const runningB = await createRun({
+      trigger: "follow_up",
+      status: "running",
+      startedAt: new Date(),
+    });
+    const resumedA = await createRun({
+      trigger: "bot_message",
+      status: "queued",
+      startedAt: new Date(Date.now() - 20_000),
+    });
+    await system.attempt.create({
+      data: { runId: resumedA.id, fence: 1, status: "waiting_input", finishedAt: new Date() },
+    });
+
+    expect(await claimRun(deps, resumedA, "worker-2")).toBeUndefined();
+    await holdRunForChat(deps, resumedA);
+    expect(jobs).toHaveLength(1);
+    await system.run.update({ where: { id: resumedA.id }, data: { wakeAt: jobs[0]!.availableAt } });
+
+    jobs = [];
+    await system.run.update({
+      where: { id: runningB.id },
+      data: {
+        status: "completed",
+        completedAt: new Date(),
+        leaseOwner: null,
+        leaseExpiresAt: null,
+      },
+    });
+    await startRunsWaitingOnChat(deps, runningB);
+    expect(jobs.map((job) => job.payload)).toEqual([
+      expect.objectContaining({ runId: resumedA.id }),
+    ]);
+    await system.run.update({ where: { id: resumedA.id }, data: { wakeAt: null } });
+    expect(await claimRun(deps, resumedA, "worker-2")).toBeDefined();
+  });
+
+  it("recovers cleanly after server crash when two legacy runs have expired leases (no deadlock)", async () => {
+    const expired = new Date(Date.now() - 60_000);
+    const runA = await createRun({
+      trigger: "bot_message",
+      status: "running",
+      startedAt: new Date(Date.now() - 120_000),
+      leaseOwner: "dead-worker-1",
+      leaseFence: 1,
+      leaseExpiresAt: expired,
+    });
+    const runB = await createRun({
+      trigger: "follow_up",
+      status: "running",
+      startedAt: new Date(Date.now() - 90_000),
+      leaseOwner: "dead-worker-2",
+      leaseFence: 1,
+      leaseExpiresAt: expired,
+    });
+
+    const [claimA, claimB] = await Promise.all([
+      claimRun(deps, runA, "recovered-1"),
+      claimRun(deps, runB, "recovered-2"),
+    ]);
+    expect([Boolean(claimA), Boolean(claimB)].filter(Boolean)).toHaveLength(1);
+  });
+
+  it("holds an inChat routine behind waiting_input, but wakes it on wait expiry and keeps inChat=false parallel", async () => {
+    const waiting = await createRun({
+      trigger: "user",
+      status: "waiting_input",
+      startedAt: new Date(Date.now() - 60_000),
+      updatedAt: new Date(Date.now() - 72 * 3_600_000),
+    });
+    const inChatRoutine = await system.routine.create({
+      data: { ...identity, name: "InChat", prompt: "Check", crons: [], inChat: true },
+    });
+    const sideRoutine = await system.routine.create({
+      data: { ...identity, name: "Side", prompt: "Check", crons: [], inChat: false },
+    });
+    const queuedInChat = await createRun({
+      trigger: "routine",
+      status: "queued",
+      routineId: inChatRoutine.id,
+    });
+    const queuedSide = await createRun({
+      trigger: "routine",
+      status: "queued",
+      routineId: sideRoutine.id,
+    });
+
+    expect(await claimRun(deps, queuedInChat, "worker-2")).toBeUndefined();
+    expect(await claimRun(deps, queuedSide, "worker-3")).toBeDefined();
+
+    await holdRunForChat(deps, queuedInChat);
+    expect(jobs).toHaveLength(1);
+    await system.run.update({
+      where: { id: queuedInChat.id },
+      data: { wakeAt: jobs[0]!.availableAt },
+    });
+
+    // When a waiting run expires (e.g. takeover/secret wait), waiting runs wake without getting stuck.
+    jobs = [];
+    await system.run.update({
+      where: { id: waiting.id },
+      data: { status: "waiting_takeover", updatedAt: new Date(Date.now() - 72 * 3_600_000) },
+    });
+    await reconcileStuckWork({
+      prisma: system,
+      jobs: deps.jobs,
+      events: deps.events,
+      now: new Date(),
+      batchSize: 50,
+    });
+    expect(jobs.map((job) => job.payload)).toContainEqual(
+      expect.objectContaining({ runId: queuedInChat.id }),
+    );
+  });
+
+  it("keeps background helpers parallel while serializing helper_result in the private chat", async () => {
+    const parent = await createRun({
+      trigger: "user",
+      status: "running",
+      startedAt: new Date(),
+    });
+    const helperThread = await system.thread.create({
+      data: { spaceId: identity.spaceId, userId: identity.userId, helperBotId: identity.botId },
+    });
+    const helper = await createRun({
+      trigger: "helper",
+      status: "queued",
+      threadId: helperThread.id,
+    });
+    const helperResult = await createRun({
+      trigger: "helper_result",
+      status: "queued",
+    });
+
+    expect(await claimRun(deps, helper, "worker-helper")).toBeDefined();
+    expect(await claimRun(deps, helperResult, "worker-result")).toBeUndefined();
+
+    await system.run.update({
+      where: { id: parent.id },
+      data: {
+        status: "completed",
+        completedAt: new Date(),
+        leaseOwner: null,
+        leaseExpiresAt: null,
+      },
+    });
+    expect(await claimRun(deps, helperResult, "worker-result")).toBeDefined();
+    await system.thread.delete({ where: { id: helperThread.id } });
+  });
+
+  it("keeps group-chat bots parallel and takeover bypass working, while still serializing private chats", async () => {
+    const groupA = await createRun({
+      trigger: "user",
+      status: "queued",
+      botId: identity.botId,
+      threadId: groupChat.threadId,
+    });
+    const groupB = await createRun({
+      trigger: "user",
+      status: "queued",
+      botId: peerBot.id,
+      threadId: groupChat.threadId,
+    });
+    const [claimGroupA, claimGroupB] = await Promise.all([
+      claimRun(deps, groupA, "worker-g1"),
+      claimRun(deps, groupB, "worker-g2"),
+    ]);
+    expect(claimGroupA).toBeDefined();
+    expect(claimGroupB).toBeDefined();
+
+    // waiting_takeover does not block a user run that bypassed it in claimRun,
+    // while a second user run in the same private chat waits behind the first once running.
+    await createRun({
+      trigger: "user",
+      status: "waiting_takeover",
+      startedAt: new Date(Date.now() - 5_000),
+    });
+    const bypassUser = await createRun({ trigger: "user", status: "queued" });
+    const secondUser = await createRun({ trigger: "user", status: "queued" });
+    expect(await claimRun(deps, bypassUser, "worker-u1")).toBeDefined();
+    expect(await claimRun(deps, secondUser, "worker-u2")).toBeUndefined();
+  });
+
+  it("avoids mutual bot-to-bot deadlocks even while both bots hold waiting_input cards", async () => {
+    const bot1Waiting = await createRun({
+      trigger: "user",
+      status: "waiting_input",
+      botId: identity.botId,
+      threadId: identity.threadId,
+      startedAt: new Date(),
+    });
+    const bot2Waiting = await createRun({
+      trigger: "user",
+      status: "waiting_input",
+      botId: peerBot.id,
+      threadId: peerBot.threadId,
+      startedAt: new Date(),
+    });
+    const toBot1 = await createRun({
+      trigger: "bot_message",
+      status: "queued",
+      botId: identity.botId,
+      threadId: identity.threadId,
+    });
+    const toBot2 = await createRun({
+      trigger: "bot_message",
+      status: "queued",
+      botId: peerBot.id,
+      threadId: peerBot.threadId,
+    });
+
+    expect(await claimRun(deps, toBot1, "w1")).toBeUndefined();
+    expect(await claimRun(deps, toBot2, "w2")).toBeUndefined();
+
+    await Promise.all([
+      system.run.update({
+        where: { id: bot1Waiting.id },
+        data: {
+          status: "completed",
+          completedAt: new Date(),
+          leaseOwner: null,
+          leaseExpiresAt: null,
+        },
+      }),
+      system.run.update({
+        where: { id: bot2Waiting.id },
+        data: {
+          status: "completed",
+          completedAt: new Date(),
+          leaseOwner: null,
+          leaseExpiresAt: null,
+        },
+      }),
+    ]);
+
+    const [claimed1, claimed2] = await Promise.all([
+      claimRun(deps, toBot1, "w1"),
+      claimRun(deps, toBot2, "w2"),
+    ]);
+    expect(claimed1).toBeDefined();
+    expect(claimed2).toBeDefined();
+  });
+});

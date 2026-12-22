@@ -23,6 +23,7 @@ import { getLogger } from "@rakazo/logging";
 import { ExpoPushProvider } from "../../notifications/expo-push.js";
 import { notificationIdentity } from "../../notifications/notification-identity.js";
 import { wakeRun } from "../wakeups/wake-run.js";
+import { startRunsWaitingOnChat } from "./chat-wait.js"; // SECONDFIRE: single-turn-chat
 import { notificationChat, publishChatAlert } from "./run-notifications.js";
 
 type StuckCursor = { at: Date; id: string };
@@ -459,6 +460,7 @@ async function expireOne(
   await deps.events?.notify(run.threadId, expired.seq);
   await deps.events?.publishSpaceChange?.(run.spaceId, "runs");
   if (expired.continuationRunId) await wakeRun(deps.jobs, expired.continuationRunId);
+  await startRunsWaitingOnChat(deps, run); // SECONDFIRE: single-turn-chat
   if (!noticesEnabled(run)) return;
   const stopped = stuckWorkStoppedNotification(run.status, run.bot.name);
   const message = {
