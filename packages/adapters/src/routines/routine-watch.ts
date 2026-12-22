@@ -34,7 +34,6 @@ import type { ComputerMode, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
-  freefallAccess, // SECONDFIRE: freefall-engine
   isPrivateBot,
   JsonColumnMismatchError,
   listApprovalRules,
@@ -51,11 +50,6 @@ import {
   resolveBotWorkspaceCwd,
   teamBotWorkspaceDirectory,
 } from "../computers/screens/computer-support.js";
-// KOALA: agent-desktop
-import {
-  possibleHomePath,
-  resolveComputerHomePath,
-} from "../computers/screens/koala-workspace-home.js";
 import { connectedContextFor } from "../integrations/connection-context.js";
 import { loadPurchaseRedactions } from "../payments/purchase-service.js";
 import {
@@ -103,6 +97,7 @@ import {
   toolResultText,
 } from "./routine-watch-reading.js";
 import { CHECK_TIMEOUT_MS, scheduleWatchSleep } from "./routine-watch-sleep.js";
+import * as ownWatch from "./secondfire-watch-computer.js"; // SECONDFIRE: agent-desktop
 
 export {
   RoutineWatchError,
@@ -346,12 +341,7 @@ async function readComputer(
         }
       : linked;
   if (!bot?.computer) throw new RoutineWatchError("This bot has no computer to check.");
-  // SECONDFIRE: freefall-engine
-  if (!(await freefallAccess.unassignedComputer(deps.prisma, routine.spaceId, bot.computer.id)))
-    throw new RoutineWatchError("This computer is reserved for Freefall.");
-  if (!(await freefallAccess.pilotWatchAllowed(deps.prisma, routine)))
-    throw new RoutineWatchError("Pilot is off for this bot."); // SECONDFIRE: freefall-engine
-  const mode = parseComputerMode(bot.computer.scope);
+  const mode = await ownWatch.allowedMode(deps.prisma, routine, bot.computer); // SECONDFIRE: freefall-engine
   if (watch.kind === "command") {
     // The guard reads bash, so it protects the Linux desktop and never a native shell.
     const guarded =
@@ -366,9 +356,8 @@ async function readComputer(
   }
   // The bot may have moved to a team computer since the watch was created.
   const botFolder = watchFolder(mode, bot.id);
-  const watched = watch.kind === "files" ? (watch.paths ?? []) : []; // SECONDFIRE: agent-desktop
-  const watchPath = (path: string) => {
-    const resolved = resolveWatchPath(mode, bot.id, path);
+  const pathsOn = ownWatch.watchedPaths(watch, WORKSPACE, (path) => {
+    const resolved = resolveWatchPath(mode, bot.id, path); // SECONDFIRE: agent-desktop
     const relative = posix.relative(botFolder, resolved);
     // Inside the workspace, pass the path relative to the provider's working
     // directory so a desktop computer resolves it under its own home.
@@ -376,9 +365,7 @@ async function readComputer(
     if (mode !== "team" && (outside || posix.isAbsolute(relative))) return resolved;
     // `./` keeps a name such as `-reports` from being read as a `find` option.
     return !relative ? "." : outside ? relative : `./${relative}`;
-  };
-  // SECONDFIRE: agent-desktop
-  for (const path of watched) watchPath(possibleHomePath(path, WORKSPACE));
+  });
   // Loaded before the computer wakes, so a key manager outage defers the check without waking it.
   const secrets = new Set<string>();
   const secretStore = watch.kind === "command" ? deps.secretStore : undefined;
@@ -441,12 +428,7 @@ async function readComputer(
     watch.kind === "command" && sandboxKindCapabilities(bot.computer.kind).nativeShell
       ? await deps.sandbox.environment?.(computer, ctx)
       : undefined;
-  // KOALA: agent-desktop
-  const paths = await Promise.all(
-    watched.map(async (path) =>
-      watchPath(await resolveComputerHomePath(deps.sandbox, computer, path, ctx)),
-    ),
-  );
+  const paths = await pathsOn(deps.sandbox, computer, ctx); // SECONDFIRE: agent-desktop
   await requireCurrentWatch(deps.prisma, routine, scheduledAt).catch(async (error) => {
     // Nothing was dispatched, so this wake no longer needs the full command budget.
     await onQuiet?.();
@@ -976,12 +958,8 @@ export async function validateRoutineWatch(
   computer?: { scope: string } | null,
 ): Promise<WatchBinding | undefined> {
   if (watch.kind === "files" && computer) {
-    for (const path of watch.paths ?? [])
-      resolveWatchPath(
-        parseComputerMode(computer.scope),
-        target.botId,
-        possibleHomePath(path, WORKSPACE), // SECONDFIRE: agent-desktop
-      );
+    for (const path of ownWatch.possiblePaths(watch, WORKSPACE)) // SECONDFIRE: agent-desktop
+      resolveWatchPath(parseComputerMode(computer.scope), target.botId, path);
   }
   if (watch.kind !== "tool" || !deps.connector) return;
   const routine = { ...target, id: "validate", watch, watchState: null };

@@ -78,6 +78,7 @@ import {
   latestThreadRowKey,
 } from "../../lib/thread/scroll/thread-scroll";
 import { useOpenChatLevel } from "../../lib/thread/secondfire-chat-level"; // SECONDFIRE: data-levels
+import { useGroupPeople } from "../../lib/thread/secondfire-group-people"; // SECONDFIRE: web-alias-access
 import {
   useIncomingShareImport,
   useThreadAttachments,
@@ -333,10 +334,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   // The group's members in its order, once the chat or its group list has loaded them; the
   // title seats the inbox's copy until then.
   const groupMembers = threadGroupMembers(groupId, snap, mentionGroups);
-  const spaceId = uploadConfig?.spaceId;
-  const people = useScreenQuery(rpcQuery("spaces/members/list", { spaceId: spaceId ?? "" }), {
-    enabled: inGroup && Boolean(spaceId),
-  }).data?.members;
+  const people = useGroupPeople(inGroup, uploadConfig); // SECONDFIRE: web-alias-access
   const composerMentionTargets = useMemo(
     () =>
       buildComposerMentionOptions({

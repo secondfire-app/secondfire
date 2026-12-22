@@ -114,10 +114,11 @@ export function useComposerMentions({
     return bots.length === 0 ? [] : mentionConnectorsFrom(connections ?? [], catalog ?? []);
   }, [bots.length, composerConnections.data]);
   const inGroup = Boolean(groupId);
-  const people = useQuery({
+  const peopleRead = useQuery({
     ...queries.spaces.members.list.queryOptions({ input: { spaceId: spaceId ?? "" } }),
     enabled: inGroup && Boolean(spaceId) && connectionsEnabled, // SECONDFIRE: web-alias-access
-  }).data?.members;
+  });
+  const people = connectionsEnabled ? peopleRead.data?.members : undefined; // SECONDFIRE: web-alias-access
   const groupMembers = groups.find((group) => group.id === groupId)?.members;
   const composerMentionTargets = useMemo(
     () =>
