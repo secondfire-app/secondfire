@@ -178,14 +178,14 @@ export async function confirmSend(args: Args, saved: unknown, live: unknown) {
   confirmed.set(args, content);
 }
 
-async function confirmationRequired() {
+export async function confirmationRequired() {
   return new ClientError("FORBIDDEN", (await messagesFor())["1Qa_jQ"].translation);
 }
 
-export async function checkSend(origin: string | undefined, name: string, args: Args) {
+export function checkSend(origin: string | undefined, name: string, args: Args) {
   if (!isGmailSend(origin, name)) return args;
   const expected = confirmed.get(args);
   confirmed.delete(args);
-  if (!expected || expected !== stableJsonValue(args)) throw await confirmationRequired();
+  if (!expected || expected !== stableJsonValue(args)) return;
   return structuredClone(args);
 }

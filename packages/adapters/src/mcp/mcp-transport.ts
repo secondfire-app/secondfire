@@ -39,7 +39,7 @@ import {
   MCP_TOOL_TIMEOUT_MS,
 } from "./remote-mcp.js";
 import { gmailTools } from "./secondfire-gmail.js"; // SECONDFIRE: gmail-scopes
-import { checkSend } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
+import { checkSend, confirmationRequired } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 
 export type McpRemoteTransport = "streamable-http" | "sse";
 
@@ -663,7 +663,10 @@ export class McpSession {
     this.assertConnected();
     // SECONDFIRE: gmail-scopes
     if (this.toolPolicy && !this.toolPolicy.tools.has(name)) throw await this.toolPolicy.refusal();
-    args = await checkSend(this.remoteOrigin, name, args); // SECONDFIRE: gmail-send
+    // SECONDFIRE: gmail-send
+    const checked = checkSend(this.remoteOrigin, name, args);
+    if (!checked) throw await confirmationRequired();
+    args = checked;
     const timeout = options?.timeoutMs ?? MCP_TOOL_TIMEOUT_MS;
     const router = this.clientOptions.elicitation ? this.elicitation : undefined;
     const raw = (await callMcpToolAsking(this.client, router, name, args, {

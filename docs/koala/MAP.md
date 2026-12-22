@@ -62,7 +62,7 @@ The owner sees the complete To, Cc, Bcc, subject, plain text, HTML source and at
 
 **Activation and migrations.** Always active for `send_message` at the Gmail MCP origin, including its trailing-dot spelling and static-credential installs. No schema migration. A previous approval without a Gmail review marker cannot authorize a send.
 
-**Decisions.** The server compares the complete arguments, including attachment data, before replay and binds the approved effect to the connection revision. A changed message retires the unused approval. Each transport consumes the in-process approval once. A draft reference or an automatic signature would hide final content, so the owner must review those in Gmail.
+**Decisions.** The server compares the complete arguments, including attachment data, before replay and binds the approved effect to the connection revision. A changed message retires the unused approval. Each transport consumes the in-process approval once, synchronously so session setup captures the current headers and cancellation state. A draft reference or an automatic signature would hide final content, so the owner must review those in Gmail.
 
 **Test.** `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-approval.test.ts -t "Gmail send confirmation"`
 
