@@ -84,6 +84,7 @@ import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { APPROVED_EFFECT_REPLAY_ORDER } from "../lifecycle/run-effects.js";
 import { createRunWorkspaceCheckpoint, failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
 import * as personal from "../tools/freefall/personal.js"; // SECONDFIRE: freefall-engine
+import { pilotComputer } from "../tools/freefall/pilot-stop.js"; // SECONDFIRE: freefall-engine
 import {
   BUILTIN_AGENT_TOOL_NAMES,
   devSandboxAvailability,
@@ -309,7 +310,8 @@ export async function prepareRunComputer(
       }
       computerUse.leaseWaitMs = Math.round(performance.now() - requestedAt);
       getLogger().info("computer.requested");
-      const computer = await provisionComputer(deps, storedComputer.id, context, "bot");
+      const provision = () => provisionComputer(deps, storedComputer.id, context, "bot");
+      const computer = await pilotComputer(deps, run, storedComputer.id, context, provision); // SECONDFIRE: freefall-engine
       provisionedAt = performance.now();
       earlierFiles.computerStarted();
       computerUse.screenRelease = { computer, context, keepWarm: false };

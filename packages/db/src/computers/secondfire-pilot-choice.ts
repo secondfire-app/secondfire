@@ -5,7 +5,12 @@ import type { PrismaClient } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import { IsolationError } from "../database/scope.js";
 import { isSpaceOwner } from "../spaces/space-members.js";
-import { enabledForBot, lockPilot, pilotOn } from "./secondfire-freefall-access.js";
+import {
+  enabledForBot,
+  isPrivateComputer,
+  lockPilot,
+  pilotOn,
+} from "./secondfire-freefall-access.js";
 
 type Actor = { spaceId: string; userId: string };
 
@@ -19,6 +24,16 @@ class PilotNotAdmittedError extends ClientError {
   }
 }
 
+class PilotPrivateComputerError extends ClientError {
+  constructor() {
+    super(
+      "FORBIDDEN",
+      "Pilot needs a private computer for this bot. Choose “Private per bot” for its computer first.",
+      "secondfire_pilot_private_required",
+    );
+  }
+}
+
 class PilotManagerError extends ClientError {
   constructor() {
     super("FORBIDDEN", "Only the bot's owner or a space owner can turn Pilot on or off.");
@@ -28,11 +43,12 @@ class PilotManagerError extends ClientError {
 async function managedBot(db: PrismaClient, actor: Actor, botId: string) {
   const bot = await db.bot.findFirst({
     where: { id: botId, spaceId: actor.spaceId, archivedAt: null },
-    select: { id: true, userId: true },
+    select: { id: true, userId: true, computerId: true },
   });
   if (!bot) throw new IsolationError();
   if (!canManageBotAccessRecord(bot, actor.userId, await isSpaceOwner(db, actor)))
     throw new PilotManagerError();
+  return bot;
 }
 
 export async function readPilot(db: PrismaClient, actor: Actor, botId: string) {
@@ -45,9 +61,13 @@ export async function readPilot(db: PrismaClient, actor: Actor, botId: string) {
 
 export async function setPilot(db: PrismaClient, actor: Actor, botId: string, on: boolean) {
   await runAsSystem("save a bot's Pilot choice for its manager", async () => {
-    await managedBot(db, actor, botId);
+    const bot = await managedBot(db, actor, botId);
     // Turning off always works, so an owner can stop a bot even after the list changed.
     if (on && !enabledForBot({ spaceId: actor.spaceId, botId })) throw new PilotNotAdmittedError();
+    // Stop turns the computer off, so Pilot runs only on a Docker computer of this bot alone.
+    const owner = { spaceId: actor.spaceId, userId: bot.userId, botId };
+    if (on && !(bot.computerId && (await isPrivateComputer(db, owner, bot.computerId, "docker"))))
+      throw new PilotPrivateComputerError();
     await db.$transaction(async (tx) => {
       if (!(await lockPilot(tx, { spaceId: actor.spaceId, botId }, "switch")))
         throw new IsolationError();

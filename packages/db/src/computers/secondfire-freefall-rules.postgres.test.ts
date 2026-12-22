@@ -998,6 +998,23 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     await expect(
       setPilot(db.prisma, { spaceId: space1, userId: userB }, botId, true),
     ).rejects.toThrow("Only the bot's owner");
+    // Stop turns a Pilot computer off, so Pilot needs a private computer of this bot first.
+    await expect(setPilot(db.prisma, owner, botId, true)).rejects.toThrow("Private per bot");
+    const computerId = randomUUID();
+    await runAsSystem("give the Pilot bot a private computer", async () => {
+      await db.prisma.computer.create({
+        data: {
+          id: computerId,
+          spaceId: space1,
+          userId: userA,
+          kind: "docker",
+          scope: "dedicated",
+          scopeKey: `bot:${botId}`,
+          homeKey: botId,
+        },
+      });
+      await db.prisma.bot.update({ where: { id: botId }, data: { computerId } });
+    });
     expect(await setPilot(db.prisma, owner, botId, true)).toMatchObject({ on: true });
     const read = (scope: { spaceId: string; userId: string }) =>
       runAsTenant(scope, () => pilotOn(db.prisma, { ...bot, userId: scope.userId }));

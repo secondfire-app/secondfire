@@ -184,6 +184,8 @@ export class DockerSandboxProvider implements SandboxProvider {
       ...(context.botId ? { "x-rakazo-screen-id": context.botId } : {}),
       ...(context.screenLeaseId ? { "x-rakazo-screen-lease-id": context.screenLeaseId } : {}),
       ...(context.cancelRunWork ? { "x-rakazo-cancel-run-work": "1" } : {}),
+      ...(context.pilotBoot ? { "x-rakazo-pilot-boot": context.pilotBoot } : {}), // SECONDFIRE: freefall-engine
+      ...(context.pilotKeep ? { "x-rakazo-pilot-keep": context.pilotKeep } : {}), // SECONDFIRE: freefall-engine
     };
   }
 
@@ -367,7 +369,7 @@ export class DockerSandboxProvider implements SandboxProvider {
     request: PageBrowserCommand,
     context: AdapterContext,
   ): Promise<PageBrowserResult> {
-    const route = request.command === "freefall" ? "freefall" : "browser"; // SECONDFIRE: freefall-engine
+    const route = request.command.startsWith("freefall") ? "freefall" : "browser"; // SECONDFIRE: freefall-engine
     const res = await fetch(this.url(`/computers/${computer.id}/${route}`), {
       method: "POST",
       headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },

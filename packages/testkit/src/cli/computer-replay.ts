@@ -81,6 +81,7 @@ async function main() {
           root,
           "packages/testkit/src/computers/computer-replay.docker.test.ts",
           "packages/testkit/src/computers/computer-user.docker.test.ts",
+          "packages/testkit/src/computers/secondfire-stop.docker.test.ts", // SECONDFIRE: freefall-engine
         ],
         {
           env,

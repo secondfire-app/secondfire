@@ -17,6 +17,14 @@ import { screenLeaseIdForRun } from "../../computers/computer-execution-lease.js
 import { cancelComputerRunWork } from "../../computers/computer-idle.js";
 import { toComputerRef } from "../../computers/screens/computer-support.js";
 import { returnHelperOutcome } from "../../tasks/background-helpers.js";
+import {
+  finishPilotStop,
+  pilotStopRequest,
+  repeatedPilotStop,
+  revokePilotWork,
+  stopPilotComputers,
+  unlessRepeated,
+} from "../tools/freefall/pilot-stop.js"; // SECONDFIRE: freefall-engine
 
 type StopTarget =
   | { kind: "bot"; botId: string; threadId: string; onlyUserId?: string } // SECONDFIRE: continuous-voice
@@ -66,18 +74,27 @@ export async function stopThreadRuns(
   actor: Actor,
   target: StopTarget,
   scope?: StopScope,
+  stopId?: string, // SECONDFIRE: freefall-engine
 ) {
   const stop = await deps.prisma.$transaction(
-    // SECONDFIRE: continuous-voice
-    cancelThreadRuns(
-      actor,
-      target,
-      target.kind === "bot" && target.onlyUserId ? target : undefined,
-      scope,
+    // SECONDFIRE: freefall-engine
+    unlessRepeated(
+      actor.spaceId,
+      target.threadId,
+      stopId,
+      // SECONDFIRE: continuous-voice
+      cancelThreadRuns(
+        actor,
+        target,
+        target.kind === "bot" && target.onlyUserId ? target : undefined,
+        scope,
+        stopId, // SECONDFIRE: freefall-engine
+      ),
     ),
     THREAD_LOCK_TRANSACTION_OPTIONS,
   );
-  await finishThreadStop(deps, actor, target, stop);
+  if (!stop) return repeatedPilotStop(deps, actor, target.threadId, stopId as string); // SECONDFIRE: freefall-engine
+  return finishThreadStop(deps, actor, target, stop); // SECONDFIRE: freefall-engine
 }
 
 /**
@@ -91,6 +108,7 @@ export function cancelThreadRuns(
   target: StopTarget,
   note?: { botId: string },
   scope?: StopScope,
+  stopId?: string, // SECONDFIRE: freefall-engine
 ) {
   // Background helpers this chat started work in threads of their own.
   const helpers = {
@@ -152,6 +170,8 @@ export function cancelThreadRuns(
           select: { id: true, homeKey: true, kind: true, providerRef: true },
         })
       : [];
+    const request = pilotStopRequest(actor, target, scope, stopId); // SECONDFIRE: freefall-engine
+    const pilot = await revokePilotWork(tx, request, cancelled); // SECONDFIRE: freefall-engine
     // One terminal event per cancelled run, in the same commit as the status
     // flip and the progress purge below. Other clients learn the run ended, and
     // the fresh seq keeps max(seq) above every deleted progress row so a client
@@ -185,7 +205,8 @@ export function cancelThreadRuns(
     ];
     const notes = [
       ...routineNotes,
-      ...(note && cancelled.some((run) => !named(run))
+      // SECONDFIRE: freefall-engine
+      ...(note && !pilot.length && cancelled.some((run) => !named(run))
         ? [{ botId: note.botId, text: STOPPED_BY_MESSAGE_NOTE }]
         : []),
     ];
@@ -216,6 +237,8 @@ export function cancelThreadRuns(
     }
     return {
       runIds: ids,
+      pilot, // SECONDFIRE: freefall-engine
+      pilotNote: pilot.length ? note : undefined, // SECONDFIRE: freefall-engine
       computers,
       leases,
       eventSeq,
@@ -235,6 +258,8 @@ export async function finishThreadStop(
   target: { threadId: string },
   {
     runIds,
+    pilot, // SECONDFIRE: freefall-engine
+    pilotNote, // SECONDFIRE: freefall-engine
     computers,
     leases,
     eventSeq,
@@ -274,6 +299,7 @@ export async function finishThreadStop(
       lease,
     });
   }
+  const pilotStopped = stopPilotComputers(deps, pilot); // SECONDFIRE: freefall-engine
   await Promise.all(
     teardownTargets.map(async ({ computer, botId, runId, lease }) => {
       if (!computer.providerRef) return;
@@ -294,4 +320,6 @@ export async function finishThreadStop(
     }),
   );
   await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });
+  await pilotStopped; // SECONDFIRE: freefall-engine
+  return finishPilotStop(deps, actor, target, pilot, pilotNote); // SECONDFIRE: freefall-engine
 }

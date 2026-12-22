@@ -2,6 +2,7 @@ import { eventIterator, oc } from "@orpc/contract";
 import * as z from "zod";
 import { IncomingBotCallSchema } from "../bots/bot.js";
 import { LOGIN_FIELD_LIMIT, LoginFieldInput } from "../bots/bot-secrets.js";
+import { PilotStopSchema } from "../computers/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 import { Id } from "../ids.js";
 import {
   TOOL_QUESTION_FIELDS_MAX,
@@ -176,7 +177,11 @@ export const threadsRpc = {
     skipImage: oc
       .input(chatTarget.safeExtend({ messageId: Id, artifactId: Id }))
       .output(z.object({ ok: z.literal(true) })),
-    stop: oc.input(chatTarget).output(z.object({ ok: z.literal(true) })),
+    stop: oc
+      // SECONDFIRE: freefall-engine
+      // `stopId`: named by the client. Sent again, it returns the same outcome and stops nothing new.
+      .input(chatTarget.safeExtend({ stopId: z.uuid().optional() }))
+      .output(z.object({ ok: z.literal(true), pilotStop: PilotStopSchema.optional() })), // SECONDFIRE: freefall-engine
     /** Runs a failed reply again from the message that started it. */
     retry: oc.input(chatTarget.safeExtend({ runId: Id })).output(z.object({ runId: Id })),
     // Its own route, so a server without it refuses rather than stopping the whole chat.

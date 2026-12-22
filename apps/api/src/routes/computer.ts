@@ -20,6 +20,7 @@ import {
   ensureComputerWorkspaceLayout,
   isSandboxGoneError,
   isSandboxPausedError,
+  pilotStopTouched, // SECONDFIRE: freefall-engine
   provisionComputer,
   queueComputerUpdate,
   rateLimitEnds,
@@ -264,7 +265,8 @@ export function computerRoutes(ctx: RouterContext) {
         const bot = await computerBot(context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
         const ctx = computerContext(context.actor, bot.id, "boot");
-        if (bot.computer.state === "running" && bot.computer.providerRef) {
+        const pilotStop = await pilotStopTouched(deps.prisma, bot.computer.id); // SECONDFIRE: freefall-engine
+        if (bot.computer.state === "running" && bot.computer.providerRef && !pilotStop) {
           const ref = await wakeableComputerRef(deps.prisma, bot.computer);
           try {
             const mode = parseComputerMode(bot.computer.scope);

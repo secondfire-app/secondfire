@@ -1,0 +1,163 @@
+import { pollUntil, requestDeadline, withAbort } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging";
+import type Docker from "dockerode";
+import type { Context, MiddlewareHandler } from "hono";
+import { docker } from "../context.js";
+import { isRakazoContainer } from "../identity.js";
+import { withBotLifecycleLock } from "../locks.js";
+import { computerScreenBoots, computerScreens } from "../screens.js";
+import { clearComputerScreenRegistry } from "../supervisor-logic.js";
+import {
+  CHECK_ANSWER_MS,
+  endPilotRequests,
+  inspect,
+  PILOT_COMPUTER_STOPPED,
+  pilotRequest,
+  pilotRequestSignal,
+  runs,
+  START_GUARD,
+  startIdentity,
+} from "./pilot-work.js";
+
+const BOOT_HEADER = "x-rakazo-pilot-boot";
+/** "<container id> <start>" a Pilot Stop turned off, which starts again as it is. */
+const KEEP_HEADER = "x-rakazo-pilot-keep";
+/**
+ * Ends the computer's start from inside it: its first process shuts down as Docker's stop
+ * would ask, and whatever ignores that is killed after a short grace. It runs behind the
+ * start guard, so Docker launching it late never reaches a later start.
+ */
+const TURN_OFF = 'trap "" TERM; kill -TERM 1; sleep 2; kill -KILL -1';
+/** How long Stop takes in all from when it arrives, waiting for the bot's lock included. */
+const STOP_ANSWER_MS = 12_000;
+const STOP_LOOK_MS = 250;
+/** Docker's full container id: one that Docker no longer knows was removed, with its start. */
+const FULL_ID = /^[0-9a-f]{64}$/;
+
+const pilotRefusal = { ok: false, error: PILOT_COMPUTER_STOPPED } as const;
+
+/**
+ * A Pilot run's request names the computer start it began on. Once that start ended, by
+ * Stop or otherwise, the request gets 409: it never reaches a computer started since, even
+ * after this process restarted, because the proof is Docker's.
+ */
+export const pilotBootGate: MiddlewareHandler = async (c, next) => {
+  const boot = c.req.header(BOOT_HEADER);
+  if (!boot) return next();
+  const id = c.req.param("id") ?? "";
+  // Without Docker's answer the request fails too: it never reaches the computer.
+  const current = await inspect(docker.getContainer(id), AbortSignal.timeout(CHECK_ANSWER_MS));
+  if (!runs(current, boot)) return c.json(pilotRefusal, 409);
+  await pilotRequest.run({ id, boot, signal: pilotRequestSignal(id, boot) }, next);
+};
+
+/**
+ * A Pilot run asks for its computer only on the start it began on: once that start ended, the
+ * computer is neither started again nor replaced for it. Its answer is the one read of the
+ * computer the start decides on, under the bot's lifecycle lock.
+ */
+export async function pilotStartCheck(c: Context, container: Docker.Container | undefined) {
+  const boot = c.req.header(BOOT_HEADER);
+  if (!boot) return {};
+  const info = container && (await inspect(container, AbortSignal.timeout(CHECK_ANSWER_MS)));
+  return runs(info, boot) ? { info, boot } : { refused: pilotStopped(c) };
+}
+
+export const pilotStopped = (c: Context) => c.json(pilotRefusal, 409);
+
+/**
+ * The first start of a computer after a Pilot Stop turned it off: the same container starts
+ * again as it is, with its files and the settings it already has, and is never replaced for a
+ * changed setting; a later start applies those. A container that is no longer there is not
+ * replaced either. When the container is no longer on that start, running or not, nothing is
+ * touched: the answer names the start it is on, and the caller decides again.
+ */
+export async function pilotKeep(
+  c: Context,
+  container: Docker.Container | undefined,
+  setup: (container: Docker.Container) => Promise<void>,
+) {
+  const keep = c.req.header(KEEP_HEADER);
+  if (!keep) return undefined;
+  const [id, boot] = keep.split(" ");
+  const gone = () => c.json({ ok: false, error: "pilot_computer_gone" }, 409);
+  if (!container || container.id !== id) return gone();
+  const info = await inspect(container, AbortSignal.timeout(CHECK_ANSWER_MS));
+  if (!info) return gone();
+  if (info.State.Running || info.State.StartedAt !== boot)
+    return c.json({ ok: false, error: "pilot_keep_stale", boot: info.State.StartedAt }, 409);
+  await container.start();
+  await setup(container);
+  return c.json({ id: container.id, image: info.Config.Image, resumed: true, started: true });
+}
+
+/** The current start of the bot's running computer. */
+export async function pilotBoot(id: string, bot: string, space: string) {
+  const info = await inspect(docker.getContainer(id), AbortSignal.timeout(CHECK_ANSWER_MS));
+  if (!info || !isRakazoContainer(info, bot, space) || !info.State.Running) return { ok: false };
+  return { ok: true, boot: info.State.StartedAt };
+}
+
+/**
+ * Turns off the bot's computer if it still runs this start; everything in it ends with it.
+ * The container stays, with its files, and starts again later as it is. "Stopped" is
+ * Docker's proof that the start no longer runs. Without that proof in time, or for a
+ * computer that is not this bot's, the answer is not ok and Stop can be asked again. With
+ * `check`, nothing is turned off: the answer only says whether the start already ended.
+ */
+export async function stopPilotComputer(
+  id: string,
+  bot: string,
+  space: string,
+  boot: string,
+  check = false,
+) {
+  const container = docker.getContainer(id);
+  let turnedOff = false;
+  const ended = (info: Docker.ContainerInspectInfo | undefined) =>
+    info ? !runs(info, boot) : FULL_ID.test(id);
+  const turnOff = async (signal: AbortSignal) => {
+    const before = await inspect(container, signal);
+    if (before && !isRakazoContainer(before, bot, space)) return false;
+    if (ended(before)) return true;
+    if (check || !before) return false;
+    const identity = await startIdentity(container, boot, signal);
+    const exec = await withAbort(
+      // No library the bot's files can change is loaded into the shutdown.
+      container.exec({
+        Cmd: ["/bin/sh", "-c", START_GUARD, identity, "/bin/sh", "-c", TURN_OFF],
+        Env: ["LD_PRELOAD="],
+      }),
+      signal,
+    );
+    // Docker's answer proves nothing, so it is not awaited: only the start ending is proof.
+    void bestEffort("launch Pilot Stop in the computer", exec.start({ Detach: true }));
+    turnedOff = true;
+    // The start's requests end now: Docker reports the start ended only once no command's
+    // output waits for a reader, and these requests could never go on anyway.
+    endPilotRequests(id, boot);
+    return pollUntil(async () => ended(await inspect(container, signal)), {
+      intervalMs: STOP_LOOK_MS,
+      timeoutMs: STOP_ANSWER_MS,
+      signal,
+      onTimeout: () => false,
+    });
+  };
+  // The time limit runs from when Stop arrives: a lock held by a request Docker never answers
+  // leaves Stop unconfirmed, and Stop does nothing once it gave up.
+  const deadline = requestDeadline(STOP_ANSWER_MS, "Docker did not answer Stop.");
+  const stop = withBotLifecycleLock(bot, async () => {
+    if (deadline.signal.aborted || !(await turnOff(deadline.signal))) return { ok: false };
+    endPilotRequests(id, boot);
+    if (turnedOff) clearComputerScreenRegistry(computerScreens, computerScreenBoots, id);
+    return { ok: true, stopped: true };
+  });
+  try {
+    return await withAbort(stop, deadline.signal);
+  } catch {
+    void bestEffort("Pilot Stop after it gave up", stop);
+    return { ok: false };
+  } finally {
+    deadline.dispose();
+  }
+}

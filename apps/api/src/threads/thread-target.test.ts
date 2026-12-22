@@ -4680,7 +4680,7 @@ describe("stopThreadRuns", () => {
       user: { findMany: vi.fn().mockResolvedValue([]) },
       spaceMember: { count: vi.fn().mockResolvedValue(1) },
       $executeRaw: vi.fn(async () => 0),
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
       thread: {
         update: vi.fn(async () => ({ nextEventSeq: ++nextEventSeq })),
       },
@@ -4720,6 +4720,7 @@ describe("stopThreadRuns", () => {
       },
     };
     const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
       $transaction: vi.fn(async (callback: (client: typeof transaction) => unknown) =>
         callback(transaction),
       ),
@@ -4813,7 +4814,7 @@ describe("stopThreadRuns", () => {
       user: { findMany: vi.fn().mockResolvedValue([]) },
       spaceMember: { count: vi.fn().mockResolvedValue(1) },
       $executeRaw: vi.fn(async () => 0),
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
       thread: {
         update: vi.fn(async () => ({ nextEventSeq: ++nextEventSeq })),
       },
@@ -4864,6 +4865,7 @@ describe("stopThreadRuns", () => {
       },
     };
     const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
       $transaction: vi.fn(async (callback: (client: typeof transaction) => unknown) =>
         callback(transaction),
       ),
@@ -4974,6 +4976,7 @@ describe("stopThreadRuns", () => {
       event: { create: vi.fn(), deleteMany: vi.fn() },
     };
     const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
       $transaction: vi.fn(async (callback: (client: typeof transaction) => unknown) =>
         callback(transaction),
       ),
@@ -5020,6 +5023,7 @@ describe("stopThreadRuns", () => {
       callback(transaction),
     );
     const prisma = {
+      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
       $transaction,
       computer: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
       computerExecutionLease: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },

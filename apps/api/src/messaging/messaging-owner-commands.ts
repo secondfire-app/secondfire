@@ -4,6 +4,7 @@ import {
   finishThreadStop,
   linkedChatThread,
   ownerStopKey,
+  PILOT_UNCONFIRMED_NOTE, // SECONDFIRE: freefall-engine
   STOPPED_BY_MESSAGE_NOTE,
 } from "@rakazo/adapters";
 import type { MessagingCommand } from "@rakazo/core";
@@ -18,6 +19,7 @@ import {
 } from "@rakazo/db";
 import type { IdentityRow, MessagingInboundDeps } from "./messaging-inbound.js";
 import { senderName } from "./messaging-routine-wakes.js";
+import { replyAfterPilotStop } from "./secondfire-pilot-stop-reply.js"; // SECONDFIRE: freefall-engine
 
 /**
  * Returns true when the message was exactly a link code that redeemed:
@@ -98,11 +100,12 @@ export async function stopOwnerWork(
     if (stop.runIds.length) {
       await tx.messagingOutbound.update({
         where: { id: receipt[0]! },
-        data: { body: STOPPED_BY_MESSAGE_NOTE },
+        data: { body: stop.pilot.length ? PILOT_UNCONFIRMED_NOTE : STOPPED_BY_MESSAGE_NOTE }, // SECONDFIRE: freefall-engine
       });
     }
-    return stop;
+    return Object.assign(stop, { replyId: receipt[0]! }); // SECONDFIRE: freefall-engine
   }, THREAD_LOCK_TRANSACTION_OPTIONS);
+  if (stop?.pilot.length) return replyAfterPilotStop(deps, identity, target, stop, stop.replyId); // SECONDFIRE: freefall-engine
   await deps.delivery.send([{ identityId: identity.id }]);
   if (stop?.runIds.length) await finishThreadStop(deps, identity, target, stop);
 }

@@ -11,6 +11,7 @@ export async function pilotRefusal(
   name: string,
   args: Record<string, unknown>,
   computerTools: ReadonlySet<string>,
+  pilotNeeded = true,
 ) {
   const sensitive = freefallOnceOnly(name);
   if (!sensitive && !computerTools.has(name) && !isFreefallProposedAction(name, args)) return;
@@ -53,7 +54,8 @@ export async function pilotRefusal(
     ctx.context.runId !== ctx.runId
   )
     return refusal("freefall_stopped", ENGINE_STOPPED);
-  if (!(await freefallAccess.pilotOn(db, owner))) return refusal("secondfire_pilot_off", PILOT_OFF);
+  if (pilotNeeded && !(await freefallAccess.pilotOn(db, owner)))
+    return refusal("secondfire_pilot_off", PILOT_OFF);
 }
 
 // A started session keeps going only while the activation it began under lasts.

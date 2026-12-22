@@ -319,7 +319,35 @@ export const FreefallBrowserCommandSchema = FreefallTargetSchema.extend({
         ),
   );
 
+// Neither names a target: Stop must reach the computer even after the enrollment changed.
+// `boot`: when the computer started, as Docker reports it. A Pilot run keeps the start it
+// began on, and Stop turns off the computer only while it still runs that start.
+export const FreefallBootCommandSchema = z.strictObject({ command: z.literal("freefall_boot") });
+export const FreefallBootReplySchema = z.strictObject({
+  ok: z.literal(true),
+  boot: z.string().min(1),
+});
+// `check`: only says whether that start ended, and turns nothing off.
+export const FreefallStopCommandSchema = z.strictObject({
+  command: z.literal("freefall_stop"),
+  boot: z.string().min(1).max(64),
+  check: z.literal(true).optional(),
+});
+// Docker shows that start is no longer running: the computer was off, or has started again since.
+export const FreefallStopReplySchema = z.strictObject({
+  ok: z.literal(true),
+  stopped: z.literal(true),
+});
+// `nothing`: no Pilot run had a computer to stop.
+export const PilotStopSchema = z.strictObject({
+  state: z.enum(["stopped", "unconfirmed", "nothing"]),
+  commandStarted: z.boolean(),
+});
+export type PilotStop = z.infer<typeof PilotStopSchema>;
+
 export type FreefallBrowserCommand = z.infer<typeof FreefallBrowserCommandSchema>;
+export type FreefallStopCommand = z.infer<typeof FreefallStopCommandSchema>;
+export type FreefallBootCommand = z.infer<typeof FreefallBootCommandSchema>;
 export type FreefallProposal = z.infer<typeof FreefallProposalSchema>;
 
 // The installed personal app is confined to these two offline examples. Device requests

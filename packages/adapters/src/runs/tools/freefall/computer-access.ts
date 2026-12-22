@@ -1,4 +1,10 @@
-import { isFreefallEnabled, isFreefallProposedAction, isRecord } from "@rakazo/core";
+import {
+  freefallOnceOnly,
+  isFreefallEnabled,
+  isFreefallProposedAction,
+  isRecord,
+  SECONDFIRE_FREEFALL_READ_ONLY_TOOLS,
+} from "@rakazo/core";
 import { freefallAccess } from "@rakazo/db";
 import { DEV_SANDBOX_TOOL } from "../../../computers/dev-sandboxes/dev-sandbox.tool-definition.js";
 import { sandboxKindCapabilities } from "../../../computers/sandbox/sandbox-kind-capabilities.js";
@@ -112,7 +118,16 @@ export async function computerRefusal(
   const rows = assignments();
   if (!rows || (isFreefallEnabled() && !assignments(process.env.SECONDFIRE_FREEFALL_BOTS ?? "")))
     return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
-  const pilot = await pilotRefusal(ctx, name, args, computerTools);
+  // Stop turns a Pilot computer off, so a listed bot changes only a Docker computer of its own.
+  // Elsewhere it reads, with Pilot on or off; reading comes before the Pilot check.
+  const sharedRead =
+    freefallAccess.enabledForBot(ctx.run) &&
+    !freefallOnceOnly(name) &&
+    (computerTools.has(name) || isFreefallProposedAction(name, args)) &&
+    !(ctx.computer.kind === "docker" && (await privateRun(ctx)));
+  if (sharedRead && !SECONDFIRE_FREEFALL_READ_ONLY_TOOLS.has(name))
+    return refusal("freefall_private_required", PRIVATE_REQUIRED);
+  const pilot = await pilotRefusal(ctx, name, args, computerTools, !sharedRead);
   if (pilot) return pilot;
   if (!rows.length) return;
   const owner = ctx.run;
@@ -152,7 +167,7 @@ export async function computerRefusal(
       ctx.context.runId !== ctx.runId
     )
       return refusal("freefall_stopped", ENGINE_STOPPED);
-    if (ctx.computer.kind === "docker" && (await privateRun(ctx))) {
+    if (sharedRead || (ctx.computer.kind === "docker" && (await privateRun(ctx)))) {
       // A site can echo a submission in pixels even after navigation. Only
       // redacted browser snapshots are suitable for an enrolled bot.
       if (name === "computer_observe" || (name === "attach_file" && args.screenshot === true))

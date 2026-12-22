@@ -1,7 +1,12 @@
-import { FreefallBrowserCommandSchema } from "@rakazo/core";
+import {
+  FreefallBootCommandSchema,
+  FreefallBrowserCommandSchema,
+  FreefallStopCommandSchema,
+} from "@rakazo/core";
 import { runContainerCommand } from "../exec.js";
 import type { supervisorApp } from "../routes.js";
 import { managedScreen } from "../screens.js";
+import { pilotBoot, stopPilotComputer } from "./stop-gate.js";
 
 // Register after the supervisor's authentication and body limits. The ordinary
 // browser handler may retry a stale screen, which is unsafe for a managed click.
@@ -13,7 +18,15 @@ export function registerFreefall(app: typeof supervisorApp) {
     const space = c.req.header("x-rakazo-space-id");
     const screen = c.req.header("x-rakazo-screen-id");
     const lease = c.req.header("x-rakazo-screen-lease-id");
-    const parsed = FreefallBrowserCommandSchema.safeParse(await c.req.json());
+    const request: unknown = await c.req.json();
+    const id = c.req.param("id");
+    // Neither needs a screen: Stop must work while the screen is busy or already gone.
+    const stop = FreefallStopCommandSchema.safeParse(request);
+    if (bot && space && stop.success)
+      return c.json(await stopPilotComputer(id, bot, space, stop.data.boot, stop.data.check));
+    if (bot && space && FreefallBootCommandSchema.safeParse(request).success)
+      return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
+    const parsed = FreefallBrowserCommandSchema.safeParse(request);
     if (!bot || !space || !screen || !lease || !parsed.success)
       return c.json({ ok: false, code: "invalid_browser_request" }, 400);
 
@@ -25,15 +38,7 @@ export function registerFreefall(app: typeof supervisorApp) {
       error: "freefall_stopped",
     };
     try {
-      const { container, layout } = await managedScreen(
-        c.req.param("id"),
-        bot,
-        space,
-        screen,
-        lease,
-        true,
-        true,
-      );
+      const { container, layout } = await managedScreen(id, bot, space, screen, lease, true, true);
       signal.throwIfAborted();
       const result = await runContainerCommand(
         container,
