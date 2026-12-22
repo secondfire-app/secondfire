@@ -2235,7 +2235,7 @@ Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low
 
 **Decision.** Owner decision (item 567): move these four Anthropic defaults to Claude Opus 5.6 and Claude Sonnet 5.6 without changing Haiku, Fable, saved user selections or other providers.
 
-### Koala files
+### Secondfire files
 
 - `packages/adapters/src/runtime/pi/models/secondfire-claude-5-6-compat.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-claude-5-6-compat.test.ts`

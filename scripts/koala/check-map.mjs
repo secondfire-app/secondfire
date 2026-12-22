@@ -30,7 +30,7 @@ function readMap(markdown) {
       if (features.has(feature)) throw new Error(`Repeated feature in the map: ${feature}.`);
       features.add(feature);
     }
-    if (section === "### Koala files") {
+    if (section === "### Koala files" || section === "### Secondfire files") {
       const path = /^- `([^`]+)`\s*$/.exec(line)?.[1];
       if (path) owned.add(path.replace(/\/$/, ""));
     }
