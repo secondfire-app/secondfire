@@ -1920,7 +1920,20 @@ describe("canonical full access", () => {
     expect((await pair({ cookie: `uid=${secondfire}` })).status).toBe(403);
     expect((await pair({ cookie: "" })).status).toBe(401);
     expect((await pair({ "sec-fetch-site": "cross-site" })).status).toBe(403);
+    expect((await pair({ "sec-fetch-site": "same-site" })).status).toBe(403);
     expect((await pair({ origin: "null" })).status).toBe(403);
+    expect((await pair({ origin: "https://other.example.test" })).status).toBe(403);
+    expect((await pair({ referer: apex.origin })).status).toBe(403);
+    const secondary = appFor(
+      { ...ALIAS_CONFIG, fullAccessUserIds: new Set([owner]) },
+      screenDeps().deps,
+    );
+    const secondaryHeaders = new Headers(headers(ALIAS_CONFIG, owner));
+    secondaryHeaders.delete("origin");
+    expect(
+      (await secondary.request("/api/devices/pair", { method: "POST", headers: secondaryHeaders }))
+        .status,
+    ).toBe(403);
     expect((await pair({ "content-type": "text/plain" })).status).toBe(403);
     expect(
       (await app.request("/api/account/import", { method: "POST", headers: native })).status,
@@ -2232,6 +2245,7 @@ describe("canonical full access", () => {
     expect(await connect("/api/devices/connect")).toBe(101);
     expect(await connect("/api/devices/connect", { cookie: "uid=other" })).toBe(403);
     expect(await connect("/api/voice/live")).toBe(403);
+    expect(await connect("/api/devices/connect", { authorization: "Bearer invalid" })).toBe(401);
     fixture.aliasSessionMarkers.clear();
     expect((await remove("self")).status).toBe(403);
     expect(await connect("/api/devices/connect")).toBe(401);
