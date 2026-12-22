@@ -61,6 +61,7 @@ import {
 } from "./mcp-tool-permissions.js";
 import type { McpSession } from "./mcp-transport.js";
 import type { McpOAuthBroker, OAuthMaterial } from "./oauth/mcp-oauth.js";
+import { isGmailSend } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 import { safeMcpRefusal } from "./secondfire-refusal.js"; // SECONDFIRE: mcp-refusal
 import {
   expectedFailure,
@@ -589,7 +590,12 @@ export class McpConnector implements ConnectorProvider {
       yield { type: "error", message: "MCP tool is not assigned to this bot" };
       return;
     }
-    if (call.approvalBinding && assignment.server.revision !== call.route.resourceRevision) {
+    // SECONDFIRE: gmail-send
+    const gmailSend = isGmailSend(assignment.server.endpoint, call.route.toolName);
+    if (
+      (call.approvalBinding || gmailSend) &&
+      assignment.server.revision !== call.route.resourceRevision
+    ) {
       yield { type: "error", message: new McpApprovalConnectionChanged().message };
       return;
     }

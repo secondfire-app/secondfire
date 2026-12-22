@@ -68,6 +68,7 @@ import type { TurnCheckpoint } from "../turn/turn-checkpoint.js";
 import { serializeTurnCheckpoint } from "../turn/turn-checkpoint.js";
 import { createRunExecutor } from "./executor.js";
 import { executorDeps, fakeRuntime } from "./executor.test-support.js";
+import { gmailSendTests } from "./secondfire-gmail-send.test-support.js"; // SECONDFIRE: gmail-send
 
 vi.mock("../../computers/computer-lifecycle.js", async (importOriginal) =>
   (await import("./executor.test-support.js")).fakeComputerLifecycle(importOriginal, {
@@ -113,6 +114,7 @@ function fixture({
   route,
   catalog = false,
   catalogPrefix,
+  fields, // SECONDFIRE: gmail-send
   readOnly = true,
   toolDiscovery,
   rules = [] as ActionApprovalRule[],
@@ -222,6 +224,7 @@ function fixture({
   catalog?: boolean;
   /** Expose this prefix's lazy catalog wrappers instead of the tool itself. */
   catalogPrefix?: string;
+  fields?: Partial<ConnectorTool>; // SECONDFIRE: gmail-send
   readOnly?: boolean;
   toolDiscovery?: boolean;
   rules?: ActionApprovalRule[];
@@ -256,6 +259,7 @@ function fixture({
       properties: { id: { type: "string" } },
       required: ["id"],
     },
+    ...fields, // SECONDFIRE: gmail-send
     route: route ?? { connectorId: "demo", resourceId: "resource-1", toolName: name },
   };
   const effects: Effect[] = [];
@@ -420,6 +424,7 @@ function fixture({
     | undefined;
   const spending = fakeSpendingPrisma(spendingLimit);
   const prisma = {
+    mcpServer: { findUnique: vi.fn(async () => ({ userId: "user-1" as string | null })) }, // SECONDFIRE: gmail-send
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     $executeRaw: vi.fn(async () => 0),
     $queryRaw: vi.fn(async () => []),
@@ -1080,6 +1085,9 @@ const pausedActionIds = (f: ReturnType<typeof fixture>) =>
       f.pauseRunForInput.mock.calls as unknown as [{ blocks: Array<Record<string, unknown>> }][]
     )[0]?.[0].blocks[0]?.actions as { id: string }[] | undefined
   )?.map((action) => action.id);
+
+// SECONDFIRE: gmail-send
+gmailSendTests(fixture);
 
 describe("disabled builtins", () => {
   it("refuses a direct call before any effect or memory write", async () => {

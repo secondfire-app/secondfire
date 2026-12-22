@@ -38,6 +38,7 @@ import {
   phoneAppUsageArgs,
 } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { sanitizeConnectorError } from "../../integrations/connector-safety.js";
+import { retireChangedSend } from "../../mcp/secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 import { paidRequestEffect, restorePaidRequest } from "../../payments/paid-request.js";
 import type { PurchaseApproval, UncheckedPress } from "../../payments/purchase-gate.js";
 import {
@@ -181,6 +182,7 @@ export async function resolveToolRequest(
       !connectorCall.route.resourceId &&
       connectorCall.route.toolName === CATALOG_EXECUTE,
   );
+  await retireChangedSend(ctx, name, args, onCatalogExecuteRoute); // SECONDFIRE: gmail-send
   const approvedReplay = approvedCatalogReplay(
     approvedReplays,
     name,

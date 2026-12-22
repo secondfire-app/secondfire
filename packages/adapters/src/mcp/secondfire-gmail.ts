@@ -7,7 +7,7 @@ import type { OAuthMaterial } from "./oauth/mcp-oauth-material.js";
 
 const gmail = "https://gmailmcp.googleapis.com";
 
-function isGmail(origin?: string) {
+export function isGmail(origin?: string) {
   return origin === gmail || origin === `${gmail}.`;
 }
 

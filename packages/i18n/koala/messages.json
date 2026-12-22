@@ -26,6 +26,76 @@
       "message": "Google refused the request because an OAuth scope is missing. Check the configured permissions and reconnect to grant access.",
       "translation": "Google refused the request because an OAuth scope is missing. Check the configured permissions and reconnect to grant access."
     },
+    "6K9o3s": {
+      "message": "Deny",
+      "context": "Gmail send confirmation",
+      "translation": "Deny"
+    },
+    "pPk8f4": {
+      "message": "Allow once",
+      "context": "Gmail send confirmation",
+      "translation": "Allow once"
+    },
+    "1Qa_jQ": {
+      "message": "Gmail requires a new confirmation for this email.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail requires a new confirmation for this email."
+    },
+    "3Fs4Ph": {
+      "message": "Gmail did not send the email. The full message must be available for review. Save a draft instead.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail did not send the email. The full message must be available for review. Save a draft instead."
+    },
+    "x9ZQEF": {
+      "message": "Gmail did not send the email. Save a draft and ask the owner to send it from a private chat.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail did not send the email. Save a draft and ask the owner to send it from a private chat."
+    },
+    "XsZbZl": {
+      "message": "HTML message",
+      "context": "Gmail send confirmation",
+      "translation": "HTML message"
+    },
+    "O8yRkP": {
+      "message": "Message",
+      "context": "Gmail send confirmation",
+      "translation": "Message"
+    },
+    "JXGkBy": {
+      "message": "Attachments",
+      "context": "Gmail send confirmation",
+      "translation": "Attachments"
+    },
+    "loo4Ol": {
+      "message": "Subject",
+      "context": "Gmail send confirmation",
+      "translation": "Subject"
+    },
+    "2wJb1y": {
+      "message": "Bcc",
+      "context": "Gmail send confirmation",
+      "translation": "Bcc"
+    },
+    "vjFihW": {
+      "message": "Cc",
+      "context": "Gmail send confirmation",
+      "translation": "Cc"
+    },
+    "Mzc75O": {
+      "message": "To",
+      "context": "Gmail send confirmation",
+      "translation": "To"
+    },
+    "HOTp5C": {
+      "message": "Gmail has not sent this email. Confirm here to send it once.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail has not sent this email. Confirm here to send it once."
+    },
+    "RXly2o": {
+      "message": "Send this email with Gmail?",
+      "context": "Gmail send confirmation",
+      "translation": "Send this email with Gmail?"
+    },
     "sYdqS5": {
       "message": "This Gmail action is unavailable with the configured permissions.",
       "translation": "This Gmail action is unavailable with the configured permissions."
@@ -775,6 +845,26 @@
       "message": "I couldn’t find this saved login. Check the name and site in the Vault.",
       "context": "computer command preview",
       "translation": "I couldn’t find this saved login. Check the name and site in the Vault."
+    },
+    "nBpAyt": {
+      "message": "Gmail did not send the email. Use your own Gmail connection to send it.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail did not send the email. Use your own Gmail connection to send it."
+    },
+    "exLugd": {
+      "message": "Reply to an existing conversation",
+      "context": "Gmail send confirmation",
+      "translation": "Reply to an existing conversation"
+    },
+    "_z8kVt": {
+      "message": "Conversation ID",
+      "context": "Gmail send confirmation",
+      "translation": "Conversation ID"
+    },
+    "5sZaM4": {
+      "message": "Message ID",
+      "context": "Gmail send confirmation",
+      "translation": "Message ID"
     }
   },
   "es": {
@@ -824,6 +914,76 @@
     "eaQl_K": {
       "message": "Google refused the request because an OAuth scope is missing. Check the configured permissions and reconnect to grant access.",
       "translation": "Google ha rifiutato la richiesta perché manca un ambito OAuth. Verifica i permessi configurati e ricollega il connettore per autorizzare l’accesso."
+    },
+    "6K9o3s": {
+      "message": "Deny",
+      "context": "Gmail send confirmation",
+      "translation": "Nega"
+    },
+    "pPk8f4": {
+      "message": "Allow once",
+      "context": "Gmail send confirmation",
+      "translation": "Consenti una volta"
+    },
+    "1Qa_jQ": {
+      "message": "Gmail requires a new confirmation for this email.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail richiede una nuova conferma per questa email."
+    },
+    "3Fs4Ph": {
+      "message": "Gmail did not send the email. The full message must be available for review. Save a draft instead.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail non ha inviato l’email. Per confermare serve il messaggio completo. Salva una bozza."
+    },
+    "x9ZQEF": {
+      "message": "Gmail did not send the email. Save a draft and ask the owner to send it from a private chat.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail non ha inviato l’email. Salva una bozza e chiedi al proprietario di inviarla da una chat privata."
+    },
+    "XsZbZl": {
+      "message": "HTML message",
+      "context": "Gmail send confirmation",
+      "translation": "Messaggio HTML"
+    },
+    "O8yRkP": {
+      "message": "Message",
+      "context": "Gmail send confirmation",
+      "translation": "Messaggio"
+    },
+    "JXGkBy": {
+      "message": "Attachments",
+      "context": "Gmail send confirmation",
+      "translation": "Allegati"
+    },
+    "loo4Ol": {
+      "message": "Subject",
+      "context": "Gmail send confirmation",
+      "translation": "Oggetto"
+    },
+    "2wJb1y": {
+      "message": "Bcc",
+      "context": "Gmail send confirmation",
+      "translation": "Ccn"
+    },
+    "vjFihW": {
+      "message": "Cc",
+      "context": "Gmail send confirmation",
+      "translation": "Cc"
+    },
+    "Mzc75O": {
+      "message": "To",
+      "context": "Gmail send confirmation",
+      "translation": "A"
+    },
+    "HOTp5C": {
+      "message": "Gmail has not sent this email. Confirm here to send it once.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail non ha inviato questa email. Conferma qui per inviarla una sola volta."
+    },
+    "RXly2o": {
+      "message": "Send this email with Gmail?",
+      "context": "Gmail send confirmation",
+      "translation": "Inviare questa email con Gmail?"
     },
     "sYdqS5": {
       "message": "This Gmail action is unavailable with the configured permissions.",
@@ -2999,6 +3159,26 @@
       "message": "I couldn’t find this saved login. Check the name and site in the Vault.",
       "context": "computer command preview",
       "translation": "Non trovo questo accesso salvato. Controlla il nome e il sito nella Cassaforte."
+    },
+    "nBpAyt": {
+      "message": "Gmail did not send the email. Use your own Gmail connection to send it.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail non ha inviato questa email. Per inviarla, usa il tuo collegamento Gmail."
+    },
+    "exLugd": {
+      "message": "Reply to an existing conversation",
+      "context": "Gmail send confirmation",
+      "translation": "Risposta a una conversazione esistente"
+    },
+    "_z8kVt": {
+      "message": "Conversation ID",
+      "context": "Gmail send confirmation",
+      "translation": "ID conversazione"
+    },
+    "5sZaM4": {
+      "message": "Message ID",
+      "context": "Gmail send confirmation",
+      "translation": "ID messaggio"
     }
   },
   "ja": {

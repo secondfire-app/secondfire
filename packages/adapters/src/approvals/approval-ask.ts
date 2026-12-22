@@ -68,6 +68,7 @@ function redactReceipt(receipt: AskReceipt, secrets: string[]): AskReceipt {
 }
 
 export type ApprovalCardOptions = {
+  gmailCard?: (effectId: string) => MessageBlock; // SECONDFIRE: gmail-send
   reviewReason?: string;
   summary?: FleetCardSummary;
   batch?: ToolBatch;
@@ -89,6 +90,7 @@ export function buildApprovalAskBlock(
   secrets: string[],
   options?: ApprovalCardOptions,
 ): MessageBlock {
+  if (options?.gmailCard) return options.gmailCard(effectId); // SECONDFIRE: gmail-send
   const onceOnly = !toolAllowsStandingApproval(toolName) || Boolean(options?.onceOnly);
   const draft = options?.allowOutgoingDraft
     ? outgoingDraftForApproval(options, args, secrets)
