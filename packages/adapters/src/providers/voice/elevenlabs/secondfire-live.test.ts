@@ -149,7 +149,19 @@ it("discards error messages that quote credentials", async () => {
   expect(rest).toHaveBeenCalledTimes(2);
 });
 
-it("reports only known validation fields and codes when creating a live agent", async () => {
+it.each([
+  [401, "rejected that key"],
+  [403, "speech permissions"],
+  [402, "out of credit"],
+  [429, "rate-limiting"],
+  [503, "not responding"],
+] as const)("keeps the original voice service guidance for HTTP %i", async (status, guidance) => {
+  const { start, rest, apiKey } = setup();
+  rest.mockResolvedValueOnce(Response.json({ detail: { message: apiKey } }, { status }));
+  await expect(start()).rejects.toThrow(guidance);
+});
+
+it("reports only the first five validation issues with known fields and codes", async () => {
   const { start, rest, apiKey } = setup();
   const warn = vi.spyOn(getLogger(), "warn").mockImplementation(() => {});
   try {
@@ -163,6 +175,11 @@ it("reports only known validation fields and codes when creating a live agent", 
               msg: apiKey,
               input: "voice-test",
             },
+            { loc: ["privacy", "retention_days"], type: "int_parsing" },
+            { loc: [apiKey], type: apiKey },
+            { loc: ["auth", "enable_auth"], type: "bool_parsing" },
+            { loc: ["name"], type: "string_too_long" },
+            { loc: ["agent"], type: "dict_type" },
           ],
         },
         { status: 422 },
@@ -175,8 +192,13 @@ it("reports only known validation fields and codes when creating a live agent", 
         {
           step: "create",
           status: 422,
-          code: "value_error",
-          field: "voice_id",
+          issues: [
+            { code: "value_error", field: "voice_id" },
+            { code: "int_parsing", field: "retention_days" },
+            { code: "unknown", field: "unknown" },
+            { code: "bool_parsing", field: "enable_auth" },
+            { code: "string_too_long", field: "name" },
+          ],
         },
       ],
     ]);

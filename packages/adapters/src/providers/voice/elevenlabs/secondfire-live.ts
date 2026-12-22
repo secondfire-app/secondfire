@@ -8,6 +8,7 @@ import { getLogger } from "@rakazo/logging";
 import { openRealtimeSocket } from "../../../voice/realtime-ws.js";
 import {
   readVoiceJson,
+  VoiceProviderRefusedError,
   VoiceProviderUnavailableError,
   voiceErrorDetail,
   voiceLanguageHint,
@@ -102,6 +103,13 @@ const codes = new Set([
   "extra_forbidden",
   "string_type",
   "string_too_short",
+  "string_too_long",
+  "int_parsing",
+  "bool_parsing",
+  "dict_type",
+  "model_type",
+  "union_tag_invalid",
+  "less_than",
   "greater_than",
   "greater_than_equal",
 ]);
@@ -109,7 +117,13 @@ const codes = new Set([
 // ElevenLabs returns either a single API error or a list of validation issues.
 function refusalDetails(payload: unknown) {
   const detail = (payload as { detail?: unknown } | null)?.detail;
-  const issue = (Array.isArray(detail) ? detail[0] : detail) as Record<string, unknown> | null;
+  return Array.isArray(detail)
+    ? { issues: detail.slice(0, 5).map(refusalIssue) }
+    : refusalIssue(detail);
+}
+
+function refusalIssue(value: unknown) {
+  const issue = value as Record<string, unknown> | null;
   const code = [issue?.code, issue?.status, issue?.type].find(
     (item) => typeof item === "string" && codes.has(item),
   );
@@ -158,11 +172,12 @@ async function agentRequest(
         return agentRequest(request, path, signal, body);
       }
     }
+    const error = voiceRequestError(response.status, "ElevenLabs", "starting a call", null);
+    if (!(error instanceof VoiceProviderRefusedError) || error.status === 429) throw error;
     const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
       with: { type: "json" },
     });
     const copy = catalog.it.qWe11E;
-    const error = voiceRequestError(response.status, "ElevenLabs", "starting a call", null);
     error.message = callLanguage(request) === "it" ? copy.translation : copy.message;
     throw error;
   }
