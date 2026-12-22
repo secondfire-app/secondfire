@@ -40,9 +40,9 @@ it("keeps credentials out of prompts and events, starts privately in Italian and
     expect(JSON.stringify([url, init.body, frames, events])).not.toContain(apiKey);
   }
   const created = JSON.parse(String(rest.mock.calls[0]![1].body));
-  expect(created.platform_settings).toMatchObject({
+  expect(created.platform_settings).toEqual({
     auth: { enable_auth: true },
-    privacy: { zero_retention_mode: true, record_voice: false, retention_days: 0 },
+    privacy: { zero_retention_mode: true, record_voice: false },
   });
   expect(created.conversation_config).toMatchObject({
     agent: { language: "it" },
@@ -57,24 +57,22 @@ it("keeps credentials out of prompts and events, starts privately in Italian and
   });
 });
 
-it("retains scheduled deletion when the plan excludes zero retention", async () => {
-  const { start, rest } = setup();
-  rest.mockResolvedValueOnce(
-    Response.json(
-      { detail: { message: "Zero retention mode requires an enterprise plan" } },
-      { status: 403 },
-    ),
-  );
-  const session = await start();
-  const fallback = JSON.parse(String(rest.mock.calls[1]![1].body));
-  expect(fallback.platform_settings.privacy).toEqual({
-    record_voice: false,
-    retention_days: 0,
-    delete_audio: true,
-    delete_transcript_and_pii: true,
-  });
-  await session.close();
-});
+it.each([
+  { message: "Zero retention mode requires an enterprise plan" },
+  { code: "feature_not_available", param: "privacy.zero_retention_mode" },
+])(
+  "falls back to turns without retrying when the plan rejects zero retention (%#)",
+  async (detail) => {
+    const { start, rest } = setup();
+    rest.mockResolvedValueOnce(Response.json({ detail }, { status: 403 }));
+    await expect(start()).rejects.toMatchObject({
+      name: "VoiceProviderRefusedError",
+      status: 403,
+      message: expect.stringContaining("La chiamata continua a turni"),
+    });
+    expect(rest).toHaveBeenCalledOnce();
+  },
+);
 
 it("drops interrupted audio but accepts the next reply and answers pings", async () => {
   const { start, emit, frames, events } = setup();
