@@ -201,8 +201,8 @@ export function composerMentionsForPrompt(
   const prefix = skills.reduce((length, skill) => length + skill.name.length + 2, 0);
   const offset = prefix - (draft.length - draft.trimStart().length);
   return composerSelectedMentions(bindings).map((mention) => {
-    if (mention.kind === "bot" || mention.kind === "person" || mention.kind === "everyone")
-      return mention;
+    // SECONDFIRE: group-mentions
+    if (mention.kind === "bot" || mention.kind === "everyone") return mention;
     return {
       ...mention,
       ranges: bindings

@@ -20,6 +20,8 @@ import {
   ClientError,
   errorCode,
   isImageInputConfirmation,
+  selectedPeopleAfterEdit,
+  selectedPeopleMovedBy,
 } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
@@ -489,13 +491,17 @@ async function sendAll(
   if (!claimed.list.length) return;
   const cards = await Promise.all(claimed.list.map((row) => open(deps.prisma, actor, row)));
   const mentions = new Map<string, NonNullable<Mentions>[number]>();
-  for (const mention of cards.flatMap((card) => card.mentions ?? []))
-    mentions.set(JSON.stringify(mention), mention);
+  let text = "";
+  for (const card of cards) {
+    const words = card.text.trim();
+    if (text && words) text += "\n\n";
+    const moved = text.length - (card.text.length - card.text.trimStart().length);
+    text += words;
+    for (const mention of selectedPeopleMovedBy(card.mentions ?? [], moved))
+      mentions.set(JSON.stringify(mention), mention);
+  }
   const joined = {
-    text: cards
-      .map((card) => card.text.trim())
-      .filter(Boolean)
-      .join("\n\n"),
+    text,
     mentions: [...mentions.values()],
     artifact_ids: [...new Set(cards.flatMap((card) => card.artifact_ids))],
     // The same cards joined again are the same message: a retry never stores it twice.
@@ -671,7 +677,9 @@ export async function changeChatQueue(
       const card = await open(prisma, actor, row);
       const body = await seal(prisma, actor, change.id, {
         text: change.text,
-        ...(card.mentions?.length ? { mentions: card.mentions } : {}),
+        ...(card.mentions?.length
+          ? { mentions: selectedPeopleAfterEdit(card.mentions, card.text, change.text) }
+          : {}),
       });
       await inLock(async (tx) => {
         // An edit can fix what the server refused, so a refused card waits again. New words are

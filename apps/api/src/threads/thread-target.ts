@@ -135,6 +135,7 @@ export function groupSendTargets(
       people: people.map((person) => ({ id: person.userId, name: person.name })),
       explicitMentions: botMentionIds,
       explicitPeople: personMentionIds,
+      mentions: input.mentions, // SECONDFIRE: group-mentions
     },
     replied,
   );

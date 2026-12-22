@@ -8,6 +8,7 @@ import { displayName } from "../bots/display-name.js";
 import type { CronLabels } from "../routines/schedule.js";
 import { ENGLISH_CRON_LABELS, formatCron } from "../routines/schedule.js";
 import { CJK_CHAR, everyoneWords, mentionSpans } from "./group-mentions.js";
+import { selectedPeopleInSentText } from "./secondfire-selected-people.js"; // SECONDFIRE: group-mentions
 
 export const COMPOSER_MENTION_KINDS = [
   "bot",
@@ -372,6 +373,11 @@ export function toThreadMentionPayload(mentions: readonly ComposerMention[]): Me
   const payload: MentionTargetInput[] = [];
   for (const mention of mentions) {
     if (mention.kind === "everyone") continue;
+    // SECONDFIRE: group-mentions
+    if (mention.kind === "person" && mention.ranges?.length) {
+      payload.push({ kind: "person", id: mention.id, ranges: mention.ranges });
+      continue;
+    }
     if (mention.kind !== "connector") {
       payload.push({ kind: mention.kind, id: mention.id });
       continue;
@@ -563,7 +569,11 @@ export function resolveComposerSendPlan(input: {
 } {
   const parts = partitionComposerMentions(input.mentions);
   const mentionedGroup = parts.groups[0];
-  let trimmed = stripMentionKinds(input.text, input.mentions, ["group", "routine", "connector"]);
+  // SECONDFIRE: group-mentions
+  const clean = (text: string) =>
+    stripMentionKinds(text, input.mentions, ["group", "routine", "connector"]);
+  let trimmed = clean(input.text);
+  const mentions = selectedPeopleInSentText(input.mentions, input.text, trimmed, clean);
   trimmed = appendConnectorIntent(trimmed, needsAuthConnectorNames(input.mentions));
   if (!trimmed && parts.connectors.length) {
     trimmed = parts.connectors.map((mention) => `@${mention.name}`).join(" ");
@@ -578,7 +588,7 @@ export function resolveComposerSendPlan(input: {
     rerouteGroupId: mentionedGroup?.id ?? null,
     rerouteGroupName: mentionedGroup?.name ?? null,
     mentionPayload: toThreadMentionPayload(
-      input.mentions.filter((mention) => mention.kind !== "group" && mention.kind !== "routine"),
+      mentions.filter((mention) => mention.kind !== "group" && mention.kind !== "routine"),
     ),
     shouldSend,
     shouldOpenGroup,

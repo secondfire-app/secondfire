@@ -1,3 +1,4 @@
+import type { MentionTargetInput } from "@rakazo/contracts";
 import { withoutSelectedPeople } from "./secondfire-selected-people.js"; // SECONDFIRE: group-mentions
 
 export type GroupMemberRef = {
@@ -190,6 +191,7 @@ export function mentionedGroupBotIds(input: GroupTargetInput): string[] {
 type GroupRecipients = GroupTargetInput & {
   people?: GroupMemberRef[];
   explicitPeople?: string[];
+  mentions?: readonly MentionTargetInput[]; // SECONDFIRE: group-mentions
 };
 
 function mentionedMembers(input: GroupRecipients) {
@@ -214,8 +216,7 @@ function mentionedMembers(input: GroupRecipients) {
   const everyone = everyoneWords(memberNames);
   // Read each mention once, with its longest name, so a full name cannot also wake its prefix.
   // SECONDFIRE: group-mentions
-  const picked = (input.people ?? []).filter(({ id }) => input.explicitPeople?.includes(id));
-  const text = withoutSelectedPeople(input.text, picked, mentionSpans);
+  const text = withoutSelectedPeople(input, { mentionSpans, mentionStandsAlone });
   const mentions = groupMentionNames(text, memberNames);
   const isMentioned = (name: string) => {
     const exactName = exactNamePattern(name);
