@@ -587,6 +587,7 @@ export function resolveComposerSendPlan(input: {
     routineIds,
     rerouteGroupId: mentionedGroup?.id ?? null,
     rerouteGroupName: mentionedGroup?.name ?? null,
+    // SECONDFIRE: group-mentions
     mentionPayload: toThreadMentionPayload(
       mentions.filter((mention) => mention.kind !== "group" && mention.kind !== "routine"),
     ),
