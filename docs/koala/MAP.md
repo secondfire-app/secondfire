@@ -1619,6 +1619,8 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `docs/koala/PHONES.md`
 - `packages/auth/src/koala-desktop-sso.ts`
 - `packages/core/src/deployment/koala-desktop-scheme.ts`
+- `apps/web/src/pages/integrations/secondfire-mcp-return.tsx` — Desktop MCP returns use the packaged protocol for both automatic and manual opening.
+- `apps/web/src/pages/integrations/secondfire-mcp-return.test.ts` — Run `pnpm exec vitest run apps/web/src/pages/integrations/secondfire-mcp-return.test.ts` to compare with the Electron package configuration.
 - `packages/koala-brand/assets/`
 - `packages/koala-pilot/src/mobile-updates.ts`
 - `packages/koala-pilot/src/mobile-updates.test.ts`
@@ -1651,6 +1653,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/mobile/lib/billing/self-hosted-support.ts` — Uses the support link configured for the Koala package.
 - `apps/mobile/metro.config.js` — Separates the Metro cache, applies the brand transformer and checks destinations in the bundle.
 - `apps/web/vite.config.ts` — Passes the brand preset to the web renderer at compile time.
+- `apps/web/src/pages/integrations/McpOAuthCallback.tsx` — Offers a retry button when the browser stays on the desktop callback.
 - `apps/web/src/lib/auth/sso-flow.ts` — Reads the SSO return URL from the app that opened the browser.
 - `apps/web/src/lib/auth/sso-flow.test.ts` — Exercises nonce filtering with the Koala return URL.
 - `infra/compose/Caddyfile.prod` — Imports the optional Koala desktop downloads route.
@@ -1658,7 +1661,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `packages/auth/src/exact-sign-in.ts` — Issues one-time codes for the configured desktop return.
 - `packages/auth/src/oidc.test.ts` — Checks return parameters, verifier exchange and replay refusal.
 - `packages/contracts/src/clients/desktop.ts` — Makes the return URL available to the renderer.
-- `packages/core/package.json` — Exposes the desktop scheme to the auth server and Electron preset, and `./published-copy` to the site, auth emails and offline evaluation fixtures.
+- `packages/core/package.json` — Exposes the desktop scheme to the auth server, web callback and Electron preset, and `./published-copy` to the site, auth emails and offline evaluation fixtures.
 
 ## `translations` — Italian
 
