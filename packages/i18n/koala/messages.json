@@ -84,6 +84,16 @@
       "context": "Gmail safety screening",
       "translation": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail."
     },
+    "sfGmUc": {
+      "message": "This Gmail content could not be checked by the safety filter, so it was withheld.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail content could not be checked by the safety filter, so it was withheld."
+    },
+    "sfGmUo": {
+      "message": "This Gmail request could not be checked by the safety filter, so it was not run.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail request could not be checked by the safety filter, so it was not run."
+    },
     "sfGmUb": {
       "message": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change.",
       "context": "Gmail safety screening",
@@ -1072,6 +1082,16 @@
       "message": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail.",
       "context": "Gmail safety screening",
       "translation": "Questa richiesta Gmail è troppo grande per essere controllata dal filtro di sicurezza, quindi non è stata eseguita. Accorcia la richiesta o eseguila in Gmail."
+    },
+    "sfGmUc": {
+      "message": "This Gmail content could not be checked by the safety filter, so it was withheld.",
+      "context": "Gmail safety screening",
+      "translation": "Non è stato possibile controllare questo contenuto Gmail con il filtro di sicurezza, quindi non è stato mostrato."
+    },
+    "sfGmUo": {
+      "message": "This Gmail request could not be checked by the safety filter, so it was not run.",
+      "context": "Gmail safety screening",
+      "translation": "Non è stato possibile controllare questa richiesta Gmail con il filtro di sicurezza, quindi non è stata eseguita."
     },
     "sfGmUb": {
       "message": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change.",

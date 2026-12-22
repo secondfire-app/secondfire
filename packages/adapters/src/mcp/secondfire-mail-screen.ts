@@ -10,6 +10,7 @@ import type { McpCallAsker } from "./mcp-elicitation.js";
 import { McpOAuthRefusedError, McpReauthorizationRequiredError } from "./oauth/mcp-oauth-errors.js";
 import { isGmail, messagesFor } from "./secondfire-gmail.js";
 import {
+  appendTextNotice,
   buildResultScreenPayload,
   chunkScreenText,
   DEFAULT_CHUNK_CHARS,
@@ -20,6 +21,8 @@ import {
   DEFAULT_OVERLAP_CHARS,
   extractScreenDocument,
   isPlainTextBlock,
+  isTextResourceBlock,
+  normalizeRawToolResult,
   sanitizeGmailResultForScreening,
   stripBinaryBase64Deep,
 } from "./secondfire-mail-screen-text.js";
@@ -50,7 +53,10 @@ export interface GmailScreenOptions {
   limits?: GmailScreenLimits;
 }
 
-type ScreenVerdict = ModelArmorVerdict | { status: "too_large"; reason: string };
+type ScreenVerdict =
+  | ModelArmorVerdict
+  | { status: "too_large"; reason: string }
+  | { status: "unscreenable"; reason: string };
 
 type GmailToolKind = "read" | "send" | "draft" | "write" | "unknown";
 
@@ -117,17 +123,6 @@ function classifyGmailTool(toolName: string): GmailToolKind {
   if (DRAFT_TOOLS.has(toolName)) return "draft";
   if (KNOWN_WRITE_TOOLS.has(toolName)) return "write";
   return "unknown";
-}
-
-function appendTextNotice(result: CallToolResult, notice: string): CallToolResult {
-  if (!notice) return result;
-  return {
-    ...result,
-    content: [
-      ...(Array.isArray(result.content) ? result.content : []),
-      { type: "text", text: notice },
-    ],
-  };
 }
 
 async function screenTextWithChunks(
@@ -213,8 +208,8 @@ async function screenValue(
   if (extracted.status === "too_large") {
     return { status: "too_large", reason: "size_limit_exceeded" };
   }
-  if (extracted.status === "decode_depth_exceeded") {
-    return { status: "blocked" };
+  if (extracted.status === "unscreenable") {
+    return { status: "unscreenable", reason: extracted.reason };
   }
   return screenTextWithChunks(client, direction, extracted.text, budget, limits, signal);
 }
@@ -377,7 +372,7 @@ function decomposeGmailCollection(result: CallToolResult): CollectionHandle | un
     };
   }
 
-  if (content.length >= 2 && content.every(isPlainTextBlock)) {
+  if (content.length >= 2 && content.every((b) => isPlainTextBlock(b) || isTextResourceBlock(b))) {
     return {
       items: content,
       rebuild: (kept, notices) => {
@@ -422,11 +417,15 @@ async function isolateCleanItemsFromBlockedGroup<T>(
 
   const leftVerdict = await screenValue(client, "model_response", left, budget, limits, signal);
   if (leftVerdict.status === "unavailable") return leftVerdict;
-  if (leftVerdict.status === "too_large") return { status: "inseparable" };
+  if (leftVerdict.status === "too_large" || leftVerdict.status === "unscreenable") {
+    return { status: "inseparable" };
+  }
 
   const rightVerdict = await screenValue(client, "model_response", right, budget, limits, signal);
   if (rightVerdict.status === "unavailable") return rightVerdict;
-  if (rightVerdict.status === "too_large") return { status: "inseparable" };
+  if (rightVerdict.status === "too_large" || rightVerdict.status === "unscreenable") {
+    return { status: "inseparable" };
+  }
 
   if (leftVerdict.status === "allowed" && rightVerdict.status === "allowed") {
     return { status: "inseparable" };
@@ -566,6 +565,19 @@ async function throwIncomingVerdictError(
     throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmTl.translation);
   }
 
+  if (verdict.status === "unscreenable") {
+    getLogger().warn("secondfire.gmail_screen.unscreenable", {
+      direction: "model_response",
+      tool: toolName,
+      reason: verdict.reason,
+    });
+    if (kind === "send") throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGm8T.translation);
+    if (kind === "draft") throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGm0E.translation);
+    if (kind === "write") throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmAw.translation);
+    if (kind === "unknown") throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmUu.translation);
+    throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmUc.translation);
+  }
+
   if (kind === "send") throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm8T.translation);
   if (kind === "draft") throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm0E.translation);
   if (kind === "write") throw new ClientError("SERVICE_UNAVAILABLE", m.sfGmAw.translation);
@@ -616,22 +628,6 @@ async function handleGmailCallError(
   );
   if (verdict.status === "allowed") return error;
   return await throwIncomingVerdictError(verdict, toolName, options.actor);
-}
-
-function normalizeRawToolResult(raw: {
-  content?: unknown;
-  structuredContent?: unknown;
-  isError?: unknown;
-  _meta?: unknown;
-}): CallToolResult {
-  return {
-    content: Array.isArray(raw?.content) ? (raw.content as CallToolResult["content"]) : [],
-    ...(raw?.structuredContent !== undefined
-      ? { structuredContent: raw.structuredContent as Record<string, unknown> }
-      : {}),
-    ...(raw?.isError !== undefined ? { isError: raw.isError === true } : {}),
-    ...(raw?._meta !== undefined ? { _meta: raw._meta as Record<string, unknown> } : {}),
-  };
 }
 
 export function runScreenedGmailCall(
@@ -786,6 +782,14 @@ async function runScreenGmailOutgoing(
       reason: verdict.reason,
     });
     throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmTo.translation);
+  }
+  if (verdict.status === "unscreenable") {
+    getLogger().warn("secondfire.gmail_screen.unscreenable", {
+      direction: "user_prompt",
+      tool: toolName,
+      reason: verdict.reason,
+    });
+    throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmUo.translation);
   }
   throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm2U.translation);
 }
@@ -958,6 +962,14 @@ export async function screenGmailEventBatch<
       reason: whole.reason,
     });
     throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmTl.translation);
+  }
+  if (whole.status === "unscreenable") {
+    getLogger().warn("secondfire.gmail_screen.unscreenable", {
+      direction: "model_response",
+      tool: eventName,
+      reason: whole.reason,
+    });
+    throw new ClientError("UNPROCESSABLE_CONTENT", m.sfGmUc.translation);
   }
   throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
 }

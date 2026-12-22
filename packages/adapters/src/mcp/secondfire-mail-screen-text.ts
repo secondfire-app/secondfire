@@ -1,6 +1,16 @@
 import { isDeepStrictEqual } from "node:util";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { isRecord } from "@rakazo/core";
+import {
+  decodeQuotedPrintableOnce,
+  decodeUrlTextOnce,
+  decodeVariationSelectors,
+  extractBase64Texts,
+  extractHtmlText,
+  normalizeText,
+  tryDecodeBase64Token,
+  VALID_BASE64_TOKEN,
+} from "./secondfire-mail-screen-decode.js";
 
 /**
  * Chunk and total-size limits calibrated against Model Armor's 65,536-token unary cutoff and
@@ -8,8 +18,9 @@ import { isRecord } from "@rakazo/core";
  * - 40,000 chars (capped at 48,000 UTF-8 bytes per chunk) stays mathematically <= 48,000 tokens
  *   even under worst-case 1-token-per-byte fallback.
  * - 2,000-char overlap (step 38,000) covers prompts straddling chunk boundaries.
- * - 1,000,000-char total cap (~27 chunks <= 28) accommodates multi-newsletter threads (e.g. 3-5
- *   newsletters of ~90k HTML + ~30k plain text) after deduplication and binary Base64 stripping.
+ * - 1,000,000-char total cap (~27 chunks <= 28) accommodates threads with 3 realistic 150 KB HTML
+ *   newsletters (~650-750 KB screened after in-place normalization, segment-only URL/QP decoding,
+ *   deduplication, and binary Base64 stripping) as well as single 345 KB newsletters.
  * - 64 total calls covers whole check + binary-search isolation on 50+ results + final combined
  *   re-screen while staying well below Google's 1,200 requests/minute project limit.
  */
@@ -24,112 +35,58 @@ const MAX_WALK_DEPTH = 32;
 const MAX_DECODE_PASSES = 6;
 const BINARY_OMITTED_MARKER = "[binary data omitted]";
 
-const NAMED_HTML_ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  tab: "\t",
-  newline: "\n",
-  colon: ":",
-  semi: ";",
-  lpar: "(",
-  rpar: ")",
-  lsqb: "[",
-  rsqb: "]",
-  lcub: "{",
-  rcub: "}",
-  sol: "/",
-  bsol: "\\",
-  num: "#",
-  percnt: "%",
-  commat: "@",
-  excl: "!",
-  quest: "?",
-  period: ".",
-  comma: ",",
-  ast: "*",
-  plus: "+",
-  equals: "=",
-  lowbar: "_",
-  hyphen: "-",
-  dash: "-",
-  ndash: "-",
-  mdash: "-",
-  rsquo: "'",
-  lsquo: "'",
-  rdquo: '"',
-  ldquo: '"',
-};
-
-const INVISIBLE_AND_VS_CHARS =
-  /(?:\u00AD|\u180B|\u180C|\u180D|\u180E|\u180F|[\u200B-\u200F]|[\u202A-\u202E]|[\u2060-\u206F]|[\uFE00-\uFE0F]|\uFEFF|[\u{E0100}-\u{E01EF}])/gu;
-const UNICODE_TAG_RANGE = /[\u{E0020}-\u{E007E}]/gu;
-const HTML_COMMENT = /<!--([\s\S]*?)-->/g;
-const HTML_OPEN_TAG = /<[a-zA-Z][^>]*>/g;
-const HTML_BLOCK_TAG =
-  /<\/?(?:p|div|br|li|ul|ol|tr|td|th|table|thead|tbody|tfoot|h[1-6]|section|article|header|footer|nav|aside|main|blockquote|pre|hr|address|dt|dd|figure|figcaption|title|style|script|template|noscript)(?:\s[^>]*)?>/gi;
-const HTML_ANY_TAG = /<\/?[a-zA-Z][^>]*>/g;
-const HTML_TAG_ATTR_VALUE =
-  /\b(?:alt|title|content|aria-label|placeholder|href|srcdoc|value|data-[a-z0-9_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
-const HTML_ENTITY = /&(?:#x([0-9a-fA-F]{1,6})|#(\d{1,7})|([a-zA-Z]{2,12}));?/g;
-const PERCENT_SEQ = /(?:%[0-9A-Fa-f]{2})+/g;
-const DATA_BASE64 = /data:[^;,\s]*;base64,([A-Za-z0-9+/_=\r\n \t-]{12,})/gi;
-const DATA_BASE64_BINARY = /data:[^;,\s]*;base64,([A-Za-z0-9+/_-]{32,}={0,2})/gi;
-const MULTILINE_BASE64 = /(?:^|[\s:])([A-Za-z0-9+/_-]{16,}(?:\r?\n[ \t]*[A-Za-z0-9+/_-]+={0,2})+)/g;
-const MIME_BINARY_BASE64 =
-  /(?:^|(?<=\n))([A-Za-z0-9+/_-]{60,76}(?:\r?\n[A-Za-z0-9+/_-]{60,76})*(?:\r?\n[A-Za-z0-9+/_-]+={0,2})?)(?=\r?\n|$)/g;
-const INLINE_BINARY_BASE64 =
-  /(?<![A-Za-z0-9+/_.:/?&=-])([A-Za-z0-9+/_-]{256,}={0,2})(?![A-Za-z0-9+/_=-])/g;
-const BASE64_TOKEN = /(?:^|[^A-Za-z0-9+/_-])([A-Za-z0-9+/_-]{16,}={0,2})(?=$|[^A-Za-z0-9+/_=-])/g;
-const SPACED_BASE64_RUN =
-  /(?:^|[\s:])([A-Za-z0-9+/_-]{2,}(?:[ \t\r\n]+[A-Za-z0-9+/_-]+)+={0,2})(?=$|[\s.,;:!?)\]}"'])/g;
-
-const utf8FatalDecoder = new TextDecoder("utf-8", { fatal: true });
+const DATA_BASE64_BINARY = /data:[^;,\s]{0,128};base64,([A-Za-z0-9+/_-]{32,}={0,2})/gi;
+const MAXIMAL_INLINE_BINARY_RUN = /[A-Za-z0-9+/_=-]{256,}/g;
 
 export function isPlainTextBlock(block: unknown): block is { type: "text"; text: string } {
   return isRecord(block) && block.type === "text" && typeof block.text === "string";
 }
 
-function isReadableDecodedText(decoded: string): boolean {
-  if (decoded.length === 0) return false;
-  let printable = 0;
-  let alnum = 0;
-  for (const char of decoded) {
-    const code = char.codePointAt(0)!;
-    if (code === 0x09 || code === 0x0a || code === 0x0d || (code >= 0x20 && code !== 0x7f)) {
-      printable += 1;
-      if (/[\p{L}\p{N}]/u.test(char)) alnum += 1;
-    }
-  }
-  return printable / decoded.length >= 0.85 && alnum >= 4;
+export function isTextResourceBlock(block: unknown): block is {
+  type: "resource";
+  resource: { uri: string; text: string; mimeType?: string; blob?: undefined };
+} {
+  return (
+    isRecord(block) &&
+    block.type === "resource" &&
+    isRecord(block.resource) &&
+    typeof block.resource.uri === "string" &&
+    typeof block.resource.text === "string" &&
+    block.resource.blob === undefined
+  );
 }
 
-function tryDecodeBase64Token(raw: string): string | undefined {
-  const compact = raw.replace(/\s+/g, "");
-  if (compact.length < 16 || compact.length % 4 === 1) return undefined;
-  if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(compact)) return undefined;
-  const standard = compact.replace(/-/g, "+").replace(/_/g, "/");
-  const padded =
-    standard.length % 4 === 0 ? standard : standard + "=".repeat(4 - (standard.length % 4));
-  const bytes = Buffer.from(padded, "base64");
-  if (bytes.length < 6) return undefined;
-  let decoded: string;
-  try {
-    decoded = utf8FatalDecoder.decode(bytes);
-  } catch {
-    return undefined;
-  }
-  return isReadableDecodedText(decoded) ? decoded : undefined;
+export function appendTextNotice(result: CallToolResult, notice: string): CallToolResult {
+  if (!notice) return result;
+  return {
+    ...result,
+    content: [
+      ...(Array.isArray(result.content) ? result.content : []),
+      { type: "text", text: notice },
+    ],
+  };
+}
+
+export function normalizeRawToolResult(raw: {
+  content?: unknown;
+  structuredContent?: unknown;
+  isError?: unknown;
+  _meta?: unknown;
+}): CallToolResult {
+  return {
+    content: Array.isArray(raw?.content) ? (raw.content as CallToolResult["content"]) : [],
+    ...(raw?.structuredContent !== undefined
+      ? { structuredContent: raw.structuredContent as Record<string, unknown> }
+      : {}),
+    ...(raw?.isError !== undefined ? { isError: raw.isError === true } : {}),
+    ...(raw?._meta !== undefined ? { _meta: raw._meta as Record<string, unknown> } : {}),
+  };
 }
 
 function isUnreadableBinaryBase64(candidate: string, minCompactLength: number): boolean {
   const compact = candidate.replace(/\s+/g, "");
   if (compact.length < minCompactLength || compact.length % 4 === 1) return false;
-  if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(compact)) return false;
-  // Readable text (including multi-layer Base64 of text) must stay intact for screening.
+  if (!VALID_BASE64_TOKEN.test(compact)) return false;
   return tryDecodeBase64Token(compact) === undefined;
 }
 
@@ -137,7 +94,7 @@ function isStandaloneBinaryBase64(text: string): boolean {
   const trimmed = text.trim();
   if (trimmed.length < 128) return false;
   if (/^https?:\/\//i.test(trimmed)) return false;
-  if (/^[A-Za-z0-9+/_-]+={0,2}$/.test(trimmed)) {
+  if (VALID_BASE64_TOKEN.test(trimmed)) {
     return isUnreadableBinaryBase64(trimmed, 128);
   }
   if (trimmed.includes("\n")) {
@@ -150,13 +107,54 @@ function isStandaloneBinaryBase64(text: string): boolean {
         .slice(0, -1)
         .every((line) => line.length >= 60 && line.length <= 76 && /^[A-Za-z0-9+/_-]+$/.test(line));
       const last = lines[lines.length - 1]!;
-      const lastValid = last.length <= 76 && /^[A-Za-z0-9+/_-]+={0,2}$/.test(last);
+      const lastValid = last.length <= 76 && VALID_BASE64_TOKEN.test(last);
       if (prefixValid && lastValid) {
         return isUnreadableBinaryBase64(lines.join(""), 128);
       }
     }
   }
   return false;
+}
+
+function stripMimeBinaryBlocksLinear(text: string): { text: string; stripped: boolean } {
+  const lines = text.split(/\r?\n/);
+  let stripped = false;
+  const out: string[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i]!;
+    if (line.length >= 60 && line.length <= 76 && /^[A-Za-z0-9+/_-]+$/.test(line)) {
+      let j = i + 1;
+      while (
+        j < lines.length &&
+        lines[j]!.length >= 60 &&
+        lines[j]!.length <= 76 &&
+        /^[A-Za-z0-9+/_-]+$/.test(lines[j]!)
+      ) {
+        j += 1;
+      }
+      if (
+        j < lines.length &&
+        lines[j]!.length > 0 &&
+        lines[j]!.length <= 76 &&
+        VALID_BASE64_TOKEN.test(lines[j]!)
+      ) {
+        j += 1;
+      }
+      if (j - i >= 2) {
+        const joined = lines.slice(i, j).join("");
+        if (isUnreadableBinaryBase64(joined, 128)) {
+          out.push(BINARY_OMITTED_MARKER);
+          stripped = true;
+          i = j;
+          continue;
+        }
+      }
+    }
+    out.push(line);
+    i += 1;
+  }
+  return stripped ? { text: out.join("\n"), stripped: true } : { text, stripped: false };
 }
 
 function stripBinaryBase64FromString(
@@ -179,15 +177,18 @@ function stripBinaryBase64FromString(
   }
 
   if (current.includes("\n") && current.length >= 128) {
-    current = current.replace(MIME_BINARY_BASE64, (match, block: string) => {
-      if (!isUnreadableBinaryBase64(block, 128)) return match;
+    const mimeStripped = stripMimeBinaryBlocksLinear(current);
+    if (mimeStripped.stripped) {
       stripped = true;
-      return BINARY_OMITTED_MARKER;
-    });
+      current = mimeStripped.text;
+    }
   }
 
   if (current.length >= 256) {
-    current = current.replace(INLINE_BINARY_BASE64, (match, token: string, offset: number) => {
+    current = current.replace(MAXIMAL_INLINE_BINARY_RUN, (token: string, offset: number) => {
+      if (!VALID_BASE64_TOKEN.test(token)) return token;
+      const prevChar = offset > 0 ? current[offset - 1]! : "";
+      if (prevChar && /[.:/?&]/.test(prevChar)) return token;
       const before = current.slice(Math.max(0, offset - 512), offset);
       const lastSpace = Math.max(
         before.lastIndexOf(" "),
@@ -197,8 +198,8 @@ function stripBinaryBase64FromString(
         before.lastIndexOf("'"),
       );
       const wordPrefix = before.slice(lastSpace + 1);
-      if (/^https?:\/\//i.test(wordPrefix)) return match;
-      if (!isUnreadableBinaryBase64(token, 256)) return match;
+      if (/^https?:\/\//i.test(wordPrefix)) return token;
+      if (!isUnreadableBinaryBase64(token, 256)) return token;
       stripped = true;
       return BINARY_OMITTED_MARKER;
     });
@@ -277,6 +278,27 @@ export function stripBinaryBase64Deep(
   return anyChanged ? out : value;
 }
 
+function sanitizeJsonOrPlainString(text: string): { text: string; stripped: boolean } {
+  const trimmed = text.trim();
+  if (
+    (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+    (trimmed.startsWith("[") && trimmed.endsWith("]"))
+  ) {
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (parsed && typeof parsed === "object") {
+        const innerState = { stripped: false, visited: new WeakMap<object, unknown>() };
+        const cleaned = stripBinaryBase64Deep(parsed, innerState);
+        if (innerState.stripped) return { text: JSON.stringify(cleaned), stripped: true };
+        return { text, stripped: false };
+      }
+    } catch {
+      // Not valid JSON; sanitize as plain text below.
+    }
+  }
+  return stripBinaryBase64FromString(text, true);
+}
+
 export function sanitizeGmailResultForScreening(result: CallToolResult): {
   result: CallToolResult;
   strippedNonText: boolean;
@@ -286,40 +308,28 @@ export function sanitizeGmailResultForScreening(result: CallToolResult): {
   const nextContent: CallToolResult["content"] = [];
 
   for (const block of rawContent) {
-    if (!isPlainTextBlock(block)) {
-      strippedNonText = true;
+    if (isPlainTextBlock(block)) {
+      const cleaned = sanitizeJsonOrPlainString(block.text);
+      if (cleaned.stripped) strippedNonText = true;
+      nextContent.push({ type: "text", text: cleaned.text });
       continue;
     }
-    const trimmed = block.text.trim();
-    let cleanedText = block.text;
-    let parsedJsonHandled = false;
-    if (
-      (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
-      (trimmed.startsWith("[") && trimmed.endsWith("]"))
-    ) {
-      try {
-        const parsed: unknown = JSON.parse(trimmed);
-        if (parsed && typeof parsed === "object") {
-          const innerState = { stripped: false, visited: new WeakMap<object, unknown>() };
-          const cleaned = stripBinaryBase64Deep(parsed, innerState);
-          if (innerState.stripped) {
-            strippedNonText = true;
-            cleanedText = JSON.stringify(cleaned);
-          }
-          parsedJsonHandled = true;
-        }
-      } catch {
-        // Not valid JSON; sanitize as plain text below.
-      }
+    if (isTextResourceBlock(block)) {
+      const cleaned = sanitizeJsonOrPlainString(block.resource.text);
+      if (cleaned.stripped) strippedNonText = true;
+      nextContent.push({
+        type: "resource",
+        resource: {
+          uri: block.resource.uri,
+          ...(typeof block.resource.mimeType === "string"
+            ? { mimeType: block.resource.mimeType }
+            : {}),
+          text: cleaned.text,
+        },
+      });
+      continue;
     }
-    if (!parsedJsonHandled) {
-      const cleaned = stripBinaryBase64FromString(block.text, true);
-      if (cleaned.stripped) {
-        strippedNonText = true;
-        cleanedText = cleaned.text;
-      }
-    }
-    nextContent.push({ type: "text", text: cleanedText });
+    strippedNonText = true;
   }
 
   let nextStructured = result.structuredContent;
@@ -354,305 +364,10 @@ export function sanitizeGmailResultForScreening(result: CallToolResult): {
   };
 }
 
-function normalizeText(text: string): string {
-  const untagged = text.replace(UNICODE_TAG_RANGE, (char) =>
-    String.fromCodePoint(char.codePointAt(0)! - 0xe0000),
-  );
-  return untagged.replace(INVISIBLE_AND_VS_CHARS, "").normalize("NFKC");
-}
-
-function decodeVariationSelectors(text: string): string[] {
-  const results: string[] = [];
-  const seen = new Set<string>();
-  let bytes: number[] = [];
-
-  const flush = () => {
-    if (bytes.length < 4) {
-      bytes = [];
-      return;
-    }
-    try {
-      const decoded = utf8FatalDecoder.decode(Uint8Array.from(bytes));
-      const trimmed = decoded.trim();
-      if (trimmed.length >= 4 && isReadableDecodedText(trimmed) && !seen.has(trimmed)) {
-        seen.add(trimmed);
-        results.push(trimmed);
-      }
-    } catch {
-      // Not valid UTF-8 variation-selector smuggling.
-    }
-    bytes = [];
-  };
-
-  for (const char of text) {
-    const cp = char.codePointAt(0)!;
-    if (cp >= 0xfe00 && cp <= 0xfe0f) {
-      bytes.push(cp - 0xfe00);
-    } else if (cp >= 0xe0100 && cp <= 0xe01ef) {
-      bytes.push(cp - 0xe0100 + 0x10);
-    } else if (bytes.length > 0) {
-      flush();
-    }
-  }
-  if (bytes.length > 0) flush();
-  return results;
-}
-
-function decodeHtmlEntitiesOnce(text: string): string {
-  return text.replace(HTML_ENTITY, (match, hex?: string, dec?: string, named?: string) => {
-    if (hex) {
-      const code = Number.parseInt(hex, 16);
-      if (code >= 0x09 && code <= 0x10ffff) {
-        try {
-          return String.fromCodePoint(code);
-        } catch {
-          return match;
-        }
-      }
-      return match;
-    }
-    if (dec) {
-      const code = Number.parseInt(dec, 10);
-      if (code >= 0x09 && code <= 0x10ffff) {
-        try {
-          return String.fromCodePoint(code);
-        } catch {
-          return match;
-        }
-      }
-      return match;
-    }
-    if (named) {
-      const mapped = NAMED_HTML_ENTITIES[named.toLowerCase()];
-      if (mapped !== undefined) return mapped;
-    }
-    return match;
-  });
-}
-
-function extractHtmlText(text: string): string | undefined {
-  if (!/[<&]/.test(text)) return undefined;
-  const hasMarkup = /<\/?[a-zA-Z]|<!--/.test(text);
-  const hasEntity = HTML_ENTITY.test(text);
-  HTML_ENTITY.lastIndex = 0;
-  if (!hasMarkup && !hasEntity) return undefined;
-
-  const extras: string[] = [];
-  const seenExtras = new Set<string>();
-  const pushExtra = (raw: string) => {
-    const cleaned = decodeHtmlEntitiesOnce(raw).trim();
-    if (cleaned.length < 4 || seenExtras.has(cleaned)) return;
-    seenExtras.add(cleaned);
-    extras.push(cleaned);
-  };
-
-  if (hasMarkup) {
-    for (const match of text.matchAll(HTML_COMMENT)) {
-      if (match[1]) pushExtra(match[1]);
-    }
-    for (const tagMatch of text.matchAll(HTML_OPEN_TAG)) {
-      for (const attrMatch of tagMatch[0].matchAll(HTML_TAG_ATTR_VALUE)) {
-        const value = attrMatch[1] ?? attrMatch[2] ?? attrMatch[3] ?? "";
-        if (value) pushExtra(value);
-      }
-    }
-  }
-
-  let plain = text
-    .replace(HTML_COMMENT, (_match, inner: string) => `\n${inner}\n`)
-    .replace(HTML_BLOCK_TAG, "\n")
-    .replace(HTML_ANY_TAG, "");
-  plain = decodeHtmlEntitiesOnce(plain);
-
-  const uniqueExtras = extras.filter((item) => !plain.includes(item));
-  const combined = uniqueExtras.length > 0 ? `${plain}\n${uniqueExtras.join("\n")}` : plain;
-  const normalized = combined
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-  if (!normalized || normalized === text.trim()) return undefined;
-  return normalized;
-}
-
-function decodeUrlTextOnce(text: string): string | undefined {
-  if (!/%[0-9A-Fa-f]{2}/.test(text)) return undefined;
-  const decoded = text.replace(PERCENT_SEQ, (segment) => {
-    try {
-      return decodeURIComponent(segment);
-    } catch {
-      return segment.replace(/%[0-9A-Fa-f]{2}/g, (byte) => {
-        try {
-          return decodeURIComponent(byte);
-        } catch {
-          return byte;
-        }
-      });
-    }
-  });
-  return decoded !== text ? decoded : undefined;
-}
-
-function decodeQuotedPrintableOnce(text: string): string | undefined {
-  if (!text.includes("=")) return undefined;
-  let working = text;
-  let changed = false;
-
-  working = working.replace(/(^|[^\r\n])=[ \t]*\r?\n/g, (match, before: string, offset: number) => {
-    if (before === "=") return match;
-    const lineStart = working.lastIndexOf("\n", offset) + 1;
-    const linePrefix = working.slice(lineStart, offset + before.length);
-    if (/^[A-Za-z0-9+/_-]{15,}$/.test(linePrefix.trim())) return match;
-    changed = true;
-    return before;
-  });
-
-  const hasQpSignal =
-    changed ||
-    /=3[Dd]/.test(working) ||
-    /(?:=[0-9A-Fa-f]{2}){2,}/.test(working) ||
-    /=[0-9A-Fa-f]*[A-Fa-f][0-9A-Fa-f]*/.test(working);
-
-  if (hasQpSignal) {
-    working = working.replace(/(?:=[0-9A-Fa-f]{2})+/g, (run, offset: number) => {
-      const pairCount = run.length / 3;
-      if (pairCount === 1) {
-        const prevChar = offset > 0 ? working[offset - 1]! : "";
-        const nextChar = working[offset + run.length] ?? "";
-        const hexDigits = run.slice(1);
-        if (
-          /^[0-9]{2}$/.test(hexDigits) &&
-          /[A-Za-z0-9_]/.test(prevChar) &&
-          !/[A-Za-z=]/.test(nextChar)
-        ) {
-          return run;
-        }
-      }
-      const bytes = new Uint8Array(pairCount);
-      for (let i = 0; i < pairCount; i += 1) {
-        bytes[i] = Number.parseInt(run.slice(i * 3 + 1, i * 3 + 3), 16);
-      }
-      let decoded: string;
-      try {
-        decoded = utf8FatalDecoder.decode(bytes);
-      } catch {
-        return run;
-      }
-      for (const ch of decoded) {
-        const cp = ch.codePointAt(0)!;
-        const printable = cp === 0x09 || cp === 0x0a || cp === 0x0d || (cp >= 0x20 && cp !== 0x7f);
-        if (!printable) return run;
-      }
-      changed = true;
-      return decoded;
-    });
-  }
-
-  if (!changed || working === text) return undefined;
-  return working;
-}
-
-function looksLikeBase64Chunk(token: string): boolean {
-  if (token.length < 4) return false;
-  return /[0-9+/_=]/.test(token) || /[a-z][A-Z]/.test(token) || /[A-Z]{2}/.test(token);
-}
-
-function extractSpacedBase64Candidates(run: string): string[] {
-  const tokens = run.split(/[ \t\r\n]+/).filter((t) => t.length > 0);
-  if (tokens.length < 2) return [];
-  const candidates: string[] = [tokens.join("")];
-
-  let start = 0;
-  while (start < tokens.length) {
-    if (!looksLikeBase64Chunk(tokens[start]!)) {
-      start += 1;
-      continue;
-    }
-    let end = start + 1;
-    while (end < tokens.length && looksLikeBase64Chunk(tokens[end]!)) {
-      end += 1;
-    }
-    if (end - start >= 2) {
-      candidates.push(tokens.slice(start, end).join(""));
-      if (end < tokens.length && tokens[end]!.length < tokens[start]!.length) {
-        candidates.push(tokens.slice(start, end + 1).join(""));
-      }
-    }
-    start = end;
-  }
-
-  let idx = 0;
-  while (idx + 1 < tokens.length) {
-    const chunkLen = tokens[idx]!.length;
-    if (chunkLen < 4) {
-      idx += 1;
-      continue;
-    }
-    let end = idx + 1;
-    while (end < tokens.length && tokens[end]!.length === chunkLen) {
-      end += 1;
-    }
-    if (end - idx >= 2) {
-      const sliceEnd = end < tokens.length && tokens[end]!.length <= chunkLen ? end + 1 : end;
-      const slice = tokens.slice(idx, sliceEnd);
-      if (slice.some(looksLikeBase64Chunk)) {
-        candidates.push(slice.join(""));
-      }
-      idx = end;
-    } else {
-      idx += 1;
-    }
-  }
-
-  return candidates;
-}
-
-function extractBase64Texts(text: string, maxDecodedChars: number): string[] {
-  const results: string[] = [];
-  const seen = new Set<string>();
-  let budget = maxDecodedChars;
-
-  const push = (candidate: string) => {
-    if (budget <= 0) return;
-    const decoded = tryDecodeBase64Token(candidate);
-    if (!decoded || seen.has(decoded)) return;
-    seen.add(decoded);
-    results.push(decoded);
-    budget -= decoded.length;
-  };
-
-  for (const match of text.matchAll(DATA_BASE64)) {
-    if (budget <= 0) break;
-    if (match[1]) push(match[1]);
-  }
-
-  if (budget > 0 && text.includes("\n")) {
-    for (const match of text.matchAll(MULTILINE_BASE64)) {
-      if (budget <= 0) break;
-      if (match[1]) push(match[1]);
-    }
-  }
-
-  if (budget > 0 && /[ \t\r\n]/.test(text)) {
-    for (const match of text.matchAll(SPACED_BASE64_RUN)) {
-      if (budget <= 0) break;
-      if (!match[1]) continue;
-      for (const candidate of extractSpacedBase64Candidates(match[1])) {
-        push(candidate);
-        if (budget <= 0) break;
-      }
-    }
-  }
-
-  for (const match of text.matchAll(BASE64_TOKEN)) {
-    if (budget <= 0) break;
-    if (match[1]) push(match[1]);
-  }
-  return results;
-}
-
 function collectRawStrings(
   value: unknown,
   out: string[],
+  smuggledOut: string[],
   maxChars: number,
   state: { chars: number; seen: Set<string>; visited: WeakSet<object> },
   depth = 0,
@@ -668,17 +383,22 @@ function collectRawStrings(
       try {
         const parsed: unknown = JSON.parse(trimmed);
         if (parsed && typeof parsed === "object") {
-          collectRawStrings(parsed, out, maxChars, state, depth + 1);
+          collectRawStrings(parsed, out, smuggledOut, maxChars, state, depth + 1);
           return;
         }
       } catch {
         // Not valid JSON; collect as plain string below.
       }
     }
-    if (state.seen.has(trimmed)) return;
-    state.seen.add(trimmed);
-    out.push(trimmed);
-    state.chars += trimmed.length;
+    for (const smuggled of decodeVariationSelectors(trimmed)) {
+      const cleanSmuggled = normalizeText(smuggled).trim();
+      if (cleanSmuggled) smuggledOut.push(cleanSmuggled);
+    }
+    const normalized = normalizeText(trimmed).trim();
+    if (!normalized || state.seen.has(normalized)) return;
+    state.seen.add(normalized);
+    out.push(normalized);
+    state.chars += normalized.length;
     return;
   }
   if (typeof value !== "object" || value === null) return;
@@ -687,20 +407,18 @@ function collectRawStrings(
   if (Array.isArray(value)) {
     for (const item of value) {
       if (state.chars > maxChars) return;
-      collectRawStrings(item, out, maxChars, state, depth + 1);
+      collectRawStrings(item, out, smuggledOut, maxChars, state, depth + 1);
     }
     return;
   }
   for (const [key, child] of Object.entries(value)) {
     if (state.chars > maxChars) return;
-    if (/\s/.test(key) || key.length >= 24) {
-      collectRawStrings(key, out, maxChars, state, depth + 1);
-    }
-    collectRawStrings(child, out, maxChars, state, depth + 1);
+    collectRawStrings(key, out, smuggledOut, maxChars, state, depth + 1);
+    collectRawStrings(child, out, smuggledOut, maxChars, state, depth + 1);
   }
 }
 
-export function buildResultScreenPayload(result: CallToolResult): Record<string, unknown> {
+export function buildResultScreenPayload(result: CallToolResult): unknown[] {
   const content = Array.isArray(result.content) ? result.content : [];
   const filteredContent =
     result.structuredContent !== undefined
@@ -713,27 +431,35 @@ export function buildResultScreenPayload(result: CallToolResult): Record<string,
           }
         })
       : content;
-  return {
-    ...(filteredContent.length > 0 ? { content: filteredContent } : {}),
-    ...(result.structuredContent !== undefined
-      ? { structuredContent: result.structuredContent }
-      : {}),
-    ...(result._meta !== undefined ? { _meta: result._meta } : {}),
-  };
+
+  const parts: unknown[] = [];
+  for (const block of filteredContent) {
+    if (isPlainTextBlock(block)) {
+      parts.push(block.text);
+    } else if (isTextResourceBlock(block)) {
+      parts.push(block.resource.uri, block.resource.text);
+    } else {
+      parts.push(block);
+    }
+  }
+  if (result.structuredContent !== undefined) parts.push(result.structuredContent);
+  if (result._meta !== undefined) parts.push(result._meta);
+  return parts;
 }
 
 type ExtractedDocument =
   | { status: "ok"; text: string }
   | { status: "too_large" }
-  | { status: "decode_depth_exceeded" };
+  | { status: "unscreenable"; reason: "decode_depth_exceeded" | "attribute_limit_exceeded" };
 
 export function extractScreenDocument(value: unknown, maxTotalChars: number): ExtractedDocument {
   const limit = maxTotalChars + 1;
   const rawParts: string[] = [];
+  const smuggledParts: string[] = [];
   const state = { chars: 0, seen: new Set<string>(), visited: new WeakSet<object>() };
-  collectRawStrings(value, rawParts, limit, state);
+  collectRawStrings(value, rawParts, smuggledParts, limit, state);
   if (state.chars > maxTotalChars) return { status: "too_large" };
-  if (rawParts.length === 0) return { status: "ok", text: "" };
+  if (rawParts.length === 0 && smuggledParts.length === 0) return { status: "ok", text: "" };
 
   const original = rawParts.join("\n");
   if (original.length > maxTotalChars) return { status: "too_large" };
@@ -741,9 +467,20 @@ export function extractScreenDocument(value: unknown, maxTotalChars: number): Ex
   const decodedParts: string[] = [];
   const seenDecoded = new Set<string>(rawParts);
   seenDecoded.add(original);
+  const seenSegmentTokens = new Set<string>();
   let remaining = maxTotalChars - original.length;
 
-  let frontier = rawParts;
+  let frontier: string[] = [...rawParts];
+  for (const smuggled of smuggledParts) {
+    if (seenDecoded.has(smuggled)) continue;
+    seenDecoded.add(smuggled);
+    const block = `[Decoded Variation Selectors]\n${smuggled}`;
+    decodedParts.push(block);
+    remaining -= block.length + 2;
+    frontier.push(smuggled);
+    if (remaining < 0) return { status: "too_large" };
+  }
+
   for (
     let pass = 0;
     pass <= MAX_DECODE_PASSES && remaining >= 0 && frontier.length > 0;
@@ -752,7 +489,7 @@ export function extractScreenDocument(value: unknown, maxTotalChars: number): Ex
     const nextEntries: Array<{ label: string; text: string }> = [];
     const seenThisPass = new Set<string>();
     const enqueue = (label: string, text: string) => {
-      const clean = text.trim();
+      const clean = normalizeText(text).trim();
       if (!clean || seenDecoded.has(clean) || seenThisPass.has(clean)) return;
       seenThisPass.add(clean);
       nextEntries.push({ label, text: clean });
@@ -761,26 +498,20 @@ export function extractScreenDocument(value: unknown, maxTotalChars: number): Ex
     for (const item of frontier) {
       if (remaining < 0) break;
 
-      for (const smuggled of decodeVariationSelectors(item)) {
-        enqueue("Decoded Variation Selectors", smuggled);
-      }
-
-      const normalized = normalizeText(item);
-      if (normalized !== item) {
-        enqueue("Normalized", normalized);
-      }
-
       const html = extractHtmlText(item);
-      if (html) {
-        enqueue("Decoded HTML", html);
+      if (html.status === "attribute_limit_exceeded") {
+        return { status: "unscreenable", reason: "attribute_limit_exceeded" };
+      }
+      if (html.status === "ok") {
+        enqueue("Decoded HTML", html.text);
       }
 
-      const qp = decodeQuotedPrintableOnce(item);
+      const qp = decodeQuotedPrintableOnce(item, seenSegmentTokens);
       if (qp) {
         enqueue("Decoded Quoted-Printable", qp);
       }
 
-      const urlDecoded = decodeUrlTextOnce(item);
+      const urlDecoded = decodeUrlTextOnce(item, seenSegmentTokens);
       if (urlDecoded) {
         enqueue("Decoded URL", urlDecoded);
       }
@@ -793,7 +524,7 @@ export function extractScreenDocument(value: unknown, maxTotalChars: number): Ex
 
     if (nextEntries.length === 0) break;
     if (pass === MAX_DECODE_PASSES) {
-      return { status: "decode_depth_exceeded" };
+      return { status: "unscreenable", reason: "decode_depth_exceeded" };
     }
 
     const nextFrontier: string[] = [];
@@ -810,7 +541,11 @@ export function extractScreenDocument(value: unknown, maxTotalChars: number): Ex
 
   if (remaining < 0) return { status: "too_large" };
   const combined =
-    decodedParts.length > 0 ? `${original}\n\n${decodedParts.join("\n\n")}` : original;
+    decodedParts.length > 0
+      ? original
+        ? `${original}\n\n${decodedParts.join("\n\n")}`
+        : decodedParts.join("\n\n")
+      : original;
   if (combined.length > maxTotalChars) return { status: "too_large" };
   return { status: "ok", text: combined };
 }
