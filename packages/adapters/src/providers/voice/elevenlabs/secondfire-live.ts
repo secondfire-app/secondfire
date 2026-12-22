@@ -28,13 +28,8 @@ function agentConfig(request: RealtimeVoiceSessionRequest) {
     name: "Secondfire Live",
     platform_settings: {
       auth: { enable_auth: true },
-      privacy: {
-        zero_retention_mode: true as true | undefined,
-        record_voice: false,
-        retention_days: 0,
-        delete_audio: true,
-        delete_transcript_and_pii: true,
-      },
+      // Zero retention requires recording off and rejects scheduled deletion settings.
+      privacy: { zero_retention_mode: true, record_voice: false },
     },
     conversation_config: {
       agent: {
@@ -136,6 +131,21 @@ function refusalIssue(value: unknown) {
   return { code: code ?? "unknown", field: field ?? "unknown" };
 }
 
+function isRetentionPlanRefusal(status: number, payload: unknown) {
+  if (status !== 401 && status !== 403) return false;
+  const { field, code } = refusalIssue((payload as { detail?: unknown } | null)?.detail);
+  if (
+    field === "zero_retention_mode" &&
+    (code === "feature_not_available" || code === "subscription_required")
+  )
+    return true;
+  const detail = voiceErrorDetail(payload).toLowerCase().replaceAll("_", " ");
+  return (
+    detail.includes("zero retention") &&
+    (detail.includes("plan") || detail.includes("enterprise") || detail.includes("tier"))
+  );
+}
+
 async function agentRequest(
   request: RealtimeVoiceSessionRequest,
   path: string,
@@ -158,28 +168,17 @@ async function agentRequest(
       status: response.status,
       ...refusalDetails(payload),
     });
-    // Only a definitive plan refusal permits another creation attempt. Never retry an uncertain POST.
-    if (
-      body?.platform_settings.privacy.zero_retention_mode &&
-      [400, 401, 403, 422].includes(response.status)
-    ) {
-      const detail = voiceErrorDetail(payload).toLowerCase().replaceAll("_", " ");
-      if (
-        detail.includes("zero retention") &&
-        (detail.includes("plan") || detail.includes("enterprise") || detail.includes("tier"))
-      ) {
-        body.platform_settings.privacy.zero_retention_mode = undefined;
-        return agentRequest(request, path, signal, body);
-      }
-    }
     const error = voiceRequestError(response.status, "ElevenLabs", "starting a call", null);
-    if (!(error instanceof VoiceProviderRefusedError) || error.status === 429) throw error;
+    const refused = error instanceof VoiceProviderRefusedError && error.status !== 429;
+    if (!refused && !(body && isRetentionPlanRefusal(response.status, payload))) throw error;
     const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
       with: { type: "json" },
     });
     const copy = catalog.it.qWe11E;
-    error.message = callLanguage(request) === "it" ? copy.translation : copy.message;
-    throw error;
+    throw new VoiceProviderRefusedError(
+      callLanguage(request) === "it" ? copy.translation : copy.message,
+      response.status,
+    );
   }
   return (await readVoiceJson(response, { requireValid: true })) as {
     agent_id?: unknown;
