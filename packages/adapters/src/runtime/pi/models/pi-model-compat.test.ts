@@ -84,9 +84,10 @@ describe("Mistral 5 compatibility models", () => {
 describe("provider compatibility boundaries", () => {
   it("keeps other providers unchanged", () => {
     const original = builtinModels();
-    const anthropic = original.getProvider("anthropic");
-    expect(anthropic).toBeDefined();
-    expect(applyPiModelCompatibility(original).getProvider("anthropic")).toBe(anthropic);
+    // SECONDFIRE: claude-5-6
+    const openrouter = original.getProvider("openrouter");
+    expect(openrouter).toBeDefined();
+    expect(applyPiModelCompatibility(original).getProvider("openrouter")).toBe(openrouter);
   });
 });
 

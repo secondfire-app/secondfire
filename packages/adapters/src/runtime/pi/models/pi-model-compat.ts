@@ -1,8 +1,10 @@
 import type { Api, Model, MutableModels } from "@earendil-works/pi-ai";
 import { canonicalPiProviderId } from "@rakazo/contracts";
+import { applySecondfireClaude56Compatibility } from "./secondfire-claude-5-6-compat.js"; // SECONDFIRE: claude-5-6
 
 /** Apply provider protocol capabilities before catalog and runtime selection. */
 export function applyPiModelCompatibility(models: MutableModels): MutableModels {
+  applySecondfireClaude56Compatibility(models); // SECONDFIRE: claude-5-6
   // Prefer Pi's native entry once it ships. Keep each endpoint's own protocol and limits.
   for (const key of ["openai", "openai-codex"]) {
     const endpoint = models.getProvider?.(key);
