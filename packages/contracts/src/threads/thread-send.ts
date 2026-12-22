@@ -41,7 +41,17 @@ export const threadTarget = z
   });
 
 const structuredMentionTarget = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("person"), id: Id }),
+  z.object({
+    kind: z.literal("person"),
+    id: Id,
+    // SECONDFIRE: group-mentions
+    /** Where the picked name stands in the text. A list that is not one is ignored. */
+    ranges: z
+      .array(z.object({ start: z.number(), end: z.number() }))
+      .max(64)
+      .optional()
+      .catch(undefined),
+  }),
   z.object({ kind: z.literal("bot"), id: Id }),
   z.object({ kind: z.literal("group"), id: Id }),
   z.object({ kind: z.literal("routine"), id: Id }),

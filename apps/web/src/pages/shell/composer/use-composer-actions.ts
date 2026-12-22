@@ -23,6 +23,7 @@ import {
   attachmentsForThread,
   canRetryRun,
   chatThreadKey,
+  finalSend, // SECONDFIRE: group-mentions
   foldPeerReplies,
   inferAttachmentMimeType,
   isImageInputConfirmation,
@@ -606,11 +607,13 @@ export function useComposerActions({
         if (permissionRequest) void permissionRequest.then(flushPendingBrowserNotifications);
       }
       // The open page rides only on text this chat sends, never on a group or routine-only send.
-      const fromPage =
+      // SECONDFIRE: group-mentions
+      const fromPage = finalSend(plan, (text) =>
         plan.shouldSend && !reroutedToGroup && !sideThreadId
-          ? pageSession.send(plan.trimmed, activeSnapshot?.messages ?? [], replyAtSend?.id)
-          : { text: plan.trimmed, replyToMessageId: undefined };
-      const trimmed = fromPage.text.trim();
+          ? pageSession.send(text, activeSnapshot?.messages ?? [], replyAtSend?.id)
+          : { text, replyToMessageId: undefined },
+      );
+      const trimmed = fromPage.text;
       const replyToMessageId = fromPage.replyToMessageId;
       const sentQuotes = (reroutedToGroup || replyToMessageId ? NO_QUOTES : quotesAtSend).map(
         ({ message, text, comment }) => ({
@@ -761,7 +764,7 @@ export function useComposerActions({
           clientNonce,
           imageHandling: imageHandling ?? "confirm",
           text: trimmed || undefined,
-          mentions: plan.mentionPayload.length ? plan.mentionPayload : undefined,
+          mentions: fromPage.mentions.length ? fromPage.mentions : undefined, // SECONDFIRE: group-mentions
           artifactIds: artifactIds.length ? artifactIds : undefined,
           pointSources,
           replyToMessageId:

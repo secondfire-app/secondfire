@@ -797,6 +797,23 @@ describe("Composer", () => {
     });
   });
 
+  // SECONDFIRE: group-mentions
+  it("sends where a picked person stands in the final text", async () => {
+    const person: ComposerMention = { kind: "person", id: "user-2", name: "Giulia @Beta" };
+    const onSend = vi.fn().mockResolvedValue(true);
+    const textarea = renderComposer(onSend, { mentionTargets: [person] });
+    type(textarea, "  ask @Giu");
+    pressEnter(textarea);
+    type(textarea, `${textarea.value}please`);
+    pressEnter(textarea);
+    await act(async () => {});
+    const [text, mentions] = onSend.mock.calls[0]!;
+    expect(resolveComposerSendPlan({ text, mentions, hasAttachments: false })).toMatchObject({
+      trimmed: "ask @Giulia @Beta please",
+      mentionPayload: [{ kind: "person", id: person.id, ranges: [{ start: 4, end: 17 }] }],
+    });
+  });
+
   it.each([false, true])(
     "keeps the keyboard mention selection when targets refresh (reorder: %s)",
     (reorder) => {

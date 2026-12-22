@@ -1833,15 +1833,17 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 
 ## `group-mentions` — People picked in a group
 
-Whoever picks a person from the mention list of a group chat writes to that person only: the words after the name are never read again as a bot with a longer name, and a person called "Everyone" does not wake every bot. Other mentions in the same message still count.
+Whoever picks a person from the mention list of a group chat writes to that person only: neither the name nor the words after it are read again as a bot, and a person called "Everyone" or "Giulia @Beta" wakes none. A rename before the message leaves changes nothing. Other mentions in the same message still count.
 
 **Activation.** Always on.
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/core/src/composer/secondfire-selected-people.test.ts packages/core/src/composer/group-mentions.test.ts`, and on the trial database of [tests](#tests--product-tests) the case "sends a group message that names only people at once, while a bot works" in the queue tests of [chat-send-queue](#chat-send-queue--queued-chat-messages).
+**Tests.** `pnpm exec vitest run packages/core/src/composer/secondfire-selected-people.test.ts packages/core/src/composer/group-mentions.test.ts`, and on the trial database of [tests](#tests--product-tests) the cases "sends a group message that names only people at once, while a bot works" and "never starts a bot for the picked name" in the queue tests of [chat-send-queue](#chat-send-queue--queued-chat-messages).
 
-**Decision.** A send carries who was picked, not where. So every stretch that reads as the picked person's name belongs to that person, and a bot with a longer name is woken only when it was picked too, or when nobody was picked. The rule sits in the one function that the direct send, the model check and the queue all use.
+**Decision.** The composers of web and phone know where each picked name stands, so a send carries it: the optional `ranges` on a person in `mentions`, start and end in the final text. One function, `finalSend`, gives web and phone the final text and those places together, at once or for the queue: when the message names the open page, its link comes first and the places move with the words. The server leaves those stretches out when it looks for other mentions. The queue keeps them with the card, moves them when the card is edited and when several cards leave as one message. The rule sits in the one function that the direct send, the model check and the queue all use.
+
+**Limits.** The server ignores a range that is outside the text, does not start on an `@`, ends inside a word, spans lines or is longer than 256 characters, and a list of more than 64. It cannot check the name itself, which may have changed since, so a sender's app can only silence a mention typed in that sender's own message; a bot picked from the list is woken by its id. Without a usable range, as from an older app, every stretch that reads as the person's current name counts, inner `@` included: there a hand-typed bot name that starts with a picked person's name wakes nobody, and neither does "@everyone" next to a picked person called "everyone". Editing a waiting message sends plain text: a picked name typed over with a longer bot name still counts as the person.
 
 ### Koala files
 
@@ -1850,7 +1852,18 @@ Whoever picks a person from the mention list of a group chat writes to that pers
 
 ### Upstream hooks
 
+- `apps/api/src/threads/thread-target.ts` — Hands the mentions with their ranges to the function that finds who a group message names.
+- `apps/mobile/components/composer/thread-composer.test.tsx` — Checks the place the phone's composer sends for a picked person.
+- `apps/mobile/lib/thread/send/thread-send.test.tsx` — Checks that the place moves when the message names the open page.
+- `apps/mobile/lib/thread/send/thread-send.ts` — Takes the final text and the mentions together from `finalSend`.
+- `apps/web/src/pages/shell/composer/composer.test.tsx` — Checks the place the web composer sends for a picked person.
+- `apps/web/src/pages/shell/composer/use-composer-actions.test.tsx` — Checks that the place moves when the message names the open page, at once and to the queue.
+- `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Takes the final text and the mentions together from `finalSend`.
+- `packages/contracts/src/threads/thread-send.ts` — Declares the optional `ranges` of a picked person.
+- `packages/core/src/composer/composer-mention-bindings.ts` — Gives the picked people their places in the prompt, as the other chips have.
+- `packages/core/src/composer/composer-mentions.ts` — Moves the places to the text that is sent and puts them in the send.
 - `packages/core/src/composer/group-mentions.ts` — Leaves the picked people's names out of the text before it looks for typed mentions.
+- `packages/core/src/index.ts` — Exports `finalSend` and the helpers the queue uses to move the places.
 
 ## `work-continuity` — Open work keeps going
 
