@@ -1,9 +1,16 @@
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
+import { hashUserDeviceToken, userDeviceBearer } from "@rakazo/adapters";
 import type { WebAliasAuthPolicy } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
+import {
+  PAIRED_DEVICE_KIND,
+  USER_DEVICE_CONNECT_PATH,
+  USER_DEVICE_PAIR_PATH,
+  USER_DEVICE_PATH,
+} from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { requireMembershipStatus } from "@rakazo/db";
+import { requireMembershipStatus, runAsSystem } from "@rakazo/db";
 import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import type { WebAliasAccessConfig } from "@rakazo/koala-pilot/web-alias-access";
@@ -38,6 +45,48 @@ export interface PendingAliasUser {
   email: string;
   emailVerified: boolean;
   sessionId: string;
+}
+
+// Only the two device handlers construct this internal lookup. A device bearer must
+// never become a session credential on a browser request or another socket.
+export class DeviceSignIn extends Request {
+  readonly #tokenHash: string | null;
+
+  constructor(config: WebAliasAccessConfig, authorization: string) {
+    super(config.origin);
+    const token = userDeviceBearer(authorization);
+    this.#tokenHash = token && hashUserDeviceToken(token);
+  }
+
+  async read(prisma: PrismaClient) {
+    const config = currentWebAliasAccess();
+    const tokenHash = this.#tokenHash;
+    if (!tokenHash || !config?.isCanonicalOrigin) return null;
+    const device = await runAsSystem("check the paired computer's sign-in", () =>
+      prisma.userDevice.findUnique({
+        where: {
+          tokenHash,
+          kind: PAIRED_DEVICE_KIND.computer,
+          revokedAt: null,
+        },
+        select: { sessionId: true, userId: true },
+      }),
+    );
+    if (!device?.sessionId || !webAliasCanonicalFullAccess(config, device.userId)) return null;
+    const session = await prisma.session.findFirst({
+      where: { id: device.sessionId, userId: device.userId, expiresAt: { gt: new Date() } },
+      select: { id: true, activeOrganizationId: true, user: { select: { id: true, email: true } } },
+    });
+    return session && { user: session.user, session };
+  }
+}
+
+function nativeComputer(headers: Headers) {
+  return (
+    !headers.has("origin") &&
+    !headers.has("referer") &&
+    (!headers.has("sec-fetch-site") || headers.get("sec-fetch-site") === "none")
+  );
 }
 
 /**
@@ -78,13 +127,33 @@ export function webAliasAccessMiddleware(
       return;
     }
     if (c.req.method.toUpperCase() !== "OPTIONS") {
+      const native = config.isCanonicalOrigin && nativeComputer(c.req.raw.headers);
+      const pairing =
+        native &&
+        c.req.method === "POST" &&
+        c.req.path === USER_DEVICE_PAIR_PATH &&
+        c.req.header("content-type")?.split(";")[0]?.trim() === "application/json";
+      if (
+        native &&
+        c.req.method === "DELETE" &&
+        c.req.path === `${USER_DEVICE_PATH}/self` &&
+        !c.req.header("cookie")
+      ) {
+        const lookup = new DeviceSignIn(config, c.req.header("authorization") ?? "");
+        const owner = await runWithWebAliasAccess(config, async () => readUserId?.(lookup));
+        if (!webAliasCanonicalFullAccess(config, owner)) return c.body(null, 403);
+        return runWithWebAliasAccess(config, () => next());
+      }
       if (
         c.req.header("authorization")?.trim() &&
         !isCanonicalNativeMobileRequest(c.req.raw.headers, config)
       ) {
         return c.json({ error: "Bearer authentication is not available on this address." }, 403);
       }
-      if (!isWebAliasOriginAllowed(c.req.method, c.req.raw.headers, config, c.req.path)) {
+      if (
+        !pairing &&
+        !isWebAliasOriginAllowed(c.req.method, c.req.raw.headers, config, c.req.path)
+      ) {
         return c.json({ error: "Request origin is not allowed." }, 403);
       }
       if (!isWebAliasHttpPathAllowed(c.req.method, c.req.path, config)) {
@@ -95,6 +164,7 @@ export function webAliasAccessMiddleware(
           readUserId && credential && webAliasFullAccessHttpPath(c.req.method, c.req.path)
             ? await runWithWebAliasAccess(config, () => readUserId(c.req.raw))
             : null;
+        if (pairing && !userId) return c.body(null, 401);
         if (!webAliasFullAccessHttpAllowed(config, c.req.method, c.req.path, userId)) {
           return c.json({ error: "This surface is not available on this address." }, 403);
         }
@@ -279,9 +349,21 @@ export function wrapUpgradeWithWebAliasDeny(
           refuse(socket);
           return;
         }
-        const userId = await runWithWebAliasAccess(config, () =>
-          readUserId(upgradeRequest(request)),
-        );
+        const upgrade = upgradeRequest(request);
+        const device = request.url === USER_DEVICE_CONNECT_PATH;
+        if (device && (!nativeComputer(upgrade.headers) || upgrade.headers.has("cookie"))) {
+          refuse(socket);
+          return;
+        }
+        const lookup = device
+          ? new DeviceSignIn(config, request.headers.authorization ?? "")
+          : upgrade;
+        const userId = await runWithWebAliasAccess(config, () => readUserId(lookup));
+        // A 403 reconnects forever. A 401 tells the desktop to discard the stale pairing.
+        if (device && !userId) {
+          socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+          return;
+        }
         if (!webAliasCanonicalFullAccess(config, userId)) {
           refuse(socket);
           return;

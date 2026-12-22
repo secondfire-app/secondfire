@@ -28,6 +28,22 @@ const translations = {
 
 type Catalogs = Record<keyof typeof translations, DesktopMessages>;
 
+const pairingItalian = {
+  "Cannot access Keychain. Unlock your login keychain, try again and allow access when asked.":
+    "Non riesco ad accedere al Portachiavi. Sblocca il portachiavi di login, riprova e consenti l’accesso quando richiesto.",
+  "Secure storage is unavailable. Unlock it and try again.":
+    "L’archivio sicuro non è disponibile. Sbloccalo e riprova.",
+  "Your session expired. Sign in again and retry.":
+    "L’accesso è scaduto. Accedi di nuovo e riprova.",
+  "Cannot reach the server. Check your connection and try again.":
+    "Non riesco a raggiungere il server. Controlla la connessione e riprova.",
+  "The server refused the connection. Ask your administrator to check access.":
+    "Il server ha rifiutato il collegamento. Chiedi a chi lo gestisce di verificare i permessi.",
+  "Cannot update access on this computer. Check disk space and permissions and try again.":
+    "Non riesco a cambiare l’accesso su questo computer. Controlla lo spazio libero e i permessi, poi riprova.",
+};
+const pairingEnglish = Object.fromEntries(Object.keys(pairingItalian).map((text) => [text, text]));
+
 const updateMessages = {
   "Checking for and downloading updates…": "Checking for and downloading updates…",
   OK: "OK",
@@ -40,6 +56,7 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
   for (const locale of Object.keys(translations) as (keyof Catalogs)[]) {
     const messages: Record<string, string> = {
       ...updateMessages,
+      ...(locale === "it" ? pairingItalian : pairingEnglish),
       ...freefallMessages(locale), // SECONDFIRE: freefall-engine
       ...catalogs[locale],
       ...windowWatchMessages[locale],

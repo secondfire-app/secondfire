@@ -20,7 +20,11 @@ import { noStore } from "../http/no-store.js";
 import type { createRouter, RouterDeps } from "../router.js";
 import { mountOrganizationMemory } from "../routes/koala-organization-memory.js"; // KOALA: memory
 import { mountChatSendQueue } from "../threads/koala-chat-send-queue-routes.js"; // KOALA: chat-send-queue
-import { resolveWebAliasPendingInviteUser, resolveWebAliasSession } from "./koala-web-alias.js"; // KOALA: web-alias-access
+import {
+  DeviceSignIn,
+  resolveWebAliasPendingInviteUser,
+  resolveWebAliasSession,
+} from "./koala-web-alias.js"; // KOALA: web-alias-access
 
 export function preventSessionResponseCaching(app: Hono) {
   for (const path of ["/api/auth/*", "/rpc/*"]) {
@@ -82,7 +86,11 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     spaceId: string | null, // KOALA: web-alias-access
   ) => {
     // The bearer plugin turns a signed `Authorization: Bearer` into the session cookie.
-    const session = await readSession(request, disableRefresh);
+    // SECONDFIRE: web-alias-access
+    const session =
+      request instanceof DeviceSignIn
+        ? await request.read(prisma)
+        : await readSession(request, disableRefresh);
     if (!session?.user) return null;
     // KOALA: johnny
     if (isJohnnyAccount(session.user.id))

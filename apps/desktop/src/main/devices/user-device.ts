@@ -30,6 +30,9 @@ import {
 import { bestEffort } from "@rakazo/logging";
 import { pairedFreefall } from "../freefall/access.js"; // SECONDFIRE: freefall-engine
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
+// SECONDFIRE: web-alias-access
+import type { PairingReason } from "./pairing-failure.js";
+import { PairingFailure, storageAvailable, storageFailure } from "./pairing-failure.js";
 
 export interface DeviceTokenCipher {
   available(): Promise<boolean>;
@@ -105,10 +108,11 @@ export async function savePairedDevice(
   device: PairedDevice,
   cipher: DeviceTokenCipher,
 ): Promise<void> {
-  if (!(await cipher.available())) throw new Error("Secure storage is unavailable");
+  if (!(await storageAvailable(() => cipher.available()))) storageFailure(); // SECONDFIRE: web-alias-access
   const file = deviceFile(userDataDir, origin);
   await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-  const token = (await cipher.encrypt(device.token)).toString("base64");
+  // SECONDFIRE: web-alias-access
+  const token = (await cipher.encrypt(device.token).catch(storageFailure)).toString("base64");
   await writePrivateFile(
     file,
     JSON.stringify({ origin, token, deviceId: device.deviceId, userId: device.userId }),
@@ -206,7 +210,7 @@ export function createUserDeviceAccess(deps: {
   const consentSaves = new Map<string, Promise<void>>();
   const unavailable = new Set<string>();
   const prompts = new Map<string, Promise<boolean>>();
-  const pairings = new Map<string, Promise<void>>();
+  const pairings = new Map<string, Promise<PairingReason | undefined>>(); // SECONDFIRE: web-alias-access
   const pairingKeys = new Map<string, string>();
   const pairingRetryAfter = new Map<string, number>();
   /** Saved tokens not yet tied to a sign-in this launch; pairings from before that was recorded. */
@@ -421,12 +425,13 @@ export function createUserDeviceAccess(deps: {
     return answer && current === origin && isAllowed(origin);
   }
 
-  function pair() {
+  async function pair() {
+    // SECONDFIRE: web-alias-access
     const origin = current;
     if (origin === null || loading) return Promise.resolve();
     void tieToSignIn(origin);
     if (consent.get(origin)?.consent === "declined") return Promise.resolve();
-    return pairOnce(origin);
+    await pairOnce(origin); // SECONDFIRE: web-alias-access
   }
 
   /**
@@ -484,10 +489,11 @@ export function createUserDeviceAccess(deps: {
     return pairing;
   }
 
-  async function pairWith(origin: string) {
-    if (!(await deps.cipher.available())) {
+  async function pairWith(origin: string): Promise<PairingReason | undefined> {
+    // SECONDFIRE: web-alias-access
+    if (!(await storageAvailable(() => deps.cipher.available()))) {
       unavailable.add(origin);
-      return;
+      return "storage";
     }
     let device: PairedDevice;
     let pairingKey = pairingKeys.get(origin);
@@ -495,15 +501,20 @@ export function createUserDeviceAccess(deps: {
       pairingKey = randomBytes(32).toString("hex");
       pairingKeys.set(origin, pairingKey);
     }
+    let reason: PairingReason = "local"; // SECONDFIRE: web-alias-access
     try {
-      const response = await deps.fetch(new URL(USER_DEVICE_PAIR_PATH, origin).href, {
+      const init: RequestInit = {
+        // SECONDFIRE: web-alias-access
         method: "POST",
         credentials: "include",
         headers: { ...deps.serverHeaders(origin), "content-type": "application/json" },
         body: JSON.stringify({ ...(await deps.device()), pairingKey }),
         redirect: "error",
         signal: AbortSignal.timeout(15_000),
-      });
+      };
+      reason = "network"; // SECONDFIRE: web-alias-access
+      const response = await deps.fetch(new URL(USER_DEVICE_PAIR_PATH, origin).href, init);
+      reason = response.status === 401 ? "session" : "refused"; // SECONDFIRE: web-alias-access
       if (!response.ok) {
         await response.body?.cancel();
         // A server error, timeout or rate limit can clear up, so a later page load asks again; any
@@ -518,7 +529,7 @@ export function createUserDeviceAccess(deps: {
           pairingRetryAfter.delete(origin);
           pairingKeys.delete(origin);
         }
-        return;
+        return reason; // SECONDFIRE: web-alias-access
       }
       const body = (await response.json()) as Partial<
         Record<keyof UserDevicePairResponse, unknown>
@@ -531,27 +542,29 @@ export function createUserDeviceAccess(deps: {
       ) {
         pairingKeys.delete(origin);
         unavailable.add(origin);
-        return;
+        return reason; // SECONDFIRE: web-alias-access
       }
       device = { token: body.token, deviceId: body.deviceId, userId: optionalString(body.userId) };
     } catch {
       pairingRetryAfter.set(origin, Date.now() + 5_000);
-      return;
+      return reason; // SECONDFIRE: web-alias-access
     }
     pairingRetryAfter.delete(origin);
     try {
       await removals.get(origin);
       await savePairedDevice(deps.userDataDir, origin, device, deps.cipher);
-    } catch {
+    } catch (error) {
+      // SECONDFIRE: web-alias-access
       // A token that cannot be kept must not stay valid on the server.
       await revokeToken(origin, device.token);
       pairingKeys.delete(origin);
       unavailable.add(origin);
-      return;
+      return error instanceof PairingFailure ? error.reason : "local"; // SECONDFIRE: web-alias-access
     }
     pairingKeys.delete(origin);
     paired.set(origin, { deviceId: device.deviceId, userId: device.userId });
     if (current === origin) start(origin, device.token);
+    return undefined; // SECONDFIRE: web-alias-access
   }
 
   async function revokeToken(origin: string, token: string) {
@@ -803,8 +816,9 @@ export function createUserDeviceAccess(deps: {
       if (current !== origin || changes.get(origin) !== seen) return;
       unavailable.delete(origin);
       pairingRetryAfter.delete(origin);
-      await pairOnce(origin);
-      if (!paired.has(origin)) throw new Error("Could not pair this computer");
+      // SECONDFIRE: web-alias-access
+      const reason = await pairOnce(origin);
+      if (!paired.has(origin)) throw new PairingFailure(reason ?? "local");
       if (current !== origin || changes.get(origin) !== seen) return;
       await decide(origin, "allowed");
       if (current === origin && isAllowed(origin) && deps.prepareAccess)

@@ -1907,6 +1907,39 @@ describe("canonical full access", () => {
     };
   }
 
+  it("admits a native JSON pairing only with a listed canonical session", async () => {
+    const app = appFor(apex, screenDeps().deps);
+    const native = new Headers(headers(apex, owner));
+    native.delete("origin");
+    const pair = (extra: Record<string, string>) =>
+      app.request("/api/devices/pair", {
+        method: "POST",
+        headers: { ...Object.fromEntries(native), ...extra },
+      });
+    expect((await pair({})).status).toBe(200);
+    expect((await pair({ cookie: `uid=${secondfire}` })).status).toBe(403);
+    expect((await pair({ cookie: "" })).status).toBe(401);
+    expect((await pair({ "sec-fetch-site": "cross-site" })).status).toBe(403);
+    expect((await pair({ "sec-fetch-site": "same-site" })).status).toBe(403);
+    expect((await pair({ origin: "null" })).status).toBe(403);
+    expect((await pair({ origin: "https://other.example.test" })).status).toBe(403);
+    expect((await pair({ referer: apex.origin })).status).toBe(403);
+    const secondary = appFor(
+      { ...ALIAS_CONFIG, fullAccessUserIds: new Set([owner]) },
+      screenDeps().deps,
+    );
+    const secondaryHeaders = new Headers(headers(ALIAS_CONFIG, owner));
+    secondaryHeaders.delete("origin");
+    expect(
+      (await secondary.request("/api/devices/pair", { method: "POST", headers: secondaryHeaders }))
+        .status,
+    ).toBe(403);
+    expect((await pair({ "content-type": "text/plain" })).status).toBe(403);
+    expect(
+      (await app.request("/api/account/import", { method: "POST", headers: native })).status,
+    ).toBe(403);
+  });
+
   it("opens the hidden HTTP surfaces for a listed account on the canonical apex only", async () => {
     const { deps } = screenDeps();
     const opened = appFor(apex, deps);
@@ -2158,6 +2191,64 @@ describe("canonical full access", () => {
     });
     expect(noSpace.status).toBe(403);
     expect(getSession).toHaveBeenCalledTimes(4);
+  });
+
+  it("uses a paired computer identity only for its own socket and token removal", async () => {
+    const native = { host: apex.host, authorization: `Bearer ${"a".repeat(64)}` };
+    const fixture = createMultiSpaceFixture(apex);
+    const sessionId = `sess_${owner}`;
+    const { requestSession } = requestSessions({
+      auth: {
+        api: { getSession: async () => ({ headers: new Headers(), response: null }) },
+      } as never,
+      prisma: {
+        ...fixture.prisma,
+        userDevice: { findUnique: async () => ({ sessionId, userId: owner }) },
+        session: {
+          findFirst: async () => ({
+            id: sessionId,
+            user: { id: owner, email: "owner@example.test" },
+          }),
+        },
+      } as unknown as PrismaClient,
+    });
+    const readSession = async (request: Request) =>
+      (await requestSession(request))?.actor.userId ?? null;
+    const app = new Hono();
+    app.use(
+      "*",
+      webAliasAccessMiddleware(apex, async () => true, readSession),
+    );
+    app.delete("/api/devices/:id", (c) => c.body(null, 204));
+    const remove = (id: string) =>
+      app.request(`/api/devices/${id}`, { method: "DELETE", headers: native });
+    expect((await remove("self")).status).toBe(204);
+    expect((await remove("other")).status).toBe(403);
+    const connect = (url: string, extra = {}) =>
+      new Promise<number>((resolve) => {
+        const guarded = wrapUpgradeWithWebAliasDeny(
+          () => resolve(101),
+          apex,
+          async () => true,
+          readSession,
+        )!;
+        guarded(
+          { headers: { ...native, ...extra }, url } as IncomingMessage,
+          {
+            write() {},
+            destroy: () => resolve(403),
+            end: (response: string) => resolve(Number(response.split(" ")[1])),
+          } as unknown as Duplex,
+          Buffer.alloc(0),
+        );
+      });
+    expect(await connect("/api/devices/connect")).toBe(101);
+    expect(await connect("/api/devices/connect", { cookie: "uid=other" })).toBe(403);
+    expect(await connect("/api/voice/live")).toBe(403);
+    expect(await connect("/api/devices/connect", { authorization: "Bearer invalid" })).toBe(401);
+    fixture.aliasSessionMarkers.clear();
+    expect((await remove("self")).status).toBe(403);
+    expect(await connect("/api/devices/connect")).toBe(401);
   });
 
   it("admits a WebSocket upgrade only for a listed canonical account", async () => {
