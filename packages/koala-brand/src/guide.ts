@@ -2,7 +2,7 @@ export const guide = [
   [
     "primi-passi",
     "Primi passi",
-    `Secondfire è lo spazio di lavoro della tua azienda. Scegli lo spazio e apri un agente dalla barra. Scrivigli come scriveresti a un collega. Per esempio: «Riassumi i prossimi passi per il progetto Acero».
+    `Secondfire è lo spazio di lavoro della tua azienda. Nella barra vedi solo gli agenti dello spazio scelto a cui hai accesso. Per usare un agente di un altro spazio, cambia spazio. Scrivigli come scriveresti a un collega. Per esempio: «Riassumi i prossimi passi per il progetto Acero».
 
 ## Dove trovare le funzioni
 Dal menu dell’account apri **Progetti**, **Pratiche** e **Squadre**. In fondo trovi **Guida** e, quando ci sono avvisi, **Novità**.
@@ -74,6 +74,8 @@ Le miniature e la finestra in sola lettura mostrano **Solo anteprima**, anche su
 
 Se il computer chiede una mano, solo la persona a cui ha chiesto vede **Salta** e **Ho finito**. Un ospite non sceglie il computer del bot. Il materiale Riservato resta dentro l’azienda.
 
+Se il computer del bot si blocca, sul web o nell’app per computer apri il menu delle azioni. Scegli **Forza il riavvio del computer** e conferma con **Forza riavvio**. Il lavoro si interrompe e perdi le modifiche non salvate.
+
 ## Computer Linux temporanei
 Nella chat dell’app, se l’installazione lo offre, l’agente di un membro dello spazio può usare un computer Linux temporaneo, distinto dal computer dell’agente. Non tiene le credenziali salvate dell’agente e si mette in pausa quando non lavora. L’agente può salvare una base riutilizzabile, senza segreti, per i computer successivi.
 
@@ -91,11 +93,28 @@ Premi **Interrompi insegnamento** quando hai finito. Secondfire attende i gesti 
     "Chat",
     `Apri la chat di un agente, scrivi e invia. Prima di allegare un documento, controlla chi può leggerlo e quale livello ha.
 
+Puoi allegare anche file XML, TSV, YAML o YML, documenti ODT, ODS, ODP e RTF, file firmati P7M, calendari ICS e contatti VCF. Nelle chat private, se il modello lo permette, puoi chiedergli di esaminare anche un audio o un video.
+
+Sul web e nell’app per computer, per eliminare più file insieme apri **Artefatti**, premi **Seleziona**, scegli i file e premi **Elimina gli artefatti selezionati**. Controlla la selezione prima di confermare.
+
 Sul telefono, se un messaggio contiene più foto, aprine una e scorri di lato per vedere le altre. Se la chat non si aggiorna, puoi leggere gli ultimi messaggi caricati e premere **Riprova**.
+
+Se sul telefono leggi «Salvato sul dispositivo. Verrà ritentato alla connessione.», il messaggio è in attesa. Non serve riscrivere il messaggio.
 
 Se sul telefono leggi **Non inviato. Tocca per riprovare**, tocca il messaggio. Sotto il messaggio vedi se il nuovo tentativo è in corso, in coda o fallito.
 
 Sul web e nell’app per computer, dopo un salto a un vecchio messaggio, scorri verso il basso per leggere i successivi. Per tornare in fondo premi **Vai ai più recenti**.
+
+## Fare una domanda a parte
+Dopo il primo messaggio nella chat di un agente, scrivi **/btw** seguito dalla domanda. L’agente tiene conto della conversazione fino a quel punto. Per continuare in privato, premi **Chat laterale** sotto il messaggio da cui sei partito. Ogni **/btw** apre una chat separata. Se cancelli la conversazione principale, perdi anche le sue chat laterali.
+
+## Nominare qualcuno in un gruppo
+Scrivi **@** e scegli dall’elenco una persona o un bot. Se scegli una persona, un bot con lo stesso nome non viene chiamato. Per chiedere una risposta anche al bot, scegli anche lui.
+
+## Immagini e link
+In Secondfire, se al posto di un’immagine vedi il nome del sito, toccalo per caricarla. Nelle schede di prodotti e alberghi, tocca **Mostra foto**. Il sito che ospita le immagini riceve il tuo indirizzo IP. Per caricarle senza toccarle, attiva **Carica automaticamente le immagini web** in **Impostazioni → Generale** sul dispositivo che usi.
+
+Prima di aprire un link esterno dalla chat, Secondfire ti chiede conferma. Controlla la destinazione. **Apri** vale una volta. Con **Apri sempre** seguito dal nome del sito, salti la conferma per quel sito. Per saltarla per tutti i siti, attiva **Apri i link senza chiedere** in **Impostazioni → Generale**.
 
 ## Citare più passaggi
 Per rispondere a un messaggio intero usa **Rispondi**. Per citarne una parte sul web o nell’app per computer, seleziona il testo e premi **Cita**. Sul telefono apri il menu del messaggio, scegli **Cita**, seleziona il passaggio e conferma con **Cita**.
@@ -113,11 +132,18 @@ Se in quel selettore, o nella scheda dell’agente, compare un programma già su
 ## Dettare o chiamare l’agente
 Usa il microfono nel campo del messaggio per dettare. Su web e nell’app per computer, nella chat di un agente, **Avvia chat vocale** avvia una chiamata con lui. Se le chiamate non sono ancora pronte, lo stesso pulsante apre le impostazioni **Voce**. Se la chiamata con quell’agente è già aperta, **Apri chiamata** la riporta in vista.
 
+Sul telefono, lascia vuoto il campo del messaggio e premi **Chiama** nella chat del bot. Sul web e nell’app per computer puoi rispondere alle richieste di approvazione che compaiono nella chiamata.
+
 Nella chat diretta puoi anche rispondere dal vivo a una chiamata dell’agente sul web, nell’app per computer o sul telefono, se il servizio lo consente. Se parli mentre l’agente parla, la sua voce si ferma. Se il servizio invia la trascrizione in tempo reale, vedi le parole mentre parlate. Il testo può cambiare fino alla fine della frase.
 
 Quando avvii una chiamata dal vivo, l’agente può riprendere il filo dagli ultimi due messaggi di testo visibili tra te e lui nella chat corrente. Riceve al massimo i primi 800 caratteri di ciascuno, senza allegati.
 
 Nelle chat Riservate o di livello ignoto la voce deve restare sul dispositivo. Per parlare a turni, il dispositivo deve poter riconoscere la tua lingua e leggere le risposte senza servizi esterni. Se il collegamento dal vivo non riesce, la chiamata può proseguire a turni solo se la configurazione lo permette. Altrimenti si chiude.
+
+## Parlare con ElevenLabs
+Se l’installazione consente le chiamate, apri **Impostazioni → Voce**, scegli **ElevenLabs**, inserisci la tua chiave personale e scegli una voce. La voce continua con ElevenLabs non è disponibile nelle chat Riservate.
+
+Avvia la chiamata con **Avvia chat vocale** o, sul telefono, **Chiama**. Puoi dare altre istruzioni mentre il bot lavora. Per fermare il tuo lavoro in quella chat, di’ solo «Stop», «Ferma», «Fermati» o «Basta». **Riaggancia** chiude la chiamata e ferma anche il tuo lavoro. Se cade la linea, controlla la chat. Il lavoro può proseguire.
 
 ## Seguire un lavoro
 Nella chat diretta, una riga sopra i messaggi indica a cosa lavora l’agente o da chi aspetta una risposta.
@@ -135,6 +161,8 @@ Sul web e nell’app per computer, se l’agente ti mostra una bozza modificabil
 Dall’app Secondfire sul Mac, scrivi all’agente in una chat privata e tienila aperta. Per esempio, chiedigli di aggiungere una scadenza al Calendario. Controlla i dettagli sul Mac e conferma o rifiuta. La conferma vale solo per quell’azione. Vale lo stesso per Promemoria, Note, Messaggi, Contatti e Mail.
 
 In Mail l’agente può cercare e leggere email o preparare una bozza. L’invio spetta a te. Puoi anche condividere la tua posizione una sola volta dalla chat.
+
+Se all’avvio del controllo in tempo reale compare **Consenti il controllo in tempo reale a mani libere su questo dispositivo**, puoi lasciarlo spento. Se lo accendi, l’agente può passare da un’app all’altra, fare clic e compilare campi vuoti senza chiedere conferma. Anche una voce vicina può far partire un’azione.
 
 ## Indica e chiedi
 Solo nell’app per computer. Se nella barra laterale compare **Indica e chiedi**, premi **Provalo**. La guida ti aiuta a scegliere la scorciatoia e, su Mac, ad aprire le impostazioni di sistema per concedere i permessi.
@@ -233,11 +261,28 @@ Un ospite usa solo la chat assegnata. Non accede a **Compiti**, **Memoria**, **C
     "Livelli e approvazioni",
     `**Pubblico**, **Privato** e **Riservato** determinano le destinazioni ammesse. Il livello non concede l’accesso a una persona. In caso di dubbio un dato si tratta come Privato.
 
-Se un passaggio comprende più azioni da approvare, l’agente ti chiede di confermarle una alla volta.
+Leggi tutti i passaggi della proposta prima di confermare. Una sola scheda può comprendere più passaggi, come aprire un sito e accedere.
 
 Controlla il documento e il destinatario prima di approvare un invio. Un documento Riservato resta nell’azienda e non va a modelli, strumenti o servizi esterni. Se un invio ha esito incerto, controlla con il destinatario.
 
-Con **Consenti sempre** l’agente può ripetere l’azione autorizzata senza chiederti conferma, anche dopo aver letto pagine web o messaggi di altre persone. Quei contenuti possono influenzare le sue azioni. Sei responsabile dei permessi che concedi. Puoi revocarli in **Approvazioni**.
+## Controllare una proposta di Freefall
+Chi gestisce l’installazione sceglie in quali spazi e per quali bot attivare Freefall. Per lavorare sui siti configurati serve un computer dedicato al bot. Il tuo computer personale resta escluso.
+
+Nella chat o in **Computer**, controlla cosa vuole fare il bot. **Conferma** autorizza la proposta una volta. **Stop** la annulla. Se non rispondi entro 10 minuti, la proposta scade.
+
+Quando compare **Consenti clic qui per 10 minuti**, puoi autorizzare i clic di lettura indicati per il lavoro in corso. Il permesso non passa al lavoro successivo. Per fermarlo prima, apri **Impostazioni → Approvazioni** e premi **Interrompi permesso**.
+
+## Accedere con la Cassaforte
+Apri l’accesso salvato nella **Cassaforte**. Se il bot ti indica **Disponibile per**, cerca la voce **Bot**. Scegli esplicitamente il bot dello spazio in cui vuoi usarlo. **Tutti i bot** non basta per Freefall. Salva e chiedi al bot di accedere al sito. Non scrivere la password in chat.
+
+In un’unica scheda controlla **Destinazione**, **Utente** e **Pulsante**. Premi **Apri e accedi** o, se la pagina è già aperta, **Accedi**. Il bot compila i campi e preme il pulsante indicato. Il permesso vale una sola volta.
+
+## Quando usare Consenti sempre
+Per le proposte di Freefall, **Consenti sempre** compare solo per le azioni ammesse, se l’organizzazione lo permette. Come proprietario del bot puoi concederlo nella tua chat privata. Non puoi concederlo in un gruppo o come ospite. La regola vale per quel bot in quello spazio. Può valere anche nelle tue routine.
+
+Con Freefall attivo nell’installazione, anche gli altri bot chiedono ogni volta il permesso per inviare email o messaggi dal Mac, pagare, chiedere o cancellare un segreto, eliminare email, ricordi o competenze e rimuovere un server MCP. Sui bot con Freefall anche i clic fuori dai passaggi di lettura autorizzati e la digitazione richiedono una nuova conferma.
+
+L’agente può ripetere le azioni del tipo autorizzato senza chiederti conferma, anche dopo aver letto pagine web o messaggi di altre persone. Quei contenuti possono influenzare le sue azioni. Sei responsabile dei permessi che concedi. Puoi revocarli in **Approvazioni**.
 
 Se scegli **Consenti sempre** per la shell, autorizzi anche comandi che leggono segreti, inviano email, effettuano pagamenti o scaricano dati da Internet. L’agente tratta come locali i risultati dei comandi e i file che legge sul suo computer.
 
@@ -294,6 +339,9 @@ Descrivi il passaggio che non riesce e il messaggio che vedi. Per esempio: «@Jo
     "aggiornamenti",
     "Novità",
     `La pagina **Novità** contiene le voci pubblicate dall’operatore dell’installazione. Ogni voce spiega che cosa cambia e come usarlo. Anche gli agenti possono consultare la stessa bacheca.
+
+## Aggiornare l’app su iPhone
+Se l’installazione consente gli aggiornamenti dall’app, apri **Impostazioni** e scorri fino in fondo, vicino alla versione. Tocca **Aggiorna**. Se leggi **Aggiornato**, hai già l’ultima versione disponibile. Se compare **Riavvia per aggiornare**, toccalo per applicare l’aggiornamento.
 
 ## Aggiornare Secondfire su Mac
 Se l’installazione ha configurato una fonte per gli aggiornamenti, l’app controlla da sola se ci sono nuove versioni. Per controllare quando vuoi, apri il menu **Secondfire** del Mac e scegli **Verifica aggiornamenti…**.
