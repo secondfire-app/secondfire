@@ -19,12 +19,12 @@ const STS_TOKEN_ENDPOINT = "https://sts.googleapis.com/v1/token";
 const IAM_CREDENTIALS_ENDPOINT_PREFIX =
   "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/";
 const IAM_CREDENTIALS_ENDPOINT_SUFFIX = ":generateAccessToken";
-const IAM_SCOPE = "https://www.googleapis.com/auth/iam";
 const CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 const TOKEN_LIFETIME_SECONDS = 3_600;
 const FEDERATED_JWT_LIFETIME_SECONDS = 300;
+const JWT_CLOCK_SKEW_SECONDS = 30;
 const TOKEN_REFRESH_MARGIN_MS = 120_000;
 
 const TEMPLATE_PATTERN =
@@ -302,7 +302,7 @@ function signServiceAccountJwt(
   config: Extract<ModelArmorConfig, { mode: "service_account" }>,
   nowMs: number,
 ): string {
-  const nowSeconds = Math.floor(nowMs / 1000);
+  const issuedAt = Math.floor(nowMs / 1000) - JWT_CLOCK_SKEW_SECONDS;
   const header = {
     alg: "RS256",
     typ: "JWT",
@@ -313,8 +313,8 @@ function signServiceAccountJwt(
     sub: config.clientEmail,
     aud: TOKEN_ENDPOINT,
     scope: CLOUD_PLATFORM_SCOPE,
-    iat: nowSeconds,
-    exp: nowSeconds + TOKEN_LIFETIME_SECONDS,
+    iat: issuedAt,
+    exp: issuedAt + TOKEN_LIFETIME_SECONDS,
   };
   const signingInput = `${base64Url(JSON.stringify(header))}.${base64Url(JSON.stringify(payload))}`;
   const signer = createSign("RSA-SHA256");
@@ -329,6 +329,7 @@ function signWorkloadIdentityJwt(
   nowMs: number,
 ): string {
   const nowSeconds = Math.floor(nowMs / 1000);
+  const issuedAt = nowSeconds - JWT_CLOCK_SKEW_SECONDS;
   const header = {
     alg: config.algorithm,
     typ: "JWT",
@@ -338,8 +339,8 @@ function signWorkloadIdentityJwt(
     iss: config.issuer,
     sub: config.subject,
     aud: `https:${config.audience}`,
-    iat: nowSeconds,
-    nbf: nowSeconds,
+    iat: issuedAt,
+    nbf: issuedAt,
     exp: nowSeconds + FEDERATED_JWT_LIFETIME_SECONDS,
     jti: randomUUID(),
   };
@@ -461,7 +462,7 @@ export function createModelArmorClient(
       body: JSON.stringify({
         grantType: "urn:ietf:params:oauth:grant-type:token-exchange",
         audience: wif.audience,
-        scope: IAM_SCOPE,
+        scope: CLOUD_PLATFORM_SCOPE,
         requestedTokenType: "urn:ietf:params:oauth:token-type:access_token",
         subjectToken,
         subjectTokenType: "urn:ietf:params:oauth:token-type:jwt",
@@ -521,12 +522,14 @@ export function createModelArmorClient(
     const currentMs = now();
     const parsedExpireMs =
       typeof iamPayload.expireTime === "string" ? Date.parse(iamPayload.expireTime) : Number.NaN;
-    const rawTtlMs =
-      Number.isFinite(parsedExpireMs) && parsedExpireMs > currentMs
-        ? parsedExpireMs - currentMs
-        : TOKEN_LIFETIME_SECONDS * 1000;
-    const ttlMs = Math.max(60_000, rawTtlMs - TOKEN_REFRESH_MARGIN_MS);
-    cachedToken = { value: iamPayload.accessToken, expiresAt: currentMs + ttlMs };
+    const rawTtlMs = Number.isFinite(parsedExpireMs)
+      ? Math.max(0, parsedExpireMs - currentMs)
+      : TOKEN_LIFETIME_SECONDS * 1000;
+    const refreshMarginMs = Math.min(TOKEN_REFRESH_MARGIN_MS, Math.floor(rawTtlMs / 2));
+    cachedToken = {
+      value: iamPayload.accessToken,
+      expiresAt: currentMs + Math.max(0, rawTtlMs - refreshMarginMs),
+    };
     return cachedToken.value;
   }
 
@@ -562,14 +565,19 @@ export function createModelArmorClient(
     ) {
       throw new TokenExchangeError("invalid_token_response", response.status);
     }
+    const currentMs = now();
     const expiresInSeconds =
       typeof payload.expires_in === "number" &&
       Number.isFinite(payload.expires_in) &&
       payload.expires_in > 0
         ? payload.expires_in
         : TOKEN_LIFETIME_SECONDS;
-    const ttlMs = Math.max(60_000, expiresInSeconds * 1000 - TOKEN_REFRESH_MARGIN_MS);
-    cachedToken = { value: payload.access_token, expiresAt: now() + ttlMs };
+    const rawTtlMs = expiresInSeconds * 1000;
+    const refreshMarginMs = Math.min(TOKEN_REFRESH_MARGIN_MS, Math.floor(rawTtlMs / 2));
+    cachedToken = {
+      value: payload.access_token,
+      expiresAt: currentMs + Math.max(0, rawTtlMs - refreshMarginMs),
+    };
     return cachedToken.value;
   }
 

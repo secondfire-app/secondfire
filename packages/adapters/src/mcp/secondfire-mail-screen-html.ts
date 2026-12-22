@@ -223,106 +223,13 @@ export function extractHtmlText(text: string): HtmlExtractionResult {
   return { status: "ok", text: normalized };
 }
 
-const NAMED_CSS_COLORS: Record<string, string> = {
-  white: "#ffffff",
-  black: "#000000",
-  red: "#ff0000",
-  lime: "#00ff00",
-  blue: "#0000ff",
-  yellow: "#ffff00",
-  cyan: "#00ffff",
-  aqua: "#00ffff",
-  magenta: "#ff00ff",
-  fuchsia: "#ff00ff",
-  silver: "#c0c0c0",
-  gray: "#808080",
-  grey: "#808080",
-  maroon: "#800000",
-  olive: "#808000",
-  green: "#008000",
-  purple: "#800080",
-  teal: "#008080",
-  navy: "#000080",
-  snow: "#fffafa",
-  ivory: "#fffff0",
-  beige: "#f5f5dc",
-  whitesmoke: "#f5f5f5",
-  ghostwhite: "#f8f8ff",
-  aliceblue: "#f0f8ff",
-  lightgray: "#d3d3d3",
-  lightgrey: "#d3d3d3",
-  darkgray: "#a9a9a9",
-  darkgrey: "#a9a9a9",
-};
-
-function clampByte(value: number): number {
-  return Math.max(0, Math.min(255, Math.round(value)));
-}
-
-function toHexByte(value: number): string {
-  return clampByte(value).toString(16).padStart(2, "0");
-}
-
-function normalizeCssColor(raw: string | undefined): { hex?: string; transparent?: boolean } {
-  if (!raw) return {};
-  const value = raw.trim().toLowerCase();
-  if (!value) return {};
-  if (value === "transparent") return { transparent: true };
-  const named = NAMED_CSS_COLORS[value];
-  if (named) return { hex: named };
-
-  if (value.startsWith("#")) {
-    const hex = value.slice(1);
-    if (/^[0-9a-f]{3}$/.test(hex)) {
-      return { hex: `#${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}` };
-    }
-    if (/^[0-9a-f]{4}$/.test(hex)) {
-      if (hex[3] === "0") return { transparent: true };
-      return { hex: `#${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}` };
-    }
-    if (/^[0-9a-f]{6}$/.test(hex)) {
-      return { hex: `#${hex}` };
-    }
-    if (/^[0-9a-f]{8}$/.test(hex)) {
-      if (hex.slice(6) === "00") return { transparent: true };
-      return { hex: `#${hex.slice(0, 6)}` };
-    }
-    return {};
-  }
-
-  const rgbMatch =
-    /^rgba?\(\s*(\d{1,3}%?)\s*[,\s]\s*(\d{1,3}%?)\s*[,\s]\s*(\d{1,3}%?)(?:\s*[,/]\s*([0-9.]+%?))?\s*\)$/.exec(
-      value,
-    );
-  if (rgbMatch) {
-    const parseChannel = (token: string): number =>
-      token.endsWith("%")
-        ? (Number.parseFloat(token.slice(0, -1)) / 100) * 255
-        : Number.parseInt(token, 10);
-    const alphaRaw = rgbMatch[4];
-    if (alphaRaw !== undefined) {
-      const alpha = alphaRaw.endsWith("%")
-        ? Number.parseFloat(alphaRaw.slice(0, -1)) / 100
-        : Number.parseFloat(alphaRaw);
-      if (Number.isFinite(alpha) && alpha <= 0) return { transparent: true };
-    }
-    return {
-      hex: `#${toHexByte(parseChannel(rgbMatch[1]!))}${toHexByte(parseChannel(rgbMatch[2]!))}${toHexByte(parseChannel(rgbMatch[3]!))}`,
-    };
-  }
-
-  const hslaZero = /^hsla?\([^,)]+,\s*[^,)]+,\s*[^,)]+,\s*0(?:\.0+)?%?\s*\)$/.test(value);
-  if (hslaZero) return { transparent: true };
-  return {};
-}
-
 function isCssZero(raw: string | undefined): boolean {
-  if (!raw) return false;
+  if (!raw || raw.length > 32) return false;
   return /^0(?:\.0+)?%?$/.test(raw.trim().toLowerCase());
 }
 
 function isCssZeroLength(raw: string | undefined): boolean {
-  if (!raw) return false;
+  if (!raw || raw.length > 32) return false;
   return /^0(?:\.0+)?(?:px|pt|em|rem|ex|ch|cm|mm|in|pc|vw|vh|%)?$/.test(raw.trim().toLowerCase());
 }
 
@@ -332,8 +239,14 @@ function parseInlineStyle(styleValue: string): Map<string, string> {
   while (start < styleValue.length) {
     let end = styleValue.indexOf(";", start);
     if (end === -1) end = styleValue.length;
-    const colon = styleValue.indexOf(":", start);
-    if (colon !== -1 && colon < end) {
+    let colon = -1;
+    for (let k = start; k < end; k += 1) {
+      if (styleValue.charCodeAt(k) === 58) {
+        colon = k;
+        break;
+      }
+    }
+    if (colon !== -1) {
       const prop = styleValue.slice(start, colon).trim().toLowerCase();
       let val = styleValue
         .slice(colon + 1, end)
@@ -351,13 +264,11 @@ function parseInlineStyle(styleValue: string): Map<string, string> {
 
 interface ParsedTagAttrs {
   style?: string;
-  bgcolor?: string;
-  hasClass: boolean;
   hasHiddenAttr: boolean;
 }
 
 function parseTagAttributesLinear(attrSlice: string): ParsedTagAttrs {
-  const result: ParsedTagAttrs = { hasClass: false, hasHiddenAttr: false };
+  const result: ParsedTagAttrs = { hasHiddenAttr: false };
   let i = 0;
   const len = attrSlice.length;
 
@@ -409,10 +320,6 @@ function parseTagAttributesLinear(attrSlice: string): ParsedTagAttrs {
 
     if (name === "style" && value !== undefined) {
       result.style = value;
-    } else if (name === "bgcolor" && value !== undefined) {
-      result.bgcolor = value;
-    } else if (name === "class" && value && value.trim().length > 0) {
-      result.hasClass = true;
     } else if (name === "hidden") {
       const lowered = (value ?? "").trim().toLowerCase();
       if (lowered === "" || lowered === "hidden" || lowered === "true") {
@@ -423,57 +330,20 @@ function parseTagAttributesLinear(attrSlice: string): ParsedTagAttrs {
   return result;
 }
 
-function extractExplicitBgFromStyle(decls: Map<string, string>): {
-  color?: string;
-  resetsInherited: boolean;
-} {
-  const bgColor = decls.get("background-color");
-  if (bgColor !== undefined) {
-    const parsed = normalizeCssColor(bgColor);
-    return { color: parsed.hex, resetsInherited: true };
-  }
-  const bg = decls.get("background");
-  if (bg !== undefined) {
-    const parsed = normalizeCssColor(bg);
-    return { color: parsed.hex, resetsInherited: true };
-  }
-  if (decls.has("background-image")) {
-    return { color: undefined, resetsInherited: true };
-  }
-  return { color: undefined, resetsInherited: false };
-}
+/**
+ * Returns true ONLY for CSS/HTML hiding properties that a descendant cannot override back to
+ * visible (`hidden`, `display:none`, `opacity:0`, and zero-dimension boxes with `overflow:hidden`
+ * or `overflow:clip`). Properties that children can override (`font-size:0`, `visibility:hidden`,
+ * and same-color text) are intentionally left intact so visible children (such as MJML layouts)
+ * never disappear; Model Armor still screens all of them.
+ */
+function isNonOverridablyHidden(attrs: ParsedTagAttrs): boolean {
+  if (attrs.hasHiddenAttr) return true;
+  if (!attrs.style) return false;
+  const decls = parseInlineStyle(attrs.style);
 
-function inspectTagVisibility(
-  attrs: ParsedTagAttrs,
-  parentBg: string | undefined,
-): { hidden: boolean; activeBg: string | undefined } {
-  const decls = attrs.style ? parseInlineStyle(attrs.style) : undefined;
-  const styleBg = decls ? extractExplicitBgFromStyle(decls) : undefined;
-  const attrBg = attrs.bgcolor ? normalizeCssColor(attrs.bgcolor).hex : undefined;
-
-  let activeBg: string | undefined;
-  if (styleBg?.resetsInherited) {
-    activeBg = styleBg.color;
-  } else if (attrBg) {
-    activeBg = attrBg;
-  } else if (attrs.hasClass) {
-    // A CSS class can set a contrasting background via <style> (e.g., white text on a dark button).
-    activeBg = undefined;
-  } else {
-    activeBg = parentBg;
-  }
-
-  if (attrs.hasHiddenAttr) return { hidden: true, activeBg };
-  if (!decls) return { hidden: false, activeBg };
-
-  const display = decls.get("display");
-  if (display === "none") return { hidden: true, activeBg };
-
-  const visibility = decls.get("visibility");
-  if (visibility === "hidden" || visibility === "collapse") return { hidden: true, activeBg };
-
-  if (isCssZero(decls.get("opacity"))) return { hidden: true, activeBg };
-  if (isCssZeroLength(decls.get("font-size"))) return { hidden: true, activeBg };
+  if (decls.get("display") === "none") return true;
+  if (isCssZero(decls.get("opacity"))) return true;
 
   const overflow = decls.get("overflow");
   const overflowX = decls.get("overflow-x");
@@ -485,22 +355,12 @@ function inspectTagVisibility(
     clipsY &&
     (isCssZeroLength(decls.get("height")) || isCssZeroLength(decls.get("max-height")))
   ) {
-    return { hidden: true, activeBg };
+    return true;
   }
   if (clipsX && (isCssZeroLength(decls.get("width")) || isCssZeroLength(decls.get("max-width")))) {
-    return { hidden: true, activeBg };
+    return true;
   }
-
-  const colorRaw = decls.get("color");
-  if (colorRaw) {
-    const color = normalizeCssColor(colorRaw);
-    if (color.transparent) return { hidden: true, activeBg };
-    if (color.hex && activeBg && color.hex === activeBg) {
-      return { hidden: true, activeBg };
-    }
-  }
-
-  return { hidden: false, activeBg };
+  return false;
 }
 
 function findRawTextCloseTag(text: string, tagName: string, from: number): number {
@@ -554,7 +414,6 @@ function extractHiddenFragmentText(
 interface StackFrame {
   tagName: string;
   startedHidden: boolean;
-  bg?: string;
 }
 
 interface HiddenHtmlStripResult {
@@ -565,9 +424,9 @@ interface HiddenHtmlStripResult {
 }
 
 /**
- * Strips hidden HTML elements (comments, `hidden` attr, `display:none`, `visibility:hidden`,
- * zero-size/opacity, and text matching an explicitly declared background color) in a single O(N)
- * pass while extracting their decoded text separately so Model Armor can screen it in isolation.
+ * Strips non-overridably hidden HTML subtrees (comments, `hidden` attr, `display:none`,
+ * `opacity:0`, and zero-size boxes with `overflow:hidden|clip`) in a single O(N) pass while
+ * extracting their decoded text separately so Model Armor can screen it in isolation.
  */
 function stripHiddenHtmlFromString(text: string): HiddenHtmlStripResult {
   if (!text.includes("<")) {
@@ -705,19 +564,16 @@ function stripHiddenHtmlFromString(text: string): HiddenHtmlStripResult {
     const selfClosing = VOID_TAGS.has(tagName) || tagContent.trimEnd().endsWith("/");
     if (hiddenDepth > 0) {
       if (!selfClosing && stack.length < MAX_TAG_STACK_DEPTH) {
-        stack.push({ tagName, startedHidden: false, bg: stack[stack.length - 1]?.bg });
+        stack.push({ tagName, startedHidden: false });
       }
       i = gt + 1;
       continue;
     }
 
     const attrSlice = tagContent.slice(nameEnd);
-    const parentBg = stack[stack.length - 1]?.bg;
     const attrs =
-      attrSlice.length > 0
-        ? parseTagAttributesLinear(attrSlice)
-        : { hasClass: false, hasHiddenAttr: false };
-    const { hidden, activeBg } = inspectTagVisibility(attrs, parentBg);
+      attrSlice.length > 0 ? parseTagAttributesLinear(attrSlice) : { hasHiddenAttr: false };
+    const hidden = isNonOverridablyHidden(attrs);
 
     if (hidden) {
       stripped = true;
@@ -727,13 +583,13 @@ function stripHiddenHtmlFromString(text: string): HiddenHtmlStripResult {
         hiddenStart = lt;
         hiddenDepth = 1;
         if (stack.length < MAX_TAG_STACK_DEPTH) {
-          stack.push({ tagName, startedHidden: true, bg: activeBg });
+          stack.push({ tagName, startedHidden: true });
         }
       }
     } else {
       out.push(text.slice(lt, gt + 1));
       if (!selfClosing && stack.length < MAX_TAG_STACK_DEPTH) {
-        stack.push({ tagName, startedHidden: false, bg: activeBg });
+        stack.push({ tagName, startedHidden: false });
       }
     }
     i = gt + 1;
@@ -759,6 +615,10 @@ interface HiddenStripWalkState {
   hiddenTexts: string[];
   seenHidden: Set<string>;
   attributeLimitExceeded: boolean;
+  sizeLimitExceeded: boolean;
+  chars: number;
+  maxChars: number;
+  seenStrings: Map<string, string>;
   visited: WeakMap<object, unknown>;
 }
 
@@ -774,6 +634,13 @@ function addHiddenTexts(state: HiddenStripWalkState, res: HiddenHtmlStripResult)
 }
 
 function stripHiddenHtmlJsonOrString(text: string, state: HiddenStripWalkState): string {
+  if (state.sizeLimitExceeded) return text;
+  const cached = state.seenStrings.get(text);
+  if (cached !== undefined) {
+    if (cached !== text) state.stripped = true;
+    return cached;
+  }
+
   const trimmed = text.trim();
   if (
     (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
@@ -787,23 +654,40 @@ function stripHiddenHtmlJsonOrString(text: string, state: HiddenStripWalkState):
           hiddenTexts: state.hiddenTexts,
           seenHidden: state.seenHidden,
           attributeLimitExceeded: false,
+          sizeLimitExceeded: false,
+          chars: state.chars,
+          maxChars: state.maxChars,
+          seenStrings: state.seenStrings,
           visited: new WeakMap(),
         };
         const cleaned = stripHiddenHtmlDeepWalk(parsed, innerState, 0);
+        state.chars = innerState.chars;
         if (innerState.attributeLimitExceeded) state.attributeLimitExceeded = true;
-        if (innerState.stripped) {
-          state.stripped = true;
-          return JSON.stringify(cleaned);
+        if (innerState.sizeLimitExceeded) {
+          state.sizeLimitExceeded = true;
+          return text;
         }
-        return text;
+        const out = innerState.stripped ? JSON.stringify(cleaned) : text;
+        if (innerState.stripped) state.stripped = true;
+        state.seenStrings.set(text, out);
+        return out;
       }
     } catch {
       // Not JSON; handle as plain/HTML string below.
     }
   }
+
+  state.chars += text.length;
+  if (state.chars > state.maxChars) {
+    state.sizeLimitExceeded = true;
+    return text;
+  }
+
   const res = stripHiddenHtmlFromString(text);
   addHiddenTexts(state, res);
-  return res.stripped ? res.text : text;
+  const out = res.stripped ? res.text : text;
+  state.seenStrings.set(text, out);
+  return out;
 }
 
 function stripHiddenHtmlDeepWalk(
@@ -811,7 +695,7 @@ function stripHiddenHtmlDeepWalk(
   state: HiddenStripWalkState,
   depth: number,
 ): unknown {
-  if (depth > MAX_WALK_DEPTH) return value;
+  if (state.sizeLimitExceeded || depth > MAX_WALK_DEPTH) return value;
   if (typeof value === "string") {
     return stripHiddenHtmlJsonOrString(value, state);
   }
@@ -824,6 +708,7 @@ function stripHiddenHtmlDeepWalk(
     state.visited.set(value, out);
     let anyChanged = false;
     for (const item of value) {
+      if (state.sizeLimitExceeded) return value;
       const cleaned = stripHiddenHtmlDeepWalk(item, state, depth + 1);
       if (cleaned !== item) anyChanged = true;
       out.push(cleaned);
@@ -836,6 +721,7 @@ function stripHiddenHtmlDeepWalk(
   state.visited.set(value, out);
   let anyChanged = false;
   for (const [key, child] of Object.entries(record)) {
+    if (state.sizeLimitExceeded) return value;
     const cleaned = stripHiddenHtmlDeepWalk(child, state, depth + 1);
     if (cleaned !== child) anyChanged = true;
     out[key] = cleaned;
@@ -843,42 +729,63 @@ function stripHiddenHtmlDeepWalk(
   return anyChanged ? out : value;
 }
 
-export function stripHiddenHtmlDeep<T>(value: T): {
+export function stripHiddenHtmlDeep<T>(
+  value: T,
+  maxChars: number,
+): {
   value: T;
   stripped: boolean;
   hiddenTexts: string[];
   attributeLimitExceeded: boolean;
+  sizeLimitExceeded: boolean;
 } {
   const state: HiddenStripWalkState = {
     stripped: false,
     hiddenTexts: [],
     seenHidden: new Set(),
     attributeLimitExceeded: false,
+    sizeLimitExceeded: false,
+    chars: 0,
+    maxChars,
+    seenStrings: new Map(),
     visited: new WeakMap(),
   };
   const cleaned = stripHiddenHtmlDeepWalk(value, state, 0) as T;
   return {
-    value: state.stripped ? cleaned : value,
+    value: state.stripped && !state.sizeLimitExceeded ? cleaned : value,
     stripped: state.stripped,
     hiddenTexts: state.hiddenTexts,
     attributeLimitExceeded: state.attributeLimitExceeded,
+    sizeLimitExceeded: state.sizeLimitExceeded,
   };
 }
 
-export function stripHiddenHtmlFromResult(result: CallToolResult): {
+export function stripHiddenHtmlFromResult(
+  result: CallToolResult,
+  maxChars: number,
+): {
   result: CallToolResult;
   stripped: boolean;
   hiddenTexts: string[];
   attributeLimitExceeded: boolean;
+  sizeLimitExceeded: boolean;
 } {
   if (!isRecord(result)) {
-    return { result, stripped: false, hiddenTexts: [], attributeLimitExceeded: false };
+    return {
+      result,
+      stripped: false,
+      hiddenTexts: [],
+      attributeLimitExceeded: false,
+      sizeLimitExceeded: false,
+    };
   }
-  const { value, stripped, hiddenTexts, attributeLimitExceeded } = stripHiddenHtmlDeep(result);
+  const { value, stripped, hiddenTexts, attributeLimitExceeded, sizeLimitExceeded } =
+    stripHiddenHtmlDeep(result, maxChars);
   return {
     result: value,
     stripped,
     hiddenTexts,
     attributeLimitExceeded,
+    sizeLimitExceeded,
   };
 }

@@ -1,10 +1,20 @@
 #!/usr/bin/env node
 import { generateKeyPairSync, randomBytes } from "node:crypto";
-import { chmodSync, closeSync, openSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import {
+  chmodSync,
+  closeSync,
+  existsSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const MAX_GOOGLE_JWKS_KEYS = 8;
+const PRIVATE_JWK_FIELDS = new Set(["d", "p", "q", "dp", "dq", "qi", "oth", "k"]);
 const AUDIENCE_PATTERN =
   /^\/\/iam\.googleapis\.com\/projects\/[0-9]{1,20}\/locations\/global\/workloadIdentityPools\/[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?\/providers\/[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 const SERVICE_ACCOUNT_PATTERN = /^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.gserviceaccount\.com$/;
@@ -42,10 +52,59 @@ function defaultKeyId() {
 function stripPrivateJwkFields(jwk) {
   const out = {};
   for (const [k, v] of Object.entries(jwk)) {
-    if (k === "d" || k === "p" || k === "q" || k === "dp" || k === "dq" || k === "qi") continue;
+    if (PRIVATE_JWK_FIELDS.has(k)) continue;
     out[k] = v;
   }
   return out;
+}
+
+function hasPrivateJwkField(jwk) {
+  return Object.keys(jwk).some((k) => PRIVATE_JWK_FIELDS.has(k));
+}
+
+function writeFileAtomically(filePath, content, mode, force) {
+  if (!force) {
+    const fd = openSync(filePath, "wx", mode);
+    try {
+      writeFileSync(fd, content, "utf8");
+    } finally {
+      closeSync(fd);
+    }
+    if (process.platform !== "win32") chmodSync(filePath, mode);
+    return;
+  }
+  const tempPath = join(
+    dirname(filePath),
+    `.${basename(filePath)}.tmp-${process.pid}-${randomBytes(6).toString("hex")}`,
+  );
+  const fd = openSync(tempPath, "wx", mode);
+  try {
+    writeFileSync(fd, content, "utf8");
+  } catch (error) {
+    try {
+      closeSync(fd);
+    } catch {
+      // ignore close error
+    }
+    try {
+      unlinkSync(tempPath);
+    } catch {
+      // ignore unlink error
+    }
+    throw error;
+  }
+  closeSync(fd);
+  try {
+    if (process.platform !== "win32") chmodSync(tempPath, mode);
+    renameSync(tempPath, filePath);
+  } catch (error) {
+    try {
+      unlinkSync(tempPath);
+    } catch {
+      // ignore unlink error
+    }
+    throw error;
+  }
 }
 
 /**
@@ -93,13 +152,36 @@ export function generateWorkloadIdentityKeypair(options) {
     alg,
   };
 
+  const credentialsPath = resolve(options.credentialsOut);
+  const jwksPath = options.jwksOut ? resolve(options.jwksOut) : undefined;
+  if (jwksPath && jwksPath === credentialsPath) {
+    throw new Error("--jwks-out must not point to the same file as --credentials-out");
+  }
+  const force = options.force === true;
+  if (!force && existsSync(credentialsPath)) {
+    throw new Error(`Refusing to overwrite existing file ${credentialsPath} without --force`);
+  }
+  if (!force && jwksPath && existsSync(jwksPath)) {
+    throw new Error(`Refusing to overwrite existing file ${jwksPath} without --force`);
+  }
+
   let existingKeys = [];
   if (options.mergeJwks) {
     const parsed = JSON.parse(readFileSync(options.mergeJwks, "utf8"));
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.keys)) {
       throw new Error("--merge-jwks must point to a valid JWKS JSON file with a keys array");
     }
-    existingKeys = parsed.keys.filter((k) => k && typeof k === "object" && k.kid !== keyId);
+    for (const entry of parsed.keys) {
+      if (!entry || typeof entry !== "object") {
+        throw new Error("--merge-jwks contains an invalid key entry");
+      }
+      if (hasPrivateJwkField(entry)) {
+        throw new Error(
+          "--merge-jwks file contains private key fields (d/p/q/dp/dq/qi/oth/k); refusing to merge",
+        );
+      }
+    }
+    existingKeys = parsed.keys.filter((k) => k.kid !== keyId);
   }
 
   const keys = [...existingKeys, publicJwk];
@@ -119,27 +201,11 @@ export function generateWorkloadIdentityKeypair(options) {
     privateKey: privateKeyPem,
   };
   const credentialsJson = `${JSON.stringify(credentials, null, 2)}\n`;
-  const credentialsPath = resolve(options.credentialsOut);
-
-  const flags = options.force ? "w" : "wx";
-  const fd = openSync(credentialsPath, flags, 0o600);
-  try {
-    writeFileSync(fd, credentialsJson, "utf8");
-  } finally {
-    closeSync(fd);
-  }
-  if (process.platform !== "win32") {
-    chmodSync(credentialsPath, 0o600);
-  }
+  writeFileAtomically(credentialsPath, credentialsJson, 0o600, force);
 
   const jwks = { keys };
-  let jwksPath;
-  if (options.jwksOut) {
-    jwksPath = resolve(options.jwksOut);
-    writeFileSync(jwksPath, `${JSON.stringify(jwks, null, 2)}\n`, {
-      encoding: "utf8",
-      mode: 0o644,
-    });
+  if (jwksPath) {
+    writeFileAtomically(jwksPath, `${JSON.stringify(jwks, null, 2)}\n`, 0o644, force);
   }
 
   return { credentialsPath, jwksPath, keyId, jwks };
