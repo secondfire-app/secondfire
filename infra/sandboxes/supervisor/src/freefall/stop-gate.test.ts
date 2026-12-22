@@ -1,25 +1,52 @@
+import { PassThrough } from "node:stream";
 import { deferred } from "@rakazo/core/test-async";
+import type Docker from "dockerode";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const ID = "a".repeat(64);
 const machine = vi.hoisted(() => ({
   running: true,
   startedAt: "start-1",
+  /** What tells the running start apart inside the computer. */
+  identity: "boot:1",
   botId: "bot-1",
   answers: true,
-  stays: false,
-  /** Set to hold Docker's answer to a stop or to a command's launch. */
-  stopHeld: undefined as Promise<void> | undefined,
+  /** Docker no longer knows the computer. */
+  removed: false,
+  /** Holds Docker's launch of the next command until it resolves. */
   launchHeld: undefined as Promise<void> | undefined,
-  stop: vi.fn(),
-  kill: vi.fn(),
-  launched: vi.fn(),
+  /** Commands that ran in the computer, with the start they ran on. */
+  ran: vi.fn(),
+  /** Docker calls that would replace or turn off the container from outside. */
+  outside: vi.fn(),
 }));
+
+/** Runs a command in the computer as the shell inside would. */
+function runInside(cmd: string[]) {
+  if (!machine.running) throw Object.assign(new Error("not running"), { statusCode: 409 });
+  if (cmd[0] === "/bin/sh" && cmd[1] === "-c" && cmd[2]?.includes("printf"))
+    return machine.identity;
+  let command = cmd;
+  if (cmd[0] === "/bin/sh" && cmd[1] === "-c" && cmd[2]?.includes('exec "$@"')) {
+    // The start guard: the named start must be the one running.
+    if (cmd[3] !== machine.identity) return "";
+    command = cmd.slice(4);
+  }
+  if (command.join(" ").includes("kill -TERM 1")) machine.running = false;
+  else machine.ran(command, machine.startedAt);
+  return "";
+}
+
 const docker = vi.hoisted(() => ({
+  id: "a".repeat(64),
   inspect: async () => {
     if (!machine.answers) throw new Error("Docker is not answering");
+    if (machine.removed) throw Object.assign(new Error("no such container"), { statusCode: 404 });
     return {
       State: { Running: machine.running, StartedAt: machine.startedAt },
+      HostConfig: { NetworkMode: "computers" },
+      NetworkSettings: { Networks: { computers: { IPAddress: "10.0.0.2" } } },
       Config: {
         Labels: {
           "rakazo.managed": "true",
@@ -29,26 +56,26 @@ const docker = vi.hoisted(() => ({
       },
     };
   },
-  stop: async (options: unknown) => {
-    machine.stop(options);
-    await machine.stopHeld;
+  stop: async () => machine.outside("stop"),
+  kill: async () => machine.outside("kill"),
+  remove: async () => machine.outside("remove"),
+  restart: async () => machine.outside("restart"),
+  exec: async (options: { Cmd: string[] }) => {
     if (!machine.answers) throw new Error("Docker is not answering");
-    machine.running = machine.stays;
+    return {
+      start: async () => {
+        const held = machine.launchHeld;
+        machine.launchHeld = undefined;
+        await held;
+        if (!machine.answers) throw new Error("Docker is not answering");
+        // Docker launches the command on whatever start runs by then.
+        const output = new PassThrough();
+        output.end(runInside(options.Cmd));
+        return output;
+      },
+      inspect: async () => ({ ExitCode: 0 }),
+    };
   },
-  kill: async () => {
-    machine.kill();
-    machine.running = false;
-  },
-  exec: async () => ({
-    start: async () => {
-      await machine.launchHeld;
-      // Docker launches the command on whatever start runs by then.
-      machine.launched(machine.startedAt);
-      const { PassThrough } = await import("node:stream");
-      return new PassThrough();
-    },
-    inspect: async () => ({ ExitCode: 0 }),
-  }),
 }));
 vi.mock("dockerode", () => ({
   default: class {
@@ -59,26 +86,33 @@ vi.mock("dockerode", () => ({
 }));
 
 const { pilotBootGate, pilotStartCheck, stopPilotComputer } = await import("./stop-gate.js");
-const { closeOnPilotEnd, pilotContainer, pilotRequest, pilotWorkEnded } = await import(
+const { closeOnPilotEnd, pilotContainer, pilotRequest, startIdentity } = await import(
   "./pilot-work.js"
 );
+const { computerControlEndpoint } = await import("../computer-control.js");
 const { withBotLifecycleLock } = await import("../locks.js");
 
 beforeEach(() => {
   Object.assign(machine, {
     running: true,
     startedAt: "start-1",
+    identity: "boot:1",
     botId: "bot-1",
     answers: true,
-    stays: false,
-    stopHeld: undefined,
+    removed: false,
     launchHeld: undefined,
   });
   vi.useRealTimers();
-  machine.stop.mockReset();
-  machine.kill.mockReset();
-  machine.launched.mockReset();
+  machine.ran.mockReset();
+  machine.outside.mockReset();
 });
+
+/** The computer starts again, as the same container with its files. */
+function startAgain() {
+  machine.running = true;
+  machine.startedAt = "start-2";
+  machine.identity = "boot:2";
+}
 
 /** Computer routes behind the gate, shaped like the supervisor's. */
 function computerRoutes() {
@@ -91,7 +125,7 @@ function computerRoutes() {
   });
   // Launches a command, then streams its output for as long as the reader takes.
   app.post("/computers/:id/exec", async () => {
-    const exec = await pilotContainer(docker as never).exec({});
+    const exec = await pilotContainer(docker as never).exec({ Cmd: ["work"] });
     const output = (await exec.start({})) as NodeJS.ReadWriteStream;
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -108,30 +142,24 @@ function computerRoutes() {
   const request = (path: string, boot?: string) =>
     app.request(path, { method: "POST", headers: boot ? { "x-rakazo-pilot-boot": boot } : {} });
   return {
-    send: (boot?: string) => request("/computers/computer-1/actions", boot),
-    command: (boot?: string) => request("/computers/computer-1/exec", boot),
+    send: (boot?: string) => request(`/computers/${ID}/actions`, boot),
+    command: (boot?: string) => request(`/computers/${ID}/exec`, boot),
     start: (boot?: string) => request("/computers", boot),
     reached,
   };
 }
 
-/** Whether a promise settled within a short wait. */
-async function settled(promise: Promise<unknown>) {
-  let done = false;
-  const mark = () => {
-    done = true;
-  };
-  void promise.then(mark, mark);
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  return done;
-}
+const inPilotRequest = <T>(work: () => Promise<T>) =>
+  pilotRequest.run({ id: ID, boot: "start-1", signal: new AbortController().signal }, work);
+const stop = (boot = "start-1", check?: true) =>
+  stopPilotComputer(ID, "bot-1", "space-1", boot, check);
 
 describe("Pilot Stop on the bot's computer", () => {
   it("refuses a Pilot request from an earlier start, and leaves other requests alone", async () => {
     const { send, reached } = computerRoutes();
     expect((await send("start-1")).status).toBe(200);
     // The computer started again since: a late request never reaches it.
-    machine.startedAt = "start-2";
+    startAgain();
     expect((await send("start-1")).status).toBe(409);
     machine.running = false;
     expect((await send("start-2")).status).toBe(409);
@@ -143,40 +171,45 @@ describe("Pilot Stop on the bot's computer", () => {
     expect(reached).toHaveBeenCalledTimes(2);
   });
 
-  it("holds a restart while a command is being launched, and checks the start right before", async () => {
-    const { command } = computerRoutes();
+  it("does nothing on a later start with a command Docker launches late", async () => {
     const launch = deferred();
-    machine.launchHeld = launch.promise;
-    const late = command("start-1");
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    // Docker has not answered the launch yet: the computer does not start again.
-    const restart = pilotWorkEnded("computer-1");
-    expect(await settled(restart)).toBe(false);
-    launch.resolve();
-    await restart;
-    expect((await late).status).toBe(200);
-    expect(machine.launched).toHaveBeenCalledWith("start-1");
-    // Started again before a launch: the command never reaches the new start.
-    machine.launchHeld = undefined;
-    const exec = await pilotRequest.run(
-      { id: "computer-1", boot: "start-1", signal: new AbortController().signal },
-      () => pilotContainer(docker as never).exec({}),
+    const exec = await inPilotRequest(() =>
+      pilotContainer(docker as never).exec({ Cmd: ["work"] }),
     );
-    machine.startedAt = "start-2";
-    await expect(exec.start({})).rejects.toThrow("turned off by Stop");
-    expect(machine.launched).toHaveBeenCalledTimes(1);
+    machine.launchHeld = launch.promise;
+    const late = exec.start({}).catch(() => "gave up");
+    // Stop turns the computer off; it starts again at once, the same container.
+    expect(await stop()).toEqual({ ok: true, stopped: true });
+    startAgain();
+    launch.resolve();
+    await late;
+    expect(machine.ran).not.toHaveBeenCalled();
+    expect(machine.running).toBe(true);
+    // On its own start the same command runs.
+    machine.identity = "boot:1";
+    machine.startedAt = "start-1";
+    const now = await inPilotRequest(() => pilotContainer(docker as never).exec({ Cmd: ["work"] }));
+    await now.start({});
+    expect(machine.ran).toHaveBeenCalledWith(["work"], "start-1");
   });
 
-  it("starts a stopped computer again under a stream nobody reads, and closes that stream", async () => {
+  it("sends a Pilot request's desktop actions through the start guard, never the control service", async () => {
+    // A computer whose control service is reachable: every label reads as its token.
+    const labels = new Proxy({}, { get: () => "token" });
+    const info = {
+      ...(await docker.inspect()),
+      Config: { Labels: labels },
+    } as unknown as Docker.ContainerInspectInfo;
+    expect(computerControlEndpoint(info)).toBeDefined();
+    // The control service has one token for every start: Pilot work never uses it.
+    expect(await inPilotRequest(async () => computerControlEndpoint(info))).toBeUndefined();
+  });
+
+  it("closes a stream nobody reads once Stop turned the computer off", async () => {
     const { command } = computerRoutes();
     const response = await command("start-1");
     expect(response.status).toBe(200);
-    // The command launched; its output waits for a reader that never reads.
-    expect(await settled(pilotWorkEnded("computer-1"))).toBe(true);
-    expect(await stopPilotComputer("computer-1", "bot-1", "space-1", "start-1")).toEqual({
-      ok: true,
-      stopped: true,
-    });
+    expect(await stop()).toEqual({ ok: true, stopped: true });
     const reader = response.body?.getReader();
     const drained = (async () => {
       for (;;) if ((await reader?.read())?.done !== false) return "ended";
@@ -189,84 +222,59 @@ describe("Pilot Stop on the bot's computer", () => {
     expect(await (await start("start-1")).json()).toEqual({ resumed: true });
     machine.running = false;
     expect((await start("start-1")).status).toBe(409);
-    machine.running = true;
-    machine.startedAt = "start-2";
+    startAgain();
     expect((await start("start-1")).status).toBe(409);
     expect(await (await start()).json()).toEqual({ resumed: false });
   });
 
-  it("turns off only the start it was asked for, and only the bot's own computer", async () => {
-    expect(await stopPilotComputer("computer-1", "bot-1", "space-1", "start-1")).toEqual({
-      ok: true,
-      stopped: true,
-    });
-    expect(machine.stop).toHaveBeenCalledWith({ t: 2 });
+  it("turns off only the start it was asked for, from inside, and keeps the container", async () => {
+    expect(await stop()).toEqual({ ok: true, stopped: true });
+    expect(machine.running).toBe(false);
     // Asked again, or after the computer started again: proven, and the new start keeps running.
-    machine.running = true;
-    machine.startedAt = "start-2";
-    expect(await stopPilotComputer("computer-1", "bot-1", "space-1", "start-1")).toEqual({
-      ok: true,
-      stopped: true,
-    });
-    expect(machine.stop).toHaveBeenCalledTimes(1);
+    expect(await stop()).toEqual({ ok: true, stopped: true });
+    startAgain();
+    expect(await stop()).toEqual({ ok: true, stopped: true });
     expect(machine.running).toBe(true);
     // Another bot's computer is never turned off.
-    expect(await stopPilotComputer("computer-1", "bot-2", "space-1", "start-2")).toEqual({
-      ok: false,
-    });
-    expect(machine.stop).toHaveBeenCalledTimes(1);
+    expect(await stopPilotComputer(ID, "bot-2", "space-1", "start-2")).toEqual({ ok: false });
+    expect(machine.running).toBe(true);
+    expect(machine.outside).not.toHaveBeenCalled();
   });
 
-  it("stays without proof while Docker does not answer, with Docker's stop alone", async () => {
+  it("stays unconfirmed while Docker does not answer, frees the bot, and never reaches a later start", async () => {
     machine.answers = false;
-    expect(await stopPilotComputer("computer-1", "bot-1", "space-1", "start-1")).toEqual({
-      ok: false,
-    });
-    // Docker reads the computer but refuses to stop it: nothing else is sent.
+    expect(await stop()).toEqual({ ok: false });
+    // Docker reads the computer but holds the launch: Stop gives up in time.
     machine.answers = true;
-    machine.stop.mockImplementationOnce(() => {
-      throw new Error("Docker refused the stop");
-    });
-    expect(await stopPilotComputer("computer-1", "bot-1", "space-1", "start-1")).toEqual({
-      ok: false,
-    });
-    // Docker answers, but the computer still runs that start.
-    machine.stays = true;
-    expect(await stopPilotComputer("computer-1", "bot-1", "space-1", "start-1")).toEqual({
-      ok: false,
-    });
-    expect(machine.kill).not.toHaveBeenCalled();
-  });
-
-  it("frees the bot when Docker's stop does not answer, and keeps the computer off until it does", async () => {
+    await startIdentity(docker as never, "start-1", new AbortController().signal);
     vi.useFakeTimers();
-    const answer = deferred();
-    machine.stopHeld = answer.promise;
-    const stop = stopPilotComputer("computer-1", "bot-1", "space-1", "start-1");
+    const launch = deferred();
+    machine.launchHeld = launch.promise;
+    const unanswered = stop();
     const next = withBotLifecycleLock("bot-1", async () => "next");
     await vi.advanceTimersByTimeAsync(13_000);
-    expect(await stop).toEqual({ ok: false });
+    expect(await unanswered).toEqual({ ok: false });
     expect(await next).toBe("next");
-    // Asked again, it waits on the same stop: only one is in flight.
-    const again = stopPilotComputer("computer-1", "bot-1", "space-1", "start-1");
-    await vi.advanceTimersByTimeAsync(13_000);
-    expect(await again).toEqual({ ok: false });
-    expect(machine.stop).toHaveBeenCalledTimes(1);
-    // The computer does not start again while that stop is in flight.
     vi.useRealTimers();
-    const restart = pilotWorkEnded("computer-1");
-    expect(await settled(restart)).toBe(false);
-    answer.resolve();
-    await restart;
-    // Started again after Docker answered: nothing of that stop reaches the new start.
-    machine.running = true;
-    machine.startedAt = "start-2";
+    // The computer starts again; Docker launches the late Stop on that start.
+    startAgain();
+    launch.resolve();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(machine.running).toBe(true);
-    expect(machine.kill).not.toHaveBeenCalled();
-    expect(await stopPilotComputer("computer-1", "bot-1", "space-1", "start-1")).toEqual({
-      ok: true,
-      stopped: true,
+    expect(await stop()).toEqual({ ok: true, stopped: true });
+    expect(machine.outside).not.toHaveBeenCalled();
+  });
+
+  it("only reads, when asked to check, and proves a removed computer by its full id", async () => {
+    expect(await stop("start-1", true)).toEqual({ ok: false });
+    expect(machine.running).toBe(true);
+    startAgain();
+    expect(await stop("start-1", true)).toEqual({ ok: true, stopped: true });
+    machine.removed = true;
+    expect(await stop("start-2", true)).toEqual({ ok: true, stopped: true });
+    expect(await stopPilotComputer("short", "bot-1", "space-1", "start-2", true)).toEqual({
+      ok: false,
     });
+    expect(machine.outside).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,5 @@
-import { requestDeadline, withAbort } from "@rakazo/core";
+import { pollUntil, requestDeadline, withAbort } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging";
 import type Docker from "dockerode";
 import type { Context, MiddlewareHandler } from "hono";
 import { docker } from "../context.js";
@@ -13,14 +14,22 @@ import {
   pilotRequest,
   pilotRequestSignal,
   runs,
-  track,
+  START_GUARD,
+  startIdentity,
 } from "./pilot-work.js";
 
 const BOOT_HEADER = "x-rakazo-pilot-boot";
-/** Docker's grace before it kills the computer. */
-const STOP_GRACE_S = 2;
-/** How long Stop waits for Docker in all, so a Docker that never answers frees the bot's lock. */
+/**
+ * Ends the computer's start from inside it: its first process shuts down as Docker's stop
+ * would ask, and whatever ignores that is killed after a short grace. It runs behind the
+ * start guard, so Docker launching it late never reaches a later start.
+ */
+const TURN_OFF = 'trap "" TERM; kill -TERM 1; sleep 2; kill -KILL -1';
+/** How long Stop waits in all, so a Docker that never answers frees the bot's lock. */
 const STOP_ANSWER_MS = 12_000;
+const STOP_LOOK_MS = 250;
+/** Docker's full container id: one that Docker no longer knows was removed, with its start. */
+const FULL_ID = /^[0-9a-f]{64}$/;
 
 const pilotRefusal = { ok: false, error: "pilot_computer_stopped" } as const;
 
@@ -60,57 +69,55 @@ export async function pilotBoot(id: string, bot: string, space: string) {
   return { ok: true, boot: info.State.StartedAt };
 }
 
-/** The one Docker stop of a computer while it is in flight, even after Stop stopped waiting. */
-const stopping = new Map<string, Promise<void>>();
-
 /**
- * Docker's stop, with its short grace before Docker kills the computer. Only one is in flight
- * per computer, and the computer does not start again until Docker answered it.
+ * Turns off the bot's computer if it still runs this start; everything in it ends with it.
+ * The container stays, with its files, and starts again later as it is. "Stopped" is
+ * Docker's proof that the start no longer runs. Without that proof in time, or for a
+ * computer that is not this bot's, the answer is not ok and Stop can be asked again. With
+ * `check`, nothing is turned off: the answer only says whether the start already ended.
  */
-function stopOnce(id: string, container: Docker.Container, boot: string) {
-  const current = stopping.get(id);
-  if (current) return current;
-  const call = container
-    .stop({ t: STOP_GRACE_S })
-    .then(
-      () => endPilotRequests(id, boot),
-      (error: unknown) => {
-        // Docker answers 304 for a computer that stopped meanwhile.
-        if ((error as { statusCode?: number })?.statusCode !== 304) throw error;
-        endPilotRequests(id, boot);
-      },
-    )
-    .finally(() => {
-      stopping.delete(id);
-      clearComputerScreenRegistry(computerScreens, computerScreenBoots, id);
-    });
-  stopping.set(id, track(id, call));
-  return call;
-}
-
-/**
- * Turns off the bot's computer if it still runs this start: everything in it ends with it.
- * "Stopped" is Docker's proof that the start no longer runs. Without that proof in time, or
- * for a computer that is not this bot's, the answer is not ok and Stop can be asked again.
- */
-export async function stopPilotComputer(id: string, bot: string, space: string, boot: string) {
+export async function stopPilotComputer(
+  id: string,
+  bot: string,
+  space: string,
+  boot: string,
+  check = false,
+) {
   const container = docker.getContainer(id);
+  let turnedOff = false;
+  const ended = (info: Docker.ContainerInspectInfo | undefined) =>
+    info ? !runs(info, boot) : FULL_ID.test(id);
   const turnOff = async (signal: AbortSignal) => {
     const before = await inspect(container, signal);
-    if (before && !isRakazoContainer(before, bot, space)) return { ok: false };
-    if (runs(before, boot)) await withAbort(stopOnce(id, container, boot), signal);
-    if (runs(await inspect(container, signal), boot)) return { ok: false };
-    endPilotRequests(id, boot);
-    return { ok: true, stopped: true };
+    if (before && !isRakazoContainer(before, bot, space)) return false;
+    if (ended(before)) return true;
+    if (check || !before) return false;
+    const identity = await startIdentity(container, boot, signal);
+    const exec = await withAbort(
+      container.exec({ Cmd: ["/bin/sh", "-c", START_GUARD, identity, "/bin/sh", "-c", TURN_OFF] }),
+      signal,
+    );
+    // Docker's answer proves nothing, so it is not awaited: only the start ending is proof.
+    void bestEffort("launch Pilot Stop in the computer", exec.start({ Detach: true }));
+    turnedOff = true;
+    return pollUntil(async () => ended(await inspect(container, signal)), {
+      intervalMs: STOP_LOOK_MS,
+      timeoutMs: STOP_ANSWER_MS,
+      signal,
+      onTimeout: () => false,
+    });
   };
   try {
     return await withBotLifecycleLock(bot, async () => {
       const deadline = requestDeadline(STOP_ANSWER_MS, "Docker did not answer Stop.");
       try {
-        return await turnOff(deadline.signal);
+        if (!(await turnOff(deadline.signal))) return { ok: false };
       } finally {
         deadline.dispose();
       }
+      endPilotRequests(id, boot);
+      if (turnedOff) clearComputerScreenRegistry(computerScreens, computerScreenBoots, id);
+      return { ok: true, stopped: true };
     });
   } catch {
     return { ok: false };

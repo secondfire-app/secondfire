@@ -58,12 +58,14 @@ ThreadingHTTPServer(("127.0.0.1", ${PORT}), Handler).serve_forever()
 
 type Method = (this: unknown, ...args: unknown[]) => Promise<unknown>;
 // The supervisor's own Docker client, so a test can hold one of its calls.
-const { Container, Exec } = createRequire(
+const Dockerode = createRequire(
   new URL("../../../../infra/sandboxes/supervisor/package.json", import.meta.url),
 )("dockerode") as {
+  new (): { getContainer(id: string): { restart(options: { t: number }): Promise<unknown> } };
   Container: { prototype: Record<string, Method> };
   Exec: { prototype: Record<string, Method> };
 };
+const { Container, Exec } = Dockerode;
 
 /**
  * Holds the supervisor's next Docker call of `method` that matches, until released. With
@@ -94,7 +96,7 @@ function hold(
 }
 
 /** Holds the launch of the supervisor's next command whose options match, until released. */
-function holdLaunch(matches: (options: unknown) => boolean) {
+function holdLaunch(matches: (options: unknown) => boolean, sent = false) {
   const create = Container.prototype.exec as Method;
   const marked = new Set<string>();
   Container.prototype.exec = async function (...args) {
@@ -102,7 +104,12 @@ function holdLaunch(matches: (options: unknown) => boolean) {
     if (matches(args[0])) marked.add(exec.id);
     return exec;
   };
-  const launch = hold(Exec.prototype, "start", (self) => marked.has((self as { id: string }).id));
+  const launch = hold(
+    Exec.prototype,
+    "start",
+    (self) => marked.has((self as { id: string }).id),
+    sent,
+  );
   return {
     ...launch,
     restore: () => {
@@ -320,8 +327,8 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           { timeout: 10_000, interval: 500 },
         );
 
-        // A command let through on this start waits between its start check and Docker's
-        // launch. Stop turns the computer off, and starting it again waits for that launch.
+        // Docker launches a command of this start only after Stop turned the computer off and
+        // it started again, the same container: the command does nothing on the new start.
         const launch = holdLaunch((options) => JSON.stringify(options).includes("late-command"));
         holds.push(launch);
         const late = command("echo late-command > late.txt", fresh, later.sandbox).catch(() => ({
@@ -329,63 +336,84 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         }));
         await launch.arrived;
         expect(await stop(later.sandbox, next)).toEqual({ ok: true, stopped: true });
-        let started = false;
-        const restart = later.sandbox.provision({ botId, homePath }, base).then(() => {
-          started = true;
-        });
-        await new Promise((resolve) => setTimeout(resolve, 15_000));
-        expect(started).toBe(false);
-        launch.release();
-        expect((await late).code).not.toBe(0);
-        await restart;
-        launch.restore();
+        await later.sandbox.provision({ botId, homePath }, base);
         const third = await bootOf(later.sandbox);
         expect(third).not.toBe(next);
+        launch.release();
+        expect((await late).code).not.toBe(0);
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        launch.restore();
         const absent = await later.sandbox.readFile(ref, "late.txt", base).then(
           () => "written",
           () => "absent",
         );
         expect(absent).toBe("absent");
 
+        // A Pilot run's actions reach the desktop only as a command behind the start check,
+        // never through the computer's control service, which answers every start alike.
+        const acts = holdLaunch((options) => JSON.stringify(options).includes("subprocess.run"));
+        holds.push(acts);
+        const lateAct = later.sandbox
+          .act(ref, { actions: [{ kind: "key", key: "a" }] }, { ...fresh, pilotBoot: third })
+          .catch((error: unknown) => error);
+        await acts.arrived;
+        expect(await stop(later.sandbox, third)).toEqual({ ok: true, stopped: true });
+        await later.sandbox.provision({ botId, homePath }, base);
+        const fourth = await bootOf(later.sandbox);
+        expect(fourth).not.toBe(third);
+        acts.release();
+        expect(await lateAct).toBeInstanceOf(Error);
+        acts.restore();
+        expect(await bootOf(later.sandbox)).toBe(fourth);
+
         // A command whose output nobody reads to the end holds nothing: Stop closes its output,
         // and the computer starts again instead of waiting for that reader.
-        const reader = { ...fresh, runId: "reader-run", screenLeaseId: "reader-run:3" };
+        const reader = { ...fresh, runId: "reader-run", screenLeaseId: "reader-run:4" };
         const output = later.sandbox
           .execute(
             ref,
             { argv: ["bash", "-c", "yes unread-output | head -c 50000000"] },
-            { ...reader, pilotBoot: third },
+            { ...reader, pilotBoot: fourth },
           )
           [Symbol.asyncIterator]();
         await output.next();
-        expect(await stop(later.sandbox, third)).toEqual({ ok: true, stopped: true });
+        expect(await stop(later.sandbox, fourth)).toEqual({ ok: true, stopped: true });
         await later.sandbox.provision({ botId, homePath }, base);
         await output.return?.(undefined);
-        const fourth = await bootOf(later.sandbox);
-        expect(fourth).not.toBe(third);
-
-        // Docker answers Stop late: Stop reports it unconfirmed, the computer starts again
-        // only after that answer, and nothing turns off the new start.
-        const answer = hold(Container.prototype, "stop", () => true, true);
-        holds.push(answer);
-        const unconfirmed = stop(later.sandbox, fourth);
-        await answer.arrived;
-        expect(await unconfirmed).toEqual({ ok: false });
-        let resumed = false;
-        const resume = later.sandbox.provision({ botId, homePath }, base).then(() => {
-          resumed = true;
-        });
-        await new Promise((resolve) => setTimeout(resolve, 5_000));
-        expect(resumed).toBe(false);
-        answer.release();
-        await resume;
         const fifth = await bootOf(later.sandbox);
         expect(fifth).not.toBe(fourth);
+
+        // Docker runs Stop but its answer never comes: the computer's start ending is the proof.
+        const unanswered = holdLaunch(
+          (options) => JSON.stringify(options).includes("kill -TERM 1"),
+          true,
+        );
+        holds.push(unanswered);
+        expect(await stop(later.sandbox, fifth)).toEqual({ ok: true, stopped: true });
+        unanswered.release();
+        unanswered.restore();
+        await later.sandbox.provision({ botId, homePath }, base);
+        const sixth = await bootOf(later.sandbox);
+        expect(sixth).not.toBe(fifth);
+
+        // Docker never gets Stop: it stays unconfirmed. Restarting the same container, as an
+        // operator does, ends that start with its files kept; Docker launching that Stop late
+        // never reaches the new start, and the same Stop again finds its start ended.
+        const lost = holdLaunch((options) => JSON.stringify(options).includes("kill -TERM 1"));
+        holds.push(lost);
+        expect(await stop(later.sandbox, sixth)).toEqual({ ok: false });
+        await new Dockerode().getContainer(ref.id).restart({ t: 2 });
+        const seventh = await bootOf(later.sandbox);
+        expect(seventh).not.toBe(sixth);
+        lost.release();
         await new Promise((resolve) => setTimeout(resolve, 5_000));
-        expect(await bootOf(later.sandbox)).toBe(fifth);
-        // The same Stop again finds that start ended, and leaves the new one running.
-        expect(await stop(later.sandbox, fourth)).toEqual({ ok: true, stopped: true });
-        expect(await bootOf(later.sandbox)).toBe(fifth);
+        lost.restore();
+        expect(await bootOf(later.sandbox)).toBe(seventh);
+        expect(await stop(later.sandbox, sixth)).toEqual({ ok: true, stopped: true });
+        expect(await bootOf(later.sandbox)).toBe(seventh);
+        expect(new TextDecoder().decode(await later.sandbox.readFile(ref, "kept.txt", base))).toBe(
+          "kept",
+        );
       } finally {
         for (const held of holds) held.restore();
         try {

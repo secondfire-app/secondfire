@@ -4,15 +4,26 @@ import type Docker from "dockerode";
 
 /** How long one Docker call of Pilot work waits for an answer. */
 export const CHECK_ANSWER_MS = 8_000;
-/** How long a stopped computer's next start waits for Docker calls still in flight. */
-const WORK_END_MS = 60_000;
-const STOPPED = "This computer was turned off by Stop.";
+export const STOPPED = "This computer was turned off by Stop.";
 
 /**
- * Docker calls that may still change a computer, by container: a command being launched for a
- * Pilot request, or a Stop. Each counts until Docker answers it, even after its caller gave up.
+ * Reads, inside the computer, what tells this start from every other start of the same
+ * container: the kernel's boot and the moment PID 1 began. It is "$b:$f".
  */
-const inFlight = new Map<string, Set<Promise<void>>>();
+const START_IDENTITY =
+  "read -r b </proc/sys/kernel/random/boot_id; IFS= read -r s </proc/1/stat; " +
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell expansion, run inside the computer.
+  's=${s##*) }; set -f; n=0; for f in $s; do n=$((n+1)); [ "$n" -eq 20 ] && break; done';
+/**
+ * Runs a command only on the start named by $0, read inside the computer right before. A
+ * command Docker launches late, on a later start, refuses with status 125 and does nothing;
+ * one that began on the named start ends with it, as every process in it does.
+ */
+export const START_GUARD = `${START_IDENTITY}; [ "$b:$f" = "$0" ] || { echo "${STOPPED}" >&2; exit 125; }; exec "$@"`;
+
+/** Each computer's latest start, by Docker's start time, and what tells it apart inside. */
+const identities = new Map<string, { boot: string; identity: Promise<string> }>();
+
 /** The start a computer's Pilot requests run on, and the signal that ends them. */
 const requests = new Map<string, { boot: string; ended: AbortController }>();
 /** The Pilot request some work belongs to, through every callback it starts. */
@@ -33,22 +44,6 @@ export async function inspect(container: Docker.Container, signal: AbortSignal) 
 
 export const runs = (info: Docker.ContainerInspectInfo | undefined, boot: string) =>
   Boolean(info?.State.Running && info.State.StartedAt === boot);
-
-/** Counts a Docker call on a computer until Docker answers it. */
-export function track<T>(id: string, call: Promise<T>) {
-  const calls = inFlight.get(id) ?? new Set();
-  inFlight.set(id, calls);
-  const done = call.then(
-    () => undefined,
-    () => undefined,
-  );
-  calls.add(done);
-  void done.then(() => {
-    calls.delete(done);
-    if (!calls.size) inFlight.delete(id);
-  });
-  return call;
-}
 
 /**
  * The signal of a Pilot request on a computer's running start. A request on a later start
@@ -100,12 +95,50 @@ export function closeOnPilotEnd(
 type Launcher = { exec(options: Docker.ExecCreateOptions): Promise<Docker.Exec> };
 type Output = NodeJS.ReadWriteStream & { destroy(): void };
 
+async function readIdentity(container: Docker.Container, boot: string, signal: AbortSignal) {
+  const exec = await withAbort(
+    container.exec({
+      Cmd: ["/bin/sh", "-c", `${START_IDENTITY}; printf '%s' "$b:$f"`],
+      AttachStdout: true,
+      Tty: true,
+    }),
+    signal,
+  );
+  const output = (await withAbort(exec.start({ Tty: true }), signal)) as Output;
+  const read = new Promise<string>((resolve, reject) => {
+    let text = "";
+    output.on("data", (chunk: Buffer) => {
+      text += chunk.toString();
+    });
+    output.on("end", () => resolve(text.trim()));
+    output.on("error", reject);
+  });
+  const identity = await withAbort(read, signal).finally(() => output.destroy());
+  // The start still runs afterwards, so the identity was read on it.
+  if (!/^[\w-]+:\d+$/.test(identity) || !runs(await inspect(container, signal), boot)) {
+    throw new Error(STOPPED);
+  }
+  return identity;
+}
+
+/** What tells a running start of the computer apart inside it, read once per start. */
+export function startIdentity(container: Docker.Container, boot: string, signal: AbortSignal) {
+  const known = identities.get(container.id);
+  if (known?.boot === boot) return withAbort(known.identity, signal);
+  const identity = readIdentity(container, boot, AbortSignal.timeout(CHECK_ANSWER_MS));
+  identities.set(container.id, { boot, identity });
+  identity.catch(() => {
+    if (identities.get(container.id)?.identity === identity) identities.delete(container.id);
+  });
+  return withAbort(identity, signal);
+}
+
 /**
- * The container a command is launched in. For a Pilot request, the start is checked right
- * before Docker launches the command, and the launch counts until Docker answered it: a
- * stopped computer never starts again while a command of its earlier start may still begin.
- * Once launched, the command ends with its start and its output with the request, so a
- * reader that never reads holds nothing. Every Docker call here has a time limit.
+ * The container a command is launched in. A Pilot request's command runs behind the start
+ * guard, so Docker launching it late, on a later start of the same container, does nothing.
+ * Nothing waits for Docker here: every call has a time limit, and output that arrives after
+ * its request gave up is closed. Once launched, the command ends with its start and its
+ * output with the request, so a reader that never reads holds nothing.
  */
 export function pilotContainer(container: Docker.Container): Launcher {
   const current = pilotRequest.getStore();
@@ -113,20 +146,23 @@ export function pilotContainer(container: Docker.Container): Launcher {
   const answer = <T>(call: Promise<T>) => withAbort(call, AbortSignal.timeout(CHECK_ANSWER_MS));
   return {
     exec: async (options) => {
-      const exec = await answer(container.exec(options));
+      const identity = await startIdentity(
+        container,
+        current.boot,
+        AbortSignal.timeout(CHECK_ANSWER_MS),
+      );
+      const exec = await answer(
+        container.exec({
+          ...options,
+          Cmd: ["/bin/sh", "-c", START_GUARD, identity, ...(options.Cmd ?? [])],
+        }),
+      );
       const start = exec.start.bind(exec);
       const read = exec.inspect.bind(exec);
       exec.start = (async (startOptions: Docker.ExecStartOptions) => {
-        const launched = track(
-          current.id,
-          (async () => {
-            const info = await inspect(container, AbortSignal.timeout(CHECK_ANSWER_MS));
-            if (!runs(info, current.boot)) throw new Error(STOPPED);
-            return (await start(startOptions)) as Output;
-          })(),
-        );
+        const launched = start(startOptions) as Promise<Output>;
         const output = await answer(launched).catch((error: unknown) => {
-          // Launched after this request gave up: nothing reads its output.
+          // Docker answered after this request gave up: nothing reads that output.
           void launched.then(
             (late) => late.destroy(),
             () => undefined,
@@ -143,16 +179,4 @@ export function pilotContainer(container: Docker.Container): Launcher {
       return exec;
     },
   };
-}
-
-/**
- * Before a stopped computer starts again: Docker calls still in flight on it end first, so a
- * late command or Stop never reaches the new start. Without that in time it does not start.
- */
-export async function pilotWorkEnded(id: string) {
-  const calls = inFlight.get(id);
-  if (!calls) return;
-  await withAbort(Promise.all(calls), AbortSignal.timeout(WORK_END_MS)).catch(() => {
-    throw new Error("A Docker call on this computer is still running; try again shortly.");
-  });
 }

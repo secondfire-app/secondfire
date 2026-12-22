@@ -49,21 +49,20 @@ CREATE TABLE secondfire_pilot_stop_runs (
     ON DELETE CASCADE
 );
 
--- A computer start some Stop asked to turn off, which no work uses again. It belongs to the
--- computer: deleting chats or runs keeps it, and it goes only once Docker proved that start
--- ended, or with the computer.
+-- A computer start some Stop asked to turn off, which no work uses again. It outlives the chat,
+-- the run, the bot and the computer record, and goes only with its space. `proved_at`: when the
+-- computer proved that start ended, the only thing that settles a Stop as stopped.
 CREATE TABLE secondfire_pilot_burned_starts (
-  computer_id text NOT NULL REFERENCES computers(id) ON DELETE CASCADE,
+  computer_id text NOT NULL,
   boot text NOT NULL,
-  space_id text NOT NULL,
+  space_id text NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
   bot_id text NOT NULL,
   user_id text NOT NULL,
   computer jsonb NOT NULL,
+  proved_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (computer_id, boot)
 );
-
-CREATE INDEX secondfire_pilot_burned_starts_bot ON secondfire_pilot_burned_starts (bot_id);
 
 CREATE INDEX secondfire_pilot_stop_runs_request
   ON secondfire_pilot_stop_runs (thread_id, stop_id);
@@ -110,6 +109,6 @@ CREATE POLICY secondfire_pilot_burned_starts_system ON secondfire_pilot_burned_s
 GRANT SELECT, INSERT ON secondfire_pilot_runs TO rakazo_app;
 GRANT SELECT, INSERT ON secondfire_pilot_stops TO rakazo_app;
 GRANT SELECT, INSERT, UPDATE ON secondfire_pilot_stop_runs TO rakazo_app;
-GRANT SELECT, INSERT, DELETE ON secondfire_pilot_burned_starts TO rakazo_app;
+GRANT SELECT, INSERT, UPDATE ON secondfire_pilot_burned_starts TO rakazo_app;
 
 COMMIT;

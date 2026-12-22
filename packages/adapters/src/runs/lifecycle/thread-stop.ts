@@ -19,6 +19,7 @@ import { toComputerRef } from "../../computers/screens/computer-support.js";
 import { returnHelperOutcome } from "../../tasks/background-helpers.js";
 import {
   finishPilotStop,
+  pilotStopRequest,
   repeatedPilotStop,
   revokePilotWork,
   stopPilotComputers,
@@ -169,7 +170,7 @@ export function cancelThreadRuns(
           select: { id: true, homeKey: true, kind: true, providerRef: true },
         })
       : [];
-    const request = { spaceId: actor.spaceId, threadId: target.threadId, stopId }; // SECONDFIRE: freefall-engine
+    const request = pilotStopRequest(actor, target, scope, stopId); // SECONDFIRE: freefall-engine
     const pilot = await revokePilotWork(tx, request, cancelled); // SECONDFIRE: freefall-engine
     // One terminal event per cancelled run, in the same commit as the status
     // flip and the progress purge below. Other clients learn the run ended, and
@@ -238,7 +239,6 @@ export function cancelThreadRuns(
       runIds: ids,
       pilot, // SECONDFIRE: freefall-engine
       pilotNote: pilot.length ? note : undefined, // SECONDFIRE: freefall-engine
-      stopId, // SECONDFIRE: freefall-engine
       computers,
       leases,
       eventSeq,
@@ -260,7 +260,6 @@ export async function finishThreadStop(
     runIds,
     pilot, // SECONDFIRE: freefall-engine
     pilotNote, // SECONDFIRE: freefall-engine
-    stopId, // SECONDFIRE: freefall-engine
     computers,
     leases,
     eventSeq,
@@ -300,7 +299,7 @@ export async function finishThreadStop(
       lease,
     });
   }
-  const pilotStopped = stopPilotComputers(deps, actor, pilot); // SECONDFIRE: freefall-engine
+  const pilotStopped = stopPilotComputers(deps, pilot); // SECONDFIRE: freefall-engine
   await Promise.all(
     teardownTargets.map(async ({ computer, botId, runId, lease }) => {
       if (!computer.providerRef) return;
@@ -321,8 +320,6 @@ export async function finishThreadStop(
     }),
   );
   await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });
-  // SECONDFIRE: freefall-engine
-  const request = { threadId: target.threadId, stopId }; // SECONDFIRE: freefall-engine
   await pilotStopped; // SECONDFIRE: freefall-engine
-  return finishPilotStop(deps, actor, request, pilot, pilotNote); // SECONDFIRE: freefall-engine
+  return finishPilotStop(deps, actor, target, pilot, pilotNote); // SECONDFIRE: freefall-engine
 }

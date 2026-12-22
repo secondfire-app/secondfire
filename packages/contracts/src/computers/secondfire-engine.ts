@@ -327,9 +327,11 @@ export const FreefallBootReplySchema = z.strictObject({
   ok: z.literal(true),
   boot: z.string().min(1),
 });
+// `check`: only says whether that start ended, and turns nothing off.
 export const FreefallStopCommandSchema = z.strictObject({
   command: z.literal("freefall_stop"),
   boot: z.string().min(1).max(64),
+  check: z.literal(true).optional(),
 });
 // Docker shows that start is no longer running: the computer was off, or has started again since.
 export const FreefallStopReplySchema = z.strictObject({

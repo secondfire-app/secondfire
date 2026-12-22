@@ -61,7 +61,7 @@ import {
   runContainerCommand,
   writeContainerFile,
 } from "./exec.js";
-import { closeOnPilotEnd, pilotWorkEnded } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
+import { closeOnPilotEnd } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
 import { pilotBootGate, pilotStartCheck, pilotStopped } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import { assertComputerHomeWritable } from "./home-ownership.js";
 import {
@@ -294,7 +294,7 @@ app.post("/computers", async (c) => {
             (await reconnectBotComputer(existing, body.botId, networkOwner, Boolean(endpoint))))
         ) {
           const started = !info.State.Running;
-          if (started) await pilotWorkEnded(existing.id).then(() => existing.start()); // SECONDFIRE: freefall-engine
+          if (started) await existing.start();
           await installContainerHomeAliases(existing); // KOALA: agent-desktop
           return c.json({
             id: existing.id,

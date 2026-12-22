@@ -28,6 +28,7 @@ import {
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { configureComputerBrowser } from "../browser/computer-browser-install.js";
+import { admitPilotWork } from "../runs/tools/freefall/pilot-admission.js"; // SECONDFIRE: freefall-engine
 import { LocalAgentHomeStore, resolveAgentHomePath } from "../storage/home.js";
 import { ObjectAgentHomeStore, unwrapObjectAgentHomeStore } from "../storage/home-object-store.js";
 import { RemoteDiskAgentHomeStore } from "../storage/home-remote-disk.js";
@@ -137,7 +138,10 @@ async function computerOwnerLocale(
   }
 }
 
-export async function provisionComputer(
+// SECONDFIRE: freefall-engine
+export const provisionComputer: typeof provisionStoredComputer = (deps, computerId, ...rest) =>
+  admitPilotWork(deps, computerId, () => provisionStoredComputer(deps, computerId, ...rest));
+async function provisionStoredComputer(
   deps: ComputerLifecycleDeps,
   computerId: string,
   context: AdapterContext,
