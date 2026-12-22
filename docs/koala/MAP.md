@@ -37,7 +37,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 ## `gmail-scopes` — Gmail permissions
 
-Configured OAuth clients keep their requested scope through discovery and challenges. Google grants reporting extra permissions require reconnection. The server keeps stored credentials untouched and refuses to use them. Only the Gmail MCP origin limits both the model catalog and direct calls to reading threads, drafting and sending, according to the configured scope.
+Configured OAuth clients keep their requested scope through discovery and challenges. Google grants reporting extra permissions require reconnection. The comparison treats the short and full Google names for email and profile as equivalent. The Gmail policy also covers a hostname with a trailing dot. The server keeps stored credentials untouched and refuses to use them. Only the Gmail MCP origin limits both the model catalog and direct calls to reading threads, drafting and sending, according to the configured scope.
 
 **Activation and migrations.** Set an OAuth client scope. No migration is needed. Clients without a scope retain server defaults.
 

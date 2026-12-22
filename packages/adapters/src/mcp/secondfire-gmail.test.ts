@@ -65,6 +65,29 @@ describe("configured OAuth scope", () => {
     }
   });
 
+  it.each(["email", "profile"])(
+    "accepts either Google spelling of %s without allowing other grants",
+    async (short) => {
+      const full = `https://www.googleapis.com/auth/userinfo.${short}`;
+      const url = "https://calendar.example.test/mcp";
+      for (const [scope, granted] of [
+        [short, full],
+        [full, short],
+      ] as const) {
+        const { provider, material } = client(scope, url);
+        material.oauth = {
+          discoveryState: { authorizationServerUrl: "https://accounts.google.com" },
+        };
+        await provider.saveTokens({ ...tokens, scope: granted });
+        expect(summarize(material, {}, url).status).toBe("connected");
+        await expect(
+          provider.saveTokens({ ...tokens, scope: `${granted} ${read}` }),
+        ).rejects.toThrow(/permissions/);
+        expect((await provider.tokens())?.scope).toBe(granted);
+      }
+    },
+  );
+
   it("rejects broader Gmail grants before writing", async () => {
     const { provider, persist, material } = client(read);
     await expect(provider.saveTokens(tokens)).rejects.toThrow(/permissions/);
@@ -120,6 +143,7 @@ describe("configured OAuth scope", () => {
 it("limits only configured Gmail sessions, including direct calls", async () => {
   for (const [url, scope, allowed] of [
     [endpoint, read, ["search_threads", "get_thread"]],
+    ["https://gmailmcp.googleapis.com./mcp", read, ["search_threads", "get_thread"]],
     [endpoint, compose, ["create_draft", "send_message"]],
     [
       endpoint,

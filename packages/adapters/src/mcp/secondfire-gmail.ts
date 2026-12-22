@@ -7,6 +7,16 @@ import type { OAuthMaterial } from "./oauth/mcp-oauth-material.js";
 
 const gmail = "https://gmailmcp.googleapis.com";
 
+function isGmail(origin?: string) {
+  return origin === gmail || origin === `${gmail}.`;
+}
+
+function googleScope(scope: string) {
+  if (scope === "email" || scope === "profile")
+    return `https://www.googleapis.com/auth/userinfo.${scope}`;
+  return scope;
+}
+
 type Actor = { prisma: PrismaClient; userId: string };
 
 async function messagesFor(actor?: Actor) {
@@ -21,7 +31,7 @@ async function messagesFor(actor?: Actor) {
 }
 
 export function gmailTools(origin: string, scope?: string, actor?: Actor) {
-  if (origin !== gmail || !scope) return;
+  if (!isGmail(origin) || !scope) return;
   const scopes = new Set(scope.split(/\s+/));
   const has = (permission: string) =>
     scopes.has(`https://www.googleapis.com/auth/gmail.${permission}`);
@@ -58,13 +68,13 @@ export function excessGoogleScope(
     material.oauth?.discoveryState?.authorizationServerUrl ??
     material.oauthClient?.authorization_server;
   if (
-    URL.parse(mcpEndpoint ?? "")?.origin !== gmail &&
+    !isGmail(URL.parse(mcpEndpoint ?? "")?.origin) &&
     URL.parse(issuer ?? "")?.origin !== "https://accounts.google.com"
   )
     return false;
-  const allowed = new Set(configured.split(/\s+/));
+  const allowed = new Set(configured.split(/\s+/).map(googleScope));
   allowed.add("offline_access");
-  return granted.split(/\s+/).some((scope) => scope && !allowed.has(scope));
+  return granted.split(/\s+/).some((scope) => scope && !allowed.has(googleScope(scope)));
 }
 
 export class ExcessGoogleScopeError extends McpOAuthRefusedError {
