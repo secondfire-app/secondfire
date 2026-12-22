@@ -7,7 +7,7 @@ import type { OAuthMaterial } from "./oauth/mcp-oauth-material.js";
 
 const gmail = "https://gmailmcp.googleapis.com";
 
-function isGmail(origin?: string) {
+export function isGmail(origin?: string) {
   return origin === gmail || origin === `${gmail}.`;
 }
 
@@ -19,7 +19,7 @@ function googleScope(scope: string) {
 
 type Actor = { prisma: PrismaClient; userId: string };
 
-async function messagesFor(actor?: Actor) {
+export async function messagesFor(actor?: Actor) {
   const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
     with: { type: "json" },
   });

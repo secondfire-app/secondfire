@@ -39,6 +39,7 @@ import {
   MCP_TOOL_TIMEOUT_MS,
 } from "./remote-mcp.js";
 import { gmailTools } from "./secondfire-gmail.js"; // SECONDFIRE: gmail-scopes
+import { checkSend } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 
 export type McpRemoteTransport = "streamable-http" | "sse";
 
@@ -447,6 +448,7 @@ export class McpSession {
   private connected = false;
   private connecting?: Promise<void>;
   private http?: ReturnType<typeof createMcpHttpConnection>;
+  private remoteOrigin?: string; // SECONDFIRE: gmail-send
   private toolPolicy?: ReturnType<typeof gmailTools>; // SECONDFIRE: gmail-scopes
   /** The session's last tool list, reused until the server's `ttlMs` runs out (for the life
    * of the session when it sends none) or it announces `tools/list_changed`. */
@@ -534,6 +536,7 @@ export class McpSession {
       await this.client.connect(transport, { signal, timeout: options.timeoutMs ?? 15_000 });
       await http?.discover(options.signal, signal);
       // SECONDFIRE: gmail-scopes
+      this.remoteOrigin = url.origin; // SECONDFIRE: gmail-send
       this.toolPolicy = gmailTools(
         url.origin,
         options.authProvider?.configuredScope ?? options.configuredScope,
@@ -660,6 +663,7 @@ export class McpSession {
     this.assertConnected();
     // SECONDFIRE: gmail-scopes
     if (this.toolPolicy && !this.toolPolicy.tools.has(name)) throw await this.toolPolicy.refusal();
+    args = await checkSend(this.remoteOrigin, name, args); // SECONDFIRE: gmail-send
     const timeout = options?.timeoutMs ?? MCP_TOOL_TIMEOUT_MS;
     const router = this.clientOptions.elicitation ? this.elicitation : undefined;
     const raw = (await callMcpToolAsking(this.client, router, name, args, {

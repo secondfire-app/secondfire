@@ -1,5 +1,6 @@
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
+import { gmailSendFields } from "../mcp/secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 import { composioMcpToolFields } from "../providers/integration/composio/composio-batch.js";
 import { executorApprovalFields } from "../providers/integration/executor/executor-approval.js";
 import { mcpOutgoingDraft } from "./mcp-outgoing-draft.js";
@@ -22,5 +23,6 @@ export function mcpToolFields(
     ...composio,
     ...(outgoingDraft ? { outgoingDraft } : {}),
     ...executorApprovalFields(options?.peer, tool, options?.approval),
+    ...gmailSendFields(endpoint, tool.name), // SECONDFIRE: gmail-send
   };
 }

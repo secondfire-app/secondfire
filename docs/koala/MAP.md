@@ -30,7 +30,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 ## Features
 
-- Access and data: [Gmail permissions](#gmail-scopes--gmail-permissions), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
+- Access and data: [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
@@ -55,6 +55,32 @@ Configured OAuth clients keep their requested scope through discovery and challe
 - `packages/adapters/src/mcp/oauth/mcp-oauth.ts` localizes the refusal using the account locale.
 - `packages/adapters/src/mcp/sessions/mcp-sessions.ts` passes the client scope and actor.
 - `packages/adapters/src/mcp/mcp-transport.ts` enforces the same policy for listings and calls.
+
+## `gmail-send` — One confirmation per Gmail send
+
+The owner sees the complete To, Cc, Bcc, subject, plain text, HTML source and attachment names before sending. The standard approval card uses plain text on web, desktop and mobile. Its two choices allow this send once or deny it. A private routine pauses for the owner and expires under the existing approval policy. Other unattended contexts cannot send and receive guidance to save a draft. Google can still ask its own separate question.
+
+**Activation and migrations.** Always active for `send_message` at the Gmail MCP origin, including its trailing-dot spelling and static-credential installs. No schema migration. A previous approval without a Gmail review marker cannot authorize a send.
+
+**Decisions.** The server compares the complete arguments, including attachment data, before replay and binds the approved effect to the connection revision. A changed message retires the unused approval. Each transport consumes the in-process approval once. A draft reference or an automatic signature would hide final content, so the owner must review those in Gmail.
+
+**Test.** `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-approval.test.ts -t "Gmail send confirmation"`
+
+### Secondfire files
+
+- `packages/adapters/src/mcp/secondfire-gmail-send.ts`
+- `packages/adapters/src/runs/executor/secondfire-gmail-send.test-support.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/integrations/mcp-tool-metadata.ts` marks Gmail sends during discovery.
+- `packages/adapters/src/mcp/mcp-tool-permissions.ts` removes the standing approval setting.
+- `packages/adapters/src/runs/tools/run-tool-request.ts` checks for edits before replay.
+- `packages/adapters/src/runs/tools/run-tool-gate.ts` requires a human decision in every mode.
+- `packages/adapters/src/approvals/approval-ask.ts` uses the full, read-only review.
+- `packages/adapters/src/mcp/mcp-connector.ts` checks the server revision before dispatch.
+- `packages/adapters/src/mcp/mcp-transport.ts` and `packages/adapters/src/mcp/remote-mcp.ts` require a single-use approval at dispatch.
+- `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` shares its run fixture with Gmail tests.
 
 ## `freefall-engine` — Official Freefall sessions
 
