@@ -30,10 +30,29 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 ## Features
 
-- Access and data: [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
+- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
+
+## `mcp-refusal` — MCP refusals
+
+The connector card and bot show the HTTP status instead of a rejected tool list. For a known Google Workspace MCP origin, a 403 explains what to check in the OAuth client project. Only a reported reason identifies a disabled service or missing scope. No diagnostic tool is called.
+
+**Activation and migrations.** Automatic on HTTP failure. No migration.
+
+**Test.** `pnpm exec vitest run packages/adapters/src/mcp/mcp-connector.test.ts -t "keeps rejected lists"`
+
+### Secondfire files
+
+- `packages/adapters/src/mcp/secondfire-refusal.ts`
+- `packages/adapters/src/mcp/secondfire-refusal.test-support.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/mcp/mcp-connector.ts` handles failures before health, logs, audit and tool output.
+- `packages/adapters/src/mcp/sessions/mcp-sessions.ts` handles failures before the SDK status is lost during connection setup.
+- `packages/adapters/src/mcp/mcp-connector.test.ts` shares the offline connector fixture.
 
 ## `gmail-scopes` — Gmail permissions
 

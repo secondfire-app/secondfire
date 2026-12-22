@@ -37,6 +37,7 @@ import {
 } from "../oauth/mcp-oauth-secrets.js";
 import type { RemoteTransportDependencies } from "../remote-mcp.js";
 import { isMcpSessionGoneError } from "../remote-mcp.js";
+import { safeMcpRefusal } from "../secondfire-refusal.js"; // SECONDFIRE: mcp-refusal
 import { McpConnectWaiters } from "./mcp-connect-waiters.js";
 import {
   expectedFailure,
@@ -894,8 +895,10 @@ export class McpSessions {
         credentialDir,
         launchSecrets,
       };
-    } catch (error) {
+    } catch (failure) {
       await closeEntry({ session, credentialDir });
+      // SECONDFIRE: mcp-refusal
+      const error = await safeMcpRefusal(failure, server.endpoint, this.prisma, context.userId);
       // Redact here, while the material is still in hand. This one rejection is handed
       // to every caller waiting on the same pending connect, and none of them can see
       // the secrets: the session never reached `sessions`. Sanitizing per caller would

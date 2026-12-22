@@ -14,6 +14,18 @@
     }
   },
   "en": {
+    "gGW1Tr": {
+      "message": "Google refused the request. Check that {product} MCP API and {product} API are enabled in the OAuth client’s Google Cloud project, then reconnect.",
+      "translation": "Google refused the request. Check that {product} MCP API and {product} API are enabled in the OAuth client’s Google Cloud project, then reconnect."
+    },
+    "3H3AOM": {
+      "message": "Google refused the request because a service is disabled (SERVICE_DISABLED). Enable {product} MCP API and {product} API in the OAuth client’s Google Cloud project, then reconnect.",
+      "translation": "Google refused the request because a service is disabled (SERVICE_DISABLED). Enable {product} MCP API and {product} API in the OAuth client’s Google Cloud project, then reconnect."
+    },
+    "eaQl_K": {
+      "message": "Google refused the request because an OAuth scope is missing. Check the configured permissions and reconnect to grant access.",
+      "translation": "Google refused the request because an OAuth scope is missing. Check the configured permissions and reconnect to grant access."
+    },
     "6K9o3s": {
       "message": "Deny",
       "context": "Gmail send confirmation",
@@ -891,6 +903,18 @@
     }
   },
   "it": {
+    "gGW1Tr": {
+      "message": "Google refused the request. Check that {product} MCP API and {product} API are enabled in the OAuth client’s Google Cloud project, then reconnect.",
+      "translation": "Google ha rifiutato la richiesta. Verifica che {product} MCP API e {product} API siano attive nel progetto Google Cloud del client OAuth, poi ricollega il connettore."
+    },
+    "3H3AOM": {
+      "message": "Google refused the request because a service is disabled (SERVICE_DISABLED). Enable {product} MCP API and {product} API in the OAuth client’s Google Cloud project, then reconnect.",
+      "translation": "Google ha rifiutato la richiesta perché un servizio è disattivato (SERVICE_DISABLED). Attiva {product} MCP API e {product} API nel progetto Google Cloud del client OAuth, poi ricollega il connettore."
+    },
+    "eaQl_K": {
+      "message": "Google refused the request because an OAuth scope is missing. Check the configured permissions and reconnect to grant access.",
+      "translation": "Google ha rifiutato la richiesta perché manca un ambito OAuth. Verifica i permessi configurati e ricollega il connettore per autorizzare l’accesso."
+    },
     "6K9o3s": {
       "message": "Deny",
       "context": "Gmail send confirmation",
