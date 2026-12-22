@@ -6,6 +6,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { MCP_OAUTH_CHANNEL } from "../../lib/integrations/mcp-connect";
 import { createSpaceRpc, rpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
+// SECONDFIRE: distribution
+import { desktopMcpReturn, OpenDesktopApp } from "./secondfire-mcp-return";
 
 // The window.open name set by the OAuth popup flow. Providers whose login
 // pages send COOP sever window.opener mid-flow, but the window name survives,
@@ -19,8 +21,9 @@ export function McpOAuthCallbackPage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const handledState = useRef<string | null>(null);
+  const desktopReturn = desktopMcpReturn(params); // SECONDFIRE: distribution
   useEffect(() => {
-    const appReturn = mcpOAuthAppReturnUrl(params);
+    const appReturn = desktopReturn ?? mcpOAuthAppReturnUrl(params);
     if (appReturn) {
       window.location.replace(appReturn);
       return;
@@ -81,7 +84,7 @@ export function McpOAuthCallbackPage() {
         forget();
         fail(errorText(err, t`Could not complete OAuth`));
       });
-  }, [navigate, params, t]);
+  }, [desktopReturn, navigate, params, t]); // SECONDFIRE: distribution
   const showReturn = Boolean(error) && !window.name.startsWith(`${POPUP_NAME}:`);
   return (
     <div className="grid min-h-screen place-items-center bg-background p-6 text-center">
@@ -96,7 +99,10 @@ export function McpOAuthCallbackPage() {
           )}
         </div>
         {error ? <p className="mt-2 max-w-md text-body text-muted-foreground">{error}</p> : null}
-        {showReturn ? (
+        {/* SECONDFIRE: distribution */}
+        {desktopReturn ? (
+          <OpenDesktopApp url={desktopReturn} />
+        ) : showReturn ? (
           <Button type="button" className="mt-5" onClick={() => navigate("/app")}>
             <Trans>Return to Rakazo</Trans>
           </Button>
