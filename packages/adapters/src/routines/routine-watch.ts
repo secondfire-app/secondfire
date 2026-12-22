@@ -357,7 +357,7 @@ async function readComputer(
   // The bot may have moved to a team computer since the watch was created.
   const botFolder = watchFolder(mode, bot.id);
   const pathsOn = ownWatch.watchedPaths(watch, WORKSPACE, (path) => {
-    const resolved = resolveWatchPath(mode, bot.id, path);
+    const resolved = resolveWatchPath(mode, bot.id, path); // SECONDFIRE: agent-desktop
     const relative = posix.relative(botFolder, resolved);
     // Inside the workspace, pass the path relative to the provider's working
     // directory so a desktop computer resolves it under its own home.
@@ -365,7 +365,7 @@ async function readComputer(
     if (mode !== "team" && (outside || posix.isAbsolute(relative))) return resolved;
     // `./` keeps a name such as `-reports` from being read as a `find` option.
     return !relative ? "." : outside ? relative : `./${relative}`;
-  }); // SECONDFIRE: agent-desktop
+  });
   // Loaded before the computer wakes, so a key manager outage defers the check without waking it.
   const secrets = new Set<string>();
   const secretStore = watch.kind === "command" ? deps.secretStore : undefined;

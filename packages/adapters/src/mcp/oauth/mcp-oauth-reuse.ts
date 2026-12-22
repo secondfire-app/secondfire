@@ -31,6 +31,7 @@ export async function reusableClient(
   defaults: McpOAuthDefaultClients,
   readClient: (server: ServerRef) => Promise<PreRegisteredClient | undefined>,
 ): Promise<ReusableClient | undefined> {
+  // SECONDFIRE: tests
   if (
     server.userId !== context.userId ||
     server.organizationId ||
