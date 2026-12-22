@@ -43,7 +43,7 @@ Configured OAuth clients keep their requested scope through discovery and challe
 
 **Test.** `pnpm exec vitest run packages/adapters/src/mcp/secondfire-gmail.test.ts`
 
-### Koala files
+### Secondfire files
 
 - `packages/adapters/src/mcp/secondfire-gmail.ts`
 - `packages/adapters/src/mcp/secondfire-gmail.test.ts`
