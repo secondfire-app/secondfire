@@ -20,6 +20,8 @@ export interface AdapterContext {
   keepScreenWarm?: boolean;
   /** When releasing a screen after cancel, also stop orphaned browser work on that screen. */
   cancelRunWork?: boolean;
+  /** The computer start a Pilot run began on. */
+  pilotBoot?: string; // SECONDFIRE: freefall-engine
   /** Close the browser when the run's desktop route ends. */
   browserEgressActive?: boolean;
   signal: AbortSignal;

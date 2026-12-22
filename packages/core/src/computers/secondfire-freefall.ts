@@ -1,6 +1,8 @@
 import type { RoutineWatch, SecondfireFreefallActionKind } from "@rakazo/contracts";
 
 export {
+  FreefallBootCommandSchema,
+  FreefallBootReplySchema,
   FreefallBrowserCommandSchema,
   FreefallStopCommandSchema,
   FreefallStopReplySchema,

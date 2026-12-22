@@ -54,7 +54,7 @@ jobs:
             --target freefall-worker --output "type=local,dest=$worker" .
           "$worker/python/bin/python3.13" -I -B -S -c \
             'import sys,unittest; sys.path[:0]=[sys.argv.pop(1),"infra/sandboxes/computer/secondfire-freefall/tests"]; unittest.main(module=None)' \
-            "$worker" test_bridge test_continuous test_stop
+            "$worker" test_bridge test_continuous
           pnpm --dir packages/testkit exec playwright install chromium
           node packages/testkit/secondfire-navigation.mjs "$worker"
           node packages/testkit/secondfire-login.mjs "$worker"

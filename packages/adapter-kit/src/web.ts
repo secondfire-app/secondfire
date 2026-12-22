@@ -257,6 +257,7 @@ export interface BrowserPurchaseCheckResult {
 export type PageBrowserCommand =
   | import("@rakazo/contracts").FreefallBrowserCommand // SECONDFIRE: freefall-engine
   | import("@rakazo/contracts").FreefallStopCommand // SECONDFIRE: freefall-engine
+  | import("@rakazo/contracts").FreefallBootCommand // SECONDFIRE: freefall-engine
   | { command: "navigate"; url: string; downloads?: string }
   | { command: "snapshot"; query?: string; downloads?: string }
   | { command: "act"; actions: BrowserActStep[]; downloads?: string }

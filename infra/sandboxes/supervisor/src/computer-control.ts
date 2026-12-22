@@ -7,7 +7,6 @@ import {
   resolveComputerControlEndpoint,
 } from "./computer-spec.js";
 import { controlViaLoopback } from "./context.js";
-import { controlEachAction } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import { readComputerControlToken } from "./koala-computer-control.js"; // KOALA: agent-desktop
 import type { computerActionSchema } from "./supervisor-logic.js";
 import {
@@ -33,20 +32,7 @@ export function computerControlEndpoint(info: Docker.ContainerInspectInfo) {
 
 export const MAX_COMPUTER_CONTROL_RESPONSE_BYTES = 16 * 1024 * 1024;
 
-// SECONDFIRE: freefall-engine
-export const controlDesktop = (
-  endpoint: { url: string; token: string },
-  actions: Array<z.infer<typeof computerActionSchema>>,
-  display: string,
-  browserProfile: string,
-  observe: boolean,
-  settleMs: number,
-) =>
-  controlEachAction(actions, (batch, last) =>
-    sendControl(endpoint, batch, display, browserProfile, last && observe, last ? settleMs : 0),
-  );
-
-async function sendControl(
+export async function controlDesktop(
   endpoint: { url: string; token: string },
   actions: Array<z.infer<typeof computerActionSchema>>,
   display: string,

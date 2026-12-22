@@ -12,20 +12,16 @@ import { computerReplayContext } from "./computer-replay.js";
 const PORT = 8766;
 const SITE = `http://localhost:${PORT}`;
 const PAGE = `${SITE}/record.html`;
-const COMPANY = "Officina Luna";
-const LABEL = "Apri scheda D14";
 
-// The record fixture of the Freefall image test. Each press reaches the server, which can
-// hold the click (a gesture under way) or the page itself (the helper still preparing).
-const page = `<!doctype html><html lang="it"><meta charset="utf-8"><title>Prova locale di Secondfire</title>
-<main data-secondfire-company="${COMPANY}"><h1>${COMPANY}</h1><p>Documento di prova D14</p>
-<button type="button" aria-controls="record" aria-expanded="false" data-secondfire-document="D14">${LABEL}</button>
-<section id="record" data-secondfire-record="D14" hidden><h2>D14</h2><p>Tre scatole blu</p></section></main>
+// Each press and key reaches the fixture server, which counts it in the bot's home. In "hold"
+// mode the first button's press waits there, so a list of clicks stops between two of them.
+const page = `<!doctype html><html lang="it"><meta charset="utf-8"><title>Prova locale</title>
+<main><button type="button" id="first">Primo</button><button type="button" id="second">Secondo</button></main>
 <script>
-const trigger = document.querySelector("button"), section = document.querySelector("section");
-const post = (path) => { const r = new XMLHttpRequest(); r.open("POST", path, false); r.send(); return r.responseText; };
-trigger.onclick = () => { post("/press"); section.hidden = !section.hidden; trigger.setAttribute("aria-expanded", String(!section.hidden)); };
-setInterval(() => post("/busy"), 100);
+const post = (path) => { const r = new XMLHttpRequest(); r.open("POST", path, false); r.send(); };
+document.querySelector("#first").onclick = () => post("/press");
+document.querySelector("#second").onclick = () => post("/second");
+document.addEventListener("keydown", () => post("/key"));
 </script></html>`;
 
 const server = `import time
@@ -33,6 +29,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 PAGE = ${JSON.stringify(page)}.encode()
 mode = "open"
+def count(name):
+    path = Path(name + ".txt")
+    path.write_text(str(int(path.read_text()) + 1 if path.exists() else 1))
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args): pass
     def reply(self, body=b"", kind="text/plain"):
@@ -43,38 +42,42 @@ class Handler(BaseHTTPRequestHandler):
         global mode
         if self.path.startswith("/mode/"):
             mode = self.path[6:]
-        elif self.path == "/press":
-            count = Path("presses.txt")
-            count.write_text(str(int(count.read_text()) + 1 if count.exists() else 1))
-            if mode == "hold":
-                time.sleep(4)
-        elif self.path == "/busy" and mode == "busy":
-            Path("busy.txt").write_text("1")
-            time.sleep(3)
+        elif self.path in ("/press", "/second", "/key"):
+            count(self.path[1:])
+            if self.path == "/press" and mode == "hold":
+                time.sleep(6)
         self.reply()
 ThreadingHTTPServer(("127.0.0.1", ${PORT}), Handler).serve_forever()
 `;
 
+/** A supervisor process of its own: a new one knows nothing of what an earlier one saw. */
+async function startSupervisor() {
+  vi.resetModules();
+  const { supervisorApp } = await import("@rakazo/sandbox-supervisor");
+  const listener = serve({ fetch: supervisorApp.fetch, hostname: "127.0.0.1", port: 0 }) as Server;
+  if (!listener.listening) await new Promise((resolve) => listener.once("listening", resolve));
+  const sandbox = new DockerSandboxProvider(
+    `http://127.0.0.1:${(listener.address() as AddressInfo).port}`,
+    process.env.SANDBOX_SUPERVISOR_TOKEN ?? "",
+  );
+  const close = async () => {
+    listener.closeAllConnections();
+    await new Promise((resolve) => listener.close(resolve));
+  };
+  return { sandbox, close };
+}
+
 describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
   "Pilot Stop on the real computer image and supervisor",
   () => {
-    it("refuses every click after Stop and reports one already under way", async () => {
+    it("turns the computer off mid-work and keeps every later request of the run away from it", async () => {
       if (!process.env.DATA_DIR || !process.env.SANDBOX_SUPERVISOR_TOKEN) {
         throw new Error(
           "Run through the computer-replay CLI to create an isolated supervisor environment",
         );
       }
-      const { supervisorApp } = await import("@rakazo/sandbox-supervisor");
-      const listener = serve({
-        fetch: supervisorApp.fetch,
-        hostname: "127.0.0.1",
-        port: 0,
-      }) as Server;
-      if (!listener.listening) await new Promise((resolve) => listener.once("listening", resolve));
-      const sandbox = new DockerSandboxProvider(
-        `http://127.0.0.1:${(listener.address() as AddressInfo).port}`,
-        process.env.SANDBOX_SUPERVISOR_TOKEN,
-      );
+      const first = await startSupervisor();
+      const supervisors = [first];
       const botId = `stop-${randomUUID()}`;
       const base: AdapterContext = {
         ...computerReplayContext(),
@@ -85,13 +88,17 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
       await mkdir(homePath, { recursive: true });
       let computer: ComputerRef | undefined;
       try {
-        computer = await sandbox.provision({ botId, homePath }, base);
-        await sandbox.prepare(computer, base);
+        computer = await first.sandbox.provision({ botId, homePath }, base);
+        await first.sandbox.prepare(computer, base);
         const ref = computer;
         const run = async (command: string) => {
           let code: number | undefined;
           let stderr = "";
-          for await (const event of sandbox.execute(ref, { argv: ["bash", "-c", command] }, base)) {
+          for await (const event of first.sandbox.execute(
+            ref,
+            { argv: ["bash", "-c", command] },
+            base,
+          )) {
             if (event.type === "exit") code = event.code;
             if (event.type === "stderr") stderr += event.data;
           }
@@ -101,106 +108,128 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           run(
             `python3 -c 'import urllib.request; urllib.request.urlopen(urllib.request.Request("${SITE}${route}", method="POST"), timeout=10).read()'`,
           );
-        const presses = async () =>
+        const counted = async (name: string) =>
           Number(
             new TextDecoder().decode(
-              await sandbox.readFile(ref, "presses.txt", base).catch(() => new Uint8Array()),
+              await first.sandbox.readFile(ref, `${name}.txt`, base).catch(() => new Uint8Array()),
             ) || 0,
           );
-        await sandbox.writeFile(
+        const browse = (
+          sandbox: DockerSandboxProvider,
+          request: PageBrowserCommand,
+          context: AdapterContext,
+          target = ref,
+        ) => sandbox.pageBrowser(target, request, context) as Promise<Record<string, unknown>>;
+        const bootOf = async (sandbox: DockerSandboxProvider) =>
+          (await browse(sandbox, { command: "freefall_boot" }, base)).boot as string;
+        const stop = (sandbox: DockerSandboxProvider, start: string, target = ref) =>
+          browse(sandbox, { command: "freefall_stop", boot: start }, base, target);
+
+        await first.sandbox.writeFile(
           ref,
           { path: "stop_fixture.py", content: new TextEncoder().encode(server) },
+          base,
+        );
+        await first.sandbox.writeFile(
+          ref,
+          { path: "kept.txt", content: new TextEncoder().encode("kept") },
           base,
         );
         await run("setsid -f python3 stop_fixture.py > stop-fixture.log 2>&1 < /dev/null");
         await vi.waitFor(() => post("/mode/open"), { timeout: 10_000, interval: 250 });
 
-        const session = (runId: string, fence: number): AdapterContext => ({
+        // A Pilot run names the start of the computer it began on.
+        const boot = await bootOf(first.sandbox);
+        expect(boot).toEqual(expect.any(String));
+        const pilot: AdapterContext = {
           ...base,
-          runId,
-          screenLeaseId: `${runId}:${fence}`,
-        });
-        const browse = (request: PageBrowserCommand, context: AdapterContext) =>
-          sandbox.pageBrowser(ref, request, context) as Promise<Record<string, unknown>>;
-        const stop = (context: AdapterContext, settleMs?: number) =>
-          browse({ command: "freefall_stop", ...(settleMs && { settleMs }) }, context);
-        // Load the page, read the button and get Freefall's proposal for it.
-        const prepare = async (context: AdapterContext) => {
-          await browse({ command: "navigate", url: PAGE }, context);
-          const snapshot = await browse({ command: "snapshot" }, context);
-          const button = (snapshot.elements as Array<{ ref: string; name: string }>).find(
-            (element) => element.name === LABEL,
-          );
-          expect(button, JSON.stringify(snapshot)).toBeDefined();
-          const args = { ref: button?.ref ?? "", site: SITE, company: COMPANY, label: LABEL };
-          const preview = await browse(
-            { command: "freefall", permission: "preview", ...args },
-            context,
-          );
-          expect(preview, JSON.stringify(preview)).toMatchObject({ ok: true });
-          const proposal = preview.proposal as Record<string, unknown>;
-          return {
-            command: "freefall",
-            permission: "once",
-            ...args,
-            proposal: { ...proposal, expiresAt: Date.now() + 55_000 },
-          } as PageBrowserCommand;
+          runId: "pilot-run",
+          screenLeaseId: "pilot-run:1",
+          pilotBoot: boot,
         };
+        await browse(first.sandbox, { command: "navigate", url: PAGE }, pilot);
+        const snapshot = await browse(first.sandbox, { command: "snapshot" }, pilot);
+        const refOf = (name: string) => {
+          const found = (snapshot.elements as Array<{ ref: string; name: string }>).find(
+            (element) => element.name === name,
+          );
+          expect(found, JSON.stringify(snapshot)).toBeDefined();
+          return found?.ref ?? "";
+        };
+        const clicks: PageBrowserCommand = {
+          command: "act",
+          actions: [
+            { kind: "click", ref: refOf("Primo") },
+            { kind: "click", ref: refOf("Secondo") },
+          ],
+        };
+        // Before Stop the whole list runs, and a key from the computer's control reaches the page.
+        await browse(first.sandbox, clicks, pilot);
+        expect([await counted("press"), await counted("second")]).toEqual([1, 1]);
+        await first.sandbox.act(ref, { actions: [{ kind: "key", key: "a" }] }, pilot);
+        await vi.waitFor(async () => expect(await counted("key")).toBe(1), { timeout: 10_000 });
 
-        // The first opening goes through, with its go from the supervisor.
-        const first = session("stop-run", 1);
-        expect(await browse(await prepare(first), first)).toEqual({
-          ok: true,
-          completed: 1,
-          verified: true,
-        });
-        expect(await presses()).toBe(1);
-
-        // Stop: the next opening, already approved, never reaches the page.
-        const next = await prepare(first);
-        const stopped = await stop(first);
-        expect(stopped).toMatchObject({ ok: true, stopped: true, started: false, pending: 0 });
-        expect(await browse(next, first)).toMatchObject({
-          ok: false,
-          stopped: true,
-          uncertain: false,
-        });
-        await expect(browse({ command: "snapshot" }, first)).rejects.toThrow("409");
-        expect(await presses()).toBe(1);
-        // Stop again: the same supervisor process, nothing left running.
-        expect(await stop(first, 1_000)).toEqual(stopped);
-
-        // A new session works, and Stop during its click reports the click as started.
-        const second = session("next-run", 2);
-        const held = await prepare(second);
+        // A list of clicks waits on its first click, and a key waits in the computer's control.
         await post("/mode/hold");
-        const clicking = browse(held, second);
-        await vi.waitFor(async () => expect(await presses()).toBe(2), { timeout: 20_000 });
-        expect(await stop(second)).toMatchObject({ ok: true, started: true });
-        expect(await clicking).toMatchObject({ ok: false, stopped: true, uncertain: true });
-        expect(await stop(second, 5_000)).toMatchObject({ started: true, pending: 0 });
-
-        // The connection drops while the helper still prepares: no click follows.
-        await post("/mode/open");
-        const third = session("lost-run", 3);
-        const lost = await prepare(third);
-        await post("/mode/busy");
-        const connection = new AbortController();
-        const dropped = browse(lost, { ...third, signal: connection.signal });
-        await vi.waitFor(() => sandbox.readFile(ref, "busy.txt", base), { timeout: 10_000 });
+        const list = browse(first.sandbox, clicks, pilot).catch((error: unknown) => error);
+        await vi.waitFor(async () => expect(await counted("press")).toBe(2), { timeout: 20_000 });
+        const waiting = first.sandbox
+          .act(
+            ref,
+            {
+              actions: [
+                { kind: "wait", ms: 8_000 },
+                { kind: "key", key: "a" },
+              ],
+            },
+            pilot,
+          )
+          .catch((error: unknown) => error);
         await new Promise((resolve) => setTimeout(resolve, 1_000));
-        connection.abort();
-        await expect(dropped).rejects.toThrow();
-        await post("/mode/open");
-        await new Promise((resolve) => setTimeout(resolve, 5_000));
-        expect(await presses()).toBe(2);
+
+        // Stop from a supervisor that restarted since and never saw the run.
+        const restarted = await startSupervisor();
+        supervisors.push(restarted);
+        expect(await stop(restarted.sandbox, boot)).toEqual({ ok: true, stopped: true });
+        await list;
+        await waiting;
+
+        // Restarted again after Stop: the run's late requests still never reach the computer.
+        const later = await startSupervisor();
+        supervisors.push(later);
+        await expect(browse(later.sandbox, { command: "snapshot" }, pilot)).rejects.toThrow("409");
+        // New work starts the computer again; the stopped run's start is not this one.
+        await later.sandbox.provision({ botId, homePath }, base);
+        const next = await bootOf(later.sandbox);
+        expect(next).not.toBe(boot);
+        for (const sandbox of [first.sandbox, later.sandbox]) {
+          await expect(browse(sandbox, { command: "snapshot" }, pilot)).rejects.toThrow("409");
+          await expect(
+            sandbox.act(ref, { actions: [{ kind: "key", key: "a" }] }, pilot),
+          ).rejects.toThrow("409");
+        }
+        // Work that is not this run's is untouched, and the home kept its files.
+        const kept = await later.sandbox.readFile(ref, "kept.txt", base);
+        expect(new TextDecoder().decode(kept)).toBe("kept");
+        await new Promise((resolve) => setTimeout(resolve, 9_000));
+        expect([await counted("press"), await counted("second"), await counted("key")]).toEqual([
+          2, 1, 1,
+        ]);
+        // The same Stop again is proven by the new start, which keeps running; another bot's
+        // Stop never turns this computer off.
+        expect(await stop(later.sandbox, boot)).toEqual({ ok: true, stopped: true });
+        const other = { ...ref, botId: `other-${botId}` };
+        expect(await stop(later.sandbox, next, other)).toEqual({ ok: false });
+        expect(await bootOf(later.sandbox)).toBe(next);
+        const fresh = { ...pilot, runId: "next-run", screenLeaseId: "next-run:2", pilotBoot: next };
+        const reached = await later.sandbox.readFile(ref, "kept.txt", fresh);
+        expect(new TextDecoder().decode(reached)).toBe("kept");
       } finally {
         try {
           if (computer)
-            await sandbox.destroy(computer, { ...base, signal: AbortSignal.timeout(30_000) });
+            await first.sandbox.destroy(computer, { ...base, signal: AbortSignal.timeout(30_000) });
         } finally {
-          listener.closeAllConnections();
-          await new Promise((resolve) => listener.close(resolve));
+          for (const supervisor of supervisors) await supervisor.close();
         }
       }
     }, 300_000);

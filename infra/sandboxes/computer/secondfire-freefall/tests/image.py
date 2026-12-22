@@ -29,28 +29,15 @@ TITLE = "Apri scheda D14"
 COMPANY = "Officina Luna"
 
 
-def page(command, answer="go", **request):
-    """Freefall runs as the supervisor runs it: each click waits for this test's answer."""
-    gated = command == "freefall"
-    env = {**os.environ, "RAKAZO_BROWSER_ARGS_STDIN": "1"}
-    if not gated:
-        env["RAKAZO_BROWSER_WATCH_STDIN"] = "1"
+def page(command, **request):
     process = subprocess.Popen(
-        [PAGE, "freefall-gated" if gated else command], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE if gated else None, env=env, text=True,
+        [PAGE, command], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        env={**os.environ, "RAKAZO_BROWSER_ARGS_STDIN": "1", "RAKAZO_BROWSER_WATCH_STDIN": "1"},
+        text=True,
     )
-
-    def supervise():
-        for line in process.stderr:
-            if line.strip() == "SECONDFIRE-FREEFALL-PRESS":
-                process.stdin.write(answer + "\n")
-                process.stdin.flush()
-
     try:
         process.stdin.write(json.dumps(dict(command=command, **request)) + "\n")
         process.stdin.flush()
-        if gated:
-            threading.Thread(target=supervise, daemon=True).start()
         result = json.loads(process.stdout.readline())
         assert process.wait(timeout=5) == 0
         return result
@@ -124,10 +111,6 @@ def stopped(args, count=0):
 def exercise():
     args = prepare()
     assert args["proposal"]["verdict"] == "allow"
-    assert page("freefall", answer="stop", **args)["stopped"]
-    assert evaluate("window.presses") == 0
-    print("no click without the supervisor's go", flush=True)
-    args = prepare()
     assert page("freefall", **args) == dict(ok=True, completed=1, verified=True)
     assert evaluate("window.presses") == 1
     stopped(args, 1)

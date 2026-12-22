@@ -4,11 +4,6 @@ import { deferred } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mock = vi.hoisted(() => ({ exec: vi.fn(), inspect: vi.fn(), stdin: [] as string[] }));
-// SECONDFIRE: freefall-engine: Pilot Stops are written to the data folder.
-await vi.hoisted(async () => {
-  const { mkdtempSync } = await import("node:fs"); // SECONDFIRE: freefall-engine
-  process.env.DATA_DIR = mkdtempSync(`${(await import("node:os")).tmpdir()}/supervisor-`);
-}); // SECONDFIRE: freefall-engine
 vi.mock("dockerode", () => ({
   default: class {
     getContainer() {
@@ -17,7 +12,7 @@ vi.mock("dockerode", () => ({
   },
 }));
 
-import { verifyEngineRoute, verifyPilotStop } from "./freefall/secondfire-engine-cases.js"; // SECONDFIRE: freefall-engine
+import { verifyEngineRoute } from "./freefall/secondfire-engine-cases.js"; // SECONDFIRE: freefall-engine
 import { supervisorApp } from "./index.js";
 import { SCREEN_REUSE_MS } from "./supervisor-logic.js";
 
@@ -77,7 +72,6 @@ async function snapshot(id: string, screen: string, lease: string, home = "home"
 
 // SECONDFIRE: freefall-engine
 it("fences managed input and keeps it off argv", () => verifyEngineRoute(supervisorApp, mock));
-it("stops a Pilot run in the supervisor", () => verifyPilotStop(supervisorApp, mock)); // SECONDFIRE: freefall-engine
 
 it("resolves the owned display and refuses an older fence before running the helper", async () => {
   expect(await (await snapshot("computer-lease", "first", "run:2")).json()).toMatchObject({

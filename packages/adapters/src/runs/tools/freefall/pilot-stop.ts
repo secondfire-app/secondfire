@@ -1,40 +1,31 @@
 import { randomUUID } from "node:crypto";
 import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
 import type { Actor, MessageBlock, PilotStop } from "@rakazo/contracts";
-import { FreefallStopReplySchema } from "@rakazo/contracts";
+import { FreefallBootReplySchema, FreefallStopReplySchema } from "@rakazo/contracts";
 import { isFreefallEnabled, SECONDFIRE_FREEFALL_PROPOSED_TOOLS } from "@rakazo/core";
-import { screenLeaseId } from "@rakazo/core/node/screen-lease";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   freefallAccess,
 } from "@rakazo/db";
-import type { z } from "zod";
 import { USER_COMPUTER_ACT_TOOL } from "../../../computers/host/user-computer-tools.js";
-import { toComputerRef } from "../../../computers/screens/computer-support.js";
 
 type Run = { id: string; spaceId: string; botId: string };
-type Computer = { id: string; homeKey: string; kind: string; providerRef: string | null };
-/** One computer a stopped Pilot run must confirm on, as it stood at Stop. */
+/** One computer a stopped Pilot run must confirm on: the one it started on. */
 type PilotTarget = {
   threadId: string;
   stopId: string;
   runId: string;
   botId: string;
+  userId: string | null;
   computerId: string;
   computer: ComputerRef | null;
+  boot: string | null;
   started: boolean;
   device: boolean;
 };
-type Confirmation = {
-  runId: string;
-  computerId: string;
-  confirmed: boolean;
-  started: boolean;
-  boot?: string;
-};
-type Reply = z.infer<typeof FreefallStopReplySchema>;
+type Confirmation = { runId: string; computerId: string; confirmed: boolean };
 type Deps = {
   prisma: PrismaClient;
   sandbox: SandboxProvider;
@@ -42,224 +33,244 @@ type Deps = {
 };
 
 const commands = { in: [...SECONDFIRE_FREEFALL_PROPOSED_TOOLS, USER_COMPUTER_ACT_TOOL] };
-const SETTLE_MS = 5_000;
+const STOP_TIMEOUT_MS = 20_000;
+const NOTHING: PilotStop = { state: "nothing", commandStarted: false };
 
-const PILOT_STOPPED_NOTE = "Stopped. The computer confirmed that nothing else will run.";
+const PILOT_STOPPED_NOTE = "Stopped. The computer was turned off, so nothing else will run.";
 export const PILOT_STOPPED_STARTED_NOTE =
   "Stopped. A command had already started on the computer: check its result.";
 export const PILOT_UNCONFIRMED_NOTE =
   "Stop sent, but the computer has not confirmed it. Check the computer before going on.";
+const PILOT_NOTHING_NOTE = "Nothing was running on a computer.";
 
 /** What Stop tells the person, in the chat or by message, once the computers answered. */
 export function pilotStopNote(outcome: PilotStop) {
+  if (outcome.state === "nothing") return PILOT_NOTHING_NOTE;
   if (outcome.state === "unconfirmed") return PILOT_UNCONFIRMED_NOTE;
   return outcome.commandStarted ? PILOT_STOPPED_STARTED_NOTE : PILOT_STOPPED_NOTE;
 }
 
 /**
+ * When a Pilot run first uses its computer: a private Docker computer of this bot alone makes
+ * the run a Pilot run until it ends, and the computer's start is recorded. Every later request
+ * of the run names that start, so none reaches the computer once Stop turned it off, even after
+ * it started again. A run already stopped records nothing and gets no computer.
+ */
+export async function registerPilotRun(
+  deps: { prisma: PrismaClient; sandbox: Pick<SandboxProvider, "pageBrowser"> },
+  run: { id: string; spaceId: string; userId: string | null; botId: string },
+  computerId: string,
+  computer: ComputerRef,
+  context: AdapterContext,
+) {
+  const { id, spaceId, userId, botId } = run;
+  if (!isFreefallEnabled() || !freefallAccess.enabledForBot(run) || !userId) return;
+  const kept = async (db: Pick<PrismaClient, "$queryRaw">) =>
+    (
+      await db.$queryRaw<Array<{ boot: string }>>`
+        SELECT boot FROM secondfire_pilot_runs WHERE run_id = ${id}`
+    )[0]?.boot;
+  // A run resumed after a restart keeps the start it began on.
+  const before = await kept(deps.prisma);
+  if (before) {
+    context.pilotBoot = before;
+    return;
+  }
+  const owner = { spaceId, userId, botId };
+  if (
+    computer.kind !== "docker" ||
+    !(await freefallAccess.isPrivateComputer(deps.prisma, owner, computerId, "docker"))
+  )
+    return;
+  const reply = await deps.sandbox.pageBrowser?.(computer, { command: "freefall_boot" }, context);
+  const boot = FreefallBootReplySchema.safeParse(reply).data?.boot;
+  if (!boot) throw new Error("The computer did not report when it started.");
+  // Stop flips the run in its own transaction: this waits for it, then sees the run stopped.
+  const recorded = await deps.prisma.$transaction(async (tx) => {
+    const live = await tx.$queryRaw<unknown[]>`
+      SELECT 1 FROM runs WHERE id = ${id} AND status = 'running' FOR SHARE`;
+    if (!live.length) return;
+    await tx.$executeRaw`
+      INSERT INTO secondfire_pilot_runs (run_id, space_id, user_id, bot_id, computer_id, computer, boot)
+      VALUES (${id}, ${spaceId}, ${userId}, ${botId}, ${computerId},
+        ${JSON.stringify(computer)}::jsonb, ${boot})
+      ON CONFLICT (run_id) DO NOTHING`;
+    return kept(tx);
+  });
+  if (!recorded) throw new Error("This run was stopped.");
+  context.pilotBoot = recorded;
+}
+
+/**
  * In the Stop transaction: record the request, even one that finds nothing, so the same id
  * never stops later work. Then revoke the stopped Pilot runs' short permissions, cancel their
- * approved commands that never started, and note each computer that must confirm, as it is
- * now. A command already claimed is reported: the update waits for a worker claiming the row.
+ * approved commands that never started, and note the computer each started on. A command
+ * already claimed is reported: the update waits for a worker claiming the row.
  */
 export async function revokePilotWork(
   tx: Prisma.TransactionClient,
   request: { spaceId: string; threadId: string; stopId?: string },
   runs: Run[],
-  leases: Array<{ computerId: string; runId: string }>,
-  computers: Computer[],
-): Promise<PilotTarget[]> {
+) {
   const { spaceId, threadId } = request;
+  const ids = runs.map((run) => run.id);
+  const registered = ids.length
+    ? await tx.$queryRaw<
+        Array<{
+          runId: string;
+          userId: string;
+          computerId: string;
+          computer: ComputerRef;
+          boot: string;
+        }>
+      >`
+        SELECT run_id AS "runId", user_id AS "userId", computer_id AS "computerId", computer, boot
+        FROM secondfire_pilot_runs WHERE run_id = ANY(${ids})`
+    : [];
+  // A run that started as a Pilot run stays one, even after the list or the switch changed.
+  const pilot = runs.filter(
+    (run) =>
+      registered.some((row) => row.runId === run.id) ||
+      (isFreefallEnabled() && freefallAccess.enabledForBot(run)),
+  );
   // A client's id is kept even with the lab off, so the same request never stops later work.
-  const stopId = request.stopId ?? (isFreefallEnabled() ? randomUUID() : undefined);
+  const stopId = request.stopId ?? (pilot.length ? randomUUID() : undefined);
   if (stopId)
     await tx.$executeRaw`
       INSERT INTO secondfire_pilot_stops (thread_id, stop_id, space_id)
       VALUES (${threadId}, ${stopId}, ${spaceId})
       ON CONFLICT DO NOTHING`;
-  if (!stopId || !isFreefallEnabled()) return [];
-  const pilot = runs.filter((run) => freefallAccess.enabledForBot(run));
-  const ids = pilot.map((run) => run.id);
-  if (!ids.length) return [];
-  await tx.$executeRaw`DELETE FROM secondfire_freefall_temporary WHERE run_id = ANY(${ids})`;
+  const pilotIds = pilot.map((run) => run.id);
+  if (!stopId || !pilotIds.length) return [];
+  await tx.$executeRaw`DELETE FROM secondfire_freefall_temporary WHERE run_id = ANY(${pilotIds})`;
   await tx.externalEffect.updateMany({
-    where: { runId: { in: ids }, kind: commands, status: "approved" },
+    where: { runId: { in: pilotIds }, kind: commands, status: "approved" },
     data: {
       status: "denied",
       result: { ok: false, completed: 0, freefallStopped: true, stopped: true, uncertain: false },
     },
   });
   const claimed = await tx.externalEffect.findMany({
-    where: { runId: { in: ids }, kind: commands, status: "executing" },
+    where: { runId: { in: pilotIds }, kind: commands, status: "executing" },
     select: { runId: true, kind: true },
   });
   const targets: PilotTarget[] = [];
   for (const run of pilot) {
     const own = claimed.filter((effect) => effect.runId === run.id);
-    const leased = computers.filter((computer) =>
-      leases.some((lease) => lease.runId === run.id && lease.computerId === computer.id),
-    );
-    // A run without a screen lease is asked on the bot's own computer.
-    const asked = leased.length
-      ? leased
-      : await tx.computer.findMany({
-          where: { spaceId, homeKey: run.botId, kind: "docker" },
-          select: { id: true, homeKey: true, kind: true, providerRef: true },
-        });
-    for (const computer of asked.length ? asked : [undefined]) {
+    const base = { threadId, stopId, runId: run.id, botId: run.botId, started: own.length > 0 };
+    const row = registered.find((item) => item.runId === run.id);
+    if (row) targets.push({ ...base, ...row, device: false });
+    // Only the person's own device answers its command; this server cannot.
+    if (own.some((effect) => effect.kind === USER_COMPUTER_ACT_TOOL))
       targets.push({
-        threadId,
-        stopId,
-        runId: run.id,
-        botId: run.botId,
-        // No computer to ask is recorded too, and it never counts as confirmed.
-        computerId: computer?.id ?? "",
-        computer: computer?.providerRef ? toComputerRef(computer) : null,
-        started: own.length > 0,
-        // Only the person's own device answers its command; this server cannot.
-        device: own.some((effect) => effect.kind === USER_COMPUTER_ACT_TOOL),
+        ...base,
+        userId: null,
+        computerId: "",
+        computer: null,
+        boot: null,
+        device: true,
       });
-    }
   }
   for (const target of targets) {
     await tx.$executeRaw`
       INSERT INTO secondfire_pilot_stop_runs
-        (thread_id, stop_id, run_id, computer_id, computer, space_id, command_started, device)
-      VALUES (${threadId}, ${stopId}, ${target.runId}, ${target.computerId},
-        ${target.computer ? JSON.stringify(target.computer) : null}::jsonb, ${spaceId},
+        (thread_id, stop_id, run_id, computer_id, space_id, command_started, device)
+      VALUES (${threadId}, ${stopId}, ${target.runId}, ${target.computerId}, ${spaceId},
         ${target.started}, ${target.device})
       ON CONFLICT DO NOTHING`;
   }
   return targets;
 }
 
-async function gate(
-  sandbox: Pick<SandboxProvider, "pageBrowser">,
-  computer: ComputerRef,
-  context: AdapterContext,
-  settleMs: number,
-): Promise<Reply | undefined> {
-  if (computer.kind !== "docker" || !sandbox.pageBrowser) return;
-  try {
-    const reply = await sandbox.pageBrowser(
-      computer,
-      { command: "freefall_stop", ...(settleMs && { settleMs }) },
-      { ...context, signal: AbortSignal.timeout(settleMs + 10_000) },
-    );
-    return FreefallStopReplySchema.safeParse(reply).data;
-  } catch {
-    return;
-  }
-}
-
-/** Before teardown: the supervisor refuses every later command of the run. */
-export function closePilotGate(
-  sandbox: Pick<SandboxProvider, "pageBrowser">,
-  computer: ComputerRef,
-  context: AdapterContext,
-) {
-  return gate(sandbox, computer, context, 0);
-}
-
 /**
- * After teardown: confirmed only when the supervisor process that closed the gate answers
- * again with nothing of the run still running. The boot kept is the one that closed it:
- * a later process never vouches for an earlier one.
+ * Turns off the computer a stopped Pilot run started on, if that start still runs. A computer
+ * that another bot can use by now stays on, and its Stop stays unconfirmed.
  */
-export async function settlePilotGate(
-  sandbox: Pick<SandboxProvider, "pageBrowser">,
-  computer: ComputerRef,
-  context: AdapterContext,
-  target: { runId: string; computerId: string },
-  closed: Pick<Reply, "boot" | "started"> | undefined,
-): Promise<Confirmation> {
-  const settled = await gate(sandbox, computer, context, SETTLE_MS);
-  return {
-    ...target,
-    confirmed: Boolean(closed && settled && settled.boot === closed.boot && !settled.pending),
-    started: Boolean(closed?.started || settled?.started),
-    boot: closed?.boot,
-  };
-}
-
-/** Ask a computer that the Stop did not reach while tearing down, as it stood at Stop. */
-async function askComputer(
+async function stopComputer(
   deps: Deps,
   actor: Pick<Actor, "spaceId" | "userId">,
-  target: Pick<PilotTarget, "runId" | "botId" | "computerId" | "computer">,
-  boot?: string | null,
+  target: Pick<PilotTarget, "runId" | "botId" | "userId" | "computerId" | "computer" | "boot">,
 ): Promise<Confirmation> {
-  const { runId, computerId, computer } = target;
-  if (!computer) return { runId, computerId, confirmed: false, started: false };
+  const { runId, botId, userId, computerId, computer, boot } = target;
+  const answer = { runId, computerId, confirmed: false };
+  if (!computer || !boot || !userId || !deps.sandbox.pageBrowser) return answer;
+  const owner = { spaceId: actor.spaceId, userId, botId };
   const context = {
     operationId: "stop",
     traceId: "stop",
     spaceId: actor.spaceId,
     userId: actor.userId,
-    botId: target.botId,
+    botId,
     runId,
-    screenLeaseId: screenLeaseId(runId, 0),
-    signal: new AbortController().signal,
+    signal: AbortSignal.timeout(STOP_TIMEOUT_MS),
   };
-  const closed = boot
-    ? { boot, started: false }
-    : await closePilotGate(deps.sandbox, computer, context);
-  return settlePilotGate(deps.sandbox, computer, context, { runId, computerId }, closed);
+  try {
+    // Checked again right before turning it off.
+    if (!(await freefallAccess.isPrivateComputer(deps.prisma, owner, computerId, "docker")))
+      return answer;
+    const request = { command: "freefall_stop", boot } as const;
+    const reply = await deps.sandbox.pageBrowser(computer, request, context);
+    return { ...answer, confirmed: FreefallStopReplySchema.safeParse(reply).success };
+  } catch {
+    return answer;
+  }
+}
+
+/** Right after the runs stopped, alongside their teardown. */
+export function stopPilotComputers(
+  deps: Deps,
+  actor: Pick<Actor, "spaceId" | "userId">,
+  pilot: PilotTarget[],
+) {
+  return Promise.all(
+    pilot.filter((target) => !target.device).map((target) => stopComputer(deps, actor, target)),
+  );
 }
 
 /**
  * Records each answer and reads the request's outcome back. A confirmation already recorded
- * stays, even when a reply that came at the same time was not one.
+ * stays, even when a reply that came at the same time was not one. A device never confirms.
  */
 async function settle(
   deps: Deps,
   request: { threadId: string; stopId: string },
-  answers: Array<Confirmation & { device: boolean }>,
+  answers: Confirmation[],
 ): Promise<PilotStop> {
-  for (const { runId, computerId, confirmed, device, started, boot } of answers) {
-    const state = confirmed && !device ? "stopped" : "unconfirmed";
+  for (const { runId, computerId, confirmed } of answers) {
+    const state = confirmed ? "stopped" : "unconfirmed";
     await deps.prisma.$executeRaw`
       UPDATE secondfire_pilot_stop_runs
-      SET state = CASE WHEN state = 'stopped' THEN state ELSE ${state} END,
-        command_started = command_started OR ${started},
-        boot = COALESCE(boot, ${boot ?? null}), updated_at = now()
-      WHERE run_id = ${runId} AND computer_id = ${computerId}`;
+      SET state = CASE WHEN state = 'stopped' THEN state ELSE ${state} END, updated_at = now()
+      WHERE run_id = ${runId} AND computer_id = ${computerId} AND NOT device`;
   }
-  const rows = await deps.prisma.$queryRaw<Array<{ state: string; started: boolean }>>`
-    SELECT state, command_started AS started FROM secondfire_pilot_stop_runs
+  const rows = await deps.prisma.$queryRaw<
+    Array<{ state: string; started: boolean; device: boolean }>
+  >`
+    SELECT state, command_started AS started, device FROM secondfire_pilot_stop_runs
     WHERE thread_id = ${request.threadId} AND stop_id = ${request.stopId}`;
+  if (!rows.length) return NOTHING;
   return {
-    // No computer to ask is no confirmation.
-    state: rows.length && rows.every((row) => row.state === "stopped") ? "stopped" : "unconfirmed",
+    state: rows.every((row) => row.state === "stopped" && !row.device) ? "stopped" : "unconfirmed",
     commandStarted: rows.some((row) => row.started),
   };
 }
 
 /**
- * After teardown: the outcome for every computer the stopped Pilot runs used, recorded so a
- * repeated request reads it again. A Stop sent as a message says so in the chat only now.
+ * After teardown: the outcome for every computer the stopped Pilot runs started on, recorded
+ * so a repeated request reads it again. A Stop sent as a message says so in the chat only now.
  */
 export async function finishPilotStop(
   deps: Deps,
   actor: Pick<Actor, "spaceId" | "userId">,
   request: { threadId: string; stopId?: string },
   pilot: PilotTarget[],
-  confirmations: Array<Confirmation | undefined>,
+  answers: Confirmation[],
   note?: { botId: string },
 ): Promise<PilotStop | undefined> {
   const { threadId } = request;
   const [first] = pilot;
   // A request with its own id that found nothing answers so; it never inherits an outcome.
-  if (!first) return request.stopId ? undefined : lastPilotStop(deps, actor, threadId);
-  const answers = await Promise.all(
-    pilot.map(async (target) => {
-      const found =
-        confirmations.find(
-          (item) => item?.runId === target.runId && item.computerId === target.computerId,
-        ) ?? (await askComputer(deps, actor, target));
-      return { ...found, started: found.started || target.started, device: target.device };
-    }),
-  );
+  if (!first) return request.stopId ? NOTHING : lastPilotStop(deps, actor, threadId);
   const outcome = await settle(deps, first, answers);
   if (note) await postNote(deps, actor, threadId, note.botId, outcome);
   return outcome;
@@ -289,37 +300,36 @@ export function unlessRepeated<T>(
 
 /**
  * The same request again: its outcome, asking again only the computers that have not
- * confirmed, as they stood at the first Stop. A request that found nothing answers as it did.
+ * confirmed, on the start each run began on. A request that found nothing answers so.
  */
 export async function repeatedPilotStop(
   deps: Deps,
   actor: Pick<Actor, "spaceId" | "userId">,
   threadId: string,
   stopId: string,
-): Promise<PilotStop | undefined> {
+): Promise<PilotStop> {
   const rows = await deps.prisma.$queryRaw<
     Array<{
       runId: string;
       botId: string;
+      userId: string | null;
       computerId: string;
       computer: ComputerRef | null;
+      boot: string | null;
       state: string;
       device: boolean;
-      boot: string | null;
     }>
   >`
-    SELECT s.run_id AS "runId", r."botId" AS "botId", s.computer_id AS "computerId", s.computer,
-      s.state, s.device, s.boot
+    SELECT s.run_id AS "runId", r."botId" AS "botId", p.user_id AS "userId",
+      s.computer_id AS "computerId", p.computer, p.boot, s.state, s.device
     FROM secondfire_pilot_stop_runs s JOIN runs r ON r.id = s.run_id
+      LEFT JOIN secondfire_pilot_runs p ON p.run_id = s.run_id AND p.computer_id = s.computer_id
     WHERE s.space_id = ${actor.spaceId} AND s.thread_id = ${threadId} AND s.stop_id = ${stopId}`;
-  if (!rows.length) return;
+  if (!rows.length) return NOTHING;
   const answers = await Promise.all(
     rows
-      .filter((row) => row.state !== "stopped")
-      .map(async (row) => ({
-        ...(await askComputer(deps, actor, row, row.boot)),
-        device: row.device,
-      })),
+      .filter((row) => row.state !== "stopped" && !row.device)
+      .map((row) => stopComputer(deps, actor, row)),
   );
   return settle(deps, { threadId, stopId }, answers);
 }

@@ -114,6 +114,13 @@ export async function computerRefusal(
     return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
   const pilot = await pilotRefusal(ctx, name, args, computerTools);
   if (pilot) return pilot;
+  // Stop turns a Pilot computer off, so a listed bot changes only a Docker computer of its own.
+  if (
+    freefallAccess.enabledForBot(ctx.run) &&
+    isFreefallProposedAction(name, args) &&
+    !(ctx.computer.kind === "docker" && (await privateRun(ctx)))
+  )
+    return refusal("freefall_private_required", PRIVATE_REQUIRED);
   if (!rows.length) return;
   const owner = ctx.run;
   // Check before connector resolution, even for a connector shadowing a builtin.

@@ -4,7 +4,6 @@ import { BoundedCommandOutput } from "@rakazo/core/node/sandbox-command";
 import type Docker from "dockerode";
 import type { z } from "zod";
 import { warnNearLimits } from "./computer-limits.js";
-import { pilotCommand, replayEachAction } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import type { computerActionSchema, DockerStreamChunk } from "./supervisor-logic.js";
 import {
   containerActionSteps,
@@ -28,8 +27,6 @@ interface ContainerCommandOptions {
   stdin?: string;
   /** Live output, including the timeout note. A pending callback holds the Docker reader. */
   onOutput?: (chunk: DockerStreamChunk) => void | Promise<void>;
-  onStdin?: (stdin: NodeJS.WritableStream) => void; // SECONDFIRE: freefall-engine
-  onExec?: (exec: Docker.Exec) => void; // SECONDFIRE: freefall-engine
 }
 
 export async function runContainerCommand(
@@ -38,7 +35,7 @@ export async function runContainerCommand(
   options: ContainerCommandOptions = {},
 ): Promise<{ stdout: string; stderr: string; code: number }> {
   try {
-    const result = await pilotCommand(options, (own) => execContainerCommand(container, argv, own)); // SECONDFIRE: freefall-engine
+    const result = await execContainerCommand(container, argv, options);
     if (result.code !== 0) warnNearLimits(container);
     return result;
   } catch (error) {
@@ -73,10 +70,8 @@ async function execContainerCommand(
     Env: options.env ?? ["DISPLAY=:1"], // KOALA: agent-desktop
   });
   options.signal?.throwIfAborted();
-  options.onExec?.(exec); // SECONDFIRE: freefall-engine
   const stream = await exec.start({ hijack: true, stdin: Boolean(options.signal) });
   if (options.stdin !== undefined) stream.write(options.stdin);
-  options.onStdin?.(stream); // SECONDFIRE: freefall-engine
   const { onOutput, signal } = options;
   const onAbort = () => stream.destroy();
   signal?.addEventListener("abort", onAbort, { once: true });
@@ -145,15 +140,7 @@ async function consumeCompletionMarker(container: Docker.Container, marker: stri
   return result.code === 0;
 }
 
-// SECONDFIRE: freefall-engine
-export const applyContainerActions = (
-  container: Docker.Container,
-  actions: Array<z.infer<typeof computerActionSchema>>,
-  display = ":1",
-  browserProfile?: string,
-) => replayEachAction(actions, (batch) => applyActions(container, batch, display, browserProfile));
-
-async function applyActions(
+export async function applyContainerActions(
   container: Docker.Container,
   actions: Array<z.infer<typeof computerActionSchema>>,
   display = ":1",

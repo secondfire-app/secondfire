@@ -195,21 +195,8 @@ async function _screen(operation, spec) {
   };
   const before = title();
   const revision = state.revision;
-  // A gesture reuses the pixels "ready" reviewed, so nothing yields between the
-  // supervisor's go and the event. Every pixel is compared again before each event.
-  const prepared = state.ready;
-  state.ready = null;
-  const reference =
-    operation === "execute" && gesture
-      ? prepared?.revision === revision && prepared.title === before
-        ? prepared.pixels
-        : null
-      : await review();
+  const reference = await review();
   if (!reference || state.revision !== revision || title() !== before) return changed();
-  if (operation === "ready") {
-    state.ready = { pixels: reference, revision, title: before };
-    return true;
-  }
 
   // Hashing yields to the page. Re-read synchronously in the dispatch task.
   // Check a 17 x 17 patch first, then every native pixel including the desktop.

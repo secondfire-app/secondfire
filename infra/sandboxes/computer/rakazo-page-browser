@@ -2709,8 +2709,7 @@ def run(argv: list[str]) -> int:
         return 2
     command = argv[1]
     # SECONDFIRE: freefall-engine
-    # A new name, so an image whose helper clicks without the supervisor's go refuses it.
-    if command == "freefall-gated" and stdin_args:
+    if command == "freefall" and stdin_args:
         sys.path.insert(0, "/opt/secondfire-freefall")
         import page_host
         return page_host.run(sys.modules[__name__], stdin_args)

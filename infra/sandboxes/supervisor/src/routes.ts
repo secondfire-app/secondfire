@@ -61,7 +61,7 @@ import {
   runContainerCommand,
   writeContainerFile,
 } from "./exec.js";
-import { pilotStopGate } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
+import { pilotBootGate, pilotRequestsEnded } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import { assertComputerHomeWritable } from "./home-ownership.js";
 import {
   assertBotHomePath,
@@ -160,7 +160,7 @@ app.get("/diagnostics/egress", (c) => c.text(computerEgressReport()));
 
 app.use("/computers", limitSupervisorRequestBody);
 app.use("/computers/*", limitSupervisorRequestBody);
-app.use("/computers/:id/*", pilotStopGate); // SECONDFIRE: freefall-engine
+app.use("/computers/:id/*", pilotBootGate); // SECONDFIRE: freefall-engine
 
 app.post("/computers", async (c) => {
   const headers = identityHeaders(c);
@@ -291,7 +291,7 @@ app.post("/computers", async (c) => {
             (await reconnectBotComputer(existing, body.botId, networkOwner, Boolean(endpoint))))
         ) {
           const started = !info.State.Running;
-          if (started) await existing.start();
+          if (started) await pilotRequestsEnded(existing.id).then(() => existing.start()); // SECONDFIRE: freefall-engine
           await installContainerHomeAliases(existing); // KOALA: agent-desktop
           return c.json({
             id: existing.id,
