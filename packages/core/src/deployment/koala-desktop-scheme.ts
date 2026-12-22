@@ -1,1 +1,1 @@
-export const KOALA_DESKTOP_SCHEME = "koala-team";
+export const DESKTOP_SCHEME = "koala-team";

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
-import { KOALA_DESKTOP_SCHEME } from "@rakazo/core/koala-desktop-scheme";
+import { DESKTOP_SCHEME } from "@rakazo/core/desktop-scheme";
 import {
   assertMacProfile,
   assertNoAuthorAddresses,
@@ -20,7 +20,7 @@ const { build } = JSON.parse(
 const mark = "../../packages/koala-brand/assets/mobile/icon.png";
 // Electron uses this for the bundle filename, profile and Safe Storage service.
 const productName = "Secondfire";
-const scheme = KOALA_DESKTOP_SCHEME;
+const scheme = DESKTOP_SCHEME;
 const stack = (
   process.env.SECONDFIRE_DESKTOP_STACK_DIR || process.env.KOALA_DESKTOP_STACK_DIR
 )?.trim();

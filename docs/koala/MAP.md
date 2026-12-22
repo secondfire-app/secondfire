@@ -1640,7 +1640,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `packages/auth/src/exact-sign-in.ts` — Issues one-time codes for the configured desktop return.
 - `packages/auth/src/oidc.test.ts` — Checks return parameters, verifier exchange and replay refusal.
 - `packages/contracts/src/clients/desktop.ts` — Makes the return URL available to the renderer.
-- `packages/core/package.json` — Exposes the desktop scheme to the auth server and Electron preset, and `./published-copy` to the site, auth emails and offline evaluation fixtures.
+- `packages/core/package.json` — Exposes the desktop scheme to the auth server, web callback and Electron preset, and `./published-copy` to the site, auth emails and offline evaluation fixtures.
 
 ## `translations` — Italian
 
