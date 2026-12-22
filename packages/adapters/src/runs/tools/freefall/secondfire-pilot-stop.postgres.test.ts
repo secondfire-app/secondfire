@@ -44,7 +44,13 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
   let starts = 0;
   /** The bot's Docker computer as the supervisor shows it: its current start, if it runs. */
   const machine = { boot: undefined as string | undefined, answers: true };
-  const asked: Array<{ command: string; boot?: string; pilotBoot?: string; check?: true }> = [];
+  const asked: Array<{
+    command: string;
+    boot?: string;
+    pilotBoot?: string;
+    check?: true;
+    keep?: string;
+  }> = [];
   const events = { notify: vi.fn(), publishSpaceChange: vi.fn() };
 
   const pageBrowser = async (
@@ -83,7 +89,8 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
   });
   /** Starts the computer when it is off; a Pilot run's request on another start gets 409. */
   const start = (runContext: AdapterContext) => async () => {
-    asked.push({ command: "provision", pilotBoot: runContext.pilotBoot });
+    const keep = runContext.pilotKeep;
+    asked.push({ command: "provision", pilotBoot: runContext.pilotBoot, ...(keep && { keep }) });
     if (runContext.pilotBoot && runContext.pilotBoot !== machine.boot)
       throw new Error(
         'sandbox provision failed: 409 {"ok":false,"error":"pilot_computer_stopped"}',
@@ -97,7 +104,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
   const provision =
     (runContext: AdapterContext, prisma: PrismaClient = system) =>
     () =>
-      admitPilotWork({ prisma, sandbox }, computerId, start(runContext));
+      admitPilotWork({ prisma, sandbox }, computerId, runContext, start(runContext));
   const chat = () =>
     runAsSystem("pilot stop chat", async () => {
       // A chat of its own each time: the bot has one main chat, and many helper chats.
@@ -735,5 +742,41 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     const kept = await system.$queryRaw<unknown[]>`
       SELECT 1 FROM secondfire_pilot_stops WHERE thread_id = ${plain}`;
     expect(kept).toEqual([]);
+  });
+
+  it("starts the container a Pilot Stop turned off as it is, and never in place of a replaced one", async () => {
+    const providerRef = (value: string | null) =>
+      runAsSystem("pilot stop container", () =>
+        system.computer.update({ where: { id: computerId }, data: { providerRef: value } }),
+      );
+    await providerRef("container-1");
+    try {
+      const first = await chat();
+      await begin(first);
+      const boot = machine.boot;
+      expect(await stop(first, "stop-keep")).toEqual({ state: "stopped", commandStarted: false });
+      // The next start, of any work, asks for that container and that start as they are.
+      asked.length = 0;
+      const wake = context("wake");
+      await provision(wake)();
+      expect(asked).toEqual([
+        { command: "provision", pilotBoot: undefined, keep: `container-1 ${boot}` },
+      ]);
+      expect(wake.pilotKeep).toBeUndefined();
+      // That container is gone: nothing starts in its place.
+      const gone = async () => {
+        throw new Error('sandbox provision failed: 409 {"ok":false,"error":"pilot_computer_gone"}');
+      };
+      await expect(admitPilotWork(deps(), computerId, context("wake"), gone)).rejects.toThrow(
+        "is no longer there",
+      );
+      // A replacement retired the container: the new one starts the usual way.
+      await providerRef(null);
+      asked.length = 0;
+      await provision(context("replace"))();
+      expect(asked).toEqual([{ command: "provision", pilotBoot: undefined }]);
+    } finally {
+      await providerRef(null);
+    }
   });
 });

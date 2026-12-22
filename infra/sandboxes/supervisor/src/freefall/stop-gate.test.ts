@@ -342,4 +342,23 @@ describe("Pilot Stop on the bot's computer", () => {
     await pilotSetup({}, container, setup);
     expect(machine.ran).toHaveBeenCalledWith(["aliases"], "start-2");
   });
+
+  it("never ends a later start's requests when a setup of an earlier start comes late", async () => {
+    const { command } = computerRoutes();
+    startAgain();
+    const response = await command("start-2");
+    expect(response.status).toBe(200);
+    // A reopening of the first start arrives only now: refused, and it leaves the later
+    // start's output open.
+    const setup = async () => {
+      const exec = await pilotContainer(docker as never).exec({ Cmd: ["aliases"] });
+      await exec.start({});
+    };
+    const container = docker as unknown as Docker.Container;
+    await expect(pilotSetup({ boot: "start-1" }, container, setup)).rejects.toThrow(
+      "pilot_computer_stopped",
+    );
+    const chunk = await response.body?.getReader().read();
+    expect(new TextDecoder().decode(chunk?.value)).toBe("started\n");
+  });
 });

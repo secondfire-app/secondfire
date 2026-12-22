@@ -20,6 +20,8 @@ import {
 } from "./pilot-work.js";
 
 const BOOT_HEADER = "x-rakazo-pilot-boot";
+/** "<container id> <start>" a Pilot Stop turned off, which starts again as it is. */
+const KEEP_HEADER = "x-rakazo-pilot-keep";
 /**
  * Ends the computer's start from inside it: its first process shuts down as Docker's stop
  * would ask, and whatever ignores that is killed after a short grace. It runs behind the
@@ -62,6 +64,30 @@ export async function pilotStartCheck(c: Context, container: Docker.Container | 
 }
 
 export const pilotStopped = (c: Context) => c.json(pilotRefusal, 409);
+
+/**
+ * The first start of a computer after a Pilot Stop turned it off: the same container starts
+ * again as it is, with its files and the settings it already has, and is never replaced for a
+ * changed setting; a later start applies those. Once it started since, the usual start
+ * decides. A container that is no longer there is not replaced either.
+ */
+export async function pilotKeep(
+  c: Context,
+  container: Docker.Container | undefined,
+  setup: (container: Docker.Container) => Promise<void>,
+) {
+  const keep = c.req.header(KEEP_HEADER);
+  if (!keep) return undefined;
+  const [id, boot] = keep.split(" ");
+  const gone = () => c.json({ ok: false, error: "pilot_computer_gone" }, 409);
+  if (!container || container.id !== id) return gone();
+  const info = await inspect(container, AbortSignal.timeout(CHECK_ANSWER_MS));
+  if (!info) return gone();
+  if (info.State.Running || info.State.StartedAt !== boot) return undefined;
+  await container.start();
+  await setup(container);
+  return c.json({ id: container.id, image: info.Config.Image, resumed: true, started: true });
+}
 
 /** The current start of the bot's running computer. */
 export async function pilotBoot(id: string, bot: string, space: string) {

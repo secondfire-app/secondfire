@@ -28,8 +28,8 @@ export const START_GUARD = `${START_IDENTITY}; [ "$b:$f" = "$0" ] || { echo "${S
 /** Each computer's latest start, by Docker's start time, and what tells it apart inside. */
 const identities = new Map<string, { boot: string; identity: Promise<string> }>();
 
-/** The start a computer's Pilot requests run on, and the signal that ends them. */
-const requests = new Map<string, { boot: string; ended: AbortController }>();
+/** For each computer start Pilot requests run on, the signal that ends them, keyed "id boot". */
+const requests = new Map<string, AbortController>();
 /** The Pilot request some work belongs to, through every callback it starts. */
 export const pilotRequest = new AsyncLocalStorage<{
   id: string;
@@ -50,24 +50,21 @@ export const runs = (info: Docker.ContainerInspectInfo | undefined, boot: string
   Boolean(info?.State.Running && info.State.StartedAt === boot);
 
 /**
- * The signal of a Pilot request on a computer's running start. A request on a later start
- * proves the earlier one ended, so that start's requests end.
+ * The signal of a Pilot request on a computer's start. Each start has its own: a request on
+ * one start, however late, never ends the requests of another.
  */
 export function pilotRequestSignal(id: string, boot: string): AbortSignal {
-  const current = requests.get(id);
-  if (current?.boot === boot) return current.ended.signal;
-  current?.ended.abort();
-  const next = { boot, ended: new AbortController() };
-  requests.set(id, next);
-  return next.ended.signal;
+  const key = `${id} ${boot}`;
+  const ended = requests.get(key) ?? new AbortController();
+  requests.set(key, ended);
+  return ended.signal;
 }
 
-/** Once Docker proved a start ended: its requests end, and their streams close. */
+/** Once a start ended, or is being turned off: its requests end, and their streams close. */
 export function endPilotRequests(id: string, boot: string) {
-  const current = requests.get(id);
-  if (current?.boot !== boot) return;
-  requests.delete(id);
-  current.ended.abort();
+  const key = `${id} ${boot}`;
+  requests.get(key)?.abort();
+  requests.delete(key);
 }
 
 /** Calls `end` once the current Pilot request's start ended. Returns the unsubscribe. */

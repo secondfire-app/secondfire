@@ -1,4 +1,4 @@
-import type { ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
+import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
 import { FreefallStopReplySchema } from "@rakazo/contracts";
 import { ClientError, isSecondfirePilot } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
@@ -31,6 +31,16 @@ class PilotStopUnconfirmedError extends ClientError {
       "CONFLICT",
       "The computer has not confirmed an earlier Stop, so nothing new was started on it. Try again in a moment; if it keeps happening, check the computer.",
       "secondfire_pilot_stop_unconfirmed",
+    );
+  }
+}
+
+class PilotComputerGoneError extends ClientError {
+  constructor() {
+    super(
+      "CONFLICT",
+      "The computer Stop turned off is no longer there, so nothing was started in its place. Restart the computer to start a new one.",
+      "secondfire_pilot_computer_gone",
     );
   }
 }
@@ -88,6 +98,24 @@ async function turnOffBurnedStarts(deps: StopDeps, computerId: string) {
   if (starts.length && !(await turnOffStarts(deps, starts))) throw new PilotStopUnconfirmedError();
 }
 
+/** The supervisor's answer when the container a Pilot Stop turned off is no longer there. */
+const PILOT_COMPUTER_GONE = "pilot_computer_gone";
+
+/**
+ * The last start a Pilot Stop turned off on the computer's own container, as
+ * "<container id> <start>". Until that container starts again, it starts as it is, with its
+ * files and the settings it already has, and is never replaced for a changed setting.
+ */
+async function keptStart(prisma: Pick<PrismaClient, "$queryRaw">, computerId: string) {
+  const [kept] = await prisma.$queryRaw<Array<{ keep: string }>>`
+    SELECT (b.computer->>'id') || ' ' || b.boot AS keep
+    FROM secondfire_pilot_burned_starts b
+    JOIN computers c ON c.id = b.computer_id AND c."providerRef" = b.computer->>'id'
+    WHERE b.computer_id = ${computerId}
+    ORDER BY b.created_at DESC LIMIT 1`;
+  return kept?.keep;
+}
+
 /** How many starts of the computer Stop ever burned; a burned start is never forgotten. */
 const burnedCount = async (db: Pick<PrismaClient, "$queryRaw">, computerId: string) =>
   (
@@ -107,13 +135,21 @@ const burnedCount = async (db: Pick<PrismaClient, "$queryRaw">, computerId: stri
 export async function admitPilotWork(
   deps: StopDeps,
   computerId: string,
+  context: AdapterContext,
   provision: () => Promise<ComputerRef>,
 ): Promise<ComputerRef> {
   if (!isSecondfirePilot()) return provision();
   for (let start = 1; start <= STARTS; start += 1) {
     const burned = await burnedCount(deps.prisma, computerId);
     await turnOffBurnedStarts(deps, computerId);
-    const computer = await provision();
+    context.pilotKeep = await keptStart(deps.prisma, computerId);
+    const computer = await provision()
+      .catch((error: unknown) => {
+        throw String(error).includes(PILOT_COMPUTER_GONE) ? new PilotComputerGoneError() : error;
+      })
+      .finally(() => {
+        delete context.pilotKeep;
+      });
     const now = await deps.prisma.$transaction(async (tx) => {
       await advisoryLock(tx, BOOT_LOCK, computerId);
       return burnedCount(tx, computerId);

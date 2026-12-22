@@ -476,6 +476,25 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         expect(new TextDecoder().decode(await later.sandbox.readFile(ref, "kept.txt", base))).toBe(
           "kept",
         );
+
+        // The first start after a confirmed Stop is the same container as it is, even with the
+        // owner's time zone changed meanwhile: a file outside the home is still there.
+        await run("echo temporary > /tmp/pilot-temporary.txt");
+        expect(await stop(later.sandbox, eighth)).toEqual({ ok: true, stopped: true });
+        const asItIs = { ...base, pilotKeep: `${ref.id} ${eighth}` };
+        const settings = { botId, homePath, timezone: "Pacific/Auckland" };
+        expect((await later.sandbox.provision(settings, asItIs)).id).toBe(ref.id);
+        expect((await command("test -f /tmp/pilot-temporary.txt", base, later.sandbox)).code).toBe(
+          0,
+        );
+        // A container that is no longer there is never replaced by a new one in its place.
+        const gone = { ...base, pilotKeep: `${"0".repeat(64)} ${eighth}` };
+        await expect(later.sandbox.provision(settings, gone)).rejects.toThrow(
+          "pilot_computer_gone",
+        );
+        expect((await command("test -f /tmp/pilot-temporary.txt", base, later.sandbox)).code).toBe(
+          0,
+        );
       } finally {
         for (const held of holds) held.restore();
         try {

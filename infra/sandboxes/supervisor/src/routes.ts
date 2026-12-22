@@ -62,7 +62,7 @@ import {
   writeContainerFile,
 } from "./exec.js";
 import { closeOnPilotEnd, dockerRead, pilotSetup } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
-import { pilotBootGate, pilotStartCheck, pilotStopped } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
+import { pilotBootGate, pilotKeep, pilotStartCheck, pilotStopped } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import { assertComputerHomeWritable } from "./home-ownership.js";
 import {
   assertBotHomePath,
@@ -209,6 +209,8 @@ app.post("/computers", async (c) => {
       const existing = await dockerRead(findBotContainer(body.botId, body.spaceId)); // SECONDFIRE: freefall-engine
       const pilot = await pilotStartCheck(c, existing); // SECONDFIRE: freefall-engine
       if (pilot.refused) return pilot.refused; // SECONDFIRE: freefall-engine
+      const kept = await pilotKeep(c, existing, installContainerHomeAliases); // SECONDFIRE: freefall-engine
+      if (kept) return kept; // SECONDFIRE: freefall-engine
       if (existing) {
         const info = pilot.info ?? (await dockerRead(existing.inspect())); // SECONDFIRE: freefall-engine
         const desired = await docker.getImage(COMPUTER_IMAGE).inspect();

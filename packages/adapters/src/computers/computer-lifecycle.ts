@@ -139,8 +139,8 @@ async function computerOwnerLocale(
 }
 
 // SECONDFIRE: freefall-engine
-export const provisionComputer: typeof provisionStoredComputer = (deps, computerId, ...rest) =>
-  admitPilotWork(deps, computerId, () => provisionStoredComputer(deps, computerId, ...rest));
+export const provisionComputer: typeof provisionStoredComputer = (deps, id, context, ...rest) =>
+  admitPilotWork(deps, id, context, () => provisionStoredComputer(deps, id, context, ...rest));
 async function provisionStoredComputer(
   deps: ComputerLifecycleDeps,
   computerId: string,

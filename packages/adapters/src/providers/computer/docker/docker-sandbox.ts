@@ -185,6 +185,7 @@ export class DockerSandboxProvider implements SandboxProvider {
       ...(context.screenLeaseId ? { "x-rakazo-screen-lease-id": context.screenLeaseId } : {}),
       ...(context.cancelRunWork ? { "x-rakazo-cancel-run-work": "1" } : {}),
       ...(context.pilotBoot ? { "x-rakazo-pilot-boot": context.pilotBoot } : {}), // SECONDFIRE: freefall-engine
+      ...(context.pilotKeep ? { "x-rakazo-pilot-keep": context.pilotKeep } : {}), // SECONDFIRE: freefall-engine
     };
   }
 
