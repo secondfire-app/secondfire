@@ -1,5 +1,5 @@
 import type { MentionTargetInput } from "@rakazo/contracts";
-import type { ComposerMention, ComposerMentionRange } from "./composer-mentions.js";
+import type { ComposerMentionRange } from "./composer-mentions.js";
 import type { mentionSpans, mentionStandsAlone } from "./group-mentions.js";
 
 /** Longer than any name the picker shows: a longer stretch is not a picked name. */
@@ -59,40 +59,69 @@ export function withoutSelectedPeople(
   return rest.join("");
 }
 
-/** A private-use character: no name, space or `@`, so removing other chips leaves it in place. */
-const FILLER = "\uE000";
+type Placed = string | { kind: string; ranges?: readonly ComposerMentionRange[] };
+type PlacedPerson = Extract<Placed, { kind: string }>;
 
 /**
- * The composer's mentions with the picked people's ranges moved from `text` to the text that is
- * sent, `sent`, which `clean` makes by taking the action chips out of `text`.
+ * Applies `change` to the words of a message and moves the picked people's ranges with them, so
+ * the two never part. `change` may add, remove or trim text around the picked names, never by
+ * what those names say: it also runs on a copy where filler of the same length marks each one.
+ * A name it takes out loses its range.
  */
-export function selectedPeopleInSentText(
-  mentions: readonly ComposerMention[],
-  text: string,
-  sent: string,
-  clean: (text: string) => string,
-): ComposerMention[] {
-  const places = mentions
-    .filter((mention) => mention.kind === "person")
+export function changeText<Mention extends Placed>(
+  before: string,
+  mentions: readonly Mention[],
+  change: (text: string) => string,
+): { text: string; mentions: Mention[] } {
+  const text = change(before);
+  const picked = mentions.filter(
+    (mention): mention is Mention & PlacedPerson =>
+      typeof mention !== "string" && mention.kind === "person",
+  );
+  const places = picked
     .flatMap((mention) => (mention.ranges ?? []).map((range) => ({ mention, ...range })))
     .sort((a, b) => a.start - b.start);
-  if (!places.length) return [...mentions];
-  let copy = text;
+  if (!places.length) return { text, mentions: [...mentions] };
+  // A private-use character the message does not have: no name, space or `@`.
+  let code = 0xe000;
+  while (text.includes(String.fromCharCode(code))) code++;
+  const filler = (length: number) => String.fromCharCode(code).repeat(length);
+  let marked = before;
   for (const { start, end } of places)
-    copy = copy.slice(0, start) + FILLER.repeat(end - start) + copy.slice(end);
-  copy = clean(copy);
-  const moved = new Map<ComposerMention, ComposerMentionRange[]>();
+    marked = marked.slice(0, start) + filler(end - start) + marked.slice(end);
+  marked = change(marked);
+  const moved = new Map<Placed, ComposerMentionRange[]>();
   let from = 0;
   for (const { mention, start, end } of places) {
-    const at = copy.indexOf(FILLER.repeat(end - start), from);
+    const at = marked.indexOf(filler(end - start), from);
     if (at < 0) continue;
     from = at + end - start;
-    if (sent.slice(at, from) === text.slice(start, end))
+    if (text.slice(at, from) === before.slice(start, end))
       moved.set(mention, [...(moved.get(mention) ?? []), { start: at, end: from }]);
   }
-  return mentions.map((mention) =>
-    mention.kind === "person" ? { ...mention, ranges: moved.get(mention) } : mention,
-  );
+  return {
+    text,
+    mentions: mentions.map((mention) =>
+      picked.some((person) => person === mention)
+        ? ({ ...(mention as PlacedPerson), ranges: moved.get(mention) } as Mention)
+        : mention,
+    ),
+  };
+}
+
+/**
+ * What web and phone send, at once or to the queue: the plan's words as `write` puts them, which
+ * names the open page, with the mentions that belong to exactly that text. Nothing may change the
+ * text after this.
+ */
+export function finalSend<Written extends { text: string }>(
+  plan: { trimmed: string; mentionPayload: readonly MentionTargetInput[] },
+  write: (text: string) => Written,
+): Written & { mentions: MentionTargetInput[] } {
+  return {
+    ...write(plan.trimmed),
+    ...changeText(plan.trimmed, plan.mentionPayload, (text) => write(text).text.trim()),
+  };
 }
 
 function withRanges(

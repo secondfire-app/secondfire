@@ -8,7 +8,7 @@ import { displayName } from "../bots/display-name.js";
 import type { CronLabels } from "../routines/schedule.js";
 import { ENGLISH_CRON_LABELS, formatCron } from "../routines/schedule.js";
 import { CJK_CHAR, everyoneWords, mentionSpans } from "./group-mentions.js";
-import { selectedPeopleInSentText } from "./secondfire-selected-people.js"; // SECONDFIRE: group-mentions
+import { changeText } from "./secondfire-selected-people.js"; // SECONDFIRE: group-mentions
 
 export const COMPOSER_MENTION_KINDS = [
   "bot",
@@ -570,11 +570,13 @@ export function resolveComposerSendPlan(input: {
   const parts = partitionComposerMentions(input.mentions);
   const mentionedGroup = parts.groups[0];
   // SECONDFIRE: group-mentions
-  const clean = (text: string) =>
-    stripMentionKinds(text, input.mentions, ["group", "routine", "connector"]);
-  let trimmed = clean(input.text);
-  const mentions = selectedPeopleInSentText(input.mentions, input.text, trimmed, clean);
-  trimmed = appendConnectorIntent(trimmed, needsAuthConnectorNames(input.mentions));
+  const { text, mentions } = changeText(input.text, input.mentions, (words) =>
+    appendConnectorIntent(
+      stripMentionKinds(words, input.mentions, ["group", "routine", "connector"]),
+      needsAuthConnectorNames(input.mentions),
+    ),
+  );
+  let trimmed = text;
   if (!trimmed && parts.connectors.length) {
     trimmed = parts.connectors.map((mention) => `@${mention.name}`).join(" ");
   }

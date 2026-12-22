@@ -1,11 +1,12 @@
 import type { MentionTargetInput } from "@rakazo/contracts";
 import { threadSendInput } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
+import { pageReply } from "../messages/page-links.js";
 import { composerMentionsForPrompt } from "./composer-mention-bindings.js";
 import type { ComposerMention } from "./composer-mentions.js";
 import { resolveComposerSendPlan } from "./composer-mentions.js";
 import { resolveGroupTargets } from "./group-mentions.js";
-import { selectedPeopleAfterEdit } from "./secondfire-selected-people.js";
+import { finalSend, selectedPeopleAfterEdit } from "./secondfire-selected-people.js";
 
 const members = [
   { id: "bot", name: "Giulia Prova" },
@@ -168,6 +169,53 @@ describe("the places a composer sends", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("the text and the places of a send about an open page", () => {
+  /** The bots a composer's message starts, with `picked` chosen from the list and then renamed. */
+  const started = (text: string, picked: string, now: string, title: string) => {
+    const mention: ComposerMention = { kind: "person", id: "giulia", name: picked };
+    const bindings = at(text, `@${picked}`).map((range) => ({ ...range, mention }));
+    const plan = resolveComposerSendPlan({
+      text,
+      mentions: composerMentionsForPrompt(text, [], bindings),
+      hasAttachments: false,
+    });
+    const sent = finalSend(plan, (words) => pageReply(words, [], { id: "p1", title }));
+    expect(sent.text).toBe(`> [${title}](page:p1)\n\n${text}`);
+    return resolveGroupTargets({
+      text: sent.text,
+      members,
+      people: [{ id: "giulia", name: now }],
+      explicitPeople: ["giulia"],
+      mentions: sent.mentions,
+    }).botIds;
+  };
+
+  it.each(["Everyone", "Giulia @Beta", "Giulia @everyone"])(
+    "start no bot for %s after a rename",
+    (picked) => {
+      expect(started(`@${picked} controlla`, picked, "Anna", "Sales")).toEqual([]);
+    },
+  );
+
+  it("start a bot named apart, whatever the page is called", () => {
+    const text = "@Beta controlla ora @Luca";
+    for (const title of ["Sales", "Per Luca", "\uE000".repeat(5)])
+      expect(started(text, "Luca", "Luca", title)).toEqual(["beta"]);
+  });
+
+  it("stay together when text is added on both sides and trimmed", () => {
+    const person = { kind: "person" as const, id: "luca" };
+    const plan = {
+      trimmed: "@Luca ok",
+      mentionPayload: ["bot", { ...person, ranges: [{ start: 0, end: 5 }] }],
+    };
+    expect(finalSend(plan, (words) => ({ text: `  Ciao ${words}, @Luca  ` }))).toEqual({
+      text: "Ciao @Luca ok, @Luca",
+      mentions: ["bot", { ...person, ranges: [{ start: 5, end: 10 }] }],
+    });
   });
 });
 

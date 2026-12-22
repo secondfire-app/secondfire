@@ -91,6 +91,7 @@ export * from "./composer/composer-slash.js";
 export * from "./composer/group-mentions.js";
 // SECONDFIRE: group-mentions
 export {
+  finalSend,
   selectedPeopleAfterEdit,
   selectedPeopleMovedBy,
 } from "./composer/secondfire-selected-people.js";

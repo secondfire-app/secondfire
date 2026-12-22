@@ -9,7 +9,7 @@ import {
   QUESTION_WAITING_ERROR_CODE,
   THREAD_MESSAGE_TEXT_MAX_LENGTH,
 } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, finalSend, pageReply } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -853,69 +853,91 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     { picked: "Giulia @everyone", now: "Giulia @everyone", placed: true },
     { picked: "Everyone", now: "Anna", placed: true },
     { picked: "Giulia @Beta", now: "Giulia", placed: true },
+    // With an open page the chat has no card of, the send starts with a link to it.
+    { picked: "Everyone", now: "Anna", placed: true, page: { id: "p1", title: "Sales" } },
+    { picked: "Giulia @Beta", now: "Giulia", placed: true, page: { id: "p1", title: "Sales" } },
     // An app that does not say where the picked name stands.
     { picked: "Giulia @Beta", now: "Giulia @Beta", placed: false },
     { picked: "Giulia @everyone", now: "Giulia @everyone", placed: false },
-  ])("never starts a bot for the picked name $picked, now $now, placed $placed", async (name) => {
-    const group = await groupChat();
-    const { threadId } = group.target;
-    await system.bot.update({ where: { id: chat.botId }, data: { name: "Alfa" } });
-    const colleague = await addColleague(name.picked);
-    const rename = (to: string) =>
-      system.user.update({ where: { id: colleague.id }, data: { name: to } });
-    const send = (text: string) => {
-      const start = text.indexOf(`@${name.picked}`);
-      const ranges = [{ start, end: start + name.picked.length + 1 }];
-      return group.submit(text, [
-        { kind: "person", id: colleague.id, ...(name.placed ? { ranges } : {}) },
-      ]);
-    };
-    /** The bots started since the last call, whose turns then end. */
-    const started = async () => {
-      const runs = await system.run.findMany({
-        where: { threadId, status: "queued" },
-        select: { botId: true },
-      });
+  ])(
+    "never starts a bot for the picked name $picked, now $now, placed $placed, page $page.title",
+    async (name) => {
+      const group = await groupChat();
+      const { threadId } = group.target;
+      await system.bot.update({ where: { id: chat.botId }, data: { name: "Alfa" } });
+      const colleague = await addColleague(name.picked);
+      const rename = (to: string) =>
+        system.user.update({ where: { id: colleague.id }, data: { name: to } });
+      const send = (text: string) => {
+        const start = text.indexOf(`@${name.picked}`);
+        const ranges = [{ start, end: start + name.picked.length + 1 }];
+        const person = { kind: "person" as const, id: colleague.id };
+        const sent = finalSend(
+          { trimmed: text, mentionPayload: [name.placed ? { ...person, ranges } : person] },
+          (words) => pageReply(words, [], name.page ?? null),
+        );
+        return group.submit(sent.text, sent.mentions);
+      };
+      /** The bots started since the last call, whose turns then end. */
+      const started = async () => {
+        const runs = await system.run.findMany({
+          where: { threadId, status: "queued" },
+          select: { botId: true },
+        });
+        await endTurns("completed", threadId);
+        return runs.map((run) => (run.botId === chat.botId ? "Alfa" : "Beta")).sort();
+      };
+
+      const edit = async (change: (text: string) => string) => {
+        const { id, text } = (await group.view()).cards.at(-1)!;
+        const { lease } = await group.change({ action: "edit-start", id });
+        await group.change({ action: "edit-save", id, lease: lease!, text: change(text) });
+      };
+
+      // At once, while a bot works: nobody else is named.
+      await turn("running", threadId);
+      await rename(name.now);
+      expect((await send(`@${name.picked} please check`)).queued).toBe(false);
+      expect(await started()).toEqual([]);
+
+      // From the queue, renamed and edited while it waits: only the bot outside the name starts.
+      await turn("running", threadId);
+      await rename(name.picked);
+      const waiting = await send(`@Alfa ask @${name.picked} please`);
+      expect(waiting.queued).toBe(true);
+      await edit((text) => text.replace("@Alfa ask", "Hi @Alfa, ask").replace("please", "today"));
+      await rename(name.now);
       await endTurns("completed", threadId);
-      return runs.map((run) => (run.botId === chat.botId ? "Alfa" : "Beta")).sort();
-    };
+      await group.drain();
+      expect(await started()).toEqual(["Alfa"]);
 
-    // At once, while a bot works: nobody else is named.
-    await turn("running", threadId);
-    await rename(name.now);
-    expect((await send(`@${name.picked} please check`)).queued).toBe(false);
-    expect(await started()).toEqual([]);
+      // Several cards sent as one message.
+      await turn("running", threadId);
+      await rename(name.picked);
+      await group.submit("  @Alfa first ");
+      await send(`@${name.picked} then @Alfa`);
+      await edit((text) => `  ${text}`);
+      await rename(name.now);
+      await endTurns("completed", threadId);
+      const ids = (await group.view()).cards.map((card) => card.id);
+      await group.change({ action: "send-all", ids });
+      expect(await started()).toEqual(["Alfa"]);
 
-    // From the queue, renamed and edited while it waits: only the bot outside the name starts.
-    await turn("running", threadId);
-    await rename(name.picked);
-    const waiting = await send(`@Alfa ask @${name.picked} please`);
-    if (!waiting.queued) throw new Error("expected a queued card");
-    const { id } = waiting.queue.cards[0]!;
-    const { lease } = await group.change({ action: "edit-start", id });
-    const text = `Hi @Alfa, ask @${name.picked} today`;
-    await group.change({ action: "edit-save", id, lease: lease!, text });
-    await rename(name.now);
-    await endTurns("completed", threadId);
-    await group.drain();
-    expect(await started()).toEqual(["Alfa"]);
-
-    // Several cards sent as one message.
-    await turn("running", threadId);
-    await rename(name.picked);
-    await group.submit("  @Alfa first ");
-    await send(` @${name.picked} then @Alfa`);
-    await rename(name.now);
-    await endTurns("completed", threadId);
-    const ids = (await group.view()).cards.map((card) => card.id);
-    await group.change({ action: "send-all", ids });
-    expect(await started()).toEqual(["Alfa"]);
-
-    // A mention of the other bot outside the name still counts.
-    expect((await send(`@${name.picked.replace(" @Beta", "")} and @Beta`)).queued).toBe(false);
-    expect(await started()).toEqual(["Beta"]);
-    await system.user.delete({ where: { id: colleague.id } });
-  });
+      // A mention of the other bot outside the name still counts.
+      expect((await send(`@${name.picked.replace(" @Beta", "")} and @Beta`)).queued).toBe(false);
+      expect(await started()).toEqual(["Beta"]);
+      // So does one that stands where the picked name stood before the page's link.
+      const apart = `@Beta controlla ora @${name.picked}`;
+      expect((await send(apart)).queued).toBe(false);
+      expect(await started()).toEqual(["Beta"]);
+      await turn("running", threadId);
+      expect((await send(apart)).queued).toBe(true);
+      await endTurns("completed", threadId);
+      await group.drain();
+      expect(await started()).toEqual(["Beta"]);
+      await system.user.delete({ where: { id: colleague.id } });
+    },
+  );
 
   it("writes nothing into a chat Johnny follows when it was cleared after the card was claimed", async () => {
     const group = await groupFollowedByJohnny();
