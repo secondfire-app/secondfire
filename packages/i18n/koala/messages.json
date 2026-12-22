@@ -1893,6 +1893,10 @@
       "message": "Open the chat to see the update.",
       "translation": "Apri la chat per vedere l’aggiornamento."
     },
+    "qWe11E": {
+      "message": "Live voice is unavailable. The call will continue in turns.",
+      "translation": "La voce continua non è disponibile. La chiamata continua a turni."
+    },
     "MGQJAy": {
       "message": "At work",
       "translation": "Al lavoro"
