@@ -39,7 +39,11 @@ import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
 import { reopenWaitingWork } from "./koala-reopen-waiting-work.js"; // KOALA: work-continuity
-import { findOpenRequestTo, requestBehindInitialFyi } from "./peer-request-history.js";
+import {
+  findOpenRequestTo,
+  hasQueuedStatus,
+  requestBehindInitialFyi,
+} from "./peer-request-history.js";
 
 /**
  * The hop the current run sits at, read back from the message that woke this
@@ -299,6 +303,7 @@ export async function messageBot(
     | {
         ok: true;
         runId: string | undefined;
+        queuedStatus: boolean;
         targetEventSeq: number;
         senderEventSeq: number;
         scratchpad?: boolean; // KOALA: work-continuity
@@ -452,6 +457,16 @@ export async function messageBot(
             includeQueuedMessages: false,
             messageLimit: DELIVERY_ACTIVITY_LOOKBACK,
           }));
+        // A distinct delivery key still gets its own receipt, even if the requester
+        // already has a pending turn for exactly this progress report.
+        const queuedStatus =
+          intent === "status" &&
+          !hasFiles &&
+          !options?.forceUnread &&
+          returnFrom === undefined &&
+          repliesToRequest &&
+          replyToPeer !== undefined &&
+          (await hasQueuedStatus(tx, targetThreadId, sender.id, run.userId, replyToPeer, message));
         const markUnread =
           options?.forceUnread === true ||
           (openRequest === "unknown" && (stopUpdateLoop || returningFyi));
@@ -476,7 +491,7 @@ export async function messageBot(
         });
         let nextRunId: string | undefined;
         let scratchpad = false; // KOALA: work-continuity
-        if (!stopUpdateLoop) {
+        if (!stopUpdateLoop && !queuedStatus) {
           const inReplyTo =
             repliesToRequest || inferredRequestId ? "request" : replyToPeer ? "message" : undefined;
           // KOALA: work-continuity
@@ -554,6 +569,7 @@ export async function messageBot(
         return {
           ok: true as const,
           runId: nextRunId,
+          queuedStatus,
           targetEventSeq: inboundEvent.seq,
           senderEventSeq: outboundEvent.seq,
           scratchpad, // KOALA: work-continuity
@@ -580,6 +596,8 @@ export async function messageBot(
   await deps.events.notify(run.threadId, committed.senderEventSeq);
   if (committed.runId) {
     await wakeRun(deps.jobs, committed.runId);
+  } else if (committed.queuedStatus) {
+    getLogger().info("bot_message.status_already_queued", { runId: run.id, hop });
   } else {
     getLogger().info("bot_message.reply_loop_stopped", { runId: run.id, hop });
   }

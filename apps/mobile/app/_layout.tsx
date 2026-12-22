@@ -108,6 +108,7 @@ import { OpenPageContext } from "../lib/messages/message-mentions";
 import { loadHapticsPreference } from "../lib/native/haptics";
 import { native, useMobileTokens, useResolvedAppearance } from "../lib/native/native";
 import { useNavigatorMounted } from "../lib/navigation/navigator-mounted";
+import { forgetOpenChat, loadOpenChat, useOpenChatRestore } from "../lib/navigation/open-chat";
 import { clearAppBadge } from "../lib/notifications/app-badge";
 import {
   configureForegroundNotifications,
@@ -159,7 +160,7 @@ retryUnreachableQueries();
 registerSessionDiskCache(clearSavedReads);
 subscribeAiConsentGranted(() => void resetRpcQueries("aiConsent/status"));
 registerSessionDiskCache((sameAccount) => {
-  if (!sameAccount) return clearLastBot();
+  if (!sameAccount) return Promise.all([clearLastBot(), forgetOpenChat()]).then(() => undefined);
 });
 installClientUpdates(analyticsAppVersion());
 registerSessionDiskCache(() => void clearAppBadge());
@@ -389,6 +390,7 @@ function LayoutContent() {
   const chatAnimation = split ? "none" : undefined;
   const [ready, setReady] = useState(false);
   useNavigatorMounted(ready);
+  useOpenChatRestore(ready);
   useNotificationResponses(ready);
   useDeviceRuntime();
   useEffect(() => {
@@ -535,6 +537,7 @@ function LayoutContent() {
               setAppearanceReady(true),
             ),
             trackMobileStartup("inbox", loadInboxWidth()),
+            trackMobileStartup("openChat", loadOpenChat()),
           ]).catch(() => undefined),
           trackMobileStartup("language", bootstrapI18n()).catch(() => undefined),
         ]),
@@ -817,7 +820,10 @@ function LayoutContent() {
                         options={glassHeaderOptions(t`Calendar`)}
                       />
                       <Stack.Screen name="board" options={glassHeaderOptions(t`Tasks`)} />
-                      <Stack.Screen name="collections/index" options={glassHeaderOptions(t`CRM`)} />
+                      <Stack.Screen
+                        name="collections/index"
+                        options={glassHeaderOptions(t`Lists`)}
+                      />
                       <Stack.Screen name="computer" options={{ title: t`Computer` }} />
                       <Stack.Screen
                         name="image"

@@ -70,6 +70,7 @@ import { availabilityRoutes } from "./routes/availability.js";
 import { boardsRoutes } from "./routes/boards.js";
 import { botAvatarRoutes } from "./routes/bot-avatars.js";
 import { botsRoutes } from "./routes/bots.js";
+import { browserSyncRoutes } from "./routes/browser-sync.js";
 import { calendarRoutes } from "./routes/calendar.js";
 import { capabilitiesRoutes } from "./routes/capabilities.js";
 import { cloudAccountRoutes } from "./routes/cloud-accounts.js";
@@ -229,6 +230,7 @@ export interface RouterDeps {
     deploymentModelConfigured?: boolean;
     deploymentModelHostCredentials?: boolean;
     webOrigin: string;
+    apiUrl?: string;
     privacyPolicyUrl?: string;
     screenProxySecret: string;
     /** Keys the hash that names an invited address in the security log, so it can't be guessed. */
@@ -242,6 +244,7 @@ export interface RouterDeps {
     mcpAllowPrivateEndpoint?: boolean;
     desktopHostChoiceEnabled?: boolean;
     computerSettingsEnabled?: boolean;
+    browserSyncEnabled?: boolean;
     /** The apps this deployment registered with computer providers, so accounts sign in to them. */
     computerSignInClients?: ComputerSignInClient[];
     /** Derived key for sealing short-lived OAuth device-flow sessions across replicas. */
@@ -269,6 +272,7 @@ export function createRouter(deps: RouterDeps) {
     ...botsRoutes(ctx),
     ...botAvatarRoutes(ctx),
     ...threadsRoutes(ctx),
+    ...browserSyncRoutes(ctx),
     ...computerRoutes(ctx),
     ...computerProviderRoutes(ctx),
     ...cloudAccountRoutes(ctx),
@@ -319,6 +323,7 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     deploymentModelConfigured: env.deploymentModelConfigured,
     deploymentModelHostCredentials: env.deploymentModelHostCredentials,
     webOrigin: env.webOrigin,
+    apiUrl: env.apiUrl,
     privacyPolicyUrl: env.privacyPolicyUrl,
     screenProxySecret: env.screenProxySecret,
     invitationRecipientKey: createHmac("sha256", env.authSecret)
@@ -333,6 +338,7 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     mcpAllowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
     desktopHostChoiceEnabled: Boolean(env.desktopStackToken),
     computerSettingsEnabled: env.computerSettingsEnabled,
+    browserSyncEnabled: env.browserSyncEnabled,
     computerSignInClients: computerProviderRegistry.flatMap(
       (provider) => computerSignInClient(provider.id, env.sandboxOptions) ?? [],
     ),

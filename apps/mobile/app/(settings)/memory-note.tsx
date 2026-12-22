@@ -24,19 +24,29 @@ function errorCode(error: unknown): unknown {
 
 /** One memory note: a bot's when opened with its id, otherwise one shared by the space's bots. */
 export default function MemoryNoteScreen() {
-  const params = useLocalSearchParams<{
-    id: string;
-    botId?: string;
-    scope?: string;
-    readOnly?: string;
-  }>();
+  const params = useLocalSearchParams<NoteParams>();
+  return (
+    <MemoryNoteEditor key={JSON.stringify([params.botId, params.scope, params.id])} {...params} />
+  );
+}
+
+type NoteParams = {
+  id: string;
+  botId?: string;
+  scope?: string;
+  readOnly?: string;
+};
+
+function MemoryNoteEditor(params: NoteParams) {
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
   const { t } = useLingui();
   const [note, setNote] = useState<MemoryDocument | null>(null);
   const [draft, setDraft] = useState("");
   const [gone, setGone] = useState(false);
-  const [closing, setClosing] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  const [savedDraft, setSavedDraft] = useState<string | null>(null);
+  const closing = deleted || savedDraft === draft;
   const [discarding, setDiscarding] = useState(false);
   const { id, botId, scope, readOnly } = params;
   const queryScope = botId ? (scope === "member" ? "member" : "bot") : "user";
@@ -60,23 +70,15 @@ export default function MemoryNoteScreen() {
   const listed =
     listQuery.isFetchedAfterMount && listQuery.status === "success" ? listQuery.data : undefined;
 
-  // A different note in the same screen starts from its own content, never the previous one's.
-  const [shown, setShown] = useState<string | null>(null);
-  const key = `${botId ?? ""}:${queryScope}:${id}`;
-  if (shown !== null && shown !== key) {
-    setShown(null);
-    setNote(null);
-    setDraft("");
-    setGone(false);
-  }
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    if (!listed || shown === key) return;
+    if (!listed || loaded) return;
     const found = listed.find((doc) => doc.id === id);
-    setShown(key);
+    setLoaded(true);
     if (!found) return setGone(true);
     setNote(found);
     setDraft(found.content);
-  }, [listed, shown, key, id]);
+  }, [listed, loaded, id]);
 
   const saving = useSave({
     save: async (
@@ -96,7 +98,7 @@ export default function MemoryNoteScreen() {
         return { kind: "changed", latest: latest.find((doc) => doc.id === input.documentId) };
       }
     },
-    onSaved: (outcome) => {
+    onSaved: (outcome, input) => {
       if (outcome.kind === "saved") {
         setNote(outcome.note);
         if (outcome.note.masked || outcome.note.readable === false) {
@@ -109,7 +111,7 @@ export default function MemoryNoteScreen() {
           );
           return;
         }
-        setClosing(true);
+        setSavedDraft(input.content);
       } else if (!outcome.latest) setGone(true);
       else offerLatest(outcome.latest);
     },
@@ -121,7 +123,7 @@ export default function MemoryNoteScreen() {
         if (errorCode(reason) !== "NOT_FOUND") throw reason;
       });
     },
-    onSaved: () => setClosing(true),
+    onSaved: () => setDeleted(true),
     closesScreen: true,
   });
   const busy = saving.pending || removal.pending;
@@ -215,7 +217,10 @@ export default function MemoryNoteScreen() {
       {note ? (
         <TextInput
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={(value) => {
+            setSavedDraft(null);
+            setDraft(value);
+          }}
           accessibilityLabel={note.path}
           editable={writable}
           multiline

@@ -21,6 +21,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   computerDefaults: [["computerDefaults", "get"]], // KOALA: bot-computer-defaults
   chatQueue: [], // KOALA: chat-send-queue
   windowWatch: [["windowWatch", "computers"]], // KOALA: own-window-watch
+  browserSync: [["browserSync", "status"]],
   deploymentModel: [],
   botTemplates: [
     ["bots", "templates"],
@@ -110,6 +111,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["calendar", "range"],
   ],
   mail: [
+    ["bots", "emailAddress"],
     ["mail", "mailboxes"],
     ["mail", "threads"],
     ["mail", "thread"],
