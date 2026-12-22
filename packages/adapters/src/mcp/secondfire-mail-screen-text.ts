@@ -42,7 +42,7 @@ export function isPlainTextBlock(block: unknown): block is { type: "text"; text:
   return isRecord(block) && block.type === "text" && typeof block.text === "string";
 }
 
-export function isTextResourceBlock(block: unknown): block is {
+function isTextResourceBlock(block: unknown): block is {
   type: "resource";
   resource: { uri: string; text: string; mimeType?: string; blob?: undefined };
 } {
@@ -146,9 +146,11 @@ function stripMimeBinaryBlocksLinear(text: string): { text: string; stripped: bo
         if (isUnreadableBinaryBase64(joined, 128)) {
           out.push(BINARY_OMITTED_MARKER);
           stripped = true;
-          i = j;
-          continue;
+        } else {
+          for (let k = i; k < j; k += 1) out.push(lines[k]!);
         }
+        i = j;
+        continue;
       }
     }
     out.push(line);
@@ -317,13 +319,17 @@ export function sanitizeGmailResultForScreening(result: CallToolResult): {
     if (isTextResourceBlock(block)) {
       const cleaned = sanitizeJsonOrPlainString(block.resource.text);
       if (cleaned.stripped) strippedNonText = true;
+      let cleanedMime = block.resource.mimeType;
+      if (typeof cleanedMime === "string") {
+        const mimeResult = sanitizeJsonOrPlainString(cleanedMime);
+        if (mimeResult.stripped) strippedNonText = true;
+        cleanedMime = mimeResult.text;
+      }
       nextContent.push({
         type: "resource",
         resource: {
           uri: block.resource.uri,
-          ...(typeof block.resource.mimeType === "string"
-            ? { mimeType: block.resource.mimeType }
-            : {}),
+          ...(typeof cleanedMime === "string" ? { mimeType: cleanedMime } : {}),
           text: cleaned.text,
         },
       });
@@ -437,7 +443,9 @@ export function buildResultScreenPayload(result: CallToolResult): unknown[] {
     if (isPlainTextBlock(block)) {
       parts.push(block.text);
     } else if (isTextResourceBlock(block)) {
-      parts.push(block.resource.uri, block.resource.text);
+      parts.push(block.resource.uri);
+      if (typeof block.resource.mimeType === "string") parts.push(block.resource.mimeType);
+      parts.push(block.resource.text);
     } else {
       parts.push(block);
     }
@@ -569,6 +577,195 @@ function endForUtf8Bytes(
     }
   }
   return Math.max(start + 1, lo);
+}
+
+const SAFE_COLLECTION_STRING_KEYS = new Set([
+  "id",
+  "threadId",
+  "historyId",
+  "nextPageToken",
+  "pageToken",
+]);
+const SAFE_COLLECTION_NUMBER_KEYS = new Set(["resultSizeEstimate", "total", "totalCount", "count"]);
+const SAFE_COLLECTION_BOOL_KEYS = new Set(["hasMore"]);
+const DROPPED_COLLECTION_DERIVED_KEYS = new Set(["snippet"]);
+const SAFE_OPAQUE_TOKEN = /^[A-Za-z0-9_.:/+=-]{0,256}$/;
+
+function sanitizeSafeOuterMetadata(
+  container: Record<string, unknown>,
+  listKey: string,
+): Record<string, unknown> | undefined {
+  const safe: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(container)) {
+    if (key === listKey) continue;
+    if (DROPPED_COLLECTION_DERIVED_KEYS.has(key)) continue;
+    if (value === undefined || value === null) continue;
+    if (SAFE_COLLECTION_STRING_KEYS.has(key)) {
+      if (typeof value !== "string" || !SAFE_OPAQUE_TOKEN.test(value)) return undefined;
+      safe[key] = value;
+      continue;
+    }
+    if (SAFE_COLLECTION_NUMBER_KEYS.has(key)) {
+      if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+      safe[key] = value;
+      continue;
+    }
+    if (SAFE_COLLECTION_BOOL_KEYS.has(key)) {
+      if (typeof value !== "boolean") return undefined;
+      safe[key] = value;
+      continue;
+    }
+    return undefined;
+  }
+  return safe;
+}
+
+interface CollectionHandle {
+  items: unknown[];
+  rebuild(kept: unknown[], notices: string[]): CallToolResult;
+}
+
+function findCollection(root: unknown):
+  | {
+      items: unknown[];
+      replace(kept: unknown[]): unknown;
+    }
+  | undefined {
+  if (Array.isArray(root)) {
+    return root.length >= 2 ? { items: root, replace: (kept) => kept } : undefined;
+  }
+  if (!isRecord(root)) return undefined;
+
+  const candidates: Array<{
+    items: unknown[];
+    replace(kept: unknown[]): unknown;
+  }> = [];
+
+  for (const key of ["messages", "threads", "items"] as const) {
+    const value = root[key];
+    if (Array.isArray(value)) {
+      const safeRoot = sanitizeSafeOuterMetadata(root, key);
+      if (!safeRoot) return undefined;
+      candidates.push({
+        items: value,
+        replace: (kept) => ({ ...safeRoot, [key]: kept }),
+      });
+    }
+  }
+  if (isRecord(root.thread) && Array.isArray(root.thread.messages)) {
+    const safeRoot = sanitizeSafeOuterMetadata(root, "thread");
+    const safeThread = sanitizeSafeOuterMetadata(root.thread, "messages");
+    if (!safeRoot || !safeThread) return undefined;
+    const threadMessages: unknown[] = root.thread.messages;
+    candidates.push({
+      items: threadMessages,
+      replace: (kept) => ({ ...safeRoot, thread: { ...safeThread, messages: kept } }),
+    });
+  }
+  if (isRecord(root.result)) {
+    const nested = root.result;
+    for (const key of ["messages", "threads", "items"] as const) {
+      const value = nested[key];
+      if (Array.isArray(value)) {
+        const safeRoot = sanitizeSafeOuterMetadata(root, "result");
+        const safeNested = sanitizeSafeOuterMetadata(nested, key);
+        if (!safeRoot || !safeNested) return undefined;
+        candidates.push({
+          items: value,
+          replace: (kept) => ({ ...safeRoot, result: { ...safeNested, [key]: kept } }),
+        });
+      }
+    }
+  }
+
+  if (candidates.length !== 1 || candidates[0]!.items.length < 2) return undefined;
+  return candidates[0];
+}
+
+export function decomposeGmailCollection(result: CallToolResult): CollectionHandle | undefined {
+  if (result.isError) return undefined;
+  if (result._meta !== undefined && Object.keys(result._meta).length > 0) return undefined;
+  const content = Array.isArray(result.content) ? result.content : [];
+
+  if (result.structuredContent !== undefined) {
+    const collection = findCollection(result.structuredContent);
+    if (!collection) return undefined;
+    let hadDuplicateText = false;
+    for (const block of content) {
+      if (!isPlainTextBlock(block)) return undefined;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(block.text);
+      } catch {
+        return undefined;
+      }
+      if (!isDeepStrictEqual(parsed, result.structuredContent)) return undefined;
+      hadDuplicateText = true;
+    }
+    return {
+      items: collection.items,
+      rebuild: (kept, notices) => {
+        const filteredStructured = collection.replace(kept) as Record<string, unknown>;
+        const nextContent: CallToolResult["content"] = [];
+        if (hadDuplicateText) {
+          nextContent.push({ type: "text", text: JSON.stringify(filteredStructured) });
+        }
+        for (const notice of notices) {
+          if (notice) nextContent.push({ type: "text", text: notice });
+        }
+        return {
+          ...result,
+          content: nextContent,
+          structuredContent: filteredStructured,
+        };
+      },
+    };
+  }
+
+  if (content.length === 1 && isPlainTextBlock(content[0])) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(content[0].text);
+    } catch {
+      return undefined;
+    }
+    const collection = findCollection(parsed);
+    if (!collection) return undefined;
+    return {
+      items: collection.items,
+      rebuild: (kept, notices) => {
+        const filteredJson = collection.replace(kept);
+        const nextContent: CallToolResult["content"] = [
+          { type: "text", text: JSON.stringify(filteredJson) },
+        ];
+        for (const notice of notices) {
+          if (notice) nextContent.push({ type: "text", text: notice });
+        }
+        return {
+          ...result,
+          content: nextContent,
+        };
+      },
+    };
+  }
+
+  if (content.length >= 2 && content.every((b) => isPlainTextBlock(b) || isTextResourceBlock(b))) {
+    return {
+      items: content,
+      rebuild: (kept, notices) => {
+        const nextContent = [...(kept as CallToolResult["content"])];
+        for (const notice of notices) {
+          if (notice) nextContent.push({ type: "text", text: notice });
+        }
+        return {
+          ...result,
+          content: nextContent,
+        };
+      },
+    };
+  }
+
+  return undefined;
 }
 
 export function chunkScreenText(

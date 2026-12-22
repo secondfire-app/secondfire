@@ -44,6 +44,16 @@
       "context": "Gmail safety screening",
       "translation": "{count} Gmail messages were withheld because the safety filter flagged them as suspicious."
     },
+    "sfGm7O": {
+      "message": "1 Gmail message was withheld because it could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "1 Gmail message was withheld because it could not be checked by the safety filter."
+    },
+    "sfGm8M": {
+      "message": "{count} Gmail messages were withheld because they could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "{count} Gmail messages were withheld because they could not be checked by the safety filter."
+    },
     "sfGm7S": {
       "message": "Gmail answered after sending, but the response was blocked as suspicious. Do not send again; check Sent mail in Gmail to verify the outcome.",
       "context": "Gmail safety screening",
@@ -1042,6 +1052,16 @@
       "message": "{count} Gmail messages were withheld because the safety filter flagged them as suspicious.",
       "context": "Gmail safety screening",
       "translation": "{count} messaggi Gmail sono stati omessi perché il filtro di sicurezza li ha ritenuti sospetti."
+    },
+    "sfGm7O": {
+      "message": "1 Gmail message was withheld because it could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "1 messaggio Gmail è stato omesso perché non è stato possibile controllarlo con il filtro di sicurezza."
+    },
+    "sfGm8M": {
+      "message": "{count} Gmail messages were withheld because they could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "{count} messaggi Gmail sono stati omessi perché non è stato possibile controllarli con il filtro di sicurezza."
     },
     "sfGm7S": {
       "message": "Gmail answered after sending, but the response was blocked as suspicious. Do not send again; check Sent mail in Gmail to verify the outcome.",

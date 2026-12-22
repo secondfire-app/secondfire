@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
 import { SseError } from "@modelcontextprotocol/sdk/client/sse.js";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -19,9 +18,9 @@ import {
   DEFAULT_MAX_TOTAL_CALLS,
   DEFAULT_MAX_TOTAL_CHARS,
   DEFAULT_OVERLAP_CHARS,
+  decomposeGmailCollection,
   extractScreenDocument,
   isPlainTextBlock,
-  isTextResourceBlock,
   normalizeRawToolResult,
   sanitizeGmailResultForScreening,
   stripBinaryBase64Deep,
@@ -94,18 +93,6 @@ const KNOWN_WRITE_TOOLS = new Set([
   "import_message",
   "insert_message",
 ]);
-
-const SAFE_COLLECTION_STRING_KEYS = new Set([
-  "id",
-  "threadId",
-  "historyId",
-  "nextPageToken",
-  "pageToken",
-]);
-const SAFE_COLLECTION_NUMBER_KEYS = new Set(["resultSizeEstimate", "total", "totalCount", "count"]);
-const SAFE_COLLECTION_BOOL_KEYS = new Set(["hasMore"]);
-const DROPPED_COLLECTION_DERIVED_KEYS = new Set(["snippet"]);
-const SAFE_OPAQUE_TOKEN = /^[A-Za-z0-9_.:/+=-]{0,256}$/;
 
 const BARE_USER_DECLINED = /^(?:the\s+)?user\s+declined(?:\s+the\s+request)?\.?$/i;
 const BARE_MISSING_CREDENTIAL =
@@ -214,202 +201,37 @@ async function screenValue(
   return screenTextWithChunks(client, direction, extracted.text, budget, limits, signal);
 }
 
-function sanitizeSafeOuterMetadata(
-  container: Record<string, unknown>,
-  listKey: string,
-): Record<string, unknown> | undefined {
-  const safe: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(container)) {
-    if (key === listKey) continue;
-    if (DROPPED_COLLECTION_DERIVED_KEYS.has(key)) continue;
-    if (value === undefined || value === null) continue;
-    if (SAFE_COLLECTION_STRING_KEYS.has(key)) {
-      if (typeof value !== "string" || !SAFE_OPAQUE_TOKEN.test(value)) return undefined;
-      safe[key] = value;
-      continue;
-    }
-    if (SAFE_COLLECTION_NUMBER_KEYS.has(key)) {
-      if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
-      safe[key] = value;
-      continue;
-    }
-    if (SAFE_COLLECTION_BOOL_KEYS.has(key)) {
-      if (typeof value !== "boolean") return undefined;
-      safe[key] = value;
-      continue;
-    }
-    return undefined;
-  }
-  return safe;
-}
-
-interface CollectionHandle {
-  items: unknown[];
-  rebuild(kept: unknown[], notices: string[]): CallToolResult;
-}
-
-function findCollection(root: unknown):
-  | {
-      items: unknown[];
-      replace(kept: unknown[]): unknown;
-    }
-  | undefined {
-  if (Array.isArray(root)) {
-    return root.length >= 2 ? { items: root, replace: (kept) => kept } : undefined;
-  }
-  if (!isRecord(root)) return undefined;
-
-  const candidates: Array<{
-    items: unknown[];
-    replace(kept: unknown[]): unknown;
-  }> = [];
-
-  for (const key of ["messages", "threads", "items"] as const) {
-    const value = root[key];
-    if (Array.isArray(value)) {
-      const safeRoot = sanitizeSafeOuterMetadata(root, key);
-      if (!safeRoot) return undefined;
-      candidates.push({
-        items: value,
-        replace: (kept) => ({ ...safeRoot, [key]: kept }),
-      });
-    }
-  }
-  if (isRecord(root.thread) && Array.isArray(root.thread.messages)) {
-    const safeRoot = sanitizeSafeOuterMetadata(root, "thread");
-    const safeThread = sanitizeSafeOuterMetadata(root.thread, "messages");
-    if (!safeRoot || !safeThread) return undefined;
-    const threadMessages: unknown[] = root.thread.messages;
-    candidates.push({
-      items: threadMessages,
-      replace: (kept) => ({ ...safeRoot, thread: { ...safeThread, messages: kept } }),
-    });
-  }
-  if (isRecord(root.result)) {
-    const nested = root.result;
-    for (const key of ["messages", "threads", "items"] as const) {
-      const value = nested[key];
-      if (Array.isArray(value)) {
-        const safeRoot = sanitizeSafeOuterMetadata(root, "result");
-        const safeNested = sanitizeSafeOuterMetadata(nested, key);
-        if (!safeRoot || !safeNested) return undefined;
-        candidates.push({
-          items: value,
-          replace: (kept) => ({ ...safeRoot, result: { ...safeNested, [key]: kept } }),
-        });
-      }
-    }
-  }
-
-  if (candidates.length !== 1 || candidates[0]!.items.length < 2) return undefined;
-  return candidates[0];
-}
-
-function decomposeGmailCollection(result: CallToolResult): CollectionHandle | undefined {
-  if (result.isError) return undefined;
-  if (result._meta !== undefined && Object.keys(result._meta).length > 0) return undefined;
-  const content = Array.isArray(result.content) ? result.content : [];
-
-  if (result.structuredContent !== undefined) {
-    const collection = findCollection(result.structuredContent);
-    if (!collection) return undefined;
-    let hadDuplicateText = false;
-    for (const block of content) {
-      if (!isPlainTextBlock(block)) return undefined;
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(block.text);
-      } catch {
-        return undefined;
-      }
-      if (!isDeepStrictEqual(parsed, result.structuredContent)) return undefined;
-      hadDuplicateText = true;
-    }
-    return {
-      items: collection.items,
-      rebuild: (kept, notices) => {
-        const filteredStructured = collection.replace(kept) as Record<string, unknown>;
-        const nextContent: CallToolResult["content"] = [];
-        if (hadDuplicateText) {
-          nextContent.push({ type: "text", text: JSON.stringify(filteredStructured) });
-        }
-        for (const notice of notices) {
-          if (notice) nextContent.push({ type: "text", text: notice });
-        }
-        return {
-          ...result,
-          content: nextContent,
-          structuredContent: filteredStructured,
-        };
-      },
-    };
-  }
-
-  if (content.length === 1 && isPlainTextBlock(content[0])) {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(content[0].text);
-    } catch {
-      return undefined;
-    }
-    const collection = findCollection(parsed);
-    if (!collection) return undefined;
-    return {
-      items: collection.items,
-      rebuild: (kept, notices) => {
-        const filteredJson = collection.replace(kept);
-        const nextContent: CallToolResult["content"] = [
-          { type: "text", text: JSON.stringify(filteredJson) },
-        ];
-        for (const notice of notices) {
-          if (notice) nextContent.push({ type: "text", text: notice });
-        }
-        return {
-          ...result,
-          content: nextContent,
-        };
-      },
-    };
-  }
-
-  if (content.length >= 2 && content.every((b) => isPlainTextBlock(b) || isTextResourceBlock(b))) {
-    return {
-      items: content,
-      rebuild: (kept, notices) => {
-        const nextContent = [...(kept as CallToolResult["content"])];
-        for (const notice of notices) {
-          if (notice) nextContent.push({ type: "text", text: notice });
-        }
-        return {
-          ...result,
-          content: nextContent,
-        };
-      },
-    };
-  }
-
-  return undefined;
-}
+type RemovableProblemStatus = "blocked" | "too_large" | "unscreenable";
 
 type GroupFilterOutcome<T> =
-  | { status: "filtered"; kept: T[]; removedCount: number }
+  | { status: "filtered"; kept: T[]; suspiciousRemoved: number; unscreenableRemoved: number }
   | { status: "inseparable" }
   | { status: "unavailable"; reason: string };
 
 /**
- * Isolates suspicious items from a group already confirmed `blocked` by binary-splitting only
- * suspicious halves. If both halves pass while their parent was blocked (split prompt injection),
- * treats the group as inseparable and fails closed.
+ * Isolates bad items from a group already confirmed `blocked`, `too_large`, or `unscreenable`
+ * by binary-splitting only bad halves. If both halves pass while their parent failed (e.g. split
+ * prompt injection or combined size overflow), treats the group as inseparable and fails closed.
  */
-async function isolateCleanItemsFromBlockedGroup<T>(
+async function isolateCleanItemsFromProblemGroup<T>(
   client: ModelArmorClient,
   group: readonly T[],
+  problemStatus: RemovableProblemStatus,
   budget: { remaining: number },
   limits: Required<GmailScreenLimits>,
   signal?: AbortSignal,
 ): Promise<GroupFilterOutcome<T>> {
-  if (group.length === 0) return { status: "filtered", kept: [], removedCount: 0 };
-  if (group.length === 1) return { status: "filtered", kept: [], removedCount: 1 };
+  if (group.length === 0) {
+    return { status: "filtered", kept: [], suspiciousRemoved: 0, unscreenableRemoved: 0 };
+  }
+  if (group.length === 1) {
+    return {
+      status: "filtered",
+      kept: [],
+      suspiciousRemoved: problemStatus === "blocked" ? 1 : 0,
+      unscreenableRemoved: problemStatus === "blocked" ? 0 : 1,
+    };
+  }
 
   const mid = Math.floor(group.length / 2);
   const left = group.slice(0, mid);
@@ -417,13 +239,13 @@ async function isolateCleanItemsFromBlockedGroup<T>(
 
   const leftVerdict = await screenValue(client, "model_response", left, budget, limits, signal);
   if (leftVerdict.status === "unavailable") return leftVerdict;
-  if (leftVerdict.status === "too_large" || leftVerdict.status === "unscreenable") {
+  if (leftVerdict.status === "too_large" && leftVerdict.reason === "call_budget_exceeded") {
     return { status: "inseparable" };
   }
 
   const rightVerdict = await screenValue(client, "model_response", right, budget, limits, signal);
   if (rightVerdict.status === "unavailable") return rightVerdict;
-  if (rightVerdict.status === "too_large" || rightVerdict.status === "unscreenable") {
+  if (rightVerdict.status === "too_large" && rightVerdict.reason === "call_budget_exceeded") {
     return { status: "inseparable" };
   }
 
@@ -433,20 +255,35 @@ async function isolateCleanItemsFromBlockedGroup<T>(
 
   const leftOutcome: GroupFilterOutcome<T> =
     leftVerdict.status === "allowed"
-      ? { status: "filtered", kept: [...left], removedCount: 0 }
-      : await isolateCleanItemsFromBlockedGroup(client, left, budget, limits, signal);
+      ? { status: "filtered", kept: [...left], suspiciousRemoved: 0, unscreenableRemoved: 0 }
+      : await isolateCleanItemsFromProblemGroup(
+          client,
+          left,
+          leftVerdict.status,
+          budget,
+          limits,
+          signal,
+        );
   if (leftOutcome.status !== "filtered") return leftOutcome;
 
   const rightOutcome: GroupFilterOutcome<T> =
     rightVerdict.status === "allowed"
-      ? { status: "filtered", kept: [...right], removedCount: 0 }
-      : await isolateCleanItemsFromBlockedGroup(client, right, budget, limits, signal);
+      ? { status: "filtered", kept: [...right], suspiciousRemoved: 0, unscreenableRemoved: 0 }
+      : await isolateCleanItemsFromProblemGroup(
+          client,
+          right,
+          rightVerdict.status,
+          budget,
+          limits,
+          signal,
+        );
   if (rightOutcome.status !== "filtered") return rightOutcome;
 
   return {
     status: "filtered",
     kept: [...leftOutcome.kept, ...rightOutcome.kept],
-    removedCount: leftOutcome.removedCount + rightOutcome.removedCount,
+    suspiciousRemoved: leftOutcome.suspiciousRemoved + rightOutcome.suspiciousRemoved,
+    unscreenableRemoved: leftOutcome.unscreenableRemoved + rightOutcome.unscreenableRemoved,
   };
 }
 
@@ -836,13 +673,20 @@ export async function screenGmailIncoming(
     return appendTextNotice(sanitized, m.sfGmNt.translation);
   }
 
-  if (verdict.status === "blocked" && kind === "read") {
+  const canPartiallyRemove =
+    kind === "read" &&
+    (verdict.status === "blocked" ||
+      verdict.status === "unscreenable" ||
+      (verdict.status === "too_large" && verdict.reason !== "call_budget_exceeded"));
+
+  if (canPartiallyRemove) {
     const collection = decomposeGmailCollection(sanitized);
     if (collection) {
       const m = await messagesFor(options.actor).catch(() => messagesFor());
-      const outcome = await isolateCleanItemsFromBlockedGroup(
+      const outcome = await isolateCleanItemsFromProblemGroup(
         client,
         collection.items,
+        verdict.status,
         budget,
         limits,
         options.signal,
@@ -850,7 +694,9 @@ export async function screenGmailIncoming(
       if (outcome.status === "unavailable") {
         throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
       }
-      if (outcome.status === "filtered" && outcome.kept.length > 0 && outcome.removedCount > 0) {
+      const totalRemoved =
+        outcome.status === "filtered" ? outcome.suspiciousRemoved + outcome.unscreenableRemoved : 0;
+      if (outcome.status === "filtered" && outcome.kept.length > 0 && totalRemoved > 0) {
         const candidate = collection.rebuild(outcome.kept, []);
         const combinedVerdict = await screenValue(
           client,
@@ -861,15 +707,25 @@ export async function screenGmailIncoming(
           options.signal,
         );
         if (combinedVerdict.status === "allowed") {
-          const notices: string[] = [
-            outcome.removedCount === 1
-              ? m.sfGm5O.translation
-              : m.sfGm6M.translation.replaceAll("{count}", String(outcome.removedCount)),
-          ];
+          const notices: string[] = [];
+          if (outcome.suspiciousRemoved > 0) {
+            notices.push(
+              outcome.suspiciousRemoved === 1
+                ? m.sfGm5O.translation
+                : m.sfGm6M.translation.replaceAll("{count}", String(outcome.suspiciousRemoved)),
+            );
+          }
+          if (outcome.unscreenableRemoved > 0) {
+            notices.push(
+              outcome.unscreenableRemoved === 1
+                ? m.sfGm7O.translation
+                : m.sfGm8M.translation.replaceAll("{count}", String(outcome.unscreenableRemoved)),
+            );
+          }
           if (strippedNonText) notices.push(m.sfGmNt.translation);
           getLogger().warn("secondfire.gmail_screen.partial_blocked", {
             tool: toolName,
-            removedCount: outcome.removedCount,
+            removedCount: totalRemoved,
             keptCount: outcome.kept.length,
           });
           return collection.rebuild(outcome.kept, notices);
@@ -915,10 +771,16 @@ export async function screenGmailEventBatch<
   if (whole.status === "allowed") return sanitizedEvents;
 
   const m = await messagesFor(options.actor).catch(() => messagesFor());
-  if (whole.status === "blocked" && sanitizedEvents.length >= 2) {
-    const outcome = await isolateCleanItemsFromBlockedGroup(
+  const canFilterEvents =
+    sanitizedEvents.length >= 2 &&
+    (whole.status === "blocked" ||
+      whole.status === "unscreenable" ||
+      (whole.status === "too_large" && whole.reason !== "call_budget_exceeded"));
+  if (canFilterEvents) {
+    const outcome = await isolateCleanItemsFromProblemGroup(
       client,
       sanitizedEvents,
+      whole.status,
       budget,
       limits,
       options.signal,
@@ -926,7 +788,9 @@ export async function screenGmailEventBatch<
     if (outcome.status === "unavailable") {
       throw new ClientError("SERVICE_UNAVAILABLE", m.sfGm4U.translation);
     }
-    if (outcome.status === "filtered" && outcome.kept.length > 0 && outcome.removedCount > 0) {
+    const totalRemoved =
+      outcome.status === "filtered" ? outcome.suspiciousRemoved + outcome.unscreenableRemoved : 0;
+    if (outcome.status === "filtered" && outcome.kept.length > 0 && totalRemoved > 0) {
       const combined = await screenValue(
         client,
         "model_response",
@@ -938,7 +802,7 @@ export async function screenGmailEventBatch<
       if (combined.status === "allowed") {
         getLogger().warn("secondfire.gmail_screen.partial_blocked", {
           tool: eventName,
-          removedCount: outcome.removedCount,
+          removedCount: totalRemoved,
           keptCount: outcome.kept.length,
         });
         return outcome.kept;

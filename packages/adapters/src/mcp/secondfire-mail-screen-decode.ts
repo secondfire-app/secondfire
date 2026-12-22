@@ -1,5 +1,6 @@
 const MAX_HTML_ATTRIBUTES = 5_000;
 const SEGMENT_DECODE_THRESHOLD = 4_000;
+const LONG_LINE_CONTEXT_RADIUS = 256;
 
 const BLOCK_TAG_NAMES = new Set([
   "p",
@@ -417,6 +418,77 @@ export function extractHtmlText(text: string): HtmlExtractionResult {
   return { status: "ok", text: normalized };
 }
 
+function isHexCode(code: number): boolean {
+  return (code >= 48 && code <= 57) || (code >= 65 && code <= 70) || (code >= 97 && code <= 102);
+}
+
+function isHtmlBoundaryCode(code: number): boolean {
+  return code === 60 || code === 62 || code === 34 || code === 39; // < > " '
+}
+
+function trimTrailingSpacesTabs(text: string): string {
+  let end = text.length;
+  while (end > 0) {
+    const code = text.charCodeAt(end - 1);
+    if (code !== 32 && code !== 9) break;
+    end -= 1;
+  }
+  return end === text.length ? text : text.slice(0, end);
+}
+
+function hasEscapeHex(text: string, prefixChar: string): boolean {
+  let pos = text.indexOf(prefixChar);
+  while (pos !== -1) {
+    if (
+      pos + 2 < text.length &&
+      isHexCode(text.charCodeAt(pos + 1)) &&
+      isHexCode(text.charCodeAt(pos + 2))
+    ) {
+      return true;
+    }
+    pos = text.indexOf(prefixChar, pos + 1);
+  }
+  return false;
+}
+
+/**
+ * Extracts merged ±LONG_LINE_CONTEXT_RADIUS windows around each `%XX` or `=XX` hit in a single
+ * linear pass, stopping at HTML tag/quote delimiters so minified newsletters never duplicate
+ * surrounding markup while keeping full sentence context in prose and `<p>` blocks.
+ */
+function extractContextWindowsLinear(line: string, prefixChar: string): string[] {
+  const intervals: Array<[number, number]> = [];
+  let pos = line.indexOf(prefixChar);
+  while (pos !== -1) {
+    if (
+      pos + 2 < line.length &&
+      isHexCode(line.charCodeAt(pos + 1)) &&
+      isHexCode(line.charCodeAt(pos + 2))
+    ) {
+      const minLeft = Math.max(0, pos - LONG_LINE_CONTEXT_RADIUS);
+      let left = pos;
+      while (left > minLeft && !isHtmlBoundaryCode(line.charCodeAt(left - 1))) {
+        left -= 1;
+      }
+      const maxRight = Math.min(line.length, pos + 3 + LONG_LINE_CONTEXT_RADIUS);
+      let right = pos + 3;
+      while (right < maxRight && !isHtmlBoundaryCode(line.charCodeAt(right))) {
+        right += 1;
+      }
+      const prev = intervals[intervals.length - 1];
+      if (prev && left <= prev[1]) {
+        if (right > prev[1]) prev[1] = right;
+      } else {
+        intervals.push([left, right]);
+      }
+      pos = line.indexOf(prefixChar, pos + 3);
+    } else {
+      pos = line.indexOf(prefixChar, pos + 1);
+    }
+  }
+  return intervals.map(([start, end]) => line.slice(start, end));
+}
+
 function decodePercentSegment(segment: string): string {
   return segment.replace(PERCENT_SEQ, (run) => {
     try {
@@ -434,21 +506,31 @@ function decodePercentSegment(segment: string): string {
 }
 
 export function decodeUrlTextOnce(text: string, seenTokens: Set<string>): string | undefined {
-  if (!/%[0-9A-Fa-f]{2}/.test(text)) return undefined;
+  if (!hasEscapeHex(text, "%")) return undefined;
   if (text.length <= SEGMENT_DECODE_THRESHOLD) {
     const decoded = normalizeText(decodePercentSegment(text));
     return decoded !== text ? decoded : undefined;
   }
   const changed: string[] = [];
-  for (const match of text.matchAll(/[^\s"'<>]*%[0-9A-Fa-f]{2}[^\s"'<>]*/g)) {
-    const token = match[0];
-    const decoded = normalizeText(decodePercentSegment(token)).trim();
-    if (decoded && decoded !== token && !seenTokens.has(decoded)) {
-      seenTokens.add(decoded);
-      changed.push(decoded);
+  for (const line of text.split(/\r?\n/)) {
+    if (!hasEscapeHex(line, "%")) continue;
+    const segments =
+      line.length <= SEGMENT_DECODE_THRESHOLD ? [line] : extractContextWindowsLinear(line, "%");
+    for (const seg of segments) {
+      const decoded = normalizeText(decodePercentSegment(seg)).trim();
+      if (decoded && decoded !== seg.trim() && !seenTokens.has(decoded)) {
+        seenTokens.add(decoded);
+        changed.push(decoded);
+      }
     }
   }
   return changed.length > 0 ? changed.join("\n") : undefined;
+}
+
+function isSoftBreakLine(line: string): boolean {
+  const trimmedRight = trimTrailingSpacesTabs(line);
+  if (!trimmedRight.endsWith("=") || trimmedRight.endsWith("==")) return false;
+  return !/^[A-Za-z0-9+/_-]{15,}$/.test(trimmedRight.slice(0, -1).trim());
 }
 
 function decodeQuotedPrintableChunk(text: string): string | undefined {
@@ -459,23 +541,29 @@ function decodeQuotedPrintableChunk(text: string): string | undefined {
   if (working.includes("\n")) {
     const lines = working.split(/\r?\n/);
     const joined: string[] = [];
-    for (let i = 0; i < lines.length; i += 1) {
-      let line = lines[i]!;
-      while (i + 1 < lines.length) {
-        const trimmedRight = line.replace(/[ \t]+$/, "");
-        if (
-          trimmedRight.endsWith("=") &&
-          !trimmedRight.endsWith("==") &&
-          !/^[A-Za-z0-9+/_-]{15,}$/.test(trimmedRight.slice(0, -1).trim())
-        ) {
-          line = trimmedRight.slice(0, -1) + lines[i + 1]!;
-          i += 1;
-          changed = true;
-        } else {
-          break;
+    let i = 0;
+    while (i < lines.length) {
+      const current = lines[i]!;
+      if (i + 1 < lines.length && isSoftBreakLine(current)) {
+        const parts: string[] = [trimTrailingSpacesTabs(current).slice(0, -1)];
+        i += 1;
+        changed = true;
+        while (i < lines.length) {
+          const next = lines[i]!;
+          if (i + 1 < lines.length && isSoftBreakLine(next)) {
+            parts.push(trimTrailingSpacesTabs(next).slice(0, -1));
+            i += 1;
+          } else {
+            parts.push(next);
+            i += 1;
+            break;
+          }
         }
+        joined.push(parts.join(""));
+      } else {
+        joined.push(current);
+        i += 1;
       }
-      joined.push(line);
     }
     if (changed) working = joined.join("\n");
   }
@@ -484,7 +572,8 @@ function decodeQuotedPrintableChunk(text: string): string | undefined {
     changed ||
     /=3[Dd]/.test(working) ||
     /(?:=[0-9A-Fa-f]{2}){2,}/.test(working) ||
-    /=(?:[A-Fa-f][0-9A-Fa-f]|[0-9A-Fa-f][A-Fa-f])/.test(working);
+    /=(?:[A-Fa-f][0-9A-Fa-f]|[0-9A-Fa-f][A-Fa-f])/.test(working) ||
+    /(?:=[0-9]{2}[A-Za-z]|=20(?:\s|$))/.test(working);
 
   if (hasQpSignal) {
     working = working.replace(/(?:=[0-9A-Fa-f]{2})+/g, (run, offset: number) => {
@@ -537,19 +626,36 @@ export function decodeQuotedPrintableOnce(
   const changed: string[] = [];
   let i = 0;
   while (i < lines.length) {
-    let block = lines[i]!;
-    while (i + 1 < lines.length && /=[ \t]*$/.test(block) && !/==[ \t]*$/.test(block)) {
+    const first = lines[i]!;
+    let block: string;
+    if (i + 1 < lines.length && isSoftBreakLine(first)) {
+      const parts: string[] = [first];
       i += 1;
-      block += `\n${lines[i]!}`;
+      while (i < lines.length) {
+        const next = lines[i]!;
+        parts.push(next);
+        i += 1;
+        if (!(i < lines.length && isSoftBreakLine(next))) break;
+      }
+      block = parts.join("\n");
+    } else {
+      block = first;
+      i += 1;
     }
-    if (block.includes("=")) {
-      const decoded = decodeQuotedPrintableChunk(block);
-      if (decoded && decoded !== block && !seenTokens.has(decoded)) {
+    if (!block.includes("=")) continue;
+    const segments =
+      block.length <= SEGMENT_DECODE_THRESHOLD || block.includes("\n")
+        ? [block]
+        : hasEscapeHex(block, "=")
+          ? extractContextWindowsLinear(block, "=")
+          : [];
+    for (const seg of segments) {
+      const decoded = decodeQuotedPrintableChunk(seg);
+      if (decoded && decoded !== seg && !seenTokens.has(decoded)) {
         seenTokens.add(decoded);
         changed.push(decoded);
       }
     }
-    i += 1;
   }
   return changed.length > 0 ? changed.join("\n") : undefined;
 }
