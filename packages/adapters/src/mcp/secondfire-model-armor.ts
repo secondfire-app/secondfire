@@ -1,5 +1,5 @@
 import type { KeyObject } from "node:crypto";
-import { createPrivateKey, createSign } from "node:crypto";
+import { createPrivateKey, createSign, randomUUID } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import {
   cancelResponseBody,
@@ -15,15 +15,35 @@ import { combineSignals } from "../integrations/connector-safety.js";
 const TEMPLATE_ENV = "SECONDFIRE_GMAIL_MODEL_ARMOR_TEMPLATE";
 const CREDENTIALS_FILE_ENV = "SECONDFIRE_GMAIL_MODEL_ARMOR_CREDENTIALS_FILE";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
+const STS_TOKEN_ENDPOINT = "https://sts.googleapis.com/v1/token";
+const IAM_CREDENTIALS_ENDPOINT_PREFIX =
+  "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/";
+const IAM_CREDENTIALS_ENDPOINT_SUFFIX = ":generateAccessToken";
+const IAM_SCOPE = "https://www.googleapis.com/auth/iam";
 const CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 const TOKEN_LIFETIME_SECONDS = 3_600;
+const FEDERATED_JWT_LIFETIME_SECONDS = 300;
 const TOKEN_REFRESH_MARGIN_MS = 120_000;
 
 const TEMPLATE_PATTERN =
   /^projects\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/locations\/([a-z]{2,10}(?:-[a-z0-9]{1,20})*)\/templates\/([A-Za-z0-9][A-Za-z0-9_-]{0,62})$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GOOGLE_SERVICE_ACCOUNT_PATTERN = /^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.gserviceaccount\.com$/;
+const WORKLOAD_AUDIENCE_PATTERN =
+  /^\/\/iam\.googleapis\.com\/projects\/([0-9]{1,20})\/locations\/global\/workloadIdentityPools\/([a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?)\/providers\/([a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?)$/;
+const WORKLOAD_SUBJECT_PATTERN = /^[A-Za-z0-9._:@/-]{1,128}$/;
+const WORKLOAD_KEY_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
+const WORKLOAD_ALLOWED_KEYS = new Set([
+  "type",
+  "audience",
+  "issuer",
+  "subject",
+  "serviceAccountEmail",
+  "keyId",
+  "privateKey",
+]);
 
 export type ModelArmorDirection = "user_prompt" | "model_response";
 
@@ -32,15 +52,30 @@ export type ModelArmorVerdict =
   | { status: "blocked" }
   | { status: "unavailable"; reason: string };
 
-interface ModelArmorConfig {
+type ModelArmorAuthConfig =
+  | {
+      readonly mode: "service_account";
+      readonly clientEmail: string;
+      readonly privateKey: KeyObject;
+      readonly privateKeyId?: string;
+    }
+  | {
+      readonly mode: "workload_identity";
+      readonly audience: string;
+      readonly issuer: string;
+      readonly subject: string;
+      readonly serviceAccountEmail: string;
+      readonly keyId: string;
+      readonly algorithm: "RS256" | "ES256";
+      readonly privateKey: KeyObject;
+    };
+
+type ModelArmorConfig = {
   readonly template: string;
   readonly location: string;
   readonly endpointBase: string;
   readonly credentialsFile: string;
-  readonly clientEmail: string;
-  readonly privateKey: KeyObject;
-  readonly privateKeyId?: string;
-}
+} & ModelArmorAuthConfig;
 
 export interface ModelArmorClient {
   sanitizeUserPrompt(text: string, signal?: AbortSignal): Promise<ModelArmorVerdict>;
@@ -82,11 +117,86 @@ export function parseModelArmorTemplate(raw: string): {
   return { template: trimmed, location, endpointBase: url.href };
 }
 
-function loadServiceAccountCredentials(filePath: string): {
-  clientEmail: string;
-  privateKey: KeyObject;
-  privateKeyId?: string;
-} {
+function parseWorkloadIdentityCredentials(parsed: Record<string, unknown>): ModelArmorAuthConfig {
+  for (const key of Object.keys(parsed)) {
+    if (!WORKLOAD_ALLOWED_KEYS.has(key)) {
+      throw new Error(`${CREDENTIALS_FILE_ENV} contains an unexpected field (${key})`);
+    }
+  }
+  const audience = typeof parsed.audience === "string" ? parsed.audience.trim() : "";
+  if (!WORKLOAD_AUDIENCE_PATTERN.test(audience)) {
+    throw new Error(
+      `${CREDENTIALS_FILE_ENV} has an invalid audience (expected //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>)`,
+    );
+  }
+  const issuerRaw = typeof parsed.issuer === "string" ? parsed.issuer.trim() : "";
+  let issuerUrl: URL;
+  try {
+    issuerUrl = new URL(issuerRaw);
+  } catch {
+    throw new Error(`${CREDENTIALS_FILE_ENV} is missing a valid https:// issuer`);
+  }
+  if (
+    issuerUrl.protocol !== "https:" ||
+    issuerUrl.username ||
+    issuerUrl.password ||
+    issuerUrl.search ||
+    issuerUrl.hash ||
+    issuerRaw.length > 256
+  ) {
+    throw new Error(`${CREDENTIALS_FILE_ENV} must use a clean https:// issuer URL`);
+  }
+  const subject = typeof parsed.subject === "string" ? parsed.subject.trim() : "";
+  if (!WORKLOAD_SUBJECT_PATTERN.test(subject)) {
+    throw new Error(`${CREDENTIALS_FILE_ENV} has an invalid subject`);
+  }
+  const serviceAccountEmail =
+    typeof parsed.serviceAccountEmail === "string" ? parsed.serviceAccountEmail.trim() : "";
+  if (!GOOGLE_SERVICE_ACCOUNT_PATTERN.test(serviceAccountEmail)) {
+    throw new Error(`${CREDENTIALS_FILE_ENV} has an invalid serviceAccountEmail`);
+  }
+  const keyId = typeof parsed.keyId === "string" ? parsed.keyId.trim() : "";
+  if (!WORKLOAD_KEY_ID_PATTERN.test(keyId)) {
+    throw new Error(`${CREDENTIALS_FILE_ENV} has an invalid keyId`);
+  }
+  const privateKeyPem = typeof parsed.privateKey === "string" ? parsed.privateKey : "";
+  if (!privateKeyPem.trim()) {
+    throw new Error(`${CREDENTIALS_FILE_ENV} is missing privateKey`);
+  }
+  let privateKey: KeyObject;
+  try {
+    privateKey = createPrivateKey(privateKeyPem);
+  } catch {
+    throw new Error(`${CREDENTIALS_FILE_ENV} has an invalid privateKey`);
+  }
+  let algorithm: "RS256" | "ES256";
+  if (privateKey.asymmetricKeyType === "rsa") {
+    const bits = privateKey.asymmetricKeyDetails?.modulusLength ?? 0;
+    if (bits < 2048) {
+      throw new Error(`${CREDENTIALS_FILE_ENV} RSA privateKey must be at least 2048 bits`);
+    }
+    algorithm = "RS256";
+  } else if (
+    privateKey.asymmetricKeyType === "ec" &&
+    privateKey.asymmetricKeyDetails?.namedCurve === "prime256v1"
+  ) {
+    algorithm = "ES256";
+  } else {
+    throw new Error(`${CREDENTIALS_FILE_ENV} privateKey must be RSA (>=2048-bit) or EC P-256`);
+  }
+  return {
+    mode: "workload_identity",
+    audience,
+    issuer: issuerRaw,
+    subject,
+    serviceAccountEmail,
+    keyId,
+    algorithm,
+    privateKey,
+  };
+}
+
+function loadCredentials(filePath: string): ModelArmorAuthConfig {
   let stats: ReturnType<typeof statSync>;
   try {
     stats = statSync(filePath);
@@ -123,8 +233,18 @@ function loadServiceAccountCredentials(filePath: string): {
   } catch {
     throw new Error(`${CREDENTIALS_FILE_ENV} must contain valid JSON`);
   }
-  if (!isRecord(parsed) || parsed.type !== "service_account") {
-    throw new Error(`${CREDENTIALS_FILE_ENV} must contain a Google service account JSON key`);
+  if (!isRecord(parsed)) {
+    throw new Error(
+      `${CREDENTIALS_FILE_ENV} must contain a Secondfire workload identity or Google service account JSON file`,
+    );
+  }
+  if (parsed.type === "secondfire_workload_identity") {
+    return parseWorkloadIdentityCredentials(parsed);
+  }
+  if (parsed.type !== "service_account") {
+    throw new Error(
+      `${CREDENTIALS_FILE_ENV} must contain type "secondfire_workload_identity" or "service_account"`,
+    );
   }
   const clientEmail = typeof parsed.client_email === "string" ? parsed.client_email.trim() : "";
   if (!EMAIL_PATTERN.test(clientEmail)) {
@@ -153,7 +273,7 @@ function loadServiceAccountCredentials(filePath: string): {
   if (privateKey.asymmetricKeyType !== "rsa") {
     throw new Error(`${CREDENTIALS_FILE_ENV} must use an RSA private_key`);
   }
-  return { clientEmail, privateKey, privateKeyId };
+  return { mode: "service_account", clientEmail, privateKey, privateKeyId };
 }
 
 export function gmailScreenConfigFromEnv(
@@ -166,7 +286,7 @@ export function gmailScreenConfigFromEnv(
     throw new Error(`Set ${TEMPLATE_ENV} and ${CREDENTIALS_FILE_ENV} together`);
   }
   const parsed = parseModelArmorTemplate(templateRaw);
-  const credentials = loadServiceAccountCredentials(credentialsFile);
+  const credentials = loadCredentials(credentialsFile);
   return {
     ...parsed,
     credentialsFile,
@@ -178,7 +298,10 @@ function base64Url(value: string | Buffer): string {
   return Buffer.from(value).toString("base64url");
 }
 
-function signServiceAccountJwt(config: ModelArmorConfig, nowMs: number): string {
+function signServiceAccountJwt(
+  config: Extract<ModelArmorConfig, { mode: "service_account" }>,
+  nowMs: number,
+): string {
   const nowSeconds = Math.floor(nowMs / 1000);
   const header = {
     alg: "RS256",
@@ -198,6 +321,36 @@ function signServiceAccountJwt(config: ModelArmorConfig, nowMs: number): string 
   signer.update(signingInput);
   signer.end();
   const signature = signer.sign(config.privateKey);
+  return `${signingInput}.${base64Url(signature)}`;
+}
+
+function signWorkloadIdentityJwt(
+  config: Extract<ModelArmorConfig, { mode: "workload_identity" }>,
+  nowMs: number,
+): string {
+  const nowSeconds = Math.floor(nowMs / 1000);
+  const header = {
+    alg: config.algorithm,
+    typ: "JWT",
+    kid: config.keyId,
+  };
+  const payload = {
+    iss: config.issuer,
+    sub: config.subject,
+    aud: `https:${config.audience}`,
+    iat: nowSeconds,
+    nbf: nowSeconds,
+    exp: nowSeconds + FEDERATED_JWT_LIFETIME_SECONDS,
+    jti: randomUUID(),
+  };
+  const signingInput = `${base64Url(JSON.stringify(header))}.${base64Url(JSON.stringify(payload))}`;
+  const signer = createSign("SHA256");
+  signer.update(signingInput);
+  signer.end();
+  const signature =
+    config.algorithm === "ES256"
+      ? signer.sign({ key: config.privateKey, dsaEncoding: "ieee-p1363" })
+      : signer.sign(config.privateKey);
   return `${signingInput}.${base64Url(signature)}`;
 }
 
@@ -286,7 +439,101 @@ export function createModelArmorClient(
   let cachedToken: { value: string; expiresAt: number } | undefined;
   let pendingToken: Promise<string> | undefined;
 
+  function tokenErrorReason(status: number): string {
+    return status === 401 || status === 403
+      ? "auth_rejected"
+      : status === 429
+        ? "quota_exceeded"
+        : "token_http_error";
+  }
+
+  async function fetchWorkloadIdentityToken(
+    wif: Extract<ModelArmorConfig, { mode: "workload_identity" }>,
+  ): Promise<string> {
+    const signal = AbortSignal.timeout(timeoutMs);
+    const subjectToken = signWorkloadIdentityJwt(wif, now());
+    const stsResponse = await fetchImpl(STS_TOKEN_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        grantType: "urn:ietf:params:oauth:grant-type:token-exchange",
+        audience: wif.audience,
+        scope: IAM_SCOPE,
+        requestedTokenType: "urn:ietf:params:oauth:token-type:access_token",
+        subjectToken,
+        subjectTokenType: "urn:ietf:params:oauth:token-type:jwt",
+      }),
+      redirect: "error",
+      signal,
+    });
+    if (!stsResponse.ok) {
+      cancelResponseBody(stsResponse);
+      throw new TokenExchangeError(tokenErrorReason(stsResponse.status), stsResponse.status);
+    }
+    const stsPayload = await readBoundedJsonResponse<unknown>(
+      stsResponse,
+      MAX_RESPONSE_BYTES,
+      signal,
+    );
+    if (
+      !isRecord(stsPayload) ||
+      typeof stsPayload.access_token !== "string" ||
+      !stsPayload.access_token.trim()
+    ) {
+      throw new TokenExchangeError("invalid_token_response", stsResponse.status);
+    }
+
+    const impersonateUrl = `${IAM_CREDENTIALS_ENDPOINT_PREFIX}${encodeURIComponent(wif.serviceAccountEmail)}${IAM_CREDENTIALS_ENDPOINT_SUFFIX}`;
+    const iamResponse = await fetchImpl(impersonateUrl, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${stsPayload.access_token}`,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        scope: [CLOUD_PLATFORM_SCOPE],
+        lifetime: `${TOKEN_LIFETIME_SECONDS}s`,
+      }),
+      redirect: "error",
+      signal,
+    });
+    if (!iamResponse.ok) {
+      cancelResponseBody(iamResponse);
+      throw new TokenExchangeError(tokenErrorReason(iamResponse.status), iamResponse.status);
+    }
+    const iamPayload = await readBoundedJsonResponse<unknown>(
+      iamResponse,
+      MAX_RESPONSE_BYTES,
+      signal,
+    );
+    if (
+      !isRecord(iamPayload) ||
+      typeof iamPayload.accessToken !== "string" ||
+      !iamPayload.accessToken.trim()
+    ) {
+      throw new TokenExchangeError("invalid_token_response", iamResponse.status);
+    }
+
+    const currentMs = now();
+    const parsedExpireMs =
+      typeof iamPayload.expireTime === "string" ? Date.parse(iamPayload.expireTime) : Number.NaN;
+    const rawTtlMs =
+      Number.isFinite(parsedExpireMs) && parsedExpireMs > currentMs
+        ? parsedExpireMs - currentMs
+        : TOKEN_LIFETIME_SECONDS * 1000;
+    const ttlMs = Math.max(60_000, rawTtlMs - TOKEN_REFRESH_MARGIN_MS);
+    cachedToken = { value: iamPayload.accessToken, expiresAt: currentMs + ttlMs };
+    return cachedToken.value;
+  }
+
   async function fetchAccessToken(): Promise<string> {
+    if (config.mode === "workload_identity") {
+      return fetchWorkloadIdentityToken(config);
+    }
     const assertion = signServiceAccountJwt(config, now());
     const body = new URLSearchParams({
       grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
@@ -305,13 +552,7 @@ export function createModelArmorClient(
     });
     if (!response.ok) {
       cancelResponseBody(response);
-      const reason =
-        response.status === 401 || response.status === 403
-          ? "auth_rejected"
-          : response.status === 429
-            ? "quota_exceeded"
-            : "token_http_error";
-      throw new TokenExchangeError(reason, response.status);
+      throw new TokenExchangeError(tokenErrorReason(response.status), response.status);
     }
     const payload = await readBoundedJsonResponse<unknown>(response, MAX_RESPONSE_BYTES, signal);
     if (
