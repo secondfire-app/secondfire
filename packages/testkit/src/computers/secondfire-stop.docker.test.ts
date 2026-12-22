@@ -66,6 +66,7 @@ const Dockerode = createRequire(
       restart(options: { t: number }): Promise<unknown>;
       start(): Promise<unknown>;
       inspect(): Promise<{ State: unknown; ExecIDs: string[] | null }>;
+      top(options: { ps_args: string }): Promise<unknown>;
     };
     getExec(id: string): {
       inspect(): Promise<{ ExitCode: number | null; ProcessConfig: unknown }>;
@@ -436,7 +437,10 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           const execs = await Promise.all(
             (info.ExecIDs ?? []).map((id) => client.getExec(id).inspect()),
           );
-          console.error(JSON.stringify({ fifthStart, state: info.State, execs }).slice(0, 6000));
+          const processes = await client
+            .getContainer(ref.id)
+            .top({ ps_args: "-eo pid,ppid,user,stat,wchan:24,args" });
+          console.error(JSON.stringify({ fifthStart, state: info.State, execs, processes }));
         }
         expect(readerStop).toEqual({ ok: true, stopped: true });
         await later.sandbox.provision({ botId, homePath }, base);
