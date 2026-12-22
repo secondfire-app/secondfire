@@ -9,6 +9,7 @@ import { GOOGLE_MCP_ENDPOINTS, normalizeMcpEndpoint } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { mcpServerIn, runAsSystem, serverSecretIn } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { ExcessGoogleScopeError } from "../secondfire-gmail.js"; // SECONDFIRE: gmail-scopes
 import type { PersonalServer } from "./mcp-oauth-reuse.js";
 import { reusableClient } from "./mcp-oauth-reuse.js";
 import { commitMaterial, lockMcpOAuthMaterial, snapshotMaterial } from "./mcp-oauth-storage.js";
@@ -568,6 +569,9 @@ export class McpOAuthBroker {
         }
       }
     } catch (error) {
+      // SECONDFIRE: gmail-scopes
+      if (error instanceof ExcessGoogleScopeError)
+        throw await ExcessGoogleScopeError.create({ prisma: this.prisma, userId: input.userId });
       throw networkFetch.publicError(error, "Could not complete MCP OAuth");
     } finally {
       await networkFetch.close();

@@ -14,6 +14,14 @@
     }
   },
   "en": {
+    "sYdqS5": {
+      "message": "This Gmail action is unavailable with the configured permissions.",
+      "translation": "This Gmail action is unavailable with the configured permissions."
+    },
+    "chiR8U": {
+      "message": "Google granted more permissions than configured. Remove this app’s access in your Google Account, then reconnect.",
+      "translation": "Google granted more permissions than configured. Remove this app’s access in your Google Account, then reconnect."
+    },
     "kYMw1R": {
       "message": "Freefall is off on this computer. Choose “Private per bot” for this bot.",
       "context": "computer command preview",
@@ -793,6 +801,14 @@
     }
   },
   "it": {
+    "sYdqS5": {
+      "message": "This Gmail action is unavailable with the configured permissions.",
+      "translation": "Questa azione di Gmail non è disponibile con le autorizzazioni configurate."
+    },
+    "chiR8U": {
+      "message": "Google granted more permissions than configured. Remove this app’s access in your Google Account, then reconnect.",
+      "translation": "Google ha concesso più autorizzazioni di quelle configurate. Rimuovi l’accesso dell’app dal tuo Account Google, poi ricollegala."
+    },
     "kYMw1R": {
       "message": "Freefall is off on this computer. Choose “Private per bot” for this bot.",
       "context": "computer command preview",

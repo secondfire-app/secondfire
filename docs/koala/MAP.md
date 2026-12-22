@@ -30,10 +30,31 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 ## Features
 
-- Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
+- Access and data: [Gmail permissions](#gmail-scopes--gmail-permissions), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
+
+## `gmail-scopes` — Gmail permissions
+
+Configured OAuth clients keep their requested scope through discovery and challenges. Google grants reporting extra permissions require reconnection. The comparison treats the short and full Google names for email and profile as equivalent. The Gmail policy also covers a hostname with a trailing dot. The server keeps stored credentials untouched and refuses to use them. Only the Gmail MCP origin limits both the model catalog and direct calls to reading threads, drafting and sending, according to the configured scope.
+
+**Activation and migrations.** Set an OAuth client scope. No migration is needed. Clients without a scope retain server defaults.
+
+**Test.** `pnpm exec vitest run packages/adapters/src/mcp/secondfire-gmail.test.ts`
+
+### Secondfire files
+
+- `packages/adapters/src/mcp/secondfire-gmail.ts`
+- `packages/adapters/src/mcp/secondfire-gmail.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/mcp/oauth/mcp-oauth-provider.ts` limits redirects and checks stored, new and renewed grants.
+- `packages/adapters/src/mcp/oauth/mcp-oauth-material.ts` reports reconnect when a grant exceeds the configured scope.
+- `packages/adapters/src/mcp/oauth/mcp-oauth.ts` localizes the refusal using the account locale.
+- `packages/adapters/src/mcp/sessions/mcp-sessions.ts` passes the client scope and actor.
+- `packages/adapters/src/mcp/mcp-transport.ts` enforces the same policy for listings and calls.
 
 ## `freefall-engine` — Official Freefall sessions
 

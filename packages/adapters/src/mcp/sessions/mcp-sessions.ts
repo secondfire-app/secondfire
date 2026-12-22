@@ -867,6 +867,9 @@ export class McpSessions {
             headerPolicy: { headers },
             fallbackToSse: false,
             authProvider,
+            // SECONDFIRE: gmail-scopes
+            configuredScope: loaded.material.oauthClient?.scope,
+            toolActor: { prisma: this.prisma, userId: context.userId },
             network: this.options.network,
             signal: context.signal,
           });
