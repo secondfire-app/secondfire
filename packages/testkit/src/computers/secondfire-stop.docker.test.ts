@@ -276,7 +276,10 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         const fresh = { ...pilot, runId: "next-run", screenLeaseId: "next-run:2", pilotBoot: next };
         const reached = await later.sandbox.readFile(ref, "kept.txt", fresh);
         expect(new TextDecoder().decode(reached)).toBe("kept");
-        // The browser's profile kept what the page wrote before Stop.
+        // The browser's profile kept what the page wrote before Stop. The page's server ended
+        // with the computer, so it starts again first.
+        await run("setsid -f python3 stop_fixture.py > stop-fixture.log 2>&1 < /dev/null");
+        await vi.waitFor(() => post("/mode/open"), { timeout: 10_000, interval: 250 });
         await browse(later.sandbox, { command: "navigate", url: PAGE }, fresh);
         await vi.waitFor(
           async () =>
