@@ -359,6 +359,7 @@ export async function saveStandingApprovals(
     site: string | undefined;
     tools: NonNullable<ReturnType<typeof storedBatchActions>>;
   },
+  saved?: (rule: Awaited<ReturnType<typeof saveStandingApproval>>) => Promise<unknown>, // SECONDFIRE: command-lab
 ) {
   const { site, tools } = standingApproval;
   // Saved where the member's confirmations apply in this Space: the account or its override.
@@ -370,6 +371,7 @@ export async function saveStandingApprovals(
             matchKind: "connection_tool",
             matchValue: connectionToolRuleValue(tool),
           };
-    await saveStandingApproval(tx, scope, target);
+    const rule = await saveStandingApproval(tx, scope, target); // SECONDFIRE: command-lab
+    await saved?.(rule); // SECONDFIRE: command-lab
   }
 }

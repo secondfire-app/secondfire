@@ -3,14 +3,14 @@ import { rpcQuery } from "../query/query";
 import { useScreenQuery } from "../query/screen-query";
 
 /**
- * The people a group chat can mention. The restricted web address refuses this list, so there it
- * is neither asked for nor shown from an earlier read.
+ * The people a chat can mention. The restricted web address refuses this list, so there it is
+ * neither asked for nor shown from an earlier read.
  */
 export function useGroupPeople(
-  inGroup: boolean,
+  show: boolean,
   me: Pick<MobileMe, "spaceId" | "webAliasRestricted"> | undefined,
 ) {
-  const allowed = inGroup && Boolean(me?.spaceId) && !me?.webAliasRestricted;
+  const allowed = show && Boolean(me?.spaceId) && !me?.webAliasRestricted;
   const { data } = useScreenQuery(rpcQuery("spaces/members/list", { spaceId: me?.spaceId ?? "" }), {
     enabled: allowed,
   });

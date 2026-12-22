@@ -797,32 +797,32 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
           {/* SECONDFIRE: data-levels */}
           <ReservedChatContent reserved={level.reserved} chatId={level.chatId}>
             <ComposerOfferContext value={composer.offerText}>
-            <NewestPageCards.Provider value={newestPages}>
-              <ThreadMessageList
-                scroll={scroll}
-                pinnedListHandlers={paging.pinnedListHandlers}
-                threadKey={threadKey}
-                headerClearance={headerClearance}
-                bottomInset={bottomInset}
-                columnPadding={columnPadding}
-                visibleMessages={visibleMessages}
-                liveItems={liveItems}
-                renderItem={renderItem}
-                renderMessageRow={renderMessageRow}
-                extraData={listExtraData}
-                loadEarlierControl={loadEarlierControl}
-                failedSendBubbles={failedSendBubbles}
-                // KOALA: johnny
-                errorNotice={
-                  <KoalaThreadNotice showReview={koala.showReview} color={tokens.mutedForeground}>
-                    {errorNotice}
-                  </KoalaThreadNotice>
-                }
-                workingFooter={workingFooter}
-                loadingNewer={paging.loadingNewer}
-                showLatest={showLatest}
-              />
-            </NewestPageCards.Provider>
+              <NewestPageCards.Provider value={newestPages}>
+                <ThreadMessageList
+                  scroll={scroll}
+                  pinnedListHandlers={paging.pinnedListHandlers}
+                  threadKey={threadKey}
+                  headerClearance={headerClearance}
+                  bottomInset={bottomInset}
+                  columnPadding={columnPadding}
+                  visibleMessages={visibleMessages}
+                  liveItems={liveItems}
+                  renderItem={renderItem}
+                  renderMessageRow={renderMessageRow}
+                  extraData={listExtraData}
+                  loadEarlierControl={loadEarlierControl}
+                  failedSendBubbles={failedSendBubbles}
+                  // KOALA: johnny
+                  errorNotice={
+                    <KoalaThreadNotice showReview={koala.showReview} color={tokens.mutedForeground}>
+                      {errorNotice}
+                    </KoalaThreadNotice>
+                  }
+                  workingFooter={workingFooter}
+                  loadingNewer={paging.loadingNewer}
+                  showLatest={showLatest}
+                />
+              </NewestPageCards.Provider>
             </ComposerOfferContext>
           </ReservedChatContent>
           {headerHeight > 0 ? (

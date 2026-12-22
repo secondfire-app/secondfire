@@ -161,7 +161,7 @@ export async function gmailReview(ctx: RunContext, args: Args, request: unknown)
   if (redactSecrets(detail, ctx.secrets) !== detail) return invalid;
   Object.assign(route, { gmailConfirmation: true });
   return {
-    card: (approvalEffectId: string): MessageBlock => ({
+    card: (approvalEffectId: string): Extract<MessageBlock, { kind: "ask" }> => ({
       kind: "ask",
       approvalEffectId,
       status: "pending",
