@@ -2408,6 +2408,25 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
 - `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.
 
+## `dependency-audit` — HTML, property lists and diagram dependencies
+
+The lockfile updates es-toolkit within Mermaid's range. Cheerio, CSS selectors, Mac packaging and iOS tooling still require older major versions. Only the affected dependency ranges are overridden.
+
+**Activation.** Workspace installation. **Migrations.** None.
+
+**Tests.** `pnpm audit --audit-level high`, `pnpm exec vitest run keyless-http-web.test.ts page-browser-controls.test.ts mermaid.security.test.ts` and `node --test apps/*/check-desktop-package.test.mjs`.
+
+**Decision.** Keep domutils 4's feed and subset implementations. Re-export the node predicates that css-select 5 and 6 expect from their default adapter. Remove the patch when those consumers use the new adapter interface.
+
+### Secondfire files
+
+- `patches/domutils@4.1.0.patch`
+
+### Upstream hooks
+
+- `pnpm-workspace.yaml` — Limit the overrides for parse5, plist and domutils and register the compatibility patch.
+- `pnpm-lock.yaml` — Regenerate the workspace dependency graph.
+
 ## `claude-5-6` — Claude Opus 5.6 and Sonnet 5.6 defaults
 
 Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low` effort), Anthropic API-key deployment defaults to `claude-sonnet-5-6`, and the internal catalog-translation and PR-screenshot Claude workflows to `claude-sonnet-5-6` (keeping `PR_SCREENSHOT_MODEL` as the override variable and pinning `@anthropic-ai/claude-code@2.1.355` so the CLI natively supports Claude 5.6). Registers `claude-opus-5-6` and `claude-sonnet-5-6` on Pi's `anthropic` provider ahead of `@earendil-works/pi-ai` 1.7.0, preferring Pi's native entries once shipped. Haiku, Fable, saved user choices and other providers stay unchanged.
