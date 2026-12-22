@@ -61,6 +61,7 @@ import {
 } from "./mcp-tool-permissions.js";
 import type { McpSession } from "./mcp-transport.js";
 import type { McpOAuthBroker, OAuthMaterial } from "./oauth/mcp-oauth.js";
+import { safeMcpRefusal } from "./secondfire-refusal.js"; // SECONDFIRE: mcp-refusal
 import {
   expectedFailure,
   isRejectedTokenError,
@@ -419,7 +420,9 @@ export class McpConnector implements ConnectorProvider {
                 appResourceUri: mcpToolAppResourceUri(tool),
               },
             }));
-        } catch (error) {
+        } catch (failure) {
+          // SECONDFIRE: mcp-refusal
+          const error = await safeMcpRefusal(failure, server.endpoint, this.prisma, context.userId);
           const observedAt = new Date();
           if (error instanceof McpDiscoveryTimeoutError) listing.abort(error);
           // Local shutdown says nothing about the server. Skip failure reporting and backoff.
@@ -712,7 +715,9 @@ export class McpConnector implements ConnectorProvider {
           secrets: secrets(),
         };
       });
-    } catch (error) {
+    } catch (failure) {
+      // SECONDFIRE: mcp-refusal
+      const error = await safeMcpRefusal(failure, server.endpoint, this.prisma, context.userId);
       if (error instanceof McpApprovalConnectionChanged) return { error: error.message };
       // Drop broken connections. Leave a replacement session or an open session with a
       // cancellation or protocol error alone.
@@ -859,7 +864,9 @@ export class McpConnector implements ConnectorProvider {
         toolCount: tools.length,
         tools: mcpPermissionTools(server, tools, peer),
       };
-    } catch (error) {
+    } catch (failure) {
+      // SECONDFIRE: mcp-refusal
+      const error = await safeMcpRefusal(failure, server.endpoint, this.prisma, context.userId);
       if (this.sessions.isClosed) return { status: "unknown" };
       // Discovery can reconnect while the failed session is still closing.
       const observedAt = new Date();

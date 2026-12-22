@@ -19,7 +19,7 @@ function googleScope(scope: string) {
 
 type Actor = { prisma: PrismaClient; userId: string };
 
-async function messagesFor(actor?: Actor) {
+export async function messagesFor(actor?: Actor) {
   const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
     with: { type: "json" },
   });

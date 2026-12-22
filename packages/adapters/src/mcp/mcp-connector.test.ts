@@ -32,6 +32,7 @@ import { McpSession } from "./mcp-transport.js";
 import type { McpOAuthBroker, OAuthMaterial } from "./oauth/mcp-oauth.js";
 import { McpOAuthBroker as RealMcpOAuthBroker, StoredMcpOAuthProvider } from "./oauth/mcp-oauth.js";
 import { MCP_TOOL_TIMEOUT_MS } from "./remote-mcp.js";
+import { refusalCases } from "./secondfire-refusal.test-support.js"; // SECONDFIRE: mcp-refusal
 import { McpSessions } from "./sessions/mcp-sessions.js";
 
 vi.mock("./mcp-reconnect-card.js", async (original) => ({
@@ -4400,12 +4401,15 @@ describe("MCP connector tool list cache", () => {
     },
   );
 
-  function credentialedConnector() {
+  // SECONDFIRE: mcp-refusal
+  refusalCases(credentialedConnector, context);
+  function credentialedConnector(endpoint = SERVER.endpoint, locale = "en") {
     const state: Parameters<typeof mcpFetch>[0] = { failNext: false, initializations: 0 };
-    vi.stubGlobal("fetch", mcpFetch(state));
-    const server = { ...SERVER, secretId: "credential" };
+    vi.stubGlobal("fetch", mcpFetch(state, endpoint));
+    const server = { ...SERVER, endpoint, secretId: "credential" };
     const health: string[] = [];
     const prisma = {
+      user: { findUnique: async () => ({ locale }) }, // SECONDFIRE: mcp-refusal
       mcpServer: {
         ...NO_SHARED_SERVERS,
         updateMany: async ({ data }: { data: { healthStatus: string } }) => {
@@ -4414,7 +4418,10 @@ describe("MCP connector tool list cache", () => {
         },
       },
       spacePolicy: { findUnique: async () => null },
-      botMcpServer: { findMany: async () => [{ ...ASSIGNMENT, server }] },
+      botMcpServer: {
+        findMany: async () => [{ ...ASSIGNMENT, server }],
+        findFirst: async () => ({ ...ASSIGNMENT, server }), // SECONDFIRE: mcp-refusal
+      },
       secret: { findFirst: async () => ({ id: server.secretId, ciphertext: "ref" }) },
     };
     const load = vi.fn(async () => "{}");
