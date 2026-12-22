@@ -62,6 +62,26 @@ Dal 9/12 il ramo segue sempre l'ultima versione dell'originale ([decisioni](./de
 - 284 commit dopo v0.30.0, il 16/12 notte (unione `7835c50df8` fino a `304fcc1544`, 47 conflitti; testa `a0da124d28`), fatta da Grok, riletta da Claude: un bloccante (rinominare una skill personale lasciava il vecchio nome nelle routine degli altri spazi) e una pagina offline dell'app per computer con il vecchio nome, corretti. Sul server dal 16/12 con il sì dell'owner. Novità: chat di squadra cifrate, condivisione dei bot privati, password e chiavi nascoste in automatico nei messaggi, limiti sui modelli decisi dall'azienda con modello di riserva, ingresso aziendale (OIDC, SCIM), restrizioni per gli ospiti, bot che entrano nelle riunioni del calendario e registrazione delle riunioni in presenza, computer del bot che si riprende da solo dopo un blocco. Non girati prima dell'installazione: i test della coda con PostgreSQL e il controllo completo.
 - v0.31.0 e v0.32.0 il 17/12 notte (141 commit fino a `7864386286`, 26 conflitti; testa `14f1e2340b`), fatta da Codex con Astra 6.3, riletta da Grok senza bloccanti (Claude era al limite della settimana). Passano mappa (656 file, 2.422 segni, 21 eccezioni), tipi, lint e 39.598 test; 11 controlli strutturali erano già rossi prima. Otto migrazioni nuove, due con indici da creare fuori transazione. Novità: collaboratori del bot che lavorano mentre un altro aspetta una risposta (quattro per bot, configurabile sul server), approvazione di una singola azione sulle app Apple nelle chat private del Mac, guida all'impostazione di Indica e chiedi, consumi con «+» quando il costo è parziale, riordino dei bot tra spazi, conteggio di chi usa un'integrazione, script isolati per le routine (servono Deno configurato). Le nostre regole sopra: memoria e ricerca di strumenti rispettano i dati riservati, l'invito alla pratica resta separato dagli ospiti. Solo sul Mac: l'installazione aspetta il sì dell'owner.
 
+Dal 19/12 le unioni entrano con le PR sulla linea attiva:
+
+- fino a v0.38.0 il 21/12 (PR 36, `7c1ecc0adb`), sul server di prova dallo stesso giorno. Le nostre regole sopra: le chat laterali prendono il livello Riservato dalla chat da cui nascono; finché il livello non è noto la chat resta protetta; le immagini dal web si caricano con un tocco; una chiamata smette di mandare audio fuori quando la chat diventa Riservata;
+- v0.39.0 e 50 commit successivi il 22/12 (PR 50, 112 commit in tutto, 11 conflitti), solo nel codice. Nei gruppi si possono nominare anche le persone, e un messaggio che nomina solo persone non avvia un bot. Caso ancora aperto: un nome con la chiocciola nel titolo automatico della pagina può far partire un bot; succedeva già prima;
+- altri 4 commit il 22/12 (PR 51, `e273f0ab10`), solo nel codice. Da sapere per le installazioni: se il database è occupato durante un aggiornamento con più istruzioni, l'aggiornamento non riprova da solo e va ripreso a mano.
+
+Per contare le novità si parte dal commit scritto in `docs/koala/UPSTREAM`, non dal confronto fra i rami: ogni PR entra in un commit unico, git perde la parentela e conta anche il lavoro già unito.
+
+## Freefall e Pilot
+
+Freefall è il programma che fa usare il computer a un bot. Si usa quello ufficiale, senza modifiche; le nostre protezioni stanno intorno ([decisioni](./decisioni.md)).
+
+Sul server di prova (`95e8ed6051`):
+
+- Freefall vale solo per i bot scelti, su un computer dedicato al bot;
+- accesso salvato: Secondfire inserisce i dati della Cassaforte con una sola scheda di conferma. Il modello non vede la password. La voce della Cassaforte deve essere assegnata a quello spazio e a quel bot;
+- modo continuo, anche su uno schermo remoto disegnato: installato e spento per tutti.
+
+Solo nel codice, non installato: la scelta di Pilot bot per bot, spenta all'inizio per tutti e ancora senza schermata nell'app (PR 47); una conferma nuova ogni volta per inviare, pagare o cancellare (PR 48); il banco di prova con dati inventati (PR 45). La PR 49 è aperta: lo Stop spegne il computer privato del bot e dice «fermato» solo quando lo spegnimento è provato.
+
 ## Separazione dall'originale
 
 Dal 10/12 una serie di giri sposta le nostre funzioni fuori dai file dell'originale ([decisioni](./decisioni.md)); ogni giro è riletto da un'altra famiglia e misurato con il controllo della mappa:
@@ -129,6 +149,8 @@ Dal passo 4a (sul server dall'11/12) nessun testo di una chat Riservata esce dal
 ## Come si prova
 
 I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Le prove girano sul server di prova. Solo dati inventati. L'azienda di prova si chiama Studio Acero.
+
+Dal 21/12 sul server di prova gira `95e8ed6051`: originale fino a v0.38.0, accesso salvato di Freefall con una sola scheda, voce continua con ElevenLabs, modo continuo spento. La voce continua c'è anche nell'app per Mac 0.38.0 e nell'aggiornamento dell'app iPhone; la prova dal vivo non è conclusa. L'originale v0.39.0 e le parti di Pilot non sono installati.
 
 Il 20/12, ogni volta con il sì dell'owner, Server ha installato sul server di prova: le migliorie di Freefall (`a6e93b37e3`: letture raggruppate, permesso per un lavoro o per 10 minuti, notifica che apre la scheda giusta, letture di sola consultazione dei registri), il logo morbido sull'app e sul sito (15:52), il motore ufficiale di Freefall in modalità Demo (19:21, `d950a1508e`, solo sui computer dedicati a un bot; prove automatiche passate, prova dal vivo con un bot vero ancora da fare) e il sito nuovo in italiano e inglese (22:08). Per fare spazio ha tolto tre versioni vecchie non usate.
 
