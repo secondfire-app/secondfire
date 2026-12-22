@@ -10,6 +10,32 @@ updated_at: 2026-12-19T03:05:00Z
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
+## 21/12/2026 — Secondfire Pilot: funzioni, modello e piano della tappa 1
+
+Pilot è l'agente che usa il computer: diventa una funzione di ogni bot, accesa bot per bot dentro l'app Secondfire, senza un'app Freefall separata (voce 554). Dopo verrà un agente vocale di ingresso. L'owner ha scelto le funzioni una per una. Ha detto no a due: autorizzazione permanente per le azioni delicate e microfono sempre in ascolto. «Consenti sempre» per l'accesso salvato resta permesso, come eccezione voluta.
+
+Modello che legge lo schermo: «Mistral 5 Nano, con Qwen4 di riserva». La scelta viene da 67 prove su tre schermate finte, quindi va ricontrollata con più schermate prima dell'uso vero. Al servizio esterno vanno solo dati inventati; per i dati veri serve un suo sì a parte. L'owner ha approvato il piano della tappa 1, in 14 PR (voce 562).
+
+## 21/12/2026 — Freefall originale al 100%, controllato ogni notte
+
+L'owner: «noi dobbiamo usare Freefall originale al 100%» e «controllare e adattare tutti gli aggiornamenti». Si usa il programma ufficiale così com'è, senza copie modificate; le nostre protezioni stanno solo intorno. Un controllo automatico cerca aggiornamenti ogni notte.
+
+## 21/12/2026 — Freefall entra nei siti con l'accesso salvato, con una sola scheda
+
+Fra tre strade l'owner ha scelto «Direttamente la 2»: Secondfire inserisce nome utente e password salvati nella Cassaforte e il modello non vede mai la password (voce 459, PR 37). La prova con un account inventato è riuscita, con quattro conferme. Poi ha scelto «Una sola scheda per il login» e, fra quattro versioni, «B Riepilogo» (PR 40).
+
+## 21/12/2026 — Mexal resta un passo alla volta
+
+Il modo continuo di Freefall è nel codice ed è spento (PR 39, 41, 43 e 44, voce 553). Per Mexal servono quattro condizioni che oggi mancano: un modello che gira sul nostro server, un utente davvero di sola lettura, l'elenco delle schermate permesse e un collegamento che mostra solo Mexal. L'owner: «Lo rimandiamo a Pilot e intanto Mexal resta un passo alla volta». Freefall ora vale solo per i bot scelti e il bot Mexal ne è fuori (PR 42).
+
+## 21/12/2026 — Voce continua con ElevenLabs
+
+L'owner ha chiesto anche la voce continua, con la chiave ElevenLabs di chi la usa (voce 550, PR 38). Per fermare il lavoro si riaggancia o si dice «ferma» o «basta». È installata sul server di prova; la prova dal vivo non è ancora riuscita né conclusa.
+
+## 21/12/2026 — Installazioni e pulizie sul server di prova
+
+Con il sì dell'owner, una installazione dopo l'altra: `7c1ecc0adb` (originale fino a v0.38.0), `52ff302194` (accesso salvato), `928f928f36` (scheda unica, voce continua, Freefall solo sui bot scelti) e `95e8ed6051` (modo continuo, spento). Prima, con «Sì, togli immagini e copie vecchie», Server ha tolto 6 immagini e 21 copie di sicurezza vecchie (voce 547): disco dal 90% all'85%.
+
 ## 20/12/2026 — Compatibilità in ogni PR e più versioni per ogni proposta grafica
 
 Decisioni dell'owner. Ogni PR ha una sezione sulla compatibilità con le prove fatte: piattaforme (telefono, computer, Mac, Linux, Windows, browser) e agenti (Claude Code, Codex); se una voce non riguarda il lavoro lo si scrive. Ogni proposta grafica mostra all'owner 3 o 4 versioni affiancate, compresa quella di oggi; sceglie lui prima che si scriva codice.
