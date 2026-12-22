@@ -37,6 +37,7 @@ import type { Actor, AwakeHours, ComputerStatus } from "@rakazo/contracts";
 import { COMPUTER_CONTROL_ALREADY_HELD } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
+  abortableDelay,
   ClientError,
   computerUsingRuns,
   controlAfterPause,
@@ -98,7 +99,8 @@ export async function acquireBootLease(
       if (holder?.status === "waiting_takeover") return { lease: holder.lease, owned: false };
       if (!holder || (ACTIVE_RUN_STATUSES as readonly string[]).includes(holder.status))
         throw error;
-      await new Promise((resolve) => setTimeout(resolve, BOOT_LEASE_RETRY_MS));
+      await abortableDelay(BOOT_LEASE_RETRY_MS, input.signal);
+      input.signal?.throwIfAborted();
     }
   }
 }
