@@ -2,47 +2,11 @@ const MAX_HTML_ATTRIBUTES = 5_000;
 const SEGMENT_DECODE_THRESHOLD = 4_000;
 const LONG_LINE_CONTEXT_RADIUS = 256;
 
-const BLOCK_TAG_NAMES = new Set([
-  "p",
-  "div",
-  "br",
-  "li",
-  "ul",
-  "ol",
-  "tr",
-  "td",
-  "th",
-  "table",
-  "thead",
-  "tbody",
-  "tfoot",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-  "section",
-  "article",
-  "header",
-  "footer",
-  "nav",
-  "aside",
-  "main",
-  "blockquote",
-  "pre",
-  "hr",
-  "address",
-  "dt",
-  "dd",
-  "figure",
-  "figcaption",
-  "title",
-  "style",
-  "script",
-  "template",
-  "noscript",
-]);
+const BLOCK_TAG_NAMES = new Set(
+  "p div br li ul ol tr td th table thead tbody tfoot h1 h2 h3 h4 h5 h6 section article header footer nav aside main blockquote pre hr address dt dd figure figcaption title style script template noscript".split(
+    " ",
+  ),
+);
 
 const NAMED_HTML_ENTITIES: Record<string, string> = {
   amp: "&",
@@ -422,8 +386,23 @@ function isHexCode(code: number): boolean {
   return (code >= 48 && code <= 57) || (code >= 65 && code <= 70) || (code >= 97 && code <= 102);
 }
 
-function isHtmlBoundaryCode(code: number): boolean {
+function isTagBoundaryCode(code: number): boolean {
+  return code === 60 || code === 62; // < >
+}
+
+function isHtmlAttrBoundaryCode(code: number): boolean {
   return code === 60 || code === 62 || code === 34 || code === 39; // < > " '
+}
+
+function isTagStartAt(line: string, index: number, lastGt: number): boolean {
+  if (index >= lastGt || index + 1 >= line.length) return false;
+  const next = line.charCodeAt(index + 1);
+  return (
+    (next >= 65 && next <= 90) ||
+    (next >= 97 && next <= 122) ||
+    next === 47 || // /
+    next === 33 // !
+  );
 }
 
 function trimTrailingSpacesTabs(text: string): string {
@@ -453,29 +432,48 @@ function hasEscapeHex(text: string, prefixChar: string): boolean {
 
 /**
  * Extracts merged ±LONG_LINE_CONTEXT_RADIUS windows around each `%XX` or `=XX` hit in a single
- * linear pass, stopping at HTML tag/quote delimiters so minified newsletters never duplicate
- * surrounding markup while keeping full sentence context in prose and `<p>` blocks.
+ * linear pass, stopping at quotes only inside HTML tags so minified newsletters never duplicate
+ * surrounding markup while plain-text and HTML-body sentences keep apostrophes and quotes intact.
  */
 function extractContextWindowsLinear(line: string, prefixChar: string): string[] {
   const intervals: Array<[number, number]> = [];
+  const lastGt = line.lastIndexOf(">");
+  let tagCursor = 0;
+  let inTag = false;
   let pos = line.indexOf(prefixChar);
+
   while (pos !== -1) {
     if (
       pos + 2 < line.length &&
       isHexCode(line.charCodeAt(pos + 1)) &&
       isHexCode(line.charCodeAt(pos + 2))
     ) {
-      const minLeft = Math.max(0, pos - LONG_LINE_CONTEXT_RADIUS);
+      while (tagCursor < pos) {
+        const ch = line.charCodeAt(tagCursor);
+        if (!inTag && ch === 60 && isTagStartAt(line, tagCursor, lastGt)) {
+          inTag = true;
+        } else if (inTag && ch === 62) {
+          inTag = false;
+        }
+        tagCursor += 1;
+      }
+
+      const stopAt = inTag ? isHtmlAttrBoundaryCode : isTagBoundaryCode;
+      const prev = intervals[intervals.length - 1];
+      const prevEnd = prev ? prev[1] : 0;
+
       let left = pos;
-      while (left > minLeft && !isHtmlBoundaryCode(line.charCodeAt(left - 1))) {
-        left -= 1;
+      if (pos > prevEnd) {
+        const minLeft = Math.max(prevEnd, pos - LONG_LINE_CONTEXT_RADIUS);
+        while (left > minLeft && !stopAt(line.charCodeAt(left - 1))) {
+          left -= 1;
+        }
       }
       const maxRight = Math.min(line.length, pos + 3 + LONG_LINE_CONTEXT_RADIUS);
-      let right = pos + 3;
-      while (right < maxRight && !isHtmlBoundaryCode(line.charCodeAt(right))) {
+      let right = pos < prevEnd ? Math.min(maxRight, Math.max(prevEnd, pos + 3)) : pos + 3;
+      while (right < maxRight && !stopAt(line.charCodeAt(right))) {
         right += 1;
       }
-      const prev = intervals[intervals.length - 1];
       if (prev && left <= prev[1]) {
         if (right > prev[1]) prev[1] = right;
       } else {
@@ -568,12 +566,15 @@ function decodeQuotedPrintableChunk(text: string): string | undefined {
     if (changed) working = joined.join("\n");
   }
 
+  const isBareUrl = /^https?:\/\/\S+$/i.test(working.trim());
   const hasQpSignal =
     changed ||
     /=3[Dd]/.test(working) ||
     /(?:=[0-9A-Fa-f]{2}){2,}/.test(working) ||
     /=(?:[A-Fa-f][0-9A-Fa-f]|[0-9A-Fa-f][A-Fa-f])/.test(working) ||
-    /(?:=[0-9]{2}[A-Za-z]|=20(?:\s|$))/.test(working);
+    (isBareUrl
+      ? /=[0-9]{2}[A-Za-z]/.test(working)
+      : /(?:=[0-9]{2}[A-Za-z]|=(?:20|09)(?:[\s<]|$))/.test(working));
 
   if (hasQpSignal) {
     working = working.replace(/(?:=[0-9A-Fa-f]{2})+/g, (run, offset: number) => {
@@ -582,7 +583,12 @@ function decodeQuotedPrintableChunk(text: string): string | undefined {
         const prevChar = offset > 0 ? working[offset - 1]! : "";
         const nextChar = working[offset + run.length] ?? "";
         const hexDigits = run.slice(1);
+        const isQpWhitespace =
+          !isBareUrl &&
+          (hexDigits === "20" || hexDigits === "09") &&
+          (nextChar === "" || /[\s<]/.test(nextChar));
         if (
+          !isQpWhitespace &&
           /^[0-9]{2}$/.test(hexDigits) &&
           /[A-Za-z0-9_]/.test(prevChar) &&
           !/[A-Za-z=]/.test(nextChar)
@@ -592,7 +598,8 @@ function decodeQuotedPrintableChunk(text: string): string | undefined {
       }
       const bytes = new Uint8Array(pairCount);
       for (let i = 0; i < pairCount; i += 1) {
-        bytes[i] = Number.parseInt(run.slice(i * 3 + 1, i * 3 + 3), 16);
+        const value = Number.parseInt(run.slice(i * 3 + 1, i * 3 + 3), 16);
+        bytes[i] = value === 0x09 ? 0x20 : value;
       }
       let decoded: string;
       try {
@@ -724,6 +731,26 @@ function scanSpacedBase64RunsLinear(text: string): string[][] {
         }
       } else {
         flush();
+        if (validBoundary && tok.includes("=")) {
+          const trimmedEnd = tok.endsWith("==")
+            ? tok.length - 2
+            : tok.endsWith("=")
+              ? tok.length - 1
+              : tok.length;
+          const internalEq = tok.lastIndexOf("=", trimmedEnd - 1);
+          if (internalEq !== -1) {
+            const suffix = tok.slice(internalEq + 1);
+            if (suffix.length >= 2 && VALID_BASE64_TOKEN.test(suffix)) {
+              currentRun.push(suffix);
+              if (
+                suffix.includes("=") ||
+                (nextCode !== 32 && nextCode !== 9 && nextCode !== 10 && nextCode !== 13)
+              ) {
+                flush();
+              }
+            }
+          }
+        }
       }
     } else {
       flush();
@@ -816,10 +843,94 @@ function extractMultilineBase64Linear(text: string): string[] {
   return blocks;
 }
 
+const MAX_SLASH_SUFFIXES = 8;
+
+function emitBase64Segment(
+  seg: string,
+  push: (candidate: string) => void,
+  hasBudget: () => boolean,
+): void {
+  if (!hasBudget() || seg.length < 16) return;
+  if (VALID_BASE64_TOKEN.test(seg)) {
+    push(seg);
+    if (!hasBudget()) return;
+  }
+  if (!seg.includes("/")) return;
+
+  const firstSlashes: number[] = [];
+  const lastSlashes: number[] = [];
+  let start = 0;
+  while (start <= seg.length) {
+    const slash = seg.indexOf("/", start);
+    const end = slash === -1 ? seg.length : slash;
+    if (end - start >= 16) {
+      const piece = seg.slice(start, end);
+      if (VALID_BASE64_TOKEN.test(piece)) {
+        push(piece);
+        if (!hasBudget()) return;
+      }
+    }
+    if (slash === -1) break;
+    if (firstSlashes.length < MAX_SLASH_SUFFIXES) {
+      firstSlashes.push(slash);
+    } else {
+      if (lastSlashes.length === MAX_SLASH_SUFFIXES) lastSlashes.shift();
+      lastSlashes.push(slash);
+    }
+    start = slash + 1;
+  }
+
+  for (const slashPos of [...firstSlashes, ...lastSlashes]) {
+    if (!hasBudget()) return;
+    if (seg.length - slashPos - 1 < 16) continue;
+    const suffix = seg.slice(slashPos + 1);
+    if (VALID_BASE64_TOKEN.test(suffix)) push(suffix);
+  }
+}
+
+function emitBase64Run(
+  token: string,
+  push: (candidate: string) => void,
+  hasBudget: () => boolean,
+): void {
+  if (!token.includes("=")) {
+    emitBase64Segment(token, push, hasBudget);
+    return;
+  }
+  let segStart = 0;
+  let i = 0;
+  while (i < token.length && hasBudget()) {
+    const eqPos = token.indexOf("=", i);
+    if (eqPos === -1) {
+      emitBase64Segment(token.slice(segStart), push, hasBudget);
+      return;
+    }
+    let eqEnd = eqPos;
+    while (eqEnd < token.length && token.charCodeAt(eqEnd) === 61) {
+      eqEnd += 1;
+    }
+    const eqLen = eqEnd - eqPos;
+    const body = token.slice(segStart, eqPos);
+    if (body.length >= 16) {
+      if (eqLen <= 2) {
+        emitBase64Segment(`${body}${"=".repeat(eqLen)}`, push, hasBudget);
+        if (eqEnd < token.length && hasBudget()) {
+          emitBase64Segment(body, push, hasBudget);
+        }
+      } else {
+        emitBase64Segment(body, push, hasBudget);
+      }
+    }
+    segStart = eqEnd;
+    i = eqEnd;
+  }
+}
+
 export function extractBase64Texts(text: string, maxDecodedChars: number): string[] {
   const results: string[] = [];
   const seen = new Set<string>();
   let budget = maxDecodedChars;
+  const hasBudget = () => budget > 0;
 
   const push = (candidate: string) => {
     if (budget <= 0) return;
@@ -858,8 +969,7 @@ export function extractBase64Texts(text: string, maxDecodedChars: number): strin
 
   for (const match of text.matchAll(MAXIMAL_BASE64_RUN)) {
     if (budget <= 0) break;
-    const token = match[0];
-    if (VALID_BASE64_TOKEN.test(token)) push(token);
+    emitBase64Run(match[0], push, hasBudget);
   }
   return results;
 }

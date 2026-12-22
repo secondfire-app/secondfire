@@ -313,26 +313,40 @@ export function sanitizeGmailResultForScreening(result: CallToolResult): {
     if (isPlainTextBlock(block)) {
       const cleaned = sanitizeJsonOrPlainString(block.text);
       if (cleaned.stripped) strippedNonText = true;
-      nextContent.push({ type: "text", text: cleaned.text });
+      const extraState = { stripped: false, visited: new WeakMap<object, unknown>() };
+      const cleanedBlock: Record<string, unknown> = { type: "text", text: cleaned.text };
+      for (const [key, val] of Object.entries(block)) {
+        if (key === "type" || key === "text") continue;
+        cleanedBlock[key] = stripBinaryBase64Deep(val, extraState);
+      }
+      if (extraState.stripped) strippedNonText = true;
+      nextContent.push(cleanedBlock as CallToolResult["content"][number]);
       continue;
     }
     if (isTextResourceBlock(block)) {
       const cleaned = sanitizeJsonOrPlainString(block.resource.text);
       if (cleaned.stripped) strippedNonText = true;
-      let cleanedMime = block.resource.mimeType;
-      if (typeof cleanedMime === "string") {
-        const mimeResult = sanitizeJsonOrPlainString(cleanedMime);
-        if (mimeResult.stripped) strippedNonText = true;
-        cleanedMime = mimeResult.text;
+      const resourceState = { stripped: false, visited: new WeakMap<object, unknown>() };
+      const cleanedResource: Record<string, unknown> = {
+        uri: block.resource.uri,
+        text: cleaned.text,
+      };
+      for (const [key, val] of Object.entries(block.resource)) {
+        if (key === "uri" || key === "text") continue;
+        cleanedResource[key] = stripBinaryBase64Deep(val, resourceState);
       }
-      nextContent.push({
+      if (resourceState.stripped) strippedNonText = true;
+      const blockState = { stripped: false, visited: new WeakMap<object, unknown>() };
+      const cleanedBlock: Record<string, unknown> = {
         type: "resource",
-        resource: {
-          uri: block.resource.uri,
-          ...(typeof cleanedMime === "string" ? { mimeType: cleanedMime } : {}),
-          text: cleaned.text,
-        },
-      });
+        resource: cleanedResource,
+      };
+      for (const [key, val] of Object.entries(block)) {
+        if (key === "type" || key === "resource") continue;
+        cleanedBlock[key] = stripBinaryBase64Deep(val, blockState);
+      }
+      if (blockState.stripped) strippedNonText = true;
+      nextContent.push(cleanedBlock as CallToolResult["content"][number]);
       continue;
     }
     strippedNonText = true;
@@ -424,34 +438,45 @@ function collectRawStrings(
   }
 }
 
+function isJsonEqual(text: string, target: unknown): boolean {
+  try {
+    return isDeepStrictEqual(JSON.parse(text), target);
+  } catch {
+    return false;
+  }
+}
+
 export function buildResultScreenPayload(result: CallToolResult): unknown[] {
   const content = Array.isArray(result.content) ? result.content : [];
-  const filteredContent =
-    result.structuredContent !== undefined
-      ? content.filter((block) => {
-          if (!isPlainTextBlock(block)) return true;
-          try {
-            return !isDeepStrictEqual(JSON.parse(block.text), result.structuredContent);
-          } catch {
-            return true;
-          }
-        })
-      : content;
-
   const parts: unknown[] = [];
-  for (const block of filteredContent) {
+
+  for (const block of content) {
     if (isPlainTextBlock(block)) {
-      parts.push(block.text);
+      const duplicatesStructured =
+        result.structuredContent !== undefined && isJsonEqual(block.text, result.structuredContent);
+      if (!duplicatesStructured) parts.push(block.text);
+      for (const [key, val] of Object.entries(block)) {
+        if (key === "type" || key === "text") continue;
+        parts.push({ [key]: val });
+      }
     } else if (isTextResourceBlock(block)) {
-      parts.push(block.resource.uri);
-      if (typeof block.resource.mimeType === "string") parts.push(block.resource.mimeType);
-      parts.push(block.resource.text);
+      parts.push(block.resource);
+      for (const [key, val] of Object.entries(block)) {
+        if (key === "type" || key === "resource") continue;
+        parts.push({ [key]: val });
+      }
     } else {
       parts.push(block);
     }
   }
   if (result.structuredContent !== undefined) parts.push(result.structuredContent);
   if (result._meta !== undefined) parts.push(result._meta);
+  for (const [key, val] of Object.entries(result)) {
+    if (key === "content" || key === "structuredContent" || key === "isError" || key === "_meta") {
+      continue;
+    }
+    parts.push({ [key]: val });
+  }
   return parts;
 }
 
