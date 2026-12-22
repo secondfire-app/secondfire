@@ -43,7 +43,11 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
   const address = `pilot-stop-${randomUUID()}@rakazo.test`;
   let starts = 0;
   /** The bot's Docker computer as the supervisor shows it: its current start, if it runs. */
-  const machine = { boot: undefined as string | undefined, answers: true };
+  const machine = {
+    boot: undefined as string | undefined,
+    answers: true,
+    onStop: undefined as (() => Promise<unknown>) | undefined,
+  };
   const asked: Array<{
     command: string;
     boot?: string;
@@ -70,6 +74,10 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       return machine.boot ? { ok: true, boot: machine.boot } : { ok: false };
     if (command.command !== "freefall_stop") throw new Error("Unexpected command");
     if (!machine.answers) throw new Error("Docker is not answering");
+    // Another Stop lands while this one is being answered.
+    const landed = machine.onStop;
+    machine.onStop = undefined;
+    await landed?.();
     // Asked only to check: the start ended, or it still runs.
     if (machine.boot === boot && check) return { ok: false };
     if (machine.boot === boot) machine.boot = undefined;
@@ -203,7 +211,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       "SECONDFIRE_FREEFALL_BOTS",
       JSON.stringify([{ spaceId: identity.spaceId, botId: identity.botId }]),
     );
-    Object.assign(machine, { boot: undefined, answers: true });
+    Object.assign(machine, { boot: undefined, answers: true, onStop: undefined });
     asked.length = 0;
   });
   afterEach(() => {
@@ -619,13 +627,16 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       return result;
     }, THREAD_LOCK_TRANSACTION_OPTIONS);
     await inside.promise;
-    // The computer's own wake finds that start running, and waits to be let on.
+    // The computer's own wake finds that start running, and waits to be let on. Stop came
+    // after it and wins: the wake ends with a clear refusal, and a new wake starts the computer.
     const wake = provision(context("wake"))();
+    const refused = expect(wake).rejects.toThrow("Press Start again");
     expect(await settled(wake)).toBe(false);
     commit.resolve();
     const outcome = await finishThreadStop(deps(), actor(), target, await cancelled);
     expect(outcome).toEqual({ state: "stopped", commandStarted: false });
-    await wake;
+    await refused;
+    await provision(context("wake-again"))();
     expect(machine.boot).toBeDefined();
     expect(machine.boot).not.toBe(boot);
     // Work first: it is let on under the lock, and a Stop that follows waits for it.
@@ -797,19 +808,30 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
         );
       const keeps: Array<string | undefined> = [];
       const ref = { id: "container-1", botId: identity.botId, kind: "docker", providerRef: "c" };
-      // The container is on a start a later Stop burned: that start is asked for as it is.
-      const wake = context("wake");
-      await admitPilotWork(deps(), computerId, wake, async () => {
-        keeps.push(wake.pilotKeep);
-        if (keeps.length > 1) return ref as ComputerRef;
-        await system.$executeRaw`
+      const burn = (boot: string, proved: boolean) =>
+        system.$executeRaw`
           INSERT INTO secondfire_pilot_burned_starts
             (computer_id, boot, space_id, bot_id, user_id, computer, proved_at)
-          VALUES (${computerId}, 'start-b', ${identity.spaceId}, ${identity.botId},
-            ${identity.userId}, ${JSON.stringify(ref)}::jsonb, now())`;
+          VALUES (${computerId}, ${boot}, ${identity.spaceId}, ${identity.botId},
+            ${identity.userId}, ${JSON.stringify(ref)}::jsonb, ${proved ? new Date() : null})`;
+      // A wake still naming A meets a later Stop of B: Stop wins, and nothing starts again.
+      const wake = context("wake");
+      const lateWake = admitPilotWork(deps(), computerId, wake, async () => {
+        keeps.push(wake.pilotKeep);
+        if (keeps.length > 1) return ref as ComputerRef;
+        await burn("start-b", true);
         throw stale("start-b");
       });
-      expect(keeps).toEqual([`container-1 ${a}`, "container-1 start-b"]);
+      await expect(lateWake).rejects.toThrow("Press Start again");
+      expect(keeps).toEqual([`container-1 ${a}`]);
+      // A new wake asks for that start, the same container, as it is.
+      keeps.length = 0;
+      const again = context("wake-again");
+      await admitPilotWork(deps(), computerId, again, async () => {
+        keeps.push(again.pilotKeep);
+        return ref as ComputerRef;
+      });
+      expect(keeps).toEqual(["container-1 start-b"]);
       // It started outside this admission since: the usual start, not a refusal for good.
       keeps.length = 0;
       const later = context("later");
@@ -819,8 +841,44 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
         throw stale("start-c");
       });
       expect(keeps).toEqual(["container-1 start-b", undefined]);
+      // A run may go on, but a Stop that comes after the container was found started outside
+      // admission still has its start asked for as it is, never the usual way.
+      keeps.length = 0;
+      const live = await startRun(await chat());
+      const working = context(live);
+      await admitPilotWork(deps(), computerId, working, async () => {
+        keeps.push(working.pilotKeep);
+        if (keeps.length > 1) return ref as ComputerRef;
+        // A start not proved ended yet: turning it off again comes right before the next round.
+        await burn("start-d", false);
+        machine.onStop = () => burn("start-e", true);
+        throw stale("start-c");
+      });
+      expect(keeps).toEqual(["container-1 start-b", "container-1 start-e"]);
     } finally {
       await providerRef(null);
     }
+  });
+
+  it("lets on a run that started after a Stop, and never a run that was stopped", async () => {
+    const first = await chat();
+    await begin(first);
+    const boot = machine.boot;
+    expect(await stop(first, "stop-runs")).toEqual({ state: "stopped", commandStarted: false });
+    // A message sent after the Stop starts a run that gets the computer.
+    const after = await begin(first);
+    expect(after.runContext.pilotBoot).toBe(machine.boot);
+    expect(after.runContext.pilotBoot).not.toBe(boot);
+    // A run already stopped never gets it, and nothing starts for it.
+    const stopped = await startRun(await chat());
+    await runAsSystem("stop the run", () =>
+      system.run.update({ where: { id: stopped }, data: { status: "cancelled" } }),
+    );
+    asked.length = 0;
+    const stoppedContext = context(stopped);
+    await expect(
+      admitPilotWork(deps(), computerId, stoppedContext, start(stoppedContext)),
+    ).rejects.toThrow("This run was stopped");
+    expect(asked).toEqual([]);
   });
 });

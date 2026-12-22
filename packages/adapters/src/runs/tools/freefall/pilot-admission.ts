@@ -1,6 +1,7 @@
 import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
+import type { RunStatus } from "@rakazo/contracts";
 import { FreefallStopReplySchema } from "@rakazo/contracts";
-import { ClientError, isSecondfirePilot } from "@rakazo/core";
+import { ClientError, isSecondfirePilot, isTerminal } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { freefallAccess, Prisma } from "@rakazo/db";
 import { advisoryLock } from "../../../locks/advisory-lock.js";
@@ -31,6 +32,16 @@ class PilotStopUnconfirmedError extends ClientError {
       "CONFLICT",
       "The computer has not confirmed an earlier Stop, so nothing new was started on it. Try again in a moment; if it keeps happening, check the computer.",
       "secondfire_pilot_stop_unconfirmed",
+    );
+  }
+}
+
+class PilotStoppedMeanwhileError extends ClientError {
+  constructor() {
+    super(
+      "CONFLICT",
+      "Stop turned the computer off while it was being started. Press Start again to start it.",
+      "secondfire_pilot_stopped_meanwhile",
     );
   }
 }
@@ -102,18 +113,22 @@ async function turnOffBurnedStarts(deps: StopDeps, computerId: string) {
 const PILOT_COMPUTER_GONE = "pilot_computer_gone";
 
 /**
- * The last start a Pilot Stop turned off on the computer's own container, as
- * "<container id> <start>". Until that container starts again, it starts as it is, with its
- * files and the settings it already has, and is never replaced for a changed setting.
+ * Read at once: how many starts of the computer Stop ever burned, and the last one it turned
+ * off on the computer's own container, as "<container id> <start>". Until that container
+ * starts again, it starts as it is, with its files and the settings it already has, and is
+ * never replaced for a changed setting.
  */
-async function keptStart(prisma: Pick<PrismaClient, "$queryRaw">, computerId: string) {
-  const [kept] = await prisma.$queryRaw<Array<{ keep: string }>>`
-    SELECT (b.computer->>'id') || ' ' || b.boot AS keep
-    FROM secondfire_pilot_burned_starts b
-    JOIN computers c ON c.id = b.computer_id AND c."providerRef" = b.computer->>'id'
-    WHERE b.computer_id = ${computerId}
-    ORDER BY b.created_at DESC LIMIT 1`;
-  return kept?.keep;
+async function roundState(prisma: Pick<PrismaClient, "$queryRaw">, computerId: string) {
+  const [state] = await prisma.$queryRaw<Array<{ count: number; keep: string | null }>>`
+    SELECT
+      (SELECT count(*)::int FROM secondfire_pilot_burned_starts
+        WHERE computer_id = ${computerId}) AS count,
+      (SELECT (b.computer->>'id') || ' ' || b.boot
+        FROM secondfire_pilot_burned_starts b
+        JOIN computers c ON c.id = b.computer_id AND c."providerRef" = b.computer->>'id'
+        WHERE b.computer_id = ${computerId}
+        ORDER BY b.created_at DESC LIMIT 1) AS keep`;
+  return { count: state?.count ?? 0, keep: state?.keep ?? undefined };
 }
 
 /** The start a container is on when it is no longer on the one asked for: "pilot_keep_stale". */
@@ -121,16 +136,26 @@ function startSince(error: unknown) {
   return /"error":"pilot_keep_stale","boot":"([^"]+)"/.exec(String(error))?.[1];
 }
 
-const isBurned = async (
+/** Read at once: how many starts Stop burned, and whether this start is one of them. */
+async function burnedSince(
   prisma: Pick<PrismaClient, "$queryRaw">,
   computerId: string,
   boot: string,
-) =>
-  (
-    await prisma.$queryRaw<unknown[]>`
-      SELECT 1 FROM secondfire_pilot_burned_starts
-      WHERE computer_id = ${computerId} AND boot = ${boot}`
-  ).length > 0;
+) {
+  const [state] = await prisma.$queryRaw<Array<{ count: number; burned: boolean }>>`
+    SELECT count(*)::int AS count, COALESCE(bool_or(boot = ${boot}), false) AS burned
+    FROM secondfire_pilot_burned_starts WHERE computer_id = ${computerId}`;
+  return { count: state?.count ?? 0, burned: state?.burned ?? false };
+}
+
+/** Whether the run asking for the computer goes on, has ended, or there is no run. */
+async function runState(prisma: Pick<PrismaClient, "$queryRaw">, runId: string | undefined) {
+  if (!runId) return "none" as const;
+  const [run] = await prisma.$queryRaw<Array<{ status: RunStatus }>>`
+    SELECT status FROM runs WHERE id = ${runId}`;
+  if (!run) return "none" as const;
+  return isTerminal(run.status) ? ("ended" as const) : ("live" as const);
+}
 
 /** How many starts of the computer Stop ever burned; a burned start is never forgotten. */
 const burnedCount = async (db: Pick<PrismaClient, "$queryRaw">, computerId: string) =>
@@ -155,13 +180,19 @@ export async function admitPilotWork(
   provision: () => Promise<ComputerRef>,
 ): Promise<ComputerRef> {
   if (!isSecondfirePilot()) return provision();
-  // Set once the container started since the last Stop outside this admission: it starts the
-  // usual way from then on.
-  let usual = false;
+  // A Stop after this request wins over it: without a run the request ends, and a run goes on
+  // only while it is not stopped.
+  const arrived = await burnedCount(deps.prisma, computerId);
+  // How many starts were burned when the container was found started outside admission: it
+  // starts the usual way only while no Stop came since.
+  let usualAt: number | undefined;
   for (let start = 1; start <= STARTS; start += 1) {
-    const burned = await burnedCount(deps.prisma, computerId);
+    const run = await runState(deps.prisma, context.runId);
+    if (run === "ended") throw new Error("This run was stopped.");
     await turnOffBurnedStarts(deps, computerId);
-    context.pilotKeep = usual ? undefined : await keptStart(deps.prisma, computerId);
+    const { count, keep } = await roundState(deps.prisma, computerId);
+    if (count !== arrived && run === "none") throw new PilotStoppedMeanwhileError();
+    context.pilotKeep = usualAt === count ? undefined : keep;
     let computer: ComputerRef;
     try {
       computer = await provision();
@@ -170,7 +201,8 @@ export async function admitPilotWork(
       const since = startSince(error);
       if (since === undefined) throw error;
       // A start a later Stop burned is asked for as it is; any other start is the usual one.
-      usual = !(await isBurned(deps.prisma, computerId, since));
+      const state = await burnedSince(deps.prisma, computerId, since);
+      usualAt = state.burned ? undefined : state.count;
       continue;
     } finally {
       delete context.pilotKeep;
@@ -179,7 +211,8 @@ export async function admitPilotWork(
       await advisoryLock(tx, BOOT_LOCK, computerId);
       return burnedCount(tx, computerId);
     });
-    if (now === burned) return computer;
+    if (now === count) return computer;
+    if (run === "none") throw new PilotStoppedMeanwhileError();
   }
   throw new PilotStopUnconfirmedError();
 }
