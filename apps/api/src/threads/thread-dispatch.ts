@@ -41,6 +41,7 @@ import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   answerWaitingRunWithTextInTransaction,
   appendEventInTransaction,
+  attachmentOnlyAnswerText, // SECONDFIRE: single-turn-chat
   clearEndedRunState,
   createThreadMessageInTransaction,
   eligibleWaitingTextAnswer,
@@ -50,6 +51,7 @@ import {
   retireWaitingQuestionInTransaction,
   runHoldsChat,
   SpaceDeletionInProgressError,
+  settlePrivateWaitingQuestionsInTransaction, // SECONDFIRE: single-turn-chat
   spaceTakesWork,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   touchGroupUpdatedAt,
@@ -504,31 +506,19 @@ export async function sendThreadMessage(
         if (input.noModel && !stopping) {
           throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
         }
-        const answered: typeof activeRuns = [];
         const targetedRunId = targetedQuestionRun(activeRuns);
         // Someone else's question stays on its card; this message starts the sender's own run.
-        for (const run of activeRuns.filter(
-          (run) =>
-            !input.meetingTranscript &&
-            !stopping &&
-            run.status === "waiting_input" &&
-            run.userId === actor.userId,
-        )) {
-          if (targetedRunId && run.id !== targetedRunId) continue;
-          if (
-            await answerWaitingRunWithTextInTransaction(tx, {
-              ...composerAnswerInput(message),
-              runId: run.id,
-            })
-          )
-            answered.push({ ...run, status: "queued" });
-          else
-            await retireWaitingQuestionInTransaction(tx, {
-              ...composerAnswerInput(message),
-              botId: target.botId,
-              runId: run.id,
-            });
-        }
+        // SECONDFIRE: single-turn-chat
+        const answered =
+          !input.meetingTranscript && !stopping
+            ? await settlePrivateWaitingQuestionsInTransaction(tx, {
+                ...composerAnswerInput(message),
+                botId: target.botId,
+                answer: attachmentOnlyAnswerText(text, blocks),
+                targetedRunId,
+                waitingRuns: activeRuns,
+              })
+            : [];
         if (answered.length) {
           const primary = answered[0];
           if (!primary) throw new IsolationError();

@@ -56,6 +56,7 @@ function handlers(overrides: Partial<BackgroundJobHandlers> = {}): BackgroundJob
     "computer.control-expire": vi.fn(async () => undefined),
     "skill.teaching-expire": vi.fn(async () => undefined),
     "run.forget-secrets": vi.fn(async () => undefined),
+    "steering.release": vi.fn(async () => undefined), // SECONDFIRE: single-turn-chat
     "approval.expire": vi.fn(async () => undefined),
     "device.invocation-expire": vi.fn(async () => undefined),
     "call.expire": vi.fn(async () => undefined),

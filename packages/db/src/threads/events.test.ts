@@ -4706,7 +4706,8 @@ describe("queue admission beside pending cards", () => {
     );
   });
 
-  it("creates a pending steering continuation without attaching it to a paused run", async () => {
+  // SECONDFIRE: single-turn-chat
+  it("holds a pending steering continuation while a private-chat run waits on user input", async () => {
     const tx = {
       space: { findUnique: vi.fn(async () => null) },
       run: {
@@ -4728,17 +4729,15 @@ describe("queue admission beside pending cards", () => {
       },
       task: { create: vi.fn().mockResolvedValue({ id: "task-new" }) },
     };
+    // SECONDFIRE: single-turn-chat
     await expect(
       createPendingSteeringRun(tx as never, {
         spaceId: "space-1",
         threadId: "thread-1",
         botId: "bot-1",
       }),
-    ).resolves.toBe("continuation");
-    expect(tx.steeringMessage.updateMany).toHaveBeenCalledWith({
-      where: { id: { in: ["steering-1"] }, runId: null },
-      data: { runId: "continuation", claimedAt: null },
-    });
+    ).resolves.toBeNull(); // SECONDFIRE: single-turn-chat
+    expect(tx.run.create).not.toHaveBeenCalled();
   });
 });
 

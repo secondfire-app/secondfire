@@ -50,6 +50,7 @@ import {
 import { isSubagentToolExecution, recordEffect } from "../lifecycle/run-effects.js";
 import { enqueueSteeringContinuation, renewRunLease } from "../lifecycle/run-lifecycle.js";
 import { notifyRun, secretAskNotification } from "../lifecycle/run-notifications.js";
+import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
 import type { ToolHandlers } from "./run-tool-gate.js";
 import { writeRunFile } from "./run-tools-files.js";
 
@@ -421,7 +422,11 @@ export const secretTools: ToolHandlers = {
       attemptId: ctx.attempt.id,
       leaseOwner: ctx.workerId,
       leaseFence: ctx.fence,
-      onPaused: scheduleRunSecretsExpiry(deps.jobs, runId),
+      // SECONDFIRE: single-turn-chat
+      onPaused: async (tx) => {
+        await scheduleRunSecretsExpiry(deps.jobs, runId)(tx);
+        await scheduleHeldPendingSteering(deps.jobs, run)(tx);
+      },
       blocks: [
         {
           kind: "ask",

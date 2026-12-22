@@ -48,6 +48,7 @@ import {
   RUN_TURN_CHECKPOINT_KIND,
   retireIntroTurnCheckpoint,
 } from "../runs/run-turn-checkpoint.js";
+import { isQueuedPeerMessage } from "../runs/secondfire-single-turn.js"; // SECONDFIRE: single-turn-chat
 import { publishSpaceChange } from "../spaces/space-changes.js";
 import * as grants from "./approval/secondfire-standing.js"; // SECONDFIRE: freefall-engine
 import { notifyCommittedEvent, notifyRealtime } from "./event-stream.js";
@@ -853,6 +854,7 @@ export async function eligibleWaitingTextQuestion(
       const passedOver =
         (await isRecordingTurn(tx, latest, blocks, input.runId)) ||
         messageReaction({ ...latest, blocks }) ||
+        (await isQueuedPeerMessage(tx, latest, blocks)) || // SECONDFIRE: single-turn-chat
         (input.replyToMessageId === undefined &&
           (await waitsOnAnotherMember(tx, input, latest, blocks)));
       if (!passedOver) return null;

@@ -60,6 +60,7 @@ import {
 } from "./chat-wait.js";
 import { notifyRun } from "./run-notifications.js";
 import { RunOriginUnauthorizedError } from "./run-origin.js";
+import { participatesInSingleTurnChat, privateChatClaimGate } from "./secondfire-single-turn.js"; // SECONDFIRE: single-turn-chat
 
 /**
  * Avoid an expensive remote workspace export when a turn never touched the computer. A failed
@@ -518,6 +519,7 @@ export async function claimRun(
     spaceId: string;
     botId: string;
     threadId: string;
+    userId?: string; // SECONDFIRE: single-turn-chat
     trigger: string;
     clientNonce: string | null;
     status: string;
@@ -525,6 +527,7 @@ export async function claimRun(
     leaseFence: number;
     startedAt: Date | null;
     createdAt: Date;
+    routine?: { inChat: boolean } | null; // SECONDFIRE: single-turn-chat
   },
   workerId: string,
 ) {
@@ -532,21 +535,28 @@ export async function claimRun(
   // A Space being deleted starts nothing; its runs wait for the deletion to end or be called
   // off. Lock in Space, thread, run order.
   const waitsForChat = isWaitingForFirstChatTurn(run);
+  const locksThread = waitsForChat || participatesInSingleTurnChat(run); // SECONDFIRE: single-turn-chat
   const leaseRun = () =>
     deps.prisma.$transaction(
       async (tx) => {
         if (!(await spaceTakesWork(tx, run.spaceId))) return { count: 0 };
         // A human follow-up is created under the thread lock. Take it before checking the queue
         // so the run sees the committed follow-up, or its own claim is seen by follow-up creation.
-        if (waitsForChat) {
+        if (locksThread) {
+          // SECONDFIRE: single-turn-chat
           await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR NO KEY UPDATE`;
         }
         const now = new Date();
+        const singleTurnGate = privateChatClaimGate(run, now); // SECONDFIRE: single-turn-chat
+        const chatGuards = [
+          ...(waitsForChat ? [claimWaitsForChat(run, now)] : []),
+          ...(singleTurnGate ? [singleTurnGate] : []), // SECONDFIRE: single-turn-chat
+        ];
         const claimed = await tx.run.updateMany({
           where: {
             id: run.id,
             ...continueRunClaimFence(run),
-            ...(waitsForChat ? { AND: [claimWaitsForChat(run, now)] } : {}),
+            ...(chatGuards.length ? { AND: chatGuards } : {}), // SECONDFIRE: single-turn-chat
             OR: [
               { status: "queued", OR: [{ wakeAt: null }, { wakeAt: { lte: now } }] },
               // Human waits only resume on an explicit wake (answer or due retry), never a stale continue.
@@ -577,7 +587,7 @@ export async function claimRun(
         }
         return claimed;
       },
-      waitsForChat ? THREAD_LOCK_TRANSACTION_OPTIONS : undefined,
+      locksThread ? THREAD_LOCK_TRANSACTION_OPTIONS : undefined, // SECONDFIRE: single-turn-chat
     );
   const leased = await withTransactionRetry(leaseRun);
   if (leased.count !== 1) return undefined;

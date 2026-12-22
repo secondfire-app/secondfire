@@ -31,8 +31,8 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 ## Features
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
+- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `mcp-refusal` — MCP refusals
@@ -2032,6 +2032,72 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 - `packages/adapters/src/tasks/background-helpers.test.ts` — Covers a note reopened when a helper returns.
 - `packages/adapters/src/tasks/background-helpers.ts` — Reopens a note waiting on a helper when that helper returns.
 - `packages/contracts/src/spaces/space.ts` — Names the scratchpad change signal.
+
+## `single-turn-chat` — Single active turn per private chat
+
+In a bot's direct chat (shared or per-member private thread), at most one in-chat run works at a time. A message sent while a `bot_message` run is working no longer launches a parallel `follow_up` run when that run pauses for `ask_user`; pending steering waits for up to `CHAT_WAIT_MS` via a durable keyed `steering.release` wake scheduled in the pause transaction plus a lightweight index-backed pass in `job-reconciler` (covering restarts and pre-existing waiting rows on deploy), releasing under the thread lock so concurrent wakes, recovery, and user answers create at most one follow-up in original message order. Incoming `bot_message`, `inChat` routine, and app-connection `follow_up` turns wait behind a fresh `waiting_input` run for the same person for up to `CHAT_WAIT_MS` (waking earlier if the waiting run finishes or expires), and start once `CHAT_WAIT_MS` elapses — including immediately for days-old unanswered cards already present on deploy, across server restarts, and without infinite wakeups. Any turn that starts while an open card remains receives a per-turn `<open_waiting_questions>` prompt note telling it what is still awaiting the user and instructing it not to repeat the question or duplicate the operation. In the app and on live voice calls (where `LiveVoiceRuns` follows the resumed run and speaks its final reply aloud), a person's normal message — including an attachment-only send or after a queued hidden peer message arrived — answers and resumes an eligible open question, or closes the superseded question card and cancels the stale waiting run before starting one new run. On the direct line (`messaging`), a message answers only questions belonging to 1:1 `messaging` runs (matching `messaging-delivery.ts` so the reply returns on the direct line); for open questions from app/bot/routine runs it closes the card as superseded without resuming that run and starts a fresh `messaging` turn that replies on the direct line with the closed question in history. Two already-open runs (or crash-recovered expired-lease runs) racing to claim or resume in the same private chat are serialized under the thread lock so only one executes at a time; a losing crash-recovered run gets a backup wake and wakes immediately when the active run finishes. In the `pi` runtime (not `acp`), when a paused turn resumes after intervening chat activity (whether ending on a bot reply with or without a stored transcript, tool steps, a user/peer message, or a system note, including in brand-new chats), it keeps the intervening turns in chronological order and continues without repeating questions or actions already done. Group chats, background helpers (`trigger: "helper"`), non-in-chat routines (`inChat: false`), takeover waits, and tool/secret approval cards keep their existing rules (typed text never approves, grants, or dismisses a confirmation, and another user can never answer or retire someone else's question).
+
+**Activation and migrations.** Always on for private bot chats. No schema migration.
+
+**Tests.** `VERIFY_DATABASE=1 pnpm exec vitest run --no-file-parallelism packages/adapters/src/runs/lifecycle/secondfire-single-turn.postgres.test.ts apps/api/src/threads/secondfire-single-turn-send.postgres.test.ts` and `pnpm exec vitest run packages/adapters/src/runtime/pi/secondfire-intervening-resume.test.ts`.
+
+### Secondfire files
+
+- `apps/api/src/threads/secondfire-single-turn-send.postgres.test.ts`
+- `packages/adapters/src/runs/assembly/secondfire-open-question-context.prompt.ts`
+- `packages/adapters/src/runs/assembly/secondfire-open-question-context.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-pending-steering.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-single-turn.postgres.test.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-single-turn.ts`
+- `packages/adapters/src/runtime/pi/secondfire-intervening-resume.prompt.ts`
+- `packages/adapters/src/runtime/pi/secondfire-intervening-resume.test.ts`
+- `packages/adapters/src/runtime/pi/secondfire-intervening-resume.ts`
+- `packages/db/src/runs/secondfire-single-turn.ts`
+- `packages/db/src/threads/secondfire-single-turn-send.ts`
+
+### Upstream hooks
+
+- `apps/api/src/threads/thread-dispatch.ts` — Reuses `settlePrivateWaitingQuestionsInTransaction` and attachment-derived fallback answer text for private-chat sends so text and attachment-only replies answer or retire open questions.
+- `packages/adapter-kit/src/agent-runtime.ts` — Adds optional `runId` on `AgentRunRequest["history"]` entries so resumed `pi` turns can identify intervening replies even without a stored transcript.
+- `packages/adapter-kit/src/background-jobs.test.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
+- `packages/adapter-kit/src/background-jobs.ts` — Defines the keyed `"steering.release"` background job payload, schema, and constructor.
+- `packages/adapters/src/runs/assembly/run-assembly-context.ts` — Appends the per-turn `<open_waiting_questions>` note when a private-chat turn starts while another run has an open `waiting_input` card.
+- `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Populates `runId` on history entries mapped from persisted messages.
+- `packages/adapters/src/runs/lifecycle/chat-wait.ts` — Composes `busyRunWhere` with bounded `CHAT_WAIT_MS` waiting behind fresh `waiting_input` cards via `withPrivateChatWaitingInput`, schedules exact wait-expiry wakes, holds resumed/conversational/expired-lease runs that lost a claim, and wakes held private-chat runs when the active turn releases.
+- `packages/adapters/src/runs/lifecycle/run-lifecycle.ts` — Locks the thread and applies `privateChatClaimGate` in `claimRun` so at most one in-chat run executes at a time in a private bot chat while ignoring expired leases during crash recovery.
+- `packages/adapters/src/runs/lifecycle/stuck-work.ts` — Wakes chat-waiting runs (wrapped in `bestEffort`) when an expired wait frees the chat.
+- `packages/adapters/src/runs/tools/run-tool-gate.ts` — Schedules `"steering.release"` in `pauseRunForInput`'s `onPaused` transaction when unclaimed steering is held in a private chat.
+- `packages/adapters/src/runs/tools/run-tools-secrets.ts` — Schedules `"steering.release"` in `pauseRunForInput`'s `onPaused` transaction when unclaimed steering is held in a private chat.
+- `packages/adapters/src/runs/turn/run-turn-pause.ts` — Schedules `"steering.release"` in `pauseRunForInput`'s `onPaused` transaction when unclaimed steering is held in a private chat.
+- `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Handles `"steering.release"` via `releaseDuePendingSteering` under space-pause gating.
+- `packages/adapters/src/runs/wakeups/job-reconciler.ts` — Runs lightweight index-backed `reconcilePendingSteering` during periodic reconciliation as a restart and deploy backup.
+- `packages/adapters/src/runs/wakeups/run-wakeup.postgres.test.ts` — Marks claimed test runs completed between independent test cases sharing one bot thread.
+- `packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
+- `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
+- `packages/adapters/src/runs/wakeups/wakeup.test.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
+- `packages/adapters/src/runtime/pi/pi-runtime-turn.ts` — Delegates interleaved resume history replay and intervening tail preservation (for the `pi` runtime) to `secondfire-intervening-resume.ts`.
+- `packages/db/src/index.ts` — Exports the private-chat single-turn helpers.
+- `packages/db/src/threads/events.test.ts` — Updates the unit test for `createPendingSteeringRun` to match holding pending steering behind a fresh private-chat `waiting_input` run.
+- `packages/db/src/threads/events.ts` — Calls `settlePrivateWaitingRunInSendUserMessage` in `sendUserMessage` so direct-line messaging (answering only 1:1 `messaging` questions and retiring others into a new `messaging` run) and live voice follow private-chat waiting-question rules.
+- `packages/db/src/threads/thread-ask.ts` — Skips queued hidden `bot_message_received` entries when checking whether a typed reply targets the open question card.
+- `packages/db/src/threads/thread-steering.ts` — Holds pending steering behind a fresh same-user `waiting_input` run in a private bot chat.
+
+## `ask-card-full-text` — Unclipped question card text
+
+On web and Electron desktop, question card details, settled approval details, and collapsible site request details render inline through `SecondfireAskDetail` without an internal vertical scroll box (`max-h-72 overflow-auto` / `max-h-60 overflow-auto`), so lines are no longer silently sliced in half when OS scrollbars are hidden. Very long details (> 24 lines or > 1,600 characters, excluding computer proposals which always display in full) collapse on a clean line or word boundary (never inside an open Markdown fence) behind an explicit **Show all** / **Show less** (`Mostra tutto` / `Mostra meno` in Italian) toggle. Mobile already renders card details inline at full height.
+
+**Activation and migrations.** Always on on web and Electron desktop. No migration.
+
+**Tests.** `pnpm exec vitest run apps/web/src/components/messages/secondfire-ask-detail.test.tsx apps/web/src/components/messages/AskCard.test.tsx`.
+
+### Secondfire files
+
+- `apps/web/src/components/messages/secondfire-ask-detail.test.tsx`
+- `apps/web/src/components/messages/secondfire-ask-detail.tsx`
+
+### Upstream hooks
+
+- `apps/web/src/components/messages/AskCard.tsx` — Renders question details, settled approval details, and collapsible site request details via `SecondfireAskDetail`.
 
 ## `tests` — Product tests
 

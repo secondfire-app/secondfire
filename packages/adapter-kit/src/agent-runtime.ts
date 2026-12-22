@@ -219,6 +219,7 @@ export interface AgentRunRequest {
   instructionDigests?: Record<string, string>;
   history: Array<{
     id?: string;
+    runId?: string; // SECONDFIRE: single-turn-chat
     createdAt?: string;
     role: "user" | "assistant" | "system";
     content: string;

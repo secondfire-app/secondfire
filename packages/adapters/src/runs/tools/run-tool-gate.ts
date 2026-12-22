@@ -78,6 +78,7 @@ import {
 } from "../lifecycle/run-effects.js";
 import { enqueueSteeringContinuation, renewRunLease } from "../lifecycle/run-lifecycle.js";
 import { publishNarrationBeforeAsk } from "../lifecycle/run-progress.js"; // SECONDFIRE: command-lab
+import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads } from "./connector-reads.js";
 import { approvalBlock, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
@@ -979,6 +980,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
     leaseFence: ctx.fence,
     onPaused: async (tx) => {
       await scheduleRunSecretsExpiry(deps.jobs, runId)(tx);
+      await scheduleHeldPendingSteering(deps.jobs, run)(tx); // SECONDFIRE: single-turn-chat
       await scheduleApprovalExpiry(deps.jobs, tx, {
         trigger: run.trigger,
         runId,
