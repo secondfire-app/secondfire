@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { buildComposerMentionOptions } from "@rakazo/core";
+import { buildComposerMentionOptions, resolveComposerSendPlan } from "@rakazo/core"; // SECONDFIRE: group-mentions
 import { MAX_FONT_SCALE } from "@rakazo/ui-tokens";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { act, Children, createElement, createRef, isValidElement, useMemo } from "react";
@@ -445,6 +445,20 @@ describe("thread composer isolation", () => {
     expect(field().value).toBe("ask now");
     expect(JSON.parse(field().dataset.selection!)).toEqual({ start: 4, end: 4 });
     expect(composer.current!.snapshot().mentions).toEqual([]);
+  });
+
+  // SECONDFIRE: group-mentions
+  it("sends where a picked person stands in the final text", () => {
+    const person = { kind: "person", id: "user-2", name: "Giulia @Beta" } as const;
+    render({ composerMentionTargets: [person] });
+    type("  ask @Giu");
+    press("@{name}");
+    type(`${field().value}please`);
+    const { promptText: text, mentions } = composer.current!.snapshot();
+    expect(resolveComposerSendPlan({ text, mentions, hasAttachments: false })).toMatchObject({
+      trimmed: "ask @Giulia @Beta please",
+      mentionPayload: [{ kind: "person", id: person.id, ranges: [{ start: 4, end: 17 }] }],
+    });
   });
 
   it("needs two backspaces after picking a mention: select it, then remove it with its space", () => {

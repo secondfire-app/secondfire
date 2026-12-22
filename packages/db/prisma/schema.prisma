@@ -1747,6 +1747,7 @@ model Task {
   /// UTF-16 length of the saved instructions before any watch data was appended.
   routinePromptLength Int?
   routineScript String?
+  codeModeActivity String?
   status    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2603,6 +2604,8 @@ model Computer {
   homeRevision            String                   @default("empty")
   /// When the sandbox was read for `homeRevision`; null when an older release saved it.
   homeRevisionAt          DateTime?
+  /// A sleep attempt newer than the saved workspace needs its original provider disk.
+  homeBackupPendingAt     DateTime?
   /// Last oversized portable export. Only opportunistic run saves respect the retry deadline.
   homeSaveLimit           Json?
   /// When a damaged system last made Rakazo stop and start the computer by itself. Tried once
@@ -2807,6 +2810,8 @@ model DevSandbox {
   state            String              @default("provisioning")
   /// Count of in-flight exec/save operations; expiry cleanup refuses to delete while > 0 and unexpired.
   activeOperations Int                 @default(0)
+  /// Shared by overlapping operations until a new claim replaces an idle or expired group.
+  claimGeneration  Int                 @default(0)
   /// Expiry of the latest in-flight operation claim; prevents crashed workers from stranding a sandbox.
   busyUntil        DateTime?
   /// Start of the current metered compute stretch (paired with ComputerRun).

@@ -26,13 +26,13 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
-The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, and then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main. Installation and service activation remain separate.
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, and then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main. Installation and service activation remain separate.
 
 ## Features
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
+- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `freefall-engine` — Official Freefall sessions
@@ -43,7 +43,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Decisions and migrations.** No new tables. Company-scoped grants extend the existing site key in storage only. A plain site permission cannot authorize a company action. An interrupted or uncertain gesture ends the run's managed actions. Official v0.3.0 runs unmodified in Demo over a private WebSocket pair, with a fresh owner proof, no listener, no voice and no frame history.
 
-**Hooks.** The computer image stages the locked engine and binds the installed browser helper at `/opt/secondfire-freefall/page-browser`. The supervisor registers an authenticated, lease-checked route that forwards the request on stdin to the page helper. The tool dispatcher checks computer ownership before reads or writes and passes a trusted plan to the standard approval gate. The original pause and standing grant transaction stay in place. The status reader and answer transaction check the same proposal against its stored plan. A managed click never falls through to the ordinary browser executor. The desktop packager includes a private interpreter and the same engine. The device transport binds the window to the active pairing or local consent. An enrolled personal computer exposes only the bundled offline document. Sharing and each click require consent in that window. In desktop builds the screen-control refusal uses the embedded product name. Only macOS bundles must include the native Mac speech helper.
+**Hooks.** The computer image stages the locked engine and binds the installed browser helper at `/opt/secondfire-freefall/page-browser`. The supervisor registers an authenticated, lease-checked route that forwards the request on stdin to the page helper. The tool dispatcher checks computer ownership before reads or writes and passes a trusted plan to the standard approval gate. The original pause and standing grant transaction stay in place. The status reader and answer transaction check the same proposal against its stored plan. A managed click never falls through to the ordinary browser executor. The desktop packager includes a private interpreter and the same engine. The device transport binds the window to the active pairing or local consent. An enrolled personal computer exposes only the bundled offline document. Sharing and each click require consent in that window. In desktop builds the screen-control refusal uses the embedded product name. Only macOS bundles must include the native Mac speech helper. `packages/testkit/src/product/authorization.test.ts` covers the Pilot calls without a session.
 
 **Phone and web.** Computer status and thread snapshots use the stored effect for this operator, bot and computer. The card shows the full proposal and accepts one reply through the existing chat API, including in the full-screen view. A shared computer shows a localized explanation instead of the pending action. Only a verified server result can report success. The private WebSocket and image never reach the phone.
 
@@ -374,6 +374,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 - `infra/sandboxes/supervisor/src/koala-computer-control.ts`
 - `infra/sandboxes/supervisor/src/koala-workspace-home.ts`
 - `packages/adapters/src/computers/screens/koala-workspace-home.ts`
+- `packages/adapters/src/routines/secondfire-watch-computer.ts` — Checks a watch's paths before the computer wakes and resolves them once it is up. Also refuses a computer kept for Freefall and a bot whose Pilot is off.
 - `packages/core/src/node/koala-workspace-home.ts`
 - `packages/core/src/node/koala-workspace-home.test.ts`
 - `packages/core/src/node/koala-assigned-browser-profiles.ts`
@@ -381,6 +382,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 
 ### Upstream hooks
 
+- `packages/adapters/src/routines/routine-watch.test.ts` — Checks watched paths under a renamed home before and after the computer starts.
 - `packages/core/src/index.ts` — Exposes the shared desktop coordinate helpers.
 - `packages/adapters/src/computers/screens/computer-tools.ts` and `computer-tools.test.ts` in the same directory — Fit model images before serializing tool results.
 - `packages/adapters/src/payments/purchase-gate.ts` and `purchase-gate.test.ts` in the same directory — Check the physical point the desktop will receive.
@@ -421,7 +423,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 - `packages/adapters/src/computers/screens/extra-displays.ts` and `packages/adapters/src/computers/screens/extra-displays.test.ts` — Use the desktop runtime directory and report PNG dimensions to the Linux desktop adapter.
 - `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` — Tells agents to use the persistent `$HOME`.
 - `packages/adapters/src/index.ts` and `apps/api/src/routes/computer.ts` — Resolve saved identities and validate upload paths against the same workspace rules.
-- `packages/adapters/src/browser/browser-tools.ts`, `packages/adapters/src/routines/routine-watch.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Resolve aliases before enforcing upload and watch path scope.
+- `packages/adapters/src/browser/browser-tools.ts`, `packages/adapters/src/routines/routine-watch.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Resolve aliases before enforcing upload and watch path scope. A watched path under a renamed home also passes the scope check made before the computer starts.
 - `packages/adapters/src/runs/tools/run-tools-files.ts`, `packages/adapters/src/runs/tools/run-tools-files.test.ts` and `packages/adapters/src/runs/tools/run-tools-messaging.ts` — Resolve alias paths before identifying workspace files to attach or share.
 
 ## `map` — Map and check
@@ -718,6 +720,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 
 ### Upstream hooks
 
+- `apps/api/src/computers/computer-stop.postgres.test.ts` — The fixture user belongs to the space, as row security requires.
 - `apps/api/src/auth/watch-call-access.ts` — Rechecks Space visibility when the watch uses an existing call credential.
 - `apps/api/src/account/account-import.ts` — Leaves skills out of a guest's account restore.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
@@ -1246,6 +1249,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `packages/adapters/src/models/koala-organization-model-location.ts`
 - `packages/adapters/src/providers/memory/arkbrain/`
 - `packages/adapters/src/runs/assembly/koala-memory-turn.ts`
+- `packages/adapters/src/runs/assembly/secondfire-turn-choice.ts` — Gathers the turn's company model and its disabled tools for guests and memory.
 - `packages/koala-pilot/migrations/20270130190000_koala_organization_memory/migration.sql`
 - `packages/koala-pilot/migrations/20270130200000_koala_memory_sync_state/migration.sql`
 
@@ -1510,7 +1514,6 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
 - `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows case status and follow-up; checks the thread level before dictation.
-- `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Updates the turn only when the message started a job.
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Connects internal pages to the menu on Electron too and shows the Workshop when it is available.
 - `packages/contracts/src/threads/thread-send.ts` — Declares a send receipt without an agent turn.
 
@@ -1773,9 +1776,9 @@ People can attach XML, TSV, YAML, OpenDocument text, sheets and presentations, R
 
 ## `chat-send-queue` — Queued chat messages
 
-Whoever writes while the bot is still answering sees the message wait as a card above the composer, on web and Electron, and every tab and window shows the same cards: the queue lives on the server, per chat thread and per sender. When a turn ends the server sends the first card, and each card waits for the turn before it. Each card can be edited in place, reordered by drag or arrow keys, sent now into the running turn, or deleted; the queue can be sent all at once while the bot is idle, or cleared. The design and the mapping to Orca's queue are in [chat-send-queue.md](chat-send-queue.md). The new English and Italian copy is in the Koala catalog, `packages/i18n/koala/messages.json`.
+Whoever writes while the bot is still answering sees the message wait as a card above the composer, on web and Electron, and every tab and window shows the same cards: the queue lives on the server, per chat thread and per sender. When a turn ends the server sends the first card, and each card waits for the turn before it. Each card can be edited in place, reordered by drag or arrow keys, sent now into the running turn, or deleted; the queue can be sent all at once while the bot is idle, or cleared. The design and the mapping to Orca's queue are in [chat-send-queue.md](chat-send-queue.md). The new English and Italian copy is in our catalog, `packages/i18n/koala/messages.json`.
 
-**Activation.** No switch. A plain send (no reply, quotes, open page, skill, group or routine mention, or file resend) goes through `POST /api/koala-pilot/chat-queue/submit`: the server sends it at once when the bot is idle, or when the bot asks the person something, and queues it otherwise. The setting "While the bot is working" in account settings chooses between Queue (the default) and Send now (into the running turn); where Enter sends, Cmd or Ctrl+Enter does the other one, and where it does not, Cmd or Ctrl+Enter follows the setting. A send or a queue change aimed at a chat the bot has moved away from is refused, so private words never reach a shared chat. Clearing the chat drops its queued cards. Nothing leaves the queue while the bot asks the sender something, and Send now is refused then with a message saying why. After Stop or a failed turn the queue pauses until Resume or a new message the person writes into that chat. A card being edited stops the queue there; a card the server cannot send stays, held, with the reason, and a card whose pictures the model cannot see offers "Send as file". Mobile keeps the original behaviour for now: the routes take its bearer token, but the app has no cards yet.
+**Activation.** No switch. A plain send (no reply, quotes, open page, skill, group or routine mention, or file resend) goes through `POST /api/koala-pilot/chat-queue/submit`: the server sends it at once when the bot is idle, when the bot asks the person something, or when a group message names only people and so starts no turn, and queues it otherwise. The setting "While the bot is working" in account settings chooses between Queue (the default) and Send now (into the running turn); where Enter sends, Cmd or Ctrl+Enter does the other one, and where it does not, Cmd or Ctrl+Enter follows the setting. A send or a queue change aimed at a chat the bot has moved away from is refused, so private words never reach a shared chat. Clearing the chat drops its queued cards. Nothing leaves the queue while the bot asks the sender something, and Send now is refused then with a message saying why. After Stop or a failed turn the queue pauses until Resume or a new message the person writes into that chat. A card being edited stops the queue there; a card the server cannot send stays, held, with the reason, and a card whose pictures the model cannot see offers "Send as file". Mobile keeps the original behaviour for now: the routes take its bearer token, but the app has no cards yet.
 
 **Migrations.** `20270130250000_koala_chat_send_queue` adds `koala_chat_send_queue` (one row per card, words sealed with the space's content key, files as uploaded artifact ids, the token of the send that claimed it) and `koala_chat_send_queue_marks` (the last Resume), both with forced row-level security, and the `chat_send` column of `koala_appearance`.
 
@@ -1828,6 +1831,40 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 - `packages/db/src/threads/events.ts` — Drops a chat's queued cards when the chat is cleared, and signals each sender after the clear commits.
 - `packages/i18n/src/user-error.ts` — Words the queue's refusals.
 
+## `group-mentions` — People picked in a group
+
+Whoever picks a person from the mention list of a group chat writes to that person only: neither the name nor the words after it are read again as a bot, and a person called "Everyone" or "Giulia @Beta" wakes none. A rename before the message leaves changes nothing. Other mentions in the same message still count.
+
+**Activation.** Always on.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/core/src/composer/secondfire-selected-people.test.ts packages/core/src/composer/group-mentions.test.ts`, and on the trial database of [tests](#tests--product-tests) the cases "sends a group message that names only people at once, while a bot works" and "never starts a bot for the picked name" in the queue tests of [chat-send-queue](#chat-send-queue--queued-chat-messages).
+
+**Decision.** The composers of web and phone know where each picked name stands, so a send carries it: the optional `ranges` on a person in `mentions`, start and end in the final text. One function, `finalSend`, gives web and phone the final text and those places together, at once or for the queue: when the message names the open page, its link comes first and the places move with the words. The server leaves those stretches out when it looks for other mentions. The queue keeps them with the card, moves them when the card is edited and when several cards leave as one message. The rule sits in the one function that the direct send, the model check and the queue all use.
+
+**Limits.** The server ignores a range that is outside the text, does not start on an `@`, ends inside a word, spans lines or is longer than 256 characters, and a list of more than 64. It cannot check the name itself, which may have changed since, so a sender's app can only silence a mention typed in that sender's own message; a bot picked from the list is woken by its id. Without a usable range, as from an older app, every stretch that reads as the person's current name counts, inner `@` included: there a hand-typed bot name that starts with a picked person's name wakes nobody, and neither does "@everyone" next to a picked person called "everyone". Editing a waiting message sends plain text: a picked name typed over with a longer bot name still counts as the person.
+
+### Koala files
+
+- `packages/core/src/composer/secondfire-selected-people.test.ts`
+- `packages/core/src/composer/secondfire-selected-people.ts`
+
+### Upstream hooks
+
+- `apps/api/src/threads/thread-target.ts` — Hands the mentions with their ranges to the function that finds who a group message names.
+- `apps/mobile/components/composer/thread-composer.test.tsx` — Checks the place the phone's composer sends for a picked person.
+- `apps/mobile/lib/thread/send/thread-send.test.tsx` — Checks that the place moves when the message names the open page.
+- `apps/mobile/lib/thread/send/thread-send.ts` — Takes the final text and the mentions together from `finalSend`.
+- `apps/web/src/pages/shell/composer/composer.test.tsx` — Checks the place the web composer sends for a picked person.
+- `apps/web/src/pages/shell/composer/use-composer-actions.test.tsx` — Checks that the place moves when the message names the open page, at once and to the queue.
+- `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Takes the final text and the mentions together from `finalSend`.
+- `packages/contracts/src/threads/thread-send.ts` — Declares the optional `ranges` of a picked person.
+- `packages/core/src/composer/composer-mention-bindings.ts` — Gives the picked people their places in the prompt, as the other chips have.
+- `packages/core/src/composer/composer-mentions.ts` — Moves the places to the text that is sent and puts them in the send.
+- `packages/core/src/composer/group-mentions.ts` — Leaves the picked people's names out of the text before it looks for typed mentions.
+- `packages/core/src/index.ts` — Exports `finalSend` and the helpers the queue uses to move the places.
+
 ## `work-continuity` — Open work keeps going
 
 A bot with open work in this chat does not stop on a plain text reply. The scratchpad keeps that state on the first line of an item's notes: the phase, an optional peer, an optional thread, how many times that item has already continued, and an optional stop reason when a continuation cap pauses it. The item uses a status that already exists: open while the work is in progress (including when paused at a continuation cap, so it stays recoverable and never looks finished), parked while it waits, and done when it is finished. A direct chat shows the work status in a quiet footer below the composer, outside the scrolling transcript. It updates when the scratchpad changes and takes no space when idle. Writing with no tool call still ends the turn, except when this chat has an item in progress or the reply promised more work. Saving a correction does not start the turn again on its own. One run starts again at most three times, and one item continues at most nine times. When either cap stops open work, the runtime logs a structured `work_continuity.cap_reached` warning without private content, records `stop=run_cap` or `stop=item_cap` on the open item's marker line, signals a scratchpad refresh so the footer shows it paused at the limit, and clears the stop marker if a later step resumes. Both spent and stop marker updates run as a single Prisma transaction of scoped conditional writes matched on the read status, notes, and timestamp so concurrent edits or newer phases are never overwritten, exhausted items stay out of spent batches, and any batch failure rolls back cleanly without notifying or scheduling a continuation. The scratchpad change signal and the runtime's follow-up queue sit outside that Prisma transaction and run only after the transaction commits with at least one updated row. Only a person's message, a follow-up, a resume, another bot's message, or a helper's result can start it. A group, a reserved chat, a quiet reply, a guest, a question to the person, a takeover, or Stop does not. A result for this bot's own request tells it to continue the open work, and a note that was waiting on that sender becomes in progress again. A helper's return does the same for a note waiting on that helper.
@@ -1878,7 +1915,7 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 - `packages/adapters/src/messaging/bot-messages.ts` — A result for this bot's own request continues the work and reopens a note waiting on the sender.
 - `packages/adapters/src/runtime/pi/pi-runtime-output.ts` — Starts another step after a text-only stop when open work remains.
 - `packages/adapters/src/runs/tools/run-tools-tasks.ts` — Signals a scratchpad change after a tool writes a note.
-- `packages/adapters/src/runs/turn/run-model-turn.ts` — Adds the continuity instruction and wires the thread's scratchpad continuation, spent counter, and cap-stop marker.
+- `packages/adapters/src/runs/turn/run-model-turn.ts` — Adds the continuity instruction, with its own cache fingerprint, and wires the thread's scratchpad continuation, spent counter, and cap-stop marker.
 - `packages/adapters/src/tasks/background-helpers.test.ts` — Covers a note reopened when a helper returns.
 - `packages/adapters/src/tasks/background-helpers.ts` — Reopens a note waiting on a helper when that helper returns.
 - `packages/contracts/src/spaces/space.ts` — Names the scratchpad change signal.
@@ -1900,13 +1937,14 @@ Whoever prepares an update can repeat locally the cases for permissions, models,
 - `apps/mobile/components/koala/workspace.test.tsx`
 - `apps/web/src/pages/koala-workspace.test.tsx`
 - `docs/koala/PRODUCT-CHECK.md`
+- `packages/adapters/src/computers/secondfire-loaded-computer.ts`
 - `packages/testkit/src/product/koala-insieme.ts`
 - `packages/testkit/src/product/koala-johnny.postgres.test.ts`
 - `packages/testkit/src/product/koala-pilot.postgres.test.ts`
 
 ### Upstream hooks
 
-None.
+- `packages/adapters/src/computers/computer-idle-policy.ts` and `packages/adapters/src/mcp/oauth/mcp-oauth-reuse.ts` — Name the result types that the web type check cannot print on its own.
 
 ## Exceptions
 
@@ -2056,7 +2094,7 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/koala-pilot/src/web-alias-access.test.ts apps/api/src/auth/koala-web-alias.test.ts packages/auth/src/phone-pairing.test.ts apps/api/src/computers/koala-screen-ingress.test.ts`.
+**Tests.** `pnpm exec vitest run packages/koala-pilot/src/web-alias-access.test.ts apps/api/src/auth/koala-web-alias.test.ts packages/auth/src/phone-pairing.test.ts apps/api/src/computers/koala-screen-ingress.test.ts apps/web/src/pages/shell/composer/use-composer-mentions.test.tsx apps/mobile/lib/thread/secondfire-group-people.test.tsx`.
 
 **Decision.** Items 433, 440, 485, and 487. Enforce one shared server-side policy across auth session creation/lookup, request session resolution, RPC, SSE `stillAuthorized`, invitations, and direct resource routes while reusing `pilotCanEnterSpace`. On the canonical apex the policy follows the caller's existing memberships instead of hiding every organization except the designated one. Full access is an explicit user-id setting, not a consequence of belonging to two organizations. Webhooks and callbacks stay on the host that serves them today. Item 486 is the plan to give them a new home when the old entrance is retired; this change does not move them.
 
@@ -2067,6 +2105,8 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 - `apps/api/src/computers/koala-screen-ingress.test.ts`
 - `apps/web/src/lib/auth/koala-web-alias-ui.test.ts`
 - `apps/web/src/lib/auth/koala-web-alias-ui.ts`
+- `apps/mobile/lib/thread/secondfire-group-people.test.tsx`
+- `apps/mobile/lib/thread/secondfire-group-people.ts` — Asks for the people of a group chat only where the address allows it, and hides an earlier read elsewhere.
 - `packages/koala-pilot/src/chat/http.ts` — On the canonical apex, chat follows the resolved membership. The alias refusal is lifted only for a listed canonical account. The bridge still answers not-found unless the account is the designated bridge account. A secondary alias stays refused.
 - `packages/koala-pilot/src/web-alias-access.test.ts`
 - `packages/koala-pilot/src/web-alias-access.ts`
@@ -2074,6 +2114,7 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 
 ### Upstream hooks
 
+- `apps/web/src/pages/shell/composer/use-composer-mentions.test.tsx` — Checks that the restricted alias never asks for the group people and never shows an earlier read.
 - `apps/api/src/app.ts` — Loads the alias config, passes the auth policy to `createAuth`, mounts `webAliasAccessMiddleware` with a session reader for the full-access HTTP exception, passes `readPendingAliasUser` to `mountRpcRoute`, and wraps WebSocket upgrade handlers with alias refusal. The messaging webhook URL uses `publishedInboundOrigin`, the public ingress origin.
 - `apps/api/src/auth/auth-capabilities.ts` — Restricts `/api/auth/capabilities` to email/password web login on the alias.
 - `apps/api/src/auth/request-session.ts` — Binds a secondary alias session to the designated Space, binds a canonical apex session to the caller's membership, and exposes `readPendingAliasUser`. One request that reads the session twice shares that read. A stream recheck reads the session again.
@@ -2088,6 +2129,8 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 - `apps/api/src/routes/shared.ts` — Sets `webAliasRestricted: true` on `Me` when serving the restricted web alias, and omits it for a canonical full-access account.
 - `apps/api/src/routes/spaces.ts` — Filters `spaces.list` and `bootstrap` navigation to the designated Space on a secondary alias, and emits Space invite links on the matching canonical or transition origin. On the canonical apex navigation follows the caller's memberships.
 - `apps/koala-pilot/docker-compose.pilot.yml` — Forwards the optional `KOALA_WEB_ALIAS_*` environment variables.
+- `apps/mobile/components/thread/thread-screen.tsx` — Reads the group people through our hook.
+- `apps/mobile/lib/api/mobile-types.ts` — Keeps `webAliasRestricted` in the account the phone reads.
 - `apps/web/server/api-proxy.ts` — Forwards `x-forwarded-host` from the trusted web proxy's `Host` header.
 - `apps/web/server/standalone-server.ts` — Forwards `x-forwarded-host` from the trusted standalone web server's `Host` header.
 - `apps/web/src/components/billing/PlanUsage.tsx` — Allows disabling the `usage.limits` query and usage hint on the restricted web alias.
@@ -2100,7 +2143,7 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 - `apps/web/src/pages/shell/bots/bot-picker.tsx` — Omits Import an agent and New private space rows when their callbacks are not provided.
 - `apps/web/src/pages/shell/chat/message-cards.tsx` — Disables background `connections.list` reads on the restricted web alias.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Disables the async chat send queue, sends directly via `composer.sendMessage`, and guards the Usage slash action on the restricted web alias.
-- `apps/web/src/pages/shell/composer/use-composer-mentions.ts` — Disables background `connections.catalog` and `connections.list` reads on the restricted web alias.
+- `apps/web/src/pages/shell/composer/use-composer-mentions.ts` — Disables background `connections.catalog`, `connections.list` and `spaces.members.list` reads on the restricted web alias. The group people picker stays empty there, also when the list is cached, and a typed `@Name` still reaches the person because the server resolves it.
 - `apps/web/src/pages/shell/shell-overlays.tsx` — Blocks mounting Integrations, Agent Import, and MCP overlays on the restricted web alias.
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Integrations, Usage, SidebarPins, New private space, and Import an agent on the restricted web alias.
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Hides the Integrations button and Usage row when omitted.

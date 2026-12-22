@@ -4,7 +4,11 @@ import type {
   ComputerRef,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
-import { managedHomeAliasCommand, resolveManagedHomePath } from "@rakazo/core/node/desktop-runtime";
+import {
+  managedHomeAliasCommand,
+  managedHomePrefix,
+  resolveManagedHomePath,
+} from "@rakazo/core/node/desktop-runtime";
 
 const imageKinds = new Set(["docker", "kubernetes", "incus", "exe", "local-vm", "railway"]);
 
@@ -22,6 +26,12 @@ export async function resolveComputerHomePath(
     }
     return false;
   });
+}
+
+/** The path under `workspace` when it may start with a renamed home, to check it before a wake. */
+export function possibleHomePath(path: string, workspace: string): string {
+  const home = managedHomePrefix(path);
+  return home ? workspace + path.slice(home.length) : path;
 }
 
 export async function resolveSavedComputerHomePath(

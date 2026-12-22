@@ -194,12 +194,11 @@ export function mountPilot(
     sessionUser: async (request) => (await readSession(request))?.user ?? null,
     requestSession,
     wakeJohnnyRun: (id) => wakeRun(deps.jobs, id),
-    startWork: (actor, botId, text, signal, clientNonce) =>
-      createRouterClient(router, { context: { actor, signal } }).threads.send({
-        botId,
-        text,
-        clientNonce,
-      }),
+    startWork: async (actor, botId, text, signal, clientNonce) => {
+      const client = createRouterClient(router, { context: { actor, signal } });
+      const { runId = "" } = await client.threads.send({ botId, text, clientNonce });
+      return { runId };
+    },
   });
   mountOrganizationMemory(app, deps, sessionActor); // KOALA: memory
   mountChatSendQueue(app, deps, router, sessionActor, chatQueue); // KOALA: chat-send-queue
