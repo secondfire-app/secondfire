@@ -7,6 +7,7 @@ import path from "node:path";
 import { serve } from "@hono/node-server";
 import type { AdapterContext, ComputerRef, PageBrowserCommand } from "@rakazo/adapter-kit";
 import { DockerSandboxProvider } from "@rakazo/adapters";
+import { deferred } from "@rakazo/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import { computerReplayContext } from "./computer-replay.js";
 
@@ -57,28 +58,58 @@ ThreadingHTTPServer(("127.0.0.1", ${PORT}), Handler).serve_forever()
 
 type Method = (this: unknown, ...args: unknown[]) => Promise<unknown>;
 // The supervisor's own Docker client, so a test can hold one of its calls.
-const { Container } = createRequire(
+const { Container, Exec } = createRequire(
   new URL("../../../../infra/sandboxes/supervisor/package.json", import.meta.url),
-)("dockerode") as { Container: { prototype: Record<"exec", Method> } };
+)("dockerode") as {
+  Container: { prototype: Record<string, Method> };
+  Exec: { prototype: Record<string, Method> };
+};
 
-/** Holds the supervisor's next Docker exec whose options match, until released. */
-function holdExec(matches: (options: unknown) => boolean) {
-  const original = Container.prototype.exec;
-  let reached = () => {};
-  const arrived = new Promise<void>((resolve) => {
-    reached = resolve;
-  });
-  let release = () => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  Container.prototype.exec = function (...args) {
-    if (!matches(args[0])) return original.apply(this, args);
-    Container.prototype.exec = original;
-    reached();
-    return released.then(() => original.apply(this, args));
+/**
+ * Holds the supervisor's next Docker call of `method` that matches, until released. With
+ * `sent`, Docker gets the call at once and only its answer waits.
+ */
+function hold(
+  prototype: Record<string, Method>,
+  method: string,
+  matches: (self: unknown) => boolean,
+  sent = false,
+) {
+  const original = prototype[method] as Method;
+  const arrived = deferred();
+  const released = deferred();
+  prototype[method] = function (...args) {
+    if (!matches(this)) return original.apply(this, args);
+    prototype[method] = original;
+    arrived.resolve();
+    if (!sent) return released.promise.then(() => original.apply(this, args));
+    const answer = original.apply(this, args);
+    return released.promise.then(() => answer);
   };
-  return { arrived, release, restore: () => (Container.prototype.exec = original) };
+  return {
+    arrived: arrived.promise,
+    release: () => released.resolve(),
+    restore: () => (prototype[method] = original),
+  };
+}
+
+/** Holds the launch of the supervisor's next command whose options match, until released. */
+function holdLaunch(matches: (options: unknown) => boolean) {
+  const create = Container.prototype.exec as Method;
+  const marked = new Set<string>();
+  Container.prototype.exec = async function (...args) {
+    const exec = (await create.apply(this, args)) as { id: string };
+    if (matches(args[0])) marked.add(exec.id);
+    return exec;
+  };
+  const launch = hold(Exec.prototype, "start", (self) => marked.has((self as { id: string }).id));
+  return {
+    ...launch,
+    restore: () => {
+      Container.prototype.exec = create;
+      launch.restore();
+    },
+  };
 }
 
 /** A supervisor process of its own: a new one knows nothing of what an earlier one saw. */
@@ -113,12 +144,12 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
       const base: AdapterContext = {
         ...computerReplayContext(),
         botId,
-        signal: AbortSignal.timeout(400_000),
+        signal: AbortSignal.timeout(500_000),
       };
       const homePath = path.join(process.env.DATA_DIR, "homes", botId);
       await mkdir(homePath, { recursive: true });
       let computer: ComputerRef | undefined;
-      let held: ReturnType<typeof holdExec> | undefined;
+      const holds: Array<{ restore(): void }> = [];
       try {
         computer = await first.sandbox.provision({ botId, homePath }, base);
         await first.sandbox.prepare(computer, base);
@@ -289,11 +320,14 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           { timeout: 10_000, interval: 500 },
         );
 
-        // A command let through on this start waits between its start check and Docker. Stop
-        // turns the computer off, and starting it again waits until that command has ended.
-        held = holdExec((options) => JSON.stringify(options).includes("late-command"));
-        const late = command("echo late-command > late.txt", fresh, later.sandbox);
-        await held.arrived;
+        // A command let through on this start waits between its start check and Docker's
+        // launch. Stop turns the computer off, and starting it again waits for that launch.
+        const launch = holdLaunch((options) => JSON.stringify(options).includes("late-command"));
+        holds.push(launch);
+        const late = command("echo late-command > late.txt", fresh, later.sandbox).catch(() => ({
+          code: undefined,
+        }));
+        await launch.arrived;
         expect(await stop(later.sandbox, next)).toEqual({ ok: true, stopped: true });
         let started = false;
         const restart = later.sandbox.provision({ botId, homePath }, base).then(() => {
@@ -301,17 +335,59 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         });
         await new Promise((resolve) => setTimeout(resolve, 15_000));
         expect(started).toBe(false);
-        held.release();
+        launch.release();
         expect((await late).code).not.toBe(0);
         await restart;
-        expect(await bootOf(later.sandbox)).not.toBe(next);
+        launch.restore();
+        const third = await bootOf(later.sandbox);
+        expect(third).not.toBe(next);
         const absent = await later.sandbox.readFile(ref, "late.txt", base).then(
           () => "written",
           () => "absent",
         );
         expect(absent).toBe("absent");
+
+        // A command whose output nobody reads to the end holds nothing: Stop closes its output,
+        // and the computer starts again instead of waiting for that reader.
+        const reader = { ...fresh, runId: "reader-run", screenLeaseId: "reader-run:3" };
+        const output = later.sandbox
+          .execute(
+            ref,
+            { argv: ["bash", "-c", "yes unread-output | head -c 50000000"] },
+            { ...reader, pilotBoot: third },
+          )
+          [Symbol.asyncIterator]();
+        await output.next();
+        expect(await stop(later.sandbox, third)).toEqual({ ok: true, stopped: true });
+        await later.sandbox.provision({ botId, homePath }, base);
+        await output.return?.(undefined);
+        const fourth = await bootOf(later.sandbox);
+        expect(fourth).not.toBe(third);
+
+        // Docker answers Stop late: Stop reports it unconfirmed, the computer starts again
+        // only after that answer, and nothing turns off the new start.
+        const answer = hold(Container.prototype, "stop", () => true, true);
+        holds.push(answer);
+        const unconfirmed = stop(later.sandbox, fourth);
+        await answer.arrived;
+        expect(await unconfirmed).toEqual({ ok: false });
+        let resumed = false;
+        const resume = later.sandbox.provision({ botId, homePath }, base).then(() => {
+          resumed = true;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 5_000));
+        expect(resumed).toBe(false);
+        answer.release();
+        await resume;
+        const fifth = await bootOf(later.sandbox);
+        expect(fifth).not.toBe(fourth);
+        await new Promise((resolve) => setTimeout(resolve, 5_000));
+        expect(await bootOf(later.sandbox)).toBe(fifth);
+        // The same Stop again finds that start ended, and leaves the new one running.
+        expect(await stop(later.sandbox, fourth)).toEqual({ ok: true, stopped: true });
+        expect(await bootOf(later.sandbox)).toBe(fifth);
       } finally {
-        held?.restore();
+        for (const held of holds) held.restore();
         try {
           if (computer)
             await first.sandbox.destroy(computer, { ...base, signal: AbortSignal.timeout(30_000) });
@@ -319,6 +395,6 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           for (const supervisor of supervisors) await supervisor.close();
         }
       }
-    }, 420_000);
+    }, 540_000);
   },
 );

@@ -127,6 +127,23 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     )[0]?.boot;
   const stopsAsked = () =>
     asked.filter((item) => item.command === "freefall_stop").map((item) => item.boot);
+  /** Work that may be turned away: the run ends, as the worker ends it after an error. */
+  const tryRun = async (threadId: string) => {
+    const runId = await startRun(threadId);
+    const runContext = context(runId);
+    const work = pilotComputer(
+      deps(),
+      { ...identity, id: runId },
+      computerId,
+      runContext,
+      provision(runContext),
+    ).finally(() =>
+      runAsSystem("end the run", () =>
+        system.run.update({ where: { id: runId }, data: { status: "failed" } }),
+      ),
+    );
+    return { runId, runContext, work };
+  };
 
   beforeAll(async () => {
     db = createDb(url!);
@@ -218,7 +235,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     expect(await recorded(b)).toBe(bContext.pilotBoot);
     // The same Stop again keeps its outcome and never reaches the new work.
     expect(await stop(first, "stop-a")).toEqual({ state: "stopped", commandStarted: false });
-    expect(stopsAsked()).toEqual([boot]);
+    expect(new Set(stopsAsked())).toEqual(new Set([boot]));
     expect(machine.boot).toBe(bContext.pilotBoot);
   });
 
@@ -266,26 +283,85 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     expect(c.runContext.pilotBoot).not.toBe(boot);
   });
 
-  it("turns new work away without touching the computer while a Stop is not confirmed", async () => {
+  it("turns new work away while a Stop is not confirmed, and frees the start once Docker answers", async () => {
     const first = await chat();
     await begin(first);
     const boot = machine.boot;
     machine.answers = false;
     expect(await stop(first, "stop-c")).toEqual({ state: "unconfirmed", commandStarted: false });
-    const b = await startRun(await chat());
-    const bContext = context(b);
+    // New work in the same chat asks Docker again and is turned away without a start.
     asked.length = 0;
-    await expect(
-      pilotComputer(deps(), { ...identity, id: b }, computerId, bContext, provision(bContext)),
-    ).rejects.toThrow("has not confirmed an earlier Stop");
-    expect(asked.map((item) => item.command)).toEqual(["provision", "freefall_boot"]);
+    const turned = await tryRun(first);
+    await expect(turned.work).rejects.toThrow("has not confirmed an earlier Stop");
+    expect(asked.map((item) => item.command)).toEqual(["freefall_stop"]);
     expect(machine.boot).toBe(boot);
-    expect(await recorded(b)).toBeUndefined();
-    // The same id asks again, and its confirmation holds even when Docker goes quiet again.
+    expect(await recorded(turned.runId)).toBeUndefined();
+    // Docker answers again: Stop pressed again without an id finds that start and turns it off.
     machine.answers = true;
-    expect(await stop(first, "stop-c")).toEqual({ state: "stopped", commandStarted: false });
+    expect(await stop(first)).toEqual({ state: "stopped", commandStarted: false });
+    expect(machine.boot).toBeUndefined();
+    // The id it was asked with reads the same, even when Docker goes quiet again.
     machine.answers = false;
     expect(await stop(first, "stop-c")).toEqual({ state: "stopped", commandStarted: false });
+    // Silent on a later Stop, then answering: the next work frees the start by itself.
+    machine.answers = true;
+    await begin(first);
+    const second = machine.boot;
+    machine.answers = false;
+    expect(await stop(first, "stop-c2")).toEqual({ state: "unconfirmed", commandStarted: false });
+    machine.answers = true;
+    asked.length = 0;
+    const next = await tryRun(await chat());
+    await next.work;
+    expect(asked.map((item) => item.command)).toEqual([
+      "freefall_stop",
+      "provision",
+      "freefall_boot",
+    ]);
+    expect(stopsAsked()).toEqual([second]);
+    expect(next.runContext.pilotBoot).toBe(machine.boot);
+    expect(next.runContext.pilotBoot).not.toBe(second);
+    expect(await stop(first, "stop-c2")).toEqual({ state: "stopped", commandStarted: false });
+  });
+
+  it("keeps work of a bot taken off the list away from a start a Stop burned", async () => {
+    const first = await chat();
+    await begin(first);
+    const boot = machine.boot;
+    machine.answers = false;
+    expect(await stop(first, "stop-l")).toEqual({ state: "unconfirmed", commandStarted: false });
+    // Off the list, its work is not Pilot work, and still never uses that start.
+    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
+    asked.length = 0;
+    const turned = await tryRun(await chat());
+    await expect(turned.work).rejects.toThrow("has not confirmed an earlier Stop");
+    expect(asked.map((item) => item.command)).toEqual(["freefall_stop"]);
+    machine.answers = true;
+    asked.length = 0;
+    const next = await tryRun(await chat());
+    await next.work;
+    expect(asked.map((item) => item.command)).toEqual(["freefall_stop", "provision"]);
+    expect(machine.boot).toBeDefined();
+    expect(machine.boot).not.toBe(boot);
+    expect(await stop(first, "stop-l")).toEqual({ state: "stopped", commandStarted: false });
+  });
+
+  it("keeps a start burned when its chat is deleted before the computer turned off", async () => {
+    const first = await chat();
+    await begin(first);
+    const boot = machine.boot;
+    // Stop's transaction committed; the chat goes before its computer was turned off.
+    const target = { kind: "bot" as const, botId: identity.botId, threadId: first };
+    await system.$transaction(
+      (tx) => cancelThreadRuns(actor(), target, undefined, undefined, "stop-m")(tx),
+      THREAD_LOCK_TRANSACTION_OPTIONS,
+    );
+    await runAsSystem("delete the chat", () => system.thread.delete({ where: { id: first } }));
+    asked.length = 0;
+    const next = await begin(await chat());
+    expect(stopsAsked()).toEqual([boot]);
+    expect(next.runContext.pilotBoot).toBe(machine.boot);
+    expect(next.runContext.pilotBoot).not.toBe(boot);
   });
 
   it("keeps a resumed Pilot run on its start, and never starts the computer again for it", async () => {
@@ -325,6 +401,8 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
         system.bot.update({ where: { id: otherBot }, data: { computerId: null } }),
       );
     }
+    // Private again, the same request turns that start off.
+    expect(await stop(first, "stop-d")).toEqual({ state: "stopped", commandStarted: false });
     // A bot outside the list records nothing, and its Stop finds nothing to turn off.
     vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
     asked.length = 0;
@@ -344,9 +422,9 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     const later = await begin(idle);
     expect(await stop(idle, "stop-f")).toEqual({ state: "nothing", commandStarted: false });
     expect(await recorded(later.runId)).toBe(machine.boot);
-    // A second press without an id after a lost reply answers with the last outcome.
+    // Once that start is off, a second press without an id finds nothing left to turn off.
     expect(await stop(idle, "stop-g")).toEqual({ state: "stopped", commandStarted: false });
-    expect(await stop(idle)).toEqual({ state: "stopped", commandStarted: false });
+    expect(await stop(idle)).toEqual({ state: "nothing", commandStarted: false });
     // The outcome stays after the run is deleted.
     await runAsSystem("delete the stopped run", () =>
       system.run.delete({ where: { id: later.runId } }),

@@ -61,8 +61,8 @@ import {
   runContainerCommand,
   writeContainerFile,
 } from "./exec.js";
-import { holdPilotRequest, pilotRequestsEnded } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
-import { pilotBootGate, pilotStartRefused } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
+import { closeOnPilotEnd, pilotWorkEnded } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
+import { pilotBootGate, pilotStartCheck, pilotStopped } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import { assertComputerHomeWritable } from "./home-ownership.js";
 import {
   assertBotHomePath,
@@ -207,10 +207,10 @@ app.post("/computers", async (c) => {
       );
       const computerUser = runtimeInfo ? COMPUTER_USER : hostComputerUser(hostUid, hostGid);
       const existing = await findBotContainer(body.botId, body.spaceId);
-      const pilotStopped = await pilotStartRefused(c, existing); // SECONDFIRE: freefall-engine
-      if (pilotStopped) return pilotStopped; // SECONDFIRE: freefall-engine
+      const pilot = await pilotStartCheck(c, existing); // SECONDFIRE: freefall-engine
+      if (pilot.refused) return pilot.refused; // SECONDFIRE: freefall-engine
       if (existing) {
-        const info = await existing.inspect();
+        const info = pilot.info ?? (await existing.inspect()); // SECONDFIRE: freefall-engine
         const desired = await docker.getImage(COMPUTER_IMAGE).inspect();
         const controlPublishOk = controlPortPublicationMatches(
           info.HostConfig.PortBindings,
@@ -294,7 +294,7 @@ app.post("/computers", async (c) => {
             (await reconnectBotComputer(existing, body.botId, networkOwner, Boolean(endpoint))))
         ) {
           const started = !info.State.Running;
-          if (started) await pilotRequestsEnded(existing.id).then(() => existing.start()); // SECONDFIRE: freefall-engine
+          if (started) await pilotWorkEnded(existing.id).then(() => existing.start()); // SECONDFIRE: freefall-engine
           await installContainerHomeAliases(existing); // KOALA: agent-desktop
           return c.json({
             id: existing.id,
@@ -311,6 +311,7 @@ app.post("/computers", async (c) => {
       // Lock order is always bot → space; never take a bot lock while holding a space lock.
       const spaceComputerLimit = resolveSpaceComputerLimit();
       const createComputer = async () => {
+        if (pilot.boot) return pilotStopped(c); // SECONDFIRE: freefall-engine
         if (!existing && spaceComputerLimit > 0) {
           const currentCount = await countSpaceContainers(body.spaceId);
           if (currentCount >= spaceComputerLimit) {
@@ -498,7 +499,7 @@ app.post("/computers/:id/exec", async (c) => {
         closed = true;
         clearInterval(keepAlive);
       };
-      const pilotWork = holdPilotRequest(); // SECONDFIRE: freefall-engine
+      const pilotWork = closeOnPilotEnd(controller, stopKeepAlive, () => resumeOutput?.()); // SECONDFIRE: freefall-engine
       // Returning a pending start promise would prevent pull() from running.
       void (async () => {
         try {

@@ -323,5 +323,6 @@ export async function finishThreadStop(
   await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });
   // SECONDFIRE: freefall-engine
   const request = { threadId: target.threadId, stopId }; // SECONDFIRE: freefall-engine
-  return finishPilotStop(deps, actor, request, pilot, await pilotStopped, pilotNote);
+  await pilotStopped; // SECONDFIRE: freefall-engine
+  return finishPilotStop(deps, actor, request, pilot, pilotNote); // SECONDFIRE: freefall-engine
 }
