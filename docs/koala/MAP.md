@@ -30,7 +30,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 ## Features
 
-- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
+- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
@@ -100,6 +100,34 @@ Only a personal connection owned by the run user can send. Replies show the supp
 - `packages/adapters/src/mcp/mcp-connector.ts` checks the server revision before dispatch.
 - `packages/adapters/src/mcp/mcp-transport.ts` and `packages/adapters/src/mcp/remote-mcp.ts` require a single-use approval at dispatch.
 - `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` shares its run fixture with Gmail tests.
+
+## `gmail-screen` — Gmail safety screening
+
+Outgoing arguments, incoming results and thrown Gmail server errors for the official Gmail MCP origin (`https://gmailmcp.googleapis.com`, including trailing dot) are screened with Google Cloud Model Armor (`sanitizeUserPrompt` and `sanitizeModelResponse`) over the regional `modelarmor.<location>.rep.googleapis.com` endpoint derived from the template resource name. Screening fails closed on network errors, timeouts, quota limits, rejected credentials, `EXECUTION_SKIPPED`, missing `pi_and_jailbreak` results, partial invocations, unrecognized states, or oversized payloads (with a distinct "too large" message that does not invite retries). When screening is active, non-text MCP parts (`image`, `audio`, binary `resource` blobs, `resource_link`) and unreadable binary Base64 payloads are stripped from both the screening input and returned results, leaving a neutral localized notice without filenames or email text, while text `resource` blocks (`resource.text` without `blob`) are kept and screened including `uri` and `mimeType`. Normalization runs in place (avoiding document multiplication on realistic multi-newsletter threads), identical strings are deduplicated while field names reaching the model are also screened, HTML scanning is linear with a 5,000-attribute fail-closed cap, and text is split into overlapping chunks (up to 40,000 chars / 48,000 UTF-8 bytes, 2,000-char overlap, 28 max chunks, 1,000,000-char total cap, 4 concurrent calls, 64 max calls). Iteratively decoded views run to fixed point up to 6 passes (failing closed with "could not be checked" if still transforming at the cap) covering NFKC, Unicode tags, invisible chars, variation-selector smuggling and stripping, HTML hidden text/comments/quoted and unquoted attributes/entities, quoted-printable, URL encoding, and standard/URL-safe/MIME/space-separated Base64 plus short (`< 256`-char) Latin-1 and UTF-16 Base64. In multi-message searches and threads, individual suspicious, oversized, or unscreenable messages are isolated by binary-search group splitting while dropping derived outer fields such as `snippet`, keeping only safe outer metadata (ids, counts, page tokens), blocking everything if unattributable outer text exists, and requiring a combined re-screen of all kept items. Outgoing write arguments are screened before dispatch without altering confirmed send arguments; failed response screening after a write never retries, and unlisted Gmail tools use a separate cautious non-write refusal that never retries automatically. MCP client metadata identifies the client as `Secondfire`, and bare `"The user declined"` responses from Google Gmail elicitation become localized messages that distinguish unattended runs (no card exists), expired cards, and explicit declines without auto-approving.
+
+**Activation and migrations.** Set `SECONDFIRE_GMAIL_MODEL_ARMOR_TEMPLATE` and `SECONDFIRE_GMAIL_MODEL_ARMOR_CREDENTIALS_FILE` on API and worker ([setup guide](../secondfire-gmail-screen.md)). Unset leaves existing behavior unchanged; partial, invalid, or world-accessible (`o+rwx`) credential files fail at startup without printing secrets. No schema migration.
+
+**Test.** `pnpm exec vitest run packages/adapters/src/mcp/secondfire-mail-screen.test.ts`
+
+### Secondfire files
+
+- `docs/secondfire-gmail-screen.md`
+- `packages/adapters/src/mcp/secondfire-mail-screen.ts`
+- `packages/adapters/src/mcp/secondfire-mail-screen-decode.ts`
+- `packages/adapters/src/mcp/secondfire-mail-screen-text.ts`
+- `packages/adapters/src/mcp/secondfire-mail-screen.test.ts`
+- `packages/adapters/src/mcp/secondfire-model-armor.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/mcp/mcp-request-mode.ts` sets the default MCP client name to `Secondfire`.
+- `packages/adapters/src/mcp/mcp-transport.ts` screens Gmail outgoing arguments, incoming results and elicitation errors on `McpSession`.
+- `packages/adapters/src/mcp/remote-mcp.ts` screens Gmail outgoing arguments, incoming results and elicitation errors on `callRemoteMcpTool`.
+- `packages/adapters/src/integrations/installed-connectors.ts` passes the user actor for localized Gmail screening messages.
+- `packages/adapters/src/mcp/events/event-client.ts` screens Gmail MCP event poll arguments and event batches.
+- `packages/adapters/src/index.ts` exports startup config validation for API and worker.
+- `apps/api/src/env.ts` and `apps/worker/src/index.ts` validate Model Armor configuration at startup.
+- `.env.example`, `infra/compose/.env.images.example`, `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.images.yml`, `infra/compose/docker-compose.standalone.yml`, and the pilot Compose overlay declare and forward the installation variables.
 
 ## `freefall-engine` — Official Freefall sessions
 

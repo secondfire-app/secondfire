@@ -12,6 +12,7 @@ import {
   autoReviewMinConfidence,
   deploymentLabsFromEnv,
   digitalOceanActionGatewayTokenFromEnv,
+  gmailScreenConfigFromEnv, // SECONDFIRE: gmail-screen
   inboundOrigin,
   liveModelCatalogEnabled,
   mcpStdioOptionsFromEnv,
@@ -251,6 +252,7 @@ function userDeviceForwardOrigin(value: string | undefined): string | undefined 
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   secretStoreOptionsFromEnv(source);
+  gmailScreenConfigFromEnv(source); // SECONDFIRE: gmail-screen
   if (sandboxCommandTimeoutExceedsMax(source)) {
     getLogger().warn("SANDBOX_COMMAND_TIMEOUT_MS is above the maximum; using the maximum", {
       maximumMs: MAX_SANDBOX_COMMAND_TIMEOUT_MS,

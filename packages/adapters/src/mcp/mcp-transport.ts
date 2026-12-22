@@ -40,6 +40,7 @@ import {
 } from "./remote-mcp.js";
 import { gmailTools } from "./secondfire-gmail.js"; // SECONDFIRE: gmail-scopes
 import { checkSend, confirmationRequired } from "./secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
+import { runScreenedGmailCall, screenGmailOutgoing } from "./secondfire-mail-screen.js"; // SECONDFIRE: gmail-screen
 
 export type McpRemoteTransport = "streamable-http" | "sse";
 
@@ -449,6 +450,7 @@ export class McpSession {
   private connecting?: Promise<void>;
   private http?: ReturnType<typeof createMcpHttpConnection>;
   private remoteOrigin?: string; // SECONDFIRE: gmail-send
+  private toolActor?: Parameters<typeof gmailTools>[2]; // SECONDFIRE: gmail-screen
   private toolPolicy?: ReturnType<typeof gmailTools>; // SECONDFIRE: gmail-scopes
   /** The session's last tool list, reused until the server's `ttlMs` runs out (for the life
    * of the session when it sends none) or it announces `tools/list_changed`. */
@@ -537,6 +539,7 @@ export class McpSession {
       await http?.discover(options.signal, signal);
       // SECONDFIRE: gmail-scopes
       this.remoteOrigin = url.origin; // SECONDFIRE: gmail-send
+      this.toolActor = options.toolActor; // SECONDFIRE: gmail-screen
       this.toolPolicy = gmailTools(
         url.origin,
         options.authProvider?.configuredScope ?? options.configuredScope,
@@ -667,15 +670,28 @@ export class McpSession {
     const checked = checkSend(this.remoteOrigin, name, args);
     if (!checked) throw await confirmationRequired();
     args = checked;
+    // SECONDFIRE: gmail-screen
+    const outgoingScreen = screenGmailOutgoing(this.remoteOrigin, name, args, {
+      actor: this.toolActor,
+      signal: options?.signal,
+    });
+    if (outgoingScreen) await outgoingScreen;
     const timeout = options?.timeoutMs ?? MCP_TOOL_TIMEOUT_MS;
     const router = this.clientOptions.elicitation ? this.elicitation : undefined;
-    const raw = (await callMcpToolAsking(this.client, router, name, args, {
-      signal: options?.signal,
-      idleMs: timeout,
-      totalMs: Math.max(timeout, MCP_TOOL_MAX_TOTAL_MS),
-      asker: options?.asker,
-      authorize: options?.authorize,
-    })) as CallToolResult;
+    // SECONDFIRE: gmail-screen
+    const raw = await runScreenedGmailCall(
+      this.remoteOrigin,
+      name,
+      (asker) =>
+        callMcpToolAsking(this.client, router, name, args, {
+          signal: options?.signal,
+          idleMs: timeout,
+          totalMs: Math.max(timeout, MCP_TOOL_MAX_TOTAL_MS),
+          asker,
+          authorize: options?.authorize,
+        }),
+      { actor: this.toolActor, signal: options?.signal, asker: options?.asker },
+    );
     // Allowlist standard MCP CallToolResult fields so external servers cannot inject
     // internal control keys such as `kind: "agent_tool_result"`.
     return {

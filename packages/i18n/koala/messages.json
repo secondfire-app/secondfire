@@ -14,6 +14,126 @@
     }
   },
   "en": {
+    "sfGm1B": {
+      "message": "This Gmail request was blocked before running because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail request was blocked before running because the safety filter flagged it as suspicious."
+    },
+    "sfGm2U": {
+      "message": "Gmail safety check failed before running the request. Try again later.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail safety check failed before running the request. Try again later."
+    },
+    "sfGm3B": {
+      "message": "This Gmail content was blocked because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail content was blocked because the safety filter flagged it as suspicious."
+    },
+    "sfGm4U": {
+      "message": "Gmail safety check failed. The content was withheld. Try again later.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail safety check failed. The content was withheld. Try again later."
+    },
+    "sfGm5O": {
+      "message": "1 Gmail message was withheld because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "1 Gmail message was withheld because the safety filter flagged it as suspicious."
+    },
+    "sfGm6M": {
+      "message": "{count} Gmail messages were withheld because the safety filter flagged them as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "{count} Gmail messages were withheld because the safety filter flagged them as suspicious."
+    },
+    "sfGm7O": {
+      "message": "1 Gmail message was withheld because it could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "1 Gmail message was withheld because it could not be checked by the safety filter."
+    },
+    "sfGm8M": {
+      "message": "{count} Gmail messages were withheld because they could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "{count} Gmail messages were withheld because they could not be checked by the safety filter."
+    },
+    "sfGm7S": {
+      "message": "Gmail answered after sending, but the response was blocked as suspicious. Do not send again; check Sent mail in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail answered after sending, but the response was blocked as suspicious. Do not send again; check Sent mail in Gmail to verify the outcome."
+    },
+    "sfGm8T": {
+      "message": "Gmail answered after sending, but the safety check on the response failed. Do not send again; check Sent mail in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail answered after sending, but the safety check on the response failed. Do not send again; check Sent mail in Gmail to verify the outcome."
+    },
+    "sfGm9D": {
+      "message": "Gmail answered after saving the draft, but the response was blocked as suspicious. Do not repeat it; check Drafts in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail answered after saving the draft, but the response was blocked as suspicious. Do not repeat it; check Drafts in Gmail to verify the outcome."
+    },
+    "sfGm0E": {
+      "message": "Gmail answered after saving the draft, but the safety check on the response failed. Do not repeat it; check Drafts in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail answered after saving the draft, but the safety check on the response failed. Do not repeat it; check Drafts in Gmail to verify the outcome."
+    },
+    "sfGmAw": {
+      "message": "Gmail answered after the action, but the response could not be verified by the safety filter. Do not repeat it; check Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail answered after the action, but the response could not be verified by the safety filter. Do not repeat it; check Gmail to verify the outcome."
+    },
+    "sfGmNt": {
+      "message": "Non-text Gmail content (such as images, audio, or binary attachments) was omitted because it cannot be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "Non-text Gmail content (such as images, audio, or binary attachments) was omitted because it cannot be checked by the safety filter."
+    },
+    "sfGmTl": {
+      "message": "This Gmail content is too large for the safety filter to check, so it was withheld. Narrow the search or open it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail content is too large for the safety filter to check, so it was withheld. Narrow the search or open it in Gmail."
+    },
+    "sfGmTo": {
+      "message": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail."
+    },
+    "sfGmUc": {
+      "message": "This Gmail content could not be checked by the safety filter, so it was withheld.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail content could not be checked by the safety filter, so it was withheld."
+    },
+    "sfGmUo": {
+      "message": "This Gmail request could not be checked by the safety filter, so it was not run.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail request could not be checked by the safety filter, so it was not run."
+    },
+    "sfGmUb": {
+      "message": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change."
+    },
+    "sfGmUu": {
+      "message": "Gmail returned a response for this request, but the safety check failed. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail returned a response for this request, but the safety check failed. Do not repeat the request automatically; check Gmail if it may have made a change."
+    },
+    "sfGmUl": {
+      "message": "Gmail returned a response for this request, but it is too large for the safety filter to check. Do not repeat the request automatically; check Gmail directly.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail returned a response for this request, but it is too large for the safety filter to check. Do not repeat the request automatically; check Gmail directly."
+    },
+    "sfGmEn": {
+      "message": "Google asked for confirmation to access this Gmail content, which cannot be approved in an unattended or scheduled run. Open the chat and ask the bot to read the email there.",
+      "context": "Gmail safety screening",
+      "translation": "Google asked for confirmation to access this Gmail content, which cannot be approved in an unattended or scheduled run. Open the chat and ask the bot to read the email there."
+    },
+    "sfGmEu": {
+      "message": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Ask the bot again in chat if you want it to read the email.",
+      "context": "Gmail safety screening",
+      "translation": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Ask the bot again in chat if you want it to read the email."
+    },
+    "sfGmEd": {
+      "message": "Google asked for confirmation to access this Gmail content, and the request was declined. The email was not read.",
+      "context": "Gmail safety screening",
+      "translation": "Google asked for confirmation to access this Gmail content, and the request was declined. The email was not read."
+    },
     "gGW1Tr": {
       "message": "Google refused the request. Check that {product} MCP API and {product} API are enabled in the OAuth client’s Google Cloud project, then reconnect.",
       "translation": "Google refused the request. Check that {product} MCP API and {product} API are enabled in the OAuth client’s Google Cloud project, then reconnect."
@@ -907,6 +1027,126 @@
     }
   },
   "it": {
+    "sfGm1B": {
+      "message": "This Gmail request was blocked before running because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "Questa richiesta Gmail è stata bloccata prima dell’esecuzione perché il filtro di sicurezza l’ha ritenuta sospetta."
+    },
+    "sfGm2U": {
+      "message": "Gmail safety check failed before running the request. Try again later.",
+      "context": "Gmail safety screening",
+      "translation": "Controllo di sicurezza Gmail non riuscito prima di eseguire la richiesta. Riprova più tardi."
+    },
+    "sfGm3B": {
+      "message": "This Gmail content was blocked because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "Questo contenuto Gmail è stato bloccato perché il filtro di sicurezza lo ha ritenuto sospetto."
+    },
+    "sfGm4U": {
+      "message": "Gmail safety check failed. The content was withheld. Try again later.",
+      "context": "Gmail safety screening",
+      "translation": "Controllo di sicurezza Gmail non riuscito. Il contenuto non è stato mostrato. Riprova più tardi."
+    },
+    "sfGm5O": {
+      "message": "1 Gmail message was withheld because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "1 messaggio Gmail è stato omesso perché il filtro di sicurezza lo ha ritenuto sospetto."
+    },
+    "sfGm6M": {
+      "message": "{count} Gmail messages were withheld because the safety filter flagged them as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "{count} messaggi Gmail sono stati omessi perché il filtro di sicurezza li ha ritenuti sospetti."
+    },
+    "sfGm7O": {
+      "message": "1 Gmail message was withheld because it could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "1 messaggio Gmail è stato omesso perché non è stato possibile controllarlo con il filtro di sicurezza."
+    },
+    "sfGm8M": {
+      "message": "{count} Gmail messages were withheld because they could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "{count} messaggi Gmail sono stati omessi perché non è stato possibile controllarli con il filtro di sicurezza."
+    },
+    "sfGm7S": {
+      "message": "Gmail answered after sending, but the response was blocked as suspicious. Do not send again; check Sent mail in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto dopo l’invio, ma la risposta è stata bloccata perché sospetta. Non inviare di nuovo: controlla la posta inviata in Gmail per verificare l’esito."
+    },
+    "sfGm8T": {
+      "message": "Gmail answered after sending, but the safety check on the response failed. Do not send again; check Sent mail in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto dopo l’invio, ma il controllo di sicurezza sulla risposta non è riuscito. Non inviare di nuovo: controlla la posta inviata in Gmail per verificare l’esito."
+    },
+    "sfGm9D": {
+      "message": "Gmail answered after saving the draft, but the response was blocked as suspicious. Do not repeat it; check Drafts in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto dopo aver salvato la bozza, ma la risposta è stata bloccata perché sospetta. Non ripetere l’operazione: controlla le bozze in Gmail per verificare l’esito."
+    },
+    "sfGm0E": {
+      "message": "Gmail answered after saving the draft, but the safety check on the response failed. Do not repeat it; check Drafts in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto dopo aver salvato la bozza, ma il controllo di sicurezza sulla risposta non è riuscito. Non ripetere l’operazione: controlla le bozze in Gmail per verificare l’esito."
+    },
+    "sfGmAw": {
+      "message": "Gmail answered after the action, but the response could not be verified by the safety filter. Do not repeat it; check Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto dopo l’operazione, ma la risposta non è stata verificata dal filtro di sicurezza. Non ripetere l’operazione: controlla in Gmail per verificare l’esito."
+    },
+    "sfGmNt": {
+      "message": "Non-text Gmail content (such as images, audio, or binary attachments) was omitted because it cannot be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "Contenuti Gmail non testuali (come immagini, audio o allegati binari) sono stati omessi perché non possono essere controllati dal filtro di sicurezza."
+    },
+    "sfGmTl": {
+      "message": "This Gmail content is too large for the safety filter to check, so it was withheld. Narrow the search or open it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "Questo contenuto Gmail è troppo grande per essere controllato dal filtro di sicurezza, quindi non è stato mostrato. Restringi la ricerca o aprilo in Gmail."
+    },
+    "sfGmTo": {
+      "message": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "Questa richiesta Gmail è troppo grande per essere controllata dal filtro di sicurezza, quindi non è stata eseguita. Accorcia la richiesta o eseguila in Gmail."
+    },
+    "sfGmUc": {
+      "message": "This Gmail content could not be checked by the safety filter, so it was withheld.",
+      "context": "Gmail safety screening",
+      "translation": "Non è stato possibile controllare questo contenuto Gmail con il filtro di sicurezza, quindi non è stato mostrato."
+    },
+    "sfGmUo": {
+      "message": "This Gmail request could not be checked by the safety filter, so it was not run.",
+      "context": "Gmail safety screening",
+      "translation": "Non è stato possibile controllare questa richiesta Gmail con il filtro di sicurezza, quindi non è stata eseguita."
+    },
+    "sfGmUb": {
+      "message": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto a questa richiesta, ma la risposta è stata bloccata perché sospetta. Non ripetere la richiesta in automatico: controlla in Gmail nel caso abbia prodotto un effetto."
+    },
+    "sfGmUu": {
+      "message": "Gmail returned a response for this request, but the safety check failed. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto a questa richiesta, ma il controllo di sicurezza non è riuscito. Non ripetere la richiesta in automatico: controlla in Gmail nel caso abbia prodotto un effetto."
+    },
+    "sfGmUl": {
+      "message": "Gmail returned a response for this request, but it is too large for the safety filter to check. Do not repeat the request automatically; check Gmail directly.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto a questa richiesta, ma è troppo grande per essere controllata dal filtro di sicurezza. Non ripetere la richiesta in automatico: controlla direttamente in Gmail."
+    },
+    "sfGmEn": {
+      "message": "Google asked for confirmation to access this Gmail content, which cannot be approved in an unattended or scheduled run. Open the chat and ask the bot to read the email there.",
+      "context": "Gmail safety screening",
+      "translation": "Google ha chiesto conferma per accedere a questo contenuto Gmail, ma in un lavoro programmato o senza nessuno presente non è possibile rispondere. Apri la chat e chiedi al bot di leggere l’email da lì."
+    },
+    "sfGmEu": {
+      "message": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Ask the bot again in chat if you want it to read the email.",
+      "context": "Gmail safety screening",
+      "translation": "Google ha chiesto conferma per accedere a questo contenuto Gmail e nessuno ha risposto in tempo. L’email non è stata letta. Chiedi di nuovo al bot in chat se vuoi che la legga."
+    },
+    "sfGmEd": {
+      "message": "Google asked for confirmation to access this Gmail content, and the request was declined. The email was not read.",
+      "context": "Gmail safety screening",
+      "translation": "Google ha chiesto conferma per accedere a questo contenuto Gmail e la richiesta è stata rifiutata. L’email non è stata letta."
+    },
     "gGW1Tr": {
       "message": "Google refused the request. Check that {product} MCP API and {product} API are enabled in the OAuth client’s Google Cloud project, then reconnect.",
       "translation": "Google ha rifiutato la richiesta. Verifica che {product} MCP API e {product} API siano attive nel progetto Google Cloud del client OAuth, poi ricollega il connettore."

@@ -147,6 +147,7 @@ export * from "./mcp/oauth/mcp-oauth-default-clients.js";
 export * from "./mcp/oauth/mcp-oauth-errors.js";
 export * from "./mcp/oauth/mcp-oauth-secrets.js";
 export * from "./mcp/remote-mcp.js";
+export { gmailScreenConfigFromEnv } from "./mcp/secondfire-model-armor.js"; // SECONDFIRE: gmail-screen
 export * from "./media/image-markup.js";
 export * from "./media/media-generation-factory.js";
 export * from "./media/media-generation-provider.js";
