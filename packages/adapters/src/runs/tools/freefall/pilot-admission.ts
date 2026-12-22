@@ -122,3 +122,22 @@ export async function admitPilotWork(
   }
   throw new PilotStopUnconfirmedError();
 }
+
+/**
+ * Whether a quick reuse of a computer the database calls running could meet a start a Stop
+ * burned: one not proved ended, or one burned since the computer last started. Such a
+ * computer starts through `provisionComputer`, which lets work on only in order with Stop.
+ */
+export async function pilotStopTouched(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  computerId: string,
+) {
+  if (!isSecondfirePilot()) return false;
+  const touched = await prisma.$queryRaw<unknown[]>`
+    SELECT 1 FROM secondfire_pilot_burned_starts b
+    JOIN computers c ON c.id = b.computer_id
+    WHERE b.computer_id = ${computerId}
+      AND (b.proved_at IS NULL OR b.created_at >= COALESCE(c."runningSince", '-infinity'))
+    LIMIT 1`;
+  return touched.length > 0;
+}

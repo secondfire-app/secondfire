@@ -585,14 +585,9 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     // The routine run it names is asked again.
     expect(await again(bot, { routineId: randomUUID(), runId: a.runId })).toEqual(stopped);
     expect(stopsAsked()).toEqual([boot]);
-    // So is a group the bot is still in, for the person's own runs.
+    // So is a Stop of the person's own runs.
     const b = await unconfirmedRun();
-    const group = {
-      kind: "group" as const,
-      memberBotIds: [otherBot, identity.botId],
-      threadId: first,
-    };
-    expect(await again(group)).toEqual(stopped);
+    expect(await again({ ...bot, onlyUserId: identity.userId })).toEqual(stopped);
     expect(stopsAsked()).toEqual([b.runContext.pilotBoot]);
     expect(await stop(first, `stop-${b.runId}`)).toEqual(stopped);
     // Nothing is left unconfirmed: the next press reaches no computer.
@@ -664,5 +659,81 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     expect(await stopping).toEqual({ state: "stopped", commandStarted: false });
     expect(stopsAsked()).toContain(running);
     expect(machine.boot).toBeUndefined();
+  });
+
+  it("reads a group's members again under the chat's lock, so a bot removed meanwhile is never reached", async () => {
+    const { spaceId, userId, botId } = identity;
+    const { groupId, threadId } = await runAsSystem("pilot stop group", async () => {
+      const group = await system.chatGroup.create({ data: { spaceId, userId, name: "Gruppo" } });
+      await system.chatGroupMember.createMany({
+        data: [
+          { groupId: group.id, botId },
+          { groupId: group.id, botId: otherBot },
+        ],
+      });
+      const thread = await system.thread.create({
+        data: { spaceId, userId, groupId: group.id, nextMessageSeq: 1 },
+      });
+      return { groupId: group.id, threadId: thread.id };
+    });
+    const asRead = { kind: "group" as const, memberBotIds: [botId, otherBot], threadId };
+    await begin(threadId);
+    const boot = machine.boot;
+    machine.answers = false;
+    expect(await stopThreadRuns(deps(), actor(), asRead, undefined, "stop-group")).toEqual({
+      state: "unconfirmed",
+      commandStarted: false,
+    });
+    machine.answers = true;
+    asked.length = 0;
+    // The bot leaves the group as removal does it: under the chat's lock, while a second Stop
+    // read the members before.
+    const inside = deferred();
+    const commit = deferred();
+    const removal = system.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM threads WHERE id = ${threadId} FOR UPDATE`;
+      await tx.chatGroupMember.deleteMany({
+        where: { botId, group: { thread: { id: threadId } } },
+      });
+      inside.resolve();
+      await commit.promise;
+    });
+    await inside.promise;
+    const again = stopThreadRuns(deps(), actor(), asRead);
+    expect(await settled(again)).toBe(false);
+    commit.resolve();
+    await removal;
+    expect(await again).toEqual({ state: "nothing", commandStarted: false });
+    expect(asked).toEqual([]);
+    expect(machine.boot).toBe(boot);
+    // Back in the group, the bot's unconfirmed Stop is asked again.
+    await runAsSystem("rejoin the group", () =>
+      system.chatGroupMember.create({ data: { groupId, botId } }),
+    );
+    expect(await stopThreadRuns(deps(), actor(), asRead)).toEqual({
+      state: "stopped",
+      commandStarted: false,
+    });
+    expect(stopsAsked()).toEqual([boot]);
+  });
+
+  it("with Pilot off still stops a run born with Pilot, and changes nothing for any other Stop", async () => {
+    const first = await chat();
+    await begin(first);
+    const boot = machine.boot;
+    vi.stubEnv("SECONDFIRE_PILOT", "0");
+    asked.length = 0;
+    expect(await stop(first, "stop-off")).toEqual({ state: "stopped", commandStarted: false });
+    expect(stopsAsked()).toEqual([boot]);
+    // Work that was never Pilot work: no record, no call to the computer, no Pilot outcome.
+    const plain = await chat();
+    await startRun(plain);
+    asked.length = 0;
+    expect(await stop(plain, "stop-plain")).toBeUndefined();
+    expect(await stop(plain)).toBeUndefined();
+    expect(asked).toEqual([]);
+    const kept = await system.$queryRaw<unknown[]>`
+      SELECT 1 FROM secondfire_pilot_stops WHERE thread_id = ${plain}`;
+    expect(kept).toEqual([]);
   });
 });

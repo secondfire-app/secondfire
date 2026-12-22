@@ -1,10 +1,14 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { withAbort } from "@rakazo/core";
+import { requestDeadline, withAbort } from "@rakazo/core";
 import type Docker from "dockerode";
 
 /** How long one Docker call of Pilot work waits for an answer. */
 export const CHECK_ANSWER_MS = 8_000;
 export const STOPPED = "This computer was turned off by Stop.";
+/** The supervisor's answer to a Pilot run's request on a start that ended. */
+export const PILOT_COMPUTER_STOPPED = "pilot_computer_stopped";
+/** How long a Docker read under the bot's lock waits, so one that never answers frees it. */
+const DOCKER_READ_MS = 15_000;
 
 /**
  * Reads, inside the computer, what tells this start from every other start of the same
@@ -179,4 +183,35 @@ export function pilotContainer(container: Docker.Container): Launcher {
       return exec;
     },
   };
+}
+
+/** A Docker read with a time limit: under the bot's lock, one that never answers frees it. */
+export async function dockerRead<T>(read: Promise<T>) {
+  const deadline = requestDeadline(DOCKER_READ_MS, "Docker did not answer in time.");
+  try {
+    return await withAbort(read, deadline.signal);
+  } finally {
+    deadline.dispose();
+  }
+}
+
+/**
+ * The setup of a computer start a Pilot run resumes on runs behind the start guard, so it
+ * never reaches a later start. Refused there, the run gets the same answer as for a start
+ * that ended.
+ */
+export async function pilotSetup(
+  pilot: { boot?: string },
+  container: Docker.Container,
+  setup: () => Promise<void>,
+) {
+  const { boot } = pilot;
+  if (!boot) return setup();
+  const { id } = container;
+  await pilotRequest
+    .run({ id, boot, signal: pilotRequestSignal(id, boot) }, setup)
+    .catch(async (error: unknown) => {
+      if (runs(await inspect(container, AbortSignal.timeout(CHECK_ANSWER_MS)), boot)) throw error;
+      throw new Error(PILOT_COMPUTER_STOPPED);
+    });
 }

@@ -61,7 +61,13 @@ type Method = (this: unknown, ...args: unknown[]) => Promise<unknown>;
 const Dockerode = createRequire(
   new URL("../../../../infra/sandboxes/supervisor/package.json", import.meta.url),
 )("dockerode") as {
-  new (): { getContainer(id: string): { restart(options: { t: number }): Promise<unknown> } };
+  new (): {
+    getContainer(id: string): {
+      restart(options: { t: number }): Promise<unknown>;
+      start(): Promise<unknown>;
+    };
+  };
+  prototype: Record<string, Method>;
   Container: { prototype: Record<string, Method> };
   Exec: { prototype: Record<string, Method> };
 };
@@ -74,14 +80,14 @@ const { Container, Exec } = Dockerode;
 function hold(
   prototype: Record<string, Method>,
   method: string,
-  matches: (self: unknown) => boolean,
+  matches: (self: unknown, args: unknown[]) => boolean,
   sent = false,
 ) {
   const original = prototype[method] as Method;
   const arrived = deferred();
   const released = deferred();
   prototype[method] = function (...args) {
-    if (!matches(this)) return original.apply(this, args);
+    if (!matches(this, args)) return original.apply(this, args);
     prototype[method] = original;
     arrived.resolve();
     if (!sent) return released.promise.then(() => original.apply(this, args));
@@ -118,6 +124,10 @@ function holdLaunch(matches: (options: unknown) => boolean, sent = false) {
     },
   };
 }
+
+/** Holds Docker's creation of the supervisor's next command whose options match. */
+const holdCreate = (matches: (options: string) => boolean) =>
+  hold(Container.prototype, "exec", (_, args) => matches(JSON.stringify(args[0])));
 
 /** A supervisor process of its own: a new one knows nothing of what an earlier one saw. */
 async function startSupervisor() {
@@ -327,44 +337,80 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           { timeout: 10_000, interval: 500 },
         );
 
-        // Docker launches a command of this start only after Stop turned the computer off and
-        // it started again, the same container: the command does nothing on the new start.
-        const launch = holdLaunch((options) => JSON.stringify(options).includes("late-command"));
-        holds.push(launch);
-        const late = command("echo late-command > late.txt", fresh, later.sandbox).catch(() => ({
-          code: undefined,
-        }));
-        await launch.arrived;
+        // Docker creates a command of this start only after Stop turned the computer off and
+        // it started again, the same container: the start guard refuses it on the new start.
+        const docker = new Dockerode().getContainer(ref.id);
+        const late = holdCreate((options) => options.includes("late-command"));
+        holds.push(late);
+        const lateCommand = command("echo late-command > late.txt", fresh, later.sandbox);
+        await late.arrived;
         expect(await stop(later.sandbox, next)).toEqual({ ok: true, stopped: true });
-        await later.sandbox.provision({ botId, homePath }, base);
+        await docker.start();
         const third = await bootOf(later.sandbox);
         expect(third).not.toBe(next);
-        launch.release();
-        expect((await late).code).not.toBe(0);
-        await new Promise((resolve) => setTimeout(resolve, 2_000));
-        launch.restore();
+        late.release();
+        expect((await lateCommand).code).toBe(125);
         const absent = await later.sandbox.readFile(ref, "late.txt", base).then(
           () => "written",
           () => "absent",
         );
         expect(absent).toBe("absent");
 
-        // A Pilot run's actions reach the desktop only as a command behind the start check,
+        // A Pilot run's actions reach the desktop only as a command behind the start guard,
         // never through the computer's control service, which answers every start alike.
-        const acts = holdLaunch((options) => JSON.stringify(options).includes("subprocess.run"));
+        const acts = holdCreate((options) => options.includes("subprocess.run"));
         holds.push(acts);
         const lateAct = later.sandbox
           .act(ref, { actions: [{ kind: "key", key: "a" }] }, { ...fresh, pilotBoot: third })
           .catch((error: unknown) => error);
         await acts.arrived;
         expect(await stop(later.sandbox, third)).toEqual({ ok: true, stopped: true });
-        await later.sandbox.provision({ botId, homePath }, base);
+        await docker.start();
         const fourth = await bootOf(later.sandbox);
         expect(fourth).not.toBe(third);
         acts.release();
         expect(await lateAct).toBeInstanceOf(Error);
-        acts.restore();
         expect(await bootOf(later.sandbox)).toBe(fourth);
+
+        // A Pilot run that resumes on its start sets the computer up only on that start: the
+        // computer started again while Docker created the setup, which is refused.
+        const aliases = holdCreate((options) => options.includes("workspace-home"));
+        holds.push(aliases);
+        const resumed = { ...fresh, pilotBoot: fourth };
+        const reopen = later.sandbox.provision({ botId, homePath }, resumed).then(
+          () => "set up",
+          (error: unknown) => String(error),
+        );
+        await aliases.arrived;
+        await docker.restart({ t: 2 });
+        const fifthStart = await bootOf(later.sandbox);
+        expect(fifthStart).not.toBe(fourth);
+        aliases.release();
+        expect(await reopen).toContain("pilot_computer_stopped");
+        expect(await bootOf(later.sandbox)).toBe(fifthStart);
+
+        // A request holding the bot loses Docker's answer to its first read: Stop still answers
+        // in time, and the next request gets the bot once that read gave up.
+        const listing = hold(Dockerode.prototype, "listContainers", (_, args) =>
+          JSON.stringify(args[0]).includes(`rakazo.botId=${botId}`),
+        );
+        holds.push(listing);
+        let gaveUp = false;
+        const stuck = later.sandbox.provision({ botId, homePath }, base).then(
+          () => "provisioned",
+          (error: unknown) => {
+            gaveUp = true;
+            return String(error);
+          },
+        );
+        await listing.arrived;
+        // Stop answers before the request holding the bot gives up on its read.
+        expect(await stop(later.sandbox, fifthStart)).toEqual({ ok: false });
+        expect(gaveUp).toBe(false);
+        expect(await stuck).toContain("Docker did not answer in time");
+        listing.restore();
+        await later.sandbox.provision({ botId, homePath }, base);
+        expect(await bootOf(later.sandbox)).toBe(fifthStart);
 
         // A command whose output nobody reads to the end holds nothing: Stop closes its output,
         // and the computer starts again instead of waiting for that reader.
@@ -373,15 +419,15 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           .execute(
             ref,
             { argv: ["bash", "-c", "yes unread-output | head -c 50000000"] },
-            { ...reader, pilotBoot: fourth },
+            { ...reader, pilotBoot: fifthStart },
           )
           [Symbol.asyncIterator]();
         await output.next();
-        expect(await stop(later.sandbox, fourth)).toEqual({ ok: true, stopped: true });
+        expect(await stop(later.sandbox, fifthStart)).toEqual({ ok: true, stopped: true });
         await later.sandbox.provision({ botId, homePath }, base);
         await output.return?.(undefined);
         const fifth = await bootOf(later.sandbox);
-        expect(fifth).not.toBe(fourth);
+        expect(fifth).not.toBe(fifthStart);
 
         // Docker runs Stop but its answer never comes: the computer's start ending is the proof.
         const unanswered = holdLaunch(
@@ -411,6 +457,18 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         expect(await bootOf(later.sandbox)).toBe(seventh);
         expect(await stop(later.sandbox, sixth)).toEqual({ ok: true, stopped: true });
         expect(await bootOf(later.sandbox)).toBe(seventh);
+        // Docker creates the shutdown only after the same container started again: the start
+        // guard refuses it there, and the new start keeps running.
+        const lateStop = holdCreate((options) => options.includes("kill -TERM 1"));
+        holds.push(lateStop);
+        const stopping = stop(later.sandbox, seventh);
+        await lateStop.arrived;
+        await docker.restart({ t: 2 });
+        const eighth = await bootOf(later.sandbox);
+        lateStop.release();
+        expect(await stopping).toEqual({ ok: true, stopped: true });
+        await new Promise((resolve) => setTimeout(resolve, 5_000));
+        expect(await bootOf(later.sandbox)).toBe(eighth);
         expect(new TextDecoder().decode(await later.sandbox.readFile(ref, "kept.txt", base))).toBe(
           "kept",
         );

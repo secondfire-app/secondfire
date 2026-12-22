@@ -61,7 +61,7 @@ import {
   runContainerCommand,
   writeContainerFile,
 } from "./exec.js";
-import { closeOnPilotEnd } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
+import { closeOnPilotEnd, dockerRead, pilotSetup } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
 import { pilotBootGate, pilotStartCheck, pilotStopped } from "./freefall/stop-gate.js"; // SECONDFIRE: freefall-engine
 import { assertComputerHomeWritable } from "./home-ownership.js";
 import {
@@ -206,11 +206,11 @@ app.post("/computers", async (c) => {
         async () => (await docker.version()).ApiVersion,
       );
       const computerUser = runtimeInfo ? COMPUTER_USER : hostComputerUser(hostUid, hostGid);
-      const existing = await findBotContainer(body.botId, body.spaceId);
+      const existing = await dockerRead(findBotContainer(body.botId, body.spaceId)); // SECONDFIRE: freefall-engine
       const pilot = await pilotStartCheck(c, existing); // SECONDFIRE: freefall-engine
       if (pilot.refused) return pilot.refused; // SECONDFIRE: freefall-engine
       if (existing) {
-        const info = pilot.info ?? (await existing.inspect()); // SECONDFIRE: freefall-engine
+        const info = pilot.info ?? (await dockerRead(existing.inspect())); // SECONDFIRE: freefall-engine
         const desired = await docker.getImage(COMPUTER_IMAGE).inspect();
         const controlPublishOk = controlPortPublicationMatches(
           info.HostConfig.PortBindings,
@@ -295,7 +295,8 @@ app.post("/computers", async (c) => {
         ) {
           const started = !info.State.Running;
           if (started) await existing.start();
-          await installContainerHomeAliases(existing); // KOALA: agent-desktop
+          // SECONDFIRE: freefall-engine
+          await pilotSetup(pilot, existing, () => installContainerHomeAliases(existing)); // KOALA: agent-desktop
           return c.json({
             id: existing.id,
             image: COMPUTER_IMAGE,

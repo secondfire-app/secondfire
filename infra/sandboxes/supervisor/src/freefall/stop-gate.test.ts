@@ -20,22 +20,25 @@ const machine = vi.hoisted(() => ({
   ran: vi.fn(),
   /** Docker calls that would replace or turn off the container from outside. */
   outside: vi.fn(),
+  /** Runs when Docker creates the next command, before it is launched. */
+  onCreate: undefined as (() => void) | undefined,
 }));
 
-/** Runs a command in the computer as the shell inside would. */
-function runInside(cmd: string[]) {
+/** Runs a command in the computer as the shell inside would, with its exit status. */
+function runInside(cmd: string[]): { output: string; code: number } {
   if (!machine.running) throw Object.assign(new Error("not running"), { statusCode: 409 });
   if (cmd[0] === "/bin/sh" && cmd[1] === "-c" && cmd[2]?.includes("printf"))
-    return machine.identity;
+    return { output: machine.identity, code: 0 };
   let command = cmd;
   if (cmd[0] === "/bin/sh" && cmd[1] === "-c" && cmd[2]?.includes('exec "$@"')) {
     // The start guard: the named start must be the one running.
-    if (cmd[3] !== machine.identity) return "";
+    if (cmd[3] !== machine.identity) return { output: "", code: 125 };
     command = cmd.slice(4);
   }
-  if (command.join(" ").includes("kill -TERM 1")) machine.running = false;
-  else machine.ran(command, machine.startedAt);
-  return "";
+  if (command.join(" ").includes("kill -TERM 1")) {
+    machine.running = false;
+  } else machine.ran(command, machine.startedAt);
+  return { output: "", code: 0 };
 }
 
 const docker = vi.hoisted(() => ({
@@ -62,6 +65,10 @@ const docker = vi.hoisted(() => ({
   restart: async () => machine.outside("restart"),
   exec: async (options: { Cmd: string[] }) => {
     if (!machine.answers) throw new Error("Docker is not answering");
+    const created = machine.onCreate;
+    machine.onCreate = undefined;
+    created?.();
+    let code = 0;
     return {
       start: async () => {
         const held = machine.launchHeld;
@@ -70,10 +77,12 @@ const docker = vi.hoisted(() => ({
         if (!machine.answers) throw new Error("Docker is not answering");
         // Docker launches the command on whatever start runs by then.
         const output = new PassThrough();
-        output.end(runInside(options.Cmd));
+        const ran = runInside(options.Cmd);
+        code = ran.code;
+        output.end(ran.output);
         return output;
       },
-      inspect: async () => ({ ExitCode: 0 }),
+      inspect: async () => ({ ExitCode: code }),
     };
   },
 }));
@@ -86,9 +95,8 @@ vi.mock("dockerode", () => ({
 }));
 
 const { pilotBootGate, pilotStartCheck, stopPilotComputer } = await import("./stop-gate.js");
-const { closeOnPilotEnd, pilotContainer, pilotRequest, startIdentity } = await import(
-  "./pilot-work.js"
-);
+const { closeOnPilotEnd, dockerRead, pilotContainer, pilotRequest, pilotSetup, startIdentity } =
+  await import("./pilot-work.js");
 const { computerControlEndpoint } = await import("../computer-control.js");
 const { withBotLifecycleLock } = await import("../locks.js");
 
@@ -101,6 +109,7 @@ beforeEach(() => {
     answers: true,
     removed: false,
     launchHeld: undefined,
+    onCreate: undefined,
   });
   vi.useRealTimers();
   machine.ran.mockReset();
@@ -276,5 +285,44 @@ describe("Pilot Stop on the bot's computer", () => {
       ok: false,
     });
     expect(machine.outside).not.toHaveBeenCalled();
+  });
+
+  it("gives up from when Stop arrives while a request that Docker never answers holds the bot", async () => {
+    vi.useFakeTimers();
+    machine.botId = "bot-held";
+    // A computer request holds the bot while Docker never answers its read.
+    const held = withBotLifecycleLock("bot-held", () => dockerRead(new Promise(() => {})));
+    const freed = expect(held).rejects.toThrow("Docker did not answer in time");
+    const stopping = stopPilotComputer(ID, "bot-held", "space-1", "start-1");
+    await vi.advanceTimersByTimeAsync(12_500);
+    expect(await stopping).toEqual({ ok: false });
+    // The read gives up in time too, so later requests and Stop get the bot again.
+    await vi.advanceTimersByTimeAsync(3_000);
+    await freed;
+    vi.useRealTimers();
+    expect(machine.running).toBe(true);
+    expect(await stopPilotComputer(ID, "bot-held", "space-1", "start-1")).toEqual({
+      ok: true,
+      stopped: true,
+    });
+  });
+
+  it("runs a resumed start's setup only on that start, even when Docker creates it later", async () => {
+    await startIdentity(docker as never, "start-1", new AbortController().signal);
+    const setup = async () => {
+      const exec = await pilotContainer(docker as never).exec({ Cmd: ["aliases"] });
+      await exec.start({});
+      if ((await exec.inspect()).ExitCode !== 0) throw new Error("setup failed");
+    };
+    // The computer starts again while Docker creates the setup command.
+    machine.onCreate = startAgain;
+    const container = docker as unknown as Docker.Container;
+    await expect(pilotSetup({ boot: "start-1" }, container, setup)).rejects.toThrow(
+      "pilot_computer_stopped",
+    );
+    expect(machine.ran).not.toHaveBeenCalled();
+    // Work that is not a Pilot run's sets the computer up as before.
+    await pilotSetup({}, container, setup);
+    expect(machine.ran).toHaveBeenCalledWith(["aliases"], "start-2");
   });
 });

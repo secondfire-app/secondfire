@@ -151,6 +151,8 @@ type PilotStopRequest = {
   spaceId: string;
   threadId: string;
   stopId?: string;
+  /** For a group, its members are read again under the chat's lock, as removal takes it. */
+  group: boolean;
   botIds: string[];
   onlyUserId?: string;
   scope?: string | { runId: string };
@@ -170,6 +172,7 @@ export function pilotStopRequest(
     spaceId: actor.spaceId,
     threadId: target.threadId,
     stopId,
+    group: !bot,
     botIds: bot ? [target.botId] : target.memberBotIds,
     onlyUserId: bot ? target.onlyUserId : undefined,
     scope,
@@ -180,10 +183,11 @@ export function pilotStopRequest(
  * A Stop without an id, such as a second press after a lost reply: this chat's earlier
  * requests that a computer has not confirmed, for the bots it stops now, the person's own
  * runs when it stops only those, and its helper or routine run when it names one. A run
- * whose record is gone is left out when the Stop is limited.
+ * whose record is gone is left out when the Stop is limited. A group's members are read here,
+ * under the chat's lock that removing a member takes too, so a bot that left is never reached.
  */
 async function unconfirmedTargets(tx: Prisma.TransactionClient, request: PilotStopRequest) {
-  const { spaceId, threadId, botIds, onlyUserId, scope } = request;
+  const { spaceId, threadId, group, botIds, onlyUserId, scope } = request;
   const helper = typeof scope === "string" ? scope : null;
   const routineRun = typeof scope === "object" ? scope.runId : null;
   return tx.$queryRaw<PilotTarget[]>`
@@ -193,7 +197,10 @@ async function unconfirmedTargets(tx: Prisma.TransactionClient, request: PilotSt
     FROM secondfire_pilot_stop_runs s
     LEFT JOIN runs r ON r.id = s.run_id
     WHERE s.space_id = ${spaceId} AND s.thread_id = ${threadId} AND s.state <> 'stopped'
-      AND s.bot_id = ANY(${botIds}::text[])
+      AND (${group} OR s.bot_id = ANY(${botIds}::text[]))
+      AND (NOT ${group} OR s.bot_id IN (
+        SELECT m."botId" FROM chat_group_members m
+        JOIN threads t ON t."groupId" = m."groupId" WHERE t.id = ${threadId}))
       AND (${onlyUserId ?? null}::text IS NULL OR r."userId" = ${onlyUserId ?? null})
       AND (${helper}::text IS NULL
         OR (r."sourceMessageId" = ${helper} AND r.trigger = ${BACKGROUND_HELPER_TRIGGER}))
@@ -235,7 +242,12 @@ export async function revokePilotWork(
       registered.some((row) => row.runId === run.id) ||
       (isFreefallEnabled() && freefallAccess.enabledForBot(run)),
   );
-  // A client's id is kept even with the lab off, so the same request never stops later work.
+  const retried =
+    request.stopId || !isSecondfirePilot() ? [] : await unconfirmedTargets(tx, request);
+  // With Pilot off, a Stop that finds no run born with Pilot writes nothing; a run born with
+  // Pilot is still stopped as one.
+  if (!pilot.length && !isFreefallEnabled()) return retried;
+  // A client's id is kept, so the same request never stops later work.
   const stopId = request.stopId ?? (pilot.length ? randomUUID() : undefined);
   if (stopId)
     await tx.$executeRaw`
@@ -243,8 +255,6 @@ export async function revokePilotWork(
       VALUES (${threadId}, ${stopId}, ${spaceId})
       ON CONFLICT DO NOTHING`;
   const pilotIds = pilot.map((run) => run.id);
-  const retried =
-    request.stopId || !isSecondfirePilot() ? [] : await unconfirmedTargets(tx, request);
   if (!stopId || !pilotIds.length) return retried;
   await tx.$executeRaw`DELETE FROM secondfire_freefall_temporary WHERE run_id = ANY(${pilotIds})`;
   await tx.externalEffect.updateMany({
@@ -369,8 +379,9 @@ export async function finishPilotStop(
   request: { threadId: string },
   pilot: PilotTarget[],
   note?: { botId: string },
-): Promise<PilotStop> {
-  if (!pilot.length) return NOTHING;
+): Promise<PilotStop | undefined> {
+  // With Pilot off, a Stop that found no Pilot work answers as it did before Pilot.
+  if (!pilot.length) return isFreefallEnabled() ? NOTHING : undefined;
   const requests = new Map(pilot.map((target) => [`${target.threadId} ${target.stopId}`, target]));
   for (const target of requests.values()) await settle(deps, target);
   const rows = await deps.prisma.$queryRaw<

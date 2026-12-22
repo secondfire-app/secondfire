@@ -11,6 +11,7 @@ import {
   CHECK_ANSWER_MS,
   endPilotRequests,
   inspect,
+  PILOT_COMPUTER_STOPPED,
   pilotRequest,
   pilotRequestSignal,
   runs,
@@ -25,13 +26,13 @@ const BOOT_HEADER = "x-rakazo-pilot-boot";
  * start guard, so Docker launching it late never reaches a later start.
  */
 const TURN_OFF = 'trap "" TERM; kill -TERM 1; sleep 2; kill -KILL -1';
-/** How long Stop waits in all, so a Docker that never answers frees the bot's lock. */
+/** How long Stop takes in all from when it arrives, waiting for the bot's lock included. */
 const STOP_ANSWER_MS = 12_000;
 const STOP_LOOK_MS = 250;
 /** Docker's full container id: one that Docker no longer knows was removed, with its start. */
 const FULL_ID = /^[0-9a-f]{64}$/;
 
-const pilotRefusal = { ok: false, error: "pilot_computer_stopped" } as const;
+const pilotRefusal = { ok: false, error: PILOT_COMPUTER_STOPPED } as const;
 
 /**
  * A Pilot run's request names the computer start it began on. Once that start ended, by
@@ -94,7 +95,11 @@ export async function stopPilotComputer(
     if (check || !before) return false;
     const identity = await startIdentity(container, boot, signal);
     const exec = await withAbort(
-      container.exec({ Cmd: ["/bin/sh", "-c", START_GUARD, identity, "/bin/sh", "-c", TURN_OFF] }),
+      // No library the bot's files can change is loaded into the shutdown.
+      container.exec({
+        Cmd: ["/bin/sh", "-c", START_GUARD, identity, "/bin/sh", "-c", TURN_OFF],
+        Env: ["LD_PRELOAD="],
+      }),
       signal,
     );
     // Docker's answer proves nothing, so it is not awaited: only the start ending is proof.
@@ -107,19 +112,21 @@ export async function stopPilotComputer(
       onTimeout: () => false,
     });
   };
+  // The time limit runs from when Stop arrives: a lock held by a request Docker never answers
+  // leaves Stop unconfirmed, and Stop does nothing once it gave up.
+  const deadline = requestDeadline(STOP_ANSWER_MS, "Docker did not answer Stop.");
+  const stop = withBotLifecycleLock(bot, async () => {
+    if (deadline.signal.aborted || !(await turnOff(deadline.signal))) return { ok: false };
+    endPilotRequests(id, boot);
+    if (turnedOff) clearComputerScreenRegistry(computerScreens, computerScreenBoots, id);
+    return { ok: true, stopped: true };
+  });
   try {
-    return await withBotLifecycleLock(bot, async () => {
-      const deadline = requestDeadline(STOP_ANSWER_MS, "Docker did not answer Stop.");
-      try {
-        if (!(await turnOff(deadline.signal))) return { ok: false };
-      } finally {
-        deadline.dispose();
-      }
-      endPilotRequests(id, boot);
-      if (turnedOff) clearComputerScreenRegistry(computerScreens, computerScreenBoots, id);
-      return { ok: true, stopped: true };
-    });
+    return await withAbort(stop, deadline.signal);
   } catch {
+    void bestEffort("Pilot Stop after it gave up", stop);
     return { ok: false };
+  } finally {
+    deadline.dispose();
   }
 }
