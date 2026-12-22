@@ -5,10 +5,12 @@ import {
   attachmentOnlyAnswerText,
   privateWaitingInputBlocker,
 } from "../runs/secondfire-single-turn.js";
+import { readMessageBlocks } from "./message-blocks.js";
 import {
   answerWaitingRunWithTextInTransaction,
   retireWaitingQuestionInTransaction,
 } from "./thread-ask.js";
+import { hasChannelMessage } from "./thread-steering.js";
 
 /**
  * Shared private-chat question settlement used by both app sends (`sendThreadMessage`) and
@@ -32,6 +34,8 @@ export async function settlePrivateWaitingQuestionsInTransaction<
     replyToMessageId?: string;
     targetedRunId?: string;
     waitingRuns: readonly T[];
+    /** Runs that may be answered and resumed; others are only retired if they hold a question. */
+    canAnswerRun?: (run: T) => boolean;
   },
 ): Promise<T[]> {
   const answered: T[] = [];
@@ -48,7 +52,8 @@ export async function settlePrivateWaitingQuestionsInTransaction<
       ...(input.replyToMessageId ? { replyToMessageId: input.replyToMessageId } : {}),
       answerMessageId: input.answerMessageId,
     };
-    if (await answerWaitingRunWithTextInTransaction(tx, answerInput)) {
+    const mayAnswer = input.canAnswerRun ? input.canAnswerRun(run) : true;
+    if (mayAnswer && (await answerWaitingRunWithTextInTransaction(tx, answerInput))) {
       answered.push({ ...run, status: "queued" });
     } else {
       await retireWaitingQuestionInTransaction(tx, { ...answerInput, botId: input.botId });
@@ -66,9 +71,28 @@ function textFromMessageBlocks(blocks: readonly MessageBlock[]): string | undefi
 }
 
 /**
+ * Matches `MessagingDelivery.deliverRun` (`messaging-delivery.ts`): only a 1:1 `messaging` run
+ * (with an intact non-channel source message) is guaranteed to deliver its resumed reply back to
+ * the direct line. Other triggers (`user`, `follow_up`, `bot_message`, `routine`) keep replies in
+ * the app or only mirror conditionally, so a direct-line text must retire their open question
+ * instead of resuming them silently in the app.
+ */
+function repliesOnDirectLine(run: {
+  trigger: string;
+  sourceMessage?: { id: string; blocks: unknown } | null;
+}): boolean {
+  if (run.trigger !== "messaging") return false;
+  if (!run.sourceMessage) return true;
+  const source = readMessageBlocks(run.sourceMessage);
+  return source.intact && !hasChannelMessage(source.blocks);
+}
+
+/**
  * Direct-line (`messaging`) and live-voice (`user`) entry point in `sendUserMessage`: applies the
  * same private-chat waiting-question rules as the app composer without touching group channels,
- * webhooks, team chats, other users' questions, or pending approvals/secrets.
+ * webhooks, team chats, other users' questions, or pending approvals/secrets. On the direct line,
+ * answers only questions whose run replies on the direct line; retires any other open question so
+ * a fresh `messaging` turn answers on the direct line with the closed question in context.
  */
 export async function settlePrivateWaitingRunInSendUserMessage(
   tx: Prisma.TransactionClient,
@@ -96,7 +120,14 @@ export async function settlePrivateWaitingRunInSendUserMessage(
       threadId: input.threadId,
       ...privateWaitingInputBlocker(input.botId, input.userId),
     },
-    select: { id: true, taskId: true, status: true, trigger: true, userId: true },
+    select: {
+      id: true,
+      taskId: true,
+      status: true,
+      trigger: true,
+      userId: true,
+      sourceMessage: { select: { id: true, blocks: true } },
+    },
   });
   const ownWaiting = waitingRuns.filter(
     (run) => run.status === "waiting_input" && run.userId === input.userId,
@@ -116,6 +147,7 @@ export async function settlePrivateWaitingRunInSendUserMessage(
     beforeMessageSeq: message.seq,
     answerMessageId: message.id,
     waitingRuns: ownWaiting,
+    ...(input.trigger === "messaging" ? { canAnswerRun: repliesOnDirectLine } : {}),
   });
   const primary = answered[0];
   if (!primary) return null;

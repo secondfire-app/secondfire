@@ -82,6 +82,7 @@ import {
   workspaceSaveTarget,
 } from "../assembly/run-computer.js";
 import type { createRunExecutor } from "../executor/executor.js";
+import { releaseDuePendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
 
 type Tenant = { spaceId: string; userId: string };
 
@@ -468,6 +469,11 @@ export function createBackgroundJobHandlers(deps: {
     "run.forget-secrets": asOwner(run, async ({ runId }) => {
       await expireRunSecrets({ ...deps, now: new Date() }, runId);
     }),
+    // SECONDFIRE: single-turn-chat
+    "steering.release": async (payload) => {
+      await holdForSpaceOf(async () => ({ spaceId: payload.spaceId }));
+      await releaseDuePendingSteering(deps, payload, { reschedule: true });
+    },
     "approval.expire": spaceWork(run, async (payload) => {
       await expireApprovalCard(deps, payload);
     }),

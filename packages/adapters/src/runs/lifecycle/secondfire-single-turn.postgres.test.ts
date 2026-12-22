@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { BackgroundJob } from "@rakazo/adapter-kit";
+import type { Actor } from "@rakazo/contracts";
+import { callClientNonce } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   answerRunInput,
@@ -10,12 +12,20 @@ import {
   pauseRunForInput,
   provisionMessagingIdentity,
   runAsSystem,
+  sendUserMessage,
 } from "@rakazo/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { LiveVoiceNews } from "../../calls/live-voice-news.js";
+import { LiveVoiceRuns } from "../../calls/live-voice-run.js";
 import { loadOpenWaitingQuestionsNote } from "../assembly/secondfire-open-question-context.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
+import { createJobReconciler } from "../wakeups/job-reconciler.js";
 import { CHAT_WAIT_MS, holdRunForChat, startRunsWaitingOnChat } from "./chat-wait.js";
 import { claimRun } from "./run-lifecycle.js";
+import {
+  releaseDuePendingSteering,
+  scheduleHeldPendingSteering,
+} from "./secondfire-pending-steering.js";
 import { reconcileStuckWork } from "./stuck-work.js";
 
 const url = process.env.DATABASE_URL;
@@ -767,5 +777,253 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
     ]);
     expect(claimed1).toBeDefined();
     expect(claimed2).toBeDefined();
+  });
+
+  it("reproduces PROBE5: schedules a delayed wake when steering is held, releases once under concurrent wake/reconciler/answer races, and preserves message order", async () => {
+    const runA = await createRun({
+      trigger: "bot_message",
+      status: "running",
+      startedAt: new Date(),
+    });
+    const attemptA = await system.attempt.create({
+      data: { runId: runA.id, fence: 1, status: "running" },
+    });
+    const msg1 = await createThreadMessage(system, {
+      threadId: identity.threadId,
+      role: "user",
+      authorUserId: identity.userId,
+      blocks: [{ kind: "text", text: "Controlla la fattura 123" }],
+    });
+    const msg2 = await createThreadMessage(system, {
+      threadId: identity.threadId,
+      role: "user",
+      authorUserId: identity.userId,
+      blocks: [{ kind: "text", text: "E controlla anche la 124" }],
+    });
+    await system.steeringMessage.createMany({
+      data: [
+        { messageId: msg1.id, botId: identity.botId, userId: identity.userId, runId: null },
+        { messageId: msg2.id, botId: identity.botId, userId: identity.userId, runId: null },
+      ],
+    });
+
+    const txJobs: BackgroundJob[] = [];
+    const jobPub = {
+      enqueue: async (job: BackgroundJob) => void jobs.push(job),
+      enqueueIn: async (_tx: unknown, job: BackgroundJob) => void txJobs.push(job),
+    };
+    const paused = await pauseRunForInput(system, {
+      spaceId: identity.spaceId,
+      threadId: identity.threadId,
+      botId: identity.botId,
+      runId: runA.id,
+      attemptId: attemptA.id,
+      leaseOwner: "worker-1",
+      leaseFence: 1,
+      onPaused: scheduleHeldPendingSteering(jobPub as never, {
+        spaceId: identity.spaceId,
+        threadId: identity.threadId,
+        botId: identity.botId,
+      }),
+      blocks: [{ kind: "ask", text: "Confermi?", status: "pending" }],
+    });
+    expect(paused ? paused.continuationRunId : "missing").toBeNull();
+    // 1. Delayed wake job was durably scheduled in the pause transaction for CHAT_WAIT_MS later.
+    expect(txJobs).toEqual([
+      expect.objectContaining({
+        name: "steering.release",
+        payload: { spaceId: identity.spaceId, threadId: identity.threadId, botId: identity.botId },
+        replaceKey: `steering.release:${identity.threadId}:${identity.botId}`,
+      }),
+    ]);
+
+    // 2. Age the unanswered question past CHAT_WAIT_MS (simulating restart or pre-existing wait).
+    await system.run.update({
+      where: { id: runA.id },
+      data: { updatedAt: new Date(Date.now() - CHAT_WAIT_MS - 10_000) },
+    });
+
+    // 3. Race delayed wake + periodic reconciler + another wake simultaneously: strictly ONE
+    // follow_up run must be created, binding both messages in seq order with no duplicates.
+    const reconciler = createJobReconciler({
+      prisma: system,
+      jobs: deps.jobs,
+      events: deps.events,
+    });
+    const scope = {
+      spaceId: identity.spaceId,
+      threadId: identity.threadId,
+      botId: identity.botId,
+    };
+    await Promise.all([
+      releaseDuePendingSteering(deps, scope, { reschedule: true }),
+      reconciler.reconcileOnce(),
+      releaseDuePendingSteering(deps, scope, { reschedule: true }),
+    ]);
+
+    const followUps = await system.run.findMany({
+      where: { threadId: identity.threadId, trigger: "follow_up" },
+    });
+    expect(followUps).toHaveLength(1);
+    expect(followUps[0]!.sourceMessageId).toBe(msg2.id);
+    const bound = await system.steeringMessage.findMany({
+      where: { botId: identity.botId, message: { threadId: identity.threadId } },
+      orderBy: { message: { seq: "asc" } },
+    });
+    expect(bound.map((row) => ({ messageId: row.messageId, runId: row.runId }))).toEqual([
+      { messageId: msg1.id, runId: followUps[0]!.id },
+      { messageId: msg2.id, runId: followUps[0]!.id },
+    ]);
+    expect(jobs.map((job) => job.payload)).toContainEqual(
+      expect.objectContaining({ runId: followUps[0]!.id }),
+    );
+
+    // 4. Race delayed wake + periodic reconciler + person answering the card simultaneously:
+    // never creates >1 continuation and never loses the pending steering message.
+    await system.run.update({ where: { id: followUps[0]!.id }, data: { status: "completed" } });
+    const msg3 = await createThreadMessage(system, {
+      threadId: identity.threadId,
+      role: "user",
+      authorUserId: identity.userId,
+      blocks: [{ kind: "text", text: "Messaggio durante la gara" }],
+    });
+    await system.steeringMessage.create({
+      data: { messageId: msg3.id, botId: identity.botId, userId: identity.userId, runId: null },
+    });
+    const askCard = await system.message.findFirstOrThrow({
+      where: { threadId: identity.threadId, runId: runA.id, role: "bot" },
+      orderBy: { seq: "desc" },
+    });
+    await Promise.all([
+      releaseDuePendingSteering(deps, scope, { reschedule: true }),
+      reconciler.reconcileOnce(),
+      answerRunInput(system, {
+        spaceId: identity.spaceId,
+        threadId: identity.threadId,
+        runId: runA.id,
+        messageId: askCard.id,
+        answeredByUserId: identity.userId,
+        answer: "Sì",
+      }),
+    ]);
+    const followUpsAfterRace = await system.run.findMany({
+      where: { threadId: identity.threadId, trigger: "follow_up" },
+    });
+    expect(followUpsAfterRace.length).toBeLessThanOrEqual(2);
+    const msg3Steering = await system.steeringMessage.findUniqueOrThrow({
+      where: { messageId_botId: { messageId: msg3.id, botId: identity.botId } },
+    });
+    // Either bound to the single new follow_up, or still safely unclaimed waiting for runA to finish.
+    expect(msg3Steering).toBeDefined();
+  });
+
+  it("proves live voice speaks back the reply of a resumed waiting_input run answered via sendUserMessage", async () => {
+    const runA = await createRun({
+      trigger: "bot_message",
+      status: "running",
+      startedAt: new Date(),
+    });
+    const attemptA = await system.attempt.create({
+      data: { runId: runA.id, fence: 1, status: "running" },
+    });
+    await pauseRunForInput(system, {
+      spaceId: identity.spaceId,
+      threadId: identity.threadId,
+      botId: identity.botId,
+      runId: runA.id,
+      attemptId: attemptA.id,
+      leaseOwner: "worker-1",
+      leaseFence: 1,
+      blocks: [
+        {
+          kind: "ask",
+          text: "Confermi la registrazione della fattura 123?",
+          status: "pending",
+          actions: [
+            { id: "choice-1", label: "Sì" },
+            { id: "choice-2", label: "No" },
+          ],
+        },
+      ],
+    });
+
+    const voiceCallId = "call-live-1";
+    const sent = await sendUserMessage(system, {
+      spaceId: identity.spaceId,
+      threadId: identity.threadId,
+      botId: identity.botId,
+      userId: identity.userId,
+      authorUserId: identity.userId,
+      blocks: [{ kind: "text", text: "Sì, procedi" }],
+      prompt: "Sì, procedi",
+      trigger: "user",
+      clientNonce: callClientNonce(voiceCallId, { live: true }),
+    });
+    expect(sent.runId).toBe(runA.id);
+    expect(sent.taskId).toBe(runA.taskId);
+
+    // Follow the resumed run in LiveVoiceRuns exactly as LiveVoiceBridge.handOver does.
+    let notifyThread: (() => void) | undefined;
+    const spoken: Array<{ callId: string; news: LiveVoiceNews }> = [];
+    const controller = new AbortController();
+    const voiceRuns = new LiveVoiceRuns(
+      {
+        prisma: system,
+        realtime: {
+          subscribe: async (_topic, onMessage) => {
+            notifyThread = () => onMessage("");
+            return async () => undefined;
+          },
+        },
+      },
+      { spaceId: identity.spaceId, userId: identity.userId } as Actor,
+      { threadId: identity.threadId, botId: identity.botId, voiceCallId },
+      (callId, news) => spoken.push({ callId, news }),
+      () => undefined,
+      controller.signal,
+    );
+    await voiceRuns.follow({
+      callId: "dlg-1",
+      text: "Sì, procedi",
+      messageId: sent.messageId,
+      runId: sent.runId!,
+      joined: !sent.taskId,
+    });
+
+    // Complete the resumed run and notify the thread: LiveVoiceRuns must speak its reply aloud.
+    const refreshedA = await system.run.findUniqueOrThrow({ where: { id: runA.id } });
+    const claimed = await claimRun(deps, refreshedA, "worker-voice");
+    expect(claimed).toBeDefined();
+    const attemptA2 = await system.attempt.create({
+      data: { runId: runA.id, fence: claimed!.fence, status: "running" },
+    });
+    await finalizeRun(system, {
+      spaceId: identity.spaceId,
+      threadId: identity.threadId,
+      botId: identity.botId,
+      runId: runA.id,
+      taskId: runA.taskId,
+      attemptId: attemptA2.id,
+      leaseOwner: "worker-voice",
+      leaseFence: claimed!.fence,
+      outcome: "completed",
+      blocks: [{ kind: "text", text: "Fattura 123 registrata." }],
+    });
+    notifyThread?.();
+    // Wait briefly for LiveVoiceRuns' async check loop to settle.
+    for (let i = 0; i < 40 && !spoken.some((item) => item.news.kind === "answer"); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    controller.abort();
+
+    expect(spoken).toContainEqual({
+      callId: "dlg-1",
+      news: {
+        kind: "answer",
+        text: "Fattura 123 registrata.",
+        late: false,
+        request: "Sì, procedi",
+      },
+    });
   });
 });

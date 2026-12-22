@@ -26,6 +26,8 @@ export interface BackgroundJobPayloads {
   "skill.teaching-expire": { skillId: string };
   /** Drop the run-only logins and codes of a run still waiting on someone after the expiry. */
   "run.forget-secrets": { runId: string };
+  /** Release pending steering held behind a private-chat waiting_input card once CHAT_WAIT_MS elapses. */
+  "steering.release": { spaceId: string; threadId: string; botId: string }; // SECONDFIRE: single-turn-chat
   "approval.expire": { runId: string; effectId: string };
   /** A paired device did not answer an invocation by its deadline. */
   "device.invocation-expire": { invocationId: string };
@@ -310,6 +312,12 @@ const payloadSchemas = {
   }),
   "skill.teaching-expire": z.object({ skillId: z.string().min(1) }),
   "run.forget-secrets": z.object({ runId: z.string().min(1) }),
+  // SECONDFIRE: single-turn-chat
+  "steering.release": z.object({
+    spaceId: z.string().min(1),
+    threadId: z.string().min(1),
+    botId: z.string().min(1),
+  }),
   "approval.expire": z.object({ runId: z.string().min(1), effectId: z.string().min(1) }),
   "device.invocation-expire": z.object({ invocationId: z.string().min(1) }),
   "call.expire": z.object({
@@ -639,6 +647,20 @@ export function runForgetSecretsJob(runId: string, availableAt: Date): Backgroun
     payload: { runId },
     availableAt,
     replaceKey: `run.forget-secrets:${runId}`,
+  };
+}
+
+// SECONDFIRE: single-turn-chat
+/** Keyed to the bot and thread, so held pending steering wakes once when its hold expires. */
+export function pendingSteeringReleaseJob(
+  scope: { spaceId: string; threadId: string; botId: string },
+  availableAt: Date,
+): BackgroundJob {
+  return {
+    name: "steering.release",
+    payload: scope,
+    availableAt,
+    replaceKey: `steering.release:${scope.threadId}:${scope.botId}`,
   };
 }
 

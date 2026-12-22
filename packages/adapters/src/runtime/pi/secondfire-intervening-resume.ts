@@ -1,7 +1,7 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { Message } from "@earendil-works/pi-ai";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { isHistoryReply } from "./pi-runtime-history.js";
+import { isHistoryReply, toHistory } from "./pi-runtime-history.js";
 import { INTERVENING_HISTORY_RESUME_PROMPT } from "./secondfire-intervening-resume.prompt.js";
 
 type HistoryEntry = AgentRunRequest["history"][number];
@@ -44,6 +44,50 @@ export function splitPredatingAndInterveningHistory(
     }
   }
   return { predating, intervening };
+}
+
+/**
+ * Replays newly loaded history around a restored checkpoint: genuinely predating history is
+ * unshifted before the paused turn (preserving elie222/rakazo#8232), while post-checkpoint
+ * intervening messages are appended after it so the resumed model sees them in chronological order.
+ */
+export function replayInterleavedResumeHistory(
+  messages: AgentMessage[],
+  options: {
+    interleaved: boolean;
+    addedHistory: readonly HistoryEntry[];
+    restoredHistoryIds: readonly string[] | undefined;
+    checkpointMessages: readonly { timestamp?: number }[];
+    offeredToolNames: ReadonlySet<string>;
+    deferredToolNames: ReadonlySet<string>;
+  },
+): {
+  intervening: HistoryEntry[];
+  replayed: Message[];
+  interveningReplayedCount: number;
+  historyPredatesCheckpoint: boolean;
+} {
+  const { predating, intervening } = splitPredatingAndInterveningHistory(
+    options.addedHistory,
+    options.restoredHistoryIds,
+    options.checkpointMessages,
+  );
+  const predatingReplayed =
+    options.interleaved && predating.length
+      ? toHistory(predating, "", undefined, options.offeredToolNames, options.deferredToolNames)
+      : [];
+  const interveningReplayed =
+    options.interleaved && intervening.length
+      ? toHistory(intervening, "", undefined, options.offeredToolNames, options.deferredToolNames)
+      : [];
+  if (predatingReplayed.length > 0) messages.unshift(...predatingReplayed);
+  if (interveningReplayed.length > 0) messages.push(...interveningReplayed);
+  return {
+    intervening,
+    replayed: [...predatingReplayed, ...interveningReplayed] as Message[],
+    interveningReplayedCount: interveningReplayed.length,
+    historyPredatesCheckpoint: predatingReplayed.length > 0 && interveningReplayed.length === 0,
+  };
 }
 
 /**

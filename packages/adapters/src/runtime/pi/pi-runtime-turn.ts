@@ -42,7 +42,7 @@ import type { PiSessionHandle, PiSessionRecorder } from "./pi-session.js";
 // SECONDFIRE: single-turn-chat
 import {
   preserveInterveningResumeTail,
-  splitPredatingAndInterveningHistory,
+  replayInterleavedResumeHistory,
 } from "./secondfire-intervening-resume.js";
 import { savedScriptFailure } from "./tools/code-mode/code-mode.tool-definition.js";
 import type { ToolHost } from "./tools/pi-runtime-tools.js";
@@ -401,39 +401,16 @@ export async function preparePiTurn(
     // Our own updates travel with the final reply. Inserting them before steering
     // would mark the preceding tool calls as history and cut them out of the saved turn.
     // SECONDFIRE: single-turn-chat
-    const { predating, intervening } = splitPredatingAndInterveningHistory(
-      addedHistory,
-      restored.historyMessageIds,
-      history,
-    );
-    const predatingReplayed =
-      interleaved && predating.length
-        ? toHistory(predating, "", undefined, offeredToolNames, deferredToolNames)
-        : [];
-    const interveningReplayed =
-      interleaved && intervening.length
-        ? toHistory(intervening, "", undefined, offeredToolNames, deferredToolNames)
-        : [];
-    const replayed = [...predatingReplayed, ...interveningReplayed];
-    for (const id of runToolCallIds(replayed as Message[]).used) toolCallIds.used.add(id);
-    // A checkpoint saved by a run that loaded no thread history (for
-    // example a routine strategic-initiative check-in) owns only its
-    // own pause turn, so the history loaded on resume predates that
-    // turn. Appending it after the answered ask_user toolResult and
-    // then popping trailing historical replies leaves an already
-    // answered older user message as the final turn; the model then
-    // re-answers that stale message instead of the card choice
-    // (elie222/rakazo#8232). Put that pre-checkpoint history before
-    // the restored pause turn. Checkpoints that already represented
-    // the thread history keep the append path for intervening turns.
-    const historyPredatesCheckpoint =
-      predatingReplayed.length > 0 && interveningReplayed.length === 0; // SECONDFIRE: single-turn-chat
-    if (predatingReplayed.length > 0) {
-      agent.state.messages.unshift(...predatingReplayed);
-    }
-    if (interveningReplayed.length > 0) {
-      agent.state.messages.push(...interveningReplayed);
-    }
+    const { intervening, replayed, interveningReplayedCount, historyPredatesCheckpoint } =
+      replayInterleavedResumeHistory(agent.state.messages, {
+        interleaved,
+        addedHistory,
+        restoredHistoryIds: restored.historyMessageIds,
+        checkpointMessages: history,
+        offeredToolNames,
+        deferredToolNames,
+      });
+    for (const id of runToolCallIds(replayed).used) toolCallIds.used.add(id);
     for (const message of addedHistory) if (message.id) representedHistoryIds.add(message.id);
     for (const item of initialSteering) {
       // Messages this run took up mid-turn stay its steering until it ends, and the
@@ -459,7 +436,7 @@ export async function preparePiTurn(
     const interveningResume = preserveInterveningResumeTail(agent.state.messages, {
       runId: request.runId,
       interveningHistory: intervening,
-      replayedInterveningCount: interveningReplayed.length,
+      replayedInterveningCount: interveningReplayedCount,
       resumeChoiceText,
     });
     // A run cannot continue from an assistant message. What trails here is this

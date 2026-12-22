@@ -290,9 +290,19 @@ describe.skipIf(!enabled)("single-turn private chat user sends (PostgreSQL)", ()
     ).toBeNull();
   });
 
-  it("answers or retires an open private-chat question via sendUserMessage (direct line and voice), blocks other users, and never approves confirmations", async () => {
-    // 1. Direct line (messaging trigger) from the same person answers the open question.
-    const openDirect = await waitingAsk(question, "bot_message");
+  it("direct line answers only 1:1 messaging questions, retires non-messaging questions into a fresh messaging run, blocks other users, and protects approvals/secrets", async () => {
+    // 1. Direct line (messaging trigger) on a 1:1 messaging question answers and resumes that run.
+    const directSource = await createThreadMessage(system, {
+      threadId,
+      role: "user",
+      authorUserId: actor.userId,
+      blocks: [{ kind: "text", text: "Invia preventivo via WhatsApp" }],
+    });
+    const openDirect = await waitingAsk(question, "messaging");
+    await system.run.update({
+      where: { id: openDirect.run.id },
+      data: { sourceMessageId: directSource.id },
+    });
     const directResult = await sendUserMessage(system, {
       spaceId: actor.spaceId,
       threadId,
@@ -316,6 +326,50 @@ describe.skipIf(!enabled)("single-turn private chat user sends (PostgreSQL)", ()
     });
     expect(await system.run.count({ where: { threadId } })).toBe(1);
     await system.run.update({ where: { id: openDirect.run.id }, data: { status: "completed" } });
+
+    // 1b. PROBE7: Direct line message when an app (`user`) or `bot_message` question is open MUST
+    // retire the old card without resuming that non-direct-line run, and start a fresh `messaging`
+    // run that replies on the direct line and sees the closed question in history.
+    for (const nonDirectTrigger of ["user", "bot_message"] as const) {
+      const appOpen = await waitingAsk(
+        {
+          kind: "ask",
+          text: "Registro la fattura 123?",
+          status: "pending",
+          actions: [
+            { id: "choice-1", label: "Sì" },
+            { id: "choice-2", label: "No" },
+          ],
+        },
+        nonDirectTrigger,
+      );
+      const waResult = await sendUserMessage(system, {
+        spaceId: actor.spaceId,
+        threadId,
+        botId,
+        userId: actor.userId,
+        authorUserId: actor.userId,
+        blocks: [{ kind: "text", text: "Che tempo fa domani a Milano?" }],
+        prompt: "Che tempo fa domani a Milano?",
+        trigger: "messaging",
+        clientNonce: `probe7-${nonDirectTrigger}-${randomUUID()}`,
+      });
+      expect(waResult.runId).not.toBe(appOpen.run.id);
+      expect(waResult.taskId).toEqual(expect.any(String));
+      expect(await system.run.findUniqueOrThrow({ where: { id: appOpen.run.id } })).toMatchObject({
+        status: "cancelled",
+      });
+      expect(
+        await system.message.findUniqueOrThrow({ where: { id: appOpen.message.id } }),
+      ).toMatchObject({
+        blocks: [expect.objectContaining({ kind: "ask", status: "answered" })],
+      });
+      expect(await system.run.findUniqueOrThrow({ where: { id: waResult.runId! } })).toMatchObject({
+        trigger: "messaging",
+        status: "queued",
+      });
+      await system.run.update({ where: { id: waResult.runId! }, data: { status: "completed" } });
+    }
 
     // 2. Live voice (user trigger + live call nonce) from the same person answers the open
     // question, returns taskId+runId so live-voice-bridge wakes it, and creates no duplicate message.
