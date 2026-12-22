@@ -32,7 +32,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
 | `koala-nuovo/unione-2` | Unioni fino alla v0.33.0 e Guida; fermo dal 18/12 | `96a771ef35` (18/12, solo sul Mac) |
-| `secondfire/linea-attiva` | Dal 19/12 il ramo che va avanti, su GitHub: ogni lavoro entra con una PR riletta e con i controlli verdi | `e273f0ab10` (22/12, PR 36-48, 50 e 51: originale v0.39.0 e i 54 commit successivi, accesso salvato e modo continuo di Freefall, voce continua, prime parti di Pilot). Sul server di prova l'app è a `95e8ed6051` (21/12), il sito pubblico a `48381a35d0`. La PR 49 (Stop di Pilot) è aperta, non unita |
+| `secondfire/linea-attiva` | Dal 19/12 il ramo che va avanti, su GitHub: ogni lavoro entra con una PR riletta e con i controlli verdi | `580a5dea5b` (22/12, PR 36-48 e 50-52: originale v0.39.0 e i 54 commit successivi, accesso salvato e modo continuo di Freefall, voce continua, prime parti di Pilot, Guida aggiornata). Sul server di prova l'app è a `95e8ed6051` (21/12), il sito pubblico a `48381a35d0`. La PR 49 (Stop di Pilot) è aperta, non unita |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/koala/`:
 
