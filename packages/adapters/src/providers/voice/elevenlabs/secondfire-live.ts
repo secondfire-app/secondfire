@@ -18,6 +18,10 @@ import { ELEVEN_AGENT_PROMPT, REPORT_PREFIX } from "./secondfire-live.prompt.js"
 const API = "https://api.elevenlabs.io/v1/convai";
 const FORMAT = "pcm_24000";
 
+function callLanguage(request: RealtimeVoiceSessionRequest) {
+  return voiceLanguageHint(request.language) ?? "it";
+}
+
 function agentConfig(request: RealtimeVoiceSessionRequest) {
   return {
     name: "Secondfire Live",
@@ -33,7 +37,7 @@ function agentConfig(request: RealtimeVoiceSessionRequest) {
     },
     conversation_config: {
       agent: {
-        language: voiceLanguageHint(request.language) ?? "it",
+        language: callLanguage(request),
         first_message: "",
         prompt: { prompt: ELEVEN_AGENT_PROMPT },
       },
@@ -50,15 +54,83 @@ function agentConfig(request: RealtimeVoiceSessionRequest) {
   };
 }
 
+const fields = new Set([
+  "name",
+  "platform_settings",
+  "auth",
+  "enable_auth",
+  "privacy",
+  "zero_retention_mode",
+  "record_voice",
+  "retention_days",
+  "delete_audio",
+  "delete_transcript_and_pii",
+  "conversation_config",
+  "agent",
+  "language",
+  "first_message",
+  "prompt",
+  "asr",
+  "user_input_audio_format",
+  "tts",
+  "model_id",
+  "voice_id",
+  "agent_output_audio_format",
+  "conversation",
+  "client_events",
+  "agent_id",
+  "dynamic_variables",
+]);
+const codes = new Set([
+  "invalid_parameters",
+  "invalid_request",
+  "missing_required_field",
+  "validation_error",
+  "invalid_voice_id",
+  "invalid_voice_settings",
+  "invalid_model_id",
+  "voice_not_found",
+  "feature_not_available",
+  "subscription_required",
+  "missing_permissions",
+  "invalid_api_key",
+  "quota_exceeded",
+  "value_error",
+  "literal_error",
+  "enum",
+  "missing",
+  "extra_forbidden",
+  "string_type",
+  "string_too_short",
+  "greater_than",
+  "greater_than_equal",
+]);
+
+// ElevenLabs returns either a single API error or a list of validation issues.
+function refusalDetails(payload: unknown) {
+  const detail = (payload as { detail?: unknown } | null)?.detail;
+  const issue = (Array.isArray(detail) ? detail[0] : detail) as Record<string, unknown> | null;
+  const code = [issue?.code, issue?.status, issue?.type].find(
+    (item) => typeof item === "string" && codes.has(item),
+  );
+  const path = Array.isArray(issue?.loc)
+    ? issue.loc
+    : typeof issue?.param === "string"
+      ? issue.param.split(".")
+      : [];
+  const field = path.findLast((item: unknown) => typeof item === "string" && fields.has(item));
+  return { code: code ?? "unknown", field: field ?? "unknown" };
+}
+
 async function agentRequest(
-  apiKey: string,
+  request: RealtimeVoiceSessionRequest,
   path: string,
   signal: AbortSignal,
   body?: ReturnType<typeof agentConfig>,
 ): Promise<{ agent_id?: unknown; signed_url?: unknown } | null> {
   const response = await fetch(API + path, {
     method: body ? "POST" : "GET",
-    headers: { "xi-api-key": apiKey, "content-type": "application/json" },
+    headers: { "xi-api-key": request.apiKey, "content-type": "application/json" },
     redirect: "error",
     body: JSON.stringify(body),
     signal,
@@ -66,23 +138,33 @@ async function agentRequest(
     throw new VoiceProviderUnavailableError();
   });
   if (!response.ok) {
+    const payload = await readVoiceJson(response).catch(() => null);
+    getLogger().warn("ElevenLabs live request failed", {
+      step: body ? "create" : "sign",
+      status: response.status,
+      ...refusalDetails(payload),
+    });
     // Only a definitive plan refusal permits another creation attempt. Never retry an uncertain POST.
     if (
       body?.platform_settings.privacy.zero_retention_mode &&
       [400, 401, 403, 422].includes(response.status)
     ) {
-      const detail = voiceErrorDetail(await readVoiceJson(response))
-        .toLowerCase()
-        .replaceAll("_", " ");
+      const detail = voiceErrorDetail(payload).toLowerCase().replaceAll("_", " ");
       if (
         detail.includes("zero retention") &&
         (detail.includes("plan") || detail.includes("enterprise") || detail.includes("tier"))
       ) {
         body.platform_settings.privacy.zero_retention_mode = undefined;
-        return agentRequest(apiKey, path, signal, body);
+        return agentRequest(request, path, signal, body);
       }
-    } else await response.body?.cancel();
-    throw voiceRequestError(response.status, "ElevenLabs", "starting a call", null);
+    }
+    const { default: catalog } = await import("@rakazo/i18n/secondfire-catalog", {
+      with: { type: "json" },
+    });
+    const copy = catalog.it.qWe11E;
+    const error = voiceRequestError(response.status, "ElevenLabs", "starting a call", null);
+    error.message = callLanguage(request) === "it" ? copy.translation : copy.message;
+    throw error;
   }
   return (await readVoiceJson(response, { requireValid: true })) as {
     agent_id?: unknown;
@@ -136,7 +218,7 @@ export async function openElevenLive(
   signal.throwIfAborted();
   // Finish creation even on hangup so the returned id can still be cleaned up.
   const agent = await agentRequest(
-    apiKey,
+    request,
     "/agents/create",
     deadlineSignal(15_000),
     agentConfig(request),
@@ -149,7 +231,7 @@ export async function openElevenLive(
   try {
     signal.throwIfAborted();
     const signed = await agentRequest(
-      apiKey,
+      request,
       `/conversation/get-signed-url?agent_id=${id}`,
       deadlineSignal(15_000, signal),
     );

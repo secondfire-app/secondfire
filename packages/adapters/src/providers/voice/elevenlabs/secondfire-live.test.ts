@@ -1,4 +1,5 @@
 import type { RealtimeVoiceEvent, RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
+import { getLogger } from "@rakazo/logging";
 import { afterEach, expect, it, vi } from "vitest";
 import { LIVE_VOICE_TOOLS } from "../../../calls/live-voice.tool-definition.js";
 import { openElevenLive } from "./secondfire-live.js";
@@ -146,4 +147,71 @@ it("discards error messages that quote credentials", async () => {
   rest.mockResolvedValueOnce(Response.json({ detail: apiKey }, { status: 403 }));
   await expect(start()).rejects.toThrow(expect.not.stringContaining(apiKey));
   expect(rest).toHaveBeenCalledTimes(2);
+});
+
+it("reports only known validation fields and codes when creating a live agent", async () => {
+  const { start, rest, apiKey } = setup();
+  const warn = vi.spyOn(getLogger(), "warn").mockImplementation(() => {});
+  try {
+    rest.mockResolvedValueOnce(
+      Response.json(
+        {
+          detail: [
+            {
+              loc: ["body", "conversation_config", "tts", "voice_id", apiKey],
+              type: "value_error",
+              msg: apiKey,
+              input: "voice-test",
+            },
+          ],
+        },
+        { status: 422 },
+      ),
+    );
+    await expect(start({ language: "it-IT" })).rejects.toThrow("La chiamata continua a turni");
+    expect(warn.mock.calls).toEqual([
+      [
+        expect.any(String),
+        {
+          step: "create",
+          status: 422,
+          code: "value_error",
+          field: "voice_id",
+        },
+      ],
+    ]);
+    expect(rest).toHaveBeenCalledOnce();
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it("distinguishes signing refusals and deletes the private agent without logging arbitrary values", async () => {
+  const { start, rest, apiKey } = setup();
+  const warn = vi.spyOn(getLogger(), "warn").mockImplementation(() => {});
+  try {
+    rest
+      .mockResolvedValueOnce(Response.json({ agent_id: "agent_test" }))
+      .mockResolvedValueOnce(
+        Response.json(
+          { detail: { code: "invalid_parameters", param: "agent_id", message: apiKey } },
+          { status: 422 },
+        ),
+      );
+    await expect(start({ language: "en" })).rejects.toThrow("The call will continue in turns");
+    expect(warn.mock.calls).toEqual([
+      [
+        expect.any(String),
+        {
+          step: "sign",
+          status: 422,
+          code: "invalid_parameters",
+          field: "agent_id",
+        },
+      ],
+    ]);
+    expect(rest.mock.calls.at(-1)?.[1].method).toBe("DELETE");
+  } finally {
+    warn.mockRestore();
+  }
 });
