@@ -5,7 +5,7 @@
 // volume and image it creates starts with one unique name, and is removed at the end.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fingerprint, readRecord } from "./cutover-lib.mjs";
@@ -17,6 +17,7 @@ const helperImage = "debian:trixie-slim";
 const badImage = `${id}-bad-tar`;
 const secret = `invented-secret-${id}`;
 const port = 20000 + (process.pid % 6000) * 2;
+const subnet = `10.${128 + (process.pid % 64)}.${(process.pid >> 6) % 256}.0/24`;
 const dir = mkdtempSync(path.join(tmpdir(), `${id}-`));
 const file = (name, text) => {
   writeFileSync(path.join(dir, name), text, { mode: 0o600 });
@@ -51,17 +52,21 @@ services:
     depends_on: { postgres: { condition: service_healthy } }
   api:
     <<: *sleep
-    volumes: [appdata:/data]
+    volumes: ["appdata:/data", "${dir}/key.json:/key.json:ro"]
     depends_on: { migrate: { condition: service_completed_successfully } }
   caddy:
     <<: *sleep
     ports: ["127.0.0.1:${port}:80"]
     networks: [edge]
+  model:
+    <<: *sleep
   tunnel:
     <<: *sleep
     profiles: [tunnel]
 volumes: { postgres: , appdata: }
-networks: { edge: }
+networks:
+  edge:
+    ipam: { config: [{ subnet: ${subnet} }] }
 `;
 const previous = file("previous.yml", version("SELECT 1"));
 const next = file("next.yml", version(rename("before", "after")));
@@ -69,6 +74,12 @@ const supervisor = file(
   "supervisor.yml",
   `services: { supervisor: { image: "${helperImage}", command: [sleep, infinity], init: true } }`,
 );
+const alias = file(
+  "alias.yml",
+  "services: { caddy: { networks: { edge: { aliases: [stack-caddy] } } } }",
+);
+const key = file("key.json", "{}");
+const doorConfig = file("Caddyfile", ":8080 {\n\treverse_proxy stack-caddy:80\n}\n");
 const door = (project) => `
 name: ${id}-door
 services:
@@ -78,7 +89,7 @@ services:
     command: [sleep, infinity]
     init: true
     ports: ["127.0.0.1:${port + 1}:8080"]
-    volumes: ["\${SECONDFIRE_SITE_DIR:-./public}:/srv/static:ro"]
+    volumes: ["./Caddyfile:/Caddyfile:ro", "\${SECONDFIRE_SITE_DIR:-./public}:/srv/static:ro"]
     networks: [stack-edge]
 networks: { stack-edge: { external: true, name: ${project}_edge } }
 `;
@@ -124,24 +135,33 @@ const projects = (source = before, target = after) => [
   ...["--source-project", source, "--target-project", target],
 ];
 const common = [...projects(), "--env-file", env];
-const forward = [...common, "-f", next, "-f", supervisor, "--front-door-file", doorAfter];
-const backward = [...common, "-f", previous, "-f", supervisor];
-const beforeReopen = [...["--mode", "before-reopen", ...backward, "--front-door-file", doorBefore]];
-// The front door of the new checkout serves the new project, whichever version runs on it.
-const afterReopen = ["--mode", "after-reopen", ...backward, "--front-door-file", doorAfter];
+const off = ["--keep-off", "model"];
+const oldDoor = ["--previous-door", `${id}-door`];
+const files = (version) => ["-f", version, "-f", supervisor, "-f", alias];
+const newDoor = ["--front-door-file", doorAfter];
+const forward = [...common, ...files(next), ...newDoor, ...oldDoor, ...off];
+// The new front door serves the new project, whichever version runs on it.
+const backward = [...common, ...files(previous), ...newDoor, ...oldDoor, ...off];
+const beforeReopen = ["--mode", "before-reopen", ...backward];
+const afterReopen = ["--mode", "after-reopen", ...backward];
+const without = (args, ...left) => args.filter((arg) => !left.includes(arg));
 const apply = "--apply";
 
 const doorCompose = (version, ...args) =>
   docker(["compose", "-p", `${id}-door`, "--env-file", env, "-f", version, ...args]);
 /** The front door that is running serves the site folder and is still a project of its own. */
 const checkDoor = () => {
-  const format = `{{range .Mounts}}{{.Source}}{{end}} {{index .Config.Labels "com.docker.compose.project"}}`;
-  assert.equal(docker(["inspect", "-f", format, `${id}-door`]), `${site} ${id}-door`);
+  const format = `{{range .Mounts}}{{.Source}} {{end}}{{index .Config.Labels "com.docker.compose.project"}}`;
+  const found = docker(["inspect", "-f", format, `${id}-door`]).split(" ");
+  assert.deepEqual(found.sort(), [site, doorConfig, `${id}-door`].sort());
+};
+/** The front door from before: made by hand, on the default bridge and on the edge network. */
+const oldDoorState = (name = `${id}-door`) => {
+  const [info] = JSON.parse(docker(["inspect", name]));
+  return { id: info.Id, networks: Object.keys(info.NetworkSettings.Networks).sort() };
 };
 const compose = (project, version, ...args) =>
-  docker([
-    ...["compose", "-p", project, "--env-file", env, "-f", version, "-f", supervisor, ...args],
-  ]);
+  docker([...["compose", "-p", project, "--env-file", env, ...files(version), ...args]]);
 const down = (project) => compose(project, next, "--profile", "*", "down");
 const sql = (project, query) =>
   compose(...[project, next, "exec", "-T", "postgres", "psql", "-U", "postgres", "-XAtqc", query]);
@@ -240,8 +260,14 @@ try {
   }
 
   step("The previous version is running");
-  compose(before, previous, "--profile", "tunnel", "up", "-d", "--wait");
-  doorCompose(doorBefore, "up", "-d");
+  compose(before, previous, "--profile", "tunnel", "up", "-d", "--wait", "--scale", "model=0");
+  docker([
+    ...["run", "-d", "--init", "--name", `${id}-door`, "-p", `127.0.0.1:${port + 1}:8080`],
+    ...[helperImage, "sleep", "infinity"],
+  ]);
+  docker(["network", "connect", "--alias", "front", `${before}_edge`, `${id}-door`]);
+  const handMade = oldDoorState();
+  assert.deepEqual(handMade.networks, ["bridge", `${before}_edge`]);
   sql(before, "CREATE TABLE before_notes (id serial, name text)");
   sql(before, "INSERT INTO before_notes (name) VALUES ('ada'), ('nora')");
   inVolume(
@@ -255,8 +281,41 @@ try {
   computer("bot-other", `${id}-other`, "--label", "rakazo.botId=other");
 
   step("Step 5: preflight");
-  assert.match(run("preflight", forward), /Bot computers to remove, files kept: 2/);
-  run("preflight", [...common, "-f", next], /exist today but not in the files.*supervisor/);
+  const plan = run("preflight", forward);
+  assert.match(plan, /Bot computers to remove, files kept: 2/);
+  assert.match(plan, /will run: .*api.*\nServices that stay off: model\n/);
+  assert.match(plan, new RegExp(`Networks to free .*: ${before}_edge\n`));
+  assert.match(plan, new RegExp(`Front door to set aside, not removed: ${id}-door\n`));
+  run("preflight", [...common, "-f", next, "-f", alias, ...off], /not with the files.*supervisor/);
+  run("preflight", without(forward, ...off), /off today: model. Pass --keep-off/);
+  assert.match(run("preflight", [...without(forward, ...off), "--new-service", "model"]), /passed/);
+  run("preflight", [...forward, "--keep-off", "api"], /run today, so they cannot stay off: api/);
+  run("preflight", [...forward, "--keep-off", "migrate"], /cannot stay off, others need.*migrate/);
+  run("preflight", without(forward, ...oldDoor), /Pass --previous-door/);
+  run(
+    "preflight",
+    [...common, "-f", next, "-f", supervisor, ...newDoor, ...oldDoor, ...off],
+    /sends visitors to "stack-caddy", but no service/,
+  );
+  run(
+    "preflight",
+    [...without(forward, ...newDoor), "--front-door-file", doorBefore],
+    /does not join the network \S+-new_edge/,
+  );
+  renameSync(key, `${key}.away`);
+  run("preflight", forward, /Missing on this host.*key\.json/);
+  assert.equal(existsSync(key), false);
+  renameSync(`${key}.away`, key);
+  const guest = (network) =>
+    docker([
+      ...["run", "-d", "--init", "--name", `${id}-guest`, "--network", network],
+      ...[helperImage, "sleep", "infinity"],
+    ]);
+  guest(`${before}_edge`);
+  run("preflight", forward, /holds the addresses .*Containers that stay on it: \S+-guest/);
+  run("stop", [...forward, apply], /Containers that stay on it: \S+-guest/);
+  assert.equal(isOpen(), true);
+  docker(["rm", "-f", `${id}-guest`]);
   run("preflight", [...forward, "--helper-image", `${id}:none`], /docker pull/);
   run("preflight", [...forward, "--min-free-gb", "999999"], /Not enough free space/);
   for (const file of [envNoSite, envEmptySite])
@@ -265,10 +324,23 @@ try {
   run("preflight", [...forward, "--env-file", broken], /see line \d+/);
   run("copy-volumes", [...forward, apply], /still has running containers/);
 
-  step("Step 11: the previous project is stopped, a bot computer is still running");
-  doorCompose(doorBefore, "down");
-  down(before);
-  assert.ok(running(`name=${id}-bot`));
+  step("Step 11: the previous project stops, and its front door is set aside");
+  assert.match(run("stop", forward), /Nothing was changed/);
+  assert.equal(isOpen(), true);
+  run("stop", [...forward, apply]);
+  const aside = oldDoorState(`${id}-door-before-${after}`);
+  assert.deepEqual(aside, { id: handMade.id, networks: ["bridge"] });
+  assert.ok(!exists(`${id}-door`) && !docker(["network", "ls"]).includes(`${before}_edge`));
+  assert.ok(!exists(`${id}-bot`) && !exists(`${id}-bot-stopped`) && exists(`${id}-bot-other`));
+  run("stop", [...forward, apply]);
+  assert.deepEqual(
+    record().door.networks.map(({ name }) => name),
+    [`${before}_edge`],
+  );
+  run("switch", [...forward, apply], /no finished copy/);
+  computer("bot", oldData, "--label", "rakazo.botId=bot");
+  run("copy-volumes", [...forward, apply], /Bot computers still use .*-bot\. Run cutover-stop/);
+  docker(["rm", "-f", `${id}-bot`]);
   computer("stranger", oldData);
   run("copy-volumes", [...forward, apply], /stranger is running and uses/);
   docker(["rm", "-f", `${id}-stranger`]);
@@ -279,19 +351,25 @@ try {
 
   step("Mistakes with empty new volumes leave the previous ones alone");
   for (const key of ["postgres", "appdata"]) createVolume(after, key);
-  const swapped = [...projects(after, before), "--env-file", env, "-f", next, "-f", supervisor];
-  run("copy-volumes", [...swapped, apply], /No volume of \S+ holds a PostgreSQL database/);
+  const swapped = [...projects(after, before), "--env-file", env, ...files(next), ...off];
+  run("copy-volumes", [...swapped, apply], /Run cutover-stop/);
   run("rollback", [...afterReopen, apply], /never opened/);
-  run("rollback", ["--mode", "before-reopen", ...swapped, apply], /holds a PostgreSQL database/);
+  run("stop", [...swapped, apply], /names swapped/);
   inVolume(newData, "echo unknown > file");
   run("copy-volumes", [...forward, apply], /already hold data that no cutover put there/);
   removeVolumes(newData);
 
   step("A rollback before any copy does not explain unknown data");
+  run(
+    "rollback",
+    without(beforeReopen, ...off).concat(apply),
+    /were off before the cutover: model/,
+  );
   run("rollback", [...beforeReopen, apply]);
-  checkDoor();
-  doorCompose(doorBefore, "down");
-  down(before);
+  assert.deepEqual(oldDoorState(), handMade);
+  assert.equal(isOpen(), false);
+  run("copy-volumes", [...forward, apply], /still has running containers/);
+  run("stop", [...forward, apply]);
   inVolume(newData, "echo unknown > file");
   run("copy-volumes", [...forward, apply], /already hold data that no cutover put there/);
   assert.equal(inVolume(newData, "cat file"), "unknown");
@@ -301,13 +379,12 @@ try {
 
   step("Without --apply nothing changes");
   assert.match(run("copy-volumes", forward), /Would copy/);
-  assert.ok(exists(`${id}-bot`) && !docker(["volume", "ls", "-q"]).includes(newData));
+  assert.ok(!docker(["volume", "ls", "-q"]).includes(newData));
 
   step("Step 12: a full disk interrupts the copy");
   const small = ["-o", "type=tmpfs", "-o", "device=tmpfs", "-o", "o=size=1m"];
   createVolume(after, "appdata", ...small);
   run("copy-volumes", [...forward, apply], /No space left/);
-  assert.ok(!exists(`${id}-bot`) && !exists(`${id}-bot-stopped`) && exists(`${id}-bot-other`));
   const originalData = print(oldData);
   const intact = () => {
     assert.equal(print(oldDatabase), originalDatabase);
@@ -315,7 +392,6 @@ try {
   };
   run("switch", [...forward, apply], /did not finish/);
   run("rollback", [...afterReopen, apply], /never opened/);
-  run("copy-volumes", [...swapped, apply], /names swapped/);
   run("rollback", ["--mode", "before-reopen", ...swapped, apply], /names swapped/);
   removeVolumes(newData);
 
@@ -371,11 +447,9 @@ try {
     ...[helperImage, "cp", "-a", "/from/.", "/to"],
   ]);
   const wrong = (args) => args.map((arg) => (arg === before ? other : arg));
-  const doorOther = file("door-other.yml", door(other));
-  const otherReopen = wrong(beforeReopen).map((arg) => (arg === doorBefore ? doorOther : arg));
   run("copy-volumes", [...wrong(forward), apply], /started from "\S+-old", not from "\S+-third"/);
   run("switch", [...wrong(forward), apply], /started from/);
-  run("rollback", [...otherReopen, apply], /started from/);
+  run("rollback", [...wrong(beforeReopen), apply], /started from/);
   assert.deepEqual(record(), complete);
   assert.equal(running(`label=com.docker.compose.project=${other}`), "");
   removeVolumes(`${other}_postgres`);
@@ -390,23 +464,30 @@ try {
   assert.equal(names(after, "after"), "ada,nora");
   const services = running(`label=com.docker.compose.project=${after}`);
   assert.ok(services.includes("supervisor") && !services.includes("tunnel"), services);
+  assert.ok(!services.includes("model"), services);
 
   step("Rollback before reopening");
   run("rollback", [...afterReopen, apply], /never opened/);
   assert.match(run("rollback", beforeReopen), /Nothing was changed/);
+  guest(`${after}_edge`);
+  run("rollback", [...beforeReopen, apply], /Containers that stay on it: \S+-guest/);
+  assert.ok(running(`name=${after}`));
+  docker(["rm", "-f", `${id}-guest`]);
   run("rollback", [...beforeReopen, apply]);
   assert.equal(isOpen(), false);
-  checkDoor();
+  assert.deepEqual(oldDoorState(), handMade);
   assert.equal(names(before, "before"), "ada,nora");
-  run("open", [...backward, "--front-door-file", doorBefore, apply]);
+  assert.ok(!running(`label=com.docker.compose.project=${before}`).includes("model"));
+  run("open", [...backward, apply]);
   assert.equal(isOpen(), true);
+  assert.deepEqual(oldDoorState(), handMade);
   sql(before, "INSERT INTO before_notes (name) VALUES ('ivo')");
 
   step("After it, the old copy cannot go live and nothing is copied back");
-  doorCompose(doorBefore, "down");
-  down(before);
-  const written = print(oldDatabase);
   run("switch", [...forward, apply], /started again after the copy/);
+  run("stop", [...forward, apply]);
+  const written = print(oldDatabase);
+  run("switch", [...forward, apply], /no finished copy/);
   run("rollback", [...afterReopen, apply], /never opened/);
   assert.equal(print(oldDatabase), written);
 
@@ -440,6 +521,7 @@ try {
 
   step("After reopening, nothing can hide what people wrote");
   run("switch", [...forward, apply], /already opened/);
+  run("stop", [...forward, apply], /already opened/);
   run("rollback", [...beforeReopen, apply], /would lose what people wrote/);
   doorCompose(doorAfter, "down");
   down(after);
@@ -453,7 +535,7 @@ try {
   assert.equal(isOpen(), false);
   assert.equal(names(after, "before"), "ada,nora,ivo,elena");
   assert.equal(inVolume(newData, "cat after-reopen"), "new");
-  run("open", [...backward, "--front-door-file", doorAfter, apply]);
+  run("open", [...backward, apply]);
   assert.equal(isOpen(), true);
 
   step("Forward again: an ordinary update on the same volumes");
@@ -473,6 +555,7 @@ try {
   assert.equal(print(oldData), lateData);
   assert.equal(inVolume(`${before}_by_hand`, "cat file"), "kept");
   for (const { volume, digest } of setAside) assert.equal(print(volume), digest);
+  assert.deepEqual(oldDoorState(`${id}-door-before-${after}`), aside);
 
   step("Once the owner removes the previous volumes, the ways of the new project still work");
   removeVolumes(oldDatabase, oldData);

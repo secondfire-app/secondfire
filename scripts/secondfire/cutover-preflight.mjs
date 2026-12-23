@@ -2,16 +2,18 @@
 // Read-only checks to run while the previous version is still up, before the cutover.
 import { readFileSync } from "node:fs";
 import {
+  checkServices,
   envKeys,
   imageExists,
-  loadFrontDoor,
+  listed,
   loadStack,
+  missingSources,
   planCopy,
-  projectServices,
   readRecord,
   runDocker,
   runScript,
 } from "./cutover-lib.mjs";
+import { checkAddresses, findPreviousDoor, loadFrontDoor } from "./cutover-lib-door.mjs";
 
 const REQUIRED_KEYS = [
   "RAKAZO_IMAGE",
@@ -60,31 +62,31 @@ runScript({
 
     const source = loadStack(opts.composeFiles, opts.envFile, opts.sourceProject);
     const target = loadStack(opts.composeFiles, opts.envFile, opts.targetProject);
-    const door = loadFrontDoor(opts, opts.targetProject);
+    const services = checkServices(opts, target);
+    const door = loadFrontDoor(opts, target);
+    const record = readRecord(opts);
+    const oldDoor = findPreviousDoor(opts, record, door);
 
-    const now = projectServices(opts.sourceProject);
-    if (!now.length)
-      throw new Error(`"${opts.sourceProject}" has no containers. Run this while it is still up.`);
-    const lost = now.filter((service) => !target.active.includes(service));
-    if (lost.length)
+    const absentSources = missingSources(target, services);
+    if (absentSources.length)
       throw new Error(
-        `These services exist today but not in the files you passed: ${lost.join(", ")}. Pass the same files and profiles the host uses.`,
+        `Missing on this host, but the services mount them: ${listed(absentSources)}`,
       );
-
-    const images = [target, door].flatMap((stack) =>
-      stack ? stack.active.map((service) => stack.services[service].image).filter(Boolean) : [],
-    );
+    const images = [
+      ...services.map((service) => target.services[service].image),
+      ...Object.values(door?.services ?? {}).map(({ image }) => image),
+    ].filter(Boolean);
     const absent = [...new Set(images)].filter((image) => !imageExists(image));
     if (absent.length) throw new Error(`Images missing on this host: ${absent.join(", ")}`);
 
-    const { pairs, filled, computers } = planCopy(
-      opts,
-      source,
-      target,
-      readRecord(opts),
-      opts.minFreeGb,
-    );
-    console.log(`Services: ${target.active.join(", ")}`);
+    const { pairs, filled, computers } = planCopy(opts, source, target, record, opts.minFreeGb);
+    const leaving = [...computers.map(({ id }) => id), ...(oldDoor ? [oldDoor.Id] : [])];
+    const freed = checkAddresses(target, { stopping: opts.sourceProject, leaving });
+    const off = Object.keys(target.services).filter((name) => !services.includes(name));
+    console.log(`Services that will run: ${listed(services)}`);
+    console.log(`Services that stay off: ${listed(off)}`);
+    console.log(`Networks to free before the new ones exist: ${listed(freed)}`);
+    if (oldDoor) console.log(`Front door to set aside, not removed: ${opts.previousDoor}`);
     console.log(`Volumes to copy: ${pairs.map((pair) => pair.source).join(", ")}`);
     if (filled.length)
       console.log(`Volumes to set aside first: ${filled.map((pair) => pair.target).join(", ")}`);

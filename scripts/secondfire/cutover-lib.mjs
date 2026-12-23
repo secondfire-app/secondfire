@@ -6,7 +6,7 @@
 // - Progress lives in one record, in the Docker volume "<target>-cutover". A step that does not
 //   find the record it needs stops, so an interrupted or misordered command never goes live.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -16,7 +16,10 @@ const COMMON_OPTIONS = `
   --target-project <name>     New Compose project (default: secondfire)
   --env-file <path>           Compose environment file (required)
   -f, --compose-file <path>   Compose file, repeated in the order the host uses (required)
-  --front-door-file <path>    Front-door Compose file (repeatable)
+  --front-door-file <path>    Compose file of the new front door (repeatable)
+  --previous-door <name>      Container of the front door in use before the cutover
+  --keep-off <service>        Service that is off today and must stay off (repeatable)
+  --new-service <service>     Service that is off today and must start (repeatable)
   --helper-image <image>      Local image with bash, tar and sha256sum (default: debian:trixie-slim)
   -h, --help                  Show this help`;
 
@@ -39,6 +42,9 @@ function parseArgs(argv, options) {
     envFile: "",
     composeFiles: [],
     frontDoorFiles: [],
+    previousDoor: "",
+    keepOff: [],
+    newServices: [],
     helperImage: "debian:trixie-slim",
     help: false,
     ...options,
@@ -50,6 +56,9 @@ function parseArgs(argv, options) {
     "-f": "composeFiles",
     "--compose-file": "composeFiles",
     "--front-door-file": "frontDoorFiles",
+    "--previous-door": "previousDoor",
+    "--keep-off": "keepOff",
+    "--new-service": "newServices",
     "--helper-image": "helperImage",
     "--mode": "mode",
     "--min-free-gb": "minFreeGb",
@@ -79,7 +88,7 @@ function parseArgs(argv, options) {
 
 // Docker
 
-function docker(args, input) {
+export function docker(args, input) {
   // COMPOSE_* from the shell would silently override the project and files passed here.
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !key.startsWith("COMPOSE_")),
@@ -95,7 +104,8 @@ export function runDocker(args) {
   return result.stdout.trim();
 }
 
-const lines = (text) => text.split("\n").filter(Boolean);
+export const lines = (text) => text.split("\n").filter(Boolean);
+export const listed = (names) => names.join(", ") || "none";
 
 export const imageExists = (image) => docker(["image", "inspect", image]).status === 0;
 
@@ -143,72 +153,123 @@ export function loadStack(files, envFile, project) {
       `Compose cannot read ${files.join(", ")}${envFile ? ` with ${envFile}` : ""}: ${hint}. Its message is hidden because it can contain secrets.`,
     );
   }
-  const { name, services, volumes = {}, networks = {} } = JSON.parse(config.stdout);
+  const { name, services, volumes = {}, networks = {}, secrets = {} } = JSON.parse(config.stdout);
   const active = lines(runDocker([...base, "config", "--services"]));
-  return { base, project: name, services, active, volumes, networks };
+  return { base, project: name, services, active, volumes, networks, secrets };
 }
 
-/** Starts everything. This is what makes the site reachable. */
-export function startOpen(stack) {
-  console.log(`Starting "${stack.project}" and waiting until it is healthy...`);
-  runDocker([...stack.base, "up", "-d", "--no-build", "--pull", "never", "--wait"]);
+/** Every service that must be up before these ones. */
+function dependencies(stack, names) {
+  const found = new Set();
+  const visit = (name) => {
+    for (const next of Object.keys(stack.services[name]?.depends_on ?? {})) {
+      if (found.has(next)) continue;
+      found.add(next);
+      visit(next);
+    }
+  };
+  names.forEach(visit);
+  return found;
+}
+
+/** The services to start: the active ones, without those that stay off. */
+export function servicesToStart(opts, stack, record) {
+  const forgotten = (record?.keepOff ?? []).filter(
+    (name) => stack.active.includes(name) && ![...opts.keepOff, ...opts.newServices].includes(name),
+  );
+  if (forgotten.length)
+    throw new Error(
+      `These services were off before the cutover: ${listed(forgotten)}. Pass --keep-off for each one, or --new-service to start it.`,
+    );
+  const start = stack.active.filter((name) => !opts.keepOff.includes(name));
+  const needed = dependencies(stack, start);
+  const impossible = opts.keepOff.filter((name) => needed.has(name));
+  if (impossible.length)
+    throw new Error(`These services cannot stay off, others need them: ${listed(impossible)}.`);
+  return start;
 }
 
 /**
- * Starts the stack with every published port moved to a random port on 127.0.0.1, and without
+ * Compares the services to start with those that run today. One that is off starts only when the
+ * operator says so, or when a running one needs it, like the migration.
+ */
+export function checkServices(opts, stack) {
+  const unknown = [...opts.keepOff, ...opts.newServices].filter((name) => !stack.services[name]);
+  if (unknown.length) throw new Error(`The Compose files have no service ${listed(unknown)}.`);
+  const now = [
+    ...new Set(
+      containers([
+        `label=${PROJECT_LABEL}=${opts.sourceProject}`,
+        "label=com.docker.compose.oneoff=False",
+      ]).map(({ service }) => service),
+    ),
+  ];
+  if (!now.length)
+    throw new Error(`"${opts.sourceProject}" is not running. Run this while it is still up.`);
+  const lost = now.filter((name) => !stack.active.includes(name));
+  if (lost.length)
+    throw new Error(
+      `These services run today but not with the files you passed: ${listed(lost)}. Pass the same files and profiles the host uses.`,
+    );
+  const running = opts.keepOff.filter((name) => now.includes(name));
+  if (running.length)
+    throw new Error(`These services run today, so they cannot stay off: ${listed(running)}.`);
+  const start = servicesToStart(opts, stack);
+  const accepted = new Set([...now, ...dependencies(stack, now), ...opts.newServices]);
+  const undecided = start.filter((name) => !accepted.has(name));
+  if (undecided.length)
+    throw new Error(
+      `These services are off today: ${listed(undecided)}. Pass --keep-off for each one that stays off, or --new-service for one that must start.`,
+    );
+  return start;
+}
+
+/** Files and folders the services mount but the host does not have. Docker makes some as empty folders. */
+export function missingSources(stack, services) {
+  const sources = services.flatMap((name) => {
+    const { volumes = [], secrets = [] } = stack.services[name];
+    return [
+      ...volumes.filter(({ type }) => type === "bind").map(({ source }) => source),
+      ...secrets.flatMap(({ source }) => stack.secrets[source]?.file ?? []),
+    ];
+  });
+  return [...new Set(sources)].filter((source) => !statSync(source, { throwIfNoEntry: false }));
+}
+
+function start(stack, services, extra = []) {
+  console.log(`Starting "${stack.project}" and waiting until it is healthy: ${listed(services)}`);
+  const off = Object.keys(stack.services).filter((name) => !services.includes(name));
+  if (off.length) console.log(`Staying off: ${listed(off)}`);
+  const up = ["up", "-d", "--no-build", "--pull", "never", "--wait"];
+  runDocker([...stack.base, ...extra, ...up, ...services]);
+}
+
+/** Starts the services with their real ports. This is what makes the site reachable. */
+export const startOpen = (stack, services = stack.active) => start(stack, services);
+
+/**
+ * Starts the services with every published port moved to a random port on 127.0.0.1, and without
  * optional profiles, which can hold a tunnel. The site can be tested but not reached.
  */
-export function startClosed(stack) {
-  console.log(`Starting "${stack.project}" and waiting until it is healthy...`);
-  const services = stack.active.filter((name) => !stack.services[name].profiles?.length);
+export function startClosed(stack, chosen = stack.active) {
+  const services = chosen.filter((name) => !stack.services[name].profiles?.length);
   const published = services.filter((name) => stack.services[name].ports?.length);
   const dir = mkdtempSync(path.join(tmpdir(), "secondfire-cutover-"));
   try {
-    const args = [...stack.base];
-    if (published.length) {
-      const file = path.join(dir, "closed.yml");
-      const blocks = published.map((name) => {
-        const ports = stack.services[name].ports.map(
-          ({ target, protocol }) => `      - "127.0.0.1::${target}/${protocol}"\n`,
-        );
-        return `  ${name}:\n    ports: !override\n${ports.join("")}`;
-      });
-      writeFileSync(file, `services:\n${blocks.join("")}`);
-      args.push("-f", file);
-    }
-    runDocker([...args, "up", "-d", "--no-build", "--pull", "never", "--wait", ...services]);
+    const file = path.join(dir, "closed.yml");
+    const blocks = published.map((name) => {
+      const ports = stack.services[name].ports.map(
+        ({ target, protocol }) => `      - "127.0.0.1::${target}/${protocol}"\n`,
+      );
+      return `  ${name}:\n    ports: !override\n${ports.join("")}`;
+    });
+    if (published.length) writeFileSync(file, `services:\n${blocks.join("")}`);
+    start(stack, services, published.length ? ["-f", file] : []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
   for (const { name, service, ports } of containers([`label=${PROJECT_LABEL}=${stack.project}`]))
     if (published.includes(service)) console.log(`For tests only: ${name} ${ports}`);
-}
-
-/**
- * The front door joins the network of the project it serves, and mounts the folder of the public
- * site: a wrong network or an empty folder would show nothing. It is a project of its own, so it
- * reads the environment file but not the project name in it.
- */
-export function loadFrontDoor(opts, project) {
-  if (!opts.frontDoorFiles.length) return undefined;
-  const { project: ownName } = loadStack(opts.frontDoorFiles);
-  const door = loadStack(opts.frontDoorFiles, opts.envFile, ownName);
-  const names = Object.values(door.networks).map((network) => network.name);
-  if (!names.includes(`${project}_edge`))
-    throw new Error(
-      `The front door in ${opts.frontDoorFiles[0]} does not join the network ${project}_edge. Use the file that matches project ${project}.`,
-    );
-  for (const { type, source } of Object.values(door.services).flatMap(
-    ({ volumes = [] }) => volumes,
-  )) {
-    if (type !== "bind") continue;
-    const found = statSync(source, { throwIfNoEntry: false });
-    if (!found || (found.isDirectory() && !readdirSync(source).length))
-      throw new Error(
-        `The front door needs ${source}, which is missing or empty. For the public site, set SECONDFIRE_SITE_DIR in ${opts.envFile}.`,
-      );
-  }
-  return door;
 }
 
 /** Stops and removes the containers of a project. Volumes stay. */
@@ -218,33 +279,24 @@ export function stopProject(stack) {
 
 // Containers
 
-const PROJECT_LABEL = "com.docker.compose.project";
+export const PROJECT_LABEL = "com.docker.compose.project";
 const SERVICE_LABEL = "com.docker.compose.service";
 const VOLUME_LABEL = "com.docker.compose.volume";
 
-function containers(filters, all = false) {
-  const format = `{{.ID}}\t{{.Names}}\t{{.Label "${SERVICE_LABEL}"}}\t{{.Ports}}`;
+export function containers(filters, all = false) {
+  const format = `{{.ID}}\t{{.Names}}\t{{.Label "${PROJECT_LABEL}"}}\t{{.Label "${SERVICE_LABEL}"}}\t{{.Ports}}`;
   return lines(
     runDocker([
       "ps",
       ...(all ? ["-a"] : []),
       ...filters.flatMap((filter) => ["--filter", filter]),
-      ...["--format", format],
+      ...["--no-trunc", "--format", format],
     ]),
   ).map((line) => {
-    const [id, name, service, ports] = line.split("\t");
-    return { id, name, service, ports };
+    const [id, name, project, service, ports] = line.split("\t");
+    return { id, name, project, service, ports };
   });
 }
-
-/** Services the project has containers for, running or not. */
-export const projectServices = (project) => [
-  ...new Set(
-    containers([`label=${PROJECT_LABEL}=${project}`, "label=com.docker.compose.oneoff=False"], true)
-      .map((container) => container.service)
-      .sort(),
-  ),
-];
 
 export function assertStopped(project) {
   const running = containers([`label=${PROJECT_LABEL}=${project}`]).map(({ name }) => name);
@@ -357,8 +409,9 @@ function createVolume(name, labels) {
   runDocker(["volume", "create", ...labels.flatMap((label) => ["--label", label]), name]);
 }
 
-// Record: { source, phase, unfinished, opened, volumes, setAside }
-// phase is copying, copied, started (the new project runs) or returned (the previous one does).
+// Record: { source, phase, unfinished, opened, volumes, setAside, door, keepOff }
+// phase is stopped (the previous project is down), copying, copied, started (the new project runs)
+// or returned (the previous one does).
 
 const recordVolume = (project) => `${project}-cutover`;
 
@@ -376,6 +429,13 @@ export function readRecord(opts, project = opts.targetProject) {
   return record;
 }
 
+export const newRecord = (opts) => ({
+  source: opts.sourceProject,
+  opened: false,
+  volumes: [],
+  setAside: [],
+});
+
 export function writeRecord(opts, record) {
   const name = recordVolume(opts.targetProject);
   createVolume(name, []);
@@ -389,12 +449,15 @@ export function writeRecord(opts, record) {
 
 /** The record of a finished copy of every volume, or a refusal. */
 export function requireCopied(opts, record) {
-  if (!record) throw new Error(`There is no finished copy for "${opts.targetProject}".`);
+  if (!record || record.phase === "stopped")
+    throw new Error(
+      `There is no finished copy for "${opts.targetProject}". Run cutover-copy-volumes.mjs --apply.`,
+    );
   if (record.phase === "copying")
     throw new Error("The last copy did not finish. Run cutover-copy-volumes.mjs --apply again.");
   if (record.phase === "returned")
     throw new Error(
-      `The previous project "${record.source}" was started again after the copy, so the copy is out of date. Run cutover-copy-volumes.mjs --apply again.`,
+      `The previous project "${record.source}" was started again after the copy, so the copy is out of date. Run cutover-stop.mjs --apply, then cutover-copy-volumes.mjs --apply.`,
     );
   const existing = listVolumes();
   const { volumes } = loadStack(opts.composeFiles, opts.envFile, opts.sourceProject);
@@ -478,7 +541,7 @@ export function copyAll(opts, { pairs, filled }, record) {
     createVolume(volume, []);
     setAside.push({ volume, of: target, ...copyVolume(opts, target, volume) });
   }
-  const next = { source: opts.sourceProject, opened: false, setAside };
+  const next = { ...record, setAside };
   writeRecord(opts, { ...next, phase: "copying", unfinished: true, volumes: [] });
   const volumes = pairs.map(({ key, source, target }) => {
     createVolume(target, [`${PROJECT_LABEL}=${opts.targetProject}`, `${VOLUME_LABEL}=${key}`]);

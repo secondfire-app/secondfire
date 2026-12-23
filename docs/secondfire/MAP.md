@@ -627,14 +627,18 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `docs/secondfire/install-and-rollback.md`
 - `infra/secondfire-app/Caddyfile`
 - `infra/secondfire-app/docker-compose.yml`
+- `scripts/checks/secondfire-front-door.test.mjs`
 - `scripts/checks/secondfire-oauth-callbacks.test.mjs` — Run `node --test scripts/checks/secondfire-oauth-callbacks.test.mjs` to check public OAuth routing.
 - `scripts/secondfire/check-cutover.mjs`
+- `scripts/secondfire/check-front-door.mjs`
 - `.github/workflows/secondfire-cutover.yml`
 - `scripts/secondfire/cutover-copy-volumes.mjs`
 - `scripts/secondfire/cutover-lib.mjs`
+- `scripts/secondfire/cutover-lib-door.mjs`
 - `scripts/secondfire/cutover-open.mjs`
 - `scripts/secondfire/cutover-preflight.mjs`
 - `scripts/secondfire/cutover-rollback.mjs`
+- `scripts/secondfire/cutover-stop.mjs`
 - `scripts/secondfire/cutover-switch.mjs`
 - `packages/adapters/src/server/messaging-startup.test.ts`
 - `packages/core/src/deployment/secondfire-env.test.ts`

@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// Stops the previous project and frees what the new one needs: volumes, networks and names.
+import {
+  assertStopped,
+  botComputers,
+  listVolumes,
+  loadStack,
+  newRecord,
+  readRecord,
+  removeComputers,
+  runScript,
+  servicesToStart,
+  stopProject,
+  writeRecord,
+} from "./cutover-lib.mjs";
+import {
+  checkAddresses,
+  describeDoor,
+  findPreviousDoor,
+  loadFrontDoor,
+  setDoorAside,
+} from "./cutover-lib-door.mjs";
+
+runScript({
+  about: `Stops the previous project, sets its front door aside, and removes the containers of this
+installation's bot computers. No volume is touched, and the front door is not removed.
+Without --apply it only checks and shows the plan.`,
+  options: { apply: false },
+  extraHelp: "\n  --apply                     Do it",
+  main(opts) {
+    const source = loadStack(opts.composeFiles, opts.envFile, opts.sourceProject);
+    const target = loadStack(opts.composeFiles, opts.envFile, opts.targetProject);
+    const newDoor = loadFrontDoor(opts, target);
+    const record = readRecord(opts);
+    if (record?.opened)
+      throw new Error(
+        `The site was already opened on "${opts.targetProject}". The previous project must stay as it is.`,
+      );
+    if (readRecord(opts, opts.sourceProject))
+      throw new Error(`"${opts.sourceProject}" is the target of a cutover. Are the names swapped?`);
+    const services = servicesToStart(opts, target, record);
+    const oldDoor = findPreviousDoor(opts, record, newDoor);
+    const existing = listVolumes();
+    const volumes = Object.values(source.volumes).map(({ name }) => name);
+    const computers = botComputers(volumes.filter((name) => existing.includes(name)));
+    const leaving = [...computers.map(({ id }) => id), ...(oldDoor ? [oldDoor.Id] : [])];
+    const freed = checkAddresses(target, { stopping: opts.sourceProject, leaving });
+
+    if (!opts.apply) {
+      if (oldDoor) console.log(`Would set the front door ${opts.previousDoor} aside`);
+      for (const { name } of computers) console.log(`Would remove bot computer ${name}`);
+      console.log(`The new project will run: ${services.join(", ")}`);
+      console.log(`Would stop "${opts.sourceProject}" and free: ${freed.join(", ") || "nothing"}`);
+      console.log("Nothing was changed. Repeat with --apply.");
+      return;
+    }
+    const door = oldDoor && describeDoor(opts, record, oldDoor);
+    const copied = ["copying", "copied", "started"].includes(record?.phase);
+    // Written first: it is what puts the front door back.
+    writeRecord(opts, {
+      ...(record ?? newRecord(opts)),
+      phase: copied ? record.phase : "stopped",
+      door,
+      keepOff: opts.keepOff,
+    });
+    if (door) setDoorAside(opts, door);
+    removeComputers(computers);
+    stopProject(source);
+    assertStopped(opts.sourceProject);
+    checkAddresses(target);
+    console.log(`"${opts.sourceProject}" is stopped. Its volumes were not changed.`);
+  },
+});

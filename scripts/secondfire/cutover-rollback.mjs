@@ -4,25 +4,38 @@ import {
   assertStopped,
   assertUnused,
   botComputers,
+  containers,
   hasDatabase,
   listVolumes,
-  loadFrontDoor,
   loadStack,
+  newRecord,
+  PROJECT_LABEL,
   readRecord,
   removeComputers,
   requireCopied,
+  runDocker,
   runScript,
+  servicesToStart,
   startClosed,
   stopProject,
   writeRecord,
 } from "./cutover-lib.mjs";
+import {
+  checkAddresses,
+  describeDoor,
+  findPreviousDoor,
+  loadFrontDoor,
+  putDoorBack,
+  readFrontDoor,
+} from "./cutover-lib-door.mjs";
 
 runScript({
   about: `Goes back to the previous version. Pass its environment file and its Compose files.
 The site stays closed; cutover-open.mjs opens it. Without --apply it only checks.
 
   --mode before-reopen   The site never opened on the new project: starts the previous project
-                         on its own volumes, which nothing has changed.
+                         on its own volumes, which nothing has changed, and puts its front door
+                         back, stopped.
   --mode after-reopen    People already used the new project: starts the version you pass on the
                          new project's volumes, so nothing they wrote is lost or copied.
                          For the previous version, reverse the database first.`,
@@ -49,7 +62,10 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
 
     const stack = loadStack(opts.composeFiles, opts.envFile, project);
     const target = after ? stack : loadStack(opts.composeFiles, opts.envFile, opts.targetProject);
-    const door = loadFrontDoor(opts, project);
+    const services = servicesToStart(opts, stack, record);
+    // Before reopening, the new front door only has to go away.
+    const door = after ? loadFrontDoor(opts, stack) : readFrontDoor(opts);
+    const oldDoor = after ? undefined : findPreviousDoor(opts, record, door);
     const existing = listVolumes();
     const names = ({ volumes }) =>
       Object.values(volumes)
@@ -61,6 +77,11 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
       );
     if (after) assertStopped(opts.sourceProject);
     const computers = botComputers(names(target));
+    const leaving = [
+      ...computers,
+      ...(door ? containers([`label=${PROJECT_LABEL}=${door.project}`]) : []),
+    ].map(({ id }) => id);
+    checkAddresses(stack, { stopping: opts.targetProject, leaving });
 
     if (!opts.apply) {
       for (const { name } of computers) console.log(`Would remove bot computer ${name}`);
@@ -68,18 +89,24 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
       console.log("Nothing was changed. Repeat with --apply.");
       return;
     }
+    // Without a record the previous front door may still be running, with the site open.
+    const previous = oldDoor && (record?.door ?? describeDoor(opts, record, oldDoor));
+    if (oldDoor) runDocker(["stop", oldDoor.Id]);
+    if (door) stopProject(door);
     stopProject(target);
     assertStopped(opts.targetProject);
     removeComputers(computers);
     assertUnused(names(target));
+    checkAddresses(stack);
     // The previous project can write from here on, so a copy is out of date.
     if (!after)
       writeRecord(opts, {
-        ...(record ?? { source: opts.sourceProject, opened: false, volumes: [], setAside: [] }),
+        ...(record ?? newRecord(opts)),
         phase: "returned",
       });
-    startClosed(stack);
-    if (door) startClosed(door);
+    startClosed(stack, services);
+    if (after && door) startClosed(door);
+    if (oldDoor) putDoorBack(previous);
     console.log(`"${project}" is running with the version you passed. The site is still closed.`);
   },
 });
