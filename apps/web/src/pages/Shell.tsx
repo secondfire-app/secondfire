@@ -33,8 +33,8 @@ import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
 import { HelperDetailsContext, useHelperDetails } from "./shell/chat/helper-details";
-import { SecondfireWorkStatus } from "./shell/chat/secondfire-work-status"; // SECONDFIRE: work-continuity
 import { OpenChatContent } from "./shell/chat/secondfire-chat-level"; // SECONDFIRE: data-levels
+import { SecondfireWorkStatus } from "./shell/chat/secondfire-work-status"; // SECONDFIRE: work-continuity
 import { Transcript } from "./shell/chat/transcript";
 import { useChatRead } from "./shell/chat/use-chat-read";
 import { useMessageActions } from "./shell/chat/use-message-actions";

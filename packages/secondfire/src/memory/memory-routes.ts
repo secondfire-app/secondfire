@@ -4,7 +4,10 @@ import * as z from "zod";
 import type { ChatActor, ChatDependencies } from "../chat/http.js";
 import { chatPath, chatRequest, found, parseBody, pathId, textBody, uuid } from "../chat/http.js";
 import { PilotPermissionError, requireManager } from "../data-levels.js";
-import type { OrganizationDocuments, OrganizationMemoryResolver } from "./arkbrain-secondfire-memory.js";
+import type {
+  OrganizationDocuments,
+  OrganizationMemoryResolver,
+} from "./arkbrain-secondfire-memory.js";
 import {
   asMemoryEntry,
   createSecondfireEntry,

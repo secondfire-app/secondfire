@@ -6,7 +6,10 @@ import { expect, it, vi } from "vitest";
 import { QueryUserProvider } from "../../lib/query/query";
 import { createQueryRoot } from "../../lib/query/query-root.test-support";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
-import { SecondfireMemoryConsentRequest, SecondfireMemoryPrivacySettings } from "./secondfire-memory-privacy";
+import {
+  SecondfireMemoryConsentRequest,
+  SecondfireMemoryPrivacySettings,
+} from "./secondfire-memory-privacy";
 
 vi.mock("./AccountSettingsOverlay", () => ({
   ComputerSettingsPanel: ({ children }: { children?: ReactNode }) => <>{children}</>,

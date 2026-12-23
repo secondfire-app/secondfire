@@ -3,8 +3,8 @@ import { BACKGROUND_RUN_TRIGGERS, isBackgroundRunTrigger, userVisibleMessages } 
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
-import { restrictedMemoryThreadIds } from "../threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
 import { storedMessageBlocks } from "../threads/message-blocks.js";
+import { restrictedMemoryThreadIds } from "../threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
 import { previewFromBlocks } from "../threads/thread-listing.js";
 
 /** Messages scanned per page; enough to skip a short peer-run tail. */

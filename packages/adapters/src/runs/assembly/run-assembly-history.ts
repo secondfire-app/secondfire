@@ -16,11 +16,11 @@ import {
 } from "@rakazo/db";
 // SECONDFIRE: data-levels
 import { pilotRunHasRestrictedData } from "@rakazo/secondfire/data-levels";
-import { memoryConsentRequired } from "../../memory/secondfire-memory-errors.js"; // SECONDFIRE: memory
 import { loadAgentMemory } from "../../memory/memory-context.js";
 import { latestEndedDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";
 import { runRecallQuery } from "../../memory/recall-query.js";
+import { memoryConsentRequired } from "../../memory/secondfire-memory-errors.js"; // SECONDFIRE: memory
 import { PARTIAL_REPLY_NOTE } from "../../messaging/automated-messages.prompt.js";
 import {
   historyWindowSize,

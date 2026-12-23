@@ -8,8 +8,8 @@ import {
   speechFromBlocks,
 } from "@rakazo/core";
 import { cloudDefaultLabel } from "@rakazo/i18n/voice";
-import { resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { bestEffort } from "@rakazo/logging/best-effort";
+import { resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";

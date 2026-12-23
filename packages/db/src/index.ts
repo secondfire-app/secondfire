@@ -118,7 +118,10 @@ export {
   threadTopic, // SECONDFIRE: data-levels
 } from "./threads/event-stream.js";
 export * from "./threads/events.js";
+export * from "./threads/message-blocks.js";
+export * from "./threads/messages.js";
 export { callAnswerText, ringingCallForThread } from "./threads/secondfire-call-text.js"; // SECONDFIRE: data-levels
+export { settlePrivateWaitingQuestionsInTransaction } from "./threads/secondfire-single-turn-send.js"; // SECONDFIRE: single-turn-chat
 export {
   insiderHistorySql,
   reservedSideChatParentSql,
@@ -126,9 +129,6 @@ export {
   restrictedMemoryThreadIds,
   unrestrictedMemoryThreadSql,
 } from "./threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
-export * from "./threads/message-blocks.js";
-export * from "./threads/messages.js";
-export { settlePrivateWaitingQuestionsInTransaction } from "./threads/secondfire-single-turn-send.js"; // SECONDFIRE: single-turn-chat
 export * from "./threads/thread-ask.js";
 export * from "./threads/thread-ask-batch.js";
 export { botRunStatuses, primaryActiveRun } from "./threads/thread-listing.js";

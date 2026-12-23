@@ -98,7 +98,9 @@ export function pilotNavLinks<T extends { id: string }>(
 ) {
   if (!pilotEnabled()) return links;
   const showWorkshop = johnnyEnabled();
-  const activePilotLinks = options?.koalaMemory ? [...pilotLinks, secondfireMemoryLink] : pilotLinks;
+  const activePilotLinks = options?.koalaMemory
+    ? [...pilotLinks, secondfireMemoryLink]
+    : pilotLinks;
   return [
     ...(showWorkshop
       ? [{ id: "koala-officina", label: "Officina", path: "/ext/koala-officina/", trusted: false }]

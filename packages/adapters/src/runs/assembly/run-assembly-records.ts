@@ -26,10 +26,10 @@ import {
   readSpacePolicy,
   teamChatRunFromOwner,
 } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 // SECONDFIRE: guests
 import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
 import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
-import { bestEffort } from "@rakazo/logging";
 import { cloudAgentsForActor } from "../../cloud-agents/cloud-agent-service.js";
 import { screenLeaseIdForRun } from "../../computers/computer-lifecycle.js";
 import {
@@ -80,9 +80,9 @@ import {
   RunOriginUnauthorizedError,
 } from "../lifecycle/run-origin.js";
 import { runReplaysToolHistory } from "../turn/tool-step-calls.js";
+import type { HistoryReach } from "./run-instructions.prompt.js";
 import { turnSemanticMemory } from "./secondfire-guest-memory.js"; // SECONDFIRE: guests
 import type { OrganizationMemoryTurn } from "./secondfire-memory-turn.js"; // SECONDFIRE: memory
-import type { HistoryReach } from "./run-instructions.prompt.js";
 
 export async function loadSavedTurn(services: RunExecutorServices, hold: RunHold) {
   const { resolveConnectedModel } = services;

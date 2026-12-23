@@ -1,6 +1,10 @@
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
 import type { SecondfireAppearance } from "@rakazo/secondfire-brand/appearance";
-import { SECONDFIRE_EARS, SECONDFIRE_FURS, SECONDFIRE_NOSES } from "@rakazo/secondfire-brand/appearance";
+import {
+  SECONDFIRE_EARS,
+  SECONDFIRE_FURS,
+  SECONDFIRE_NOSES,
+} from "@rakazo/secondfire-brand/appearance";
 import { SECONDFIRE_COLORLESS_FUR } from "@rakazo/secondfire-brand/drawing";
 import { guide } from "@rakazo/secondfire-brand/guide";
 import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";

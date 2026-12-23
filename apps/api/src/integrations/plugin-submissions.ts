@@ -56,8 +56,8 @@ import { Hono } from "hono";
 import { adminRecipients } from "../auth/admins.js";
 import { readBoundedBody } from "../http/http-body.js";
 import { throttleKey, windowCounter } from "../http/window-counter.js";
-import { PLUGIN_REGISTRY, productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import type { RouterDeps } from "../router.js";
+import { PLUGIN_REGISTRY, productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import { assertMcpRemoteEndpoint } from "./mcp-servers.js";
 import { rethrowUnlessPluginSourceFailed } from "./plugin-installs.js";
 import { pluginShareBadges, renderPluginShareImage } from "./plugin-share-image.js"; // SECONDFIRE: brand

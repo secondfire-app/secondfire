@@ -2,8 +2,8 @@ import type { Ref } from "react";
 import { useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import {
   SECONDFIRE_COMPANY_GLASSES as GLASSES,
-  secondfireCompanyFur as secondfireCompanyFurFor,
   SECONDFIRE_COMPANY_GLASSES_SMALL as SMALL_GLASSES,
+  secondfireCompanyFur as secondfireCompanyFurFor,
 } from "./secondfire-company-glasses.js";
 import { SecondfireFace } from "./secondfire-face.js";
 import { SECONDFIRE_COLORLESS_FUR, SECONDFIRE_PLAIN_BELOW } from "./secondfire-forms.js";

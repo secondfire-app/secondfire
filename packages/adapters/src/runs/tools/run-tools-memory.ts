@@ -22,8 +22,6 @@ import {
 import { bestEffort } from "@rakazo/logging";
 import { z } from "zod";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
-import { memoryWriteRefusal } from "../../memory/secondfire-memory-errors.js"; // SECONDFIRE: memory
-import { memorySaveStatus, proposeOrganizationMemory } from "../../memory/secondfire-memory-tools.js"; // SECONDFIRE: memory
 import { readAgentMemory } from "../../memory/memory-context.js";
 import { latestEndedDate, stampMemoryEntry, userMemoryDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";
@@ -39,6 +37,11 @@ import {
 } from "../../memory/memory-suggestions.prompt.js";
 import { droppedQuotes, editMemory, readMemoryArchiveEntries } from "../../memory/memory-tools.js";
 import { shownRecalledMemory } from "../../memory/recalled-memory.js";
+import { memoryWriteRefusal } from "../../memory/secondfire-memory-errors.js"; // SECONDFIRE: memory
+import {
+  memorySaveStatus,
+  proposeOrganizationMemory,
+} from "../../memory/secondfire-memory-tools.js"; // SECONDFIRE: memory
 import { MAX_RECALLED_MEMORIES } from "../../runtime/context/history-compaction.prompt.js";
 import { RememberInputSchema } from "../../tools/builtin-conversation.tool-definition.js";
 import type { RunContext } from "../assembly/run-context.js";

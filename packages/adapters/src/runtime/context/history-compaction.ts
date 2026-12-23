@@ -3,9 +3,9 @@ import { historyCompactJob } from "@rakazo/adapter-kit";
 import { blocksToAgentHistoryText, botMessageContext, sliceWellFormed } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
+import { getLogger, unwrapJobPayload } from "@rakazo/logging";
 // SECONDFIRE: data-levels
 import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
-import { getLogger, unwrapJobPayload } from "@rakazo/logging";
 import type {
   ConfiguredMemoryProvider,
   MemoryProviderResolver,

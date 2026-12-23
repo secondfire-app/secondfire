@@ -25,8 +25,8 @@ import { imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
 import { replyPageDescription } from "@rakazo/i18n/page-review";
 import { modelRetryLabel } from "@rakazo/i18n/run-error";
 import { workingFallback } from "@rakazo/i18n/working-label";
-import { chatUserBubbleColors, resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { bestEffort } from "@rakazo/logging/best-effort";
+import { chatUserBubbleColors, resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import {
@@ -814,7 +814,10 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
                   failedSendBubbles={failedSendBubbles}
                   // SECONDFIRE: johnny
                   errorNotice={
-                    <SecondfireThreadNotice showReview={secondfire.showReview} color={tokens.mutedForeground}>
+                    <SecondfireThreadNotice
+                      showReview={secondfire.showReview}
+                      color={tokens.mutedForeground}
+                    >
                       {errorNotice}
                     </SecondfireThreadNotice>
                   }

@@ -102,7 +102,6 @@ import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
 import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
 import { historyReplaysOutsideContent, historyToolResults } from "../turn/tool-step-calls.js";
-import { mainTurnModel } from "./secondfire-memory-turn.js"; // SECONDFIRE: memory
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
 import { runBrowserRouting } from "./run-browser-routing.js";
@@ -115,6 +114,7 @@ import {
 import { BOT_DIRECTORY_LIMIT } from "./run-instructions.prompt.js";
 import { runReplyMode } from "./run-replies.prompt.js";
 import { createRunTrustLoaders } from "./run-trust.js";
+import { mainTurnModel } from "./secondfire-memory-turn.js"; // SECONDFIRE: memory
 import { turnDisabledTools, turnPilotChoice } from "./secondfire-turn-choice.js"; // SECONDFIRE: model-grants
 
 /** Undefined when the run cannot start its model: it was failed instead of starting a turn. */

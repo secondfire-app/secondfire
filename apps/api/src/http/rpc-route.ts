@@ -2,6 +2,7 @@ import { getRouter, isProcedure, ORPCError, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { NATIVE_DEVICE_HEADER } from "@rakazo/contracts";
 import { databaseOutage } from "@rakazo/db";
+import { enrichLogContext } from "@rakazo/logging";
 // SECONDFIRE: web-alias-access
 import {
   currentWebAliasAccess,
@@ -11,10 +12,9 @@ import {
   webAliasCanonicalFullAccess, // SECONDFIRE: web-alias-access
   webAliasConfinesToDesignatedSpace,
 } from "@rakazo/secondfire/web-alias-access";
-import { enrichLogContext } from "@rakazo/logging";
 import type { Hono } from "hono";
-import type { PendingAliasUser } from "../auth/secondfire-web-alias.js"; // SECONDFIRE: web-alias-access
 import type { requestSessions } from "../auth/request-session.js";
+import type { PendingAliasUser } from "../auth/secondfire-web-alias.js"; // SECONDFIRE: web-alias-access
 import { isTrustedOrigin } from "../auth/trusted-origins.js";
 import type { AppEnv } from "../env.js";
 import type { createRouter } from "../router.js";

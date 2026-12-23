@@ -44,14 +44,14 @@ import { CallKeyboardFrame } from "../components/calls/call-keyboard-frame";
 import { IncomingCall } from "../components/calls/IncomingCall";
 import { VoicePlayerBar } from "../components/calls/voice-player-bar";
 import { ComputerUpdateProgress } from "../components/computers/computer-update-progress";
-// SECONDFIRE: brand
-import { MobileSecondfirePreferences } from "../components/secondfire/preferences";
 import { CodeCopyButton } from "../components/messages/code-copy-button";
 import { MermaidDiagram } from "../components/messages/mermaid-diagram";
 import { MessageMenuHost } from "../components/messages/message-action-menu";
 import { MessageActionSheetHost } from "../components/messages/message-action-sheet-host";
 import { floatingHeaderOptions, glassHeaderOptions } from "../components/native/glass-title";
 import { NativeSymbol } from "../components/native/native-symbol";
+// SECONDFIRE: brand
+import { MobileSecondfirePreferences } from "../components/secondfire/preferences";
 
 if (process.env.EXPO_PUBLIC_HIDE_LOGBOX === "1") LogBox.ignoreAllLogs();
 

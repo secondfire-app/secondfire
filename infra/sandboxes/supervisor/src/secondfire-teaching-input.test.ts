@@ -1,9 +1,9 @@
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { docker, supervisorToken } from "./context.js";
-import { holdsTeachingScreen } from "./secondfire-teaching-input.js";
 import { supervisorApp } from "./routes.js";
 import { computerScreenBoots, computerScreens } from "./screens.js";
+import { holdsTeachingScreen } from "./secondfire-teaching-input.js";
 
 it("reuses only the ready assignment for this boot and driver lease", () => {
   const slot = { index: 0, ensuredAt: 1, controlled: true, controlToken: "driver" };

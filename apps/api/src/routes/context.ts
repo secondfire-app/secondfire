@@ -72,6 +72,7 @@ import {
   SpacePausedError,
   spacePaused,
 } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 // SECONDFIRE: guests
 import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
 import { pilotCatalog } from "@rakazo/secondfire/model-grants";
@@ -81,7 +82,6 @@ import {
   assertWebAliasRpcInputAllowed,
   currentWebAliasAccess,
 } from "@rakazo/secondfire/web-alias-access";
-import { bestEffort } from "@rakazo/logging";
 import type { PendingAliasUser } from "../auth/secondfire-web-alias.js"; // SECONDFIRE: web-alias-access
 import { procedureSecurityEvent } from "../auth/security-audit.js";
 import { createAgentImportServices } from "../bots/agent-import-services.js";
@@ -90,10 +90,10 @@ import { createBotRemoval } from "../bots/bot-removal.js";
 import { rosterChangeFor } from "../bots/roster-procedures.js";
 import { createTaughtSkillsService } from "../bots/taught-skills.js";
 import { createMcpServers } from "../integrations/mcp-servers.js";
-import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import { createModelConnector, prepareAllowedThinkingLevels } from "../models/model-credentials.js";
 import type { RouterDeps } from "../router.js";
 import { createRoutineAnnouncer } from "../routines/routines.js";
+import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import { spaceChangesFor } from "../spaces/space-change-procedures.js";
 import {
   ModelCreditOfferingUnavailableError,

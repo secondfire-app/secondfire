@@ -1,7 +1,6 @@
 import type * as db from "@rakazo/db";
 import { appendEventInTransaction } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
-import { testSecondfireOnboarding } from "./secondfire-onboarding.test-cases.js"; // SECONDFIRE: install
 import {
   chooseFocus,
   dismissFocus,
@@ -9,6 +8,7 @@ import {
   markAppConnected,
   promptFocus,
 } from "./onboarding.js";
+import { testSecondfireOnboarding } from "./secondfire-onboarding.test-cases.js"; // SECONDFIRE: install
 
 const posted = vi.hoisted(() => [] as Array<{ blocks: unknown[]; markUnread?: boolean }>);
 vi.mock("@rakazo/db", async (original) => ({

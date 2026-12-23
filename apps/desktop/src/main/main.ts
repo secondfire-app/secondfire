@@ -30,10 +30,10 @@ import { confirmBrowserEgress, registerUserDeviceIpc } from "./devices/user-devi
 import { createWindowDevices } from "./devices/window-devices.js";
 import { createLocaleHandler, errorDetail, startDesktopLocale, t, withDetail } from "./i18n.js";
 import { handleIpc } from "./ipc/ipc.js";
-import * as secondfireDesktop from "./secondfire-desktop.js"; // SECONDFIRE: distribution
 import { registerMacApps } from "./mac-apps/mac-apps-ipc.js";
 import { registerPageApps } from "./page-apps/page-apps-ipc.js";
 import { registerTrayAndPointAsk } from "./point-ask/point-ask.js";
+import * as secondfireDesktop from "./secondfire-desktop.js"; // SECONDFIRE: distribution
 import { probeDocument, probeServer } from "./setup/probe-server.js";
 import {
   DEFAULT_LOCAL_WEB_URL,
@@ -61,9 +61,9 @@ import {
 } from "./setup/setup-window.js";
 import { createClipboardHandler } from "./system/clipboard.js";
 import "./system/desktop-push-install.js";
-import { startWindowWatch } from "./secondfire-window-watch/window-watch-electron.js"; // SECONDFIRE: own-window-watch
 import { liveWindowFrames } from "./point-ask/point-backend.js";
 import { liveWindowTarget } from "./point-ask/point-controller.js";
+import { startWindowWatch } from "./secondfire-window-watch/window-watch-electron.js"; // SECONDFIRE: own-window-watch
 import {
   configureDesktopMonitoring,
   desktopReportsErrors,
@@ -785,7 +785,9 @@ app.whenReady().then(async () => {
     run: runDocker,
     exists: existsSync,
     probe,
-    verifyAlias: secondfireDesktop.aliasVerifier(stackAddressVerifier(userStackDir, sessionLoading)), // SECONDFIRE: distribution
+    verifyAlias: secondfireDesktop.aliasVerifier(
+      stackAddressVerifier(userStackDir, sessionLoading),
+    ), // SECONDFIRE: distribution
     randomHex,
     onState,
     // A confirmed reuse changes no phase; the menu must hear about it separately.

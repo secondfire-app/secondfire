@@ -24,9 +24,9 @@ import {
   useThisComputer,
 } from "../../components/computers/ComputerDeviceSettings";
 import { computersAreUnavailable } from "../../components/computers/ComputersUnavailableHint";
+import { PhonePairingSettings } from "../../components/computers/PhonePairingSettings";
 // SECONDFIRE: bot-computer-defaults
 import { SecondfireOrganizationComputerDefaults } from "../../components/computers/SecondfireComputerDefaults";
-import { PhonePairingSettings } from "../../components/computers/PhonePairingSettings";
 import { DesktopUpdateSection } from "../../components/DesktopUpdates";
 import { ApprovalRulesSettings } from "../../components/settings/ApprovalRulesSettings";
 import { SETTINGS_CONTENT_WIDTH } from "../../components/settings/SettingsRows";
@@ -44,8 +44,6 @@ import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import type { SettingsSection } from "../shell/shell-overlay-url";
 import { ComputerSettingsPanel, GeneralSettingsPanels } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
-import { PixelAccess } from "./secondfire-access"; // SECONDFIRE: pages
-import { SecondfireMemoryPrivacySettings } from "./secondfire-memory-privacy"; // SECONDFIRE: memory
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
@@ -55,6 +53,8 @@ import { PaymentWalletSettingsPanel } from "./PaymentWalletSettingsPanel";
 import { PointAskSettings } from "./PointAskSettings";
 import { SpaceSettingsPanel } from "./SpaceSettingsPanel";
 import { SpacesSettingsPanel } from "./SpacesSettingsPanel";
+import { PixelAccess } from "./secondfire-access"; // SECONDFIRE: pages
+import { SecondfireMemoryPrivacySettings } from "./secondfire-memory-privacy"; // SECONDFIRE: memory
 import { useSettingsNavItems } from "./settings-nav";
 import { useSettingsSearch } from "./settings-search";
 import { UsageSettingsPanel } from "./UsageSettingsPanel";

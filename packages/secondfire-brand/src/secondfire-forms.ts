@@ -1,5 +1,13 @@
-import type { SecondfireAppearance, SecondfireEars, SecondfireFur, SecondfireNose } from "./secondfire-appearance.js";
-import { convertSecondfireAppearance, DEFAULT_SECONDFIRE_APPEARANCE } from "./secondfire-appearance.js";
+import type {
+  SecondfireAppearance,
+  SecondfireEars,
+  SecondfireFur,
+  SecondfireNose,
+} from "./secondfire-appearance.js";
+import {
+  convertSecondfireAppearance,
+  DEFAULT_SECONDFIRE_APPEARANCE,
+} from "./secondfire-appearance.js";
 
 /**
  * The definitive koala (Leonardo, 17 November 2026): faceted fur, a soft nose, four ears,
@@ -315,7 +323,11 @@ function ear(
   const place = side === "left" ? (point: Point) => point : mirror;
   const [first, second, join]: SecondfireTone[] =
     side === "left" ? ["t3", "t4", "t4"] : ["t4", "t5", "t5"];
-  const facet = (tone: SecondfireTone, points: readonly Point[], layer: number): SecondfireFacet => ({
+  const facet = (
+    tone: SecondfireTone,
+    points: readonly Point[],
+    layer: number,
+  ): SecondfireFacet => ({
     points: polygon(points.map(place)),
     fill: tones[plain && tone === "c2" ? "c1" : tone],
     layer,
@@ -376,7 +388,10 @@ function hued(color: string | undefined): string | undefined {
  * drawn (ear() and HEAD_TONES), never by recoloring a finished drawing, because on light fur
  * t1 and c1, t2 and c2 are the same color.
  */
-function secondfireFurTones(color: string | undefined, fur: SecondfireFur): Record<SecondfireTone, string> {
+function secondfireFurTones(
+  color: string | undefined,
+  fur: SecondfireFur,
+): Record<SecondfireTone, string> {
   const base = hued(color) ?? SECONDFIRE_COLORLESS_FUR;
   const furColor = fur === "medio" ? mix(base, 0, SECONDFIRE_MEDIUM_FUR_DARKEN) : base;
   return Object.fromEntries(
@@ -449,7 +464,9 @@ export function secondfireDrawing(
  * The same facets as a few paths: one per tone and layer, in drawing order. A roster with
  * many agents draws about a third of the elements this way, and looks the same.
  */
-export function secondfireFacetPaths(facets: readonly SecondfireFacet[]): { fill: string; d: string }[] {
+export function secondfireFacetPaths(
+  facets: readonly SecondfireFacet[],
+): { fill: string; d: string }[] {
   const paths = new Map<string, { fill: string; d: string; layer: number }>();
   for (const facet of facets) {
     const key = `${facet.layer}/${facet.fill}`;

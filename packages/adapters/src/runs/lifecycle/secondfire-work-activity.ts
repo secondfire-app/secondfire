@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@rakazo/db";
 import { restrictedMemoryThreadIds, runAsSystem } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
 import { getLogger } from "@rakazo/logging";
+import { pilotEnabled } from "@rakazo/secondfire/runtime";
 import type { WorkActivityRow } from "./work-activity.js";
 
 export async function secondfireWorkActivityRows(

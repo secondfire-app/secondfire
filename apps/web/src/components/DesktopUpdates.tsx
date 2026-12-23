@@ -216,7 +216,11 @@ export function useSidebarUpdate() {
 }
 
 // SECONDFIRE: guide-news
-export function DesktopUpdateSection({ hasKoalaNews: hasSecondfireNews = false }: { hasKoalaNews?: boolean }) {
+export function DesktopUpdateSection({
+  hasKoalaNews: hasSecondfireNews = false,
+}: {
+  hasKoalaNews?: boolean;
+}) {
   const updates = useContext(UpdatesContext);
   if (!updates?.state) return null;
   const { state, busy, installing, error, act, confirmedCheck } = updates;

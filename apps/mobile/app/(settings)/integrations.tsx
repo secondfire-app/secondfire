@@ -23,7 +23,10 @@ import {
   pluginCategories,
   presetsOutsideCatalog,
 } from "@rakazo/core";
-import { localizeSecondfireIntegrationCopy, pluginCategoryLabel } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
+import {
+  localizeSecondfireIntegrationCopy,
+  pluginCategoryLabel,
+} from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";

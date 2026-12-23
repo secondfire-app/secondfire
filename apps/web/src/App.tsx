@@ -50,9 +50,9 @@ import { analyticsSurface } from "./lib/platform/desktop";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
 import { lazyComponent } from "./lib/platform/preload-recovery";
+import { remoteImagesPreference } from "./lib/preferences/remote-images-preference";
 // SECONDFIRE: brand
 import { WebSecondfirePreferences } from "./lib/preferences/secondfire-preferences";
-import { remoteImagesPreference } from "./lib/preferences/remote-images-preference";
 import { QueryUserProvider, setQueryUser } from "./lib/query/query";
 import { rpc } from "./lib/query/rpc";
 import { useWorkspaceApps } from "./lib/use-lab";

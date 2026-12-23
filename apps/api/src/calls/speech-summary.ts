@@ -3,9 +3,9 @@ import type { AgentRunRequest, AgentRuntime, AgentRuntimeEvent } from "@rakazo/a
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
 // SECONDFIRE: local-voice
 import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels";
-import { getLogger } from "@rakazo/logging";
 import { SUMMARY_MAX_CHARS, speechSummaryInstructions } from "./speech-summary.prompt.js";
 
 // Under the phone's 8-second request timeout, so a slow summary falls back to the full reply.

@@ -3,8 +3,8 @@ import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import { deadlineSignal } from "@rakazo/core";
 import type { HeldLease } from "@rakazo/db";
 import { assertLeaseHeld, LeaseHeldError, Prisma, runAsSystem, withLease } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
 import { getLogger } from "@rakazo/logging";
+import { pilotEnabled } from "@rakazo/secondfire/runtime";
 import * as z from "zod";
 import { lockArkbrainMemberWrites } from "./arkbrain-access.js";
 import { seedOrganizationBotMemory } from "./arkbrain-bot-seeds.js";
@@ -28,7 +28,6 @@ import {
 import { reservedMemoryRecallEnabled } from "./arkbrain-location.js";
 import { runMemoryMigration } from "./arkbrain-memory-migration.js";
 import { signalMemoryChange } from "./arkbrain-memory-transition.js";
-import { withArkbrainPersonData } from "./secondfire-arkbrain-person-data.js";
 import type {
   MemoryConnection,
   MemoryDependencies,
@@ -42,6 +41,7 @@ import {
   readMemoryConnection,
   saveMemoryCredential,
 } from "./organization-memory.js";
+import { withArkbrainPersonData } from "./secondfire-arkbrain-person-data.js";
 
 type DirectoryLink = {
   space_id: string;

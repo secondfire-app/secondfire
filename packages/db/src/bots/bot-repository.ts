@@ -38,10 +38,10 @@ import {
   readSpacePolicy,
 } from "../spaces/space-policy.js";
 import { lockSpaceForContentCreation } from "../spaces/spaces.js";
-import { ringingCallForThread } from "../threads/secondfire-call-text.js"; // SECONDFIRE: data-levels
-import { restrictedMemoryThreadIds } from "../threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
 import { createThreadMessageInTransaction } from "../threads/messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
+import { ringingCallForThread } from "../threads/secondfire-call-text.js"; // SECONDFIRE: data-levels
+import { restrictedMemoryThreadIds } from "../threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
 import {
   activeRunSelection,
   previewFromBlocks,
@@ -60,7 +60,6 @@ import {
 } from "./bot-access.js";
 import { chooseBotAvatar } from "./bot-avatar-choice.js";
 import { botThreadPreviews } from "./bot-previews.js";
-import { stageOrganizationBotMemory } from "./secondfire-memory-seed.js"; // SECONDFIRE: memory
 import {
   assertCanChangeBot,
   assertCanChangeLockedBot,
@@ -70,6 +69,7 @@ import {
   isPrivateBot,
   memberVisibleWhere,
 } from "./member-threads.js";
+import { stageOrganizationBotMemory } from "./secondfire-memory-seed.js"; // SECONDFIRE: memory
 
 function isBotCreateConflict(error: unknown, clientId?: string): boolean {
   if (!isUniqueViolation(error)) return false;

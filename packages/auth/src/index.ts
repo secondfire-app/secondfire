@@ -64,20 +64,20 @@ import type { EmailLocaleOf } from "./email.js";
 import { emailLocale, passwordResetEmail, signInCodeEmail, verificationEmail } from "./email.js";
 import { EXACT_SIGN_IN_CODE_PREFIX, exactSignIn } from "./exact-sign-in.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
-import { secondfireDesktopSsoReturn } from "./secondfire-desktop-sso.js"; // SECONDFIRE: distribution
-// SECONDFIRE: change-email
-import {
-  isEmailChangeEnabled,
-  secondfireEmailChange,
-  rewriteSecondfireTransitionAuthUrl,
-  sendSecondfireEmailChangeVerification,
-} from "./secondfire-email-change.js";
 import type { mcpOAuthPlugins } from "./mcp-oauth.js";
 import { MOBILE_PASSKEY_CODE_PREFIX, mobilePasskeySignIn } from "./mobile-passkey.js";
 import type { OidcConfig } from "./oidc.js";
 import { isCurrentOidcAccount, oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
+import { secondfireDesktopSsoReturn } from "./secondfire-desktop-sso.js"; // SECONDFIRE: distribution
+// SECONDFIRE: change-email
+import {
+  isEmailChangeEnabled,
+  rewriteSecondfireTransitionAuthUrl,
+  secondfireEmailChange,
+  sendSecondfireEmailChangeVerification,
+} from "./secondfire-email-change.js";
 import { signupAdmission } from "./signup/admission.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
 import {
@@ -472,7 +472,9 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             }
             // SECONDFIRE: web-alias-access
             const transitionOrigin = env.webAliasAccess?.currentTransitionOrigin?.() ?? null;
-            const verificationUrl = new URL(rewriteSecondfireTransitionAuthUrl(url, transitionOrigin));
+            const verificationUrl = new URL(
+              rewriteSecondfireTransitionAuthUrl(url, transitionOrigin),
+            );
             verificationUrl.searchParams.set(
               "callbackURL",
               new URL("/sign-in", transitionOrigin ?? env.webOrigin).href, // SECONDFIRE: web-alias-access

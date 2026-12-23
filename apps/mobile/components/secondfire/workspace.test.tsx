@@ -9,7 +9,7 @@ import { resetI18nForTests } from "../../lib/i18n/i18n";
 import type { PilotProps } from "./access";
 import { SecondfireLevels, SecondfireModels } from "./access";
 import { SecondfireAppearanceScreen } from "./appearance";
-import { SecondfirePractices, parsePracticeLink } from "./practices";
+import { parsePracticeLink, SecondfirePractices } from "./practices";
 import { SecondfireProjects, SecondfireTeams } from "./projects";
 
 const { reads, request } = vi.hoisted(() => ({

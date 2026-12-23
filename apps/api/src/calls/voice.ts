@@ -61,8 +61,8 @@ import { throwIfVoiceRateLimited, voiceHttpError } from "../voice/http-errors.js
 import { TRANSCRIBE, withSpeechCost } from "../voice/operator-cost.js";
 import { includedBotVoice, loadBotVoiceId } from "./bot-voice.js";
 import type { SpeechSummarizer } from "./speech-summary.js";
-import * as secondfireVoice from "./voice-secondfire.js"; // SECONDFIRE: local-voice
 import { voiceLinkOf } from "./voice-model-connection.js";
+import * as secondfireVoice from "./voice-secondfire.js"; // SECONDFIRE: local-voice
 
 export interface VoiceDeps {
   prisma: PrismaClient;
@@ -700,7 +700,12 @@ async function spokenUtterances(
   if (!input.botId || !summary) return full;
   if (speakable(input.text).length <= summary.minChars) return full;
   // SECONDFIRE: local-voice
-  const spoken = await secondfireVoice.summarizeForThread(summary.summarize, actor, input.botId, input);
+  const spoken = await secondfireVoice.summarizeForThread(
+    summary.summarize,
+    actor,
+    input.botId,
+    input,
+  );
   const utterances = spoken ? toUtterances(spoken) : [];
   return utterances.length > 0 ? utterances : full;
 }
@@ -827,7 +832,11 @@ export async function transcribeInboundVoice(
   deps: VoiceDeps,
   owner: Pick<Actor, "userId" | "spaceId">,
   // SECONDFIRE: local-voice
-  input: secondfireVoice.VoiceThread & { audio: Uint8Array; mimeType: string; signal?: AbortSignal },
+  input: secondfireVoice.VoiceThread & {
+    audio: Uint8Array;
+    mimeType: string;
+    signal?: AbortSignal;
+  },
 ): Promise<string | null> {
   if (input.audio.byteLength > MAX_TRANSCRIBE_BYTES) return null;
   // SECONDFIRE: local-voice

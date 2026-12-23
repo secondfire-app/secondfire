@@ -37,9 +37,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import { NativeActionButton } from "../components/native/native-action-button";
 import { AuthModeSwitchRow } from "../components/secondfire/auth-mode-switch-row"; // SECONDFIRE: install
 import { SignInMark } from "../components/secondfire/sign-in-mark"; // SECONDFIRE: brand
-import { NativeActionButton } from "../components/native/native-action-button";
 import { SocialSignInButtons } from "../components/settings/social-sign-in-buttons";
 import { currentApiBase } from "../lib/api/api";
 import { switchAccount } from "../lib/api/api-server";

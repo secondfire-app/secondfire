@@ -3,8 +3,8 @@ import { Id } from "../ids.js";
 import { meetingTranscriptMessage } from "../meetings/meeting-transcript.prompt.js";
 import { NativeCalendarDeviceKey } from "../native-device/device-key.js";
 import { ATTACHMENT_COUNT_CEILING } from "./attachments.js";
-import { queuedSendFields } from "./secondfire-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
 import { MAX_POINT_SOURCES, PointSourceInputSchema } from "./point-sources.js";
+import { queuedSendFields } from "./secondfire-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
 import {
   messageTextFits,
   REPLY_QUOTE_MAX_LENGTH,

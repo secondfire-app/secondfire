@@ -69,8 +69,8 @@ import {
   isComputerKeyboardReadyMessage,
   NATIVE_COMPUTER_KEYBOARD_BOOT,
 } from "../lib/computers/computer-keyboard";
-import { createScreenRelink } from "../lib/computers/secondfire-screen-relink"; // SECONDFIRE: agent-desktop
 import { answerMobileComputerProposal } from "../lib/computers/secondfire-proposal-answer"; // SECONDFIRE: command-lab
+import { createScreenRelink } from "../lib/computers/secondfire-screen-relink"; // SECONDFIRE: agent-desktop
 import { useComputerBoot } from "../lib/computers/use-computer-boot";
 import { tabletopLayout } from "../lib/layout/fold-layout";
 import { useFoldRegions } from "../lib/layout/fold-regions";

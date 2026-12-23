@@ -17,7 +17,11 @@ it("returns the Arkbrain JSON and Italian README as a private ZIP download", asy
   async function* exports() {
     yield { path: "person.json", data };
   }
-  const response = await zipSecondfireMemoryArchive(exports(), "person", new AbortController().signal);
+  const response = await zipSecondfireMemoryArchive(
+    exports(),
+    "person",
+    new AbortController().signal,
+  );
   expect(response.headers.get("content-disposition")).toContain("koala-memory-person.zip");
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   const files = unzipSync(new Uint8Array(await response.arrayBuffer()));

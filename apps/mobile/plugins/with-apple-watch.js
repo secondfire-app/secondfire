@@ -8,7 +8,9 @@ const TARGET = "RakazoWatch";
 const COMPLICATIONS = "RakazoWatchComplications";
 const WATCH = path.join(__dirname, "..", "ios-watch");
 const COMPLICATION_SOURCES = path.join(__dirname, "..", "ios-watch-complications");
-const ASSETS = require("./secondfire-native-brand").watchAssets(path.join(__dirname, "..", "assets")); // SECONDFIRE: brand
+const ASSETS = require("./secondfire-native-brand").watchAssets(
+  path.join(__dirname, "..", "assets"),
+); // SECONDFIRE: brand
 const COMPLICATION_ASSETS = "ComplicationAssets.xcassets";
 /** The app's icon for the complication without a bot, and its one-color mark for tinted faces. */
 const COMPLICATION_IMAGES = { RakazoIcon: "icon.png", RakazoMark: "monochrome-icon.png" };

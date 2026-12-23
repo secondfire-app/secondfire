@@ -2,7 +2,7 @@ import type { HostScreen } from "@rakazo/adapters/host-screen";
 import { setWindowWatchHost } from "@rakazo/adapters/user-device-client";
 import { dialog, powerMonitor } from "electron";
 import { desktop } from "../desktop-state.js";
-import { secondfireLiveShare, liveWindowTarget } from "../point-ask/point-controller.js";
+import { liveWindowTarget, secondfireLiveShare } from "../point-ask/point-controller.js";
 import { windowWatchQuestions } from "./window-watch-dialogs.js";
 import { createDesktopWindowWatch } from "./window-watch-host.js";
 

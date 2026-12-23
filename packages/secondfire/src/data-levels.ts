@@ -513,7 +513,8 @@ export function pilotRuntimeWithPermissions(
       const actor = chat ? chat.actor : spaceId && userId ? { spaceId, userId } : null;
       const connectedMemory =
         actor && organizationMemory ? await organizationMemoryPageVisible(prisma, actor) : false;
-      const secondfireMemory = connectedMemory || (actor ? await pilotSecondfireMemoryEnabled() : false);
+      const secondfireMemory =
+        connectedMemory || (actor ? await pilotSecondfireMemoryEnabled() : false);
       const memoryContext =
         actor && context && !chat
           ? {
@@ -553,7 +554,8 @@ export function pilotRuntimeWithPermissions(
         ? [request.instructions, rules].filter(Boolean).join("\n\n")
         : request.instructions;
       const memory =
-        actor && (chat || (secondfireMemory && (await pilotMemoryRunAllowed(prisma, actor, request))))
+        actor &&
+        (chat || (secondfireMemory && (await pilotMemoryRunAllowed(prisma, actor, request))))
           ? {
               actor,
               signal: context?.signal,

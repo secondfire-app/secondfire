@@ -6,9 +6,9 @@ import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";
 import type { ImportSource } from "./arkbrain-import-plan.js";
-import { withArkbrainPersonData } from "./secondfire-arkbrain-person-data.js";
 import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";
 import { loadMemoryCredential, organizationMemorySyncTopic } from "./organization-memory.js";
+import { withArkbrainPersonData } from "./secondfire-arkbrain-person-data.js";
 
 type Transaction = Prisma.TransactionClient;
 

@@ -104,11 +104,11 @@ export * from "./computers/computer-browsers.js";
 export * from "./computers/computer-state.js";
 export * from "./computers/computer-updates.js";
 export * from "./computers/home-versions.js";
-export * from "./computers/secondfire-command-lease.js"; // SECONDFIRE: command-lab
 export * from "./computers/page-lists.js";
 export * from "./computers/page-source-feed.js";
 export * from "./computers/private-surface.js";
 export * from "./computers/screen-reconnect.js";
+export * from "./computers/secondfire-command-lease.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-freefall.js"; // SECONDFIRE: command-lab
 export * from "./deployment/compose-update.js";
 export * from "./deployment/env-flag.js";
@@ -184,7 +184,6 @@ export * from "./primitives/format-file-size.js";
 export * from "./primitives/format-time-until.js";
 export * from "./primitives/http-response.js";
 export * from "./primitives/keyed-listeners.js";
-export * from "./primitives/secondfire-identity.prompt.js"; // SECONDFIRE: brand
 export * from "./primitives/list-search.js";
 export * from "./primitives/query-refresh.js";
 export * from "./primitives/records.js";
@@ -193,6 +192,7 @@ export * from "./primitives/response-bytes.js";
 export * from "./primitives/retry.js";
 export * from "./primitives/retry-policy.js";
 export * from "./primitives/search.js";
+export * from "./primitives/secondfire-identity.prompt.js"; // SECONDFIRE: brand
 export * from "./primitives/shell-quote.js";
 export * from "./primitives/text-hash.js";
 export {

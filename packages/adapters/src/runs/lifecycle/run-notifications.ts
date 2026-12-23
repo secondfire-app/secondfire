@@ -371,7 +371,12 @@ async function deliverChatNotice(
       : new Set<string>();
   const userIds = input.recipients.filter((userId) => !snoozing.has(userId));
   // SECONDFIRE: command-lab
-  const noticeFor = await secondfireChatNotice(deps.prisma, message, userIds, input.privateProposal); // SECONDFIRE: data-levels
+  const noticeFor = await secondfireChatNotice(
+    deps.prisma,
+    message,
+    userIds,
+    input.privateProposal,
+  ); // SECONDFIRE: data-levels
   const recipients = userIds.map((userId) => ({
     userId,
     alertPublishedAt: publishChatAlert(

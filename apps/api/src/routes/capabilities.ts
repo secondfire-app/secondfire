@@ -45,7 +45,6 @@ import {
   PUBLIC_INTEGRATION_CATALOG_URL,
   searchIntegrationCatalog,
 } from "../integrations/integration-catalog.js";
-import { requireSkillInstallRemoval } from "../integrations/secondfire-skill-installs.js"; // SECONDFIRE: guests
 import type { DeviceFlowPreset } from "../integrations/mcp-device-flow.js";
 import { beginMcpDeviceFlow, pollMcpDeviceFlow } from "../integrations/mcp-device-flow.js";
 import { assertMcpRemoteEndpoint, mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
@@ -62,6 +61,7 @@ import {
   listPluginSubmissions,
   reviewPluginSubmission,
 } from "../integrations/plugin-submissions.js";
+import { requireSkillInstallRemoval } from "../integrations/secondfire-skill-installs.js"; // SECONDFIRE: guests
 import { searchSkillDirectory } from "../integrations/skill-directory.js";
 import {
   signalOrganizationCapabilities,

@@ -2,9 +2,9 @@ import type { SemanticMemoryProvider } from "@rakazo/adapter-kit";
 import { guestRestrictedTools } from "@rakazo/secondfire/guest-tools";
 import { describe, expect, it, vi } from "vitest";
 import { selectBuiltinToolsForRun } from "../tools/run-tool-selection.js";
+import { loadTurnContext } from "./run-assembly-history.js";
 import { turnSemanticMemory } from "./secondfire-guest-memory.js";
 import type { OrganizationMemoryTurn } from "./secondfire-memory-turn.js";
-import { loadTurnContext } from "./run-assembly-history.js";
 
 type TurnInput = Parameters<typeof loadTurnContext>;
 

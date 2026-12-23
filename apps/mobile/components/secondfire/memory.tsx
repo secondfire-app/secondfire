@@ -62,7 +62,11 @@ export function SecondfireMemoryDocuments({ space }: { space: string | null }) {
 
   if (!read.data)
     return (
-      <PilotStatus pending={read.isPending} error={read.error} errorText={secondfireMemoryErrorText} />
+      <PilotStatus
+        pending={read.isPending}
+        error={read.error}
+        errorText={secondfireMemoryErrorText}
+      />
     );
   const lists = [
     {

@@ -2,15 +2,15 @@ import { useLingui } from "@lingui/react/macro";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView } from "react-native";
+import { glassHeaderOptions } from "../../../components/native/glass-title";
 import { SecondfireLevels, SecondfireModels } from "../../../components/secondfire/access";
 import type { Workspace } from "../../../components/secondfire/api";
 import { usePilotRead, usePilotRefresh, usePilotSpace } from "../../../components/secondfire/api";
 import { SecondfireAppearanceScreen } from "../../../components/secondfire/appearance";
 import { PilotStatus } from "../../../components/secondfire/controls";
 import { SecondfireConnectedMemory } from "../../../components/secondfire/organization-memory"; // SECONDFIRE: memory
-import { SecondfirePractices, PracticeInviteInput } from "../../../components/secondfire/practices";
+import { PracticeInviteInput, SecondfirePractices } from "../../../components/secondfire/practices";
 import { SecondfireProjects, SecondfireTeams } from "../../../components/secondfire/projects";
-import { glassHeaderOptions } from "../../../components/native/glass-title";
 import { native } from "../../../lib/native/native";
 
 export default function SecondfireWorkspace() {

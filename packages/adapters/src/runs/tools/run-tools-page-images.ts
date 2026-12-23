@@ -4,8 +4,8 @@ import { resolveActionApprovalDetail, siteAlwaysAllowed } from "@rakazo/core";
 import { normalizedHttpUrl, urlSite } from "@rakazo/core/egress";
 import type { Prisma } from "@rakazo/db";
 import { pageImagesNamedIn } from "@rakazo/db";
-import { reservedChatFileError } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
 import { bestEffort } from "@rakazo/logging";
+import { reservedChatFileError } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
 import { MAX_FETCH_URL_LENGTH } from "../../approvals/approval-ask.js";
 import { resolveBotWorkspacePath } from "../../computers/screens/computer-support.js";
 import { resolveComputerHomePath } from "../../computers/screens/secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop

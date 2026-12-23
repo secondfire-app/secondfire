@@ -3,8 +3,8 @@ import type { Actor } from "@rakazo/contracts";
 import { appContract } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterContext } from "./context.js";
-import { memoryInsiderOverrides } from "./secondfire-memory-insiders.js";
 import { memoryRoutes } from "./memory.js";
+import { memoryInsiderOverrides } from "./secondfire-memory-insiders.js";
 
 const actor: Actor = {
   userId: "user-1",

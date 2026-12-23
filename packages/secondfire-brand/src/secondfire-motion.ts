@@ -293,7 +293,10 @@ export const SECONDFIRE_MOTION = {
 } as const satisfies Record<string, SecondfireStateMotion>;
 
 /** The still pose each state shows under «Reduce motion» (and wherever nothing may move). */
-const SECONDFIRE_STILL_POSES: Record<SecondfireState, Partial<Record<SecondfireChannel, SecondfirePose>>> = {
+const SECONDFIRE_STILL_POSES: Record<
+  SecondfireState,
+  Partial<Record<SecondfireChannel, SecondfirePose>>
+> = {
   riposo: {},
   ascolta: { ol: [0, -0.6, 6, 1, 1], od: [0, -0.6, -6, 1, 1], occhi: [0, -0.4, 0, 1, 1.14] },
   pensa: { occhi: [0, -1.4, 0, 1, 1] },

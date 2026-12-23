@@ -26,9 +26,9 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SignupArtwork } from "../../components/secondfire/signup-artwork"; // SECONDFIRE: flames
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { NativeSymbol } from "../../components/native/native-symbol";
+import { SignupArtwork } from "../../components/secondfire/signup-artwork"; // SECONDFIRE: flames
 import {
   SettingsGroup,
   SettingsRow,

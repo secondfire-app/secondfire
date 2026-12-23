@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
 const mobileRoot = path.resolve(import.meta.dirname, "../..");
-const { withSecondfireMobileConfig } = require(path.join(mobileRoot, "secondfire-app-config.cjs")) as {
+const { withSecondfireMobileConfig } = require(
+  path.join(mobileRoot, "secondfire-app-config.cjs"),
+) as {
   withSecondfireMobileConfig: (
     root: string,
     configure: (context: { config: Record<string, unknown> }) => Record<string, unknown>,

@@ -15,11 +15,11 @@ import { BotAvatar, Button } from "@rakazo/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
+import { SaveScreenshotButton } from "../../../components/computers/SaveScreenshotButton";
 import {
   PreviewStatus,
   PreviewSurface,
 } from "../../../components/computers/secondfire-computer-preview"; // SECONDFIRE: agent-desktop
-import { SaveScreenshotButton } from "../../../components/computers/SaveScreenshotButton";
 import { TeachCaptureOverlay } from "../../../components/teach/TeachCaptureOverlay";
 import { TeachComputerOverlayControl } from "../../../components/teach/TeachComputerOverlay";
 import {

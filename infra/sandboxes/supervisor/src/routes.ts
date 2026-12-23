@@ -72,11 +72,6 @@ import {
   isRakazoContainer,
   managedContainer,
 } from "./identity.js";
-import { runTeachingDesktopActions, teachingDesktopActionsSchema } from "./secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input
-import {
-  installContainerHomeAliases,
-  resolveContainerWorkspacePath,
-} from "./secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { withBotLifecycleLock, withSpaceComputerLock } from "./locks.js";
 import {
   computerNetworkName,
@@ -100,6 +95,14 @@ import {
   setInteractiveScreen,
   withComputerScreenLock,
 } from "./screens.js";
+import {
+  runTeachingDesktopActions,
+  teachingDesktopActionsSchema,
+} from "./secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input
+import {
+  installContainerHomeAliases,
+  resolveContainerWorkspacePath,
+} from "./secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import {
   assertRequestIdentity,
   attemptComputerControl,

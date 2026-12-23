@@ -2,7 +2,10 @@ import { ORPCError } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
-import type { ConfirmedCommandComputer, ConfirmedCommandDeps } from "./secondfire-command-preview.js";
+import type {
+  ConfirmedCommandComputer,
+  ConfirmedCommandDeps,
+} from "./secondfire-command-preview.js";
 import {
   commandPreviewAvailable,
   commandPreviewEnabled,

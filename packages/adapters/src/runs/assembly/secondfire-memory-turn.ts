@@ -6,9 +6,9 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, runAsSystem } from "@rakazo/db";
-import type { ModelLocation } from "../../models/secondfire-model-location.js";
 import { selectedOrganizationModelConnection } from "../../models/model-roles.js";
 import { parseModelSecret } from "../../models/model-secret.js";
+import type { ModelLocation } from "../../models/secondfire-model-location.js";
 import {
   memoryTurnLocation,
   reservedMemoryRecallEnabled,

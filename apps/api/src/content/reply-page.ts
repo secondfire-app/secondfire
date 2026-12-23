@@ -9,9 +9,9 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { readMessageBlocks, signalPageUsers, withoutPeerRunMessages } from "@rakazo/db";
-import { assertPilotReplyPageAllowed } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
 import { bestEffort } from "@rakazo/logging";
 import { checkPageSource } from "@rakazo/page-kit/validate";
+import { assertPilotReplyPageAllowed } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
 import { canReadThreadBlocks } from "../threads/thread-message-pages.js";
 
 // Keep message content inside a string literal even when the viewer is inlined in HTML.

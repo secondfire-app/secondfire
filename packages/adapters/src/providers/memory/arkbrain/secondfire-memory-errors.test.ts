@@ -1,8 +1,8 @@
 import type { AdapterContext, MemoryStore } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { expect, it, vi } from "vitest";
-import { MemoryStoreUnavailableError } from "../../../memory/secondfire-memory-errors.js";
 import { RoutingMemoryStore } from "../../../memory/routing-memory-store.js";
+import { MemoryStoreUnavailableError } from "../../../memory/secondfire-memory-errors.js";
 import { withArkbrainAccess } from "./arkbrain-access.js";
 import { ArkbrainRequestError } from "./arkbrain-client.js";
 import { documentError } from "./arkbrain-documents.js";

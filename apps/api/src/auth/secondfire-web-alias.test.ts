@@ -27,6 +27,7 @@ import { createRouter } from "../router.js";
 import { createRouter as buildRouter } from "../router-test-support.js";
 import { handleRpcError } from "../rpc-errors.js";
 import { mountAuthCapabilities } from "./auth-capabilities.js";
+import { requestSessions } from "./request-session.js";
 import {
   createWebAliasAuthPolicy,
   resolveWebAliasPendingInviteUser,
@@ -34,7 +35,6 @@ import {
   webAliasAccessMiddleware,
   wrapUpgradeWithWebAliasDeny,
 } from "./secondfire-web-alias.js";
-import { requestSessions } from "./request-session.js";
 
 const ALIAS_CONFIG: WebAliasAccessConfig = {
   origin: "https://alias.example.test",

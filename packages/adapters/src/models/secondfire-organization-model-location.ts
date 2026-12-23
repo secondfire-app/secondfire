@@ -1,6 +1,6 @@
 import { ClientError } from "@rakazo/core";
-import type { ModelLocation } from "./secondfire-model-location.js";
 import { parseModelSecret, serializeModelSecret } from "./model-secret.js";
+import type { ModelLocation } from "./secondfire-model-location.js";
 
 export function withOrganizationModelLocation(plaintext: string, modelLocation?: ModelLocation) {
   if (modelLocation === undefined) return plaintext;

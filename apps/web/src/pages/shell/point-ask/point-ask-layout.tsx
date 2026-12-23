@@ -20,10 +20,10 @@ import { useEventListener } from "../../../lib/use-event-listener";
 import { MessagePinsProvider } from "../chat/message-pins";
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import { isEditableTarget } from "../shell-shortcuts";
-import { SecondfireLiveChatPicker } from "./secondfire-live-chat"; // SECONDFIRE: local-voice
 import { PointLive } from "./point-live";
 import { PointPanelContext } from "./point-panel-context";
 import { pointPanelParts } from "./point-panel-parts";
+import { SecondfireLiveChatPicker } from "./secondfire-live-chat"; // SECONDFIRE: local-voice
 import type { PointAsk } from "./use-point-ask";
 import "./point-ask.css";
 

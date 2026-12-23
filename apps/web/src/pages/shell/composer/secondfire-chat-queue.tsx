@@ -9,8 +9,8 @@ import type {
 } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
 import { activeThreadRuns, isRunWorking, serializeComposerPrompt } from "@rakazo/core";
-import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
 import { bestEffort } from "@rakazo/logging/best-effort";
+import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
 import { Button, Textarea, toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {

@@ -1,7 +1,7 @@
 import type { MemoryRevision } from "@rakazo/adapter-kit";
 import type { RunContext } from "../runs/assembly/run-context.js";
-import { memorySavedMasked, memorySavedUnreadable } from "./secondfire-memory-tools.prompt.js";
 import { RoutingMemoryStore } from "./routing-memory-store.js";
+import { memorySavedMasked, memorySavedUnreadable } from "./secondfire-memory-tools.prompt.js";
 
 export function memorySaveStatus(saved: MemoryRevision) {
   const unreadable = saved.readable === false;

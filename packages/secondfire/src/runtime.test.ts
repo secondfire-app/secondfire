@@ -2,9 +2,9 @@ import type { AgentRuntime } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import {
   guardedPilotRuntime,
-  pilotSecondfireMemoryEnabled,
   pilotModelFetch,
   pilotNavLinks,
+  pilotSecondfireMemoryEnabled,
 } from "./runtime.js";
 
 const scope = { userId: "ada", spaceId: "acero", botId: "cedro" };

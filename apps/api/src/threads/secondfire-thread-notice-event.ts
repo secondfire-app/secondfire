@@ -1,8 +1,8 @@
 import type { ProductEvent } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { restrictedMemoryThreadIds } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
 import { getLogger } from "@rakazo/logging";
+import { pilotEnabled } from "@rakazo/secondfire/runtime";
 
 export async function secondfireThreadNoticeEvent(
   prisma: PrismaClient,

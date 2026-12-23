@@ -82,13 +82,17 @@ function AgentAppearance({
           label={t`Orecchie`}
           items={choices(SECONDFIRE_EARS)}
           value={appearance.ears}
-          onChange={(ears) => setDraft({ ...appearance, ears: ears as SecondfireAppearance["ears"] })}
+          onChange={(ears) =>
+            setDraft({ ...appearance, ears: ears as SecondfireAppearance["ears"] })
+          }
         />
         <PilotPicker
           label={t`Naso`}
           items={choices(SECONDFIRE_NOSES)}
           value={appearance.nose}
-          onChange={(nose) => setDraft({ ...appearance, nose: nose as SecondfireAppearance["nose"] })}
+          onChange={(nose) =>
+            setDraft({ ...appearance, nose: nose as SecondfireAppearance["nose"] })
+          }
         />
         <PilotPicker
           label={t`Pelo`}

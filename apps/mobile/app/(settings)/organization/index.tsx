@@ -190,7 +190,10 @@ export default function OrganizationSettings() {
         {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) ===
           "1" &&
           current.canManage && (
-            <SecondfireOrganizationMemorySettings key={current.id} spaceId={current.defaultSpaceId} />
+            <SecondfireOrganizationMemorySettings
+              key={current.id}
+              spaceId={current.defaultSpaceId}
+            />
           )}
         {current.policy && canManageOrganizationMembers(current) ? (
           <SettingsGroup label={t`Policies`}>

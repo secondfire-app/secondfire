@@ -15,8 +15,8 @@ import {
   organizationPolicyForSpace,
   personalModelIn,
 } from "@rakazo/db";
-import { personalConnectionsEnabled } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
 import { getLogger } from "@rakazo/logging";
+import { personalConnectionsEnabled } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
 import type { VoiceDeps } from "./voice.js";
 
 /**

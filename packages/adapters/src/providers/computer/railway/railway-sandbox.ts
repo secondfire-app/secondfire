@@ -42,7 +42,6 @@ import {
   workspacePath,
   workspaceRelativePath,
 } from "../../../computers/screens/computer-support.js";
-import { resolveComputerHomePath } from "../../../computers/screens/secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import {
   INSTALL_LINUX_BROWSER,
   LinuxDesktop,
@@ -50,6 +49,7 @@ import {
   onBotScreen,
   PREPARE_LINUX_DESKTOP,
 } from "../../../computers/screens/linux-desktop.js";
+import { resolveComputerHomePath } from "../../../computers/screens/secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import {
   shouldSkipPortableWorkspaceFile,
   workspaceSaveFindCommand,

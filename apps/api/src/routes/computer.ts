@@ -102,9 +102,9 @@ import { resolveComputerWork } from "../computers/computer-status.js"; // SECOND
 import { executeConfirmedComputerCommand } from "../computers/secondfire-command-preview.js";
 // SECONDFIRE: bot-computer-defaults
 import { secondfireComputerDefaultRoutes } from "../computers/secondfire-computer-default-routes.js";
+import { secondfireComputerRoutes } from "../computers/secondfire-pilot-routes.js"; // SECONDFIRE: command-lab
 import { recordTeachingInputBatch } from "../computers/secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input
 import { secondfireWindowWatchRoutes } from "../computers/secondfire-window-watch-routes.js"; // SECONDFIRE: own-window-watch
-import { secondfireComputerRoutes } from "../computers/secondfire-pilot-routes.js"; // SECONDFIRE: command-lab
 import { hydrateComputerBrowserSync } from "./browser-sync.js";
 import type { RouterContext } from "./context.js";
 import { computerContext } from "./shared.js";

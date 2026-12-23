@@ -32,9 +32,9 @@ import { useState } from "react";
 import { useSpaceQueries } from "../../lib/query/query";
 import { AgentSkills } from "../../pages/space/KnowledgeSection";
 import { OverlayDialog } from "../OverlayDialog";
-import { SecondfirePluginFormatLink } from "./secondfire-plugin-format-link"; // SECONDFIRE: brand
 import type { PluginSelection } from "./plugin-marketplace";
 import { PluginDetail, PluginRow, pluginSelection } from "./plugin-marketplace";
+import { SecondfirePluginFormatLink } from "./secondfire-plugin-format-link"; // SECONDFIRE: brand
 
 const NO_ENTRIES: PluginMarketplaceEntry[] = [];
 const NO_SERVERS: never[] = [];

@@ -25,10 +25,10 @@ import {
   PINNED_PROVIDER_NOT_CONNECTED,
   validateBotModelChange,
 } from "../models/model-selection.js";
-import { signalScratchpadChange } from "../runs/assembly/secondfire-work-signal.js"; // SECONDFIRE: work-continuity
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { chatResourceScope } from "../runs/assembly/run-context.js";
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
+import { signalScratchpadChange } from "../runs/assembly/secondfire-work-signal.js"; // SECONDFIRE: work-continuity
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { fleetPrepareDeps } from "../runs/turn/run-model.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";

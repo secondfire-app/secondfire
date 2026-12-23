@@ -1,6 +1,9 @@
 import { accountPreferencesChangesScope, runAsTenant } from "@rakazo/db";
 import type { SecondfirePreferences } from "@rakazo/secondfire-brand/appearance";
-import { SecondfirePreferenceChange, readSecondfireAppearance } from "@rakazo/secondfire-brand/appearance";
+import {
+  readSecondfireAppearance,
+  SecondfirePreferenceChange,
+} from "@rakazo/secondfire-brand/appearance";
 import type { Hono } from "hono";
 import type { ChatDependencies } from "./chat/http.js";
 import { chatPath, found, parseBody, pilotOriginAllowed } from "./chat/http.js";
@@ -15,7 +18,8 @@ export function mountPilotAppearance(app: Hono, deps: ChatDependencies) {
     const user = await deps.sessionUser(c.req.raw);
     if (!user || isJohnnyAccount(user.id)) return c.json({ error: "Accedi per continuare." }, 401);
     const { prisma } = deps;
-    const change = c.req.method === "PUT" ? await parseBody(c, SecondfirePreferenceChange) : undefined;
+    const change =
+      c.req.method === "PUT" ? await parseBody(c, SecondfirePreferenceChange) : undefined;
     const actor = webAlias
       ? await deps.sessionActor(c.req.raw)
       : change && "agentId" in change

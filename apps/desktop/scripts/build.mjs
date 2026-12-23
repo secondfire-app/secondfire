@@ -1,7 +1,7 @@
 import path from "node:path";
 import { build } from "esbuild";
-import { desktopBundleBuilder, shippedDesktopLocaleTags } from "./secondfire-build.mjs"; // SECONDFIRE: distribution
 import { desktopLocaleCatalogFiles, emitDesktopLocaleCatalogs } from "./locale-catalogs.ts";
+import { desktopBundleBuilder, shippedDesktopLocaleTags } from "./secondfire-build.mjs"; // SECONDFIRE: distribution
 
 const root = path.resolve(import.meta.dirname, "..");
 

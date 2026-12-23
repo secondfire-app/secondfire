@@ -38,10 +38,10 @@ import { BOT_TEMPLATES_SYMBOL } from "../../components/bots/bot-template-icon";
 import { useAccountSwitching } from "../../components/inbox/account-switching";
 import { OrganizationRowMenu } from "../../components/inbox/organization-menu";
 import { ServerRowMenu } from "../../components/inbox/server-menu";
-import { PixelMenu } from "../../components/secondfire/menu"; // SECONDFIRE: pages
-import { SecondfireMobileUpdateControl } from "../../components/secondfire/mobile-update-control"; // SECONDFIRE: distribution
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { NativeSymbol } from "../../components/native/native-symbol";
+import { PixelMenu } from "../../components/secondfire/menu"; // SECONDFIRE: pages
+import { SecondfireMobileUpdateControl } from "../../components/secondfire/mobile-update-control"; // SECONDFIRE: distribution
 import {
   ApprovalModeRow,
   ApprovalRulesRow,

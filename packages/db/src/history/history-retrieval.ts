@@ -22,11 +22,11 @@ import {
   INDEXED_MESSAGE,
   UNINDEXED_MESSAGE,
 } from "../encryption/content-encryption.js";
+import { routineReadableSql } from "../threads/messages.js";
 import {
   insiderHistorySql,
   unrestrictedMemoryThreadSql,
 } from "../threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
-import { routineReadableSql } from "../threads/messages.js";
 import {
   historyAttachmentBlocks,
   historyMessageText,

@@ -8,7 +8,9 @@ export function secondfireLingui(): Plugin {
       filter: { id: catalogImport },
       async handler(_source, id) {
         if (!catalogImport.test(id)) return;
-        const { compileSecondfireCatalog } = await import("@rakazo/i18n/secondfire-compile-catalog");
+        const { compileSecondfireCatalog } = await import(
+          "@rakazo/i18n/secondfire-compile-catalog"
+        );
         const { source, warning } = await compileSecondfireCatalog(id.replace(/\?.*$/, ""), {
           watchFile: (file) => this.addWatchFile(file),
         });

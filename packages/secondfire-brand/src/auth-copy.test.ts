@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { secondfireAuthCopy, secondfirePairingLinkPlaceholder, visibleSecondfireAuthMode } from "./auth-copy.js";
+import {
+  secondfireAuthCopy,
+  secondfirePairingLinkPlaceholder,
+  visibleSecondfireAuthMode,
+} from "./auth-copy.js";
 
 it("keeps English and Italian Koala sign-in copy together", () => {
   expect(secondfireAuthCopy("en")).toEqual({

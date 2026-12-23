@@ -1,5 +1,5 @@
-import { isPhonePairingProtocol } from "./secondfire-phone-pairing.js"; // SECONDFIRE: brand
 import { isPrivateNetworkHost, normalizeServerUrl } from "./network-host.js";
+import { isPhonePairingProtocol } from "./secondfire-phone-pairing.js"; // SECONDFIRE: brand
 
 export const PHONE_PAIRING_CODE_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 export const MAX_PAIRED_DEVICE_NAME_LENGTH = 80;

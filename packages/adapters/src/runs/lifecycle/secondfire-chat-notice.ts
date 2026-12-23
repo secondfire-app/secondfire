@@ -1,12 +1,12 @@
 import type { NotificationMessage } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
 import {
   pilotRunHasRestrictedData,
   pilotThreadArtifactMessages,
 } from "@rakazo/secondfire/data-levels";
 import { pilotEnabled } from "@rakazo/secondfire/runtime";
-import { getLogger } from "@rakazo/logging";
 
 export async function secondfireChatNotice(
   prisma: PrismaClient,

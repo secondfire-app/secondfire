@@ -8,8 +8,8 @@ import {
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { LeaseHeldError } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/secondfire/runtime";
 import { markExpectedFailure } from "@rakazo/logging/hono";
+import { pilotEnabled } from "@rakazo/secondfire/runtime";
 import type { Context, Hono } from "hono";
 import * as z from "zod";
 import { downloadSecondfireMemoryArchive } from "../account/secondfire-memory-archive.js";
@@ -101,7 +101,9 @@ export function mountOrganizationMemory(
   for (const scope of ["organization", "person"] as const) {
     app.get(
       `${path}/archive/${scope}`,
-      authenticated((c, actor) => downloadSecondfireMemoryArchive(deps, actor, scope, c.req.raw.signal)),
+      authenticated((c, actor) =>
+        downloadSecondfireMemoryArchive(deps, actor, scope, c.req.raw.signal),
+      ),
     );
   }
   app.post(

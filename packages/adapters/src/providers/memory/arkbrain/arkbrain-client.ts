@@ -9,7 +9,10 @@ import {
 } from "../../../network/local-service-endpoint.js";
 import { dispatcherFetch } from "../../../network/undici-fetch.js";
 import type { ArkbrainEndpoint } from "./secondfire-arkbrain-endpoint.js";
-import { assertAllowedArkbrainSocket, pinArkbrainEndpoint } from "./secondfire-arkbrain-endpoint.js";
+import {
+  assertAllowedArkbrainSocket,
+  pinArkbrainEndpoint,
+} from "./secondfire-arkbrain-endpoint.js";
 
 export { type ArkbrainEndpoint, classifyArkbrainEndpoint } from "./secondfire-arkbrain-endpoint.js";
 

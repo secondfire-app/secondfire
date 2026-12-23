@@ -30,7 +30,6 @@ import {
   updateTicket,
 } from "../../tasks/ticket-tools.js";
 import { cardName } from "../../tools/fleet-tools.js";
-import { secondfireHelp } from "../../tools/secondfire-help.prompt.js"; // SECONDFIRE: brand
 import { fitRoutineList, readRoutine } from "../../tools/routine-list-view.js";
 import type { ScheduleToolDeps } from "../../tools/schedule-tools.js";
 import {
@@ -46,14 +45,15 @@ import {
   updateScheduleFromTool,
 } from "../../tools/schedule-tools.js";
 import { routineApprovalChanges, routineApprovalLines } from "../../tools/schedule-update-view.js";
+import { secondfireHelp } from "../../tools/secondfire-help.prompt.js"; // SECONDFIRE: brand
 import {
   skillCreateFromTool,
   skillDeleteFromTool,
   skillReadFromTool,
   skillUpdateFromTool,
 } from "../../tools/skill-tools.js";
-import { signalScratchpadChange } from "../assembly/secondfire-work-signal.js"; // SECONDFIRE: work-continuity
 import type { RunContext } from "../assembly/run-context.js";
+import { signalScratchpadChange } from "../assembly/secondfire-work-signal.js"; // SECONDFIRE: work-continuity
 import type { ToolHandlers } from "./run-tool-gate.js";
 import { installSkillOnComputer } from "./skill-install.js";
 

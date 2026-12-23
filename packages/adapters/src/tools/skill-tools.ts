@@ -21,9 +21,9 @@ import {
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
 import { agentSkillIn, agentSkillListIn } from "@rakazo/secondfire/agent-skills"; // SECONDFIRE: guests
 import { requireSkillEditor } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
-import { getLogger } from "@rakazo/logging";
 import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.prompt.js";
 
 export const SKILL_TOOL_NAMES = new Set([

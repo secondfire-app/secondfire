@@ -35,6 +35,12 @@ import { purgeEvents } from "./arkbrain-event-purges.js";
 import { deleteArkbrainSpace, eraseArkbrainAccount } from "./arkbrain-lifecycle.js";
 import { ArkbrainMemoryStore } from "./arkbrain-memory-store.js";
 import { organizationDocuments } from "./arkbrain-workspace-documents.js";
+import { loadMemoryCredential, spaceMemoryConnection } from "./organization-memory.js";
+import {
+  changeOrganizationMemory,
+  organizationMemorySettings,
+} from "./organization-memory-settings.js";
+import { startOrganizationMemorySync, syncOrganizationMemory } from "./organization-memory-sync.js";
 import {
   arkbrainConsentSettings,
   changeArkbrainConsent,
@@ -42,12 +48,6 @@ import {
 } from "./secondfire-arkbrain-consent.js";
 import { arkbrainArchive } from "./secondfire-arkbrain-download.js";
 import { assertStudioAceroBatches } from "./secondfire-arkbrain-purge.postgres-fixture.js";
-import { loadMemoryCredential, spaceMemoryConnection } from "./organization-memory.js";
-import {
-  changeOrganizationMemory,
-  organizationMemorySettings,
-} from "./organization-memory-settings.js";
-import { startOrganizationMemorySync, syncOrganizationMemory } from "./organization-memory-sync.js";
 
 const url = process.env.KOALA_TEST_ARKBRAIN_URL;
 const keyFile = process.env.KOALA_TEST_ARKBRAIN_KEY_FILE;
@@ -643,7 +643,9 @@ it.skipIf(!enabled || !url || !keyFile)(
       await documents(
         ownerContext,
         async (store) => {
-          const review = (await listSecondfireEntries(store, office)).find(({ id }) => id === draft.id);
+          const review = (await listSecondfireEntries(store, office)).find(
+            ({ id }) => id === draft.id,
+          );
           expect(review).toMatchObject({ state: "review", body: "Use PDF for Acero invoices." });
           await store.write(
             `${draft.id}/revisions/${review!.revision}/approve`,
@@ -687,7 +689,11 @@ it.skipIf(!enabled || !url || !keyFile)(
         true,
       );
       await expect(
-        documents(context, (store) => createSecondfireEntry(store, office, sheet, "writer-test"), true),
+        documents(
+          context,
+          (store) => createSecondfireEntry(store, office, sheet, "writer-test"),
+          true,
+        ),
       ).resolves.toEqual(savedSheet);
       await expect(
         documents(

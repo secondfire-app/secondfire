@@ -35,7 +35,10 @@ export function stageSecondfireMigrations(dbPackageDir: string):
   try {
     cpSync(baseDir, staged, { recursive: true });
     for (const name of toOverlay) {
-      cpSync(path.join(secondfireDir, name), path.join(staged, name), { recursive: true, force: true });
+      cpSync(path.join(secondfireDir, name), path.join(staged, name), {
+        recursive: true,
+        force: true,
+      });
     }
   } catch (error) {
     rmSync(staged, { recursive: true, force: true });

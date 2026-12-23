@@ -8,11 +8,11 @@ import { ID_MESSAGES } from "./locales/id.js";
 import { IT_MESSAGES } from "./locales/it.js";
 import { JA_MESSAGES } from "./locales/ja.js";
 import { KO_MESSAGES } from "./locales/ko.js";
-import { withSecondfireDesktopMessages } from "./locales/secondfire-catalog.js"; // SECONDFIRE: translations
 import { NL_MESSAGES } from "./locales/nl.js";
 import { PL_MESSAGES } from "./locales/pl.js";
 import { PT_BR_MESSAGES } from "./locales/pt-BR.js";
 import { RU_MESSAGES } from "./locales/ru.js";
+import { withSecondfireDesktopMessages } from "./locales/secondfire-catalog.js"; // SECONDFIRE: translations
 import { TH_MESSAGES } from "./locales/th.js";
 import { TR_MESSAGES } from "./locales/tr.js";
 import { UK_MESSAGES } from "./locales/uk.js";

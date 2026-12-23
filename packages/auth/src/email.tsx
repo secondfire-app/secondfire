@@ -18,7 +18,6 @@ import {
   Text,
   toPlainText,
 } from "react-email";
-import { secondfireDisplayCopy } from "./secondfire-copy.js"; // SECONDFIRE: brand
 import { AR_MESSAGES } from "./locales/ar.js";
 import { DE_MESSAGES } from "./locales/de.js";
 import { ES_MESSAGES } from "./locales/es.js";
@@ -37,6 +36,7 @@ import { TR_MESSAGES } from "./locales/tr.js";
 import { UK_MESSAGES } from "./locales/uk.js";
 import { ZH_CN_MESSAGES } from "./locales/zh-CN.js";
 import { ZH_TW_MESSAGES } from "./locales/zh-TW.js";
+import { secondfireDisplayCopy } from "./secondfire-copy.js"; // SECONDFIRE: brand
 import { SecondfireEmailMark, SecondfireEmailTheme } from "./secondfire-email.js"; // SECONDFIRE: brand
 
 /** Email copy by app language, keyed by the English text. Any other language reads English. */

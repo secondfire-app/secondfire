@@ -1,5 +1,8 @@
 import { followStream } from "@rakazo/core";
-import type { SecondfirePreferenceChange, SecondfirePreferences } from "@rakazo/secondfire-brand/appearance";
+import type {
+  SecondfirePreferenceChange,
+  SecondfirePreferences,
+} from "@rakazo/secondfire-brand/appearance";
 import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
 import { isSecondfireRenderer } from "@rakazo/secondfire-brand/web";
 import { useQuery } from "@tanstack/react-query";

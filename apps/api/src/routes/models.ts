@@ -55,9 +55,9 @@ import {
   withTransactionRetry,
   writeModelRole,
 } from "@rakazo/db";
-import { assertPersonalConnectionAllowed } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
+import { assertPersonalConnectionAllowed } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
 import {
   assertCompatibleDefaultChange,
   disconnectedModelChoices,

@@ -12,8 +12,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Alert, AppState, Platform, Text, View } from "react-native";
 import { AvatarPackPicker } from "../../components/bots/avatar-pack-picker";
 import { supportsComposerHardwareEnter } from "../../components/composer/composer-keyboard";
-import { useSaveTheme } from "../../components/secondfire/preferences"; // SECONDFIRE: brand
 import { NativeSegmentedControl } from "../../components/native/native-segmented-control";
+import { useSaveTheme } from "../../components/secondfire/preferences"; // SECONDFIRE: brand
 import {
   SettingsGroup,
   SettingsLabel,

@@ -1,8 +1,8 @@
 import { guestRestrictedTools } from "@rakazo/secondfire/guest-tools";
 import { pilotRunChoiceForTurn } from "@rakazo/secondfire/turn-choice";
 import type { RunHold } from "../lifecycle/run-attempt.js";
-import { organizationMemoryDisabledTools } from "./secondfire-memory-turn.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
+import { organizationMemoryDisabledTools } from "./secondfire-memory-turn.js";
 
 /** The company model this turn uses, when neither the turn nor the person chose another. */
 export function turnPilotChoice(

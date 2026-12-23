@@ -128,7 +128,11 @@ export async function listSecondfireEntries(store: OrganizationDocuments, spaceI
   return entries;
 }
 
-export async function getSecondfireEntry(store: OrganizationDocuments, spaceId: string, id: string) {
+export async function getSecondfireEntry(
+  store: OrganizationDocuments,
+  spaceId: string,
+  id: string,
+) {
   const doc = await store.get(id);
   if (!doc || !inSpace(store, doc, spaceId) || !doc.labels.includes(entryLabel))
     throw new ClientError("NOT_FOUND", "Memory entry is unavailable.");

@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Button, Field, FieldDescription, FieldLabel, Input } from "@rakazo/ui-web";
-import { SecondfirePluginFormatLink } from "../../components/integrations/secondfire-plugin-format-link"; // SECONDFIRE: brand
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
+import { SecondfirePluginFormatLink } from "../../components/integrations/secondfire-plugin-format-link"; // SECONDFIRE: brand
 import { ViewTitle } from "./parts";
 
 /** Previewing a plugin from its GitHub URL; the URL stays while the overlay is open. */

@@ -591,7 +591,9 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         const result = await secondfire(`documents/${id}`, "PUT", member.cookie, { level });
         expect(result.status, await result.clone().text()).toBe(200);
       }
-      expect(await (await secondfire(`documents/${privateFile}`, "GET", member.cookie)).json()).toEqual({
+      expect(
+        await (await secondfire(`documents/${privateFile}`, "GET", member.cookie)).json(),
+      ).toEqual({
         level: "privato",
       });
       for (const [reader, canChangeLevel] of [
@@ -663,7 +665,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         ),
       ).rejects.toThrow('row-level security policy for table "koala_document_levels"');
       expect(
-        (await secondfire("model-levels/riservato", "PUT", admin.cookie, { blocked: false })).status,
+        (await secondfire("model-levels/riservato", "PUT", admin.cookie, { blocked: false }))
+          .status,
       ).toBe(400);
       expect(
         (await secondfire("model-levels/pubblico", "PUT", admin.cookie, { blocked: true })).status,
@@ -837,10 +840,17 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         target = destination,
         requestId: string = randomUUID(),
       ) =>
-        secondfire("deliveries", "POST", member.cookie, { artifactId, destination: target, requestId });
+        secondfire("deliveries", "POST", member.cookie, {
+          artifactId,
+          destination: target,
+          requestId,
+        });
       expect(
-        (await secondfire(`documents/${reservedFile}`, "PUT", member.cookie, { level: "riservato" }))
-          .status,
+        (
+          await secondfire(`documents/${reservedFile}`, "PUT", member.cookie, {
+            level: "riservato",
+          })
+        ).status,
       ).toBe(200);
       expect((await deliver(reservedFile)).status).toBe(403);
       expect(
@@ -942,9 +952,9 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       await expect
         .poll(async () => (await db.run.findUnique({ where: { id: runId } }))?.status)
         .toBe("completed");
-      expect(await (await secondfire("program-keys/notices", "GET", owner.cookie)).json()).toMatchObject(
-        { notices: [{ targetId: botId }, { targetId: botId }] },
-      );
+      expect(
+        await (await secondfire("program-keys/notices", "GET", owner.cookie)).json(),
+      ).toMatchObject({ notices: [{ targetId: botId }, { targetId: botId }] });
       expect(
         await db.auditEvent.count({
           where: { spaceId: inside.id, action: "koala.program_access.used" },
@@ -956,10 +966,12 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           { id: readKey.id, userId: member.user.id, botId, access: "read", expiresAt: null },
         ]),
       });
-      expect((await secondfire(`program-keys/${readKey.id}`, "DELETE", orgOwner.cookie)).status).toBe(
-        404,
+      expect(
+        (await secondfire(`program-keys/${readKey.id}`, "DELETE", orgOwner.cookie)).status,
+      ).toBe(404);
+      expect((await secondfire(`program-keys/${readKey.id}`, "DELETE", owner.cookie)).status).toBe(
+        204,
       );
-      expect((await secondfire(`program-keys/${readKey.id}`, "DELETE", owner.cookie)).status).toBe(204);
       expect((await program("agent", readKey.key)).status).toBe(401);
       await runAsTenant(
         tenant,
@@ -2758,7 +2770,9 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           },
         ],
       });
-      await secondfire("program-keys/settings", "PUT", nora.cookie, 200, { membersCanCreate: true });
+      await secondfire("program-keys/settings", "PUT", nora.cookie, 200, {
+        membersCanCreate: true,
+      });
       const confirmAda = await app.app.request("/api/auth/confirm-identity", {
         method: "POST",
         headers: headers(ada.cookie),

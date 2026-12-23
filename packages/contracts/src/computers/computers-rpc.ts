@@ -19,9 +19,9 @@ import {
 import { ComputerCommandSchema } from "./computer-command.js";
 // SECONDFIRE: bot-computer-defaults
 import { secondfireComputerDefaultsRpc } from "./secondfire-computer-defaults.js";
-import { secondfireWindowWatchRpc } from "./secondfire-window-watch.js"; // SECONDFIRE: own-window-watch
 import { secondfireFreefallRulesRpc } from "./secondfire-computer-proposal.js"; // SECONDFIRE: command-lab
 import { secondfirePilotRpc } from "./secondfire-pilot.js"; // SECONDFIRE: freefall-engine
+import { secondfireWindowWatchRpc } from "./secondfire-window-watch.js"; // SECONDFIRE: own-window-watch
 
 const repairTarget = botId.extend({ expectedComputerId: Id.optional() });
 const restartTarget = botId.extend({ expectedComputerId: Id });

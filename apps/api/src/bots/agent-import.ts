@@ -68,8 +68,8 @@ import {
   mcpServerToolKeys,
   organizationPolicyForSpace,
 } from "@rakazo/db";
-import { assertPilotImportAllowed } from "@rakazo/secondfire/runtime"; // SECONDFIRE: data-levels
 import { getLogger } from "@rakazo/logging";
+import { assertPilotImportAllowed } from "@rakazo/secondfire/runtime"; // SECONDFIRE: data-levels
 import {
   importedServerNeedsOAuth,
   isManagedPresetCandidate,
