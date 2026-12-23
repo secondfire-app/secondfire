@@ -53,13 +53,13 @@ const MIGRATION_PATH =
 /** Legal publisher name approved by the owner to remain outside the rename. */
 const APPROVED_PHRASES = [/\bKoala Manager\b/g];
 
+/** These files name the old spelling in order to count it or to replace it. */
 const SELF_FILES = new Set([
-  "scripts/checks/koala-rename-ratchet.mjs",
-  "scripts/checks/koala-rename-ratchet.test.mjs",
-  "scripts/checks/koala-rename-ratchet.baseline.json",
   "scripts/checks/secondfire-rename-ratchet.mjs",
   "scripts/checks/secondfire-rename-ratchet.test.mjs",
   "scripts/checks/secondfire-rename-ratchet.baseline.json",
+  "scripts/secondfire/rename-markers.mjs",
+  "scripts/checks/secondfire-rename-markers.test.mjs",
 ]);
 
 const KOALA_TOKEN = /koala/gi;
