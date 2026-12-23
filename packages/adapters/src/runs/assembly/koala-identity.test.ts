@@ -27,9 +27,8 @@ it("checks authored prompts and tool definitions even when a run omits them", ()
   });
   expect(files.length).toBeGreaterThan(0);
   for (const file of files) {
-    // Keep source markers, imports, the page kit module and the bundled skill URI protocol.
+    // Keep imports, the page kit module and the bundled skill URI protocol.
     const source = readFileSync(new URL(file, root), "utf8")
-      .replaceAll("// KOALA:", "")
       .replaceAll("./koala-", "./")
       .replaceAll('from "@rakazo/koala-pilot/', 'from "')
       .replaceAll("@rakazo/", "")

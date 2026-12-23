@@ -10,7 +10,7 @@ import { gitEnvironment } from "../git-environment.mjs";
 const script = fileURLToPath(new URL("../secondfire/check-map.mjs", import.meta.url));
 
 function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", env } = {}) {
-  const cwd = mkdtempSync(join(tmpdir(), "koala-map-"));
+  const cwd = mkdtempSync(join(tmpdir(), "secondfire-map-"));
   t.after(() => rmSync(cwd, { force: true, recursive: true }));
   const options = { cwd, env: gitEnvironment(env), encoding: "utf8" };
   const git = (...args) => execFileSync("git", args, options).trim();
@@ -23,9 +23,9 @@ function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", en
     git("add", ".");
     git(
       "-c",
-      "user.name=Koala Test",
+      "user.name=Map Test",
       "-c",
-      "user.email=koala@example.test",
+      "user.email=map@example.test",
       "commit",
       "-qm",
       "test",
@@ -42,7 +42,7 @@ function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", en
       "docs/secondfire/MAP.md",
       [
         "## `voice` — Voice",
-        "### Koala files",
+        "### Secondfire files",
         `- \`${own}\``,
         "## `pages` — Pages",
         "## Exceptions",
@@ -52,7 +52,7 @@ function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", en
   }
   map();
   write("ours/code.ts", "export const example = true;\n");
-  write("package.json", '{ "name": "koala" }\n');
+  write("package.json", '{ "name": "secondfire" }\n');
   return {
     cwd,
     write,
@@ -63,7 +63,7 @@ function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", en
 }
 
 test("keeps the fixture and direct map check away from an inherited Git repository", (t) => {
-  const sentinel = mkdtempSync(join(tmpdir(), "koala-map-sentinel-"));
+  const sentinel = mkdtempSync(join(tmpdir(), "secondfire-map-sentinel-"));
   t.after(() => rmSync(sentinel, { force: true, recursive: true }));
   const marker = join(sentinel, "marker");
   writeFileSync(marker, "untouched\n");
@@ -98,7 +98,7 @@ test("counts replacements, additions and deletions, excluding markers", (t) => {
   assert.equal(status, 0, stderr);
   assert.match(stdout, /voice {2}\+1 \/ −2/);
   assert.match(stdout, /pages {2}\+1 \/ −1/);
-  assert.match(stdout, /Koala lines in upstream files {2}\+2 \/ −3/);
+  assert.match(stdout, /Secondfire lines in upstream files {2}\+2 \/ −3/);
   assert.match(stdout, /2 upstream files changed, 2 markers, 1 exception/);
 });
 
@@ -108,7 +108,7 @@ test("rejects a changed upstream file that has no markers", (t) => {
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(stderr, /upstream with spaces\.tsx: upstream file changed with no KOALA marker/);
+  assert.match(stderr, /upstream with spaces\.tsx: upstream file changed with no SECONDFIRE marker/);
 });
 
 test("recognizes a trailing comment and counts the code line", (t) => {
@@ -123,7 +123,7 @@ test("recognizes a trailing comment and counts the code line", (t) => {
   assert.match(stdout, /pages {2}\+1 \/ −1/);
 });
 
-test("accepts SECONDFIRE block, JSX, and trailing markers alongside legacy markers", (t) => {
+test("accepts block, JSX, and trailing markers together", (t) => {
   const repo = fixture(t);
   repo.write(
     "upstream with spaces.tsx",
@@ -135,6 +135,28 @@ test("accepts SECONDFIRE block, JSX, and trailing markers alongside legacy marke
   assert.match(stdout, /voice {2}\+2 \/ −2/);
   assert.match(stdout, /pages {2}\+1 \/ −1/);
   assert.match(stdout, /2 upstream files changed, 2 markers, 1 exception/);
+});
+
+test("refuses a legacy marker and names the rename script", (t) => {
+  const repo = fixture(t);
+  // Built at run time so this file never holds a legacy marker itself.
+  const legacy = ["KO", "ALA"].join("");
+  repo.write("upstream with spaces.tsx", `<p>after</p>\nexport const a = 1; /* ${legacy}: voice */\n`);
+  repo.commit();
+  const { status, stderr } = repo.check();
+  assert.equal(status, 1);
+  assert.match(stderr, /upstream with spaces\.tsx:2: rename the KOALA marker to SECONDFIRE\./);
+  assert.match(stderr, /Run node scripts\/secondfire\/rename-markers\.mjs/);
+});
+
+test("refuses the legacy heading for owned files", (t) => {
+  const repo = fixture(t);
+  repo.write("upstream with spaces.tsx", "// SECONDFIRE: voice\n<p>after</p>\n");
+  repo.write("docs/secondfire/MAP.md", "## `voice` — Voice\n### Koala files\n- `ours/code.ts`\n");
+  repo.commit();
+  const { status, stderr } = repo.check();
+  assert.equal(status, 1);
+  assert.match(stderr, /rename "### Koala files" to "### Secondfire files"/);
 });
 
 test("rejects unknown features in SECONDFIRE markers", (t) => {
@@ -160,7 +182,7 @@ test("rejects a distant block even when another block in the file has a marker",
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(stderr, /upstream with spaces\.tsx:7: upstream block changed with no KOALA marker/);
+  assert.match(stderr, /upstream with spaces\.tsx:7: upstream block changed with no SECONDFIRE marker/);
 });
 
 test("accepts a marker near a deletion-only block", (t) => {
@@ -181,18 +203,18 @@ test("rejects unknown features in markers and exceptions", (t) => {
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(stderr, /upstream with spaces\.tsx:1: unknown KOALA feature "unknown"/);
+  assert.match(stderr, /upstream with spaces\.tsx:1: unknown SECONDFIRE feature "unknown"/);
   assert.match(stderr, /package\.json: exception uses unknown feature "other"/);
 });
 
-test("rejects a Koala path missing from the commit", (t) => {
+test("rejects a Secondfire path missing from the commit", (t) => {
   const repo = fixture(t);
   repo.map("ours/missing.ts");
   repo.commit();
   repo.write("ours/missing.ts", "export {};\n");
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(stderr, /Koala file or directory missing in HEAD: ours\/missing\.ts/);
+  assert.match(stderr, /Secondfire file or directory missing in HEAD: ours\/missing\.ts/);
 });
 
 test("reports a missing upstream commit", (t) => {

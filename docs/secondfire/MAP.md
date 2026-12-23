@@ -10,14 +10,14 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 
 1. Give it a short, stable identifier. Add a section headed ``## `identifier` — Name`` and state the outcome for the user, the project files, the hooks, activation, migrations, the test command and the decisions.
 2. Put new code in Secondfire files and reuse the upstream extension points. Keep shared what web, Electron and Expo all need.
-3. In upstream files leave only short hooks. Put `SECONDFIRE: <identifier>` (or legacy `KOALA: <identifier>`) next to each hook, in that file's comment syntax. In TypeScript you can also use a trailing `// SECONDFIRE: <identifier>` (or `// KOALA: <identifier>`) comment. Record formats that cannot carry a marker in the exceptions table, with the path, the feature and the reason.
-4. Update the map in the same commit. Under `### Koala files` use one Markdown bullet per path, with the path in backticks. The check verifies these paths in Git.
+3. In upstream files leave only short hooks. Put `SECONDFIRE: <identifier>` next to each hook, in that file's comment syntax. In TypeScript you can also use a trailing `// SECONDFIRE: <identifier>` comment. Record formats that cannot carry a marker in the exceptions table, with the path, the feature and the reason.
+4. Update the map in the same commit. Under `### Secondfire files` use one Markdown bullet per path, with the path in backticks. The check verifies these paths in Git.
 5. After the commit run `pnpm secondfire:check-map` and the tests of the features you touched. The check reads only `HEAD`.
 
 ## Merge an upstream version
 
 1. On a local integration branch, find the new Rakazo commit. Compare it with `UPSTREAM` so you also see the upstream changes.
-2. Merge that commit into Koala. On each conflict, search the file for `SECONDFIRE:` and `KOALA:` and read the feature section. Keep the hook at the new extension point, and update the path and the reason in the map if it moves. Take the catalogs from upstream. Regenerate the lockfile when needed.
+2. Merge that commit into Secondfire. On each conflict, search the file for `SECONDFIRE:` and read the feature section. Keep the hook at the new extension point, and update the path and the reason in the map if it moves. Take the catalogs from upstream. Regenerate the lockfile when needed.
 3. Run `node --test scripts/checks/secondfire-translation-overrides.test.mjs` to find overrides that need review. Remove overrides that now match upstream. For each changed or new overlap you keep, record the upstream translation in `packages/i18n/koala/upstream-translations.json`. Remove records for pairs that no longer overlap.
 4. Write the Rakazo commit you just merged into `docs/secondfire/UPSTREAM`. Record the reference and the map in the same integration, then run `pnpm secondfire:check-map` on the saved result. Fix every error before you call the merge ready.
 5. Nightly automation must keep enough history to read the Rakazo commit, update `UPSTREAM`, run the check after the commit, and report the result, the line counts and the leftover conflicts. The merge and the install are two operations. The owner confirms the install.
@@ -545,7 +545,9 @@ People working on Secondfire find features, hooks and tests from the repository 
 
 **Migrations.** None.
 
-**Tests.** `node --test scripts/checks/secondfire-map.test.mjs`, then `pnpm secondfire:check-map` on the commit.
+**Tests.** `node --test scripts/checks/secondfire-map.test.mjs scripts/checks/secondfire-rename-markers.test.mjs`, then `pnpm secondfire:check-map` on the commit.
+
+The check refuses the markers and the owned-files heading used before December 2026 and names the fix. A branch opened before then runs `node scripts/secondfire/rename-markers.mjs` on a clean worktree and commits the staged result. The script moves the map, the check and their tests, updates the references, renames the markers and lowers the rename ratchet. A second run changes nothing. Applied migrations keep their wording.
 
 The map check and tests that run Git in disposable checkouts strip inherited `GIT_*` variables. The map test also verifies that a separate temporary directory named by those variables is left intact.
 
@@ -557,17 +559,19 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 - `docs/secondfire/`
 - `packages/testkit/src/git-test-env.ts`
 - `scripts/checks/secondfire-map.test.mjs`
+- `scripts/checks/secondfire-rename-markers.test.mjs`
 - `scripts/checks/secondfire-rename-ratchet.baseline.json`
 - `scripts/checks/secondfire-rename-ratchet.mjs`
 - `scripts/checks/secondfire-rename-ratchet.test.mjs`
 - `scripts/git-environment.mjs`
 - `scripts/secondfire/check-compose-env.mjs`
 - `scripts/secondfire/check-map.mjs`
+- `scripts/secondfire/rename-markers.mjs`
 
 ### Upstream hooks
 
 - `AGENTS.md` — Makes the map the starting point for every model.
-- `apps/exact/AGENTS.md` — Points at the Koala rules outside the block Exact regenerates.
+- `apps/exact/AGENTS.md` — Points at the Secondfire rules outside the block Exact regenerates.
 - `packages/testkit/src/evals/cli.test.ts` — Isolates Git in the evaluation fingerprint fixture.
 - `packages/testkit/src/infra/deploy-script.test.ts` — Isolates Git in the deploy fixture.
 - `packages/testkit/src/infra/dev-database.test.ts` — Isolates Git in the development database fixture.
