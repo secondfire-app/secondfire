@@ -31,6 +31,7 @@ import {
 } from "@rakazo/db";
 import { requireOutsideSharing, signalPageAccess } from "./page-collection-sharing.js";
 import { readPageImage } from "./pages.js";
+import { internalSpaceMember } from "./secondfire-page-guests.js"; // SECONDFIRE: guests
 
 const LIST_SIZE = 40;
 const MAX_GRANTS = 50;
@@ -52,7 +53,12 @@ const reviewWhere = (userId: string): Prisma.PageWhereInput => ({
     { grants: { some: grantWhere(userId) } },
     {
       spaceAccess: { not: null },
-      space: { memberships: { some: { userId, member: { user: activePageAccount } } } },
+      space: {
+        memberships: {
+          // SECONDFIRE: guests
+          some: { userId, member: { user: activePageAccount }, AND: [internalSpaceMember()] },
+        },
+      },
     },
   ],
 });
@@ -72,7 +78,15 @@ async function reviewAccess(db: Db, actor: Viewer, pageId: string, ownerOnly = f
       visibility: true,
       spaceAccess: true,
       spaceFirstVersion: true,
-      space: { select: { memberships: { where: { userId }, select: { userId: true } } } },
+      space: {
+        select: {
+          // SECONDFIRE: guests
+          memberships: {
+            where: { userId, AND: [internalSpaceMember()] },
+            select: { userId: true },
+          },
+        },
+      },
       currentVersion: true,
       grants: {
         where: grantWhere(userId),
@@ -270,7 +284,10 @@ export async function grantPage(
       const recipient = users[0];
       const insider =
         recipient &&
-        (await tx.spaceMember.count({ where: { spaceId: page.spaceId, userId: recipient.id } }));
+        (await tx.spaceMember.count({
+          // SECONDFIRE: guests
+          where: { spaceId: page.spaceId, userId: recipient.id, AND: [internalSpaceMember()] },
+        }));
       if (!insider) await requireOutsideSharing(tx, page);
       const bound = existing?.bound && existing.userId ? existing : undefined;
       const userId = bound

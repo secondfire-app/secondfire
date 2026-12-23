@@ -32,7 +32,8 @@ import {
   pageOwnerRole,
 } from "./page-collection-sharing.js";
 // SECONDFIRE: guests
-import { assertFollowedPageLists, assertPageListsAllowed } from "./secondfire-page-lists.js";
+import { assertPageListsAllowed } from "./secondfire-page-guests.js";
+import { assertFollowedPageLists } from "./secondfire-page-lists.js";
 
 type Viewer = { userId: string; spaceId: string };
 

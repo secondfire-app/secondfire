@@ -83,7 +83,7 @@
   "apps/api/src/content/page-app-routes.ts": 3,
   "apps/api/src/content/reply-page.ts": 3,
   "apps/api/src/content/search.ts": 3,
-  "apps/api/src/content/secondfire-page-lists.ts": 1,
+  "apps/api/src/content/secondfire-page-guests.ts": 1,
   "apps/api/src/email/marketing-email.ts": 4,
   "apps/api/src/env.ts": 3,
   "apps/api/src/http/client-ip.ts": 2,

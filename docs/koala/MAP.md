@@ -789,13 +789,13 @@ Web, Electron, and mobile hide the Skills menu entry and the New skill action us
 
 **Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
 
-Lists on a page follow the same rule. A page reaches its lists with its owner's access, so the server checks the current role of both the owner and the reader from the Space on every read, change and live signal. A guest still opens the page where the page rules allow it, and sees «Gli ospiti non vedono gli elenchi in questa pagina.» or «Guests can't see lists on this page.» in place of each list. Once the owner is a guest, the lists close for every reader, as when the owner leaves. A guest's bot cannot save a page that declares lists. Readers outside the Space keep the page's own sharing rules.
+With the pilot on, a page shared with the whole Space reaches its internal members only. A guest does not find such a page in the shared list, cannot open it, read its live sources, use its lists or follow them, and loses that access as soon as their role becomes guest. A guest invited by name opens the page from the version they were given, never its lists, and sees «Gli ospiti non vedono gli elenchi in questa pagina.» or «Guests can't see lists on this page.» in place of each list. When a member who does not own the Space invites a guest by name, the guest counts as outside the Space, so a page with Space lists is refused as for any outsider. A page reaches its lists with its owner's access, so the server checks the current role of both the owner and a reader from the Space on every read, change and live signal. Once the owner is a guest, the lists close for every reader, as when the owner leaves. A guest's bot cannot save a page that declares lists. Readers outside the Space keep the page's own sharing rules.
 
 **Migrations.** `20270130010000_koala_space_permissions`. Chat and invites use `20270130050000_koala_chat_projects_teams`. Memory and scratchpad row policies use `20270130160000_koala_base_memory`.
 
 **Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/runs/assembly/koala-guest-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. Follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md), then run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.postgres.test.ts` to check the policy for guests and members using the application login.
 
-Run `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-page-lists.test.ts packages/page-kit/src/kit/secondfire-guest-lists.test.tsx` for the bot refusal and the note on the page. With a migrated database, `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/content/secondfire-page-lists.postgres.test.ts` checks reads, changes and live signals for a member who becomes a guest, and an owner who becomes one.
+Run `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-page-lists.test.ts packages/page-kit/src/kit/secondfire-guest-lists.test.tsx` for the bot refusal and the note on the page. With a migrated database, `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/content/secondfire-page-guests.postgres.test.ts` checks every path to a page shared with the Space for guests, guests invited by name, members who become guests, invitations by a member, and owners who become guests.
 
 **Decision.** Wiki `decisioni.md`, 30 November 2026, the three access circles, and 9 December 2026, replies to guests without access to the space notes.
 
@@ -836,8 +836,9 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 
 ### Secondfire files
 
-- `apps/api/src/content/secondfire-page-lists.ts` — The rule: the page's owner and a reader from the Space must be insiders now, for reads, changes and live signals.
-- `apps/api/src/content/secondfire-page-lists.postgres.test.ts`
+- `apps/api/src/content/secondfire-page-guests.ts` — The rules: sharing with the Space reaches internal members only, and a page's lists need an internal owner and reader.
+- `apps/api/src/content/secondfire-page-guests.postgres.test.ts`
+- `apps/api/src/content/secondfire-page-lists.ts` — Applies the list rule to the live signals of a page's lists.
 - `packages/adapters/src/runs/tools/secondfire-page-lists.ts` — Refuses lists on a page saved by a guest's bot.
 - `packages/adapters/src/runs/tools/secondfire-page-lists.test.ts`
 - `packages/contracts/src/content/secondfire-page-lists.ts` — The refusal the server sends and the page recognizes.
@@ -846,6 +847,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 
 ### Upstream hooks
 
+- `apps/api/src/content/page-collaboration.ts` — Leaves guests out of sharing with the whole Space, and counts a guest invited by name as outside the Space.
 - `apps/api/src/content/page-collections.ts` — Checks the guest rule before a page's list is read or changed, and on every live signal.
 - `apps/api/src/computers/computer-stop.postgres.test.ts` — The fixture user belongs to the space, as row security requires.
 - `apps/api/src/auth/watch-call-access.ts` — Rechecks Space visibility when the watch uses an existing call credential.
