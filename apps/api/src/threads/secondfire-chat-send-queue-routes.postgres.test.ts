@@ -93,7 +93,7 @@ it.skipIf(!enabled)("stops following a chat's turns when the server stops", asyn
     { origins: { webOrigin: origin, apiUrl: origin, authUrl: origin }, stopping: stopping.signal },
   );
 
-  const submitted = await app.request("/api/koala-pilot/chat-queue/submit", {
+  const submitted = await app.request("/api/secondfire/chat-queue/submit", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ botId, text: "Later", clientNonce: randomUUID() }),
@@ -136,7 +136,7 @@ it.skipIf(!enabled)("drains when the person's own message starts no turn", async
     async () => actor,
     { origins: { webOrigin: origin, apiUrl: origin, authUrl: origin }, stopping: stopping.signal },
   );
-  const submitted = await app.request("/api/koala-pilot/chat-queue/submit", {
+  const submitted = await app.request("/api/secondfire/chat-queue/submit", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ botId, text: "Later", clientNonce: randomUUID() }),

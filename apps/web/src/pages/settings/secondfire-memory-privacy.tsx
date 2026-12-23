@@ -12,7 +12,7 @@ import {
 } from "../../lib/query/rpc";
 import { useBoundSpaceId } from "../../lib/query/space-rpc";
 
-const memoryPath = "/api/koala-pilot/organization-memory";
+const memoryPath = "/api/secondfire/organization-memory";
 type Grant = {
   id: string;
   room: "private" | "shared";

@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import { expect, it } from "vitest";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { expect, it, vi } from "vitest";
 import { webManifest } from "./pwa-plugin.js";
-import { secondfireManifest, secondfirePage } from "./secondfire-brand.js";
+import { movePages, secondfireManifest, secondfirePage } from "./secondfire-brand.js";
 
 const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -40,4 +41,34 @@ it("keeps the installed web app identity while serving separate full-bleed maska
     urls.add(src);
   }
   expect(urls.size).toBe(4);
+});
+
+function visit(method: string, url: string) {
+  const headers: Record<string, string> = {};
+  const res = {
+    statusCode: 200,
+    setHeader: (name: string, value: string) => {
+      headers[name] = value;
+    },
+    end: vi.fn(),
+  };
+  const next = vi.fn();
+  movePages({ method, url } as IncomingMessage, res as unknown as ServerResponse, next);
+  return { status: next.mock.calls.length ? "next" : res.statusCode, headers };
+}
+
+it("moves an old page address to the new one for good, keeping the query", () => {
+  const old = "koala";
+  const moved = visit("GET", `/app/x/${old}-chats?pratica=demo&spazio=studio`);
+  expect(moved.status).toBe(308);
+  expect(moved.headers.location).toBe("/app/x/secondfire-chats?pratica=demo&spazio=studio");
+  expect(visit("HEAD", `/app/x/${old}-memoria`).headers.location).toBe("/app/x/secondfire-memoria");
+  for (const [method, url] of [
+    ["GET", "/app/x/secondfire-chats?pratica=demo"],
+    ["GET", "/app/x/guida"],
+    ["GET", `/app/${old}-chats`],
+    ["POST", `/app/x/${old}-chats`],
+    ["GET", "//["],
+  ])
+    expect(visit(method!, url!).status).toBe("next");
 });

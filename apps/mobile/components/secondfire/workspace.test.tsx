@@ -198,13 +198,16 @@ describe("Koala native workspace", () => {
       expect(button(label)).toBeDefined();
   });
 
-  it("accepts invite links only for the current deployment", () => {
-    const current = "https://koala.example.test";
-    const path = "/app/x/koala-chats?pratica=123e4567-e89b-42d3-a456-426614174000&spazio=ufficio";
-    expect(parsePracticeLink(current + path, current)).toEqual({
-      chat: "123e4567-e89b-42d3-a456-426614174000",
-      space: "ufficio",
-    });
-    expect(parsePracticeLink(`https://other.example.test${path}`, current)).toBeUndefined();
-  });
+  it.each(["koala", "secondfire"])(
+    "accepts %s invite links only for the current deployment",
+    (page) => {
+      const current = "https://koala.example.test";
+      const path = `/app/x/${page}-chats?pratica=123e4567-e89b-42d3-a456-426614174000&spazio=ufficio`;
+      expect(parsePracticeLink(current + path, current)).toEqual({
+        chat: "123e4567-e89b-42d3-a456-426614174000",
+        space: "ufficio",
+      });
+      expect(parsePracticeLink(`https://other.example.test${path}`, current)).toBeUndefined();
+    },
+  );
 });

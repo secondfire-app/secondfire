@@ -24,7 +24,7 @@ export default function SecondfireInfo() {
       let active = true;
       setError(false);
       void fetchAuthenticatedAccountJson<{ entries: News[] } | null>(
-        "/api/koala-pilot/news",
+        "/api/secondfire/news",
         { method: "GET" },
         null,
       )

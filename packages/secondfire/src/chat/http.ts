@@ -13,7 +13,7 @@ import {
 import type { WorkspaceChanges } from "../workspace-changes.js";
 import { pilotWorkspaceChanged } from "../workspace-changes.js";
 
-export const chatPath = "/api/koala-pilot";
+export const chatPath = "/api/secondfire";
 export const resourceId = z
   .string()
   .min(1)

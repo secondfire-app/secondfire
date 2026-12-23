@@ -11,7 +11,7 @@ export async function johnnyRequest<T>(
   value?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const response = await fetch(`/api/koala-pilot/${path}`, {
+  const response = await fetch(`/api/secondfire/${path}`, {
     method,
     signal,
     credentials: "same-origin",

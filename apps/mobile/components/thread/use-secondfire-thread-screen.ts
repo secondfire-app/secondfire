@@ -30,7 +30,7 @@ export function useSecondfireThreadScreen({
       async queryFn({ signal }) {
         const { apiBase, headers } = await captureApiRequestContext();
         const { response, body } = await fetchMobileJson<{ reviewEnabled?: boolean }>(
-          `${apiBase}/api/koala-pilot/johnny/status`,
+          `${apiBase}/api/secondfire/johnny/status`,
           {
             method: "POST",
             headers: { ...headers, "content-type": "application/json" },

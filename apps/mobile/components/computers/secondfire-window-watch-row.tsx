@@ -16,7 +16,7 @@ export function SecondfireWindowWatchRow({ devices }: { devices: readonly UserDe
       <SettingsRow
         title={t`Watch a shared window`}
         accessibilityRole="button"
-        onPress={() => router.push("/koala-window-watch")}
+        onPress={() => router.push("/secondfire-window-watch")}
       />
     </SettingsGroup>
   );

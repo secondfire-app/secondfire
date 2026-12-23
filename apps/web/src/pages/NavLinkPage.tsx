@@ -5,13 +5,15 @@ import {
   isLocalNavLink,
   isPilotPage,
   isWorkspaceNavLink,
+  navLinkId,
+  renamedPagePath,
 } from "@rakazo/secondfire-guide/nav-links";
 import { buttonVariants } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 // SECONDFIRE: pages
 import { lazy, Suspense } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { PageLoading } from "../components/PageLoading";
 import { WindowChrome } from "../components/WindowChrome";
 import { desktopBridge } from "../lib/platform/desktop";
@@ -27,7 +29,9 @@ const Officina = lazy(() => import("@rakazo/secondfire-guide/officina"));
 
 export function NavLinkPage() {
   const { t } = useLingui();
-  const { linkId } = useParams();
+  const { linkId: segment } = useParams();
+  const linkId = segment === undefined ? undefined : navLinkId(segment); // SECONDFIRE: route-alias
+  const location = useLocation(); // SECONDFIRE: route-alias
   // SECONDFIRE: pages
   const [params] = useSearchParams();
   // The desktop renderer is not served from the deployment's origin, so the path would miss.
@@ -41,6 +45,11 @@ export function NavLinkPage() {
     // SECONDFIRE: pages
     enabled: !desktop || local,
   });
+  const renamed = renamedPagePath(location.pathname); // SECONDFIRE: route-alias
+  if (renamed)
+    return (
+      <Navigate to={{ pathname: renamed, search: location.search, hash: location.hash }} replace />
+    );
   // SECONDFIRE: pages
   if (desktop && !local) return <Navigate to="/app" replace />;
   if (me.isPending) return <PageLoading />;

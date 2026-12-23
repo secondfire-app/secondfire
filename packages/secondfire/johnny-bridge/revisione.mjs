@@ -1,8 +1,8 @@
 // Koala fork, Johnny reviewer (21/11/2026), experimental: the daily review.
 // Once a day, at 07:00 Europe/Rome, the bridge asks Koala for the report of the last
-// 24 hours, or since the last review if that is more recent (RPC koalaJohnny/reviewDay: turns with
+// 24 hours, or since the last review if that is more recent (RPC secondfireJohnny/reviewDay: turns with
 // problem signals, chat by chat, short lines) and delivers it as one message to the direction chat.
-// It then confirms the delivered turns to Koala (koalaJohnny/reviewDelivered): no later report repeats them.
+// It then confirms the delivered turns to Koala (secondfireJohnny/reviewDelivered): no later report repeats them.
 // The same path serves a check asked now from the app ("Fai controllare adesso a Johnny") or from a
 // chat ("@Johnny controlla le chat"): it arrives on the case stream the bridge already follows.
 //
@@ -139,12 +139,12 @@ async function runReview({
     ...(checkId ? { checkId } : {}),
     ...(source ? { source } : {}),
   };
-  const report = await rpc(api, "koalaJohnny/reviewDay", input);
+  const report = await rpc(api, "secondfireJohnny/reviewDay", input);
   const ids = Array.isArray(report.ids) ? report.ids : [];
   const text = reportText(report);
   const summary = { text, chats: report.chats?.length ?? 0, turns: ids.length };
   if (print) {
-    await rpc(api, "koalaJohnny/reviewDelivered", {
+    await rpc(api, "secondfireJohnny/reviewDelivered", {
       ids: [],
       checkId: report.checkId,
       failed: true,
@@ -158,14 +158,14 @@ async function runReview({
   try {
     if (!repeat) await send(text);
   } catch (error) {
-    await rpc(api, "koalaJohnny/reviewDelivered", {
+    await rpc(api, "secondfireJohnny/reviewDelivered", {
       ids: [],
       checkId: report.checkId,
       failed: true,
     }).catch(() => undefined);
     throw error;
   }
-  await rpc(api, "koalaJohnny/reviewDelivered", { ids, checkId: report.checkId });
+  await rpc(api, "secondfireJohnny/reviewDelivered", { ids, checkId: report.checkId });
   saveState(stateFile, {
     day: daily ? romeClock(now).day : state.day,
     ids: [...state.ids, ...ids],

@@ -1,12 +1,12 @@
 // Koala fork, Johnny (20/11/2026): the Mac bridge between Koala and the direction chat.
-// It subscribes live (RPC koalaJohnny/subscribe, server-sent events) to the trial server as the
+// It subscribes live (RPC secondfireJohnny/subscribe, server-sent events) to the trial server as the
 // "Johnny" account and delivers each new case (an "@Johnny" in a chat, an agent calling Johnny,
 // or a handoff to direction) with `orca terminal send`. It reconnects on its own. No dependencies.
 //
 //   node ponte.mjs            (launchd usually starts it: see installa-ponte.sh)
 //
 // Johnny's status is visible (22/11/2026): after each successful delivery the bridge confirms it
-// to the server (RPC koalaJohnny/delivered, same session). Only then the case chat shows
+// to the server (RPC secondfireJohnny/delivered, same session). Only then the case chat shows
 // "Johnny sta lavorando". While this stream is open the server knows direction is connected.
 //
 // Reads ~/.koala-manager/johnny/: config.json (origin, spaceId, terminal, orca), sessione
@@ -147,7 +147,7 @@ async function send(line) {
 
 // Confirms delivery to the server, using the session the bridge already has.
 async function confirmOnce(id) {
-  const response = await fetch(`${ORIGIN}/rpc/koalaJohnny/delivered`, {
+  const response = await fetch(`${ORIGIN}/rpc/secondfireJohnny/delivered`, {
     method: "POST",
     headers: {
       origin: ORIGIN,
@@ -219,7 +219,7 @@ async function listen(stop) {
   // One connection at a time: it closes itself if the server goes quiet (flusso.mjs).
   const connection = new AbortController();
   const signal = AbortSignal.any([stop, connection.signal]);
-  const response = await fetch(`${ORIGIN}/rpc/koalaJohnny/subscribe`, {
+  const response = await fetch(`${ORIGIN}/rpc/secondfireJohnny/subscribe`, {
     method: "POST",
     headers: {
       origin: ORIGIN,

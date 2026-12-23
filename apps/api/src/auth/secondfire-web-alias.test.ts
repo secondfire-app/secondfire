@@ -1859,8 +1859,8 @@ describe("canonical full access", () => {
     );
     app.get("/api/account/export", (c) => c.json({ ok: true }));
     app.post("/api/account/import", (c) => c.json({ ok: true }));
-    app.post("/api/koala-pilot/sources", (c) => c.json({ ok: true }));
-    app.get("/api/koala-pilot/chats/:chat/invites", (c) => c.json({ ok: true }));
+    app.post("/api/secondfire/sources", (c) => c.json({ ok: true }));
+    app.get("/api/secondfire/chats/:chat/invites", (c) => c.json({ ok: true }));
     app.post("/api/voice/speak", (c) => c.json({ ok: true }));
     app.post("/api/voice/transcribe", (c) => c.json({ ok: true }));
     app.all("/api/devices", (c) => c.json({ ok: true }));
@@ -1947,8 +1947,8 @@ describe("canonical full access", () => {
     for (const [method, path] of [
       ["GET", "/api/account/export"],
       ["POST", "/api/account/import"],
-      ["POST", "/api/koala-pilot/sources"],
-      ["GET", "/api/koala-pilot/chats/room-1/invites"],
+      ["POST", "/api/secondfire/sources"],
+      ["GET", "/api/secondfire/chats/room-1/invites"],
     ] as const) {
       const response = await opened.request(path, { method, headers: ownerHeaders });
       expect(response.status, `${method} ${path}`).toBe(200);

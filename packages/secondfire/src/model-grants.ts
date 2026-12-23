@@ -186,7 +186,7 @@ export function mountPilotModelGrants(
   },
 ) {
   if (!pilotEnabled()) return;
-  app.get("/api/koala-pilot/models", async (c) => {
+  app.get("/api/secondfire/models", async (c) => {
     c.header("cache-control", "no-store");
     const actor = await deps.sessionActor(c.req.raw);
     if (!actor) return c.json({ error: "Accedi per continuare." }, 401);
@@ -206,7 +206,7 @@ export function mountPilotModelGrants(
         .sort((a, b) => a.label.localeCompare(b.label, "it")),
     });
   });
-  app.post("/api/koala-pilot/model-grants", bodyLimit({ maxSize: 2048 }), async (c) => {
+  app.post("/api/secondfire/model-grants", bodyLimit({ maxSize: 2048 }), async (c) => {
     c.header("cache-control", "no-store");
     const origin = c.req.header("origin");
     if (origin !== deps.origin && (origin !== "rakazo://" || c.req.header("cookie")))

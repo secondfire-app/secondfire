@@ -119,7 +119,7 @@ it("keeps the review notice and voice controls scoped to the chat on screen", as
     const signal = new AbortController().signal;
     await expect(read.queryFn({ signal })).resolves.toBe(true);
     expect(mocks.fetch).toHaveBeenCalledWith(
-      "https://example.test/api/koala-pilot/johnny/status",
+      "https://example.test/api/secondfire/johnny/status",
       expect.objectContaining({
         body: JSON.stringify({ kind: "native", id: "group-chat" }),
         signal,

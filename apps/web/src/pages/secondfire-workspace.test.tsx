@@ -38,7 +38,7 @@ function open(id: string, responses: Record<string, unknown> = {}, query = "") {
         init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true }),
       );
     }
-    const path = url.pathname.replace("/api/koala-pilot/", "");
+    const path = url.pathname.replace("/api/secondfire/", "");
     const response = responses[`${init?.method ?? "GET"} ${path}`];
     if (response instanceof Response) return response;
     return Response.json(response ?? {});
@@ -83,7 +83,7 @@ it.each([
   await page.render();
   await vi.waitFor(() =>
     expect(page.calls).toHaveBeenCalledWith(
-      id === "koala-memoria" ? "/api/koala-pilot/memory" : "/api/koala-pilot/workspace",
+      id === "koala-memoria" ? "/api/secondfire/memory" : "/api/secondfire/workspace",
       expect.objectContaining({ headers: expect.objectContaining({ "x-rakazo-space-id": space }) }),
     ),
   );
@@ -194,7 +194,7 @@ it.each([
               <PixelAccess section={section} workspace={{ navLinks: links, spaceId: space }} />
             }
           />
-          <Route path={`/app/x/${id}`} element={<Destination />} />
+          <Route path={navLinkPath(id, undefined)} element={<Destination />} />
         </Routes>
       </MemoryRouter>,
     ),
@@ -205,4 +205,24 @@ it.each([
 
 function Destination() {
   return <output>{useLocation().search}</output>;
+}
+
+it("moves a page from its old address to the new one, keeping the query and the anchor", async () => {
+  const query = `?pratica=${practice}&spazio=${space}`;
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={[`/app/x/koala-chats${query}#invito`]}>
+        <Routes>
+          <Route path="/app/x/:linkId" element={<NavLinkPage />} />
+          <Route path="/app/x/secondfire-chats" element={<Address />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  expect(container.textContent).toBe(`/app/x/secondfire-chats${query}#invito`);
+});
+
+function Address() {
+  const { pathname, search, hash } = useLocation();
+  return <output>{pathname + search + hash}</output>;
 }

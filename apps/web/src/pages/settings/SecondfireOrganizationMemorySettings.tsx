@@ -47,7 +47,7 @@ type Action =
   | { action: "enable" | "return" | "cancel" | "restore" | "rotate" };
 
 async function request<T>(spaceId: string, action?: Action, signal?: AbortSignal) {
-  const response = await fetch("/api/koala-pilot/organization-memory", {
+  const response = await fetch("/api/secondfire/organization-memory", {
     method: action ? "POST" : "GET",
     signal,
     credentials: "same-origin",

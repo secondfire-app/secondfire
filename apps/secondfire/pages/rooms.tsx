@@ -1,7 +1,7 @@
 import { Button, Checkbox, FieldLabel } from "@rakazo/ui-web";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { PRACTICE_PAGE_PATH } from "../nav-links.js";
+import { PRACTICE_INVITE_PATH } from "../nav-links.js";
 import { ActionForm, BodyField, optionsOf, Picker, Result, TextField } from "../page-controls.js";
 import type { Named, PilotPage, Workspace } from "../page-data.js";
 import { usePilotRead } from "../page-data.js";
@@ -453,7 +453,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
                 <Button
                   variant="secondary"
                   onClick={async () => {
-                    const url = new URL(PRACTICE_PAGE_PATH, location.origin);
+                    const url = new URL(PRACTICE_INVITE_PATH, location.origin);
                     url.search = new URLSearchParams({
                       pratica: room.id,
                       spazio: page.spaceId,

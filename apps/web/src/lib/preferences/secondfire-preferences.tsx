@@ -14,7 +14,7 @@ import { uiAppearancePreference } from "./ui-appearance";
 
 async function request(change?: SecondfirePreferenceChange, signal?: AbortSignal) {
   const spaceId = selectedSpaceId();
-  const response = await fetch("/api/koala-pilot/appearance", {
+  const response = await fetch("/api/secondfire/appearance", {
     method: change ? "PUT" : "GET",
     signal,
     credentials: "same-origin",

@@ -152,13 +152,13 @@ async function sendDestinationWrite(page: Page, prompt: string) {
     (response) =>
       // SECONDFIRE: chat-send-queue
       (response.url().includes("/rpc/threads/send") ||
-        response.url().includes("/api/koala-pilot/chat-queue/submit")) &&
+        response.url().includes("/api/secondfire/chat-queue/submit")) &&
       response.ok(),
   );
   await page.keyboard.press("Enter");
   const response = await sent;
   // SECONDFIRE: chat-send-queue
-  if (response.url().includes("/api/koala-pilot/chat-queue/submit")) {
+  if (response.url().includes("/api/secondfire/chat-queue/submit")) {
     expect(await response.json()).toMatchObject({ queued: false });
   }
 }

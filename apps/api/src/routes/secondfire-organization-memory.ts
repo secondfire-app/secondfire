@@ -16,7 +16,7 @@ import { downloadSecondfireMemoryArchive } from "../account/secondfire-memory-ar
 import { clientErrorStatus } from "../client-error-status.js";
 import type { RouterDeps } from "../router.js";
 
-const path = "/api/koala-pilot/organization-memory";
+const path = "/api/secondfire/organization-memory";
 const input = z.discriminatedUnion("action", [
   z
     .object({

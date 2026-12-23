@@ -226,26 +226,26 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
     expect(isWebAliasHttpPathAllowed("GET", "/api/v1/pages/page_1/app.webmanifest")).toBe(true);
 
     // Confined Pratiche & shell bootstrap endpoints allowed; writes/answers/invites/queue denied
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/workspace")).toBe(true);
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/chats")).toBe(true);
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/chats/chat_1")).toBe(true);
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/chats/chat_1/messages")).toBe(true);
-    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/chats/chat_1/messages")).toBe(true);
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/projects")).toBe(true);
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/teams")).toBe(true);
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/sources")).toBe(true);
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/source-versions/ver_1")).toBe(true);
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/menu")).toBe(true);
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/appearance")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/workspace")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/chats")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/chats/chat_1")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/chats/chat_1/messages")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/secondfire/chats/chat_1/messages")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/projects")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/teams")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/sources")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/source-versions/ver_1")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/menu")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/appearance")).toBe(true);
 
-    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/chats")).toBe(false);
-    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/chats/chat_1/answers")).toBe(false);
-    expect(isWebAliasHttpPathAllowed("PUT", "/api/koala-pilot/chats/chat_1/model")).toBe(false);
-    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/chats/chat_1/invites")).toBe(false);
-    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/chats/chat_1/invites")).toBe(false);
-    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/projects")).toBe(false);
-    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/sources")).toBe(false);
-    expect(isWebAliasHttpPathAllowed("PUT", "/api/koala-pilot/appearance")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/secondfire/chats")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/secondfire/chats/chat_1/answers")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("PUT", "/api/secondfire/chats/chat_1/model")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/secondfire/chats/chat_1/invites")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/secondfire/chats/chat_1/invites")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/secondfire/projects")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/secondfire/sources")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("PUT", "/api/secondfire/appearance")).toBe(false);
 
     // Async background send queue excluded so revoked actors cannot run later
     expect(isWebAliasHttpPathAllowed("GET", CHAT_QUEUE_PATH)).toBe(false);
@@ -397,7 +397,7 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
       webAliasFullAccessHttpAllowed(
         canonical,
         "POST",
-        "/api/koala-pilot/sources",
+        "/api/secondfire/sources",
         "user_owner_test",
       ),
     ).toBe(true);
@@ -512,7 +512,7 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
     });
     const read = (config: WebAliasAccessConfig) =>
       runWithWebAliasAccess(config, () =>
-        app.request("https://apex.example.test/api/koala-pilot/workspace", {
+        app.request("https://apex.example.test/api/secondfire/workspace", {
           headers: { origin: config.origin, cookie: "session=1" },
         }),
       );
@@ -980,7 +980,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
       true,
     );
     app.post(
-      "/api/koala-pilot/chats/:chat/messages",
+      "/api/secondfire/chats/:chat/messages",
       participant(async (c, actor) => {
         handlerReached(actor);
         return c.json({ ok: true, spaceId: actor.spaceId });
@@ -989,7 +989,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
 
     // Foreign x-rakazo-space-id header -> 403 before sessionActor or handler
     const foreignSpaceRes = await runWithWebAliasAccess(ALIAS_CONFIG, () =>
-      app.request(`/api/koala-pilot/chats/${ROOM_IN_ALIAS}/messages`, {
+      app.request(`/api/secondfire/chats/${ROOM_IN_ALIAS}/messages`, {
         method: "POST",
         headers: {
           origin: "https://alias.example.test",
@@ -1003,7 +1003,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
 
     // Foreign origin (canonical) on alias -> 403
     const foreignOriginRes = await runWithWebAliasAccess(ALIAS_CONFIG, () =>
-      app.request(`/api/koala-pilot/chats/${ROOM_IN_ALIAS}/messages`, {
+      app.request(`/api/secondfire/chats/${ROOM_IN_ALIAS}/messages`, {
         method: "POST",
         headers: {
           origin: "https://canonical.example.test",
@@ -1017,7 +1017,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
 
     // Room belonging to another Space -> 404 before the handler
     const foreignRoomRes = await runWithWebAliasAccess(ALIAS_CONFIG, () =>
-      app.request(`/api/koala-pilot/chats/${ROOM_IN_OTHER}/messages`, {
+      app.request(`/api/secondfire/chats/${ROOM_IN_OTHER}/messages`, {
         method: "POST",
         headers: {
           origin: "https://alias.example.test",
@@ -1032,7 +1032,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
 
     // Valid alias room + alias origin + bound sessionActor -> 200
     const okRes = await runWithWebAliasAccess(ALIAS_CONFIG, () =>
-      app.request(`/api/koala-pilot/chats/${ROOM_IN_ALIAS}/messages`, {
+      app.request(`/api/secondfire/chats/${ROOM_IN_ALIAS}/messages`, {
         method: "POST",
         headers: {
           origin: "https://alias.example.test",
@@ -1073,7 +1073,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
     };
     const app = new Hono();
     app.post(
-      "/api/koala-pilot/chats/:chat/messages",
+      "/api/secondfire/chats/:chat/messages",
       chatRequest(
         {
           prisma: prisma as never,
@@ -1090,7 +1090,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
     );
     const post = (user: string, spaceId: string, room: string) =>
       runWithWebAliasAccess(canonical, () =>
-        app.request(`/api/koala-pilot/chats/${room}/messages?user=${user}`, {
+        app.request(`/api/secondfire/chats/${room}/messages?user=${user}`, {
           method: "POST",
           headers: {
             origin: "https://apex.example.test",
@@ -1691,12 +1691,12 @@ describe("chatRequest confinement on the restricted web alias", () => {
       "bridge",
     );
     app.post(
-      "/api/koala-pilot/chats/:chat/messages",
+      "/api/secondfire/chats/:chat/messages",
       bridge(async (c) => c.json({ ok: true })),
     );
     const call = (config: WebAliasAccessConfig, origin: string) =>
       runWithWebAliasAccess(config, () =>
-        app.request("/api/koala-pilot/chats/11111111-1111-4111-8111-111111111111/messages", {
+        app.request("/api/secondfire/chats/11111111-1111-4111-8111-111111111111/messages", {
           method: "POST",
           headers: { origin, cookie: "s=1" },
         }),
@@ -1717,11 +1717,11 @@ describe("chatRequest confinement on the restricted web alias", () => {
     );
     const guestApp = new Hono();
     guestApp.post(
-      "/api/koala-pilot/chats/:chat/messages",
+      "/api/secondfire/chats/:chat/messages",
       unlistedBridge(async (c) => c.json({ ok: true })),
     );
     const guest = await runWithWebAliasAccess(canonical, () =>
-      guestApp.request("/api/koala-pilot/chats/11111111-1111-4111-8111-111111111111/messages", {
+      guestApp.request("/api/secondfire/chats/11111111-1111-4111-8111-111111111111/messages", {
         method: "POST",
         headers: { origin: "https://apex.example.test", cookie: "s=1" },
       }),
@@ -1729,7 +1729,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
     expect(guest.status).toBe(403);
 
     const pinned = await runWithWebAliasAccess(secondary, () =>
-      app.request("/api/koala-pilot/chats/11111111-1111-4111-8111-111111111111/messages", {
+      app.request("/api/secondfire/chats/11111111-1111-4111-8111-111111111111/messages", {
         method: "POST",
         headers: { origin: "https://alias.example.test", cookie: "s=1" },
       }),

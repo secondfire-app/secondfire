@@ -184,7 +184,7 @@ const rows = () => [...container.querySelectorAll('[data-testid="koala-queued-me
 const queued = () => rows().map((row) => row.querySelector("[data-queue-text]")?.textContent);
 const posted = (path: string) =>
   server.requests
-    .filter((request) => request.path === `/api/koala-pilot/chat-queue${path}`)
+    .filter((request) => request.path === `/api/secondfire/chat-queue${path}`)
     .map((request) => request.body);
 const button = (label: string, within: ParentNode = container) =>
   [...within.querySelectorAll("button")].find(

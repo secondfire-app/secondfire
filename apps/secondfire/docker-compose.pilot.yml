@@ -1,4 +1,4 @@
-x-koala-runtime: &koala-runtime
+x-secondfire-runtime: &secondfire-runtime
   SECONDFIRE_PILOT: "1"
   KOALA_PILOT: "1"
   SECONDFIRE_DISABLED_WORKSPACE_APPS: ${SECONDFIRE_DISABLED_WORKSPACE_APPS-${KOALA_DISABLED_WORKSPACE_APPS-mail,calendar,collections}}
@@ -65,7 +65,7 @@ services:
     build: !reset null
     pull_policy: never
     environment:
-      <<: *koala-runtime
+      <<: *secondfire-runtime
       BOT_ACCESS_ENABLED: ${BOT_ACCESS_ENABLED:-false}
       MARKETING_EMAIL_ROUTES_ENABLED: ${MARKETING_EMAIL_ROUTES_ENABLED:-false}
       # The upstream updater replaces the running images with Rakazo ones.
@@ -75,7 +75,7 @@ services:
     image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
     build: !reset null
     pull_policy: never
-    environment: *koala-runtime
+    environment: *secondfire-runtime
   web:
     image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
     build: !reset null
@@ -88,11 +88,11 @@ services:
 
 # Caddy alone joins edge. Internal bridges have no host-side IP for containers to reach.
 networks:
-  app: &koala-internal
+  app: &secondfire-internal
     internal: true
     enable_ipv6: false
     driver: bridge
     driver_opts:
       com.docker.network.bridge.gateway_mode_ipv4: isolated
-  data: *koala-internal
-  control: *koala-internal
+  data: *secondfire-internal
+  control: *secondfire-internal
