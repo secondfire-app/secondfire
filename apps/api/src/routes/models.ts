@@ -55,7 +55,7 @@ import {
   withTransactionRetry,
   writeModelRole,
 } from "@rakazo/db";
-import { assertPersonalConnectionAllowed } from "@rakazo/koala-pilot/model-grants"; // KOALA: model-grants
+import { assertPersonalConnectionAllowed } from "@rakazo/koala-pilot/model-grants"; // SECONDFIRE: model-grants
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import {
@@ -340,7 +340,7 @@ export function modelsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       connect: authed.models.connect.handler(async ({ context, input }) => {
-        await assertPersonalConnectionAllowed(deps.prisma, context.actor); // KOALA: model-grants
+        await assertPersonalConnectionAllowed(deps.prisma, context.actor); // SECONDFIRE: model-grants
         const { record } = await startModelConnect(deps, context.actor, "api_key", input.provider, {
           surface: input.surface,
           appVersion: input.appVersion,
@@ -458,7 +458,7 @@ export function modelsRoutes(ctx: RouterContext) {
       }),
       probeCli: authed.models.probeCli.handler(async ({ context, input }) => {
         await requirePersonalModels(deps, context.actor);
-        await assertPersonalConnectionAllowed(deps.prisma, context.actor); // KOALA: model-grants
+        await assertPersonalConnectionAllowed(deps.prisma, context.actor); // SECONDFIRE: model-grants
         try {
           return await probePersonalCliModels(
             input.provider,
@@ -474,7 +474,7 @@ export function modelsRoutes(ctx: RouterContext) {
         }
       }),
       beginOAuth: authed.models.beginOAuth.handler(async ({ context, input }) => {
-        await assertPersonalConnectionAllowed(deps.prisma, context.actor); // KOALA: model-grants
+        await assertPersonalConnectionAllowed(deps.prisma, context.actor); // SECONDFIRE: model-grants
         assertModelProviderAllowed(input.provider);
         // An older app's sign-in renews the provider's newest connection, bound now so a
         // disconnect of that connection retires it and it never lands on another one.

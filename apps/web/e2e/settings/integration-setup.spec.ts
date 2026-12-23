@@ -95,7 +95,7 @@ test("ordinary accounts can add personal MCP connections without server setup", 
   await expect(page.getByRole("alert")).toContainText(message);
   await expect(page.getByRole("link", { name: "Troubleshoot", exact: true })).toHaveAttribute(
     "href",
-    "https://secondfire.app/docs/troubleshooting/#mcp-oauth-redirect-mismatch", // KOALA: brand
+    "https://secondfire.app/docs/troubleshooting/#mcp-oauth-redirect-mismatch", // SECONDFIRE: brand
   );
   await captureScreenshot(page, testInfo, "personal-mcp-callback-mismatch");
   await page.unroute("**/rpc/mcp/servers/connect");

@@ -7,7 +7,7 @@ import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-defini
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { mayOpenModelStream, requeueComputerRun } from "../lifecycle/run-lifecycle.js";
 import { takeoverCheckpointOf } from "../turn/takeover-resume.js";
-import { startOrganizationMemoryModel } from "./koala-memory-turn.js"; // KOALA: memory
+import { startOrganizationMemoryModel } from "./koala-memory-turn.js"; // SECONDFIRE: memory
 import {
   prepareRunComputer,
   resolveRunCapabilities,
@@ -25,7 +25,7 @@ import { loadModelFallbacks } from "./run-model-fallbacks.js";
 export async function assembleRunTurn(services: RunExecutorServices, hold: RunHold) {
   const saved = await loadSavedTurn(services, hold);
   const records = await loadRunRecords(services, hold, { saved });
-  // KOALA: memory
+  // SECONDFIRE: memory
   const early = await startOrganizationMemoryModel(
     () => startTurnModel(hold, { saved, records }),
     hold,
@@ -36,7 +36,7 @@ export async function assembleRunTurn(services: RunExecutorServices, hold: RunHo
   const connected = await connectRun(services, hold, { records, memoryTurn });
   const thread = await readThreadHistory(hold, { records });
   const turnContext = await loadTurnContext(hold, { records, connected, thread });
-  const model = early?.model ?? (await startTurnModel(hold, { saved, records })); // KOALA: memory
+  const model = early?.model ?? (await startTurnModel(hold, { saved, records })); // SECONDFIRE: memory
   if (!model) return;
   const computer = await prepareRunComputer(hold, { records, connected, turnContext, model });
   const capabilities = await resolveRunCapabilities(services, hold, {
@@ -46,7 +46,7 @@ export async function assembleRunTurn(services: RunExecutorServices, hold: RunHo
     thread,
     model,
     computer,
-    memoryUnavailable: turnContext.memoryUnavailable, // KOALA: memory
+    memoryUnavailable: turnContext.memoryUnavailable, // SECONDFIRE: memory
   });
   const meetingChat = isMeetingChat(hold.run, records.thread, capabilities.sourceMessage);
   const [meetings, media] = await Promise.all([
@@ -109,7 +109,7 @@ export async function assembleRunTurn(services: RunExecutorServices, hold: RunHo
   });
   if (!(await turnMayStillStart(hold, { connected }))) return;
   const fallbacks =
-    memoryTurn?.fallbacks ?? (await loadModelFallbacks(hold, { records, model, capabilities })); // KOALA: memory
+    memoryTurn?.fallbacks ?? (await loadModelFallbacks(hold, { records, model, capabilities })); // SECONDFIRE: memory
   return {
     saved,
     records,

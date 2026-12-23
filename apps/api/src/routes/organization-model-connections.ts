@@ -1,4 +1,4 @@
-import { validateModelAuthAvailability, withOrganizationModelLocation } from "@rakazo/adapters"; // KOALA: memory
+import { validateModelAuthAvailability, withOrganizationModelLocation } from "@rakazo/adapters"; // SECONDFIRE: memory
 import { ClientError } from "@rakazo/core";
 import {
   accountPreferencesChangesScope,
@@ -118,7 +118,7 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
 
       // Seal inline so an organization deletion can remove the key with its row.
       const stored = await deps.secrets.put(
-        withOrganizationModelLocation(plaintext, input.modelLocation), // KOALA: memory
+        withOrganizationModelLocation(plaintext, input.modelLocation), // SECONDFIRE: memory
         {
           operationId: "organization-model-connection",
           traceId: "organization-model-connection",

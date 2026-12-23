@@ -16,7 +16,7 @@ export type StoredInboundAttachment = InboundArtifact & { transcript?: string };
 export type InboundVoiceTranscriber = (input: {
   spaceId: string;
   userId: string;
-  threadId: string; // KOALA: local-voice
+  threadId: string; // SECONDFIRE: local-voice
   audio: Uint8Array;
   mimeType: string;
   signal: AbortSignal;
@@ -130,7 +130,7 @@ export async function storeInboundAttachments(
  */
 export async function transcribeStoredAttachments(
   transcribe: InboundVoiceTranscriber | undefined,
-  ids: { spaceId: string; userId: string; threadId: string }, // KOALA: local-voice
+  ids: { spaceId: string; userId: string; threadId: string }, // SECONDFIRE: local-voice
   stored: ReadonlyArray<{ artifact: InboundArtifact; bytes: Uint8Array | undefined }>,
   signal?: AbortSignal,
 ): Promise<StoredInboundAttachment[]> {
@@ -152,7 +152,7 @@ export async function transcribeStoredAttachments(
  */
 async function withVoiceTranscript(
   transcribe: InboundVoiceTranscriber | undefined,
-  ids: { spaceId: string; userId: string; threadId: string }, // KOALA: local-voice
+  ids: { spaceId: string; userId: string; threadId: string }, // SECONDFIRE: local-voice
   artifact: InboundArtifact,
   bytes: Uint8Array | undefined,
   deadline: number,
@@ -177,7 +177,7 @@ async function withVoiceTranscript(
   const call = transcribe({
     spaceId: ids.spaceId,
     userId: ids.userId,
-    threadId: ids.threadId, // KOALA: local-voice
+    threadId: ids.threadId, // SECONDFIRE: local-voice
     audio: bytes,
     mimeType: artifact.mimeType,
     signal: cancel.signal,

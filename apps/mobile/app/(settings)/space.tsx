@@ -8,7 +8,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Alert, StyleSheet, Text } from "react-native";
 import { ComputerSizeRow, computerSizeRead } from "../../components/computers/computer-size-row";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { KoalaComputerDefaults } from "../../components/computers/koala-computer-defaults";
 import { NativeSwitch } from "../../components/native/native-switch";
 import {
@@ -222,7 +222,7 @@ export default function SpaceSettings() {
         </SettingsGroup>
       ) : null}
       {space ? <SpacePolicyGroup spaceId={space} target={target} /> : null}
-      {/* KOALA: bot-computer-defaults */}
+      {/* SECONDFIRE: bot-computer-defaults */}
       {space ? <KoalaComputerDefaults scope="space" spaceId={space} /> : null}
     </SettingsScreen>
   );

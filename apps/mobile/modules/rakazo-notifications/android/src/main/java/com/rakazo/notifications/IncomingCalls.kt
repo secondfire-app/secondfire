@@ -76,7 +76,7 @@ internal object IncomingCalls {
       .setContentIntent(open).setOngoing(Build.VERSION.SDK_INT >= 26).setOnlyAlertOnce(true)
     if (Build.VERSION.SDK_INT >= 26) builder.setTimeoutAfter(maxOf(1, expiry(call) - System.currentTimeMillis()))
     if (Build.VERSION.SDK_INT >= 31) builder.setStyle(Notification.CallStyle.forIncomingCall(
-      // KOALA: brand
+      // SECONDFIRE: brand
       Person.Builder().setName(call.optString("botName", "Secondfire")).setImportant(true).build(), decline, answer))
     else {
       builder.addAction(Notification.Action.Builder(null, copy.getString(R.string.rakazo_call_decline), decline).build())

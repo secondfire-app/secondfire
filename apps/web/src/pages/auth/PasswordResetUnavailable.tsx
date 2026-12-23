@@ -17,7 +17,7 @@ export function PasswordResetUnavailable() {
       </p>
       <p>
         <a
-          // KOALA: brand
+          // SECONDFIRE: brand
           href="https://secondfire.app/docs/self-host-accounts/#verification-and-password-recovery-email"
           target="_blank"
           rel="noreferrer"

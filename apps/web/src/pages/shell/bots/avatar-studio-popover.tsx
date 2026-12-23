@@ -34,7 +34,7 @@ import { useEffect, useRef, useState } from "react";
 import { AvatarDownloadMenu } from "./avatar-download-menu";
 import { AvatarPackPicker, CustomAvatarAction } from "./avatar-pack-picker";
 import { createAvatarUpload } from "./avatar-upload";
-import { FlameEditor, FlamePicker } from "./secondfire-flames"; // KOALA: flames
+import { FlameEditor, FlamePicker } from "./secondfire-flames"; // SECONDFIRE: flames
 
 /**
  * The shape grid and color row for a bot's look. With `organicIdentities`, the grid also offers
@@ -58,7 +58,7 @@ export function BotLookPicker({
   onAvatarSetChange?: (set: BotAvatarSet, value: string) => void;
   onChange: (value: string, identity?: string) => void;
 }) {
-  // KOALA: flames
+  // SECONDFIRE: flames
   if (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)
     return <FlamePicker value={value} identity={identity} onChange={(v) => onChange(v)} />;
   const {
@@ -242,7 +242,7 @@ export function AvatarStudioPopover({
     setDialogOpen(next);
   }
 
-  // KOALA: flames
+  // SECONDFIRE: flames
   if (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)
     return <FlameEditor {...{ value, identity, status, size, onChange, disabled }} />;
 

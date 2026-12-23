@@ -17,7 +17,7 @@ import {
   isServerUnreachable,
   MODEL_SEARCH_THRESHOLD,
 } from "@rakazo/core";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { computerModeSwitchNotice } from "@rakazo/i18n/koala-computer-defaults";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
@@ -702,9 +702,9 @@ function BotSettings() {
             <SettingsGroup>
               <SettingsSwitch
                 label={t`Own computer`}
-                // KOALA: bot-computer-defaults
+                // SECONDFIRE: bot-computer-defaults
                 detail={
-                  // KOALA: bot-computer-defaults
+                  // SECONDFIRE: bot-computer-defaults
                   bot && computerMode !== bot.computerMode ? computerModeSwitchNotice() : undefined
                 }
                 value={computerMode === "dedicated"}
@@ -955,7 +955,7 @@ function BotSettings() {
             <NativeActionButton label={t`Done`} onPress={() => setAvatarOpen(false)} />
             {bot ? (
               <View style={{ alignItems: "center" }}>
-                {/* KOALA: flames */}
+                {/* SECONDFIRE: flames */}
                 <BotAvatar
                   preview
                   color={color}
@@ -965,7 +965,7 @@ function BotSettings() {
                 />
               </View>
             ) : null}
-            {/* KOALA: flames */}
+            {/* SECONDFIRE: flames */}
             {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !==
               "1" &&
             bot &&
@@ -980,7 +980,7 @@ function BotSettings() {
                 </Text>
               </Pressable>
             ) : null}
-            {/* KOALA: flames */}
+            {/* SECONDFIRE: flames */}
             {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !==
               "1" && (
               <AvatarPackPicker
@@ -994,7 +994,7 @@ function BotSettings() {
                 }}
               />
             )}
-            {/* KOALA: flames */}
+            {/* SECONDFIRE: flames */}
             {bot ? (
               <BotLookPicker
                 value={color}

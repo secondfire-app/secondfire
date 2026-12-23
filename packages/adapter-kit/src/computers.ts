@@ -195,14 +195,14 @@ export interface ComputerActionRequest {
   actions: ComputerAction[];
   observe?: boolean;
   settleMs?: number;
-  userControlLeaseId?: string; // KOALA: teach-fast-input
-  windowTitle?: boolean; // KOALA: teach-fast-input
+  userControlLeaseId?: string; // SECONDFIRE: teach-fast-input
+  windowTitle?: boolean; // SECONDFIRE: teach-fast-input
 }
 
 export interface ComputerActionResult {
   completed: number;
   observation?: ComputerObservation;
-  windowTitle?: string | null; // KOALA: teach-fast-input
+  windowTitle?: string | null; // SECONDFIRE: teach-fast-input
 }
 
 export interface ComputerFileEntry {

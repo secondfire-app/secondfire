@@ -5,7 +5,7 @@ import { vi } from "vitest";
 
 export function handlers(): BackgroundJobHandlers {
   return {
-    "koala.memory.sync": async () => undefined, // KOALA: memory
+    "koala.memory.sync": async () => undefined, // SECONDFIRE: memory
     "run.continue": vi.fn(async () => undefined),
     "routine.wakeup": vi.fn(async () => undefined),
     "routine.retry": vi.fn(async () => undefined),

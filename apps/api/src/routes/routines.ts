@@ -482,7 +482,7 @@ export function routinesRoutes(ctx: RouterContext) {
           await assertRoutineModel(
             deps,
             context.actor,
-            { modelProvider, modelId, thinkingLevel, botId: existing.botId }, // KOALA: model-grants
+            { modelProvider, modelId, thinkingLevel, botId: existing.botId }, // SECONDFIRE: model-grants
             codexCatalog,
           );
         }

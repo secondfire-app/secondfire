@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
-import type { TaughtSkill, TeachGesture, TeachInputBatch } from "@rakazo/contracts"; // KOALA: teach-fast-input
+import type { TaughtSkill, TeachGesture, TeachInputBatch } from "@rakazo/contracts"; // SECONDFIRE: teach-fast-input
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { TeachCaptureOverlay } from "./TeachCaptureOverlay";
 
 const computerInput = vi.hoisted(() =>
-  // KOALA: teach-fast-input
+  // SECONDFIRE: teach-fast-input
   vi.fn(async (_input: { payload: TeachInputBatch }) => ({ ok: true })),
 );
 vi.mock("../../lib/query/rpc", () => ({ rpc: { computer: { input: computerInput } } }));
@@ -35,7 +35,7 @@ const skill = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 } as unknown as TaughtSkill;
 
-// KOALA: teach-fast-input
+// SECONDFIRE: teach-fast-input
 function recordedInput(gesture: TeachGesture) {
   return {
     botId: "bot-1",
@@ -70,7 +70,7 @@ it("marks a recorded Escape as handled before the page's own Escape handler sees
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
     );
   });
-  // KOALA: teach-fast-input
+  // SECONDFIRE: teach-fast-input
   await vi.waitFor(() =>
     expect(computerInput).toHaveBeenCalledWith(escapeInput, { signal: expect.any(AbortSignal) }),
   );
@@ -106,7 +106,7 @@ it("leaves an Escape inside an open dialog to the dialog", async () => {
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
     );
   });
-  // KOALA: teach-fast-input
+  // SECONDFIRE: teach-fast-input
   await vi.waitFor(() =>
     expect(computerInput).toHaveBeenCalledWith(escapeInput, { signal: expect.any(AbortSignal) }),
   );
@@ -142,10 +142,10 @@ it("sends a wheel scroll with the screen point it was made at", async () => {
     );
   });
   await vi.waitFor(() => expect(computerInput).toHaveBeenCalled());
-  // KOALA: teach-fast-input
+  // SECONDFIRE: teach-fast-input
   expect(computerInput).toHaveBeenCalledWith(
     recordedInput({ kind: "scroll", direction: "down", amount: 2, x: 600, y: 420 }),
-    { signal: expect.any(AbortSignal) }, // KOALA: teach-fast-input
+    { signal: expect.any(AbortSignal) }, // SECONDFIRE: teach-fast-input
   );
   // A mostly sideways swipe scrolls right, at its own point.
   computerInput.mockClear();
@@ -161,10 +161,10 @@ it("sends a wheel scroll with the screen point it was made at", async () => {
     );
   });
   await vi.waitFor(() => expect(computerInput).toHaveBeenCalled());
-  // KOALA: teach-fast-input
+  // SECONDFIRE: teach-fast-input
   expect(computerInput).toHaveBeenCalledWith(
     recordedInput({ kind: "scroll", direction: "right", amount: 1, x: 200, y: 100 }),
-    { signal: expect.any(AbortSignal) }, // KOALA: teach-fast-input
+    { signal: expect.any(AbortSignal) }, // SECONDFIRE: teach-fast-input
   );
   act(() => root.unmount());
   container.remove();
@@ -193,7 +193,7 @@ function pointer(overlay: HTMLDivElement, type: string, init: PointerEventInit =
 }
 
 function pointerPayloads() {
-  return computerInput.mock.calls.flatMap(([input]) => input.payload.gestures); // KOALA: teach-fast-input
+  return computerInput.mock.calls.flatMap(([input]) => input.payload.gestures); // SECONDFIRE: teach-fast-input
 }
 
 it.each([
@@ -215,7 +215,7 @@ it("forwards a right drag and its release, even when the release is a cancel", a
     pointer(overlay, "pointercancel", { button: -1, clientX: 20 });
   });
   await vi.waitFor(() =>
-    // KOALA: teach-fast-input
+    // SECONDFIRE: teach-fast-input
     expect(pointerPayloads()).toEqual([
       { kind: "pointer", type: "down", button: "right", x: 10, y: 0 },
       { kind: "pointer", type: "move", button: "right", x: 20, y: 0 },
@@ -232,7 +232,7 @@ it("releases a supported button while an unsupported button stays held", async (
     pointer(overlay, "pointerup", { button: 1, clientX: 40 });
   });
   await vi.waitFor(() =>
-    // KOALA: teach-fast-input
+    // SECONDFIRE: teach-fast-input
     expect(pointerPayloads()).toEqual([
       { kind: "pointer", type: "down", button: "left", x: 10, y: 0 },
       { kind: "pointer", type: "move", button: "left", x: 20, y: 0 },

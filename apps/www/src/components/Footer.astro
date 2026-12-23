@@ -1,6 +1,6 @@
 ---
 import { ANDROID_APP_STORE_URL } from "@rakazo/contracts/client-build";
-import { secondfireFooter, showUpstreamProject } from "../secondfire-links"; // KOALA: brand
+import { secondfireFooter, showUpstreamProject } from "../secondfire-links"; // SECONDFIRE: brand
 import { publisherDetails } from "../secondfire-publisher";
 import {
   DEFAULT_LOCALE,
@@ -53,7 +53,7 @@ const {
 
 const currentPath = Astro.url.pathname.replace(/\/+$/, "") || "/";
 const versions = pageVersions(Astro.url.pathname);
-const publisher = publisherDetails.parentOrganization.name; // KOALA: brand
+const publisher = publisherDetails.parentOrganization.name; // SECONDFIRE: brand
 
 /** The current page in `locale` when it is translated, otherwise that locale's home page. */
 function languageHref(locale: Locale): string {
@@ -141,7 +141,7 @@ const [product, resources, alternatives, company, marketplaces]: Array<{ heading
     ],
   },
 ];
-// KOALA: brand
+// SECONDFIRE: brand
 const columns = showUpstreamProject ? [[product, resources], [alternatives], [company, marketplaces]] : secondfireFooter(localeCopy);
 ---
 
@@ -173,7 +173,7 @@ const columns = showUpstreamProject ? [[product, resources], [alternatives], [co
         </ul>
       </details>
     </nav>
-    {/* KOALA: brand */}
+    {/* SECONDFIRE: brand */}
     {showUpstreamProject && <div class="site-footer__store-badges" lang="en">
       <a href={IOS_APP_URL}>
         <img
@@ -196,7 +196,7 @@ const columns = showUpstreamProject ? [[product, resources], [alternatives], [co
     </div>}
     <ProductHuntBadge />
     <span class="site-footer__legal">
-      {/* KOALA: brand */}
+      {/* SECONDFIRE: brand */}
       <span>© 2026 {showUpstreamProject ? <a href={INBOX_ZERO_URL} target="_blank" rel="noopener">{publisher}</a> : publisher}</span>
       <span>Apache-2.0</span>
     </span>

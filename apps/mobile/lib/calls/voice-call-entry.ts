@@ -2,20 +2,20 @@ import { displayName } from "@rakazo/core";
 export type VoiceCallStatus = {
   ready: boolean;
   transcribe: boolean;
-  threadRequired?: true; // KOALA: local-voice
+  threadRequired?: true; // SECONDFIRE: local-voice
   realtime?: boolean;
   realtimeOnly?: boolean;
 };
 
 export type VoiceCallPlan =
-  | { kind: "device"; transcribe: boolean; threadRequired?: true } // KOALA: local-voice
+  | { kind: "device"; transcribe: boolean; threadRequired?: true } // SECONDFIRE: local-voice
   | {
       kind: "provider";
       transcribe: boolean;
       threadRequired?: true;
       realtime?: boolean;
       realtimeOnly?: boolean;
-    } // KOALA: local-voice
+    } // SECONDFIRE: local-voice
   | { kind: "settings" }
   | { kind: "dictation" };
 
@@ -48,7 +48,7 @@ export async function resolveVoiceCallPlan(
   }
 
   const status = await deps.loadVoiceStatus();
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   const threadScope = status.threadRequired ? { threadRequired: status.threadRequired } : {};
   if (purpose === "dictation") {
     if (status.transcribe) return { kind: "provider", transcribe: true, ...threadScope };
@@ -58,7 +58,7 @@ export async function resolveVoiceCallPlan(
   }
   if (deviceVoiceEnabled) {
     return status.transcribe
-      ? { kind: "device", transcribe: true, ...threadScope } // KOALA: local-voice
+      ? { kind: "device", transcribe: true, ...threadScope } // SECONDFIRE: local-voice
       : { kind: "dictation" };
   }
   if (autoLanguage && !status.transcribe) return { kind: "dictation" };
@@ -68,7 +68,7 @@ export async function resolveVoiceCallPlan(
   return {
     kind: "provider",
     transcribe: status.transcribe,
-    ...threadScope, // KOALA: local-voice
+    ...threadScope, // SECONDFIRE: local-voice
     ...(status.realtime ? { realtime: true, realtimeOnly: status.realtimeOnly } : {}),
   };
 }

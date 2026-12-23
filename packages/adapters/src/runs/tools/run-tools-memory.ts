@@ -22,8 +22,8 @@ import {
 import { bestEffort } from "@rakazo/logging";
 import { z } from "zod";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
-import { memoryWriteRefusal } from "../../memory/koala-memory-errors.js"; // KOALA: memory
-import { memorySaveStatus, proposeOrganizationMemory } from "../../memory/koala-memory-tools.js"; // KOALA: memory
+import { memoryWriteRefusal } from "../../memory/koala-memory-errors.js"; // SECONDFIRE: memory
+import { memorySaveStatus, proposeOrganizationMemory } from "../../memory/koala-memory-tools.js"; // SECONDFIRE: memory
 import { readAgentMemory } from "../../memory/memory-context.js";
 import { latestEndedDate, stampMemoryEntry, userMemoryDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";
@@ -60,10 +60,10 @@ export function historyMyChatsAllowed(
   run: { trigger: string; threadId: string },
   source: { role: string; threadId: string } | null,
   external: boolean,
-  spaceInsider = true, // KOALA: guests
+  spaceInsider = true, // SECONDFIRE: guests
 ): boolean {
   return (
-    spaceInsider !== false && // KOALA: guests
+    spaceInsider !== false && // SECONDFIRE: guests
     !external &&
     (run.trigger === "user" || run.trigger === "follow_up") &&
     source?.role === "user" &&
@@ -389,7 +389,7 @@ export const memoryTools: ToolHandlers = {
       if (content === (existing?.content ?? "")) return call.finish(result);
       try {
         const saved = await deps.memory.commit(
-          // KOALA: memory
+          // SECONDFIRE: memory
           {
             ...owner,
             path,
@@ -400,9 +400,9 @@ export const memoryTools: ToolHandlers = {
           },
           context,
         );
-        return call.finish({ ...result, ...memorySaveStatus(saved) }); // KOALA: memory
+        return call.finish({ ...result, ...memorySaveStatus(saved) }); // SECONDFIRE: memory
       } catch (error) {
-        const refusal = memoryWriteRefusal(error); // KOALA: memory
+        const refusal = memoryWriteRefusal(error); // SECONDFIRE: memory
         if (refusal) return call.finish(refusal);
         if (!(error instanceof MemoryRevisionConflictError) || attempt >= 3) throw error;
       }
@@ -444,7 +444,7 @@ export const memoryTools: ToolHandlers = {
     if (looksLikeCredential(content) || redactSecrets(content, ctx.secrets) !== content)
       return call.finish({ error: TEAM_LEARNING_CONTAINS_CREDENTIALS });
     if (await proposeOrganizationMemory(ctx, content))
-      // KOALA: memory
+      // SECONDFIRE: memory
       return call.finish({ ok: true, note: TEAM_LEARNING_SUGGESTED_NOTE });
     const { status } = await createMemorySuggestion(deps.prisma, {
       spaceId: run.spaceId,
@@ -549,7 +549,7 @@ export const memoryTools: ToolHandlers = {
       return call.finish({ error: "Memory cannot store hidden values." });
     const semantic = ctx.memory.semantic!;
     const saved = await semantic.save(
-      // KOALA: memory
+      // SECONDFIRE: memory
       {
         content,
         scope: ctx.memory.scope!,
@@ -558,9 +558,9 @@ export const memoryTools: ToolHandlers = {
       },
       semantic.describe?.()?.capabilities.privateMemberScope
         ? { ...context, operationId: call.effectKey }
-        : context, // KOALA: memory
+        : context, // SECONDFIRE: memory
     );
-    return call.finish(saved.ok && saved.notice ? { ...saved, value: saved.notice } : saved); // KOALA: memory
+    return call.finish(saved.ok && saved.notice ? { ...saved, value: saved.notice } : saved); // SECONDFIRE: memory
   },
   async forget_memory(ctx, call) {
     const { bot, context } = ctx;

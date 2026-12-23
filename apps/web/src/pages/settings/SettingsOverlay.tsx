@@ -24,28 +24,28 @@ import {
   useThisComputer,
 } from "../../components/computers/ComputerDeviceSettings";
 import { computersAreUnavailable } from "../../components/computers/ComputersUnavailableHint";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { KoalaOrganizationComputerDefaults } from "../../components/computers/KoalaComputerDefaults";
 import { PhonePairingSettings } from "../../components/computers/PhonePairingSettings";
 import { DesktopUpdateSection } from "../../components/DesktopUpdates";
 import { ApprovalRulesSettings } from "../../components/settings/ApprovalRulesSettings";
 import { SETTINGS_CONTENT_WIDTH } from "../../components/settings/SettingsRows";
 import { VaultSettings } from "../../components/vault/VaultSettings";
-import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
+import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { canChooseOwnComputer } from "../../lib/computers/computer-sandbox";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useQueryUserId } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { selectedSpaceId } from "../../lib/query/rpc";
-import { SpaceRpcProvider, useBoundSpaceId } from "../../lib/query/space-rpc"; // KOALA: memory
+import { SpaceRpcProvider, useBoundSpaceId } from "../../lib/query/space-rpc"; // SECONDFIRE: memory
 import { useEventListener } from "../../lib/use-event-listener";
 import { ModelSettingsOverlay } from "../model-settings/ModelSettingsOverlay";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import type { SettingsSection } from "../shell/shell-overlay-url";
 import { ComputerSettingsPanel, GeneralSettingsPanels } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
-import { PixelAccess } from "./koala-access"; // KOALA: pages
-import { KoalaMemoryPrivacySettings } from "./koala-memory-privacy"; // KOALA: memory
+import { PixelAccess } from "./koala-access"; // SECONDFIRE: pages
+import { KoalaMemoryPrivacySettings } from "./koala-memory-privacy"; // SECONDFIRE: memory
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
@@ -90,8 +90,8 @@ export function SettingsOverlay({
   onSandboxProviderChange,
   computerSettingsEnabled = false,
   messagingEnabled = false,
-  // KOALA: guide-news
-  pixelWorkspace, // KOALA: pages
+  // SECONDFIRE: guide-news
+  pixelWorkspace, // SECONDFIRE: pages
   paymentWalletProvider = null,
   onClose,
   onVoiceStatusMaybeChanged,
@@ -131,8 +131,8 @@ export function SettingsOverlay({
   /** Admins choose where new computers run. */
   computerSettingsEnabled?: boolean;
   messagingEnabled?: boolean;
-  // KOALA: guide-news
-  pixelWorkspace?: Pick<import("@rakazo/contracts").Me, "spaceId" | "navLinks"> | null; // KOALA: pages
+  // SECONDFIRE: guide-news
+  pixelWorkspace?: Pick<import("@rakazo/contracts").Me, "spaceId" | "navLinks"> | null; // SECONDFIRE: pages
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
   paymentWalletProvider?: { id: string; name: string } | null;
   onClose: () => void;
@@ -174,7 +174,7 @@ export function SettingsOverlay({
     thisComputer !== null ||
     plainHttp;
   const showUpdates = Boolean(desktopBridge()?.update);
-  const webAliasRestricted = useWebAliasRestricted(); // KOALA: web-alias-access
+  const webAliasRestricted = useWebAliasRestricted(); // SECONDFIRE: web-alias-access
   const { navItems, hasPhoneAccess } = useSettingsNavItems({
     messaging: messagingEnabled,
     wallet: Boolean(paymentWalletProvider),
@@ -182,7 +182,7 @@ export function SettingsOverlay({
     billing: billingEnabled,
     updates: showUpdates,
     labs: labsAvailable.length > 0,
-    usage: !webAliasRestricted, // KOALA: web-alias-access
+    usage: !webAliasRestricted, // SECONDFIRE: web-alias-access
   });
 
   const computerTab = navItems.find((item) => item.id === "computer");
@@ -195,7 +195,7 @@ export function SettingsOverlay({
     (requestedSection === "wallet" && !paymentWalletProvider) ||
     (requestedSection === "updates" && !showUpdates) ||
     (requestedSection === "labs" && labsAvailable.length === 0) ||
-    (requestedSection === "usage" && webAliasRestricted) // KOALA: web-alias-access
+    (requestedSection === "usage" && webAliasRestricted) // SECONDFIRE: web-alias-access
       ? "general"
       : requestedSection;
   const search = useSettingsSearch(
@@ -206,7 +206,7 @@ export function SettingsOverlay({
     showServerAdmin,
   );
   const panelBusy = memoryBusy || voiceBusy;
-  const parentSpaceId = useBoundSpaceId(); // KOALA: memory
+  const parentSpaceId = useBoundSpaceId(); // SECONDFIRE: memory
   // Settings are the account's, so they name no Space and the server reads the default one. Only
   // a Space's own page names its Space; billing and the organization follow the one open.
   const spaceId =
@@ -504,9 +504,9 @@ export function SettingsOverlay({
                       : SETTINGS_CONTENT_WIDTH
                   }
                 >
-                  {/* KOALA: pages */}
+                  {/* SECONDFIRE: pages */}
                   <PixelAccess section={section} workspace={pixelWorkspace} />
-                  {/* KOALA: memory */}
+                  {/* SECONDFIRE: memory */}
                   {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
                     section === "general" && (
                       <div className="mb-8 empty:hidden">
@@ -538,7 +538,7 @@ export function SettingsOverlay({
                         webAliasRestricted
                           ? undefined
                           : onNewSpace && (() => leaveSettings(onNewSpace))
-                      } // KOALA: web-alias-access
+                      } // SECONDFIRE: web-alias-access
                     />
                   ) : null}
                   {section === "space" && space ? (
@@ -586,7 +586,7 @@ export function SettingsOverlay({
                   ) : null}
                   {section === "computer" ? (
                     <div className="space-y-8">
-                      {/* KOALA: bot-computer-defaults */}
+                      {/* SECONDFIRE: bot-computer-defaults */}
                       <KoalaOrganizationComputerDefaults />
                       {hasPhoneAccess ? <PhonePairingSettings /> : null}
                       <ComputerSettingsPanel
@@ -616,7 +616,7 @@ export function SettingsOverlay({
                   {section === "billing" && billingEnabled ? (
                     <BillingSettingsPanel client={shellRpc} />
                   ) : null}
-                  {/* KOALA: guide-news */}
+                  {/* SECONDFIRE: guide-news */}
                   {section === "updates" && showUpdates ? (
                     <DesktopUpdateSection
                       hasKoalaNews={pixelWorkspace?.navLinks?.some(({ id }) => id === "koala-news")}

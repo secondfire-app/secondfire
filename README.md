@@ -1,24 +1,24 @@
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 # Secondfire
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 ![Secondfire — AI teammates you actually own](./docs/readme-hero.png)
 
-<!-- KOALA: brand -->
-Secondfire is a workspace for teams and AI agents. Organize projects, share documents and delegate tasks. See [Secondfire setup](docs/koala/secondfire-setup.md) and the [API, MCP and CLI guide](docs/bot-api.md).
+<!-- SECONDFIRE: brand -->
+Secondfire is a workspace for teams and AI agents. Organize projects, share documents and delegate tasks. See [Secondfire setup](docs/secondfire/secondfire-setup.md) and the [API, MCP and CLI guide](docs/bot-api.md).
 
 Give each AI bot a job. Each one has its own memory, routines, apps, and computer. Run it on your
 own machine, with the model you choose.
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Open [Secondfire on the web](https://secondfire.app) or read the [desktop](https://secondfire.app/docs/desktop-app/) and [mobile](https://secondfire.app/docs/mobile-app/) guides.
 
 It is also an alternative to Meta Muse, OpenAI Dots, Instinct, OpenClaw, Hermes Agent, and Claude
 Duet.
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Learn more at [secondfire.app](https://secondfire.app).
 
 ## Features
@@ -109,7 +109,7 @@ curl -fsSLO https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose/
 bash install-images.sh
 ```
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 The installer downloads the Compose files, creates `.env` with random secrets, and starts Secondfire.
 It preserves an existing `.env` when rerun.
 
@@ -262,7 +262,7 @@ Workspace exports reject files above 64 MiB without truncating them. Set `RAILWA
 
 ## Desktop and mobile
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 The Electron and Expo apps are clients of the same Secondfire API used by the web app.
 
 Secondfire Exact, a client built with [Exact](https://github.com/expo/exact), is in **alpha** for macOS,
@@ -276,7 +276,7 @@ With the development stack running, launch Electron with:
 pnpm --filter @rakazo/desktop dev
 ```
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 On first run the desktop app asks whether to run Secondfire on this computer or connect to an existing
 server. **This computer** can run without Docker on Apple silicon Macs with macOS 26 or later
 when the build includes a server bundle. Fresh setups use this path: the app downloads the server
@@ -288,7 +288,7 @@ files as `infra/compose/install-images.sh`) under the app's data directory. This
 Desktop, OrbStack, or Docker Engine. Without one, setup offers the Docker Desktop download, opens
 an installed Docker app that is not running, and continues on its own once Docker answers. Installed
 builds pin the image tag to their own version; unpackaged builds pull `edge`. Developers running
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 `pnpm dev` should pick **Existing instance** with `http://127.0.0.1:5173` instead. Public servers
 must use HTTPS; HTTP is accepted only for loopback and private LAN addresses (not link-local). The
 app verifies Secondfire's health endpoint before saving, and later launches go straight to that
@@ -296,7 +296,7 @@ instance. The Docker stack keeps running after the app quits; the Docker-free se
 **Quit and Stop Bots** in the application menu stops the managed stack and quits; switching to
 another server also stops it.
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 On Linux x64, the AppImage can connect to Secondfire Cloud, connect to an existing
 Secondfire server, or run a server on this computer.
 
@@ -315,7 +315,7 @@ The Docker path of **This computer** looks for the `docker` CLI and does not det
 Docker-compatible CLI that supports the `compose` commands, set `RAKAZO_DOCKER_BINARY` to its path
 before starting the app.
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Use **Change Secondfire Server…** in the application menu to reconnect. Closing that window without
 saving returns to the previous instance. For development automation, set `RAKAZO_WEB_URL` to point
 the shell somewhere else without changing the saved instance, or `RAKAZO_FORCE_SETUP=1` to run
@@ -387,15 +387,15 @@ Chinese guides cover [self-hosting](./docs/zh-CN/self-host.md), [models](./docs/
 - [Performance testing](./docs/performance.md)
 - [Bots that manage bots](./docs/fleet-management.md)
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 ## How Secondfire compares
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 - [Grok Bot](https://secondfire.app/grok-bot-alternative/)
 - [Claude Duet](https://secondfire.app/claude-duet-alternative/)
 - [Muse](https://secondfire.app/muse-alternative/)
 - [Dots](https://secondfire.app/dots-alternative/)
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 - [Instinct](https://secondfire.app/instinct-alternative/)
 - [OpenClaw](https://secondfire.app/openclaw-alternative/)
 - [Hermes Agent](https://secondfire.app/hermes-alternative/)
@@ -431,7 +431,7 @@ Contributions are welcome. Please read [CONTRIBUTING.md](./CONTRIBUTING.md) befo
 request. For security vulnerabilities, follow [SECURITY.md](./SECURITY.md) instead of filing a public
 issue.
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Secondfire is licensed under the [Apache License 2.0](./LICENSE).
 
 For help, see the [troubleshooting guide](https://secondfire.app/docs/troubleshooting/).

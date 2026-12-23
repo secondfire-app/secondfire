@@ -4,7 +4,7 @@ export const EXEC_WRAPPER = "/run/rakazo-exe/exec";
 // needs a wrapper. RAKAZO_EXTRA_ENV holds one KEY=value per line.
 export const BOOT_SCRIPT = String.raw`set -eu
 dir=/run/rakazo-exe
-# KOALA: agent-desktop
+# SECONDFIRE: agent-desktop
 command=/usr/local/bin/koala-computer
 for _ in $(seq 1 240); do
   pid=$(pgrep -o -u 1000 -f "^(/usr)?(/bin/)?bash $command\$" || true)
@@ -21,7 +21,7 @@ mkdir -p -m 700 "$dir"
 cat >"$dir/exec" <<'EOF'
 #!/bin/bash
 mapfile -t vars </run/rakazo-exe/env
-# KOALA: agent-desktop
+# SECONDFIRE: agent-desktop
 cd -P /home/.workspace || exit 1
 exec /usr/bin/setpriv --reuid=1000 --regid=1000 --init-groups --no-new-privs /usr/bin/env -i "${"$"}{vars[@]}" "$@"
 EOF

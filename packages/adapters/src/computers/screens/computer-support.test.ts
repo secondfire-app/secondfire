@@ -163,7 +163,7 @@ describe("Team Computer bot folders", () => {
     expect(resolveBotWorkspacePath("dedicated", "bot-1", String.raw`\home\rakazo\notes\x.md`)).toBe(
       String.raw`\notes\x.md`,
     );
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(resolveBotWorkspacePath("team", "bot-1", "/home/rakazotest/file.txt")).toBe(
       "/home/rakazotest/file.txt",
     );

@@ -186,14 +186,14 @@ it("shows the page a claim is for", async () => {
     );
   });
   await vi.waitFor(() => {
-    // KOALA: brand
+    // SECONDFIRE: brand
     if (!container.querySelector('a[href="https://secondfire.app/integrations/notes/"]'))
       throw new Error("Loading");
   });
   const row = container.querySelector('[data-testid="plugin-submission"]');
   const links = [...(row?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href"));
   expect(links).toEqual([
-    // KOALA: brand
+    // SECONDFIRE: brand
     "https://secondfire.app/integrations/notes/",
     submission.website,
     "mailto:owner@notes.example.test",

@@ -10,7 +10,7 @@ import {
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
 } from "@rakazo/core";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { rpc, selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";
 import { errorText, voiceAccountErrorText } from "../query/user-error.js";
@@ -30,7 +30,7 @@ export interface SpeechSnapshot {
 }
 
 interface SpeakOptions {
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   threadId?: string;
   callId?: string;
   deviceVoice?: SpeechSynthesisVoice;
@@ -72,7 +72,7 @@ export class Speaker {
   private queued = 0;
   /** The message the speech under way reads, for the thread to show and stop it. */
   private messageId: string | undefined;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   private threadId: string | undefined;
 
   subscribe(fn: (s: SpeechSnapshot) => void): () => void {
@@ -162,7 +162,7 @@ export class Speaker {
   async queue(text: string, opts: SpeakOptions = {}): Promise<string | undefined> {
     // Speech that already played to the end does not carry its options, such as the message
     // it read, over to this text.
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     if (!this.feed || this.feed.stopped || this.queued === 0 || this.threadId !== opts.threadId) {
       this.queued = 0;
       this.threadId = opts.threadId;
@@ -232,7 +232,7 @@ export class Speaker {
     await ensureVoiceConsent(spaceId, opts.scope, signal);
     signal.throwIfAborted();
     const body = await rpc.voice.prepare(
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       {
         text,
         ...(opts.scope && { locale: getActiveUiLocale() }),
@@ -268,13 +268,13 @@ export class Speaker {
           credentials: "include",
           body: JSON.stringify({
             text,
-            // KOALA: local-voice
+            // SECONDFIRE: local-voice
             ...(opts.scope && { locale: getActiveUiLocale() }),
             voiceId: opts.voiceId,
             botId: opts.botId,
             scope: opts.scope,
             callId: opts.callId,
-            // KOALA: local-voice
+            // SECONDFIRE: local-voice
             threadId: opts.threadId,
           }),
           signal: deadline.signal,

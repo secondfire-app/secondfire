@@ -28,8 +28,8 @@ import {
   resolveBotUploadPath,
   resolveBotWorkspaceCwd,
   resolveBotWorkspacePath,
-  resolveComputerHomePath, // KOALA: agent-desktop
-  resolveSavedComputerHomePath, // KOALA: agent-desktop
+  resolveComputerHomePath, // SECONDFIRE: agent-desktop
+  resolveSavedComputerHomePath, // SECONDFIRE: agent-desktop
   SandboxPausedError,
   sandboxKindCapabilities,
   scheduleComputerSleep,
@@ -53,7 +53,7 @@ import {
   ClientError,
   controlAfterPause,
   deadlineSignal,
-  RELEASED_CONTROL, // KOALA: command-lab
+  RELEASED_CONTROL, // SECONDFIRE: command-lab
   scrollDirection,
   stoppedComputer,
   withAbort,
@@ -97,13 +97,13 @@ import {
 } from "../computers/computer-control.js";
 import { restartComputer } from "../computers/computer-force-restart.js";
 import { scrollPoint } from "../computers/computer-input.js";
-import { resolveComputerWork } from "../computers/computer-status.js"; // KOALA: command-lab
-// KOALA: command-lab
+import { resolveComputerWork } from "../computers/computer-status.js"; // SECONDFIRE: command-lab
+// SECONDFIRE: command-lab
 import { executeConfirmedComputerCommand } from "../computers/koala-command-preview.js";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { koalaComputerDefaultRoutes } from "../computers/koala-computer-default-routes.js";
-import { recordTeachingInputBatch } from "../computers/koala-teaching-input.js"; // KOALA: teach-fast-input
-import { koalaWindowWatchRoutes } from "../computers/koala-window-watch-routes.js"; // KOALA: own-window-watch
+import { recordTeachingInputBatch } from "../computers/koala-teaching-input.js"; // SECONDFIRE: teach-fast-input
+import { koalaWindowWatchRoutes } from "../computers/koala-window-watch-routes.js"; // SECONDFIRE: own-window-watch
 import { secondfireComputerRoutes } from "../computers/secondfire-pilot-routes.js"; // SECONDFIRE: command-lab
 import { hydrateComputerBrowserSync } from "./browser-sync.js";
 import type { RouterContext } from "./context.js";
@@ -262,9 +262,9 @@ export function computerRoutes(ctx: RouterContext) {
     return computerStatus(deps, actor, bot.id);
   }
   return {
-    computerDefaults: koalaComputerDefaultRoutes(ctx), // KOALA: bot-computer-defaults
+    computerDefaults: koalaComputerDefaultRoutes(ctx), // SECONDFIRE: bot-computer-defaults
     ...secondfireComputerRoutes(ctx), // SECONDFIRE: command-lab
-    windowWatch: koalaWindowWatchRoutes(ctx), // KOALA: own-window-watch
+    windowWatch: koalaWindowWatchRoutes(ctx), // SECONDFIRE: own-window-watch
     computer: {
       status: authed.computer.status.handler(async ({ context, input }) =>
         computerStatus(deps, context.actor, input.botId),
@@ -579,7 +579,7 @@ export function computerRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       input: authed.computer.input.handler(async ({ context, input }) => {
-        // KOALA: teach-fast-input
+        // SECONDFIRE: teach-fast-input
         const bot =
           input.kind === "batch"
             ? await getComputerBot(deps, context.actor, input.botId)
@@ -590,7 +590,7 @@ export function computerRoutes(ctx: RouterContext) {
           throw new ORPCError("FORBIDDEN");
         }
         if (!computer.providerRef) return { ok: true as const };
-        // KOALA: teach-fast-input
+        // SECONDFIRE: teach-fast-input
         if (input.kind === "batch") {
           if (!computer.controlLeaseId) throw new ORPCError("FORBIDDEN");
           await recordTeachingInputBatch(
@@ -654,7 +654,7 @@ export function computerRoutes(ctx: RouterContext) {
         scheduleComputerSleep(deps.jobs, computer.id);
         return { ok: true as const };
       }),
-      // KOALA: command-lab
+      // SECONDFIRE: command-lab
       confirmCommand: authed.computer.confirmCommand.handler(({ context, input, signal }) =>
         executeConfirmedComputerCommand(
           {
@@ -740,13 +740,13 @@ export function computerRoutes(ctx: RouterContext) {
         const computer = bot.computer;
         const computerMode = parseComputerMode(computer.scope);
         const ctx = computerContext(context.actor, bot.id, "files");
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         const path =
           computer.state === "running" && computer.providerRef
             ? input.path
             : await resolveSavedComputerHomePath(deps.home, computer.homeKey, input.path, ctx);
         const storedPath = callerWorkspacePath(
-          () => resolveBotWorkspacePath(computerMode, bot.id, path), // KOALA: agent-desktop
+          () => resolveBotWorkspacePath(computerMode, bot.id, path), // SECONDFIRE: agent-desktop
         );
         let entries: Awaited<ReturnType<SandboxProvider["listFiles"]>>;
         if (computer.state === "running" && computer.providerRef) {
@@ -771,13 +771,13 @@ export function computerRoutes(ctx: RouterContext) {
         if (!bot.computer) throw new IsolationError();
         const computerMode = parseComputerMode(bot.computer.scope);
         const ctx = computerContext(context.actor, bot.id, "read");
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         const path =
           bot.computer.state === "running" && bot.computer.providerRef
             ? input.path
             : await resolveSavedComputerHomePath(deps.home, bot.computer.homeKey, input.path, ctx);
         const storedPath = callerWorkspacePath(
-          () => resolveBotWorkspacePath(computerMode, bot.id, path), // KOALA: agent-desktop
+          () => resolveBotWorkspacePath(computerMode, bot.id, path), // SECONDFIRE: agent-desktop
         );
         let content: string;
         if (bot.computer.state === "running" && bot.computer.providerRef) {
@@ -879,14 +879,14 @@ export function computerRoutes(ctx: RouterContext) {
           });
         }
         await keepComputerAwake(deps, computer.id);
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         const ref = await wakeableComputerRef(deps.prisma, computer);
         const ctx = computerContext(context.actor, bot.id, "upload");
         const path = await resolveComputerHomePath(deps.sandbox, ref, input.path, ctx);
         const storedPath = callerWorkspacePath(
-          () => resolveBotUploadPath(parseComputerMode(computer.scope), bot.id, path), // KOALA: agent-desktop
+          () => resolveBotUploadPath(parseComputerMode(computer.scope), bot.id, path), // SECONDFIRE: agent-desktop
         );
-        await deps.sandbox.writeFile(ref, { path: storedPath, content }, ctx); // KOALA: agent-desktop
+        await deps.sandbox.writeFile(ref, { path: storedPath, content }, ctx); // SECONDFIRE: agent-desktop
         return { ok: true as const };
       }),
       commands: authed.computer.commands.handler(async ({ context, input }) => {

@@ -2,7 +2,7 @@ import { followStream } from "@rakazo/core";
 import { createSpaceRpc } from "../lib/query/rpc";
 
 function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh: () => void) {
-  // KOALA: memory
+  // SECONDFIRE: memory
   const space = createSpaceRpc(spaceId);
   return followStream(
     (signal) => space.notifications.subscribe(undefined, { signal }),
@@ -14,7 +14,7 @@ function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh:
 }
 
 export const watchWorkspace = (spaceId: string, refresh: () => void) =>
-  watchSpace("koalaWorkspace", spaceId, refresh); // KOALA: memory
+  watchSpace("koalaWorkspace", spaceId, refresh); // SECONDFIRE: memory
 
 export const watchMemory = (spaceId: string, refresh: () => void) =>
-  watchSpace("memory", spaceId, refresh); // KOALA: memory
+  watchSpace("memory", spaceId, refresh); // SECONDFIRE: memory

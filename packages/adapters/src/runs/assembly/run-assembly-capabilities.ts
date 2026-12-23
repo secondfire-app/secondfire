@@ -97,12 +97,12 @@ import { historyMyChatsAllowed } from "../tools/run-tools-memory.js";
 import type { UserComputerState } from "../tools/run-tools-user-computer.js";
 import { USER_COMPUTER_SHELL_TOOL, userComputerOwner } from "../tools/run-tools-user-computer.js";
 import { seedFreefallReads as seedReads } from "../tools/secondfire-freefall-history.js"; // SECONDFIRE: command-lab
-import { modelCreditBillingEnabled, runtimeFallbackModel } from "../turn/run-model.js"; // KOALA: memory
+import { modelCreditBillingEnabled, runtimeFallbackModel } from "../turn/run-model.js"; // SECONDFIRE: memory
 import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
 import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
 import { historyReplaysOutsideContent, historyToolResults } from "../turn/tool-step-calls.js";
-import { mainTurnModel } from "./koala-memory-turn.js"; // KOALA: memory
+import { mainTurnModel } from "./koala-memory-turn.js"; // SECONDFIRE: memory
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
 import { runBrowserRouting } from "./run-browser-routing.js";
@@ -137,7 +137,7 @@ export async function startTurnModel(
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
   const pilot = await turnPilotChoice(hold, parts, runDeployment?.provider); // SECONDFIRE: model-grants
   const pinError =
-    !pilot && // KOALA: model-grants
+    !pilot && // SECONDFIRE: model-grants
     !pinnedTurnModels &&
     (run.modelPinned || modelLocked) &&
     !(
@@ -148,7 +148,7 @@ export async function startTurnModel(
           approvedModelCreditOffering(modelChoice.modelProvider, modelChoice.modelId)))
     )
       ? pinnedModelCredentialError(modelChoice, overrideCredential)
-      : pilot?.error; // KOALA: model-grants
+      : pilot?.error; // SECONDFIRE: model-grants
   const selected = pinnedTurnModels
     ? {
         provider: pinnedTurnModels.main.provider,
@@ -167,7 +167,7 @@ export async function startTurnModel(
           : undefined,
         defaults,
       });
-  if (pilot) Object.assign(selected, pilot); // KOALA: model-grants
+  if (pilot) Object.assign(selected, pilot); // SECONDFIRE: model-grants
   const selectedProvider = selected.provider ?? runtimeFallback?.provider;
   const selectedModelId = selected.id ?? runtimeFallback?.id;
   // A missing or refused connection of the user's own fails every scheduled run alike.
@@ -199,7 +199,7 @@ export async function startTurnModel(
     return;
   }
   if (
-    !pilot && // KOALA: model-grants
+    !pilot && // SECONDFIRE: model-grants
     !pinnedTurnModels &&
     (run.modelPinned || modelLocked) &&
     (selected.provider !== modelChoice.modelProvider || selected.id !== modelChoice.modelId)
@@ -486,7 +486,7 @@ export async function resolveRunCapabilities(
     thread: ThreadHistory;
     model: StartedTurnModel;
     computer: PreparedRunComputer;
-    memoryUnavailable?: boolean; // KOALA: memory
+    memoryUnavailable?: boolean; // SECONDFIRE: memory
   },
 ) {
   const { browser } = services;
@@ -497,7 +497,7 @@ export async function resolveRunCapabilities(
     parts.records;
   const { cloudAgentPromise } = parts.connected;
   const { people } = parts.thread;
-  const { scripted } = parts.model; // KOALA: memory
+  const { scripted } = parts.model; // SECONDFIRE: memory
   const { computerAvailable, graphical, modelSeesImages } = parts.computer;
   const groupContext = conversationThread.groupId
     ? await loadGroupContext(
@@ -553,7 +553,7 @@ export async function resolveRunCapabilities(
   // Pausing for the takeover saved nothing, so this turn saves the work from before and during it.
   if (hold.takeover.resumeCheckpoint) parts.computer.workspaceCheckpoint.markDirty();
   const { heldForTakeover } = hold.takeover;
-  const mainRunModel: AgentRunRequest["model"] = mainTurnModel(parts.saved, parts.model); // KOALA: memory
+  const mainRunModel: AgentRunRequest["model"] = mainTurnModel(parts.saved, parts.model); // SECONDFIRE: memory
   // Saved identities win on resume, including when the setting was cleared meanwhile.
   const computerModel =
     pinnedTurnModels?.computer ??
@@ -707,7 +707,7 @@ export async function resolveRunCapabilities(
     graphicalToolsAllowed,
     computerScreenshotAllowed: graphical && !heldForTakeover,
     pageBrowserAllowed,
-    botDisabledTools, // KOALA: guests
+    botDisabledTools, // SECONDFIRE: guests
     disabledBuiltinTools,
     replyMode,
     emailName,
@@ -764,7 +764,7 @@ export async function selectRunTools(
     cloudAgentCleanupEnabled,
     computerAvailable,
     computerScreenshotAllowed,
-    botDisabledTools, // KOALA: guests
+    botDisabledTools, // SECONDFIRE: guests
     disabledBuiltinTools,
     emailInbox,
     emailName,
@@ -788,7 +788,7 @@ export async function selectRunTools(
           conversationThread.externalConversationId ||
           (sourceMessage && mayBeChannelMessage(sourceMessage)),
       ),
-    parts.records.spaceInsider, // KOALA: guests
+    parts.records.spaceInsider, // SECONDFIRE: guests
   );
   // Groups use their own roster. Owner-computer routines cannot read or message other bots.
   const teammates =
@@ -859,9 +859,9 @@ export async function selectRunTools(
       messagingChannelRun: nonOwnerChatRun,
       voiceCall,
       // Every member already got a message that names nobody, so a handoff only repeats it.
-      // KOALA: guests
+      // SECONDFIRE: guests
       disabledBuiltinTools: groupReplyOptional
-        ? [...(botDisabledTools ?? []), "handoff_to_bot"] // KOALA: memory
+        ? [...(botDisabledTools ?? []), "handoff_to_bot"] // SECONDFIRE: memory
         : botDisabledTools,
       fleetManagement: bot.fleetManagement,
       createBotsAllowed: await mayCreateBots(deps.prisma, run),
@@ -963,7 +963,7 @@ export async function selectRunTools(
     {
       groupId: conversationThread.groupId,
       trigger: run.trigger,
-      disabledBuiltinTools: botDisabledTools, // KOALA: guests
+      disabledBuiltinTools: botDisabledTools, // SECONDFIRE: guests
       computerAvailable,
       sandboxProviderWithoutConnection:
         ownerStartedRun && !nonOwnerChatRun ? sandbox?.missingProvider : undefined,

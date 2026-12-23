@@ -20,12 +20,12 @@ import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import { prepareRoutineScript } from "../../routines/routine-script.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
-import { createRunWorkContinuation } from "../../runtime/pi/koala-work-continuation.js"; // KOALA: work-continuity
+import { createRunWorkContinuation } from "../../runtime/pi/koala-work-continuation.js"; // SECONDFIRE: work-continuity
 import { turnMediaLoader } from "../../storage/thread-artifacts.js";
 import { backgroundHelpersAllowed, HELPER_RUN_LIMITS } from "../../tasks/background-helpers.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
-import { workContinuityInstruction } from "../assembly/koala-turn-continuity.prompt.js"; // KOALA: work-continuity
-import { workThreadIsReserved } from "../assembly/koala-work-signal.js"; // KOALA: work-continuity
+import { workContinuityInstruction } from "../assembly/koala-turn-continuity.prompt.js"; // SECONDFIRE: work-continuity
+import { workThreadIsReserved } from "../assembly/koala-work-signal.js"; // SECONDFIRE: work-continuity
 import { promptVersion } from "../assembly/prompt-version.js";
 import { snapshotReply } from "../assembly/reply-snapshot.js";
 import type { AssembledTurn } from "../assembly/run-assembly.js";
@@ -35,7 +35,7 @@ import { markReadOutsideContent, saveTurnCheckpoint } from "../assembly/run-cont
 import {
   botEmailInstruction,
   currentTurnDataPrompt,
-  organizationMemoryConsentPrompt, // KOALA: memory
+  organizationMemoryConsentPrompt, // SECONDFIRE: memory
   organizationMemoryUnavailablePrompt,
   runIdentityInstruction,
   userTurnInstructions,
@@ -117,7 +117,7 @@ export async function runModelTurn(
         }),
       )
       .catch((error: unknown) => getLogger().warn("run.prompt_version_failed", { error }));
-    const workReserved = await workThreadIsReserved(deps.prisma, turn.records.thread.id); // KOALA: work-continuity
+    const workReserved = await workThreadIsReserved(deps.prisma, turn.records.thread.id); // SECONDFIRE: work-continuity
     const request = modelTurnRequest(services, hold, turn, workReserved);
     request.routineScript = await prepareRoutineScript(ctx, request, turn.prompt.basePrompt);
     request.recordCodeMode = codeModeRecorder(deps.prisma, ctx.run, workerId, fence);
@@ -165,14 +165,14 @@ export async function runModelTurn(
       ),
     });
   }
-  // KOALA: work-continuity
+  // SECONDFIRE: work-continuity
 }
 
 function modelTurnRequest(
   services: RunExecutorServices,
   hold: RunHold,
   turn: AssembledTurn,
-  workReserved: boolean, // KOALA: work-continuity
+  workReserved: boolean, // SECONDFIRE: work-continuity
 ): AgentRunRequest {
   const { contextStrategy, resolveConnectedModel } = services;
   const { deps, run, runId, workerId, fence, secrets: runSecrets } = hold;
@@ -189,7 +189,7 @@ function modelTurnRequest(
     emptyResponseText,
     groupReplyOptional,
     memoryDocuments,
-    memoryUnavailable, // KOALA: memory
+    memoryUnavailable, // SECONDFIRE: memory
     memoryConsentRequired,
     scratchpadContext,
     ticketContext,
@@ -283,7 +283,7 @@ function modelTurnRequest(
         operationId: runId,
       });
     },
-    prompt: memoryUnavailable // KOALA: memory
+    prompt: memoryUnavailable // SECONDFIRE: memory
       ? [
           prompt,
           turnData,
@@ -306,7 +306,7 @@ function modelTurnRequest(
     ...(run.trigger === BACKGROUND_HELPER_TRIGGER ? HELPER_RUN_LIMITS : {}),
     recentRoutineHistory: turn.records.historyReach === "recent",
     ...turnInstructions({
-      // KOALA: work-continuity
+      // SECONDFIRE: work-continuity
       leading: [
         turn.computer.computerAvailable ? freefallWorkInstruction(tools, run) : "", // SECONDFIRE: command-lab
         workContinuityInstruction({
@@ -514,7 +514,7 @@ function modelTurnRequest(
       );
       return audited;
     },
-    // KOALA: work-continuity
+    // SECONDFIRE: work-continuity
     continueOpenWork: createRunWorkContinuation({
       prisma: deps.prisma,
       events: deps.events,

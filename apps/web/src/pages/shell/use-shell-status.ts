@@ -13,25 +13,25 @@ const NO_PROVIDERS: string[] = [];
 export function useShellStatus(
   queries: SpaceQueries,
   signedIn: boolean,
-  webAliasRestricted = false, // KOALA: web-alias-access
+  webAliasRestricted = false, // SECONDFIRE: web-alias-access
 ) {
   const agentSkills =
     useQuery({
       ...queries.agentSkills.list.queryOptions(),
-      enabled: !webAliasRestricted, // KOALA: web-alias-access
+      enabled: !webAliasRestricted, // SECONDFIRE: web-alias-access
     }).data ?? NO_AGENT_SKILLS;
   const refreshAgentSkills = useCallback(() => {
-    if (webAliasRestricted) return; // KOALA: web-alias-access
+    if (webAliasRestricted) return; // SECONDFIRE: web-alias-access
     void queryClient.invalidateQueries({ queryKey: queries.agentSkills.list.queryKey() });
   }, [queries, webAliasRestricted]);
   const messagingStatus = useQuery({
     ...queries.messaging.status.queryOptions(),
-    enabled: signedIn && !webAliasRestricted, // KOALA: web-alias-access
+    enabled: signedIn && !webAliasRestricted, // SECONDFIRE: web-alias-access
   }).data;
   // Workspaces answer as one of the person's bots too, so their messages can start its routines.
   const installations = useQuery({
     ...queries.messaging.installations.list.queryOptions(),
-    enabled: signedIn && !webAliasRestricted && Boolean(messagingStatus?.enabled), // KOALA: web-alias-access
+    enabled: signedIn && !webAliasRestricted && Boolean(messagingStatus?.enabled), // SECONDFIRE: web-alias-access
   }).data?.installations;
   const chatConnections = useMemo<BotChatConnection[]>(
     () => chatConnectionsFrom(messagingStatus, installations),
@@ -39,10 +39,10 @@ export function useShellStatus(
   );
   const voice = useQuery({
     ...queries.voice.status.queryOptions(),
-    enabled: !webAliasRestricted, // KOALA: web-alias-access
+    enabled: !webAliasRestricted, // SECONDFIRE: web-alias-access
   });
   /** Undefined while it loads, null when it could not. */
-  const voiceStatus: (VoiceStatus & { liveChatRequired?: true }) | null | undefined = // KOALA: local-voice
+  const voiceStatus: (VoiceStatus & { liveChatRequired?: true }) | null | undefined = // SECONDFIRE: local-voice
     voice.data ?? (voice.isPending && !webAliasRestricted ? undefined : null); // SECONDFIRE: web-alias-access
   return {
     agentSkills,

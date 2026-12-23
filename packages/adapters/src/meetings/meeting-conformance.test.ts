@@ -19,7 +19,7 @@ const input: MeetingJoinRequest = {
   sessionId: "meeting-session-123",
   platform: "google_meet",
   meetingUrl: "https://meet.google.com/abc-defg-hij",
-  // KOALA: brand
+  // SECONDFIRE: brand
   botName: "Atlas · Secondfire",
   expiresAt: new Date("2026-11-19T19:30:00.000Z"),
 };
@@ -407,13 +407,13 @@ it("preserves Teams meeting context and rejects look-alike or non-meeting links"
 it.each([
   {
     voice: false,
-    // KOALA: brand
+    // SECONDFIRE: brand
     notice: "Secondfire is capturing audio to create a meeting transcript.",
   },
   {
     voice: true,
     notice:
-      // KOALA: brand
+      // SECONDFIRE: brand
       "Secondfire is capturing audio to create a meeting transcript. If enabled, it also processes speech in real time with AI services and may reply aloud when addressed by name.",
   },
 ])("discloses whether the branded camera has live voice ($voice)", async ({ voice, notice }) => {

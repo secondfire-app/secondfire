@@ -27,12 +27,12 @@ import {
   setOrganizationMemberRole,
   setOrganizationPolicy,
 } from "@rakazo/db";
-// KOALA: web-alias-access
+// SECONDFIRE: web-alias-access
 import {
   acceptWebAliasOrganizationInvitation,
   currentWebAliasAccess,
   previewWebAliasOrganizationInvitation,
-  webAliasConfinesToDesignatedSpace, // KOALA: web-alias-access
+  webAliasConfinesToDesignatedSpace, // SECONDFIRE: web-alias-access
   webAliasInvitationUrl,
 } from "@rakazo/koala-pilot/web-alias-access";
 import { bestEffort } from "@rakazo/logging";
@@ -44,13 +44,13 @@ import { afterSpaceDeparture } from "../spaces/space-departure.js";
 import type { RouterContext } from "./context.js";
 import { organizationVaultRoutes } from "./organization-vault.js";
 
-// KOALA: web-alias-access
+// SECONDFIRE: web-alias-access
 function invitationUrl(deps: RouterDeps, organizationId: string, invitationId: string): string {
   return webAliasInvitationUrl(organizationId, invitationId, deps.env.webOrigin);
 }
 
 export function organizationsRoutes(ctx: RouterContext) {
-  const { deps, authed, inviteAuthed } = ctx; // KOALA: web-alias-access
+  const { deps, authed, inviteAuthed } = ctx; // SECONDFIRE: web-alias-access
 
   function invite(userId: string, input: { organizationId: string; email: string }) {
     return runAsSystem("invite someone to an organization", async () => {
@@ -71,7 +71,7 @@ export function organizationsRoutes(ctx: RouterContext) {
         });
         void deps.events?.publishOrganizationChange?.(input.organizationId);
       }
-      const url = invitationUrl(deps, input.organizationId, invitation.id); // KOALA: web-alias-access
+      const url = invitationUrl(deps, input.organizationId, invitation.id); // SECONDFIRE: web-alias-access
       const emailed =
         invitation.send &&
         (await sendInvitationEmail(deps, userId, invitation.email, (locale) =>
@@ -129,7 +129,7 @@ export function organizationsRoutes(ctx: RouterContext) {
       list: authed.organizations.list.handler(({ context }) =>
         runAsSystem("list the organizations a user belongs to", async () => {
           const listed = await listMemberOrganizations(deps.prisma, context.actor);
-          // KOALA: web-alias-access
+          // SECONDFIRE: web-alias-access
           const webAlias = currentWebAliasAccess();
           if (!webAliasConfinesToDesignatedSpace(webAlias)) return listed;
           return {
@@ -207,7 +207,7 @@ export function organizationsRoutes(ctx: RouterContext) {
               invitations: listed.invitations.map((invitation) => ({
                 id: invitation.id,
                 email: invitation.email,
-                url: invitationUrl(deps, input.organizationId, invitation.id), // KOALA: web-alias-access
+                url: invitationUrl(deps, input.organizationId, invitation.id), // SECONDFIRE: web-alias-access
                 expiresAt: invitation.expiresAt.toISOString(),
               })),
             };
@@ -358,7 +358,7 @@ export function organizationsRoutes(ctx: RouterContext) {
           }),
         ),
         // The invitee is not a member yet, so these look the organization up by the invitation.
-        // KOALA: web-alias-access
+        // SECONDFIRE: web-alias-access
         preview: inviteAuthed.organizations.invitations.preview.handler(({ context, input }) =>
           runAsSystem("preview an invitation for its invitee", () => {
             const webAlias = currentWebAliasAccess();
@@ -373,12 +373,12 @@ export function organizationsRoutes(ctx: RouterContext) {
               invitationId: input.invitationId,
               userId: context.inviteUserId,
               requireVerifiedEmail: Boolean(deps.email),
-            }); // KOALA: web-alias-access
+            }); // SECONDFIRE: web-alias-access
           }),
         ),
         accept: inviteAuthed.organizations.invitations.accept.handler(({ context, input }) =>
           runAsSystem("join an organization by invitation", async () => {
-            // KOALA: web-alias-access
+            // SECONDFIRE: web-alias-access
             const webAlias = currentWebAliasAccess();
             const joined = webAlias
               ? await acceptWebAliasOrganizationInvitation(deps.prisma, {
@@ -393,11 +393,11 @@ export function organizationsRoutes(ctx: RouterContext) {
                 });
             await recordAuditEvent({
               action: "organization.member.joined",
-              actor: { type: "user", id: context.inviteUserId }, // KOALA: web-alias-access
+              actor: { type: "user", id: context.inviteUserId }, // SECONDFIRE: web-alias-access
               organizationId: joined.organizationId,
               target: { type: "invitation", id: input.invitationId },
             });
-            // KOALA: web-alias-access
+            // SECONDFIRE: web-alias-access
             if ("spaceMemberCreated" in joined && joined.spaceMemberCreated && joined.spaceId) {
               await recordAuditEvent({
                 action: "space.member.added",
@@ -413,10 +413,10 @@ export function organizationsRoutes(ctx: RouterContext) {
             );
             void deps.events?.publishRosterChange?.({
               spaceIds: joined.enrolledSpaceIds,
-              userIds: [context.inviteUserId], // KOALA: web-alias-access
+              userIds: [context.inviteUserId], // SECONDFIRE: web-alias-access
             });
             void deps.events?.publishOrganizationChange?.(joined.organizationId);
-            // KOALA: web-alias-access
+            // SECONDFIRE: web-alias-access
             return "awaitingSpaceAccess" in joined && joined.awaitingSpaceAccess
               ? { spaceId: joined.spaceId, awaitingSpaceAccess: true }
               : { spaceId: joined.spaceId };

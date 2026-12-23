@@ -204,7 +204,7 @@ describe("provider focus command", () => {
     writeFileSync(path.join(workspace, "shot.png"), "png");
     const command = await focusCommand({ kind: "open", path: "shot.png" });
     expect(command).toContain(
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       `nohup /tmp/koala-desktop/browser-launch-1 '${pathToFileURL(path.join(workspace, "shot.png")).href}'`,
     );
     const started = Date.now();
@@ -284,7 +284,7 @@ describe("provider focus command", () => {
       application: "firefox",
       uri: "https://example.test",
     });
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(command).toContain("nohup /tmp/koala-desktop/browser-launch-1 'https://example.test'");
     expect(command).toContain(
       "in chromium|chromium-browser|google-chrome|google-chrome-stable|chrome|brave-browser)",

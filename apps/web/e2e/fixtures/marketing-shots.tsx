@@ -287,7 +287,7 @@ const subscriptionCatalog: ModelCatalogEntry[] = [
     id: "gpt-6.1-sol",
     label: "GPT-6.1 Sol",
     billing:
-      "Sign in with ChatGPT Plus or Pro. Uses your OpenAI subscription. Secondfire does not pay.", // KOALA: brand
+      "Sign in with ChatGPT Plus or Pro. Uses your OpenAI subscription. Secondfire does not pay.", // SECONDFIRE: brand
     auth: "oauth",
     oauthLabel: "Sign in with ChatGPT",
     authHint: "ChatGPT Plus/Pro",
@@ -302,7 +302,7 @@ const subscriptionCatalog: ModelCatalogEntry[] = [
     id: "grok-4.6",
     label: "grok-4.6",
     billing:
-      "Sign in with SuperGrok or X Premium, or paste an xAI API key. Secondfire does not pay.", // KOALA: brand
+      "Sign in with SuperGrok or X Premium, or paste an xAI API key. Secondfire does not pay.", // SECONDFIRE: brand
     auth: "both",
     oauthLabel: "Sign in with SuperGrok or X Premium",
     authHint: "SuperGrok / key",

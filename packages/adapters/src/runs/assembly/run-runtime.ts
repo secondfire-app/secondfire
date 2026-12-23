@@ -32,7 +32,7 @@ import {
   pruneRoutineItems,
   securityEventRetentionDays,
 } from "@rakazo/db";
-import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
+import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
 import { browserEgressRouteIssuer } from "../../computers/browser-egress-run.js";
@@ -87,7 +87,7 @@ import {
   PipedreamConnector,
   pipedreamConfigFromEnv,
 } from "../../providers/integration/pipedream/pipedream-connector.js";
-import { organizationDocuments } from "../../providers/memory/arkbrain/arkbrain-workspace-documents.js"; // KOALA: memory
+import { organizationDocuments } from "../../providers/memory/arkbrain/arkbrain-workspace-documents.js"; // SECONDFIRE: memory
 import { deleteStrandedEndedRoutines } from "../../routines/routine-end.js";
 import { createStrategicInitiativeReconciler } from "../../routines/strategic-initiative.js";
 import { localModelsApiKey } from "../../runtime/pi/models/pi-local-provider-id.js";
@@ -102,8 +102,8 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { deploymentLabsFromEnv } from "../labs-env.js";
 import { createBackgroundJobHandlers } from "../wakeups/background-job-handlers.js";
 import { createJobReconciler } from "../wakeups/job-reconciler.js";
-// KOALA: data-levels
-import { permitRestrictedMemoryModel } from "./koala-memory-turn.js"; // KOALA: memory
+// SECONDFIRE: data-levels
+import { permitRestrictedMemoryModel } from "./koala-memory-turn.js"; // SECONDFIRE: memory
 
 /**
  * Settings the run runtime reads. The API passes its parsed env, so its test overrides apply;
@@ -340,10 +340,10 @@ export function createRunRuntime(
     ...executorDeps
   } = deps;
   const { meetingCalendar } = deps;
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   const guard = (runtime: AgentRuntime) =>
     pilotRuntimeWithPermissions(deps.prisma, runtime, deps.events, {
-      // KOALA: memory
+      // SECONDFIRE: memory
       documents: organizationDocuments(deps.prisma, deps.secretStore),
       permitRestrictedModel: (actor, model, turnLocation) =>
         permitRestrictedMemoryModel(deps, actor, model, turnLocation),
@@ -356,7 +356,7 @@ export function createRunRuntime(
         messaging,
         events: deps.events,
         jobs: deps.jobs,
-        // KOALA: data-levels
+        // SECONDFIRE: data-levels
         artifacts,
         webOrigin: env.webOrigin,
       })
@@ -386,7 +386,7 @@ export function createRunRuntime(
     : undefined;
   const executor = createRunExecutor({
     ...executorDeps,
-    // KOALA: data-levels
+    // SECONDFIRE: data-levels
     artifacts,
     runtime,
     browserEgress: browserEgressRouteIssuer(
@@ -456,7 +456,7 @@ export function createRunRuntime(
     prisma: deps.prisma,
     events: deps.events,
     jobs: deps.jobs,
-    // KOALA: data-levels
+    // SECONDFIRE: data-levels
     runtime: guard(cliModelRuntime(env, pageRevisionRuntime, deps)),
     resolveModel: executor.resolveModel,
   });

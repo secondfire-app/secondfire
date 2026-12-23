@@ -19,7 +19,7 @@ import {
 const STREAM_OUTPUT_HALF_CHARS = Math.floor((1024 * 1024 - 128) / 6);
 
 interface ContainerCommandOptions {
-  user?: string; // KOALA: agent-desktop
+  user?: string; // SECONDFIRE: agent-desktop
   workingDir?: string;
   env?: string[];
   timeoutMs?: number;
@@ -54,7 +54,7 @@ async function execContainerCommand(
   options.signal?.throwIfAborted();
   const timeoutMs = options.timeoutMs;
   const completionMarker = timeoutMs
-    ? // KOALA: agent-desktop
+    ? // SECONDFIRE: agent-desktop
       `/tmp/koala-command-${randomUUID()}.completed-124`
     : undefined;
   const command =
@@ -67,9 +67,9 @@ async function execContainerCommand(
     AttachStdout: true,
     AttachStderr: true,
     ...(options.signal ? { AttachStdin: true } : {}),
-    WorkingDir: options.workingDir, // KOALA: agent-desktop
-    ...(options.user ? { User: options.user } : {}), // KOALA: agent-desktop
-    Env: options.env ?? ["DISPLAY=:1"], // KOALA: agent-desktop
+    WorkingDir: options.workingDir, // SECONDFIRE: agent-desktop
+    ...(options.user ? { User: options.user } : {}), // SECONDFIRE: agent-desktop
+    Env: options.env ?? ["DISPLAY=:1"], // SECONDFIRE: agent-desktop
   });
   options.signal?.throwIfAborted();
   const stream = await exec.start({ hijack: true, stdin: Boolean(options.signal) });
@@ -218,7 +218,7 @@ async function writeFileInContainer(
     AttachStdin: true,
     AttachStdout: true,
     AttachStderr: true,
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     // inherit the configured working directory and home.
   });
   const stream = await exec.start({ hijack: true, stdin: true });

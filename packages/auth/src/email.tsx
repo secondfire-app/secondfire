@@ -18,7 +18,7 @@ import {
   Text,
   toPlainText,
 } from "react-email";
-import { koalaDisplayCopy } from "./koala-copy.js"; // KOALA: brand
+import { koalaDisplayCopy } from "./koala-copy.js"; // SECONDFIRE: brand
 import { AR_MESSAGES } from "./locales/ar.js";
 import { DE_MESSAGES } from "./locales/de.js";
 import { ES_MESSAGES } from "./locales/es.js";
@@ -37,7 +37,7 @@ import { TR_MESSAGES } from "./locales/tr.js";
 import { UK_MESSAGES } from "./locales/uk.js";
 import { ZH_CN_MESSAGES } from "./locales/zh-CN.js";
 import { ZH_TW_MESSAGES } from "./locales/zh-TW.js";
-import { SecondfireEmailMark, SecondfireEmailTheme } from "./secondfire-email.js"; // KOALA: brand
+import { SecondfireEmailMark, SecondfireEmailTheme } from "./secondfire-email.js"; // SECONDFIRE: brand
 
 /** Email copy by app language, keyed by the English text. Any other language reads English. */
 export const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -101,7 +101,7 @@ export type EmailLocaleOf = (
 export function emailText(locale: string) {
   const catalog = CATALOGS[locale];
   return (text: string, values?: Record<string, string | number>) =>
-    // KOALA: brand
+    // SECONDFIRE: brand
     translate(undefined, koalaDisplayCopy(translate(catalog, text)), values);
 }
 
@@ -130,7 +130,7 @@ export async function message(
           .email-card p.email-muted, .email-card p.email-muted a { color: ${webDarkTokens.mutedForeground} !important; }
           .email-card a.email-button { background-color: ${webDarkTokens.primary} !important; color: ${webDarkTokens.primaryForeground} !important; }
         }`}</style>
-        {/* KOALA: brand */}
+        {/* SECONDFIRE: brand */}
         <SecondfireEmailTheme />
       </Head>
       <Body
@@ -173,7 +173,7 @@ export async function message(
                   letterSpacing: "-0.5px",
                 }}
               >
-                {/* KOALA: brand */}
+                {/* SECONDFIRE: brand */}
                 <SecondfireEmailMark />
                 {koalaDisplayCopy("rakazo")}
               </Text>

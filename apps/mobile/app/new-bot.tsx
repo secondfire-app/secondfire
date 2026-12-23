@@ -6,11 +6,11 @@ import {
   existingBotsForSpace,
   newBotLookInput,
   newBotPreviewIdentity,
-  newFlameInput, // KOALA: flames
+  newFlameInput, // SECONDFIRE: flames
   ORGANIC_PREVIEW_IDENTITIES,
 } from "@rakazo/core";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react"; // KOALA: flames
+import { useEffect, useMemo, useRef, useState } from "react"; // SECONDFIRE: flames
 import { AccessibilityInfo, BackHandler, ScrollView, Text, TextInput, View } from "react-native";
 import { BotAvatar } from "../components/bots/bot-avatar";
 import { BotLookPicker } from "../components/bots/bot-look-picker";
@@ -62,7 +62,7 @@ export default function NewBot() {
   // Create waits for the check made as the screen opened, so the model prompt shows once.
   const modelCheck = useRef<Promise<boolean>>(Promise.resolve(false));
   const trimmed = name.trim();
-  // KOALA: flames
+  // SECONDFIRE: flames
   const pilot =
     (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1";
   const identity = pilot ? look.id : newBotPreviewIdentity(avatarSet, look);
@@ -176,7 +176,7 @@ export default function NewBot() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ alignItems: "center", marginTop: 8, marginBottom: 24 }}>
-          {/* KOALA: flames */}
+          {/* SECONDFIRE: flames */}
           <BotAvatar
             preview
             color={appearance.color}

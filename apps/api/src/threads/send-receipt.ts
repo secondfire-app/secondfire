@@ -2,7 +2,7 @@ import type { JobPublisher } from "@rakazo/adapter-kit";
 import { wakeRun } from "@rakazo/adapters";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 
-import { replayPersonCall } from "./koala-person-call.js"; // KOALA: johnny
+import { replayPersonCall } from "./koala-person-call.js"; // SECONDFIRE: johnny
 
 const RUNS_NEEDING_CONTINUE = new Set(["queued", "waiting_takeover"]);
 
@@ -50,7 +50,7 @@ export async function replayExistingSend(
       payload: { path: ["messageId"], equals: message.id },
     },
     orderBy: { seq: "desc" },
-    select: { payload: true, seq: true }, // KOALA: johnny
+    select: { payload: true, seq: true }, // SECONDFIRE: johnny
   });
   const receiptRunIds = sendEventRunIds(receiptEvent?.payload);
   const receiptRuns = receiptRunIds?.length
@@ -64,7 +64,7 @@ export async function replayExistingSend(
   const linkedRun =
     message.sourceRuns[0] ??
     (message.runId ? await deps.prisma.run.findUnique({ where: { id: message.runId } }) : null);
-  // KOALA: johnny
+  // SECONDFIRE: johnny
   const personCall =
     !linkedRun &&
     !orderedReceiptRuns.length &&

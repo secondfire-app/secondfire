@@ -16,7 +16,7 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
-import { assertPersonalConnectionAllowed } from "@rakazo/koala-pilot/model-grants"; // KOALA: model-grants
+import { assertPersonalConnectionAllowed } from "@rakazo/koala-pilot/model-grants"; // SECONDFIRE: model-grants
 import { bestEffort } from "@rakazo/logging";
 import type { VoiceDeps } from "./voice.js";
 import {
@@ -58,7 +58,7 @@ export async function updateVoiceRealtimeModel(
     throw new ORPCError("BAD_REQUEST", { message: "This voice provider has no such call model." });
   }
   const modelProvider = models[index]?.modelProvider;
-  if (modelProvider) await assertPersonalConnectionAllowed(deps.prisma, actor); // KOALA: model-grants
+  if (modelProvider) await assertPersonalConnectionAllowed(deps.prisma, actor); // SECONDFIRE: model-grants
   if (modelProvider && !(await findModelCredential(deps.prisma, actor, modelProvider))) {
     throw new VoiceAccountError(
       undefined,

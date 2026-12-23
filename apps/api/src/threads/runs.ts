@@ -21,7 +21,7 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   memberVisibleWhere,
   Prisma,
-  restrictedMemoryThreadIds, // KOALA: data-levels
+  restrictedMemoryThreadIds, // SECONDFIRE: data-levels
   safeIsSpaceOwner,
   visibleBotSql,
   visibleBotWhere,
@@ -153,7 +153,7 @@ export async function listSpaceRuns(
   const restricted = await restrictedMemoryThreadIds(
     prisma,
     rows.map((row) => row.threadId),
-  ); // KOALA: data-levels
+  ); // SECONDFIRE: data-levels
   const cards = await waitingCardMessages(
     prisma,
     rows.filter((row) => !row.thread.externalConversationId && row.thread.reads[0]?.unread),
@@ -183,7 +183,7 @@ export async function listSpaceRuns(
     notificationsEnabled: activityNotificationsEnabled(row.thread.groupId, row.bot.notifyOnFinish),
     ...activityPreview({
       trigger: row.trigger,
-      prompt: restricted.has(row.threadId) ? "" : row.task.prompt, // KOALA: data-levels
+      prompt: restricted.has(row.threadId) ? "" : row.task.prompt, // SECONDFIRE: data-levels
       sourceBlocks: restricted.has(row.threadId) ? undefined : row.sourceMessage?.blocks,
     }),
     updatedAt: (filter === "recent" && row.completedAt

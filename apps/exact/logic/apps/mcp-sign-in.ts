@@ -144,7 +144,7 @@ export const mcpSignInSources: Pick<
         !state ||
         ["state", "code", "error"].some((key) => params.getAll(key).length > 1)
       )
-        // KOALA: brand
+        // SECONDFIRE: brand
         throw new Refusal("Start MCP sign-in again in Secondfire.");
       const tokenHash = await signInHash(token);
       if (!sameSession(store, request)) return;
@@ -152,7 +152,7 @@ export const mcpSignInSources: Pick<
       const pending = entries.find(
         (entry) => entry.state === state && entry.base === base && entry.tokenHash === tokenHash,
       );
-      // KOALA: brand
+      // SECONDFIRE: brand
       if (!pending) throw new Refusal("Start MCP sign-in again in Secondfire.");
       saveSignIns(
         store,

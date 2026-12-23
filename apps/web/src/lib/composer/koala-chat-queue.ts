@@ -61,7 +61,7 @@ export async function forgetTabQueues() {
   }
 }
 
-/** The queue's routes (docs/koala/chat-send-queue.md), shared by every tab and the desktop app. */
+/** The queue's routes (docs/secondfire/chat-send-queue.md), shared by every tab and the desktop app. */
 export const chatQueueApi = {
   read: (chat: ChatQueueChat, signal?: AbortSignal) =>
     call<ChatQueueView>(`?${new URLSearchParams(chat)}`, undefined, signal),

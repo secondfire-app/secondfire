@@ -37,7 +37,7 @@ const RUN_ENDS = new Set(["run.completed", "run.failed", "run.cancelled"]);
 const FOLLOW_MS = 12 * 60 * 60_000;
 
 /**
- * The chat send queue's routes (docs/koala/chat-send-queue.md). Sends go through the app's own
+ * The chat send queue's routes (docs/secondfire/chat-send-queue.md). Sends go through the app's own
  * `threads.send` as the person, so they pass every check a composer send passes.
  */
 export function mountChatSendQueue(

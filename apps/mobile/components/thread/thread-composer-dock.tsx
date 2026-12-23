@@ -38,7 +38,7 @@ import { ThreadEdgeFade } from "./thread-edge-fade";
  */
 export function ThreadComposerDock({
   hidden,
-  hasFooter, // KOALA: work-continuity
+  hasFooter, // SECONDFIRE: work-continuity
   keyboardProgress,
   columnPadding,
   notice,
@@ -57,7 +57,7 @@ export function ThreadComposerDock({
   children,
 }: {
   hidden: boolean;
-  hasFooter: boolean; // KOALA: work-continuity
+  hasFooter: boolean; // SECONDFIRE: work-continuity
   /** Frame by frame, including a swipe that drags the keyboard down. */
   keyboardProgress: SharedValue<number>;
   columnPadding: ThreadColumnPadding;
@@ -86,7 +86,7 @@ export function ThreadComposerDock({
   const quoteList = useRef<ScrollViewInstance>(null);
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const rootOwnsBottom = useContext(CallKeyboardContext) || hasFooter; // KOALA: work-continuity
+  const rootOwnsBottom = useContext(CallKeyboardContext) || hasFooter; // SECONDFIRE: work-continuity
   // An iPhone window that runs the screen's full height, status bar to home indicator, rests the
   // input on the safe area as system apps do. Other iOS windows (landscape, iPad, one pane of a
   // dual-screen phone) keep it just above the indicator.

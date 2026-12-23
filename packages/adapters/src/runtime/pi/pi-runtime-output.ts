@@ -7,7 +7,7 @@ import {
   MODEL_RETRY_ACTIVITY,
   modelFallbackFailure,
 } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging"; // KOALA: work-continuity
+import { getLogger } from "@rakazo/logging"; // SECONDFIRE: work-continuity
 import { isTerminatingReplyResult, terminatingReplyText } from "../../approvals/approval-effect.js";
 import {
   CUT_REPLY_CONTINUATION_PROMPT,
@@ -19,7 +19,7 @@ import { tagFreefallResult } from "../../runs/tools/secondfire-freefall-source.j
 import { withoutSavedToolEvidence } from "../../runs/turn/turn-checkpoint.js";
 import type { RejectedProviderRequest } from "../provider-request-shape.js";
 import { attachRejectedRequests } from "../provider-request-shape.js";
-import { notedWorkTool } from "./koala-work-continuation.js"; // KOALA: work-continuity
+import { notedWorkTool } from "./koala-work-continuation.js"; // SECONDFIRE: work-continuity
 import { withModelServerCheck } from "./models/pi-model-server-check.js";
 import { shouldRecordFinishedToolCall } from "./pi-runtime-checkpoint.js";
 import {
@@ -64,7 +64,7 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
   let lastAssistantText = quotaContinuation?.text ?? "";
   let assistantTextStart = 0;
   let toolCalls = 0;
-  const workToolNames = new Set<string>(); // KOALA: work-continuity
+  const workToolNames = new Set<string>(); // SECONDFIRE: work-continuity
   let toolActivityShowing = false;
   const runningToolSteps = new Map<string, string>();
   let silentToolContinuations = 0;
@@ -175,7 +175,7 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
         // A call past the limit is refused, not run.
         if (budget.limit > 0 && budget.count >= budget.limit) return;
         toolCalls += 1;
-        workToolNames.add(notedWorkTool(event.toolName, event.args)); // KOALA: work-continuity
+        workToolNames.add(notedWorkTool(event.toolName, event.args)); // SECONDFIRE: work-continuity
         const step = describeToolActivity(event.toolName, event.args, (name) =>
           toolsByAgentName.get(name),
         );
@@ -232,7 +232,7 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
         const messageText = event.message.role === "assistant" ? assistantText(event.message) : "";
         const hasToolCalls = messageHasToolCall(event.message);
         const hasToolResults = event.toolResults.length > 0;
-        let silentFollowUpThisTurn = false; // KOALA: work-continuity
+        let silentFollowUpThisTurn = false; // SECONDFIRE: work-continuity
 
         // Text in a turn that also contains a tool call is narration, not a final
         // response. Keep the run alive until a later text-only turn answers the user.
@@ -259,7 +259,7 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
             silentToolContinuations < MAX_SILENT_TOOL_CONTINUATIONS
           ) {
             silentToolContinuations += 1;
-            silentFollowUpThisTurn = true; // KOALA: work-continuity
+            silentFollowUpThisTurn = true; // SECONDFIRE: work-continuity
             agent.followUp({
               role: "user",
               content: request.allowSilentEmpty
@@ -269,7 +269,7 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
             });
           }
         }
-        // KOALA: work-continuity
+        // SECONDFIRE: work-continuity
         const assistant = event.message.role === "assistant" ? event.message : undefined;
         const textOnlyStop =
           !hasToolCalls &&
@@ -291,7 +291,7 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
               pausePending: host.pausePending,
             });
           } catch (error) {
-            getLogger().warn("work_continuity.follow_up_failed", { error }); // KOALA: work-continuity
+            getLogger().warn("work_continuity.follow_up_failed", { error }); // SECONDFIRE: work-continuity
             continuation = null;
           }
           if (continuation && !host.pausePending && !signal.aborted && !turnSignal?.aborted) {

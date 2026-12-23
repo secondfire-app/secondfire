@@ -17,7 +17,7 @@ export const DOCS_NAV = [
     ],
   },
   {
-    // KOALA: brand
+    // SECONDFIRE: brand
     title: "Using Secondfire",
     pages: [
       { slug: "integrations", label: "Connect apps" },

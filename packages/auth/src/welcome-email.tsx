@@ -1,11 +1,11 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
 import { ANDROID_APP_STORE_URL, IOS_APP_STORE_URL } from "@rakazo/contracts";
-import { isSecondfirePilot } from "@rakazo/core"; // KOALA: brand
+import { isSecondfirePilot } from "@rakazo/core"; // SECONDFIRE: brand
 import { Link, Text } from "react-email";
 import { emailText, greeting, linkStyle, message, withNodes } from "./email.js";
 import { emailCopy } from "./email-copy/deployment-copy.js";
-import { secondfireWelcome } from "./secondfire-welcome.js"; // KOALA: brand
+import { secondfireWelcome } from "./secondfire-welcome.js"; // SECONDFIRE: brand
 
 const APPS: Readonly<Record<string, string>> = {
   iPhone: IOS_APP_STORE_URL,
@@ -22,7 +22,7 @@ export function welcomeEmail(
   unsubscribeUrl: string,
   locale = "en",
 ): Promise<TransactionalEmail> {
-  // KOALA: brand
+  // SECONDFIRE: brand
   if (isSecondfirePilot()) return secondfireWelcome(user, unsubscribeUrl, locale);
   const say = emailText(locale);
   const copy = emailCopy("welcome", locale);

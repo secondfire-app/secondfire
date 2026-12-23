@@ -307,7 +307,7 @@ export function AgentImportForm({
         name: name.trim(),
         // The review has no field for it, so an over-long suggestion is cut, never refused.
         description: description.trim().slice(0, BOT_DESCRIPTION_MAX_LENGTH),
-        // KOALA: bot-computer-defaults
+        // SECONDFIRE: bot-computer-defaults
         selection: agentImportSelection(plan, { unchecked, destinations, modelUsable }),
       });
       // Keep the list visible while it has any outstanding imports, groups, or refusals.

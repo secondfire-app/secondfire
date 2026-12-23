@@ -22,7 +22,7 @@ import {
 } from "../../providers/mail/bot/index.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { argsError } from "../turn/tool-args.js";
-import { RESERVED_EMAIL_ERROR, reservedEmailSource } from "./koala-email-level.js"; // KOALA: data-levels
+import { RESERVED_EMAIL_ERROR, reservedEmailSource } from "./koala-email-level.js"; // SECONDFIRE: data-levels
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 
 /** Longest a read_email call waits for mail to arrive, well inside a run's lease renewal. */
@@ -315,7 +315,7 @@ async function sendEmail(ctx: RunContext, call: ToolCall) {
   const domain = deps.inboundEmailDomain;
   if (!deps.email || !domain) return call.finish({ error: "This server can't send email." });
   if (run.userId !== bot.userId) return call.finish({ error: "Only the bot's owner can do that." });
-  if (await reservedEmailSource(ctx)) return call.finish({ error: RESERVED_EMAIL_ERROR }); // KOALA: data-levels
+  if (await reservedEmailSource(ctx)) return call.finish({ error: RESERVED_EMAIL_ERROR }); // SECONDFIRE: data-levels
   const parsed = SendEmailSchema.safeParse(call.args);
   if (!parsed.success) return call.finish({ error: argsError(parsed.error) });
   const input = parsed.data;

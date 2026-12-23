@@ -8,7 +8,7 @@ import {
   existingBotsForSpace,
   newBotLookInput,
   newBotPreviewIdentity,
-  newFlameInput, // KOALA: flames
+  newFlameInput, // SECONDFIRE: flames
   ORGANIC_PREVIEW_IDENTITIES,
 } from "@rakazo/core";
 import {
@@ -24,7 +24,7 @@ import {
   Input,
   OptionSelect,
 } from "@rakazo/ui-web";
-import { useEffect, useId, useMemo, useRef, useState } from "react"; // KOALA: flames
+import { useEffect, useId, useMemo, useRef, useState } from "react"; // SECONDFIRE: flames
 import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
@@ -75,7 +75,7 @@ export function CreateBotDialog({
     !spaceId || spaceId === currentSpaceId ? bots : undefined,
   );
   const { look, pickLook } = useNewBotLook(spaceId, targetBots);
-  // KOALA: flames
+  // SECONDFIRE: flames
   const pilot = import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT;
   const identity = pilot ? look.id : newBotPreviewIdentity(avatarSet, look);
   const appearance = useMemo(
@@ -127,7 +127,7 @@ export function CreateBotDialog({
           <div className="flex justify-center py-2">
             <AvatarDownloadMenu name={name}>
               <BotAvatar
-                preview // KOALA: flames
+                preview // SECONDFIRE: flames
                 color={appearance.color}
                 identity={identity}
                 size={96}

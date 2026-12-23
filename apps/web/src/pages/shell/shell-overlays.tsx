@@ -6,7 +6,7 @@ import { chatThreadKey } from "@rakazo/core";
 import type { ComponentProps, RefObject } from "react";
 import { Suspense } from "react";
 import { lazyOverlay } from "../../components/ErrorBoundary";
-import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
+import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { setLabs } from "../../lib/bootstrap";
 import { invalidateVoiceConsent } from "../../lib/calls/voice-consent";
 import { appendComposerDraftText } from "../../lib/composer/composer-draft";
@@ -56,7 +56,7 @@ const McpServersOverlay = lazyOverlay(() =>
 /** The integrations, skills, bot templates, import and MCP overlays the URL opens. */
 export function AppOverlays({
   overlay,
-  canCreateSkills = true, // KOALA: guests
+  canCreateSkills = true, // SECONDFIRE: guests
   setOverlay,
   activeBotId,
   activeBot,
@@ -68,7 +68,7 @@ export function AppOverlays({
   onOpenBot,
 }: {
   overlay: ShellOverlay;
-  canCreateSkills?: boolean; // KOALA: guests
+  canCreateSkills?: boolean; // SECONDFIRE: guests
   setOverlay: (next: ShellOverlay) => void;
   activeBotId: string | undefined;
   activeBot: Bot | undefined;
@@ -81,7 +81,7 @@ export function AppOverlays({
   onOpenBot: (bot: Bot) => void;
 }) {
   const { t } = useLingui();
-  const webAliasRestricted = useWebAliasRestricted(); // KOALA: web-alias-access
+  const webAliasRestricted = useWebAliasRestricted(); // SECONDFIRE: web-alias-access
   const openTemplates = () => setOverlay({ kind: "templates" });
   const activeDraftKey = activeGroupId
     ? `group:${activeGroupId}`
@@ -90,7 +90,7 @@ export function AppOverlays({
       : null;
   return (
     <>
-      {overlay?.kind === "integrations" && !webAliasRestricted ? ( // KOALA: web-alias-access
+      {overlay?.kind === "integrations" && !webAliasRestricted ? ( // SECONDFIRE: web-alias-access
         <PluginsOverlay
           onConnectedAppsChange={onConnectedAppsChange}
           activeBotId={activeBotId}
@@ -112,7 +112,7 @@ export function AppOverlays({
       ) : null}
       {overlay?.kind === "skills" ? (
         <SkillsDialog
-          canCreateSkills={canCreateSkills} // KOALA: guests
+          canCreateSkills={canCreateSkills} // SECONDFIRE: guests
           onClose={() => setOverlay(null)}
           onOpenTemplates={openTemplates}
           onCreateWithChat={
@@ -134,7 +134,7 @@ export function AppOverlays({
           }}
         />
       ) : null}
-      {overlay?.kind === "import" && !webAliasRestricted ? ( // KOALA: web-alias-access
+      {overlay?.kind === "import" && !webAliasRestricted ? ( // SECONDFIRE: web-alias-access
         <AgentImportDialog
           onClose={() => setOverlay(null)}
           onCreated={(bot) => {
@@ -143,7 +143,7 @@ export function AppOverlays({
           }}
         />
       ) : null}
-      {overlay?.kind === "mcp" && !webAliasRestricted ? ( // KOALA: web-alias-access
+      {overlay?.kind === "mcp" && !webAliasRestricted ? ( // SECONDFIRE: web-alias-access
         <McpServersOverlay
           editServerId={overlay.serverId}
           stdioEnabled={stdioEnabled}
@@ -218,8 +218,8 @@ export function SettingsOverlays({
       {overlay?.kind === "settings" && showSettings ? (
         <SettingsOverlay
           shellRpc={rpc}
-          // KOALA: guide-news
-          pixelWorkspace={bootstrapMe} // KOALA: pages
+          // SECONDFIRE: guide-news
+          pixelWorkspace={bootstrapMe} // SECONDFIRE: pages
           space={settingsSpace}
           spaces={settingsSpaces}
           onRenameSpace={renameSpace}

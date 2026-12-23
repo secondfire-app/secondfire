@@ -3,9 +3,9 @@ import type { UserDeviceSummary } from "@rakazo/contracts";
 import { useState } from "react";
 import { Alert, RefreshControl, StyleSheet, Text } from "react-native";
 import { ComputerSizeRow, computerSizeRead } from "../../components/computers/computer-size-row";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { KoalaComputerDefaults } from "../../components/computers/koala-computer-defaults";
-import { KoalaWindowWatchRow } from "../../components/computers/koala-window-watch-row"; // KOALA: own-window-watch
+import { KoalaWindowWatchRow } from "../../components/computers/koala-window-watch-row"; // SECONDFIRE: own-window-watch
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { SettingsScreen } from "../../components/settings/settings-screen";
 import { EmptyState } from "../../components/ui/empty-state";
@@ -73,7 +73,7 @@ export default function ComputersSettings() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
     >
       {!devices && !error ? <LoadingIndicator accessibilityLabel={t`Loading…`} /> : null}
-      {/* KOALA: bot-computer-defaults */}
+      {/* SECONDFIRE: bot-computer-defaults */}
       <KoalaComputerDefaults scope="organization" />
       {cloud ? (
         <SettingsGroup>
@@ -101,7 +101,7 @@ export default function ComputersSettings() {
           })}
         </SettingsGroup>
       ) : null}
-      {/* KOALA: own-window-watch */}
+      {/* SECONDFIRE: own-window-watch */}
       {devices ? <KoalaWindowWatchRow devices={devices} /> : null}
       {removal.error ? (
         <Text accessibilityRole="alert" style={styles.error}>

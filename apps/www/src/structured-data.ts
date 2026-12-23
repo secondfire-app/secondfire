@@ -1,6 +1,6 @@
 import { PRICE_OFFERS } from "./pricing";
-import { showUpstreamProject, supportPath } from "./secondfire-links"; // KOALA: brand
-import { publisherDetails, softwareAttribution } from "./secondfire-publisher"; // KOALA: brand
+import { showUpstreamProject, supportPath } from "./secondfire-links"; // SECONDFIRE: brand
+import { publisherDetails, softwareAttribution } from "./secondfire-publisher"; // SECONDFIRE: brand
 import { SITE_NAME, SITE_URL } from "./site";
 
 export type FaqItem = {
@@ -11,7 +11,7 @@ export type FaqItem = {
 /** What a post's head says about it: og:type article, its dates and its author's profile URL. */
 export type ArticleMeta = { published: Date; modified: Date; authorUrl: string };
 
-// KOALA: brand
+// SECONDFIRE: brand
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 /** Points at the home page's Organization, and names it for readers that see one page alone. */
 const ORGANIZATION = {
@@ -150,7 +150,7 @@ function softwareApplicationNode(extra: object) {
     applicationCategory: "BusinessApplication",
     applicationSubCategory: "AI agent platform",
     isAccessibleForFree: true,
-    ...softwareAttribution, // KOALA: brand
+    ...softwareAttribution, // SECONDFIRE: brand
     provider: ORGANIZATION,
     offers: priceOffers(),
     ...extra,
@@ -191,18 +191,18 @@ export function homeStructuredData(input: HomeStructuredDataInput) {
       "@id": ORGANIZATION_ID,
       name: SITE_NAME,
       url: `${SITE_URL}/`,
-      logo: `${SITE_URL}/secondfire/icon-512.png`, // KOALA: brand
-      // KOALA: brand
+      logo: `${SITE_URL}/secondfire/icon-512.png`, // SECONDFIRE: brand
+      // SECONDFIRE: brand
       email: "hello@secondfire.app",
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",
-        // KOALA: brand
+        // SECONDFIRE: brand
         email: "hello@secondfire.app",
-        url: `${SITE_URL}${showUpstreamProject ? "/support/" : supportPath}`, // KOALA: brand
+        url: `${SITE_URL}${showUpstreamProject ? "/support/" : supportPath}`, // SECONDFIRE: brand
         availableLanguage: input.availableLanguages,
       },
-      ...publisherDetails, // KOALA: brand
+      ...publisherDetails, // SECONDFIRE: brand
     },
     {
       "@type": "WebSite",

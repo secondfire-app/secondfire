@@ -122,7 +122,7 @@ export interface RouterDeps {
   paymentWallet?: PaymentWalletProvider | null;
   /** The computers people paired, never this server's own screen; absent when none can be. */
   userDevices?: Pick<UserDeviceGateway, "pairedSince">;
-  windowWatchDevices?: Pick<UserDeviceGateway, "list" | "request">; // KOALA: own-window-watch
+  windowWatchDevices?: Pick<UserDeviceGateway, "list" | "request">; // SECONDFIRE: own-window-watch
   browserEgressEnabled?: boolean;
   prisma: PrismaClient;
   events: ThreadEvents;

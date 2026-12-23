@@ -104,7 +104,7 @@ describe("DaytonaSandboxProvider", () => {
           path.join(registry, slot),
           `${actual.includes("DISPLAY=:20") ? 0 : 1}\n\nview\n`,
         );
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         actual = actual.replaceAll("/tmp/koala-desktop/desktop-assignments", registry);
       }
       const result = await run("bash", ["-c", `flock() { :; }\n${actual}`]);

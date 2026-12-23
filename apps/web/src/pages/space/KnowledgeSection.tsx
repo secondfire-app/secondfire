@@ -12,7 +12,7 @@ import {
 } from "@rakazo/contracts/bot-memory";
 import { activeOrganizationForSpace, canShareWithOrganization, sortOwnSkills } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
-import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // SECONDFIRE: memory
 import {
   Badge,
   Button,
@@ -137,7 +137,7 @@ function MemoryDocumentList({
       setConflicted(true);
     },
   });
-  const error = // KOALA: memory
+  const error = // SECONDFIRE: memory
     actionError ??
     koalaMemoryErrorText(listQuery.error) ??
     (listQuery.isError ? t`Could not load` : null);
@@ -212,7 +212,7 @@ function MemoryDocumentList({
               doc.path,
               {
                 main: t`Main memory`,
-                // KOALA: memory
+                // SECONDFIRE: memory
                 archive: t({ message: "Archive", context: "memory document" }),
                 archivedBots: t`Archived bots`,
               },
@@ -350,7 +350,7 @@ Steps the agent should follow.
 `;
 
 /** Your own skills in this space, plus the built-in ones; plugin skills are listed by plugin. */
-// KOALA: guests
+// SECONDFIRE: guests
 export function AgentSkills({
   canCreate = true,
   onCreateWithChat,
@@ -358,7 +358,7 @@ export function AgentSkills({
   hasExternalSkills = false,
   createRequest = 0,
 }: {
-  canCreate?: boolean; // KOALA: guests
+  canCreate?: boolean; // SECONDFIRE: guests
   onCreateWithChat?: () => void;
   hideCreateButton?: boolean;
   hasExternalSkills?: boolean;
@@ -649,7 +649,7 @@ export function AgentSkills({
             ) : null}
           </FormActions>
         </div>
-      ) : hideCreateButton || !canCreate ? null : ( // KOALA: guests
+      ) : hideCreateButton || !canCreate ? null : ( // SECONDFIRE: guests
         <Button
           variant="ghost"
           type="button"

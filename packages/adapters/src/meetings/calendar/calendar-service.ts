@@ -538,7 +538,7 @@ export class MeetingCalendarService {
                 sessionId,
                 meetingUrl: link.url,
                 platform: link.platform,
-                // KOALA: brand
+                // SECONDFIRE: brand
                 botName: `${bot.name.slice(0, 88)} · Secondfire`,
                 expiresAt,
               });

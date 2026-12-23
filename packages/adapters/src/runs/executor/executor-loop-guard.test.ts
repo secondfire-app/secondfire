@@ -279,7 +279,7 @@ async function runLoop(
   const sandbox = {
     describe: () => ({ id: "e2b", capabilities: { graphical: true } }),
     act,
-    observe: async () => ({ width: 1280, height: 800 }), // KOALA: agent-desktop
+    observe: async () => ({ width: 1280, height: 800 }), // SECONDFIRE: agent-desktop
     listFiles,
     writeFile: vi.fn(async () => undefined),
     releaseScreen: vi.fn(async () => undefined),

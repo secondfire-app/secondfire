@@ -17,7 +17,7 @@ import { Pressable, Text, View } from "react-native";
 import { useMobileTokens } from "../../lib/native/native";
 import { Chevron } from "../ui/row-accessories";
 import { AvatarArtwork, BotAvatar } from "./bot-avatar";
-import { FlamePicker } from "./secondfire-flames"; // KOALA: flames
+import { FlamePicker } from "./secondfire-flames"; // SECONDFIRE: flames
 
 /**
  * The shape grid and color row for a bot's look, as on web. With `organicIdentities`, the grid
@@ -47,7 +47,7 @@ export function BotLookPicker({
   const [wardrobeOpen, setWardrobeOpen] = useState(!organicIdentities);
   const wardrobe = wardrobeChoices(avatarSet, value, identity ?? "");
   const wardrobeSummary = wardrobeSummaryLabel(avatarSet);
-  // KOALA: flames
+  // SECONDFIRE: flames
   if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1")
     return <FlamePicker {...{ value, identity, disabled, onChange }} />;
 

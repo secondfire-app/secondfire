@@ -5,7 +5,7 @@ import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
 import {
   activeThreadRuns,
   buildComposerMentionOptions,
-  // KOALA: flames
+  // SECONDFIRE: flames
   canMentionTeammates,
   composerMentionGroup,
   isComposingProgress,
@@ -15,7 +15,7 @@ import {
   messageAuthorName,
   newClientId,
   newestPageCards,
-  // KOALA: flames
+  // SECONDFIRE: flames
   displayName as safeDisplayName,
   shownBotThreadId,
   workingRoutineName,
@@ -25,7 +25,7 @@ import { imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
 import { replyPageDescription } from "@rakazo/i18n/page-review";
 import { modelRetryLabel } from "@rakazo/i18n/run-error";
 import { workingFallback } from "@rakazo/i18n/working-label";
-import { chatUserBubbleColors, resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
+import { chatUserBubbleColors, resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
@@ -124,9 +124,9 @@ import { ThreadMessageList } from "./thread-message-list";
 import { useThreadPins } from "./thread-pins";
 import { useLatestRowActions, useThreadRows } from "./thread-rows";
 import { useThreadRunError } from "./thread-run-error";
-// KOALA: work-continuity
-import { KoalaThreadNotice, KoalaWorkStatusLine } from "./thread-screen-koala"; // KOALA: johnny
-import { useKoalaThreadScreen, useKoalaWorkStatus } from "./use-koala-thread-screen"; // KOALA: johnny
+// SECONDFIRE: work-continuity
+import { KoalaThreadNotice, KoalaWorkStatusLine } from "./thread-screen-koala"; // SECONDFIRE: johnny
+import { useKoalaThreadScreen, useKoalaWorkStatus } from "./use-koala-thread-screen"; // SECONDFIRE: johnny
 
 function isActiveStatus(status: string | undefined): boolean {
   return isRunWorking(status) || isRunWaitingOnUser(status);
@@ -194,23 +194,23 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   // The composer floats over the list, which scrolls underneath; this keeps the newest message
   // clear of it. A read-only chat has no composer.
   const [dockHeight, setDockHeight] = useState(0);
-  // KOALA: work-continuity
+  // SECONDFIRE: work-continuity
   const [statusHeight, setStatusHeight] = useState(0);
   const statusInset = rootAvoidsKeyboard ? 0 : Math.max(contentBottomInset, 8);
   const controlsHeight = dockHeight + (statusHeight ? statusHeight + statusInset : 0);
   const activeDockHeight = useContext(ThreadDockHeightContext);
   useLayoutEffect(() => {
     if (!focused || !activeDockHeight) return;
-    activeDockHeight.value = controlsHeight; // KOALA: work-continuity
+    activeDockHeight.value = controlsHeight; // SECONDFIRE: work-continuity
     return () => {
       activeDockHeight.value = 0;
     };
-  }, [activeDockHeight, controlsHeight, focused]); // KOALA: work-continuity
+  }, [activeDockHeight, controlsHeight, focused]); // SECONDFIRE: work-continuity
   const keyboard = useThreadKeyboard({ restoreOnFocus: Platform.OS === "android" });
   const keyboardPadding = useAnimatedStyle(() => ({
     paddingBottom: rootAvoidsKeyboard ? 0 : keyboard.height.value,
   }));
-  const bottomInset = Math.max(dockHeight, readOnly && !statusHeight ? contentBottomInset : 0); // KOALA: work-continuity
+  const bottomInset = Math.max(dockHeight, readOnly && !statusHeight ? contentBottomInset : 0); // SECONDFIRE: work-continuity
   const activeBotId = useRef(botId);
   activeBotId.current = botId;
   const activeGroupId = useRef(groupId);
@@ -299,7 +299,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         currentBot?.threadId));
   // The bot's thread on screen; switching between its shared and private chats changes it.
   const shownThreadId = groupId ? undefined : shownBotThreadId(botId, snap, chatThreadId);
-  // KOALA: work-continuity
+  // SECONDFIRE: work-continuity
   const workStatus = useKoalaWorkStatus(
     !inGroup && typeof botId === "string" ? botId : undefined,
     shownThreadId ?? "",
@@ -465,7 +465,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   });
   // SECONDFIRE: data-levels
   const level = useOpenChatLevel(snap, { groupId, botId, sideThreadId }, threadContext);
-  // KOALA: johnny
+  // SECONDFIRE: johnny
   const koala = useKoalaThreadScreen({
     focused,
     navLinks: uploadConfig?.navLinks,
@@ -538,7 +538,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
 
   const speak = useSpeakMessages({
     visibleMessages,
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     threadId: koala.voice.threadId,
     botId,
     members: snap?.members,
@@ -812,7 +812,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
                   extraData={listExtraData}
                   loadEarlierControl={loadEarlierControl}
                   failedSendBubbles={failedSendBubbles}
-                  // KOALA: johnny
+                  // SECONDFIRE: johnny
                   errorNotice={
                     <KoalaThreadNotice showReview={koala.showReview} color={tokens.mutedForeground}>
                       {errorNotice}
@@ -835,7 +835,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
           {/* Shrinks (the suggestion lists scroll) so the input and Send stay above the keyboard. */}
           <ThreadComposerDock
             hidden={readOnly}
-            hasFooter={Boolean(workStatus)} // KOALA: work-continuity
+            hasFooter={Boolean(workStatus)} // SECONDFIRE: work-continuity
             keyboardProgress={keyboard.progress}
             columnPadding={columnPadding}
             notice={
@@ -886,7 +886,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
               key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}
               ref={composer.composerRef}
               draftScope={draftScope}
-              // KOALA: local-voice
+              // SECONDFIRE: local-voice
               {...koala.voice}
               agentSkills={agentSkills}
               composerMentionTargets={composerMentionTargets}
@@ -917,7 +917,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             />
           </ThreadComposerDock>
         </View>
-        {/* KOALA: work-continuity */}
+        {/* SECONDFIRE: work-continuity */}
         <KoalaWorkStatusLine
           label={workStatus}
           focused={focused && foreground}

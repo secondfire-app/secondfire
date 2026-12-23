@@ -18,7 +18,7 @@ import {
   hostComputerRequestPool,
   isHostComputerLifecycle,
 } from "./host-computer-protocol.js";
-import { dispatchWindowWatch } from "./koala-window-watch-host.js"; // KOALA: own-window-watch
+import { dispatchWindowWatch } from "./koala-window-watch-host.js"; // SECONDFIRE: own-window-watch
 
 /** Where one request's frames go. A write may wait for the transport to drain. */
 export interface HostComputerSink {
@@ -97,7 +97,7 @@ export function createHostComputerRunner(options: {
       case "screenFreefall":
         yield (await options.freefall?.(input, context.signal)) ?? { status: "stopped" };
         break;
-      // KOALA: own-window-watch
+      // SECONDFIRE: own-window-watch
       case "windowWatch":
       case "windowWatchPropose":
       case "windowWatchStop":

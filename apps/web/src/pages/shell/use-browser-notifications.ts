@@ -44,7 +44,7 @@ function takeOpened(push: DesktopPush) {
 type NotificationIcons = typeof import("../../lib/platform/notification-icon");
 
 function iconFor(bot: Bot, icons: NotificationIcons | undefined) {
-  // KOALA: flames
+  // SECONDFIRE: flames
   return (
     icons?.notificationIcon(bot) ??
     ((import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)

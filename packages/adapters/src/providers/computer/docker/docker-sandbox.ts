@@ -36,7 +36,7 @@ import {
   requestDeadline,
   withAbort,
 } from "@rakazo/core";
-import { managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // KOALA: agent-desktop
+import { managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 import { outgoingCorrelationHeaders } from "@rakazo/logging";
@@ -319,7 +319,7 @@ export class DockerSandboxProvider implements SandboxProvider {
       body: JSON.stringify({
         ...request,
         argv: sandboxCommandArgv(request),
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         cwd:
           request.cwd && managedHomePrefix(request.cwd)
             ? request.cwd
@@ -558,8 +558,8 @@ export class DockerSandboxProvider implements SandboxProvider {
       body: JSON.stringify({
         actions,
         observe: request.observe,
-        userControlLeaseId: request.userControlLeaseId, // KOALA: teach-fast-input
-        windowTitle: request.windowTitle, // KOALA: teach-fast-input
+        userControlLeaseId: request.userControlLeaseId, // SECONDFIRE: teach-fast-input
+        windowTitle: request.windowTitle, // SECONDFIRE: teach-fast-input
         settleMs: clampRounded(request.settleMs ?? 0, 0, 5_000),
       }),
       signal: context.signal,
@@ -571,7 +571,7 @@ export class DockerSandboxProvider implements SandboxProvider {
     }
     const body = await readSandboxJson<{
       completed: number;
-      windowTitle?: string | null; // KOALA: teach-fast-input
+      windowTitle?: string | null; // SECONDFIRE: teach-fast-input
       observation?: {
         image: string;
         mimeType: "image/png" | "image/jpeg";
@@ -583,7 +583,7 @@ export class DockerSandboxProvider implements SandboxProvider {
     }>(res, context.signal);
     return {
       completed: body.completed,
-      ...(body.windowTitle === undefined ? {} : { windowTitle: body.windowTitle }), // KOALA: teach-fast-input
+      ...(body.windowTitle === undefined ? {} : { windowTitle: body.windowTitle }), // SECONDFIRE: teach-fast-input
       ...(body.observation
         ? {
             observation: computerObservation(
@@ -600,10 +600,10 @@ export class DockerSandboxProvider implements SandboxProvider {
     directory: string,
     context: AdapterContext,
   ): Promise<ComputerFileEntry[]> {
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     const path = managedHomePrefix(directory)
       ? directory
-      : normalizeWorkspacePath(directory) /* KOALA: agent-desktop */;
+      : normalizeWorkspacePath(directory) /* SECONDFIRE: agent-desktop */;
     const res = await fetch(
       this.url(`/computers/${computer.id}/files?path=${encodeURIComponent(path)}&mode=list`),
       { headers: this.headers(context, computer.botId), signal: context.signal },
@@ -618,10 +618,10 @@ export class DockerSandboxProvider implements SandboxProvider {
     context: AdapterContext,
     options?: { maxBytes?: number },
   ) {
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     const path = managedHomePrefix(filePath)
       ? filePath
-      : normalizeWorkspacePath(filePath) /* KOALA: agent-desktop */;
+      : normalizeWorkspacePath(filePath) /* SECONDFIRE: agent-desktop */;
     const maxBytes = options?.maxBytes;
     const res = await fetch(
       this.url(
@@ -648,10 +648,10 @@ export class DockerSandboxProvider implements SandboxProvider {
       method: "POST",
       headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },
       body: JSON.stringify({
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         path: managedHomePrefix(file.path)
           ? file.path
-          : normalizeWorkspacePath(file.path) /* KOALA: agent-desktop */,
+          : normalizeWorkspacePath(file.path) /* SECONDFIRE: agent-desktop */,
         content: Buffer.from(file.content).toString("base64"),
         executable: file.executable === true,
       }),

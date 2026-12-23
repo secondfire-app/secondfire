@@ -15,7 +15,7 @@ import {
   screenSnapshot,
   windowsScreenActionError,
 } from "./host-screen.js";
-import { elevatedAppRefusal, ownWindowRefusal } from "./koala-host-screen-copy.js"; // KOALA: distribution
+import { elevatedAppRefusal, ownWindowRefusal } from "./koala-host-screen-copy.js"; // SECONDFIRE: distribution
 
 /** The JSON envelope every agent-desktop command prints. */
 export interface AgentDesktopEnvelope {
@@ -234,7 +234,7 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
       matching = await windowsWithin(query, LAUNCH_WAIT_MS, signal);
     }
     if (matching.some((window) => window.pid === options.selfPid))
-      throw new HostScreenError(ownWindowRefusal()); // KOALA: distribution
+      throw new HostScreenError(ownWindowRefusal()); // SECONDFIRE: distribution
     const usable = matching.filter(
       (window) => window.accessible !== false && window.visible !== false,
     );
@@ -542,7 +542,7 @@ function refusal(app: string, code: string, message: string | undefined) {
     case "POLICY_DENIED":
       return `Windows won't send that to ${app} without taking over the user's pointer or keyboard. Use click, set, or menu instead.`;
     case "PERM_DENIED":
-      return elevatedAppRefusal(app); // KOALA: distribution
+      return elevatedAppRefusal(app); // SECONDFIRE: distribution
     case "APP_UNRESPONSIVE":
       return `${app} is not responding.`;
     case "TIMEOUT":

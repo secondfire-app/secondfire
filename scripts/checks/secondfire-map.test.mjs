@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { gitEnvironment } from "../git-environment.mjs";
 
-const script = fileURLToPath(new URL("../koala/check-map.mjs", import.meta.url));
+const script = fileURLToPath(new URL("../secondfire/check-map.mjs", import.meta.url));
 
 function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", env } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), "koala-map-"));
@@ -36,10 +36,10 @@ function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", en
   write("package.json", "{}\n");
   commit();
   const upstream = git("rev-parse", "HEAD");
-  write("docs/koala/UPSTREAM", `${upstream}\n`);
+  write("docs/secondfire/UPSTREAM", `${upstream}\n`);
   function map(own = "ours/code.ts", exception = "voice") {
     write(
-      "docs/koala/MAP.md",
+      "docs/secondfire/MAP.md",
       [
         "## `voice` — Voice",
         "### Koala files",
@@ -90,7 +90,7 @@ test("keeps the fixture and direct map check away from an inherited Git reposito
 
 test("counts replacements, additions and deletions, excluding markers", (t) => {
   const repo = fixture(t);
-  repo.write("upstream with spaces.tsx", "{/* KOALA: pages */}\n<p>after</p>\n\n// KOALA: voice\n");
+  repo.write("upstream with spaces.tsx", "{/* SECONDFIRE: pages */}\n<p>after</p>\n\n// SECONDFIRE: voice\n");
   repo.map("ours/");
   repo.commit();
   repo.write("upstream with spaces.tsx", "<p>unsaved</p>\n");
@@ -115,7 +115,7 @@ test("recognizes a trailing comment and counts the code line", (t) => {
   const repo = fixture(t);
   repo.write(
     "upstream with spaces.tsx",
-    "<p>before</p>\n\nexport const text = 2; // KOALA: pages\n",
+    "<p>before</p>\n\nexport const text = 2; // SECONDFIRE: pages\n",
   );
   repo.commit();
   const { status, stderr, stdout } = repo.check();
@@ -156,7 +156,7 @@ test("rejects a distant block even when another block in the file has a marker",
     "",
   ].join("\n");
   const repo = fixture(t, { original });
-  repo.write("upstream with spaces.tsx", `// KOALA: voice\n${original}export const extra = 6;\n`);
+  repo.write("upstream with spaces.tsx", `// SECONDFIRE: voice\n${original}export const extra = 6;\n`);
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
@@ -164,7 +164,7 @@ test("rejects a distant block even when another block in the file has a marker",
 });
 
 test("accepts a marker near a deletion-only block", (t) => {
-  const before = "// KOALA: voice\nexport const one = 1;\nexport const two = 2;\n";
+  const before = "// SECONDFIRE: voice\nexport const one = 1;\nexport const two = 2;\n";
   const after = "export const four = 4;\n";
   const repo = fixture(t, { original: `${before}export const three = 3;\n${after}` });
   repo.write("upstream with spaces.tsx", before + after);
@@ -176,7 +176,7 @@ test("accepts a marker near a deletion-only block", (t) => {
 
 test("rejects unknown features in markers and exceptions", (t) => {
   const repo = fixture(t);
-  repo.write("upstream with spaces.tsx", "// KOALA: unknown\n<p>after</p>\n");
+  repo.write("upstream with spaces.tsx", "// SECONDFIRE: unknown\n<p>after</p>\n");
   repo.map("ours/code.ts", "other");
   repo.commit();
   const { status, stderr } = repo.check();
@@ -197,7 +197,7 @@ test("rejects a Koala path missing from the commit", (t) => {
 
 test("reports a missing upstream commit", (t) => {
   const repo = fixture(t);
-  repo.write("docs/koala/UPSTREAM", "ffffffffffffffffffffffffffffffffffffffff\n");
+  repo.write("docs/secondfire/UPSTREAM", "ffffffffffffffffffffffffffffffffffffffff\n");
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);

@@ -1,5 +1,5 @@
 import { MEETING_MEDIA_PATH } from "@rakazo/adapters/meeting-media";
-import { productName } from "../../koala-brand.js"; // KOALA: brand
+import { productName } from "../../koala-brand.js"; // SECONDFIRE: brand
 import { MEETING_SAMPLE_RATE } from "./meeting-audio.js";
 
 export const meetingPage = `<!doctype html>
@@ -7,14 +7,14 @@ export const meetingPage = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 <title>${productName}</title>
 <link rel="stylesheet" href="${MEETING_MEDIA_PATH}/tile.css">
 <script src="${MEETING_MEDIA_PATH}/bridge.js" defer></script>
 </head>
 <body>
 <main>
-  <!-- KOALA: brand -->
+  <!-- SECONDFIRE: brand -->
   <img src="${MEETING_MEDIA_PATH}/mark.webp" alt="${productName}" width="96" height="96">
   <h1></h1>
 </main>
@@ -187,7 +187,7 @@ async function start() {
   const response = await fetch(base + "/session", { headers, credentials: "omit" });
   if (!response.ok || closed) return;
   const session = await response.json();
-  // KOALA: brand
+  // SECONDFIRE: brand
   document.querySelector("h1").textContent = session.botName + " · ${productName}";
   if (!session.voice) return;
 

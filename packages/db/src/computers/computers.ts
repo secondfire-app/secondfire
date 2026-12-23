@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { memberComputerCleanupJob } from "@rakazo/adapter-kit";
 import type { ComputerMode } from "@rakazo/contracts";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { COMPUTER_LIMIT_REACHED, ComputerModeSchema } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "../database/client.js";
@@ -272,7 +272,7 @@ export function newComputerKind(envKind: string, computerHost: string | null | u
 
 export class ComputerLimitError extends ClientError {
   constructor(limit: number) {
-    // KOALA: bot-computer-defaults
+    // SECONDFIRE: bot-computer-defaults
     super("BAD_REQUEST", `User computer limit (${limit}) reached`, COMPUTER_LIMIT_REACHED);
     this.name = "ComputerLimitError";
   }
@@ -294,7 +294,7 @@ async function countInUseComputersForUser(
     prisma.computer.count({
       where: {
         userId,
-        scope: { not: "team" }, // KOALA: bot-computer-defaults
+        scope: { not: "team" }, // SECONDFIRE: bot-computer-defaults
         OR: [
           {
             bots: {
@@ -327,7 +327,7 @@ async function lockUserForComputerQuota(
   `);
 }
 
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 /**
  * A restore re-links the bot to its Computer row, which reactivates the quota
  * if that private row was only referenced by archived bots.
@@ -338,15 +338,15 @@ export async function assertComputerQuotaForRestore(
 ): Promise<void> {
   const limit = resolveMaxComputersPerUser();
   if (limit <= 0) return;
-  // KOALA: bot-computer-defaults
+  // SECONDFIRE: bot-computer-defaults
   const exempt = await prisma.computer.count({
     where: {
       id: input.computerId,
-      // KOALA: bot-computer-defaults
+      // SECONDFIRE: bot-computer-defaults
       OR: [{ scope: "team" }, { bots: { some: { archivedAt: null } } }],
     },
   });
-  // KOALA: bot-computer-defaults
+  // SECONDFIRE: bot-computer-defaults
   if (exempt > 0) return;
   const inUse = await countInUseComputersForUser(prisma, input.userId);
   if (inUse >= limit) throw new ComputerLimitError(limit);
@@ -460,14 +460,14 @@ async function ensureComputerRecordWithQuota(
   scopeKey: string,
 ) {
   await lockUserForComputerQuota(tx, input.userId);
-  // KOALA: bot-computer-defaults
+  // SECONDFIRE: bot-computer-defaults
   // A row still used by a live bot already counts. An idle row (such as a bot's
   // previous private computer) consumes quota again when the next bot links to it.
   const existing = await tx.computer.findUnique({
-    // KOALA: bot-computer-defaults
+    // SECONDFIRE: bot-computer-defaults
     where: {
       scopeKey,
-      // KOALA: bot-computer-defaults
+      // SECONDFIRE: bot-computer-defaults
       ...(input.mode === "dedicated" ? { bots: { some: { archivedAt: null } } } : {}),
     },
     select: { id: true },
@@ -513,7 +513,7 @@ export async function ensureComputerRecord(
 ) {
   const limit = resolveMaxComputersPerUser();
   const scopeKey = computerScopeKey(input);
-  if (limit <= 0 || input.mode === "team") return upsertComputerRecord(prisma, input, scopeKey); // KOALA: bot-computer-defaults
+  if (limit <= 0 || input.mode === "team") return upsertComputerRecord(prisma, input, scopeKey); // SECONDFIRE: bot-computer-defaults
 
   // Cap is set: hold a per-user advisory lock across find + count + create so
   // concurrent creates for different spaces cannot both pass the check.

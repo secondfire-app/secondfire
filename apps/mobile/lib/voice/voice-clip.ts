@@ -165,11 +165,11 @@ export async function transcribeClip(
   requestContext: ApiRequestContext,
   {
     callId,
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     threadId,
     autoLanguage = false,
     prompt = true,
-  }: { callId?: string; threadId?: string; autoLanguage?: boolean; prompt?: boolean } = {}, // KOALA: local-voice
+  }: { callId?: string; threadId?: string; autoLanguage?: boolean; prompt?: boolean } = {}, // SECONDFIRE: local-voice
 ): Promise<string> {
   await ensureVoiceConsent(requestContext, undefined, signal, prompt);
   const { apiBase, headers } = requestContext;
@@ -186,7 +186,7 @@ export async function transcribeClip(
         mimeType: clip.mimeType,
         language,
         callId,
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         threadId,
       }),
       signal,

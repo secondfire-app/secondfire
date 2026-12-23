@@ -45,10 +45,10 @@ const LIVE_BAR_SIZE = { ...COMPOSER_SIZE, width: 400 };
 
 // Only the active Point and Ask panel can issue a grant. A remote screen request cannot.
 let sharing:
-  | { target: LiveWindowTarget; grant: string; controller: AbortController; app: string } // KOALA: own-window-watch
+  | { target: LiveWindowTarget; grant: string; controller: AbortController; app: string } // SECONDFIRE: own-window-watch
   | undefined;
 
-// KOALA: own-window-watch
+// SECONDFIRE: own-window-watch
 export function koalaLiveShare() {
   return sharing && { grant: sharing.grant, app: sharing.app };
 }
@@ -823,12 +823,12 @@ export function createPointController(host: PointHost) {
             target.pid = next.pid;
             target.appId = next.appId;
             activeApp = next.name;
-            if (sharing?.target === target) sharing.app = next.name; // KOALA: own-window-watch
+            if (sharing?.target === target) sharing.app = next.name; // SECONDFIRE: own-window-watch
           }
           return { app: target.appId, name: activeApp, ...(handsFree ? { handsFree: true } : {}) };
         };
       }
-      sharing = { target, grant: randomUUID(), controller, app: activeApp }; // KOALA: own-window-watch
+      sharing = { target, grant: randomUUID(), controller, app: activeApp }; // SECONDFIRE: own-window-watch
       return sharing.grant;
     },
     liveAlternate() {

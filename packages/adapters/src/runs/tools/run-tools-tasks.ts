@@ -30,7 +30,7 @@ import {
   updateTicket,
 } from "../../tasks/ticket-tools.js";
 import { cardName } from "../../tools/fleet-tools.js";
-import { secondfireHelp } from "../../tools/koala-help.prompt.js"; // KOALA: brand
+import { secondfireHelp } from "../../tools/koala-help.prompt.js"; // SECONDFIRE: brand
 import { fitRoutineList, readRoutine } from "../../tools/routine-list-view.js";
 import type { ScheduleToolDeps } from "../../tools/schedule-tools.js";
 import {
@@ -52,7 +52,7 @@ import {
   skillReadFromTool,
   skillUpdateFromTool,
 } from "../../tools/skill-tools.js";
-import { signalScratchpadChange } from "../assembly/koala-work-signal.js"; // KOALA: work-continuity
+import { signalScratchpadChange } from "../assembly/koala-work-signal.js"; // SECONDFIRE: work-continuity
 import type { RunContext } from "../assembly/run-context.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
 import { installSkillOnComputer } from "./skill-install.js";
@@ -133,7 +133,7 @@ export const taskTools: ToolHandlers = {
       status: args.status ? String(args.status) : undefined,
       notes: args.notes !== undefined ? String(args.notes) : undefined,
     });
-    signalScratchpadChange(deps.events, run.spaceId); // KOALA: work-continuity
+    signalScratchpadChange(deps.events, run.spaceId); // SECONDFIRE: work-continuity
     return call.finish(created);
   },
   async scratchpad_update(ctx, call) {
@@ -149,7 +149,7 @@ export const taskTools: ToolHandlers = {
       status: args.status !== undefined ? String(args.status) : undefined,
       notes: args.notes !== undefined ? String(args.notes) : undefined,
     });
-    signalScratchpadChange(deps.events, run.spaceId); // KOALA: work-continuity
+    signalScratchpadChange(deps.events, run.spaceId); // SECONDFIRE: work-continuity
     return call.finish(updated);
   },
   async scratchpad_remove(ctx, call) {
@@ -162,7 +162,7 @@ export const taskTools: ToolHandlers = {
       userId: run.userId,
       itemId: String(args.itemId ?? ""),
     });
-    signalScratchpadChange(deps.events, run.spaceId); // KOALA: work-continuity
+    signalScratchpadChange(deps.events, run.spaceId); // SECONDFIRE: work-continuity
     return call.finish(removed);
   },
   async board_tickets(ctx, call) {
@@ -336,7 +336,7 @@ export const taskTools: ToolHandlers = {
       },
       ctx.computer.available ? (found) => installSkillOnComputer(ctx, call, found) : undefined,
     );
-    if (skill.source !== "builtin" || skill.name !== secondfireHelp.name) return skill; // KOALA: brand
+    if (skill.source !== "builtin" || skill.name !== secondfireHelp.name) return skill; // SECONDFIRE: brand
     const kind = ctx.computer.kind;
     return {
       ...skill,

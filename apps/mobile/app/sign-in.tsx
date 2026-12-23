@@ -11,7 +11,7 @@ import {
   suggestEmailCorrection,
 } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
-// KOALA: brand
+// SECONDFIRE: brand
 import { koalaAuthTitle, visibleKoalaAuthMode } from "@rakazo/koala-brand/auth-copy";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -37,8 +37,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import { AuthModeSwitchRow } from "../components/koala/auth-mode-switch-row"; // KOALA: install
-import { SignInMark } from "../components/koala/sign-in-mark"; // KOALA: brand
+import { AuthModeSwitchRow } from "../components/koala/auth-mode-switch-row"; // SECONDFIRE: install
+import { SignInMark } from "../components/koala/sign-in-mark"; // SECONDFIRE: brand
 import { NativeActionButton } from "../components/native/native-action-button";
 import { SocialSignInButtons } from "../components/settings/social-sign-in-buttons";
 import { currentApiBase } from "../lib/api/api";
@@ -71,7 +71,7 @@ const CODE_LENGTH = 6;
 
 export default function SignIn() {
   const call = useContext(CallKeyboardContext);
-  // KOALA: brand
+  // SECONDFIRE: brand
   const { t, i18n } = useLingui();
   const tokens = useMobileTokens();
   const router = useRouter();
@@ -81,7 +81,7 @@ export default function SignIn() {
     initialAuthMode(requestedMode),
     initialAuthFlow<PasswordResetCapabilities>,
   );
-  const reset = authCapabilities(flow); // KOALA: install
+  const reset = authCapabilities(flow); // SECONDFIRE: install
   const registrationClosed = reset?.registrationOpen === false;
   const mode = visibleKoalaAuthMode(flow.mode, registrationClosed);
   const capabilityError = flow.capabilities.status === "failed";
@@ -163,7 +163,7 @@ export default function SignIn() {
     }
   }, [flow.step, t]);
 
-  const mark = <SignInMark ready={ready} />; // KOALA: brand
+  const mark = <SignInMark ready={ready} />; // SECONDFIRE: brand
   if (!ready) {
     return (
       <View
@@ -174,7 +174,7 @@ export default function SignIn() {
           padding: 24,
         }}
       >
-        {/* KOALA: brand */}
+        {/* SECONDFIRE: brand */}
         {mark}
       </View>
     );
@@ -193,7 +193,7 @@ export default function SignIn() {
     reset?.passwordAuth && providers.length > 0 && mode !== "forgot" && !codeStep && !resetSent,
   );
 
-  // KOALA: brand
+  // SECONDFIRE: brand
   const koalaTitle =
     (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1" &&
     !resetSent &&
@@ -393,7 +393,7 @@ export default function SignIn() {
                     </Text>
                   </Pressable>
                 ) : null}
-                {/* KOALA: brand */}
+                {/* SECONDFIRE: brand */}
                 {mark}
                 <Text
                   accessibilityRole="header"
@@ -404,7 +404,7 @@ export default function SignIn() {
                     textAlign: "center",
                   }}
                 >
-                  {/* KOALA: brand */}
+                  {/* SECONDFIRE: brand */}
                   {resetSent || codeStep || koalaTitle
                     ? (koalaTitle ?? t`Check your email`)
                     : chooser
@@ -757,7 +757,7 @@ export default function SignIn() {
                           </Pressable>
                         ) : null}
                         <AuthModeSwitchRow
-                          hidden={mode === "in" && registrationClosed} // KOALA: install
+                          hidden={mode === "in" && registrationClosed} // SECONDFIRE: install
                           style={{
                             flexDirection: "row",
                             justifyContent: "center",
@@ -792,7 +792,7 @@ export default function SignIn() {
                             </Text>
                           </Pressable>
                         </AuthModeSwitchRow>
-                        {/* KOALA: install */}
+                        {/* SECONDFIRE: install */}
                       </>
                     ) : null}
                   </>

@@ -230,7 +230,7 @@ describePostgres("organizations (PostgreSQL)", () => {
       (await client(asUser(ada, work.id)).spaces.list()).spaces.map((space) => space.id),
     ).toEqual([work.id, side.id]);
 
-    // KOALA: space-inbox-scope
+    // SECONDFIRE: space-inbox-scope
     expect(
       (await client(ada).spaces.list({ inbox: true })).spaces.map((space) => space.id),
     ).toEqual([ada.spaceId]);

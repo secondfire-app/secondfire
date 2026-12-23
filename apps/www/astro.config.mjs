@@ -8,14 +8,14 @@ import { buildChecks } from "./src/build-checks.ts";
 import { docsCallouts } from "./src/docs-callouts.ts";
 import { LOCALE_HREFLANG, LOCALES } from "./src/i18n/locales.ts";
 import { marketing } from "./src/marketing-site.ts";
-import { secondfireAssets } from "./src/secondfire-assets.ts"; // KOALA: brand
+import { secondfireAssets } from "./src/secondfire-assets.ts"; // SECONDFIRE: brand
 import { sitemapEntry } from "./src/sitemap.ts";
 import { resolveWwwPort } from "./www-port.mjs";
 
 const wwwPort = resolveWwwPort();
 
 const original = defineConfig({ // SECONDFIRE: website
-  // KOALA: brand
+  // SECONDFIRE: brand
   site: "https://secondfire.app",
   output: "static",
   i18n: {
@@ -27,7 +27,7 @@ const original = defineConfig({ // SECONDFIRE: website
   },
   integrations: [
     ...(marketing.integration ? [marketing.integration] : []),
-    secondfireAssets, // KOALA: brand
+    secondfireAssets, // SECONDFIRE: brand
     buildChecks(),
     guideSearch, // SECONDFIRE: website
     react(),

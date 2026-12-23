@@ -37,7 +37,7 @@ import {
   startCall,
   subscribe as subscribeCall,
 } from "./call-session";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import { localIncomingVoice, resolveLocalCallThread } from "./local-call-koala";
 
 type Ringing = NonNullable<ReturnType<typeof ringingCall>>;
@@ -334,7 +334,7 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         ),
       );
     else {
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       const localCall =
         (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
           ? await resolveLocalCallThread(
@@ -346,7 +346,7 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         autoLanguage,
         autoLanguageChoices,
         result: [voice, deviceVoice],
-      } = localCall?.localOnly // KOALA: local-voice
+      } = localCall?.localOnly // SECONDFIRE: local-voice
         ? await localIncomingVoice()
         : await setupWithCallAutoLanguage(() =>
             Promise.all([
@@ -357,7 +357,7 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
       if (autoLanguage && !voice.transcribe) throw new Error(autoLanguageNeedsTranscription());
       if (!voice.ready && !deviceVoice) throw new Error(t`Add a voice provider in Voice settings.`);
       const realtime = !deviceVoice && voice.realtime === true;
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       const threadId =
         call.threadId ??
         localCall?.threadId ??
@@ -407,7 +407,7 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         realtimeOnly: voice.realtimeOnly,
         autoLanguage,
         autoLanguageChoices,
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         localOnly: localCall?.localOnly,
         greeting: result.opening,
         answered: {
@@ -418,7 +418,7 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         },
         session: generation,
         requestContext: context,
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         threadId,
       });
       if (realtime && AppState.currentState !== "active")

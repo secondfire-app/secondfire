@@ -111,7 +111,7 @@ function ReleaseFreshnessNotice({
       />{" "}
       <a
         className="underline underline-offset-2"
-        // KOALA: brand
+        // SECONDFIRE: brand
         href="https://secondfire.app/docs/self-host-upgrading/"
         target="_blank"
         rel="noreferrer"

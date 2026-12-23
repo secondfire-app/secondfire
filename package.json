@@ -18,7 +18,7 @@
     "lint": "biome check . && node scripts/checks/client-duplicates.mjs",
     "duplicates": "node scripts/checks/client-duplicates.mjs",
     "checks": "node --test scripts/checks/*.test.mjs",
-    "koala:check-map": "node scripts/koala/check-map.mjs",
+    "secondfire:check-map": "node scripts/secondfire/check-map.mjs",
     "format": "biome check --write .",
     "db:generate": "pnpm --filter @rakazo/db generate",
     "db:migrate": "pnpm --filter @rakazo/api db:migrate",

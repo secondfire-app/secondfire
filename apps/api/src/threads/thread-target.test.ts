@@ -1984,7 +1984,7 @@ describe("sendThreadMessage", () => {
         }),
       },
       event: {
-        // A person-call receipt reads the payload and its sequence together. // KOALA: johnny
+        // A person-call receipt reads the payload and its sequence together. // SECONDFIRE: johnny
         findFirst: vi.fn(
           async ({ select }: { select?: { seq?: boolean; payload?: boolean } }) =>
             select?.payload
@@ -1996,7 +1996,7 @@ describe("sendThreadMessage", () => {
                     runIds: ["run-waiting-1", "run-waiting-2"],
                   },
                 }
-              : { seq: 9 }, // KOALA: johnny
+              : { seq: 9 }, // SECONDFIRE: johnny
         ),
       },
       run: {

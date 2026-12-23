@@ -24,7 +24,7 @@ type Recording = { locked: boolean; startedAt: number; startedWithDraft: boolean
 export function useHoldToTalk({
   draftKey,
   transcribe,
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   threadId,
   localOnly,
   hasDraft = false,
@@ -33,7 +33,7 @@ export function useHoldToTalk({
 }: {
   draftKey: string;
   transcribe?: boolean;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   threadId?: string;
   localOnly?: () => Promise<boolean>;
   hasDraft?: boolean;
@@ -107,7 +107,7 @@ export function useHoldToTalk({
       void dictation.listen({
         mode: "hold",
         transcribe,
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         threadId,
         localOnly,
         onFinal: (text) => {
@@ -115,7 +115,7 @@ export function useHoldToTalk({
         },
       });
     },
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     [draftKey, transcribe, hasDraft, threadId, localOnly],
   );
 

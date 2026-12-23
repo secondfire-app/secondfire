@@ -3,12 +3,12 @@ import { parseBotAvatarValue } from "@rakazo/contracts";
 import { expandHex, resolvePersonaColorDef } from "../avatars/bot-avatar-colors.js";
 import { logoAvatarTraits } from "../avatars/logo-avatar-traits.js";
 import { notificationAvatarSource } from "../avatars/notification-avatar.js";
-import { widgetFlame } from "../avatars/secondfire/widget.js"; // KOALA: flames
+import { widgetFlame } from "../avatars/secondfire/widget.js"; // SECONDFIRE: flames
 import { isRunWaitingOnUser, isRunWorking } from "../runs/run-state.js";
 import { chatWakeTime } from "../threads/chat-snooze.js";
 
 export function homeBots({ current, spaces }: SpaceNavigation, withFlames = false) {
-  // KOALA: flames
+  // SECONDFIRE: flames
   // Older servers also list paused spaces but cannot identify them.
   const available = new Set(
     spaces.filter((space) => space.paused === false).map((space) => space.id),
@@ -41,7 +41,7 @@ export function homeBots({ current, spaces }: SpaceNavigation, withFlames = fals
         spaceId: space.id,
         spaceName: space.name,
         name: bot.name,
-        // KOALA: flames
+        // SECONDFIRE: flames
         ...(withFlames ? widgetFlame(bot) : { color: color ? `#${expandHex(color)}` : undefined }),
         avatar: !withFlames && source.startsWith("data:image/") ? source : undefined,
         unread: bot.unread,

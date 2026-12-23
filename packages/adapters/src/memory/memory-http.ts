@@ -3,15 +3,15 @@ import {
   deadlineSignal,
   parseRetryAfter,
   readResponseWithin,
-} from "@rakazo/core"; // KOALA: memory
-import { memoryResponseError } from "./koala-memory-http.js"; // KOALA: memory
+} from "@rakazo/core"; // SECONDFIRE: memory
+import { memoryResponseError } from "./koala-memory-http.js"; // SECONDFIRE: memory
 
 export const MAX_MEMORY_RESPONSE_BYTES = 1024 * 1024;
 
 export type MemoryHttpResult =
   | { ok: true; status: number; data: unknown }
   /** The server answered with a non-2xx status. */
-  | { ok: false; status: number; retryAfterMs?: number; errorCode?: string; changed?: string[] } // KOALA: memory
+  | { ok: false; status: number; retryAfterMs?: number; errorCode?: string; changed?: string[] } // SECONDFIRE: memory
   /** The request could not be sent or its reply could not be read; `read` says which. */
   | { ok: false; status?: undefined; read: boolean; error: unknown };
 
@@ -21,7 +21,7 @@ export type MemoryHttpResult =
  */
 export async function memoryHttpRequest(options: {
   url: string;
-  method: "GET" | "POST" | "DELETE" | "PATCH" | "PUT"; // KOALA: memory
+  method: "GET" | "POST" | "DELETE" | "PATCH" | "PUT"; // SECONDFIRE: memory
   /** Sent as a bearer token unless empty. */
   apiKey?: string;
   headers?: Record<string, string>;
@@ -31,8 +31,8 @@ export async function memoryHttpRequest(options: {
   signal?: AbortSignal;
   /** Parse a successful reply as JSON; otherwise `data` is undefined. */
   readJson?: boolean;
-  readErrorCode?: boolean; // KOALA: memory
-  maxResponseBytes?: number; // KOALA: memory
+  readErrorCode?: boolean; // SECONDFIRE: memory
+  maxResponseBytes?: number; // SECONDFIRE: memory
   /** Names the service in the too-large error. */
   service: string;
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
@@ -56,8 +56,8 @@ export async function memoryHttpRequest(options: {
     return { ok: false, read: false, error };
   }
   if (!response.ok || !options.readJson || response.status === 204) {
-    // KOALA: memory
-    // KOALA: memory
+    // SECONDFIRE: memory
+    // SECONDFIRE: memory
     const error =
       !response.ok && options.readErrorCode
         ? await memoryResponseError(response, signal)
@@ -67,19 +67,19 @@ export async function memoryHttpRequest(options: {
     const retryAfterMs =
       response.status === 429 || response.status === 503
         ? parseRetryAfter(response.headers.get("Retry-After"))
-        : undefined; // KOALA: memory
+        : undefined; // SECONDFIRE: memory
     return response.ok
       ? { ok: true, status: response.status, data: undefined }
       : {
           ok: false,
           status: response.status,
-          ...error, // KOALA: memory
+          ...error, // SECONDFIRE: memory
           ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
-        }; // KOALA: memory
+        }; // SECONDFIRE: memory
   }
   try {
     const bytes = await readResponseWithin(response, {
-      maxBytes: options.maxResponseBytes ?? MAX_MEMORY_RESPONSE_BYTES, // KOALA: memory
+      maxBytes: options.maxResponseBytes ?? MAX_MEMORY_RESPONSE_BYTES, // SECONDFIRE: memory
       tooLargeMessage: `${options.service} response is too large.`,
       signal,
     });

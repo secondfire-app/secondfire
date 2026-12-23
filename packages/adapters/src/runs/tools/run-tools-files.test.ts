@@ -144,7 +144,7 @@ describe("read_file with a suspended computer", () => {
 });
 
 describe("attach_file with a path it cannot read", () => {
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   const attach = (
     path: string,
     mode = "personal",
@@ -157,16 +157,16 @@ describe("attach_file with a path it cannot read", () => {
         bot: { id: "bot-1" },
         run: { id: "run-1", spaceId: "space-1", trigger: "user" },
         thread: { id: "thread-1" },
-        computer: { mode, get: async () => ({ kind: "docker" }) }, // KOALA: agent-desktop
+        computer: { mode, get: async () => ({ kind: "docker" }) }, // SECONDFIRE: agent-desktop
         context: { signal: new AbortController().signal },
         deps: {
           artifacts: {},
           events: { append: async () => undefined },
           sandbox: {
-            // KOALA: agent-desktop
+            // SECONDFIRE: agent-desktop
             readFile,
             async *execute(_: unknown, request: { argv: string[] }) {
-              const known = ["provanome", "agente"].includes(request.argv.at(-1) ?? ""); // KOALA: agent-desktop
+              const known = ["provanome", "agente"].includes(request.argv.at(-1) ?? ""); // SECONDFIRE: agent-desktop
               yield { type: "exit", code: known ? 0 : 1 };
             },
           },
@@ -188,7 +188,7 @@ describe("attach_file with a path it cannot read", () => {
     });
   });
 
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   it.each(["/home/agente", "/home/provanome"])(
     "reads %s aliases at the workspace root",
     async (home) => {

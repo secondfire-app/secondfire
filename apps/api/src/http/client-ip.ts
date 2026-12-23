@@ -107,7 +107,7 @@ export function createClientIpResolver(
     ranges.check(ip, isIP(ip) === 6 ? "ipv6" : "ipv4") ||
     [...hostAddresses.values()].some((addresses) => addresses.has(ip));
 
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   const resolveClientIp = async (request: {
     peer?: string;
     forwarded?: string;
@@ -125,7 +125,7 @@ export function createClientIpResolver(
     }
     return hops[0] ?? peer;
   };
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   resolveClientIp.isTrustedProxy = async (rawPeer: string | undefined): Promise<boolean> => {
     const peer = rawPeer ? parseIp(rawPeer) : undefined;
     if (!peer) return false;

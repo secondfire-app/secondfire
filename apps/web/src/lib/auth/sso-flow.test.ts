@@ -58,7 +58,7 @@ type SsoResult = { nonce: string; url: string; signedIn?: boolean };
 
 /** A desktop release that signs in through the browser, with no popup path to fall back to. */
 function browserDesktop(returnUrl?: string) {
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   const events = new EventTarget();
   const reports: { name: string; attempt: string; at: number }[] = [];
   const fetch = async (_url: string, init: RequestInit) => {
@@ -74,7 +74,7 @@ function browserDesktop(returnUrl?: string) {
   };
   let listener: ((result: SsoResult) => void) | undefined;
   const sso = {
-    prepare: vi.fn(async () => ({ nonce: "attempt", challenge: "challenge_1", returnUrl })), // KOALA: distribution
+    prepare: vi.fn(async () => ({ nonce: "attempt", challenge: "challenge_1", returnUrl })), // SECONDFIRE: distribution
     open: vi.fn<(authorizationUrl: string, nonce: string) => Promise<void>>(async () => undefined),
     cancel: vi.fn<(nonce: string) => Promise<void>>(async () => undefined),
     onComplete: vi.fn((next: (result: SsoResult) => void) => {
@@ -437,12 +437,12 @@ it("distinguishes a rate limit from a desktop setup failure", async () => {
 });
 
 it("ignores browser returns for other attempts, other origins and pages this flow does not end on", async () => {
-  const desktop = browserDesktop("koala-team://sso"); // KOALA: distribution
+  const desktop = browserDesktop("koala-team://sso"); // SECONDFIRE: distribution
   const flow = runSsoFlow(desktop.begin, ["/app"]);
   await vi.waitFor(() => expect(desktop.sso.open).toHaveBeenCalledOnce());
   expect(desktop.callback()).toBe(
     "koala-team://sso?nonce=attempt&returnTo=https%3A%2F%2Frakazo.example.test%2Fapp&challenge=challenge_1",
-  ); // KOALA: distribution
+  ); // SECONDFIRE: distribution
   const nonce = new URL(desktop.callback()).searchParams.get("nonce");
   for (const returned of [
     { nonce: "another-attempt", url: "https://rakazo.example.test/app" },
@@ -612,12 +612,12 @@ it("reports document exit immediately and only once while browser sign-in is pen
 
 it("releases a native attempt prepared after the user left sign-in", async () => {
   const desktop = browserDesktop();
-  const pending = deferred<{ nonce: string; challenge: string; returnUrl: string | undefined }>(); // KOALA: distribution
+  const pending = deferred<{ nonce: string; challenge: string; returnUrl: string | undefined }>(); // SECONDFIRE: distribution
   desktop.sso.prepare.mockReturnValueOnce(pending.promise);
   const flow = runSsoFlow(desktop.begin, ["/app"]);
   cancelSsoFlow();
   await expect(flow).resolves.toEqual({ data: null, error: null });
-  pending.resolve({ nonce: "late", challenge: "challenge", returnUrl: undefined }); // KOALA: distribution
+  pending.resolve({ nonce: "late", challenge: "challenge", returnUrl: undefined }); // SECONDFIRE: distribution
   await flush();
   expect(desktop.sso.cancel).toHaveBeenCalledExactlyOnceWith("late");
   expect(desktop.begin).not.toHaveBeenCalled();

@@ -83,7 +83,7 @@ export class EventProtocol {
       {
         method,
         name: typeof params.name === "string" ? params.name : undefined,
-        // KOALA: brand
+        // SECONDFIRE: brand
         clientInfo: { name: "Secondfire", version: "1.0.0" },
       },
     );

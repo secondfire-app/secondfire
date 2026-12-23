@@ -9,7 +9,7 @@ it("sets an explicit Unix session bus address in the computer image environment"
   const dockerfile = readFileSync(new URL("Dockerfile", image), "utf8");
   const startup = readFileSync(new URL("start.sh", image), "utf8");
   // A Unix-only address makes clients fail to connect when the socket is absent.
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   expect(dockerfile).toMatch(
     /^ENV DBUS_SESSION_BUS_ADDRESS=unix:path=\/tmp\/koala-desktop\/[\w-]+$/m,
   );
@@ -44,7 +44,7 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
               "--tmpfs",
               "/tmp:mode=1777,exec",
               "--tmpfs",
-              // KOALA: agent-desktop
+              // SECONDFIRE: agent-desktop
               `/home/.workspace:uid=${uid},gid=${gid},mode=700`,
               process.env.RAKAZO_COMPUTER_IMAGE ?? "rakazo/computer:local",
             ],
@@ -57,7 +57,7 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
               name,
               "bash",
               "-euc",
-              // KOALA: agent-desktop
+              // SECONDFIRE: agent-desktop
               "for i in $(seq 1 200); do [ -s /tmp/koala-desktop/dbus-session ] && xdpyinfo -display :1 >/dev/null 2>&1 && break; sleep 0.05; done; " +
                 "test -s /tmp/koala-desktop/dbus-session; xdpyinfo -display :1 >/dev/null; " +
                 'getent passwd "$(id -u)"; getent group "$(id -g)"; ' +
@@ -79,7 +79,7 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           const execOptions = { encoding: "utf8", timeout: 10_000 } as const;
           const bootBus = execFileSync(
             "docker",
-            // KOALA: agent-desktop
+            // SECONDFIRE: agent-desktop
             [
               "exec",
               name,

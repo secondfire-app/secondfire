@@ -7,7 +7,7 @@ import { filterPublishedChangelog, parseChangelog, prefixHeadingIds } from "./ch
 import { DOCS_SLUGS } from "./docs";
 import { rewriteDocsLinks, rewriteRepoLinks } from "./docs-links";
 import { latestPublishedReleaseVersion } from "./github";
-import { publishedGuide } from "./secondfire-docs"; // KOALA: brand
+import { publishedGuide } from "./secondfire-docs"; // SECONDFIRE: brand
 
 const marketing = import.meta.glob<{ collections: typeof marketingCollections }>(
   "./marketing/content.ts",
@@ -31,7 +31,7 @@ const docs = defineCollection({
       store.clear();
       for (const slug of DOCS_SLUGS) {
         const url = new URL(`../../../docs/${slug}.md`, import.meta.url);
-        const body = publishedGuide(rewriteDocsLinks(await readFile(url, "utf8"), slug), slug); // KOALA: brand
+        const body = publishedGuide(rewriteDocsLinks(await readFile(url, "utf8"), slug), slug); // SECONDFIRE: brand
         store.set({
           id: slug,
           data: { description: leadParagraph(body) },
@@ -61,7 +61,7 @@ const changelog = defineCollection({
     async load({ store, renderMarkdown, watcher }) {
       store.clear();
       const url = new URL("../../../CHANGELOG.md", import.meta.url);
-      // KOALA: brand
+      // SECONDFIRE: brand
       const raw = publishedGuide(
         rewriteRepoLinks(await readFile(url, "utf8"), "CHANGELOG.md"),
         "changelog",

@@ -2,7 +2,7 @@ import type { AdapterContext } from "@rakazo/adapter-kit";
 import { devSandboxTemplateDeleteJob } from "@rakazo/adapter-kit";
 import {
   destroyBot,
-  eraseArkbrainAccount, // KOALA: memory
+  eraseArkbrainAccount, // SECONDFIRE: memory
   forgetPageShareSecrets,
   removeDeletedBotsFromLegacyTeamHome,
   toComputerRef,
@@ -154,7 +154,7 @@ export async function deleteAccountContent(
       await assertLeaseHeld(tx, lease);
       await tx.user.updateMany({ where: { id: userId }, data: { accountTeardownStarted: true } });
     });
-    await eraseArkbrainAccount(deps, userId, lease.signal); // KOALA: memory
+    await eraseArkbrainAccount(deps, userId, lease.signal); // SECONDFIRE: memory
     stage = "teardown";
     // Then leave other people's Spaces, so what this account made there passes to their owners
     // instead of being torn down with it. None of them is claimed above: each keeps another full

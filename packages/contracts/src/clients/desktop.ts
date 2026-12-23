@@ -62,7 +62,7 @@ export interface RakazoDesktopSsoAttempt {
   nonce: string;
   /** Hash of the verifier the app keeps, which alone can swap the code the return carries. */
   challenge: string;
-  returnUrl?: string; // KOALA: distribution
+  returnUrl?: string; // SECONDFIRE: distribution
 }
 
 /** Where a single sign-in the app started in the browser ended: an app page, `error` included. */
@@ -330,7 +330,7 @@ export interface RakazoDesktop {
   speech?: {
     /** Listens in `language` until stopped. False when refused; no events follow then. */
     start: (language: string, session: number) => Promise<boolean>;
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     startOnDevice?: (language: string, session: number) => Promise<boolean>;
     /** Ends the utterance: its final text and `end` still arrive. */
     stop: (session: number) => Promise<void>;

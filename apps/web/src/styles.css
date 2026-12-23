@@ -3,7 +3,7 @@
 @import "@rakazo/ui-web/styles.css";
 
 @source "../../packages/ui-web/src/**/*.{ts,tsx}";
-/* KOALA: pages */
+/* SECONDFIRE: pages */
 @source "../../koala-pilot";
 @source "./src/**/*.{ts,tsx}";
 /* Unused, and its breakpoints would flip this sheet's media queries at common desktop widths,

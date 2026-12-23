@@ -169,7 +169,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "Bot",
   "BotMember",
   "Run",
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   "Attempt",
   "Task",
   "TaskCallback",

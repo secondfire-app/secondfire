@@ -38,7 +38,7 @@ import { reportClientError } from "../platform/monitoring";
 import type { RpcClient } from "../query/rpc.js";
 import { createSpaceRpc, recheckSessionOnUnauthorized, selectedSpaceId } from "../query/rpc.js";
 import { errorText } from "../query/user-error";
-import { callDictationOptions, localDictationBlocksMic } from "./call-dictation-koala.js"; // KOALA: local-voice
+import { callDictationOptions, localDictationBlocksMic } from "./call-dictation-koala.js"; // SECONDFIRE: local-voice
 import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
 import type { CallApproval, CallState, StartCallOptions } from "./call-state.js";
@@ -266,7 +266,7 @@ export function startCall(call: StartCallOptions): void {
       if (heard.error) {
         if (heard.status === "idle") micOpen = false;
         if (heard.permissionDenied) set({ microphoneError: heard.error, muted: true });
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         else
           set({
             caption: heard.error,
@@ -299,7 +299,7 @@ export function startCall(call: StartCallOptions): void {
         callId,
         spaceId: callSpaceId,
         deviceVoice,
-        threadId: callThread.threadId, // KOALA: local-voice
+        threadId: callThread.threadId, // SECONDFIRE: local-voice
       })
       .catch(() => {
         if (callId !== startedCallId) return;
@@ -356,7 +356,7 @@ export function startCall(call: StartCallOptions): void {
       const connect = () =>
         import("./live-voice-client.js")
           .then(async ({ startLiveVoiceSession }) => {
-            // KOALA: local-voice
+            // SECONDFIRE: local-voice
             if (await callDictationOptions(call.threadId, call.botId).localOnly?.())
               return fallback();
             if (!active()) return;
@@ -666,7 +666,7 @@ function speakFarewell(payload: Record<string, unknown>) {
   awaitingReply = false;
   set({ exchanges: [...state.exchanges, { role: "bot", text: farewell }], heard: "" });
   spokenMemory.remember(farewell);
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   const options = {
     botId: state.botId,
     messageId,
@@ -771,7 +771,7 @@ async function openMic() {
       callId,
       spaceId: callSpaceId,
       transcribe,
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       ...callDictationOptions(callThread.threadId, state.botId, feed?.controller.signal),
       ...(autoLanguage ? { autoLanguage } : {}),
       onFinal: (text) => void handleTranscript(text),
@@ -952,7 +952,7 @@ function reactToThread() {
             ? t`Say yes or no, or answer in a sentence.`
             : "";
       const said = instruction ? (rest ? thenSay(rest, instruction) : instruction) : rest;
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       const options = {
         botId,
         messageId: lastBot.id,
@@ -1014,7 +1014,7 @@ function speakAsWritten(runId: string | null, messages: readonly ThreadMessage[]
       callId,
       spaceId: callSpaceId,
       deviceVoice,
-      threadId: callThread.threadId, // KOALA: local-voice
+      threadId: callThread.threadId, // SECONDFIRE: local-voice
     })
     .then(() => {
       // A failed clip may have gone unheard: the finished reply is said whole instead.

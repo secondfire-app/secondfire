@@ -25,8 +25,8 @@ export const MemoryDocumentSchema = z.object({
   content: z.string(),
   revision: z.number().int(),
   updatedAt: z.string(),
-  masked: z.boolean().optional(), // KOALA: memory
-  readable: z.literal(false).optional(), // KOALA: memory
+  masked: z.boolean().optional(), // SECONDFIRE: memory
+  readable: z.literal(false).optional(), // SECONDFIRE: memory
 });
 export type MemoryDocument = z.infer<typeof MemoryDocumentSchema>;
 

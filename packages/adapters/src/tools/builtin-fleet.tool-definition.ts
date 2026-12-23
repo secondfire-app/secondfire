@@ -503,7 +503,7 @@ export const fleetTools: ConnectorTool[] = [
         },
         marketingEmails: {
           type: "boolean",
-          // KOALA: brand
+          // SECONDFIRE: brand
           description: "false unsubscribes from Secondfire's product emails; true resubscribes.",
         },
         composerModelPicker: {
@@ -553,7 +553,7 @@ export const fleetTools: ConnectorTool[] = [
   {
     name: "feedback",
     description:
-      // KOALA: brand
+      // SECONDFIRE: brand
       "Send a bug report or product feedback about Secondfire to the people who run this server. Only when the user asks you to report something. Describe what happened and what was expected in general terms; leave out names, contact details, message text, credentials and other personal details. The report already identifies this chat, bot and run.",
     inputSchema: {
       type: "object",

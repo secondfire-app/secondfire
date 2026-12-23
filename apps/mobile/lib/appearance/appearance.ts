@@ -1,13 +1,13 @@
 import type { AppearancePreference, ResolvedAppearance } from "@rakazo/ui-tokens";
 import {
   normalizeAppearancePreference,
-  resolveAppearance, // KOALA: brand
+  resolveAppearance, // SECONDFIRE: brand
   UI_APPEARANCE_STORAGE_KEY,
 } from "@rakazo/ui-tokens";
 import * as SecureStore from "expo-secure-store";
 import type { ColorSchemeName } from "react-native";
 import { Appearance } from "react-native";
-import { tokensForAppearance } from "./secondfire-tokens"; // KOALA: brand
+import { tokensForAppearance } from "./secondfire-tokens"; // SECONDFIRE: brand
 
 export type { AppearancePreference, ResolvedAppearance };
 

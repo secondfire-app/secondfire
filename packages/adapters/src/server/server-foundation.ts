@@ -225,7 +225,7 @@ export function configuredMessaging(input: {
   deploymentCodecs?: readonly DeploymentMessagingProviderCodec[];
 }) {
   const { env } = input;
-  // KOALA: install
+  // SECONDFIRE: install
   if (process.env.MESSAGING_ENABLED === "false")
     return { messaging: undefined, installations: undefined };
   const platforms = messagingPlatformsFromEnv(env, {

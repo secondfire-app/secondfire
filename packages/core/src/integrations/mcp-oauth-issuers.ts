@@ -24,7 +24,7 @@ export type McpOAuthIssuerHint = {
 
 /** Step-by-step client setup for the built-in servers that need one, and for any other issuer. */
 export const MCP_OAUTH_CLIENT_GUIDE_URL =
-  // KOALA: brand
+  // SECONDFIRE: brand
   "https://secondfire.app/docs/self-host-integrations/#servers-that-need-your-own-oauth-client";
 
 const META_ADS_ISSUER = "https://www.facebook.com/ads";

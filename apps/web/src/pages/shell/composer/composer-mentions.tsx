@@ -1,11 +1,11 @@
 import { t } from "@lingui/core/macro";
 import type { ComposerMention, ComposerMentionBinding, SlashActionId } from "@rakazo/core";
 import { composerMentionSegments, mentionChipKey } from "@rakazo/core";
-import { BotAvatar } from "@rakazo/ui-web"; // KOALA: flames
+import { BotAvatar } from "@rakazo/ui-web"; // SECONDFIRE: flames
 import { Clock, Puzzle, User, X } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { Fragment, useState } from "react";
-import { botLabel } from "../../../lib/bots/secondfire-label"; // KOALA: flames
+import { botLabel } from "../../../lib/bots/secondfire-label"; // SECONDFIRE: flames
 import { FALLBACK_BOT_COLOR } from "../chat/chat-shared";
 
 export function slashActionLabel(id: SlashActionId) {
@@ -150,7 +150,7 @@ export function ComposerMentionHighlights({
             className="rounded-full bg-accent ring-1 ring-accent box-decoration-clone"
             style={
               mention.kind === "bot" && mention.color
-                ? { color: botLabel(mention.id, mention.color) } // KOALA: flames
+                ? { color: botLabel(mention.id, mention.color) } // SECONDFIRE: flames
                 : undefined
             }
           >

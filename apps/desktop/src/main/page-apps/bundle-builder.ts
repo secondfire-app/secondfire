@@ -4,7 +4,7 @@ import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { bestEffort } from "@rakazo/logging";
-import { clearPixelNames } from "./koala-page-app-names.js"; // KOALA: distribution
+import { clearPixelNames } from "./koala-page-app-names.js"; // SECONDFIRE: distribution
 import type { PageAppConfig } from "./page-app-files.js";
 import { PAGE_APP_CONFIG_FILE } from "./page-app-files.js";
 
@@ -137,8 +137,8 @@ export async function buildPageAppBundle(input: {
   const contents = path.join(target, "Contents");
   const infoFile = path.join(contents, "Info.plist");
   const info = await readPlist(infoFile);
-  const sourceName = String(info.CFBundleName ?? info.CFBundleExecutable); // KOALA: distribution
-  await clearPixelNames(contents); // KOALA: distribution
+  const sourceName = String(info.CFBundleName ?? info.CFBundleExecutable); // SECONDFIRE: distribution
+  await clearPixelNames(contents); // SECONDFIRE: distribution
   const sourceId = String(info.CFBundleIdentifier);
   await Promise.all(
     UNUSED.map((entry) => rm(path.join(contents, entry), { recursive: true, force: true })),
@@ -159,7 +159,7 @@ export async function buildPageAppBundle(input: {
       return helper;
     }),
   );
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   await rename(
     path.join(contents, "MacOS", String(info.CFBundleExecutable)),
     path.join(contents, "MacOS", name),

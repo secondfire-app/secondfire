@@ -1,7 +1,7 @@
 import { writeSaved } from "@rakazo/core/query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { useWebAliasRestricted } from "../auth/koala-web-alias-ui"; // KOALA: web-alias-access
+import { useWebAliasRestricted } from "../auth/koala-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { spaceQueries, useQueryUserId } from "../query/query";
 import type { RpcClient } from "../query/rpc";
 import { rpc } from "../query/rpc";
@@ -14,11 +14,11 @@ const none: readonly string[] = [];
  */
 export function useTrustedLinkSites() {
   const userId = useQueryUserId();
-  const webAliasRestricted = useWebAliasRestricted(); // KOALA: web-alias-access
+  const webAliasRestricted = useWebAliasRestricted(); // SECONDFIRE: web-alias-access
   const queryClient = useQueryClient();
   const sites = useQuery({
     ...spaceQueries(userId, null).trustedLinkSites.list.queryOptions(),
-    enabled: userId !== null && !webAliasRestricted, // KOALA: web-alias-access
+    enabled: userId !== null && !webAliasRestricted, // SECONDFIRE: web-alias-access
   }).data;
 
   const save = useCallback(
@@ -48,7 +48,7 @@ export function useTrustedLinkSites() {
     },
     [save],
   );
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   return {
     sites: sites ?? none,
     trust: userId === null || webAliasRestricted ? undefined : trust,

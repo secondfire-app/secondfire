@@ -1985,7 +1985,7 @@ describe("MCP OAuth", () => {
       if (started.status !== "authorization_required") throw new Error("OAuth was not requested");
       const authorizationUrl = new URL(started.authorizationUrl);
 
-      // KOALA: brand
+      // SECONDFIRE: brand
       expect(registration).toMatchObject({ client_name: "Secondfire", application_type: "native" });
       expect(authorizationUrl.origin).toBe("https://auth.example.test");
       expect(authorizationUrl.searchParams.get("client_id")).toBe("registered-client-id");
@@ -2147,7 +2147,7 @@ describe("MCP OAuth", () => {
       ephemeral: true,
     });
 
-    // KOALA: brand
+    // SECONDFIRE: brand
     expect(registration).toMatchObject({ client_name: "Secondfire" });
     expect(registration).not.toHaveProperty("token_endpoint_auth_method");
     expect(new URL(started.authorizationUrl).searchParams.get("client_id")).toBe(

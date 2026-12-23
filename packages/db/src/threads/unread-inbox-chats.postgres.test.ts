@@ -163,7 +163,7 @@ describePostgres("unread inbox chat count (PostgreSQL)", () => {
         data: { snoozedUntil },
       });
     }
-    // KOALA: space-inbox-scope
+    // SECONDFIRE: space-inbox-scope
     await expect(countUnreadInboxChats(prisma, { spaceId, userId })).resolves.toBe(7);
     await asSystem(prisma).user.update({ where: { id: userId }, data: { unifiedInbox: true } });
     await expect(

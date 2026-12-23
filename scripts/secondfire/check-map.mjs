@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { gitEnvironment } from "../git-environment.mjs";
 
-const mapPath = "docs/koala/MAP.md";
-const upstreamPath = "docs/koala/UPSTREAM";
+const mapPath = "docs/secondfire/MAP.md";
+const upstreamPath = "docs/secondfire/UPSTREAM";
 const marker =
   /^\s*(?:\/\/|#|--|<!--|\/\*|\{\/\*)\s*(?:KOALA|SECONDFIRE):\s*([^\s*<>}]+)(?:\s*(?:\*\/\}|\*\/|-->)\s*)?$/;
 const diffOptions = ["--no-renames", "--no-color", "--no-ext-diff", "--no-textconv"];

@@ -13,7 +13,7 @@ describe("attachmentPickerAccept", () => {
     expect(accept).toContain("text/csv");
     expect(accept).toContain(".csv");
     expect(accept).toContain(".log");
-    expect(accept.split(",")).toContain(".xml"); // KOALA: work-files
+    expect(accept.split(",")).toContain(".xml"); // SECONDFIRE: work-files
     expect(accept).toContain("application/pdf");
     expect(accept).toContain(".zip");
     expect(accept).toContain("application/vnd.rar");

@@ -10,7 +10,7 @@ let sessions = 0;
 export class DesktopSpeechRecognition {
   continuous = true;
   interimResults = true;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   processLocally = false;
   lang = "";
   onresult:
@@ -23,7 +23,7 @@ export class DesktopSpeechRecognition {
 
   start() {
     const speech = desktopBridge()?.speech;
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     const start = this.processLocally ? speech?.startOnDevice : speech?.start;
     if (!speech || !start) throw new Error("System speech recognition is unavailable.");
     if (this.session) throw new Error("Speech recognition has already started.");
@@ -46,7 +46,7 @@ export class DesktopSpeechRecognition {
       handle({ session, type: "error", error: "service-not-allowed" });
       handle({ session, type: "end" });
     };
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     start(this.lang, session).then((started) => {
       if (!started) refused();
     }, refused);

@@ -57,7 +57,7 @@ export interface MemoryCommitRequest {
   content: string;
   /** When set, commit fails if the live document revision is no longer this value. */
   expectedRevision?: number;
-  idempotencyKey?: string; // KOALA: memory
+  idempotencyKey?: string; // SECONDFIRE: memory
   sourceRunId?: string;
   sourceThreadId?: string;
 }
@@ -72,8 +72,8 @@ export interface MemoryRemoveRequest {
 }
 
 export interface MemoryRevision {
-  readable?: boolean; // KOALA: memory
-  masked?: boolean; // KOALA: memory
+  readable?: boolean; // SECONDFIRE: memory
+  masked?: boolean; // SECONDFIRE: memory
   id: string;
   path: string;
   revision: number;
@@ -98,8 +98,8 @@ export interface SemanticMemoryCapabilities {
   save: true;
   purgeHistory: true;
   sharedScope: true;
-  privateMemberScope?: true; // KOALA: memory
-  readOnly?: true; // KOALA: memory
+  privateMemberScope?: true; // SECONDFIRE: memory
+  readOnly?: true; // SECONDFIRE: memory
   /** Recall before every run, not only once thread history is compacted. */
   recallEachRun?: true;
   /** Never recall before a run: the bot recalls only through its memory tools. */
@@ -133,7 +133,7 @@ export interface SemanticMemoryForgetRequest {
 }
 
 export type SemanticMemoryResponse<T = void> =
-  | { ok: true; value: T; notice?: string } // KOALA: memory
+  | { ok: true; value: T; notice?: string } // SECONDFIRE: memory
   | {
       ok: false;
       error: string;

@@ -10,7 +10,7 @@ import type {
 import { SandboxCwdMissingError } from "@rakazo/adapter-kit";
 import type { ComputerCommand } from "@rakazo/contracts";
 import { COMPUTER_COMMAND_OUTPUT_MAX_CHARS } from "@rakazo/contracts";
-import { modelScreenScale, redactSecrets } from "@rakazo/core"; // KOALA: agent-desktop
+import { modelScreenScale, redactSecrets } from "@rakazo/core"; // SECONDFIRE: agent-desktop
 import { sandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { RunHistoryWriteError, releasePayment } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -36,7 +36,7 @@ import {
 import { withComputerScreenAvailability } from "../../computers/screens/computer-screens.js";
 import {
   displayBotWorkspacePath,
-  outsideWorkspaceHome, // KOALA: agent-desktop
+  outsideWorkspaceHome, // SECONDFIRE: agent-desktop
   resolveBotUploadPath,
   resolveBotWorkspaceCwd,
   resolveBotWorkspacePath,
@@ -51,8 +51,8 @@ import {
   unchangedVisualLoopToolResult,
   unchangedVisualStreakAfterPageBrowser,
 } from "../../computers/screens/computer-tools.js";
-import { desktopPoints } from "../../computers/screens/koala-model-screen.js"; // KOALA: agent-desktop
-import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // KOALA: agent-desktop
+import { desktopPoints } from "../../computers/screens/koala-model-screen.js"; // SECONDFIRE: agent-desktop
+import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { providerCodeFor, providerFillFor } from "../../credential-providers/external-login-use.js";
 import { credentialProxyEnvironment } from "../../credential-proxy/credential-proxy-shell.js";
 import { purchaseApprovalOf } from "../../payments/purchase-gate.js";
@@ -141,7 +141,7 @@ export function recordComputerAction(
   });
 }
 
-// KOALA: agent-desktop
+// SECONDFIRE: agent-desktop
 async function formatObservation(
   ctx: RunContext,
   observation: Awaited<ReturnType<SandboxProvider["observe"]>>,
@@ -158,7 +158,7 @@ async function formatObservation(
   // A browser window's title is the page title, which can echo a signed-in username.
   const activeWindow = observation.activeWindow;
   const result = await observationToolResult(
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     activeWindow?.title
       ? {
           ...observation,
@@ -172,7 +172,7 @@ async function formatObservation(
     screen.lastFrameId,
     visualActionKey ? { unchangedVisualCount: guard.streak.count } : undefined,
   );
-  screen.modelScale = modelScreenScale(observation); // KOALA: agent-desktop
+  screen.modelScale = modelScreenScale(observation); // SECONDFIRE: agent-desktop
   screen.lastFrameId = observation.frameId;
   screen.turn.mustLook = false;
   return result;
@@ -338,7 +338,7 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
             ctx.computer.mode === "team"
               ? [teamBotWorkspaceDirectory(bot.id), "shared"]
               : undefined,
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           resolveUploadPath: async (path) => {
             const resolved = await resolveComputerHomePath(
               deps.sandbox,
@@ -600,14 +600,14 @@ export const computerTools: ToolHandlers = {
     return computerScreenToolResult(async () => {
       const computer = await ctx.computer.get("tool", name);
       await reconcileBotBrowserSync(ctx, computer);
-      const physical = await desktopPoints(ctx, computer, actions); // KOALA: agent-desktop
+      const physical = await desktopPoints(ctx, computer, actions); // SECONDFIRE: agent-desktop
       // Counted just before the press; a desktop press is never known not to have happened.
       const refused = await countPayment(ctx, call);
       if (refused) return { error: refused };
       const result = await deps.sandbox.act(
         computer,
         {
-          actions: physical, // KOALA: agent-desktop
+          actions: physical, // SECONDFIRE: agent-desktop
           observe: args.observe !== false,
           // SECONDFIRE: command-lab
           settleMs: freefallSettleMs(ctx.run, actions, args.settle_ms, settleMsArg(args.settle_ms)),

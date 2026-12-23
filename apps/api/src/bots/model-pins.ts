@@ -14,7 +14,7 @@ import {
   usableModelId,
 } from "@rakazo/contracts";
 import { modelCredentialProviderFilter, modelRoleTarget, runAsSystem } from "@rakazo/db";
-import { validatePilotBotModel } from "@rakazo/koala-pilot/turn-choice"; // KOALA: model-grants
+import { validatePilotBotModel } from "@rakazo/koala-pilot/turn-choice"; // SECONDFIRE: model-grants
 import type { RouterDeps } from "../router.js";
 
 /**
@@ -239,14 +239,14 @@ export async function modelDisconnectPreview(
 
 /** A routine may only name a model the space has connected, or a company model it has granted. */
 export async function assertRoutineModel(
-  // KOALA: model-grants
+  // SECONDFIRE: model-grants
   deps: RouterDeps,
   actor: Actor,
   model: {
     modelProvider?: string | null;
     modelId?: string | null;
     thinkingLevel?: string | null;
-    botId?: string; // KOALA: model-grants
+    botId?: string; // SECONDFIRE: model-grants
   },
   codexCatalog: CodexLiveCatalog,
 ) {
@@ -257,9 +257,9 @@ export async function assertRoutineModel(
     model: model.modelId,
     thinkingLevel: model.thinkingLevel,
     credentialId: null,
-  }); // KOALA: model-grants
-  if (pilot && !pilot.ok) throw new ORPCError("BAD_REQUEST", { message: pilot.error }); // KOALA: model-grants
-  if (pilot?.ok && model.modelProvider === "local") return; // KOALA: model-grants
+  }); // SECONDFIRE: model-grants
+  if (pilot && !pilot.ok) throw new ORPCError("BAD_REQUEST", { message: pilot.error }); // SECONDFIRE: model-grants
+  if (pilot?.ok && model.modelProvider === "local") return; // SECONDFIRE: model-grants
   if (connectablePersonalCli(model.modelProvider)) {
     await assertPersonalCliAvailable(model.modelProvider, {
       prisma: deps.prisma,

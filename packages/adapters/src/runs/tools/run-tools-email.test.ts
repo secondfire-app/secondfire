@@ -586,7 +586,7 @@ describe("send_email", () => {
       fail?: boolean;
       original?: Record<string, unknown>;
       secrets?: string[];
-      reservedDocument?: boolean; // KOALA: data-levels
+      reservedDocument?: boolean; // SECONDFIRE: data-levels
     } = {},
   ) {
     const saved: Saved[] = [];
@@ -678,7 +678,7 @@ describe("send_email", () => {
       run: { userId: "owner-1" },
       secrets: options.secrets ?? ["hunter2-secret", "line-one\nline-two"],
     };
-    // KOALA: data-levels
+    // SECONDFIRE: data-levels
     Object.assign(ctx, { runId: "run-1", thread: { id: "thread-1" } });
     Object.assign(ctx.deps.prisma, {
       // A document in the chat, classified Reserved only when the option says so.
@@ -734,7 +734,7 @@ describe("send_email", () => {
     ]);
   });
 
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   it.each([
     [false, true],
     [true, false],

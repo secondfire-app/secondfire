@@ -7,7 +7,7 @@ import type { Workspace } from "../../../components/koala/api";
 import { usePilotRead, usePilotRefresh, usePilotSpace } from "../../../components/koala/api";
 import { KoalaAppearanceScreen } from "../../../components/koala/appearance";
 import { PilotStatus } from "../../../components/koala/controls";
-import { KoalaConnectedMemory } from "../../../components/koala/organization-memory"; // KOALA: memory
+import { KoalaConnectedMemory } from "../../../components/koala/organization-memory"; // SECONDFIRE: memory
 import { KoalaPractices, PracticeInviteInput } from "../../../components/koala/practices";
 import { KoalaProjects, KoalaTeams } from "../../../components/koala/projects";
 import { glassHeaderOptions } from "../../../components/native/glass-title";

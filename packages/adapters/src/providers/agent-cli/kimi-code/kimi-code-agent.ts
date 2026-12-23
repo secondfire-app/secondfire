@@ -4,7 +4,7 @@ import { privateProfile } from "../../../cli-models/cli-process.js";
 import type { AcpAgentDescriptor } from "../../../runtime/acp/acp-agent.js";
 import { KIMI_CODE_CLI_PROVIDER_ID } from "./provider-id.js";
 
-const PROFILE_DIRECTORY = ".koala-kimi-code"; // KOALA: brand
+const PROFILE_DIRECTORY = ".koala-kimi-code"; // SECONDFIRE: brand
 
 /**
  * The profile settings a turn keeps: which models it can run and how. Everything else, such as
@@ -21,7 +21,7 @@ function kimiCodeAgentFile(instructions: string, toolServer: string): string {
   return [
     "---",
     "name: agent",
-    "description: Secondfire bot", // KOALA: brand
+    "description: Secondfire bot", // SECONDFIRE: brand
     "override: true",
     `tools: ["${kimiToolName(toolServer, "*")}"]`,
     "---",
@@ -75,7 +75,7 @@ export const kimiCodeAgent: AcpAgentDescriptor = {
   label: "Kimi Code",
   command: "kimi",
   acceptsImages: true,
-  // KOALA: brand
+  // SECONDFIRE: brand
   notInstalled:
     "Kimi Code is not installed on this server. Install it for the user that runs the Secondfire worker.",
   signIn: `Run \`KIMI_CODE_HOME="$HOME/${PROFILE_DIRECTORY}" kimi login\` as the user that runs the Secondfire worker.`,

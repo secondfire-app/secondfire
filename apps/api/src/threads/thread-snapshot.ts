@@ -16,7 +16,7 @@ import {
   Prisma,
   spaceIsShared,
 } from "@rakazo/db";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import { pilotThreadVoiceFields, unclassifiedThreadFields } from "@rakazo/koala-pilot/data-levels";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { resolveComputerWork, toComputerStatus } from "../computers/computer-status.js";
@@ -61,7 +61,7 @@ export async function threadSnapshot(
   deps: { prisma: PrismaClient; secrets?: RouterDeps["secrets"] }, // SECONDFIRE: freefall-engine
   target: ThreadTarget,
   viewerId?: string,
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
 ): Promise<ThreadSnapshot> {
   const snapshot = await loadThreadSnapshot(deps, target, viewerId);
   return { ...snapshot, ...(await threadLevelFields(deps.prisma, target.threadId)) };

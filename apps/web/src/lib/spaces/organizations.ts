@@ -179,12 +179,12 @@ export function organizationsChanged(client = queryClient): Promise<void> {
   return refreshQueriesAfterSignal<QueryFilters>(client, {
     predicate: ({ queryKey }) =>
       queryKey[1] === ORGANIZATIONS_KEY ||
-      queryKey[0] === "koala-memory-consent" || // KOALA: memory
-      queryKey[0] === "koala-organization-memory" || // KOALA: memory
+      queryKey[0] === "koala-memory-consent" || // SECONDFIRE: memory
+      queryKey[0] === "koala-organization-memory" || // SECONDFIRE: memory
       (Array.isArray(queryKey[0]) &&
         (queryKey[0].slice(-2).join(".") === "billing.status" ||
-          queryKey[0][2] === "me" || // KOALA: guests
-          queryKey[0].slice(-2).join(".") === "computerDefaults.get" || // KOALA: bot-computer-defaults
+          queryKey[0][2] === "me" || // SECONDFIRE: guests
+          queryKey[0].slice(-2).join(".") === "computerDefaults.get" || // SECONDFIRE: bot-computer-defaults
           [
             "organizations.vault.settings",
             "models.organizationConnections.available",

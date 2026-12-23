@@ -34,7 +34,7 @@ describe("chat export", () => {
       ],
       message: { count: async () => 2, findMany },
     } as unknown as PrismaClient;
-    const actor = { spaceId: "space", userId: "member" }; // KOALA: data-levels
+    const actor = { spaceId: "space", userId: "member" }; // SECONDFIRE: data-levels
     const file = await exportChat(prisma, actor, {
       kind: "group",
       groupId: "g",

@@ -245,7 +245,7 @@ export function ConversationModeRow({
           onCancel={() => setConfirming(null)}
           title={confirming === "private" ? t`Make chats private?` : t`Make chats shared?`}
           description={
-            // KOALA: translations
+            // SECONDFIRE: translations
             confirming === "private"
               ? t`Each member gets their own chat.`
               : t`Private chats stay private.`

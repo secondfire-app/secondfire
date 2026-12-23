@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // KOALA: agent-desktop
+import { managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { getLogger } from "@rakazo/logging";
 import { requestLogging } from "@rakazo/logging/hono";
@@ -72,11 +72,11 @@ import {
   isRakazoContainer,
   managedContainer,
 } from "./identity.js";
-import { runTeachingDesktopActions, teachingDesktopActionsSchema } from "./koala-teaching-input.js"; // KOALA: teach-fast-input
+import { runTeachingDesktopActions, teachingDesktopActionsSchema } from "./koala-teaching-input.js"; // SECONDFIRE: teach-fast-input
 import {
   installContainerHomeAliases,
   resolveContainerWorkspacePath,
-} from "./koala-workspace-home.js"; // KOALA: agent-desktop
+} from "./koala-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { withBotLifecycleLock, withSpaceComputerLock } from "./locks.js";
 import {
   computerNetworkName,
@@ -112,7 +112,7 @@ import {
   currentComputerScreens,
   hasValidBearerToken,
   interactiveScreenCommand,
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   pageBrowserNotReady,
   preferComputerControl,
   quiesceBrowserProfilesCommand,
@@ -299,7 +299,7 @@ app.post("/computers", async (c) => {
           const started = !info.State.Running;
           if (started) await existing.start();
           // SECONDFIRE: freefall-engine
-          await pilotSetup(pilot, existing, () => installContainerHomeAliases(existing)); // KOALA: agent-desktop
+          await pilotSetup(pilot, existing, () => installContainerHomeAliases(existing)); // SECONDFIRE: agent-desktop
           return c.json({
             id: existing.id,
             image: COMPUTER_IMAGE,
@@ -387,7 +387,7 @@ app.post("/computers", async (c) => {
             removeNamedComputer,
           );
           await container.start();
-          await installContainerHomeAliases(container); // KOALA: agent-desktop
+          await installContainerHomeAliases(container); // SECONDFIRE: agent-desktop
         } catch (error) {
           // Never force removal: a lost start response may hide a running computer.
           // Docker also refuses network removal while any endpoint is attached.
@@ -511,7 +511,7 @@ app.post("/computers/:id/exec", async (c) => {
             container,
             body.argv.length ? body.argv : ["/bin/echo", "ready"],
             {
-              // KOALA: agent-desktop
+              // SECONDFIRE: agent-desktop
               workingDir:
                 body.cwd && managedHomePrefix(body.cwd)
                   ? workspaceTarget(await resolveContainerWorkspacePath(container, body.cwd))
@@ -583,7 +583,7 @@ app.post("/computers/:id/browser", async (c) => {
       // also keep the argv copy so a computer still on an older image keeps working until it is
       // replaced.
       [
-        "/usr/local/bin/koala-page-browser", // KOALA: agent-desktop
+        "/usr/local/bin/koala-page-browser", // SECONDFIRE: agent-desktop
         body.command,
         ...(carriesSavedLogin ? [] : [JSON.stringify(body)]),
       ],
@@ -594,7 +594,7 @@ app.post("/computers/:id/browser", async (c) => {
           ...(body.command === "hydrate_session" && browserProfile
             ? [`RAKAZO_BROWSER_PROFILE=${browserProfile}`]
             : []),
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           // inherit the configured home and image PATH.
           "RAKAZO_BROWSER_WATCH_STDIN=1",
           "RAKAZO_BROWSER_ARGS_STDIN=1",
@@ -689,14 +689,14 @@ app.post("/computers/:id/actions", async (c) => {
   const headers = identityHeaders(c);
   const body = z
     .object({
-      ...teachingDesktopActionsSchema, // KOALA: teach-fast-input
+      ...teachingDesktopActionsSchema, // SECONDFIRE: teach-fast-input
       actions: z.array(computerActionSchema).max(24),
       observe: z.boolean().optional(),
       settleMs: z.number().min(0).max(5_000).optional(),
     })
     .parse(await c.req.json());
   try {
-    // KOALA: teach-fast-input
+    // SECONDFIRE: teach-fast-input
     if (body.userControlLeaseId || body.windowTitle)
       return c.json(await runTeachingDesktopActions(c.req.param("id"), headers, body));
     const { container, info, layout, browserProfile } = await managedScreen(
@@ -706,7 +706,7 @@ app.post("/computers/:id/actions", async (c) => {
       headers.screenId,
       headers.screenLeaseId,
     );
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     const actions = await Promise.all(
       body.actions.map(async (action) =>
         action.kind === "open" && managedHomePrefix(action.path)
@@ -716,13 +716,13 @@ app.post("/computers/:id/actions", async (c) => {
     );
     const endpoint = computerControlEndpoint(info);
     const control =
-      endpoint && controlHandlesActions(info.Config.Labels, actions) ? endpoint : undefined; // KOALA: agent-desktop
+      endpoint && controlHandlesActions(info.Config.Labels, actions) ? endpoint : undefined; // SECONDFIRE: agent-desktop
     const attempt = await attemptComputerControl(
       control
         ? () =>
             controlDesktop(
               control,
-              actions, // KOALA: agent-desktop
+              actions, // SECONDFIRE: agent-desktop
               layout.display,
               browserProfile,
               body.observe !== false,
@@ -733,7 +733,7 @@ app.post("/computers/:id/actions", async (c) => {
     if (attempt.status === "failed") throw attempt.error;
     const controlResult = attempt.status === "ok" ? attempt.value : undefined;
     if (shouldReplayComputerActions(attempt) && body.actions.length)
-      await applyContainerActions(container, actions, layout.display, browserProfile); // KOALA: agent-desktop
+      await applyContainerActions(container, actions, layout.display, browserProfile); // SECONDFIRE: agent-desktop
     if (shouldReplayComputerActions(attempt) && body.settleMs)
       await new Promise((resolve) => setTimeout(resolve, body.settleMs));
     return c.json({
@@ -756,7 +756,7 @@ app.get("/computers/:id/files", async (c) => {
   const headers = identityHeaders(c);
   try {
     const { container } = await managedContainer(c.req.param("id"), headers.botId, headers.spaceId);
-    const relative = await resolveContainerWorkspacePath(container, c.req.query("path") ?? ""); // KOALA: agent-desktop
+    const relative = await resolveContainerWorkspacePath(container, c.req.query("path") ?? ""); // SECONDFIRE: agent-desktop
     const target = workspaceTarget(relative);
     if (c.req.query("mode") === "read") {
       const maxBytesRaw = c.req.query("maxBytes");
@@ -817,7 +817,7 @@ app.post("/computers/:id/files", async (c) => {
   const body = supervisorFileWriteSchema().parse(await c.req.json());
   try {
     const { container } = await managedContainer(c.req.param("id"), headers.botId, headers.spaceId);
-    const target = workspaceTarget(await resolveContainerWorkspacePath(container, body.path)); // KOALA: agent-desktop
+    const target = workspaceTarget(await resolveContainerWorkspacePath(container, body.path)); // SECONDFIRE: agent-desktop
     await writeContainerFile(
       container,
       target,
@@ -926,7 +926,7 @@ app.post("/computers/:id/terminal", async (c) => {
     const id = c.req.param("id");
     const { botId, spaceId, screenId, screenLeaseId } = identityHeaders(c);
     const { container, info } = await managedContainer(id, botId, spaceId);
-    const cwd = workspaceTarget(await resolveContainerWorkspacePath(container, body.cwd)); // KOALA: agent-desktop
+    const cwd = workspaceTarget(await resolveContainerWorkspacePath(container, body.cwd)); // SECONDFIRE: agent-desktop
     const terminalToken = randomUUID();
     const layout = await withComputerScreenLock(id, async () => {
       const screen = await ensureManagedScreen(

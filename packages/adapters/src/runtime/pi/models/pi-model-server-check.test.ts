@@ -82,7 +82,7 @@ describe("model server check", () => {
       new AbortController().signal,
     );
     expect(checked).toBe(
-      // KOALA: brand
+      // SECONDFIRE: brand
       `${error}\nChecked again from inside Secondfire: the server answered with response code 401.`,
     );
     expect(paths).toEqual(["/v1/models"]);
@@ -105,7 +105,7 @@ describe("model server check", () => {
     deadline.abort(new DOMException("The operation timed out.", "TimeoutError"));
     const checked = await checking;
     expect(checked).toBe(
-      // KOALA: brand
+      // SECONDFIRE: brand
       `${connectTimeout(host)}\nChecked again from inside Secondfire: no answer within 8 seconds.`,
     );
     expect(timeout).toHaveBeenCalledWith(8_000);
@@ -122,7 +122,7 @@ describe("model server check", () => {
       new AbortController().signal,
     );
     expect(checked).toBe(
-      // KOALA: brand
+      // SECONDFIRE: brand
       `${connectTimeout(host)}\nChecked again from inside Secondfire: the request failed (ECONNREFUSED).`,
     );
     expectSameMeaning(connectTimeout(host), checked);
@@ -141,7 +141,7 @@ describe("model server check", () => {
         new AbortController().signal,
       ),
     ).toBe(
-      // KOALA: brand
+      // SECONDFIRE: brand
       `${connectTimeout(host)}\nChecked again from inside Secondfire: the server answered with response code 302.`,
     );
     expect(paths).toEqual(["/v1/models"]);
@@ -160,7 +160,7 @@ describe("model server check", () => {
         new AbortController().signal,
       ),
     ).toBe(
-      // KOALA: brand
+      // SECONDFIRE: brand
       `${connectTimeout(host)}\nChecked again from inside Secondfire: the server answered with a redirect.`,
     );
     expect(paths).toEqual(["/v1/models"]);

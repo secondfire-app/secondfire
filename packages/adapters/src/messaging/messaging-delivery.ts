@@ -26,7 +26,7 @@ import {
   readJsonColumn,
   readMessageBlocks,
   reportJsonColumnOnce,
-  restrictedMemoryThreadIds, // KOALA: data-levels
+  restrictedMemoryThreadIds, // SECONDFIRE: data-levels
   runAsSystem,
   SpaceDeletionInProgressError,
   sharedBotMessagingIdentity,
@@ -373,7 +373,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
    * shared bot-message hop budget.
    */
   private async recordChannelRun(
-    run: { id: string; spaceId: string; botId: string; threadId: string }, // KOALA: data-levels
+    run: { id: string; spaceId: string; botId: string; threadId: string }, // SECONDFIRE: data-levels
     channelBlock: Extract<MessageBlock, { kind: "channel_message" }>,
   ): Promise<OutboundLane | undefined> {
     const { prisma } = this.deps;
@@ -395,7 +395,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
       where: { runId: run.id, role: "bot" },
       orderBy: { seq: "asc" },
     });
-    if ((await restrictedMemoryThreadIds(prisma, [run.threadId])).size) return undefined; // KOALA: data-levels
+    if ((await restrictedMemoryThreadIds(prisma, [run.threadId])).size) return undefined; // SECONDFIRE: data-levels
     // Ask answers are entered privately in the app. Check the same snapshot as the replies so a
     // resumed run cannot publish an answer-influenced response.
     // A reply that lost entries may have lost its answered ask, so it is not published either.
@@ -637,7 +637,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
           : this.teamChatReplyText(reply, run, provider, quiet)
         : ambient
           ? ""
-          : // KOALA: brand
+          : // SECONDFIRE: brand
             `${run.bot.name} could not complete that request. Open Secondfire for details.`;
     const recorded = await this.deps.prisma.$transaction(async (tx) => {
       const claimed = await tx.externalMessage.updateMany({
@@ -747,7 +747,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
     if (reply?.silent) return undefined;
     const body =
       run.status === "failed"
-        ? // KOALA: brand
+        ? // SECONDFIRE: brand
           `${run.bot.name} could not complete the delegated request. Open Secondfire for details.`
         : this.teamChatReplyText(reply, run, origin.externalConversation.provider, true);
     const files = await this.teamChatFiles(reply, origin.externalConversation.provider);

@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { MemoryDocument } from "@rakazo/contracts";
 import { isDeletableMemoryDocument } from "@rakazo/contracts";
 import { fetchFresh } from "@rakazo/core/query";
-import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // SECONDFIRE: memory
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, Text, TextInput } from "react-native";
@@ -102,7 +102,7 @@ function MemoryNoteEditor(params: NoteParams) {
       if (outcome.kind === "saved") {
         setNote(outcome.note);
         if (outcome.note.masked || outcome.note.readable === false) {
-          // KOALA: memory
+          // SECONDFIRE: memory
           setDraft(outcome.note.content);
           Alert.alert(
             outcome.note.readable === false
@@ -130,14 +130,14 @@ function MemoryNoteEditor(params: NoteParams) {
   const loadFailed = Boolean(listQuery.error) && !listQuery.isFetching && !note && !gone;
   const state = gone ? "gone" : note ? "ready" : loadFailed ? "failed" : "loading";
   const error =
-    koalaMemoryErrorText(saving.error ?? removal.error ?? listQuery.error) ?? // KOALA: memory
+    koalaMemoryErrorText(saving.error ?? removal.error ?? listQuery.error) ?? // SECONDFIRE: memory
     (loadFailed
       ? errorText(listQuery.error, t`Could not load memory`)
       : saving.error
         ? errorText(saving.error, t`Could not save`)
         : removal.error
           ? errorText(removal.error, t`Could not delete note`)
-          : null); // KOALA: memory
+          : null); // SECONDFIRE: memory
 
   useEffect(() => {
     if (closing) router.back();

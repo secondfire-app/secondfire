@@ -258,7 +258,7 @@ describe("Hindsight saves", () => {
         {
           content: "Prefers tea.",
           context:
-            // KOALA: brand
+            // SECONDFIRE: brand
             "A fact a Secondfire AI assistant chose to remember about the people it works for and their work",
           timestamp: expect.any(String),
         },
@@ -774,7 +774,7 @@ describe("Hindsight conversations", () => {
               timestamp: "2026-11-11T10:00:03.000Z",
             },
           ]),
-          // KOALA: brand
+          // SECONDFIRE: brand
           context: "Conversation in Secondfire with Sam, Ada and Bob",
           timestamp: "2026-11-11T10:00:03.000Z",
           document_id: SESSION,
@@ -1035,25 +1035,25 @@ describe("Hindsight conversations", () => {
     expect(writes(fake.requests).map((request) => request.body?.items)).toEqual([
       [
         expect.objectContaining({
-          // KOALA: brand
+          // SECONDFIRE: brand
           context: "Chat in Secondfire between Sam and Ada, an AI assistant",
         }),
       ],
       [
         expect.objectContaining({
-          // KOALA: brand
+          // SECONDFIRE: brand
           context: "Conversation in Secondfire with Sam, Ada and Bob",
         }),
       ],
       [
         expect.objectContaining({
-          // KOALA: brand
+          // SECONDFIRE: brand
           context: "Conversation in Secondfire with Sam, Ada, Bob and Carol",
         }),
       ],
       [
         expect.objectContaining({
-          // KOALA: brand
+          // SECONDFIRE: brand
           context: "Group chat in Secondfire with Sam, Ada, Bob and Carol",
         }),
       ],

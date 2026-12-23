@@ -29,7 +29,7 @@ import {
 } from "../../computers/host/user-device-protocol.js";
 import type { HostScreen } from "../../computers/screens/host-screen.js";
 
-// KOALA: own-window-watch
+// SECONDFIRE: own-window-watch
 export type { WindowWatchHost } from "../../computers/host/koala-window-watch-host.js";
 export { setWindowWatchHost } from "../../computers/host/koala-window-watch-host.js";
 

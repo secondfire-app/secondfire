@@ -1,6 +1,6 @@
 import { PAGE_KIT_GUIDE } from "@rakazo/page-kit/validate";
 
-// KOALA: brand
+// SECONDFIRE: brand
 export const PAGE_REVISION_INSTRUCTIONS = `Revise the one supplied Secondfire page.
 The JSON payload contains the page source, reviewed section and a comment from a reviewer.
 When included, reviewedSectionOccurrence counts headings with that title from one, including hidden headings.

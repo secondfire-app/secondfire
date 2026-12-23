@@ -15,7 +15,7 @@ import {
   organizationPolicyForSpace,
   personalModelIn,
 } from "@rakazo/db";
-import { personalConnectionsEnabled } from "@rakazo/koala-pilot/model-grants"; // KOALA: model-grants
+import { personalConnectionsEnabled } from "@rakazo/koala-pilot/model-grants"; // SECONDFIRE: model-grants
 import { getLogger } from "@rakazo/logging";
 import type { VoiceDeps } from "./voice.js";
 
@@ -31,7 +31,7 @@ export async function accountVoiceCatalog(
   const allowlist = modelProviderAllowlist();
   const policy = await organizationPolicyForSpace(deps.prisma, actor.spaceId);
   const allowPersonalModels =
-    policy.allowPersonalModels && (await personalConnectionsEnabled(deps.prisma, actor)); // KOALA: model-grants
+    policy.allowPersonalModels && (await personalConnectionsEnabled(deps.prisma, actor)); // SECONDFIRE: model-grants
   return Promise.all(
     catalog.map(async ({ modelConnection, ...listed }) => {
       const realtimeModels = listed.realtimeModels?.filter(

@@ -11,7 +11,7 @@ import {
   isAttachmentArchiveMimeType,
   isAttachmentAudioMimeType,
   isStepScreenshotMimeType,
-  isWorkFileType, // KOALA: work-files
+  isWorkFileType, // SECONDFIRE: work-files
   STEP_SCREENSHOT_MIME_TYPES,
 } from "@rakazo/contracts";
 import {
@@ -54,14 +54,14 @@ import {
 function resolveOwnedAttachmentMimeType(name: string, mimeType: string): string {
   const inferredType = inferAttachmentMimeType(name, mimeType);
   if (!inferredType && isWorkFileType(mimeType)) {
-    // KOALA: work-files
+    // SECONDFIRE: work-files
     throw new AttachmentValidationError("Attachment type does not match the file name");
   }
   const resolved =
     inferredType &&
     (isAttachmentArchiveMimeType(inferredType) ||
       isAttachmentAudioMimeType(inferredType) ||
-      isWorkFileType(inferredType)) // KOALA: work-files
+      isWorkFileType(inferredType)) // SECONDFIRE: work-files
       ? inferredType
       : mimeType;
   validateAttachmentMimeType(resolved);

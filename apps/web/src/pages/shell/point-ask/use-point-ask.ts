@@ -31,13 +31,13 @@ export function usePointAsk({
   navigate,
   me,
   live,
-  liveChatRequired, // KOALA: local-voice
+  liveChatRequired, // SECONDFIRE: local-voice
 }: {
   bots: readonly Bot[];
   activeBotId: string | undefined;
   navigate: (path: string) => void;
   live?: boolean;
-  liveChatRequired?: boolean; // KOALA: local-voice
+  liveChatRequired?: boolean; // SECONDFIRE: local-voice
   me: Me | null | undefined;
 }) {
   const bridge = desktopBridge()?.pointAsk;
@@ -86,7 +86,7 @@ export function usePointAsk({
   return {
     ...ui,
     live: live && me?.phoneCallsEnabled,
-    liveChatRequired, // KOALA: local-voice
+    liveChatRequired, // SECONDFIRE: local-voice
     bridge,
     state,
     bots,

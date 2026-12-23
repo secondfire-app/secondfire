@@ -1,5 +1,5 @@
 import { buildSkillMd } from "@rakazo/core";
-import { secondfireDocs, secondfireHelp } from "./koala-help.prompt.js"; // KOALA: brand
+import { secondfireDocs, secondfireHelp } from "./koala-help.prompt.js"; // SECONDFIRE: brand
 
 /** Fixed URLs, so fetching one can't carry anything out of a run. */
 export const RAKAZO_DOCS_URLS = secondfireDocs.map(([, url]) => url);
@@ -19,7 +19,7 @@ Ask one question at a time.
 
 If a question can be answered by exploring the codebase or available context, explore it instead of asking.`,
   },
-  secondfireHelp, // KOALA: brand
+  secondfireHelp, // SECONDFIRE: brand
 ];
 
 export const BUILTIN_AGENT_SKILLS: Array<{

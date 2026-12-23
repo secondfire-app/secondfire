@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { ClientError } from "@rakazo/core";
-import { organizationOwnsSpaceMemory } from "../bots/koala-memory-seed.js"; // KOALA: memory
+import { organizationOwnsSpaceMemory } from "../bots/koala-memory-seed.js"; // SECONDFIRE: memory
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
-// KOALA: memory
+// SECONDFIRE: memory
 import { newAccountMemoryContent } from "../spaces/space-memory-copy.js";
 
 type OrganizationClient = Pick<
@@ -17,7 +17,7 @@ type OrganizationClient = Pick<
   | "spaceKey"
   | "memoryDocument"
   | "notificationPreference"
-  | "$queryRaw" // KOALA: memory
+  | "$queryRaw" // SECONDFIRE: memory
 >;
 
 function newId(): string {
@@ -100,13 +100,13 @@ export async function createOrganizationWithDefaultSpace(
     where: { spaceId: orgId, userId, scope: "user", path: "MEMORY.md" },
   });
   if (!hasMemory && !(await organizationOwnsSpaceMemory(prisma, orgId))) {
-    // KOALA: memory
+    // SECONDFIRE: memory
     await seedSpaceMemory(
       prisma,
       {
         spaceId: orgId,
         userId,
-        content: newAccountMemoryContent, // KOALA: memory
+        content: newAccountMemoryContent, // SECONDFIRE: memory
       },
       space.count > 0,
     );

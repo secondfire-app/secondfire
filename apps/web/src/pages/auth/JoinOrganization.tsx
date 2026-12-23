@@ -16,7 +16,7 @@ const NO_SPACE = { context: { spaceId: null } };
 type JoinState =
   | { kind: "loading" }
   | { kind: "ready"; preview: OrganizationInvitationPreview }
-  | { kind: "awaiting"; organizationName: string } // KOALA: web-alias-access
+  | { kind: "awaiting"; organizationName: string } // SECONDFIRE: web-alias-access
   | { kind: "refused"; message: string | null }
   | { kind: "error"; message: string };
 
@@ -58,7 +58,7 @@ export function JoinOrganizationPage() {
       client.organizations.invitations.accept({ invitationId: id }, NO_SPACE),
     closesScreen: true,
     onSaved: ({ spaceId, awaitingSpaceAccess }) => {
-      // KOALA: web-alias-access
+      // SECONDFIRE: web-alias-access
       if (!spaceId || awaitingSpaceAccess) {
         clearSpaceSelection();
         setState((current) => ({
@@ -85,7 +85,7 @@ export function JoinOrganizationPage() {
     );
   }
 
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   if (state.kind === "awaiting") {
     return (
       <AuthFrame

@@ -97,8 +97,8 @@ export async function refreshOrganizationReads(): Promise<void> {
       queryKey.includes("organizations/members/list") ||
       queryKey.includes("billing/status") ||
       queryKey.includes("cloudComputers/size/get") ||
-      queryKey.includes("computerDefaults/get") || // KOALA: bot-computer-defaults
-      queryKey.includes("me") || // KOALA: guests
+      queryKey.includes("computerDefaults/get") || // SECONDFIRE: bot-computer-defaults
+      queryKey.includes("me") || // SECONDFIRE: guests
       queryKey.includes("models/organizationConnections/available"),
   });
 }

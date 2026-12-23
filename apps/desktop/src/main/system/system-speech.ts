@@ -36,7 +36,7 @@ type Listening = {
  */
 export function createSystemSpeech(
   getTarget: () => AppTarget | null,
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   spawnRecognizer: (language: string, localOnly?: true) => ChildProcessWithoutNullStreams,
 ) {
   let active: Listening | null = null;
@@ -54,7 +54,7 @@ export function createSystemSpeech(
   }
 
   return {
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     start(event: InvokeEvent, language: unknown, session: unknown, localOnly?: true): boolean {
       if (
         !secureHttpOrigin((getTarget() ?? pointAskTarget())?.url) ||
@@ -79,7 +79,7 @@ export function createSystemSpeech(
       };
       let child: ChildProcessWithoutNullStreams;
       try {
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         child = localOnly ? spawnRecognizer(language, true) : spawnRecognizer(language);
       } catch {
         // Reported after the page learns the session started, like a recognizer failure.

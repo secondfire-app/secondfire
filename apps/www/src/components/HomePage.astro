@@ -5,8 +5,8 @@ import Footer from "./Footer.astro";
 import ProductHuntBadge from "./ProductHuntBadge.astro";
 import GetStartedActions from "./GetStartedActions.astro";
 import Header from "./Header.astro";
-import { demoFlame } from "../secondfire-art"; // KOALA: brand
-import { desktopGuide, mobileGuide, showUpstreamProject } from "../secondfire-links"; // KOALA: brand
+import { demoFlame } from "../secondfire-art"; // SECONDFIRE: brand
+import { desktopGuide, mobileGuide, showUpstreamProject } from "../secondfire-links"; // SECONDFIRE: brand
 import { LandingBotAvatar } from "./LandingBotAvatar";
 import PhoneMockup from "./PhoneMockup.astro";
 import { ProductDemo } from "./ProductDemo";
@@ -66,7 +66,7 @@ const locale: Locale = isLocale(Astro.currentLocale)
   : DEFAULT_LOCALE;
 
 const copy = getHomeCopy(locale);
-// KOALA: brand
+// SECONDFIRE: brand
 // Never reattribute a quote about the upstream product.
 const testimonials = showUpstreamProject ? copy.testimonials.items : [];
 const enCopy = getHomeCopy(DEFAULT_LOCALE);
@@ -193,7 +193,7 @@ const structuredData = homeStructuredData({
         <ProductDemo bots={getDemoBots(locale)} strings={demoMessages(locale)} client:load />
       </section>
 
-      {/* KOALA: brand */}
+      {/* SECONDFIRE: brand */}
       {showUpstreamProject && <section class="social-proof">
         <p class="social-proof__count">{copy.hero.usedBy}</p>
         <div class="logo-marquee">
@@ -217,7 +217,7 @@ const structuredData = homeStructuredData({
           }
         </div>
       </section>}
-      {/* KOALA: brand */}
+      {/* SECONDFIRE: brand */}
 
       <section id="roster" class="section">
         <div class="section-intro">
@@ -296,7 +296,7 @@ const structuredData = homeStructuredData({
             </div>
           </div>
           <div class="slack-mock__message">
-            <!-- KOALA: brand -->
+            <!-- SECONDFIRE: brand -->
             <img src={demoFlame("sales-outbound")} alt="" width="36" height="36" loading="lazy" />
             <div>
               <div class="slack-mock__name">Sales Outbound <span class="slack-mock__app">APP</span> <time>9:41</time></div>
@@ -351,14 +351,14 @@ const structuredData = homeStructuredData({
                 </span>
                 <h3>{copy.platforms.desktop}</h3>
                 <div class="platform-row__links">
-                  {/* KOALA: brand */}
+                  {/* SECONDFIRE: brand */}
                   {showUpstreamProject ? desktopPlatforms.map((platform) => (
                     <a href={desktopDownloadHref(platform)}>
                       <svg class="platform-row__download" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" /></svg>
                       {PLATFORM_NAMES[platform]}
                     </a>
                   )) : <a href={desktopGuide} aria-label={`${copy.platforms.desktop} · ${copy.nav.docs}`}>{copy.nav.docs}</a>}
-                  {/* KOALA: brand */}
+                  {/* SECONDFIRE: brand */}
                 </div>
               </li>
               <li class="platform-row platform-row--mobile">
@@ -366,7 +366,7 @@ const structuredData = homeStructuredData({
                   <svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 5.5h3" /></svg>
                 </span>
                 <h3>{copy.platforms.mobile}</h3>
-                {/* KOALA: brand */}
+                {/* SECONDFIRE: brand */}
                 {showUpstreamProject ? <div class="platform-row__links platform-row__badges" lang="en">
                   <a href={IOS_APP_URL}>
                     <img src="/graphics/badges/app-store.svg" width="120" height="40" alt="Download on the App Store" loading="lazy" />
@@ -375,7 +375,7 @@ const structuredData = homeStructuredData({
                     <img src="/graphics/badges/google-play.png" width="134" height="40" alt="Get it on Google Play" loading="lazy" />
                   </a>
                 </div> : <div class="platform-row__links"><a href={mobileGuide} aria-label={`${copy.platforms.mobile} · ${copy.nav.docs}`}>{copy.nav.docs}</a></div>}
-                {/* KOALA: brand */}
+                {/* SECONDFIRE: brand */}
               </li>
             </ul>
           </div>
@@ -385,7 +385,7 @@ const structuredData = homeStructuredData({
         </div>
       </section>
 
-      {/* KOALA: brand */}
+      {/* SECONDFIRE: brand */}
       {testimonials.length > 0 && <section id="testimonials" class="section testimonials" aria-labelledby="testimonials-heading">
         <div class="section-intro testimonials__heading">
           <h2 id="testimonials-heading" class="section-heading">{copy.testimonials.heading}</h2>
@@ -418,7 +418,7 @@ const structuredData = homeStructuredData({
                   inert={clone ? true : undefined}
                   data-testimonial-clone={clone ? "" : undefined}
                 >
-                  {/* KOALA: brand */}
+                  {/* SECONDFIRE: brand */}
                   {testimonials.map((item, index) => (
                     <figure
                       class:list={["testimonial-card", item.quote.length < 90 && "testimonial-card--short"]}
@@ -444,7 +444,7 @@ const structuredData = homeStructuredData({
           </div>
         </div>
       </section>}
-      {/* KOALA: brand */}
+      {/* SECONDFIRE: brand */}
 
       <section id="open-source" class="section">
         <div class="oss-row">
@@ -454,13 +454,13 @@ const structuredData = homeStructuredData({
             <p>{copy.openSource.copy}</p>
           </div>
           <a class="button button--secondary button--small" href="/docs/self-host/">{copy.openSource.readTheDocs}</a>
-          {/* KOALA: brand */}
+          {/* SECONDFIRE: brand */}
           {showUpstreamProject && <a class="button button--secondary button--small oss-row__star" href={GITHUB_URL} target="_blank" rel="noopener" data-attr="open-source-github">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .9l2.2 4.5 4.9.7-3.6 3.5.9 4.9L8 12.2l-4.4 2.3.9-4.9L.9 6.1l4.9-.7z" /></svg>
             {copy.openSource.starOnGithub}
             <span class="oss-row__count">{starsLabel}</span>
           </a>}
-          {/* KOALA: brand */}
+          {/* SECONDFIRE: brand */}
         </div>
       </section>
 
@@ -480,7 +480,7 @@ const structuredData = homeStructuredData({
 
       <section class="cta">
         <div class="cta__bots" aria-hidden="true">
-          <!-- KOALA: brand -->
+          <!-- SECONDFIRE: brand -->
           {CTA_BOTS.map((bot) => (
             <img src={demoFlame(bot)} alt="" width="72" height="72" loading="lazy" />
           ))}

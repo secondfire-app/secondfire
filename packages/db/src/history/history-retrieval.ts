@@ -25,7 +25,7 @@ import {
 import {
   insiderHistorySql,
   unrestrictedMemoryThreadSql,
-} from "../threads/koala-thread-previews.js"; // KOALA: data-levels
+} from "../threads/koala-thread-previews.js"; // SECONDFIRE: data-levels
 import { routineReadableSql } from "../threads/messages.js";
 import {
   historyAttachmentBlocks,
@@ -204,9 +204,9 @@ async function visible(
     return Prisma.sql`
     t."spaceId" = ${scope.spaceId}
     AND ${notWaiting}
-    -- KOALA: data-levels
+    -- SECONDFIRE: data-levels
     AND ${unrestrictedMemoryThreadSql(Prisma.sql`t.id`)}
-    -- KOALA: guests
+    -- SECONDFIRE: guests
     AND ${insiderHistorySql(Prisma.sql`${scope.spaceId}`, Prisma.sql`${userId}`)}
     ${targetThreadId ? Prisma.sql`AND t.id = ${targetThreadId}` : Prisma.empty}
     AND ((t."groupId" IS NULL AND EXISTS (

@@ -66,7 +66,7 @@ export function apiProxy(
     configure: (proxy) => {
       proxy.on("proxyReq", (proxyReq, req) => {
         proxyReq.setHeader("x-forwarded-for", appendForwardedFor(req));
-        // KOALA: web-alias-access
+        // SECONDFIRE: web-alias-access
         if (req.headers.host) proxyReq.setHeader("x-forwarded-host", req.headers.host);
       });
       // Vite's proxy leaves the caller's response open when the API drops mid-stream, so a client
@@ -79,7 +79,7 @@ export function apiProxy(
       if (upgrades) {
         proxy.on("proxyReqWs", (proxyReq, req) => {
           proxyReq.setHeader("x-forwarded-for", appendForwardedFor(req));
-          // KOALA: web-alias-access
+          // SECONDFIRE: web-alias-access
           if (req.headers.host) proxyReq.setHeader("x-forwarded-host", req.headers.host);
         });
       }

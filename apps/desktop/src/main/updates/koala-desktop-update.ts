@@ -3,7 +3,7 @@ import type { BrowserWindow } from "electron";
 import { dialog, Notification } from "electron";
 import { desktop } from "../desktop-state.js";
 import { t } from "../i18n.js";
-import { desktopDisplayName } from "../koala-desktop.js"; // KOALA: brand
+import { desktopDisplayName } from "../koala-desktop.js"; // SECONDFIRE: brand
 import type { DesktopUpdateController } from "./auto-update.js";
 import { LAUNCH_CHECK_DELAY_MS } from "./auto-update.js";
 

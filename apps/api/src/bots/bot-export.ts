@@ -32,7 +32,7 @@ import {
   runAsTenant,
   runGeneratorAsTenant,
 } from "@rakazo/db";
-import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
+import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
 import type { Hono } from "hono";
 import * as z from "zod";
 import { zipStream } from "../account/account-export.js";
@@ -85,7 +85,7 @@ async function buildBotExport(
   signal?.throwIfAborted();
   if (maxBytes <= 0) throw new BotExportTooLargeError();
   if (!bot.thread || !bot.computer) throw new IsolationError();
-  await assertPilotThreadExportAllowed(deps.prisma, actor, bot.thread.id); // KOALA: data-levels
+  await assertPilotThreadExportAllowed(deps.prisma, actor, bot.thread.id); // SECONDFIRE: data-levels
   const homeKey = bot.computer.homeKey;
   const computerMode = parseComputerMode(bot.computer.scope);
   const where = { botId: bot.id, spaceId: actor.spaceId };
@@ -183,7 +183,7 @@ async function buildBotExport(
   };
   const data = exportJson(manifest);
   if (data.length > maxBytes || !importable(data)) throw new BotExportTooLargeError();
-  await assertPilotThreadExportAllowed(deps.prisma, actor, bot.thread.id); // KOALA: data-levels
+  await assertPilotThreadExportAllowed(deps.prisma, actor, bot.thread.id); // SECONDFIRE: data-levels
   return { manifest, data };
 }
 

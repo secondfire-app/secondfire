@@ -52,7 +52,7 @@ import {
 } from "../routines/routines.js";
 import { exportChat } from "../threads/chat-export.js";
 import { assertShownThread } from "../threads/chat-moved.js";
-import { koalaThreadNoticeEvent } from "../threads/koala-thread-notice-event.js"; // KOALA: data-levels
+import { koalaThreadNoticeEvent } from "../threads/koala-thread-notice-event.js"; // SECONDFIRE: data-levels
 import {
   addThreadCartItem,
   assertCartCheckoutTarget,
@@ -391,7 +391,7 @@ export function threadsRoutes(ctx: RouterContext) {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,
         });
-        return exportChat(deps.prisma, context.actor, target, context.signal); // KOALA: data-levels
+        return exportChat(deps.prisma, context.actor, target, context.signal); // SECONDFIRE: data-levels
       }),
       subscribe: authed.threads.subscribe.handler(async function* ({ context, input }) {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
@@ -438,7 +438,7 @@ export function threadsRoutes(ctx: RouterContext) {
             };
             continue;
           }
-          yield await koalaThreadNoticeEvent(deps.prisma, event); // KOALA: data-levels
+          yield await koalaThreadNoticeEvent(deps.prisma, event); // SECONDFIRE: data-levels
         }
       }),
       send: authed.threads.send.handler(({ context, input }) =>

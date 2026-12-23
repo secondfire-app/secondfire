@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
-import { PreviewStatus } from "./koala-computer-preview"; // KOALA: agent-desktop
+import { PreviewStatus } from "./koala-computer-preview"; // SECONDFIRE: agent-desktop
 
 type ComputerBlock = Extract<MessageBlock, { kind: "computer" }>;
 
@@ -139,11 +139,11 @@ function PendingComputerCard({
           tabIndex={-1}
           aria-hidden
           data-testid="computer-card-preview"
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           className="relative mt-3 block w-full cursor-pointer overflow-hidden rounded-lg border border-border bg-background"
           onClick={() => onOpen(botId)}
         >
-          {/* KOALA: agent-desktop */}
+          {/* SECONDFIRE: agent-desktop */}
           <PreviewStatus thumbnail />
           <img src={image} alt="" className="block h-auto w-full" draggable={false} />
         </button>

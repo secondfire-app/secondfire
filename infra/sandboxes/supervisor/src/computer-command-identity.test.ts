@@ -163,7 +163,7 @@ describe("computer command identity", () => {
   it("computer-exec-screen-cdp-port", async () => {
     const opened = mock.exec.getMockImplementation();
     mock.exec.mockImplementation(async (options: ExecOptions) => {
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       if (!options.Cmd.includes("/usr/local/bin/koala-page-browser")) return opened?.(options);
       return {
         start: async () =>
@@ -218,7 +218,7 @@ describe("computer command identity", () => {
         .filter((options) => options.Cmd.includes("print-cdp") && options.Cmd.includes(screenId))
         .at(-1)?.Env;
     };
-    const workspace = ["PIP_USER=1"]; // KOALA: agent-desktop
+    const workspace = ["PIP_USER=1"]; // SECONDFIRE: agent-desktop
     expect(await shell("bot-b")).toEqual(["DISPLAY=:2", "RAKAZO_CDP_PORT=9223", ...workspace]);
     expect(await shell("bot-a")).toEqual(["DISPLAY=:1", "RAKAZO_CDP_PORT=9222", ...workspace]);
     // A bot with no screen yet gets none, never the first bot's.

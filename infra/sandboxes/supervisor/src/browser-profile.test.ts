@@ -22,7 +22,7 @@ function fixture() {
   const shared = path.join(home, ".browser-profiles/chromium");
   mkdirSync(shared, { recursive: true });
   mkdirSync(runtime);
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   const profile = (bot: string) =>
     browserProfilePathForScreen(bot).replace("/home/.workspace", home);
   const run = (script: string) => {
@@ -37,7 +37,7 @@ function fixture() {
         "-eu",
         "-c",
         portable
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           .replaceAll("/tmp/koala-desktop", runtime)
           .replaceAll("/home/.workspace", home)
           .replaceAll("/proc", path.join(root, "no-proc")),

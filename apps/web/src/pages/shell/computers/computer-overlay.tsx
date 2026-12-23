@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useComputerPreviewHint } from "@rakazo/chat-ui/computer-preview"; // KOALA: agent-desktop
+import { useComputerPreviewHint } from "@rakazo/chat-ui/computer-preview"; // SECONDFIRE: agent-desktop
 import type {
   Bot,
   ComputerProposal,
@@ -18,7 +18,7 @@ import { ComputerRestartButton } from "../../../components/computers/ComputerRes
 import {
   PreviewStatus,
   PreviewSurface,
-} from "../../../components/computers/koala-computer-preview"; // KOALA: agent-desktop
+} from "../../../components/computers/koala-computer-preview"; // SECONDFIRE: agent-desktop
 import { SaveScreenshotButton } from "../../../components/computers/SaveScreenshotButton";
 import { TeachCaptureOverlay } from "../../../components/teach/TeachCaptureOverlay";
 import { TeachComputerOverlayControl } from "../../../components/teach/TeachComputerOverlay";
@@ -35,7 +35,7 @@ import {
 } from "../../../lib/platform/desktop";
 import { ComputerReleaseActions } from "./computer-release-actions";
 import { DesktopKindEmptyState } from "./computer-view";
-import { CommandLab } from "./koala-command-lab"; // KOALA: command-lab
+import { CommandLab } from "./koala-command-lab"; // SECONDFIRE: command-lab
 
 type ComputerOverlayProps = {
   bot: Bot;
@@ -59,7 +59,7 @@ type ComputerOverlayProps = {
   onStopRun: () => void;
   onRelease: (reason?: ComputerReleaseReason) => Promise<void>;
   onTakeControl: () => void;
-  onConfirmCommand?: (signal: AbortSignal) => Promise<void>; // KOALA: command-lab
+  onConfirmCommand?: (signal: AbortSignal) => Promise<void>; // SECONDFIRE: command-lab
   onAnswerProposal?: (proposal: ComputerProposal, answer: ComputerProposalAnswer) => Promise<void>; // SECONDFIRE: command-lab
   onStart: () => void;
   onRefreshTeaching: () => Promise<void>;
@@ -88,7 +88,7 @@ export function ComputerOverlay({
   onStopRun,
   onRelease,
   onTakeControl,
-  onConfirmCommand, // KOALA: command-lab
+  onConfirmCommand, // SECONDFIRE: command-lab
   onAnswerProposal, // SECONDFIRE: command-lab
   onStart,
   onRefreshTeaching,
@@ -98,14 +98,14 @@ export function ComputerOverlay({
   // The picture is taken on the server from the running computer, so it does not wait for the frame
   // to connect; a user's own machine has no screen here to take.
   const canSaveScreenshot = !runsOnUserMachine(computer) && computer?.state === "running";
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   const preview =
     canSaveScreenshot &&
     Boolean(embeddedScreenUrl) &&
     !computerScreenError &&
     !recordingSkill &&
     !hasControl;
-  const hint = useComputerPreviewHint(preview); // KOALA: agent-desktop
+  const hint = useComputerPreviewHint(preview); // SECONDFIRE: agent-desktop
   return (
     <div className="fixed inset-0 z-30 bg-background">
       <div
@@ -116,7 +116,7 @@ export function ComputerOverlay({
           top: computerViewport ? `${computerViewport.offsetTop}px` : undefined,
         }}
       >
-        {/* KOALA: agent-desktop */}
+        {/* SECONDFIRE: agent-desktop */}
         <div
           data-testid="computer-chrome"
           className="app-no-drag flex items-center justify-between gap-4 border-b border-sidebar-border px-[18px] py-3.5 max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:px-2 max-md:py-2"
@@ -150,7 +150,7 @@ export function ComputerOverlay({
                 {computerLabel(computer?.mode, bot.name)}
               </span>
             )}
-            {/* KOALA: agent-desktop */}
+            {/* SECONDFIRE: agent-desktop */}
             {preview ? <PreviewStatus /> : null}
             {!recordingSkill && hasControl && computer?.shared ? (
               <span
@@ -161,7 +161,7 @@ export function ComputerOverlay({
               </span>
             ) : null}
           </div>
-          {/* KOALA: agent-desktop */}
+          {/* SECONDFIRE: agent-desktop */}
           <div className="flex items-center gap-3 max-md:flex-wrap max-md:justify-end max-md:gap-1">
             {composerRunning ? (
               <Button
@@ -186,7 +186,7 @@ export function ComputerOverlay({
             ) : computer?.state === "running" ? (
               <Button
                 type="button"
-                // KOALA: agent-desktop
+                // SECONDFIRE: agent-desktop
                 variant={preview ? "default" : "outline"}
                 data-preview-hint={hint.highlighted || undefined}
                 className="data-preview-hint:outline-2 data-preview-hint:outline-offset-2 data-preview-hint:outline-solid data-preview-hint:outline-ring"
@@ -231,7 +231,7 @@ export function ComputerOverlay({
             </div>
           </div>
         </div>
-        {/* KOALA: command-lab */}
+        {/* SECONDFIRE: command-lab */}
         <CommandLab
           active={preview && !heldScreen && !composerRunning && !booting && !teachBusy}
           botProposalAllowed={!hasControl && !recordingSkill} // SECONDFIRE: command-lab
@@ -261,7 +261,7 @@ export function ComputerOverlay({
                   key={frame.key}
                   title={frame.held ? undefined : t`Bot screen`}
                   aria-hidden={frame.held || undefined}
-                  tabIndex={frame.held || preview ? -1 : undefined} // KOALA: agent-desktop
+                  tabIndex={frame.held || preview ? -1 : undefined} // SECONDFIRE: agent-desktop
                   ref={frame.held ? undefined : screenFrameRef}
                   src={frame.url}
                   sandbox={screenIframeSandbox(frame.url)}
@@ -272,7 +272,7 @@ export function ComputerOverlay({
                   }}
                 />
               ))}
-              {/* KOALA: agent-desktop */}
+              {/* SECONDFIRE: agent-desktop */}
               {preview ? <PreviewSurface onHint={hint.show} /> : null}
               {bot ? (
                 <TeachCaptureOverlay

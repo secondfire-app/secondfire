@@ -9,7 +9,7 @@ it is equivalent to control of the Docker host. Docker sandboxes require `SANDBO
 (API, worker, supervisor). `SCREEN_PROXY_SECRET` signs browser-screen capabilities (API and web
 proxy). Keep both distinct from `BETTER_AUTH_SECRET`.
 
-<!-- KOALA: agent-desktop -->
+<!-- SECONDFIRE: agent-desktop -->
 ## Agent computer name
 
 The managed image defaults to the Linux account `agente`, home `/home/agente`, and
@@ -39,7 +39,7 @@ image that provides it.
 
 XFCE and desktop apps use Italian. Agent commands and the interactive shell use
 `C.UTF-8`. The browser continues to use its separately configured language.
-<!-- KOALA: agent-desktop -->
+<!-- SECONDFIRE: agent-desktop -->
 
 ## Resource ceilings
 

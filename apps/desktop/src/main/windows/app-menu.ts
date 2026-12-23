@@ -3,7 +3,7 @@ import { app, BrowserWindow, dialog, Menu } from "electron";
 import { desktop } from "../desktop-state.js";
 import { freefallNotices } from "../freefall/notices.js"; // SECONDFIRE: freefall-engine
 import { desktopLocale, t } from "../i18n.js";
-import { desktopDisplayName } from "../koala-desktop.js"; // KOALA: brand
+import { desktopDisplayName } from "../koala-desktop.js"; // SECONDFIRE: brand
 import {
   isSetupSaveInProgress,
   leftBehindStopSettled,
@@ -12,17 +12,17 @@ import {
 import type { createLocalComputerChoice } from "../this-computer/local-settings.js";
 import { quitAndStopBotsItem } from "../this-computer/stop-local-stack.js";
 import { updaterSupport } from "../updates/auto-update.js";
-import * as koalaUpdate from "../updates/koala-desktop-update.js"; // KOALA: distribution
+import * as koalaUpdate from "../updates/koala-desktop-update.js"; // SECONDFIRE: distribution
 import { revealSecondInstanceWindow, secondInstanceWindow } from "./second-instance.js";
 import { switchServer } from "./server-switch.js";
 
 let menuUpdateCheck: Promise<void> | null = null;
 /** Works before sign-in, unlike the settings section, and answers with native alerts. */
 function checkForUpdatesFromMenu(manual = true) {
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   // One request at a time, so repeated clicks cannot stack alerts.
   menuUpdateCheck ??= runMenuUpdateCheck(manual).finally(() => {
-    // KOALA: distribution
+    // SECONDFIRE: distribution
     menuUpdateCheck = null;
   });
   return menuUpdateCheck;
@@ -33,16 +33,16 @@ function alertParent() {
   return win?.isVisible() && !win.isMinimized() ? win : null;
 }
 async function runMenuUpdateCheck(manual: boolean) {
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   const alert = (options: Electron.MessageBoxOptions) => {
     const parent = alertParent();
     return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
   };
-  const koalaCheck = koalaUpdate.menuCheck(manual, alertParent); // KOALA: distribution
-  let state = await (koalaCheck ?? desktop.desktopUpdater.check(true)); // KOALA: distribution
+  const koalaCheck = koalaUpdate.menuCheck(manual, alertParent); // SECONDFIRE: distribution
+  let state = await (koalaCheck ?? desktop.desktopUpdater.check(true)); // SECONDFIRE: distribution
   // A found update starts downloading on its own; wait for it so the answer can be "restart".
   if (!koalaCheck && (state.phase === "available" || state.phase === "downloading")) {
-    // KOALA: distribution
+    // SECONDFIRE: distribution
     // Say so now: the download can take minutes, and the menu click has no other answer.
     const downloading = alert({
       message: t("Downloading Rakazo {version}…", { version: state.availableVersion ?? "" }),
@@ -56,7 +56,7 @@ async function runMenuUpdateCheck(manual: boolean) {
       message:
         koalaUpdate.readyMessage(state) ??
         t("Rakazo {version} is ready to install.", {
-          // KOALA: distribution
+          // SECONDFIRE: distribution
           version: state.availableVersion ?? "",
         }),
       buttons: [t("Restart"), t("Later")],
@@ -73,7 +73,7 @@ async function runMenuUpdateCheck(manual: boolean) {
         detail: result.message,
       });
     } else if (koalaUpdate.enabled()) {
-      koalaUpdate.watchInstallFailure(desktop.desktopUpdater, alert); // KOALA: distribution
+      koalaUpdate.watchInstallFailure(desktop.desktopUpdater, alert); // SECONDFIRE: distribution
     }
   } else if (state.message) {
     // Offline and other failed checks settle back to idle with a message.
@@ -83,16 +83,16 @@ async function runMenuUpdateCheck(manual: boolean) {
       detail: state.message,
     });
   } else if (state.phase === "idle" && manual) {
-    // KOALA: distribution
+    // SECONDFIRE: distribution
     await alert({
-      message: koalaUpdate.currentMessage() ?? t("Rakazo is up to date."), // KOALA: distribution
+      message: koalaUpdate.currentMessage() ?? t("Rakazo is up to date."), // SECONDFIRE: distribution
       detail: t("Version {version}", { version: state.currentVersion }),
     });
   }
 }
 export async function installUpdate() {
   if (desktop.desktopUpdater.state().phase !== "ready") return desktop.desktopUpdater.state();
-  const recovery = koalaUpdate.recoverDownload(alertParent); // KOALA: distribution
+  const recovery = koalaUpdate.recoverDownload(alertParent); // SECONDFIRE: distribution
   if (recovery) {
     const state = await recovery;
     if (state.phase !== "ready") return state;
@@ -113,7 +113,7 @@ export async function installUpdate() {
 }
 /** Keeps the menu item's label and the Dock or taskbar progress bar in step with the updater. */
 export function followUpdateState(rebuildMenu: () => void) {
-  koalaUpdate.startChecks(); // KOALA: distribution
+  koalaUpdate.startChecks(); // SECONDFIRE: distribution
   let phase = desktop.desktopUpdater.state().phase;
   let progressWindow: BrowserWindow | null = null;
   return desktop.desktopUpdater.subscribe((state) => {
@@ -138,7 +138,7 @@ export function followUpdateState(rebuildMenu: () => void) {
       phase = state.phase;
       rebuildMenu();
       if (state.phase === "ready" && koalaUpdate.shouldOfferRestart())
-        void checkForUpdatesFromMenu(false); // KOALA: distribution
+        void checkForUpdatesFromMenu(false); // SECONDFIRE: distribution
     }
   });
 }
@@ -377,10 +377,10 @@ export function applicationMenuInstaller({
       process.platform === "darwin"
         ? [
             {
-              // KOALA: brand
+              // SECONDFIRE: brand
               label: desktopDisplayName(),
               submenu: [
-                // KOALA: brand
+                // SECONDFIRE: brand
                 { role: "about", label: t("About {name}", { name: desktopDisplayName() }) },
                 openSettings,
                 checkForUpdates,
@@ -390,12 +390,12 @@ export function applicationMenuInstaller({
                 revokeComputerAccess,
                 changeServer,
                 { type: "separator" },
-                // KOALA: brand
+                // SECONDFIRE: brand
                 { role: "hide", label: t("Hide {name}", { name: desktopDisplayName() }) },
                 { role: "hideOthers", label: t("Hide Others") },
                 { role: "unhide", label: t("Show All") },
                 { type: "separator" },
-                // KOALA: brand
+                // SECONDFIRE: brand
                 { role: "quit", label: t("Quit {name}", { name: desktopDisplayName() }) },
                 quitAndStopBots,
               ],

@@ -1,7 +1,7 @@
 import type { ComputerStatus } from "@rakazo/contracts";
 import { isRetryableError } from "@rakazo/core";
 import { SCREEN_URL_RENEW_MS, screenRenewReadAt } from "./computer";
-import { createScreenReadBackoff, isComputerReadRefusal } from "./koala-screen-retry"; // KOALA: agent-desktop
+import { createScreenReadBackoff, isComputerReadRefusal } from "./koala-screen-retry"; // SECONDFIRE: agent-desktop
 
 export { SCREEN_URL_RENEW_MS };
 
@@ -35,7 +35,7 @@ export function createComputerRefresh(options: {
   onStatus: (status: ComputerStatus) => void;
   onScreen: (url: string | null) => void;
   onReady: () => void;
-  onReadError: (error: unknown) => void; // KOALA: agent-desktop
+  onReadError: (error: unknown) => void; // SECONDFIRE: agent-desktop
 }) {
   let active = false;
   let paused = false;
@@ -49,7 +49,7 @@ export function createComputerRefresh(options: {
   let screenLoaded = false;
   let screenStatus: string | undefined;
   let screenReadAt = 0;
-  const screenBackoff = createScreenReadBackoff(); // KOALA: agent-desktop
+  const screenBackoff = createScreenReadBackoff(); // SECONDFIRE: agent-desktop
 
   function screenStale(status: ComputerStatus, force: boolean) {
     return (
@@ -72,7 +72,7 @@ export function createComputerRefresh(options: {
   }
 
   async function refresh({ screenAttempts = 1, poll = false, initial = false } = {}) {
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     if (!active) return;
     invalidate();
     const requestRevision = revision;
@@ -84,17 +84,17 @@ export function createComputerRefresh(options: {
       if (!current()) return;
       options.onStatus(status);
       if (screenStale(status, !poll) && (!poll || !screenBackoff.waiting())) {
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         try {
           const url = await options.readScreen(screenAttempts);
           if (!current()) return;
-          screenBackoff.reset(); // KOALA: agent-desktop
+          screenBackoff.reset(); // SECONDFIRE: agent-desktop
           screenLoaded = true;
           screenStatus = screenKey(status);
           screenReadAt = screenRenewReadAt(url, Date.now());
           options.onScreen(url);
         } catch (error) {
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           if (!current()) return;
           if (!screenBackoff.defer(error) && !isRetryableError(error)) throw error;
         }
@@ -105,7 +105,7 @@ export function createComputerRefresh(options: {
     } catch (error) {
       failure = error;
       if (!current()) return;
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       // An API refusal is not a WebView navigation failure.
       if (isComputerReadRefusal(error)) {
         screenLoaded = false;
@@ -163,7 +163,7 @@ export function createComputerRefresh(options: {
     start() {
       active = true;
       paused = false;
-      void refresh({ initial: true }).catch(() => undefined); // KOALA: agent-desktop
+      void refresh({ initial: true }).catch(() => undefined); // SECONDFIRE: agent-desktop
     },
     dispose() {
       active = false;
@@ -172,7 +172,7 @@ export function createComputerRefresh(options: {
       activeActions = 0;
       screenLoaded = false;
       screenStatus = undefined;
-      screenBackoff.reset(); // KOALA: agent-desktop
+      screenBackoff.reset(); // SECONDFIRE: agent-desktop
       invalidate();
     },
   };

@@ -1,12 +1,12 @@
 import path from "node:path";
 import type { ShortcutDetails } from "electron";
 import { pageAppBundleId } from "./bundle-name.js";
-import { pageAppsFolderName } from "./koala-page-apps-folder.js"; // KOALA: distribution
+import { pageAppsFolderName } from "./koala-page-apps-folder.js"; // SECONDFIRE: distribution
 import { pageAppArgument } from "./page-app-launch.js";
 
 /** The Start Menu folder that holds every app's shortcut, inside Electron's `appData`. */
 export function startMenuFolder(appData: string): string {
-  return path.join(appData, "Microsoft", "Windows", "Start Menu", "Programs", pageAppsFolderName()); // KOALA: distribution
+  return path.join(appData, "Microsoft", "Windows", "Start Menu", "Programs", pageAppsFolderName()); // SECONDFIRE: distribution
 }
 
 /** Device names Windows reserves, alone or before any extension. */

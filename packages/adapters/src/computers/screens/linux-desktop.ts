@@ -29,18 +29,18 @@ import {
   desktopTerminalCommand,
   desktopUrl,
   desktopWorkCommand,
-  LEGACY_WORKSPACE_HOME, // KOALA: agent-desktop
+  LEGACY_WORKSPACE_HOME, // SECONDFIRE: agent-desktop
   MANAGED_WORKSPACE_HOME,
   managedDesktopCommand,
   managedHomeAliasCommand,
   releaseDesktopCommand,
-  resolveManagedHomePath, // KOALA: agent-desktop
+  resolveManagedHomePath, // SECONDFIRE: agent-desktop
   SCREEN_NOT_READY_EXIT,
   screenDisplayArgv,
   screenPorts,
   shellQuote,
   stopAllDesktopBrowsersCommand,
-} from "@rakazo/core/node/desktop-runtime"; // KOALA: agent-desktop
+} from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 import { getLogger } from "@rakazo/logging";
 import {
   BrowserStillRunningError,
@@ -113,7 +113,7 @@ export function onBotScreen(
 export class LinuxDesktop {
   constructor(private readonly host: LinuxDesktopHost) {}
 
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   private workspaceAlias(
     computer: ComputerRef,
     env: DesktopEnvironment,
@@ -232,7 +232,7 @@ export class LinuxDesktop {
         workspacePath(
           screen.env.workspaceDir,
           await this.workspaceAlias(computer, screen.env, request.cwd ?? "", context),
-        ), // KOALA: agent-desktop
+        ), // SECONDFIRE: agent-desktop
       ),
       context,
     );
@@ -280,7 +280,7 @@ export class LinuxDesktop {
     const observed = parseExtraDisplayObservation(output);
     return computerObservation(observed.image, {
       mimeType: "image/png",
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       width: observed.width,
       height: observed.height,
       cursor: observed.cursor,
@@ -296,12 +296,12 @@ export class LinuxDesktop {
     const { layout, env, key } = await this.ensure(computer, context);
     let completed = 0;
     for (const action of boundedComputerActions(request.actions)) {
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       const resolved =
         action.kind === "open"
           ? { ...action, path: await this.workspaceAlias(computer, env, action.path, context) }
           : action;
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       await this.run(
         computer,
         `export CHROME_USER_DATA_DIR=${shellQuote(browserProfilePathForScreen(key, env))} BROWSER=${browserLauncherPath(layout.displayNumber)}\n${browserActionCommand(resolved, layout, env)}`,
@@ -347,7 +347,7 @@ export class LinuxDesktop {
           this.host.browserVmMemory
             ? ["RAKAZO_BROWSER_VM_MEMORY=1"]
             : []),
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           env.workspaceDir === MANAGED_WORKSPACE_HOME
             ? "/usr/local/bin/koala-page-browser"
             : "/usr/local/bin/rakazo-page-browser",
@@ -540,7 +540,7 @@ function browserActionCommand(
       file === undefined
         ? ""
         : `[ -e ${shellQuote(file)} ] || { echo ${shellQuote(`file '${file}' does not exist`)} >&2; exit 2; }\n`;
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     return `${exists}nohup ${browserLauncherPath(layout.displayNumber)} ${shellQuote(browser)} </dev/null >/tmp/koala-desktop/browser-open-${layout.displayNumber}.log 2>&1 &`;
   }
   return `cd ${shellQuote(workspace)}\n${extraDisplayActionCommand(layout, action)}`;
@@ -585,7 +585,7 @@ function focusOrLaunchActionCommand(
   // Like rakazo-focus-or-launch, the launch never adopts the app's lifetime: a GUI that stays
   // up must not hold the command open, and one that exits at once with an error still fails.
   const launch = browser
-    ? // KOALA: agent-desktop
+    ? // SECONDFIRE: agent-desktop
       `nohup ${browserLauncherPath(layout.displayNumber)} ${shellQuote(action.uri ?? "about:blank")} </dev/null >/tmp/koala-desktop/browser-open-${layout.displayNumber}.log 2>&1 &`
     : `DISPLAY=${layout.display} python3 -I -c ${shellQuote(FOCUS_LAUNCH_PROBE)} ${quotedApp}${quotedArg} || exit $?`;
   if (!browser && !binary) return launch;

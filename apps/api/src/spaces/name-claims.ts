@@ -13,8 +13,8 @@ import {
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
-import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime"; // KOALA: guests
+import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: guests
 
 /** What a user adds themselves follows them into every space; see VISION.md. */
 export function userAddedAvailability(actor: Pick<Actor, "spaceId">): SpaceAvailability {
@@ -121,7 +121,7 @@ async function placeAsSystem(
     spaceIds: [home, ...spaceIds.filter((id) => id !== home)],
   };
   if (kind === "skill") {
-    await requireSkillEditor(tx, actor); // KOALA: guests
+    await requireSkillEditor(tx, actor); // SECONDFIRE: guests
     const skill = await tx.agentSkill.findUniqueOrThrow({ where: { id: item.id } });
     await assertNameFreeWhereAvailable(tx, "skill", actor, skill.name, availability, skill.id);
     await applyToSkill(tx, actor, item.id, home, availability);
@@ -153,7 +153,7 @@ async function placeAsSystem(
     tx.mcpServer.findMany({ where: { installId: item.id, userId: actor.userId } }),
   ]);
   if (skills.length || ("kind" in item && item.kind === "skill"))
-    await requireSkillEditor(tx, actor); // KOALA: guests
+    await requireSkillEditor(tx, actor); // SECONDFIRE: guests
   for (const skill of skills)
     await assertNameFreeWhereAvailable(tx, "skill", actor, skill.name, availability, skill.id);
   for (const server of servers)
@@ -294,7 +294,7 @@ export async function chooseForSpace(
     if (!memberships.some((m) => m.spaceId === input.spaceId)) throw new ORPCError("NOT_FOUND");
     const others = memberships.map((m) => m.spaceId).filter((id) => id !== input.spaceId);
     const chosen = new Set(input.items.map((entry) => `${entry.kind}:${entry.id}`));
-    if (pilotEnabled()) await lockOwner(tx, actor.userId, "plugin"); // KOALA: guests
+    if (pilotEnabled()) await lockOwner(tx, actor.userId, "plugin"); // SECONDFIRE: guests
     await runAsSystemInTransaction(tx, "choose owner's items for a space", async () => {
       for (const item of await ownItems(tx, actor)) {
         const { allSpaces, spaceIds } = item.availability;

@@ -1,7 +1,7 @@
 import type { MessageBlock, PublicTask, TaskStatus } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
-  restrictedMemoryThreadIds, // KOALA: data-levels
+  restrictedMemoryThreadIds, // SECONDFIRE: data-levels
   safeIsSpaceOwner,
   storedMessageBlocks,
 } from "@rakazo/db";
@@ -105,7 +105,7 @@ export async function readPublicTaskWithLatestRun(
     where: { id: owner.taskId, userId: owner.userId, spaceId: owner.spaceId },
     select: {
       id: true,
-      threadId: true, // KOALA: data-levels
+      threadId: true, // SECONDFIRE: data-levels
       botId: true,
       createdAt: true,
       updatedAt: true,
@@ -143,7 +143,7 @@ export async function readPublicTaskWithLatestRun(
     select: { id: true, runId: true, blocks: true, createdAt: true },
   });
   const latest = task.runs.at(-1);
-  const restricted = await restrictedMemoryThreadIds(prisma, [task.threadId]); // KOALA: data-levels
+  const restricted = await restrictedMemoryThreadIds(prisma, [task.threadId]); // SECONDFIRE: data-levels
   return {
     task: publicTaskView(task, task.runs, restricted.size ? [] : replies),
     latestRun: latest ? { id: latest.id, createdAt: latest.createdAt } : null,

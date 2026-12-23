@@ -11,7 +11,7 @@ export class ManualIngressProvider implements IngressProvider {
   async publish(): Promise<void> {}
 
   async unpublish(): Promise<void> {
-    // KOALA: brand
+    // SECONDFIRE: brand
     throw new Error("Secondfire does not run this tunnel: stop it or its port forward yourself");
   }
 

@@ -39,13 +39,13 @@ import {
   spaceAvailability,
   withMcpApprovalTransaction,
 } from "@rakazo/db";
-import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
+import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
 import { requireAdmin } from "../auth/admins.js";
 import {
   PUBLIC_INTEGRATION_CATALOG_URL,
   searchIntegrationCatalog,
 } from "../integrations/integration-catalog.js";
-import { requireSkillInstallRemoval } from "../integrations/koala-skill-installs.js"; // KOALA: guests
+import { requireSkillInstallRemoval } from "../integrations/koala-skill-installs.js"; // SECONDFIRE: guests
 import type { DeviceFlowPreset } from "../integrations/mcp-device-flow.js";
 import { beginMcpDeviceFlow, pollMcpDeviceFlow } from "../integrations/mcp-device-flow.js";
 import { assertMcpRemoteEndpoint, mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
@@ -93,7 +93,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
       if (existing.organizationId && existing.organizationId !== managedId) {
         throw new OrganizationAdminRequiredError();
       }
-      await requireSkillInstallRemoval(tx, actor, existing); // KOALA: guests
+      await requireSkillInstallRemoval(tx, actor, existing); // SECONDFIRE: guests
       if (existing.kind === "plugin") {
         const servers = await tx.mcpServer.findMany({
           where: { installId: existing.id },
@@ -365,7 +365,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
         }
         if (input.organization)
           throw new ClientError("BAD_REQUEST", "Only plugins can be shared here.");
-        // KOALA: guests
+        // SECONDFIRE: guests
         if (input.kind === "skill") await requireSkillEditor(deps.prisma, context.actor);
         else {
           await assertPersonalToolAllowed(deps.prisma, context.actor.spaceId, input.kind);

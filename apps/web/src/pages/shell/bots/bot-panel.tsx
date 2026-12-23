@@ -51,7 +51,7 @@ import {
 } from "./bot-settings-sections";
 import { BrowserRoutingSetting } from "./browser-routing-setting";
 import { InstructionSettings } from "./instruction-settings";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { KoalaComputerModeSwitch } from "./koala-computer-mode-switch";
 import { MeetingSpeechSettings } from "./meeting-speech-settings";
 import { MemorySuggestionsSection } from "./memory-suggestions-section";
@@ -774,7 +774,7 @@ export function BotSettings({
                   void enqueueSave({ notifyOnFinish: checked });
                 }}
               />
-              {/* KOALA: bot-computer-defaults */}
+              {/* SECONDFIRE: bot-computer-defaults */}
               <KoalaComputerModeSwitch
                 id={`${ids}-own-computer`}
                 checked={computerMode === "dedicated"}

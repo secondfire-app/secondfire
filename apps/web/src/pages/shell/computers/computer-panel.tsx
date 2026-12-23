@@ -12,7 +12,7 @@ import { HardDrive, Maximize2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
 import { ComputersUnavailableHint } from "../../../components/computers/ComputersUnavailableHint";
-import { PreviewStatus } from "../../../components/computers/koala-computer-preview"; // KOALA: agent-desktop
+import { PreviewStatus } from "../../../components/computers/koala-computer-preview"; // SECONDFIRE: agent-desktop
 import { runsOnUserMachine } from "../../../lib/computers/computer-sandbox";
 import { screenFrames, screenIframeSandbox } from "../../../lib/computers/computer-screen";
 import { DesktopKindEmptyState } from "./computer-view";
@@ -174,7 +174,7 @@ function ComputerPreview({
     );
   }
   const canOpen = !computerScreenError && !showingRecoveryHint;
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   const thumbnail =
     !computerOpen &&
     !runsOnUserMachine(computer) &&
@@ -216,13 +216,13 @@ function ComputerPreview({
             className={`grid h-full place-items-center px-6 text-center text-body text-muted-foreground/80 ${hideOnHover}`}
           />
         ) : thumbnail ? (
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           screenFrames(screenFrameKey, thumbnail, heldScreen).map((frame) => (
             <iframe
               key={frame.key}
               title={frame.held ? undefined : t`Bot screen preview`}
               aria-hidden={frame.held || undefined}
-              name="koala-computer-thumbnail" // KOALA: agent-desktop
+              name="koala-computer-thumbnail" // SECONDFIRE: agent-desktop
               tabIndex={-1}
               ref={frame.held ? undefined : screenFrameRef}
               src={frame.url}
@@ -249,7 +249,7 @@ function ComputerPreview({
               ))}
           </div>
         )}
-        {/* KOALA: agent-desktop */}
+        {/* SECONDFIRE: agent-desktop */}
         {thumbnail ? <PreviewStatus thumbnail /> : null}
         {canOpen ? (
           <button

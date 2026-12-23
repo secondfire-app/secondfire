@@ -1,22 +1,22 @@
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 # Secondfire
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 ![Secondfire：本当に自分のものにできる AI チームメイト](./docs/readme-hero.png)
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Secondfire は、Grok Bot のオープンソースかつセルフホスト可能な代替ツールです。
 
 AI ボットごとに仕事を任せましょう。それぞれがメモリ、ルーティン、アプリ、コンピューターを持ちます。自分のマシンで、好きなモデルを使って動かせます。
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 [Web 版の Secondfire](https://secondfire.app) を開くか、[デスクトップ版](https://secondfire.app/docs/desktop-app/)と[モバイル版](https://secondfire.app/docs/mobile-app/)のガイドをご覧ください。
 
 Meta Muse、OpenAI Dots、Instinct、OpenClaw、Hermes Agent、Claude Duet の代替ツールでもあります。
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 詳しくは [secondfire.app](https://secondfire.app) をご覧ください。
 
 このドキュメントは[英語版 README](./README.md) の日本語訳です。リンク先のドキュメントは現在英語のみです。
@@ -108,7 +108,7 @@ curl -fsSLO https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose/
 bash install-images.sh
 ```
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 インストーラーは Compose ファイルをダウンロードし、ランダムなシークレットを含む `.env` を作成して Secondfire を起動します。
 再実行時は既存の `.env` をそのまま残します。
 
@@ -234,7 +234,7 @@ Railway のサンドボックス利用は従量課金です。
 
 ## デスクトップとモバイル
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Electron アプリと Expo アプリは、Web アプリと同じ Secondfire API を使うクライアントです。
 
 開発用スタックを起動した状態で、次のコマンドで Electron を起動します。
@@ -243,7 +243,7 @@ Electron アプリと Expo アプリは、Web アプリと同じ Secondfire API 
 pnpm --filter @rakazo/desktop dev
 ```
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 初回起動時、デスクトップアプリは Secondfire をこのコンピューターで動かすか、既存のサーバーに接続するかを
 尋ねます。**This computer**（このコンピューター）は、macOS 26 以降の Apple シリコン搭載 Mac で、
 ビルドにサーバーバンドルが含まれていれば Docker なしで動作します。新規セットアップではこの方式を使い、
@@ -255,7 +255,7 @@ Docker の稼働中に移行を提案します。**Keep Docker** を選ぶと Do
 OrbStack、Docker Engine のいずれかが必要です。未インストールの場合はダウンロードリンクを案内します。
 インストール済みのビルドはイメージタグを自身のバージョンに固定し、パッケージ化されていないビルドは `edge` を取得します。
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 `pnpm dev` を実行している開発者は、代わりに **Existing instance**（既存のインスタンス）を選び `http://127.0.0.1:5173` を指定してください。公開サーバーは
 HTTPS を使う必要があります。HTTP はループバックとプライベート LAN のアドレスでのみ受け付けます（リンクローカルは除く）。
 アプリは保存前に Secondfire のヘルスチェックエンドポイントを確認し、以降の起動ではそのインスタンスに直接接続します。
@@ -276,7 +276,7 @@ chmod +x Rakazo-*.AppImage
 **This computer** の Docker 方式は `docker` CLI を探し、Podman は検出しません。`compose` コマンドに対応した別の
 Docker 互換 CLI を試すには、アプリを起動する前に `RAKAZO_DOCKER_BINARY` にそのパスを設定してください。
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 接続先を変えるには、アプリケーションメニューの **Change Secondfire Server…**（Secondfire サーバーを変更）を使います。保存せずに
 そのウィンドウを閉じると、以前のインスタンスに戻ります。開発の自動化では、`RAKAZO_WEB_URL` を設定すると
 保存済みのインスタンスを変えずにシェルの接続先を変更でき、`RAKAZO_FORCE_SETUP=1` を設定するとセットアップを
@@ -325,15 +325,15 @@ pnpm test:e2e
 - [パフォーマンステスト](./docs/performance.md)
 - [ボットを管理するボット](./docs/fleet-management.md)
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 ## Secondfire と他製品の比較
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 - [Grok Bot](https://secondfire.app/grok-bot-alternative/)
 - [Muse](https://secondfire.app/muse-alternative/)
 - [Dots](https://secondfire.app/dots-alternative/)
 - [Instinct](https://secondfire.app/instinct-alternative/)
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 - [OpenClaw](https://secondfire.app/openclaw-alternative/)
 - [Hermes Agent](https://secondfire.app/hermes-alternative/)
 - [すべての比較](https://secondfire.app/alternatives/)
@@ -365,7 +365,7 @@ pnpm test:e2e
 コントリビューションを歓迎します。プルリクエストを作成する前に [CONTRIBUTING.md](./CONTRIBUTING.md) をお読みください。
 セキュリティ上の脆弱性は、公開の Issue を作成せず、[SECURITY.md](./SECURITY.md) の手順に従って報告してください。
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Secondfire は [Apache License 2.0](./LICENSE) のもとでライセンスされています。
 
 お困りのときは[トラブルシューティングガイド](https://secondfire.app/docs/troubleshooting/)をご覧ください。

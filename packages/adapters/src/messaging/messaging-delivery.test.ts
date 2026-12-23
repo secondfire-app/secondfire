@@ -1530,7 +1530,7 @@ describe("deliverRun to a 1:1 chat", () => {
     expect(t.world.outbound.map((row) => row.status)).toEqual(["failed", "failed"]);
   });
 
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   afterEach(() => vi.unstubAllEnvs());
   it.each([
     [false, ["sent"]],
@@ -2577,7 +2577,7 @@ describe("deliverRun for team chat", () => {
     expect(t.world.externalMessages[0]!.status).toBe("running");
   });
 
-  // KOALA: brand
+  // SECONDFIRE: brand
   const failure = "Assistant could not complete that request. Open Secondfire for details.";
   it.each([
     ["a run that failed", "direct", "failed", [["external-message:em-1:failure", failure]]],
@@ -2930,7 +2930,7 @@ describe("delegated team-chat replies", () => {
       [
         "team-chat-run:run-c",
         "slack:C1:1700.1",
-        // KOALA: brand
+        // SECONDFIRE: brand
         "Assistant could not complete the delegated request. Open Secondfire for details.",
         "sent",
       ],

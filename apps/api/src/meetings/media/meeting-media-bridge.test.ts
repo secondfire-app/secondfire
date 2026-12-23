@@ -34,7 +34,7 @@ describe("meeting media bridge", () => {
     expect(page.headers.get("referrer-policy")).toBe("no-referrer");
     // Recall delivers meeting audio to getUserMedia through a blob: worker.
     expect(page.headers.get("content-security-policy")).toContain("worker-src 'self' blob:;");
-    // KOALA: brand
+    // SECONDFIRE: brand
     expect(await page.text()).toContain('alt="Secondfire"');
     expect(await (await session()).json()).toEqual({ botName: "Atlas", voice: true });
 

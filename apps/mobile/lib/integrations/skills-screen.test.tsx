@@ -107,7 +107,7 @@ async function render() {
   await settle();
 }
 
-// KOALA: guests
+// SECONDFIRE: guests
 it.each([false, true])(
   "shows New skill only when the server allows creation (%s)",
   async (canCreateSkills) => {

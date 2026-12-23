@@ -26,19 +26,19 @@ import {
   isUniqueViolation,
   privateMemberOfRun,
   readMessageBlocks,
-  restrictedMemoryThreadIds, // KOALA: data-levels
+  restrictedMemoryThreadIds, // SECONDFIRE: data-levels
   spaceTakesWork,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import { continueOwnRequestWake } from "../runs/assembly/koala-turn-continuity.prompt.js"; // KOALA: work-continuity
-import { signalScratchpadChange } from "../runs/assembly/koala-work-signal.js"; // KOALA: work-continuity
+import { continueOwnRequestWake } from "../runs/assembly/koala-turn-continuity.prompt.js"; // SECONDFIRE: work-continuity
+import { signalScratchpadChange } from "../runs/assembly/koala-work-signal.js"; // SECONDFIRE: work-continuity
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
-import { reopenWaitingWork } from "./koala-reopen-waiting-work.js"; // KOALA: work-continuity
+import { reopenWaitingWork } from "./koala-reopen-waiting-work.js"; // SECONDFIRE: work-continuity
 import {
   findOpenRequestTo,
   hasQueuedStatus,
@@ -306,7 +306,7 @@ export async function messageBot(
         queuedStatus: boolean;
         targetEventSeq: number;
         senderEventSeq: number;
-        scratchpad?: boolean; // KOALA: work-continuity
+        scratchpad?: boolean; // SECONDFIRE: work-continuity
       }
     | {
         ok: false;
@@ -490,11 +490,11 @@ export async function messageBot(
           markUnread,
         });
         let nextRunId: string | undefined;
-        let scratchpad = false; // KOALA: work-continuity
+        let scratchpad = false; // SECONDFIRE: work-continuity
         if (!stopUpdateLoop && !queuedStatus) {
           const inReplyTo =
             repliesToRequest || inferredRequestId ? "request" : replyToPeer ? "message" : undefined;
-          // KOALA: work-continuity
+          // SECONDFIRE: work-continuity
           const prompt = continueOwnRequestWake(
             buildBotMessageWakePrompt({
               from: sender,
@@ -508,7 +508,7 @@ export async function messageBot(
             inReplyTo,
           );
           if (intent === "result" && inReplyTo === "request") {
-            // KOALA: work-continuity
+            // SECONDFIRE: work-continuity
             scratchpad = await reopenWaitingWork(tx, {
               spaceId: run.spaceId,
               botId: target.id,
@@ -572,7 +572,7 @@ export async function messageBot(
           queuedStatus,
           targetEventSeq: inboundEvent.seq,
           senderEventSeq: outboundEvent.seq,
-          scratchpad, // KOALA: work-continuity
+          scratchpad, // SECONDFIRE: work-continuity
         };
       }, THREAD_LOCK_TRANSACTION_OPTIONS),
     );
@@ -590,7 +590,7 @@ export async function messageBot(
   }
   if ("replayed" in committed) return replayed();
   if (!committed.ok) return committed;
-  if (committed.scratchpad) signalScratchpadChange(deps.events, run.spaceId); // KOALA: work-continuity
+  if (committed.scratchpad) signalScratchpadChange(deps.events, run.spaceId); // SECONDFIRE: work-continuity
 
   await deps.events.notify(targetThreadId, committed.targetEventSeq);
   await deps.events.notify(run.threadId, committed.senderEventSeq);
@@ -745,7 +745,7 @@ export async function returnDelegatedReplyQuietly(
   const message = text.trim();
   if (!message) return "skipped";
   if (!(await answersQuietly(deps.prisma, run, message))) return "skipped";
-  if ((await restrictedMemoryThreadIds(deps.prisma, [run.threadId])).size) return "undelivered"; // KOALA: data-levels
+  if ((await restrictedMemoryThreadIds(deps.prisma, [run.threadId])).size) return "undelivered"; // SECONDFIRE: data-levels
   if (message.length > BOT_MESSAGE_MAX_LENGTH) return "undelivered";
   const requesterId = await requesterBotId(deps.prisma, run);
   if (!requesterId) return "undelivered";
@@ -772,7 +772,7 @@ export async function returnBotMessageOutcome(
     failed?: boolean;
   },
 ) {
-  const requesterId = (await restrictedMemoryThreadIds(deps.prisma, [run.threadId])).size // KOALA: data-levels
+  const requesterId = (await restrictedMemoryThreadIds(deps.prisma, [run.threadId])).size // SECONDFIRE: data-levels
     ? null
     : await requesterBotId(deps.prisma, run);
   if (!requesterId) {
@@ -843,7 +843,7 @@ export async function reportBotMessageWait(
   waitId: string,
 ) {
   if (run.trigger !== "bot_message") return;
-  if ((await restrictedMemoryThreadIds(deps.prisma, [run.threadId])).size) return; // KOALA: data-levels
+  if ((await restrictedMemoryThreadIds(deps.prisma, [run.threadId])).size) return; // SECONDFIRE: data-levels
   // The delivery key makes a repeat a replay, so any failure is worth another try.
   await bestEffort(
     "bot message wait notice",

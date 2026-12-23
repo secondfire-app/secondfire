@@ -1,5 +1,5 @@
 import type { ComputerAction, ComputerInput } from "@rakazo/adapter-kit";
-import { imageHeaderDimensions } from "../../media/image-dimensions.js"; // KOALA: agent-desktop
+import { imageHeaderDimensions } from "../../media/image-dimensions.js"; // SECONDFIRE: agent-desktop
 import { clampRounded, shellQuote } from "./computer-support.js";
 export interface ExtraDisplayLayout {
   display: string;
@@ -11,9 +11,9 @@ export function observeExtraDisplayCommand(layout: ExtraDisplayLayout): string {
   // Fresh files per call: concurrent observations of one display (a bot and its subagent, a
   // viewer snapshot) shared one path, so one could read the other's half-written screenshot.
   return [
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     "mkdir -p /tmp/koala-desktop",
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     `dir=$(mktemp -d /tmp/koala-desktop/observe-${n}-XXXXXX)`,
     `trap 'rm -rf "$dir"' EXIT`,
     'image="$dir/screen.png"; cursor="$dir/cursor.txt"',
@@ -29,7 +29,7 @@ export function observeExtraDisplayCommand(layout: ExtraDisplayLayout): string {
 
 export function parseExtraDisplayObservation(output: string): {
   image: Uint8Array;
-  width: number; // KOALA: agent-desktop
+  width: number; // SECONDFIRE: agent-desktop
   height: number;
   cursor?: { x: number; y: number };
 } {
@@ -43,12 +43,12 @@ export function parseExtraDisplayObservation(output: string): {
       .find(Boolean) ?? "";
   const image = Uint8Array.from(Buffer.from(base64Line, "base64"));
   if (!image.byteLength) throw new Error("extra display observation did not capture an image");
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   // Keep the cursor and capture in the same pixel grid on any host.
   const [width, height] = imageHeaderDimensions(base64Line, "image/png") ?? [1280, 800];
   return {
     image,
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     width,
     height,
     ...(cursorLine ? { cursor: { x: Number(cursorLine[1]), y: Number(cursorLine[2]) } } : {}),

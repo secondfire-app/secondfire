@@ -37,7 +37,7 @@ import {
   transcriptCanSnapAfterFrame,
   transcriptIsNearEnd,
 } from "../../../lib/chat/transcript-scroll";
-import { CHAT_QUEUE_QUERY } from "../../../lib/composer/koala-chat-queue"; // KOALA: chat-send-queue
+import { CHAT_QUEUE_QUERY } from "../../../lib/composer/koala-chat-queue"; // SECONDFIRE: chat-send-queue
 import { relistPagesForBlocks } from "../../../lib/pages/page-actions";
 import { markOnce } from "../../../lib/platform/performance";
 import { endReply } from "../../../lib/platform/reply-timing";
@@ -538,7 +538,7 @@ export function useThreadSync({
             "check bot thread head",
             rpc.threads.head({ botId: active.id }, { signal: abort.signal }),
           );
-          if (abort.signal.aborted) return null; // KOALA: chat-send-queue
+          if (abort.signal.aborted) return null; // SECONDFIRE: chat-send-queue
           // Another tab can dismiss a warning without advancing the chat cursor.
           const local = computerRef.current;
           const verifyWarning =
@@ -599,7 +599,7 @@ export function useThreadSync({
         );
         if (event.type === "thread.cleared") {
           resetHistory();
-          void queryClient.invalidateQueries({ queryKey: [CHAT_QUEUE_QUERY] }); // KOALA: chat-send-queue
+          void queryClient.invalidateQueries({ queryKey: [CHAT_QUEUE_QUERY] }); // SECONDFIRE: chat-send-queue
         }
         if (event.type === "bot.archived") {
           void refreshBots(true).catch(() => undefined);
@@ -693,7 +693,7 @@ export function useThreadSync({
             rpc.threads.head({ groupId }, { signal: abort.signal }),
           );
           // A chat already left changes nothing in the one open now.
-          if (abort.signal.aborted) return null; // KOALA: chat-send-queue
+          if (abort.signal.aborted) return null; // SECONDFIRE: chat-send-queue
           if (
             head &&
             head.threadId === paintedCached.threadId &&
@@ -736,7 +736,7 @@ export function useThreadSync({
           groupId,
         );
         if (event.type === "thread.cleared")
-          void queryClient.invalidateQueries({ queryKey: [CHAT_QUEUE_QUERY] }); // KOALA: chat-send-queue
+          void queryClient.invalidateQueries({ queryKey: [CHAT_QUEUE_QUERY] }); // SECONDFIRE: chat-send-queue
         if (event.type === "thread.message.created") {
           relistPagesForBlocks(
             queries,

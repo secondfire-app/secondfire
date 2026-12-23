@@ -21,7 +21,7 @@ export function execComputerShell() {
       exportedNames = input.toString().split("\0").filter(Boolean);
       return {};
     }
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     const exec = command.indexOf("workspace-exec");
     if (exec >= 0) {
       // `cd`, the request's environment, then `timeout` and its three options before the command.
@@ -38,7 +38,7 @@ export function execComputerShell() {
     if (command.includes("find") || command.some((arg) => arg.includes("find . -regextype"))) {
       const directory = command.includes("find")
         ? command[command.indexOf("find") + 1]!
-        : // KOALA: agent-desktop
+        : // SECONDFIRE: agent-desktop
           "/home/.workspace";
       let stdout = "";
       for (const [name, file] of files) {
@@ -57,7 +57,7 @@ export function execComputerShell() {
     }
     if (command.includes("tar")) {
       const chunks = exportedNames.flatMap((name) => {
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         const file = files.get(`/home/.workspace/${name}`)!;
         return [...encodeTarEntry(name, file.content, file.executable)];
       });

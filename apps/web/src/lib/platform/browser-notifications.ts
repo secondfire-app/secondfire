@@ -8,7 +8,7 @@ import {
   TAKEOVER_COMPUTER_PENDING_STATE,
 } from "@rakazo/core";
 import { i18n } from "../locale/i18n";
-import { koalaBrowserNotice } from "./koala-browser-notice"; // KOALA: data-levels
+import { koalaBrowserNotice } from "./koala-browser-notice"; // SECONDFIRE: data-levels
 
 export type BrowserNotificationPermission = "default" | "denied" | "granted";
 
@@ -101,7 +101,7 @@ export function browserNotificationMessage(
   event: Pick<ProductEvent, "type" | "payload">,
   botName: string,
 ): { title: string; body: string } {
-  const generic = koalaBrowserNotice(event.payload); // KOALA: data-levels
+  const generic = koalaBrowserNotice(event.payload); // SECONDFIRE: data-levels
   if (generic) return generic;
   const name = displayName(botName, i18n._({ id: "Bot", message: "Bot" }));
   if (event.type === "thread.message.created") {

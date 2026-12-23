@@ -15,7 +15,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { BotTemplateIcon } from "../../components/bots/bot-template-icon";
-import { NewSkillRow } from "../../components/integrations/new-skill-row-koala"; // KOALA: guests
+import { NewSkillRow } from "../../components/integrations/new-skill-row-koala"; // SECONDFIRE: guests
 import { PluginIcon } from "../../components/integrations/plugin-icon";
 import { SkillSymbol } from "../../components/integrations/skill-symbol";
 import { NativeActionButton } from "../../components/native/native-action-button";
@@ -47,7 +47,7 @@ export default function SkillsScreen() {
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
   const { t } = useLingui();
-  const { data: me } = useScreenQuery(rpcQuery("me")); // KOALA: guests
+  const { data: me } = useScreenQuery(rpcQuery("me")); // SECONDFIRE: guests
   const skills = useScreenQuery(rpcQuery("agentSkills/list"));
   const catalog = useScreenQuery(rpcQuery("marketplace/catalog", { query: "" }));
   const capabilities = useScreenQuery(rpcQuery("capabilities/list"));
@@ -125,7 +125,7 @@ export default function SkillsScreen() {
           <Text style={styles.secondary}>
             {t`Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files.`}
           </Text>
-          {/* KOALA: brand */}
+          {/* SECONDFIRE: brand */}
           {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !==
           "1" ? (
             <NativeActionButton
@@ -213,7 +213,7 @@ export default function SkillsScreen() {
             <Chevron />
           </Pressable>
         ))}
-        {/* KOALA: guests */}
+        {/* SECONDFIRE: guests */}
         <NewSkillRow
           me={me}
           mark={

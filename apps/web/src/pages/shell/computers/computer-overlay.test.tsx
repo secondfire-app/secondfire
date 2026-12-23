@@ -35,7 +35,7 @@ vi.mock("../../../components/teach/TeachRecordingChrome", () => ({
 }));
 
 import { ComputerOverlay } from "./computer-overlay";
-import { testCommandLab } from "./koala-command-lab.test-cases"; // KOALA: command-lab
+import { testCommandLab } from "./koala-command-lab.test-cases"; // SECONDFIRE: command-lab
 
 let container: HTMLDivElement;
 let root: Root;
@@ -65,8 +65,8 @@ async function render(
   state: ComputerStatus["state"],
   onStart = vi.fn(),
   options: { hasControl?: boolean; shared?: boolean; error?: string; ownMachine?: boolean } = {},
-  onTakeControl?: () => void, // KOALA: agent-desktop
-  overrides?: Partial<ComponentProps<typeof ComputerOverlay>>, // KOALA: command-lab
+  onTakeControl?: () => void, // SECONDFIRE: agent-desktop
+  overrides?: Partial<ComponentProps<typeof ComputerOverlay>>, // SECONDFIRE: command-lab
 ) {
   await act(async () => {
     root.render(
@@ -85,18 +85,18 @@ async function render(
         stopping={false}
         booting={false}
         sendError={null}
-        embeddedScreenUrl={onTakeControl ? "about:blank" : null} // KOALA: agent-desktop
+        embeddedScreenUrl={onTakeControl ? "about:blank" : null} // SECONDFIRE: agent-desktop
         screenFrameRef={() => undefined}
         computerScreenError={options.error ?? null}
         computerBooting={null}
         onStopTeaching={() => undefined}
         onStopRun={() => undefined}
         onRelease={async () => undefined}
-        onTakeControl={onTakeControl ?? (() => undefined)} // KOALA: agent-desktop
+        onTakeControl={onTakeControl ?? (() => undefined)} // SECONDFIRE: agent-desktop
         onStart={onStart}
         onRefreshTeaching={async () => undefined}
         onClose={() => undefined}
-        {...overrides} // KOALA: command-lab
+        {...overrides} // SECONDFIRE: command-lab
       />,
     );
   });
@@ -122,7 +122,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-// KOALA: command-lab
+// SECONDFIRE: command-lab
 testCommandLab(
   computer("running"),
   (props) => render("running", undefined, {}, undefined, props),
@@ -174,7 +174,7 @@ it("offers no screenshot of the user's own machine, which has no screen in the a
   expect(container.querySelector('[data-testid="save-screenshot"]')).toBeNull();
 });
 
-// KOALA: agent-desktop
+// SECONDFIRE: agent-desktop
 it("points preview clicks to Take control without sending input or taking control", async () => {
   vi.useFakeTimers();
   try {

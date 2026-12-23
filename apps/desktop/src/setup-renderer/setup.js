@@ -3,12 +3,12 @@
   document.documentElement.dataset.platform = bridge?.platform ?? "browser";
   const lang = bridge?.locale?.lang ?? "en";
   const messages = bridge?.locale?.messages ?? {};
-  // KOALA: brand
+  // SECONDFIRE: brand
   const productName = document.querySelector('meta[name="application-name"]')?.content ?? "Rakazo";
 
   /** Core's `translate`, which this plain page cannot import: English-keyed, `{name}` placeholders. */
   function t(message, values) {
-    // KOALA: brand
+    // SECONDFIRE: brand
     const localized = Object.hasOwn(messages, message) ? messages[message] : message;
     const template = localized.replace(/\bRakazo\b/g, () => productName);
     if (!values) return template;
@@ -55,7 +55,7 @@
   const continueButton = document.getElementById("continue");
   const quitButton = document.getElementById("quit");
   document.querySelector('label[for="mode-new"]').hidden = bridge?.thisComputer === false;
-  // KOALA: brand
+  // SECONDFIRE: brand
 
   const STACK_POLL_MS = 1000;
   /** How often setup looks for Docker again while it waits for the person to install or open it. */
@@ -544,7 +544,7 @@
           state.saved.serverUrl === cloudUrl &&
           cloudChoice instanceof HTMLInputElement &&
           cloudLabel instanceof HTMLElement &&
-          !cloudLabel.hidden; // KOALA: brand
+          !cloudLabel.hidden; // SECONDFIRE: brand
         const mode = savedCloud ? "cloud" : state.saved.mode;
         const modeInput = document.querySelector(`input[name="mode"][value="${mode}"]`);
         if (modeInput !== null) modeInput.checked = true;

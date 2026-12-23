@@ -4,12 +4,12 @@ type Props = {
   label?: string;
 };
 
-// KOALA: brand
+// SECONDFIRE: brand
 const { href = "/", label = "Secondfire home" } = Astro.props as Props;
 ---
 
 <a class="brand-lockup" href={href} aria-label={label}>
-  <!-- KOALA: brand -->
+  <!-- SECONDFIRE: brand -->
   <picture>
     <source media="(max-width: 720px)" srcset="/secondfire/symbol.svg" width="32" height="32" />
     <img src="/secondfire/wordmark.svg" width="175" height="30" alt="" />

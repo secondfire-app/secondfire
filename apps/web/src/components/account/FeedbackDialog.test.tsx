@@ -158,7 +158,7 @@ it("offers GitHub issue and email links for self-hosted deployments", async () =
   expect(container.querySelector("textarea")).toBeNull();
   const links = [...container.querySelectorAll("a")];
   if (import.meta.env.KOALA_PILOT) {
-    // KOALA: brand
+    // SECONDFIRE: brand
     expect(links).toEqual([]);
     expect(container.textContent).not.toMatch(/rakazo|elie222/i);
     return;

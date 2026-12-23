@@ -4,7 +4,7 @@ import { emailLocale, welcomeEmail } from "@rakazo/auth";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { Hono } from "hono";
-import { productName } from "../koala-brand.js"; // KOALA: brand
+import { productName } from "../koala-brand.js"; // SECONDFIRE: brand
 
 export const UNSUBSCRIBE_PATH = "/api/v1/email/unsubscribe";
 
@@ -74,7 +74,7 @@ export function marketingEmailRoutes(prisma: PrismaClient, secret: string) {
   app.get(UNSUBSCRIBE_PATH, (c) =>
     verifiedUser(c.req.url)
       ? page(
-          // KOALA: brand
+          // SECONDFIRE: brand
           `<form method="post"><button type="submit">Unsubscribe from ${productName} emails</button></form>`,
         )
       : page("This link is not valid.", 400),
@@ -95,7 +95,7 @@ export function marketingEmailRoutes(prisma: PrismaClient, secret: string) {
 
 function page(content: string, status = 200): Response {
   return new Response(
-    // KOALA: brand
+    // SECONDFIRE: brand
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${productName}</title></head><body style="font-family: Arial, sans-serif; max-width: 480px; margin: 48px auto; padding: 0 24px">${content}</body></html>`,
     {
       status,

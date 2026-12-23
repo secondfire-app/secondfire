@@ -5,7 +5,7 @@ import "../composer/composer-disk.test-support";
 import type { AccountSecurity } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { avatarSetRequest } from "@rakazo/i18n/avatar-set-request";
-import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences"; // KOALA: brand
+import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences"; // SECONDFIRE: brand
 import { tokensForAppearance } from "@rakazo/ui-tokens";
 import { notifyManager } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
@@ -507,7 +507,7 @@ afterEach(() => {
   container = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs(); // KOALA: brand
+  vi.unstubAllEnvs(); // SECONDFIRE: brand
 });
 
 it("copies a standalone admin command only after the operator chooses Copy", async () => {
@@ -772,7 +772,7 @@ it("puts the bot style back and releases it when the save fails", async () => {
   expect(String(botStyleButton(screen).disabled)).toBe("false");
 });
 
-// KOALA: brand
+// SECONDFIRE: brand
 it("saves the Pixel theme to the account from General and prevents overlapping writes", async () => {
   vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
   const pending = deferred<void>();
@@ -791,7 +791,7 @@ it("saves the Pixel theme to the account from General and prevents overlapping w
 });
 
 it("hides Send feedback on the pilot so the support alert never opens", async () => {
-  // KOALA: brand
+  // SECONDFIRE: brand
   vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
   const view = await renderAccount();
   const titles = Array.from(view.screen.querySelectorAll("[data-row]"), (row) => row.textContent);
@@ -1273,7 +1273,7 @@ it("shows the approval mode as the Approvals row's value, with Rules only once t
   expect(account.push).toHaveBeenCalledWith("/approvals");
 });
 
-// KOALA: guests
+// SECONDFIRE: guests
 it.each([false, true])(
   "shows the Skills shortcut only for a member who can create skills (%s)",
   async (canCreateSkills) => {

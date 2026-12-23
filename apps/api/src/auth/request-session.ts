@@ -1,4 +1,4 @@
-// KOALA: guests
+// SECONDFIRE: guests
 
 import { createRouterClient } from "@orpc/server";
 import type { AgentRuntime } from "@rakazo/adapter-kit";
@@ -7,24 +7,24 @@ import type { Auth } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, requireMembershipStatus, SpacePausedError, spacePaused } from "@rakazo/db";
-// KOALA: guests
+// SECONDFIRE: guests
 import { PilotPermissionError, pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { mountPilotPermissions } from "@rakazo/koala-pilot/permissions-routes";
 import { isJohnnyAccount } from "@rakazo/koala-pilot/runtime";
-import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
+import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // SECONDFIRE: web-alias-access
 import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
 import { mountVoiceStop } from "../calls/secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import { noStore } from "../http/no-store.js";
-// KOALA: guests
+// SECONDFIRE: guests
 import type { createRouter, RouterDeps } from "../router.js";
-import { mountOrganizationMemory } from "../routes/koala-organization-memory.js"; // KOALA: memory
-import { mountChatSendQueue } from "../threads/koala-chat-send-queue-routes.js"; // KOALA: chat-send-queue
+import { mountOrganizationMemory } from "../routes/koala-organization-memory.js"; // SECONDFIRE: memory
+import { mountChatSendQueue } from "../threads/koala-chat-send-queue-routes.js"; // SECONDFIRE: chat-send-queue
 import {
   DeviceSignIn,
   resolveWebAliasPendingInviteUser,
   resolveWebAliasSession,
-} from "./koala-web-alias.js"; // KOALA: web-alias-access
+} from "./koala-web-alias.js"; // SECONDFIRE: web-alias-access
 
 export function preventSessionResponseCaching(app: Hono) {
   for (const path of ["/api/auth/*", "/rpc/*"]) {
@@ -51,7 +51,7 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
   // Reading a session here can renew it. The browser must get the renewed cookie too,
   // or it keeps the one from sign-in and is signed out when that one expires.
   const renewedSessionCookies = new WeakMap<Request, string[]>();
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   // The alias gate and the route share one resolution, including refresh.
   const aliasSessionByRequest = new WeakMap<Request, Map<string, Promise<unknown>>>();
   const readSession = async (request: Request, disableRefresh = false) => {
@@ -80,10 +80,10 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     }
   };
   const resolveRequestSession = async (
-    // KOALA: web-alias-access
+    // SECONDFIRE: web-alias-access
     request: Request,
     disableRefresh = false,
-    spaceId: string | null, // KOALA: web-alias-access
+    spaceId: string | null, // SECONDFIRE: web-alias-access
   ) => {
     // The bearer plugin turns a signed `Authorization: Bearer` into the session cookie.
     // SECONDFIRE: web-alias-access
@@ -92,20 +92,20 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
         ? await request.read(prisma)
         : await readSession(request, disableRefresh);
     if (!session?.user) return null;
-    // KOALA: johnny
+    // SECONDFIRE: johnny
     if (isJohnnyAccount(session.user.id))
       throw new PilotPermissionError("NOT_FOUND", "Elemento non trovato.");
     // A background request may outlive the browser account that started it.
     const expectedUserId = request.headers.get("x-rakazo-expected-user-id");
     if (expectedUserId !== null && expectedUserId !== session.user.id) return null;
-    // KOALA: web-alias-access
+    // SECONDFIRE: web-alias-access
     const webAlias = currentWebAliasAccess();
     const membership = webAlias
       ? await resolveWebAliasSession(prisma, request, session, spaceId, webAlias)
       : await actorFromMembership(
           requireMembershipStatus(prisma, session.user, spaceId, session.session),
         );
-    // KOALA: guests
+    // SECONDFIRE: guests
     if (membership && !webAlias && !(await pilotCanEnterSpace(prisma, membership.actor)))
       return null;
     const rawLabs = (session.user as { labs?: unknown }).labs;
@@ -119,12 +119,12 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
       }
     );
   };
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   const requestSession = (
     request: Request,
     disableRefresh = false,
     spaceId = request.headers.get("x-rakazo-space-id"),
-    fresh = false, // KOALA: web-alias-access
+    fresh = false, // SECONDFIRE: web-alias-access
   ) => {
     // A stream recheck must see sign-out, revocation, removal, and pause.
     // The cache stays for one request that reads the session twice.
@@ -162,7 +162,7 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
    */
   const sessionActor = async (request: Request, spaceId?: string | null) =>
     admit(await requestSession(request, false, spaceId ?? undefined));
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   const readPendingAliasUser = async (request: Request) => {
     const webAlias = currentWebAliasAccess();
     if (!webAlias) return null;
@@ -175,11 +175,11 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     requestSession,
     sessionActor,
     admit,
-    readPendingAliasUser, // KOALA: web-alias-access
+    readPendingAliasUser, // SECONDFIRE: web-alias-access
   };
 }
 
-// KOALA: install
+// SECONDFIRE: install
 export function mountPilot(
   app: Hono,
   deps: RouterDeps,
@@ -190,13 +190,13 @@ export function mountPilot(
     readSession,
   }: Omit<ReturnType<typeof requestSessions>, "sendRenewedCookies">,
   runtime: AgentRuntime,
-  chatQueue: Parameters<typeof mountChatSendQueue>[4], // KOALA: chat-send-queue
+  chatQueue: Parameters<typeof mountChatSendQueue>[4], // SECONDFIRE: chat-send-queue
 ) {
   mountVoiceStop(app, deps); // SECONDFIRE: continuous-voice
   mountPilotPermissions(app, {
     ...deps,
     origin: deps.env.webOrigin,
-    organizationDocuments: organizationDocuments(deps.prisma, deps.secrets), // KOALA: memory
+    organizationDocuments: organizationDocuments(deps.prisma, deps.secrets), // SECONDFIRE: memory
     runtime,
     sessionActor,
     sessionUser: async (request) => (await readSession(request))?.user ?? null,
@@ -208,6 +208,6 @@ export function mountPilot(
       return { runId };
     },
   });
-  mountOrganizationMemory(app, deps, sessionActor); // KOALA: memory
-  mountChatSendQueue(app, deps, router, sessionActor, chatQueue); // KOALA: chat-send-queue
+  mountOrganizationMemory(app, deps, sessionActor); // SECONDFIRE: memory
+  mountChatSendQueue(app, deps, router, sessionActor, chatQueue); // SECONDFIRE: chat-send-queue
 }

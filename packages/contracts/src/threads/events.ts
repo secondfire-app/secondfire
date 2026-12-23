@@ -27,7 +27,7 @@ export const ProductEventType = z.enum([
   "computer.takeover.granted",
   "computer.takeover.released",
   "computer.command",
-  "computer.command.confirmed", // KOALA: command-lab
+  "computer.command.confirmed", // SECONDFIRE: command-lab
   "memory.revised",
   "routine.created",
   "routine.updated",

@@ -6,7 +6,7 @@ import {
 } from "./src/agent-content.js";
 
 const VARY_HEADER = "Accept, Accept-Encoding";
-// KOALA: brand
+// SECONDFIRE: brand
 const APEX_ORIGIN = "https://secondfire.app";
 const WWW_HOST = "www.secondfire.app";
 

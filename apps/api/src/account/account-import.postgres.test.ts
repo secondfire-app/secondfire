@@ -12,7 +12,7 @@ import { LocalAgentHomeStore } from "@rakazo/adapters";
 import type { AccountExportRecord, Actor } from "@rakazo/contracts";
 import { PAGE_SOURCE_MAX_BYTES } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { asSystem, createDb, createOrganizationForUser, saveComputerDefault } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { importAccount } from "./account-import.js";
@@ -631,7 +631,7 @@ describePostgres("account import (PostgreSQL)", () => {
     expect(olderBots.map((bot) => bot.conversationMode)).toEqual(["shared", "shared"]);
   });
 
-  // KOALA: bot-computer-defaults
+  // SECONDFIRE: bot-computer-defaults
   it("imports remaining bots on the team computer once the private quota is full", async () => {
     vi.stubEnv("SANDBOX_MAX_COMPUTERS_PER_USER", "1");
     await saveComputerDefault(prisma, actor, "organization", "dedicated");

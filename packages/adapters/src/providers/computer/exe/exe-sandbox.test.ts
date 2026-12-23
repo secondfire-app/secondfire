@@ -330,7 +330,7 @@ describe("ExeSandboxProvider", () => {
     expect(run.name).toBe("rakazo-box");
     expect(run.command[0]).toBe(EXEC_WRAPPER);
     expect(run.command).toEqual(
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       expect.arrayContaining(["/home/.workspace/nested", "TEST_VALUE=value", "printf", "done"]),
     );
     expect(run.input).toBeUndefined();

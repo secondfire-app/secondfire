@@ -15,7 +15,7 @@ import {
   waitForDeviceFlow,
   waitForSignIn,
 } from "@rakazo/core";
-import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // KOALA: translations
+import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
 import { Button, Dialog, DialogClose, DialogContent, DialogTitle, Input } from "@rakazo/ui-web";
 import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +25,7 @@ import { BuiCard, SuccessPop } from "../../../components/ai/primitives";
 import { ErrorNotice } from "../../../components/ErrorNotice";
 import { AppLogo } from "../../../components/integrations/AppLogo";
 import { OptionRow } from "../../../components/messages/OptionRow";
-import { useWebAliasRestricted } from "../../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
+import { useWebAliasRestricted } from "../../../lib/auth/koala-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { useCopyText } from "../../../lib/copy-text";
 import { connectMcpEndpoint, connectMcpOauth } from "../../../lib/integrations/mcp-connect";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
@@ -265,10 +265,10 @@ export function AppConnectCard({
   const readOnReturn = useRef<(() => void) | null>(null);
   const rpc = useSpaceRpc();
   const spaceId = useBoundSpaceId();
-  const webAliasRestricted = useWebAliasRestricted(); // KOALA: web-alias-access
+  const webAliasRestricted = useWebAliasRestricted(); // SECONDFIRE: web-alias-access
   const connections = useQuery(
     queries.connections.list.queryOptions({
-      enabled: !webAliasRestricted && Boolean(block.organizationConnectionId), // KOALA: web-alias-access
+      enabled: !webAliasRestricted && Boolean(block.organizationConnectionId), // SECONDFIRE: web-alias-access
     }),
     queryClient,
   ).data;
@@ -564,7 +564,7 @@ export function AppConnectCard({
           ) : null}
           {preset?.connectHint ? (
             <p className="text-body-sm text-muted-foreground">
-              {/* KOALA: translations */}
+              {/* SECONDFIRE: translations */}
               {localizeKoalaIntegrationCopy(preset.connectHint)}
             </p>
           ) : null}

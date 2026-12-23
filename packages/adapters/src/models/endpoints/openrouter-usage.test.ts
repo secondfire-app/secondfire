@@ -19,7 +19,7 @@ describe("OpenRouter attribution and usage recovery", () => {
     );
     const init = fetcher.mock.calls[0]![1]!;
     const headers = new Headers(init.headers);
-    // KOALA: brand
+    // SECONDFIRE: brand
     expect(headers.get("HTTP-Referer")).toBe("https://secondfire.app");
     expect(headers.get("X-OpenRouter-Title")).toBe("Secondfire");
     expect(headers.get("Authorization")).toBe("Bearer fixture");

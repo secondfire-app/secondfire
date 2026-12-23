@@ -140,7 +140,7 @@ describe("spawned bot creation", () => {
     expect(enqueue).toHaveBeenCalledOnce();
   });
 
-  // KOALA: bot-computer-defaults
+  // SECONDFIRE: bot-computer-defaults
   it.each([
     { role: "member", mode: "dedicated" },
     { role: "guest", mode: undefined },
@@ -159,7 +159,7 @@ describe("spawned bot creation", () => {
 
     const result = await spawnBot(
       {
-        // KOALA: bot-computer-defaults
+        // SECONDFIRE: bot-computer-defaults
         prisma: {
           spaceMember: { findUnique: async () => ({ member: { role } }) },
         } as unknown as PrismaClient,
@@ -186,7 +186,7 @@ describe("spawned bot creation", () => {
         name: "Painter",
         description: "Paints murals.",
         instructions: "Ask before using the shared screen.",
-        // KOALA: bot-computer-defaults
+        // SECONDFIRE: bot-computer-defaults
         computerMode: mode,
         parentBotId: "parent-1",
       }),

@@ -3,7 +3,7 @@ import { Button, Input } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { KoalaComputerDefaults } from "../../components/computers/KoalaComputerDefaults";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import { SpaceMembersSettings } from "../../components/spaces/SpaceMembersSettings";
@@ -121,7 +121,7 @@ export function SpaceSettingsPanel({
       {space.canRename ? <SpaceBrowserSetting /> : null}
       {space.canRename ? <SpaceBrowserSyncSetting /> : null}
       <SpacePolicySettings spaceId={space.id} />
-      {/* KOALA: bot-computer-defaults */}
+      {/* SECONDFIRE: bot-computer-defaults */}
       <KoalaComputerDefaults scope="space" />
       <SpaceSettingOverrides
         hideUntilCustomized={lone}

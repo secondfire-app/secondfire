@@ -12,7 +12,7 @@ import {
   reportJsonColumnOnce,
 } from "../database/json-column.js";
 import { runAsTenant } from "../database/row-security.js";
-import { restrictedMemoryThreadIds } from "../threads/koala-thread-previews.js"; // KOALA: data-levels
+import { restrictedMemoryThreadIds } from "../threads/koala-thread-previews.js"; // SECONDFIRE: data-levels
 
 const PAGE = 200;
 
@@ -294,9 +294,9 @@ async function* spaceRecords(
     const restricted = await restrictedMemoryThreadIds(
       prisma,
       threads.map(({ id }) => id),
-    ); // KOALA: data-levels
+    ); // SECONDFIRE: data-levels
     for (const { memberBotId, memberBot, ...thread } of threads) {
-      if (restricted.has(thread.id)) continue; // KOALA: data-levels
+      if (restricted.has(thread.id)) continue; // SECONDFIRE: data-levels
       threadIds.add(thread.id);
       yield {
         type: "thread",
@@ -322,7 +322,7 @@ async function* spaceRecords(
             createdAt: true,
           },
         });
-        if ((await restrictedMemoryThreadIds(prisma, [thread.id])).size) break; // KOALA: data-levels
+        if ((await restrictedMemoryThreadIds(prisma, [thread.id])).size) break; // SECONDFIRE: data-levels
         for (const { replyQuotes, pinnedAt, ...message } of messages)
           yield {
             type: "message",

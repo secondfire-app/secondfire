@@ -186,7 +186,7 @@ async function runAcpTurn(
 ): Promise<void> {
   const refusal = options.accessCheck
     ? await options.accessCheck()
-    : // KOALA: brand
+    : // SECONDFIRE: brand
       `${descriptor.label} runs only inside the Secondfire API and worker.`;
   if (refusal) throw new Error(refusal);
   signal.throwIfAborted();
@@ -322,7 +322,7 @@ async function runAcpTurn(
 
     const refuse = (reason: string) => {
       violation ??= new OwnToolUseError(
-        // KOALA: brand
+        // SECONDFIRE: brand
         `${descriptor.label} tried to use its own tools (${reason}), which Secondfire keeps off. The turn was stopped.`,
       );
       cancelTurn();

@@ -1,6 +1,6 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import {
-  isConfirmedCommandLease, // KOALA: command-lab
+  isConfirmedCommandLease, // SECONDFIRE: command-lab
   isPendingTakeoverComputer,
   messagingChannelId,
   RELEASED_CONTROL,
@@ -256,7 +256,7 @@ export async function releaseUserControl(
           select: { thread: { select: { id: true } } },
         })
       : null;
-    // KOALA: command-lab
+    // SECONDFIRE: command-lab
     if (input.botId && bot?.thread && !isConfirmedCommandLease(input.leaseId)) {
       const event = await appendEventInTransaction(tx, {
         spaceId: input.spaceId,

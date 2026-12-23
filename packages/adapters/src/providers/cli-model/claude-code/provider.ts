@@ -46,7 +46,7 @@ export function claudeCodeProvider(models: Models, options: ClaudeCodeProviderOp
   const assertAllowed = async () => {
     const refusal = options.accessCheck
       ? await options.accessCheck()
-      : // KOALA: brand
+      : // SECONDFIRE: brand
         "Claude Code runs only inside the Secondfire API and worker.";
     if (refusal) throw new Error(refusal);
   };

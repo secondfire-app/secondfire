@@ -10,7 +10,7 @@ import { SidebarHeader } from "./sidebar-header";
 vi.mock("../../../components/IconTooltip", () => ({
   IconTooltip: ({ children }: { children: ReactNode }) => children,
 }));
-// KOALA: web-alias-access
+// SECONDFIRE: web-alias-access
 vi.mock("../../../lib/spaces/space-policy", () => ({
   useMemberLimits: () => ({ botsLocked: false }),
 }));
@@ -96,7 +96,7 @@ it("shows frameless Linux controls with the rail disabled", () => {
   expect(renderHeader(true).classList).toContain("pt-5");
 });
 
-// KOALA: web-alias-access
+// SECONDFIRE: web-alias-access
 it("omits Import an agent and New private space from the create menu when unavailable", () => {
   const originalScrollIntoView = Object.getOwnPropertyDescriptor(
     Element.prototype,

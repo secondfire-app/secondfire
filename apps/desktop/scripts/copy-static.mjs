@@ -1,7 +1,7 @@
-import { copyFile, mkdir, rm } from "node:fs/promises"; // KOALA: distribution
+import { copyFile, mkdir, rm } from "node:fs/promises"; // SECONDFIRE: distribution
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { brandDesktopWindows } from "./koala-build.mjs"; // KOALA: brand
+import { brandDesktopWindows } from "./koala-build.mjs"; // SECONDFIRE: brand
 
 // tsc only emits the TypeScript sources; the preload bridges and the setup
 // window's static assets have to be copied into dist alongside them.
@@ -35,20 +35,20 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 
 await mkdir(dist, { recursive: true });
-// KOALA: distribution
+// SECONDFIRE: distribution
 const staticFiles =
   (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"
     ? STATIC_FILES.filter((file) => file !== "setup-renderer/setup.html")
     : STATIC_FILES;
 await Promise.all([
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   ...staticFiles.map((file) =>
     copyFile(path.join(root, "src", file), path.join(dist, path.basename(file))),
   ),
   copyFile(TOKENS_FILE, path.join(dist, "tokens.css")),
 ]);
-// KOALA: distribution
+// SECONDFIRE: distribution
 if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1") {
   await rm(path.join(dist, "setup.html"), { force: true });
-  await brandDesktopWindows(dist); // KOALA: brand
+  await brandDesktopWindows(dist); // SECONDFIRE: brand
 }

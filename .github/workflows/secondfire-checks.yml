@@ -28,11 +28,11 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Run koala rename ratchet and map tests
-        run: node --test scripts/checks/koala-rename-ratchet.test.mjs scripts/checks/koala-map.test.mjs
+        run: node --test scripts/checks/secondfire-rename-ratchet.test.mjs scripts/checks/secondfire-map.test.mjs
       - name: Check Koala map
-        run: node scripts/koala/check-map.mjs
+        run: node scripts/secondfire/check-map.mjs
       - name: Check Compose dual-read overlays with docker compose config
-        run: node scripts/koala/check-compose-env.mjs
+        run: node scripts/secondfire/check-compose-env.mjs
 
   navigation:
     name: Freefall navigation

@@ -269,7 +269,7 @@ describe("Pi runtime errors", () => {
         allowPrivateEndpoint: true,
       });
       await expect(failure).rejects.toThrow(
-        // KOALA: brand
+        // SECONDFIRE: brand
         `${provider.errorMessage}\nChecked again from inside Secondfire: the server answered with response code 200.`,
       );
       await expect(failure).rejects.toBeInstanceOf(TransientModelError);

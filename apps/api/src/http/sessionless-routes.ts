@@ -88,7 +88,7 @@ export const SESSIONLESS_ROUTES: Readonly<Record<string, string>> = {
   "POST /api/monitoring/desktop-sso": "public: rate-limited anonymous sign-in diagnostics only",
   "GET /api/monitoring/config": "public: where clients send error reports, from configuration",
   "GET /api/mobile-updates/manifest":
-    "public: pre-signed Expo OTA update manifest for mobile clients; no session or user data", // KOALA: distribution
+    "public: pre-signed Expo OTA update manifest for mobile clients; no session or user data", // SECONDFIRE: distribution
   "POST /api/monitoring/tunnel": "public: forwards an error report to the configured project only",
   "POST /api/monitoring/native/:surface/api/0/envelope/":
     "public: forwards an error report to the configured project only",

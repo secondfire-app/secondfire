@@ -26,7 +26,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SignupArtwork } from "../../components/koala/signup-artwork"; // KOALA: flames
+import { SignupArtwork } from "../../components/koala/signup-artwork"; // SECONDFIRE: flames
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { NativeSymbol } from "../../components/native/native-symbol";
 import {
@@ -507,7 +507,7 @@ function IntroSlide({
   return (
     <View style={styles.introBlock}>
       <View style={styles.graphicWrap}>
-        {/* KOALA: flames */}
+        {/* SECONDFIRE: flames */}
         <SignupArtwork>{graphic}</SignupArtwork>
       </View>
       <Text style={styles.introTitle}>{title}</Text>

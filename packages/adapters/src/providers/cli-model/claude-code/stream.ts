@@ -77,7 +77,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   } else if (method === "tools/list") {
     send({ id, result: { tools } });
   } else if (method === "tools/call") {
-    // KOALA: brand
+    // SECONDFIRE: brand
     send({ id, result: { isError: true, content: [{ type: "text", text: "Secondfire runs its tools itself." }] } });
   } else if (method === "ping") {
     send({ id, result: {} });
@@ -343,7 +343,7 @@ function checkInit(event: Record<string, unknown>, expectTools: boolean): void {
     (entry) => entry && typeof entry === "object" && entry.name === TOOL_SERVER,
   ) as { status?: unknown } | undefined;
   if (expectTools && server?.status !== "connected") {
-    // KOALA: brand
+    // SECONDFIRE: brand
     throw new Error("Claude Code could not load Secondfire's tools.");
   }
 }

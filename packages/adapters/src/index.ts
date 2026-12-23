@@ -95,7 +95,7 @@ export * from "./computers/screens/computer-screens.js";
 export * from "./computers/screens/computer-support.js";
 export { teamWorkspaceInstruction } from "./computers/screens/computer-support.prompt.js";
 export * from "./computers/screens/computer-tools.js";
-// KOALA: agent-desktop
+// SECONDFIRE: agent-desktop
 export {
   resolveComputerHomePath,
   resolveSavedComputerHomePath,
@@ -173,7 +173,7 @@ export {
   MemorySuggestionReviewedError,
   reviewMemorySuggestion,
 } from "./memory/memory-suggestions.js";
-export { RoutingMemoryStore } from "./memory/routing-memory-store.js"; // KOALA: memory
+export { RoutingMemoryStore } from "./memory/routing-memory-store.js"; // SECONDFIRE: memory
 export * from "./messaging/bot-messages.js";
 export * from "./messaging/chat-sdk-surface.js";
 export { deploymentMessagingDescriptor } from "./messaging/deployment-messaging-codecs.js";
@@ -279,21 +279,21 @@ export * from "./providers/mail/bot/index.js";
 export {
   deleteArkbrainSpace,
   eraseArkbrainAccount,
-} from "./providers/memory/arkbrain/arkbrain-lifecycle.js"; // KOALA: memory
-export { organizationDocuments } from "./providers/memory/arkbrain/arkbrain-workspace-documents.js"; // KOALA: memory
-export { assertBaseMemoryImport } from "./providers/memory/arkbrain/base-memory-imports.js"; // KOALA: memory
-// KOALA: memory
+} from "./providers/memory/arkbrain/arkbrain-lifecycle.js"; // SECONDFIRE: memory
+export { organizationDocuments } from "./providers/memory/arkbrain/arkbrain-workspace-documents.js"; // SECONDFIRE: memory
+export { assertBaseMemoryImport } from "./providers/memory/arkbrain/base-memory-imports.js"; // SECONDFIRE: memory
+// SECONDFIRE: memory
 export {
   arkbrainConsentSettings,
   changeArkbrainConsent,
 } from "./providers/memory/arkbrain/koala-arkbrain-consent.js";
-export { arkbrainArchive } from "./providers/memory/arkbrain/koala-arkbrain-download.js"; // KOALA: memory
+export { arkbrainArchive } from "./providers/memory/arkbrain/koala-arkbrain-download.js"; // SECONDFIRE: memory
 export {
   changeOrganizationMemory,
   organizationMemorySettings,
   organizationMemoryVisible,
-} from "./providers/memory/arkbrain/organization-memory-settings.js"; // KOALA: memory
-export { startOrganizationMemorySync } from "./providers/memory/arkbrain/organization-memory-sync.js"; // KOALA: memory
+} from "./providers/memory/arkbrain/organization-memory-settings.js"; // SECONDFIRE: memory
+export { startOrganizationMemorySync } from "./providers/memory/arkbrain/organization-memory-sync.js"; // SECONDFIRE: memory
 export { HindsightMemoryProvider } from "./providers/memory/hindsight/hindsight-memory-provider.js";
 export { HonchoMemoryProvider } from "./providers/memory/honcho/honcho-memory-provider.js";
 export { MnemoverseMemoryProvider } from "./providers/memory/mnemoverse/mnemoverse-memory-provider.js";

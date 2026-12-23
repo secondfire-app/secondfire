@@ -19,7 +19,7 @@ import {
   routineActorVisibleWhere,
   storedMessageBlocks,
   UNINDEXED_MESSAGE,
-  unrestrictedMemoryThreadSql, // KOALA: data-levels
+  unrestrictedMemoryThreadSql, // SECONDFIRE: data-levels
   visibleBotSql,
   visibleBotWhere,
 } from "@rakazo/db";
@@ -412,7 +412,7 @@ export async function querySpaceSearch(
         INNER JOIN threads t ON t.id = m."threadId"
         INNER JOIN bots b ON b.id = COALESCE(t."botId", t."memberBotId") AND b."spaceId" = t."spaceId"
         WHERE t."spaceId" = ${actor.spaceId} AND b."archivedAt" IS NULL AND ${NOT_DELIVERY}
-          -- KOALA: data-levels
+          -- SECONDFIRE: data-levels
           AND ${unrestrictedMemoryThreadSql(Prisma.sql`t.id`)}
           AND ${visibleBotSql(actor.userId, spaceOwner, "b")}
           -- The chat each member sees: a private bot's is their own, never the shared one.
@@ -428,7 +428,7 @@ export async function querySpaceSearch(
         WHERE t."spaceId" = ${actor.spaceId}
           AND g.id IN (${Prisma.join(openableGroupIds.length ? openableGroupIds : [null])})
           AND ${NOT_DELIVERY}
-          -- KOALA: data-levels
+          -- SECONDFIRE: data-levels
           AND ${unrestrictedMemoryThreadSql(Prisma.sql`t.id`)}`,
     },
   ];

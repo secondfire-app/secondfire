@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { IntegrationCatalogSurface, McpSourcePreset } from "@rakazo/contracts";
 import { presetAuth } from "@rakazo/core";
-import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // KOALA: translations
+import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
 import {
   Button,
   Field,
@@ -165,7 +165,7 @@ export function SourceFormView({
           </div>
           {sourcePreset.description ? (
             <p className="text-body-lg leading-6 text-muted-foreground">
-              {/* KOALA: translations */}
+              {/* SECONDFIRE: translations */}
               {localizeKoalaIntegrationCopy(sourcePreset.description)}
             </p>
           ) : null}
@@ -211,7 +211,7 @@ export function SourceFormView({
             />
             {sourcePreset?.connectHint ? (
               <FieldDescription>
-                {/* KOALA: translations */}
+                {/* SECONDFIRE: translations */}
                 {localizeKoalaIntegrationCopy(sourcePreset.connectHint)}
               </FieldDescription>
             ) : null}

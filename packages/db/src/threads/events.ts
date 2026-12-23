@@ -70,8 +70,8 @@ import {
 import {
   clearChatSendQueue,
   publishChatSendQueueCleared,
-} from "./koala-chat-send-queue-cleanup.js"; // KOALA: chat-send-queue
-import { stageClearedArkbrainMemory } from "./koala-memory-cleanup.js"; // KOALA: memory
+} from "./koala-chat-send-queue-cleanup.js"; // SECONDFIRE: chat-send-queue
+import { stageClearedArkbrainMemory } from "./koala-memory-cleanup.js"; // SECONDFIRE: memory
 import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
 import {
@@ -360,8 +360,8 @@ export async function clearThread(
       data: { nextMessageSeq: { increment: 0 } },
       select: { nextMessageSeq: true, historyCompactionGeneration: true, userId: true },
     });
-    await stageClearedArkbrainMemory(tx, input, thread.historyCompactionGeneration); // KOALA: memory
-    const queueSenders = await clearChatSendQueue(tx, input.threadId); // KOALA: chat-send-queue
+    await stageClearedArkbrainMemory(tx, input, thread.historyCompactionGeneration); // SECONDFIRE: memory
+    const queueSenders = await clearChatSendQueue(tx, input.threadId); // SECONDFIRE: chat-send-queue
     await clearThreadReads(tx, input.threadId);
     const { threadIds, activeRuns } = await runsForChatClear(tx, input);
     const now = new Date();
@@ -453,11 +453,11 @@ export async function clearThread(
       cancelledRunIds: runIds,
       historyCompactionGeneration: thread.historyCompactionGeneration,
       removedStorageKeys: screenshots.map((row) => row.storageKey),
-      queueSenders, // KOALA: chat-send-queue
+      queueSenders, // SECONDFIRE: chat-send-queue
     };
   }, THREAD_LOCK_TRANSACTION_OPTIONS);
   await notifyRealtime(realtime, committed.event.threadId, committed.event.seq);
-  await publishChatSendQueueCleared(realtime, committed.queueSenders); // KOALA: chat-send-queue
+  await publishChatSendQueueCleared(realtime, committed.queueSenders); // SECONDFIRE: chat-send-queue
   if (committed.cancelledRunIds.length > 0)
     await publishSpaceChange(realtime, input.spaceId, "runs");
   if (!input.groupId && committed.userId)

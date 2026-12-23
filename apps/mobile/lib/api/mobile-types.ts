@@ -70,9 +70,9 @@ export type MobileMe = Pick<
   | "defaultCredentialId"
   | "hostCredentialProvider"
   | "hostCredentialSource"
-  // KOALA: pages
+  // SECONDFIRE: pages
   | "navLinks"
-  // KOALA: guests
+  // SECONDFIRE: guests
   | "canCreateSkills"
   // SECONDFIRE: web-alias-access
   | "webAliasRestricted"

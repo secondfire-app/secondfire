@@ -220,7 +220,7 @@ export function pageListTicks(
 const threadEventFrame = (json: ThreadEvent) =>
   json.type && json.type !== "heartbeat" ? json : null;
 
-// KOALA: own-window-watch
+// SECONDFIRE: own-window-watch
 export async function subscribeRpcEvents<Event = ThreadEvent>(
   procedure: string,
   input: Record<string, unknown>,

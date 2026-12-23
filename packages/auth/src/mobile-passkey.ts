@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { BetterAuthPlugin } from "better-auth";
 import { createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
-import { koalaDisplayCopy } from "./koala-copy.js"; // KOALA: brand
+import { koalaDisplayCopy } from "./koala-copy.js"; // SECONDFIRE: brand
 import { CODE_EXPIRES_MS, challengeOf, consumeSignInCode } from "./sign-in-code.js";
 
 /** Stored hashed (see `verification.storeIdentifier`), so the table never holds a usable code. */
@@ -228,7 +228,7 @@ export function mobilePasskeySignIn(webOrigin: string): BetterAuthPlugin {
             headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
           });
         }
-        // KOALA: brand
+        // SECONDFIRE: brand
         return new Response(koalaDisplayCopy(MOBILE_PASSKEY_HTML), {
           status: 200,
           headers: {

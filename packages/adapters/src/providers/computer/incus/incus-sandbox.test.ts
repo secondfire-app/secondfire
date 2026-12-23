@@ -51,7 +51,7 @@ describe("IncusSandboxProvider", () => {
     const created = await provider.provision({ botId: "bot-a", homePath: "/unused" }, context);
 
     expect(created).toMatchObject({ kind: "incus", botId: "bot-a", fresh: true });
-    expect(created.providerRef).toMatch(/^computer-[0-9a-f-]{36}$/); // KOALA: agent-desktop
+    expect(created.providerRef).toMatch(/^computer-[0-9a-f-]{36}$/); // SECONDFIRE: agent-desktop
     const create = fake.requests.find(
       (entry) => entry.method === "POST" && entry.path.startsWith("/1.0/instances?"),
     );
@@ -150,7 +150,7 @@ describe("IncusSandboxProvider", () => {
     });
     await providerFor(fake).provision({ botId: "bot-a", homePath: "/unused" }, context);
     expect(probes).toBe(2);
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(fake.execs[0]?.body).toMatchObject({ user: 1000, group: 1000, cwd: "/home/.workspace" });
   });
 
@@ -594,7 +594,7 @@ describe("IncusSandboxProvider", () => {
     // Setuid programs in the image cannot raise a bot command's privileges.
     expect(exec.command.slice(0, 3)).toEqual(["setpriv", "--no-new-privs", "--"]);
     expect(exec.command).toEqual(
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       expect.arrayContaining(["/home/.workspace/nested", "TEST_VALUE=value", "printf", "done"]),
     );
     // The input stream is closed so commands that read stdin see its end.

@@ -4,7 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { McpSourcePreset } from "@rakazo/contracts";
 import type { ConnectionOwnerChoice } from "@rakazo/core";
 import { BUILD_A_PLUGIN_DOCS_URL } from "@rakazo/core";
-import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // KOALA: translations
+import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
 import { Text, TextInput, View } from "react-native";
 import { selectedSpaceId } from "../../lib/api/api";
 import { native, useResolvedAppearance, useThemedStyles } from "../../lib/native/native";
@@ -135,7 +135,7 @@ export function AddCustomForm({
           <Text style={styles.explanation}>
             {t`Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files.`}
           </Text>
-          {/* KOALA: brand */}
+          {/* SECONDFIRE: brand */}
           {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !==
           "1" ? (
             <NativeActionButton
@@ -176,7 +176,7 @@ export function AddCustomForm({
               </View>
               {sourcePreset.description ? (
                 <Text style={styles.explanation}>
-                  {/* KOALA: translations */}
+                  {/* SECONDFIRE: translations */}
                   {localizeKoalaIntegrationCopy(sourcePreset.description)}
                 </Text>
               ) : null}
@@ -219,7 +219,7 @@ export function AddCustomForm({
               />
               {sourcePreset?.connectHint ? (
                 <Text style={styles.secondary}>
-                  {/* KOALA: translations */}
+                  {/* SECONDFIRE: translations */}
                   {localizeKoalaIntegrationCopy(sourcePreset.connectHint)}
                 </Text>
               ) : null}

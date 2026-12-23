@@ -8,7 +8,7 @@ const TARGET = "RakazoWatch";
 const COMPLICATIONS = "RakazoWatchComplications";
 const WATCH = path.join(__dirname, "..", "ios-watch");
 const COMPLICATION_SOURCES = path.join(__dirname, "..", "ios-watch-complications");
-const ASSETS = require("./koala-native-brand").watchAssets(path.join(__dirname, "..", "assets")); // KOALA: brand
+const ASSETS = require("./koala-native-brand").watchAssets(path.join(__dirname, "..", "assets")); // SECONDFIRE: brand
 const COMPLICATION_ASSETS = "ComplicationAssets.xcassets";
 /** The app's icon for the complication without a bot, and its one-color mark for tinted faces. */
 const COMPLICATION_IMAGES = { RakazoIcon: "icon.png", RakazoMark: "monochrome-icon.png" };
@@ -118,7 +118,7 @@ function addWatchTarget(project, root, name, config) {
     });
   }
 
-  require("./koala-native-brand").watch(directory); // KOALA: brand
+  require("./koala-native-brand").watch(directory); // SECONDFIRE: brand
   const appGroup = `group.${config.ios.bundleIdentifier}`;
   writeEntitlements(directory, TARGET, appGroup);
   for (const build of targetBuildSettings(project, uuid)) {
@@ -134,7 +134,7 @@ function addWatchTarget(project, root, name, config) {
       INFOPLIST_KEY_CFBundleDisplayName: JSON.stringify(config.name),
       INFOPLIST_KEY_NSMicrophoneUsageDescription: JSON.stringify(
         `${config.name} records your voice to send it as a message or to talk with a bot.`,
-      ), // KOALA: brand
+      ), // SECONDFIRE: brand
       INFOPLIST_KEY_WKCompanionAppBundleIdentifier: config.ios.bundleIdentifier,
       MARKETING_VERSION: config.version ?? "1.0",
       PRODUCT_BUNDLE_IDENTIFIER: `"${watchBundleIdentifier}"`,
@@ -153,7 +153,7 @@ function addComplicationTarget(project, root, watchUuid, watchBundleIdentifier, 
   const directory = path.join(root, COMPLICATIONS);
   fs.cpSync(COMPLICATION_SOURCES, directory, { recursive: true });
   fs.copyFileSync(path.join(WATCH, SHELF), path.join(directory, SHELF));
-  require("./koala-native-brand").complications(directory); // KOALA: brand
+  require("./koala-native-brand").complications(directory); // SECONDFIRE: brand
   writeEntitlements(directory, COMPLICATIONS, appGroup);
 
   let uuid = findTarget(project, COMPLICATIONS);

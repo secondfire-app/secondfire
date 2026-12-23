@@ -63,10 +63,10 @@ async function follow(signal: AbortSignal) {
           if (affectsAvatarGeneration(kind))
             void refreshRpcQueriesAfterInFlight("botAvatars/generation");
           if (kind === "capabilities") refreshCapabilities();
-          // KOALA: bot-computer-defaults
+          // SECONDFIRE: bot-computer-defaults
           if (kind === "computerDefaults")
             void refreshRpcQueriesAfterInFlight("computerDefaults/get");
-          if (kind === "scratchpad") void refreshRpcQueriesAfterInFlight("scratchpad/list"); // KOALA: work-continuity
+          if (kind === "scratchpad") void refreshRpcQueriesAfterInFlight("scratchpad/list"); // SECONDFIRE: work-continuity
           if (kind === "browserRouting") void refreshRpcQueries("spaceSettings/browser");
           if (kind === "runs") {
             invalidateWatchChat();

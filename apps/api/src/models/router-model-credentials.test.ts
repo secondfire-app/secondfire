@@ -889,7 +889,7 @@ describe("model credential persistence", () => {
   });
 
   it("refuses a personal OAuth start when the company turned personal models off", async () => {
-    // KOALA: model-grants
+    // SECONDFIRE: model-grants
     vi.stubEnv("KOALA_PILOT", "1");
     try {
       const { deps, handler } = persistDeps();

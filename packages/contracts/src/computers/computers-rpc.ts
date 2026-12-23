@@ -17,9 +17,9 @@ import {
   ComputerUpdateSchema,
 } from "./computer.js";
 import { ComputerCommandSchema } from "./computer-command.js";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { koalaComputerDefaultsRpc } from "./koala-computer-defaults.js";
-import { koalaWindowWatchRpc } from "./koala-window-watch.js"; // KOALA: own-window-watch
+import { koalaWindowWatchRpc } from "./koala-window-watch.js"; // SECONDFIRE: own-window-watch
 import { secondfireFreefallRulesRpc } from "./secondfire-computer-proposal.js"; // SECONDFIRE: command-lab
 import { secondfirePilotRpc } from "./secondfire-pilot.js"; // SECONDFIRE: freefall-engine
 
@@ -27,10 +27,10 @@ const repairTarget = botId.extend({ expectedComputerId: Id.optional() });
 const restartTarget = botId.extend({ expectedComputerId: Id });
 
 export const computersRpc = {
-  computerDefaults: koalaComputerDefaultsRpc, // KOALA: bot-computer-defaults
+  computerDefaults: koalaComputerDefaultsRpc, // SECONDFIRE: bot-computer-defaults
   freefallRules: secondfireFreefallRulesRpc, // SECONDFIRE: command-lab
   pilot: secondfirePilotRpc, // SECONDFIRE: freefall-engine
-  windowWatch: koalaWindowWatchRpc, // KOALA: own-window-watch
+  windowWatch: koalaWindowWatchRpc, // SECONDFIRE: own-window-watch
   /** Admin choice of where new computers run, with that provider's connection settings. */
   computerProvider: {
     get: oc.output(ComputerProviderSettingsSchema),
@@ -108,12 +108,12 @@ export const computersRpc = {
       .input(
         z.object({
           botId: Id,
-          kind: z.enum(["key", "pointer", "clipboard", "scroll", "batch"]), // KOALA: teach-fast-input
+          kind: z.enum(["key", "pointer", "clipboard", "scroll", "batch"]), // SECONDFIRE: teach-fast-input
           payload: z.record(z.string(), z.unknown()),
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
-    // KOALA: command-lab
+    // SECONDFIRE: command-lab
     confirmCommand: oc
       .input(z.object({ botId: Id, command: z.enum(["scroll_down"]) }))
       .output(z.object({ status: z.enum(["completed", "stopped", "cancelled"]) })),

@@ -27,7 +27,7 @@ import {
   usageModelLabels,
 } from "@rakazo/core/usage-model-labels";
 import { customUsageNote, formatResetWait } from "@rakazo/i18n/billing";
-import { hasPixelMenu, sharedNotesLabel } from "@rakazo/koala-brand/menu"; // KOALA: pages
+import { hasPixelMenu, sharedNotesLabel } from "@rakazo/koala-brand/menu"; // SECONDFIRE: pages
 import type { Href } from "expo-router";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps } from "react";
@@ -38,8 +38,8 @@ import { BOT_TEMPLATES_SYMBOL } from "../../components/bots/bot-template-icon";
 import { useAccountSwitching } from "../../components/inbox/account-switching";
 import { OrganizationRowMenu } from "../../components/inbox/organization-menu";
 import { ServerRowMenu } from "../../components/inbox/server-menu";
-import { PixelMenu } from "../../components/koala/menu"; // KOALA: pages
-import { KoalaMobileUpdateControl } from "../../components/koala/mobile-update-control"; // KOALA: distribution
+import { PixelMenu } from "../../components/koala/menu"; // SECONDFIRE: pages
+import { KoalaMobileUpdateControl } from "../../components/koala/mobile-update-control"; // SECONDFIRE: distribution
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { NativeSymbol } from "../../components/native/native-symbol";
 import {
@@ -96,7 +96,7 @@ import {
 } from "../../lib/settings/back-to-settings";
 import { createSettingsPageStyles } from "../../lib/settings/settings-page-styles";
 import { isSettingsLink, openFromSettingsSheet } from "../../lib/settings/settings-sheet";
-import { canCreateSkills } from "../../lib/settings/skill-access-koala"; // KOALA: guests
+import { canCreateSkills } from "../../lib/settings/skill-access-koala"; // SECONDFIRE: guests
 import { activeOrganization, useOrganizations } from "../../lib/spaces/organizations";
 import { confirmUnsentSendLoss } from "../../lib/thread/send/unsent-send-warning";
 
@@ -145,7 +145,7 @@ export default function Account() {
   const updateLabel = formatUpdateLabel(versionInfo.update);
   const versionAccessibility = [versionInfo.nativeLabel, updateLabel].filter(Boolean).join(". ");
   const storeUpdateAvailable = useStoreUpdateAvailable();
-  // KOALA: pages
+  // SECONDFIRE: pages
   const pilotLinks = me?.navLinks ?? [];
   const pixel = hasPixelMenu(pilotLinks);
   const pixelApprovals = pilotLinks.some(({ id }) => id === "koala-permissions");
@@ -505,7 +505,7 @@ export default function Account() {
               icon: { ios: "cpu", android: "hardware-chip-outline" },
             } as const,
           ].map(settingsLink)}
-          {/* KOALA: pages */}
+          {/* SECONDFIRE: pages */}
           {pixelApprovals ? (
             settingsLink({
               title: t`Approvals`,
@@ -520,7 +520,7 @@ export default function Account() {
               leading={icon({ ios: "checkmark.shield", android: "shield-checkmark-outline" })}
             />
           )}
-          {/* KOALA: pages */}
+          {/* SECONDFIRE: pages */}
           {!pixelApprovals && approvals.ruleCount ? (
             <ApprovalRulesRow
               key="approval-rules"
@@ -619,7 +619,7 @@ export default function Account() {
 
         <SettingsGroup>
           {[
-            // KOALA: memory
+            // SECONDFIRE: memory
             {
               title: pilotLinks.some((link) => link.id === "koala-memoria")
                 ? sharedNotesLabel
@@ -645,7 +645,7 @@ export default function Account() {
         </SettingsGroup>
 
         <SettingsGroup>
-          {/* KOALA: guests */}
+          {/* SECONDFIRE: guests */}
           {shortcuts
             .filter(({ href }) => href !== "/skills" || canCreateSkills(me ?? undefined))
             .map(settingsLink)}
@@ -679,10 +679,10 @@ export default function Account() {
           </SettingsGroup>
         ) : null}
 
-        {/* KOALA: guide-news */}
+        {/* SECONDFIRE: guide-news */}
         {pixel && <PixelMenu links={pilotLinks} />}
         <SettingsGroup>
-          {/* KOALA: guide-news */}
+          {/* SECONDFIRE: guide-news */}
           {!pixel && (
             <SettingsRow
               accessibilityRole="button"
@@ -693,7 +693,7 @@ export default function Account() {
           )}
           {me &&
           (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !==
-            "1" ? ( // KOALA: brand
+            "1" ? ( // SECONDFIRE: brand
             <SettingsRow
               accessibilityRole="button"
               chevron={me.billingEnabled ? "right" : undefined}
@@ -732,7 +732,7 @@ export default function Account() {
               <SettingsRow
                 accessibilityRole="button"
                 leading={icon({ ios: "heart", android: "heart-outline" })}
-                // KOALA: guide-news
+                // SECONDFIRE: guide-news
                 title={
                   (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT ||
                     process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
@@ -783,7 +783,7 @@ export default function Account() {
             </View>
           ) : null}
           <KoalaMobileUpdateControl />
-          {/* KOALA: distribution */}
+          {/* SECONDFIRE: distribution */}
           {storeUpdateAvailable ? (
             <NativeActionButton
               label={t`Update`}

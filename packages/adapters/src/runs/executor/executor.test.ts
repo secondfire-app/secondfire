@@ -1740,7 +1740,7 @@ describe("userTurnInstructions", () => {
       archiveBot,
       "Connected plugins: none",
       "Agent skills",
-      // KOALA: brand
+      // SECONDFIRE: brand
       expect.stringContaining("read the Secondfire skill"),
       "Taught skills",
       ...stableTail,

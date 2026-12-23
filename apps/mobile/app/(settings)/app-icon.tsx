@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { AppIcon } from "@rakazo/contracts";
 import { APP_ICONS } from "@rakazo/contracts";
 import { appIconLabel } from "@rakazo/i18n/app-icon";
-import { Redirect } from "expo-router"; // KOALA: brand
+import { Redirect } from "expo-router"; // SECONDFIRE: brand
 import { Image, ScrollView, StyleSheet, Text } from "react-native";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { Checkmark } from "../../components/ui/row-accessories";
@@ -13,7 +13,7 @@ import { native, useThemedStyles } from "../../lib/native/native";
 import { queryClient, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
 
-// KOALA: brand
+// SECONDFIRE: brand
 export default function AppIconRoute() {
   if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1")
     return <Redirect href="/general" />;

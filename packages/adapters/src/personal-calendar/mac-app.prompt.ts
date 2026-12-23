@@ -3,7 +3,7 @@ import { nativeDeviceApp } from "@rakazo/contracts";
 
 const errors = {
   location: {
-    denied: "Location Services is off for Secondfire on the Mac.", // KOALA: brand
+    denied: "Location Services is off for Secondfire on the Mac.", // SECONDFIRE: brand
     cancelled: "The owner chose not to share their location.",
     unavailable: "The location is unavailable in this run.",
     unsupported:
@@ -44,7 +44,7 @@ const errors = {
   },
   messages: {
     denied:
-      // KOALA: brand
+      // SECONDFIRE: brand
       "macOS refused Secondfire access to Messages. Ask the owner to turn on Secondfire under Full Disk Access, and under Automation to send, in System Settings, Privacy & Security.",
     cancelled: "The owner cancelled this on their Mac.",
     unavailable:

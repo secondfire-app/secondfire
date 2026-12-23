@@ -2,7 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { CapabilityInstall, PluginMarketplaceEntry } from "@rakazo/contracts";
 import {
-  // KOALA: brand
+  // SECONDFIRE: brand
   browseSkillPacks,
   filterSkillDirectoryResults,
   installedPluginSelection,
@@ -32,7 +32,7 @@ import { useState } from "react";
 import { useSpaceQueries } from "../../lib/query/query";
 import { AgentSkills } from "../../pages/space/KnowledgeSection";
 import { OverlayDialog } from "../OverlayDialog";
-import { KoalaPluginFormatLink } from "./koala-plugin-format-link"; // KOALA: brand
+import { KoalaPluginFormatLink } from "./koala-plugin-format-link"; // SECONDFIRE: brand
 import type { PluginSelection } from "./plugin-marketplace";
 import { PluginDetail, PluginRow, pluginSelection } from "./plugin-marketplace";
 
@@ -43,12 +43,12 @@ const NOT_ASSIGNED = new Set<string>();
 /** Your skills in this space, the skills plugins added, and skill packs to browse. */
 export function SkillsDialog({
   onClose,
-  canCreateSkills = true, // KOALA: guests
+  canCreateSkills = true, // SECONDFIRE: guests
   onOpenTemplates,
   onCreateWithChat,
 }: {
   onClose: () => void;
-  canCreateSkills?: boolean; // KOALA: guests
+  canCreateSkills?: boolean; // SECONDFIRE: guests
   onOpenTemplates?: () => void;
   onCreateWithChat?: () => void;
 }) {
@@ -175,7 +175,7 @@ export function SkillsDialog({
                   or Cursor) or SKILL.md files.{" "}
                   <KoalaPluginFormatLink>Plugin format</KoalaPluginFormatLink>
                 </Trans>
-                {/* KOALA: brand */}
+                {/* SECONDFIRE: brand */}
               </FieldDescription>
             </Field>
             <Button type="submit" disabled={!gitSource.trim()}>
@@ -245,7 +245,7 @@ export function SkillsDialog({
             </div>
           ) : null}
           <AgentSkills
-            canCreate={canCreateSkills} // KOALA: guests
+            canCreate={canCreateSkills} // SECONDFIRE: guests
             onCreateWithChat={onCreateWithChat}
             hideCreateButton
             hasExternalSkills={skillSets.length > 0}
@@ -400,7 +400,7 @@ export function SkillsDialog({
       closeLabel={t`Close skills`}
       bodyClassName="pt-5 pb-8"
       headerActions={
-        canCreateSkills && !selection && !importing ? ( // KOALA: guests
+        canCreateSkills && !selection && !importing ? ( // SECONDFIRE: guests
           <DropdownMenu>
             <DropdownMenuTrigger
               render={

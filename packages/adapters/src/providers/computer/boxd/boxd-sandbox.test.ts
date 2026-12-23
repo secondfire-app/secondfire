@@ -253,7 +253,7 @@ describe("boxd computers", () => {
     const token = new URLSearchParams(url.searchParams.get("path")!.split("?")[1]).get("token");
     expect(token).toMatch(/^[0-9a-f-]{36}$/);
     // The shell server starts in the machine and joins the gateway on the proxied port.
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     const started = boxd.commands.findLast(({ command }) => command.includes("terminal.py"));
     expect(started?.command).toContain(String(token));
     expect(started?.command).toContain("/tmp/koala-desktop/sockets/terminal-");

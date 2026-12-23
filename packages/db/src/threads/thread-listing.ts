@@ -7,7 +7,7 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
-import { attachmentPreview } from "./koala-attachment-preview.js"; // KOALA: work-files
+import { attachmentPreview } from "./koala-attachment-preview.js"; // SECONDFIRE: work-files
 
 export const activeRunStatuses = [...ACTIVE_RUN_STATUSES];
 const userVisibleBotRunTriggers = ["bot_message", ...BACKGROUND_RUN_TRIGGERS];
@@ -104,8 +104,8 @@ export function previewFromBlocks(blocks: unknown): string {
       typeof (block as { text?: unknown }).text === "string"
     ) {
       const text = plainTextFromMarkdown((block as { text: string }).text);
-      if (text) return text; // KOALA: work-files
+      if (text) return text; // SECONDFIRE: work-files
     }
   }
-  return attachmentPreview(rows); // KOALA: work-files
+  return attachmentPreview(rows); // SECONDFIRE: work-files
 }

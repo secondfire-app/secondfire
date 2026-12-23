@@ -1,4 +1,4 @@
-// KOALA: distribution
+// SECONDFIRE: distribution
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
@@ -6,8 +6,8 @@ const { resolveTypeScriptSource } = require("./metro-resolver");
 
 const projectRoot = __dirname;
 const config = getSentryExpoConfig(projectRoot);
-config.cacheVersion += require("./koala-catalog-cache.cjs"); // KOALA: translations
-// KOALA: distribution
+config.cacheVersion += require("./koala-catalog-cache.cjs"); // SECONDFIRE: translations
+// SECONDFIRE: distribution
 if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1") {
   config.cacheVersion += "-koala-brand";
   const serialize = config.serializer.customSerializer;
@@ -33,7 +33,7 @@ if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_P
 // Translation catalogs are `.po` files that Lingui compiles as they load; every other file goes
 // through Sentry's transformer as before.
 process.env.RAKAZO_UPSTREAM_BABEL_TRANSFORMER = config.transformer.babelTransformerPath;
-// KOALA: distribution
+// SECONDFIRE: distribution
 config.transformer.babelTransformerPath =
   (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
     ? require.resolve("../koala-pilot/mobile-brand-transformer.cjs")
@@ -53,7 +53,7 @@ function resolveFromApp(moduleName) {
 }
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  // KOALA: brand
+  // SECONDFIRE: brand
   if (
     (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1" &&
     moduleName.startsWith("../../assets/")

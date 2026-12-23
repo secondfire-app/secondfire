@@ -56,11 +56,11 @@ import { Hono } from "hono";
 import { adminRecipients } from "../auth/admins.js";
 import { readBoundedBody } from "../http/http-body.js";
 import { throttleKey, windowCounter } from "../http/window-counter.js";
-import { PLUGIN_REGISTRY, productName } from "../koala-brand.js"; // KOALA: brand
+import { PLUGIN_REGISTRY, productName } from "../koala-brand.js"; // SECONDFIRE: brand
 import type { RouterDeps } from "../router.js";
 import { assertMcpRemoteEndpoint } from "./mcp-servers.js";
 import { rethrowUnlessPluginSourceFailed } from "./plugin-installs.js";
-import { pluginShareBadges, renderPluginShareImage } from "./plugin-share-image.js"; // KOALA: brand
+import { pluginShareBadges, renderPluginShareImage } from "./plugin-share-image.js"; // SECONDFIRE: brand
 
 const MAX_BODY_BYTES = 32 * 1024;
 const HOUR_MS = 60 * 60_000;
@@ -600,7 +600,7 @@ export function pluginSubmissionRoutes(
   app.get(pluginSharePath(":id"), async (c) => {
     const plugin = await sharedPlugin(c.req.param("id"));
     if (!plugin) return c.notFound();
-    const title = escapeHtml(`${plugin.name} is now on ${productName}`); // KOALA: brand
+    const title = escapeHtml(`${plugin.name} is now on ${productName}`); // SECONDFIRE: brand
     const url = escapeHtml(new URL(pluginSharePath(plugin.id), deps.env.webOrigin).href);
     const image = escapeHtml(new URL(pluginShareImagePath(plugin.id), deps.env.webOrigin).href);
     const directory = escapeHtml(INTEGRATIONS_DIRECTORY_URL);

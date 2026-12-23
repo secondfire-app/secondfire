@@ -432,7 +432,7 @@ export class PiAgentRuntime implements AgentRuntime {
                     },
                     {
                       ...usageHooks,
-                      // KOALA: model-grants
+                      // SECONDFIRE: model-grants
                       beforeCall: () =>
                         request.beforeModelCall?.(target.config) ?? Promise.resolve(),
                       onSecondfireContext: call.seed, // SECONDFIRE: command-lab

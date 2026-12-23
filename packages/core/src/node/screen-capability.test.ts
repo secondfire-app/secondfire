@@ -150,7 +150,7 @@ describe("sealed screen capabilities", () => {
         document: {
           location: url,
           getElementById: () => ({}),
-          querySelector: () => null, // KOALA: agent-desktop
+          querySelector: () => null, // SECONDFIRE: agent-desktop
           documentElement: {
             classList: {
               add: (...names: string[]) => {
@@ -167,7 +167,7 @@ describe("sealed screen capabilities", () => {
         window: { location: url },
         navigator: {},
         tuneViewer: () => {},
-        WebSocket: URL, // KOALA: agent-desktop
+        WebSocket: URL, // SECONDFIRE: agent-desktop
         RFB: class {
           constructor(_element: unknown, socket: URL) {
             socketUrl = socket.href;

@@ -114,11 +114,11 @@ function conversationContext(request: SemanticMemoryConversationRequest): string
     ...new Set(request.turns.flatMap((turn) => (turn.speaker ? [turn.speaker] : []))),
   ];
   if (request.conversation === "group") {
-    // KOALA: brand
+    // SECONDFIRE: brand
     return `Group chat in Secondfire with ${joinNames([...new Set([request.userName, request.botName, ...speakers])])}`;
   }
   if (speakers.length) {
-    // KOALA: brand
+    // SECONDFIRE: brand
     return `Conversation in Secondfire with ${joinNames([...new Set([request.userName, request.botName, ...speakers])])}`;
   }
   return `Chat in Secondfire between ${request.userName} and ${request.botName}, an AI assistant`;
@@ -549,7 +549,7 @@ export class HindsightMemoryProvider implements SemanticMemoryProvider {
     const item = {
       content,
       context:
-        // KOALA: brand
+        // SECONDFIRE: brand
         "A fact a Secondfire AI assistant chose to remember about the people it works for and their work",
       timestamp: new Date().toISOString(),
     };

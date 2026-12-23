@@ -9,8 +9,8 @@ import type {
 } from "@rakazo/contracts";
 import { MAX_SIGNED_IN_ACCOUNTS } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
-import { hasPixelMenu } from "@rakazo/koala-brand/menu"; // KOALA: pages
-// KOALA: pages
+import { hasPixelMenu } from "@rakazo/koala-brand/menu"; // SECONDFIRE: pages
+// SECONDFIRE: pages
 import { isLocalNavLink, navLinkPath } from "@rakazo/koala-pilot-guide/nav-links";
 import { OfficinaLink } from "@rakazo/koala-pilot-guide/officina-link";
 import {
@@ -57,7 +57,7 @@ import type { ChatMenuState } from "../chat/chat-context-menu";
 import { CreateOrganizationDialog, InviteDialog } from "../organization-dialogs";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
-import { useMenuStatus } from "./koala-menu"; // KOALA: pages
+import { useMenuStatus } from "./koala-menu"; // SECONDFIRE: pages
 import { SidebarFooter } from "./sidebar-footer";
 import { SidebarHeader } from "./sidebar-header";
 import { SidebarPins } from "./sidebar-pins";
@@ -130,11 +130,11 @@ export function ShellSidebar({
   changelog,
   billingEnabled,
   navLinks,
-  // KOALA: pages
+  // SECONDFIRE: pages
   activeSpaceId,
   openSettings,
   openIntegrations,
-  webAliasRestricted = false, // KOALA: web-alias-access
+  webAliasRestricted = false, // SECONDFIRE: web-alias-access
   openSkills,
   openTemplates,
   openSpaceChat,
@@ -158,7 +158,7 @@ export function ShellSidebar({
   navigate: (path: string) => void;
   openNewSection: () => void;
   setNewSpaceOpen: (open: boolean) => void;
-  openAgentImport?: () => void; // KOALA: web-alias-access
+  openAgentImport?: () => void; // SECONDFIRE: web-alias-access
   setCreateBotOpen: (open: boolean) => void;
   chatMenu: ChatMenuState;
   pins?: {
@@ -174,12 +174,12 @@ export function ShellSidebar({
   changelog?: { me: Me | null | undefined; rpc: RpcClient; onMeUpdated: (next: Me) => void };
   billingEnabled?: boolean;
   navLinks: NavLink[];
-  // KOALA: pages
+  // SECONDFIRE: pages
   activeSpaceId: string | undefined;
   openSettings: (section: SettingsSection) => void;
-  openIntegrations?: () => void; // KOALA: web-alias-access
-  webAliasRestricted?: boolean; // KOALA: web-alias-access
-  openSkills?: () => void; // KOALA: guests
+  openIntegrations?: () => void; // SECONDFIRE: web-alias-access
+  webAliasRestricted?: boolean; // SECONDFIRE: web-alias-access
+  openSkills?: () => void; // SECONDFIRE: guests
   openTemplates: () => void;
   openSpaceChat: (spaceId: string, path: string) => void;
 }) {
@@ -268,8 +268,8 @@ export function ShellSidebar({
             setPanel={setPanel}
             navigate={navigate}
             openNewSection={openNewSection}
-            setNewSpaceOpen={webAliasRestricted ? undefined : setNewSpaceOpen} // KOALA: web-alias-access
-            openAgentImport={webAliasRestricted ? undefined : openAgentImport} // KOALA: web-alias-access
+            setNewSpaceOpen={webAliasRestricted ? undefined : setNewSpaceOpen} // SECONDFIRE: web-alias-access
+            openAgentImport={webAliasRestricted ? undefined : openAgentImport} // SECONDFIRE: web-alias-access
             setCreateBotOpen={setCreateBotOpen}
           />
           {mini ||
@@ -384,7 +384,7 @@ export function ShellSidebar({
               </Suspense>
             ) : (
               <>
-                {/* KOALA: johnny */}
+                {/* SECONDFIRE: johnny */}
                 {!mini && navLinks.some(({ id }) => id === "koala-officina") && (
                   <OfficinaLink
                     onOpen={() => {
@@ -393,7 +393,7 @@ export function ShellSidebar({
                     }}
                   />
                 )}
-                {pins && !webAliasRestricted ? ( // KOALA: web-alias-access
+                {pins && !webAliasRestricted ? ( // SECONDFIRE: web-alias-access
                   <SidebarPins
                     rpc={pins.rpc}
                     queries={pins.queries}
@@ -428,7 +428,7 @@ export function ShellSidebar({
                   onWriteMessage={() => setMobileOpen(false)}
                   onOpenIntegrations={() => {
                     setMobileOpen(false);
-                    openIntegrations?.(); // KOALA: web-alias-access
+                    openIntegrations?.(); // SECONDFIRE: web-alias-access
                   }}
                   onOpenRoutines={() => {
                     setMobileOpen(false);
@@ -473,11 +473,11 @@ export function ShellSidebar({
                   }}
                   onOpenIntegrations={() => {
                     setMobileOpen(false);
-                    openIntegrations?.(); // KOALA: web-alias-access
+                    openIntegrations?.(); // SECONDFIRE: web-alias-access
                   }}
                   onOpenSkills={() => {
                     setMobileOpen(false);
-                    openSkills?.(); // KOALA: guests
+                    openSkills?.(); // SECONDFIRE: guests
                   }}
                   onOpenTemplates={() => {
                     setMobileOpen(false);
@@ -505,13 +505,13 @@ export function ShellSidebar({
             billingEnabled={billingEnabled}
             workspaceApps={workspaceApps}
             navLinks={navLinks}
-            // KOALA: pages
+            // SECONDFIRE: pages
             activeSpaceId={activeSpaceId}
             closeMobileSidebar={() => setMobileOpen(false)}
             navigate={navigate}
             openSettings={openSettings}
             openIntegrations={openIntegrations}
-            webAliasRestricted={webAliasRestricted} // KOALA: web-alias-access
+            webAliasRestricted={webAliasRestricted} // SECONDFIRE: web-alias-access
             openSkills={openSkills}
             openTemplates={openTemplates}
             openSpaceChat={openSpaceChat}
@@ -529,13 +529,13 @@ function ShellSidebarFooter({
   billingEnabled,
   workspaceApps,
   navLinks,
-  // KOALA: pages
+  // SECONDFIRE: pages
   activeSpaceId,
   closeMobileSidebar,
   navigate,
   openSettings,
   openIntegrations,
-  webAliasRestricted = false, // KOALA: web-alias-access
+  webAliasRestricted = false, // SECONDFIRE: web-alias-access
   openSkills,
   openTemplates,
   openSpaceChat,
@@ -546,14 +546,14 @@ function ShellSidebarFooter({
   billingEnabled?: boolean;
   workspaceApps: readonly WorkspaceAppDescriptor[];
   navLinks: NavLink[];
-  // KOALA: pages
+  // SECONDFIRE: pages
   activeSpaceId: string | undefined;
   closeMobileSidebar: () => void;
   navigate: (path: string) => void;
   openSettings: (section: SettingsSection) => void;
-  openIntegrations?: () => void; // KOALA: web-alias-access
-  webAliasRestricted?: boolean; // KOALA: web-alias-access
-  openSkills?: () => void; // KOALA: guests
+  openIntegrations?: () => void; // SECONDFIRE: web-alias-access
+  webAliasRestricted?: boolean; // SECONDFIRE: web-alias-access
+  openSkills?: () => void; // SECONDFIRE: guests
   openTemplates: () => void;
   openSpaceChat: (spaceId: string, path: string) => void;
 }) {
@@ -561,9 +561,9 @@ function ShellSidebarFooter({
   const userId = useQueryUserId();
   const { organizations, activeOrganizationId } = useOrganizations();
   const { status: billing } = useBilling();
-  const usage = useUsageHint(!webAliasRestricted); // KOALA: web-alias-access
+  const usage = useUsageHint(!webAliasRestricted); // SECONDFIRE: web-alias-access
   const [menuOpen, setMenuOpen] = useState(false);
-  // KOALA: pages
+  // SECONDFIRE: pages
   const menuStatus = useMenuStatus(menuOpen && hasPixelMenu(navLinks), activeSpaceId);
   const [accounts, setAccounts] = useState<SwitchableAccount[] | null>(null);
   const [droppedAccount, setDroppedAccount] = useState<SwitchableAccount | null>(null);
@@ -614,7 +614,7 @@ function ShellSidebarFooter({
           setMenuOpen(open);
           if (!open) setLogOutError(null);
         }}
-        // KOALA: web-alias-access
+        // SECONDFIRE: web-alias-access
         onIntegrations={
           openIntegrations &&
           (() => {
@@ -625,11 +625,11 @@ function ShellSidebarFooter({
         onSkills={
           openSkills &&
           (() => {
-            // KOALA: guests
+            // SECONDFIRE: guests
             setMenuOpen(false);
             openSkills();
           })
-        } // KOALA: guests
+        } // SECONDFIRE: guests
         onTemplates={() => {
           setMenuOpen(false);
           openTemplates();
@@ -640,7 +640,7 @@ function ShellSidebarFooter({
           closeMobileSidebar();
           navigate(app.webPath);
         }}
-        // KOALA: pages
+        // SECONDFIRE: pages
         menuStatus={menuStatus}
         links={navLinks.filter(
           (link) => link.id !== "koala-officina" && (!desktopBridge() || isLocalNavLink(link.id)),
@@ -648,7 +648,7 @@ function ShellSidebarFooter({
         onLink={(link) => {
           setMenuOpen(false);
           closeMobileSidebar();
-          // KOALA: pages
+          // SECONDFIRE: pages
           navigate(navLinkPath(link.id, activeSpaceId));
         }}
         onSharedPages={() => {
@@ -666,7 +666,7 @@ function ShellSidebarFooter({
           openSettings("general");
         }}
         usage={usage}
-        // KOALA: web-alias-access
+        // SECONDFIRE: web-alias-access
         onUsage={
           webAliasRestricted
             ? undefined
@@ -685,7 +685,7 @@ function ShellSidebarFooter({
         }
         onFeedback={
           billingEnabled !== undefined &&
-          !(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) // KOALA: brand
+          !(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) // SECONDFIRE: brand
             ? () => {
                 setMenuOpen(false);
                 setFeedbackOpen(true);

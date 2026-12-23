@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { PAGE_APP_TOKEN } from "@rakazo/contracts";
 import { PAGE_APP_ID } from "./bundle-name.js";
-import { pageAppsFolderName } from "./koala-page-apps-folder.js"; // KOALA: distribution
+import { pageAppsFolderName } from "./koala-page-apps-folder.js"; // SECONDFIRE: distribution
 
 /**
  * Written into each app's bundle on macOS, where its presence is what starts the bundle as a page
@@ -83,12 +83,12 @@ export async function writeServerOverride(appId: string, server: string, appData
 }
 
 export function pageAppsFolder(home = os.homedir()): string {
-  return path.join(home, "Applications", pageAppsFolderName()); // KOALA: distribution
+  return path.join(home, "Applications", pageAppsFolderName()); // SECONDFIRE: distribution
 }
 
 /** Where every app keeps its own data, inside the system's app data folder (Electron's `appData`). */
 export function pageAppsDataDir(appData: string): string {
-  return path.join(appData, pageAppsFolderName()); // KOALA: distribution
+  return path.join(appData, pageAppsFolderName()); // SECONDFIRE: distribution
 }
 
 /** An app's own data: its token and its window's browser data. */

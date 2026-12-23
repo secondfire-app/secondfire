@@ -1,4 +1,4 @@
-// KOALA: brand
+// SECONDFIRE: brand
 /**
  * Messages that Secondfire, or its model library, adds to a conversation in the user's role
  * are not from the user: screenshots moved out of tool results, nudges to continue,
@@ -6,7 +6,7 @@
  * took them for the user replying, kept going instead of asking, and confused their
  * helpers with the user. Label them plainly.
  */
-// KOALA: brand
+// SECONDFIRE: brand
 export const AUTOMATED_MESSAGE_LABEL = "[Automated message from Secondfire, not from the user]";
 
 export function automated(text: string): string {

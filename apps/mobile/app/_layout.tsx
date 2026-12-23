@@ -44,7 +44,7 @@ import { CallKeyboardFrame } from "../components/calls/call-keyboard-frame";
 import { IncomingCall } from "../components/calls/IncomingCall";
 import { VoicePlayerBar } from "../components/calls/voice-player-bar";
 import { ComputerUpdateProgress } from "../components/computers/computer-update-progress";
-// KOALA: brand
+// SECONDFIRE: brand
 import { MobileKoalaPreferences } from "../components/koala/preferences";
 import { CodeCopyButton } from "../components/messages/code-copy-button";
 import { MermaidDiagram } from "../components/messages/mermaid-diagram";
@@ -362,7 +362,7 @@ function ChatContentProviders({
           <MermaidDiagramContext.Provider value={MermaidDiagram}>
             <CodeCopyButtonContext.Provider value={CodeCopyButton}>
               <ThreadDockHeightContext.Provider value={threadDockHeight}>
-                {/* KOALA: brand */}
+                {/* SECONDFIRE: brand */}
                 <OpenPageContext.Provider value={openPage}>
                   <MobileKoalaPreferences>{children}</MobileKoalaPreferences>
                 </OpenPageContext.Provider>
@@ -602,7 +602,7 @@ function LayoutContent() {
                     >
                       <Stack.Screen
                         name="index"
-                        // KOALA: brand
+                        // SECONDFIRE: brand
                         options={{
                           headerShown: false,
                           title:

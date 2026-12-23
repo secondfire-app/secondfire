@@ -47,8 +47,8 @@ export function SidebarHeader({
   setPanel: (panel: Panel) => void;
   navigate: (path: string) => void;
   openNewSection: () => void;
-  setNewSpaceOpen?: (open: boolean) => void; // KOALA: web-alias-access
-  openAgentImport?: () => void; // KOALA: web-alias-access
+  setNewSpaceOpen?: (open: boolean) => void; // SECONDFIRE: web-alias-access
+  openAgentImport?: () => void; // SECONDFIRE: web-alias-access
   setCreateBotOpen: (open: boolean) => void;
 }) {
   const { t } = useLingui();
@@ -165,7 +165,7 @@ export function SidebarHeader({
                   setMobileSidebarOpen(false);
                   setCreateBotOpen(true);
                 }}
-                // KOALA: web-alias-access
+                // SECONDFIRE: web-alias-access
                 onImportAgent={
                   openAgentImport &&
                   (() => {
@@ -189,7 +189,7 @@ export function SidebarHeader({
                   setMobileSidebarOpen(false);
                   openNewSection();
                 }}
-                // KOALA: web-alias-access
+                // SECONDFIRE: web-alias-access
                 onCreateSpace={
                   setNewSpaceOpen &&
                   (() => {

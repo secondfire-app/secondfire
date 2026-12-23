@@ -99,7 +99,7 @@ async function readServer(
         params: {
           protocolVersion: "2025-06-18",
           capabilities: {},
-          // KOALA: brand
+          // SECONDFIRE: brand
           clientInfo: { name: "Secondfire", version: "1" },
         },
       }),

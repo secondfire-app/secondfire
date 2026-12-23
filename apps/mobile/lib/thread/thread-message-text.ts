@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { previewMessageText as previewText } from "@rakazo/core";
-import { resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
+import { resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
 import type { MobileBot, MobileMessage, MobileSnapshot } from "../api/mobile-types";
 
 export function previewMessageText(message: MobileMessage): string {

@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/client";
 import type { MemoryDocument } from "@rakazo/contracts";
 import { isDeletableMemoryDocument } from "@rakazo/contracts/bot-memory";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
-import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // SECONDFIRE: memory
 import { Button, FormActions, SectionHeading, Skeleton, Textarea } from "@rakazo/ui-web";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@rakazo/ui-web/components/ui/tooltip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,11 +35,11 @@ const PREVIEW_SCAN_LIMIT = 4096;
 /** Turns an internal memory path like `MEMORY.md` into a plain user-facing title. */
 export function memoryDocumentLabel(
   path: string,
-  // KOALA: memory
+  // SECONDFIRE: memory
   labels: { main: string; archive: string; archivedBots?: string },
   allPaths?: readonly string[],
 ): string {
-  // KOALA: memory
+  // SECONDFIRE: memory
   const baseTitle = (value: string) => {
     if (value === "MEMORY.md") return labels.main;
     if (value === "ARCHIVE.md") return labels.archive;
@@ -140,14 +140,14 @@ export function useMemoryDocumentActions({
   });
 
   const actionError =
-    koalaMemoryErrorText(change.error) ?? // KOALA: memory
+    koalaMemoryErrorText(change.error) ?? // SECONDFIRE: memory
     (change.error && !(change.input?.kind === "save" && isConflict(change.error))
       ? change.input?.kind === "remove"
         ? t`Could not remove`
         : change.input?.kind === "save"
           ? t`Could not save`
           : t`Could not load`
-      : null); // KOALA: memory
+      : null); // SECONDFIRE: memory
 
   return { change, busy: change.pending, actionError };
 }
@@ -231,7 +231,7 @@ function SharedNotesSpaceRow({
           ) : (
             <p className="mt-0.5 truncate text-body-sm text-muted-foreground" dir="auto">
               {listQuery.isError && docs.length === 0
-                ? // KOALA: memory
+                ? // SECONDFIRE: memory
                   (koalaMemoryErrorText(listQuery.error) ?? <Trans>Could not load</Trans>)
                 : (preview ?? <Trans>Nothing remembered yet</Trans>)}
             </p>
@@ -285,7 +285,7 @@ function SpaceSharedNotesPageContent({
   const list = queries.memory.list.queryOptions({ input: { scope: "user" } });
   const listQuery = useQuery({ ...list, refetchOnMount: "always" });
   const docs = listQuery.data ?? NO_DOCS;
-  // KOALA: memory
+  // SECONDFIRE: memory
   const labels = {
     main: t`Main memory`,
     archive: t({ message: "Archive", context: "memory document" }),
@@ -343,7 +343,7 @@ function SpaceSharedNotesPageContent({
       if (kind === "save" && saved && editedDocId === saved.id) {
         setLoadedRevision(saved.revision);
         setLoadedContent(saved.content);
-        if (saved.masked || saved.readable === false) setDraft(saved.content); // KOALA: memory
+        if (saved.masked || saved.readable === false) setDraft(saved.content); // SECONDFIRE: memory
         setConflicted(false);
         setConfirmingDelete(false);
       } else if (kind === "remove") {
@@ -360,7 +360,7 @@ function SpaceSharedNotesPageContent({
     return () => onBusyChange?.(false);
   }, [busy, onBusyChange]);
 
-  const error = // KOALA: memory
+  const error = // SECONDFIRE: memory
     actionError ??
     koalaMemoryErrorText(listQuery.error) ??
     (listQuery.isError ? t`Could not load` : null);

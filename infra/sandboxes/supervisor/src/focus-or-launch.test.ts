@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 const computerDir = path.resolve(import.meta.dirname, "../../computer");
 
 describe("focus-or-launch desktop helper", () => {
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   it("preserves the mounted computer's identity across renames", { timeout: 70_000 }, () => {
     const tests = path.join(computerDir, "koala-desktop/test_identity_state.py");
     execFileSync("python3", ["-B", tests], { timeout: 60_000, stdio: "pipe" });

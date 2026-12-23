@@ -14,8 +14,8 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { historyMessageText } from "@rakazo/db";
-import type { PilotActor } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
-import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
+import type { PilotActor } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
+import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
 import { FOCUS_DISMISSED_ANSWER_ID } from "../account/onboarding.js";
 import { exportBudget } from "../http/export-budget.js";
 import { exportMessagePages } from "./thread-message-pages.js";
@@ -246,13 +246,13 @@ function oneLine(text: string): string {
 /** The chat the target names, as its Markdown file. The caller has already checked it can read it. */
 export async function exportChat(
   prisma: PrismaClient,
-  actor: PilotActor, // KOALA: data-levels
+  actor: PilotActor, // SECONDFIRE: data-levels
   target: ThreadTarget,
   signal?: AbortSignal,
 ) {
   signal?.throwIfAborted();
   const { spaceId } = actor;
-  await assertPilotThreadExportAllowed(prisma, actor, target.threadId); // KOALA: data-levels
+  await assertPilotThreadExportAllowed(prisma, actor, target.threadId); // SECONDFIRE: data-levels
   const title = target.kind === "bot" ? target.bot.name : target.groupName;
   if (
     (await prisma.message.count({ where: { threadId: target.threadId } })) > EXPORT_MAX_MESSAGES
@@ -297,6 +297,6 @@ export async function exportChat(
   if (Buffer.byteLength(JSON.stringify({ json: file })) > MAX_RPC_RESPONSE_BYTES) {
     throw new ChatTooLongError();
   }
-  await assertPilotThreadExportAllowed(prisma, actor, target.threadId); // KOALA: data-levels
+  await assertPilotThreadExportAllowed(prisma, actor, target.threadId); // SECONDFIRE: data-levels
   return file;
 }

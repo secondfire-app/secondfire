@@ -12,7 +12,7 @@ import {
   waitForDeviceFlow,
   waitForSignIn,
 } from "@rakazo/core";
-import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // KOALA: translations
+import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import * as Clipboard from "expo-clipboard";
@@ -500,7 +500,7 @@ export function AppConnectCard({
           ) : null}
           {preset?.connectHint ? (
             <Text style={{ color: tokens.mutedForeground, ...typeScale.caption }}>
-              {/* KOALA: translations */}
+              {/* SECONDFIRE: translations */}
               {localizeKoalaIntegrationCopy(preset.connectHint)}
             </Text>
           ) : null}

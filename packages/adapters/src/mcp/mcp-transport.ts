@@ -418,11 +418,11 @@ function stdioParams(options: McpStdioOptions): StdioServerParameters {
   }
   if (isPackageRunnerCommand(options.command)) throw new Error(PACKAGE_RUNNER_REFUSAL);
   if (options.installedBin !== undefined && !isInstalledMcpBin(options.installedBin)) {
-    // KOALA: brand
+    // SECONDFIRE: brand
     throw new Error("MCP stdio bin was not installed by Secondfire");
   }
   if (options.installedBin === undefined && isNpxCommand(options.command)) {
-    // KOALA: brand
+    // SECONDFIRE: brand
     throw new Error("npx only launches a package bin Secondfire installed");
   }
   const command = options.installedBin?.binPath ?? options.command.trim();

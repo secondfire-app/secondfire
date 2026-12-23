@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-// KOALA: flames
+// SECONDFIRE: flames
 import {
   flameNotification,
   isSecondfirePilot,
@@ -7,7 +7,7 @@ import {
 } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 
-// KOALA: flames
+// SECONDFIRE: flames
 const notificationAvatarSource = isSecondfirePilot() ? flameNotification : originalSource;
 
 /** Installed apps drop an avatar over 1400 base64 characters, and Android one over 96px. */

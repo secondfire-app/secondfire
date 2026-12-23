@@ -56,18 +56,18 @@ import {
   PostgresRealtimeFanout,
   piSessionsRoot,
   RemoteDiskAgentHomeStore,
-  RoutingMemoryStore, // KOALA: memory
+  RoutingMemoryStore, // SECONDFIRE: memory
   RunJobPublisher,
   RunStarter,
   resolveDeploymentModel,
   ScriptedAgentRuntime,
   SpaceMemoryProviderResolver,
-  startOrganizationMemorySync, // KOALA: memory
+  startOrganizationMemorySync, // SECONDFIRE: memory
   startServerFoundation,
   UserDevices,
   verifyModelServesAgents,
   withHostComputerScreen,
-} from "@rakazo/adapters"; // KOALA: memory
+} from "@rakazo/adapters"; // SECONDFIRE: memory
 import { createAuth, emailCopyAvailable, isBlockedAuthPath } from "@rakazo/auth";
 import type { ModelCredential } from "@rakazo/contracts";
 import { settleWithTimeout } from "@rakazo/core";
@@ -82,7 +82,7 @@ import {
   parsePositiveInteger,
   runAsSystem,
 } from "@rakazo/db";
-// KOALA: install
+// SECONDFIRE: install
 import { pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
 import { pilotNavLinks, pilotServiceHealth } from "@rakazo/koala-pilot/runtime";
 import type { Logger } from "@rakazo/logging";
@@ -106,14 +106,14 @@ import {
   withAuthLibraryFailures,
 } from "./auth/auth-library-failures.js";
 import { organizationEnrollment, scimDirectory } from "./auth/directory-route.js";
-// KOALA: web-alias-access
+// SECONDFIRE: web-alias-access
 import {
   createWebAliasAuthPolicy,
   loadWebAliasAccessConfig,
   webAliasAccessMiddleware,
   wrapUpgradeWithWebAliasDeny,
 } from "./auth/koala-web-alias.js";
-// KOALA: install
+// SECONDFIRE: install
 import * as sessions from "./auth/request-session.js";
 import { createAuthResponseAudit } from "./auth/security-audit.js";
 import { accountLifecycleHooks } from "./auth/session-hooks.js";
@@ -261,7 +261,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ...envOverrides
   } = overrides;
   const env = withEnvOverrides(loadEnv(process.env), envOverrides);
-  // KOALA: pages
+  // SECONDFIRE: pages
   env.navLinks = pilotNavLinks(env.navLinks);
   const runtimeEnv: RunRuntimeEnv = { ...env, inboundEmailDomain: env.inboundEmail?.domain };
   const logger = loggerOverride ?? createServiceLogger({ service: SERVICE_NAMES.api });
@@ -304,7 +304,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     runningExperiments: env.experiments,
   });
   const { prisma, realtime, secrets, analytics, experiments, events } = foundation;
-  await startOrganizationMemorySync({ prisma, secrets }, realtime); // KOALA: memory
+  await startOrganizationMemorySync({ prisma, secrets }, realtime); // SECONDFIRE: memory
   const partnerProgram = env.dubApiKey ? createDubPartnerProgram(env.dubApiKey) : undefined;
   const boardEvents = createBoardEvents(realtime);
   const inMemoryJobs = env.wakeupDriver === "memory" ? new InMemoryJobQueue() : undefined;
@@ -354,7 +354,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     recordSignInEnded(analytics, ended),
   );
   const artifacts = createArtifactStore(env.dataDir, prisma);
-  const memory = new RoutingMemoryStore(new MarkdownMemoryStore(prisma), prisma, secrets); // KOALA: memory
+  const memory = new RoutingMemoryStore(new MarkdownMemoryStore(prisma), prisma, secrets); // SECONDFIRE: memory
   const messagingSetup: Partial<ReturnType<typeof configuredMessaging>> = messagingOverride
     ? { messaging: messagingOverride }
     : configuredMessaging({
@@ -469,14 +469,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     publishSpaceChange: events.publishSpaceChange,
   };
   const directory = await scimDirectory(prisma, env);
-  // KOALA: install
+  // SECONDFIRE: install
   const mcpAuth =
     process.env.BOT_ACCESS_ENABLED === "false"
       ? undefined
       : await prepareMcpAuthorization(env, prisma);
   const auth = createAuth(prisma, {
-    webAliasAccess: createWebAliasAuthPolicy(prisma), // KOALA: web-alias-access
-    emailChangeEnabled: env.emailChangeEnabled, // KOALA: change-email
+    webAliasAccess: createWebAliasAuthPolicy(prisma), // SECONDFIRE: web-alias-access
+    emailChangeEnabled: env.emailChangeEnabled, // SECONDFIRE: change-email
     enrollMember: organizationEnrollment(env.enrollmentOrganizationId, { prisma, events, billing }),
     mcpOAuthPlugins: mcpAuth?.plugins,
     directoryProvisioning: Boolean(directory),
@@ -668,7 +668,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }),
     (error) => getLogger().error("stalled organization deletion failed", error),
   );
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   const meetingRuntime = pilotRuntimeWithPermissions(prisma, new PiAgentRuntime(), events);
   const meetingMedia =
     meetingMediaConfig &&
@@ -691,7 +691,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
     // The server's own screen is independent of a routine's paired-computer approval.
     userDevices: userDevicesOverride ?? userDevices,
-    windowWatchDevices: userDevicesOverride ?? userDevices, // KOALA: own-window-watch
+    windowWatchDevices: userDevicesOverride ?? userDevices, // SECONDFIRE: own-window-watch
     browserEgressEnabled,
     mediaGeneration,
     pageRevisions,
@@ -757,9 +757,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     billing,
     messagingInstallations,
     deploymentMessagingSettings:
-      "deploymentSettings" in messagingSetup ? messagingSetup.deploymentSettings : undefined, // KOALA: install
-    personalLinq: "personalLinq" in messagingSetup ? messagingSetup.personalLinq : undefined, // KOALA: install
-    // KOALA: web-alias-access
+      "deploymentSettings" in messagingSetup ? messagingSetup.deploymentSettings : undefined, // SECONDFIRE: install
+    personalLinq: "personalLinq" in messagingSetup ? messagingSetup.personalLinq : undefined, // SECONDFIRE: install
+    // SECONDFIRE: web-alias-access
     // publishedInboundOrigin is the public ingress. inboundOrigin is not a field, so the old read always used API_URL.
     messagingWebhookOrigin: env.publishedInboundOrigin ?? env.apiUrl,
     messagingDelivery,
@@ -773,14 +773,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   app.use("*", inFlight.middleware, requestLogging(logger), clientSurfaceLogging());
   app.use("*", clientIpMiddleware(clientIp, env.clientIpHeader));
   app.use("*", createApiCors(env));
-  // KOALA: guests
+  // SECONDFIRE: guests
   const sessionHandlers = sessions.requestSessions({ auth, prisma });
   const { readSession, sendRenewedCookies, requestSession, sessionActor, readPendingAliasUser } =
     sessionHandlers;
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   const webAliasConfig = loadWebAliasAccessConfig(process.env, env.webOrigin);
   const readWebAliasUserId = async (request: Request) => {
-    const session = await requestSession(request); // KOALA: web-alias-access
+    const session = await requestSession(request); // SECONDFIRE: web-alias-access
     return session?.actor.userId ?? null;
   };
   app.use(
@@ -788,7 +788,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     webAliasAccessMiddleware(webAliasConfig, clientIp.isTrustedProxy, readWebAliasUserId),
   );
   app.use("*", sendRenewedCookies);
-  sessions.preventSessionResponseCaching(app); // KOALA: guests
+  sessions.preventSessionResponseCaching(app); // SECONDFIRE: guests
   mountAppAssociation(app, env);
   if (localEmailEmulator && env.nodeEnv === "development") {
     app.get(
@@ -818,13 +818,13 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       onEmailError,
     }),
   );
-  // KOALA: install
+  // SECONDFIRE: install
   if (process.env.MARKETING_EMAIL_ROUTES_ENABLED !== "false")
     app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app);
-  // KOALA: install
+  // SECONDFIRE: install
   sessions.mountPilot(app, routerDeps, router, sessionHandlers, runtime, {
-    // KOALA: chat-send-queue
+    // SECONDFIRE: chat-send-queue
     origins: env,
     stopping: shutdown.signal,
   });
@@ -891,14 +891,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     });
   }
   if (messagingInstallations) mountSlackInstallCallback(app, env.webOrigin);
-  mountRpcRoute(app, router, requestSession, env, readPendingAliasUser); // KOALA: web-alias-access
-  // KOALA: install
+  mountRpcRoute(app, router, requestSession, env, readPendingAliasUser); // SECONDFIRE: web-alias-access
+  // SECONDFIRE: install
   if (process.env.BOT_ACCESS_ENABLED !== "false")
     await mountBotAccess(app, { ...routerDeps, router, encryptionKey: env.encryptionKey }, mcpAuth);
   mountExportRoutes(app, { prisma, auth, artifacts, home, sessionActor, env });
   mountArtifactHttpRoutes(app, routerDeps, sessionActor, env);
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, (c) => sessionActor(c.req.raw), env);
-  const watch = watchCallAccess({ prisma, authSecret: env.authSecret, sessions: sessionHandlers }); // KOALA: guests
+  const watch = watchCallAccess({ prisma, authSecret: env.authSecret, sessions: sessionHandlers }); // SECONDFIRE: guests
   if (env.phoneCallsEnabled) mountWatchCallRoute(app, watch, env);
   mountAccountImportRoute(
     app,
@@ -963,7 +963,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         messaging: Boolean(messaging),
         email: email?.describe().id ?? null,
         billing: billingProvider?.describe().id ?? null,
-        // KOALA: install
+        // SECONDFIRE: install
         ...pilotServiceHealth(analytics, cloudAgent?.provider.describe().id, partnerProgram),
         jobs: env.wakeupDriver,
         realtime: realtime.describe().id,
@@ -976,7 +976,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ),
   );
   const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, watch.callActor, botUserDevices);
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   const guardedPhoneHandlers = {
     ...phoneHandlers,
     handleUpgrade: wrapUpgradeWithWebAliasDeny(
@@ -1010,7 +1010,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     warmPluginMarketplace: () => pluginMarketplace.warm(),
     awaitIdle: inMemoryJobs ? () => inMemoryJobs.awaitIdle() : undefined,
     backgroundFailures: inMemoryJobs ? () => inMemoryJobs.failureCounts() : undefined,
-    ...guardedPhoneHandlers, // KOALA: web-alias-access
+    ...guardedPhoneHandlers, // SECONDFIRE: web-alias-access
     stop: (options = {}) => {
       if (!options.letRunsFinish) runDrain.end();
       stopped ??= (async () => {

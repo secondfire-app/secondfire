@@ -38,7 +38,7 @@ import {
   voiceProviderFor,
   withVoiceConnection,
 } from "./voice.js";
-import { assertVoiceSourceAllowed } from "./voice-koala.js"; // KOALA: local-voice
+import { assertVoiceSourceAllowed } from "./voice-koala.js"; // SECONDFIRE: local-voice
 
 type UpgradeListener = (request: IncomingMessage, socket: Duplex, head: Buffer) => void;
 
@@ -305,7 +305,7 @@ export function apiLiveVoice(
     stopWork: deps.stopWork, // SECONDFIRE: continuous-voice
     resolveBotThread: async (actor, botId) => {
       const target = await resolveThreadTarget(deps.prisma, actor, { botId });
-      await assertVoiceSourceAllowed(deps.prisma, actor, target); // KOALA: local-voice
+      await assertVoiceSourceAllowed(deps.prisma, actor, target); // SECONDFIRE: local-voice
       return target.kind === "bot" ? { botId: target.botId, threadId: target.threadId } : null;
     },
     assertCanSend: (actor, botId) => assertTeachingSendAllowed(deps.prisma, actor, botId),

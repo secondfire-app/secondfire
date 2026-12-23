@@ -20,7 +20,7 @@ import {
   createThreadMessageInTransaction,
   runAsTenant,
 } from "@rakazo/db";
-import { pilotLiveWithoutChatAllowed } from "@rakazo/koala-pilot/runtime"; // KOALA: local-voice
+import { pilotLiveWithoutChatAllowed } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: local-voice
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
@@ -170,7 +170,7 @@ export class LiveVoiceBridge {
       rejectUpgrade(socket, 400, "Bad Request");
       return true;
     }
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     if (!botId && !pilotLiveWithoutChatAllowed()) {
       rejectUpgrade(socket, 403, "Forbidden");
       return true;

@@ -31,7 +31,7 @@ const CLI_TIMEOUT_MS = 60_000;
 // The first computer downloads the image (about 600 MB compressed).
 const CREATE_TIMEOUT_MS = 15 * 60_000;
 const IMAGE_USER = "1000";
-const IMAGE_COMMAND = ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/koala-computer"]; // KOALA: agent-desktop
+const IMAGE_COMMAND = ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/koala-computer"]; // SECONDFIRE: agent-desktop
 const BOT_ID_LABEL = "rakazo.bot-id";
 const KIND = "local-vm";
 
@@ -133,7 +133,7 @@ export class AppleContainerSandboxProvider extends ImageComputerSandbox {
       if (existing) await this.remove(name).catch(() => {});
     }
     await this.removeOrphans(request.botId, request.providerRef, signal);
-    const name = `computer-${randomUUID()}`; // KOALA: agent-desktop
+    const name = `computer-${randomUUID()}`; // SECONDFIRE: agent-desktop
     try {
       await this.cliRun(["network", "create", name], signal);
       await this.cliRun(this.runArgs(name, request.botId), signal, {
@@ -252,7 +252,7 @@ export class AppleContainerSandboxProvider extends ImageComputerSandbox {
   private async lockDown(name: string, signal: AbortSignal) {
     const gateway = (await this.inspect(name, signal))?.status?.networks?.[0]?.ipv4Gateway;
     if (!gateway) throw new Error(`VM computer ${name} has no network gateway`);
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     // `/`, not the private image WORKDIR, which uid 0 cannot enter before capabilities are applied.
     const asRoot = async (args: string[], input?: string) => {
       const result = await this.cliRun(

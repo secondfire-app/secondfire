@@ -173,7 +173,7 @@ export const modelProviders = {
       loginLabel: "Sign in with ChatGPT",
       hint: "ChatGPT Plus/Pro",
       billing:
-        "Sign in with ChatGPT Plus or Pro. Uses your OpenAI subscription. Secondfire does not pay.", // KOALA: brand
+        "Sign in with ChatGPT Plus or Pro. Uses your OpenAI subscription. Secondfire does not pay.", // SECONDFIRE: brand
       setup: {
         label: "Turn on device code sign-in in ChatGPT security settings",
         url: "https://chatgpt.com/#settings/Security",
@@ -315,7 +315,7 @@ export const modelProviders = {
       loginLabel: "Sign in with GitHub Copilot",
       hint: "Copilot",
       billing:
-        "Sign in with GitHub Copilot. Uses your Copilot subscription. Secondfire does not pay.", // KOALA: brand
+        "Sign in with GitHub Copilot. Uses your Copilot subscription. Secondfire does not pay.", // SECONDFIRE: brand
     },
   },
   xai: {
@@ -325,7 +325,7 @@ export const modelProviders = {
       loginLabel: "Sign in with SuperGrok or X Premium",
       hint: "SuperGrok / key",
       billing:
-        "Sign in with SuperGrok or X Premium, or paste an xAI API key. Secondfire does not pay.", // KOALA: brand
+        "Sign in with SuperGrok or X Premium, or paste an xAI API key. Secondfire does not pay.", // SECONDFIRE: brand
     },
   },
   deepseek: {
@@ -362,7 +362,7 @@ export const modelProviders = {
     cliConnection: {
       displayName: "Gemini (Antigravity CLI)",
       hint: "Gemini plan (local CLI)",
-      billing: "Uses your local Antigravity CLI sign-in and Google plan. Secondfire does not pay.", // KOALA: brand
+      billing: "Uses your local Antigravity CLI sign-in and Google plan. Secondfire does not pay.", // SECONDFIRE: brand
       signInCommand: ANTIGRAVITY_SIGN_IN_COMMAND,
     },
   },

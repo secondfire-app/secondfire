@@ -3,8 +3,8 @@ import type {
   AgentSkillCatalogEntry,
   Bot,
   Group,
-  Me, // KOALA: web-alias-access
-  // KOALA: johnny
+  Me, // SECONDFIRE: web-alias-access
+  // SECONDFIRE: johnny
   NavLink,
   ThreadMessage,
   ThreadSnapshot,
@@ -17,17 +17,17 @@ import {
   shownBotThreadId,
   sideChatQuestion,
 } from "@rakazo/core";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import { needsLocalVoice } from "@rakazo/koala-brand/voice";
 import { Button, toast } from "@rakazo/ui-web";
 import type { ComponentProps } from "react";
-// KOALA: johnny
+// SECONDFIRE: johnny
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ErrorBoundary } from "../../../components/ErrorBoundary";
 import { forwardComposerOffers } from "../../../lib/composer/composer-draft";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
-// KOALA: johnny
+// SECONDFIRE: johnny
 import { createSpaceRpc } from "../../../lib/query/rpc";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
 import { watchJohnny } from "../chat/watch-johnny";
@@ -35,7 +35,7 @@ import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { Composer } from "./composer";
 import { DiagnoseReply } from "./diagnose-reply";
-import { KoalaChatQueue, useKoalaChatQueue } from "./koala-chat-queue"; // KOALA: chat-send-queue
+import { KoalaChatQueue, useKoalaChatQueue } from "./koala-chat-queue"; // SECONDFIRE: chat-send-queue
 import type { useComposerActions } from "./use-composer-actions";
 import { useModelSignInRecovery } from "./use-model-sign-in-recovery";
 
@@ -44,7 +44,7 @@ const ComposerModelPicker = lazyComponent(() =>
 );
 
 type ComposerProps = ComponentProps<typeof Composer>;
-// KOALA: johnny
+// SECONDFIRE: johnny
 const JohnnyStatus = lazy(() => import("@rakazo/koala-pilot-guide/johnny-status"));
 
 /** The side chat reads one bot's chat; a group has no single bot to ask yet. */
@@ -66,7 +66,7 @@ export function ChatComposerArea({
   sendColors,
   modelPicker,
   onBotSaved,
-  space, // KOALA: johnny
+  space, // SECONDFIRE: johnny
   phoneCallsEnabled,
   voiceCall,
   dictationTranscribe,
@@ -99,8 +99,8 @@ export function ChatComposerArea({
     "bot" | "disabled" | "onSaved" | "onConnect" | "onConnectProvider"
   > | null;
   onBotSaved: (bot: Bot) => void;
-  // KOALA: johnny
-  space?: (Pick<Me, "spaceId" | "webAliasRestricted"> & { navLinks?: NavLink[] }) | null; // KOALA: web-alias-access
+  // SECONDFIRE: johnny
+  space?: (Pick<Me, "spaceId" | "webAliasRestricted"> & { navLinks?: NavLink[] }) | null; // SECONDFIRE: web-alias-access
   phoneCallsEnabled: boolean;
   voiceCall: ComposerProps["voiceCall"];
   dictationTranscribe: boolean | undefined;
@@ -132,7 +132,7 @@ export function ChatComposerArea({
   const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
   // A bot that moves this person between its shared and private chats leaves each its own draft.
   const point = composer.pointAsk;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   const threadId = inGroup
     ? activeGroup?.threadId
     : shownBotThreadId(active?.id, activeSnapshot, active?.threadId);
@@ -142,8 +142,8 @@ export function ChatComposerArea({
     () => (acceptsOffers ? forwardComposerOffers(chatKey, draftKey) : undefined),
     [chatKey, draftKey, acceptsOffers],
   );
-  // KOALA: chat-send-queue
-  const queueDisabled = space?.webAliasRestricted === true; // KOALA: web-alias-access
+  // SECONDFIRE: chat-send-queue
+  const queueDisabled = space?.webAliasRestricted === true; // SECONDFIRE: web-alias-access
   const queue = useKoalaChatQueue({
     composer,
     chat:
@@ -160,7 +160,7 @@ export function ChatComposerArea({
     threadId,
     snapshot: activeSnapshot,
     enterToSend,
-    disabled: queueDisabled, // KOALA: web-alias-access
+    disabled: queueDisabled, // SECONDFIRE: web-alias-access
   });
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;
@@ -170,7 +170,7 @@ export function ChatComposerArea({
       bot: t`Bot`,
     });
   const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
-  // KOALA: johnny
+  // SECONDFIRE: johnny
   const johnnySpaceId = space?.navLinks?.some(({ id }) => id === "koala-officina")
     ? space.spaceId
     : undefined;
@@ -191,7 +191,7 @@ export function ChatComposerArea({
       return true;
     }
     const question = inGroup || !active ? null : sideChatQuestion(text);
-    if (question === null) return queue.send(text, ...rest); // KOALA: chat-send-queue
+    if (question === null) return queue.send(text, ...rest); // SECONDFIRE: chat-send-queue
     if (!startSideChat) {
       toast.error(t`Send a message before starting a side chat.`);
       return false;
@@ -206,7 +206,7 @@ export function ChatComposerArea({
   return (
     // Let messages continue behind the composer's rounded top corners.
     <div className={point ? "relative" : "pointer-events-none relative z-30 -mt-7"}>
-      {/* KOALA: johnny */}
+      {/* SECONDFIRE: johnny */}
       {!point && johnnySpaceId && activeSnapshot?.threadId && (
         <Suspense fallback={null}>
           <JohnnyStatus
@@ -234,15 +234,15 @@ export function ChatComposerArea({
           <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
         </div>
       ) : null}
-      {/* KOALA: chat-send-queue */}
-      {/* KOALA: web-alias-access */}
+      {/* SECONDFIRE: chat-send-queue */}
+      {/* SECONDFIRE: web-alias-access */}
       {!queueDisabled && <KoalaChatQueue queue={queue} disabled={recordingSkill} />}
       <Composer
         key={draftKey}
         draftKey={point ? "" : draftKey}
         groupMembers={inGroup ? (activeSnapshot?.members ?? activeGroup?.members ?? []) : undefined}
         {...pointProps}
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         localVoice={{
           threadId,
           localOnly:
@@ -344,7 +344,7 @@ export function ChatComposerArea({
             return;
           }
           if (action === "settings-usage" && !queueDisabled) {
-            // KOALA: web-alias-access
+            // SECONDFIRE: web-alias-access
             openSettings("usage");
           }
         }}

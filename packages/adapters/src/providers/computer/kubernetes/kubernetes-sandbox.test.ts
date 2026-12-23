@@ -401,7 +401,7 @@ describe("KubernetesSandboxProvider", () => {
         },
         containers: [
           {
-            // KOALA: agent-desktop
+            // SECONDFIRE: agent-desktop
             volumeMounts: [
               { name: "home", mountPath: "/home/.workspace", subPath: "homes/team-ab12" },
             ],
@@ -467,7 +467,7 @@ describe("KubernetesSandboxProvider", () => {
                     : [
                         {
                           name: "home",
-                          // KOALA: agent-desktop
+                          // SECONDFIRE: agent-desktop
                           mountPath: kind === "wrong-path" ? "/other" : "/home/.workspace",
                           subPath: kind === "wrong-home" ? "homes/other" : "homes/bot-a",
                         },
@@ -494,7 +494,7 @@ describe("KubernetesSandboxProvider", () => {
           containers: [
             {
               name: "computer",
-              // KOALA: agent-desktop
+              // SECONDFIRE: agent-desktop
               volumeMounts: [
                 { name: "home", mountPath: "/home/.workspace", subPath: "homes/bot-a" },
               ],
@@ -519,7 +519,7 @@ describe("KubernetesSandboxProvider", () => {
           containers: [
             {
               name: "computer",
-              // KOALA: agent-desktop
+              // SECONDFIRE: agent-desktop
               volumeMounts: [
                 { name: "home", mountPath: "/home/.workspace", subPath: "homes/bot-a" },
               ],
@@ -941,7 +941,7 @@ describe("KubernetesSandboxProvider", () => {
       /* consume */
     }
     const command = exec.mock.calls[0]?.[3];
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(command).toContain("/home/.workspace/nested/dir");
     expect(command).toContain("OK_1=yes");
     expect(command).toContain("2s");
@@ -1376,7 +1376,7 @@ describe("KubernetesSandboxProvider", () => {
               args[4]?.write(
                 execFileSync("bash", [
                   "-c",
-                  // KOALA: agent-desktop
+                  // SECONDFIRE: agent-desktop
                   script.replace(`cd ${shellQuote("/home/.workspace")}`, `cd ${shellQuote(root)}`),
                 ]),
               );

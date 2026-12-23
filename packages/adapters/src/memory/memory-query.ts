@@ -64,7 +64,7 @@ export async function searchMemoryNotes(
   documents: MemoryPromptDocument[],
   query: string,
   hide: (text: string) => string,
-  context: Pick<AdapterContext, "spaceId" | "botId" | "userId" | "signal" | "modelLocation">, // KOALA: memory
+  context: Pick<AdapterContext, "spaceId" | "botId" | "userId" | "signal" | "modelLocation">, // SECONDFIRE: memory
   transport?: typeof fetch,
 ) {
   const rows = documents.flatMap(({ scope, content, path }) =>
@@ -76,7 +76,7 @@ export async function searchMemoryNotes(
   const lexical = rankedMatches(rows, query).filter((hit) => hit.score > 0);
   let matches = lexical;
   let weakMatch: number | undefined;
-  // KOALA: memory
+  // SECONDFIRE: memory
   if (rows.length && context.modelLocation === "external") {
     try {
       const connection = resolveDeploymentEmbedding();

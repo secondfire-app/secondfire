@@ -1,5 +1,5 @@
-<!-- KOALA: map -->
-To work on Koala Team, follow the [root instructions](../../AGENTS.md) and read the [map](../../docs/koala/MAP.md).
+<!-- SECONDFIRE: map -->
+To work on Koala Team, follow the [root instructions](../../AGENTS.md) and read the [map](../../docs/secondfire/MAP.md).
 
 <!-- exact:begin (exact new writes this block; bun exact.mjs update rewrites it) -->
 # rakazo: an Exact app

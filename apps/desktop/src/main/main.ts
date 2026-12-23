@@ -30,7 +30,7 @@ import { confirmBrowserEgress, registerUserDeviceIpc } from "./devices/user-devi
 import { createWindowDevices } from "./devices/window-devices.js";
 import { createLocaleHandler, errorDetail, startDesktopLocale, t, withDetail } from "./i18n.js";
 import { handleIpc } from "./ipc/ipc.js";
-import * as koalaDesktop from "./koala-desktop.js"; // KOALA: distribution
+import * as koalaDesktop from "./koala-desktop.js"; // SECONDFIRE: distribution
 import { registerMacApps } from "./mac-apps/mac-apps-ipc.js";
 import { registerPageApps } from "./page-apps/page-apps-ipc.js";
 import { registerTrayAndPointAsk } from "./point-ask/point-ask.js";
@@ -61,7 +61,7 @@ import {
 } from "./setup/setup-window.js";
 import { createClipboardHandler } from "./system/clipboard.js";
 import "./system/desktop-push-install.js";
-import { startWindowWatch } from "./koala-window-watch/window-watch-electron.js"; // KOALA: own-window-watch
+import { startWindowWatch } from "./koala-window-watch/window-watch-electron.js"; // SECONDFIRE: own-window-watch
 import { liveWindowFrames } from "./point-ask/point-backend.js";
 import { liveWindowTarget } from "./point-ask/point-controller.js";
 import {
@@ -181,13 +181,13 @@ const updaterEnvironment = {
   // A `--dir` build has no update feed to read.
   packaged: app.isPackaged && existsSync(path.join(process.resourcesPath, "app-update.yml")),
   version: app.getVersion(),
-  disabled: koalaDesktop.updatesOff() || process.env.RAKAZO_DISABLE_AUTO_UPDATE === "1", // KOALA: distribution
+  disabled: koalaDesktop.updatesOff() || process.env.RAKAZO_DISABLE_AUTO_UPDATE === "1", // SECONDFIRE: distribution
   installedVersion: process.platform === "darwin" ? installedBundleVersion : undefined,
 };
 let hostScreen: HostScreen | undefined;
 markOnce("rk:main:module-evaluated");
 chooseLinuxKeyring();
-koalaDesktop.configureIdentity(); // KOALA: brand
+koalaDesktop.configureIdentity(); // SECONDFIRE: brand
 if (PERFORMANCE_USER_DATA) {
   app.setPath("userData", PERFORMANCE_USER_DATA);
   app.setPath("sessionData", path.join(PERFORMANCE_USER_DATA, "session"));
@@ -601,7 +601,7 @@ const deepLinks = hasSingleInstanceLock
   : undefined;
 if (!hasSingleInstanceLock) app.quit();
 app.whenReady().then(async () => {
-  if (await koalaDesktop.awaitLegacyAppClosed()) return; // KOALA: brand
+  if (await koalaDesktop.awaitLegacyAppClosed()) return; // SECONDFIRE: brand
   if (!hasSingleInstanceLock) return;
   if (app.isPackaged) app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
   installPermissions(session.defaultSession);
@@ -622,7 +622,7 @@ app.whenReady().then(async () => {
     () => {
       desktop.quitting = false;
     },
-    !koalaDesktop.updatesOff() && process.platform === "linux" // KOALA: distribution
+    !koalaDesktop.updatesOff() && process.platform === "linux" // SECONDFIRE: distribution
       ? (update) => verifyDownloadedLinuxUpdate(update, (url, signal) => net.fetch(url, { signal }))
       : undefined,
   );
@@ -693,7 +693,7 @@ app.whenReady().then(async () => {
     },
   });
   hostScreen = createScreen(path.join(userDataDir, "screen-driver", "home"));
-  startWindowWatch(() => hostScreen); // KOALA: own-window-watch
+  startWindowWatch(() => hostScreen); // SECONDFIRE: own-window-watch
   windowDevices = createWindowDevices({
     isActive: () => !isSetupSaveInProgress(),
     userDataDir,
@@ -746,7 +746,7 @@ app.whenReady().then(async () => {
     // the stop item.
     stopStackMenu.stackChanged(state.phase);
   };
-  const serverBundle = // KOALA: distribution
+  const serverBundle = // SECONDFIRE: distribution
     !koalaDesktop.nativeStackOff() &&
     nativeStackEligible({
       platform: process.platform,
@@ -785,7 +785,7 @@ app.whenReady().then(async () => {
     run: runDocker,
     exists: existsSync,
     probe,
-    verifyAlias: koalaDesktop.aliasVerifier(stackAddressVerifier(userStackDir, sessionLoading)), // KOALA: distribution
+    verifyAlias: koalaDesktop.aliasVerifier(stackAddressVerifier(userStackDir, sessionLoading)), // SECONDFIRE: distribution
     randomHex,
     onState,
     // A confirmed reuse changes no phase; the menu must hear about it separately.
@@ -805,7 +805,7 @@ app.whenReady().then(async () => {
   const dockerStack = () =>
     new LocalStackController({
       ...stackDeps,
-      unavailableMessage: koalaDesktop.unavailableMessage(), // KOALA: distribution
+      unavailableMessage: koalaDesktop.unavailableMessage(), // SECONDFIRE: distribution
       hostComputer: desktop.hostComputer?.connection,
       platform: process.platform,
       env: process.env,
@@ -816,7 +816,7 @@ app.whenReady().then(async () => {
     const moving = bundle !== null && moveAccepted(await stackFacts());
     // The stack can still run with local computer access disabled.
     if (!koalaDesktop.localStackOff())
-      // KOALA: distribution
+      // SECONDFIRE: distribution
       desktop.hostComputer = await bestEffort(
         "start the desktop computer bridge",
         prepareHostComputer(userDataDir, bundle === null ? "docker" : "native", hostScreen),
@@ -852,7 +852,7 @@ app.whenReady().then(async () => {
     );
     markOnce("rk:main:caches-cleared");
   }
-  koalaDesktop.configureAbout(); // KOALA: brand
+  koalaDesktop.configureAbout(); // SECONDFIRE: brand
   await startAppIcon(userDataDir);
   installApplicationMenu();
   // Signing an MCP server in again with another account starts from an empty
@@ -892,14 +892,14 @@ app.whenReady().then(async () => {
     const helper = app.isPackaged
       ? path.join(process.resourcesPath, "speech", "rakazo-speech")
       : path.join(app.getAppPath(), "build", "speech", "rakazo-speech");
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     const speech = createSystemSpeech(permissionTarget, (language, localOnly) =>
       spawn(helper, localOnly ? [language, "--local-only"] : [language], { stdio: "pipe" }),
     );
     handleIpc("desktop.speech.start", (event, language, session) =>
       speech.start(event, language, session),
     );
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     handleIpc("desktop.speech.startOnDevice", (event, language, session) =>
       speech.start(event, language, session, true),
     );

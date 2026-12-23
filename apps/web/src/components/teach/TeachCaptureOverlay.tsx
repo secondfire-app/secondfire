@@ -2,7 +2,7 @@ import type { TaughtSkill } from "@rakazo/contracts";
 import { DEFAULT_COMPUTER_SCREEN } from "@rakazo/core";
 import { useEffect, useRef } from "react";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
-import { captureTeachGestures } from "./koala-teaching-capture"; // KOALA: teach-fast-input
+import { captureTeachGestures } from "./koala-teaching-capture"; // SECONDFIRE: teach-fast-input
 
 export function TeachCaptureOverlay({
   botId,
@@ -22,17 +22,17 @@ export function TeachCaptureOverlay({
   const width = screenWidth ?? DEFAULT_COMPUTER_SCREEN.width;
   const height = screenHeight ?? DEFAULT_COMPUTER_SCREEN.height;
 
-  // KOALA: teach-fast-input
+  // SECONDFIRE: teach-fast-input
   const recordingId = skill?.status === "recording" ? skill.id : undefined;
   useEffect(() => {
     if (!enabled || !recordingId) return;
     const overlay = rootRef.current;
     if (!overlay) return;
-    // KOALA: teach-fast-input
+    // SECONDFIRE: teach-fast-input
     return captureTeachGestures(overlay, botId, recordingId, width, height, (payload, signal) =>
       rpc.computer.input({ botId, kind: "batch", payload }, { signal }),
     );
-  }, [botId, enabled, height, recordingId, rpc, width]); // KOALA: teach-fast-input
+  }, [botId, enabled, height, recordingId, rpc, width]); // SECONDFIRE: teach-fast-input
 
   if (!enabled || !skill || skill.status !== "recording") return null;
 

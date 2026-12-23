@@ -42,7 +42,7 @@ import {
   parseEnvFlag,
   phoneCallSettings,
   positiveIntFromEnv,
-  readSecondfireEnv, // KOALA: change-email
+  readSecondfireEnv, // SECONDFIRE: change-email
   SIGNUPS_ENABLED_VALUES,
   signupsOpen,
   uploadSizeFromEnv,
@@ -188,7 +188,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
   /** Reports signups and plan payments to the affiliate program; off when unset. */
   dubApiKey: string | undefined;
   emailEmulator: boolean;
-  emailChangeEnabled?: boolean; // KOALA: change-email
+  emailChangeEnabled?: boolean; // SECONDFIRE: change-email
   billingEmulator: boolean;
   /** A/B tests this deployment runs, by key; none by default. */
   experiments: string | undefined;
@@ -494,7 +494,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     stripePriceId: optional(source.STRIPE_PRICE_ID),
     dubApiKey: optional(source.DUB_API_KEY),
     emailEmulator: source.EMAIL_EMULATOR === "true" && source.NODE_ENV !== "production",
-    emailChangeEnabled: readSecondfireEnv("EMAIL_CHANGE_ENABLED", source) === "true", // KOALA: change-email
+    emailChangeEnabled: readSecondfireEnv("EMAIL_CHANGE_ENABLED", source) === "true", // SECONDFIRE: change-email
     experiments: optional(source.EXPERIMENTS),
     billingEmulator: source.BILLING_EMULATOR === "true" && source.NODE_ENV !== "production",
     slackClientId: optional(source.SLACK_CLIENT_ID),

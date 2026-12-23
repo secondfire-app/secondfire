@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-# KOALA: agent-desktop
+# SECONDFIRE: agent-desktop
 Name=Browser
 Exec=/opt/koala-desktop/launch-browser %U
 Terminal=false

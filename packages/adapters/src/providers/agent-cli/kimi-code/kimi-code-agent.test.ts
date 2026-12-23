@@ -33,7 +33,7 @@ afterEach(() => {
 describe("kimiCodeAgent", () => {
   it("starts each turn in a home of its own that allows only the tool server's tools", async () => {
     const home = useTestHome();
-    const profile = join(home, ".koala-kimi-code"); // KOALA: brand
+    const profile = join(home, ".koala-kimi-code"); // SECONDFIRE: brand
     mkdirSync(profile, { mode: 0o700 });
     writeFileSync(
       join(profile, "config.toml"),
@@ -75,7 +75,7 @@ describe("kimiCodeAgent", () => {
       [
         "---",
         "name: agent",
-        "description: Secondfire bot", // KOALA: brand
+        "description: Secondfire bot", // SECONDFIRE: brand
         "override: true",
         'tools: ["mcp__rakazo__*"]',
         "---",
@@ -103,7 +103,7 @@ describe("kimiCodeAgent", () => {
     "refuses a profile accessible to other users",
     async () => {
       const home = useTestHome();
-      const profile = join(home, ".koala-kimi-code"); // KOALA: brand
+      const profile = join(home, ".koala-kimi-code"); // SECONDFIRE: brand
       mkdirSync(profile);
       chmodSync(profile, 0o755);
 
