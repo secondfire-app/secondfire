@@ -336,6 +336,7 @@ export function migrateLegacyPageAppsData(
   appDataDir: string,
   options: DirectoryCopyOptions = {},
 ): DirectoryMigrationResult {
+  if (!existsSync(path.join(appDataDir, LEGACY_PAGE_APPS_FOLDER))) return "skipped";
   const target = path.join(appDataDir, TARGET_PAGE_APPS_FOLDER);
   const existing = lstatSync(target, { throwIfNoEntry: false });
   if (existing && (!existing.isDirectory() || readdirSync(target).join() !== PENDING_MARKER))

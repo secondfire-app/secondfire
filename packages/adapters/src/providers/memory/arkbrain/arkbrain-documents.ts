@@ -131,9 +131,16 @@ function memorySizeError() {
   );
 }
 
-export async function listDocuments(client: ArkbrainClient, filters: Record<string, string>) {
-  if (!filters.label) return listPages(client, filters);
-  return readBoth([filters.label], ([label]) => listPages(client, { ...filters, label: label! }));
+export async function listDocuments(
+  client: ArkbrainClient,
+  filters: Record<string, string>,
+  protect: (rows: z.infer<typeof documentRow>[]) => Promise<unknown>,
+) {
+  return readBoth(
+    filters.label ? [filters.label] : [],
+    ([label]) => listPages(client, label ? { ...filters, label } : filters),
+    protect,
+  );
 }
 
 async function listPages(client: ArkbrainClient, filters: Record<string, string>) {

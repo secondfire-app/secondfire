@@ -1353,7 +1353,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ## `memory` — Notes and memory
 
-Read both generations of document labels and sync notifications. Before switching writers, drain work and seeds, check for open imports, stop both services and back up Arkbrain. Run the tenant-scoped label script first without committing, then apply it; reverse it before rolling back the application.
+Read both generations of document labels and sync notifications. Check restricted results before deduplication and ranking. Before switching writers, drain work and seeds, check for stopped transfers and open imports, stop both services and back up Arkbrain. Run the tenant-scoped label script first without committing, then apply it; reverse it before rolling back the application.
 
 **Persistent name exceptions (still counted).** Keep `koala-base-import` and its table inputs (including `koala_pilot_memory_entries`) and the proposal hash input `koala-team-learning` to avoid duplicate imports and proposals. Keep `koala_space_id` and `koala_visibility` for private data isolation and erasure. Keep `koala-memory-archive:` as authenticated encryption context for existing archives. Do not rotate retry keys (`koala-keeper:`, `koala-writer:`, `koala-program:`, `koala-johnny-answer:`) or shared lock names during a rolling update.
 

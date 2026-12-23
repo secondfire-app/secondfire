@@ -60,8 +60,9 @@ export async function migrateTabQueues() {
   const current = "secondfire.chatSendQueue.";
   const owner = sessionStorage.getItem(`${previous}owner`);
   const targetOwner = sessionStorage.getItem(`${current}owner`);
-  if (targetOwner !== null && owner !== targetOwner) return;
-  const keys = Object.keys(sessionStorage).filter((key) => key.startsWith(previous));
+  const all = Object.keys(sessionStorage);
+  if (owner !== targetOwner && all.some((key) => key.startsWith(current))) return;
+  const keys = all.filter((key) => key.startsWith(previous));
   if (
     keys.some((key) => {
       const saved = sessionStorage.getItem(current + key.slice(previous.length));
@@ -69,8 +70,11 @@ export async function migrateTabQueues() {
     })
   )
     return;
+  // A quota failure can leave a partial copy. Keep its owner and retry from the intact original.
+  if (owner !== null) sessionStorage.setItem(`${current}owner`, owner);
   for (const key of keys) {
-    sessionStorage.setItem(current + key.slice(previous.length), sessionStorage.getItem(key)!);
+    if (key !== `${previous}owner`)
+      sessionStorage.setItem(current + key.slice(previous.length), sessionStorage.getItem(key)!);
   }
   for (const key of keys) sessionStorage.removeItem(key);
 }

@@ -63,7 +63,7 @@ export function organizationDocuments(
               remoteSpaceId: access.remote_space_id,
               personId: access.person_id,
               manager: access.role === "manager",
-              list: async (filters) => protect(await listDocuments(client, filters)),
+              list: (filters) => listDocuments(client, filters, protect),
               get: async (id) => {
                 const row = await readDocument(client, id);
                 if (row) await protect([row]);
@@ -135,19 +135,18 @@ export function organizationDocuments(
                 writeDocument(client, "DELETE", `${documentUrl(id)}?expected_revision=${revision}`),
               search: async (query, label) => {
                 if (!query.trim()) return [];
-                return protect(
-                  await readBoth(
-                    [label],
-                    (labels) =>
-                      client("POST", "/v1/search", searchResults, {
-                        query: [...query].slice(0, 3200).join(""),
-                        limit: 5,
-                        targets: ["documents"],
-                        scope_id: access.group_scope,
-                        labels,
-                      }),
-                    { score: (row) => row.score, limit: 5 },
-                  ),
+                return readBoth(
+                  [label],
+                  (labels) =>
+                    client("POST", "/v1/search", searchResults, {
+                      query: [...query].slice(0, 3200).join(""),
+                      limit: 5,
+                      targets: ["documents"],
+                      scope_id: access.group_scope,
+                      labels,
+                    }),
+                  protect,
+                  { score: (row) => row.score, limit: 5 },
                 );
               },
             }),

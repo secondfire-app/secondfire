@@ -15,12 +15,15 @@ export function currentLabels(labels: string[]) {
 export async function readBoth<T extends { id: string }>(
   labels: string[],
   read: (labels: string[]) => Promise<T[]>,
+  protect: (rows: T[]) => Promise<unknown>,
   rank?: { score: (row: T) => number; limit: number },
 ) {
   const names = currentLabels(labels);
   const old = names.map((name) => rename(name, current, previous));
-  const rows = await read(names);
-  if (old.some((name, i) => name !== names[i])) rows.push(...(await read(old)));
+  const first = await read(names);
+  const rows = old.some((name, i) => name !== names[i]) ? first.concat(await read(old)) : first;
+  // No restricted hit can disappear from the privacy check through ranking or deduplication.
+  await protect(rows);
   if (rank) rows.sort((a, b) => rank.score(b) - rank.score(a));
   const seen = new Set<string>();
   return rows

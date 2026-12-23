@@ -121,8 +121,9 @@ export class ArkbrainMemoryStore implements MemoryStore {
         owner.scope === "member"
           ? this.scope(access, { ...owner, scope: "member" }, context)
           : access.group_scope;
-      const rows = await listDocuments(client, { scope_id: scope, label: notes });
-      if (context.runId) await markRestrictedMemory(this.prisma, context, rows);
+      const rows = await listDocuments(client, { scope_id: scope, label: notes }, async (rows) => {
+        if (context.runId) await markRestrictedMemory(this.prisma, context, rows);
+      });
       const documents: ArkbrainNote[] = [];
       for (const row of rows) {
         if (
@@ -193,9 +194,11 @@ export class ArkbrainMemoryStore implements MemoryStore {
             labels,
             limit,
           }),
+        async (rows) => {
+          if (context.runId) await markRestrictedMemory(this.prisma, context, rows);
+        },
         { score: (row) => row.score, limit },
       );
-      if (context.runId) await markRestrictedMemory(this.prisma, context, hits);
       return hits.map(({ path, text, score }) => ({ path, snippet: text, score }));
     });
   }

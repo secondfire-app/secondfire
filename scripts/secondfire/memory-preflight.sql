@@ -3,7 +3,9 @@
 BEGIN READ ONLY;
 SET LOCAL row_security = off;
 SELECT
-  (SELECT count(*) FROM koala_organization_memory_migrations WHERE phase = 'running') AS running,
+  (SELECT count(*) FROM koala_organization_memory_migrations
+    WHERE phase = 'running' OR (direction = 'to_arkbrain' AND phase = 'stopped'
+      AND (tenant_checked OR restart_import))) AS unfinished_moves,
   (SELECT count(*) FROM koala_organization_memory_connections
     WHERE status IN ('migrating', 'migrating_back')
        OR (status = 'active' AND revision <> synced_revision)) AS unsettled,

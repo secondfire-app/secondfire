@@ -17,11 +17,15 @@ it("reads every page of both indexes with the same scope and state", async () =>
       offset + 50,
     );
   }) as ArkbrainClient;
-  const rows = await listDocuments(client, {
-    scope_id: "office",
-    state: "review",
-    label: "secondfire-entry",
-  });
+  const rows = await listDocuments(
+    client,
+    {
+      scope_id: "office",
+      state: "review",
+      label: "secondfire-entry",
+    },
+    async (rows) => expect(rows).toHaveLength(102),
+  );
   expect(rows).toHaveLength(101);
   expect(new Set(rows.map((row) => row.id)).size).toBe(101);
 });
@@ -45,6 +49,7 @@ it("ranks across generations, keeping the best match per id before trimming", as
         { id: "c", score: 1 },
       ];
     },
+    async (rows) => expect(rows).toHaveLength(4),
     { score: (row) => row.score, limit: 2 },
   );
   expect(hits).toEqual([
