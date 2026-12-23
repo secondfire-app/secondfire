@@ -545,9 +545,11 @@ People working on Secondfire find features, hooks and tests from the repository 
 
 **Migrations.** None.
 
-**Tests.** `node --test scripts/checks/secondfire-map.test.mjs scripts/checks/secondfire-rename-markers.test.mjs`, then `pnpm secondfire:check-map` on the commit.
+**Tests.** `node --test scripts/checks/secondfire-map.test.mjs scripts/checks/secondfire-rename-markers.test.mjs scripts/checks/secondfire-rename-code.test.mjs`, then `pnpm secondfire:check-map` on the commit. The rename-code test needs `pnpm install`.
 
 The check refuses the markers and the owned-files heading used before December 2026 and names the fix. A branch opened before then runs `node scripts/secondfire/rename-markers.mjs` on a clean worktree and commits the staged result. The script moves the map, the check and their tests, updates the references, renames the markers and lowers the rename ratchet. A second run changes nothing. Applied migrations keep their wording.
+
+A branch opened before the package move runs `node scripts/secondfire/rename-code.mjs` on a clean worktree and commits the staged result, then runs `pnpm install` and the type check. The script moves the Secondfire packages, folders and files to the new name and renames the code symbols. It keeps the old spelling wherever a name is stored, sent or read by name: property names, strings, routes, environment variables, migrations, Expo route files and agent computers. Later stages rename those with an alias or a migration. A second run changes nothing.
 
 The map check and tests that run Git in disposable checkouts strip inherited `GIT_*` variables. The map test also verifies that a separate temporary directory named by those variables is left intact.
 
@@ -559,6 +561,7 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 - `docs/secondfire/`
 - `packages/testkit/src/git-test-env.ts`
 - `scripts/checks/secondfire-map.test.mjs`
+- `scripts/checks/secondfire-rename-code.test.mjs`
 - `scripts/checks/secondfire-rename-markers.test.mjs`
 - `scripts/checks/secondfire-rename-ratchet.baseline.json`
 - `scripts/checks/secondfire-rename-ratchet.mjs`
@@ -566,6 +569,7 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 - `scripts/git-environment.mjs`
 - `scripts/secondfire/check-compose-env.mjs`
 - `scripts/secondfire/check-map.mjs`
+- `scripts/secondfire/rename-code.mjs`
 - `scripts/secondfire/rename-markers.mjs`
 
 ### Upstream hooks

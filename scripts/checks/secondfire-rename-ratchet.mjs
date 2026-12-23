@@ -60,6 +60,8 @@ const SELF_FILES = new Set([
   "scripts/checks/secondfire-rename-ratchet.baseline.json",
   "scripts/secondfire/rename-markers.mjs",
   "scripts/checks/secondfire-rename-markers.test.mjs",
+  "scripts/secondfire/rename-code.mjs",
+  "scripts/checks/secondfire-rename-code.test.mjs",
 ]);
 
 const KOALA_TOKEN = /koala/gi;

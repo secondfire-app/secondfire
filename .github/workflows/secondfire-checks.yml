@@ -34,6 +34,18 @@ jobs:
       - name: Check Compose dual-read overlays with docker compose config
         run: node scripts/secondfire/check-compose-env.mjs
 
+  rename-code:
+    name: Rename script
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # The script reads code with the TypeScript compiler API, which comes with the workspace.
+      - uses: ./.github/actions/setup-workspace
+      - run: node --test scripts/checks/secondfire-rename-code.test.mjs
+
   navigation:
     name: Freefall navigation
     runs-on: ubuntu-latest
