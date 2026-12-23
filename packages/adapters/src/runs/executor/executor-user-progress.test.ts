@@ -3266,8 +3266,9 @@ describe("text written before a step on a live voice call", () => {
       use("read_file"),
       say("Two leads came in today."),
       use("end_call"),
+      say("Talk to you soon."),
     ]);
-    expect(heard).toBe("Two leads came in today.");
+    expect(heard).toBe("Two leads came in today. Talk to you soon.");
   });
 
   it("hides a secret split across a step in the reply and in the speech", async () => {

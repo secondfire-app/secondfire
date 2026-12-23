@@ -15,14 +15,10 @@ function setup(refusal: () => Promise<string | undefined>) {
   };
   const refused = vi.fn();
   const sent: string[] = [];
-  const guard = liveVoiceLevelGuard({
-    realtime,
-    spaceId: "space",
-    threadId: "thread",
-    refusal,
-    refused,
-    signal: new AbortController().signal,
-  });
+  const guard = liveVoiceLevelGuard(
+    { realtime, spaceId: "space", threadId: "thread" },
+    { refusal, refused, signal: new AbortController().signal },
+  );
   const send = guard((payload) => sent.push(payload));
   return { change: () => listeners[0]!(""), refused, send, sent };
 }
@@ -67,14 +63,10 @@ function watched(refusal: () => Promise<string | undefined>) {
   };
   const refused = vi.fn();
   const sent: string[] = [];
-  const guard = liveVoiceLevelGuard({
-    realtime,
-    spaceId: "space",
-    threadId: "thread",
-    refusal,
-    refused,
-    signal: new AbortController().signal,
-  });
+  const guard = liveVoiceLevelGuard(
+    { realtime, spaceId: "space", threadId: "thread" },
+    { refusal, refused, signal: new AbortController().signal },
+  );
   const send = guard((payload) => sent.push(payload));
   return {
     change: () => listeners[0]!(""),

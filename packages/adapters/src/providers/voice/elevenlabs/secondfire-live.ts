@@ -21,8 +21,10 @@ import { ReportReader } from "./secondfire-report-reader.js";
 const API = "https://api.elevenlabs.io/v1/convai";
 const FORMAT = "pcm_24000";
 
+const DEFAULT_LANGUAGE = "it";
+
 function callLanguage(request: RealtimeVoiceSessionRequest) {
-  return voiceLanguageHint(request.language) ?? "it";
+  return voiceLanguageHint(request.language) ?? DEFAULT_LANGUAGE;
 }
 
 function agentConfig(request: RealtimeVoiceSessionRequest) {
@@ -363,6 +365,7 @@ export async function openElevenLive(
         reader = reports;
         return {
           delegates: true,
+          language: request.language || DEFAULT_LANGUAGE,
           stopWorkOnEnd: true,
           appendAudio: (user_audio_chunk) => {
             if (isLoud(Buffer.from(user_audio_chunk, "base64"))) reports.callerLoud();

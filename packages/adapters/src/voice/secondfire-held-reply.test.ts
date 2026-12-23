@@ -74,6 +74,7 @@ describe.each([
           1,
         );
       },
+      sound: (delta: string) => send({ type: "response.output_audio.delta", delta }),
       begin: (text: string) => {
         send({ type: "response.created", response: { id: "reply" } });
         send({ type: "response.output_audio.delta", delta: "AAAA" });
@@ -124,6 +125,20 @@ describe.each([
     c.end();
     await vi.waitFor(() => expect(c.replies()).toBe(1));
     expect(c.events).toEqual([]);
+  });
+
+  it("never plays a reply too long to hold, and plays the next one", async () => {
+    const c = await call();
+    c.begin("Hi there!");
+    const delta = "A".repeat(4_000_000);
+    for (let i = 0; i < 5; i += 1) c.sound(delta);
+    c.end();
+    c.begin("Hello again!");
+    c.end();
+    await c.caughtUp();
+    expect(
+      c.events.map((event) => (event.type === "audio" ? event.payload.length : event.type)),
+    ).toEqual([4, "transcript"]);
   });
 
   it("does not hold a phone line, which has no bot to ask", async () => {

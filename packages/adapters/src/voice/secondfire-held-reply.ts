@@ -2,13 +2,17 @@ import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
 
 /** The tool that hands the caller's question to the bot. */
 const HANDS_OVER = "ask_bot";
+/** Base64 of about four minutes, far more than a spoken reply. */
+const HELD_CHARS_MAX = 16_000_000;
 
 /**
  * Holds back each reply of a realtime model until it is complete. Only then does the service say
  * whether the reply also asks the bot, and what the model said ahead of that is a guess.
+ * A reply too long to hold is dropped, since nobody can tell whether it is one.
  */
 export class HeldReply {
   private events: RealtimeVoiceEvent[] = [];
+  private heldChars = 0;
   private active = false;
   /** Something new to say came in during a reply. The service takes one reply at a time. */
   private replyWanted = false;
@@ -29,18 +33,20 @@ export class HeldReply {
 
   started(): void {
     this.active = true;
-    this.events = [];
+    this.clear();
   }
 
   add(event: RealtimeVoiceEvent): void {
-    this.events.push(event);
+    if (event.type === "audio") this.heldChars += event.payload.length;
+    if (this.heldChars > HELD_CHARS_MAX) this.events = [];
+    else this.events.push(event);
   }
 
   /** The caller speaks: the service drops this reply and makes a new one after their words. */
   callerSpeaks(): void {
     this.active = false;
     this.replyWanted = false;
-    this.events = [];
+    this.clear();
   }
 
   /** Asks for a reply now, or after the one under way. */
@@ -62,5 +68,10 @@ export class HeldReply {
     // A reply begun before the news it was waiting for is already out of date.
     if (!guess && !replyWanted && status !== "cancelled") events.forEach(this.emit);
     if (replyWanted) this.createReply();
+  }
+
+  private clear(): void {
+    this.events = [];
+    this.heldChars = 0;
   }
 }

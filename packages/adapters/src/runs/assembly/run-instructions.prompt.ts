@@ -4,7 +4,7 @@ import {
   secondfireIdentity,
   toolRequiresExplicitApproval,
 } from "@rakazo/core"; // SECONDFIRE: brand
-import { voiceVerification } from "../../calls/secondfire-call-answer.prompt.js"; // SECONDFIRE: call-answer
+import { voiceOneAnswer, voiceVerification } from "../../calls/secondfire-call-answer.prompt.js"; // SECONDFIRE: call-answer
 import { MODEL_CANNOT_SEE_MESSAGE } from "../../models/model-vision.prompt.js";
 import { SCHEDULE_TOOL_NAMES } from "../../tools/schedule-tools.js";
 import type { UserComputerState } from "../tools/run-tools-user-computer.js";
@@ -51,7 +51,7 @@ export function draftMode(
 
 /** Added to the turn prompt when the user spoke this message on a live voice call. */
 // SECONDFIRE: call-answer
-const VOICE_CALL_BASE_INSTRUCTION = `You are on a live voice call. Reply in one to three short spoken sentences. No markdown, lists, links, or option cards; do not use ask_user unless you truly cannot proceed. Answer simple, stable facts directly. ${voiceVerification}`;
+const VOICE_CALL_BASE_INSTRUCTION = `You are on a live voice call. Reply in one to three short spoken sentences. No markdown, lists, links, or option cards; do not use ask_user unless you truly cannot proceed. Answer simple, stable facts directly. ${voiceVerification} ${voiceOneAnswer}`;
 
 /** Only for live calls: they speak later results, and the caller can go on talking meanwhile. */
 const VOICE_CALL_DELEGATION_INSTRUCTION =

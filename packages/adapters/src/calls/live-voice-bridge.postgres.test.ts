@@ -38,6 +38,7 @@ class FakeSession implements RealtimeVoiceSession {
   unfinished: RealtimeVoiceEvent[] = [];
   abortedWhileClosing?: boolean;
   stopWorkOnEnd = false; // SECONDFIRE: call-answer
+  speaksOncePerCall = false; // SECONDFIRE: call-answer
 
   constructor(
     readonly request: Omit<RealtimeVoiceSessionRequest, "apiKey">,
@@ -107,6 +108,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     resume = false,
     standalone = false,
     stops = false, // SECONDFIRE: call-answer
+    silent = false, // SECONDFIRE: call-answer
     called,
   }: {
     delegates: boolean;
@@ -115,6 +117,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     resume?: boolean;
     standalone?: boolean;
     stops?: boolean; // SECONDFIRE: call-answer
+    silent?: boolean; // SECONDFIRE: call-answer
     called?: BotCall;
   }) {
     const { prisma, fixture } = db;
@@ -203,6 +206,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     let session: FakeSession | undefined;
     let caller = { userId, spaceId } as Actor;
     let allowed = !standalone;
+    let teaching = false; // SECONDFIRE: call-answer
     const bridge = new LiveVoiceBridge({
       prisma,
       events,
@@ -212,9 +216,14 @@ postgres("live voice bridge (PostgreSQL)", () => {
       trustedOrigin: () => true,
       resolveBotThread: async () => (allowed ? { botId, threadId } : null),
       stopWork: async () => {}, // SECONDFIRE: call-answer
+      assertCanSend: async () => {
+        // SECONDFIRE: call-answer
+        if (teaching) throw new Error("Teaching in progress");
+      },
       openRealtime: async (_actor, request) => {
         session = new FakeSession(request, delegates, historySeeded);
         session.stopWorkOnEnd = stops; // SECONDFIRE: call-answer
+        session.speaksOncePerCall = silent; // SECONDFIRE: call-answer
         return { provider: "fake", session };
       },
     });
@@ -253,6 +262,10 @@ postgres("live voice bridge (PostgreSQL)", () => {
       newestSession: () => session!,
       revoke: () => {
         allowed = false;
+      },
+      startTeaching: () => {
+        // SECONDFIRE: call-answer
+        teaching = true;
       },
       client,
       toClient,
@@ -843,6 +856,12 @@ postgres("live voice bridge (PostgreSQL)", () => {
       callAnswer.hangUpAfterRequest(await connect({ delegates: true, stops: true }), true));
     it("sends nothing the model already took care of", async () =>
       callAnswer.hangUpAfterAnswer(await connect({ delegates: false })));
+    it.each([true, false])("sends no small talk from a silent wait (silent: %s)", async (silent) =>
+      callAnswer.hangUpAfterSmallTalk(await connect({ delegates: false, silent }), silent),
+    );
+    it.each([true, false])("writes nothing it may not send (delegates: %s)", async (delegates) =>
+      callAnswer.hangUpWhileTeaching(await connect({ delegates })),
+    );
   });
 
   it("goes on with a call whose device comes back, and tells a result from meanwhile once", async () => {

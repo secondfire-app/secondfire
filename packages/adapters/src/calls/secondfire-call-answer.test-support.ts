@@ -14,6 +14,7 @@ interface TestCall {
     instructions: string[];
     toolResults: { callId: string; output: string; respond: boolean }[];
     unfinished: RealtimeVoiceEvent[];
+    request: { onCaption?: (speaker: "party" | "agent", text: string) => void };
   };
   client: { terminate(): void; send(data: string): void; readyState: number; CLOSED: number };
   toClient: LiveVoiceServerMessage[];
@@ -22,6 +23,7 @@ interface TestCall {
   chat(): Promise<string[]>;
   finish(id: string, text: string, unread?: { messageId: string }): Promise<void>;
   runs(): Promise<unknown[]>;
+  startTeaching(): void;
 }
 
 const SLOW = { timeout: 10_000 };
@@ -74,6 +76,7 @@ export async function talkDuringLookup(call: TestCall) {
   const { session } = call;
   handOver(call, "check", "Nuovi lead?");
   const run = await call.newestRun(1);
+  session.request.onCaption?.("agent", "No access.");
   utter(call, "No access.", "denial");
   await vi.waitFor(() => expect(session.instructions).toEqual([sayExactly(lines.wait)]), SLOW);
   utter(call, lines.wait, "wait");
@@ -103,6 +106,7 @@ export async function talkDuringLookup(call: TestCall) {
       "Due.",
     ]),
   );
+  expect(call.toClient).not.toContainEqual(expect.objectContaining({ type: "caption" }));
   session.hear("Grazie.");
   session.hear("Ciao.");
   await vi.waitFor(async () =>
@@ -135,6 +139,7 @@ export async function answerToolCallTwice(call: TestCall) {
 
 /** The first answer does not let a guess about the second question out. */
 export async function keepSecondQuestionShut(call: TestCall) {
+  const { session } = call;
   handOver(call, "leads", "Nuovi lead?");
   const run = await call.newestRun(1);
   handOver(call, "orders", "E gli ordini?");
@@ -145,6 +150,9 @@ export async function keepSecondQuestionShut(call: TestCall) {
     () => expect(call.session.toolResults.some(({ respond }) => respond)).toBe(true),
     SLOW,
   );
+  // The words of the request are in what the model was given, not in what the bot wrote.
+  session.emit({ type: "party_speaking" });
+  utter(call, "Nuovi lead.", "echo");
   utter(call, "Due lead.", "leads", true);
   utter(call, "No access to orders.", "denial", true);
   const next = await call.newestRun(2);
@@ -212,4 +220,29 @@ export async function hangUpAfterAnswer(call: TestCall) {
   await hangUp(call);
   expect(await call.runs()).toHaveLength(1);
   expect(await call.steered()).toBeNull();
+}
+
+/** While the bot checks, the voice let these words go: it was muted, or never speaks then. */
+export async function hangUpAfterSmallTalk(call: TestCall, silent: boolean) {
+  const { session } = call;
+  handOver(call, "check", "Nuovi lead?", true);
+  await call.newestRun(1);
+  for (const words of ["Ci sei?", "Va bene."]) {
+    session.emit({ type: "speech_started" });
+    session.hear(words);
+    if (!silent) utter(call, "I found nothing.", "guess");
+  }
+  await hangUp(call);
+  expect(await call.runs()).toHaveLength(1);
+  expect(await call.steered()).toBeNull();
+  expect(await call.chat()).toEqual(expect.arrayContaining(["user: Ci sei?", "user: Va bene."]));
+}
+
+export async function hangUpWhileTeaching(call: TestCall) {
+  call.session.emit({ type: "speech_started" });
+  call.session.hear("Ah, e mandami il riepilogo.");
+  call.startTeaching();
+  await hangUp(call);
+  expect(await call.chat()).toEqual([]);
+  expect(await call.runs()).toEqual([]);
 }

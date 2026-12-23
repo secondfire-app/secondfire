@@ -1,4 +1,4 @@
-import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
+import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@rakazo/adapter-kit";
 import { createCallReplySpeech, reduceLiveMessageBlocks } from "@rakazo/core";
 import type { AppendEventInput } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +14,12 @@ const loud = Buffer.from(
 );
 
 /** One call: what the caller hears, what the server asks for, and who has the floor. */
-function call({ marks = false, leaving = false } = {}) {
+function call({
+  marks = false,
+  leaving = false,
+  session = {} as { language?: string },
+  locale = "it-IT",
+} = {}) {
   const heard: string[] = [];
   const asked: string[] = [];
   const floor = new LiveVoiceFloor();
@@ -22,10 +27,13 @@ function call({ marks = false, leaving = false } = {}) {
     if (event.type === "audio") heard.push(`(${event.payload})`);
     if (event.type === "transcript" && event.speaker === "agent") heard.push(event.text);
   };
-  const model = { say: (line: string) => void asked.push(line) };
+  const model = {
+    say: (line: string) => void asked.push(line),
+    answer: () => {},
+    session: session as RealtimeVoiceSession,
+  };
   const gate = callAnswer(floor, "ios", () => ({ model, delegations: { leaving } }));
-  gate.play = play;
-  gate.speaks("it-IT");
+  gate.speaks(undefined, locale);
   const take = (event: RealtimeVoiceEvent) => gate.accept(event, marks).forEach(play);
   return {
     gate,
@@ -78,6 +86,13 @@ describe("while the bot looks something up", () => {
     expect(slow.asked).toEqual(["Un attimo, guardo.", "Ci sono, sto guardando."]);
   });
 
+  it("asks for its lines in the language of the voice, not of the caller's app", () => {
+    const c = call({ session: { language: "it" }, locale: "en-US" });
+    c.gate.begin("lead");
+    vi.advanceTimersByTime(1_500);
+    expect(c.asked).toEqual(["Un attimo, guardo."]);
+  });
+
   it("says no line once the answer waits for its turn, and a goodbye to a caller who leaves", () => {
     const c = call();
     c.gate.begin("lead");
@@ -90,20 +105,6 @@ describe("while the bot looks something up", () => {
     vi.advanceTimersByTime(1_500);
     goodbye.voice("A presto!", "ciao");
     expect(goodbye.heard).toEqual(["(ciao)", "A presto!"]);
-  });
-
-  it("plays the line as soon as its words are complete, and shuts again if the voice goes on", () => {
-    const c = call();
-    c.gate.begin("lead");
-    vi.advanceTimersByTime(1_500);
-    c.take({ type: "audio", payload: "un attimo" });
-    expect(c.gate.shows("Un attimo")).toBe(false);
-    expect(c.gate.shows("Un attimo, guardo.")).toBe(true);
-    expect(c.heard).toEqual(["(un attimo)"]);
-    expect(c.gate.shows("Un attimo, guardo. Non")).toBe(false);
-    c.take({ type: "audio", payload: "non trovo" });
-    c.take({ type: "transcript", speaker: "agent", text: "Un attimo, guardo. Non trovo." });
-    expect(c.heard).toEqual(["(un attimo)"]);
   });
 });
 
@@ -134,6 +135,34 @@ describe("what opens the voice again", () => {
     c.voice("Il primo è di Prato.", "due", true);
     c.voice("Agli ordini non ho accesso.", "negazione", true);
     expect(c.heard).toEqual(["(uno)", "Oggi due lead dal sito.", "(due)", "Il primo è di Prato."]);
+  });
+
+  it.each([
+    [
+      "Non ho accesso ai dati di ieri perché il calendario non è collegato.",
+      "Non ho accesso ai dati.",
+    ],
+    ["Oggi ci sono due lead dal sito.", "Oggi ci sono due."],
+  ])("does not take the words of “%s” for the next answer", (answer, guess) => {
+    const c = call({ marks: true });
+    c.gate.begin("lead");
+    c.gate.begin("mail");
+    c.answer("lead", answer);
+    c.voice(answer, "risposta", true);
+    c.voice(guess, "negazione");
+    c.gate.begin("ordini");
+    c.voice(guess, "negazione");
+    expect(c.heard).toEqual(["(risposta)", answer]);
+  });
+
+  it("forgets an answer read in other words once there is a new question", () => {
+    const c = call();
+    c.gate.begin("lead");
+    c.answer("lead", "Non vedo il calendario perché non è collegato.");
+    c.voice("Al momento non vedo il calendario.", "risposta");
+    c.gate.begin("ordini");
+    c.voice("Non è collegato.", "negazione");
+    expect(c.heard).toEqual(["(risposta)", "Al momento non vedo il calendario."]);
   });
 
   it("still reads an answer the caller talked over while another question waits", () => {
@@ -186,6 +215,11 @@ it("has a line for each language of the app and finds questions in other scripts
   );
   const waits = languages.map((language) => callLines(language).wait);
   expect(waits.filter((line) => line === callLines("en").wait)).toHaveLength(1);
+  const traditional = ["zh-Hant", "zh_Hant_TW", "zh-HK"].map(
+    (language) => callLines(language).still,
+  );
+  expect(traditional).toEqual(Array(3).fill("我在，還在看。"));
+  expect(callLines("zh-Hans-HK").still).toBe("我在，还在看。");
   expect(callLines(undefined, "it").still).toBe("Ci sono, sto guardando.");
   expect(["¿Qué quieres decir?", "你是什么意思？", "ماذا تقصد؟"].every(onlyAsks)).toBe(true);
   expect(["Non trovo niente.", "Non c'è nulla. Va bene?", "?"].some(onlyAsks)).toBe(false);

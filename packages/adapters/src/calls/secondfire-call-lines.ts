@@ -134,12 +134,13 @@ const LINES: Record<string, CallLines> = {
   },
 };
 
+const TRADITIONAL_CHINESE = /^zh-(?:hant|tw|hk|mo)\b/;
+
 /** The lines in the first of these languages that there are lines for. */
 export function callLines(...languages: (string | null | undefined)[]): CallLines {
   for (const language of languages) {
-    const tag = language?.trim().toLowerCase();
-    if (!tag) continue;
-    const lines = LINES[tag] ?? LINES[tag.split(/[-_]/)[0]!];
+    const tag = language?.trim().toLowerCase().replaceAll("_", "-") ?? "";
+    const lines = LINES[TRADITIONAL_CHINESE.test(tag) ? "zh-tw" : tag.split("-")[0]!];
     if (lines) return lines;
   }
   return EN;
@@ -154,14 +155,10 @@ export function spokenWords(text: string): string[] {
   );
 }
 
-/** Whether the words are exactly that line, or with `whole` false the beginning of it. */
-export function saysLine(words: string[], line: string, whole = true): boolean {
+/** Whether the words are exactly that line. */
+export function saysLine(words: string[], line: string): boolean {
   const expected = spokenWords(line);
-  return (
-    words.length > 0 &&
-    (whole ? words.length === expected.length : words.length <= expected.length) &&
-    words.every((word, index) => word === expected[index])
-  );
+  return words.length === expected.length && words.every((word, i) => word === expected[i]);
 }
 
 const CLARIFYING_WORDS_MAX = 8;
@@ -181,8 +178,15 @@ export function onlyAsks(text: string): boolean {
 }
 
 /** Whether a spoken line is mostly made of the words it was given to read. */
-export function reads(text: string, given: string): boolean {
-  const known = new Set(spokenWords(given));
+export function reads(text: string, given: string[]): boolean {
+  const known = new Set(given);
   const words = spokenWords(text);
   return words.length > 0 && words.filter((word) => known.has(word)).length / words.length >= 0.75;
+}
+
+/** What is left to read after this line. Reading goes in order. */
+export function leftToRead(text: string, given: string[]): string[] {
+  let next = 0;
+  for (const word of spokenWords(text)) next = given.indexOf(word, next) + 1 || next;
+  return given.slice(next);
 }

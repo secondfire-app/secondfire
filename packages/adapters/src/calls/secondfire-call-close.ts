@@ -7,24 +7,38 @@ import {
   isUniqueViolation,
   runAsTenant,
 } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 
 export function callMarkerClientNonce(callId: string) {
   return `${CALL_CLIENT_NONCE_PREFIX}${callId}:marker`;
 }
 
-/** The device's reconnect window expired. Close only the original, still authorized chat. */
-export function lostCallCloser(
-  deps: Parameters<typeof closeVoiceCard>[0],
-  actor: Actor,
-  target: { threadId: string; botId: string; callId: string },
-  refusal: () => Promise<string | undefined>,
-) {
-  const started = Date.now();
-  return async () => {
-    if (await refusal()) return;
-    const durationSeconds = Math.max(0, Math.floor((Date.now() - started) / 1000));
-    await runAsTenant(actor, () => closeVoiceCard(deps, actor, { ...target, durationSeconds }));
-  };
+/** Closes the card of a call whose device never came back, in the original chat if still allowed. */
+export class LostCall {
+  disconnected = false;
+  private closeCard?: () => Promise<void>;
+
+  constructor(
+    private readonly deps: Parameters<typeof closeVoiceCard>[0],
+    private readonly actor: Actor,
+    private readonly callId: string,
+  ) {}
+
+  started(threadId: string, botId: string, refusal: () => Promise<string | undefined>) {
+    const { deps, actor, callId } = this;
+    const started = Date.now();
+    this.closeCard = async () => {
+      if (await refusal()) return;
+      const durationSeconds = Math.max(0, Math.floor((Date.now() - started) / 1000));
+      const card = { threadId, botId, callId, durationSeconds };
+      await runAsTenant(actor, () => closeVoiceCard(deps, actor, card));
+    };
+  }
+
+  async close() {
+    if (this.disconnected && this.closeCard)
+      await bestEffort("voice.close-lost-call", this.closeCard());
+  }
 }
 
 /** The original send owns any unfinished work. Closing a card must never enqueue or replay it. */

@@ -6,7 +6,7 @@ import { bestEffort } from "@rakazo/logging";
 /** Audio held while one recheck runs; a check takes milliseconds, so this is never reached. */
 const MAX_HELD = 500;
 
-export type LevelGuard = (forward: (payload: string) => void) => (payload: string) => void;
+type LevelGuard = (forward: (payload: string) => void) => (payload: string) => void;
 
 /**
  * A call reaches an outside voice provider, so a chat that becomes Reserved mid-call must stop
@@ -16,15 +16,20 @@ export type LevelGuard = (forward: (payload: string) => void) => (payload: strin
  * back. A refusal, or a subscription that fails, drops what was held and ends the call through
  * `refused`.
  */
-export function liveVoiceLevelGuard(input: {
-  realtime: Pick<RealtimeFanout, "subscribe" | "watchConnection">;
-  spaceId: string;
-  threadId: string;
-  /** Why the call may no longer go on, or undefined while it may. */
-  refusal: () => Promise<string | undefined>;
-  refused: (reason: string) => void;
-  signal: AbortSignal;
-}): LevelGuard {
+export function liveVoiceLevelGuard(
+  chat: {
+    realtime: Pick<RealtimeFanout, "subscribe" | "watchConnection">;
+    spaceId: string;
+    threadId: string;
+  },
+  call: {
+    /** Why the call may no longer go on, or undefined while it may. */
+    refusal: () => Promise<string | undefined>;
+    refused: (reason: string) => void;
+    signal: AbortSignal;
+  },
+): LevelGuard {
+  const input = { ...chat, ...call };
   if (!isSecondfirePilot()) return (forward) => forward;
   const held: Array<() => void> = [];
   let checking = false;

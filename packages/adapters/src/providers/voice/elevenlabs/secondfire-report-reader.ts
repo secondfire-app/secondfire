@@ -1,11 +1,12 @@
 import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
+import { reads, spokenWords } from "../../../calls/secondfire-call-lines.js";
 
 /** The end event of a reply can be missing. Its sound is over after this long without any. */
 const READ_QUIET_MS = 1_500;
 /** An interruption without words, such as a cough: the report is read again after this. */
 const RETRY_MS = 2_000;
-/** A report nobody heard yet may only be slow to start, and must not be read twice. */
-const RETRY_UNHEARD_MS = 5_000;
+/** The sound or the words of a report may only be slow to come. */
+const SLOW_MS = 5_000;
 /** Steady noise around the caller must not keep the report back forever. */
 const RETRY_MAX_WAIT_MS = 15_000;
 
@@ -16,7 +17,7 @@ interface Report {
   heard: boolean;
   interrupted: boolean;
   repeated: boolean;
-  /** The words the agent says it spoke, which can arrive while their sound is still coming. */
+  /** The words the agent says it spoke, which can arrive before, during or after their sound. */
   said: string;
 }
 
@@ -60,17 +61,17 @@ export class ReportReader {
       return;
     report.heard = true;
     report.interrupted = false;
-    clearTimeout(this.timer);
-    if (report.said) this.finishWhenQuiet();
+    this.finishWhenQuiet(report);
     this.emit({ type: "audio", payload });
   }
 
   words(text: string): void {
     const { report } = this;
-    // Words without any sound belong to the reply the report took the place of.
-    if (!report || !text.trim() || (!report.heard && this.mutedUpTo >= 0)) return;
+    if (!report || !text.trim()) return;
+    // Before any sound, they can still belong to the muted reply the report took the place of.
+    if (!report.heard && this.mutedUpTo >= 0 && !reads(text, spokenWords(report.text))) return;
     report.said = text;
-    this.finishWhenQuiet();
+    if (report.heard) this.finishWhenQuiet(report);
   }
 
   complete(eventId?: number): void {
@@ -101,7 +102,7 @@ export class ReportReader {
     const { report } = this;
     clearTimeout(this.timer);
     this.report = undefined;
-    if (report?.said)
+    if (report?.heard && report.said)
       this.emit({ type: "transcript", speaker: "agent", text: report.said, relayed: true });
   }
 
@@ -110,16 +111,17 @@ export class ReportReader {
     this.report = this.send(text)
       ? { text, keep, repeated, heard: false, interrupted: false, said: "" }
       : undefined;
+    if (this.report) this.retryLater(Date.now());
   }
 
-  private finishWhenQuiet(): void {
+  private finishWhenQuiet({ said }: Report): void {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.finish(), READ_QUIET_MS);
+    this.timer = setTimeout(() => this.finish(), said ? READ_QUIET_MS : SLOW_MS);
   }
 
   private retryLater(since: number): void {
     clearTimeout(this.timer);
-    const wait = this.report?.heard ? RETRY_MS : RETRY_UNHEARD_MS;
+    const wait = this.report?.heard ? RETRY_MS : SLOW_MS;
     this.timer = setTimeout(() => {
       const { report } = this;
       if (!report) return;

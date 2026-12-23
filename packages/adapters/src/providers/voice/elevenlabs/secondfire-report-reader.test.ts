@@ -1,6 +1,7 @@
 import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LIVE_VOICE_TOOLS } from "../../../calls/live-voice.tool-definition.js";
+import { callLines } from "../../../calls/secondfire-call-lines.js";
 import { openElevenLive } from "./secondfire-live.js";
 import { context, elevenFixture } from "./secondfire-live.test-support.js";
 
@@ -10,12 +11,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function call() {
+async function call(language?: string) {
   const eleven = elevenFixture();
   const heard: string[] = [];
   const session = await openElevenLive(
     {
       apiKey: eleven.apiKey,
+      language,
       instructions: "",
       voiceId: "voice-test",
       tools: LIVE_VOICE_TOOLS,
@@ -32,6 +34,7 @@ async function call() {
   return {
     ...eleven,
     heard,
+    session,
     report: (text: string) => session.toolResult("1", text, true),
     line: (text: string) => session.instruct(text),
     mic: (pcm: Buffer) => session.appendAudio(pcm.toString("base64")),
@@ -49,6 +52,16 @@ async function call() {
       eleven.emit({ type: "interruption", interruption_event: { event_id: id } }),
   };
 }
+
+it.each([
+  [undefined, "it"],
+  ["pl-PL", "pl"],
+])("says which language its voice was set to (%s)", async (chosen, language) => {
+  const { rest, session } = await call(chosen);
+  const created = JSON.parse(String(rest.mock.calls[0]![1].body));
+  expect(created.conversation_config.agent.language).toBe(language);
+  expect(callLines(session.language)).toBe(callLines(language));
+});
 
 it("asks the service for the event that ends a reply", async () => {
   const { rest } = await call();
@@ -81,6 +94,36 @@ it("shuts after a quiet moment when the end event never comes", async () => {
   vi.advanceTimersByTime(1_500);
   c.sound("non ho accesso", 4);
   expect(c.heard).toEqual(["(due)", "Due lead."]);
+});
+
+it.each([true, false])(
+  "plays a report whose words come before its sound (end event: %s)",
+  async (ends) => {
+    const c = await call();
+    c.sound("cenno", 2);
+    c.report("Due lead.");
+    c.words("Non ho accesso.");
+    c.words("Due lead.");
+    c.sound("due", 3);
+    if (ends) c.complete(3);
+    else vi.advanceTimersByTime(1_500);
+    c.sound("non ho accesso", 4);
+    expect(c.heard).toEqual(["(due)", "Due lead."]);
+  },
+);
+
+it("shuts by itself when a report has no words, or was never spoken", async () => {
+  const c = await call();
+  c.sound("cenno", 2);
+  c.report("Due lead.");
+  c.sound("due", 3);
+  vi.advanceTimersByTime(10_000);
+  c.sound("non ho accesso", 4);
+  c.line("Un attimo, guardo.");
+  vi.advanceTimersByTime(10_000);
+  c.sound("non trovo niente", 5);
+  expect(c.heard).toEqual(["(due)"]);
+  expect(c.sent()).toHaveLength(2);
 });
 
 it("does not lose or repeat a report that cut the voice's own muted reply off", async () => {

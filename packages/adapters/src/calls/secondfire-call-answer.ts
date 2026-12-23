@@ -1,11 +1,21 @@
 import { randomUUID } from "node:crypto";
-import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
+import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@rakazo/adapter-kit";
 import { getLogger, withoutLogContext } from "@rakazo/logging";
 import { LIVE_VOICE_DELEGATION_REPLIES } from "./live-voice.prompt.js";
 import type { LiveVoiceFloor } from "./live-voice-floor.js";
+import type { LiveVoiceModel } from "./live-voice-model.js";
 import type { LiveVoiceNews } from "./live-voice-news.js";
+import { repeatsLiveModel } from "./live-voice-news.js";
+import { LastWords } from "./secondfire-call-last-words.js";
 import type { CallLine } from "./secondfire-call-lines.js";
-import { callLines, onlyAsks, reads, saysLine, spokenWords } from "./secondfire-call-lines.js";
+import {
+  callLines,
+  leftToRead,
+  onlyAsks,
+  reads,
+  saysLine,
+  spokenWords,
+} from "./secondfire-call-lines.js";
 
 /** An answer this quick needs no "one moment" before it. */
 const CUE_AFTER_MS = 1_500;
@@ -34,9 +44,15 @@ interface Question {
   approval: boolean;
 }
 
+type LastWordsHost = ConstructorParameters<typeof LastWords>;
+
 interface CallAnswerHost {
   /** Asks the live model to say this line, for one of these questions. */
   ask(line: string, callIds: string[]): void;
+  /** Gives the live model the answer to a question; without `speak` it takes it in silently. */
+  answer(callId: string, text: string, speak: boolean): void;
+  /** What the live model says of itself. */
+  session(): Pick<RealtimeVoiceSession, "language" | "speaksOncePerCall"> | undefined;
   /** Runs `say` when it would not talk over anyone, if `stillTrue` then. */
   whenFree(say: () => void, stillTrue: () => boolean): void;
   /** The voice is talking without being heard, for this long; 0 when it stopped. */
@@ -54,9 +70,10 @@ interface CallAnswerHost {
 export class CallAnswer {
   provider?: string;
   device?: string;
-  /** Plays what was held back. */
-  play?: (event: RealtimeVoiceEvent) => void;
-  private lines = callLines();
+  /** The caller's words that nobody took care of yet. */
+  lastWords?: LastWords;
+  private language?: string;
+  private locale?: string | null;
   private readonly key = randomUUID();
   private readonly started = performance.now();
   private readonly pending = new Map<string, Question>();
@@ -65,12 +82,10 @@ export class CallAnswer {
   private heldChars = 0;
   /** The model is about to read what it was given, or reads it now. */
   private reading = false;
-  /** The last thing it was given to read, to know it again after an interruption. */
-  private given = { text: "", read: true };
+  /** What is left of the last thing it was given to read, to know it after an interruption. */
+  private given = { words: [] as string[], read: true };
   /** An answer waits for its turn to be said, so no line comes before it. */
   private answerReady = false;
-  /** The words so far are the server's line, so its sound passes before the transcript. */
-  private lineHeard = false;
   private asked: CallLine | undefined;
   private cued = false;
   private cueTimer: ReturnType<typeof setTimeout> | undefined;
@@ -82,14 +97,23 @@ export class CallAnswer {
 
   constructor(private readonly host: CallAnswerHost) {}
 
-  speaks(...languages: (string | null | undefined)[]) {
-    this.lines = callLines(...languages);
+  /** `language`: chosen for the call. `locale`: of the caller's app. */
+  speaks(language: string | undefined, locale?: string | null) {
+    this.language = language;
+    this.locale = locale;
+  }
+
+  /** The server's lines, in the language the voice speaks. */
+  private get lines() {
+    return callLines(this.language, this.host.session()?.language, this.locale);
   }
 
   begin(id: string) {
     this.delegated = true;
     this.pending.set(id, { since: performance.now(), approval: false });
     this.callerSpoke = false;
+    // Words of an answer already heard say nothing about the new question.
+    if (this.given.read) this.given.words = [];
     if (this.modelReplied) this.cued = true;
     this.cueIn(this.modelReplied ? CUE_AFTER_REPLY_MS : CUE_AFTER_MS);
   }
@@ -98,8 +122,18 @@ export class CallAnswer {
     return this.pending.size > 0 && !this.reading;
   }
 
+  keepLastWords(record: LastWordsHost[0], handOver: LastWordsHost[1]) {
+    this.lastWords = new LastWords(record, handOver, this);
+  }
+
+  /** Not even the server's lines are heard now. */
+  get silent() {
+    return this.waiting && !!this.host.session()?.speaksOncePerCall;
+  }
+
   /** What of this event goes on to the call. `marks`: the model says which lines are results. */
   accept(event: RealtimeVoiceEvent, marks = false): RealtimeVoiceEvent[] {
+    this.lastWords?.follow(event);
     switch (event.type) {
       case "speech_started":
       case "party_speaking":
@@ -111,7 +145,7 @@ export class CallAnswer {
         this.drop();
         return [event];
       case "audio":
-        if (this.waiting && !this.lineHeard) {
+        if (this.waiting) {
           this.hold(event);
           return [];
         }
@@ -128,28 +162,10 @@ export class CallAnswer {
     }
   }
 
-  /** Whether the words the model is saying may show already. */
-  shows(caption: string): boolean {
-    if (!this.waiting) return true;
-    const words = spokenWords(caption);
-    if (!words.length) return true;
-    if (this.lineIn(words)) {
-      if (!this.lineHeard) {
-        this.lineHeard = true;
-        for (const event of this.release()) this.play?.(event);
-      }
-      return true;
-    }
-    // It went on after the line, with words of its own.
-    this.lineHeard = false;
-    return false;
-  }
-
   private judge(
     event: Extract<RealtimeVoiceEvent, { type: "transcript" }>,
     marks: boolean,
   ): RealtimeVoiceEvent[] {
-    this.lineHeard = false;
     const line = this.lineIn(spokenWords(event.text));
     if (line) {
       this.cued = true;
@@ -160,9 +176,11 @@ export class CallAnswer {
     }
     const { given } = this;
     const result =
-      reads(event.text, given.text) || (!given.read && (event.relayed || (this.reading && !marks)));
+      reads(event.text, given.words) ||
+      (!given.read && (event.relayed || (this.reading && !marks)));
     if (result && (!given.read || this.waiting)) {
       given.read = true;
+      given.words = leftToRead(event.text, given.words);
       this.reading = false;
       // A tool-based model does not mark report transcripts. The bot already wrote the result.
       return this.pass(marks ? event : { ...event, relayed: true });
@@ -175,7 +193,10 @@ export class CallAnswer {
     return this.mute();
   }
 
-  /** `final`: the bot is done with this question. A notice about it leaves it open. */
+  /**
+   * `text`: what the bot wrote, without the instructions around it. `final`: the bot is done with
+   * this question. A notice about it leaves it open.
+   */
   delivered(
     id: string,
     text: string,
@@ -189,7 +210,7 @@ export class CallAnswer {
       this.drop();
       this.stopCue();
       this.reading = true;
-      this.given = { text, read: false };
+      this.given = { words: spokenWords(text), read: false };
     }
     if (outcome === "needs_user" && question) question.approval = true;
     if (final) {
@@ -201,6 +222,31 @@ export class CallAnswer {
       this.cued = false;
     }
     this.report(outcome ?? (spoken ? "reply" : "joined"), question?.since ?? this.started);
+  }
+
+  /** Gives the model `said`, in the instructions of `text` if any, and opens the voice for it. */
+  answer = (
+    id: string,
+    said: string,
+    spoken: boolean,
+    outcome?: Parameters<CallAnswer["delivered"]>[3],
+    final?: boolean,
+    text = said,
+  ) => {
+    this.delivered(id, said, spoken, outcome, final);
+    this.host.answer(id, text, spoken);
+  };
+
+  /** Handles news the model is not given: a line of the server says it, or the model already has. */
+  skips(id: string, news: LiveVoiceNews, delegations?: { acknowledged: boolean }): boolean {
+    if (news.kind === "long") {
+      this.cue();
+      return true;
+    }
+    // Not even silently: the model can decide to say what it only had to know.
+    if (!delegations || !repeatsLiveModel(news, delegations.acknowledged)) return false;
+    this.delivered(id, "", false, news.kind);
+    return true;
   }
 
   /** The bot's answer is there and is said as soon as nobody is talking. */
@@ -290,7 +336,6 @@ export class CallAnswer {
   private drop() {
     this.held = [];
     this.heldChars = 0;
-    this.lineHeard = false;
     this.host.muted(0);
   }
 
@@ -325,12 +370,14 @@ export function callAnswer(
   floor: LiveVoiceFloor,
   device: string | undefined,
   now: () => {
-    model?: { say(line: string, callIds: string[]): void };
+    model?: Pick<LiveVoiceModel, "say" | "answer" | "session">;
     delegations?: { leaving: boolean };
   },
 ) {
   const reply = new CallAnswer({
     ask: (line, callIds) => now().model?.say(line, callIds),
+    answer: (callId, text, speak) => now().model?.answer(callId, text, speak),
+    session: () => now().model?.session,
     whenFree: (say, stillTrue) => floor.speak({ say, unprompted: false, stillTrue }),
     muted: (ms) => floor.modelMuted(ms),
     leaving: () => !!now().delegations?.leaving,
