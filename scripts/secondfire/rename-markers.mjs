@@ -2,7 +2,7 @@
 // every reference and turns legacy markers into SECONDFIRE markers. Run it from any branch with a
 // clean worktree, then commit the staged result. A second run changes nothing.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gitEnvironment } from "../git-environment.mjs";
@@ -93,6 +93,7 @@ function rewritable(file) {
 }
 
 function readText(file) {
+  if (!existsSync(file) || !lstatSync(file).isFile()) return null;
   const buffer = readFileSync(file);
   return buffer.subarray(0, 8192).includes(0) ? null : buffer.toString("utf8");
 }
@@ -141,7 +142,6 @@ export async function renameMarkers(cwd = process.cwd()) {
   for (const file of files.map(movedPath)) {
     if (!rewritable(file)) continue;
     const absolute = path.join(root, file);
-    if (!existsSync(absolute)) continue;
     const text = readText(absolute);
     if (text === null) continue;
     const next = rewriteText(text);

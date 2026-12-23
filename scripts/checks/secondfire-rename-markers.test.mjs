@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -39,6 +39,8 @@ function oldBranch(t) {
     ].join("\n"),
   );
   write("docs/koala/UPSTREAM", "abc\n");
+  symlinkSync("UPSTREAM", join(cwd, "docs/koala/ORIGINALE"));
+  symlinkSync("docs", join(cwd, "linked-docs"));
   write("scripts/koala/check-map.mjs", 'const mapPath = "docs/koala/MAP.md";\n');
   write("scripts/checks/koala-map.test.mjs", 'new URL("../koala/check-map.mjs", import.meta.url);\n');
   write(
@@ -59,6 +61,7 @@ function oldBranch(t) {
   );
   commit();
   return {
+    cwd,
     git,
     read,
     write,
@@ -73,12 +76,14 @@ test("moves the map, the check and their tests and renames references and marker
   const repo = oldBranch(t);
   const { status, stderr, stdout } = repo.rename();
   assert.equal(status, 0, stderr);
-  assert.match(stdout, /Moved 7 files, staged 10 files and renamed 4 markers/);
+  assert.match(stdout, /Moved 8 files, staged 11 files and renamed 4 markers/);
   assert.deepEqual(repo.git("ls-files").split("\n").sort(), [
     ".github/workflows/secondfire-checks.yml",
     "compose.yml",
     "docs/secondfire/MAP.md",
+    "docs/secondfire/ORIGINALE",
     "docs/secondfire/UPSTREAM",
+    "linked-docs",
     "package.json",
     migration,
     "scripts/checks/secondfire-map.test.mjs",
@@ -88,6 +93,7 @@ test("moves the map, the check and their tests and renames references and marker
     "src/hook.ts",
   ]);
   assert.equal(repo.git("diff", "--name-only"), "", "the result is staged");
+  assert.equal(readlinkSync(join(repo.cwd, "docs/secondfire/ORIGINALE")), "UPSTREAM");
   assert.equal(
     repo.read("docs/secondfire/MAP.md"),
     [
@@ -148,5 +154,8 @@ test("refuses to run over uncommitted changes", (t) => {
   assert.equal(status, 1);
   assert.match(stderr, /Commit or set aside tracked changes first/);
   assert.equal(repo.read("src/hook.ts"), `// ${OLD}: voice\n`);
-  assert.equal(repo.git("ls-files", "docs"), "docs/koala/MAP.md\ndocs/koala/UPSTREAM");
+  assert.equal(
+    repo.git("ls-files", "docs"),
+    "docs/koala/MAP.md\ndocs/koala/ORIGINALE\ndocs/koala/UPSTREAM",
+  );
 });
