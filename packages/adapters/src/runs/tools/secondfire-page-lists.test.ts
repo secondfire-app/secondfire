@@ -20,7 +20,7 @@ const run = (insider: boolean) =>
       prisma: {
         collection: { findFirst: async () => deals },
         $queryRaw: async (sql: TemplateStringsArray) =>
-          sql.join("?").includes("koala_pilot_insider(") ? [{ allowed: insider }] : [],
+          sql.join("?").includes("_pilot_insider(") ? [{ allowed: insider }] : [],
       },
     },
     bot: { id: "bot-1" },
@@ -33,7 +33,7 @@ const withoutList = "export default () => null;";
 
 describe("a guest's bot and page lists", () => {
   it("cannot connect a page to a list, while a member's bot still can", async () => {
-    vi.stubEnv("KOALA_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
     expect(await pageListProblem(run(false), withList)).toContain("Guests can't connect");
     expect(await pageListProblem(run(false), withoutList)).toBeUndefined();
     expect(await pageListProblem(run(true), withList)).toBeUndefined();

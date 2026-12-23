@@ -280,6 +280,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/chat-ui/src/koala-command-preview.ts`
 - `packages/chat-ui/src/secondfire-computer-proposal.ts`
 - `packages/chat-ui/src/secondfire-computer-proposal.test.ts`
+- `packages/chat-ui/src/secondfire-command-preview.ts` — The command preview's states, shared by web and phone.
 - `packages/chat-ui/src/secondfire-computer-proposal-state.ts` — The proposal answers, the scroll test and the current standing approvals that web and phone both show, so their screens keep only layout.
 - `packages/adapters/src/providers/computer/fake/koala-command-lab.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-speed.ts` — Deduct only an explicit final wait from default settling. Record gate and execution durations with fixed categories only.
@@ -835,12 +836,11 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 
 ### Secondfire files
 
-- `apps/api/src/content/secondfire-page-lists.ts` — Applies the guest rule to the live signals of a page's lists.
+- `apps/api/src/content/secondfire-page-lists.ts` — The rule: the page's owner and a reader from the Space must be insiders now, for reads, changes and live signals.
 - `apps/api/src/content/secondfire-page-lists.postgres.test.ts`
 - `packages/adapters/src/runs/tools/secondfire-page-lists.ts` — Refuses lists on a page saved by a guest's bot.
 - `packages/adapters/src/runs/tools/secondfire-page-lists.test.ts`
 - `packages/contracts/src/content/secondfire-page-lists.ts` — The refusal the server sends and the page recognizes.
-- `packages/koala-pilot/src/page-lists.ts` — The rule: owner and reader from the Space must be insiders now.
 - `packages/page-kit/src/kit/secondfire-guest-lists.ts` — The note shown to a guest in Italian or English.
 - `packages/page-kit/src/kit/secondfire-guest-lists.test.tsx`
 

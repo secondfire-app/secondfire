@@ -6,8 +6,8 @@ import type {
 } from "@rakazo/contracts";
 import { useEffect, useRef, useState } from "react";
 import { useNow } from "./hooks.js";
-import type { PreviewEvent, PreviewSession } from "./koala-command-preview.js";
-import { commandPreview, syncCommandPreview } from "./koala-command-preview.js";
+import type { PreviewEvent, PreviewSession } from "./secondfire-command-preview.js";
+import { commandPreview, syncCommandPreview } from "./secondfire-command-preview.js";
 import type { BotProposalSession } from "./secondfire-computer-proposal.js";
 import { activeBotProposal, syncBotProposalSession } from "./secondfire-computer-proposal.js";
 

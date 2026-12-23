@@ -22,8 +22,6 @@ import {
   runAsSystem,
   saveCollectionRecord,
 } from "@rakazo/db";
-// SECONDFIRE: guests
-import { assertPageListsAllowed } from "@rakazo/koala-pilot/page-lists";
 import { windowCounter } from "../http/window-counter.js";
 import { readPageReview } from "./page-collaboration.js";
 import type { PageCollectionBindings } from "./page-collection-sharing.js";
@@ -33,7 +31,8 @@ import {
   pageOwnerActor,
   pageOwnerRole,
 } from "./page-collection-sharing.js";
-import { assertFollowedPageLists } from "./secondfire-page-lists.js"; // SECONDFIRE: guests
+// SECONDFIRE: guests
+import { assertFollowedPageLists, assertPageListsAllowed } from "./secondfire-page-lists.js";
 
 type Viewer = { userId: string; spaceId: string };
 

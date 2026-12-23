@@ -69,7 +69,7 @@ describe.skipIf(!enabled)("guests and lists on a Space page (PostgreSQL)", () =>
     });
 
   beforeEach(async () => {
-    vi.stubEnv("KOALA_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
     const { actor, identity } = await person();
     owner = actor;
     ({ organizationId } = await system.space.findUniqueOrThrow({
@@ -175,7 +175,7 @@ describe.skipIf(!enabled)("guests and lists on a Space page (PostgreSQL)", () =>
   it("leaves lists as they were for guests when the pilot is off", async () => {
     const member = await teammate();
     await becomeGuest(member);
-    vi.stubEnv("KOALA_PILOT", "0");
+    vi.stubEnv("SECONDFIRE_PILOT", "0");
     expect(await read(member)).toMatchObject({ records: [{ id: recordId }] });
   });
 });
