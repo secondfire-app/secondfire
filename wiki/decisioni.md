@@ -10,6 +10,22 @@ updated_at: 2026-12-19T03:05:00Z
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
+## 23/12/2026 — Modelli nuovi sul server di prova
+
+L'owner ha detto «Sì, installa adesso» (voce 571). Server ha installato `2cc33cd3f4`: catalogo dei modelli aggiornato, con Claude Opus 5.6 e Sonnet 5.6 (PR 65), e cinque avvisi di sicurezza corretti nelle dipendenze (PR 66). Il 22/12 aveva già scelto Claude 5.6 come partenza per chi collega Claude, e per due strumenti interni (voce 567, PR 53). Le scelte già salvate non cambiano.
+
+## 22/12/2026 — Gmail: conferma per ogni invio e filtro delle email acceso
+
+Con i permessi Gmail configurati, ogni invio chiede una conferma alla persona, una volta per ogni email (PR 60). Il contenuto letto o preparato con Gmail passa prima da un controllo di Google contro le istruzioni ingannevoli. L'owner ha detto «Sì, accendilo se la prova va bene»: la prova con email inventate è riuscita e il filtro è acceso sul server di prova (voce 578, PR 62 e 64). Poi ha confermato che la posta si legge come prima. La verifica dell'app da parte di Google aspetta: l'azienda che gestirà Secondfire non c'è ancora, quindi privacy e condizioni non si pubblicano.
+
+## 22/12/2026 — Il vecchio indirizzo di prova è spento
+
+L'owner ha scelto «Anche il vecchio indirizzo, subito» (voce 486). Si entra solo da secondfire.app. I dati della vecchia copia restano sul server finché non dice di cancellarli.
+
+## 22/12/2026 — Dopo uno Stop di Pilot il computer del bot resta lo stesso
+
+Fra computer nuovo e computer di prima l'owner ha scelto «No, tieni lo stesso computer e i file temporanei» (voce 562, PR 49). Pilot resta spento per tutti.
+
 ## 21/12/2026 — Secondfire Pilot: funzioni, modello e piano della tappa 1
 
 Pilot è l'agente che usa il computer: diventa una funzione di ogni bot, accesa bot per bot dentro l'app Secondfire, senza un'app Freefall separata (voce 554). Dopo verrà un agente vocale di ingresso. L'owner ha scelto le funzioni una per una. Ha detto no a due: autorizzazione permanente per le azioni delicate e microfono sempre in ascolto. «Consenti sempre» per l'accesso salvato resta permesso, come eccezione voluta.
