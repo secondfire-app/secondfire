@@ -82,7 +82,7 @@ const DISK_FULL = [
   "设备上无剩余空间",
   "no queda espacio en el dispositivo",
 ];
-const SIGNATURE = ["code sign", "signature", "not signed", "notariz"];
+const SIGNATURE = ["code sign", "signature", "not signed", "notariz", "code requirement"]; // SECONDFIRE: distribution
 
 /** Error text can contain local paths or URLs, so renderer-visible messages stay generic. */
 export function classifyUpdaterFailure(error: unknown): UpdaterFailure {
@@ -219,6 +219,16 @@ export function reduceUpdateState(
       if (installable && event.installFailed !== true) return state;
       const failure = classifyUpdaterFailure(event.error);
       if (installable && event.installFailed === true) {
+        // SECONDFIRE: distribution
+        if (failure.kind === "signature") {
+          return {
+            ...state,
+            phase: "unsupported",
+            percent: null,
+            message: failure.message,
+            checkedAt: now,
+          };
+        }
         return {
           ...state,
           phase: "ready",

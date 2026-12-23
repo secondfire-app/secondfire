@@ -437,11 +437,11 @@ it("distinguishes a rate limit from a desktop setup failure", async () => {
 });
 
 it("ignores browser returns for other attempts, other origins and pages this flow does not end on", async () => {
-  const desktop = browserDesktop("koala-team://sso"); // SECONDFIRE: distribution
+  const desktop = browserDesktop("secondfire://sso"); // SECONDFIRE: distribution
   const flow = runSsoFlow(desktop.begin, ["/app"]);
   await vi.waitFor(() => expect(desktop.sso.open).toHaveBeenCalledOnce());
   expect(desktop.callback()).toBe(
-    "koala-team://sso?nonce=attempt&returnTo=https%3A%2F%2Frakazo.example.test%2Fapp&challenge=challenge_1",
+    "secondfire://sso?nonce=attempt&returnTo=https%3A%2F%2Frakazo.example.test%2Fapp&challenge=challenge_1",
   ); // SECONDFIRE: distribution
   const nonce = new URL(desktop.callback()).searchParams.get("nonce");
   for (const returned of [

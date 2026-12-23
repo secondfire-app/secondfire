@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a Koala release bundle, APK, or built iOS app for old display names and upstream destinations."""
+"""Check a Secondfire release bundle, APK, or built iOS app for old display names and upstream destinations."""
 
 import argparse
 import plistlib

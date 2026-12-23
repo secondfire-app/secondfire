@@ -22,7 +22,7 @@ export function useMenuStatus(open: boolean, space: string | undefined) {
   const user = useQueryUserId();
   const enabled = open && Boolean(space);
   const { data, refetch } = useQuery({
-    queryKey: ["koala-menu", user, space],
+    queryKey: ["secondfire-menu", user, space],
     queryFn: ({ signal }) => requestFor(space!)<MenuStatus>("menu", "GET", undefined, signal),
     enabled,
     staleTime: 0,

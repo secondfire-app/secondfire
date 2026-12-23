@@ -51,7 +51,7 @@ export async function listenForLocalCall(
 }
 
 /**
- * Classifies a bot call thread in the Koala pilot before any voice-provider check.
+ * Classifies a bot call thread in the Secondfire pilot before any voice-provider check.
  * Missing, mismatched or failed classification fails closed to on-device only.
  */
 export async function resolveLocalCallThread(

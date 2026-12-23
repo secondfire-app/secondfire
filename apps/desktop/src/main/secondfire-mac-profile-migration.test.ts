@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { MacKeychainBridge } from "./secondfire-mac-profile-migration.js";
 import {
   migrateLegacyKeychain,
+  migrateLegacyMacPreferences,
   migrateLegacyMacProfile,
   migrateLegacyPageAppsBundles,
   migrateLegacyPageAppsData,
@@ -104,6 +105,7 @@ describe("macOS legacy profile migration", () => {
       userData: "migrated",
       pageAppsData: "skipped",
       pageAppsBundles: "skipped",
+      preferences: "skipped",
     });
     expect(readFileSync(path.join(appData, "Secondfire", "setup.json"), "utf8")).toBe(
       '{"serverUrl":"https://secondfire.app"}',
@@ -272,6 +274,7 @@ describe("macOS legacy profile migration", () => {
       userData: "deferred-running",
       pageAppsData: "deferred-running",
       pageAppsBundles: "deferred-running",
+      preferences: "skipped",
     });
     // Page apps bundles and data stay untouched while the legacy app is open.
     expect(existsSync(legacyBundles)).toBe(true);
@@ -288,6 +291,7 @@ describe("macOS legacy profile migration", () => {
       userData: "migrated",
       pageAppsData: "migrated",
       pageAppsBundles: "migrated",
+      preferences: "skipped",
     });
     expect(existsSync(legacyBundles)).toBe(false);
     expect(existsSync(path.join(home, "Applications", "Secondfire Apps", "Sales.app"))).toBe(true);
@@ -360,5 +364,35 @@ describe("macOS legacy profile migration", () => {
     expect(registry.apps[0]?.bundlePath).toBe(
       path.join(home, "Applications", "Secondfire Apps", "Sales.app"),
     );
+  });
+
+  it("copies com.koalamanager.team.plist to app.secondfire.desktop.plist without deleting the source", () => {
+    const home = makeTempDir();
+    const prefs = path.join(home, "Library", "Preferences");
+    mkdirSync(prefs, { recursive: true });
+    const legacyPlist = path.join(prefs, "com.koalamanager.team.plist");
+    const targetPlist = path.join(prefs, "app.secondfire.desktop.plist");
+    writeFileSync(legacyPlist, "bplist00-legacy");
+
+    expect(migrateLegacyMacPreferences(home)).toBe("migrated");
+    expect(readFileSync(targetPlist, "utf8")).toBe("bplist00-legacy");
+    expect(existsSync(legacyPlist)).toBe(true);
+
+    // Second run skips and never overwrites the target plist.
+    writeFileSync(targetPlist, "bplist00-updated");
+    expect(migrateLegacyMacPreferences(home)).toBe("skipped");
+    expect(readFileSync(targetPlist, "utf8")).toBe("bplist00-updated");
+  });
+
+  it("skips symlinked legacy preferences plists", () => {
+    const home = makeTempDir();
+    const prefs = path.join(home, "Library", "Preferences");
+    mkdirSync(prefs, { recursive: true });
+    const outside = path.join(home, "outside.plist");
+    writeFileSync(outside, "outside");
+    symlinkSync(outside, path.join(prefs, "com.koalamanager.team.plist"));
+
+    expect(migrateLegacyMacPreferences(home)).toBe("skipped");
+    expect(existsSync(path.join(prefs, "app.secondfire.desktop.plist"))).toBe(false);
   });
 });

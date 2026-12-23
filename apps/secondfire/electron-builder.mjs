@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
-import { DESKTOP_SCHEME } from "@rakazo/core/desktop-scheme";
+import { DESKTOP_SCHEME, LEGACY_DESKTOP_SCHEME } from "@rakazo/core/desktop-scheme";
 import {
   assertMacProfile,
   assertNoAuthorAddresses,
@@ -26,12 +26,14 @@ const stack = (
 )?.trim();
 const stackFiles = ["docker-compose.images.yml", ".env.images.example"];
 if (stack) {
-  if (!path.isAbsolute(stack)) throw new Error("KOALA_DESKTOP_STACK_DIR must be an absolute path.");
+  if (!path.isAbsolute(stack)) {
+    throw new Error("SECONDFIRE_DESKTOP_STACK_DIR must be an absolute path.");
+  }
   readFileSync(path.join(stack, stackFiles[0]));
   const template = readFileSync(path.join(stack, stackFiles[1]), "utf8");
   for (const variable of ["RAKAZO_IMAGE", "RAKAZO_COMPUTER_IMAGE"]) {
     if (!new RegExp(`^${variable}=[^\\s#]+`, "m").test(template)) {
-      throw new Error(`The Koala desktop stack template must set ${variable}.`);
+      throw new Error(`The Secondfire desktop stack template must set ${variable}.`);
     }
   }
 }
@@ -47,7 +49,7 @@ const updateUrl = desktopUpdateUrl(
 const signing = signingIdentity();
 if (updateUrl && !signing) {
   throw new Error(
-    "KOALA_DESKTOP_UPDATE_URL requires KOALA_MAC_APPLE_DEVELOPMENT_SHA1 or both KOALA_MAC_SIGNING_KEYCHAIN and KOALA_MAC_SIGNING_IDENTITY.",
+    "SECONDFIRE_DESKTOP_UPDATE_URL requires SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1 or both SECONDFIRE_MAC_SIGNING_KEYCHAIN and SECONDFIRE_MAC_SIGNING_IDENTITY.",
   );
 }
 const nativeStack = process.env.RAKAZO_SERVER_BUNDLE && desktopComputerImage;
@@ -64,11 +66,11 @@ function desktopUpdateUrl(value) {
     url.hash
   ) {
     throw new Error(
-      "KOALA_DESKTOP_UPDATE_URL must be an HTTPS directory or an HTTP loopback test directory.",
+      "SECONDFIRE_DESKTOP_UPDATE_URL must be an HTTPS directory or an HTTP loopback test directory.",
     );
   }
   if (!url.pathname.endsWith("/")) url.pathname += "/";
-  assertNoAuthorAddressIn(decodeURIComponent(url.href), "KOALA_DESKTOP_UPDATE_URL");
+  assertNoAuthorAddressIn(decodeURIComponent(url.href), "SECONDFIRE_DESKTOP_UPDATE_URL");
   return url.href;
 }
 
@@ -85,10 +87,11 @@ const publish = updateUrl ? { provider: "generic", url: updateUrl } : null;
 
 export default {
   ...build,
-  appId: "com.koalamanager.team",
+  appId: "app.secondfire.desktop",
   productName,
   copyright: "Copyright © 2026 Secondfire",
-  protocols: [{ name: "Secondfire", schemes: [scheme] }],
+  // compat-shim(after v0.40.0): keep registering the previous scheme alongside secondfire://.
+  protocols: [{ name: "Secondfire", schemes: [scheme, LEGACY_DESKTOP_SCHEME] }],
   extraMetadata: {
     ...build.extraMetadata,
     name: scheme,

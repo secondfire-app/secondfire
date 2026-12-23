@@ -87,11 +87,11 @@ test("checks the app's own profile name even when a dependency still has the old
 });
 
 test("reads a real asar and accepts the setup page, catalogs, and speech prompt", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-visible-"));
   try {
     const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "node_modules/dotenv/lib/main.js": "module.exports = {}",
@@ -108,11 +108,11 @@ test("reads a real asar and accepts the setup page, catalogs, and speech prompt"
 });
 
 test("rejects the original setup page and a Rakazo permission prompt", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-visible-"));
   try {
     await pack(dir, {
       "setup.html": page,
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "locales/it.json": JSON.stringify({
@@ -124,7 +124,7 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
     await assert.rejects(() => assertNoVisibleRakazo(dir), /setup\.html/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "locales/it.json": JSON.stringify({
@@ -143,11 +143,11 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
 });
 
 test("accepts a catalog key whose value is Secondfire and an internal struct name", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-visible-"));
   try {
     const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
     await pack(dir, {
-      "koala-setup.html": `${page}<h1>Welcome to Rakazo</h1><span>Rakazo</span>`,
+      "secondfire-setup.html": `${page}<h1>Welcome to Rakazo</h1><span>Rakazo</span>`,
       "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n{"Open Rakazo":"Open Secondfire"}\n"RakazoJobLimits"\n"open page in Rakazo"`,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
@@ -160,11 +160,11 @@ test("accepts a catalog key whose value is Secondfire and an internal struct nam
 });
 
 test("rejects a visible catalog value in English or Italian", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-visible-"));
   const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
   try {
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": `${english}\n"Open Rakazo":"Open Rakazo"`,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
@@ -173,7 +173,7 @@ test("rejects a visible catalog value in English or Italian", async () => {
     await assert.rejects(() => assertNoVisibleRakazo(dir), /Open Rakazo/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": `${english}\nt("Open Rakazo")`,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
@@ -181,7 +181,7 @@ test("rejects a visible catalog value in English or Italian", async () => {
     await assert.rejects(() => assertNoVisibleRakazo(dir), /Open Rakazo/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "locales/it.json": JSON.stringify({ ...italian, "Open Rakazo": "Apri Rakazo" }),
@@ -189,7 +189,7 @@ test("rejects a visible catalog value in English or Italian", async () => {
     await assert.rejects(() => assertNoVisibleRakazo(dir), /Apri Rakazo/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),

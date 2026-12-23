@@ -13,12 +13,12 @@ import {
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function rewrite(relative) {
+function rewrite(relative, schemes = ["secondfire", "koala-team"]) {
   const source = readFileSync(path.join(desktop, relative), "utf8");
   return rewriteSecondfireDesktopSource(
     relative,
     source,
-    "koala",
+    schemes,
     "https://app.example.test",
     "example/computer",
   );
@@ -26,11 +26,13 @@ function rewrite(relative) {
 
 test("rewrites the desktop deep-link literals from the current sources", () => {
   const out = rewrite("src/main/windows/deep-link.ts");
-  assert.ok(out.includes('export const DEEP_LINK_SCHEME = "koala"'));
-  assert.ok(out.includes("const BOT_LINK = /^koala:\\/\\/app\\/"));
-  assert.ok(out.includes("const SSO_LINK = /^koala:\\/\\/sso\\/?(?:"));
-  assert.ok(out.includes("const MCP_OAUTH_LINK = /^koala:\\/\\/mcp-oauth\\/?(?:"));
-  assert.ok(out.includes("`koala://app/$" + "{encodeURIComponent(botId)}`"));
+  assert.ok(out.includes('export const DEEP_LINK_SCHEME = "secondfire"'));
+  assert.ok(out.includes("const BOT_LINK = /^(?:secondfire|koala-team):\\/\\/app\\/"));
+  assert.ok(out.includes("const SSO_LINK = /^(?:secondfire|koala-team):\\/\\/sso\\/?(?:"));
+  assert.ok(
+    out.includes("const MCP_OAUTH_LINK = /^(?:secondfire|koala-team):\\/\\/mcp-oauth\\/?(?:"),
+  );
+  assert.ok(out.includes("`secondfire://app/$" + "{encodeURIComponent(botId)}`"));
   assert.equal(out.includes("/^rakazo:\\/\\/"), false);
   assert.equal(out.includes("`rakazo://app/"), false);
 });
@@ -43,22 +45,22 @@ test("drops the hosted cloud choice and the original example address", () => {
   assert.match(page, /placeholder="https:\/\/secondfire\.app" value="https:\/\/secondfire\.app"/);
 });
 
-test("ships only the Italian catalog when the Koala build is on", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "koala-locales-"));
-  const previous = process.env.KOALA_PILOT;
+test("ships only the Italian catalog when the Secondfire build is on", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-locales-"));
+  const previous = process.env.SECONDFIRE_PILOT;
   try {
     await writeFile(path.join(dir, "it.json"), "{}");
     await writeFile(path.join(dir, "de.json"), "{}");
-    process.env.KOALA_PILOT = "1";
+    process.env.SECONDFIRE_PILOT = "1";
     assert.deepEqual(await shippedDesktopLocaleTags(dir, ["de", "it", "fr"]), ["it"]);
     assert.deepEqual(readdirSync(dir), ["it.json"]);
-    delete process.env.KOALA_PILOT;
+    delete process.env.SECONDFIRE_PILOT;
     await writeFile(path.join(dir, "de.json"), "{}");
     assert.deepEqual(await shippedDesktopLocaleTags(dir, ["de", "it"]), ["de", "it"]);
     assert.deepEqual(readdirSync(dir).sort(), ["de.json", "it.json"]);
   } finally {
-    if (previous === undefined) delete process.env.KOALA_PILOT;
-    else process.env.KOALA_PILOT = previous;
+    if (previous === undefined) delete process.env.SECONDFIRE_PILOT;
+    else process.env.SECONDFIRE_PILOT = previous;
     await rm(dir, { recursive: true, force: true });
   }
 });

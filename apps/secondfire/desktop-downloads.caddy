@@ -1,6 +1,12 @@
 handle_path /downloads/desktop/* {
 	root * /srv/koala-desktop-downloads
+	# compat-shim(after v0.40.0): keep serving the previous DMG URL during the transition.
 	@latest path /latest-mac.yml /Secondfire.dmg /Koala-Team.dmg
 	header @latest Cache-Control "no-cache"
+	@legacyDmg {
+		path /Koala-Team.dmg
+		not file
+	}
+	rewrite @legacyDmg /Secondfire.dmg
 	file_server
 }

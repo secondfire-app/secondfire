@@ -2,7 +2,7 @@ import { appendFile, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 export async function desktopBundleBuilder(build, root) {
-  const setupFile = path.join(root, "dist", "koala-setup.html");
+  const setupFile = path.join(root, "dist", "secondfire-setup.html");
   if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) !== "1") {
     await rm(setupFile, { force: true });
     return build;
@@ -52,7 +52,7 @@ export function rewriteSecondfireSetupPage(html, exampleUrl) {
   return page;
 }
 
-/** A Koala package ships Italian plus the English strings in the bundle. Other tags fall back to English. */
+/** A Secondfire package ships Italian plus the English strings in the bundle. Other tags fall back to English. */
 export async function shippedDesktopLocaleTags(directory, tags) {
   if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) !== "1") return tags;
   const names = await readdir(directory);
@@ -73,7 +73,15 @@ function replaceLiteral(source, literal, replacement, file) {
   return before + replacement + after;
 }
 
-function desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage) {
+function schemePattern(schemes) {
+  const list = Array.isArray(schemes) ? schemes : [schemes];
+  const escaped = list.map((item) => item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return escaped.length === 1 ? escaped[0] : `(?:${escaped.join("|")})`;
+}
+
+function desktopSourceReplacements(schemes, desktopCloudUrl, desktopComputerImage) {
+  const [primary] = Array.isArray(schemes) ? schemes : [schemes];
+  const pattern = schemePattern(schemes);
   return {
     "src/main/point-ask/point-ask-window.ts": [
       ["Rakazo Point and Ask", "Secondfire Point and Ask"],
@@ -83,16 +91,16 @@ function desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage
     "src/main/setup/setup-config.ts": [
       ['"https://app.rakazo.com"', JSON.stringify(desktopCloudUrl)],
     ],
-    "src/main/setup/setup-window.ts": [['"setup.html"', '"koala-setup.html"']],
+    "src/main/setup/setup-window.ts": [['"setup.html"', '"secondfire-setup.html"']],
     "src/main/this-computer/native-stack.ts": [
       ['"ghcr.io/elie222/rakazo/computer"', JSON.stringify(desktopComputerImage)],
     ],
     "src/main/windows/deep-link.ts": [
-      ['"rakazo"', JSON.stringify(scheme)],
-      [String.raw`/^rakazo:\/\/app\/`, String.raw`/^${scheme}:\/\/app\/`],
-      [String.raw`/^rakazo:\/\/sso\/?(?:`, String.raw`/^${scheme}:\/\/sso\/?(?:`],
-      [String.raw`/^rakazo:\/\/mcp-oauth\/?(?:`, String.raw`/^${scheme}:\/\/mcp-oauth\/?(?:`],
-      ["`rakazo://app/", `\`${scheme}://app/`],
+      ['"rakazo"', JSON.stringify(primary)],
+      [String.raw`/^rakazo:\/\/app\/`, String.raw`/^${pattern}:\/\/app\/`],
+      [String.raw`/^rakazo:\/\/sso\/?(?:`, String.raw`/^${pattern}:\/\/sso\/?(?:`],
+      [String.raw`/^rakazo:\/\/mcp-oauth\/?(?:`, String.raw`/^${pattern}:\/\/mcp-oauth\/?(?:`],
+      ["`rakazo://app/", `\`${primary}://app/`],
     ],
   };
 }
@@ -101,11 +109,11 @@ function desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage
 export function rewriteSecondfireDesktopSource(
   relative,
   source,
-  scheme,
+  schemes,
   desktopCloudUrl,
   desktopComputerImage,
 ) {
-  const edits = desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage)[relative];
+  const edits = desktopSourceReplacements(schemes, desktopCloudUrl, desktopComputerImage)[relative];
   if (!edits) return source;
   let contents = source;
   for (const [literal, replacement] of edits)
@@ -114,10 +122,10 @@ export function rewriteSecondfireDesktopSource(
 }
 
 function secondfireSources(root, { default: config, desktopCloudUrl, desktopComputerImage }) {
-  const [scheme] = config.protocols[0].schemes;
-  const replacements = desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage);
+  const { schemes } = config.protocols[0];
+  const replacements = desktopSourceReplacements(schemes, desktopCloudUrl, desktopComputerImage);
   return {
-    name: "koala-desktop-sources",
+    name: "secondfire-desktop-sources",
     setup(pluginBuild) {
       pluginBuild.onLoad(
         {
@@ -157,7 +165,7 @@ export async function brandDesktopWindows(dist) {
   );
   const image = `<img width="164" height="28" src="data:image/svg+xml;base64,${logo.toString("base64")}" alt="Secondfire" />`;
   for (const [file, name] of [
-    ["koala-setup.html", "Rakazo"],
+    ["secondfire-setup.html", "Rakazo"],
     ["offline.html", "Secondfire"],
   ]) {
     const target = path.join(dist, file);

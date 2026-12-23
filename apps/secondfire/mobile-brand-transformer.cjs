@@ -24,7 +24,7 @@ function displayCopy(value) {
 
 function omitUpstreamDestinations() {
   return {
-    name: "koala-mobile-destinations",
+    name: "secondfire-mobile-destinations",
     post({ ast }) {
       for (const comment of ast.comments ?? []) comment.value = omitAddresses(comment.value);
     },

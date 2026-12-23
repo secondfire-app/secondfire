@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Koala fork, Johnny (20/11/2026): direction answers a case as Johnny, in the case chat,
+# Secondfire, Johnny (20/11/2026): direction answers a case as Johnny, in the case chat,
 # and closes it. The message wakes the chat's agent the way any person's message does (the agent reads,
 # answers if needed, and learns); if Johnny's account has no model to start a turn, the
 # message stays in the chat without waking the agent.

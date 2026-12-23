@@ -10,7 +10,7 @@ export function parseJohnnySwitch(value: string | undefined) {
     case "0":
       return false;
     default:
-      throw new Error("Invalid KOALA_JOHNNY_ENABLED: use true or false");
+      throw new Error("Invalid SECONDFIRE_JOHNNY_ENABLED: use true or false");
   }
 }
 

@@ -61,7 +61,7 @@ export function usePilotRead<T>(space: string | null, path: string, enabled = tr
   const session = useSyncExternalStore(subscribeSessionGeneration, currentSessionGeneration);
   return useQuery(
     {
-      queryKey: ["koala-phone", session, space, path],
+      queryKey: ["secondfire-phone", session, space, path],
       queryFn: () => pilotRequest<T>(space, path),
       enabled,
       retry: false,
@@ -73,7 +73,7 @@ export function usePilotRead<T>(space: string | null, path: string, enabled = tr
 export function usePilotRefresh(space: string | null, external: boolean) {
   const session = useSyncExternalStore(subscribeSessionGeneration, currentSessionGeneration);
   const refresh = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: ["koala-phone", session, space] }),
+    () => queryClient.invalidateQueries({ queryKey: ["secondfire-phone", session, space] }),
     [session, space],
   );
   useSpaceChanges("koalaWorkspace", refresh, !external);

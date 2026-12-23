@@ -158,6 +158,7 @@ function assertEnglishMessages(sourceText, source) {
 }
 
 // Lookup ids and internal names. A capital product sentence is not in this set.
+// compat-shim(after v0.40.0): keep legacy keychain service allowed while Mac profile migration reads it.
 const invisibleExact = new Set(["open page in Rakazo", "Koala Team Safe Storage"]);
 
 function previousCodeChar(source, index) {
@@ -508,7 +509,7 @@ const packagedScripts = {
 };
 
 // English and Italian catalog values, the setup page, and the dictation prompt.
-// A Koala package ships no other language file. LICENSE and NOTICE stay unchanged.
+// A Secondfire package ships no other language file. LICENSE and NOTICE stay unchanged.
 export async function assertNoVisibleRakazo(entry, platform = "darwin") {
   const info = await lstat(entry);
   if (!info.isDirectory()) return;
@@ -535,9 +536,9 @@ export async function assertNoVisibleRakazo(entry, platform = "darwin") {
           if (base === "setup.html") failVisible("setup.html", packed.path);
           const localeCatalog = /(?:^|\/)locales\/[a-z]{2}(?:-[A-Z]{2})?\.json$/.test(packed.path);
           const script = Object.keys(packagedScripts).find((item) => packed.path.endsWith(item));
-          if (base !== "koala-setup.html" && script === undefined && !localeCatalog) continue;
+          if (base !== "secondfire-setup.html" && script === undefined && !localeCatalog) continue;
           const text = (await readAsarFile(file, archive.headerSize, packed)).toString("utf8");
-          if (base === "koala-setup.html") found.page = { text, source: packed.path };
+          if (base === "secondfire-setup.html") found.page = { text, source: packed.path };
           else if (script !== undefined) {
             found.scripts.set(script, { text, source: packed.path });
             if (script === "dist/setup.js" && text.includes("\\bRakazo\\b"))

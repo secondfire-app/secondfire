@@ -3,9 +3,9 @@ import { parsePhonePairingUrl } from "./phone-pairing.js";
 
 const VALID_CODE = "a".repeat(43);
 
-describe("koala phone-pairing schemes", () => {
-  it("accepts Secondfire and Koala Team pairing links while keeping upstream links valid", () => {
-    for (const scheme of ["rakazo", "secondfire", "koalateam"]) {
+describe("secondfire phone-pairing schemes", () => {
+  it("accepts Secondfire and legacy pairing links while keeping upstream links valid", () => {
+    for (const scheme of ["rakazo", "secondfire", "koalateam", "koala-team"]) {
       expect(
         parsePhonePairingUrl(
           `${scheme}://pair?server=https%3A%2F%2Fmac-mini.tail1234.ts.net&code=${VALID_CODE}`,

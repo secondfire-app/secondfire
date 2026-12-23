@@ -9,7 +9,7 @@ const config = getSentryExpoConfig(projectRoot);
 config.cacheVersion += require("./secondfire-catalog-cache.cjs"); // SECONDFIRE: translations
 // SECONDFIRE: distribution
 if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1") {
-  config.cacheVersion += "-koala-brand";
+  config.cacheVersion += "-secondfire-brand";
   const serialize = config.serializer.customSerializer;
   const scanner = path.resolve(projectRoot, "../secondfire/check-mobile-package.py");
   config.serializer.customSerializer = async (...args) => {
@@ -20,12 +20,12 @@ if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_P
           .filter((artifact) => artifact.type === "js")
           .map((artifact) => artifact.source)
       : [typeof result === "string" ? result : result.code];
-    if (bundles.length === 0) throw new Error("Missing Koala JavaScript bundle");
+    if (bundles.length === 0) throw new Error("Missing Secondfire JavaScript bundle");
     for (const bundle of bundles) {
       const check = spawnSync("python3", [scanner, "-"], { input: bundle, encoding: "utf8" });
       if (check.error) throw check.error;
       if (check.status !== 0)
-        throw new Error(check.stderr || check.stdout || "Koala bundle scan failed");
+        throw new Error(check.stderr || check.stdout || "Secondfire bundle scan failed");
     }
     return result;
   };

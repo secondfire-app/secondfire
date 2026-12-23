@@ -5,7 +5,7 @@ import { migrateLegacyMacProfile } from "./secondfire-mac-profile-migration.js";
 
 let legacyMigrationDeferred = false;
 
-/** Package switches that turn off desktop services the Koala demo build does not ship. */
+/** Package switches that turn off desktop services the Secondfire demo build does not ship. */
 export const updatesOff = () => {
   const desktopUpdates =
     process.env.SECONDFIRE_DESKTOP_UPDATES || process.env.KOALA_DESKTOP_UPDATES;
@@ -53,7 +53,7 @@ export function configureIdentity() {
       legacyMigrationDeferred =
         result.userData === "deferred-running" || result.pageAppsData === "deferred-running";
       console.info(
-        `[secondfire] mac profile migration: keychain=${result.keychain} userData=${result.userData} pageAppsData=${result.pageAppsData} pageAppsBundles=${result.pageAppsBundles}`,
+        `[secondfire] mac profile migration: keychain=${result.keychain} userData=${result.userData} pageAppsData=${result.pageAppsData} pageAppsBundles=${result.pageAppsBundles} preferences=${result.preferences}`,
       );
     }
   }
@@ -99,7 +99,7 @@ export async function awaitLegacyAppClosed(): Promise<boolean> {
     legacyMigrationDeferred =
       result.userData === "deferred-running" || result.pageAppsData === "deferred-running";
     console.info(
-      `[secondfire] mac profile migration retry: keychain=${result.keychain} userData=${result.userData} pageAppsData=${result.pageAppsData} pageAppsBundles=${result.pageAppsBundles}`,
+      `[secondfire] mac profile migration retry: keychain=${result.keychain} userData=${result.userData} pageAppsData=${result.pageAppsData} pageAppsBundles=${result.pageAppsBundles} preferences=${result.preferences}`,
     );
   }
   return false;

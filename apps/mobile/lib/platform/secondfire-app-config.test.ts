@@ -37,9 +37,34 @@ function detachedBaseConfig() {
 
 afterEach(restoreEnv);
 
-describe("withKoalaMobileConfig OTA updates", () => {
+describe("withSecondfireMobileConfig", () => {
+  it("sets app.secondfire.mobile and keeps koalateam alongside secondfire schemes", () => {
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
+    delete process.env.RAKAZO_UPDATES_URL;
+
+    let passedDefaultBundleId: string | undefined;
+    const configure = withSecondfireMobileConfig(mobileRoot, (_ctx, defaultBundleId) => {
+      passedDefaultBundleId = defaultBundleId;
+      return {
+        ...detachedBaseConfig(),
+        ios: { bundleIdentifier: defaultBundleId },
+        android: { package: "com.rakazo.app" },
+      };
+    });
+    const result = configure({ config: {} }) as {
+      ios: { bundleIdentifier: string; scheme: string[] };
+      android: { package: string; scheme: string[] };
+    };
+
+    expect(passedDefaultBundleId).toBe("app.secondfire.mobile");
+    expect(result.ios.bundleIdentifier).toBe("app.secondfire.mobile");
+    expect(result.android.package).toBe("app.secondfire.mobile");
+    expect(result.ios.scheme).toEqual(["secondfire", "koalateam"]);
+    expect(result.android.scheme).toEqual(["secondfire", "koalateam"]);
+  });
+
   it("enables signed updates targeting secondfire.app with fingerprint runtimeVersion", () => {
-    process.env.EXPO_PUBLIC_KOALA_PILOT = "1";
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
     process.env.RAKAZO_UPDATES_URL = "https://secondfire.app/api/mobile-updates/manifest";
     delete process.env.RAKAZO_UPDATES_CHANNEL;
 
@@ -64,7 +89,7 @@ describe("withKoalaMobileConfig OTA updates", () => {
   });
 
   it("supports a custom update channel", () => {
-    process.env.EXPO_PUBLIC_KOALA_PILOT = "1";
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
     process.env.RAKAZO_UPDATES_URL = "https://secondfire.app/api/mobile-updates/manifest";
     process.env.RAKAZO_UPDATES_CHANNEL = "pilot-prova";
 
@@ -77,7 +102,7 @@ describe("withKoalaMobileConfig OTA updates", () => {
   });
 
   it("keeps updates disabled and runtimeVersion unchanged when RAKAZO_UPDATES_URL is unset", () => {
-    process.env.EXPO_PUBLIC_KOALA_PILOT = "1";
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
     delete process.env.RAKAZO_UPDATES_URL;
 
     const configure = withSecondfireMobileConfig(mobileRoot, () => detachedBaseConfig());
@@ -88,7 +113,7 @@ describe("withKoalaMobileConfig OTA updates", () => {
   });
 
   it("rejects non-HTTPS and upstream update URLs", () => {
-    process.env.EXPO_PUBLIC_KOALA_PILOT = "1";
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
     const configure = withSecondfireMobileConfig(mobileRoot, () => detachedBaseConfig());
 
     for (const badUrl of [
