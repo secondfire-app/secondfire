@@ -1,7 +1,7 @@
 import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { pageCollectionBindings } from "@rakazo/page-kit/compile";
-import type { RunContext } from "../assembly/run-context.js";
-import { collectionActorOf } from "./run-tools-collections.js";
+import type { RunContext } from "../runs/assembly/run-context.js";
+import { collectionActorOf } from "../runs/tools/run-tools-collections.js";
 
 /** A guest's bot cannot connect a page to lists, as the guest cannot open them. */
 export async function guestPageListProblem(

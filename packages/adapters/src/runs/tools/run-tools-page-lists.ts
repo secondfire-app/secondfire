@@ -2,9 +2,9 @@ import type { PageCollectionBinding } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { readCollectionFields, requireVisibleCollection } from "@rakazo/db";
 import { pageCollectionBindings } from "@rakazo/page-kit/compile";
+import { guestPageListProblem } from "../../pages/secondfire-page-lists.js"; // SECONDFIRE: guests
 import type { RunContext } from "../assembly/run-context.js";
 import { collectionActorOf } from "./run-tools-collections.js";
-import { guestPageListProblem } from "./secondfire-page-lists.js"; // SECONDFIRE: guests
 
 async function visibleList(ctx: RunContext, binding: PageCollectionBinding) {
   try {

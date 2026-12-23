@@ -1,4 +1,4 @@
-export type PreviewState = "ready" | "proposed" | "running" | "stopped";
+type PreviewState = "ready" | "proposed" | "running" | "stopped";
 
 export type PreviewEvent = "propose" | "confirm" | "complete" | "stop";
 
@@ -8,8 +8,6 @@ export type PreviewSession = {
   frameKey?: string;
   state: PreviewState;
 };
-
-export const COMMAND_PREVIEW_SCROLL = "scroll_down" as const;
 
 // One proposal per mounted preview. Stop is immediate and final even if an earlier tap or
 // in-flight completion arrives later.

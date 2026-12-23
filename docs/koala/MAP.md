@@ -795,7 +795,7 @@ With the pilot on, a page shared with the whole Space reaches its internal membe
 
 **Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/runs/assembly/koala-guest-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. Follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md), then run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.postgres.test.ts` to check the policy for guests and members using the application login.
 
-Run `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-page-lists.test.ts packages/page-kit/src/kit/secondfire-guest-lists.test.tsx` for the bot refusal and the note on the page. With a migrated database, `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/content/secondfire-page-guests.postgres.test.ts` checks every path to a page shared with the Space for guests, guests invited by name, members who become guests, invitations by a member, and owners who become guests.
+Run `pnpm exec vitest run packages/adapters/src/pages/secondfire-page-lists.test.ts packages/page-kit/src/kit/secondfire-guest-lists.test.tsx` for the bot refusal and the note on the page. With a migrated database, `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/content/secondfire-page-guests.postgres.test.ts` checks every path to a page shared with the Space for guests, guests invited by name, members who become guests, invitations by a member, and owners who become guests.
 
 **Decision.** Wiki `decisioni.md`, 30 November 2026, the three access circles, and 9 December 2026, replies to guests without access to the space notes.
 
@@ -839,8 +839,8 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/api/src/content/secondfire-page-guests.ts` — The rules: sharing with the Space reaches internal members only, and a page's lists need an internal owner and reader.
 - `apps/api/src/content/secondfire-page-guests.postgres.test.ts`
 - `apps/api/src/content/secondfire-page-lists.ts` — Applies the list rule to the live signals of a page's lists.
-- `packages/adapters/src/runs/tools/secondfire-page-lists.ts` — Refuses lists on a page saved by a guest's bot.
-- `packages/adapters/src/runs/tools/secondfire-page-lists.test.ts`
+- `packages/adapters/src/pages/secondfire-page-lists.ts` — Refuses lists on a page saved by a guest's bot.
+- `packages/adapters/src/pages/secondfire-page-lists.test.ts`
 - `packages/contracts/src/content/secondfire-page-lists.ts` — The refusal the server sends and the page recognizes.
 - `packages/page-kit/src/kit/secondfire-guest-lists.ts` — The note shown to a guest in Italian or English.
 - `packages/page-kit/src/kit/secondfire-guest-lists.test.tsx`

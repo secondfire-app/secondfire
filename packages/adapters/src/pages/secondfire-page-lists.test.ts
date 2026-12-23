@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RunContext } from "../assembly/run-context.js";
-import { pageListProblem } from "./run-tools-page-lists.js";
+import type { RunContext } from "../runs/assembly/run-context.js";
+import { pageListProblem } from "../runs/tools/run-tools-page-lists.js";
 
 afterEach(() => vi.unstubAllEnvs());
 
