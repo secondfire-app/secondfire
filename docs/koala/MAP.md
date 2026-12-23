@@ -788,9 +788,13 @@ Web, Electron, and mobile hide the Skills menu entry and the New skill action us
 
 **Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
 
+Lists on a page follow the same rule. A page reaches its lists with its owner's access, so the server checks the current role of both the owner and the reader from the Space on every read, change and live signal. A guest still opens the page where the page rules allow it, and sees «Gli ospiti non vedono gli elenchi in questa pagina.» or «Guests can't see lists on this page.» in place of each list. Once the owner is a guest, the lists close for every reader, as when the owner leaves. A guest's bot cannot save a page that declares lists. Readers outside the Space keep the page's own sharing rules.
+
 **Migrations.** `20270130010000_koala_space_permissions`. Chat and invites use `20270130050000_koala_chat_projects_teams`. Memory and scratchpad row policies use `20270130160000_koala_base_memory`.
 
 **Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/runs/assembly/koala-guest-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. Follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md), then run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.postgres.test.ts` to check the policy for guests and members using the application login.
+
+Run `pnpm exec vitest run packages/adapters/src/runs/tools/secondfire-page-lists.test.ts packages/page-kit/src/kit/secondfire-guest-lists.test.tsx` for the bot refusal and the note on the page. With a migrated database, `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/content/secondfire-page-lists.postgres.test.ts` checks reads, changes and live signals for a member who becomes a guest, and an owner who becomes one.
 
 **Decision.** Wiki `decisioni.md`, 30 November 2026, the three access circles, and 9 December 2026, replies to guests without access to the space notes.
 
@@ -829,8 +833,20 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `packages/koala-pilot/src/guest-tools.ts`
 - `packages/koala-pilot/src/permissions-routes.ts`
 
+### Secondfire files
+
+- `apps/api/src/content/secondfire-page-lists.ts` — Applies the guest rule to the live signals of a page's lists.
+- `apps/api/src/content/secondfire-page-lists.postgres.test.ts`
+- `packages/adapters/src/runs/tools/secondfire-page-lists.ts` — Refuses lists on a page saved by a guest's bot.
+- `packages/adapters/src/runs/tools/secondfire-page-lists.test.ts`
+- `packages/contracts/src/content/secondfire-page-lists.ts` — The refusal the server sends and the page recognizes.
+- `packages/koala-pilot/src/page-lists.ts` — The rule: owner and reader from the Space must be insiders now.
+- `packages/page-kit/src/kit/secondfire-guest-lists.ts` — The note shown to a guest in Italian or English.
+- `packages/page-kit/src/kit/secondfire-guest-lists.test.tsx`
+
 ### Upstream hooks
 
+- `apps/api/src/content/page-collections.ts` — Checks the guest rule before a page's list is read or changed, and on every live signal.
 - `apps/api/src/computers/computer-stop.postgres.test.ts` — The fixture user belongs to the space, as row security requires.
 - `apps/api/src/auth/watch-call-access.ts` — Rechecks Space visibility when the watch uses an existing call credential.
 - `apps/api/src/account/account-import.ts` — Leaves skills out of a guest's account restore.
@@ -871,6 +887,9 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; gives a guest turn no memory connection through `turnSemanticMemory`; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points.
 - `packages/contracts/src/account/me.ts` — Declares the optional capability in the account contract.
+- `packages/contracts/src/index.ts` — Exports the guest refusal for page lists.
+- `packages/adapters/src/runs/tools/run-tools-page-lists.ts` — Asks the guest rule before checking a page's lists.
+- `packages/page-kit/src/kit/records.tsx` — Shows the guest note in place of a refused list.
 
 Invite doors are in Practices. The move to a computer is in Private or team computer.
 

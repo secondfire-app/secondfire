@@ -65,6 +65,7 @@ export * from "./computers/secondfire-computer-proposal.js"; // SECONDFIRE: comm
 export * from "./computers/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/terminal.js";
 export * from "./content/koala-reply-page.js"; // KOALA: data-levels
+export * from "./content/secondfire-page-lists.js"; // SECONDFIRE: guests
 export * from "./devices/device-actions.js";
 export * from "./devices/devices-rpc.js";
 export * from "./devices/paired-device.js";

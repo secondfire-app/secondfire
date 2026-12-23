@@ -4,6 +4,7 @@ import { readCollectionFields, requireVisibleCollection } from "@rakazo/db";
 import { pageCollectionBindings } from "@rakazo/page-kit/compile";
 import type { RunContext } from "../assembly/run-context.js";
 import { collectionActorOf } from "./run-tools-collections.js";
+import { guestPageListProblem } from "./secondfire-page-lists.js"; // SECONDFIRE: guests
 
 async function visibleList(ctx: RunContext, binding: PageCollectionBinding) {
   try {
@@ -23,6 +24,9 @@ export async function pageListProblem(
   ctx: RunContext,
   source: string,
 ): Promise<string | undefined> {
+  // SECONDFIRE: guests
+  const guest = await guestPageListProblem(ctx, source);
+  if (guest) return guest;
   for (const [id, binding] of Object.entries(pageCollectionBindings(source))) {
     const list = await visibleList(ctx, binding);
     if (!list) return `Source "${id}": no list with id ${binding.collection} is available here.`;

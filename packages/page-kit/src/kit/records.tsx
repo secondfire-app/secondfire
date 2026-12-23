@@ -8,6 +8,7 @@ import { Button, Input, Select, TextArea, TextLink, Toggle } from "./controls.js
 import { CheckMark, cellText, Properties, Status, Table } from "./data.js";
 import { Dialog } from "./dialog.js";
 import { useWords } from "./labels.js";
+import { guestListNote } from "./secondfire-guest-lists.js"; // SECONDFIRE: guests
 
 type Values = Record<string, unknown>;
 type Format = Record<string, (value: unknown, record: PageRecord) => ReactNode>;
@@ -40,6 +41,9 @@ function ListNotice({ list }: { list: PageCollection }) {
   if (list.status === "unavailable") return <p className="rk-note">{words.t("listElsewhere")}</p>;
   if (list.status === "loading") return <p className="rk-note">{words.t("loading")}</p>;
   if (list.status !== "error") return null;
+  // SECONDFIRE: guests
+  const guest = guestListNote(list, words.locale);
+  if (guest) return <p className="rk-note">{guest}</p>;
   return (
     <p className="rk-note" role="alert">
       {words.t("listFailed")}{" "}

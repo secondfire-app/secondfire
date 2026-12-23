@@ -22,6 +22,8 @@ import {
   runAsSystem,
   saveCollectionRecord,
 } from "@rakazo/db";
+// SECONDFIRE: guests
+import { assertPageListsAllowed } from "@rakazo/koala-pilot/page-lists";
 import { windowCounter } from "../http/window-counter.js";
 import { readPageReview } from "./page-collaboration.js";
 import type { PageCollectionBindings } from "./page-collection-sharing.js";
@@ -31,6 +33,7 @@ import {
   pageOwnerActor,
   pageOwnerRole,
 } from "./page-collection-sharing.js";
+import { assertFollowedPageLists } from "./secondfire-page-lists.js"; // SECONDFIRE: guests
 
 type Viewer = { userId: string; spaceId: string };
 
@@ -67,6 +70,13 @@ async function connected(
   const bindings = source ? pageBindings(source.source) : {};
   const binding = Object.hasOwn(bindings, sourceId) ? bindings[sourceId] : undefined;
   if (!binding || role === null) throw new IsolationError();
+  // SECONDFIRE: guests
+  await assertPageListsAllowed(prisma, {
+    spaceId: page.spaceId,
+    ownerId: page.userId,
+    readerId: viewer.userId,
+    readerInSpace: inSpace,
+  });
   const actor = pageOwnerActor(page);
   const collection = await requireVisibleCollection(prisma, actor, binding.collection);
   if (!inSpace && collection.memberUserId === null && !isOwnerRole(role))
@@ -220,12 +230,14 @@ export async function* followPageCollections(
 ): AsyncGenerator<{ type: "tick" }> {
   const spaceOf = () => readPageReview(prisma, viewer, pageId, async (_, { page }) => page.spaceId);
   const spaceId = await spaceOf();
+  await assertFollowedPageLists(prisma, viewer, pageId); // SECONDFIRE: guests
   yield { type: "tick" };
   if (!events.followSpaceChanges) return;
   for await (const kind of events.followSpaceChanges(spaceId, signal)) {
     if (kind !== "collections") continue;
     // Access can end while the page is open; the stream ends with it.
     await spaceOf();
+    await assertFollowedPageLists(prisma, viewer, pageId); // SECONDFIRE: guests
     yield { type: "tick" };
   }
 }
