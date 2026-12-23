@@ -11,7 +11,7 @@ Usare un ambiente isolato con le dipendenze del repository e Prisma già pronti,
 3. Nella stessa shell, usare solo la banca dati appena preparata. Scegliere una password di prova di almeno 16 caratteri al prompt.
 
 ```bash
-export NODE_ENV=development RAKAZO_ENV_FILE=none KOALA_PILOT=1 KOALA_COMPUTER_LAB=1
+export NODE_ENV=development RAKAZO_ENV_FILE=none SECONDFIRE_PILOT=1 SECONDFIRE_COMPUTER_LAB=1
 export SANDBOX_PROVIDER=fake AGENT_RUNTIME=scripted WAKEUP_DRIVER=memory USER_DEVICES_ENABLED=false
 export ANALYTICS_PROVIDER=none RAKAZO_LIVE_MODEL_CATALOG=off INTEGRATIONS_CATALOG_URL=off
 export SIGNUPS_ENABLED=false VITE_DEFAULT_UI_LOCALE=it
@@ -26,7 +26,7 @@ export SCREEN_PROXY_SECRET="$(node -p 'require("node:crypto").randomBytes(32).to
 export ENCRYPTION_KEY="$(node -p 'require("node:crypto").randomBytes(32).toString("hex")')"
 read -rs -p "Password di prova: " lab_password
 printf '\n'
-if [[ "$DATABASE_URL" == postgresql://pilot_app:*@127.0.0.1:*/koala_pilot ]] && \
+if [[ "$DATABASE_URL" == postgresql://pilot_app:*@127.0.0.1:*/secondfire_pilot ]] && \
   OWNER_EMAIL=lab@example.test OWNER_PASSWORD="$lab_password" \
   pnpm --filter @rakazo/api exec tsx src/cli/bootstrap-owner.ts
 then
@@ -38,7 +38,7 @@ else
 fi
 ```
 
-Dopo `Account verified`, attendere che entrambi i servizi siano pronti. Se il bootstrap fallisce, fermarsi e verificare il database di prova. Per disattivare la funzione riavviare con `KOALA_COMPUTER_LAB=0`. La pagina fittizia originale torna invariata. Alla fine fermare i due processi con Ctrl+C e il database con `pg_ctl -D "$pilot_dir/db" -w stop`.
+Dopo `Account verified`, attendere che entrambi i servizi siano pronti. Se il bootstrap fallisce, fermarsi e verificare il database di prova. Per disattivare la funzione riavviare con `SECONDFIRE_COMPUTER_LAB=0`. La pagina fittizia originale torna invariata. Alla fine fermare i due processi con Ctrl+C e il database con `pg_ctl -D "$pilot_dir/db" -w stop`.
 
 ## Safari iPhone e confronto
 
@@ -56,7 +56,7 @@ Se si usa l’ispettore di rete, contare solo le richieste pertinenti, senza sal
 Con le dipendenze già presenti, dalla radice e senza esportare la modalità laboratorio per gli altri test, eseguire
 
 ```bash
-KOALA_COMPUTER_LAB=0 pnpm exec vitest run \
+SECONDFIRE_COMPUTER_LAB=0 pnpm exec vitest run \
   apps/api/src/computers/secondfire-command-lab.test.ts \
   apps/api/src/computers/screen-proxy.test.ts \
   packages/adapters/src/providers/computer/fake/fake-screen.test.ts \

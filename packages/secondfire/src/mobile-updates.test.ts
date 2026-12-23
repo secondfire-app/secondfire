@@ -3,26 +3,31 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Hono } from "hono";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MOBILE_UPDATES_MANIFEST_PATH, mountPilotMobileUpdates } from "./mobile-updates.js";
 
 const tempDirs: string[] = [];
 
 async function makeTempDir(): Promise<string> {
-  const dir = await mkdtemp(path.join(tmpdir(), "koala-mobile-updates-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-mobile-updates-"));
   tempDirs.push(dir);
   return dir;
 }
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
     if (dir) await rm(dir, { recursive: true, force: true });
   }
 });
 
+const LEGACY_MOBILE_UPDATES_ENV = "KOALA_MOBILE_UPDATES_DIR";
+
 describe("mountPilotMobileUpdates", () => {
-  it("returns 404 when KOALA_MOBILE_UPDATES_DIR is not configured", async () => {
+  it("returns 404 when SECONDFIRE_MOBILE_UPDATES_DIR is not configured", async () => {
+    vi.stubEnv("SECONDFIRE_MOBILE_UPDATES_DIR", "");
+    vi.stubEnv(LEGACY_MOBILE_UPDATES_ENV, "");
     const app = new Hono();
     mountPilotMobileUpdates(app, { rootDir: "" });
 
@@ -33,6 +38,34 @@ describe("mountPilotMobileUpdates", () => {
       },
     });
     expect(res.status).toBe(404);
+  });
+
+  it("reads SECONDFIRE_MOBILE_UPDATES_DIR with fallback to the legacy env var", async () => {
+    const rootDir = await makeTempDir();
+    const app = new Hono();
+    mountPilotMobileUpdates(app);
+
+    vi.stubEnv("SECONDFIRE_MOBILE_UPDATES_DIR", rootDir);
+    vi.stubEnv(LEGACY_MOBILE_UPDATES_ENV, "");
+    const fromNew = await app.request(MOBILE_UPDATES_MANIFEST_PATH, {
+      headers: {
+        "expo-protocol-version": "1",
+        "expo-platform": "ios",
+        "expo-runtime-version": "1.0.32",
+      },
+    });
+    expect(fromNew.status).toBe(204);
+
+    vi.stubEnv("SECONDFIRE_MOBILE_UPDATES_DIR", "");
+    vi.stubEnv(LEGACY_MOBILE_UPDATES_ENV, rootDir);
+    const fromOld = await app.request(MOBILE_UPDATES_MANIFEST_PATH, {
+      headers: {
+        "expo-protocol-version": "1",
+        "expo-platform": "ios",
+        "expo-runtime-version": "1.0.32",
+      },
+    });
+    expect(fromOld.status).toBe(204);
   });
 
   it("returns 204 with protocol headers when no release exists for the runtime version", async () => {

@@ -1,10 +1,11 @@
 services:
   api:
     environment:
+      SECONDFIRE_MOBILE_UPDATES_DIR: /srv/mobile-updates
       KOALA_MOBILE_UPDATES_DIR: /srv/mobile-updates
     volumes:
-      - ${KOALA_MOBILE_UPDATES_DIR:?Set the mobile updates directory}:/srv/mobile-updates:ro
+      - ${SECONDFIRE_MOBILE_UPDATES_DIR:-${KOALA_MOBILE_UPDATES_DIR:?Set the mobile updates directory}}:/srv/mobile-updates:ro
   caddy:
     volumes:
       - ../../apps/secondfire/mobile-updates.caddy:/etc/caddy/koala-desktop-downloads/mobile-updates.caddy:ro
-      - ${KOALA_MOBILE_UPDATES_DIR:?Set the mobile updates directory}:/srv/mobile-updates:ro
+      - ${SECONDFIRE_MOBILE_UPDATES_DIR:-${KOALA_MOBILE_UPDATES_DIR:?Set the mobile updates directory}}:/srv/mobile-updates:ro

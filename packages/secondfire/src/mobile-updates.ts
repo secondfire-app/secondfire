@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { readSecondfireEnv } from "@rakazo/core";
 import type { Hono } from "hono";
 
 export const MOBILE_UPDATES_MANIFEST_PATH = "/api/mobile-updates/manifest";
@@ -71,7 +72,7 @@ function buildMultipartDirectiveResponse(directiveBytes: Buffer, signature: stri
 }
 
 export type MobileUpdatesOptions = {
-  /** Override `KOALA_MOBILE_UPDATES_DIR` (primarily for tests). */
+  /** Override `SECONDFIRE_MOBILE_UPDATES_DIR` (primarily for tests). */
   rootDir?: string;
 };
 
@@ -82,7 +83,7 @@ export type MobileUpdatesOptions = {
  */
 export function mountPilotMobileUpdates(app: Hono, options: MobileUpdatesOptions = {}): void {
   app.get(MOBILE_UPDATES_MANIFEST_PATH, async (c) => {
-    const rootDir = (options.rootDir ?? process.env.KOALA_MOBILE_UPDATES_DIR ?? "").trim();
+    const rootDir = (options.rootDir ?? readSecondfireEnv("MOBILE_UPDATES_DIR") ?? "").trim();
     if (!rootDir) {
       return c.json({ error: "Mobile updates are not configured." }, 404, {
         "cache-control": "no-store",

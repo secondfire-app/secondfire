@@ -1,6 +1,6 @@
 # Try Secondfire
 
-When the operator has installed the candidate, open the trial URL from the operator's local deployment configuration, for example `https://koala.example.test`. Use only invented data. In this walkthrough the company is **Studio Acero**, the owner is **Nora**, the member is **Ada**, the guest is **Ivo** and the accountant is **Elena**. To change person, use a private window or a separate browser profile.
+When the operator has installed the candidate, open the trial URL from the operator's local deployment configuration, for example `https://secondfire.example.test`. Use only invented data. In this walkthrough the company is **Studio Acero**, the owner is **Nora**, the member is **Ada**, the guest is **Ivo** and the accountant is **Elena**. To change person, use a private window or a separate browser profile.
 
 Quoted labels are the Italian text on screen when the preset locale is Italian. Do not invent replacements for them.
 

@@ -2,8 +2,10 @@ import { readFile } from "node:fs/promises";
 import { expect, it, vi } from "vitest";
 import { arkbrainClient, arkbrainTenant, classifyArkbrainEndpoint } from "./arkbrain-client.js";
 
-const socket = process.env.KOALA_TEST_ARKBRAIN_SOCKET;
-const keyFile = process.env.KOALA_TEST_ARKBRAIN_KEY_FILE;
+const socket =
+  process.env.SECONDFIRE_TEST_ARKBRAIN_SOCKET ?? process.env.KOALA_TEST_ARKBRAIN_SOCKET;
+const keyFile =
+  process.env.SECONDFIRE_TEST_ARKBRAIN_KEY_FILE ?? process.env.KOALA_TEST_ARKBRAIN_KEY_FILE;
 
 it.skipIf(!socket || !keyFile)(
   "reads the tenant from a real Arkbrain over its Unix socket",

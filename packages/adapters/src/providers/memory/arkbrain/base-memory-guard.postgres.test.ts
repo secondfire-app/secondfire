@@ -8,7 +8,9 @@ import { EncryptedSecretStore } from "../../../secrets/secrets.js";
 import { holdMemoryMove } from "./arkbrain-memory-transition.js";
 import { saveMemoryCredential } from "./organization-memory.js";
 
-const enabled = process.env.VERIFY_DATABASE === "1" && process.env.KOALA_PILOT_VERIFY === "1";
+const enabled =
+  process.env.VERIFY_DATABASE === "1" &&
+  (process.env.SECONDFIRE_PILOT_VERIFY ?? process.env.KOALA_PILOT_VERIFY) === "1";
 
 it.skipIf(!enabled)(
   "keeps Studio Acero Base memory still while it moves, without deadlocking the move",

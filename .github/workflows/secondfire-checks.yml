@@ -17,7 +17,7 @@ jobs:
   checks:
     name: Ratchet, map, and Compose env
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -33,6 +33,10 @@ jobs:
         run: node scripts/secondfire/check-map.mjs
       - name: Check Compose dual-read overlays with docker compose config
         run: node scripts/secondfire/check-compose-env.mjs
+      - name: Pull PostgreSQL 18 for database rename rehearsal
+        run: docker pull postgres:18
+      - name: Rehearse database rename and rollback
+        run: node scripts/secondfire/check-database.mjs
 
   rename-code:
     name: Rename script

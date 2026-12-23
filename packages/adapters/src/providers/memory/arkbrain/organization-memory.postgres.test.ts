@@ -49,9 +49,12 @@ import {
 import { arkbrainArchive } from "./secondfire-arkbrain-download.js";
 import { assertStudioAceroBatches } from "./secondfire-arkbrain-purge.postgres-fixture.js";
 
-const url = process.env.KOALA_TEST_ARKBRAIN_URL;
-const keyFile = process.env.KOALA_TEST_ARKBRAIN_KEY_FILE;
-const enabled = process.env.VERIFY_DATABASE === "1" && process.env.KOALA_PILOT_VERIFY === "1";
+const url = process.env.SECONDFIRE_TEST_ARKBRAIN_URL ?? process.env.KOALA_TEST_ARKBRAIN_URL;
+const keyFile =
+  process.env.SECONDFIRE_TEST_ARKBRAIN_KEY_FILE ?? process.env.KOALA_TEST_ARKBRAIN_KEY_FILE;
+const enabled =
+  process.env.VERIFY_DATABASE === "1" &&
+  (process.env.SECONDFIRE_PILOT_VERIFY ?? process.env.KOALA_PILOT_VERIFY) === "1";
 
 it.skipIf(!enabled || !url || !keyFile)(
   "synchronizes Studio Acero against local Arkbrain with the PostgreSQL app login",
@@ -1362,7 +1365,8 @@ it.skipIf(!enabled || !url || !keyFile)(
         "human",
         async (access) => access,
       );
-      const batchDsn = process.env.KOALA_TEST_ARKBRAIN_OWNER_DSN;
+      const batchDsn =
+        process.env.SECONDFIRE_TEST_ARKBRAIN_OWNER_DSN ?? process.env.KOALA_TEST_ARKBRAIN_OWNER_DSN;
       if (batchDsn) {
         await withArkbrainAccess(
           prisma,

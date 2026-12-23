@@ -21,7 +21,7 @@ Design note for the `chat-send-queue` feature in [MAP.md](MAP.md#chat-send-queue
 
 ## Data model
 
-Two tables in `packages/secondfire/migrations/20270130250000_koala_chat_send_queue`, with row-level security like the other Koala tables.
+Two tables in `packages/secondfire/migrations/20270130250000_koala_chat_send_queue`, with row-level security like the other Secondfire tables.
 
 `secondfire_chat_send_queue`, one row per card:
 
@@ -76,7 +76,7 @@ Then it marks the card `sending`, commits, and sends it through `threads.send` w
 
 ## API
 
-Koala HTTP routes under `/api/secondfire/chat-queue`, with the session cookie or the bearer token, so the Expo app can use them as they are. Schemas are in `packages/contracts/src/threads/secondfire-chat-send-queue-api.ts`.
+Secondfire HTTP routes under `/api/secondfire/chat-queue`, with the session cookie or the bearer token, so the Expo app can use them as they are. Schemas are in `packages/contracts/src/threads/secondfire-chat-send-queue-api.ts`.
 
 - `GET ?botId=…` or `?groupId=…`: the cards, the pause and whether the bot is busy or asking.
 - `POST /submit`: a plain composer send with already uploaded files. The server decides: it sends at once (the bot is idle and the queue is empty or stopped) and answers with the send receipt, or it queues and answers with the queue.
@@ -86,11 +86,11 @@ The routes answer `Cache-Control: no-store`, trust the same origins as `/rpc/*`,
 
 Each change publishes the content-free `chatQueue` signal on the person's own scope; the Shell's one notification stream receives it and re-reads the queue of the chat on screen. The client keeps an answer (a queue, an edit's lease) only when it is for the thread its composer shows now: a late answer for a thread it left is dropped, and a lease it brings is let go with `edit-cancel`. An open editor whose card leaves the list on screen (cleared, taken elsewhere, or the bot's other thread arriving first) lets its lease go the same way.
 
-The person's choice (queue or send now) is stored with the other Koala preferences (`secondfire_appearance.chat_send`).
+The person's choice (queue or send now) is stored with the other Secondfire preferences (`secondfire_appearance.chat_send`).
 
 ## How it maps to Orca
 
-| Orca                                                                                         | Koala                                                                                         |
+| Orca                                                                                         | Secondfire                                                                                    |
 | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `queued_messages` table per session in the desktop's SQLite journal                          | `secondfire_chat_send_queue` per thread and sender in Postgres, sealed like messages               |
 | Host drains the queue at turn end, one card per turn (`journal-domain-submission-consume`)   | `drain` on the server, one card per turn                                                      |
@@ -105,7 +105,7 @@ The person's choice (queue or send now) is stored with the other Koala preferenc
 
 ## What differs from Orca
 
-- No agent mail, commands, agent switches or automation cards: Koala's queue holds only the person's own messages.
+- No agent mail, commands, agent switches or automation cards: Secondfire's queue holds only the person's own messages.
 - Editing changes the words only. Mention chips and files stay as queued; to change them, delete the card and write it again.
 - A paused queue does not hold a new message: the new message goes at once and clears the pause, and the cards follow when its turn ends, or at once when it starts none. A `/submit` that sends at once while cards wait signals the change and drains after it; the message is already stored, so a failure there is only logged and the next trigger moves the cards.
 - The API process follows a thread only while it has waiting cards. Stopping the server ends every follower; after a restart, the next client that shows the chat, or any queue action, starts the queue again.

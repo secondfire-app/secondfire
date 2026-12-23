@@ -10,7 +10,9 @@ import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 
 const databaseUrl = process.env.DATABASE_URL;
-const enabled = process.env.KOALA_PILOT_VERIFY === "1" && process.env.VERIFY_DATABASE === "1";
+const enabled =
+  (process.env.SECONDFIRE_PILOT_VERIFY ?? process.env.KOALA_PILOT_VERIFY) === "1" &&
+  process.env.VERIFY_DATABASE === "1";
 
 describe.skipIf(!enabled || !databaseUrl)(
   "Reserved chat previews under PostgreSQL row security",

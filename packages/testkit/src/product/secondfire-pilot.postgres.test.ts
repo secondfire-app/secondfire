@@ -19,7 +19,9 @@ import type { ModelEmulatorRequest } from "../model-emulator.js";
 import { startModelEmulator } from "../model-emulator.js";
 
 const origin = "http://127.0.0.1:5173";
-const enabled = process.env.KOALA_PILOT_VERIFY === "1" && process.env.VERIFY_DATABASE === "1";
+const enabled =
+  (process.env.SECONDFIRE_PILOT_VERIFY ?? process.env.KOALA_PILOT_VERIFY) === "1" &&
+  process.env.VERIFY_DATABASE === "1";
 
 describe.skipIf(!enabled)("Koala pilot on a migrated database with the application login", () => {
   it("keeps the permissions and the practice boundaries on the real API", async () => {
