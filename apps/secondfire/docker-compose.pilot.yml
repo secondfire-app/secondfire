@@ -1,3 +1,5 @@
+name: secondfire
+
 x-secondfire-runtime: &secondfire-runtime
   SECONDFIRE_PILOT: "1"
   KOALA_PILOT: "1"
@@ -57,11 +59,11 @@ x-secondfire-runtime: &secondfire-runtime
 
 services:
   migrate:
-    image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
+    image: ${RAKAZO_IMAGE:?Set the local Secondfire image}:${RAKAZO_IMAGE_TAG:?Set the Secondfire revision}
     build: !reset null
     pull_policy: never
   api:
-    image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
+    image: ${RAKAZO_IMAGE:?Set the local Secondfire image}:${RAKAZO_IMAGE_TAG:?Set the Secondfire revision}
     build: !reset null
     pull_policy: never
     environment:
@@ -72,12 +74,12 @@ services:
       RAKAZO_UPDATER_URL: ""
       RAKAZO_UPDATER_TOKEN: ""
   worker:
-    image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
+    image: ${RAKAZO_IMAGE:?Set the local Secondfire image}:${RAKAZO_IMAGE_TAG:?Set the Secondfire revision}
     build: !reset null
     pull_policy: never
     environment: *secondfire-runtime
   web:
-    image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
+    image: ${RAKAZO_IMAGE:?Set the local Secondfire image}:${RAKAZO_IMAGE_TAG:?Set the Secondfire revision}
     build: !reset null
     pull_policy: never
     environment:
@@ -85,6 +87,10 @@ services:
       KOALA_PILOT: "1"
       RAKAZO_THEME: /app/apps/secondfire/theme.json
     networks: !override [app]
+  updater:
+    environment:
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-secondfire}
+      RAKAZO_IMAGE: ${RAKAZO_IMAGE:-secondfire/app}
 
 # Caddy alone joins edge. Internal bridges have no host-side IP for containers to reach.
 networks:

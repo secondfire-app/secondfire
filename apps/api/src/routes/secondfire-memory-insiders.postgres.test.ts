@@ -43,7 +43,7 @@ import { createRouter } from "../router.js";
 const runtimeUrl = process.env.DATABASE_URL;
 const migrationUrl = process.env.DATABASE_MIGRATION_URL;
 const enabled =
-  process.env.KOALA_PILOT_VERIFY === "1" &&
+  (process.env.SECONDFIRE_PILOT_VERIFY ?? process.env.KOALA_PILOT_VERIFY) === "1" &&
   process.env.VERIFY_DATABASE === "1" &&
   runtimeUrl &&
   migrationUrl &&

@@ -27,7 +27,7 @@ A clean Expo prebuild creates the `ios/Secondfire` project, `Secondfire.xcworksp
    export RAKAZO_IOS_BUNDLE_ID=com.example.koalateam.prova
    export RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest
    export RAKAZO_UPDATES_CHANNEL=pilot
-   KOALA_TRIAL_ORIGIN=https://secondfire.app
+   SECONDFIRE_TRIAL_ORIGIN=https://secondfire.app
    unset EXPO_PUBLIC_API_URL RAKAZO_PASSKEY_DEVELOPER_MODE RAKAZO_APPLE_TEAM_ID
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN EAS_BUILD_PROFILE
    export EXPO_NO_DOTENV=1
@@ -58,7 +58,7 @@ A clean Expo prebuild creates the `ios/Secondfire` project, `Secondfire.xcworksp
      apps/mobile/ios/Secondfire/Secondfire.entitlements
    printf 'export NODE_BINARY="%s"\n' "$(command -v node)" > apps/mobile/ios/.xcode.env.local
    grep '^export EXPO_PUBLIC_' apps/secondfire/deployment.sh >> apps/mobile/ios/.xcode.env.local
-   printf '%s\n' "export EXPO_PUBLIC_API_URL=$KOALA_TRIAL_ORIGIN" \
+   printf '%s\n' "export EXPO_PUBLIC_API_URL=$SECONDFIRE_TRIAL_ORIGIN" \
      "export RAKAZO_IOS_BUNDLE_ID=$RAKAZO_IOS_BUNDLE_ID" \
      "export RAKAZO_UPDATES_URL=$RAKAZO_UPDATES_URL" \
      "export RAKAZO_UPDATES_CHANNEL=$RAKAZO_UPDATES_CHANNEL" \

@@ -13,7 +13,9 @@ import { sessionCookieHeader } from "../index.js";
 import { startModelEmulator } from "../model-emulator.js";
 
 const exec = promisify(execFile);
-const enabled = process.env.KOALA_PILOT_VERIFY === "1" && process.env.VERIFY_DATABASE === "1";
+const enabled =
+  (process.env.SECONDFIRE_PILOT_VERIFY ?? process.env.KOALA_PILOT_VERIFY) === "1" &&
+  process.env.VERIFY_DATABASE === "1";
 
 describe.skipIf(!enabled)("Johnny and Officina through the real application login", () => {
   it("delivers and answers cases through the bridge scripts, within the chat boundaries", async () => {

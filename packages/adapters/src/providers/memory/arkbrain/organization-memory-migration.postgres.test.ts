@@ -23,12 +23,17 @@ import {
 } from "./organization-memory-settings.js";
 import { syncOrganizationMemory } from "./organization-memory-sync.js";
 
-const url = process.env.KOALA_TEST_ARKBRAIN_URL;
-const keyFile = process.env.KOALA_TEST_ARKBRAIN_KEY_FILE;
+const url = process.env.SECONDFIRE_TEST_ARKBRAIN_URL ?? process.env.KOALA_TEST_ARKBRAIN_URL;
+const keyFile =
+  process.env.SECONDFIRE_TEST_ARKBRAIN_KEY_FILE ?? process.env.KOALA_TEST_ARKBRAIN_KEY_FILE;
 // A second, empty tenant of the same Arkbrain.
-const secondKeyFile = process.env.KOALA_TEST_ARKBRAIN_SECOND_KEY_FILE;
+const secondKeyFile =
+  process.env.SECONDFIRE_TEST_ARKBRAIN_SECOND_KEY_FILE ??
+  process.env.KOALA_TEST_ARKBRAIN_SECOND_KEY_FILE;
 const migrationUrl = process.env.DATABASE_MIGRATION_URL;
-const enabled = process.env.VERIFY_DATABASE === "1" && process.env.KOALA_PILOT_VERIFY === "1";
+const enabled =
+  process.env.VERIFY_DATABASE === "1" &&
+  (process.env.SECONDFIRE_PILOT_VERIFY ?? process.env.KOALA_PILOT_VERIFY) === "1";
 
 it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
   "moves Studio Acero memory to Arkbrain, back to Base, and restores it after a cold disconnection",

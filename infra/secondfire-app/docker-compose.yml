@@ -23,4 +23,4 @@ networks:
   # The stack's edge network, where its Caddy answers as stack-caddy.
   stack-edge:
     external: true
-    name: koala-team_edge
+    name: secondfire_edge

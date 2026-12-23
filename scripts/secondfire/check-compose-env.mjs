@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const baseEnv = {
   PATH: process.env.PATH ?? "",
   HOME: process.env.HOME ?? "",
-  RAKAZO_IMAGE: "koala/app",
+  RAKAZO_IMAGE: "secondfire/app",
   RAKAZO_IMAGE_TAG: "test",
   POSTGRES_APP_PASSWORD: "placeholder-app-password",
   POSTGRES_PASSWORD: "placeholder-owner-password",
@@ -13,16 +13,23 @@ const baseEnv = {
   SCREEN_PROXY_SECRET: "placeholder-screen-secret",
 };
 
-function composeConfig(files, extraEnv = {}) {
-  const args = ["compose", ...files.flatMap((file) => ["-f", file]), "config", "--format", "json"];
+function composeConfig(files, extraEnv = {}, extraArgs = []) {
+  const args = [
+    "compose",
+    ...extraArgs,
+    ...files.flatMap((file) => ["-f", file]),
+    "config",
+    "--format",
+    "json",
+  ];
   return spawnSync("docker", args, {
     env: { ...baseEnv, ...extraEnv },
     encoding: "utf8",
   });
 }
 
-function render(files, extraEnv = {}) {
-  const result = composeConfig(files, extraEnv);
+function render(files, extraEnv = {}, extraArgs = []) {
+  const result = composeConfig(files, extraEnv, extraArgs);
   assert.equal(
     result.status,
     0,
@@ -45,6 +52,11 @@ const DOWNLOADS_STACK = [
   "infra/compose/docker-compose.prod.yml",
   "apps/secondfire/docker-compose.pilot.yml",
   "apps/secondfire/docker-compose.desktop-downloads.yml",
+];
+const MOBILE_UPDATES_STACK = [
+  "infra/compose/docker-compose.prod.yml",
+  "apps/secondfire/docker-compose.pilot.yml",
+  "apps/secondfire/docker-compose.mobile-updates.yml",
 ];
 
 // 1. docker-compose.pilot.yml: unset, empty vs unset (-), old-only, new-only, both-set.
@@ -178,16 +190,59 @@ const DOWNLOADS_STACK = [
   assert.ok(newOnly.services.caddy.volumes.some((v) => v.source === "/srv/new-downloads"));
 }
 
-// 4. docker-compose.stack-caddy.yml: the front door reaches the stack's Caddy by a name
-// that does not depend on the Compose project, and Caddy keeps its other networks.
+// 4. docker-compose.mobile-updates.yml: nested :? must fail when unset, succeed with old or new.
 {
-  const caddy = render(STACK_CADDY).services.caddy;
+  const missing = composeConfig(MOBILE_UPDATES_STACK);
+  assert.notEqual(
+    missing.status,
+    0,
+    "Expected mobile-updates overlay to fail when directory is unset",
+  );
+  assert.match(missing.stderr, /Set the mobile updates directory/);
+
+  const legacyMobileUpdatesKey = "KOALA_MOBILE_UPDATES_DIR";
+  const oldOnly = render(MOBILE_UPDATES_STACK, {
+    [legacyMobileUpdatesKey]: "/srv/old-mobile-updates",
+  });
+  assert.equal(oldOnly.services.api.environment.SECONDFIRE_MOBILE_UPDATES_DIR, "/srv/mobile-updates");
+  assert.equal(oldOnly.services.api.environment[legacyMobileUpdatesKey], "/srv/mobile-updates");
+  assert.ok(oldOnly.services.api.volumes.some((v) => v.source === "/srv/old-mobile-updates"));
+  assert.ok(oldOnly.services.caddy.volumes.some((v) => v.source === "/srv/old-mobile-updates"));
+
+  const newOnly = render(MOBILE_UPDATES_STACK, {
+    SECONDFIRE_MOBILE_UPDATES_DIR: "/srv/new-mobile-updates",
+  });
+  assert.ok(newOnly.services.api.volumes.some((v) => v.source === "/srv/new-mobile-updates"));
+  assert.ok(newOnly.services.caddy.volumes.some((v) => v.source === "/srv/new-mobile-updates"));
+}
+
+// 5. Default Compose project name, updater defaults, and front-door network.
+{
+  const prodDefault = render(STACK_CADDY, {}, ["--profile", "updater"]);
+  assert.equal(prodDefault.name, "secondfire");
+  assert.equal(prodDefault.services.updater.environment.COMPOSE_PROJECT_NAME, "secondfire");
+  assert.equal(prodDefault.services.updater.environment.RAKAZO_IMAGE, "secondfire/app");
+
+  const customProject = render(
+    STACK_CADDY,
+    { COMPOSE_PROJECT_NAME: "secondfire-trial" },
+    ["--profile", "updater"],
+  );
+  assert.equal(customProject.name, "secondfire-trial");
+  assert.equal(customProject.services.updater.environment.COMPOSE_PROJECT_NAME, "secondfire-trial");
+
+  const caddy = prodDefault.services.caddy;
   assert.deepEqual(caddy.networks.edge?.aliases, ["stack-caddy"]);
   assert.ok("app" in caddy.networks, "Caddy must stay on the app network");
+
   const frontDoor = readFileSync("infra/secondfire-app/Caddyfile", "utf8");
   const upstreams = [...frontDoor.matchAll(/reverse_proxy\s+(\S+)/g)].map((match) => match[1]);
   assert.ok(upstreams.length > 0);
   assert.deepEqual([...new Set(upstreams)], ["stack-caddy:5173"]);
+
+  const frontDoorCompose = render(["infra/secondfire-app/docker-compose.yml"]);
+  assert.equal(frontDoorCompose.networks["stack-edge"].name, "secondfire_edge");
+  assert.equal(frontDoorCompose.networks["stack-edge"].external, true);
 }
 
 console.log("All real docker compose config dual-read checks passed.");
