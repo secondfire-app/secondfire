@@ -395,8 +395,6 @@
   "packages/secondfire/src/web-alias-access.ts": 14,
   "packages/secondfire/src/workspace-changes.ts": 1,
   "packages/secondfire/src/workspace-routes.ts": 14,
-  "packages/testkit/src/computers/computer-replay.docker.test.ts": 1,
-  "packages/testkit/src/computers/computer-user.docker.test.ts": 4,
   "packages/testkit/src/product/secondfire-insieme.ts": 19,
   "packages/testkit/src/product/secondfire-johnny.postgres.test.ts": 15,
   "packages/testkit/src/product/secondfire-pilot.postgres.test.ts": 71,

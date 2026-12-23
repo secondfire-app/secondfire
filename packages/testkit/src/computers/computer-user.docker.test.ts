@@ -11,7 +11,7 @@ it("sets an explicit Unix session bus address in the computer image environment"
   // A Unix-only address makes clients fail to connect when the socket is absent.
   // SECONDFIRE: agent-desktop
   expect(dockerfile).toMatch(
-    /^ENV DBUS_SESSION_BUS_ADDRESS=unix:path=\/tmp\/koala-desktop\/[\w-]+$/m,
+    /^ENV DBUS_SESSION_BUS_ADDRESS=unix:path=\/tmp\/secondfire-desktop\/[\w-]+$/m,
   );
   expect(startup).toContain('dbus-daemon --session --fork --address="$DBUS_SESSION_BUS_ADDRESS"');
 });
@@ -58,8 +58,8 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
               "bash",
               "-euc",
               // SECONDFIRE: agent-desktop
-              "for i in $(seq 1 200); do [ -s /tmp/koala-desktop/dbus-session ] && xdpyinfo -display :1 >/dev/null 2>&1 && break; sleep 0.05; done; " +
-                "test -s /tmp/koala-desktop/dbus-session; xdpyinfo -display :1 >/dev/null; " +
+              "for i in $(seq 1 200); do [ -s /tmp/secondfire-desktop/dbus-session ] && xdpyinfo -display :1 >/dev/null 2>&1 && break; sleep 0.05; done; " +
+                "test -s /tmp/secondfire-desktop/dbus-session; xdpyinfo -display :1 >/dev/null; " +
                 'getent passwd "$(id -u)"; getent group "$(id -g)"; ' +
                 'fc-list | grep -q "Noto Color Emoji"; ' +
                 'python3 -c \'import json; assert json.load(open("/etc/chromium/policies/managed/rakazo-browser.json"))["PasswordManagerEnabled"] is False\'',
@@ -85,7 +85,7 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
               name,
               "sh",
               "-ec",
-              '. /tmp/koala-desktop/dbus-session; exec "$@"',
+              '. /tmp/secondfire-desktop/dbus-session; exec "$@"',
               "sh",
               ...getBusId,
             ],
