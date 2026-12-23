@@ -342,7 +342,7 @@ function sameCounts(left: Record<string, number>, right: Record<string, number>)
   return Object.keys(emptyBaseCounts).every((name) => left[name] === right[name]);
 }
 
-/** «Bring the notes back to Koala and disconnect»: Arkbrain exports become Base rows again. */
+/** «Bring the notes back to Secondfire and disconnect»: Arkbrain exports become Base rows again. */
 export async function returnToBase(
   deps: MemoryDependencies,
   connection: MemoryConnection,

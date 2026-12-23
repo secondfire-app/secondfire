@@ -77,7 +77,7 @@ function MigrationState({
           toArkbrain ? (
             <Trans>Moving memory to Arkbrain</Trans>
           ) : (
-            <Trans>Bringing notes back to Koala</Trans>
+            <Trans>Bringing notes back to Secondfire</Trans>
           )
         }
         description={
@@ -102,7 +102,9 @@ function MigrationState({
       <Notice tone={migration.review.length ? "warning" : "error"}>
         {migration.review.length ? (
           toArkbrain ? (
-            <Trans>Review these documents in Koala, then try again. Memory stays in Koala.</Trans>
+            <Trans>
+              Review these documents in Secondfire, then try again. Memory stays in Secondfire.
+            </Trans>
           ) : (
             <Trans>Review these documents, then try again. Memory stays in Arkbrain.</Trans>
           )
@@ -289,8 +291,8 @@ export function SecondfireOrganizationMemorySettings({ spaceId }: { spaceId: str
         onCancel={() => setConfirming(null)}
         busy={busy}
         variant="default"
-        title={<Trans>Bring notes back to Koala and disconnect?</Trans>}
-        description={<Trans>Memory changes wait until every note is back in Koala.</Trans>}
+        title={<Trans>Bring notes back to Secondfire and disconnect?</Trans>}
+        description={<Trans>Memory changes wait until every note is back in Secondfire.</Trans>}
         confirmLabel={<Trans>Bring notes back</Trans>}
         onConfirm={() => mutation.mutate({ action: "return" })}
       />
@@ -300,8 +302,8 @@ export function SecondfireOrganizationMemorySettings({ spaceId }: { spaceId: str
         title={<Trans>Disconnect without copying notes back?</Trans>}
         description={
           <Trans>
-            Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you
-            can restore it from the encrypted archive.
+            Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and
+            you can restore it from the encrypted archive.
           </Trans>
         }
         confirmLabel={<Trans>Continue</Trans>}

@@ -744,28 +744,28 @@
       "message": "Open in Rakazo",
       "translation": "Open in Secondfire"
     },
-    "727vp-": {
-      "message": "Koala memory is not empty. Nothing was copied back.",
+    "ErbDnX": {
+      "message": "Secondfire memory is not empty. Nothing was copied back.",
       "translation": "Secondfire memory is not empty. Nothing was copied back."
     },
-    "OdCG1L": {
-      "message": "Bringing notes back to Koala",
+    "g6jfvx": {
+      "message": "Bringing notes back to Secondfire",
       "translation": "Bringing notes back to Secondfire"
     },
-    "ws7MXQ": {
-      "message": "Review these documents in Koala, then try again. Memory stays in Koala.",
+    "WVJCOS": {
+      "message": "Review these documents in Secondfire, then try again. Memory stays in Secondfire.",
       "translation": "Review these documents in Secondfire, then try again. Memory stays in Secondfire."
     },
-    "hiv1EU": {
-      "message": "Bring notes back to Koala and disconnect?",
+    "V1icLC": {
+      "message": "Bring notes back to Secondfire and disconnect?",
       "translation": "Bring notes back to Secondfire and disconnect?"
     },
-    "4uRoGD": {
-      "message": "Memory changes wait until every note is back in Koala.",
+    "8MX_Dx": {
+      "message": "Memory changes wait until every note is back in Secondfire.",
       "translation": "Memory changes wait until every note is back in Secondfire."
     },
-    "GLUpmK": {
-      "message": "Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you can restore it from the encrypted archive.",
+    "WZA6I4": {
+      "message": "Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and you can restore it from the encrypted archive.",
       "translation": "Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and you can restore it from the encrypted archive."
     },
     "OJ0rSM": {
@@ -2497,8 +2497,8 @@
       "message": "Arkbrain could not export part of the memory. Nothing was copied back.",
       "translation": "Arkbrain non è riuscito a esportare una parte della memoria. Non è stato riportato nulla."
     },
-    "727vp-": {
-      "message": "Koala memory is not empty. Nothing was copied back.",
+    "ErbDnX": {
+      "message": "Secondfire memory is not empty. Nothing was copied back.",
       "translation": "La memoria di Secondfire non è vuota. Non è stato riportato nulla."
     },
     "Y80mZI": {
@@ -2509,8 +2509,8 @@
       "message": "Moving memory to Arkbrain",
       "translation": "Spostamento della memoria in Arkbrain"
     },
-    "OdCG1L": {
-      "message": "Bringing notes back to Koala",
+    "g6jfvx": {
+      "message": "Bringing notes back to Secondfire",
       "translation": "Le note tornano in Secondfire"
     },
     "SgPyLT": {
@@ -2521,8 +2521,8 @@
       "message": "Memory changes wait until it ends.",
       "translation": "Le modifiche alla memoria attendono la fine."
     },
-    "ws7MXQ": {
-      "message": "Review these documents in Koala, then try again. Memory stays in Koala.",
+    "WVJCOS": {
+      "message": "Review these documents in Secondfire, then try again. Memory stays in Secondfire.",
       "translation": "Rivedi questi documenti in Secondfire, poi riprova. La memoria resta in Secondfire."
     },
     "cfFdr6": {
@@ -2549,12 +2549,12 @@
       "message": "Disconnect cold",
       "translation": "Scollega a freddo"
     },
-    "hiv1EU": {
-      "message": "Bring notes back to Koala and disconnect?",
+    "V1icLC": {
+      "message": "Bring notes back to Secondfire and disconnect?",
       "translation": "Riportare le note in Secondfire e scollegare?"
     },
-    "4uRoGD": {
-      "message": "Memory changes wait until every note is back in Koala.",
+    "8MX_Dx": {
+      "message": "Memory changes wait until every note is back in Secondfire.",
       "translation": "Le modifiche alla memoria attendono che ogni nota sia tornata in Secondfire."
     },
     "M8u1Md": {
@@ -2565,8 +2565,8 @@
       "message": "Disconnect without copying notes back?",
       "translation": "Scollegare senza riportare le note?"
     },
-    "GLUpmK": {
-      "message": "Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you can restore it from the encrypted archive.",
+    "WZA6I4": {
+      "message": "Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and you can restore it from the encrypted archive.",
       "translation": "Usalo solo se il server Arkbrain non esiste più. Secondfire riparte con la memoria vuota e puoi ripristinarla dall'archivio cifrato."
     },
     "kB506u": {

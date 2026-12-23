@@ -82,7 +82,7 @@ export function secondfireMemoryMoveStopped(reason: string | null): string {
     case "archive_failed":
       return t`The encrypted archive could not be saved. Nothing was deleted.`;
     case "base_not_empty":
-      return t`Koala memory is not empty. Nothing was copied back.`;
+      return t`Secondfire memory is not empty. Nothing was copied back.`;
     case "tenant_not_empty":
       return t`Arkbrain already holds memory for this key. Nothing was copied or deleted. Use the key of an empty Arkbrain.`;
     case "export_missing":

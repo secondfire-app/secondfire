@@ -69,8 +69,8 @@ export function SecondfireOrganizationMemorySettings({ spaceId }: { spaceId: str
     });
   const bringBack = () =>
     Alert.alert(
-      t`Bring notes back to Koala and disconnect?`,
-      t`Memory changes wait until every note is back in Koala.`,
+      t`Bring notes back to Secondfire and disconnect?`,
+      t`Memory changes wait until every note is back in Secondfire.`,
       [
         { text: t`Cancel`, style: "cancel" },
         { text: t`Bring notes back`, onPress: () => void change("return") },
@@ -79,7 +79,7 @@ export function SecondfireOrganizationMemorySettings({ spaceId }: { spaceId: str
   const disconnectCold = () =>
     Alert.alert(
       t`Disconnect without copying notes back?`,
-      t`Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you can restore it from the encrypted archive.`,
+      t`Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and you can restore it from the encrypted archive.`,
       [
         { text: t`Cancel`, style: "cancel" },
         {
@@ -119,7 +119,7 @@ export function SecondfireOrganizationMemorySettings({ spaceId }: { spaceId: str
           title={
             migration.direction === "to_arkbrain"
               ? t`Moving memory to Arkbrain`
-              : t`Bringing notes back to Koala`
+              : t`Bringing notes back to Secondfire`
           }
           detail={
             migration.total
@@ -141,7 +141,7 @@ export function SecondfireOrganizationMemorySettings({ spaceId }: { spaceId: str
             title={
               migration.review.length
                 ? migration.direction === "to_arkbrain"
-                  ? t`Review these documents in Koala, then try again. Memory stays in Koala.`
+                  ? t`Review these documents in Secondfire, then try again. Memory stays in Secondfire.`
                   : t`Review these documents, then try again. Memory stays in Arkbrain.`
                 : secondfireMemoryMoveStopped(migration.reason)
             }
@@ -150,7 +150,9 @@ export function SecondfireOrganizationMemorySettings({ spaceId }: { spaceId: str
             <SettingsRow
               key={index}
               title={item.title}
-              detail={[item.space, secondfireMemoryReviewProblem(item.code)].filter(Boolean).join("\n")}
+              detail={[item.space, secondfireMemoryReviewProblem(item.code)]
+                .filter(Boolean)
+                .join("\n")}
               value={secondfireMemoryReviewKind(item.kind)}
             />
           ))}
