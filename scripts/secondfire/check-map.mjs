@@ -10,7 +10,8 @@ const diffOptions = ["--no-renames", "--no-color", "--no-ext-diff", "--no-textco
 const trailingMarker = /\S[ \t]+\/\/\s*SECONDFIRE:\s*([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const legacyMarker = new RegExp(LEGACY_MARKER.source);
 const legacyHeading = new RegExp(LEGACY_HEADING.source, "m");
-const renameHint = "Run node scripts/secondfire/rename-markers.mjs on a clean worktree, then commit.";
+const renameHint =
+  "Run node scripts/secondfire/rename-markers.mjs on a clean worktree, then commit.";
 const markerDistance = 3;
 const env = gitEnvironment();
 
@@ -24,7 +25,9 @@ function git(args, allowed = [0]) {
 
 function readMap(markdown) {
   if (legacyHeading.test(markdown)) {
-    throw new Error(`${mapPath}: rename "### Koala files" to "### Secondfire files". ${renameHint}`);
+    throw new Error(
+      `${mapPath}: rename "### Koala files" to "### Secondfire files". ${renameHint}`,
+    );
   }
   const features = new Set();
   const owned = new Set();
@@ -70,7 +73,8 @@ function grepHead(text) {
 function rejectLegacyMarkers() {
   const legacy = [];
   for (const [, path, line, content] of grepHead("KOALA:")) {
-    if (legacyMarker.test(content)) legacy.push(`${path}:${line}: rename the KOALA marker to SECONDFIRE.`);
+    if (legacyMarker.test(content))
+      legacy.push(`${path}:${line}: rename the KOALA marker to SECONDFIRE.`);
   }
   if (legacy.length) throw new Error([...legacy, renameHint].join("\n"));
 }

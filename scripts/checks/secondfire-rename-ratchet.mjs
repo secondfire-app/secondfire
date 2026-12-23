@@ -199,7 +199,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const current = scanRepoKoalaUsage();
     const next = tightenBaseline(readBaseline(), current);
     writeFileSync(BASELINE_PATH, formatBaseline(next));
-    console.log(`Tightened secondfire-rename-ratchet baseline (${Object.keys(next).length} files).`);
+    console.log(
+      `Tightened secondfire-rename-ratchet baseline (${Object.keys(next).length} files).`,
+    );
   } else {
     const current = scanRepoKoalaUsage();
     const baseline = readBaseline();

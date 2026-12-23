@@ -21,15 +21,7 @@ function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", en
   }
   function commit() {
     git("add", ".");
-    git(
-      "-c",
-      "user.name=Map Test",
-      "-c",
-      "user.email=map@example.test",
-      "commit",
-      "-qm",
-      "test",
-    );
+    git("-c", "user.name=Map Test", "-c", "user.email=map@example.test", "commit", "-qm", "test");
   }
   git("init", "-q");
   write("upstream with spaces.tsx", original);
@@ -90,7 +82,10 @@ test("keeps the fixture and direct map check away from an inherited Git reposito
 
 test("counts replacements, additions and deletions, excluding markers", (t) => {
   const repo = fixture(t);
-  repo.write("upstream with spaces.tsx", "{/* SECONDFIRE: pages */}\n<p>after</p>\n\n// SECONDFIRE: voice\n");
+  repo.write(
+    "upstream with spaces.tsx",
+    "{/* SECONDFIRE: pages */}\n<p>after</p>\n\n// SECONDFIRE: voice\n",
+  );
   repo.map("ours/");
   repo.commit();
   repo.write("upstream with spaces.tsx", "<p>unsaved</p>\n");
@@ -108,7 +103,10 @@ test("rejects a changed upstream file that has no markers", (t) => {
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(stderr, /upstream with spaces\.tsx: upstream file changed with no SECONDFIRE marker/);
+  assert.match(
+    stderr,
+    /upstream with spaces\.tsx: upstream file changed with no SECONDFIRE marker/,
+  );
 });
 
 test("recognizes a trailing comment and counts the code line", (t) => {
@@ -141,7 +139,10 @@ test("refuses a legacy marker and names the rename script", (t) => {
   const repo = fixture(t);
   // Built at run time so this file never holds a legacy marker itself.
   const legacy = ["KO", "ALA"].join("");
-  repo.write("upstream with spaces.tsx", `<p>after</p>\nexport const a = 1; /* ${legacy}: voice */\n`);
+  repo.write(
+    "upstream with spaces.tsx",
+    `<p>after</p>\nexport const a = 1; /* ${legacy}: voice */\n`,
+  );
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
@@ -178,11 +179,17 @@ test("rejects a distant block even when another block in the file has a marker",
     "",
   ].join("\n");
   const repo = fixture(t, { original });
-  repo.write("upstream with spaces.tsx", `// SECONDFIRE: voice\n${original}export const extra = 6;\n`);
+  repo.write(
+    "upstream with spaces.tsx",
+    `// SECONDFIRE: voice\n${original}export const extra = 6;\n`,
+  );
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(stderr, /upstream with spaces\.tsx:7: upstream block changed with no SECONDFIRE marker/);
+  assert.match(
+    stderr,
+    /upstream with spaces\.tsx:7: upstream block changed with no SECONDFIRE marker/,
+  );
 });
 
 test("accepts a marker near a deletion-only block", (t) => {

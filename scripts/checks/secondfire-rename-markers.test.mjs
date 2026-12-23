@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -11,7 +19,9 @@ const script = fileURLToPath(new URL("../secondfire/rename-markers.mjs", import.
 const ratchet = readFileSync(new URL("./secondfire-rename-ratchet.mjs", import.meta.url), "utf8");
 // Built at run time so this file never holds a legacy marker the map check would refuse.
 const OLD = ["KO", "ALA"].join("");
-const migration = "packages/db/prisma/migrations/20270130250000_koala_chat_send_queue/migration.sql";
+const compose = (marker) => `KOALA_PILOT: \${KOALA_PILOT:-} # ${marker}: install\n`;
+const migration =
+  "packages/db/prisma/migrations/20270130250000_koala_chat_send_queue/migration.sql";
 
 function oldBranch(t) {
   const cwd = mkdtempSync(join(tmpdir(), "secondfire-rename-"));
@@ -25,7 +35,15 @@ function oldBranch(t) {
   const read = (path) => readFileSync(join(cwd, path), "utf8");
   const commit = () => {
     git("add", ".");
-    git("-c", "user.name=Rename Test", "-c", "user.email=rename@example.test", "commit", "-qm", "t");
+    git(
+      "-c",
+      "user.name=Rename Test",
+      "-c",
+      "user.email=rename@example.test",
+      "commit",
+      "-qm",
+      "t",
+    );
   };
   git("init", "-q");
   write(
@@ -42,17 +60,23 @@ function oldBranch(t) {
   symlinkSync("UPSTREAM", join(cwd, "docs/koala/ORIGINALE"));
   symlinkSync("docs", join(cwd, "linked-docs"));
   write("scripts/koala/check-map.mjs", 'const mapPath = "docs/koala/MAP.md";\n');
-  write("scripts/checks/koala-map.test.mjs", 'new URL("../koala/check-map.mjs", import.meta.url);\n');
+  write(
+    "scripts/checks/koala-map.test.mjs",
+    'new URL("../koala/check-map.mjs", import.meta.url);\n',
+  );
   write(
     ".github/workflows/koala-checks.yml",
     "run: node --test scripts/checks/koala-rename-ratchet.test.mjs scripts/checks/koala-map.test.mjs\n",
   );
-  write("package.json", '{ "scripts": { "koala:check-map": "node scripts/koala/check-map.mjs" } }\n');
+  write(
+    "package.json",
+    '{ "scripts": { "koala:check-map": "node scripts/koala/check-map.mjs" } }\n',
+  );
   write(
     "src/hook.ts",
     `// ${OLD}: voice\nexport const a = 1; // ${OLD}: voice\nconst b = f() /* ${OLD}: voice */;\n`,
   );
-  write("compose.yml", `KOALA_PILOT: \${KOALA_PILOT:-} # ${OLD}: install\n`);
+  write("compose.yml", compose(OLD));
   write(migration, `-- See docs/koala/chat-send-queue.md\n-- ${OLD}: memory\n`);
   write("scripts/checks/koala-rename-ratchet.mjs", ratchet);
   write(
@@ -124,13 +148,16 @@ test("moves the map, the check and their tests and renames references and marker
     repo.read("src/hook.ts"),
     "// SECONDFIRE: voice\nexport const a = 1; // SECONDFIRE: voice\nconst b = f() /* SECONDFIRE: voice */;\n",
   );
-  assert.equal(repo.read("compose.yml"), "KOALA_PILOT: ${KOALA_PILOT:-} # SECONDFIRE: install\n");
+  assert.equal(repo.read("compose.yml"), compose("SECONDFIRE"));
   assert.equal(repo.read(migration), `-- See docs/koala/chat-send-queue.md\n-- ${OLD}: memory\n`);
   // Entries follow the moved files and drop to the current counts; none is added or raised.
-  assert.deepEqual(JSON.parse(repo.read("scripts/checks/secondfire-rename-ratchet.baseline.json")), {
-    "compose.yml": 2,
-    "docs/secondfire/MAP.md": 3,
-  });
+  assert.deepEqual(
+    JSON.parse(repo.read("scripts/checks/secondfire-rename-ratchet.baseline.json")),
+    {
+      "compose.yml": 2,
+      "docs/secondfire/MAP.md": 3,
+    },
+  );
   const ratchetRun = repo.ratchet();
   assert.equal(ratchetRun.status, 0, ratchetRun.stderr);
 });

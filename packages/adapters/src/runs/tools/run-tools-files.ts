@@ -624,7 +624,7 @@ export const fileTools: ToolHandlers = {
           return fail(
             // SECONDFIRE: agent-desktop
             read.error === FILE_NOT_READABLE
-              ? attachableHomeError(ctx, filePath, read.workspacePath) /* SECONDFIRE: agent-desktop */
+              ? attachableHomeError(ctx, filePath, read.workspacePath)
               : read.error,
           );
         }

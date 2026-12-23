@@ -16,7 +16,10 @@ export const MOVES = [
     "scripts/checks/koala-translation-overrides.test.mjs",
     "scripts/checks/secondfire-translation-overrides.test.mjs",
   ],
-  ["scripts/checks/koala-visible-brand.test.mjs", "scripts/checks/secondfire-visible-brand.test.mjs"],
+  [
+    "scripts/checks/koala-visible-brand.test.mjs",
+    "scripts/checks/secondfire-visible-brand.test.mjs",
+  ],
   ["scripts/checks/koala-rename-ratchet.mjs", "scripts/checks/secondfire-rename-ratchet.mjs"],
   [
     "scripts/checks/koala-rename-ratchet.test.mjs",
@@ -124,7 +127,9 @@ export async function renameMarkers(cwd = process.cwd()) {
   const root = gitRunner(cwd)(["rev-parse", "--show-toplevel"]).trim();
   const git = gitRunner(root);
   if (git(["status", "--porcelain", "--untracked-files=no"]).trim()) {
-    throw new Error("Commit or set aside tracked changes first, so the result can be reviewed alone.");
+    throw new Error(
+      "Commit or set aside tracked changes first, so the result can be reviewed alone.",
+    );
   }
   const files = git(["ls-files", "-z"]).split("\0").filter(Boolean);
   const tracked = new Set(files);
