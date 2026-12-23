@@ -1,5 +1,7 @@
 # Cutover to Secondfire
 
+To move an install that already runs to the names of stages 3 to 6, use [install-and-rollback.md](install-and-rollback.md). This page is for a new install.
+
 ## Before you install
 
 1. Wait for the owner to approve the host and the trial window. The Server bot installs the candidate with invented data and with its own Compose project, database, volumes, address and credentials. Use the acceptance list in the map for the features that must keep working.
@@ -45,6 +47,8 @@
 5. Open the web app on the dedicated domain. Create a trial company and check closed access without an invite, roles, a practice shared with an outsider, isolation of Reserved documents, memory in the right space, and a model granted to the person and to the agent. Check `/internal/health` from the API, egress and DNS of the API and the worker, and the destinations the Gateway allows. Check the HTTPS proxy with the chosen domain. Repeat on a signed desktop build and on the phones before you open the service. The walkthrough is [PRODUCT-CHECK.md](PRODUCT-CHECK.md). A disposable database for the product suites is [LOCAL-DATABASE.md](LOCAL-DATABASE.md).
 
 ## Close egress on an install that already exists
+
+**Do not use this section or [Update and return](#update-and-return) to move an existing install to the name `secondfire`.** The commands here use the project `secondfire`: on a host whose project still has another name they start a second, empty install next to the real one. Move it first with [install-and-rollback.md](install-and-rollback.md), or replace `--project-name secondfire` with the name `docker compose ls -a` shows.
 
 1. The Server bot checks the Docker and Compose versions and keeps the current checkout, tag and configuration for a return. The [Secondfire preset](../../apps/secondfire/docker-compose.pilot.yml) needs Compose with `!override` and Docker Engine with bridge mode `isolated`. Check that support on a separate project with invented data. [Docker bridge modes](https://docs.docker.com/engine/network/port-publishing/#gateway-modes)
 2. On the candidate checkout, run `secondfire config --quiet` and `secondfire config --images`, and inspect the networks in the output of `secondfire config`. Do not store that output: it contains credentials. The API and the worker must have only internal networks and no published ports. PostgreSQL stays on `data`, web on `app`, and Caddy on `app` and `edge`. The networks `app`, `control` and `data` must be `internal: true`, with IPv4 mode `isolated` and IPv6 disabled. Leave extra profiles, egress proxies and integrations disabled.
@@ -97,6 +101,8 @@ What the preset leaves on or off is in [PRESET.md](PRESET.md).
 - Classification is checked before opening or reconnecting the voice of a phone call. If an attachment becomes Reserved during the call, the connection that is already open continues and can still send a sentence typed by hand on the call card.
 
 ## Update and return
+
+Only for an install whose project is already called `secondfire`. For any other name, see the warning in [Close egress](#close-egress-on-an-install-that-already-exists).
 
 1. While the service is still running, build and record the next tag. Keep the current tag and a copy of the configuration. Before you migrate, close traffic and stop the API and the worker after in-flight jobs finish.
 2. Dump with the migration role. Keep PostgreSQL passwords and roles, encryption keys, application volume data and any object store together with the dump reference. Restore into an empty, separate database. Check access, the migration count, contents and attachments. Keep the current database intact until the trial ends.

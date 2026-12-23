@@ -1,8 +1,8 @@
-// Offline rehearsal. Run at the repository root with a cached PostgreSQL 18 image and v0.40.0.
+// Offline rehearsal. Run at the repository root with a cached PostgreSQL 18 image.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { gitEnvironment } from "../git-environment.mjs";
 
 const migration = "20270309000000_secondfire_database";
 const previous = "koala";
@@ -18,18 +18,13 @@ const forward = readFileSync(folders.get(migration), "utf8");
 const inverse = execFileSync(process.execPath, ["scripts/secondfire/database-rollback.mjs"], {
   encoding: "utf8",
 });
-const releaseRef =
-  spawnSync("git", ["rev-parse", "--verify", "--quiet", "v0.40.0^{commit}"], {
-    env: gitEnvironment(),
-  }).status === 0
-    ? "v0.40.0"
-    : "c55e150a2abe3ee7bbd334d72427a6bce426b13c";
-const tag = execFileSync(
-  "git",
-  ["ls-tree", "-r", "--name-only", releaseRef, "packages/db/prisma/migrations"],
-  { encoding: "utf8", env: gitEnvironment() },
-);
-const released = new Set(tag.split("\n").filter((path) => path.endsWith("/migration.sql")));
+// Saved from the upstream release, so the check needs no upstream tag or branch.
+const release = JSON.parse(readFileSync("scripts/secondfire/release-migrations.json", "utf8"));
+const fingerprint = createHash("sha256")
+  .update(`${release.migrations.join("\n")}\n`)
+  .digest("hex");
+assert.equal(fingerprint, release.sha256, "release-migrations.json was edited");
+const released = new Set(release.migrations);
 const names = [...folders.keys()].sort().filter((name) => name !== migration);
 const history = (name) => `INSERT INTO _prisma_migrations VALUES ('${name}',null,now());`;
 const install = (order) =>
@@ -112,12 +107,9 @@ try {
     "postgres",
   );
   query(install(names));
-  const atRelease = names.filter((name) => released.has(folders.get(name)));
+  const atRelease = names.filter((name) => released.has(name));
   assert.equal(atRelease.length, released.size);
-  query(
-    install([...atRelease, ...names.filter((name) => !released.has(folders.get(name)))]),
-    "upgrade",
-  );
+  query(install([...atRelease, ...names.filter((name) => !released.has(name))]), "upgrade");
   query(
     readFileSync("scripts/secondfire/database-fixture.sql", "utf8").replaceAll(
       "secondfire_",
@@ -192,7 +184,9 @@ try {
       columns.split(",\n").sort().join(",\n"),
     );
   assert.ok(logical("fresh") === logical("upgrade"), "fresh and upgraded schemas differ");
-  console.log(`Verified ${names.length + 1} migrations, including ${released.size} from v0.40.0`);
+  console.log(
+    `Verified ${names.length + 1} migrations, including ${released.size} from ${release.release}`,
+  );
 } finally {
   execFileSync("docker", ["rm", "-f", "-v", container]);
 }

@@ -204,7 +204,10 @@ const MOBILE_UPDATES_STACK = [
   const oldOnly = render(MOBILE_UPDATES_STACK, {
     [legacyMobileUpdatesKey]: "/srv/old-mobile-updates",
   });
-  assert.equal(oldOnly.services.api.environment.SECONDFIRE_MOBILE_UPDATES_DIR, "/srv/mobile-updates");
+  assert.equal(
+    oldOnly.services.api.environment.SECONDFIRE_MOBILE_UPDATES_DIR,
+    "/srv/mobile-updates",
+  );
   assert.equal(oldOnly.services.api.environment[legacyMobileUpdatesKey], "/srv/mobile-updates");
   assert.ok(oldOnly.services.api.volumes.some((v) => v.source === "/srv/old-mobile-updates"));
   assert.ok(oldOnly.services.caddy.volumes.some((v) => v.source === "/srv/old-mobile-updates"));
@@ -223,11 +226,10 @@ const MOBILE_UPDATES_STACK = [
   assert.equal(prodDefault.services.updater.environment.COMPOSE_PROJECT_NAME, "secondfire");
   assert.equal(prodDefault.services.updater.environment.RAKAZO_IMAGE, "secondfire/app");
 
-  const customProject = render(
-    STACK_CADDY,
-    { COMPOSE_PROJECT_NAME: "secondfire-trial" },
-    ["--profile", "updater"],
-  );
+  const customProject = render(STACK_CADDY, { COMPOSE_PROJECT_NAME: "secondfire-trial" }, [
+    "--profile",
+    "updater",
+  ]);
   assert.equal(customProject.name, "secondfire-trial");
   assert.equal(customProject.services.updater.environment.COMPOSE_PROJECT_NAME, "secondfire-trial");
 
@@ -243,6 +245,12 @@ const MOBILE_UPDATES_STACK = [
   const frontDoorCompose = render(["infra/secondfire-app/docker-compose.yml"]);
   assert.equal(frontDoorCompose.networks["stack-edge"].name, "secondfire_edge");
   assert.equal(frontDoorCompose.networks["stack-edge"].external, true);
+}
+
+// 6. The preset loads on every upstream base, with or without that base's updater.
+for (const base of ["docker-compose.yml", "docker-compose.standalone.yml"]) {
+  const files = [`infra/compose/${base}`, "apps/secondfire/docker-compose.pilot.yml"];
+  assert.equal(render(files, {}, ["--profile", "updater"]).name, "secondfire");
 }
 
 console.log("All real docker compose config dual-read checks passed.");

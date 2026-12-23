@@ -87,10 +87,6 @@ services:
       KOALA_PILOT: "1"
       RAKAZO_THEME: /app/apps/secondfire/theme.json
     networks: !override [app]
-  updater:
-    environment:
-      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-secondfire}
-      RAKAZO_IMAGE: ${RAKAZO_IMAGE:-secondfire/app}
 
 # Caddy alone joins edge. Internal bridges have no host-side IP for containers to reach.
 networks:

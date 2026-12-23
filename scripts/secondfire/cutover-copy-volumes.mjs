@@ -1,105 +1,43 @@
 #!/usr/bin/env node
-// Creates target Compose volumes with proper Compose labels and copies data from the source
-// project's volumes with full file-count, byte-size, and SHA-256 verification.
-// Dry-run by default; pass --apply to execute. Never deletes source volumes.
+// Copies the previous project's volumes to the new project, and records the verified copy.
 import {
-  assertProjectStopped,
-  copyVolumeWithVerification,
-  inspectVolumeLabels,
-  listProjectVolumes,
-  parseCutoverArgs,
-  runCompose,
+  assertStopped,
+  assertUnused,
+  copyAll,
+  loadStack,
+  planCopy,
+  readRecord,
+  removeComputers,
+  runScript,
 } from "./cutover-lib.mjs";
 
-function usage() {
-  console.log(`Usage: node scripts/secondfire/cutover-copy-volumes.mjs [options]
+runScript({
+  about: `Copies every volume of the previous project to the new one and compares the result.
+Removes the containers of this installation's bot computers first; their files stay.
+Without --apply it only checks and shows the plan. No volume is ever deleted.`,
+  options: { apply: false },
+  extraHelp: "\n  --apply                     Do it",
+  main(opts) {
+    const source = loadStack(opts.composeFiles, opts.envFile, opts.sourceProject);
+    const target = loadStack(opts.composeFiles, opts.envFile, opts.targetProject);
+    assertStopped(opts.sourceProject);
+    assertStopped(opts.targetProject);
+    const record = readRecord(opts);
+    const plan = planCopy(opts, source, target, record);
+    const volumes = plan.pairs.flatMap((pair) => [pair.source, pair.target]);
+    assertUnused(volumes, plan.computers);
 
-Copies all Docker volumes from the source Compose project to the target Compose project
-with file-count, byte-size, and SHA-256 verification.
-Dry-run by default; pass --apply to execute. Never deletes source volumes.
-
-Options:
-  --apply                   Actually create target volumes and copy data (default: dry-run)
-  --source-project <name>   Source Compose project (required)
-  --target-project <name>   Target Compose project (default: secondfire)
-  --env-file <path>         Path to the Compose .env file (required)
-  -f, --compose-file <path> Compose file (repeatable; required)
-  --helper-image <image>    Local helper image for tar/sha256sum (default: debian:trixie-slim)
-  -h, --help                Show this help
-`);
-}
-
-function main() {
-  const opts = parseCutoverArgs(process.argv.slice(2));
-  if (opts.help) {
-    usage();
-    return;
-  }
-  if (!opts.envFile) throw new Error("Pass --env-file <path>.");
-  if (opts.composeFiles.length === 0) throw new Error("Pass at least one -f <compose-file>.");
-
-  // Refuse to copy while either stack has running containers.
-  assertProjectStopped(opts.sourceProject);
-  assertProjectStopped(opts.targetProject);
-
-  const sourceVolumes = listProjectVolumes(opts.sourceProject);
-  if (sourceVolumes.length === 0) {
-    throw new Error(`No volumes found for source project "${opts.sourceProject}".`);
-  }
-
-  // Validate Compose config first without printing secrets.
-  runCompose({
-    project: opts.targetProject,
-    envFile: opts.envFile,
-    composeFiles: opts.composeFiles,
-    extra: ["config", "--quiet"],
-  });
-
-  if (!opts.apply) {
-    console.log(
-      `[dry-run] Would run: docker compose --project-name ${opts.targetProject} ... create --no-build --pull never`,
-    );
-  } else {
-    // Create target stack resources first so Docker Compose assigns com.docker.compose.* labels.
-    runCompose({
-      project: opts.targetProject,
-      envFile: opts.envFile,
-      composeFiles: opts.composeFiles,
-      extra: ["create", "--no-build", "--pull", "never"],
-    });
-  }
-
-  for (const src of sourceVolumes) {
-    const targetFullName = `${opts.targetProject}_${src.shortName}`;
-    if (opts.apply) {
-      const labels = inspectVolumeLabels(targetFullName);
-      if (
-        labels["com.docker.compose.project"] !== opts.targetProject ||
-        labels["com.docker.compose.volume"] !== src.shortName
-      ) {
-        throw new Error(
-          `Target volume ${targetFullName} is missing expected Compose labels (project=${labels["com.docker.compose.project"]}, volume=${labels["com.docker.compose.volume"]}).`,
-        );
-      }
+    if (!opts.apply) {
+      for (const { name } of plan.computers) console.log(`Would remove bot computer ${name}`);
+      for (const pair of plan.filled) console.log(`Would set aside ${pair.target}`);
+      for (const pair of plan.pairs) console.log(`Would copy ${pair.source} to ${pair.target}`);
+      console.log("Nothing was changed. Repeat with --apply.");
+      return;
     }
-    const result = copyVolumeWithVerification({
-      sourceVolume: src.fullName,
-      targetVolume: targetFullName,
-      helperImage: opts.helperImage,
-      apply: opts.apply,
-    });
-    if (result) {
-      console.log(
-        `Verified ${src.fullName} -> ${targetFullName}: files=${result.dst.fileCount}, dirs=${result.dst.dirCount}, bytes=${result.dst.totalBytes}, sha256=${result.dst.digest.slice(0, 12)}...`,
-      );
-    }
-  }
-
-  console.log(
-    opts.apply
-      ? `All ${sourceVolumes.length} volume(s) copied and verified. Source volumes were left intact.`
-      : `[dry-run] Planned copy of ${sourceVolumes.length} volume(s). Pass --apply to execute.`,
-  );
-}
-
-main();
+    removeComputers(plan.computers);
+    assertUnused(volumes);
+    const setAside = copyAll(opts, plan, record);
+    for (const { volume, of } of setAside) console.log(`Set aside: ${volume} (from ${of})`);
+    console.log("All volumes copied and verified. The previous volumes were not changed.");
+  },
+});
