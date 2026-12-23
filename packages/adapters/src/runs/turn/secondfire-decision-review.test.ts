@@ -48,12 +48,12 @@ it.each(["opencode-go", "opencode"])(
         message: { findMany: async () => [] },
         $queryRaw: async (sql: TemplateStringsArray) => {
           const query = sql.join("");
-          if (query.includes("koala_personal_models_disabled"))
+          if (query.includes("secondfire_personal_models_disabled"))
             return [
               { organizationId: "organization", role: "member", enabled: personalModelsEnabled },
             ];
-          if (query.includes("koala_document_levels")) return [];
-          if (query.includes("koala_model_level_blocks")) return [{ blocked }];
+          if (query.includes("secondfire_document_levels")) return [];
+          if (query.includes("secondfire_model_level_blocks")) return [{ blocked }];
           throw new Error("Unexpected database query");
         },
         $transaction: async (work: (tx: typeof charge) => unknown) => work(charge),

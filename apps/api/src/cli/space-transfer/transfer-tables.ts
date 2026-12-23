@@ -372,12 +372,12 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
     ...leftWith(`"botId" IN (${SPACE_BOTS})`),
   },
   _prisma_migrations: { skip: INSTALL },
-  koala_organization_memory_connections: { skip: INSTALL, optional: true }, // SECONDFIRE: memory
-  koala_organization_memory_links: { skip: INSTALL, optional: true },
-  koala_arkbrain_bot_seeds: { skip: INSTALL, optional: true },
-  koala_arkbrain_space_seeds: { skip: INSTALL, optional: true }, // SECONDFIRE: memory
-  koala_arkbrain_event_purges: { skip: INSTALL, optional: true }, // SECONDFIRE: memory
-  koala_restricted_memory_threads: { skip: INSTALL, optional: true },
+  secondfire_organization_memory_connections: { skip: INSTALL, optional: true }, // SECONDFIRE: memory
+  secondfire_organization_memory_links: { skip: INSTALL, optional: true },
+  secondfire_arkbrain_bot_seeds: { skip: INSTALL, optional: true },
+  secondfire_arkbrain_space_seeds: { skip: INSTALL, optional: true }, // SECONDFIRE: memory
+  secondfire_arkbrain_event_purges: { skip: INSTALL, optional: true }, // SECONDFIRE: memory
+  secondfire_restricted_memory_threads: { skip: INSTALL, optional: true },
   // Made by the migration runner only once it holds back a deferred migration.
   _deferred_migrations: { skip: INSTALL, optional: true },
 };

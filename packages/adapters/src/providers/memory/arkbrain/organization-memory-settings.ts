@@ -39,7 +39,7 @@ export async function ownerOrganization(db: MemoryDatabase, actor: Actor) {
   const [owner] = await db.$queryRaw<{ id: string; role: string }[]>`
     SELECT m."organizationId" AS id, m.role FROM member m JOIN spaces s ON s."organizationId" = m."organizationId"
     WHERE s.id = ${actor.spaceId} AND m."userId" = ${actor.userId}
-      AND koala_memory_role(s.id, m."userId") IS NOT NULL
+      AND secondfire_memory_role(s.id, m."userId") IS NOT NULL
   `;
   if (!owner || organizationRole(owner.role) !== "owner")
     throw new ClientError("FORBIDDEN", "Only the organization owner can manage Arkbrain.");
@@ -76,7 +76,7 @@ export async function organizationMemorySettings(deps: MemoryDependencies, actor
     const settings = readJsonColumn(
       JsonObject,
       connection?.settings ?? {},
-      { table: "koala_organization_memory_connections", column: "settings", id: org },
+      { table: "secondfire_organization_memory_connections", column: "settings", id: org },
       { fallback: {} },
     );
     return {
@@ -97,14 +97,14 @@ async function startMove(
   direction: MemoryMigration["direction"],
   sameTenant = true,
 ) {
-  await tx.$queryRaw`SELECT 1 AS locked FROM koala_memory_switch_lock(${organizationId}, true)`;
+  await tx.$queryRaw`SELECT 1 AS locked FROM secondfire_memory_switch_lock(${organizationId}, true)`;
   const [previous] = await tx.$queryRaw<{ retry: boolean }[]>`
     SELECT direction = 'to_arkbrain' AND phase = 'stopped' AND (tenant_checked OR restart_import) AS retry
-    FROM koala_organization_memory_migrations WHERE organization_id = ${organizationId}
+    FROM secondfire_organization_memory_migrations WHERE organization_id = ${organizationId}
   `;
   const retry = direction === "to_arkbrain" && sameTenant && previous?.retry === true;
   await tx.$executeRaw`
-    INSERT INTO koala_organization_memory_migrations AS m
+    INSERT INTO secondfire_organization_memory_migrations AS m
       (organization_id, direction, migration_id, phase, tenant_checked, documents_total, documents_done, review)
     VALUES (${organizationId}, ${direction}, gen_random_uuid(), 'running', false, 0, 0, '[]'::jsonb)
     ON CONFLICT (organization_id) DO UPDATE SET direction = excluded.direction,
@@ -114,12 +114,12 @@ async function startMove(
       documents_total = 0, documents_done = 0, review = '[]'::jsonb, updated_at = now()
   `;
   await tx.$executeRaw`
-    UPDATE koala_organization_memory_connections
+    UPDATE secondfire_organization_memory_connections
     SET status = ${direction === "to_arkbrain" ? "migrating" : "migrating_back"},
       revision = revision + 1, retry_after = NULL
     WHERE organization_id = ${organizationId}
   `;
-  await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 30)`;
+  await tx.$queryRaw`SELECT 1 AS queued FROM secondfire_queue_memory_sync(${organizationId}, 30)`;
 }
 
 /** Changes that must work while a move holds the synchronization lease. */
@@ -214,7 +214,7 @@ export async function changeOrganizationMemory(
         await prisma.$transaction(async (tx) => {
           await assertLeaseHeld(tx, lease);
           const secretId = await saveMemoryCredential(tx, secrets, org, rotated.key, context);
-          await tx.$executeRaw`UPDATE koala_organization_memory_connections SET secret_id = ${secretId}
+          await tx.$executeRaw`UPDATE secondfire_organization_memory_connections SET secret_id = ${secretId}
             WHERE organization_id = ${org}`;
           await tx.secret.delete({ where: { id: current.secret_id } });
         });
@@ -253,7 +253,7 @@ export async function changeOrganizationMemory(
         if (moved && current) {
           // The old tenant keeps its memory. Its records are remembered, so coming back to it is checked.
           const left = await tx.$queryRaw<{ kind: string; remote_id: string }[]>`
-            SELECT kind, remote_id::text FROM koala_organization_memory_links
+            SELECT kind, remote_id::text FROM secondfire_organization_memory_links
             WHERE organization_id = ${org} AND kind IN ('group', 'person') AND remote_id IS NOT NULL
           `;
           const old = { base_url: current.base_url, tenant_id: current.tenant_id };
@@ -269,26 +269,26 @@ export async function changeOrganizationMemory(
             ...(left.length ? [records] : []),
           ];
           await tx.$executeRaw`
-            UPDATE koala_organization_memory_connections
+            UPDATE secondfire_organization_memory_connections
             SET settings = settings || jsonb_build_object('retired_directories', ${JSON.stringify(retired)}::jsonb)
             WHERE organization_id = ${org}
           `;
           const stale = await tx.$queryRaw<{ secret_id: string | null }[]>`
-            DELETE FROM koala_organization_memory_links WHERE organization_id = ${org} RETURNING secret_id
+            DELETE FROM secondfire_organization_memory_links WHERE organization_id = ${org} RETURNING secret_id
           `;
           const ids = stale.flatMap(({ secret_id }) => secret_id ?? []);
           if (ids.length) await tx.secret.deleteMany({ where: { id: { in: ids } } });
-          await tx.$executeRaw`DELETE FROM koala_arkbrain_event_purges WHERE organization_id = ${org}`;
+          await tx.$executeRaw`DELETE FROM secondfire_arkbrain_event_purges WHERE organization_id = ${org}`;
         }
         // Memory starts moving at once: the job imports Base into Arkbrain, then switches to active.
         await tx.$executeRaw`
-          INSERT INTO koala_organization_memory_connections
+          INSERT INTO secondfire_organization_memory_connections
             (organization_id, provider, base_url, tenant_id, secret_id, status, settings, revision)
           VALUES (${org}, 'arkbrain', ${endpoint.base_url}, ${tenant.tenant_id}::uuid, ${secretId}, 'off',
             ${JSON.stringify(settings)}::jsonb, 1)
           ON CONFLICT (organization_id) DO UPDATE SET base_url = excluded.base_url,
             tenant_id = excluded.tenant_id, secret_id = excluded.secret_id,
-            settings = koala_organization_memory_connections.settings || excluded.settings
+            settings = secondfire_organization_memory_connections.settings || excluded.settings
         `;
         if (current && secretId !== current.secret_id)
           await tx.secret.delete({ where: { id: current.secret_id } });

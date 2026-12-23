@@ -78,7 +78,7 @@ export function chatRequest(deps: ChatDependencies, access: boolean | "bridge" =
           const parsedChat = uuid.safeParse(chatParam);
           if (!parsedChat.success) return c.json({ error: "Elemento non trovato." }, 404);
           const [room] = await deps.prisma.$queryRaw<{ id: string }[]>`
-            SELECT id FROM koala_pilot_chats
+            SELECT id FROM secondfire_pilot_chats
             WHERE id = ${parsedChat.data}::uuid AND space_id = ${actor.spaceId}
           `;
           if (!room) return c.json({ error: "Elemento non trovato." }, 404);

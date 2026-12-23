@@ -29,8 +29,8 @@ export async function personalModelSettings(prisma: PrismaClient, actor: Scope) 
       d.organization_id IS NULL AS enabled
     FROM spaces s
     JOIN member m ON m."organizationId" = s."organizationId" AND m."userId" = ${actor.userId}
-    LEFT JOIN koala_personal_models_disabled d ON d.organization_id = s."organizationId"
-    WHERE s.id = ${actor.spaceId} AND koala_pilot_space_visible(s.id)
+    LEFT JOIN secondfire_personal_models_disabled d ON d.organization_id = s."organizationId"
+    WHERE s.id = ${actor.spaceId} AND secondfire_pilot_space_visible(s.id)
   `;
   if (!settings) throw new PilotGrantError("FORBIDDEN", "Organizzazione non disponibile.");
   return { ...settings, canEdit: isOwnerRole(settings.role) };
@@ -46,11 +46,11 @@ export async function setPersonalModelsEnabled(
     throw new PilotGrantError("FORBIDDEN", "Solo il titolare può cambiare questa impostazione.");
   if (enabled) {
     await prisma.$executeRaw`
-      DELETE FROM koala_personal_models_disabled WHERE organization_id = ${settings.organizationId}
+      DELETE FROM secondfire_personal_models_disabled WHERE organization_id = ${settings.organizationId}
     `;
   } else {
     await prisma.$executeRaw`
-      INSERT INTO koala_personal_models_disabled (organization_id) VALUES (${settings.organizationId})
+      INSERT INTO secondfire_personal_models_disabled (organization_id) VALUES (${settings.organizationId})
       ON CONFLICT DO NOTHING
     `;
   }
@@ -63,7 +63,7 @@ export function canUsePilotModel(
   if (!pilotModelConfigured(use.modelId)) return Promise.resolve(false);
   return runAsTenant(use, async () => {
     const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-      SELECT koala_pilot_can_use(${use.modelId}, ${use.botId}) AS allowed
+      SELECT secondfire_pilot_can_use(${use.modelId}, ${use.botId}) AS allowed
     `;
     return row?.allowed === true;
   });
@@ -86,7 +86,7 @@ async function connectPilotModel(prisma: PrismaClient, actor: Scope, input: unkn
   await runAsTenant(actor, () =>
     prisma.$transaction(async (tx) => {
       const [owner] = await tx.$queryRaw<{ allowed: boolean }[]>`
-      SELECT koala_pilot_manages(${actor.spaceId}) AS allowed
+      SELECT secondfire_pilot_manages(${actor.spaceId}) AS allowed
     `;
       if (!owner?.allowed)
         throw new PilotGrantError(
@@ -94,7 +94,7 @@ async function connectPilotModel(prisma: PrismaClient, actor: Scope, input: unkn
           "Solo chi gestisce lo spazio può collegare questo modello.",
         );
       const [recipient] = await tx.$queryRaw<{ allowed: boolean }[]>`
-      SELECT koala_pilot_can_grant_person(${actor.spaceId}, ${personId}) AND EXISTS (
+      SELECT secondfire_pilot_can_grant_person(${actor.spaceId}, ${personId}) AND EXISTS (
         SELECT 1 FROM bots WHERE id = ${botId} AND "spaceId" = ${actor.spaceId} AND "archivedAt" IS NULL
       ) AS allowed
     `;
@@ -104,13 +104,13 @@ async function connectPilotModel(prisma: PrismaClient, actor: Scope, input: unkn
           "La persona o l’agente non è abilitato nello spazio.",
         );
       await tx.$executeRaw`
-      INSERT INTO koala_pilot_models (space_id, model_id) VALUES (${actor.spaceId}, ${modelId}) ON CONFLICT DO NOTHING
+      INSERT INTO secondfire_pilot_models (space_id, model_id) VALUES (${actor.spaceId}, ${modelId}) ON CONFLICT DO NOTHING
     `;
       await tx.$executeRaw`
-      INSERT INTO koala_pilot_people VALUES (${actor.spaceId}, ${modelId}, ${personId}) ON CONFLICT DO NOTHING
+      INSERT INTO secondfire_pilot_people VALUES (${actor.spaceId}, ${modelId}, ${personId}) ON CONFLICT DO NOTHING
     `;
       await tx.$executeRaw`
-      INSERT INTO koala_pilot_agents VALUES (${actor.spaceId}, ${modelId}, ${botId}) ON CONFLICT DO NOTHING
+      INSERT INTO secondfire_pilot_agents VALUES (${actor.spaceId}, ${modelId}, ${botId}) ON CONFLICT DO NOTHING
     `;
     }),
   );
@@ -119,9 +119,9 @@ async function connectPilotModel(prisma: PrismaClient, actor: Scope, input: unkn
 export async function companyModelIds(prisma: PrismaClient, actor: Scope, botId?: string) {
   return runAsTenant(actor, async () => {
     const rows = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT model_id AS id FROM koala_pilot_models
+      SELECT model_id AS id FROM secondfire_pilot_models
       WHERE space_id = ${actor.spaceId}
-        AND (${botId ?? null}::text IS NULL OR koala_pilot_can_use(model_id, ${botId ?? null}))
+        AND (${botId ?? null}::text IS NULL OR secondfire_pilot_can_use(model_id, ${botId ?? null}))
     `;
     return new Set(rows.map(({ id }) => id).filter(pilotModelConfigured));
   });
@@ -145,8 +145,8 @@ export async function personalConnectionsEnabled(
   const [row] = await prisma.$queryRaw<{ enabled: boolean }[]>`
     SELECT d.organization_id IS NULL AS enabled
     FROM spaces s
-    LEFT JOIN koala_personal_models_disabled d ON d.organization_id = s."organizationId"
-    WHERE s.id = ${actor.spaceId} AND koala_pilot_space_visible(s.id)
+    LEFT JOIN secondfire_personal_models_disabled d ON d.organization_id = s."organizationId"
+    WHERE s.id = ${actor.spaceId} AND secondfire_pilot_space_visible(s.id)
   `;
   return row?.enabled !== false;
 }

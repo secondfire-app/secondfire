@@ -382,8 +382,8 @@ export async function returnToBase(
       await holdMemoryMove(tx, org);
       const [running] = await tx.$queryRaw<{ running: boolean }[]>`
         SELECT EXISTS (
-          SELECT FROM koala_organization_memory_migrations m
-          JOIN koala_organization_memory_connections c USING (organization_id)
+          SELECT FROM secondfire_organization_memory_migrations m
+          JOIN secondfire_organization_memory_connections c USING (organization_id)
           WHERE m.organization_id = ${org} AND m.migration_id = ${migration.migration_id}::uuid
             AND m.phase = 'running' AND m.direction = 'to_base' AND c.status = 'migrating_back'
         ) AS running
@@ -393,7 +393,7 @@ export async function returnToBase(
         throw new MemoryMigrationStop("base_not_empty");
       await writeBaseMemory(deps.prisma, tx, snapshot);
       await tx.$executeRaw`
-        UPDATE koala_organization_memory_connections
+        UPDATE secondfire_organization_memory_connections
         SET status = 'off', retry_after = NULL,
           settings = CASE WHEN ${JSON.stringify(returnArchive ?? null)}::jsonb = 'null'::jsonb THEN settings
             ELSE settings || jsonb_build_object('return_archive', ${JSON.stringify(returnArchive ?? null)}::jsonb) END
@@ -406,7 +406,7 @@ export async function returnToBase(
       if (!sameCounts(await countBaseMemory(tx, org), expected))
         throw new MemoryMigrationStop("verification_failed");
       await tx.$executeRaw`
-        UPDATE koala_organization_memory_migrations
+        UPDATE secondfire_organization_memory_migrations
         SET phase = 'done', stop_reason = NULL, review = '[]'::jsonb,
           documents_total = ${total + seeded}, documents_done = ${total + seeded}, updated_at = now()
         WHERE organization_id = ${org}
@@ -424,10 +424,10 @@ export async function returnToBase(
  */
 export async function disconnectCold(tx: Transaction, organizationId: string) {
   await lockMemorySwitch(tx, organizationId);
-  await tx.$executeRaw`DELETE FROM koala_arkbrain_event_purges WHERE organization_id = ${organizationId}`;
-  await tx.$executeRaw`DELETE FROM koala_organization_memory_migrations WHERE organization_id = ${organizationId}`;
+  await tx.$executeRaw`DELETE FROM secondfire_arkbrain_event_purges WHERE organization_id = ${organizationId}`;
+  await tx.$executeRaw`DELETE FROM secondfire_organization_memory_migrations WHERE organization_id = ${organizationId}`;
   await tx.$executeRaw`
-    UPDATE koala_organization_memory_connections SET status = 'off', retry_after = NULL,
+    UPDATE secondfire_organization_memory_connections SET status = 'off', retry_after = NULL,
       settings = settings || '{"restore_offered": true}'::jsonb
     WHERE organization_id = ${organizationId}
   `;
@@ -443,7 +443,7 @@ const archiveRecord = z.object({ id: z.uuid() });
  */
 export async function restoreMemoryArchive(deps: MemoryDependencies, organizationId: string) {
   const [connection] = await deps.prisma.$queryRaw<{ status: string; archive: unknown }[]>`
-    SELECT status, settings->'archive' AS archive FROM koala_organization_memory_connections
+    SELECT status, settings->'archive' AS archive FROM secondfire_organization_memory_connections
     WHERE organization_id = ${organizationId}
   `;
   const record = archiveRecord.safeParse(connection?.archive);
@@ -457,10 +457,10 @@ export async function restoreMemoryArchive(deps: MemoryDependencies, organizatio
       await lockMemorySwitch(tx, organizationId);
       const [state] = await tx.$queryRaw<{ status: string; running: boolean }[]>`
         SELECT c.status, EXISTS (
-          SELECT FROM koala_organization_memory_migrations m
+          SELECT FROM secondfire_organization_memory_migrations m
           WHERE m.organization_id = c.organization_id AND m.phase = 'running'
         ) AS running
-        FROM koala_organization_memory_connections c WHERE c.organization_id = ${organizationId}
+        FROM secondfire_organization_memory_connections c WHERE c.organization_id = ${organizationId}
       `;
       if (state?.status !== "off" || state.running) return undefined;
       if (!sameCounts(await countBaseMemory(tx, organizationId), emptyBaseCounts))
@@ -492,11 +492,11 @@ export async function restoreMemoryArchive(deps: MemoryDependencies, organizatio
       if (!sameCounts(await countBaseMemory(tx, organizationId), snapshotCounts(snapshot)))
         throw new MemoryArchiveError();
       await tx.$executeRaw`
-        UPDATE koala_organization_memory_archives SET restored_at = now()
+        UPDATE secondfire_organization_memory_archives SET restored_at = now()
         WHERE id = ${record.data.id}::uuid AND organization_id = ${organizationId}
       `;
       await tx.$executeRaw`
-        UPDATE koala_organization_memory_connections SET settings = settings - 'restore_offered'
+        UPDATE secondfire_organization_memory_connections SET settings = settings - 'restore_offered'
         WHERE organization_id = ${organizationId}
       `;
       await signalMemoryChange(tx, organizationId);

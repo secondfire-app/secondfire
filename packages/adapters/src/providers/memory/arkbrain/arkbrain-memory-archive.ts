@@ -44,7 +44,7 @@ export async function readMemoryArchive(
   signal?: AbortSignal,
 ) {
   const [row] = await prisma.$queryRaw<{ secret_id: string; sha256: string; ciphertext: Buffer }[]>`
-    SELECT secret_id, sha256, ciphertext FROM koala_organization_memory_archives
+    SELECT secret_id, sha256, ciphertext FROM secondfire_organization_memory_archives
     WHERE id = ${id}::uuid AND organization_id = ${organizationId}
   `;
   if (!row || sha256(row.ciphertext) !== row.sha256) throw new MemoryArchiveError();
@@ -85,7 +85,7 @@ export async function writeMemoryArchive(
         context,
       );
       const [row] = await tx.$queryRaw<{ created_at: Date }[]>`
-        INSERT INTO koala_organization_memory_archives (id, organization_id, kind, secret_id, sha256, ciphertext)
+        INSERT INTO secondfire_organization_memory_archives (id, organization_id, kind, secret_id, sha256, ciphertext)
         VALUES (${id}::uuid, ${organizationId}, ${kind}, ${secretId}, ${digest}, ${sealed})
         RETURNING created_at
       `;

@@ -30,7 +30,7 @@ export function chatContent(prisma: PrismaClient, actor: PilotActor) {
 export async function readPilotSpaceRules(prisma: PrismaClient, actor: PilotActor) {
   const [row] = await prisma.$queryRaw<
     { body: string }[]
-  >`SELECT body FROM koala_pilot_space_rules`;
+  >`SELECT body FROM secondfire_pilot_space_rules`;
   return row
     ? chatContent(prisma, actor).open(
         "koala_pilot_space_rules",

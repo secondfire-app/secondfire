@@ -23,7 +23,7 @@ async function lockRecording(
   batch: { skillId: string; streamId: string },
 ) {
   const [recording] = await tx.$queryRaw<LockedRecording[]>`
-    SELECT "koalaInputSequences" -> ${batch.streamId} AS receipt
+    SELECT "secondfireInputSequences" -> ${batch.streamId} AS receipt
     FROM taught_skills
     WHERE id = ${batch.skillId} AND "spaceId" = ${actor.spaceId}
       AND "botId" = ${botId} AND "userId" = ${actor.userId}
@@ -120,8 +120,8 @@ export async function recordTeachingInputBatch(
     if (batch.sequence !== (previous?.sequence ?? 0) + 1 || previous?.applied === false)
       throw uncertainInput();
     await tx.$executeRaw`
-      UPDATE taught_skills SET "koalaInputSequences" = jsonb_set(
-        COALESCE("koalaInputSequences", '{}'::jsonb), ARRAY[${batch.streamId}]::text[],
+      UPDATE taught_skills SET "secondfireInputSequences" = jsonb_set(
+        COALESCE("secondfireInputSequences", '{}'::jsonb), ARRAY[${batch.streamId}]::text[],
         ${JSON.stringify({ sequence: batch.sequence, applied: false })}::jsonb
       ) WHERE id = ${batch.skillId}
     `;
@@ -158,7 +158,7 @@ export async function recordTeachingInputBatch(
       await tx.$executeRaw`
       UPDATE taught_skills SET
         recording = jsonb_set(recording, '{events}', COALESCE(recording->'events', '[]'::jsonb) || ${JSON.stringify(recordingEvents(batch.gestures, at))}::jsonb),
-        "koalaInputSequences" = jsonb_set("koalaInputSequences", ARRAY[${batch.streamId}, 'applied']::text[], 'true'::jsonb),
+        "secondfireInputSequences" = jsonb_set("secondfireInputSequences", ARRAY[${batch.streamId}, 'applied']::text[], 'true'::jsonb),
         "updatedAt" = clock_timestamp()
       WHERE id = ${batch.skillId}
     `;

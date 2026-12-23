@@ -44,7 +44,7 @@ async function bridgeAuthorized(prisma: PrismaClient, actor: PilotActor) {
   if (!isJohnnyAccount(actor.userId)) return false;
   return runAsTenant(actor, async () => {
     const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-      SELECT koala_pilot_insider(${actor.spaceId}) AND NOT koala_pilot_manages(${actor.spaceId}) AS allowed
+      SELECT secondfire_pilot_insider(${actor.spaceId}) AND NOT secondfire_pilot_manages(${actor.spaceId}) AS allowed
     `;
     return row?.allowed === true;
   });
@@ -69,7 +69,7 @@ type Pulse = { checkId: string; requestedAt: Date; source: "button" | "mention" 
 async function pendingReview(prisma: PrismaClient, actor: PilotActor) {
   const [row] = await prisma.$queryRaw<Pulse[]>`
     SELECT check_id AS "checkId", requested_at AS "requestedAt", check_source AS source
-    FROM koala_johnny_settings WHERE space_id = ${actor.spaceId} AND review_enabled
+    FROM secondfire_johnny_settings WHERE space_id = ${actor.spaceId} AND review_enabled
       AND check_state = 'running' AND requested_at > statement_timestamp() - interval '15 minutes'
   `;
   return row;
@@ -132,7 +132,7 @@ async function caseFrame(prisma: PrismaClient, actor: PilotActor, row: JohnnyCas
 
 async function writePresence(prisma: PrismaClient, actor: PilotActor, id: string) {
   await prisma.$executeRaw`
-    INSERT INTO koala_johnny_connections (id, space_id, user_id, expires_at)
+    INSERT INTO secondfire_johnny_connections (id, space_id, user_id, expires_at)
     VALUES (${id}::uuid, ${actor.spaceId}, ${actor.userId},
       statement_timestamp() + ${johnnyPresenceTtl} * interval '1 millisecond')
     ON CONFLICT (id) DO UPDATE SET expires_at = EXCLUDED.expires_at
@@ -207,7 +207,7 @@ function subscribe(c: Context, actor: PilotActor, deps: Dependencies) {
       await runAsSystem(
         bridgeScope,
         () =>
-          prisma.$executeRaw`DELETE FROM koala_johnny_connections
+          prisma.$executeRaw`DELETE FROM secondfire_johnny_connections
           WHERE space_id = ${actor.spaceId} AND user_id = ${actor.userId}
             AND (id = ${id}::uuid OR expires_at <= statement_timestamp())`,
       );
@@ -252,7 +252,7 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
   remote("delivered", z.object({ id: uuid }), async (actor, { id }) => {
     await requireCase(actor, id);
     const [row] = await prisma.$queryRaw<{ deliveredAt: Date }[]>`
-      UPDATE koala_johnny_cases SET delivered_at = COALESCE(delivered_at, statement_timestamp())
+      UPDATE secondfire_johnny_cases SET delivered_at = COALESCE(delivered_at, statement_timestamp())
       WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid AND closed_at IS NULL RETURNING delivered_at AS "deliveredAt"
     `;
     const delivery = found(row);
@@ -267,7 +267,7 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
       if (!text) throw new PilotPermissionError("BAD_REQUEST", "Scrivi una nota.");
       await requireCase(actor, id);
       const updated = await prisma.$executeRaw`
-      UPDATE koala_johnny_cases SET note = ${text}, note_at = statement_timestamp()
+      UPDATE secondfire_johnny_cases SET note = ${text}, note_at = statement_timestamp()
       WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid AND closed_at IS NULL AND delivered_at IS NOT NULL
     `;
       if (!updated) found(undefined);
@@ -278,7 +278,7 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
   remote("settle", z.object({ id: uuid }), async (actor, { id }) => {
     await requireCase(actor, id);
     const updated = await prisma.$executeRaw`
-      UPDATE koala_johnny_cases SET closed_at = COALESCE(closed_at, statement_timestamp())
+      UPDATE secondfire_johnny_cases SET closed_at = COALESCE(closed_at, statement_timestamp())
       WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid
     `;
     if (!updated) found(undefined);
@@ -311,7 +311,7 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
       const marked = await prisma.$transaction(async (tx) => {
         if (checkId)
           await tx.$executeRaw`
-          UPDATE koala_johnny_settings SET check_state = ${failed ? "failed" : "done"}
+          UPDATE secondfire_johnny_settings SET check_state = ${failed ? "failed" : "done"}
           WHERE space_id = ${actor.spaceId} AND check_id = ${checkId}::uuid AND check_state = 'running'
         `;
         return failed ? 0 : markReview(tx, actor, ids);
@@ -357,7 +357,7 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
           body,
         );
         await tx.$executeRaw`
-          INSERT INTO koala_pilot_chat_messages (id, chat_id, author_id, author_name, body)
+          INSERT INTO secondfire_pilot_chat_messages (id, chat_id, author_id, author_name, body)
           VALUES (${id}::uuid, ${target.id}::uuid, ${actor.userId}, 'Johnny', ${sealed})
         `;
         return { messageId: id };

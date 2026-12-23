@@ -330,7 +330,7 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
       const readCases = (userId: string) =>
         runAsTenant(
           { spaceId: space.id, userId },
-          () => app.prisma.$queryRaw`SELECT id FROM koala_johnny_cases`,
+          () => app.prisma.$queryRaw`SELECT id FROM secondfire_johnny_cases`,
         );
       expect(await readCases(ivo.user.id)).toEqual([]);
       expect(await readCases(elena.user.id)).toEqual([]);
@@ -338,7 +338,7 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
         runAsTenant(
           { spaceId: space.id, userId: ivo.user.id },
           () =>
-            app.prisma.$executeRaw`INSERT INTO koala_johnny_settings (space_id, review_enabled)
+            app.prisma.$executeRaw`INSERT INTO secondfire_johnny_settings (space_id, review_enabled)
           VALUES (${space.id}, true)`,
         ),
       ).rejects.toThrow(/row-level security/i);
@@ -667,7 +667,7 @@ esac
         clientNonce: "fixture-johnny-wake",
       });
       const [wakeCase] = await db.$queryRaw<{ id: string }[]>`
-        SELECT id FROM koala_johnny_cases
+        SELECT id FROM secondfire_johnny_cases
         WHERE thread_id = ${native.threadId} AND closed_at IS NULL AND kind = 'mention'
         ORDER BY created_at DESC LIMIT 1
       `;

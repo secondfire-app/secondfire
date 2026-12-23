@@ -12,7 +12,7 @@ export async function stageClearedArkbrainMemory(
     tx,
     "stage cleanup for the cleared Arkbrain conversation",
     () =>
-      tx.$queryRaw`SELECT 1 FROM koala_stage_arkbrain_event_purge(
+      tx.$queryRaw`SELECT 1 FROM secondfire_stage_arkbrain_event_purge(
       ${target.spaceId}, ${target.threadId}, '', ${generation}
     )`,
   );

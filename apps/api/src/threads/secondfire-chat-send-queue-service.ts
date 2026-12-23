@@ -127,12 +127,12 @@ async function open(prisma: PrismaClient, actor: Actor, row: Row): Promise<Card>
  * waits for while it waits for the send's thread.
  */
 async function lock(tx: Tx, actor: Actor, target: ChatQueueTarget) {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`koala-chat-queue:${target.threadId}:${actor.userId}`}, 0))`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`secondfire-chat-queue:${target.threadId}:${actor.userId}`}, 0))`;
   await tx.$queryRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR KEY SHARE`;
   // A send claimed by a server that stopped mid-send goes again. Dropping its claim token keeps
   // the old send, should it still arrive, from taking or changing the card.
   await tx.$executeRaw`
-    UPDATE koala_chat_send_queue SET state = 'waiting', sending_since = NULL, claim = NULL
+    UPDATE secondfire_chat_send_queue SET state = 'waiting', sending_since = NULL, claim = NULL
     WHERE thread_id = ${target.threadId} AND user_id = ${actor.userId}
       AND state = 'sending' AND sending_since < statement_timestamp() - interval '2 minutes'`;
 }
@@ -160,7 +160,7 @@ async function rows(db: Tx | PrismaClient, actor: Actor, target: ChatQueueTarget
   return db.$queryRaw<Row[]>`
     SELECT id::text, client_nonce, body, artifact_ids, state, hold_reason, hold_message, hold_code,
       (edit_lease IS NOT NULL AND edit_lease_until > statement_timestamp()) AS editing, created_at
-    FROM koala_chat_send_queue
+    FROM secondfire_chat_send_queue
     WHERE thread_id = ${target.threadId} AND user_id = ${actor.userId}
     ORDER BY position, id`;
 }
@@ -187,7 +187,7 @@ async function chatState(
       EXISTS (SELECT 1 FROM runs WHERE "threadId" = ${target.threadId} AND "userId" = ${actor.userId}
         AND status IN ('waiting_input', 'waiting_takeover')) AS asking,
       last.status AS ended, last.at AS ended_at,
-      (SELECT resumed_at FROM koala_chat_send_queue_marks
+      (SELECT resumed_at FROM secondfire_chat_send_queue_marks
         WHERE thread_id = ${target.threadId} AND user_id = ${actor.userId}) AS resumed_at
     FROM (SELECT 1) AS one
     LEFT JOIN LATERAL (
@@ -323,7 +323,7 @@ async function deliver(
         const raw = errorCode(error);
         const code = !picture && typeof raw === "string" ? raw.slice(0, HOLD_CODE_MAX) : null;
         await tx.$executeRaw`
-          UPDATE koala_chat_send_queue SET state = 'held', sending_since = NULL, claim = NULL,
+          UPDATE secondfire_chat_send_queue SET state = 'held', sending_since = NULL, claim = NULL,
             hold_reason = ${picture ? "picture" : "refused"},
             hold_message = ${words ? words.slice(0, HOLD_MESSAGE_MAX) : null},
             hold_code = ${code}
@@ -335,13 +335,13 @@ async function deliver(
   // A replay of a message already stored under the cards' nonce returns before the transaction
   // that removes them, so the cards still under this claim go here.
   await deps.prisma.$executeRaw`
-    DELETE FROM koala_chat_send_queue WHERE id = ANY(${ids}::uuid[]) AND claim = ${token}::uuid`;
+    DELETE FROM secondfire_chat_send_queue WHERE id = ANY(${ids}::uuid[]) AND claim = ${token}::uuid`;
 }
 
 /** Puts cards claimed under `token` back as they were before the claim. */
 function release(tx: Tx, cards: readonly Card[], token: string) {
   return tx.$executeRaw`
-    UPDATE koala_chat_send_queue AS q
+    UPDATE secondfire_chat_send_queue AS q
     SET state = was.state, sending_since = NULL, claim = NULL,
       hold_reason = was.hold_reason, hold_message = was.hold_message, hold_code = was.hold_code
     FROM unnest(
@@ -375,7 +375,7 @@ async function fileGone(
 async function claim(tx: Tx, ids: readonly string[]) {
   const token = randomUUID();
   await tx.$executeRaw`
-    UPDATE koala_chat_send_queue
+    UPDATE secondfire_chat_send_queue
     SET state = 'sending', sending_since = statement_timestamp(), claim = ${token}::uuid,
       hold_reason = NULL, hold_message = NULL, hold_code = NULL
     WHERE id = ANY(${ids}::uuid[])`;
@@ -596,12 +596,12 @@ export async function submitToChatQueue(
     if (forPeople || state.asking || (!state.busy && stopped)) return { waiting: list.length > 0 };
     await assertQueueFiles(tx, deps, actor, target, input.artifactIds);
     await tx.$executeRaw`
-      INSERT INTO koala_chat_send_queue
+      INSERT INTO secondfire_chat_send_queue
         (id, space_id, thread_id, user_id, bot_id, group_id, client_nonce, position, body, artifact_ids)
       SELECT ${id}::uuid, ${actor.spaceId}, ${target.threadId}, ${actor.userId},
         ${"botId" in target ? target.botId : null}, ${"groupId" in target ? target.groupId : null},
         ${input.clientNonce},
-        COALESCE((SELECT MAX(position) FROM koala_chat_send_queue
+        COALESCE((SELECT MAX(position) FROM secondfire_chat_send_queue
           WHERE thread_id = ${target.threadId} AND user_id = ${actor.userId}), 0) + 1,
         ${body}, ${input.artifactIds ?? []}::text[]
       ON CONFLICT (thread_id, user_id, client_nonce) DO NOTHING`;
@@ -660,14 +660,14 @@ export async function changeChatQueue(
     case "clear":
       await inLock(
         (tx) => tx.$executeRaw`
-          DELETE FROM koala_chat_send_queue
+          DELETE FROM secondfire_chat_send_queue
           WHERE thread_id = ${target.threadId} AND user_id = ${actor.userId} AND state <> 'sending'`,
       );
       break;
     case "delete":
       await inLock(
         (tx) => tx.$executeRaw`
-          DELETE FROM koala_chat_send_queue
+          DELETE FROM secondfire_chat_send_queue
           WHERE id = ${change.id}::uuid AND thread_id = ${target.threadId}
             AND user_id = ${actor.userId} AND state <> 'sending'`,
       );
@@ -681,7 +681,7 @@ export async function changeChatQueue(
         if (at < 0) return;
         rest.splice(at, 0, change.id);
         await tx.$executeRaw`
-          UPDATE koala_chat_send_queue AS q SET position = moved.position
+          UPDATE secondfire_chat_send_queue AS q SET position = moved.position
           FROM unnest(${rest}::uuid[]) WITH ORDINALITY AS moved(id, position)
           WHERE q.id = moved.id`;
       });
@@ -693,7 +693,7 @@ export async function changeChatQueue(
         if (row.state === "sending") throw gone();
         // The last device to start an edit holds it; an earlier one's save is refused.
         await tx.$executeRaw`
-          UPDATE koala_chat_send_queue SET edit_lease = ${held},
+          UPDATE secondfire_chat_send_queue SET edit_lease = ${held},
             edit_lease_until = statement_timestamp() + ${`${EDIT_LEASE_MS} milliseconds`}::interval
           WHERE id = ${row.id}::uuid`;
       });
@@ -720,7 +720,7 @@ export async function changeChatQueue(
         // An edit can fix what the server refused, so a refused card waits again. New words are
         // a new send: a nonce an earlier send already used would replay the old words instead.
         const saved = await tx.$executeRaw`
-          UPDATE koala_chat_send_queue
+          UPDATE secondfire_chat_send_queue
           SET body = ${body}, edit_lease = NULL, edit_lease_until = NULL,
             client_nonce = ${`queue-edit:${randomUUID()}`},
             state = CASE WHEN hold_reason = 'refused' THEN 'waiting' ELSE state END,
@@ -736,7 +736,7 @@ export async function changeChatQueue(
     case "edit-cancel":
       await inLock(
         (tx) => tx.$executeRaw`
-          UPDATE koala_chat_send_queue SET edit_lease = NULL, edit_lease_until = NULL
+          UPDATE secondfire_chat_send_queue SET edit_lease = NULL, edit_lease_until = NULL
           WHERE id = ${change.id}::uuid AND user_id = ${actor.userId} AND edit_lease = ${change.lease}`,
       );
       break;

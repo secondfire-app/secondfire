@@ -199,24 +199,24 @@ async function checkTenantEmpty(
     await assertLeaseHeld(tx, lease);
     // Records Arkbrain no longer has are created again by the directory synchronization.
     const secrets = await tx.$queryRaw<{ secret_id: string | null }[]>`
-      DELETE FROM koala_organization_memory_links l
+      DELETE FROM secondfire_organization_memory_links l
       WHERE l.organization_id = ${org} AND (
-        l.space_id IN (SELECT g.space_id FROM koala_organization_memory_links g
+        l.space_id IN (SELECT g.space_id FROM secondfire_organization_memory_links g
           WHERE g.organization_id = ${org} AND g.kind = 'group' AND g.remote_id = ANY(${content.gone.groups}::uuid[]))
-        OR l.user_id IN (SELECT p.user_id FROM koala_organization_memory_links p
+        OR l.user_id IN (SELECT p.user_id FROM secondfire_organization_memory_links p
           WHERE p.organization_id = ${org} AND p.kind = 'person' AND p.remote_id = ANY(${content.gone.people}::uuid[])))
       RETURNING l.secret_id
     `;
     const ids = secrets.flatMap(({ secret_id }) => secret_id ?? []);
     if (ids.length) await tx.secret.deleteMany({ where: { id: { in: ids } } });
     await tx.$executeRaw`
-      UPDATE koala_organization_memory_connections
+      UPDATE secondfire_organization_memory_connections
       SET settings = settings || jsonb_build_object('retired_directories',
         ${JSON.stringify(retired.filter((entry) => !here(entry)))}::jsonb)
       WHERE organization_id = ${org}
     `;
     await tx.$executeRaw`
-      UPDATE koala_organization_memory_migrations SET tenant_checked = true, restart_import = false, import_keys = NULL, updated_at = now()
+      UPDATE secondfire_organization_memory_migrations SET tenant_checked = true, restart_import = false, import_keys = NULL, updated_at = now()
       WHERE organization_id = ${org} AND migration_id = ${migration.migration_id}::uuid
         AND phase = 'running'
     `;
@@ -556,7 +556,7 @@ async function migrateToArkbrain(
       ...new Set([...(migration.restart_import ? [] : (migration.import_keys ?? [])), ...keys]),
     ];
     const recorded = await tx.$executeRaw`
-      UPDATE koala_organization_memory_migrations SET import_keys = ${allKeys}::text[]
+      UPDATE secondfire_organization_memory_migrations SET import_keys = ${allKeys}::text[]
       WHERE organization_id = ${org} AND migration_id = ${migration.migration_id}::uuid
         AND phase = 'running'
     `;
@@ -614,7 +614,7 @@ async function migrateToArkbrain(
       await holdMemoryMove(tx, org);
       const [running] = await tx.$queryRaw<{ running: boolean }[]>`
         SELECT EXISTS (
-          SELECT FROM koala_organization_memory_migrations
+          SELECT FROM secondfire_organization_memory_migrations
           WHERE organization_id = ${org} AND migration_id = ${migration.migration_id}::uuid
             AND phase = 'running' AND direction = 'to_arkbrain'
         ) AS running
@@ -629,13 +629,13 @@ async function migrateToArkbrain(
       )
         throw new MemoryMigrationStop("verification_failed");
       await tx.$executeRaw`
-        UPDATE koala_organization_memory_connections
+        UPDATE secondfire_organization_memory_connections
         SET settings = settings || jsonb_build_object('archive', ${JSON.stringify(archive)}::jsonb)
         WHERE organization_id = ${org}
       `;
       await activateMemoryConnection(tx, org);
       await tx.$executeRaw`
-        UPDATE koala_organization_memory_migrations
+        UPDATE secondfire_organization_memory_migrations
         SET phase = 'done', stop_reason = NULL, review = '[]'::jsonb,
           documents_done = documents_total, updated_at = now()
         WHERE organization_id = ${org}

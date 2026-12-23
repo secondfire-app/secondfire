@@ -30,7 +30,7 @@ export async function withJohnnyTurn(
   if (!room && !(await pilotMemoryRunAllowed(prisma, actor, request))) return { request };
   const lessons = await runAsTenant(actor, async () => {
     const rows = await prisma.$queryRaw<{ id: string; teaching: string; at: Date }[]>`
-      SELECT id, teaching, approved_at AS at FROM koala_johnny_cases
+      SELECT id, teaching, approved_at AS at FROM secondfire_johnny_cases
       WHERE space_id = ${actor.spaceId} AND requester_id = ${actor.userId}
         AND caller_bot_id = ${request.botId} AND approved_at IS NOT NULL AND teaching IS NOT NULL
         AND CASE WHEN ${target.kind} = 'room' THEN room_id::text ELSE thread_id END = ${target.id}
@@ -115,7 +115,7 @@ export async function withJohnnyTurn(
         "approve a Johnny lesson after a completed room turn without external input",
         () =>
           prisma.$executeRaw`
-          UPDATE koala_johnny_cases SET needs_approval = false,
+          UPDATE secondfire_johnny_cases SET needs_approval = false,
             approved_at = CASE WHEN teaching IS NOT NULL THEN COALESCE(approved_at, statement_timestamp()) END
           WHERE id = ${caseId}::uuid AND space_id = ${actor.spaceId} AND requester_id = ${actor.userId}
             AND room_id = ${target.id}::uuid AND caller_bot_id = ${request.botId} AND source_key = ${`agent:${request.runId}`}

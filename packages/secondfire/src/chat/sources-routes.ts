@@ -26,9 +26,9 @@ export async function visibleSourceBody(
 ) {
   const [row] = await prisma.$queryRaw<SourceBody[]>`
     SELECT v.id, s.id AS "sourceId", s.name, v.version, v.level::text, v.body
-    FROM koala_pilot_source_versions v JOIN koala_pilot_sources s ON s.id = v.source_id
+    FROM secondfire_pilot_source_versions v JOIN secondfire_pilot_sources s ON s.id = v.source_id
     WHERE v.id = ${id}::uuid AND (${chatId ?? null}::uuid IS NULL OR s.chat_id = ${chatId ?? null}::uuid OR EXISTS (
-      SELECT 1 FROM koala_pilot_chats c WHERE c.id = ${chatId ?? null}::uuid
+      SELECT 1 FROM secondfire_pilot_chats c WHERE c.id = ${chatId ?? null}::uuid
         AND NOT c.practice AND c.project_id = s.project_id
     ))
   `;
@@ -64,13 +64,13 @@ async function createSource(
   );
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`
-      INSERT INTO koala_pilot_sources (id, project_id, chat_id, creator_id, name)
+      INSERT INTO secondfire_pilot_sources (id, project_id, chat_id, creator_id, name)
       VALUES (${sourceId}::uuid, ${input.projectId ?? null}::uuid, ${input.chatId ?? null}::uuid,
         ${actor.userId}, ${input.name})
     `;
     await tx.$executeRaw`
-      INSERT INTO koala_pilot_source_versions (id, source_id, version, level, body)
-      VALUES (${id}::uuid, ${sourceId}::uuid, 1, ${input.level}::koala_data_level, ${body})
+      INSERT INTO secondfire_pilot_source_versions (id, source_id, version, level, body)
+      VALUES (${id}::uuid, ${sourceId}::uuid, 1, ${input.level}::secondfire_data_level, ${body})
     `;
   });
   return { id, sourceId, version: 1, level: input.level };
@@ -90,10 +90,10 @@ async function appendVersion(
     input.body,
   );
   return prisma.$transaction(async (tx) => {
-    await lockOwner(tx, sourceId, "koala-source-version");
+    await lockOwner(tx, sourceId, "secondfire-source-version");
     const [row] = await tx.$queryRaw<{ id: string; practice: boolean }[]>`
-      SELECT s.id, COALESCE(c.practice, false) AS practice FROM koala_pilot_sources s
-      LEFT JOIN koala_pilot_chats c ON c.id = s.chat_id
+      SELECT s.id, COALESCE(c.practice, false) AS practice FROM secondfire_pilot_sources s
+      LEFT JOIN secondfire_pilot_chats c ON c.id = s.chat_id
       WHERE s.id = ${sourceId}::uuid AND s.creator_id = ${actor.userId}
     `;
     if (found(row).practice && input.level === "riservato")
@@ -102,9 +102,9 @@ async function appendVersion(
         "La chat del commercialista non accetta documenti riservati.",
       );
     const [inserted] = await tx.$queryRaw<{ version: number }[]>`
-      INSERT INTO koala_pilot_source_versions (id, source_id, version, level, body)
+      INSERT INTO secondfire_pilot_source_versions (id, source_id, version, level, body)
       SELECT ${id}::uuid, ${sourceId}::uuid, COALESCE(max(version), 0) + 1,
-        ${input.level}::koala_data_level, ${body} FROM koala_pilot_source_versions WHERE source_id = ${sourceId}::uuid
+        ${input.level}::secondfire_data_level, ${body} FROM secondfire_pilot_source_versions WHERE source_id = ${sourceId}::uuid
       RETURNING version
     `;
     return { id, sourceId, version: found(inserted).version, level: input.level };
@@ -125,7 +125,7 @@ export function mountPilotSources(app: Hono, deps: ChatDependencies) {
       const { projectId, chatId } = selector.data;
       const sources = await prisma.$queryRaw`
       SELECT s.id, s.name, v.id AS "versionId", v.version, v.level::text
-      FROM koala_pilot_sources s JOIN koala_pilot_source_versions v ON v.source_id = s.id
+      FROM secondfire_pilot_sources s JOIN secondfire_pilot_source_versions v ON v.source_id = s.id
       WHERE s.project_id = ${projectId ?? null}::uuid OR s.chat_id = ${chatId ?? null}::uuid
       ORDER BY s.name, s.id, v.version DESC LIMIT 200
     `;
@@ -144,9 +144,9 @@ export function mountPilotSources(app: Hono, deps: ChatDependencies) {
       const input = await parseBody(c, sourceSchema);
       const { projectId, chatId } = input;
       const [row] = await prisma.$queryRaw<{ allowed: boolean; practice: boolean }[]>`
-      SELECT (koala_pilot_project_reader(${projectId ?? null}::uuid) OR
-        koala_pilot_chat_reader(${chatId ?? null}::uuid)) AS allowed,
-        EXISTS (SELECT 1 FROM koala_pilot_chats WHERE id = ${chatId ?? null}::uuid AND practice) AS practice
+      SELECT (secondfire_pilot_project_reader(${projectId ?? null}::uuid) OR
+        secondfire_pilot_chat_reader(${chatId ?? null}::uuid)) AS allowed,
+        EXISTS (SELECT 1 FROM secondfire_pilot_chats WHERE id = ${chatId ?? null}::uuid AND practice) AS practice
     `;
       if (!row?.allowed)
         throw new PilotPermissionError("NOT_FOUND", "Destinazione non disponibile.");
@@ -167,7 +167,7 @@ export function mountPilotSources(app: Hono, deps: ChatDependencies) {
         z.object({ chatId: uuid, messageId: uuid, name: title, body: textBody }),
       );
       const [project] = (await prisma.$queryRaw`
-      SELECT id FROM koala_pilot_projects WHERE id = ${projectId}::uuid
+      SELECT id FROM secondfire_pilot_projects WHERE id = ${projectId}::uuid
     `) as unknown[];
       found(project);
       const room = await visibleRoom(prisma, chatId);

@@ -26,7 +26,7 @@ function compactionHarness({
   const prisma = {
     $queryRaw: vi.fn(
       async (query: TemplateStringsArray): Promise<unknown[]> =>
-        query.join(" ").includes("koala_pilot_insider") ? [{ allowed: true }] : [],
+        query.join(" ").includes("secondfire_pilot_insider") ? [{ allowed: true }] : [],
     ),
     thread: {
       findUniqueOrThrow: async () => ({ ...thread }),
@@ -83,7 +83,7 @@ describe("compactHistory with Koala permissions", () => {
     const harness = compactionHarness({ deploymentModelKey: "openrouter-key", messages });
     const baseQueryRaw = harness.prisma.$queryRaw.getMockImplementation()!;
     harness.prisma.$queryRaw.mockImplementation(async (strings: TemplateStringsArray) => {
-      if (strings.join(" ").includes("koala_document_levels")) {
+      if (strings.join(" ").includes("secondfire_document_levels")) {
         return [{ level: "riservato" }];
       }
       return baseQueryRaw(strings);
@@ -124,7 +124,7 @@ describe("compactHistory with Koala permissions", () => {
       harness.thread.userId = ownerId;
       const baseQueryRaw = harness.prisma.$queryRaw.getMockImplementation()!;
       harness.prisma.$queryRaw.mockImplementation(async (strings: TemplateStringsArray) => {
-        if (strings.join(" ").includes("koala_pilot_insider")) {
+        if (strings.join(" ").includes("secondfire_pilot_insider")) {
           const ctx = currentDbContext();
           const checkedUser = ctx?.kind === "tenant" ? ctx.userId : undefined;
           return [{ allowed: checkedUser !== "ivo-sportello" }];

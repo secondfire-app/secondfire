@@ -1351,6 +1351,21 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.test.ts` — Expects the Koala Kimi profile directory and agent description.
 - `docs/bot-api.md`, `apps/cli/README.md`, `apps/www/src/agent-integration.ts` and `server.json` — Name Secondfire and use the Secondfire address in the API guide, the CLI readme and the MCP server card. The MCP and CLI guides stay as upstream wrote them: the site publishes them through the same name rewrite as the other guides.
 
+## `database-rename` — Offline database cutover
+
+**Activation.** Owner-approved downtime only. Drain requests, stop every API and worker, back up and rehearse a restore. Run the previous revision's memory preflight before the rename and this revision's afterwards. Apply `20270309000000_secondfire_database` through the usual migration command, then start only matching binaries. Do not mix versions: the SQL names, transaction settings and advisory locks change together. No data copies, duplicate triggers or compatibility views.
+
+**Rollback.** Stop all writers again. Run `node scripts/secondfire/database-rollback.mjs > rollback.sql`, inspect it, then `psql -X -v ON_ERROR_STOP=1 -f rollback.sql` as the migration owner on the intended database before starting the previous build. That transaction also marks the completed migration rolled back. Keep the durable task identifier, job key, encryption context and import inputs unchanged. Both signal topics feed one in-flight attempt and one cross-process lease.
+
+**Test.** `node scripts/secondfire/check-database.mjs` (local PostgreSQL 18 image and v0.40.0 tag). The migration and rehearsal still name the old prefix explicitly and are counted, not exempted.
+
+### Secondfire files
+
+- `packages/secondfire/migrations/20270309000000_secondfire_database/migration.sql`
+- `scripts/secondfire/database-rollback.mjs`
+- `scripts/secondfire/check-database.mjs`
+- `scripts/secondfire/database-fixture.sql`
+
 ## `memory` — Notes and memory
 
 Read both generations of document labels and sync notifications. Check restricted results before deduplication and ranking. Before switching writers, drain work and seeds, check for stopped transfers and open imports, stop both services and back up Arkbrain. Run the tenant-scoped label script first without committing, then apply it; reverse it before rolling back the application.
@@ -1949,7 +1964,7 @@ Whoever writes while the bot is still answering sees the message wait as a card 
 
 **Activation.** No switch. A plain send (no reply, quotes, open page, skill, group or routine mention, or file resend) goes through `POST /api/secondfire/chat-queue/submit`: the server sends it at once when the bot is idle, when the bot asks the person something, or when a message names only people and so starts no turn, and queues it otherwise. A message names only people in a group when it names no bot, and in a shared chat with one bot when it picks a teammate and not the bot. Such a card, also one queued by an earlier release, goes even while a turn works, the bot asks the sender something, or the queue pauses, and the bot's open questions never refuse it. Send all sends each such card on its own, first, and joins only the rest, so a request to the bot is never sent inside a message that keeps the bot asleep. The setting "While the bot is working" in account settings chooses between Queue (the default) and Send now (into the running turn); where Enter sends, Cmd or Ctrl+Enter does the other one, and where it does not, Cmd or Ctrl+Enter follows the setting. A send or a queue change aimed at a chat the bot has moved away from is refused, so private words never reach a shared chat. Clearing the chat drops its queued cards. Nothing leaves the queue while the bot asks the sender something, and Send now is refused then with a message saying why. After Stop or a failed turn the queue pauses until Resume or a new message the person writes into that chat. A card being edited stops the queue there; a card the server cannot send stays, held, with the reason, and a card whose pictures the model cannot see offers "Send as file". Mobile keeps the original behaviour for now: the routes take its bearer token, but the app has no cards yet.
 
-**Migrations.** `20270130250000_koala_chat_send_queue` adds `koala_chat_send_queue` (one row per card, words sealed with the space's content key, files as uploaded artifact ids, the token of the send that claimed it) and `koala_chat_send_queue_marks` (the last Resume), both with forced row-level security, and the `chat_send` column of `koala_appearance`.
+**Migrations.** `20270130250000_koala_chat_send_queue` adds what is now `secondfire_chat_send_queue` (one row per card, words sealed with the space's content key, files as uploaded artifact ids, the token of the send that claimed it) and `secondfire_chat_send_queue_marks` (the last Resume), both with forced row-level security, and the `chat_send` column of `secondfire_appearance`.
 
 **Tests.** `pnpm exec vitest run apps/web/src/pages/shell/composer/secondfire-chat-queue.integration.test.tsx apps/web/src/pages/shell/chat/secondfire-thread-sync-queue.test.tsx apps/web/src/pages/shell/chat/secondfire-thread-sync-first-frame.test.tsx`, then, on the trial database of [tests](#tests--product-tests), `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/threads/secondfire-chat-send-queue-service.postgres.test.ts apps/api/src/threads/secondfire-chat-send-queue-routes.postgres.test.ts apps/api/src/threads/secondfire-chat-send-queue.postgres.test.ts --no-file-parallelism` and `KOALA_PILOT_VERIFY=1 pnpm exec vitest run packages/testkit/src/product/secondfire-pilot.postgres.test.ts`.
 

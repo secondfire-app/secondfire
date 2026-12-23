@@ -14,8 +14,8 @@ export async function createProgramKey(
   input: { botId: string; access: ProgramAccess; expiresAt: Date | null },
 ) {
   const [permission] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-    SELECT (koala_pilot_role() = 'owner' OR (koala_pilot_role() IN ('admin', 'member')
-      AND EXISTS (SELECT 1 FROM koala_key_settings
+    SELECT (secondfire_pilot_role() = 'owner' OR (secondfire_pilot_role() IN ('admin', 'member')
+      AND EXISTS (SELECT 1 FROM secondfire_key_settings
         WHERE space_id = ${actor.spaceId} AND members_can_create)))
       AND EXISTS (SELECT 1 FROM bots WHERE id = ${input.botId} AND "archivedAt" IS NULL) AS allowed
   `;
@@ -27,7 +27,7 @@ export async function createProgramKey(
   const id = randomUUID();
   const key = `koala_${randomBytes(32).toString("hex")}`;
   await prisma.$executeRaw`
-    INSERT INTO koala_program_keys (id, space_id, user_id, bot_id, digest, access, expires_at)
+    INSERT INTO secondfire_program_keys (id, space_id, user_id, bot_id, digest, access, expires_at)
     VALUES (${id}::uuid, ${actor.spaceId}, ${actor.userId}, ${input.botId},
       ${digest(key)}, ${input.access}, ${input.expiresAt})
   `;
@@ -52,7 +52,7 @@ export async function useProgramKey(prisma: PrismaClient, token: string, operati
       email: string;
       access: ProgramAccess;
     }[]
-  >`SELECT * FROM koala_consult_program_key(${digest(token)})`;
+  >`SELECT * FROM secondfire_consult_program_key(${digest(token)})`;
   if (!grant) return null;
   const allowed = operation === "read" || grant.access === "work";
   const recorded = await tryRecordAuditEvent({

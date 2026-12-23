@@ -212,8 +212,8 @@ export async function countBaseMemory(
       (SELECT count(*)::int FROM member_memory_revisions r JOIN member_memory_documents d ON d.id = r."documentId"
         WHERE d."spaceId" IN (SELECT id FROM org_spaces)) AS "privateNoteRevisions",
       (SELECT count(*)::int FROM memory_suggestions WHERE "spaceId" IN (SELECT id FROM org_spaces)) AS suggestions,
-      (SELECT count(*)::int FROM koala_pilot_memory_entries WHERE space_id IN (SELECT id FROM org_spaces)) AS entries,
-      (SELECT count(*)::int FROM koala_pilot_memory_revisions r JOIN koala_pilot_memory_entries e ON e.id = r.entry_id
+      (SELECT count(*)::int FROM secondfire_pilot_memory_entries WHERE space_id IN (SELECT id FROM org_spaces)) AS entries,
+      (SELECT count(*)::int FROM secondfire_pilot_memory_revisions r JOIN secondfire_pilot_memory_entries e ON e.id = r.entry_id
         WHERE e.space_id IN (SELECT id FROM org_spaces)) AS "entryRevisions"
   `;
   if (!row) throw new Error("Missing Base memory counts");

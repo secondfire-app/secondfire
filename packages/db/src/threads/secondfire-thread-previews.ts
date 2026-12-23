@@ -24,12 +24,12 @@ export function reservedSideChatParentSql(threadId: Prisma.Sql): Prisma.Sql {
 
 function ownReservedThreadSql(threadId: Prisma.Sql): Prisma.Sql {
   return Prisma.sql`EXISTS (
-    SELECT 1 FROM koala_restricted_memory_threads WHERE thread_id = ${threadId}
+    SELECT 1 FROM secondfire_restricted_memory_threads WHERE thread_id = ${threadId}
     UNION ALL
     SELECT 1 FROM messages reserved_message
     JOIN artifacts reserved_artifact
       ON reserved_message.blocks @> jsonb_build_array(jsonb_build_object('artifactId', reserved_artifact.id))
-    JOIN koala_document_levels reserved_level
+    JOIN secondfire_document_levels reserved_level
       ON reserved_level.artifact_id = reserved_artifact.id AND reserved_level.level = 'riservato'
     WHERE reserved_message."threadId" = ${threadId}
     UNION ALL
@@ -43,13 +43,13 @@ function ownReservedThreadSql(threadId: Prisma.Sql): Prisma.Sql {
     )
     JOIN artifacts reserved_artifact
       ON quoted.blocks @> jsonb_build_array(jsonb_build_object('artifactId', reserved_artifact.id))
-    JOIN koala_document_levels reserved_level
+    JOIN secondfire_document_levels reserved_level
       ON reserved_level.artifact_id = reserved_artifact.id AND reserved_level.level = 'riservato'
     WHERE reserved_message."threadId" = ${threadId}
     UNION ALL
     SELECT 1 FROM runs reserved_run
     JOIN artifacts reserved_artifact ON reserved_artifact."runId" = reserved_run.id
-    JOIN koala_document_levels reserved_level
+    JOIN secondfire_document_levels reserved_level
       ON reserved_level.artifact_id = reserved_artifact.id AND reserved_level.level = 'riservato'
     WHERE reserved_run."threadId" = ${threadId}
   )`;
@@ -64,7 +64,7 @@ export function unrestrictedMemoryThreadSql(threadId: Prisma.Sql): Prisma.Sql {
 export function insiderHistorySql(spaceId: Prisma.Sql, userId: Prisma.Sql): Prisma.Sql {
   if (!isSecondfirePilot()) return Prisma.sql`TRUE`;
   // The granted insider check reads the session actor. The passed user must be that actor.
-  return Prisma.sql`public.koala_pilot_insider(${spaceId}) AND public.koala_pilot_actor_user() = ${userId}`;
+  return Prisma.sql`public.secondfire_pilot_insider(${spaceId}) AND public.secondfire_pilot_actor_user() = ${userId}`;
 }
 
 export async function restrictedMemoryThreadIds(

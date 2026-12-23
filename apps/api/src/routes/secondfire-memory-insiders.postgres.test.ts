@@ -247,7 +247,7 @@ describe.skipIf(!enabled)("Koala guest memory and skill access on PostgreSQL", (
       "mark the PostgreSQL test thread",
       () =>
         app.prisma
-          .$executeRaw`INSERT INTO koala_restricted_memory_threads (thread_id) VALUES (${bot.threadId})`,
+          .$executeRaw`INSERT INTO secondfire_restricted_memory_threads (thread_id) VALUES (${bot.threadId})`,
     );
     await expect(client.threads.exportMarkdown({ botId: bot.id })).rejects.toMatchObject({
       kind: "FORBIDDEN",

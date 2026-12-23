@@ -85,11 +85,11 @@ it.skipIf(!enabled || !url || !keyFile)(
       const agents = await directory(
         () => prisma.$queryRaw<{ id: string; userId: string; spaceId: string }[]>`
         SELECT a.remote_id AS id, a.user_id AS "userId", a.space_id AS "spaceId"
-        FROM koala_organization_memory_links a
-        JOIN koala_organization_memory_links p ON p.organization_id = a.organization_id
+        FROM secondfire_organization_memory_links a
+        JOIN secondfire_organization_memory_links p ON p.organization_id = a.organization_id
           AND p.user_id = a.user_id AND p.kind = 'person'
         WHERE a.organization_id = ${org} AND a.kind LIKE '%:external' AND p.secret_id IS NOT NULL
-          AND koala_memory_role(a.space_id, a.user_id) IS NOT NULL
+          AND secondfire_memory_role(a.space_id, a.user_id) IS NOT NULL
       `,
       );
       for (const { id, ...actor } of agents) {
@@ -157,7 +157,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       const setSavedEnclave = (allowed: boolean) =>
         directory(
           () => prisma.$executeRaw`
-            UPDATE koala_organization_memory_connections
+            UPDATE secondfire_organization_memory_connections
             SET settings = jsonb_set(settings, '{enclave_allowed}', to_jsonb(${allowed}::boolean))
             WHERE organization_id = ${org}
           `,
@@ -233,7 +233,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       const personalArchive = await archive(member, "person");
       const [person] = await directory(
         () => prisma.$queryRaw<{ id: string }[]>`
-        SELECT remote_id AS id FROM koala_organization_memory_links
+        SELECT remote_id AS id FROM secondfire_organization_memory_links
         WHERE organization_id = ${org} AND kind = 'person' AND user_id = ${ada}
       `,
       );
@@ -264,7 +264,7 @@ it.skipIf(!enabled || !url || !keyFile)(
             }[]
           >`
             SELECT space_id, user_id, kind, remote_id, secret_id
-            FROM koala_organization_memory_links WHERE organization_id = ${org} AND secret_id IS NOT NULL AND kind LIKE '%:%'
+            FROM secondfire_organization_memory_links WHERE organization_id = ${org} AND secret_id IS NOT NULL AND kind LIKE '%:%'
             ORDER BY space_id, user_id, kind
           `,
         );
@@ -278,7 +278,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           () => prisma.$queryRaw`
         SELECT DISTINCT applied_state->>'model_location' AS location,
           (applied_state->>'max_sensitivity')::int AS clearance
-        FROM koala_organization_memory_links
+        FROM secondfire_organization_memory_links
         WHERE organization_id = ${org} AND secret_id IS NOT NULL AND kind LIKE '%:%'
       `,
         ),
@@ -561,14 +561,14 @@ it.skipIf(!enabled || !url || !keyFile)(
       const setConnectionStatus = (status: "active" | "migrating" | "migrating_back") =>
         directory(
           () => prisma.$executeRaw`
-          UPDATE koala_organization_memory_connections SET status = ${status}
+          UPDATE secondfire_organization_memory_connections SET status = ${status}
           WHERE organization_id = ${org}
         `,
         );
       const queuedChatPurges = () =>
         directory(
           () => prisma.$queryRaw`
-          SELECT generation FROM koala_arkbrain_event_purges
+          SELECT generation FROM secondfire_arkbrain_event_purges
           WHERE organization_id = ${org} AND thread_id = ${bot.threadId} ORDER BY generation
         `,
         );
@@ -941,7 +941,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           await runAsTenant(
             owner,
             () => prisma.$executeRaw`
-            INSERT INTO koala_model_level_blocks (space_id, level) VALUES (${office}, 'privato')
+            INSERT INTO secondfire_model_level_blocks (space_id, level) VALUES (${office}, 'privato')
           `,
           );
         }
@@ -977,7 +977,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         const [backoff] = await directory(
           () => prisma.$queryRaw<{ delayed: boolean }[]>`
             SELECT j.run_at = c.retry_after AND j.run_at > now() + interval '40 seconds' AS delayed
-            FROM graphile_worker.jobs j JOIN koala_organization_memory_connections c
+            FROM graphile_worker.jobs j JOIN secondfire_organization_memory_connections c
               ON j.key = 'org-memory-sync:' || c.organization_id
             WHERE c.organization_id = ${org}
           `,
@@ -985,7 +985,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         expect(backoff?.delayed).toBe(true);
         await directory(
           () => prisma.$executeRaw`
-          UPDATE koala_organization_memory_connections SET retry_after = now() WHERE organization_id = ${org}
+          UPDATE secondfire_organization_memory_connections SET retry_after = now() WHERE organization_id = ${org}
         `,
         );
         await sync();
@@ -994,7 +994,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         await runAsTenant(
           owner,
           () => prisma.$executeRaw`
-          INSERT INTO koala_model_level_blocks (space_id, level) VALUES (${office}, 'riservato')
+          INSERT INTO secondfire_model_level_blocks (space_id, level) VALUES (${office}, 'riservato')
         `,
         );
         await sync();
@@ -1035,7 +1035,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       await runAsTenant(
         owner,
         () => prisma.$executeRaw`
-        INSERT INTO koala_model_level_blocks (space_id, level) VALUES (${office}, 'pubblico')
+        INSERT INTO secondfire_model_level_blocks (space_id, level) VALUES (${office}, 'pubblico')
       `,
       );
       await expect(syncOrganizationMemory(deps, org)).rejects.toThrow();
@@ -1047,7 +1047,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           () =>
             directory(
               () => prisma.$queryRaw`
-          SELECT 1 FROM koala_organization_memory_connections
+          SELECT 1 FROM secondfire_organization_memory_connections
           WHERE organization_id = ${org} AND revision = synced_revision
         `,
             ),
@@ -1061,7 +1061,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       await runAsTenant(
         owner,
         () => prisma.$executeRaw`
-        DELETE FROM koala_model_level_blocks WHERE space_id = ${office} AND level = 'pubblico'
+        DELETE FROM secondfire_model_level_blocks WHERE space_id = ${office} AND level = 'pubblico'
       `,
       );
       await expect
@@ -1270,7 +1270,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       const readPersonKey = async () => {
         const [person] = await directory(
           () => prisma.$queryRaw<{ secret_id: string | null }[]>`
-          SELECT secret_id FROM koala_organization_memory_links
+          SELECT secret_id FROM secondfire_organization_memory_links
           WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
         `,
         );
@@ -1279,7 +1279,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       const setPersonKey = (id: string | null) =>
         directory(
           () => prisma.$executeRaw`
-          UPDATE koala_organization_memory_links SET secret_id = ${id}
+          UPDATE secondfire_organization_memory_links SET secret_id = ${id}
           WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
         `,
         );
@@ -1350,7 +1350,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       const pendingMembership = () =>
         directory(
           () => prisma.$queryRaw`
-          SELECT 1 FROM koala_organization_memory_links WHERE organization_id = ${org}
+          SELECT 1 FROM secondfire_organization_memory_links WHERE organization_id = ${org}
             AND space_id = ${annex} AND user_id = ${ada} AND kind = 'membership'
         `,
         );
@@ -1424,7 +1424,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       // A previous worker could finish its human purge before crashing.
       await directory(
         () => prisma.$executeRaw`
-        UPDATE koala_organization_memory_links SET applied_state = '{"exiting":true,"purged":true}'::jsonb
+        UPDATE secondfire_organization_memory_links SET applied_state = '{"exiting":true,"purged":true}'::jsonb
         WHERE organization_id = ${org} AND space_id = ${annex} AND user_id = ${ada} AND kind = 'membership'
       `,
       );
@@ -1432,7 +1432,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       const expireDelay = () =>
         directory(
           () => prisma.$executeRaw`
-        UPDATE koala_organization_memory_connections SET retry_after = now() WHERE organization_id = ${org}
+        UPDATE secondfire_organization_memory_connections SET retry_after = now() WHERE organization_id = ${org}
       `,
         );
       const purgeModes: boolean[] = [];
@@ -1594,7 +1594,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       );
       const tenantLinks = await runAsTenant(
         owner,
-        () => prisma.$queryRaw`SELECT * FROM koala_organization_memory_links`,
+        () => prisma.$queryRaw`SELECT * FROM secondfire_organization_memory_links`,
       );
       expect(tenantLinks).toEqual([]);
       await expect(organizationMemorySettings(deps, owner)).resolves.toMatchObject({

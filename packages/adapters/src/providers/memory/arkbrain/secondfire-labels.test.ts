@@ -68,9 +68,17 @@ it("resumes pending memory work on either sync topic", async () => {
   const query = vi.fn(async () => []);
   try {
     await startOrganizationMemorySync({ prisma: { $queryRaw: query } } as never, realtime);
-    await realtime.publish("koala.memory.sync", "");
+    const previousTopic = "koala.memory.sync";
+    await realtime.publish(previousTopic, "");
     await realtime.publish("secondfire.memory.sync", "");
     expect(query).toHaveBeenCalledTimes(2);
+    query.mockClear();
+    await Promise.all([
+      realtime.publish("secondfire.memory.sync", "demo"),
+      realtime.publish(previousTopic, "demo"),
+    ]);
+    // One lease attempt for the pair, even when another process holds it.
+    expect(query).toHaveBeenCalledTimes(1);
   } finally {
     await realtime.close();
     vi.unstubAllEnvs();

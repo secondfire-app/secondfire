@@ -45,9 +45,9 @@ export async function readPilotEntries(
   >`
     SELECT e.id::text, e.space_id, e.author_id, e.kind, e.exception_of::text,
       r.id::text AS revision_id, r.revision, r.title, r.body, r.state, r.editor_id, r.created_at
-    FROM koala_pilot_memory_entries e
+    FROM secondfire_pilot_memory_entries e
     JOIN spaces s ON s.id = e.space_id AND s."organizationId" = ${organizationId}
-    JOIN koala_pilot_memory_revisions r ON r.entry_id = e.id
+    JOIN secondfire_pilot_memory_revisions r ON r.entry_id = e.id
     ORDER BY e.exception_of NULLS FIRST, e.id, r.revision
   `;
   const entries = new Map<string, PilotEntrySnapshot>();
@@ -90,14 +90,14 @@ export async function writePilotEntries(
   ];
   for (const entry of ordered) {
     await tx.$executeRaw`
-      INSERT INTO koala_pilot_memory_entries (id, space_id, author_id, kind, exception_of)
+      INSERT INTO secondfire_pilot_memory_entries (id, space_id, author_id, kind, exception_of)
       VALUES (${entry.id}::uuid, ${entry.spaceId}, ${entry.authorId}, ${entry.kind}, ${entry.exceptionOf}::uuid)
     `;
     const cipher = chatContent(prisma, { spaceId: entry.spaceId, userId: "" });
     for (const revision of entry.revisions) {
       const body = await cipher.seal(revisionsTable, revision.id, entry.id, revision.body);
       await tx.$executeRaw`
-        INSERT INTO koala_pilot_memory_revisions (id, entry_id, revision, title, body, state, editor_id, created_at)
+        INSERT INTO secondfire_pilot_memory_revisions (id, entry_id, revision, title, body, state, editor_id, created_at)
         VALUES (${revision.id}::uuid, ${entry.id}::uuid, ${revision.revision}, ${revision.title}, ${body},
           ${revision.state}, ${revision.editorId}, ${revision.createdAt}::timestamptz)
       `;
@@ -109,8 +109,8 @@ export async function writePilotEntries(
 export async function deletePilotEntries(tx: Database, ids: string[]) {
   if (!ids.length) return;
   await tx.$executeRaw`
-    UPDATE koala_pilot_memory_receipts SET revision_id = NULL
-    WHERE revision_id IN (SELECT id FROM koala_pilot_memory_revisions WHERE entry_id = ANY(${ids}::uuid[]))
+    UPDATE secondfire_pilot_memory_receipts SET revision_id = NULL
+    WHERE revision_id IN (SELECT id FROM secondfire_pilot_memory_revisions WHERE entry_id = ANY(${ids}::uuid[]))
   `;
-  await tx.$executeRaw`DELETE FROM koala_pilot_memory_entries WHERE id = ANY(${ids}::uuid[])`;
+  await tx.$executeRaw`DELETE FROM secondfire_pilot_memory_entries WHERE id = ANY(${ids}::uuid[])`;
 }

@@ -31,8 +31,8 @@ it("holds a reply from a chat that is Reserved through a document, not only a me
 
   await expect(protectedOutboundSource(prisma, "fixture-message")).resolves.toBe(true);
   const [query] = queries;
-  expect(query).toContain("koala_restricted_memory_threads");
-  expect(query).toContain("koala_document_levels");
+  expect(query).toContain("secondfire_restricted_memory_threads");
+  expect(query).toContain("secondfire_document_levels");
   expect(query).toContain("replyQuotes");
 });
 

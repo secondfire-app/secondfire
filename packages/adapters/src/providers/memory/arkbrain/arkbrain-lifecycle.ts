@@ -34,7 +34,7 @@ export async function reissueHumanKey(
     await assertLeaseHeld(tx, lease);
     // An ambiguous response may already have revoked the old key. Never send a second request.
     return tx.$executeRaw`
-      UPDATE koala_organization_memory_links SET human_key_reissue_started = true
+      UPDATE secondfire_organization_memory_links SET human_key_reissue_started = true
       WHERE organization_id = ${org} AND space_id = '' AND user_id = ${person.user_id}
         AND kind = 'person' AND secret_id IS NULL AND NOT human_key_reissue_started
     `;
@@ -57,7 +57,7 @@ export async function reissueHumanKey(
         signal: lease.signal,
       });
       const saved = await tx.$executeRaw`
-        UPDATE koala_organization_memory_links SET secret_id = ${secretId}
+        UPDATE secondfire_organization_memory_links SET secret_id = ${secretId}
         WHERE organization_id = ${org} AND space_id = '' AND user_id = ${person.user_id}
           AND kind = 'person' AND secret_id IS NULL
       `;
@@ -69,7 +69,7 @@ export async function reissueHumanKey(
       await prisma.$transaction(async (tx) => {
         await assertLeaseHeld(tx, lease);
         await tx.$executeRaw`
-          UPDATE koala_organization_memory_links SET human_key_reissue_started = false
+          UPDATE secondfire_organization_memory_links SET human_key_reissue_started = false
           WHERE organization_id = ${org} AND space_id = '' AND user_id = ${person.user_id}
             AND kind = 'person' AND secret_id IS NULL
         `;
@@ -97,7 +97,7 @@ export async function seedOrganizationSpaces(
     }[]
   >`
     SELECT seed.space_id, seed.created_at, g.remote_id AS group_id, g.scope_id, g.remote_space_id
-    FROM koala_arkbrain_space_seeds seed JOIN koala_organization_memory_links g
+    FROM secondfire_arkbrain_space_seeds seed JOIN secondfire_organization_memory_links g
       ON g.organization_id = seed.organization_id AND g.space_id = seed.space_id AND g.kind = 'group'
     WHERE seed.organization_id = ${org}
     ORDER BY seed.space_id
@@ -142,7 +142,7 @@ export async function seedOrganizationSpaces(
         ],
       },
     );
-    await prisma.$executeRaw`DELETE FROM koala_arkbrain_space_seeds WHERE space_id = ${row.space_id}`;
+    await prisma.$executeRaw`DELETE FROM secondfire_arkbrain_space_seeds WHERE space_id = ${row.space_id}`;
   }
 }
 
@@ -377,7 +377,7 @@ export async function deleteArkbrainSpace(
     return await runAsSystem("delete the Arkbrain group before deleting its space", async () => {
       const org = connection.organization_id;
       const [group] = await prisma.$queryRaw<{ remote_id: string }[]>`
-        SELECT remote_id FROM koala_organization_memory_links
+        SELECT remote_id FROM secondfire_organization_memory_links
         WHERE organization_id = ${org} AND space_id = ${spaceId} AND kind = 'group'
       `;
       if (!group?.remote_id) return false;
@@ -401,8 +401,8 @@ export async function eraseArkbrainAccount(
     await runAsSystem("erase the account's people from Arkbrain", async () => {
       const links = await prisma.$queryRaw<(MemoryConnection & { person_id: string })[]>`
         SELECT c.*, p.remote_id AS person_id
-        FROM koala_organization_memory_links p
-        JOIN koala_organization_memory_connections c ON c.organization_id = p.organization_id
+        FROM secondfire_organization_memory_links p
+        JOIN secondfire_organization_memory_connections c ON c.organization_id = p.organization_id
         WHERE p.user_id = ${userId} AND p.kind = 'person' AND c.status <> 'off'
         ORDER BY c.organization_id
       `;

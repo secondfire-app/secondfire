@@ -10,9 +10,9 @@ import { johnnyReviewer } from "./protocol.js";
 
 export async function recordJohnnyRoomFailure(prisma: PrismaClient, actor: PilotActor, id: string) {
   await prisma.$executeRaw`
-    UPDATE koala_pilot_chat_answer_requests a SET johnny_failed_at = statement_timestamp()
+    UPDATE secondfire_pilot_chat_answer_requests a SET johnny_failed_at = statement_timestamp()
     WHERE a.id = ${id}::uuid AND a.user_id = ${actor.userId} AND EXISTS (
-      SELECT 1 FROM koala_johnny_followed f JOIN koala_johnny_settings s ON s.space_id = f.space_id
+      SELECT 1 FROM secondfire_johnny_followed f JOIN secondfire_johnny_settings s ON s.space_id = f.space_id
       WHERE f.room_id = a.chat_id AND s.review_enabled
     )
   `;
@@ -24,9 +24,9 @@ export async function requestReview(
   source: "button" | "mention",
 ) {
   const [row] = await db.$queryRaw<{ id: string }[]>`
-    UPDATE koala_johnny_settings SET check_id = ${randomUUID()}::uuid, check_source = ${source},
+    UPDATE secondfire_johnny_settings SET check_id = ${randomUUID()}::uuid, check_source = ${source},
       check_state = 'running', requested_at = statement_timestamp()
-    WHERE space_id = ${actor.spaceId} AND review_enabled AND koala_pilot_manages(space_id)
+    WHERE space_id = ${actor.spaceId} AND review_enabled AND secondfire_pilot_manages(space_id)
       AND (requested_at IS NULL OR requested_at < statement_timestamp() - interval '15 minutes')
     RETURNING check_id AS id
   `;
@@ -35,9 +35,9 @@ export async function requestReview(
 
 export async function reviewSetting(prisma: PrismaClient, actor: PilotActor) {
   const [row] = await prisma.$queryRaw<{ enabled: boolean; canManage: boolean }[]>`
-    SELECT COALESCE(s.review_enabled, false) AS enabled, koala_pilot_manages(${actor.spaceId}) AS "canManage"
+    SELECT COALESCE(s.review_enabled, false) AS enabled, secondfire_pilot_manages(${actor.spaceId}) AS "canManage"
     FROM (SELECT ${actor.spaceId}::text AS id) active
-    LEFT JOIN koala_johnny_settings s ON s.space_id = active.id
+    LEFT JOIN secondfire_johnny_settings s ON s.space_id = active.id
   `;
   return { ...row, reviewerConfigured: Boolean(johnnyReviewer()) };
 }
@@ -67,9 +67,9 @@ export async function reviewDay(
   const to = new Date();
   const from = new Date(+to - hours * 3_600_000);
   const runs = await prisma.$queryRaw<{ id: string; threadId: string; name: string; at: Date }[]>`
-    SELECT f.id, f.chat_id AS "threadId", f.name, f.at FROM koala_johnny_review_failures f
+    SELECT f.id, f.chat_id AS "threadId", f.name, f.at FROM secondfire_johnny_review_failures f
     WHERE f.space_id = ${actor.spaceId} AND f.at BETWEEN ${from} AND ${to} AND NOT EXISTS (
-        SELECT 1 FROM koala_johnny_review_receipts d WHERE d.space_id = f.space_id AND d.signal_id = f.id
+        SELECT 1 FROM secondfire_johnny_review_receipts d WHERE d.space_id = f.space_id AND d.signal_id = f.id
       )
     ORDER BY f.at DESC, f.id LIMIT 200
   `;
@@ -119,8 +119,8 @@ export async function markReview(
   ids: string[],
 ) {
   return prisma.$executeRaw`
-    INSERT INTO koala_johnny_review_receipts (space_id, signal_id)
-    SELECT f.space_id, f.id FROM koala_johnny_review_failures f
+    INSERT INTO secondfire_johnny_review_receipts (space_id, signal_id)
+    SELECT f.space_id, f.id FROM secondfire_johnny_review_failures f
     WHERE f.space_id = ${actor.spaceId} AND f.id = ANY(${ids}::text[])
     ON CONFLICT DO NOTHING
   `;
@@ -134,15 +134,15 @@ export async function followedTarget(
   const [target] = await prisma.$queryRaw<JohnnyChat[]>`
     SELECT COALESCE(f.room_id::text, f.thread_id) AS id,
       CASE WHEN f.room_id IS NULL THEN 'native' ELSE 'room' END AS kind
-    FROM koala_johnny_followed f LEFT JOIN threads t ON t.id = f.thread_id
+    FROM secondfire_johnny_followed f LEFT JOIN threads t ON t.id = f.thread_id
     LEFT JOIN chat_groups g ON g.id = t."groupId"
-    LEFT JOIN koala_pilot_chats c ON c.id = f.room_id
+    LEFT JOIN secondfire_pilot_chats c ON c.id = f.room_id
     WHERE f.space_id = ${actor.spaceId} AND
       (f.room_id::text = ${id} OR f.thread_id = ${id} OR t."groupId" = ${id})
       AND (
         (c.space_id = f.space_id AND NOT c.practice AND c.project_id IS NULL AND (f.table_room OR
           (f.reader_id = ${actor.userId} AND EXISTS (
-            SELECT 1 FROM koala_pilot_chat_people p WHERE p.chat_id = c.id AND p.user_id = f.reader_id
+            SELECT 1 FROM secondfire_pilot_chat_people p WHERE p.chat_id = c.id AND p.user_id = f.reader_id
           ))))
         OR (t."spaceId" = f.space_id AND t."externalConversationId" IS NULL AND g.id IS NOT NULL AND g."archivedAt" IS NULL)
       )
@@ -155,7 +155,7 @@ async function reviewTarget(prisma: PrismaClient, actor: PilotActor, id: string)
     (JohnnyChat & { name: string; type: "group" | "direct" })[]
   >`
     SELECT c.id::text AS id, 'room' AS kind, c.name, 'group' AS type
-    FROM koala_pilot_chats c
+    FROM secondfire_pilot_chats c
     WHERE c.space_id = ${actor.spaceId} AND c.id::text = ${id} AND NOT c.practice AND c.project_id IS NULL
     UNION ALL
     SELECT t.id, 'native', COALESCE(g.name, b.name), CASE WHEN g.id IS NULL THEN 'direct' ELSE 'group' END

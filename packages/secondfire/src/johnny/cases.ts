@@ -62,7 +62,7 @@ export function caseRequesterCanRead(prisma: PrismaClient, actor: PilotActor, ro
 
 export async function chatReadable(db: Db, chat: JohnnyChat) {
   const [row] = await db.$queryRaw<{ allowed: boolean }[]>`
-    SELECT koala_johnny_chat_reader(${chat.kind}, ${chat.id}) AS allowed
+    SELECT secondfire_johnny_chat_reader(${chat.kind}, ${chat.id}) AS allowed
   `;
   return row?.allowed === true;
 }
@@ -70,8 +70,8 @@ export async function chatReadable(db: Db, chat: JohnnyChat) {
 export async function followState(db: Db, chat: JohnnyChat) {
   const [row] = await db.$queryRaw<{ table: boolean; acknowledged: boolean }[]>`
     SELECT f.table_room AS "table", EXISTS (
-      SELECT 1 FROM koala_johnny_acknowledgements a WHERE a.room_id = f.room_id
-    ) AS acknowledged FROM koala_johnny_followed f
+      SELECT 1 FROM secondfire_johnny_acknowledgements a WHERE a.room_id = f.room_id
+    ) AS acknowledged FROM secondfire_johnny_followed f
     WHERE CASE WHEN ${chat.kind} = 'room' THEN f.room_id::text ELSE f.thread_id END = ${chat.id}
   `;
   return row;
@@ -98,7 +98,7 @@ export async function openCase(
     redactSecrets(input.text.slice(0, 600), []),
   );
   const [row] = await db.$queryRaw<{ id: string }[]>`
-    INSERT INTO koala_johnny_cases
+    INSERT INTO secondfire_johnny_cases
       (id, space_id, room_id, thread_id, requester_id, requester_name, kind, source_key, body,
         caller_bot_id, needs_approval)
     VALUES (${id}::uuid, ${actor.spaceId},
@@ -276,7 +276,7 @@ export async function keepNativeJohnnyMessage(
 
 export async function readCases(db: Db, actor: PilotActor, id?: string, lock = false) {
   if (lock)
-    await db.$queryRaw`SELECT id FROM koala_johnny_cases
+    await db.$queryRaw`SELECT id FROM secondfire_johnny_cases
       WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid FOR UPDATE`;
   return db.$queryRaw<JohnnyCase[]>`
     SELECT id, kind, space_id AS "spaceId", room_id AS "roomId", thread_id AS "threadId",
@@ -284,7 +284,7 @@ export async function readCases(db: Db, actor: PilotActor, id?: string, lock = f
       caller_bot_id AS "callerBotId", created_at AS "createdAt", delivered_at AS "deliveredAt",
       note, note_at AS "noteAt", closed_at AS "closedAt", answer_id AS "answerId",
       teaching, needs_approval AS "needsApproval"
-    FROM koala_johnny_cases WHERE space_id = ${actor.spaceId}
+    FROM secondfire_johnny_cases WHERE space_id = ${actor.spaceId}
       AND (${id ?? null}::uuid IS NOT NULL AND id = ${id ?? null}::uuid OR
         ${id ?? null}::uuid IS NULL AND closed_at IS NULL)
     ORDER BY created_at, id
@@ -328,7 +328,7 @@ export async function answerCase(
         body,
       );
       await tx.$executeRaw`
-        INSERT INTO koala_pilot_chat_messages (id, chat_id, author_id, author_name, body)
+        INSERT INTO secondfire_pilot_chat_messages (id, chat_id, author_id, author_name, body)
         VALUES (${messageId}::uuid, ${row.roomId}::uuid, ${actor.userId}, 'Johnny', ${sealed})
       `;
     } else {
@@ -358,7 +358,7 @@ export async function answerCase(
         ? await chatContent(prisma, actor).seal("koala_johnny_teaching", id, actor.spaceId, body)
         : null;
     await tx.$executeRaw`
-      UPDATE koala_johnny_cases SET closed_at = statement_timestamp(), answer_id = ${messageId},
+      UPDATE secondfire_johnny_cases SET closed_at = statement_timestamp(), answer_id = ${messageId},
         teaching = ${teaching}, approved_at =
           CASE WHEN ${teaching}::text IS NOT NULL AND NOT needs_approval THEN statement_timestamp() END
       WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid

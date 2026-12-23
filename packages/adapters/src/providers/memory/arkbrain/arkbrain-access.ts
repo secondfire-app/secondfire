@@ -34,7 +34,7 @@ export const lockArkbrainMemberWrites = (
   spaceId: string,
   userId: string,
 ) =>
-  db.$queryRaw`SELECT 1 AS locked FROM koala_lock_arkbrain_member_writes(${org}, ${spaceId}, ${userId})`;
+  db.$queryRaw`SELECT 1 AS locked FROM secondfire_lock_arkbrain_member_writes(${org}, ${spaceId}, ${userId})`;
 
 export async function withArkbrainAccess<T>(
   db: Database,
@@ -58,25 +58,25 @@ export async function withArkbrainAccess<T>(
         SELECT a.secret_id, a.remote_id, a.external_consent, m.access_revision AS revision,
           g.scope_id AS group_scope, g.remote_id AS group_id, g.remote_space_id,
           p.scope_id AS person_scope, p.remote_id AS person_id, m.synced_role AS role, channel.remote_id AS channel_id
-        FROM koala_organization_memory_connections c
+        FROM secondfire_organization_memory_connections c
         JOIN spaces s ON s."organizationId" = c.organization_id AND s.id = ${context.spaceId}
-        JOIN koala_organization_memory_links m ON m.organization_id = c.organization_id
+        JOIN secondfire_organization_memory_links m ON m.organization_id = c.organization_id
           AND m.space_id = s.id AND m.user_id = ${context.userId} AND m.kind = 'membership'
-        JOIN koala_organization_memory_links a ON a.organization_id = m.organization_id
+        JOIN secondfire_organization_memory_links a ON a.organization_id = m.organization_id
           AND a.user_id = m.user_id AND a.kind = ${kind}
           AND a.space_id = CASE WHEN ${kind} = 'person' THEN '' ELSE m.space_id END
-        JOIN koala_organization_memory_links g ON g.organization_id = m.organization_id
+        JOIN secondfire_organization_memory_links g ON g.organization_id = m.organization_id
           AND g.space_id = m.space_id AND g.user_id = '' AND g.kind = 'group'
-        JOIN koala_organization_memory_links p ON p.organization_id = m.organization_id
+        JOIN secondfire_organization_memory_links p ON p.organization_id = m.organization_id
           AND p.space_id = '' AND p.user_id = m.user_id AND p.kind = 'person'
-        LEFT JOIN koala_organization_memory_links channel ON channel.organization_id = m.organization_id
+        LEFT JOIN secondfire_organization_memory_links channel ON channel.organization_id = m.organization_id
           AND channel.space_id = '' AND channel.user_id = '' AND channel.kind = 'chat-channel'
         WHERE c.organization_id = ${org} AND c.tenant_id = ${connection.tenant_id}::uuid
           AND c.status = 'active' AND c.base_url = ${connection.base_url} AND c.secret_id = ${connection.secret_id}
           AND (${location} <> 'enclave' OR c.settings->>'enclave_allowed' = 'true')
-          AND NOT m.pending_sync AND NOT COALESCE(m.applied_state @> '{"exiting":true}'::jsonb, false) AND m.synced_role = koala_memory_role(s.id, m.user_id)
+          AND NOT m.pending_sync AND NOT COALESCE(m.applied_state @> '{"exiting":true}'::jsonb, false) AND m.synced_role = secondfire_memory_role(s.id, m.user_id)
           AND (${kind} = 'person' OR (a.secret_id IS NOT NULL AND p.secret_id IS NOT NULL)) AND (${kind} = 'person' AND NOT ${context.runId != null} OR ${location} = 'local' OR NOT EXISTS (
-            SELECT 1 FROM koala_model_level_blocks b WHERE b.space_id = s.id AND b.level = 'pubblico'
+            SELECT 1 FROM secondfire_model_level_blocks b WHERE b.space_id = s.id AND b.level = 'pubblico'
           ))
       `;
       return access;

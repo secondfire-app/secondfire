@@ -118,7 +118,7 @@ it.skipIf(!enabled)(
             signal: new AbortController().signal,
           });
           await tx.$executeRaw`
-            INSERT INTO koala_organization_memory_connections
+            INSERT INTO secondfire_organization_memory_connections
               (organization_id, provider, base_url, tenant_id, secret_id, status, settings, revision)
             VALUES (${org}, 'arkbrain', 'https://arkbrain.example.test', gen_random_uuid(), ${secretId},
               'migrating', '{}'::jsonb, 1)
@@ -139,11 +139,11 @@ it.skipIf(!enabled)(
         () => prisma.$executeRaw`DELETE FROM member_memory_documents WHERE id = ${privateNote.id}`,
         () => prisma.$executeRaw`DELETE FROM memory_suggestions WHERE "spaceId" = ${office}`,
         () =>
-          prisma.$executeRaw`UPDATE koala_pilot_memory_revisions SET title = 'X' WHERE entry_id = ${entryId}::uuid`,
+          prisma.$executeRaw`UPDATE secondfire_pilot_memory_revisions SET title = 'X' WHERE entry_id = ${entryId}::uuid`,
         () =>
-          prisma.$executeRaw`DELETE FROM koala_pilot_memory_revisions WHERE entry_id = ${entryId}::uuid`,
+          prisma.$executeRaw`DELETE FROM secondfire_pilot_memory_revisions WHERE entry_id = ${entryId}::uuid`,
         () =>
-          prisma.$executeRaw`DELETE FROM koala_pilot_memory_entries WHERE id = ${entryId}::uuid`,
+          prisma.$executeRaw`DELETE FROM secondfire_pilot_memory_entries WHERE id = ${entryId}::uuid`,
       ])
         await expect(system(change)).rejects.toThrow("Organization memory is kept in Arkbrain");
 

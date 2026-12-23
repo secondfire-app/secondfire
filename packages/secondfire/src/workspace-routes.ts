@@ -27,7 +27,7 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
         readPilotNews().catch(() => []),
         prisma.$queryRaw<{ pending: boolean }[]>`
           SELECT EXISTS (
-            SELECT FROM koala_document_deliveries
+            SELECT FROM secondfire_document_deliveries
             WHERE space_id = ${actor.spaceId} AND status = 'pending'
           ) AS pending
         `,
@@ -45,7 +45,7 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
       true,
     )(async (c, actor) => {
       const [access] = await prisma.$queryRaw<{ manage: boolean; member: boolean }[]>`
-      SELECT koala_pilot_manages(${actor.spaceId}) AS manage, koala_pilot_insider(${actor.spaceId}) AS member
+      SELECT secondfire_pilot_manages(${actor.spaceId}) AS manage, secondfire_pilot_insider(${actor.spaceId}) AS member
     `;
       const agents = access?.member
         ? await prisma.bot.findMany({
@@ -74,15 +74,15 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
         prisma.$queryRaw<{ id: string; name: string }[]>`
         SELECT u.id, u.name || ' · ' || u.email AS name
         FROM space_members m JOIN "user" u ON u.id = m."userId"
-        WHERE m."spaceId" = ${actor.spaceId} AND koala_pilot_can_grant_person(m."spaceId", m."userId")
+        WHERE m."spaceId" = ${actor.spaceId} AND secondfire_pilot_can_grant_person(m."spaceId", m."userId")
         ORDER BY name, u.id
       `,
         prisma.$queryRaw<{ modelId: string; id: string; type: "person" | "agent"; name: string }[]>`
         SELECT p.model_id AS "modelId", p.user_id AS id, 'person' AS type, u.name || ' · ' || u.email AS name
-        FROM koala_pilot_people p JOIN "user" u ON u.id = p.user_id WHERE p.space_id = ${actor.spaceId}
+        FROM secondfire_pilot_people p JOIN "user" u ON u.id = p.user_id WHERE p.space_id = ${actor.spaceId}
         UNION ALL
         SELECT a.model_id, a.bot_id, 'agent', b.name
-        FROM koala_pilot_agents a JOIN bots b ON b.id = a.bot_id WHERE a.space_id = ${actor.spaceId}
+        FROM secondfire_pilot_agents a JOIN bots b ON b.id = a.bot_id WHERE a.space_id = ${actor.spaceId}
         ORDER BY name, id
       `,
       ]);
@@ -123,11 +123,11 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
       );
       if (type === "person")
         await prisma.$executeRaw`
-        DELETE FROM koala_pilot_people WHERE space_id = ${actor.spaceId} AND model_id = ${modelId} AND user_id = ${id}
+        DELETE FROM secondfire_pilot_people WHERE space_id = ${actor.spaceId} AND model_id = ${modelId} AND user_id = ${id}
       `;
       else
         await prisma.$executeRaw`
-        DELETE FROM koala_pilot_agents WHERE space_id = ${actor.spaceId} AND model_id = ${modelId} AND bot_id = ${id}
+        DELETE FROM secondfire_pilot_agents WHERE space_id = ${actor.spaceId} AND model_id = ${modelId} AND bot_id = ${id}
       `;
       return c.body(null, 204);
     }),
@@ -141,9 +141,9 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
         prisma.$queryRaw`
         SELECT a.id, a.name, COALESCE(l.level, 'privato')::text AS level,
           ${canChangeDocumentLevel} AS "canChangeLevel",
-          (${destinations.length > 0} AND koala_pilot_insider(a."spaceId")
+          (${destinations.length > 0} AND secondfire_pilot_insider(a."spaceId")
             AND a.size <= ${pilotDeliveryMaxBytes} AND l.level IS DISTINCT FROM 'riservato') AS "canRequestDelivery"
-        FROM artifacts a LEFT JOIN koala_document_levels l ON l.artifact_id = a.id
+        FROM artifacts a LEFT JOIN secondfire_document_levels l ON l.artifact_id = a.id
         WHERE a."spaceId" = ${actor.spaceId} ORDER BY a."createdAt" DESC, a.id LIMIT 100
       `,
         prisma.$queryRaw`
@@ -151,12 +151,12 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
           (d.status = 'pending' AND d.destination = ANY(${destinations.map(({ href }) => href)}::text[])
             AND a.size <= ${pilotDeliveryMaxBytes} AND COALESCE(l.level, 'privato') = d.level
             AND d.level <> 'riservato') AS "canApprove"
-        FROM koala_document_deliveries d JOIN artifacts a ON a.id = d.artifact_id
-        LEFT JOIN koala_document_levels l ON l.artifact_id = a.id
+        FROM secondfire_document_deliveries d JOIN artifacts a ON a.id = d.artifact_id
+        LEFT JOIN secondfire_document_levels l ON l.artifact_id = a.id
         WHERE d.space_id = ${actor.spaceId} ORDER BY (d.status = 'pending') DESC, d.created_at DESC LIMIT 100
       `,
         prisma.$queryRaw`
-        SELECT level::text FROM koala_model_level_blocks WHERE space_id = ${actor.spaceId}
+        SELECT level::text FROM secondfire_model_level_blocks WHERE space_id = ${actor.spaceId}
       `,
         prisma.$queryRaw`
         SELECT r.id::text, r.deleted_personal AS "deletedPersonal",
@@ -166,7 +166,7 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
             NULLIF(r.space_name, ''),
             'spazio eliminato'
           ) AS "spaceName"
-        FROM koala_pilot_erasure_receipts r
+        FROM secondfire_pilot_erasure_receipts r
         JOIN spaces s ON s.id = ${actor.spaceId}
         WHERE r.space_id = s.id
           OR (r.space_id IS NULL AND r.organization_id = s."organizationId")

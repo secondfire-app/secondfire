@@ -146,13 +146,13 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
       await requireManager(prisma, actor);
       if (input.data.blocked)
         await prisma.$executeRaw`
-        INSERT INTO koala_model_level_blocks VALUES (${actor.spaceId}, ${level.data}::koala_data_level)
+        INSERT INTO secondfire_model_level_blocks VALUES (${actor.spaceId}, ${level.data}::secondfire_data_level)
         ON CONFLICT DO NOTHING
       `;
       else
         await prisma.$executeRaw`
-        DELETE FROM koala_model_level_blocks
-        WHERE space_id = ${actor.spaceId} AND level = ${level.data}::koala_data_level
+        DELETE FROM secondfire_model_level_blocks
+        WHERE space_id = ${actor.spaceId} AND level = ${level.data}::secondfire_data_level
       `;
       return c.json(input.data);
     }),
@@ -201,12 +201,12 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
       const input = await readInput(c, z.object({ membersCanCreate: z.boolean() }));
       if (!input.success) return c.json({ error: "Scelta non valida." }, 400);
       const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-      SELECT koala_pilot_role() = 'owner' AS allowed
+      SELECT secondfire_pilot_role() = 'owner' AS allowed
     `;
       if (!row?.allowed)
         throw new PilotPermissionError("FORBIDDEN", "Solo il titolare può cambiare questa regola.");
       await prisma.$executeRaw`
-      INSERT INTO koala_key_settings VALUES (${actor.spaceId}, ${input.data.membersCanCreate})
+      INSERT INTO secondfire_key_settings VALUES (${actor.spaceId}, ${input.data.membersCanCreate})
       ON CONFLICT (space_id) DO UPDATE SET members_can_create = EXCLUDED.members_can_create
     `;
       return c.json(input.data);
@@ -238,7 +238,7 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
       await requireManager(prisma, actor);
       const keys = await prisma.$queryRaw`
         SELECT id, user_id AS "userId", bot_id AS "botId", access, expires_at AS "expiresAt"
-        FROM koala_manageable_program_keys()
+        FROM secondfire_manageable_program_keys()
       `;
       return c.json({ keys });
     }),
@@ -272,7 +272,7 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
       if (!input.success) return c.json({ error: "Indica agente, accesso e scadenza." }, 400);
       const key = await createProgramKey(prisma, actor, input.data);
       const owners = await prisma.$queryRaw<{ user_id: string }[]>`
-      SELECT user_id FROM koala_pilot_notice_owners()
+      SELECT user_id FROM secondfire_pilot_notice_owners()
     `;
       await Promise.all(
         owners.map(({ user_id }) =>
@@ -288,7 +288,7 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
       const id = z.uuid().safeParse(c.req.param("id"));
       if (!id.success) return c.json({ error: "Chiave non trovata." }, 404);
       const [row] = await prisma.$queryRaw<{ revoked: boolean }[]>`
-        SELECT koala_revoke_program_key(${id.data}::uuid) AS revoked
+        SELECT secondfire_revoke_program_key(${id.data}::uuid) AS revoked
       `;
       return row?.revoked ? c.body(null, 204) : c.json({ error: "Chiave non trovata." }, 404);
     }),

@@ -23,7 +23,7 @@ Design note for the `chat-send-queue` feature in [MAP.md](MAP.md#chat-send-queue
 
 Two tables in `packages/secondfire/migrations/20270130250000_koala_chat_send_queue`, with row-level security like the other Koala tables.
 
-`koala_chat_send_queue`, one row per card:
+`secondfire_chat_send_queue`, one row per card:
 
 | Column                                     | Meaning                                                                                                                                                                                        |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,7 +39,7 @@ Two tables in `packages/secondfire/migrations/20270130250000_koala_chat_send_que
 | `hold_reason`, `hold_message`, `hold_code` | Why a held card did not go: `picture` (the model cannot see its pictures) or `refused` (the server refused it, with its message and stable code, which clients word in the person's language). |
 | `edit_lease`, `edit_lease_until`           | An edit in progress somewhere. The automatic send stops at that card until the edit ends or the lease expires.                                                                                 |
 
-`koala_chat_send_queue_marks`, one row per thread and sender: `resumed_at`, the last Resume, Send all or new message of the person in the thread, written in the transaction that stores the message. It clears a pause; a turn that ends after it pauses again.
+`secondfire_chat_send_queue_marks`, one row per thread and sender: `resumed_at`, the last Resume, Send all or new message of the person in the thread, written in the transaction that stores the message. It clears a pause; a turn that ends after it pauses again.
 
 Row security: a person reads and writes only their own rows, in the Space their session acts in, in a Space they can see and for a thread they can read. Guests follow the thread's own policy. A card's words never leave the row except through the person's own send.
 
@@ -86,13 +86,13 @@ The routes answer `Cache-Control: no-store`, trust the same origins as `/rpc/*`,
 
 Each change publishes the content-free `chatQueue` signal on the person's own scope; the Shell's one notification stream receives it and re-reads the queue of the chat on screen. The client keeps an answer (a queue, an edit's lease) only when it is for the thread its composer shows now: a late answer for a thread it left is dropped, and a lease it brings is let go with `edit-cancel`. An open editor whose card leaves the list on screen (cleared, taken elsewhere, or the bot's other thread arriving first) lets its lease go the same way.
 
-The person's choice (queue or send now) is stored with the other Koala preferences (`koala_appearance.chat_send`).
+The person's choice (queue or send now) is stored with the other Koala preferences (`secondfire_appearance.chat_send`).
 
 ## How it maps to Orca
 
 | Orca                                                                                         | Koala                                                                                         |
 | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `queued_messages` table per session in the desktop's SQLite journal                          | `koala_chat_send_queue` per thread and sender in Postgres, sealed like messages               |
+| `queued_messages` table per session in the desktop's SQLite journal                          | `secondfire_chat_send_queue` per thread and sender in Postgres, sealed like messages               |
 | Host drains the queue at turn end, one card per turn (`journal-domain-submission-consume`)   | `drain` on the server, one card per turn                                                      |
 | Input eligibility: no prompt pending, no blocked record (`journal-domain-input-eligibility`) | No working run, no question for the sender, not paused                                        |
 | Edit lease (`journal_edit_leases`) stops automatic delivery at that card                     | `edit_lease` with expiry                                                                      |

@@ -26,7 +26,7 @@ export function pilotMemoryRunAllowed(
         JOIN spaces s ON s.id = r."spaceId"
         WHERE r.id = ${request.runId} AND r."userId" = ${actor.userId}
           AND r."spaceId" = ${actor.spaceId} AND t.id = ${request.threadId}
-          AND s."isDefault" AND koala_pilot_insider(s.id)
+          AND s."isDefault" AND secondfire_pilot_insider(s.id)
           AND t."externalConversationId" IS NULL AND t."groupId" IS NULL
           AND (
             (r.trigger = 'user' AND EXISTS (

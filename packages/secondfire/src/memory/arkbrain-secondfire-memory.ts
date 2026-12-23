@@ -72,9 +72,9 @@ export async function organizationMemoryPageVisible(
     const [row] = await prisma.$queryRaw<{ enabled: boolean }[]>`
       SELECT EXISTS (
         SELECT FROM spaces s
-        JOIN koala_organization_memory_connections c ON c.organization_id = s."organizationId"
+        JOIN secondfire_organization_memory_connections c ON c.organization_id = s."organizationId"
         WHERE s.id = ${actor.spaceId} AND c.status = 'active'
-          AND koala_memory_role(s.id, ${actor.userId}) IN ('manager', 'member')
+          AND secondfire_memory_role(s.id, ${actor.userId}) IN ('manager', 'member')
       ) AS enabled
     `;
     return row?.enabled === true;

@@ -955,7 +955,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
     const prisma = {
       $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
         const sql = strings.join("?");
-        if (sql.includes("koala_pilot_chats")) {
+        if (sql.includes("secondfire_pilot_chats")) {
           expect(currentDbContext()).toEqual({
             kind: "tenant",
             userId: "user_owner_test",
@@ -1062,7 +1062,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
     const prisma = {
       $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
         const sql = strings.join("?");
-        if (!sql.includes("koala_pilot_chats")) return [];
+        if (!sql.includes("secondfire_pilot_chats")) return [];
         const [chatId, spaceId] = values;
         const rooms: Record<string, string> = {
           [ROOM_IN_ALIAS]: "space_alias_test",

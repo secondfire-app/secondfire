@@ -36,7 +36,7 @@ describe.skipIf(!enabled || !databaseUrl)(
       );
 
     async function markReserved(threadId: string) {
-      await system.$executeRaw`INSERT INTO koala_restricted_memory_threads (thread_id) VALUES (${threadId})`;
+      await system.$executeRaw`INSERT INTO secondfire_restricted_memory_threads (thread_id) VALUES (${threadId})`;
     }
 
     beforeEach(() => {

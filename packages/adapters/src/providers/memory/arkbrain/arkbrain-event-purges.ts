@@ -75,12 +75,12 @@ export async function purgeSpaceEvents(
   const org = connection.organization_id;
   const writers = await db.$queryRaw<{ secret_id: string; scope_id: string; person_id: string }[]>`
     SELECT DISTINCT p.secret_id, scope.id AS scope_id, p.remote_id AS person_id
-    FROM koala_organization_memory_links m
-    JOIN koala_organization_memory_connections c ON c.organization_id = m.organization_id
+    FROM secondfire_organization_memory_links m
+    JOIN secondfire_organization_memory_connections c ON c.organization_id = m.organization_id
       AND c.tenant_id = ${connection.tenant_id}::uuid AND c.base_url = ${connection.base_url} AND c.status = 'active'
-    JOIN koala_organization_memory_links p ON p.organization_id = m.organization_id
+    JOIN secondfire_organization_memory_links p ON p.organization_id = m.organization_id
       AND p.space_id = '' AND p.kind = 'person' AND p.user_id = m.user_id
-    JOIN koala_organization_memory_links g ON g.organization_id = m.organization_id
+    JOIN secondfire_organization_memory_links g ON g.organization_id = m.organization_id
       AND g.space_id = m.space_id AND g.kind = 'group'
     CROSS JOIN LATERAL (VALUES (g.scope_id), (p.scope_id)) AS scope(id)
     WHERE m.organization_id = ${org} AND m.space_id = ${spaceId}
@@ -120,7 +120,7 @@ export async function drainArkbrainEventPurges(
 ) {
   const org = connection.organization_id;
   const pending = await prisma.$queryRaw<Cleanup[]>`
-    SELECT space_id, thread_id, bot_id, generation FROM koala_arkbrain_event_purges
+    SELECT space_id, thread_id, bot_id, generation FROM secondfire_arkbrain_event_purges
     WHERE organization_id = ${org} ORDER BY space_id, thread_id, bot_id, generation
   `;
   for (const row of pending) {
@@ -132,10 +132,10 @@ export async function drainArkbrainEventPurges(
       : [{ botId: row.bot_id }];
     await purgeSpaceEvents(prisma, secrets, connection, row.space_id, filters, signal);
     await prisma.$executeRaw`
-      DELETE FROM koala_arkbrain_event_purges
+      DELETE FROM secondfire_arkbrain_event_purges
       WHERE organization_id = ${org} AND space_id = ${row.space_id} AND thread_id = ${row.thread_id}
         AND bot_id = ${row.bot_id} AND generation = ${row.generation}
-        AND EXISTS (SELECT FROM koala_organization_memory_connections c
+        AND EXISTS (SELECT FROM secondfire_organization_memory_connections c
           WHERE c.organization_id = ${org} AND c.status = 'active')
     `;
   }

@@ -198,7 +198,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       try {
         await vi.waitFor(async () => {
           const row = await system.taughtSkill.findUniqueOrThrow({ where: { id: skillId } });
-          expect(row.koalaInputSequences).toMatchObject({
+          expect(row.secondfireInputSequences).toMatchObject({
             [racedStream]: { sequence: 1, applied: false },
           });
         });
