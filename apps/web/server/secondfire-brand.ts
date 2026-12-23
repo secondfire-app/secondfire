@@ -47,8 +47,8 @@ export function secondfireManifest() {
 
 /** Bookmarks, emails and notifications with an old page address land on the new one. */
 export function movePages(req: IncomingMessage, res: ServerResponse, next: () => void) {
-  const url = new URL(req.url ?? "/", "http://page.invalid");
-  const pathname = renamedPagePath(url.pathname);
+  const url = URL.parse(req.url ?? "/", "http://page.invalid");
+  const pathname = url && renamedPagePath(url.pathname);
   if (!pathname || (req.method !== "GET" && req.method !== "HEAD")) return next();
   res.statusCode = 308;
   res.setHeader("location", pathname + url.search);

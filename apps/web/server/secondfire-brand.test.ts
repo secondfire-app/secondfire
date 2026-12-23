@@ -68,6 +68,7 @@ it("moves an old page address to the new one for good, keeping the query", () =>
     ["GET", "/app/x/guida"],
     ["GET", `/app/${old}-chats`],
     ["POST", `/app/x/${old}-chats`],
+    ["GET", "//["],
   ])
     expect(visit(method!, url!).status).toBe("next");
 });

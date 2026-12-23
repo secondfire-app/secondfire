@@ -54,3 +54,28 @@ it("logs the calls to old names at most once an hour, with no path past the old 
     { [`${OLD_API} ios 1.0.33`]: 1, [`${OLD_RPC} other`]: 1, [`${OLD_API} other`]: 1 },
   ]);
 });
+
+it("keeps the count small and its total right when callers invent versions", () => {
+  const logged: Record<string, number>[] = [];
+  let time = 0;
+  const count = oldNameCounter(
+    (calls) => logged.push(calls),
+    () => time,
+  );
+  const phone = (version: string) =>
+    new Request("http://api.test/", { headers: { "x-rakazo-mobile-app": `ios/${version}` } });
+  count(OLD_API, phone("1.0.33"));
+  for (let i = 0; i < 300; i++) {
+    count(OLD_API, phone(`2.0.${i}`));
+    count(OLD_RPC, phone(`2.0.${i}`));
+  }
+  time = 60 * 60 * 1000;
+  count(OLD_API, phone("2.0.0"));
+  const calls = logged[1]!;
+  expect(Object.keys(calls).length).toBeLessThanOrEqual(52);
+  const total = (name: string) =>
+    Object.entries(calls).reduce((sum, [key, n]) => (key.startsWith(name) ? sum + n : sum), 0);
+  expect(total(OLD_API)).toBe(301);
+  expect(total(OLD_RPC)).toBe(300);
+  expect(calls[`${OLD_API} ios 2.0.0`]).toBe(2);
+});

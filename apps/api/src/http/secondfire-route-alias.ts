@@ -11,6 +11,8 @@ const OLD_NAMES = [
 ] as const;
 
 const COUNT_EVERY_MS = 60 * 60 * 1000;
+// Callers choose the version they report, before any session check.
+const MAX_CALLERS = 50;
 
 /** The new path for a path under an old name, or undefined when the path keeps its name. */
 export function renamedPath(pathname: string): string | undefined {
@@ -37,7 +39,8 @@ export function oldNameCounter(
   let counts = new Map<string, number>();
   let loggedAt: number | undefined;
   return (oldName: string, request: Request) => {
-    const key = `${oldName} ${caller(request)}`;
+    const named = `${oldName} ${caller(request)}`;
+    const key = counts.has(named) || counts.size < MAX_CALLERS ? named : `${oldName} rest`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
     const time = now();
     if (loggedAt !== undefined && time - loggedAt < COUNT_EVERY_MS) return;
