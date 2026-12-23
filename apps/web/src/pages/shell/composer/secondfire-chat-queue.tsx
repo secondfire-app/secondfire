@@ -28,7 +28,7 @@ import type { ChatQueueChat } from "../../../lib/composer/secondfire-chat-queue"
 import {
   CHAT_QUEUE_QUERY,
   chatQueueApi,
-  forgetTabQueues,
+  migrateTabQueues,
 } from "../../../lib/composer/secondfire-chat-queue";
 import { usePageSession } from "../../../lib/pages/pages";
 import { selectedSpaceId } from "../../../lib/query/rpc";
@@ -93,7 +93,7 @@ export function useSecondfireChatQueue({
   // The Shell's space is fixed while it is mounted, and so is this one.
   const [spaceId] = useState(selectedSpaceId);
   useEffect(() => {
-    void bestEffort("clear legacy chat queues", forgetTabQueues());
+    void bestEffort("migrate legacy chat queues", migrateTabQueues());
   }, []);
   const chatSend = useContext(SecondfirePreferencesContext)?.data?.chatSend ?? "queue";
   const queryClient = useQueryClient();

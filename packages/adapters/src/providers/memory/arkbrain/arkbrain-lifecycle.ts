@@ -129,7 +129,7 @@ export async function seedOrganizationSpaces(
             editable_by: "members",
             sensitivity: 1,
             sensitivity_ceiling: 1,
-            labels: ["koala-note", "koala-note-scope:user"],
+            labels: ["secondfire-note", "secondfire-note-scope:user"],
             metadata: { scope: "user", spaceId: row.space_id },
             revisions: [
               {

@@ -121,13 +121,15 @@ The free Apple Personal Team profile still expires after 7 days; over-the-air up
    export EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN GOOGLE_SERVICES_JSON EAS_BUILD_PROFILE
    pnpm --filter @rakazo/mobile exec expo prebuild --platform android --no-install
-   KEYSTORE="$HOME/.android/koala-team-pilot-debug.keystore"
-   if [ ! -f "$KEYSTORE" ]; then
-     (umask 077 && mkdir -p "$HOME/.android" &&
-       keytool -genkeypair -keystore "$KEYSTORE" \
-         -storepass android -keypass android -alias androiddebugkey \
-         -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000)
+   # Reuse the original signing identity. Stop on conflicts or a missing key; never regenerate it.
+   LEGACY="$HOME/.android/koala-team-pilot-debug.keystore"
+   KEYSTORE="$HOME/.android/secondfire-pilot-debug.keystore"
+   if [ -f "$LEGACY" ]; then
+     [ ! -e "$KEYSTORE" ] && [ ! -L "$KEYSTORE" ] || exit 1
+     mv -n "$LEGACY" "$KEYSTORE" || exit 1
+     [ ! -e "$LEGACY" ] || exit 1
    fi
+   [ -f "$KEYSTORE" ] || exit 1
    cp "$KEYSTORE" apps/mobile/android/app/debug.keystore
    (cd apps/mobile/android && ./gradlew --no-daemon --no-parallel --max-workers=1 :app:assembleRelease \
      -PreactNativeArchitectures=arm64-v8a)

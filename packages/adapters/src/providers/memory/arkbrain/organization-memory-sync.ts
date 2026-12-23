@@ -581,7 +581,7 @@ export async function startOrganizationMemorySync(
       ).catch(() => getLogger().warn("Organization memory backup could not be moved forward"));
     });
   };
-  await realtime.subscribe(organizationMemorySyncTopic, (organizationId) => {
+  const receive = (organizationId: string) => {
     if (organizationId) {
       start(organizationId);
       return;
@@ -604,7 +604,10 @@ export async function startOrganizationMemorySync(
     }).catch(() =>
       getLogger().warn("Pending organization memory synchronization could not be read"),
     );
-  });
+  };
+  // compat-shim(after v0.40.0): database producers still send the previous topic.
+  await realtime.subscribe(organizationMemorySyncTopic, receive);
+  await realtime.subscribe("secondfire.memory.sync", receive);
 }
 
 export function organizationMemorySyncJob(deps: MemoryDependencies) {

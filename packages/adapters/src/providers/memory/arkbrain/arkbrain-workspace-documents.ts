@@ -24,10 +24,12 @@ import {
   writeDocument,
 } from "./arkbrain-documents.js";
 import { spaceMemoryConnection } from "./organization-memory.js";
+import { currentLabels, readBoth } from "./secondfire-labels.js";
 
 const searchResults = z.array(
   z.object({
     id: z.uuid(),
+    score: z.number(),
     title: z.string(),
     text: z.string(),
     sensitivity: arkbrainSensitivity,
@@ -79,6 +81,10 @@ export function organizationDocuments(
                 const current =
                   path && method === "PUT" ? await readDocument(client, path) : undefined;
                 if (current) await protect([current]);
+                if (method === "PUT") {
+                  const labels = body.labels ?? current?.labels;
+                  if (Array.isArray(labels)) body = { ...body, labels: currentLabels(labels) };
+                }
                 const marker =
                   body.audience === "person" || current?.audience === "person"
                     ? privateSpaceMetadata(context.spaceId)
@@ -130,13 +136,18 @@ export function organizationDocuments(
               search: async (query, label) => {
                 if (!query.trim()) return [];
                 return protect(
-                  await client("POST", "/v1/search", searchResults, {
-                    query: [...query].slice(0, 3200).join(""),
-                    limit: 5,
-                    targets: ["documents"],
-                    scope_id: access.group_scope,
-                    labels: [label],
-                  }),
+                  await readBoth(
+                    [label],
+                    (labels) =>
+                      client("POST", "/v1/search", searchResults, {
+                        query: [...query].slice(0, 3200).join(""),
+                        limit: 5,
+                        targets: ["documents"],
+                        scope_id: access.group_scope,
+                        labels,
+                      }),
+                    { score: (row) => row.score, limit: 5 },
+                  ),
                 );
               },
             }),

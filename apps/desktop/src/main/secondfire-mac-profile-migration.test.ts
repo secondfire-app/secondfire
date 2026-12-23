@@ -345,6 +345,12 @@ describe("macOS legacy profile migration", () => {
       "tok-secret",
     );
 
+    const target = path.join(home, "Applications", "Secondfire Apps");
+    mkdirSync(target);
+    expect(migrateLegacyPageAppsBundles(home, targetUserData)).toBe("skipped");
+    expect(existsSync(path.join(legacyBundles, "Sales.app"))).toBe(true);
+    expect(readdirSync(target)).toEqual([]);
+    rmSync(target, { recursive: true });
     expect(migrateLegacyPageAppsBundles(home, targetUserData)).toBe("migrated");
     expect(existsSync(legacyBundles)).toBe(false);
     expect(existsSync(path.join(home, "Applications", "Secondfire Apps", "Sales.app"))).toBe(true);

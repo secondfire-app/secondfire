@@ -765,15 +765,20 @@ it("never shows a queued answer for the thread the composer left", async () => {
   expect(queued()).toEqual([]);
 });
 
-it("drops the queues the first version kept in the tab", async () => {
+it("preserves old queues once without replaying them", async () => {
   sessionStorage.setItem("koala.chatSendQueue.owner", "user-1");
-  sessionStorage.setItem("koala.chatSendQueue.space-1:bot:bot-1", "[]");
+  sessionStorage.setItem("koala.chatSendQueue.space-1:bot:bot-1", '[{"id":"pending"}]');
   sessionStorage.setItem("other.key", "kept");
 
   act(() => root.unmount());
   root = createQueryRoot(container);
   await show("running");
 
-  expect(Object.keys(sessionStorage)).toEqual(["other.key"]);
+  expect({ ...sessionStorage }).toEqual({
+    "other.key": "kept",
+    "secondfire.chatSendQueue.owner": "user-1",
+    "secondfire.chatSendQueue.space-1:bot:bot-1": '[{"id":"pending"}]',
+  });
+  expect(queued()).toEqual([]);
   sessionStorage.clear();
 });

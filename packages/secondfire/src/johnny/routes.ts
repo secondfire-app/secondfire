@@ -138,7 +138,7 @@ export function mountJohnny(app: Hono, deps: Dependencies) {
     `;
       if (updated)
         await recordAuditEvent({
-          action: "koala.johnny.review_settings",
+          action: "secondfire.johnny.review_settings",
           actor: { type: "user", id: actor.userId },
           spaceId: actor.spaceId,
           target: { type: "space", id: actor.spaceId },
@@ -326,7 +326,7 @@ export function mountJohnny(app: Hono, deps: Dependencies) {
     `;
       if (!row?.updated) found(undefined);
       await recordAuditEvent({
-        action: "koala.johnny.approve_lesson",
+        action: "secondfire.johnny.approve_lesson",
         actor: { type: "user", id: actor.userId },
         spaceId: actor.spaceId,
         target: { type: "johnny_case", id },

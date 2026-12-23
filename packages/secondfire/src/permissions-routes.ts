@@ -2,6 +2,7 @@ import type { AgentRuntime, ArtifactStore } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import {
   accountPreferencesChangesScope,
+  auditActionFilter,
   recordAuditEvent,
   runAsSystem,
   runAsTenant,
@@ -127,7 +128,7 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
       const id = c.req.param("id")!;
       await setDocumentLevel(prisma, id, input.data.level);
       await recordAuditEvent({
-        action: "koala.document_level.changed",
+        action: "secondfire.document_level.changed",
         actor: { type: "user", id: actor.userId },
         spaceId: actor.spaceId,
         target: { type: "artifact", id },
@@ -219,7 +220,10 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
         "read Koala program access notices for the space manager",
         () =>
           prisma.auditEvent.findMany({
-            where: { spaceId: actor.spaceId, action: "koala.program_access.created" },
+            where: {
+              spaceId: actor.spaceId,
+              action: auditActionFilter("secondfire.program_access.created"),
+            },
             orderBy: { createdAt: "desc" },
             take: 50,
             select: { id: true, actorLabel: true, targetId: true, createdAt: true, metadata: true },

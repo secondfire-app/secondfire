@@ -336,6 +336,10 @@ export function migrateLegacyPageAppsData(
   appDataDir: string,
   options: DirectoryCopyOptions = {},
 ): DirectoryMigrationResult {
+  const target = path.join(appDataDir, TARGET_PAGE_APPS_FOLDER);
+  const existing = lstatSync(target, { throwIfNoEntry: false });
+  if (existing && (!existing.isDirectory() || readdirSync(target).join() !== PENDING_MARKER))
+    return "skipped";
   return atomicCopyDirectory(
     appDataDir,
     LEGACY_PAGE_APPS_FOLDER,
@@ -392,16 +396,12 @@ export function migrateLegacyPageAppsBundles(
   const targetFolder = path.join(applicationsDir, TARGET_PAGE_APPS_FOLDER);
   if (!existsSync(legacyFolder)) return "skipped";
   try {
-    if (!existsSync(targetFolder)) {
-      renameSync(legacyFolder, targetFolder);
-    } else {
-      for (const entry of readdirSync(legacyFolder)) {
-        const from = path.join(legacyFolder, entry);
-        const to = path.join(targetFolder, entry);
-        if (!existsSync(to)) renameSync(from, to);
-      }
-      if (readdirSync(legacyFolder).length === 0) rmdirSync(legacyFolder);
-    }
+    if (
+      lstatSync(targetFolder, { throwIfNoEntry: false }) ||
+      !lstatSync(legacyFolder).isDirectory()
+    )
+      return "skipped";
+    renameSync(legacyFolder, targetFolder);
     rewritePageAppsRegistryPaths(userDataDir, legacyFolder, targetFolder);
     return "migrated";
   } catch {

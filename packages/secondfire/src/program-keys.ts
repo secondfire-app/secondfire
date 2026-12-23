@@ -32,7 +32,7 @@ export async function createProgramKey(
       ${digest(key)}, ${input.access}, ${input.expiresAt})
   `;
   await recordAuditEvent({
-    action: "koala.program_access.created",
+    action: "secondfire.program_access.created",
     actor: { type: "user", id: actor.userId },
     spaceId: actor.spaceId,
     target: { type: "bot", id: input.botId },
@@ -56,7 +56,7 @@ export async function useProgramKey(prisma: PrismaClient, token: string, operati
   if (!grant) return null;
   const allowed = operation === "read" || grant.access === "work";
   const recorded = await tryRecordAuditEvent({
-    action: "koala.program_access.used",
+    action: "secondfire.program_access.used",
     actor: { type: "user", id: grant.user_id },
     spaceId: grant.space_id,
     target: { type: "bot", id: grant.bot_id },

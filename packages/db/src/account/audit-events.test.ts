@@ -506,7 +506,14 @@ describe("listAuditEvents", () => {
 
 describe("stored audit metadata", () => {
   const row = (id: string, metadata: unknown) =>
-    ({ id, createdAt: new Date(0), actorType: "user", outcome: "success", metadata }) as never;
+    ({
+      id,
+      action: "space.created", // SECONDFIRE: data-levels
+      createdAt: new Date(0),
+      actorType: "user",
+      outcome: "success",
+      metadata,
+    }) as never;
 
   it("keeps every value it can read beside one in another shape", () => {
     const metadata = { tool: "shell", attempts: 2, nested: { private: "detail" }, list: ["x"] };

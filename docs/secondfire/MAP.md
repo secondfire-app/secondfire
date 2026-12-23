@@ -685,6 +685,8 @@ Decision-model approval checkers share the model authorization and audit policy 
 
 ### Secondfire files
 
+- `packages/db/src/account/secondfire-audit.ts`
+- `packages/db/src/account/secondfire-audit.test.ts`
 - `apps/api/src/content/secondfire-reply-page.test.ts`
 - `apps/api/src/threads/secondfire-chat-export.test.ts`
 - `apps/api/src/threads/secondfire-thread-notice-event.ts`
@@ -738,6 +740,8 @@ Decision-model approval checkers share the model authorization and audit policy 
 
 ### Upstream hooks
 
+- `packages/db/src/account/audit-events.ts` — Match both historical and current action names before pagination and present one name in lists, exports and forwarding.
+- `packages/db/src/account/audit-events.test.ts` — Include the required action in the metadata fixture.
 - `apps/api/src/content/reply-page.ts` — Refuses a page from a Reserved chat's reply before the page is written.
 - `packages/contracts/src/index.ts` — Exports the Reserved reply page error code.
 - `packages/i18n/src/user-error.ts` — Shows the translated refusal for a Reserved reply page.
@@ -1349,6 +1353,10 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ## `memory` — Notes and memory
 
+Read both generations of document labels and sync notifications. Before switching writers, drain work and seeds, check for open imports, stop both services and back up Arkbrain. Run the tenant-scoped label script first without committing, then apply it; reverse it before rolling back the application.
+
+**Persistent name exceptions (still counted).** Keep `koala-base-import` and its table inputs (including `koala_pilot_memory_entries`) and the proposal hash input `koala-team-learning` to avoid duplicate imports and proposals. Keep `koala_space_id` and `koala_visibility` for private data isolation and erasure. Keep `koala-memory-archive:` as authenticated encryption context for existing archives. Do not rotate retry keys (`koala-keeper:`, `koala-writer:`, `koala-program:`, `koala-johnny-answer:`) or shared lock names during a rolling update.
+
 Internal members use base notes. An organization owner can connect Arkbrain for room-scoped recall and versioned memory documents.
 
 The move review lists each document by title and shows its type, space and reason in secondary text. The settings route offers archive restoration only from a readable settings object.
@@ -1402,6 +1410,8 @@ The consent request belongs to a member’s external agent credential for a spac
 - `packages/adapters/src/models/secondfire-model-location.ts`
 - `packages/adapters/src/models/secondfire-organization-model-location.ts`
 - `packages/adapters/src/providers/memory/arkbrain/`
+- `scripts/secondfire/memory-preflight.sql`
+- `scripts/secondfire/memory-labels.sql`
 - `packages/adapters/src/runs/assembly/secondfire-memory-turn.ts`
 - `packages/adapters/src/runs/assembly/secondfire-turn-choice.ts` — Gathers the turn's company model and its disabled tools for guests and memory.
 - `packages/secondfire/migrations/20270130190000_koala_organization_memory/migration.sql`

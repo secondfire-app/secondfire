@@ -81,8 +81,8 @@ export async function organizationMemoryPageVisible(
   });
 }
 
-const entryLabel = "koala-entry";
-const proposalLabel = "koala-team-learning";
+const entryLabel = "secondfire-entry";
+const proposalLabel = "secondfire-team-learning";
 
 function inSpace(store: OrganizationDocuments, row: OrganizationMemoryDocument, spaceId: string) {
   return row.scope_id === store.groupScope && row.metadata.spaceId === spaceId;
@@ -98,7 +98,7 @@ export function asMemoryEntry(
     revision: row.revision,
     title: row.title,
     body: row.body ?? "",
-    kind: row.labels.includes("koala-rule") ? "rule" : "sheet",
+    kind: row.labels.includes("secondfire-rule") ? "rule" : "sheet",
     exceptionOf: row.parent_id,
     state: row.state,
     canEdit: store.manager || row.author_id === store.personId,
@@ -149,7 +149,7 @@ export async function createSecondfireEntry(
     const parent = await getSecondfireEntry(store, spaceId, input.exceptionOf);
     if (
       input.kind !== "rule" ||
-      !parent.labels.includes("koala-rule") ||
+      !parent.labels.includes("secondfire-rule") ||
       parent.parent_id ||
       parent.state !== "active"
     )
@@ -158,7 +158,7 @@ export async function createSecondfireEntry(
       throw new ClientError("BAD_REQUEST", "You can update this rule directly.");
     const entries = await store.list({
       scope_id: store.groupScope,
-      label: "koala-rule",
+      label: "secondfire-rule",
       audience: "person",
     });
     if (
@@ -177,7 +177,7 @@ export async function createSecondfireEntry(
     sensitivity: 1,
     sensitivity_ceiling: 1,
     editable_by: "author",
-    labels: [entryLabel, `koala-${input.kind}`],
+    labels: [entryLabel, `secondfire-${input.kind}`],
     metadata: { spaceId },
     idempotency_key: idempotencyKey,
   });
@@ -185,7 +185,7 @@ export async function createSecondfireEntry(
 }
 
 export async function reviewDuplicates(store: OrganizationDocuments, spaceId: string) {
-  const rows = await store.list({ scope_id: store.groupScope, label: "koala-sheet" });
+  const rows = await store.list({ scope_id: store.groupScope, label: "secondfire-sheet" });
   const seen = new Set<string>();
   let review = 0;
   for (const row of rows.reverse()) {
@@ -211,7 +211,7 @@ export async function reviewDuplicates(store: OrganizationDocuments, spaceId: st
 }
 
 export async function arkbrainRules(store: OrganizationDocuments, context: AdapterContext) {
-  const rows = (await store.list({ scope_id: store.groupScope, label: "koala-rule" })).filter(
+  const rows = (await store.list({ scope_id: store.groupScope, label: "secondfire-rule" })).filter(
     (row) =>
       inSpace(store, row, context.spaceId) &&
       (row.audience === "team" || context.privateMemberUserId === context.userId),

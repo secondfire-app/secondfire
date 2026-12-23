@@ -6,6 +6,7 @@ import * as z from "zod";
 import { MemoryStoreUnavailableError } from "../../../memory/secondfire-memory-errors.js";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError } from "./arkbrain-client.js";
+import { currentLabels, readBoth } from "./secondfire-labels.js";
 
 export const arkbrainSensitivity = z.union([
   z.literal(0),
@@ -25,7 +26,7 @@ const documentRow = z.object({
   revision_author_id: z.uuid().nullable(),
   path: z.string(),
   title: z.string(),
-  labels: z.array(z.string()),
+  labels: z.array(z.string()).transform(currentLabels),
   metadata: z.record(z.string(), z.unknown()),
   sensitivity: arkbrainSensitivity,
   content_hash: z.string(),
@@ -131,6 +132,11 @@ function memorySizeError() {
 }
 
 export async function listDocuments(client: ArkbrainClient, filters: Record<string, string>) {
+  if (!filters.label) return listPages(client, filters);
+  return readBoth([filters.label], ([label]) => listPages(client, { ...filters, label: label! }));
+}
+
+async function listPages(client: ArkbrainClient, filters: Record<string, string>) {
   const rows: z.infer<typeof documentRow>[] = [];
   const limit = 50;
   for (let offset = 0; ; offset += limit) {
@@ -171,6 +177,7 @@ export function markPrivateDocument(
   return writeDocument(client, "PUT", documentUrl(head.id), {
     expected_revision: head.revision,
     body: head.body,
+    labels: head.labels,
     metadata: { ...head.metadata, ...privateSpaceMetadata(spaceId) },
     idempotency_key: memoryWriteKey("mark-private-space", head.id, String(head.revision)),
   });

@@ -1,0 +1,13 @@
+-- Run against Secondfire with access to all organizations. Never treat hidden rows as zero.
+\set ON_ERROR_STOP on
+BEGIN READ ONLY;
+SET LOCAL row_security = off;
+SELECT
+  (SELECT count(*) FROM koala_organization_memory_migrations WHERE phase = 'running') AS running,
+  (SELECT count(*) FROM koala_organization_memory_connections
+    WHERE status IN ('migrating', 'migrating_back')
+       OR (status = 'active' AND revision <> synced_revision)) AS unsettled,
+  (SELECT count(*) FROM koala_arkbrain_space_seeds) AS space_seeds,
+  (SELECT count(*) FROM koala_arkbrain_bot_seeds) AS bot_seeds,
+  (SELECT count(*) FROM koala_arkbrain_event_purges) AS purges;
+ROLLBACK;

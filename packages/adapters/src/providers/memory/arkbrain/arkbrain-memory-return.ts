@@ -37,6 +37,7 @@ import {
   writeBaseMemory,
 } from "./base-memory-snapshot.js";
 import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";
+import { currentLabels } from "./secondfire-labels.js";
 
 type Transaction = Prisma.TransactionClient;
 
@@ -195,7 +196,8 @@ export function rebuildBase(
     const botInSpace = botId !== undefined && shape.bots.get(botId) === spaceId;
     const created = iso(document.created_at);
 
-    if (head.labels.includes("koala-team-learning")) {
+    const labels = currentLabels(head.labels);
+    if (labels.includes("secondfire-team-learning")) {
       if (!botInSpace || !botId || !author) {
         keep("unmapped", document);
         continue;
@@ -227,12 +229,12 @@ export function rebuildBase(
       snapshot.suggestions.push(suggestion);
       // An approved proposal that is still an active note keeps teaching its bot.
       if (head.state !== "active") continue;
-    } else if (head.labels.includes("koala-entry")) {
+    } else if (labels.includes("secondfire-entry")) {
       const entry: PilotEntrySnapshot = {
         id: document.id,
         spaceId,
         authorId: author,
-        kind: head.labels.includes("koala-rule") ? "rule" : "sheet",
+        kind: labels.includes("secondfire-rule") ? "rule" : "sheet",
         exceptionOf: document.parent_id,
         revisions: document.revisions.map((revision) => ({
           id: randomUUID(),
@@ -249,7 +251,7 @@ export function rebuildBase(
       continue;
     }
 
-    if (!head.labels.includes("koala-note")) {
+    if (!labels.includes("secondfire-note")) {
       keep("unmapped", document);
       continue;
     }

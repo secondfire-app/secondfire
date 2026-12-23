@@ -10,7 +10,7 @@ import { CHAT_QUEUE_PATH } from "@rakazo/contracts";
 import { selectedSpaceId } from "../query/rpc";
 
 /** The first part of a queue read's query key: the Shell's `chatQueue` signal reads these again. */
-export const CHAT_QUEUE_QUERY = "koala-chat-queue";
+export const CHAT_QUEUE_QUERY = "secondfire-chat-queue";
 
 /** The chat a queue belongs to. */
 export type ChatQueueChat = { botId: string } | { groupId: string };
@@ -53,12 +53,26 @@ async function call<T>(path: string, body?: object, signal?: AbortSignal): Promi
   );
 }
 
-/** Remove only the obsolete per-tab queues, leaving other session data intact. */
-export async function forgetTabQueues() {
+/** Preserve obsolete per-tab data without submitting it to the server queue. */
+export async function migrateTabQueues() {
   if (typeof sessionStorage === "undefined") return;
-  for (const key of Object.keys(sessionStorage)) {
-    if (key.startsWith("koala.chatSendQueue.")) sessionStorage.removeItem(key);
+  const previous = "koala.chatSendQueue.";
+  const current = "secondfire.chatSendQueue.";
+  const owner = sessionStorage.getItem(`${previous}owner`);
+  const targetOwner = sessionStorage.getItem(`${current}owner`);
+  if (targetOwner !== null && owner !== targetOwner) return;
+  const keys = Object.keys(sessionStorage).filter((key) => key.startsWith(previous));
+  if (
+    keys.some((key) => {
+      const saved = sessionStorage.getItem(current + key.slice(previous.length));
+      return saved !== null && saved !== sessionStorage.getItem(key);
+    })
+  )
+    return;
+  for (const key of keys) {
+    sessionStorage.setItem(current + key.slice(previous.length), sessionStorage.getItem(key)!);
   }
+  for (const key of keys) sessionStorage.removeItem(key);
 }
 
 /** The queue's routes (docs/secondfire/chat-send-queue.md), shared by every tab and the desktop app. */

@@ -689,7 +689,7 @@ esac
       ]);
       expect(
         await db.auditEvent.findFirst({
-          where: { spaceId: space.id, actorId: johnny.user.id, action: "koala.model_call" },
+          where: { spaceId: space.id, actorId: johnny.user.id, action: "secondfire.model_call" },
         }),
       ).toMatchObject({ metadata: expect.objectContaining({ purpose: "risposta a Johnny" }) });
       model.assertComplete();
@@ -699,11 +699,19 @@ esac
       await api("/rpc/secondfireJohnny/readChat", johnny, 404, { chatId: native.threadId });
       const audit = await db.$queryRaw<{ action: string; userId: string; targetId: string }[]>`
         SELECT action, "actorId" AS "userId", "targetId" FROM audit_events
-        WHERE "spaceId" = ${space.id} AND action LIKE 'koala.johnny.%'`;
+        WHERE "spaceId" = ${space.id} AND action LIKE 'secondfire.johnny.%'`;
       expect(audit).toEqual(
         expect.arrayContaining([
-          { action: "koala.johnny.review_settings", userId: admin.user.id, targetId: space.id },
-          { action: "koala.johnny.read_chat", userId: johnny.user.id, targetId: native.threadId },
+          {
+            action: "secondfire.johnny.review_settings",
+            userId: admin.user.id,
+            targetId: space.id,
+          },
+          {
+            action: "secondfire.johnny.read_chat",
+            userId: johnny.user.id,
+            targetId: native.threadId,
+          },
         ]),
       );
     } finally {

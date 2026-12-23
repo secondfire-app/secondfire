@@ -138,7 +138,7 @@ export async function openMemorySource(
         row.scope_id !== store.groupScope ||
         row.metadata.spaceId !== actor.spaceId ||
         row.state !== "active" ||
-        !row.labels.includes("koala-sheet")
+        !row.labels.includes("secondfire-sheet")
       )
         return;
       return {
@@ -230,12 +230,12 @@ export async function searchMemory(
   const remoteAccess = scope?.sharedSheets ? scope.organizationMemory : humanMemory;
   const remote = remoteAccess
     ? await remoteAccess.resolve(remoteAccess.context, async (store) => {
-        const sheets = (await store.search(query, "koala-sheet")).map((hit) => ({
+        const sheets = (await store.search(query, "secondfire-sheet")).map((hit) => ({
           ...hit,
           kind: "sheet" as const,
         }));
         if (scope) return sheets;
-        const notes = (await store.search(query, "koala-note")).map((hit) => ({
+        const notes = (await store.search(query, "secondfire-note")).map((hit) => ({
           ...hit,
           kind: "note" as const,
         }));

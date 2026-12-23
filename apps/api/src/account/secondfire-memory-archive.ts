@@ -38,7 +38,7 @@ export async function zipSecondfireMemoryArchive(
       await records.return(undefined);
     }
   }
-  return new Response(zipStream(files(), { signal, event: "koala.memory.archive" }), {
+  return new Response(zipStream(files(), { signal, event: "secondfire.memory.archive" }), {
     headers: {
       "Cache-Control": "private, no-store",
       "Content-Type": "application/zip",

@@ -451,7 +451,7 @@ async function authorizePilotModelCall(
   const model = target.provider === "local" ? gatewayModel(target.id) : undefined;
   const record = (outcome: "success" | "failure" | "denied", status?: number | null) =>
     recordAuditEvent({
-      action: "koala.model_call",
+      action: "secondfire.model_call",
       actor: { type: "user", id: chat?.actor.userId ?? johnny ?? actor.userId },
       spaceId: actor.spaceId,
       threadId: request.threadId,

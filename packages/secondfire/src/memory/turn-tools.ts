@@ -99,7 +99,7 @@ export function withMemoryTurnTools(
             estratto: redact(source.body.slice(0, 240)),
           };
         });
-        await audit("koala.memory.search", "success");
+        await audit("secondfire.memory.search", "success");
         return { fonti };
       }
 
@@ -109,14 +109,14 @@ export function withMemoryTurnTools(
           ? await runAsTenant(actor, () => openMemorySource(prisma, actor, scope, input.data.fonte))
           : undefined;
       if (!source) {
-        await audit("koala.memory.open", "denied");
+        await audit("secondfire.memory.open", "denied");
         return { error: "Fonte non disponibile." };
       }
       const citazione = access.onRead?.(
         source.level ?? "privato",
         "sourceVersion" in source && source.sourceVersion ? source.id : undefined,
       );
-      await audit("koala.memory.open", "success");
+      await audit("secondfire.memory.open", "success");
       return {
         fonte: source.id,
         titolo: redact(source.title),

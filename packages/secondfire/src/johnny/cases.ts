@@ -370,7 +370,7 @@ export async function answerCase(
   if (response.runId) await wakeJohnnyRun(response.runId);
   await changed(events, actor);
   await recordAuditEvent({
-    action: "koala.johnny.answer",
+    action: "secondfire.johnny.answer",
     actor: { type: "user", id: actor.userId },
     spaceId: actor.spaceId,
     target: { type: "johnny_case", id },

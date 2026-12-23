@@ -357,8 +357,8 @@ export function mountPilotMemory(
             !pending ||
             pending.state !== "review" ||
             !(
-              pending.labels.includes("koala-team-learning") ||
-              pending.labels.includes("koala-entry")
+              pending.labels.includes("secondfire-team-learning") ||
+              pending.labels.includes("secondfire-entry")
             )
           )
             throw new ClientError("NOT_FOUND", "Memory proposal is unavailable.");

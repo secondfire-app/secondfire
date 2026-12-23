@@ -265,9 +265,9 @@ function buildImport(
         path: note.path,
         title: note.path,
         labels: [
-          "koala-note",
-          `koala-note-scope:${note.scope}`,
-          ...(note.botId ? [`koala-note-bot:${note.botId}`] : []),
+          "secondfire-note",
+          `secondfire-note-scope:${note.scope}`,
+          ...(note.botId ? [`secondfire-note-bot:${note.botId}`] : []),
         ],
         metadata: {
           scope: note.scope,
@@ -307,7 +307,11 @@ function buildImport(
         editable_by: "members",
         path: note.path,
         title: note.path,
-        labels: ["koala-note", "koala-note-scope:member", `koala-note-bot:${note.botId}`],
+        labels: [
+          "secondfire-note",
+          "secondfire-note-scope:member",
+          `secondfire-note-bot:${note.botId}`,
+        ],
         metadata: {
           scope: "member",
           spaceId: note.spaceId,
@@ -354,10 +358,10 @@ function buildImport(
         path: `team-learning/${importKey}.md`,
         title: "Team learning",
         labels: [
-          "koala-team-learning",
-          "koala-note",
-          "koala-note-scope:bot",
-          `koala-note-bot:${row.botId}`,
+          "secondfire-team-learning",
+          "secondfire-note",
+          "secondfire-note-scope:bot",
+          `secondfire-note-bot:${row.botId}`,
         ],
         metadata: { botId: row.botId, spaceId: row.spaceId, scope: "bot" },
         revisions: decided
@@ -403,7 +407,7 @@ function buildImport(
         editable_by: "author",
         path: `memory/${entry.kind}.md`,
         title: head.title,
-        labels: ["koala-entry", `koala-${entry.kind}`],
+        labels: ["secondfire-entry", `secondfire-${entry.kind}`],
         metadata: {
           spaceId: entry.spaceId,
           ...(entry.exceptionOf && privateSpaceMetadata(entry.spaceId)),

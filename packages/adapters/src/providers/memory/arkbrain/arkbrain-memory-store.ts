@@ -34,11 +34,13 @@ import {
   writeDocument,
 } from "./arkbrain-documents.js";
 import type { MemoryConnection } from "./organization-memory.js";
+import { readBoth } from "./secondfire-labels.js";
 
-const notes = "koala-note";
-const proposals = "koala-team-learning";
+const notes = "secondfire-note";
+const proposals = "secondfire-team-learning";
 const results = z.array(
   z.object({
+    id: z.uuid(),
     path: z.string(),
     text: z.string(),
     score: z.number(),
@@ -177,15 +179,22 @@ export class ArkbrainMemoryStore implements MemoryStore {
   async search(request: MemorySearchRequest, context: AdapterContext) {
     if (!request.query.trim()) return [];
     return this.access(context, async (access, client) => {
-      const hits = await client("POST", "/v1/search", results, {
-        query: [...request.query].slice(0, 3200).join(""),
-        scope_id: access.group_scope,
-        targets: ["documents"],
-        labels: [
-          request.botId ? `koala-note-bot:${request.botId}` : notes,
-          ...(request.scope === "all" ? [] : [`koala-note-scope:${request.scope}`]),
+      const limit = 10;
+      const hits = await readBoth(
+        [
+          request.botId ? `secondfire-note-bot:${request.botId}` : notes,
+          ...(request.scope === "all" ? [] : [`secondfire-note-scope:${request.scope}`]),
         ],
-      });
+        (labels) =>
+          client("POST", "/v1/search", results, {
+            query: [...request.query].slice(0, 3200).join(""),
+            scope_id: access.group_scope,
+            targets: ["documents"],
+            labels,
+            limit,
+          }),
+        { score: (row) => row.score, limit },
+      );
       if (context.runId) await markRestrictedMemory(this.prisma, context, hits);
       return hits.map(({ path, text, score }) => ({ path, snippet: text, score }));
     });
@@ -243,8 +252,8 @@ export class ArkbrainMemoryStore implements MemoryStore {
                 title: path,
                 labels: [
                   notes,
-                  `koala-note-scope:${scope}`,
-                  ...(botId ? [`koala-note-bot:${botId}`] : []),
+                  `secondfire-note-scope:${scope}`,
+                  ...(botId ? [`secondfire-note-bot:${botId}`] : []),
                 ],
                 metadata: {
                   scope,
@@ -343,7 +352,7 @@ export class ArkbrainMemoryStore implements MemoryStore {
   async propose(botId: string, content: string, context: AdapterContext) {
     if (!context.runId || context.privateMemberUserId !== context.userId)
       throw new ClientError("FORBIDDEN", "Propose team learning from a private chat.");
-    const key = memoryWriteKey(proposals, context.runId, botId, content);
+    const key = memoryWriteKey("koala-team-learning", context.runId, botId, content);
     return this.access(
       context,
       async (access, client) => {
@@ -358,7 +367,7 @@ export class ArkbrainMemoryStore implements MemoryStore {
           path: `team-learning/${key}.md`,
           title: "Team learning",
           body: content,
-          labels: [proposals, notes, "koala-note-scope:bot", `koala-note-bot:${botId}`],
+          labels: [proposals, notes, "secondfire-note-scope:bot", `secondfire-note-bot:${botId}`],
           metadata: { botId, spaceId: context.spaceId, scope: "bot" },
           idempotency_key: key,
         });
