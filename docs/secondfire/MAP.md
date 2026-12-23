@@ -1847,7 +1847,7 @@ Whoever opens a Koala link from the menu or from an invite reaches the internal 
 
 **Tests.** `pnpm exec vitest run apps/web/src/App.test.tsx apps/web/src/pages/koala-workspace.test.tsx apps/mobile/components/koala/workspace.test.tsx apps/mobile/lib/account/account-screen.test.tsx packages/koala-brand/src/menu.test.ts apps/web/src/lib/auth/sign-in-next.test.ts`.
 
-**Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Upstream hosts the opening, and the pages live in Koala files.
+**Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Upstream hosts the opening, and the pages live in Secondfire files.
 
 The Secondfire menu keeps the server's full page list for saved addresses and practice invitations. On 15 December 2026 the owner chose to show Projects, Practices, Teams and connected Memory as workspace actions. Guide and published News appear at the bottom. The menu reads `GET /api/koala-pilot/menu` for published notices and pending deliveries visible to the current user. Pending requests keep a shortcut. Models and Approvals in Settings open the original pages for the active space. General saves the account theme on all clients.
 
@@ -2158,7 +2158,7 @@ Whoever prepares an update can repeat locally the cases for permissions, models,
 
 ## Exceptions
 
-The list includes only upstream files that change. Brand images are new Koala files under `packages/koala-brand/assets/` and do not need an exception. JSON manifests and the lockfile need a diff check when a new base is merged.
+The list includes only upstream files that change. Brand images are new Secondfire files under `packages/koala-brand/assets/` and do not need an exception. JSON manifests and the lockfile need a diff check when a new base is merged.
 
 | File                                                                                 | Feature for the count   | Reason                                                                                                                                                |
 | ------------------------------------------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
