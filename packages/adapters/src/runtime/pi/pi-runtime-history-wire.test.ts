@@ -114,7 +114,7 @@ const compatible = {
 } as const;
 const anthropic = {
   provider: "anthropic",
-  id: "claude-sonnet-4-5",
+  id: "claude-sonnet-4-6", // SECONDFIRE: model-catalog
   apiKey: "fixture-key",
   contextWindow: 200_000,
   maxTokens: 1024,

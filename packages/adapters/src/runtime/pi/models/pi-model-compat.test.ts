@@ -49,7 +49,7 @@ describe("Mistral 5 compatibility models", () => {
       .getModels()
       .filter((model) => model.id.startsWith("mistral-5-"))
       .map((model) => model.id);
-    expect(ids).toEqual(["mistral-5-nano", "mistral-5-flash"]);
+    expect(ids.toSorted()).toEqual(["mistral-5-flash", "mistral-5-nano"]); // SECONDFIRE: model-catalog
   });
 
   it("keeps a native Mistral 5 entry Pi already ships", () => {

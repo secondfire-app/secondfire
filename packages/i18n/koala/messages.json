@@ -3423,6 +3423,10 @@
     "CobBBA": {
       "message": "Paste this secret code in the Rakazo Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Rakazo computers.",
       "translation": "Incolla questo codice segreto nell'estensione Secondfire Browser Sync in Chrome. Non viene caricato nulla finché non scegli i siti in Chrome. Le sessioni sincronizzate sono disponibili solo sui tuoi computer Secondfire personali."
+    },
+    "This model is unavailable. Choose another model.": {
+      "message": "This model is unavailable. Choose another model.",
+      "translation": "Questo modello non è disponibile. Scegli un altro modello."
     }
   },
   "ja": {
