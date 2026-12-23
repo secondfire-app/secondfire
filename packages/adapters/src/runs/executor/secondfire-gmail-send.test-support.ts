@@ -15,6 +15,7 @@ type GmailFixture = (options: {
   rules?: ActionApprovalRule[];
   catalogPrefix?: string;
   trigger?: string;
+  inbox?: boolean;
 }) => {
   setCalls(calls: { name?: string; args: Record<string, unknown>; executionId: string }[]): void;
   run(): Promise<void>;
@@ -24,6 +25,8 @@ type GmailFixture = (options: {
   results: unknown[];
   prisma: {
     mcpServer: { findUnique: { mockResolvedValue(value: { userId: string | null }): unknown } };
+    user: object;
+    botEmailAddress: { findUnique: { mockResolvedValue(value: unknown): unknown } };
   };
 };
 
@@ -141,6 +144,45 @@ export function gmailSendTests(fixture: GmailFixture) {
         }
       },
     );
+
+    it("asks for each send even when the bot may already email every recipient", async () => {
+      const f = fixture({
+        name,
+        fields,
+        route,
+        skipApprovals: true,
+        inbox: true,
+        rules: [
+          { effect: "always_allow", matchKind: "tool", matchValue: name },
+          { effect: "always_allow", matchKind: "tool", matchValue: "send_email" },
+        ],
+      });
+      const recipients = [...args.to, ...args.cc, ...args.bcc];
+      Object.assign(f.prisma.user, {
+        findUnique: async () => ({
+          email: "owner@example.test",
+          emailVerified: true,
+          botEmailDailyLimit: 10,
+          botEmailOwnerApprovals: true,
+          botEmailAllowedRecipients: recipients,
+        }),
+      });
+      f.prisma.botEmailAddress.findUnique.mockResolvedValue({
+        name: "assistant",
+        allowedRecipients: recipients,
+        bot: { spaceId: "space-1", userId: "user-1" },
+      });
+      f.setCalls([{ args, executionId: "first" }]);
+      await f.run();
+      expect(f.execute).not.toHaveBeenCalled();
+      const cards = f.pauseRunForInput.mock.calls as unknown as [
+        { blocks: Record<string, unknown>[] },
+      ][];
+      expect(cards).toHaveLength(1);
+      const card = cards[0]![0].blocks[0]!;
+      expect(card).not.toHaveProperty("emailRecipients");
+      expect((card.actions as { id: string }[]).map((a) => a.id)).toEqual(["allow", "deny"]);
+    });
 
     it.each(["to", "cc", "bcc", "subject", "body", "attachments"] as const)(
       "asks again after a change to %s",

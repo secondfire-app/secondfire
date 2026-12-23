@@ -27,6 +27,7 @@ it("separates server wait from tool time without leaking stored text into public
     usageRecord: { aggregate: async () => ({ _sum: { totalTokens: 114 } }) },
   };
   const report = await readRunDiagnostics(db as never, scope);
+  expect(report).toMatch(/^Secondfire · /); // SECONDFIRE: brand
   expect(report).toContain("First response: 5m 00s");
   expect(report).toContain("Waiting to start: 1s");
   expect(report).toContain("Start to first response: 4m 58s");

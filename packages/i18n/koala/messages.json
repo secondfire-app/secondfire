@@ -986,9 +986,9 @@
       "context": "Gmail send confirmation",
       "translation": "Message ID"
     },
-    "6lGV3K": {
-      "message": "Show less",
-      "translation": "Show less"
+    "CobBBA": {
+      "message": "Paste this secret code in the Rakazo Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Rakazo computers.",
+      "translation": "Paste this secret code in the Secondfire Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Secondfire computers."
     }
   },
   "es": {
@@ -2677,10 +2677,6 @@
       "message": "Some recording input could not be confirmed. Check the computer before trying again.",
       "translation": "Alcuni comandi della registrazione non sono stati confermati. Controlla il computer prima di riprovare."
     },
-    "ooU9Ri": {
-      "message": "CRM list: {0}",
-      "translation": "Lista CRM: {0}"
-    },
     "1QLbNm": {
       "message": "Everyone in {organizationName} Organization",
       "translation": "Tutti i membri dell’organizzazione {organizationName}"
@@ -3424,9 +3420,9 @@
       "context": "Gmail send confirmation",
       "translation": "ID messaggio"
     },
-    "6lGV3K": {
-      "message": "Show less",
-      "translation": "Mostra meno"
+    "CobBBA": {
+      "message": "Paste this secret code in the Rakazo Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Rakazo computers.",
+      "translation": "Incolla questo codice segreto nell'estensione Secondfire Browser Sync in Chrome. Non viene caricato nulla finché non scegli i siti in Chrome. Le sessioni sincronizzate sono disponibili solo sui tuoi computer Secondfire personali."
     }
   },
   "ja": {

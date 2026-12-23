@@ -45,6 +45,7 @@ let rpc: {
   threads: Record<"get" | "send" | "stop", ReturnType<typeof vi.fn>>;
   notifications: { subscribe: ReturnType<typeof vi.fn> };
   spacePolicy: { get: ReturnType<typeof vi.fn> };
+  models: Record<"credentials" | "list", ReturnType<typeof vi.fn>>;
 };
 let inGroup = false;
 let chatSend: "queue" | "steer" = "queue";
@@ -249,6 +250,7 @@ beforeEach(async () => {
     },
     notifications: { subscribe: vi.fn() },
     spacePolicy: { get: vi.fn(async () => null) },
+    models: { credentials: vi.fn(async () => []), list: vi.fn(async () => []) },
   };
   vi.stubGlobal(
     "fetch",

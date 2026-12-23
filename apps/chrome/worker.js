@@ -98,7 +98,8 @@ async function tryCompletePendingDisconnect(config) {
     lastError =
       error.status === 403
         ? "Browser sync is disabled on this server. Disconnect stays pending until the server confirms revocation."
-        : "Could not reach Rakazo to finish disconnecting. Sync stays paused until revocation succeeds.";
+        : // SECONDFIRE: brand
+          "Could not reach Secondfire to finish disconnecting. Sync stays paused until revocation succeeds.";
     await schedulePendingRetry();
     await updateBadge(config);
     return false;
@@ -789,7 +790,7 @@ async function handleMessage(message) {
       }
       creds = { apiUrl: parsedUrl.origin, token, spaceName: "" };
     } else {
-      throw new Error("Paste the connection code from Rakazo Settings.");
+      throw new Error("Paste the connection code from Secondfire Settings."); // SECONDFIRE: brand
     }
     const status = await apiRequest(creds, "/api/browser-sync/status");
     const conn = status.connection;
@@ -962,7 +963,8 @@ async function handleMessage(message) {
           lastError =
             error.status === 403
               ? "Browser sync is disabled on this server. Disconnect stays pending until the server confirms revocation."
-              : "Could not reach Rakazo to revoke this connection. Sync is paused locally — retry Disconnect when back online.";
+              : // SECONDFIRE: brand
+                "Could not reach Secondfire to revoke this connection. Sync is paused locally — retry Disconnect when back online.";
           await saveConfig(pendingConfig);
           await schedulePendingRetry();
           return { ok: false, error: lastError };

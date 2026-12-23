@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Rakazo Browser Sync",
-  "description": "Continuously sync selected signed-in sessions from Chrome to your self-hosted Rakazo space.",
+  "name": "Secondfire Browser Sync",
+  "description": "Continuously sync selected signed-in sessions from Chrome to your self-hosted Secondfire space.",
   "version": "0.1.0",
   "permissions": ["cookies", "scripting", "storage", "alarms", "tabs"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "action": {
-    "default_title": "Rakazo Browser Sync",
+    "default_title": "Secondfire Browser Sync",
     "default_popup": "popup.html",
     "default_icon": {
       "32": "icon.png"

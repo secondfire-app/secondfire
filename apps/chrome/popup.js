@@ -106,7 +106,7 @@ function render() {
     card.classList.remove("hidden");
     $("current-site-host").textContent = state.currentTab.siteKey;
     $("current-site-sub").textContent = state.currentTab.allowed
-      ? "Syncing to Rakazo"
+      ? "Syncing to Secondfire" // SECONDFIRE: brand
       : "Not synced";
     const btn = $("toggle-site-btn");
     btn.disabled = busy;
@@ -197,7 +197,7 @@ $("code-input").addEventListener("input", () => {
 $("connect-btn").addEventListener("click", () => {
   const code = $("code-input").value.trim();
   if (!code) {
-    actionError = "Paste the connection code from Rakazo Settings.";
+    actionError = "Paste the connection code from Secondfire Settings."; // SECONDFIRE: brand
     renderErrorBanner();
     return;
   }

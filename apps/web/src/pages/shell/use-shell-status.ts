@@ -43,7 +43,7 @@ export function useShellStatus(
   });
   /** Undefined while it loads, null when it could not. */
   const voiceStatus: (VoiceStatus & { liveChatRequired?: true }) | null | undefined = // KOALA: local-voice
-    voice.data ?? (voice.isPending && !webAliasRestricted ? undefined : null); // KOALA: web-alias-access
+    voice.data ?? (voice.isPending && !webAliasRestricted ? undefined : null); // SECONDFIRE: web-alias-access
   return {
     agentSkills,
     refreshAgentSkills,

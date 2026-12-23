@@ -198,7 +198,7 @@ describe("useCollection", () => {
     }
     render(<Shown />);
     expect(posted).toEqual([]);
-    expect(host.textContent).toContain("Open this page in Rakazo to see this list.");
+    expect(host.textContent).toContain("Open this page in Secondfire to see this list."); // SECONDFIRE: brand
   });
 });
 
