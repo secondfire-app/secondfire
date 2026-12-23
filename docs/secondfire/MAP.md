@@ -2634,28 +2634,45 @@ Pi 1.11.0 supplies current chat models. Existing choices keep their model, endpo
 
 ## `auto-models` — Automatic subscription model updates
 
-Users with a personal Claude (Anthropic) or Grok (xAI) subscription automatically see newly published compatible models in pickers, save them on bots, routines, and roles, and run them without reinstalling Secondfire. The server fetches only public `@earendil-works/pi-ai` data from the fixed `https://registry.npmjs.org` origin with redirects disabled every 6 hours (plus a bounded, cooldown-protected on-demand refresh when a process receives an unknown Anthropic or xAI model ID), never sends credentials, account info, or saved model IDs, never writes archive files to disk, and never imports or executes downloaded code.
+Users with a personal Claude (Anthropic) or Grok (xAI) subscription automatically see newly published compatible models in pickers, save them on bots, routines, and roles, and run them without reinstalling Secondfire. The server fetches only public `@earendil-works/pi-ai` data from the fixed `https://registry.npmjs.org` origin with redirects disabled every 6 hours, never sends credentials, account info, or saved model IDs, and never imports or executes downloaded code. When a process receives an unknown Anthropic or xAI model ID it looks on disk, then asks npm once: every caller shares one wait of at most 6 seconds, and the next unknown ID may ask again after 15 minutes, or after 2 minutes if npm did not answer.
 
-**Activation.** Follows the existing `RAKAZO_LIVE_MODEL_CATALOG` switch (`off` makes zero network calls). Google remains excluded until its tool-calling and `compat` requirements are verified.
+**Activation.** Follows the existing `RAKAZO_LIVE_MODEL_CATALOG` switch (`off` makes zero network calls and reads nothing from disk). Google remains excluded until its tool-calling and `compat` requirements are verified.
 
-**Migrations.** None. Keeps per-process in-memory state with generation-based cache invalidation and on-demand refresh across API and worker processes so no schema changes occur during the rename rollback window.
+**Storage.** No migrations or database objects. API and worker share the folder `secondfire-model-catalog` on the data volume (`DATA_DIR`), beside the bot homes. Bot computers mount only their own home, so they cannot write there; a desktop install runs commands as its owner, and there the verification below is the protection. Each release is one file holding the archive, npm signatures, and provenance exactly as served, written atomically and readable only by the server. A file is never trusted on its own: every process repeats the full verification before using it, and ignores a damaged, linked, or oversized one and asks npm again. At most 8 releases and 64 MB are kept, dropping first those whose models a newer release also describes. A restart without npm therefore keeps its models, and so does a model that a later release dropped.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.test.ts`.
+**Tests.** `pnpm exec vitest run packages/adapters/src/runtime/pi/models/secondfire- packages/adapters/src/runs/turn/secondfire-subscription-model.test.ts apps/api/src/models/secondfire-auto-models.test.ts`. `node scripts/secondfire/check-server-boot.mjs` builds the API and worker as production does and loads them and the verification keys from `dist`, with the switch on and off; with `CI_POSTGRES_URL` it also starts and stops both in full.
 
-**Decision.** Accept only stable, non-deprecated versions within the installed major release, at or above the active version and at most `dist-tags.latest`, published at least 24 hours ago (checked against both npm `time[version]` and signed Rekor `integratedTime`). Before reading the tarball, verify SHA-512 integrity, the npm registry ECDSA signature against pinned TUF keys, and SLSA v1 provenance via `@sigstore/verify` against pinned Sigstore Public Good trust roots from `@sigstore/tuf/seeds.json` in memory. Extract only `anthropic.json` and `xai.json` in memory under compressed/decompressed byte and entry caps, rejecting links, traversal, anomalous paths, and duplicates. Build new cards field by field from a closed schema anchored to the installed provider's host, protocol, and auth, discarding cards with unknown fields or requirements. Additions never alter existing cards, defaults, saved choices, company grants, organization connections, hosted model credits, or deployment models; in-flight turns keep their resolved snapshot.
+**Decision.** Accept only stable, non-deprecated versions within the installed major release, at or above the active version and at most `dist-tags.latest`, published at least 24 hours ago (checked against both npm `time[version]` and signed Rekor `integratedTime`). Before reading the tarball, verify SHA-512 integrity, SLSA v1 provenance via `@sigstore/verify` against pinned Sigstore Public Good trust roots from `@sigstore/tuf/seeds.json`, and the npm registry ECDSA signature against pinned TUF keys valid at the signed log time. Extract only `anthropic.json` and `xai.json` in memory under compressed/decompressed byte and entry caps, rejecting links, traversal, anomalous paths, and duplicates. Build new cards field by field from a closed schema anchored to the installed provider's host, protocol, and auth, discarding cards with unknown fields or requirements, non-ASCII IDs, or invisible characters in names. `allowedFallbackModels` is the one field accepted and left out: such a model answers or refuses itself, and no other model takes its place. Additions never alter existing cards, defaults, saved choices, company grants, organization connections, or deployment models; in-flight turns keep their resolved snapshot.
+
+**Funding.** A model that arrives this way runs only on a person's own connection. It never uses the installation's key or hosted credits, even when a credit offering names it.
+
+**Missing models.** A saved Claude or Grok model that no card describes stops the turn with "This model is unavailable. Choose another model." instead of running on guessed capabilities. Grok on an API key keeps following the provider's live list: a listed model runs, and so does any model while the list cannot be read.
+
+**Limits.** An open model menu shows a new model at its next read, because no existing signal reaches every space. If the API and worker do not share the data volume, one may know a new model up to 15 minutes before the other.
 
 ### Secondfire files
 
 - `packages/adapters/src/runtime/pi/models/secondfire-tar.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-npm-verify.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-dynamic-schema.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-catalog-package.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-catalog-cache.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-catalog-cache.test.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-catalog-verification.test.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.test.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.test-support.ts`
+- `packages/adapters/src/runs/turn/secondfire-subscription-model.ts`
+- `packages/adapters/src/runs/turn/secondfire-subscription-model.test.ts`
+- `apps/api/src/models/secondfire-auto-models.test.ts`
+- `scripts/secondfire/check-server-boot.mjs`
 
 ### Upstream hooks
 
 - `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` — Appends validated dynamic Anthropic and xAI cards after existing compatibility rules.
-- `packages/adapters/src/runtime/pi/models/pi-models.ts` — Invalidates cached catalogs on dynamic catalog updates and excludes dynamic cards from automatic credit pricing.
-- `packages/adapters/src/runtime/pi/pi-runtime-models.ts`, `packages/adapters/src/models/model-vision.ts`, and `packages/adapters/src/runtime/acp/acp-runtime.ts` — Invalidate process-local model caches on dynamic catalog updates while preserving in-flight turn snapshots.
-- `packages/adapters/src/models/model-selection.ts`, `packages/adapters/src/models/deployment-model.ts`, `packages/adapters/src/runs/turn/run-model.ts`, `apps/api/src/routes/context.ts`, `apps/api/src/routes/models.ts`, and `apps/api/src/threads/thread-image-admission.ts` — Refresh on unknown Anthropic/xAI model IDs for cross-process consistency (with `packages/adapters/src/runs/assembly/secondfire-turn-choice.ts` covering pinned runs and routines) and keep company credits, grants, organization connections, and deployment defaults untouched.
-- `packages/adapters/src/index.ts`, `apps/api/src/index.ts`, and `apps/worker/src/index.ts` — Export and start the non-blocking 6-hour background refresh on API and worker processes and stop it on shutdown.
+- `packages/adapters/src/runtime/pi/models/pi-models.ts` — Invalidates cached catalogs on dynamic catalog updates and never prices dynamic cards for credits.
+- `packages/adapters/src/runtime/pi/pi-runtime-models.ts` and `packages/adapters/src/models/model-vision.ts` — Invalidate process-local model caches on dynamic catalog updates while preserving in-flight turn snapshots.
+- `packages/adapters/src/models/model-selection.ts`, `apps/api/src/routes/context.ts`, and `apps/api/src/threads/thread-image-admission.ts` — Look up unknown Anthropic/xAI model IDs before saving them or admitting an image, refuse hosted credits for them, and name a missing pinned Claude model as unavailable. `packages/adapters/src/runs/assembly/secondfire-turn-choice.ts` does the lookup for pinned runs and routines.
+- `packages/adapters/src/models/deployment-model.ts` — Keeps dynamic models out of the deployment model picker.
+- `packages/adapters/src/runs/turn/run-model.ts` and `packages/adapters/src/messaging/team-chat/team-chat-judge.ts` — Look the model up before a run or a team chat decision, keep the installation's key and credits away from it, and stop a run whose model has no card.
+- `packages/adapters/src/index.ts`, `apps/api/src/index.ts`, and `apps/worker/src/index.ts` — Export and start the non-blocking 6-hour background refresh, which never keeps a stopping process alive.

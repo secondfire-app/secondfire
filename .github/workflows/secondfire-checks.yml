@@ -149,6 +149,26 @@ jobs:
             pnpm exec vitest run "${projects[@]}" "${test_files[@]}" --shard="${SHARD}/4"
           fi
 
+  # Unit tests run from source, where every package resolves; the installed servers run from dist.
+  server-boot:
+    name: Built API and worker start
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Start Postgres
+        uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm db:generate
+        env:
+          DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
+      - name: Wait for Postgres
+        run: bash .github/actions/start-postgres/wait.sh
+      - name: Build the servers as production does and start them from dist
+        run: node scripts/secondfire/check-server-boot.mjs
+
   # Postgres journeys run only on main, so our own PostgreSQL suites run here on every PR.
   postgres:
     name: Secondfire on PostgreSQL

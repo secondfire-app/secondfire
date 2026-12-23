@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual, verify as verifyCrypto } from "node:crypto";
-import { createRequire } from "node:module";
 import { bundleFromJSON } from "@sigstore/bundle";
 import { TrustedRoot } from "@sigstore/protobuf-specs";
+import tufSeeds from "@sigstore/tuf/seeds.json" with { type: "json" };
 import type { TrustMaterial, VerificationPolicy, VerifierOptions } from "@sigstore/verify";
 import { toSignedEntity, toTrustMaterial, Verifier } from "@sigstore/verify";
 
@@ -36,7 +36,7 @@ export interface SigstoreTrustBundle {
   verifierOptions?: VerifierOptions;
 }
 
-interface NpmRegistrySignature {
+export interface NpmRegistrySignature {
   keyid: string;
   sig: string;
 }
@@ -45,7 +45,6 @@ type VersionSelectionResult =
   | {
       status: "selected";
       version: string;
-      publishedAtMs: number;
       integrity: string;
       signatures: readonly NpmRegistrySignature[];
       tarballUrl: string;
@@ -57,7 +56,7 @@ type VersionSelectionResult =
 const STABLE_SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const SHA512_HEX_RE = /^[0-9a-f]{128}$/;
 
-function parseStableSemver(value: string): StableSemver | null {
+export function parseStableSemver(value: string): StableSemver | null {
   const match = STABLE_SEMVER_RE.exec(value);
   if (!match) return null;
   const major = Number.parseInt(match[1]!, 10);
@@ -73,7 +72,7 @@ function parseStableSemver(value: string): StableSemver | null {
   return { major, minor, patch };
 }
 
-function compareSemver(left: StableSemver, right: StableSemver): number {
+export function compareSemver(left: StableSemver, right: StableSemver): number {
   if (left.major !== right.major) return left.major - right.major;
   if (left.minor !== right.minor) return left.minor - right.minor;
   return left.patch - right.patch;
@@ -136,7 +135,6 @@ export function selectEligibleVersion(
     origin?: string;
     packageName?: string;
     unscopedName?: string;
-    allowSameVersion?: boolean;
   },
 ): VersionSelectionResult {
   const origin = options.origin ?? NPM_REGISTRY_ORIGIN;
@@ -194,7 +192,7 @@ export function selectEligibleVersion(
     const cmpFloor = compareSemver(parsed, floor);
     if (cmpFloor < 0) continue;
     sawOlderOnly = false;
-    if (cmpFloor === 0 && !options.allowSameVersion) continue;
+    if (cmpFloor === 0) continue;
 
     if (!isPlainRecord(meta) || meta.name !== packageName || meta.version !== versionKey) {
       sawNewerButIneligible = true;
@@ -291,7 +289,6 @@ export function selectEligibleVersion(
   return {
     status: "selected",
     version: best.version,
-    publishedAtMs: best.publishedAtMs,
     integrity: best.integrity,
     signatures: best.signatures,
     tarballUrl: best.tarballUrl,
@@ -327,7 +324,8 @@ export function verifyRegistrySignature(input: {
   integrity: string;
   signatures: readonly NpmRegistrySignature[];
   keys: readonly NpmRegistryKey[];
-  publishedAtMs: number;
+  /** When the release was signed, from the verified transparency log, never npm's own date. */
+  signedAtMs: number;
 }): { ok: true; keyId: string } | { ok: false; reason: string } {
   const packageName = input.packageName ?? PI_AI_PACKAGE_NAME;
   const payload = Buffer.from(`${packageName}@${input.version}:${input.integrity}`, "utf8");
@@ -336,16 +334,16 @@ export function verifyRegistrySignature(input: {
     if (key.keyUsage !== "npm:signatures") continue;
     if (key.validFor?.start) {
       const startMs = Date.parse(key.validFor.start);
-      if (!Number.isFinite(startMs) || input.publishedAtMs < startMs) continue;
+      if (!Number.isFinite(startMs) || input.signedAtMs < startMs) continue;
     }
     if (key.validFor?.end) {
       const endMs = Date.parse(key.validFor.end);
-      if (!Number.isFinite(endMs) || input.publishedAtMs > endMs) continue;
+      if (!Number.isFinite(endMs) || input.signedAtMs > endMs) continue;
     }
     eligibleKeys.set(key.keyId, key);
   }
   if (eligibleKeys.size === 0) {
-    return { ok: false, reason: "No valid pinned npm registry signing key for publish time" };
+    return { ok: false, reason: "No valid pinned npm registry signing key for the signing time" };
   }
 
   for (const sig of input.signatures) {
@@ -379,7 +377,7 @@ export function verifyProvenanceAttestation(input: {
   verifierOptions?: VerifierOptions;
   expectedRepository?: string;
   expectedIssuer?: string;
-}): { ok: true; signerSan?: string } | { ok: false; reason: string } {
+}): { ok: true; signedAtMs: number } | { ok: false; reason: string } {
   const packageName = input.packageName ?? PI_AI_PACKAGE_NAME;
   const minAgeMs = input.minAgeMs ?? MIN_RELEASE_AGE_MS;
   const expectedRepository = input.expectedRepository ?? PI_AI_EXPECTED_REPOSITORY;
@@ -432,11 +430,9 @@ export function verifyProvenanceAttestation(input: {
     ),
   };
 
-  let signerSan: string | undefined;
   try {
     const verifier = new Verifier(input.trustMaterial, verifierOptions);
-    const signer = verifier.verify(toSignedEntity(bundle), policy);
-    signerSan = signer.identity?.subjectAlternativeName;
+    verifier.verify(toSignedEntity(bundle), policy);
   } catch (error) {
     return {
       ok: false,
@@ -444,26 +440,29 @@ export function verifyProvenanceAttestation(input: {
     };
   }
 
-  // Enforce the 24h cooling-off window against Rekor's signed integratedTime when tlog
-  // entries are present, resisting backdated unsigned npm time[version] values.
+  // Enforce the 24h cooling-off window against the log's own time, which resists a backdated
+  // npm time[version]. That time is signed only through the inclusion promise, so require one.
   const tlogEntries = bundle.verificationMaterial.tlogEntries;
-  if ((verifierOptions.tlogThreshold ?? 1) > 0) {
-    if (tlogEntries.length === 0) {
-      return { ok: false, reason: "Provenance bundle has no transparency log entries" };
+  if (tlogEntries.length === 0) {
+    return { ok: false, reason: "Provenance bundle has no transparency log entries" };
+  }
+  let signedAtMs = 0;
+  for (const entry of tlogEntries) {
+    if (!entry.inclusionPromise?.signedEntryTimestamp?.length) {
+      return { ok: false, reason: "Provenance transparency log time is not signed" };
     }
-    for (const entry of tlogEntries) {
-      const integratedSec = Number(entry.integratedTime);
-      if (!Number.isSafeInteger(integratedSec) || integratedSec <= 0) {
-        return { ok: false, reason: "Provenance transparency log timestamp is invalid" };
-      }
-      const integratedMs = integratedSec * 1_000;
-      if (integratedMs > input.nowMs || input.nowMs - integratedMs < minAgeMs) {
-        return {
-          ok: false,
-          reason: "Provenance transparency log timestamp is newer than 24 hours",
-        };
-      }
+    const integratedSec = Number(entry.integratedTime);
+    if (!Number.isSafeInteger(integratedSec) || integratedSec <= 0) {
+      return { ok: false, reason: "Provenance transparency log timestamp is invalid" };
     }
+    const integratedMs = integratedSec * 1_000;
+    if (integratedMs > input.nowMs || input.nowMs - integratedMs < minAgeMs) {
+      return {
+        ok: false,
+        reason: "Provenance transparency log timestamp is newer than 24 hours",
+      };
+    }
+    signedAtMs = Math.max(signedAtMs, integratedMs);
   }
 
   const envelope = bundle.content.dsseEnvelope;
@@ -511,7 +510,7 @@ export function verifyProvenanceAttestation(input: {
     return { ok: false, reason: "Provenance workflow repository or tag mismatch" };
   }
 
-  return { ok: true, signerSan };
+  return { ok: true, signedAtMs };
 }
 
 let defaultTrustCache: SigstoreTrustBundle | undefined;
@@ -523,11 +522,8 @@ let defaultTrustCache: SigstoreTrustBundle | undefined;
  */
 export function loadDefaultSigstoreTrust(): SigstoreTrustBundle {
   if (defaultTrustCache) return defaultTrustCache;
-  const require = createRequire(import.meta.url);
-  const seeds = require("@sigstore/tuf/seeds.json") as Record<
-    string,
-    { targets?: Record<string, string> }
-  >;
+  // A static import: the server bundle rewrites it to a path that resolves from dist.
+  const seeds = tufSeeds as Record<string, { targets?: Record<string, string> }>;
   const pub = seeds["https://tuf-repo-cdn.sigstore.dev"];
   const trustedRootB64 = pub?.targets?.["trusted_root.json"];
   const npmKeysB64 = pub?.targets?.["registry.npmjs.org%2Fkeys.json"];

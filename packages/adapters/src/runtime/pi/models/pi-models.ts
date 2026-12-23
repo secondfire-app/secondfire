@@ -125,6 +125,7 @@ const pricedCatalogKeys = new Set<string>();
 
 /** Rakazo credits reserve a call's price before sending it, so they only run a model with one. */
 export function creditsCanPriceModel(entry: { provider: string; id: string }): boolean {
+  if (isDynamicSubscriptionModel(entry.provider, entry.id)) return false; // SECONDFIRE: auto-models
   if (modelCreditOfferings()) return Boolean(approvedModelCreditOffering(entry.provider, entry.id));
   listPiCatalog();
   return pricedCatalogKeys.has(`${canonicalPiProviderId(entry.provider)}:${entry.id}`);
@@ -300,11 +301,7 @@ function buildPiCatalog(): PiCatalogEntry[] {
     const routingFields = definition?.routingFields ?? cloudflareRoutingFields(provider.id);
     for (const model of providerModels) {
       if (!catalogModelServesAgents(model)) hiddenCatalogKeys.add(`${provider.id}:${model.id}`);
-      // SECONDFIRE: auto-models
-      if (
-        !isDynamicSubscriptionModel(provider.id, model.id) &&
-        maximumModelCallCost(model.cost, 0, 0) !== undefined
-      )
+      if (maximumModelCallCost(model.cost, 0, 0) !== undefined)
         pricedCatalogKeys.add(`${provider.id}:${model.id}`);
       const thinkingLevels = getSupportedThinkingLevels(model) as ThinkingLevel[];
       entries.push({

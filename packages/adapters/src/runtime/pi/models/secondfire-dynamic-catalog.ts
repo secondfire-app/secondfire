@@ -1,6 +1,4 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import type { Api, Model, MutableModels } from "@earendil-works/pi-ai";
 import { canonicalPiProviderId, usableModelId } from "@rakazo/contracts";
 import { deadlineSignal } from "@rakazo/core";
@@ -8,18 +6,20 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import { piBuiltinModels } from "./pi-builtin-models.js";
 import { liveModelCatalogEnabled } from "./pi-live-cache.js";
 import { savedModelOnly } from "./secondfire-catalog.js";
+import { CatalogPackageCache, defaultCatalogCacheDir } from "./secondfire-catalog-cache.js";
+import type { CatalogPackage } from "./secondfire-catalog-package.js";
+import { readVerifiedCards } from "./secondfire-catalog-package.js";
 import type {
   DynamicCatalogProvider,
   InstalledProviderAnchor,
 } from "./secondfire-dynamic-schema.js";
 import {
   DYNAMIC_CATALOG_PROVIDERS,
-  DYNAMIC_PROVIDER_TAR_PATHS,
   isDynamicCatalogProvider,
-  parseProviderModelCards,
 } from "./secondfire-dynamic-schema.js";
 import type { SigstoreTrustBundle } from "./secondfire-npm-verify.js";
 import {
+  compareSemver,
   expectedPackumentUrl,
   loadDefaultSigstoreTrust,
   MIN_RELEASE_AGE_MS,
@@ -28,19 +28,25 @@ import {
   PI_AI_EXPECTED_REPOSITORY,
   PI_AI_PACKAGE_NAME,
   PI_AI_UNSCOPED_NAME,
+  parseStableSemver,
   selectEligibleVersion,
-  verifyProvenanceAttestation,
-  verifyRegistrySignature,
-  verifyTarballIntegrity,
 } from "./secondfire-npm-verify.js";
 import type { TarExtractLimits } from "./secondfire-tar.js";
-import { DEFAULT_TAR_EXTRACT_LIMITS, extractTarGzFiles } from "./secondfire-tar.js";
+import { DEFAULT_TAR_EXTRACT_LIMITS } from "./secondfire-tar.js";
 
-const DEFAULT_DYNAMIC_REFRESH_INTERVAL_MS = 6 * 60 * 60_000;
+/**
+ * The bundled server cannot look a package up by name from dist, so the version is written here.
+ * A test keeps it equal to the dependency in package.json.
+ */
+export const INSTALLED_PI_AI_VERSION = "1.11.0";
+
+const REFRESH_INTERVAL_MS = 6 * 60 * 60_000;
 const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 const DEFAULT_TOTAL_TIMEOUT_MS = 25_000;
 const DEFAULT_ON_DEMAND_WAIT_MS = 6_000;
-const DEFAULT_ON_DEMAND_COOLDOWN_MS = 30_000;
+/** Pause before an unknown id may ask npm again, after npm answered and after it did not. */
+const DEFAULT_ON_DEMAND_COOLDOWN_MS = 15 * 60_000;
+const DEFAULT_ON_DEMAND_FAILURE_COOLDOWN_MS = 2 * 60_000;
 const MAX_PACKUMENT_BYTES = 12 * 1024 * 1024;
 const MAX_ATTESTATIONS_BYTES = 2 * 1024 * 1024;
 
@@ -59,6 +65,9 @@ interface DynamicCatalogStoreOptions {
   totalTimeoutMs?: number;
   onDemandWaitMs?: number;
   onDemandCooldownMs?: number;
+  onDemandFailureCooldownMs?: number;
+  /** Where verified releases are kept between restarts; nothing is kept when absent. */
+  cache?: () => CatalogPackageCache;
   tarLimits?: Partial<TarExtractLimits>;
   trust?: () => SigstoreTrustBundle;
 }
@@ -80,33 +89,7 @@ interface InstalledCatalogBaseline {
   bundledIds: Set<string>;
 }
 
-let cachedInstalledVersion: string | undefined;
 let cachedBaseline: InstalledCatalogBaseline | undefined;
-
-function installedPiAiVersion(): string {
-  if (cachedInstalledVersion) return cachedInstalledVersion;
-  const entry = fileURLToPath(import.meta.resolve("@earendil-works/pi-ai"));
-  let dir = path.dirname(entry);
-  for (let i = 0; i < 6; i += 1) {
-    const candidate = path.join(dir, "package.json");
-    try {
-      const pkg = JSON.parse(readFileSync(candidate, "utf8")) as {
-        name?: string;
-        version?: string;
-      };
-      if (pkg.name === PI_AI_PACKAGE_NAME && typeof pkg.version === "string" && pkg.version) {
-        cachedInstalledVersion = pkg.version;
-        return cachedInstalledVersion;
-      }
-    } catch {
-      // Keep walking up until the package root.
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  throw new Error("Could not read installed @earendil-works/pi-ai version");
-}
 
 function installedBaseline(): InstalledCatalogBaseline {
   if (cachedBaseline) return cachedBaseline;
@@ -137,6 +120,14 @@ function installedBaseline(): InstalledCatalogBaseline {
   }
   cachedBaseline = { anchors, bundledIds };
   return cachedBaseline;
+}
+
+function parseJson(bytes: Buffer, what: string): unknown {
+  try {
+    return JSON.parse(bytes.toString("utf8"));
+  } catch {
+    throw new Error(`${what} response is not valid JSON`);
+  }
 }
 
 async function fetchBoundedBytes(
@@ -195,9 +186,10 @@ async function fetchBoundedBytes(
 }
 
 /**
- * Per-process store holding verified additive Anthropic and xAI model cards loaded
- * from public `@earendil-works/pi-ai` npm registry data. Keeps the last good state
- * on errors and never writes to disk or modifies installed cards.
+ * Per-process store of verified Anthropic and xAI model cards from public
+ * `@earendil-works/pi-ai` releases. Keeps the last good state on errors and never changes an
+ * installed card. Releases are kept on the shared data volume and verified again on every read,
+ * so a restart without npm keeps its models, and so does a model that a later release dropped.
  */
 export class DynamicCatalogStore {
   private readonly installedVersionValue: string;
@@ -214,21 +206,23 @@ export class DynamicCatalogStore {
   private readonly totalTimeoutMs: number;
   private readonly onDemandWaitMs: number;
   private readonly onDemandCooldownMs: number;
+  private readonly onDemandFailureCooldownMs: number;
+  private readonly cache: CatalogPackageCache | undefined;
   private readonly tarLimits: TarExtractLimits;
   private readonly trustFn: () => SigstoreTrustBundle;
 
-  private activeVersionValue: string;
   private generationValue = 0;
-  private readonly cardsByProvider = new Map<DynamicCatalogProvider, Map<string, Model<Api>>>([
-    ["anthropic", new Map()],
-    ["xai", new Map()],
-  ]);
+  /** Cards each verified release adds to the installed ones, by `provider:id`. */
+  private readonly releases = new Map<string, Map<string, Model<Api>>>();
+  /** What the releases add together; the newest release describing a model wins. */
+  private cards = new Map<string, Model<Api>>();
   private inflight: Promise<DynamicCatalogRefreshResult> | null = null;
-  private lastOnDemandAttemptAt = -Infinity;
+  private loading: Promise<void> | null = null;
+  private onDemandWaitUntil = -Infinity;
+  private onDemandAllowedAt = -Infinity;
 
   constructor(options: DynamicCatalogStoreOptions = {}) {
-    this.installedVersionValue = options.installedVersion ?? installedPiAiVersion();
-    this.activeVersionValue = this.installedVersionValue;
+    this.installedVersionValue = options.installedVersion ?? INSTALLED_PI_AI_VERSION;
     this.origin = options.origin ?? NPM_REGISTRY_ORIGIN;
     this.packageName = options.packageName ?? PI_AI_PACKAGE_NAME;
     this.unscopedName = options.unscopedName ?? PI_AI_UNSCOPED_NAME;
@@ -242,6 +236,9 @@ export class DynamicCatalogStore {
     this.totalTimeoutMs = options.totalTimeoutMs ?? DEFAULT_TOTAL_TIMEOUT_MS;
     this.onDemandWaitMs = options.onDemandWaitMs ?? DEFAULT_ON_DEMAND_WAIT_MS;
     this.onDemandCooldownMs = options.onDemandCooldownMs ?? DEFAULT_ON_DEMAND_COOLDOWN_MS;
+    this.onDemandFailureCooldownMs =
+      options.onDemandFailureCooldownMs ?? DEFAULT_ON_DEMAND_FAILURE_COOLDOWN_MS;
+    this.cache = options.cache?.();
     this.tarLimits = { ...DEFAULT_TAR_EXTRACT_LIMITS, ...options.tarLimits };
     this.trustFn = options.trust ?? loadDefaultSigstoreTrust;
   }
@@ -251,7 +248,9 @@ export class DynamicCatalogStore {
   }
 
   get activeVersion(): string {
-    return this.activeVersionValue;
+    return [this.installedVersionValue, ...this.releases.keys()].reduce((newest, version) =>
+      compareSemver(parseStableSemver(version)!, parseStableSemver(newest)!) > 0 ? version : newest,
+    );
   }
 
   enabled(): boolean {
@@ -259,9 +258,7 @@ export class DynamicCatalogStore {
   }
 
   isDynamicModel(provider: string, id: string): boolean {
-    const canonical = canonicalPiProviderId(provider);
-    if (!isDynamicCatalogProvider(canonical)) return false;
-    return this.cardsByProvider.get(canonical)?.has(id) === true;
+    return this.cards.has(`${canonicalPiProviderId(provider)}:${id}`);
   }
 
   hasKnownModel(provider: string, id: string): boolean {
@@ -271,21 +268,21 @@ export class DynamicCatalogStore {
     return (
       baseline.bundledIds.has(`${canonical}:${id}`) ||
       savedModelOnly(canonical, id) ||
-      this.cardsByProvider.get(canonical)?.has(id) === true
+      this.isDynamicModel(canonical, id)
     );
   }
 
   applyToModels(models: MutableModels): void {
     for (const providerId of DYNAMIC_CATALOG_PROVIDERS) {
-      const additions = this.cardsByProvider.get(providerId);
-      if (!additions || additions.size === 0) continue;
+      const additions = [...this.cards.values()].filter((card) => card.provider === providerId);
+      if (additions.length === 0) continue;
       const provider = models.getProvider?.(providerId);
       if (!provider) continue;
       const current = provider.getModels();
       const currentAll = provider.getAllModels?.() ?? current;
       const existingIds = new Set(currentAll.map((entry) => entry.id));
       const newCards: Model<Api>[] = [];
-      for (const card of additions.values()) {
+      for (const card of additions) {
         if (existingIds.has(card.id) || savedModelOnly(providerId, card.id)) continue;
         newCards.push(card);
       }
@@ -300,187 +297,82 @@ export class DynamicCatalogStore {
     }
   }
 
-  async refresh(
-    options: { allowSameVersion?: boolean; signal?: AbortSignal } = {},
-  ): Promise<DynamicCatalogRefreshResult> {
+  async refresh(options: { signal?: AbortSignal } = {}): Promise<DynamicCatalogRefreshResult> {
     if (!this.enabled()) return { status: "disabled" };
-    if (this.inflight && !options.allowSameVersion) {
-      return this.inflight;
-    }
-    const work = this.runRefresh(options).finally(() => {
-      if (this.inflight === work) this.inflight = null;
-    });
-    if (!options.allowSameVersion) {
-      this.inflight = work;
-    }
-    return work;
+    this.inflight ??= this.runRefresh(options)
+      .then((result) => {
+        const failed = result.status === "failed";
+        this.onDemandAllowedAt =
+          this.nowFn() + (failed ? this.onDemandFailureCooldownMs : this.onDemandCooldownMs);
+        return result;
+      })
+      .finally(() => {
+        this.inflight = null;
+      });
+    return this.inflight;
   }
 
   private async runRefresh(options: {
-    allowSameVersion?: boolean;
     signal?: AbortSignal;
   }): Promise<DynamicCatalogRefreshResult> {
-    const totalSignal = deadlineSignal(this.totalTimeoutMs, options.signal);
-    const requestSignal = () => deadlineSignal(this.requestTimeoutMs, totalSignal);
-
     try {
-      const nowMs = this.nowFn();
-      const packumentUrl = expectedPackumentUrl(this.origin, this.packageName);
-      const packumentBytes = await fetchBoundedBytes(
-        this.fetchImpl,
-        packumentUrl,
-        MAX_PACKUMENT_BYTES,
-        requestSignal(),
-        "application/json",
+      await this.loadSavedReleases();
+      const totalSignal = deadlineSignal(this.totalTimeoutMs, options.signal);
+      const download = (url: string, maxBytes: number, accept: string) =>
+        fetchBoundedBytes(
+          this.fetchImpl,
+          url,
+          maxBytes,
+          deadlineSignal(this.requestTimeoutMs, totalSignal),
+          accept,
+        );
+      const packument = parseJson(
+        await download(
+          expectedPackumentUrl(this.origin, this.packageName),
+          MAX_PACKUMENT_BYTES,
+          "application/json",
+        ),
+        "Packument",
       );
-      let packument: unknown;
-      try {
-        packument = JSON.parse(packumentBytes.toString("utf8"));
-      } catch {
-        return this.fail("Packument response is not valid JSON");
-      }
-
       const selection = selectEligibleVersion(packument, {
         installedVersion: this.installedVersionValue,
-        activeVersion: this.activeVersionValue,
-        nowMs,
+        activeVersion: this.activeVersion,
+        nowMs: this.nowFn(),
         minAgeMs: this.minAgeMs,
         origin: this.origin,
         packageName: this.packageName,
         unscopedName: this.unscopedName,
-        allowSameVersion: options.allowSameVersion,
       });
       if (selection.status === "up-to-date") {
-        return { status: "up-to-date", version: this.activeVersionValue, reason: selection.reason };
+        return { status: "up-to-date", version: this.activeVersion, reason: selection.reason };
       }
-      if (selection.status === "rejected") {
-        return this.fail(selection.reason);
-      }
+      if (selection.status === "rejected") return this.fail(selection.reason);
 
-      const [attestationsBytes, tarballBytes] = await Promise.all([
-        fetchBoundedBytes(
-          this.fetchImpl,
-          selection.attestationsUrl,
-          MAX_ATTESTATIONS_BYTES,
-          requestSignal(),
-          "application/json",
-        ),
-        fetchBoundedBytes(
-          this.fetchImpl,
+      const [attestations, tarball] = await Promise.all([
+        download(selection.attestationsUrl, MAX_ATTESTATIONS_BYTES, "application/json"),
+        download(
           selection.tarballUrl,
           this.tarLimits.maxCompressedBytes,
-          requestSignal(),
           "application/octet-stream",
         ),
       ]);
-
-      // Verify integrity, registry signature, and Sigstore provenance BEFORE reading archive bytes.
-      const integrityCheck = verifyTarballIntegrity(tarballBytes, selection.integrity);
-      if (!integrityCheck.ok) {
-        return this.fail(integrityCheck.reason);
-      }
-
-      const trust = this.trustFn();
-      const registrySigCheck = verifyRegistrySignature({
-        packageName: this.packageName,
+      const release: CatalogPackage = {
         version: selection.version,
         integrity: selection.integrity,
         signatures: selection.signatures,
-        keys: trust.npmKeys,
-        publishedAtMs: selection.publishedAtMs,
-      });
-      if (!registrySigCheck.ok) {
-        return this.fail(registrySigCheck.reason);
+        attestations: parseJson(attestations, "Attestations"),
+        tarball,
+      };
+      const { addedIds, rejectedCount } = await this.addRelease(release);
+      if (this.cache) {
+        await bestEffort(
+          "keep the verified model catalog on disk",
+          this.cache.save(release, (version) => this.isRedundant(version)),
+        );
       }
-
-      let attestationsPayload: unknown;
-      try {
-        attestationsPayload = JSON.parse(attestationsBytes.toString("utf8"));
-      } catch {
-        return this.fail("Attestations response is not valid JSON");
-      }
-
-      const provenanceCheck = verifyProvenanceAttestation({
-        attestationsPayload,
-        packageName: this.packageName,
-        version: selection.version,
-        expectedSha512Hex: integrityCheck.sha512Hex,
-        nowMs,
-        minAgeMs: this.minAgeMs,
-        trustMaterial: trust.trustMaterial,
-        verifierOptions: trust.verifierOptions,
-        expectedRepository: this.expectedRepository,
-        expectedIssuer: this.expectedIssuer,
-      });
-      if (!provenanceCheck.ok) {
-        return this.fail(provenanceCheck.reason);
-      }
-
-      // Extract only the two public data JSON files in memory.
-      const expectedPaths = DYNAMIC_CATALOG_PROVIDERS.map(
-        (provider) => DYNAMIC_PROVIDER_TAR_PATHS[provider],
-      );
-      const files = await extractTarGzFiles(tarballBytes, expectedPaths, this.tarLimits);
-
-      const baseline = installedBaseline();
-      const parsedByProvider = new Map<DynamicCatalogProvider, Model<Api>[]>();
-      let rejectedCount = 0;
-
-      for (const providerId of DYNAMIC_CATALOG_PROVIDERS) {
-        const rawBytes = files.get(DYNAMIC_PROVIDER_TAR_PATHS[providerId]);
-        if (!rawBytes) {
-          return this.fail(`Missing extracted data for ${providerId}`);
-        }
-        let rawJson: unknown;
-        try {
-          rawJson = JSON.parse(rawBytes.toString("utf8"));
-        } catch {
-          return this.fail(`Invalid JSON in ${providerId} model catalog`);
-        }
-        const parsed = parseProviderModelCards(rawJson, baseline.anchors[providerId]);
-        parsedByProvider.set(providerId, parsed.models);
-        rejectedCount += parsed.rejected.length;
-        if (parsed.rejected.length > 0) {
-          getLogger().warn("secondfire.dynamic_catalog.cards_discarded", {
-            provider: providerId,
-            version: selection.version,
-            discardedCount: parsed.rejected.length,
-            discardedKeys: parsed.rejected.slice(0, 10).map((entry) => entry.key),
-          });
-        }
-      }
-
-      // Additive merge only: never overwrite installed cards, saved retired cards, or prior additions.
-      const addedIds: string[] = [];
-      for (const providerId of DYNAMIC_CATALOG_PROVIDERS) {
-        const store = this.cardsByProvider.get(providerId)!;
-        for (const card of parsedByProvider.get(providerId) ?? []) {
-          const fullKey = `${providerId}:${card.id}`;
-          if (
-            baseline.bundledIds.has(fullKey) ||
-            savedModelOnly(providerId, card.id) ||
-            store.has(card.id)
-          ) {
-            continue;
-          }
-          store.set(card.id, card);
-          addedIds.push(fullKey);
-        }
-      }
-
-      this.activeVersionValue = selection.version;
-      if (addedIds.length > 0) {
-        this.generationValue += 1;
-        getLogger().info("secondfire.dynamic_catalog.updated", {
-          version: selection.version,
-          addedCount: addedIds.length,
-          addedIds,
-        });
-      }
-
       return {
         status: "updated",
-        version: selection.version,
+        version: release.version,
         addedCount: addedIds.length,
         addedIds,
         rejectedCount,
@@ -490,114 +382,200 @@ export class DynamicCatalogStore {
     }
   }
 
+  /** Verify a release and merge its cards. Installed cards and saved retired ones never change. */
+  private async addRelease(release: CatalogPackage) {
+    const { cards, rejectedKeys } = await readVerifiedCards(release, {
+      packageName: this.packageName,
+      expectedRepository: this.expectedRepository,
+      expectedIssuer: this.expectedIssuer,
+      minAgeMs: this.minAgeMs,
+      nowMs: this.nowFn(),
+      tarLimits: this.tarLimits,
+      trust: this.trustFn,
+      anchors: () => installedBaseline().anchors,
+    });
+    if (rejectedKeys.length > 0) {
+      getLogger().warn("secondfire.dynamic_catalog.cards_discarded", {
+        version: release.version,
+        discardedCount: rejectedKeys.length,
+        discardedKeys: rejectedKeys.slice(0, 10),
+      });
+    }
+    const { bundledIds } = installedBaseline();
+    const additions = new Map<string, Model<Api>>();
+    for (const { provider, card } of cards) {
+      const key = `${provider}:${card.id}`;
+      if (!bundledIds.has(key) && !savedModelOnly(provider, card.id)) additions.set(key, card);
+    }
+    this.releases.set(release.version, additions);
+    const merged = new Map<string, Model<Api>>();
+    for (const version of this.versionsOldestFirst())
+      for (const [key, card] of this.releases.get(version)!) merged.set(key, card);
+    const addedIds = [...merged.keys()].filter((key) => !this.cards.has(key));
+    const changed = [...merged].some(
+      ([key, card]) => !isDeepStrictEqual(card, this.cards.get(key)),
+    );
+    this.cards = merged;
+    if (changed) {
+      this.generationValue += 1;
+      getLogger().info("secondfire.dynamic_catalog.updated", {
+        version: release.version,
+        addedCount: addedIds.length,
+        addedIds,
+      });
+    }
+    return { addedIds, rejectedCount: rejectedKeys.length };
+  }
+
+  private versionsOldestFirst(): string[] {
+    return [...this.releases.keys()].sort((a, b) =>
+      compareSemver(parseStableSemver(a)!, parseStableSemver(b)!),
+    );
+  }
+
+  /** A release is worth keeping while it is the newest or alone in describing some model. */
+  private isRedundant(version: string): boolean {
+    const own = this.releases.get(version);
+    if (!own) return false;
+    const versions = this.versionsOldestFirst();
+    const newer = versions.slice(versions.indexOf(version) + 1);
+    return (
+      newer.length > 0 &&
+      [...own.keys()].every((key) => newer.some((other) => this.releases.get(other)!.has(key)))
+    );
+  }
+
+  /** Read releases another process or an earlier start left on disk, verifying each in full. */
+  private loadSavedReleases(): Promise<void> {
+    if (!this.cache) return Promise.resolve();
+    const { cache } = this;
+    const unusable = (file: string, error: unknown) =>
+      getLogger().warn("secondfire.dynamic_catalog.saved_release_unusable", {
+        file,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+    this.loading ??= bestEffort(
+      "read the saved model catalog",
+      (async () => {
+        const major = parseStableSemver(this.installedVersionValue)?.major;
+        for (const release of await cache.readNew(unusable)) {
+          // Another major may describe cards this version cannot run.
+          if (this.releases.has(release.version)) continue;
+          if (parseStableSemver(release.version)?.major !== major) continue;
+          try {
+            await this.addRelease(release);
+          } catch (error) {
+            unusable(release.version, error);
+          }
+        }
+      })(),
+    )
+      .then(() => undefined)
+      .finally(() => {
+        this.loading = null;
+      });
+    return this.loading;
+  }
+
   private fail(reason: string): DynamicCatalogRefreshResult {
     getLogger().warn("secondfire.dynamic_catalog.refresh_failed", { reason });
     return { status: "failed", reason };
   }
 
   /**
-   * When an unknown Anthropic or xAI model ID arrives in a process that has not refreshed
-   * yet (for example a worker receiving a model saved on the API process), perform one
-   * bounded, cooldown-protected refresh without sending the unknown ID over the network.
+   * Whether a published card describes this model, looking for it first when the id is unknown:
+   * on disk, where another process may have left it, then once on npm. The id itself never
+   * leaves the server. Callers share one bounded wait, and later ones do not wait again.
    */
   async ensureModel(
     provider: string | null | undefined,
     modelId: string | null | undefined,
   ): Promise<boolean> {
-    if (!provider || !modelId) return false;
-    const canonical = canonicalPiProviderId(provider);
-    if (!isDynamicCatalogProvider(canonical)) return false;
-    const cleanId = usableModelId(modelId);
-    if (!cleanId) return false;
-    if (this.hasKnownModel(canonical, cleanId)) return false;
-    if (!this.enabled()) return false;
+    const canonical = provider ? canonicalPiProviderId(provider) : "";
+    const id = usableModelId(modelId);
+    if (!id || !isDynamicCatalogProvider(canonical)) return false;
+    if (this.hasKnownModel(canonical, id) || !this.enabled())
+      return this.isDynamicModel(canonical, id);
+    await this.loadSavedReleases();
+    if (this.isDynamicModel(canonical, id)) return true;
 
     const nowMs = this.nowFn();
-    if (!this.inflight && nowMs - this.lastOnDemandAttemptAt < this.onDemandCooldownMs) {
-      return false;
+    const waiting = this.inflight && nowMs < this.onDemandWaitUntil;
+    if (!waiting) {
+      if (nowMs < this.onDemandAllowedAt) return false;
+      this.onDemandWaitUntil = nowMs + this.onDemandWaitMs;
+      // Holds until the refresh ends and sets its own pause.
+      this.onDemandAllowedAt = nowMs + this.onDemandFailureCooldownMs;
     }
-    this.lastOnDemandAttemptAt = nowMs;
-
-    const beforeGeneration = this.generationValue;
-    const refreshPromise = this.refresh();
+    const refreshed = this.refresh();
     await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, this.onDemandWaitMs);
+      const timer = setTimeout(resolve, this.onDemandWaitUntil - nowMs);
       timer.unref?.();
-      void refreshPromise.finally(() => {
+      void refreshed.finally(() => {
         clearTimeout(timer);
         resolve();
       });
     });
-    return this.generationValue > beforeGeneration && this.hasKnownModel(canonical, cleanId);
+    return this.isDynamicModel(canonical, id);
   }
 
-  startBackgroundRefresh(
-    options: {
-      intervalMs?: number;
-      signal?: AbortSignal;
-      onUpdated?: (result: Extract<DynamicCatalogRefreshResult, { status: "updated" }>) => void;
-    } = {},
-  ): () => void {
-    if (!this.enabled()) return () => {};
-    const intervalMs = options.intervalMs ?? DEFAULT_DYNAMIC_REFRESH_INTERVAL_MS;
-    const trigger = () => {
-      if (options.signal?.aborted) return;
-      void this.refresh({ signal: options.signal }).then((result) => {
-        if (result.status === "updated" && result.addedCount > 0) {
-          options.onUpdated?.(result);
-        }
-      });
-    };
-    trigger();
-    const timer = setInterval(trigger, intervalMs);
-    timer.unref?.();
-    const stop = () => {
-      clearInterval(timer);
-      options.signal?.removeEventListener("abort", stop);
-    };
-    options.signal?.addEventListener("abort", stop, { once: true });
-    return stop;
+  /** Refresh now and every few hours until `signal` aborts. Never keeps the process alive. */
+  startBackgroundRefresh(signal?: AbortSignal): void {
+    if (!this.enabled() || signal?.aborted) return;
+    void this.refresh({ signal });
+    const timer = setInterval(() => void this.refresh({ signal }), REFRESH_INTERVAL_MS);
+    timer.unref();
+    signal?.addEventListener("abort", () => clearInterval(timer), { once: true });
   }
 }
 
-let activeStore: DynamicCatalogStore = new DynamicCatalogStore();
+let activeStore: DynamicCatalogStore | undefined;
 let storeSwitchCount = 0;
 
+/** Created on first use, so nothing about this feature runs while the server loads. */
+function store(): DynamicCatalogStore {
+  activeStore ??= new DynamicCatalogStore({
+    cache: () => new CatalogPackageCache(defaultCatalogCacheDir()),
+  });
+  return activeStore;
+}
+
 export function dynamicCatalogGeneration(): number {
-  return activeStore.generation + storeSwitchCount * 1_000_000;
+  return store().generation + storeSwitchCount * 1_000_000;
 }
 
 export function isDynamicSubscriptionModel(provider: string, id: string): boolean {
-  return activeStore.isDynamicModel(provider, id);
+  return store().isDynamicModel(provider, id);
+}
+
+/** Whether a Claude or Grok model has an installed, saved or published card. */
+export function hasSubscriptionModelCard(provider: string, id: string): boolean {
+  return store().hasKnownModel(provider, id);
 }
 
 export function applyDynamicCatalogModels(models: MutableModels): void {
-  activeStore.applyToModels(models);
+  store().applyToModels(models);
 }
 
 export function ensureDynamicCatalogModel(
   provider: string | null | undefined,
   modelId: string | null | undefined,
 ): Promise<boolean> {
-  return activeStore.ensureModel(provider, modelId);
+  return store().ensureModel(provider, modelId);
 }
 
-export function startSecondfireDynamicCatalogRefresh(options?: {
-  intervalMs?: number;
-  signal?: AbortSignal;
-  onUpdated?: (result: Extract<DynamicCatalogRefreshResult, { status: "updated" }>) => void;
-}): () => void {
-  return activeStore.startBackgroundRefresh(options);
+export function startSecondfireDynamicCatalogRefresh(signal?: AbortSignal): void {
+  store().startBackgroundRefresh(signal);
 }
 
 /** Test-only helper to swap the active process store with an isolated instance. */
-export function useDynamicCatalogStoreForTests(store: DynamicCatalogStore): void {
-  activeStore = store;
+export function useDynamicCatalogStoreForTests(replacement: DynamicCatalogStore): void {
+  activeStore = replacement;
   storeSwitchCount += 1;
 }
 
 /** Test-only helper to restore a clean default process store. */
 export function resetDynamicCatalogStoreForTests(): void {
-  activeStore = new DynamicCatalogStore();
+  activeStore = undefined;
   storeSwitchCount += 1;
 }

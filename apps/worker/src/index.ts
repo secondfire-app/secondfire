@@ -146,7 +146,7 @@ async function main() {
   });
   const artifacts = createArtifactStore(env.dataDir, prisma);
   const shutdown = new AbortController();
-  const stopDynamicCatalog = startSecondfireDynamicCatalogRefresh({ signal: shutdown.signal }); // SECONDFIRE: auto-models
+  startSecondfireDynamicCatalogRefresh(shutdown.signal); // SECONDFIRE: auto-models
   const inMemoryJobs = process.env.WAKEUP_DRIVER === "memory" ? new InMemoryJobQueue() : undefined;
   // A stop lets the runs this worker is executing end their turn before they are handed back.
   // Only where the deployment says a stopping worker is left alone that long: one killed
@@ -321,7 +321,6 @@ async function main() {
     (stopped ??= (async () => {
       stopping = true;
       shutdown.abort();
-      stopDynamicCatalog(); // SECONDFIRE: auto-models
       try {
         await stopHealth?.();
         await reconciler.stop();

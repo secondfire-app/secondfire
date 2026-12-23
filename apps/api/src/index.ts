@@ -33,7 +33,7 @@ try {
     },
   );
   void bestEffort("warm plugin marketplace", warmPluginMarketplace());
-  const stopDynamicCatalog = startSecondfireDynamicCatalogRefresh(); // SECONDFIRE: auto-models
+  startSecondfireDynamicCatalogRefresh(); // SECONDFIRE: auto-models
   const server = serve({ fetch: app.fetch, port: env.port, hostname: env.apiHost }, () => {
     logger.info("api listening", { "http.host": env.apiHost, "http.port": env.port });
   });
@@ -74,7 +74,6 @@ try {
       return stopped;
     }
     stopStallWatch();
-    stopDynamicCatalog(); // SECONDFIRE: auto-models
     stopped = (async () => {
       const connectionsClosed = Promise.all([
         drain(20_000, letRunsFinish ? deployDrain.signal : undefined),

@@ -27,28 +27,22 @@ export function isDynamicCatalogProvider(provider: string): provider is DynamicC
   return provider === "anthropic" || provider === "xai";
 }
 
-function hasControlChar(value: string): boolean {
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
-    if (code < 0x20 || code === 0x7f) return true;
-  }
-  return false;
-}
-
+// Ids are ASCII so that no lookalike letter can pass for a known model.
 const modelIdSchema = z
   .string()
-  .min(1)
   .max(160)
-  .refine(
-    (value) => !hasControlChar(value) && !/\s/.test(value) && usableModelId(value) === value,
-    "Invalid model id",
-  );
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:/@-]*$/, "Invalid model id")
+  .refine((value) => usableModelId(value) === value, "Invalid model id");
 
+// Names may use any script, without control, bidirectional or invisible characters.
 const modelNameSchema = z
   .string()
-  .min(1)
   .max(120)
-  .refine((value) => !hasControlChar(value) && value.trim().length > 0, "Invalid model name");
+  .regex(/^[\p{L}\p{M}\p{N}\p{P}\p{S} ]+$/u, "Invalid model name")
+  .refine(
+    (value) => !/[\p{Default_Ignorable_Code_Point}\u2800]/u.test(value) && value.trim().length > 0,
+    "Invalid model name",
+  );
 
 const positiveIntSchema = (max: number) => z.number().int().positive().max(max);
 const costRateSchema = z.number().finite().min(0).max(1_000_000);
@@ -118,8 +112,16 @@ const xaiThinkingLevelMapSchema = z.strictObject({
 });
 
 // Closed compat schemas: allow only known capability flags supported by Pi 1.11.0.
-// Explicitly omit allowedFallbackModels, routing, headers, and session affinity overrides.
+// Explicitly omit routing, headers, and session affinity overrides.
 const anthropicCompatSchema = z.strictObject({
+  // Tolerated within these bounds but never copied to the card: without it a refusal reaches the
+  // person as the provider wrote it, instead of another model answering in this one's place.
+  allowedFallbackModels: z
+    .array(
+      z.strictObject({ provider: z.literal("anthropic"), model: modelIdSchema, cost: costSchema }),
+    )
+    .max(10)
+    .optional(),
   forceAdaptiveThinking: z.boolean().optional(),
   supportsTemperature: z.boolean().optional(),
   supportsMidConvoEffort: z.boolean().optional(),
@@ -289,17 +291,22 @@ function clonePromptCache(
   return Object.keys(result).length > 0 ? result : undefined;
 }
 
-function cloneCompat<T extends Record<string, boolean | undefined>>(
+type BooleanFlags<T> = {
+  [K in keyof T as Exclude<T[K], undefined> extends boolean ? K : never]?: boolean;
+};
+
+/** Copy only the capability switches; anything else the schema tolerated stays behind. */
+function cloneCompat<T extends Record<string, unknown>>(
   compat: T | undefined,
-): Partial<T> | undefined {
+): BooleanFlags<T> | undefined {
   if (!compat) return undefined;
-  const result: Partial<T> = {};
+  const result: Record<string, boolean> = {};
   for (const [key, value] of Object.entries(compat)) {
     if (typeof value === "boolean") {
-      result[key as keyof T] = value as T[keyof T];
+      result[key] = value;
     }
   }
-  return Object.keys(result).length > 0 ? result : undefined;
+  return Object.keys(result).length > 0 ? (result as BooleanFlags<T>) : undefined;
 }
 
 interface ParsedProviderCards {

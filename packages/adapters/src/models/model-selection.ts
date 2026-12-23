@@ -7,7 +7,7 @@ import {
   selectCompatibleModelCredential,
   usableModelId,
 } from "@rakazo/contracts";
-import { MODEL_UNPRICED_FOR_CREDITS_ERROR } from "@rakazo/core";
+import { MODEL_UNPRICED_FOR_CREDITS_ERROR, SAVED_MODEL_UNAVAILABLE } from "@rakazo/core"; // SECONDFIRE: auto-models
 import type { PrismaClient } from "@rakazo/db";
 import {
   chooseModelCredential,
@@ -1138,11 +1138,13 @@ export async function validateConnectedModelChoice(
 ) {
   await ensureDynamicCatalogModel(provider, modelId); // SECONDFIRE: auto-models
   if (resolution.hostedProvider && (await hasHostedModelCredits(prisma, actor, provider))) {
+    // SECONDFIRE: auto-models
+    if (isDynamicSubscriptionModel(provider, modelId)) return UNKNOWN_PROVIDER_MODEL;
     return (
       modelCreditOfferings()
         ? approvedModelCreditOffering(provider, modelId)
-        : !isDynamicSubscriptionModel(provider, modelId) && isCatalogModelChoice(provider, modelId)
-    ) // SECONDFIRE: auto-models
+        : isCatalogModelChoice(provider, modelId)
+    )
       ? undefined
       : UNKNOWN_PROVIDER_MODEL;
   }
@@ -1323,6 +1325,7 @@ export function pinnedModelCredentialError(
     !liveCatalogEntry(choice.modelProvider, modelId) &&
     credential.defaultModel !== modelId
   ) {
+    if (choice.modelProvider === "anthropic") return SAVED_MODEL_UNAVAILABLE; // SECONDFIRE: auto-models
     return UNKNOWN_PROVIDER_MODEL;
   }
   return undefined;
