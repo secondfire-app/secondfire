@@ -1,0 +1,162 @@
+name: Secondfire iOS OTA check
+
+on:
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "apps/secondfire/check-mobile-package.py"
+      - "apps/secondfire/check-mobile-package.test.py"
+      - "apps/secondfire/mobile-brand-transformer.cjs"
+      - "apps/secondfire/deployment.sh"
+      - "packages/secondfire-brand/**"
+      - "packages/i18n/**"
+      - "packages/contracts/**"
+      - "packages/core/**"
+      - "packages/chat-ui/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/secondfire-mobile-ota.yml"
+  push:
+    branches:
+      - secondfire/linea-attiva
+    paths:
+      - "apps/mobile/**"
+      - "apps/secondfire/check-mobile-package.py"
+      - "apps/secondfire/check-mobile-package.test.py"
+      - "apps/secondfire/mobile-brand-transformer.cjs"
+      - "apps/secondfire/deployment.sh"
+      - "packages/secondfire-brand/**"
+      - "packages/i18n/**"
+      - "packages/contracts/**"
+      - "packages/core/**"
+      - "packages/chat-ui/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/secondfire-mobile-ota.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-mobile-ota-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-ota:
+    name: Export, scan, and sign iOS OTA bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Run mobile package scanner unit tests
+        run: python3 apps/secondfire/check-mobile-package.test.py
+      - name: Verify Xcode and script compute the same iOS fingerprint (with and without ios/)
+        shell: bash
+        run: |
+          set -euo pipefail
+          eu_dir="$(node -e 'console.log(require("path").dirname(require.resolve("expo-updates/package.json", { paths: ["apps/mobile"] })))')"
+          parity_dir="$RUNNER_TEMP/ota-fingerprint-parity"
+          mkdir -p "$parity_dir"
+          trap 'rm -rf apps/mobile/ios' EXIT
+
+          check_case() {
+            local label="$1"
+            local out_dir="$parity_dir/$label"
+            mkdir -p "$out_dir"
+            (
+              . apps/secondfire/deployment.sh
+              export EXPO_PUBLIC_API_URL=https://secondfire.app
+              export RAKAZO_IOS_BUNDLE_ID=com.example.secondfire.ci
+              export RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest
+              export RAKAZO_UPDATES_CHANNEL=pilot
+              export SECONDFIRE_IOS_PERSONAL_TEAM=1
+              export EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
+              unset RAKAZO_PASSKEY_DEVELOPER_MODE RAKAZO_APPLE_TEAM_ID
+              unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN EAS_BUILD_PROFILE
+              node "$eu_dir/utils/build/createUpdatesResources.js" \
+                ios "$PWD/apps/mobile" "$out_dir" only-fingerprint index.ts production >/dev/null
+              xcode_fp="$(cat "$out_dir/fingerprint")"
+              script_fp="$(node --input-type=module -e '
+                import { buildPilotExportEnv, computeRuntimeFingerprint } from "./apps/mobile/scripts/publish-update.mjs";
+                const env = buildPilotExportEnv({ baseUrl: "https://secondfire.app", channel: "pilot", bundleId: "com.example.secondfire.ci" });
+                console.log(computeRuntimeFingerprint("ios", env));
+              ')"
+              echo "$label: xcode=$xcode_fp script=$script_fp"
+              test -n "$xcode_fp"
+              test "$xcode_fp" = "$script_fp"
+              echo "$xcode_fp" > "$out_dir/verified.txt"
+            )
+          }
+
+          check_case "without-ios"
+
+          (
+            . apps/secondfire/deployment.sh
+            export RAKAZO_IOS_BUNDLE_ID=com.example.secondfire.ci
+            export RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest
+            export RAKAZO_UPDATES_CHANNEL=pilot
+            export SECONDFIRE_IOS_PERSONAL_TEAM=1
+            unset EXPO_PUBLIC_API_URL RAKAZO_PASSKEY_DEVELOPER_MODE RAKAZO_APPLE_TEAM_ID
+            unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN EAS_BUILD_PROFILE
+            export EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
+            pnpm --filter @rakazo/mobile exec expo prebuild --platform ios --no-install >/dev/null
+          )
+
+          check_case "with-ios"
+          test "$(cat "$parity_dir/without-ios/verified.txt")" = "$(cat "$parity_dir/with-ios/verified.txt")"
+      - name: Export iOS bundle, run brand checks, and sign with an ephemeral key
+        shell: bash
+        run: |
+          set -euo pipefail
+          keys_dir="$RUNNER_TEMP/ota-keys"
+          staging_dir="$RUNNER_TEMP/ota-staging"
+          mkdir -p "$keys_dir" "$staging_dir"
+          cat > "$keys_dir/codesign.cnf" <<'EOF'
+          [ req ]
+          default_bits = 2048
+          distinguished_name = dn
+          x509_extensions = ext
+          prompt = no
+          [ dn ]
+          CN = Secondfire CI Ephemeral
+          [ ext ]
+          basicConstraints = critical, CA:FALSE
+          keyUsage = critical, digitalSignature
+          extendedKeyUsage = critical, codeSigning
+          EOF
+          openssl genrsa -out "$keys_dir/private-key.pem" 2048 2>/dev/null
+          chmod 600 "$keys_dir/private-key.pem"
+          openssl req -x509 -new -nodes -key "$keys_dir/private-key.pem" \
+            -sha256 -days 1 -out "$keys_dir/certificate.pem" \
+            -config "$keys_dir/codesign.cnf"
+          node apps/mobile/scripts/publish-update.mjs \
+            --platform ios \
+            --channel pilot \
+            --bundle-id com.example.secondfire.ci \
+            --personal-team \
+            --allow-new-runtime-version \
+            --private-key "$keys_dir/private-key.pem" \
+            --certificate "$keys_dir/certificate.pem" \
+            --output-dir "$staging_dir"
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const iosDir = path.join(process.argv[1], "pilot", "ios");
+            const runtimes = fs.readdirSync(iosDir).filter((name) =>
+              fs.existsSync(path.join(iosDir, name, "current.json")),
+            );
+            if (runtimes.length !== 1) {
+              throw new Error(`Expected 1 staged runtimeVersion in ${iosDir}, found ${runtimes.length}`);
+            }
+            const runtimeVersion = runtimes[0];
+            const pointerPath = path.join(iosDir, runtimeVersion, "current.json");
+            const pointer = JSON.parse(fs.readFileSync(pointerPath, "utf8"));
+            const releaseDir = path.join(iosDir, runtimeVersion, pointer.release);
+            for (const file of [pointerPath, path.join(releaseDir, "manifest.json"), path.join(releaseDir, "manifest.sig")]) {
+              if (!fs.existsSync(file)) throw new Error(`Missing staged OTA file: ${file}`);
+            }
+            console.log(`Verified iOS OTA staging for runtimeVersion ${runtimeVersion} (${pointer.release})`);
+          ' "$staging_dir"

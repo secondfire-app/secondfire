@@ -115,6 +115,32 @@ async function asarFiles(archive) {
   }
 }
 
+function assertNotLegacyMacUpdateChannel(rawUrl) {
+  const parsed = new URL(rawUrl);
+  const pathname = parsed.pathname.endsWith("/") ? parsed.pathname : `${parsed.pathname}/`;
+  if (parsed.hostname.toLowerCase() === "secondfire.app" && pathname === "/downloads/desktop/") {
+    throw new Error(
+      "Legacy desktop update channel in app-update.yml; use https://secondfire.app/downloads/desktop/secondfire/",
+    );
+  }
+}
+
+/** A Mac build without its feed never offers «Aggiorna», so the owner would need a new DMG. */
+export function assertMacUpdateFeed(bundle) {
+  const file = path.join(bundle, "Contents", "Resources", "app-update.yml");
+  let text;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch {
+    throw new Error(`Missing app-update.yml in ${bundle}: set SECONDFIRE_DESKTOP_UPDATE_URL.`);
+  }
+  const url = /^\s*url:\s*["']?([^\s"']+)["']?\s*$/m.exec(text)?.[1];
+  if (!/^\s*provider:\s*generic\s*$/m.test(text) || !url?.startsWith("https://")) {
+    throw new Error(`app-update.yml in ${bundle} must name a generic HTTPS feed.`);
+  }
+  assertNotLegacyMacUpdateChannel(url);
+}
+
 // Reject the legacy 0.40.0 root update channel so app.secondfire.desktop never mixes feeds.
 export async function assertMacUpdateChannel(bundle) {
   const file = path.join(bundle, "Contents", "Resources", "app-update.yml");
@@ -127,13 +153,7 @@ export async function assertMacUpdateChannel(bundle) {
   }
   const match = /^\s*url:\s*["']?([^\s"']+)["']?\s*$/m.exec(yml);
   if (!match) return;
-  const parsed = new URL(match[1]);
-  const pathname = parsed.pathname.endsWith("/") ? parsed.pathname : `${parsed.pathname}/`;
-  if (parsed.hostname.toLowerCase() === "secondfire.app" && pathname === "/downloads/desktop/") {
-    throw new Error(
-      "Legacy desktop update channel in app-update.yml; use https://secondfire.app/downloads/desktop/secondfire/",
-    );
-  }
+  assertNotLegacyMacUpdateChannel(match[1]);
 }
 
 // Electron applies the packaged productName before choosing userData and the Keychain service.
@@ -620,6 +640,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await assertNoAuthorAddresses(entry);
     await assertNoRakazoInAbout(entry);
     await assertNoVisibleRakazo(entry);
+    if (entry.endsWith(".app")) assertMacUpdateFeed(entry);
     await assertMacUpdateChannel(entry);
     console.log(`No original author addresses in ${entry}`);
     console.log(`No rakazo in Info.plist or About strings in ${entry}`);

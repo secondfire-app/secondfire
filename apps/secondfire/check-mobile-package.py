@@ -23,7 +23,7 @@ AUTHOR_ADDRESSES = re.compile(
 # Technical names such as com.rakazo.app, rakazo.session, @rakazo/core,
 # x-rakazo-space-id and rakazo:// are part of the installed app's contracts.
 PREVIOUS_NAME = re.compile(
-    r"(?<![\w./@:-])(?:Koala Team|rakazo|(?-i:Pixel))(?![\w/-]|\.[\w$]|:(?:[\w/{]|[\"']))",
+    r"(?<![\w./@:-])(?:Koala Team|rakazo|(?-i:Pixel))(?![\w/-]|\.[\w$]|:(?:[\w/{]|[\"']|\s*\{))",
     re.IGNORECASE | re.ASCII,
 )
 PLIST_LABEL = re.compile(r"CFBundle(?:DisplayName|Name)|.*UsageDescription|NSHumanReadableCopyright")
@@ -43,15 +43,42 @@ LOOKUPS = (
     "Connect your own API key in Models or choose Rakazo credits in Billing.",
     "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
 )
+LOOKUP_PATTERNS = tuple(
+    re.compile(
+        rf"""(?:\\?["']){re.escape(key)}(?:\\?["'])\s*:"""
+        rf"""|\bid\s*:\s*["']{re.escape(key)}["']"""
+        rf"""|\bHOSTED_MODEL_CREDITS_REQUIRED_ERROR\s*=\s*["']{re.escape(key)}["']"""
+    )
+    for key in LOOKUPS
+)
+HERMES_MAGIC = bytes.fromhex("c61fbc03c103191f")
+BUNDLE_SUFFIXES = (".jsbundle", ".bundle", ".js", ".hbc")
+JS_COMMENTS_AND_STRINGS = re.compile(
+    r'"(?:\\.|[^"\\\n])*"'
+    r"|'(?:\\.|[^'\\\n])*'"
+    r"|`(?:\\.|[^`\\\n])*`"
+    r"|(?<=[(,=:\[!&|?{};\n])[ \t]*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n])+/"
+    r"|/\*[\s\S]*?\*/"
+    r"|//[^\n]*",
+)
+
+
+def strip_js_comments(text):
+    def replace(match):
+        token = match.group(0)
+        if token.startswith("/*"):
+            return "\n" if "\n" in token else " "
+        if token.startswith("//"):
+            return ""
+        return token
+
+    return JS_COMMENTS_AND_STRINGS.sub(replace, text)
 
 
 def visible_in_script(text):
-    for key in LOOKUPS:
-        for encoded in (
-            f'"{key}":', f'\\"{key}\\":', f'id:"{key}"',
-            f'HOSTED_MODEL_CREDITS_REQUIRED_ERROR="{key}"',
-        ):
-            text = text.replace(encoded, "")
+    text = strip_js_comments(text)
+    for pattern in LOOKUP_PATTERNS:
+        text = pattern.sub("", text)
     if VISIBLE_SCHEME.search(text):
         yield "rakazo"
     for match in PREVIOUS_NAME.finditer(text):
@@ -82,15 +109,16 @@ def visible_labels(data, name):
                     if isinstance(value, str):
                         yield from (m.lower() for m in PREVIOUS_NAME.findall(value))
             return
-    if name == "Metro bundle" or file.endswith((".jsbundle", ".bundle", ".js")):
+    is_bundle = name == "Metro bundle" or file.endswith(BUNDLE_SUFFIXES)
+    if is_bundle:
         # Metro checks the complete JS before Hermes packs its string table.
-        if not data.startswith(bytes.fromhex("c61fbc03c103191f")):
+        if not data.startswith(HERMES_MAGIC):
             yield from visible_in_script(data.decode("utf-8", errors="replace"))
             return
     elif not file.endswith((".plist", ".strings", ".xml", ".arsc")):
         return
     for sample in text_samples(data):
-        if file.endswith((".jsbundle", ".bundle")):
+        if is_bundle:
             for key in LOOKUPS:
                 sample = sample.replace(key, "")
         for match in PREVIOUS_NAME.finditer(sample):

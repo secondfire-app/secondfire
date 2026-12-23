@@ -8,11 +8,35 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+const require = createRequire(import.meta.url);
+const fingerprintConfig = require(
+  path.resolve(import.meta.dirname, "../../fingerprint.config.cjs"),
+) as {
+  stripCodeComments: (source: string) => string;
+  normalizeExpoConfigForIos: (rawJson: string) => string;
+};
+
 type PublishUpdateModule = {
+  assertMatchingRuntimeVersion: (input: {
+    runtimeVersion: string;
+    expectedRuntimeVersion?: string;
+    installedRuntimeVersion?: {
+      runtimeVersion: string;
+      personalTeam?: boolean;
+      source?: string;
+    } | null;
+    allowNewRuntimeVersion?: boolean;
+    platform?: string;
+    channel?: string;
+    bundleId?: string;
+    installedRuntimeDir?: string;
+  }) => void;
+  assertValidRuntimeFingerprint: (value: unknown, label?: string) => string;
   buildPilotExportEnv: (input: {
     baseUrl: string;
     channel: string;
@@ -38,9 +62,40 @@ type PublishUpdateModule = {
     releaseDir: string;
     pointerPath: string;
   };
-  parseArgs: (argv: string[]) => { keepReleases: number };
+  parseArgs: (argv: string[]) => {
+    keepReleases: number;
+    expectedRuntimeVersion?: string;
+    allowNewRuntimeVersion: boolean;
+    installedRuntimeDir: string;
+    recordInstalled?: string;
+    personalTeam: boolean;
+  };
   parseKeepCount: (raw: unknown) => number;
   pruneStagingReleases: (runtimeDir: string, activeRelease: string, keep?: number) => string[];
+  readAppBundleFingerprint: (appPath: string) => {
+    runtimeVersion: string;
+    fingerprintPath: string;
+  };
+  readInstalledRuntimeVersion: (input: {
+    installedRuntimeDir: string;
+    platform?: string;
+    channel?: string;
+    bundleId: string;
+  }) => { runtimeVersion: string; personalTeam: boolean; source: string } | null;
+  recordInstalledRuntimeVersion: (input: {
+    appPath: string;
+    installedRuntimeDir: string;
+    platform?: string;
+    channel?: string;
+    bundleId: string;
+    personalTeam?: boolean;
+    now?: Date;
+  }) => {
+    runtimeVersion: string;
+    personalTeam: boolean;
+    recordPath: string;
+    fingerprintPath: string;
+  };
   selectReleasesToPrune: (releaseNames: string[], activeRelease: string, keep?: number) => string[];
   validateBaseUrl: (rawUrl: string) => string;
   verifyManifestSignature: (
@@ -52,6 +107,8 @@ type PublishUpdateModule = {
 };
 
 const {
+  assertMatchingRuntimeVersion,
+  assertValidRuntimeFingerprint,
   buildPilotExportEnv,
   buildRollbackRelease,
   buildRollbackToEmbeddedDirective,
@@ -59,6 +116,9 @@ const {
   parseArgs,
   parseKeepCount,
   pruneStagingReleases,
+  readAppBundleFingerprint,
+  readInstalledRuntimeVersion,
+  recordInstalledRuntimeVersion,
   selectReleasesToPrune,
   validateBaseUrl,
   verifyManifestSignature,
@@ -409,5 +469,205 @@ describe("publish-update script", () => {
     expect(pruned).toEqual([secondOldest]);
     expect(existsSync(path.join(runtimeDir, secondOldest))).toBe(false);
     expect(existsSync(path.join(runtimeDir, oldest))).toBe(true);
+  });
+
+  it("records the built .app fingerprint, rejects placeholders and missing records, and guards mismatches", () => {
+    const root = makeTempDir("native-guard-");
+    const installedDir = path.join(root, "installed");
+    const bundleId = "com.example.secondfire.personal";
+
+    // 1. Missing installed record must fail closed (staging directories never count as installed).
+    expect(
+      readInstalledRuntimeVersion({
+        installedRuntimeDir: installedDir,
+        platform: "ios",
+        channel: "pilot",
+        bundleId,
+      }),
+    ).toBeNull();
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-computed",
+        installedRuntimeVersion: null,
+        platform: "ios",
+        channel: "pilot",
+        bundleId,
+        installedRuntimeDir: installedDir,
+      }),
+    ).toThrow(/No installed ios fingerprint recorded.*--record-installed/i);
+
+    // Explicit --allow-new-runtime-version or matching --expected-runtime-version allows proceeding.
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-computed",
+        installedRuntimeVersion: null,
+        allowNewRuntimeVersion: true,
+        platform: "ios",
+        channel: "pilot",
+        bundleId,
+        installedRuntimeDir: installedDir,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-computed",
+        expectedRuntimeVersion: "fp-computed",
+        installedRuntimeVersion: null,
+      }),
+    ).not.toThrow();
+
+    // 2. Placeholder "file:fingerprint" is never accepted anywhere.
+    const badApp = path.join(root, "Bad.app");
+    mkdirSync(path.join(badApp, "EXUpdates.bundle"), { recursive: true });
+    writeFileSync(path.join(badApp, "EXUpdates.bundle", "fingerprint"), "file:fingerprint\n");
+    expect(() => readAppBundleFingerprint(badApp)).toThrow(/file:fingerprint/);
+    expect(() => assertValidRuntimeFingerprint("file:fingerprint")).toThrow(/file:fingerprint/);
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-computed",
+        expectedRuntimeVersion: "file:fingerprint",
+      }),
+    ).toThrow(/file:fingerprint/);
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-computed",
+        installedRuntimeVersion: { runtimeVersion: "file:fingerprint", source: "bad.json" },
+      }),
+    ).toThrow(/file:fingerprint/);
+
+    // 3. Record a real fingerprint from Secondfire.app/EXUpdates.bundle/fingerprint.
+    const appPath = path.join(root, "Secondfire.app");
+    mkdirSync(path.join(appPath, "EXUpdates.bundle"), { recursive: true });
+    writeFileSync(
+      path.join(appPath, "EXUpdates.bundle", "fingerprint"),
+      "24a583295a72a72e6b9d3871c6bf05d15b691ecd\n",
+    );
+    const saved = recordInstalledRuntimeVersion({
+      appPath,
+      installedRuntimeDir: installedDir,
+      platform: "ios",
+      channel: "pilot",
+      bundleId,
+      personalTeam: true,
+      now: new Date("2026-12-23T20:30:00.000Z"),
+    });
+    expect(saved.runtimeVersion).toBe("24a583295a72a72e6b9d3871c6bf05d15b691ecd");
+    expect(saved.recordPath).toBe(path.join(installedDir, "ios", "pilot", `${bundleId}.json`));
+
+    const loaded = readInstalledRuntimeVersion({
+      installedRuntimeDir: installedDir,
+      platform: "ios",
+      channel: "pilot",
+      bundleId,
+    });
+    expect(loaded).toEqual({
+      runtimeVersion: "24a583295a72a72e6b9d3871c6bf05d15b691ecd",
+      personalTeam: true,
+      source: saved.recordPath,
+    });
+
+    // Different bundleId or channel stays isolated.
+    expect(
+      readInstalledRuntimeVersion({
+        installedRuntimeDir: installedDir,
+        platform: "ios",
+        channel: "pilot",
+        bundleId: "com.example.secondfire.other",
+      }),
+    ).toBeNull();
+
+    // 4. Matching fingerprint passes; mismatched fingerprint fails clearly.
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "24a583295a72a72e6b9d3871c6bf05d15b691ecd",
+        installedRuntimeVersion: loaded,
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "ffffffffffffffffffffffffffffffffffffffff",
+        installedRuntimeVersion: loaded,
+      }),
+    ).toThrow(/Native ios fingerprint changed.*--record-installed/i);
+
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "ffffffffffffffffffffffffffffffffffffffff",
+        expectedRuntimeVersion: "24a583295a72a72e6b9d3871c6bf05d15b691ecd",
+        allowNewRuntimeVersion: true,
+      }),
+    ).toThrow(/expected 24a583295a72a72e6b9d3871c6bf05d15b691ecd/);
+
+    const parsed = parseArgs([
+      "--record-installed",
+      appPath,
+      "--installed-runtime-dir",
+      installedDir,
+      "--expected-runtime-version",
+      "fp-abc",
+      "--allow-new-runtime-version",
+      "--personal-team",
+    ]);
+    expect(parsed.recordInstalled).toBe(appPath);
+    expect(parsed.installedRuntimeDir).toBe(installedDir);
+    expect(parsed.expectedRuntimeVersion).toBe("fp-abc");
+    expect(parsed.allowNewRuntimeVersion).toBe(true);
+    expect(parsed.personalTeam).toBe(true);
+  });
+
+  it("ignores comments and Android-only config in the iOS native fingerprint while keeping iOS native changes", () => {
+    const swiftA = 'let url = "https://secondfire.app"\nfunc run() { return 1 }\n';
+    const swiftWithComments =
+      '// Android note: unrelated\nlet url = "https://secondfire.app" /* keep url */\n/* block\ncomment */\nfunc run() { return 1 }\n';
+    const swiftChanged = 'let url = "https://secondfire.app"\nfunc run() { return 2 }\n';
+
+    expect(fingerprintConfig.stripCodeComments(swiftWithComments)).toBe(
+      fingerprintConfig.stripCodeComments(swiftA),
+    );
+    expect(fingerprintConfig.stripCodeComments(swiftChanged)).not.toBe(
+      fingerprintConfig.stripCodeComments(swiftA),
+    );
+
+    const baseExpoConfig = {
+      name: "Secondfire",
+      ios: {
+        bundleIdentifier: "com.example.secondfire.prova",
+        infoPlist: { UIBackgroundModes: ["audio"] },
+      },
+      android: { package: "app.secondfire.mobile", blockedPermissions: ["A"] },
+      web: { favicon: "a.png" },
+      plugins: [
+        "./plugins/with-android-no-gwp-asan",
+        "./plugins/with-lan-cleartext",
+        "./plugins/with-ios-text-cache",
+        ["expo-sharing", { ios: { enabled: false }, android: { enabled: true } }],
+      ],
+    };
+    const androidOnlyChange = {
+      ...baseExpoConfig,
+      android: { package: "app.secondfire.mobile", blockedPermissions: ["A", "B"] },
+      web: { favicon: "b.png" },
+      plugins: [
+        "./plugins/with-android-no-gwp-asan",
+        "./plugins/with-lan-cleartext",
+        "./plugins/with-ios-text-cache",
+        ["expo-sharing", { ios: { enabled: false }, android: { enabled: false } }],
+      ],
+    };
+    const iosNativeChange = {
+      ...baseExpoConfig,
+      ios: {
+        ...baseExpoConfig.ios,
+        infoPlist: { UIBackgroundModes: ["audio", "voip"] },
+      },
+    };
+
+    expect(fingerprintConfig.normalizeExpoConfigForIos(JSON.stringify(androidOnlyChange))).toBe(
+      fingerprintConfig.normalizeExpoConfigForIos(JSON.stringify(baseExpoConfig)),
+    );
+    expect(fingerprintConfig.normalizeExpoConfigForIos(JSON.stringify(iosNativeChange))).not.toBe(
+      fingerprintConfig.normalizeExpoConfigForIos(JSON.stringify(baseExpoConfig)),
+    );
   });
 });
