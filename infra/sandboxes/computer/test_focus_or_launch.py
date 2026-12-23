@@ -1006,7 +1006,7 @@ class ComputerUserEnvTest(unittest.TestCase):
             if line.startswith("CMD ")
         ))
         # SECONDFIRE: agent-desktop
-        self.assertEqual(command[-1], "/usr/local/bin/secondfire-computer")
+        self.assertEqual(command[-1], "/usr/local/bin/koala-computer")
         # Exercise the image's startup environment without starting the desktop.
         script = '''
 set -uo pipefail

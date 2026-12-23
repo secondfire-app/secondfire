@@ -46,6 +46,8 @@ import {
   TERMINAL_MENU_COMMAND,
   terminalCommand,
 } from "./desktop-runtime.js";
+// These tests bring their own folder; the script that finds the real one has its own test.
+import { DESKTOP_ROOT_SCRIPT } from "./secondfire-desktop-root.js"; // SECONDFIRE: agent-desktop
 
 const JOINED_COMMAND = `import os, time
 raw = open("/proc/self/cmdline", "rb").read().rstrip(b"\\0")
@@ -114,6 +116,7 @@ function fixture() {
           script
             // SECONDFIRE: agent-desktop
             .replaceAll("/tmp/secondfire-desktop/desktop-assignments", root)
+            .replaceAll(DESKTOP_ROOT_SCRIPT, "")
             .replaceAll("/tmp/secondfire-desktop", root),
         ].join("\n"),
       ],
@@ -300,6 +303,7 @@ describe("shared Linux desktop lifecycle", () => {
         command
           // SECONDFIRE: agent-desktop
           .replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root)
+          .replaceAll(DESKTOP_ROOT_SCRIPT, "")
           .replaceAll("/tmp/secondfire-desktop", f.root);
       const ready = path.join(f.root, "helper-ready");
       const releasing = path.join(f.root, "release-ready");
@@ -452,7 +456,9 @@ describe("shared Linux desktop lifecycle", () => {
       const run = (bot: string, argv: string[]) => {
         const [program, ...args] = screenDisplayArgv(argv, bot, env.displayStart).map((word) =>
           // SECONDFIRE: agent-desktop
-          word.replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root),
+          word
+            .replaceAll(DESKTOP_ROOT_SCRIPT, "")
+            .replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root),
         );
         return spawnSync(program ?? "", args, {
           encoding: "utf8",
@@ -502,6 +508,7 @@ describe("shared Linux desktop lifecycle", () => {
       const script = releaseDesktopCommand("a", "run:1", env)
         // SECONDFIRE: agent-desktop
         .replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root)
+        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
         .replaceAll("/tmp/secondfire-desktop", f.root);
       const result = spawnSync(
         "bash",
@@ -536,6 +543,7 @@ describe("shared Linux desktop lifecycle", () => {
       const script = releaseDesktopCommand("a", "run:1", env)
         // SECONDFIRE: agent-desktop
         .replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root)
+        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
         .replaceAll("/tmp/secondfire-desktop", f.root);
       const result = spawnSync(
         "bash",
@@ -669,6 +677,7 @@ describe("shared Linux desktop lifecycle", () => {
       const local = { ...env, browserProfilesDir: path.join(root, "profiles") };
       const script = ensureScreenCommand(0, "bot", "token", local)
         // SECONDFIRE: agent-desktop
+        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
         .replaceAll("/tmp/secondfire-desktop", runtime)
         .replaceAll("/var/tmp/rakazo-browser-$UID", "optional-browser")
         .replaceAll("/tmp/rakazo", runtime)
@@ -784,6 +793,7 @@ describe("shared Linux desktop lifecycle", () => {
         .replaceAll("/etc/rakazo/fluxbox/menu", path.join(root, "image-menu"))
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"))
         // SECONDFIRE: agent-desktop
+        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
         .replaceAll("/tmp/secondfire-desktop", root)
         .replaceAll("/usr/share/novnc", root);
       const result = spawnSync(
@@ -841,6 +851,7 @@ describe("shared Linux desktop lifecycle", () => {
       .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"))
       .replaceAll("/tmp/.X", path.join(root, ".X"))
       // SECONDFIRE: agent-desktop
+      .replaceAll(DESKTOP_ROOT_SCRIPT, "")
       .replaceAll("/tmp/secondfire-desktop", root)
       .replaceAll("/usr/share/novnc", root)
       .replaceAll(env.homeDir, path.join(root, "home"));
@@ -899,6 +910,7 @@ describe("shared Linux desktop lifecycle", () => {
       );
       const script = ensureScreenCommand(0, "bot", "token", env)
         // SECONDFIRE: agent-desktop
+        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
         .replaceAll("/tmp/secondfire-desktop", root)
         .replaceAll("/usr/share/novnc", root)
         .replaceAll(env.homeDir, path.join(root, "home"));
@@ -962,6 +974,7 @@ describe("shared Linux desktop lifecycle", () => {
           controlPort: String(address.port),
         })
           // SECONDFIRE: agent-desktop
+          .replaceAll(DESKTOP_ROOT_SCRIPT, "")
           .replaceAll("/tmp/secondfire-desktop", root)
           .replaceAll("/usr/share/novnc", root);
         const result = spawnSync(
@@ -996,10 +1009,9 @@ describe("shared Linux desktop lifecycle", () => {
     const root = mkdtempSync("/tmp/rk-control-");
     roots.push(root);
     // SECONDFIRE: agent-desktop
-    const script = interactiveScreenCommand(true, "human").replaceAll(
-      "/tmp/secondfire-desktop",
-      root,
-    );
+    const script = interactiveScreenCommand(true, "human")
+      .replaceAll(DESKTOP_ROOT_SCRIPT, "")
+      .replaceAll("/tmp/secondfire-desktop", root);
     const result = spawnSync(
       "bash",
       [
@@ -1077,7 +1089,9 @@ describe("shared Linux desktop lifecycle", () => {
             "pkill() { :; }; sleep() { :; }",
             `bash() { printf '%s\\n' "$5" >>${shellQuote(record)}; }`,
             // SECONDFIRE: agent-desktop
-            resetDesktopRuntimeCommand(env).replaceAll("/tmp/secondfire-desktop", f.root),
+            resetDesktopRuntimeCommand(env)
+              .replaceAll(DESKTOP_ROOT_SCRIPT, "")
+              .replaceAll("/tmp/secondfire-desktop", f.root),
           ].join("\n"),
         ],
         { encoding: "utf8", timeout: 5000 },
@@ -1218,7 +1232,9 @@ describe("shared Linux desktop lifecycle", () => {
           workspaceDir: home,
           browserProfilesDir: profiles,
           // SECONDFIRE: agent-desktop
-        }).replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"));
+        })
+          .replaceAll(DESKTOP_ROOT_SCRIPT, "")
+          .replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"));
         waitForReady(joinedReady);
         const result = spawnSync("bash", ["-eu", "-c", command], {
           encoding: "utf8",
@@ -1368,6 +1384,7 @@ describe("shared Linux desktop lifecycle", () => {
       chmodSync(path.join(bin, "rakazo-browser"), 0o755);
       const command = ensureScreenCommand(0, "bot", "token", screenEnv)
         // SECONDFIRE: agent-desktop
+        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
         .replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"))
         .replaceAll("/usr/share/novnc", root);
       const cdpChecked = command.indexOf("\nfi\n", command.indexOf("CDP not ready")) + 4;
@@ -1733,6 +1750,7 @@ describe("shared Linux desktop lifecycle", () => {
       script
         .replaceAll("/usr/libexec", libexec)
         // SECONDFIRE: agent-desktop
+        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
         .replaceAll("/tmp/secondfire-desktop", runtime)
         .replaceAll("/usr/share/novnc", root)
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"));

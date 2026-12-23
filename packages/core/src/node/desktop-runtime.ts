@@ -851,7 +851,7 @@ function renderEnsureScreenCommand(
     `desired=$(printf '%s: unix_socket:%s\\n' "$desktop_view_token" ${socket})`,
     `if [ ! -f ${targetFile} ] || [ "$(cat ${targetFile})" != "$desired" ]; then`,
     // SECONDFIRE: agent-desktop
-    `  printf '%s\\n' "$desired" >/tmp/secondfire-desktop/view-target-next-${layout.displayNumber}`,
+    `  (umask 077; printf '%s\\n' "$desired" >/tmp/secondfire-desktop/view-target-next-${layout.displayNumber})`,
     // SECONDFIRE: agent-desktop
     `  mv /tmp/secondfire-desktop/view-target-next-${layout.displayNumber} ${targetFile}`,
     "fi",
@@ -935,13 +935,14 @@ export function interactiveScreenCommand(
     ...controlX11vncLines(layout, socket),
     `for i in $(seq 1 50); do [ -S ${socket} ] && pgrep -f ${process} >/dev/null && break; sleep 0.1; done`,
     `[ -S ${socket} ] && pgrep -f ${process} >/dev/null || exit 1`,
-    `printf %s ${shellQuote(controlToken)} >${tokenFile}`,
+    // SECONDFIRE: agent-desktop
+    `(umask 077; printf %s ${shellQuote(controlToken)} >${tokenFile})`,
     "fi",
     // Repair missing/empty routes even when the input-capable process is already alive.
     `desired=$(printf '%s: unix_socket:%s\\n' ${shellQuote(controlToken)} ${socket})`,
     `if [ ! -f ${targetFile} ] || [ "$(cat ${targetFile})" != "$desired" ]; then`,
     // SECONDFIRE: agent-desktop
-    `  printf '%s\\n' "$desired" >/tmp/secondfire-desktop/control-target-next-${layout.displayNumber}`,
+    `  (umask 077; printf '%s\\n' "$desired" >/tmp/secondfire-desktop/control-target-next-${layout.displayNumber})`,
     // SECONDFIRE: agent-desktop
     `  mv /tmp/secondfire-desktop/control-target-next-${layout.displayNumber} ${targetFile}`,
     "fi",
@@ -993,7 +994,8 @@ export function startTerminalCommand(
     locateDesktopCommand(), // SECONDFIRE: agent-desktop
     `[ -f ${tokenFile} ] && [ "$(cat ${tokenFile})" = ${shellQuote(controlToken)} ] || exit 75`,
     `if [ -S ${socket} ] && pgrep -f ${quoteLayout(terminalServerPattern(socket))} >/dev/null; then`,
-    `  { cat ${target} 2>/dev/null || true; ${entry}; } >${next}`,
+    // SECONDFIRE: agent-desktop
+    `  (umask 077; { cat ${target} 2>/dev/null || true; ${entry}; } >${next})`,
     "else",
     stopTerminalCommand(layout),
     // SECONDFIRE: agent-desktop
@@ -1007,7 +1009,7 @@ export function startTerminalCommand(
     `  nohup python3 -I ${TERMINAL_SERVER} ${socket} ${shellQuote(cwd)} /tmp/secondfire-desktop/terminal-state-${display} 8>&- 9>&- </dev/null >/tmp/secondfire-desktop/terminal-${display}.log 2>&1 &`,
     `  for i in $(seq 1 50); do [ -S ${socket} ] && break; sleep 0.1; done`,
     `  [ -S ${socket} ] || exit 1`,
-    `  ${entry} >${next}`,
+    `  (umask 077; ${entry} >${next})`, // SECONDFIRE: agent-desktop
     "fi",
     `mv ${next} ${target}`,
   ].join("\n");
@@ -1131,7 +1133,8 @@ print(index)
     "fi",
     "case \"$view_token\" in ''|*[!a-zA-Z0-9_-]*) exit 75 ;; esac",
     '[ -n "$incoming" ] || incoming="$current"',
-    'printf "%s\\n%s\\n%s\\n" "$index" "$incoming" "$view_token" >"$slot.next"',
+    // SECONDFIRE: agent-desktop
+    '(umask 077; printf "%s\\n%s\\n%s\\n" "$index" "$incoming" "$view_token" >"$slot.next")',
     'mv "$slot.next" "$slot"',
     "flock -u 9; exec 9>&-",
     ...(leaseId
@@ -1155,8 +1158,8 @@ print(index)
 export function screenDisplayArgv(argv: readonly string[], screenId: string, displayStart: number) {
   const slot = `${REGISTRY}/${browserKeyForScreen(screenId)}.slot`;
   const program = [
-    locateDesktopCommand(), // SECONDFIRE: agent-desktop
-    `index=$(sed -n 1p ${shellQuote(slot)} 2>/dev/null)`,
+    // SECONDFIRE: agent-desktop
+    `index=$( (${locateDesktopCommand()}\n) 2>/dev/null && sed -n 1p ${shellQuote(slot)} 2>/dev/null)`,
     `case "$index" in ''|*[!0-9]*) ;; *) DISPLAY=:$((index + ${displayStart})); export DISPLAY ;; esac`,
     'exec "$@"',
   ].join("\n");

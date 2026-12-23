@@ -5,23 +5,36 @@ export const DESKTOP_ROOT = "/tmp/secondfire-desktop";
 const FORMER_NAME = "koala";
 
 /**
+ * Both runtime names as one private folder. Older images and servers create the former name with
+ * `mkdir -p` at any moment, so it is the real folder and the current name is always a link to it:
+ * no order of start can split them. A folder or link that is not ours, or a second real folder,
+ * is refused and left as found. The image runs the same steps at boot
+ * (`infra/sandboxes/computer/secondfire-desktop/desktop-root.sh`).
+ */
+export const DESKTOP_ROOT_SCRIPT = `desktop_root=${DESKTOP_ROOT}
+desktop_former="\${desktop_root%/*}/${FORMER_NAME}-desktop"
+desktop_refuse() {
+  echo "$1 is not this computer's own desktop folder; nothing was changed, recreate the computer" >&2
+  exit 1
+}
+mkdir -m 700 "$desktop_former" 2>/dev/null || [ -d "$desktop_former" ] || desktop_refuse "$desktop_former"
+[ -n "$(find "$desktop_former" -prune -type d -user "$(id -u)")" ] || desktop_refuse "$desktop_former"
+chmod 700 "$desktop_former" || desktop_refuse "$desktop_former"
+[ -L "$desktop_root" ] || python3 -I -c 'import os, sys
+try: os.symlink(sys.argv[1], sys.argv[2])
+except FileExistsError: pass' "$desktop_former" "$desktop_root" || desktop_refuse "$desktop_root"
+[ -n "$(find "$desktop_root" -prune -type l -user "$(id -u)")" ] || desktop_refuse "$desktop_root"
+[ "$(readlink "$desktop_root")" = "$desktop_former" ] || desktop_refuse "$desktop_root"`;
+
+/**
  * Starts every desktop command. `$desktop_files` is where the image keeps its desktop files, under
- * the former name on an older image. Then it makes both runtime names one folder, so locks, screen
- * slots and control tokens stay shared whichever release started the computer. A real folder under
- * the former name keeps its files and gets a link.
- * `infra/sandboxes/computer/secondfire-desktop/desktop-root.sh` does the same at boot.
+ * the former name on an older image.
  */
 export function locateDesktopCommand(): string {
   return [
     "desktop_files=/opt/secondfire-desktop",
     `[ -d "$desktop_files" ] || desktop_files=/opt/${FORMER_NAME}-desktop`,
-    `desktop_root=${DESKTOP_ROOT}`,
-    `desktop_former="\${desktop_root%/*}/${FORMER_NAME}-desktop"`,
-    'if [ ! -e "$desktop_root" ] && [ -d "$desktop_former" ] && [ ! -L "$desktop_former" ]; then',
-    '  ln -sn "$desktop_former" "$desktop_root" 2>/dev/null || true',
-    "fi",
-    'mkdir -p "$desktop_root"',
-    'if [ ! -e "$desktop_former" ]; then ln -sn "$desktop_root" "$desktop_former" 2>/dev/null || true; fi',
+    DESKTOP_ROOT_SCRIPT,
   ].join("\n");
 }
 

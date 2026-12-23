@@ -17,6 +17,7 @@ ln -s secondfire-desktop /opt/koala-desktop
 ln -s secondfire-computer /usr/local/bin/koala-computer
 ln -s secondfire-page-browser /usr/local/bin/koala-page-browser
 ln -s secondfire-browser /usr/local/bin/koala-browser
+ln -s secondfire-computer-control /usr/local/bin/koala-computer-control
 
 # Start the desktop components directly. The managed display needs no login,
 # power manager, screen locker or notification daemon.
@@ -41,6 +42,7 @@ sed -i -e "s/^WebBrowser=.*/WebBrowser=secondfire-browser/" \
   -e "s/^TerminalEmulator=.*/TerminalEmulator=secondfire-terminal/" /etc/xdg/xfce4/helpers.rc
 install -D -m 644 /opt/secondfire-desktop/xfce/xfce4/terminal/terminalrc /etc/xdg/xfce4/terminal/terminalrc
 install -m 644 /opt/secondfire-desktop/shell-locale.sh /etc/profile.d/secondfire-shell-locale.sh
+ln -s secondfire-shell-locale.sh /etc/profile.d/koala-shell-locale.sh
 printf '\n. /opt/secondfire-desktop/shell-locale.sh\n' >> /etc/bash.bashrc
 ln -s /opt/secondfire-desktop/launch-thunar /usr/local/bin/thunar
 ln -s /opt/secondfire-desktop/launch-xdg-open /usr/local/bin/xdg-open

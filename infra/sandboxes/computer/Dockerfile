@@ -302,4 +302,6 @@ ENV DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/secondfire-desktop/session-bus
 USER 1000:1000
 # Start Bash without the wrapper; user-env enables it once both files exist.
 # SECONDFIRE: agent-desktop
-CMD ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/secondfire-computer"]
+# compat-shim(after v0.40.0): the former name stays visible in the process list, where servers from
+# before the rename look for it on exe.dev.
+CMD ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/koala-computer"]

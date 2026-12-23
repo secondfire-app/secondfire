@@ -27,6 +27,7 @@
   "packages/adapters/src/runtime/pi/tools/code-mode/code-mode.test.ts",
   "packages/adapters/src/storage/workspace-save-policy.test.ts",
   "packages/core/src/node/desktop-runtime.test.ts",
+  "packages/core/src/node/secondfire-desktop-root.test.ts",
   "packages/core/src/node/shutdown-signals.test.ts",
   "packages/core/src/node/terminal-server.test.ts",
   "packages/db/src/database/deferred-migrations.postgres.test.ts",
