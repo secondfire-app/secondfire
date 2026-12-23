@@ -18,9 +18,15 @@ const forward = readFileSync(folders.get(migration), "utf8");
 const inverse = execFileSync(process.execPath, ["scripts/secondfire/database-rollback.mjs"], {
   encoding: "utf8",
 });
+const releaseRef =
+  spawnSync("git", ["rev-parse", "--verify", "--quiet", "v0.40.0^{commit}"], {
+    env: gitEnvironment(),
+  }).status === 0
+    ? "v0.40.0"
+    : "c55e150a2abe3ee7bbd334d72427a6bce426b13c";
 const tag = execFileSync(
   "git",
-  ["ls-tree", "-r", "--name-only", "v0.40.0", "packages/db/prisma/migrations"],
+  ["ls-tree", "-r", "--name-only", releaseRef, "packages/db/prisma/migrations"],
   { encoding: "utf8", env: gitEnvironment() },
 );
 const released = new Set(tag.split("\n").filter((path) => path.endsWith("/migration.sql")));
