@@ -1,0 +1,96 @@
+name: Secondfire iOS OTA check
+
+on:
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "apps/secondfire/check-mobile-package.py"
+      - "apps/secondfire/check-mobile-package.test.py"
+      - "apps/secondfire/mobile-brand-transformer.cjs"
+      - "apps/secondfire/deployment.sh"
+      - "packages/secondfire-brand/**"
+      - "packages/i18n/**"
+      - "packages/contracts/**"
+      - "packages/core/**"
+      - "packages/chat-ui/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/secondfire-mobile-ota.yml"
+  push:
+    branches:
+      - secondfire/linea-attiva
+    paths:
+      - "apps/mobile/**"
+      - "apps/secondfire/check-mobile-package.py"
+      - "apps/secondfire/check-mobile-package.test.py"
+      - "apps/secondfire/mobile-brand-transformer.cjs"
+      - "apps/secondfire/deployment.sh"
+      - "packages/secondfire-brand/**"
+      - "packages/i18n/**"
+      - "packages/contracts/**"
+      - "packages/core/**"
+      - "packages/chat-ui/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/secondfire-mobile-ota.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-mobile-ota-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-ota:
+    name: Export, scan, and sign iOS OTA bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Run mobile package scanner unit tests
+        run: python3 apps/secondfire/check-mobile-package.test.py
+      - name: Export iOS bundle, run brand checks, and sign with an ephemeral key
+        shell: bash
+        run: |
+          set -euo pipefail
+          keys_dir="$RUNNER_TEMP/ota-keys"
+          staging_dir="$RUNNER_TEMP/ota-staging"
+          mkdir -p "$keys_dir" "$staging_dir"
+          cat > "$keys_dir/codesign.cnf" <<'EOF'
+          [ req ]
+          default_bits = 2048
+          distinguished_name = dn
+          x509_extensions = ext
+          prompt = no
+          [ dn ]
+          CN = Secondfire CI Ephemeral
+          [ ext ]
+          basicConstraints = critical, CA:FALSE
+          keyUsage = critical, digitalSignature
+          extendedKeyUsage = critical, codeSigning
+          EOF
+          openssl genrsa -out "$keys_dir/private-key.pem" 2048 2>/dev/null
+          chmod 600 "$keys_dir/private-key.pem"
+          openssl req -x509 -new -nodes -key "$keys_dir/private-key.pem" \
+            -sha256 -days 1 -out "$keys_dir/certificate.pem" \
+            -config "$keys_dir/codesign.cnf"
+          result="$(node apps/mobile/scripts/publish-update.mjs \
+            --platform ios \
+            --channel pilot \
+            --bundle-id com.example.secondfire.ci \
+            --private-key "$keys_dir/private-key.pem" \
+            --certificate "$keys_dir/certificate.pem" \
+            --output-dir "$staging_dir")"
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const out = JSON.parse(process.argv[1]);
+            for (const file of [out.pointerPath, path.join(out.releaseDir, "manifest.json"), path.join(out.releaseDir, "manifest.sig")]) {
+              if (!fs.existsSync(file)) throw new Error(`Missing staged OTA file: ${file}`);
+            }
+            console.log(`Verified iOS OTA staging for runtimeVersion ${out.runtimeVersion} (${out.release})`);
+          ' "$result"

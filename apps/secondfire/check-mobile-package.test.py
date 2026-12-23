@@ -36,7 +36,38 @@ class MobilePackageTest(unittest.TestCase):
     def test_lingui_id_is_allowed_but_its_visible_value_is_checked(self):
         lookup = b"Connect your own API key in Models or choose Rakazo credits in Billing."
         self.check(data=b'{id:"' + lookup + b'",message:"Secondfire"}')
+        self.check(data=b'{ id: "' + lookup + b'", message: "Secondfire" }')
+        self.check(data=b'const HOSTED_MODEL_CREDITS_REQUIRED_ERROR = "' + lookup + b'";')
+        self.check(data=b'case "' + lookup + b'": return "Secondfire";')
         self.check(data=b'{id:"' + lookup + b'",message:"' + lookup + b'"}', reject=True)
+        self.check(data=b'{ id: "' + lookup + b'", message: "' + lookup + b'" }', reject=True)
+
+    def test_js_comments_are_ignored_while_visible_strings_stay_checked(self):
+        self.check(
+            data=(
+                b"// Rakazo internal note\n"
+                b"/* Rakazo block\n * Pixel density helper\n */\n"
+                b'const re = /["\'`]/; // Rakazo after regex with quotes\n'
+                b"const url = `rakazo://pair?${params}`;\n"
+                b'const themes = { rakazo: { id: "Minimal", message: "Minimal" } };\n'
+                b'const title = "Secondfire";\n'
+            )
+        )
+        self.check(data=b'const msg = "https://example.test // Rakazo";', reject=True)
+        self.check(data=b'const msg = "/* Rakazo */";', reject=True)
+        self.check(data=b'const msg = "Rakazo: connection failed";', reject=True)
+
+    def test_hermes_bytecode_exempts_lookup_keys_but_rejects_visible_names(self):
+        hermes = bytes.fromhex("c61fbc03c103191f")
+        lookup = b"Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify."
+        self.check(data=hermes + b"\x00" + lookup + b"\x00Secondfire\x00")
+        self.check(data=hermes + b"\x00" + lookup + b"\x00Sign in to Rakazo\x00", reject=True)
+        with tempfile.TemporaryDirectory() as root:
+            hbc = Path(root) / "index-abc.hbc"
+            hbc.write_bytes(hermes + b"\x00" + lookup + b"\x00Secondfire\x00")
+            self.check(hbc)
+            hbc.write_bytes(hermes + b"\x00" + lookup + b"\x00Open Pixel\x00")
+            self.check(hbc, reject=True)
 
     def test_ios_display_fields_and_localized_permissions(self):
         with tempfile.TemporaryDirectory() as root:

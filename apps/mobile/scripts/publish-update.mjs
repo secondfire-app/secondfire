@@ -263,6 +263,77 @@ export function loadPublicExpoClient({ env, runtimeVersion, platform = DEFAULT_P
   };
 }
 
+export function readInstalledRuntimeVersion({
+  outputDir,
+  channel = DEFAULT_CHANNEL,
+  platform = DEFAULT_PLATFORM,
+  iosDir = path.join(mobileDir, "ios"),
+}) {
+  if (platform === "ios" && existsSync(iosDir)) {
+    const candidates = [path.join(iosDir, "Secondfire", "Supporting", "Expo.plist")];
+    for (const plistPath of candidates) {
+      if (!existsSync(plistPath)) continue;
+      const plist = readFileSync(plistPath, "utf8");
+      const match = plist.match(/<key>EXUpdatesRuntimeVersion<\/key>\s*<string>([^<]+)<\/string>/);
+      const value = match?.[1]?.trim();
+      if (value && SAFE_SEGMENT.test(value)) {
+        return { runtimeVersion: value, source: plistPath };
+      }
+    }
+  }
+
+  const platformDir = path.join(path.resolve(outputDir), channel, platform);
+  if (!existsSync(platformDir)) return null;
+  const staged = [];
+  for (const entry of readdirSync(platformDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !SAFE_SEGMENT.test(entry.name)) continue;
+    const pointerPath = path.join(platformDir, entry.name, "current.json");
+    if (!existsSync(pointerPath)) continue;
+    let stamp = "";
+    try {
+      const parsed = JSON.parse(readFileSync(pointerPath, "utf8"));
+      stamp = String(parsed.createdAt ?? parsed.commitTime ?? "");
+    } catch {
+      stamp = "";
+    }
+    staged.push({
+      runtimeVersion: entry.name,
+      source: pointerPath,
+      stamp,
+      mtimeMs: statSync(pointerPath).mtimeMs,
+    });
+  }
+  if (staged.length === 0) return null;
+  staged.sort((a, b) => b.stamp.localeCompare(a.stamp) || b.mtimeMs - a.mtimeMs);
+  return { runtimeVersion: staged[0].runtimeVersion, source: staged[0].source };
+}
+
+export function assertMatchingRuntimeVersion({
+  runtimeVersion,
+  expectedRuntimeVersion,
+  installedRuntimeVersion,
+  allowNewRuntimeVersion = false,
+  platform = DEFAULT_PLATFORM,
+}) {
+  if (expectedRuntimeVersion) {
+    if (runtimeVersion !== expectedRuntimeVersion) {
+      throw new Error(
+        `Native ${platform} fingerprint changed (expected ${expectedRuntimeVersion}, computed ${runtimeVersion}). Installed phones will not receive this over-the-air update; reinstall with Xcode over USB first.`,
+      );
+    }
+    return;
+  }
+  if (
+    !allowNewRuntimeVersion &&
+    installedRuntimeVersion &&
+    runtimeVersion !== installedRuntimeVersion.runtimeVersion
+  ) {
+    throw new Error(
+      `Native ${platform} fingerprint changed (${installedRuntimeVersion.runtimeVersion} -> ${runtimeVersion}, from ${installedRuntimeVersion.source}). Installed phones will not receive this over-the-air update; reinstall with Xcode over USB first, or pass --allow-new-runtime-version after reinstalling.`,
+    );
+  }
+}
+
 export function computeRuntimeFingerprint(platform, env) {
   const stdout = execFileSync(
     "pnpm",
@@ -669,6 +740,8 @@ export function parseArgs(argv) {
     certificatePath: path.join(mobileDir, "certs", "certificate.pem"),
     bundleId: undefined,
     runtimeVersion: undefined,
+    expectedRuntimeVersion: process.env.SECONDFIRE_EXPECTED_RUNTIME_VERSION?.trim() || undefined,
+    allowNewRuntimeVersion: false,
     keepReleases: DEFAULT_KEEP_RELEASES,
     skipExport: false,
     skipPackageCheck: false,
@@ -688,6 +761,8 @@ export function parseArgs(argv) {
     else if (arg === "--channel") opts.channel = next();
     else if (arg === "--bundle-id") opts.bundleId = next();
     else if (arg === "--runtime-version") opts.runtimeVersion = next();
+    else if (arg === "--expected-runtime-version") opts.expectedRuntimeVersion = next();
+    else if (arg === "--allow-new-runtime-version") opts.allowNewRuntimeVersion = true;
     else if (arg === "--base-url") opts.baseUrl = next();
     else if (arg === "--output-dir") opts.outputDir = next();
     else if (arg === "--private-key") opts.privateKeyPath = next();
@@ -706,7 +781,9 @@ export function parseArgs(argv) {
           "  --platform ios             Target platform (default: ios)",
           "  --channel <name>           Update channel (default: pilot)",
           "  --bundle-id <id>           Installed iOS bundle ID (or RAKAZO_IOS_BUNDLE_ID / ios/.xcode.env.local)",
-          "  --runtime-version <hash>   Runtime version override (default: expo-updates fingerprint)",
+          "  --runtime-version <hash>          Runtime version override (default: expo-updates fingerprint)",
+          "  --expected-runtime-version <hash> Fail before export if the native fingerprint differs",
+          "  --allow-new-runtime-version       Allow publishing a new native fingerprint after a USB reinstall",
           "  --base-url <url>           Origin URL (default: https://secondfire.app)",
           "  --output-dir <dir>         Staging output directory (default: apps/mobile/.ota-staging)",
           "  --private-key <path>       RSA private key PEM (default: ~/.secondfire/mobile-update-keys/private-key.pem)",
@@ -748,6 +825,23 @@ function main() {
     bundleId: opts.bundleId,
   });
   const runtimeVersion = opts.runtimeVersion ?? computeRuntimeFingerprint(opts.platform, exportEnv);
+
+  if (!opts.rollbackToEmbedded && !opts.rollbackTo) {
+    const installedRuntimeVersion = opts.runtimeVersion
+      ? null
+      : readInstalledRuntimeVersion({
+          outputDir: opts.outputDir,
+          channel: opts.channel,
+          platform: opts.platform,
+        });
+    assertMatchingRuntimeVersion({
+      runtimeVersion,
+      expectedRuntimeVersion: opts.expectedRuntimeVersion,
+      installedRuntimeVersion,
+      allowNewRuntimeVersion: opts.allowNewRuntimeVersion,
+      platform: opts.platform,
+    });
+  }
 
   if (opts.rollbackToEmbedded) {
     const result = buildRollbackToEmbeddedDirective({

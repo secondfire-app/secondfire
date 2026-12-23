@@ -8,11 +8,27 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+const require = createRequire(import.meta.url);
+const fingerprintConfig = require(
+  path.resolve(import.meta.dirname, "../../fingerprint.config.cjs"),
+) as {
+  stripCodeComments: (source: string) => string;
+  normalizeExpoConfigForIos: (rawJson: string) => string;
+};
+
 type PublishUpdateModule = {
+  assertMatchingRuntimeVersion: (input: {
+    runtimeVersion: string;
+    expectedRuntimeVersion?: string;
+    installedRuntimeVersion?: { runtimeVersion: string; source: string } | null;
+    allowNewRuntimeVersion?: boolean;
+    platform?: string;
+  }) => void;
   buildPilotExportEnv: (input: {
     baseUrl: string;
     channel: string;
@@ -38,9 +54,19 @@ type PublishUpdateModule = {
     releaseDir: string;
     pointerPath: string;
   };
-  parseArgs: (argv: string[]) => { keepReleases: number };
+  parseArgs: (argv: string[]) => {
+    keepReleases: number;
+    expectedRuntimeVersion?: string;
+    allowNewRuntimeVersion: boolean;
+  };
   parseKeepCount: (raw: unknown) => number;
   pruneStagingReleases: (runtimeDir: string, activeRelease: string, keep?: number) => string[];
+  readInstalledRuntimeVersion: (input: {
+    outputDir: string;
+    channel?: string;
+    platform?: string;
+    iosDir?: string;
+  }) => { runtimeVersion: string; source: string } | null;
   selectReleasesToPrune: (releaseNames: string[], activeRelease: string, keep?: number) => string[];
   validateBaseUrl: (rawUrl: string) => string;
   verifyManifestSignature: (
@@ -52,6 +78,7 @@ type PublishUpdateModule = {
 };
 
 const {
+  assertMatchingRuntimeVersion,
   buildPilotExportEnv,
   buildRollbackRelease,
   buildRollbackToEmbeddedDirective,
@@ -59,6 +86,7 @@ const {
   parseArgs,
   parseKeepCount,
   pruneStagingReleases,
+  readInstalledRuntimeVersion,
   selectReleasesToPrune,
   validateBaseUrl,
   verifyManifestSignature,
@@ -409,5 +437,137 @@ describe("publish-update script", () => {
     expect(pruned).toEqual([secondOldest]);
     expect(existsSync(path.join(runtimeDir, secondOldest))).toBe(false);
     expect(existsSync(path.join(runtimeDir, oldest))).toBe(true);
+  });
+
+  it("stops before export when the computed native fingerprint differs from the installed one", () => {
+    const root = makeTempDir("native-guard-");
+    const iosDir = path.join(root, "ios");
+    const plistDir = path.join(iosDir, "Secondfire", "Supporting");
+    mkdirSync(plistDir, { recursive: true });
+    const plistPath = path.join(plistDir, "Expo.plist");
+    writeFileSync(
+      plistPath,
+      `<plist><dict><key>EXUpdatesRuntimeVersion</key><string>fp-installed</string></dict></plist>`,
+      "utf8",
+    );
+
+    const fromPlist = readInstalledRuntimeVersion({
+      outputDir: path.join(root, "staging"),
+      iosDir,
+    });
+    expect(fromPlist).toEqual({ runtimeVersion: "fp-installed", source: plistPath });
+
+    // Falls back to the latest staged release when ios/ is absent.
+    const stagingDir = path.join(root, "staging");
+    const olderDir = path.join(stagingDir, "pilot", "ios", "fp-old");
+    const newerDir = path.join(stagingDir, "pilot", "ios", "fp-current");
+    mkdirSync(olderDir, { recursive: true });
+    mkdirSync(newerDir, { recursive: true });
+    writeFileSync(
+      path.join(olderDir, "current.json"),
+      JSON.stringify({ release: "r1", createdAt: "2026-12-20T10:00:00.000Z" }),
+    );
+    writeFileSync(
+      path.join(newerDir, "current.json"),
+      JSON.stringify({ release: "r2", createdAt: "2026-12-22T10:00:00.000Z" }),
+    );
+    const fromStaging = readInstalledRuntimeVersion({
+      outputDir: stagingDir,
+      iosDir: path.join(root, "no-ios"),
+    });
+    expect(fromStaging?.runtimeVersion).toBe("fp-current");
+
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-new-native",
+        installedRuntimeVersion: fromStaging,
+      }),
+    ).toThrow(/Native ios fingerprint changed.*reinstall with Xcode over USB/i);
+
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-new-native",
+        expectedRuntimeVersion: "fp-current",
+        allowNewRuntimeVersion: true,
+      }),
+    ).toThrow(/expected fp-current, computed fp-new-native/);
+
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-current",
+        installedRuntimeVersion: fromStaging,
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-new-native",
+        installedRuntimeVersion: fromStaging,
+        allowNewRuntimeVersion: true,
+      }),
+    ).not.toThrow();
+
+    const parsed = parseArgs([
+      "--expected-runtime-version",
+      "fp-abc",
+      "--allow-new-runtime-version",
+    ]);
+    expect(parsed.expectedRuntimeVersion).toBe("fp-abc");
+    expect(parsed.allowNewRuntimeVersion).toBe(true);
+  });
+
+  it("ignores comments and Android-only config in the iOS native fingerprint while keeping iOS native changes", () => {
+    const swiftA = 'let url = "https://secondfire.app"\nfunc run() { return 1 }\n';
+    const swiftWithComments =
+      '// Android note: unrelated\nlet url = "https://secondfire.app" /* keep url */\n/* block\ncomment */\nfunc run() { return 1 }\n';
+    const swiftChanged = 'let url = "https://secondfire.app"\nfunc run() { return 2 }\n';
+
+    expect(fingerprintConfig.stripCodeComments(swiftWithComments)).toBe(
+      fingerprintConfig.stripCodeComments(swiftA),
+    );
+    expect(fingerprintConfig.stripCodeComments(swiftChanged)).not.toBe(
+      fingerprintConfig.stripCodeComments(swiftA),
+    );
+
+    const baseExpoConfig = {
+      name: "Secondfire",
+      ios: {
+        bundleIdentifier: "com.example.secondfire.prova",
+        infoPlist: { UIBackgroundModes: ["audio"] },
+      },
+      android: { package: "app.secondfire.mobile", blockedPermissions: ["A"] },
+      web: { favicon: "a.png" },
+      plugins: [
+        "./plugins/with-android-no-gwp-asan",
+        "./plugins/with-lan-cleartext",
+        "./plugins/with-ios-text-cache",
+        ["expo-sharing", { ios: { enabled: false }, android: { enabled: true } }],
+      ],
+    };
+    const androidOnlyChange = {
+      ...baseExpoConfig,
+      android: { package: "app.secondfire.mobile", blockedPermissions: ["A", "B"] },
+      web: { favicon: "b.png" },
+      plugins: [
+        "./plugins/with-android-no-gwp-asan",
+        "./plugins/with-lan-cleartext",
+        "./plugins/with-ios-text-cache",
+        ["expo-sharing", { ios: { enabled: false }, android: { enabled: false } }],
+      ],
+    };
+    const iosNativeChange = {
+      ...baseExpoConfig,
+      ios: {
+        ...baseExpoConfig.ios,
+        infoPlist: { UIBackgroundModes: ["audio", "voip"] },
+      },
+    };
+
+    expect(fingerprintConfig.normalizeExpoConfigForIos(JSON.stringify(androidOnlyChange))).toBe(
+      fingerprintConfig.normalizeExpoConfigForIos(JSON.stringify(baseExpoConfig)),
+    );
+    expect(fingerprintConfig.normalizeExpoConfigForIos(JSON.stringify(iosNativeChange))).not.toBe(
+      fingerprintConfig.normalizeExpoConfigForIos(JSON.stringify(baseExpoConfig)),
+    );
   });
 });

@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import {
   assertMacProfile,
   assertMacUpdateChannel,
+  assertMacUpdateFeed,
   assertNoRakazoInAbout,
   assertNoVisibleRakazo,
   visibleRakazoProblems,
@@ -331,6 +332,28 @@ test("localizes every shipped Mac locale without losing the Italian permissions"
     }
   } finally {
     await rm(bundle, { recursive: true, force: true });
+  }
+});
+
+test("rejects a Mac bundle without a valid HTTPS update feed on the dedicated channel", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-feed-"));
+  try {
+    const bundle = path.join(dir, "Secondfire.app");
+    const resources = path.join(bundle, "Contents", "Resources");
+    await mkdir(resources, { recursive: true });
+    assert.throws(() => assertMacUpdateFeed(bundle), /Missing app-update\.yml/);
+    const feed = path.join(resources, "app-update.yml");
+    await writeFile(feed, "provider: generic\nurl: http://example.test/\n");
+    assert.throws(() => assertMacUpdateFeed(bundle), /HTTPS feed/);
+    await writeFile(feed, "provider: generic\nurl: https://secondfire.app/downloads/desktop/\n");
+    assert.throws(() => assertMacUpdateFeed(bundle), /Legacy desktop update channel/);
+    await writeFile(
+      feed,
+      "provider: generic\nurl: https://secondfire.app/downloads/desktop/secondfire/\n",
+    );
+    assertMacUpdateFeed(bundle);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 });
 
