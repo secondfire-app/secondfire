@@ -7,7 +7,9 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { expectDocker } from "./cutover-lib.mjs";
 
+expectDocker(process.env.EXPECT_DOCKER);
 const id = `sf-front-door-${process.pid}`;
 const folder = path.resolve("infra/secondfire-app");
 const image = /image: (\S+)/.exec(readFileSync(`${folder}/docker-compose.yml`, "utf8"))[1];

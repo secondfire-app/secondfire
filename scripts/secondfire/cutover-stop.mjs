@@ -55,19 +55,18 @@ Without --apply it only checks and shows the plan.`,
       return;
     }
     const door = oldDoor && describeDoor(opts, record, oldDoor);
-    const copied = ["copying", "copied", "started"].includes(record?.phase);
+    // Repeated after the copy, it finds nothing to stop but a bot computer: the copy stays valid.
+    const copied = ["copied", "starting", "started"].includes(record?.phase);
+    const next = { ...(record ?? newRecord(opts)), door, keepOff: opts.keepOff };
     // Written first: it is what puts the front door back.
-    writeRecord(opts, {
-      ...(record ?? newRecord(opts)),
-      phase: copied ? record.phase : "stopped",
-      door,
-      keepOff: opts.keepOff,
-    });
+    const phase = copied ? record.phase : "stopping";
+    writeRecord(opts, { ...next, phase }, "cutover-stop.mjs --apply");
     if (door) setDoorAside(opts, door);
     removeComputers(computers);
     stopProject(source);
     assertStopped(opts.sourceProject);
     checkAddresses(target);
+    if (!copied) writeRecord(opts, { ...next, phase: "stopped" });
     console.log(`"${opts.sourceProject}" is stopped. Its volumes were not changed.`);
   },
 });

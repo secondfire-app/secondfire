@@ -5,22 +5,23 @@ One ordered list to install stages 3, 4, 5 and 6 on a host, and two short lists 
 Rules that always apply:
 
 - Never print the environment files or the output of `docker compose config`: they hold secrets.
-- Never use `docker compose down -v`, `docker volume rm`, `docker volume prune` or `docker rm -v`, and never remove the previous front door. The previous volumes and the `secondfire-aside-*` volumes are the safety copies.
+- Never use `docker compose down -v`, `docker volume rm`, `docker volume prune` or `docker rm -v`, and never remove the previous front door, until the owner ends the return window. The previous volumes and the `secondfire-aside-*` volumes are the safety copies.
 - Between steps 11 and 18, start and stop the new project only with the commands written here.
 - Keep the database name, roles and passwords as they are.
 - Add no new `secondfire_` database object until the owner ends the return window. A migration of an open branch needs a date after `20270309000000`. The stage 5 rollback refuses objects it does not know.
-- `scripts/secondfire/cutover-*.mjs` only check until you add `--apply`. They remember their progress in the Docker volume `secondfire-cutover`, so they refuse a step that comes too early or too late.
+- `scripts/secondfire/cutover-*.mjs` only check until you add `--apply`. They print which Docker they reach and stop when it is not the one named in `DOCKER_NAME`. They remember their progress in the Docker volume `secondfire-cutover`, so they refuse a step that comes too early or too late.
+- A script that was interrupted can be repeated, and says which command to repeat. Until that command ends well, the site does not open.
 
 ## Checks on the server, before the day
 
 These facts are only on the host. Write the answers down.
 
 1. **Project, files, profiles.** `docker compose ls -a` gives the project name. For the API container, `docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' <container>` gives the Compose files and their order. Note every file, including those outside the checkout, and any `COMPOSE_PROFILES`. Order matters: a later file wins.
-2. **Versions.** Docker Engine must support the bridge mode `isolated` and Compose must support `!reset` and `!override`. Rehearse on this host with `node scripts/secondfire/check-cutover.mjs`: it uses only invented data and its own names, and takes a few minutes.
+2. **Versions.** Docker Engine must support the bridge mode `isolated` and Compose must support `!reset` and `!override`. Rehearse on this host with `EXPECT_DOCKER=<name of this Docker> node scripts/secondfire/check-cutover.mjs`: it uses only invented data and its own names, and takes a few minutes. `docker info --format '{{.Name}}'` prints the name.
 3. **What stands in front.** Find what sends visitors to the front door and to ports 80 and 443: host proxy, tunnel, firewall or DNS. If the front door is the only way in, closing it closes the site, and the tunnel or proxy needs no change: from outside you then see its error page. Find out how the front door was started. `docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' secondfire-app` prints nothing when it was started by hand with `docker run`: Compose can then neither stop it nor make it again. The scripts set such a container aside and put it back, and never remove it.
 4. **Scheduled jobs.** List the timers and cron jobs that name the project, its volumes, its network or its images: backups, monitoring (`RAKAZO_MONITOR_COMPOSE_PROJECT`), image cleanup, restarts. Write the new line for each. A backup that keeps the old name would save the old volume and look healthy.
 5. **Space.** Every volume is copied once. The preflight measures it.
-6. **Installed stages.** Note the running commit, the image tags, and whether stage 4 is already installed. It decides steps 6 and 10. Keep the checkout of the running commit in its own folder.
+6. **Installed stages.** Note the running commit, the image tags, and which of stages 4 and 5 are already installed. Stage 4 decides step 10, stage 5 decides step 6. Keep the checkout of the running commit in its own folder.
 7. **Host folders.** Every folder named in the environment file (downloads, phone updates, Arkbrain socket) must exist. Find the folder of the public site: `docker inspect -f '{{range .Mounts}}{{.Source}} {{.Destination}}{{println}}{{end}}' secondfire-app` prints it next to `/srv/static`. Add `SECONDFIRE_SITE_DIR=<that folder>` to the environment file in use today, because the scripts read it only from there. They stop before they open the site when the folder is missing or empty.
 8. **Services that are off.** Compare `docker compose -p <project> ps --services --status running` with the services in the files. A service that is off on purpose must stay off: the scripts start one only when you name it. Note each one for `KEEP_OFF`.
 9. **Fixed addresses.** `docker network inspect` shows the addresses of each network. When a Compose file sets them, the new networks cannot exist until the old ones are gone, and an old one goes only when nothing is on it. The preflight lists what must be freed and stops when a container it does not know is in the way.
@@ -55,6 +56,7 @@ networks:
 Use one `bash` session for the whole day. First the values of this host:
 
 ```bash
+DOCKER_NAME=<name of the Docker of this host, from check 2>
 PREVIOUS=<project name from check 1>
 NEW=<folder of the new checkout>
 OLD=<folder of the checkout that runs today>
@@ -96,16 +98,20 @@ OLD_FILES=(
   -f "$NEW/apps/secondfire/docker-compose.stack-caddy.yml"
 )
 # The services from check 8, and the front door that was started by hand.
-KEEP_OFF=(--keep-off modello-api --keep-off modello-worker)
+KEEP_OFF=(--keep-off model-api --keep-off model-worker)
 DOORS=(--front-door-file "$NEW/infra/secondfire-app/docker-compose.yml" --previous-door secondfire-app)
 
-NAMES=(--source-project "$PREVIOUS" --target-project secondfire "${DOORS[@]}" "${KEEP_OFF[@]}")
+NAMES=(--expect-docker "$DOCKER_NAME" --source-project "$PREVIOUS" --target-project secondfire "${DOORS[@]}" "${KEEP_OFF[@]}")
 FORWARD=("${NAMES[@]}" --env-file "$NEW_ENV" "${NEW_FILES[@]}")
 BACK=("${NAMES[@]}" --env-file "$OLD_ENV" "${OLD_FILES[@]}")
 new() { docker compose -p secondfire --env-file "$NEW_ENV" "${NEW_FILES[@]}" "$@"; }
 old() { docker compose -p "$PREVIOUS" --env-file "$OLD_ENV" "${OLD_FILES[@]}" "$@"; }
+# The containers that can still write to the files of the new project.
+writers() { docker ps -q --filter volume=secondfire_appdata "$@"; }
 SQL=(exec -T postgres psql -X -v ON_ERROR_STOP=1 -U "$DB_OWNER" -d "$DB_NAME")
 cd "$NEW"
+# This must print OK. Anything else means that this shell reaches another Docker: go no further.
+[ "$(docker info --format '{{.Name}}')" = "$DOCKER_NAME" ] && echo OK
 ```
 
 Never start the previous project with `old up`: it would also start the services that are off. The scripts do it.
@@ -128,7 +134,7 @@ Before the window, with the site open:
    docker pull debian:trixie-slim
    ```
 4. **Arkbrain.** Check its version, its schema, the `memory_owner` role, and the exact tenant UUID of every linked organization. A space or organization id is not a tenant UUID.
-5. Write the new environment file, mode `0600`, outside the checkout: the current values, `SECONDFIRE_*` names, `RAKAZO_IMAGE=secondfire/app`, `RAKAZO_COMPUTER_IMAGE=secondfire/computer`, both tags equal to the commit, the same `SECONDFIRE_SITE_DIR`, and `COMPOSE_PROJECT_NAME=secondfire`. Make the copies of the files outside the checkout. Then run the preflight while the site is up:
+5. Write the new environment file, mode `0600`, outside the checkout: the current values, `SECONDFIRE_*` names, `RAKAZO_IMAGE=secondfire/app`, `RAKAZO_COMPUTER_IMAGE=secondfire/computer`, both tags equal to the commit, the same `SECONDFIRE_SITE_DIR`, and `COMPOSE_PROJECT_NAME=secondfire`. When a setting already had both spellings, keep one line: the preflight refuses a name written twice. Make the copies of the files outside the checkout. Then run the preflight while the site is up:
 
    ```bash preflight
    node scripts/secondfire/cutover-preflight.mjs "${FORWARD[@]}"
@@ -141,9 +147,11 @@ In the window:
 6. Tell people, have computer control sessions released, and start no new work. Run the memory check on the version that is still running. Every number must be `0`; a permission error is not zero. Let that version finish what is pending: never delete rows by hand.
 
    ```bash memory-before
-   # Stage 4 not installed yet:
+   # Stage 5 not installed yet, so the tables still have their previous names:
    git show 614346b99d:scripts/secondfire/memory-preflight.sql | old "${SQL[@]}"
    ```
+
+   It reads an earlier commit, so `$NEW` needs the full Git history, not a shallow clone. When stage 5 is installed, use the command of step 14 with `old`.
 
    On Arkbrain, `GET /v1/admin/imports` must list nothing.
 7. **Close the site** and check from outside that it is closed. Stopping the front door is enough when check 3 says that it is the only way in. It stays closed until step 18. Pause the jobs from check 4. Wait for running work, then stop everything that writes, and repeat both checks of step 6. The worker waits up to 50 minutes for work it has begun.
@@ -211,9 +219,9 @@ In the window:
     docker exec secondfire-app wget -q -O /dev/null --header "Host: secondfire.app" http://127.0.0.1:8080/app
     ```
 17. Test with invented accounts, through an SSH tunnel to the ports of step 15:
-    - the public pages and the web app, `/internal/health`, old links and redirects;
+    - the public pages and the web app, `/health` on the port of the stack's Caddy, old links and redirects;
     - private and group notes, privacy between spaces and guests, the chat send queue, the audit log;
-    - an existing bot computer and a new one: saved logins, files, screen, control, terminal. Open the screen of a computer that was on at the closing, and one that Pilot's Stop had turned off. Each says that the computer is no longer there: **Restart** creates it again with its files;
+    - an existing bot computer and a new one: saved logins, files, screen, control, terminal. Open the screen of a computer that was on at the closing: it says that the computer is no longer there, and **Restart** creates it again with its files. One that Pilot's Stop had turned off starts again at once, with its files;
     - the checks of step 14 and `GET /v1/admin/imports` again, all zero.
 
     The worker already runs scheduled routines here. What they write is not kept if you go back before reopening.
@@ -240,7 +248,7 @@ Use this when step 18 has not run, at whatever step you stopped. The previous vo
    ```
 
    This works also when you stopped before step 11. It takes the new project and its front door away first, which frees the addresses. Then it starts the services that ran before, without those of `KEEP_OFF`, and puts the previous front door back on its network under its own name, still stopped.
-4. Start Arkbrain. Test as in step 17.
+4. Start Arkbrain. Test as in step 17, on the port of the stack's Caddy. The previous front door is still stopped, so the public pages can be tested only after step 5.
 5. Open the site. This starts the previous front door. Start the jobs of check 4 with their previous names.
 
    ```bash open-before
@@ -254,11 +262,12 @@ To try again later, start from step 5. The copy of the first attempt is set asid
 Use this when step 18 has run. People have written on the new project, so the previous version starts **on the same `secondfire` volumes**. Nothing is copied back, and the project keeps its new name. The volumes of the previous project are older: do not start it.
 
 1. Close the site as in step 7, with the commands of the next step. Pause the jobs. Wait for running work.
-2. The memory check of step 14 and `GET /v1/admin/imports` must be zero. Then stop what writes and check again.
+2. The memory check of step 14 and `GET /v1/admin/imports` must be zero. Then stop what writes, the bot computers of this installation too, and check again. Step 3 copies the files, and a computer that still writes would spoil the copy.
 
    ```bash close-new
    docker stop secondfire-app
-   new stop caddy web api worker
+   new stop caddy web api worker supervisor
+   writers --filter label=rakazo.botId | xargs -r docker stop
    ```
 3. Stop the Arkbrain service. Back up both databases and prove both restores, as in step 9 but with `new` in place of `old`. Save the files too, because this volume is the only one with the latest ones:
 
@@ -267,9 +276,18 @@ Use this when step 18 has run. People have written on the new project, so the pr
    new exec -T postgres createdb -U "$DB_OWNER" -T template0 restore_trial
    new exec -T postgres pg_restore -U "$DB_OWNER" -d restore_trial --exit-on-error < "$BACKUP/after.dump"
    new exec -T postgres dropdb -U "$DB_OWNER" restore_trial
-   docker run --rm -v secondfire_appdata:/files:ro -v "$BACKUP":/backup debian:trixie-slim \
-     tar -C /files --numeric-owner -cpf /backup/appdata.tar .
+   if [ -n "$(writers)" ]; then
+     echo "STOPPED: a container still uses the files. Repeat step 2."
+     false
+   else
+     docker run --rm -v secondfire_appdata:/files:ro -v "$BACKUP":/backup debian:trixie-slim bash -euc '
+       tar -C /files --format=posix --sparse --numeric-owner -cpf /backup/appdata.tar .
+       tar -C /files --numeric-owner --compare -f /backup/appdata.tar
+       echo "The copy of the files is identical."'
+   fi
    ```
+
+   It must end with `The copy of the files is identical`.
 4. Give the database its previous names. It is one transaction: it changes everything or nothing.
 
    ```bash database-back
@@ -307,15 +325,16 @@ No copy is needed: it is an ordinary update of the project `secondfire`. Do not 
 
 1. Tell people, have computer control sessions released, and start no new work. Run the memory check. Every number must be `0`, and `GET /v1/admin/imports` on Arkbrain must list nothing.
 
-   ```bash
-   # Only if the version that is running is older than stage 4:
+   ```bash memory-forward
+   # Only if the version that is running is older than stage 5. Otherwise the command of step 14:
    git show 614346b99d:scripts/secondfire/memory-preflight.sql | new "${SQL[@]}"
    ```
-2. Close the site as in step 7 of Install, and check from outside. Pause the jobs. Wait for running work, stop what writes, and repeat both checks.
+2. Close the site as in step 7 of Install, and check from outside. Pause the jobs. Wait for running work, stop what writes, the bot computers too, and repeat both checks.
 
    ```bash close-again
    docker stop secondfire-app
-   new stop caddy web api worker
+   new stop caddy web api worker supervisor
+   writers --filter label=rakazo.botId | xargs -r docker stop
    ```
 3. Stop the Arkbrain service. Back up both databases and the files again, as in step 3 of the way back: set `BACKUP` to a new empty folder first.
 4. If you reversed the Arkbrain labels on the way back, run step 10 of Install again.
@@ -340,12 +359,28 @@ No copy is needed: it is an ordinary update of the project `secondfire`. Do not 
 
    Start the jobs. The environment file in use is `$NEW_ENV` again.
 
+## When the owner ends the return window
+
+From here on there is no way back, so a person removes what was kept for it. No script does.
+
+1. Check that the site runs on the project `secondfire`, and that a backup of its database and of its files was restored on trial.
+2. In the repository, remove the full rehearsal: `.github/workflows/secondfire-full-rehearsal.yml`, and `run.mjs`, `client.mjs`, `data.mjs` and `previous-install.mjs` in `scripts/secondfire/rehearsal/`. It builds four images at every change of the production Compose files, and proves only a move that is over.
+3. On the host, remove one by one, by name: the container `secondfire-app-before-secondfire`, the volumes of the previous project, the `secondfire-aside-*` volumes, the previous images, the previous checkout and the previous files outside it. Look at each one before you remove it.
+4. Turn the image cleanup on again.
+
 ## If something stops
 
+- **`It did not finish`** or **`An earlier command did not finish`**: remove the cause, then repeat the command it names. When the connection to the host dropped, first check with `ps aux | grep 'docker compose'` that nothing of the interrupted command still runs. Before step 18, [Roll back before reopening](#roll-back-before-reopening) works too.
+- **`This is the Docker of`** or **`Pass --expect-docker`**: the shell reaches another Docker. Look at `docker context show` and `DOCKER_HOST`. Change `DOCKER_NAME` only when you are sure that the name printed is this host.
+- **`Not running any more`** or **`was not started closed`**: something stopped after the test. Run the command it names, test again, then open.
+- **`are of another version`**: you passed the files of the version that was not tested. On the way back use `BACK`, going forward use `FORWARD`.
+- **`not back in its place`**: repeat step 3 of [Roll back before reopening](#roll-back-before-reopening).
+- **`so it is not its front door`**: `--previous-door` names a container of something else. Correct `DOORS`.
+- **`Written twice in the environment file`**: delete one of the two lines.
 - **`An earlier helper is still running`**: a script was killed, but its copy goes on. Wait, or run the `docker rm -f` it prints, then repeat.
-- **`changed after the copy`**, **`is not the one that was copied`** or **`record of the copy is incomplete`**: before step 18, repeat step 12, then 13 and 14. After step 18, change nothing and ask for help.
+- **`changed after the copy`**, **`is not the one that was copied`** or **`record of the copy is incomplete`**: before step 18, repeat step 12, then 13 and 14. When PostgreSQL of the new project already runs, first take it down with `new --profile '*' down`, never with `-v`. After step 18, change nothing and ask for help.
 - **`already exists and was left alone`**: a safety copy with that name exists. Repeat the command; it uses a new name.
-- **`holds the addresses`**: a container that no script knows is still on an old network, often a bot computer of another install or a tool started by hand. The message names it. Take it off that network with `docker network disconnect <network> <container>`, then repeat. If it names no container, the network belongs to another project: do not remove it before you know whose it is.
+- **`holds the addresses`**: a container that no script knows is still on an old network, running or stopped, often a bot computer of another install or a tool started by hand. The message names it. Take it off that network with `docker network disconnect <network> <container>`, then repeat. If it names no container, the network belongs to another project: do not remove it before you know whose it is.
 - **`are off today`** or **`were off before the cutover`**: a service in the files is not running. Add it to `KEEP_OFF`, or pass `--new-service` when it must start.
 - **`Pass --previous-door`**: the front door in use was started by hand. Name its container, as in `DOORS`.
 - **`no service on ... answers to that name`**: `docker-compose.stack-caddy.yml` is missing from the list of files.

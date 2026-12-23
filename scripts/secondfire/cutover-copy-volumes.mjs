@@ -7,7 +7,9 @@ import {
   loadStack,
   planCopy,
   readRecord,
+  requireFinished,
   runScript,
+  wentBack,
 } from "./cutover-lib.mjs";
 
 runScript({
@@ -21,8 +23,8 @@ Run it after cutover-stop.mjs. Without --apply it only checks and shows the plan
     assertStopped(opts.sourceProject);
     assertStopped(opts.targetProject);
     const record = readRecord(opts);
-    if (!record || record.phase === "returned")
-      throw new Error("Run cutover-stop.mjs --apply first.");
+    if (!record || wentBack(record)) throw new Error("Run cutover-stop.mjs --apply first.");
+    requireFinished(record, "copying", "starting");
     const plan = planCopy(opts, source, target, record);
     const volumes = plan.pairs.flatMap((pair) => [pair.source, pair.target]);
     if (plan.computers.length)

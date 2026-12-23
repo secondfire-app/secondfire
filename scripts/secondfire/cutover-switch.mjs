@@ -3,7 +3,9 @@
 import {
   assertStopped,
   assertUnused,
+  closedState,
   fingerprint,
+  forgetComputers,
   listVolumes,
   loadStack,
   readRecord,
@@ -43,9 +45,12 @@ Without --apply it only checks.`,
         throw new Error(
           `${source} changed after the copy. Run cutover-copy-volumes.mjs --apply again.`,
         );
-    writeRecord(opts, { ...record, phase: "started" });
+    writeRecord(opts, { ...record, phase: "starting" });
     startClosed(target, services);
+    forgetComputers(target);
     if (door) startClosed(door);
+    const tested = closedState(target, services, door);
+    writeRecord(opts, { ...record, phase: "started", tested });
     console.log(`"${opts.targetProject}" is running. The site is still closed.`);
   },
 });

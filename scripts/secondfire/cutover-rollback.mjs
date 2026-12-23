@@ -4,7 +4,9 @@ import {
   assertStopped,
   assertUnused,
   botComputers,
+  closedState,
   containers,
+  forgetComputers,
   hasDatabase,
   listVolumes,
   loadStack,
@@ -79,7 +81,7 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
     const computers = botComputers(names(target));
     const leaving = [
       ...computers,
-      ...(door ? containers([`label=${PROJECT_LABEL}=${door.project}`]) : []),
+      ...(door ? containers([`label=${PROJECT_LABEL}=${door.project}`], true) : []),
     ].map(({ id }) => id);
     checkAddresses(stack, { stopping: opts.targetProject, leaving });
 
@@ -91,6 +93,9 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
     }
     // Without a record the previous front door may still be running, with the site open.
     const previous = oldDoor && (record?.door ?? describeDoor(opts, record, oldDoor));
+    // Written first: from here on the last thing that was tested does not run any more.
+    const next = { ...(record ?? newRecord(opts)), ...(previous && { door: previous }) };
+    writeRecord(opts, { ...next, phase: after ? "restarting" : "returning" });
     if (oldDoor) runDocker(["stop", oldDoor.Id]);
     if (door) stopProject(door);
     stopProject(target);
@@ -98,15 +103,12 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
     removeComputers(computers);
     assertUnused(names(target));
     checkAddresses(stack);
-    // The previous project can write from here on, so a copy is out of date.
-    if (!after)
-      writeRecord(opts, {
-        ...(record ?? newRecord(opts)),
-        phase: "returned",
-      });
     startClosed(stack, services);
+    forgetComputers(stack);
     if (after && door) startClosed(door);
     if (oldDoor) putDoorBack(previous);
+    const tested = closedState(stack, services, after ? door : undefined);
+    writeRecord(opts, { ...next, phase: after ? "started" : "returned", tested });
     console.log(`"${project}" is running with the version you passed. The site is still closed.`);
   },
 });

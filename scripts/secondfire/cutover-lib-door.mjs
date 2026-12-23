@@ -71,12 +71,22 @@ function inspectContainer(name) {
 const nameOf = (info) => info.Name.replace(/^\//, "");
 const networksOf = (info) => info.NetworkSettings.Networks ?? {};
 
+/** Networks of the project in use before the cutover. */
+const previousNetworks = (opts) =>
+  lines(
+    runDocker([
+      ...["network", "ls", "--filter", `label=${PROJECT_LABEL}=${opts.sourceProject}`],
+      ...["--format", "{{.Name}}"],
+    ]),
+  );
+
 /** The container of the previous front door, under its own name or set aside. */
 export function findPreviousDoor(opts, record, door) {
+  const newName = Object.values(door?.services ?? {}).find(
+    (service) => service.container_name,
+  )?.container_name;
   if (!opts.previousDoor) {
-    const name =
-      record?.door?.name ??
-      Object.values(door?.services ?? {}).find((service) => service.container_name)?.container_name;
+    const name = record?.door?.name ?? newName;
     const taken = name && inspectContainer(name);
     if (record?.door || (taken && taken.Config.Labels?.[PROJECT_LABEL] !== door.project))
       throw new Error(
@@ -84,6 +94,10 @@ export function findPreviousDoor(opts, record, door) {
       );
     return undefined;
   }
+  if (record?.door && record.door.name !== opts.previousDoor)
+    throw new Error(
+      `The front door in use before the cutover is ${record.door.name}, not ${opts.previousDoor}.`,
+    );
   const info =
     (record?.door && inspectContainer(record.door.id)) ?? inspectContainer(opts.previousDoor);
   if (!info) throw new Error(`The previous front door ${opts.previousDoor} does not exist.`);
@@ -93,17 +107,18 @@ export function findPreviousDoor(opts, record, door) {
     throw new Error(
       `Container ${opts.previousDoor} belongs to the Compose project "${project}", so it is not the front door that was started by hand.`,
     );
+  // A wrong name must never stop the container of something else on this host.
+  const serves = previousNetworks(opts).some((name) => networksOf(info)[name]);
+  if (!record?.door && !serves && opts.previousDoor !== newName)
+    throw new Error(
+      `Container ${opts.previousDoor} is on no network of "${opts.sourceProject}", so it is not its front door.`,
+    );
   return info;
 }
 
 /** What it takes to put it back: its name, and how it joined the networks of the project. */
 export function describeDoor(opts, record, info) {
-  const own = lines(
-    runDocker([
-      ...["network", "ls", "--filter", `label=${PROJECT_LABEL}=${opts.sourceProject}`],
-      ...["--format", "{{.Name}}"],
-    ]),
-  );
+  const own = previousNetworks(opts);
   const joined = Object.entries(networksOf(info))
     .filter(([name]) => own.includes(name))
     .map(([name, { Aliases, IPAMConfig }]) => ({
@@ -140,6 +155,15 @@ export function putDoorBack({ id, name, networks }) {
   }
   if (nameOf(info) !== name) runDocker(["rename", id, name]);
   console.log(`The previous front door is back as ${name}, still stopped.`);
+}
+
+/** Refuses a front door that a rollback did not finish putting back: it would reach nothing. */
+export function requireDoorBack(record, info) {
+  const lost = (record.door?.networks ?? []).filter(({ name }) => !networksOf(info)[name]);
+  if (!record.door || nameOf(info) !== record.door.name || lost.length)
+    throw new Error(
+      "The previous front door is not back in its place. Repeat cutover-rollback.mjs --mode before-reopen --apply.",
+    );
 }
 
 export function startPreviousDoor(info) {
@@ -181,7 +205,8 @@ export function checkAddresses(stack, { stopping, leaving = [] } = {}) {
     );
     if (!clash) continue;
     const goes = Boolean(stopping) && Labels?.[PROJECT_LABEL] === stopping;
-    const stay = containers([`network=${Name}`]).filter(
+    // A stopped container counts: without its network it could not start again.
+    const stay = containers([`network=${Name}`], true).filter(
       ({ id, project }) => !leaving.includes(id) && !(goes && project === stopping),
     );
     if (!goes || stay.length)

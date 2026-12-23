@@ -5,12 +5,21 @@
 //
 //   node scripts/secondfire/rehearsal/run.mjs <before-reopening|after-reopening>
 //
-// Needs PREVIOUS_CHECKOUT, REHEARSAL_DIR, IMAGE, PREVIOUS_TAG and NEXT_TAG, and the images.
+// Needs EXPECT_DOCKER, PREVIOUS_CHECKOUT, REHEARSAL_DIR, IMAGE, PREVIOUS_TAG and NEXT_TAG, and the images.
 import { spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { expectDocker } from "../cutover-lib.mjs";
 import { differences, docker, snapshot } from "./client.mjs";
-import { check, checkClosed, checkComputers, seed, write } from "./data.mjs";
+import {
+  check,
+  checkClosed,
+  checkComputers,
+  keepWriting,
+  seed,
+  stopLikePilot,
+  write,
+} from "./data.mjs";
 import { DOOR_PORT, PREVIOUS, STACK_PORT, startFrontDoor, writeHost } from "./previous-install.mjs";
 
 const { env } = process;
@@ -20,6 +29,8 @@ const setting = (name) => {
   if (!env[name]) throw new Error(`Set ${name}.`);
   return env[name];
 };
+const dockerName = setting("EXPECT_DOCKER");
+expectDocker(dockerName);
 const dir = setting("REHEARSAL_DIR");
 const checkout = path.resolve(import.meta.dirname, "../../..");
 
@@ -59,7 +70,7 @@ async function guide(name) {
     );
   });
   timings.push({ step: name, seconds: (Date.now() - started) / 1000, ...space() });
-  if (name.startsWith("memory-") && !/^\s*0(\s*\|\s*0){4}\s*$/m.test(output))
+  if (block.includes("memory-preflight.sql") && !/^\s*0(\s*\|\s*0){4}\s*$/m.test(output))
     throw new Error("The memory check is not all zero.");
   return output;
 }
@@ -158,8 +169,8 @@ async function startPrevious() {
 old() { docker compose -p "$PREVIOUS" --env-file "$OLD_ENV" "\${OLD_FILES[@]}" "$@"; }
 old up -d --no-build --pull never --wait migrate api worker web caddy supervisor
 # One service of the model was stopped by a person, the other was never started.
-old up -d --no-build --pull never --no-deps modello-api
-old stop -t 1 modello-api`;
+old up -d --no-build --pull never --no-deps model-api
+old stop -t 1 model-api`;
   await new Promise((resolve, reject) =>
     spawn("bash", ["-c", script], { stdio: "inherit" }).on("close", (code) =>
       code === 0 ? resolve() : reject(new Error("The previous version did not start")),
@@ -174,13 +185,17 @@ const door = (name) => docker(["inspect", "-f", "{{.Id}}", name], { allowFailure
 async function installClosed() {
   await guide("preflight");
   await guide("memory-before");
+  await prepareClosing(install(PREVIOUS.project, "previous", true));
   closing();
   await guide("close");
+  await guide("memory-before");
   await checkClosed();
   before = snapshot(PREVIOUS.project);
   await guide("backup");
   await guide("stop");
-  await guide("copy");
+  const copied = [...(await guide("copy")).matchAll(/Identical: \d+ files, (\d+) bytes/g)];
+  if (Math.max(...copied.map(([, bytes]) => Number(bytes))) <= LARGE)
+    throw new Error("The copy did not count the large file");
   await guide("migrate");
   await compare("The migration kept every row and value", before, "secondfire");
   await guide("memory-after");
@@ -188,6 +203,22 @@ async function installClosed() {
   await guide("door-check");
   await verify("The new version, still closed", "secondfire", "next", { open: false });
 }
+
+/** A computer that writes until something stops it, and one that Pilot's Stop turned off. */
+const prepareClosing = (now) =>
+  stage("One computer writes, another was stopped by Pilot", async () => {
+    await keepWriting(now, data);
+    await stopLikePilot(now, data);
+  });
+
+// More than 2 GiB, almost all of it empty space, like the files of a browser or a database.
+const LARGE = 3 * 1024 ** 3;
+const addLargeFile = (project) =>
+  docker([
+    ...["run", "--rm", "--network", "none", "-v", `${project}_appdata:/files`],
+    ...["debian:trixie-slim", "bash", "-euc"],
+    `cd /files; echo start > large; truncate -s ${LARGE} large; echo end >> large`,
+  ]);
 
 async function openNew() {
   await guide("open");
@@ -216,8 +247,11 @@ const scenarios = {
     await installClosed();
     await openNew();
     await write(install("secondfire", "next", true), data, "on the new version");
+    await guide("memory-after");
+    await prepareClosing(install("secondfire", "next", true));
     closing();
     await guide("close-new");
+    await guide("memory-after");
     await checkClosed();
     before = snapshot("secondfire");
     await guide("backup-new");
@@ -242,8 +276,11 @@ const scenarios = {
     await verify("The previous version, open", "secondfire", "previous", { open: true });
     await write(install("secondfire", "previous", true), data, "after the second return");
 
+    await guide("memory-forward");
+    await prepareClosing(install("secondfire", "previous", true));
     closing();
     await guide("close-again");
+    await guide("memory-forward");
     await checkClosed();
     before = snapshot("secondfire");
     values.BACKUP = `${dir}/backup-2`;
@@ -297,12 +334,14 @@ try {
   values = writeHost({
     ...{ dir, checkout, previousCheckout: setting("PREVIOUS_CHECKOUT"), image: setting("IMAGE") },
     tags: { previous: setting("PREVIOUS_TAG"), next: setting("NEXT_TAG") },
+    dockerName,
   });
   await stage("The previous version starts, with a front door made by hand", startPrevious);
   handMade = door("secondfire-app");
   expected = services(PREVIOUS.project);
   const old = install(PREVIOUS.project, "previous", true);
   data = await stage("Invented people and data", () => seed(old));
+  addLargeFile(PREVIOUS.project);
   await verify("The previous version before the cutover", PREVIOUS.project, "previous", {
     open: true,
   });

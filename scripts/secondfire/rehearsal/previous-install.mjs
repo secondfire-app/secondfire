@@ -20,6 +20,8 @@ export const DOOR_PORT = 5381;
 export const STACK_PORT = 5173;
 /** Names saved in the database move too, so both sides are compared with the new spelling. */
 export const NEW_SPELLING = (sql) => `replace(${sql}, 'koala', 'secondfire')`;
+/** A person's own words are not a name of the app: no version may change them. */
+export const OWN_WORDS = "The koala sleeps in the eucalyptus.";
 export const newSpelling = (text) => text.replaceAll("koala", "secondfire");
 
 export const PAGES = [
@@ -45,7 +47,7 @@ services:
   computer: { build: !reset null, pull_policy: never }
 ${["api", "worker"]
   .map(
-    (name) => `  modello-${name}:
+    (name) => `  model-${name}:
     image: \${RAKAZO_IMAGE}:\${RAKAZO_IMAGE_TAG}
     pull_policy: never
     network_mode: "service:${name}"
@@ -56,13 +58,13 @@ ${["api", "worker"]
 `,
   )
   .join("")}networks:
-  edge: { ipam: { config: [{ subnet: 10.213.90.0/24, gateway: 10.213.90.1 }] } }
+  edge: { ipam: { config: [{ subnet: 10.200.90.0/24, gateway: 10.200.90.1 }] } }
   app:
     internal: false
     driver_opts: !reset null
-    ipam: { config: [{ subnet: 10.213.91.0/24 }] }
-  data: { ipam: { config: [{ subnet: 10.213.92.0/24 }] } }
-  control: { ipam: { config: [{ subnet: 10.213.93.0/24 }] } }
+    ipam: { config: [{ subnet: 10.200.91.0/24 }] }
+  data: { ipam: { config: [{ subnet: 10.200.92.0/24 }] } }
+  control: { ipam: { config: [{ subnet: 10.200.93.0/24 }] } }
 `;
 
 // The invented key opens nothing, and the mail provider's name leads back to the container.
@@ -169,7 +171,7 @@ const newSettings = (previous, image, tag) => ({
 });
 
 /** Writes every file of the host, today's and the new copies. Returns the values of the guide. */
-export function writeHost({ dir, checkout, previousCheckout, image, tags }) {
+export function writeHost({ dir, checkout, previousCheckout, image, tags, dockerName }) {
   const write = (name, text, mode = 0o644) => {
     mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     writeFileSync(path.join(dir, name), text, { mode });
@@ -206,6 +208,7 @@ export function writeHost({ dir, checkout, previousCheckout, image, tags }) {
   mkdirSync(`${dir}/backup`, { mode: 0o700 });
   chmodSync(dir, 0o755);
   return {
+    DOCKER_NAME: dockerName,
     PREVIOUS: PREVIOUS.project,
     NEW: checkout,
     OLD: previousCheckout,

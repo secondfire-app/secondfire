@@ -5,7 +5,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { expectDocker } from "./cutover-lib.mjs";
 
+expectDocker(process.env.EXPECT_DOCKER);
 const name = `sf-memory-labels-${process.pid}`;
 const script = readFileSync(new URL("memory-labels.sql", import.meta.url), "utf8");
 const docker = (args, input) => {
@@ -20,16 +22,15 @@ const tenant = "11111111-1111-4111-8111-111111111111";
 const other = "22222222-2222-4222-8222-222222222222";
 // The previous spelling is read from the script, which names it once.
 const old = /WHEN 'forward' THEN '(\w+)-'/.exec(script)[1];
-const labels = [
-  `${old}-note`,
-  `${old}-note-bot:${old}-7`,
-  "mine",
-  `${old}-notebook`,
-  `${old}-rule`,
-];
-const renamed = ["secondfire-note", `secondfire-note-bot:${old}-7`, "mine", labels[3]].concat(
-  "secondfire-rule",
-);
+// The seven families that the app writes, then two labels that must stay as they are.
+const families = ["note", `note-scope:${old}`, `note-bot:${old}-7`, "team-learning"].concat([
+  "entry",
+  "rule",
+  "sheet",
+]);
+const others = ["mine", `${old}-notebook`];
+const labels = [...families.map((name) => `${old}-${name}`), ...others];
+const renamed = [...families.map((name) => `secondfire-${name}`), ...others];
 const array = (list) => `ARRAY[${list.map((label) => `'${label}'`).join(",")}]`;
 
 const run = (direction, id = tenant, ...more) =>
@@ -77,14 +78,14 @@ try {
       FOR EACH ROW EXECUTE FUNCTION memory.changed();`);
   const first = state();
 
-  assert.deepEqual(totals(run("forward")), [6, 6]);
+  assert.deepEqual(totals(run("forward")), [14, 14]);
   assert.equal(state(), first, "A trial must change nothing");
 
   const wrong = "33333333-3333-4333-8333-333333333333";
   assert.deepEqual(totals(run("forward", wrong, ...apply)), [0, 0]);
   assert.equal(state(), first, "An unknown tenant must change nothing");
 
-  assert.deepEqual(totals(run("forward", tenant, ...apply)), [6, 6]);
+  assert.deepEqual(totals(run("forward", tenant, ...apply)), [14, 14]);
   assert.equal(
     state(),
     first
@@ -93,7 +94,7 @@ try {
     "Only the labels of this tenant change, and only one import can still be undone",
   );
 
-  assert.deepEqual(totals(run("reverse", tenant, ...apply)), [6, 6]);
+  assert.deepEqual(totals(run("reverse", tenant, ...apply)), [14, 14]);
   assert.equal(state(), first, "The way back must restore every label");
   console.log("The memory labels go forward and back on the invented schema.");
 } finally {

@@ -2,6 +2,7 @@ name: Secondfire full rehearsal
 
 # Real images of both versions, invented data. It takes most of an hour of machine time, so it
 # runs only when the cutover scripts, the guide, the Compose files or the front door change.
+# Remove it when the return window ends: see the end of docs/secondfire/install-and-rollback.md.
 on:
   pull_request:
     paths:
@@ -44,7 +45,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: docker pull --quiet postgres:18
-      - run: node scripts/secondfire/check-memory-labels.mjs
+      - run: EXPECT_DOCKER=$(hostname) node scripts/secondfire/check-memory-labels.mjs
 
   images:
     name: Image ${{ matrix.version }} ${{ matrix.image }}
@@ -123,4 +124,4 @@ jobs:
         env:
           SCENARIO: ${{ matrix.scenario }}
           REHEARSAL_DIR: ${{ runner.temp }}/host
-        run: node scripts/secondfire/rehearsal/run.mjs "$SCENARIO"
+        run: EXPECT_DOCKER=$(hostname) node scripts/secondfire/rehearsal/run.mjs "$SCENARIO"

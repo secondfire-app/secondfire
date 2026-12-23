@@ -3,8 +3,9 @@
 // Two rules hold everywhere:
 // - The previous volumes are only ever mounted read-only. Before a volume that holds data is
 //   overwritten, it is copied to a set-aside volume, and no script deletes a set-aside volume.
-// - Progress lives in one record, in the Docker volume "<target>-cutover". A step that does not
-//   find the record it needs stops, so an interrupted or misordered command never goes live.
+// - Progress lives in one record, in the Docker volume "<target>-cutover". Each script writes that
+//   it began before it changes anything, and that it finished only at its end. A step that does
+//   not find the record it needs stops, so an interrupted or misordered command never goes live.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,6 +13,8 @@ import path from "node:path";
 
 const PROJECT_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 const COMMON_OPTIONS = `
+  --expect-docker <name>      Name of the Docker host this must run on, as "docker info" prints it
+                              (required with --apply)
   --source-project <name>     Compose project in use before the cutover (required)
   --target-project <name>     New Compose project (default: secondfire)
   --env-file <path>           Compose environment file (required)
@@ -27,10 +30,15 @@ const COMMON_OPTIONS = `
 export function runScript({ about, options = {}, extraHelp = "", main }) {
   try {
     const opts = parseArgs(process.argv.slice(2), options);
-    if (opts.help) console.log(`${about}\n\nOptions:${extraHelp}${COMMON_OPTIONS}`);
-    else main(opts);
+    if (opts.help) {
+      console.log(`${about}\n\nOptions:${extraHelp}${COMMON_OPTIONS}`);
+      return;
+    }
+    expectDocker(opts.expectDocker, Boolean(opts.apply));
+    main(opts);
   } catch (error) {
     console.error(`STOPPED: ${error.message}`);
+    if (begun) console.error(`It did not finish. Remove the cause, then repeat ${begun}.`);
     process.exitCode = 1;
   }
 }
@@ -46,6 +54,7 @@ function parseArgs(argv, options) {
     keepOff: [],
     newServices: [],
     helperImage: "debian:trixie-slim",
+    expectDocker: "",
     help: false,
     ...options,
   };
@@ -60,6 +69,7 @@ function parseArgs(argv, options) {
     "--keep-off": "keepOff",
     "--new-service": "newServices",
     "--helper-image": "helperImage",
+    "--expect-docker": "expectDocker",
     "--mode": "mode",
     "--min-free-gb": "minFreeGb",
   };
@@ -102,6 +112,25 @@ export function runDocker(args) {
   if (result.status !== 0)
     throw new Error(`docker ${args[0]} failed (exit ${result.status}): ${result.stderr.trim()}`);
   return result.stdout.trim();
+}
+
+/**
+ * Shows which Docker answers, and stops when it is not the expected one: a context or DOCKER_HOST
+ * left in the shell would send every command to another machine.
+ */
+export function expectDocker(expected, required = true) {
+  const context = runDocker(["context", "show"]);
+  // Another terminal can switch the context while this runs.
+  if (!process.env.DOCKER_HOST) process.env.DOCKER_CONTEXT = context;
+  const name = runDocker(["info", "--format", "{{.Name}}"]);
+  const endpoint = runDocker(["context", "inspect", "-f", "{{.Endpoints.docker.Host}}"]);
+  console.log(`Docker host: ${name} (context ${context}, ${process.env.DOCKER_HOST ?? endpoint})`);
+  if (expected ? expected === name : !required) return;
+  throw new Error(
+    expected
+      ? `This is the Docker of "${name}", not of "${expected}". Nothing was changed.`
+      : `Pass --expect-docker <name>. The Docker that answers now is "${name}": check that it is the right one. Nothing was changed.`,
+  );
 }
 
 export const lines = (text) => text.split("\n").filter(Boolean);
@@ -272,6 +301,51 @@ export function startClosed(stack, chosen = stack.active) {
     if (published.includes(service)) console.log(`For tests only: ${name} ${ports}`);
 }
 
+/**
+ * What was started closed: the services that keep running, the images of the version, and the
+ * front door. Opening requires all of it, so only what was started closed goes live.
+ */
+export function closedState(stack, services, door) {
+  const once = Object.values(stack.services).flatMap(({ depends_on: needs = {} }) =>
+    Object.keys(needs).filter((name) => needs[name].condition === "service_completed_successfully"),
+  );
+  const up = containers([`label=${PROJECT_LABEL}=${stack.project}`]).map(({ service }) => service);
+  return {
+    running: services.filter((name) => up.includes(name) && !once.includes(name)),
+    images: imagesOf(stack, services),
+    door: door?.project,
+  };
+}
+
+const imagesOf = (stack, services) =>
+  Object.fromEntries(services.map((name) => [name, stack.services[name].image ?? ""]));
+
+/** Refuses to open what was not started closed by the last step. `repeat` is that step. */
+export function requireTested({ tested, phase }, stack, door, repeat) {
+  if (!tested) throw new Error(`Nothing was started closed. Run ${repeat}.`);
+  const other = Object.entries(imagesOf(stack, Object.keys(tested.images))).filter(
+    ([name, image]) => image !== tested.images[name],
+  );
+  if (other.length)
+    throw new Error(
+      `The files you passed are of another version than the one that was started closed: ${listed(other.map(([name]) => name))}. Pass the files of that version, or run ${repeat}.`,
+    );
+  if (tested.door !== door?.project)
+    throw new Error(
+      tested.door
+        ? "Pass --front-door-file: the front door was started with this version."
+        : `The front door was not started closed. Run ${repeat}.`,
+    );
+  // An interrupted opening may have left some of them down: repeating it starts them.
+  if (UNFINISHED[phase]) return;
+  const up = (project) => containers([`label=${PROJECT_LABEL}=${project}`]);
+  const services = up(stack.project).map(({ service }) => service);
+  const down = tested.running.filter((name) => !services.includes(name));
+  if (door && !up(door.project).length) down.push("the front door");
+  if (down.length)
+    throw new Error(`Not running any more: ${listed(down)}. Run ${repeat}, then test again.`);
+}
+
 /** Stops and removes the containers of a project. Volumes stay. */
 export function stopProject(stack) {
   runDocker([...stack.base, "--profile", "*", "down", "--remove-orphans"]);
@@ -324,6 +398,30 @@ export function removeComputers(computers) {
   }
 }
 
+// What the app writes when it loses a container. Without it, a computer that Pilot's Stop ever
+// turned off could never start again: the app waits for that same container, even after Restart.
+const FORGET = `DO $$ BEGIN
+  IF to_regclass('public.secondfire_pilot_burned_starts') IS NOT NULL THEN
+    UPDATE public.computers c SET
+      state = CASE WHEN c.state = 'quarantined' THEN c.state ELSE 'stopped' END,
+      "providerRef" = NULL, "runningSince" = NULL, "awakeUntil" = NULL, "lastForegroundAt" = NULL,
+      "controlHolder" = 'none', "controlLeaseId" = NULL, "controlLeaseExpiresAt" = NULL,
+      "controlBotId" = NULL, "controlUserId" = NULL
+    FROM public.secondfire_pilot_burned_starts b
+    WHERE b.computer_id = c.id AND b.computer->>'id' = c."providerRef";
+  END IF;
+END $$;`;
+
+/** Lets the app create again the containers that were removed. The project must be running. */
+export function forgetComputers(stack) {
+  const { POSTGRES_USER: user = "postgres", POSTGRES_DB: db = user } =
+    stack.services.postgres.environment;
+  const psql = ["psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-U", user, "-d", db];
+  const result = docker([...stack.base, "exec", "-T", "postgres", ...psql], FORGET);
+  if (result.status !== 0)
+    throw new Error(`The database did not forget the removed computers: ${result.stderr.trim()}`);
+}
+
 export function assertUnused(volumes, except = []) {
   const ignored = new Set(except.map(({ id }) => id));
   for (const volume of volumes)
@@ -370,7 +468,8 @@ done`,
 /**
  * Fingerprint of a volume: type, mode, owner, time, name and link target of every entry, root
  * included, and the SHA-256 of every file. Entries end with NUL, so no name can hide another.
- * Sockets are left out: they only exist while a program runs.
+ * Sockets are left out: they only exist while a program runs. The sum is printed with %.0f,
+ * because %d stops at 2 GiB in the awk of Debian 12 and older, which --helper-image can name.
  */
 export function fingerprint(opts, volume) {
   const out = helper(
@@ -381,7 +480,7 @@ digest=$({
   find . ! -type s -printf '%y %m %U %G %T@ %p -> %l\\0' | LC_ALL=C sort -z
   find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum -z --
 } | sha256sum | cut -d' ' -f1)
-echo "$(find . -type f -printf x | wc -c) $(find . -type f -printf '%s\\n' | awk '{s+=$1} END {printf "%d", s}') $digest"`,
+echo "$(find . -type f -printf x | wc -c) $(find . -type f -printf '%s\\n' | awk '{s+=$1} END {printf "%.0f", s}') $digest"`,
   );
   const match = /^(\d+) (\d+) ([0-9a-f]{64})\n$/.exec(out);
   if (!match) throw new Error(`Cannot read volume ${volume}.`);
@@ -409,9 +508,34 @@ function createVolume(name, labels) {
   runDocker(["volume", "create", ...labels.flatMap((label) => ["--label", label]), name]);
 }
 
-// Record: { source, phase, unfinished, opened, volumes, setAside, door, keepOff }
-// phase is stopped (the previous project is down), copying, copied, started (the new project runs)
-// or returned (the previous one does).
+// Record: { source, phase, unfinished, opened, volumes, setAside, door, keepOff, tested }
+
+/** Phases of a script that began and did not finish, with the command that finishes the work. */
+const UNFINISHED = {
+  stopping: "cutover-stop.mjs --apply",
+  copying: "cutover-copy-volumes.mjs --apply",
+  starting: "cutover-switch.mjs --apply",
+  returning: "cutover-rollback.mjs --mode before-reopen --apply",
+  restarting: "cutover-rollback.mjs --mode after-reopen --apply",
+  opening: "cutover-open.mjs --apply",
+  reopening: "cutover-open.mjs --apply",
+};
+// Finished phases: stopped (the previous project is down), copied, started (the new project runs,
+// closed), open, returned (the previous project runs, closed) and reopened (it is open).
+
+/** The previous project started again, so an earlier copy is out of date. */
+export const wentBack = (record) =>
+  ["returning", "returned", "reopening", "reopened"].includes(record?.phase);
+
+/** Refuses a step when an earlier one did not finish. A script can always finish its own. */
+export function requireFinished(record, ...own) {
+  const command = UNFINISHED[record?.phase];
+  if (command && !own.includes(record.phase))
+    throw new Error(`An earlier command did not finish. Repeat ${command}.`);
+}
+
+/** What the record says began and is not finished, for the last line of a script that fails. */
+let begun;
 
 const recordVolume = (project) => `${project}-cutover`;
 
@@ -436,7 +560,8 @@ export const newRecord = (opts) => ({
   setAside: [],
 });
 
-export function writeRecord(opts, record) {
+/** `command` is the one to repeat when the script that writes this does not reach its end. */
+export function writeRecord(opts, record, command = UNFINISHED[record.phase]) {
   const name = recordVolume(opts.targetProject);
   createVolume(name, []);
   helper(
@@ -445,6 +570,7 @@ export function writeRecord(opts, record) {
     "cat > /record/next.json && sync /record/next.json && mv /record/next.json /record/record.json",
     `${JSON.stringify(record, null, 2)}\n`,
   );
+  begun = command;
 }
 
 /** The record of a finished copy of every volume, or a refusal. */
@@ -453,9 +579,8 @@ export function requireCopied(opts, record) {
     throw new Error(
       `There is no finished copy for "${opts.targetProject}". Run cutover-copy-volumes.mjs --apply.`,
     );
-  if (record.phase === "copying")
-    throw new Error("The last copy did not finish. Run cutover-copy-volumes.mjs --apply again.");
-  if (record.phase === "returned")
+  requireFinished(record, "starting", "restarting", "opening");
+  if (wentBack(record))
     throw new Error(
       `The previous project "${record.source}" was started again after the copy, so the copy is out of date. Run cutover-stop.mjs --apply, then cutover-copy-volumes.mjs --apply.`,
     );
@@ -533,6 +658,7 @@ export function planCopy(opts, source, target, record, minFreeGb = 3) {
 export function copyAll(opts, { pairs, filled }, record) {
   const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
   const setAside = [...(record?.setAside ?? [])];
+  writeRecord(opts, { ...record, phase: "copying" });
   for (const { key, target } of filled) {
     const volume = `${opts.targetProject}-aside-${key}-${stamp}`;
     // Docker would reuse it without a word, and the copy would replace what it holds.
@@ -557,12 +683,17 @@ export const hasDatabase = (opts, volumes) =>
 
 // Environment file
 
-/** Key names only: values are never returned. */
+/** Key names only: values are never returned. A name written twice stops here. */
 export function envKeys(file) {
   const keys = new Map();
+  const twice = new Set();
   for (const raw of readFileSync(file, "utf8").split(/\r?\n/)) {
     const match = /^\s*(?:export\s+)?(\w+)\s*=\s*(.*)$/.exec(raw);
-    if (match) keys.set(match[1], !["", '""', "''"].includes(match[2].trim()));
+    if (!match) continue;
+    if (keys.has(match[1])) twice.add(match[1]);
+    keys.set(match[1], !["", '""', "''"].includes(match[2].trim()));
   }
+  if (twice.size)
+    throw new Error(`Written twice in the environment file: ${listed([...twice])}. Keep one.`);
   return keys;
 }

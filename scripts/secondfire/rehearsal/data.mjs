@@ -1,7 +1,14 @@
 // Invented people, spaces and content, and the checks that nothing is lost and nobody sees more.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { docker, Person, quote, request, sql, wait } from "./client.mjs";
-import { DOOR_PORT, INSTALLER, PAGES, STACK_PORT } from "./previous-install.mjs";
+import {
+  DOOR_PORT,
+  INSTALLER,
+  OWN_WORDS,
+  PAGES,
+  PREVIOUS,
+  STACK_PORT,
+} from "./previous-install.mjs";
 
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const COMPUTER_TIMEOUT = 240_000;
@@ -54,7 +61,7 @@ export async function seed(install) {
       scope: "user",
       text: "# Private\n\nThe paper lighthouse is green.",
     },
-    { who: "ada", space, scope: "user", text: "# Group\n\nThe balloon leaves from the yard." },
+    { who: "ada", space, scope: "user", text: `# Group\n\n${OWN_WORDS}` },
     { who: "gaia", space: data.other, scope: "user", text: "# Shop\n\nThe mill turns backwards." },
     { who: "ada", space, scope: "bot", bot: data.bot.id, text: "# Oak\n\nAcorns go by seven." },
   ];
@@ -82,6 +89,7 @@ export async function seed(install) {
   for (const [name, who, body] of [
     ["group", ada, "Good morning, today we paint the balloon."],
     ["group", ivo, "I bring the colours."],
+    ["group", ada, OWN_WORDS],
     ["own", ada, "Only Ada reads this line."],
     ["guest", ada, "Welcome."],
     ["guest", gaia, "Thanks, I read only this chat."],
@@ -106,6 +114,9 @@ export async function seed(install) {
   );
   data.routine = routine.id;
   data.computer = await useComputer(ada, space, data.bot.id);
+  data.stopped = await useComputer(
+    ...[ada, space, (await createBot(ada, space, "Birch", "dedicated")).id],
+  );
   tablesWithoutAnApi(install, data);
   return data;
 }
@@ -233,6 +244,68 @@ function tablesWithoutAnApi(install, data) {
   );
 }
 
+const ref = (install, { computerId }) =>
+  sql(
+    install.project,
+    `SELECT "providerRef", "userId" FROM computers WHERE id = ${quote(computerId)}`,
+  )[0];
+
+/**
+ * Turns a computer off and leaves the record that Pilot's Stop leaves. A real Stop needs a model at
+ * work, which this rehearsal has not: only what comes after it is real.
+ */
+export async function stopLikePilot(install, data) {
+  const { ada } = await signIn(install, data.accounts);
+  const { botId } = data.stopped;
+  const status = await ada.rpc("computer/status", { botId }, { space: data.space });
+  const [container, userId] = ref(install, status);
+  const boot = docker(["inspect", "-f", "{{.State.StartedAt}}", container]);
+  docker(["stop", container]);
+  const computer = JSON.stringify({ id: container, botId, kind: "docker" });
+  sql(
+    install.project,
+    `INSERT INTO secondfire_pilot_burned_starts
+       (computer_id, boot, space_id, bot_id, user_id, computer, proved_at)
+     VALUES (${[status.computerId, boot, data.space, botId, userId, computer].map(quote).join(", ")}, now());`,
+  );
+}
+
+/** Makes the computer that is on write, rename and delete files without a pause. */
+export async function keepWriting(install, data) {
+  const { ada } = await signIn(install, data.accounts);
+  const { botId } = data.computer;
+  const [container] = ref(
+    install,
+    await ada.rpc("computer/status", { botId }, { space: data.space }),
+  );
+  const [home] = docker([
+    ...[
+      "inspect",
+      "-f",
+      `{{range .Mounts}}{{if eq .Type "volume"}}{{println .Destination}}{{end}}{{end}}`,
+    ],
+    container,
+  ]).split("\n");
+  const busy = `mkdir -p busy && cd busy
+    for ((i = 0; ; i += 1)); do
+      head -c 300000 /dev/urandom > new && mv new "file $((i % 40))" && rm -f "file $((i * 7 % 40))"
+    done`;
+  docker(["exec", "-d", "-w", home, container, "bash", "-c", busy]);
+  const count = () =>
+    docker([
+      "exec",
+      "-w",
+      home,
+      container,
+      "bash",
+      "-c",
+      "stat -c %Y%i busy busy/* 2>/dev/null || true",
+    ]);
+  const first = count();
+  await wait(1500);
+  if (count() === first) throw new Error("The computer does not write");
+}
+
 /** What people do after the site opened: later steps must keep it. */
 export async function write(install, data, name) {
   const { ada } = await signIn(install, data.accounts);
@@ -294,6 +367,12 @@ export async function check(install, data) {
           `${name} cannot read "${body}"`,
         );
     }
+  // Old links and installed apps call the previous addresses on every version.
+  const old = await ada.call("GET", `${PREVIOUS.api}/chats/${chats.group}/messages`, { space });
+  need(
+    old.data?.messages?.some(({ body }) => body === OWN_WORDS),
+    `old address: ${old.status}`,
+  );
   need((await ivo.app("GET", "/space-rules", { space })).body === data.rules, "space rules");
   const source = await ada.app("GET", `/source-versions/${data.source.version}`, { space });
   need(source.body === data.source.body, "source");
@@ -362,6 +441,14 @@ export async function checkComputers(install, data) {
   await openComputer(ada, data.space, botId);
   const file = await ada.rpc("computer/readFile", { botId, path }, options);
   if (file.content !== content) throw new Error("The computer from before lost its file");
+  // Pilot starts a computer it stopped only in its own container, which the cutover removes.
+  const { stopped } = data;
+  await openComputer(ada, data.space, stopped.botId);
+  const kept = await ada.rpc(
+    ...["computer/readFile", { botId: stopped.botId, path: stopped.path }, options],
+  );
+  if (kept.content !== stopped.content)
+    throw new Error("The computer that Pilot stopped lost its file");
   const fresh = await createBot(ada, data.space, "New", "dedicated");
   await useComputer(ada, data.space, fresh.id);
 }
