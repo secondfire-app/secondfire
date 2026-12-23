@@ -64,6 +64,7 @@ Before the window, with the site open:
 1. Get the owner's approval for the window. Record the project, image tags and digests, commit and free space.
 2. Pause the image cleanup until the owner ends the return window. It must not remove the previous images.
 3. Build the images and pull the helper image. The computer image needs about 3 GB.
+
    ```bash
    revision=$(git rev-parse HEAD)
    node apps/secondfire/server-dockerfile.mjs |
@@ -73,20 +74,25 @@ Before the window, with the site open:
    ```
 4. **Arkbrain.** Check its version, its schema, the `memory_owner` role, and the exact tenant UUID of every linked organization. A space or organization id is not a tenant UUID.
 5. Write the new environment file, mode `0600`, outside the checkout: the current values, `SECONDFIRE_*` names, `RAKAZO_IMAGE=secondfire/app`, `RAKAZO_COMPUTER_IMAGE=secondfire/computer`, both tags equal to the commit, and `COMPOSE_PROJECT_NAME=secondfire`. Then run the preflight while the site is up:
+
    ```bash
    node scripts/secondfire/cutover-preflight.mjs "${FORWARD[@]}"
    ```
+
    It must end with `Pre-flight checks passed`. Read the list of services and volumes, and fix names it calls old.
 
 In the window:
 
 6. Tell people, have computer control sessions released, and start no new work. Run the memory check on the version that is still running. Every number must be `0`; a permission error is not zero. Let that version finish what is pending: never delete rows by hand.
+
    ```bash
    # Stage 4 not installed yet:
    git show 614346b99d:scripts/secondfire/memory-preflight.sql | old "${SQL[@]}"
    ```
+
    On Arkbrain, `GET /v1/admin/imports` must list nothing.
 7. **Close the site** where check 3 says, and check from outside that it is closed. It stays closed until step 18. Pause the jobs from check 4. Wait for running work, then stop everything that writes, and repeat both checks of step 6.
+
    ```bash
    docker compose -f "$OLD/infra/secondfire-app/docker-compose.yml" stop
    old stop caddy web api worker
@@ -94,36 +100,46 @@ In the window:
 8. **Arkbrain.** Stop the service. Leave its database running.
 9. Back up both databases and restore each backup into a new empty database, as in [CUTOVER.md](CUTOVER.md#update-and-return). Go on only when both restores work, then remove the trial databases. Files are safe without a backup here: the previous volumes are never changed.
 10. **Arkbrain, only when stage 4 is not installed yet.** As `memory_owner` on the Arkbrain database, for each tenant UUID, first as a trial and then for real:
+
     ```bash
     psql -X -v tenant="<TENANT_UUID>" -v direction=forward -f scripts/secondfire/memory-labels.sql
     psql -X -v tenant="<TENANT_UUID>" -v direction=forward -v apply=on -f scripts/secondfire/memory-labels.sql
     ```
+
     The totals before and after must match, with no old label left. All zeros means a wrong UUID. Write down that this step was done: going back needs it.
 11. Stop the previous project. Never add `-v`.
+
     ```bash
     old --profile '*' down
     ```
 12. Copy the volumes. The first command shows the plan, the second does it.
+
     ```bash
     node scripts/secondfire/cutover-copy-volumes.mjs "${FORWARD[@]}"
     node scripts/secondfire/cutover-copy-volumes.mjs "${FORWARD[@]}" --apply
     ```
+
     This also removes the containers of this installation's bot computers, running or stopped. Compose does not know them, and they would keep writing to the previous volume. Their files stay in the volume and are copied. It must end with `All volumes copied and verified`. When it stops halfway, fix the cause and repeat it.
 13. Start PostgreSQL and migrate.
+
     ```bash
     new up -d --no-build --pull never --wait postgres
     new up --no-deps --no-build --pull never --exit-code-from migrate migrate
     ```
 14. Run the memory check of the new version. Every number must be `0`.
+
     ```bash
     new "${SQL[@]}" < scripts/secondfire/memory-preflight.sql
     ```
 15. **Arkbrain.** Start the service. Then start the new project, still closed:
+
     ```bash
     node scripts/secondfire/cutover-switch.mjs "${FORWARD[@]}" --apply
     ```
+
     Every published port is now a random port on `127.0.0.1`, printed as `For tests only`. Optional profiles are off, because one of them could be a tunnel.
 16. The front door must reach the stack. An HTTP error is fine; `bad address` is not.
+
     ```bash
     docker exec secondfire-app wget -q -O /dev/null http://stack-caddy:5173/
     ```
@@ -135,9 +151,11 @@ In the window:
 
     The worker already runs scheduled routines here. What they write is not kept if you go back before reopening.
 18. **Open the site.** This is the only step that publishes the real ports. After it, only [the second way back](#roll-back-after-reopening) is allowed.
+
     ```bash
     node scripts/secondfire/cutover-open.mjs "${FORWARD[@]}" --apply
     ```
+
     Open the layer of step 7, check from outside, and start the jobs of check 4 with their new names. Run each backup once and check that it holds today's data. Then update the Johnny bridge scripts.
 
 Keep the previous volumes, the `secondfire-aside-*` volumes, the previous images and the previous checkout until the owner ends the return window. Only a person removes them.
@@ -149,12 +167,15 @@ Use this when step 18 has not run, at whatever step you stopped. The previous vo
 1. Keep the site closed. Stop the Arkbrain service; leave its database running.
 2. **If step 10 was done, reverse it.** Arkbrain's database is not copied, so it has the new labels. Run the two commands of step 10 with `direction=reverse`. The totals must match.
 3. Start the previous version on its own volumes. It must end with `is running with the version you passed`.
+
    ```bash
    node scripts/secondfire/cutover-rollback.mjs --mode before-reopen "${BACK[@]}" "${DOOR_OLD[@]}" --apply
    ```
+
    When you stopped before step 11, `old up -d --no-build --pull never --wait` is enough, and step 5 opens the front door with `docker compose -f "$OLD/infra/secondfire-app/docker-compose.yml" up -d`.
 4. Start Arkbrain. Test as in step 17.
 5. Open the site, then the layer of step 7, and start the jobs of check 4 with their previous names.
+
    ```bash
    node scripts/secondfire/cutover-open.mjs "${BACK[@]}" "${DOOR_OLD[@]}" --apply
    ```
@@ -167,30 +188,37 @@ Use this when step 18 has run. People have written on the new project, so the pr
 
 1. Close the site as in step 7. Pause the jobs. Wait for running work.
 2. The memory check of step 14 and `GET /v1/admin/imports` must be zero. Then stop what writes and check again.
+
    ```bash
    docker compose -f "$NEW/infra/secondfire-app/docker-compose.yml" stop
    new stop caddy web api worker
    ```
 3. Stop the Arkbrain service. Back up both databases and prove both restores, as in step 9. Save the files too, because this volume is the only one with the latest ones:
+
    ```bash
    docker run --rm -v secondfire_appdata:/files:ro -v "<backup folder>":/backup debian:trixie-slim \
      tar -C /files --numeric-owner -cpf /backup/appdata.tar .
    ```
 4. Give the database its previous names. It is one transaction: it changes everything or nothing.
+
    ```bash
    node scripts/secondfire/database-rollback.mjs > rollback.sql
    new "${SQL[@]}" < rollback.sql
    ```
+
    When it fails, do not start the previous version: read the error. The new version can start again with the command of step 6 and `"${FORWARD[@]}"` as its only list. Never use `prisma migrate resolve` here.
 5. **If the previous version is older than stage 4,** reverse the Arkbrain labels: the two commands of step 10 with `direction=reverse`.
 6. Start the previous version. The front door is the new one, because it joins the network of the project `secondfire`. If the previous checkout has no `docker-compose.stack-caddy.yml`, add the new one to `OLD_FILES` and `BACK`.
+
    ```bash
    node scripts/secondfire/cutover-rollback.mjs --mode after-reopen "${BACK[@]}" "${DOOR_NEW[@]}" --apply
    ```
 7. Start Arkbrain. Test as in step 17. Then open:
+
    ```bash
    node scripts/secondfire/cutover-open.mjs "${BACK[@]}" "${DOOR_NEW[@]}" --apply
    ```
+
    Open the layer of step 7 and start the jobs with the **new** names: project and volumes did not change.
 
 To go forward again, no copy is needed: it is an ordinary update of the project `secondfire`. Repeat steps 6 to 10 on it, run `new --profile '*' down`, then steps 13 and 14, and start Arkbrain. Start the new version closed with the command of step 6 above and `"${FORWARD[@]}"` as its only list, test, and finish with step 18.
@@ -204,6 +232,7 @@ To go forward again, no copy is needed: it is an ordinary update of the project 
 - **The migration fails** with `current transaction is aborted`: the tables still have their previous names.
   1. `new logs postgres` shows the real cause, such as an unknown table or a lock timeout.
   2. Remove the cause, then mark the failed attempt so it can run again. Only for a failed migration:
+
      ```bash
      new run --rm --no-deps migrate pnpm --filter @rakazo/db exec \
        prisma migrate resolve --rolled-back 20270309000000_secondfire_database

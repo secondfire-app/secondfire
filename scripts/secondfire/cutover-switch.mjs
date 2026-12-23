@@ -4,6 +4,7 @@ import {
   assertStopped,
   assertUnused,
   fingerprint,
+  listVolumes,
   loadFrontDoor,
   loadStack,
   readRecord,
@@ -33,8 +34,9 @@ Without --apply it only checks.`,
       console.log("Nothing was changed. Repeat with --apply.");
       return;
     }
+    const existing = listVolumes();
     for (const { source, digest } of record.volumes)
-      if (fingerprint(opts, source).digest !== digest)
+      if (!existing.includes(source) || fingerprint(opts, source).digest !== digest)
         throw new Error(
           `${source} changed after the copy. Run cutover-copy-volumes.mjs --apply again.`,
         );
