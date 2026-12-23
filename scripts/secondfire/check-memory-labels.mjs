@@ -44,7 +44,7 @@ const state = () =>
     ORDER BY 1, r.document_id;`);
 /** The totals before and after, without the word that changes. */
 const totals = (output) => {
-  const [before, after] = output.split("After\n");
+  const [before, after] = output.split(/^After$/m);
   const count = (text) =>
     [...text.matchAll(/\|(\d+)$/gm)].reduce((sum, [, number]) => sum + Number(number), 0);
   return [count(before), count(after)];

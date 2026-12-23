@@ -80,13 +80,13 @@ jobs:
           else
             docker buildx build --load --tag "secondfire/computer:$revision" infra/sandboxes/computer
           fi
-          docker save "secondfire/$PART:$revision" | zstd -T0 -3 -o "$RUNNER_TEMP/image.tar.zst"
-          docker image ls; ls -lh "$RUNNER_TEMP/image.tar.zst"; df -h /
+          docker save --output "$RUNNER_TEMP/image.tar" "secondfire/$PART:$revision"
+          docker image ls; ls -lh "$RUNNER_TEMP/image.tar"; df -h /
       # The build cache of this repository is full, and these are needed for one hour.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rehearsal-${{ matrix.version }}-${{ matrix.image }}
-          path: ${{ runner.temp }}/image.tar.zst
+          path: ${{ runner.temp }}/image.tar
           compression-level: 0
           retention-days: 1
 
@@ -103,11 +103,6 @@ jobs:
       - *checkout
       - *node
       - *versions
-      - name: Make room on the machine
-        run: |
-          df -h /
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: rehearsal-*
@@ -115,8 +110,8 @@ jobs:
       - name: Load the images
         run: |
           set -euo pipefail
-          for file in "$RUNNER_TEMP"/images/*/image.tar.zst; do
-            zstd -dc "$file" | docker load
+          for file in "$RUNNER_TEMP"/images/*/image.tar; do
+            docker load --input "$file"
             rm "$file"
           done
           docker pull --quiet debian:trixie-slim

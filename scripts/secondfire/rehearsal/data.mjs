@@ -39,6 +39,8 @@ export async function seed(install) {
   );
   const invitationId = decodeURIComponent(new URL(url).pathname.split("/").filter(Boolean).at(-1));
   await ivo.rpc("organizations/invitations/accept", { invitationId });
+  // A new member lands in a space of their own: the owner lets them into this one.
+  await ada.rpc("spaces/members/add", { spaceId: space, userId: accounts.ivo.id }, { space });
   const secret = (await ada.rpc("spaces/create", { name: "Only Ada" }, { space })).id;
   Object.assign(data, { space, secret, other: shop.defaultSpaceId });
 
@@ -93,7 +95,7 @@ export async function seed(install) {
   data.source = { version: source.id, body: "Three red kites." };
 
   await uploadFile(data, ada, space, data.bot.id, "invented list.txt");
-  await uploadFile(data, ada, secret, data.secretBot.id, "private.bin");
+  await uploadFile(data, ada, secret, data.secretBot.id, "private.txt");
   const routine = await ada.rpc(
     "routines/create",
     {
@@ -142,9 +144,9 @@ async function writeMessage(data, who, chat, body) {
 }
 
 async function uploadFile(data, who, space, botId, name) {
-  const bytes = randomBytes(50_000);
+  const bytes = Buffer.from(randomBytes(50_000).toString("base64"));
   const query = new URLSearchParams({
-    ...{ botId, mimeType: "application/octet-stream", clientNonce: randomUUID() },
+    ...{ botId, mimeType: "text/plain", clientNonce: randomUUID() },
   });
   const { id } = await who.ok("POST", `/api/artifacts?${query}`, {
     body: bytes,
@@ -169,10 +171,25 @@ async function startComputer(who, space, botId) {
   }
 }
 
+/**
+ * Opens the screen as a person does. The app still calls a computer running when it was on at the
+ * closing of the site: the screen finds that its container is gone, and Restart creates it again.
+ */
+async function openComputer(who, space, botId) {
+  const options = { space, timeout: COMPUTER_TIMEOUT };
+  await startComputer(who, space, botId);
+  if ((await who.rpc("computer/screenUrl", { botId }, options)).url) return;
+  const { computerId } = await who.rpc("computer/status", { botId }, options);
+  await who.rpc("computer/restart", { botId, expectedComputerId: computerId }, options);
+  await startComputer(who, space, botId);
+  if (!(await who.rpc("computer/screenUrl", { botId }, options)).url)
+    throw new Error("The computer has no screen after Restart");
+}
+
 /** Starts a computer that is new, writes a file as a person would, and reads it back. */
 async function useComputer(who, space, botId) {
   const options = { space, timeout: COMPUTER_TIMEOUT };
-  await startComputer(who, space, botId);
+  await openComputer(who, space, botId);
   const file = { path: "rehearsal.txt", content: `Invented file ${randomUUID()}\n` };
   const { leaseId } = await who.rpc(
     "computer/takeover",
@@ -220,7 +237,7 @@ function tablesWithoutAnApi(install, data) {
 export async function write(install, data, name) {
   const { ada } = await signIn(install, data.accounts);
   await writeMessage(data, ada, "group", `Written ${name}.`);
-  await uploadFile(data, ada, data.space, data.bot.id, `${name}.bin`);
+  await uploadFile(data, ada, data.space, data.bot.id, `${name}.txt`);
 }
 
 /** Every page of the public site and every address that must stay closed, through one door. */
@@ -342,7 +359,7 @@ export async function checkComputers(install, data) {
   const { ada } = await signIn(install, data.accounts);
   const { botId, path, content } = data.computer;
   const options = { space: data.space, timeout: COMPUTER_TIMEOUT };
-  await startComputer(ada, data.space, botId);
+  await openComputer(ada, data.space, botId);
   const file = await ada.rpc("computer/readFile", { botId, path }, options);
   if (file.content !== content) throw new Error("The computer from before lost its file");
   const fresh = await createBot(ada, data.space, "New", "dedicated");

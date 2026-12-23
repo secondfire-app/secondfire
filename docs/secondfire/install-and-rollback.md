@@ -16,7 +16,7 @@ Rules that always apply:
 These facts are only on the host. Write the answers down.
 
 1. **Project, files, profiles.** `docker compose ls -a` gives the project name. For the API container, `docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' <container>` gives the Compose files and their order. Note every file, including those outside the checkout, and any `COMPOSE_PROFILES`. Order matters: a later file wins.
-2. **Versions.** Docker Engine must support the bridge mode `isolated` and Compose must support `!reset` and `!override`. Rehearse on this host with `node scripts/secondfire/check-cutover.mjs`: it uses only invented data and its own names, and takes about two minutes.
+2. **Versions.** Docker Engine must support the bridge mode `isolated` and Compose must support `!reset` and `!override`. Rehearse on this host with `node scripts/secondfire/check-cutover.mjs`: it uses only invented data and its own names, and takes a few minutes.
 3. **What stands in front.** Find what sends visitors to the front door and to ports 80 and 443: host proxy, tunnel, firewall or DNS. If the front door is the only way in, closing it closes the site, and the tunnel or proxy needs no change: from outside you then see its error page. Find out how the front door was started. `docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' secondfire-app` prints nothing when it was started by hand with `docker run`: Compose can then neither stop it nor make it again. The scripts set such a container aside and put it back, and never remove it.
 4. **Scheduled jobs.** List the timers and cron jobs that name the project, its volumes, its network or its images: backups, monitoring (`RAKAZO_MONITOR_COMPOSE_PROJECT`), image cleanup, restarts. Write the new line for each. A backup that keeps the old name would save the old volume and look healthy.
 5. **Space.** Every volume is copied once. The preflight measures it.
@@ -205,15 +205,15 @@ In the window:
     ```
 
     Every published port is now a random port on `127.0.0.1`, printed as `For tests only`. Optional profiles are off, because one of them could be a tunnel.
-16. The front door must reach the stack. An HTTP error is fine; `bad address` is not.
+16. The app must answer through the front door. The command prints nothing when it does; any error means stop here.
 
     ```bash door-check
-    docker exec secondfire-app wget -q -O /dev/null http://stack-caddy:5173/
+    docker exec secondfire-app wget -q -O /dev/null --header "Host: secondfire.app" http://127.0.0.1:8080/app
     ```
 17. Test with invented accounts, through an SSH tunnel to the ports of step 15:
     - the public pages and the web app, `/internal/health`, old links and redirects;
     - private and group notes, privacy between spaces and guests, the chat send queue, the audit log;
-    - an existing bot computer and a new one: saved logins, files, screen, control, terminal. Open a computer that Pilot's Stop had turned off. It says that the computer is no longer there: **Restart** creates it again with its files;
+    - an existing bot computer and a new one: saved logins, files, screen, control, terminal. Open the screen of a computer that was on at the closing, and one that Pilot's Stop had turned off. Each says that the computer is no longer there: **Restart** creates it again with its files;
     - the checks of step 14 and `GET /v1/admin/imports` again, all zero.
 
     The worker already runs scheduled routines here. What they write is not kept if you go back before reopening.

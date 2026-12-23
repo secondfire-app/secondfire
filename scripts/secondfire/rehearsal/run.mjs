@@ -286,7 +286,7 @@ function logs() {
   for (const name of docker(["ps", "-a", "--format", "{{.Names}}"]).split("\n")) {
     console.log(`##[group]Log of ${name}`);
     console.log(docker(["inspect", "-f", "{{.State.Status}} {{.State.ExitCode}}", name]));
-    const log = docker(["logs", "--tail", "60", name], { allowFailure: true });
+    const log = docker(["logs", "--tail", "60", name], { allowFailure: true, errors: true });
     console.log(log);
     console.log("##[endgroup]");
   }

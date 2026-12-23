@@ -324,6 +324,14 @@ try {
   run("preflight", [...forward, "--env-file", broken], /see line \d+/);
   run("copy-volumes", [...forward, apply], /still has running containers/);
 
+  step("A change of mind before step 11: closed, then open again with the same front door");
+  run("rollback", [...beforeReopen, apply]);
+  assert.equal(isOpen(), false);
+  assert.deepEqual(oldDoorState(), handMade);
+  run("open", [...backward, apply]);
+  assert.equal(isOpen(), true);
+  assert.ok(!running(`label=com.docker.compose.project=${before}`).includes("model"));
+
   step("Step 11: the previous project stops, and its front door is set aside");
   assert.match(run("stop", forward), /Nothing was changed/);
   assert.equal(isOpen(), true);

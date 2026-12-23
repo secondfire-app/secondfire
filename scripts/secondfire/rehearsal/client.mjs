@@ -5,7 +5,7 @@ import { HOST, NEW_SPELLING, newSpelling } from "./previous-install.mjs";
 
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function docker(args, { input, env, allowFailure = false } = {}) {
+export function docker(args, { input, env, allowFailure = false, errors = false } = {}) {
   const result = spawnSync("docker", args, {
     encoding: "utf8",
     input,
@@ -15,7 +15,7 @@ export function docker(args, { input, env, allowFailure = false } = {}) {
   if (result.error) throw result.error;
   if (result.status !== 0 && !allowFailure)
     throw new Error(`docker ${args.slice(0, 4).join(" ")}: ${result.stderr.slice(-1500)}`);
-  return result.stdout.trim();
+  return `${result.stdout}${errors ? result.stderr : ""}`.trim();
 }
 
 /** SQL as the owner of the database. One array of texts for each row. */
