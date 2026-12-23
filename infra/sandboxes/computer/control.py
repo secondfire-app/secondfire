@@ -22,7 +22,7 @@ TOKEN_DIGEST = (
 # Commands this server starts are found only in the image's folders, never in the user's
 # ~/.local/bin, and never get the control token.
 # SECONDFIRE: agent-desktop
-CHILD_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/koala-desktop/compat-bin"
+CHILD_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/secondfire-desktop/compat-bin"
 
 
 def child_env(display):

@@ -271,14 +271,14 @@ RUN ldconfig \
 RUN ln -s /usr/bin/python3 /usr/local/bin/python \
   && python -c 'import sys; assert sys.version_info.major == 3'
 # SECONDFIRE: agent-desktop
-COPY koala-desktop/ /opt/koala-desktop/
-RUN /bin/sh /opt/koala-desktop/install.sh
+COPY secondfire-desktop/ /opt/secondfire-desktop/
+RUN /bin/sh /opt/secondfire-desktop/install.sh
 ARG KOALA_AGENT_USER=agente
 ARG SECONDFIRE_AGENT_USER=""
-RUN /bin/sh /opt/koala-desktop/install-identity "${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}"
+RUN /bin/sh /opt/secondfire-desktop/install-identity "${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}"
 ENV HOME=/home/${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}
 ENV PIP_USER=1 \
-    PATH=/home/${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/koala-desktop/compat-bin \
+    PATH=/home/${SECONDFIRE_AGENT_USER:-$KOALA_AGENT_USER}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/secondfire-desktop/compat-bin \
     NPM_CONFIG_PREFIX=/home/.workspace/.local \
     UV_TOOL_DIR=/home/.workspace/.local/share/uv/tools \
     UV_TOOL_BIN_DIR=/home/.workspace/.local/bin \
@@ -294,12 +294,14 @@ EXPOSE 7070 6080 6081 6082 6083 6084 6085 6086 6087 6088 6089 6090 6091 6092 609
 # identity lookup. Startup creates these private files for the effective UID/GID.
 # SECONDFIRE: agent-desktop
 ENV LD_PRELOAD=/usr/local/lib/libnss_wrapper.so \
-    NSS_WRAPPER_PASSWD=/tmp/koala-nss/passwd \
-    NSS_WRAPPER_GROUP=/tmp/koala-nss/group
+    NSS_WRAPPER_PASSWD=/tmp/secondfire-nss/passwd \
+    NSS_WRAPPER_GROUP=/tmp/secondfire-nss/group
 # All execs share the boot session bus. An absent socket gives a connection
 # error without triggering D-Bus autolaunch.
-ENV DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/koala-desktop/session-bus
+ENV DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/secondfire-desktop/session-bus
 USER 1000:1000
 # Start Bash without the wrapper; user-env enables it once both files exist.
 # SECONDFIRE: agent-desktop
+# compat-shim(after v0.40.0): the former name stays visible in the process list, where servers from
+# before the rename look for it on exe.dev.
 CMD ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/koala-computer"]

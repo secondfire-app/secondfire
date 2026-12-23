@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { tuneViewer } from "../../computer/koala-desktop/viewer-quality.js";
+import { tuneViewer } from "../../computer/secondfire-desktop/viewer-quality.js";
 
 afterEach(() => vi.useRealTimers());
 
@@ -64,17 +64,20 @@ it("streams a large read-only window at full quality and follows its size withou
   expect(rfb).toMatchObject({ qualityLevel: 8, viewOnly: true });
 });
 
-it("limits even a wide side panel and drops pending updates on disconnect", () => {
-  vi.useFakeTimers();
-  const { socket, send, rfb } = viewer(true, false, false, "koala-computer-thumbnail");
-  expect(rfb.qualityLevel).toBe(3);
-  socket.send(update());
-  socket.send(update());
-  vi.advanceTimersByTime(100);
-  socket.dispatchEvent(new Event("close"));
-  vi.runAllTimers();
-  expect(send).toHaveBeenCalledTimes(1);
-});
+it.each(["secondfire-computer-thumbnail", "koala-computer-thumbnail"])(
+  "limits even a wide side panel named %s and drops pending updates on disconnect",
+  (name) => {
+    vi.useFakeTimers();
+    const { socket, send, rfb } = viewer(true, false, false, name);
+    expect(rfb.qualityLevel).toBe(3);
+    socket.send(update());
+    socket.send(update());
+    vi.advanceTimersByTime(100);
+    socket.dispatchEvent(new Event("close"));
+    vi.runAllTimers();
+    expect(send).toHaveBeenCalledTimes(1);
+  },
+);
 
 it("paces phone requests without delaying input or retaining the reused noVNC buffer", () => {
   vi.useFakeTimers();

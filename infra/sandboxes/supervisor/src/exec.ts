@@ -55,7 +55,7 @@ async function execContainerCommand(
   const timeoutMs = options.timeoutMs;
   const completionMarker = timeoutMs
     ? // SECONDFIRE: agent-desktop
-      `/tmp/koala-command-${randomUUID()}.completed-124`
+      `/tmp/secondfire-command-${randomUUID()}.completed-124`
     : undefined;
   const command =
     completionMarker && timeoutMs !== undefined

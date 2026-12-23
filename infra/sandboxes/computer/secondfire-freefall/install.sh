@@ -14,9 +14,9 @@ destination=/opt/secondfire-freefall
 python3 -I -B stage.py "$destination" "$target"
 cp bridge.py continuous.py input_guard.py page_host.py screen.js navigation.js login.js target.js "$destination/"
 chmod -R a+rX "$destination"
-# The desktop installer names the helper before this step. Pin one root-owned
-# executable during the build so the supervisor needs no image-specific alias.
-set -- /usr/local/bin/*-page-browser
+# The desktop installer names the helper before this step and links its former name to it. Pin
+# the one root-owned executable during the build so the supervisor needs no image-specific alias.
+set -- $(find /usr/local/bin -maxdepth 1 -name '*-page-browser' ! -type l)
 if [ "$#" -ne 1 ] || [ ! -f "$1" ] || [ ! -x "$1" ] || [ "$(stat -c %u "$1")" != 0 ]; then
   echo "Expected one installed browser helper" >&2
   exit 1

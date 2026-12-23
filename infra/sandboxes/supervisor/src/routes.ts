@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
+import { imagePageBrowserCommand, managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { getLogger } from "@rakazo/logging";
 import { requestLogging } from "@rakazo/logging/hono";
@@ -586,7 +586,7 @@ app.post("/computers/:id/browser", async (c) => {
       // also keep the argv copy so a computer still on an older image keeps working until it is
       // replaced.
       [
-        "/usr/local/bin/koala-page-browser", // SECONDFIRE: agent-desktop
+        ...imagePageBrowserCommand(), // SECONDFIRE: agent-desktop
         body.command,
         ...(carriesSavedLogin ? [] : [JSON.stringify(body)]),
       ],

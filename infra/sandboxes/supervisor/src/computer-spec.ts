@@ -60,7 +60,7 @@ export const COMPUTER_IMAGE_CONTEXT_FILES = [
   "fluxbox.apps",
   "fluxbox.menu",
   "rakazo-local-bin.sh",
-  "koala-desktop/", // SECONDFIRE: agent-desktop
+  "secondfire-desktop/", // SECONDFIRE: agent-desktop
 ] as const;
 /**
  * Docker's rule for a name that carries its registry: the first path component has a "." or

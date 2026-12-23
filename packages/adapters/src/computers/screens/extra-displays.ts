@@ -1,4 +1,5 @@
 import type { ComputerAction, ComputerInput } from "@rakazo/adapter-kit";
+import { locateDesktopCommand } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 import { imageHeaderDimensions } from "../../media/image-dimensions.js"; // SECONDFIRE: agent-desktop
 import { clampRounded, shellQuote } from "./computer-support.js";
 export interface ExtraDisplayLayout {
@@ -11,10 +12,9 @@ export function observeExtraDisplayCommand(layout: ExtraDisplayLayout): string {
   // Fresh files per call: concurrent observations of one display (a bot and its subagent, a
   // viewer snapshot) shared one path, so one could read the other's half-written screenshot.
   return [
+    locateDesktopCommand(), // SECONDFIRE: agent-desktop
     // SECONDFIRE: agent-desktop
-    "mkdir -p /tmp/koala-desktop",
-    // SECONDFIRE: agent-desktop
-    `dir=$(mktemp -d /tmp/koala-desktop/observe-${n}-XXXXXX)`,
+    `dir=$(mktemp -d /tmp/secondfire-desktop/observe-${n}-XXXXXX)`,
     `trap 'rm -rf "$dir"' EXIT`,
     'image="$dir/screen.png"; cursor="$dir/cursor.txt"',
     `DISPLAY=${layout.display} xdotool getmouselocation --shell >"$cursor" || true`,

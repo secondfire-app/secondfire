@@ -770,8 +770,8 @@ describe("sandbox supervisor input containment", () => {
     const command = resetManagedScreensCommand();
     expect(command).toContain("chromium-bot-*");
     // SECONDFIRE: agent-desktop
-    expect(command).toContain("for marker in /tmp/koala-desktop/browser-profile-*");
-    expect(command).toContain("/tmp/koala-desktop/browser-pid-*");
+    expect(command).toContain("for marker in /tmp/secondfire-desktop/browser-profile-*");
+    expect(command).toContain("/tmp/secondfire-desktop/browser-pid-*");
     expect(command).not.toContain("pkill -9 -1");
   });
 
@@ -1058,7 +1058,7 @@ describe("sandbox supervisor input containment", () => {
     expect(primary).toContain("sockets/view-1-");
     expect(primary).toContain("sockets/control-1-");
     // SECONDFIRE: agent-desktop
-    expect(primary).toContain("rm -f /tmp/koala-desktop/control-token-1");
+    expect(primary).toContain("rm -f /tmp/secondfire-desktop/control-token-1");
     expect(primary).toContain("transport failed to stop");
 
     const extra = stopExtraScreenCommand(1, "researcher");
@@ -1078,7 +1078,7 @@ describe("sandbox supervisor input containment", () => {
     expect(stop).toContain(`sockets/view-${index + 1}-`);
     expect(stop).toContain(`sockets/control-${index + 1}-`);
     // SECONDFIRE: agent-desktop
-    expect(stop).toContain(`rm -f /tmp/koala-desktop/control-token-${index + 1}`);
+    expect(stop).toContain(`rm -f /tmp/secondfire-desktop/control-token-${index + 1}`);
     expect(stop).not.toContain("--user-data-dir");
     expect(stop).not.toContain("browser-profile-");
     expect(stop).not.toContain("browser-launch-");

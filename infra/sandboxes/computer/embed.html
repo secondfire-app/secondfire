@@ -195,8 +195,11 @@
         // SECONDFIRE: agent-desktop
         // Teaching uses X pixels even when noVNC scales the canvas.
         const canvas = document.querySelector("#screen canvas");
-        if (canvas && window.parent !== window)
-          window.parent.postMessage({ koalaScreenSize: [canvas.width, canvas.height] }, "*");
+        if (canvas && window.parent !== window) {
+          const size = [canvas.width, canvas.height];
+          // compat-shim(after v0.40.0): open web pages from before the rename read the second key.
+          window.parent.postMessage({ secondfireScreenSize: size, koalaScreenSize: size }, "*");
+        }
       });
       rfb.addEventListener("securityfailure", (event) => {
         root.setAttribute("data-rakazo-screen-error", event.detail?.reason ?? "");

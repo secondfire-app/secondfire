@@ -12,6 +12,12 @@ import { browserRunningFunction } from "./browser-process.js";
 import { browserReadyCommand } from "./browser-ready.js";
 import { controlX11vncLines } from "./control-x11vnc.js";
 import { secondfireAssignedBrowserProfiles } from "./secondfire-assigned-browser-profiles.js"; // SECONDFIRE: agent-desktop
+// SECONDFIRE: agent-desktop
+import {
+  eitherDesktopRoot,
+  locateDesktopCommand,
+  readDesktopCommand,
+} from "./secondfire-desktop-root.js";
 import { MANAGED_WORKSPACE_HOME } from "./secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { TERMINAL_SERVER_PROGRAM } from "./terminal-server.js";
 // Each live Chrome needs a private debugger port. This is the TCP address-space
@@ -50,17 +56,17 @@ export const DEFAULT_DESKTOP_ENV: DesktopEnvironment = {
 /** Rebuildable tool caches live outside the saved home. Tools create these under /tmp. */
 export const COMPUTER_CACHE_ENV = {
   // SECONDFIRE: agent-desktop
-  XDG_CACHE_HOME: "/tmp/koala-cache/xdg",
+  XDG_CACHE_HOME: "/tmp/secondfire-cache/xdg",
   // SECONDFIRE: agent-desktop
-  npm_config_cache: "/tmp/koala-cache/npm",
+  npm_config_cache: "/tmp/secondfire-cache/npm",
   // SECONDFIRE: agent-desktop
-  PIP_CACHE_DIR: "/tmp/koala-cache/pip",
+  PIP_CACHE_DIR: "/tmp/secondfire-cache/pip",
   // SECONDFIRE: agent-desktop
-  PLAYWRIGHT_BROWSERS_PATH: "/tmp/koala-cache/ms-playwright",
+  PLAYWRIGHT_BROWSERS_PATH: "/tmp/secondfire-cache/ms-playwright",
   // SECONDFIRE: agent-desktop
-  UV_CACHE_DIR: "/tmp/koala-cache/uv",
+  UV_CACHE_DIR: "/tmp/secondfire-cache/uv",
   // SECONDFIRE: agent-desktop
-  GOMODCACHE: "/tmp/koala-cache/go-mod",
+  GOMODCACHE: "/tmp/secondfire-cache/go-mod",
 };
 
 function gatewayHost(host = "127.0.0.1") {
@@ -134,12 +140,12 @@ export function browserProfilePathForScreen(screenId: string, env = DEFAULT_DESK
 
 function browserPidPathForScreen(screenId: string) {
   // SECONDFIRE: agent-desktop
-  return `/tmp/koala-desktop/browser-pid-${browserKeyForScreen(screenId)}`;
+  return `/tmp/secondfire-desktop/browser-pid-${browserKeyForScreen(screenId)}`;
 }
 
 export function browserLauncherPath(displayNumber: number | string) {
   // SECONDFIRE: agent-desktop
-  return `/tmp/koala-desktop/browser-launch-${displayNumber}`;
+  return `/tmp/secondfire-desktop/browser-launch-${displayNumber}`;
 }
 
 // Bookworm installs the portal backends as flat files. Same paths as the boot script.
@@ -149,17 +155,17 @@ const DESKTOP_PORTAL_GTK = "/usr/libexec/xdg-desktop-portal-gtk";
 function screenSessionPaths(displayNumber: string) {
   return {
     // SECONDFIRE: agent-desktop
-    bus: `/tmp/koala-desktop/dbus-session-${displayNumber}`,
+    bus: `/tmp/secondfire-desktop/dbus-session-${displayNumber}`,
     // SECONDFIRE: agent-desktop
-    dbusPid: `/tmp/koala-desktop/dbus-pid-${displayNumber}`,
+    dbusPid: `/tmp/secondfire-desktop/dbus-pid-${displayNumber}`,
     // SECONDFIRE: agent-desktop
-    portalPid: `/tmp/koala-desktop/portal-pid-${displayNumber}`,
+    portalPid: `/tmp/secondfire-desktop/portal-pid-${displayNumber}`,
     // SECONDFIRE: agent-desktop
-    gtkPid: `/tmp/koala-desktop/portal-gtk-pid-${displayNumber}`,
+    gtkPid: `/tmp/secondfire-desktop/portal-gtk-pid-${displayNumber}`,
     // SECONDFIRE: agent-desktop
-    portalLog: `/tmp/koala-desktop/portal-${displayNumber}.log`,
+    portalLog: `/tmp/secondfire-desktop/portal-${displayNumber}.log`,
     // SECONDFIRE: agent-desktop
-    gtkLog: `/tmp/koala-desktop/portal-gtk-${displayNumber}.log`,
+    gtkLog: `/tmp/secondfire-desktop/portal-gtk-${displayNumber}.log`,
   };
 }
 
@@ -357,7 +363,7 @@ function browserSessionBusLines(index: number | undefined, env: DesktopEnvironme
     return [
       // SECONDFIRE: agent-desktop
       // biome-ignore lint/suspicious/noTemplateCurlyInString: generated shell parameter expansion
-      'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -r /tmp/koala-desktop/dbus-session ]; then . /tmp/koala-desktop/dbus-session; fi',
+      'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -r /tmp/secondfire-desktop/dbus-session ]; then . /tmp/secondfire-desktop/dbus-session; fi',
     ];
   }
   if (index === undefined) {
@@ -365,23 +371,23 @@ function browserSessionBusLines(index: number | undefined, env: DesktopEnvironme
       `if [ "$desktop_display" = "${env.displayStart}" ]; then`,
       // SECONDFIRE: agent-desktop
       // biome-ignore lint/suspicious/noTemplateCurlyInString: generated shell parameter expansion
-      '  if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -r /tmp/koala-desktop/dbus-session ]; then . /tmp/koala-desktop/dbus-session; fi',
+      '  if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -r /tmp/secondfire-desktop/dbus-session ]; then . /tmp/secondfire-desktop/dbus-session; fi',
       "else",
       // SECONDFIRE: agent-desktop
-      "  screen_bus=/tmp/koala-desktop/dbus-session-$desktop_display",
+      "  screen_bus=/tmp/secondfire-desktop/dbus-session-$desktop_display",
       '  if [ -r "$screen_bus" ]; then . "$screen_bus"; else unset DBUS_SESSION_BUS_ADDRESS; fi',
       "  unset screen_bus",
       "fi",
     ];
   }
   // SECONDFIRE: agent-desktop
-  const bus = `/tmp/koala-desktop/dbus-session-${env.displayStart + index}`;
+  const bus = `/tmp/secondfire-desktop/dbus-session-${env.displayStart + index}`;
   return [`if [ -r ${bus} ]; then . ${bus}; else unset DBUS_SESSION_BUS_ADDRESS; fi`];
 }
 
 function browserEgressPath(screenId: string) {
   // SECONDFIRE: agent-desktop
-  return `/tmp/koala-desktop/browser-egress-${browserKeyForScreen(screenId)}`;
+  return `/tmp/secondfire-desktop/browser-egress-${browserKeyForScreen(screenId)}`;
 }
 
 function clearBrowserEgressCommand(screenId: string, keepLease = false) {
@@ -544,8 +550,7 @@ function stopProfileDirectoriesCommand(profileList?: string) {
     "set -eu",
     "failed=0",
     "running=0",
-    // SECONDFIRE: agent-desktop
-    "mkdir -p /tmp/koala-desktop",
+    locateDesktopCommand(), // SECONDFIRE: agent-desktop
     ...(profileList ? [`for profile in ${profileList}; do`] : secondfireAssignedBrowserProfiles()), // SECONDFIRE: agent-desktop
     '  [ -d "$profile" ] || continue',
     '  case "$profile" in',
@@ -554,7 +559,7 @@ function stopProfileDirectoriesCommand(profileList?: string) {
     '    *) hash=$(basename -- "$profile") ;;',
     "  esac",
     // SECONDFIRE: agent-desktop
-    '  pid_file="/tmp/koala-desktop/browser-pid-$hash"',
+    '  pid_file="/tmp/secondfire-desktop/browser-pid-$hash"',
     `  bash -eu -c ${shellQuote(`profile=$1; pid_file=$2;\n${stop}`)} desktop "$profile" "$pid_file" || { [ "$?" -eq ${BROWSER_STILL_RUNNING_EXIT} ] && running=1 || failed=1; }`,
     "done",
     '[ "$failed" -eq 0 ] || exit 1',
@@ -600,7 +605,7 @@ export function resetDesktopRuntimeCommand(env = DEFAULT_DESKTOP_ENV) {
     `pkill -KILL -f ${shellQuote(gatewayPattern)} || true`,
     stopAllDesktopBrowsersCommand(env),
     // SECONDFIRE: agent-desktop
-    "for marker in /tmp/koala-desktop/browser-profile-*; do",
+    "for marker in /tmp/secondfire-desktop/browser-profile-*; do",
     '  [ -f "$marker" ] || continue',
     // biome-ignore lint/suspicious/noTemplateCurlyInString: generated shell parameter expansion
     "  display=${marker##*-}",
@@ -612,12 +617,12 @@ export function resetDesktopRuntimeCommand(env = DEFAULT_DESKTOP_ENV) {
     // Retire the default image's legacy primary VNC process too.
     "pkill -f '^([^ ]*/)?x11vnc .* -rfbport 5900( |$)' || true",
     // SECONDFIRE: agent-desktop
-    `rm -f ${TARGETS}/view-* ${TARGETS}/control-* /tmp/koala-desktop/browser-pid-* /tmp/koala-desktop/browser-profile-* /tmp/koala-desktop/browser-launch-*`,
+    `rm -f ${TARGETS}/view-* ${TARGETS}/control-* /tmp/secondfire-desktop/browser-pid-* /tmp/secondfire-desktop/browser-profile-* /tmp/secondfire-desktop/browser-launch-*`,
   ].join("\n");
 }
 
 // SECONDFIRE: agent-desktop
-const TARGETS = "/tmp/koala-desktop/desktop-targets";
+const TARGETS = "/tmp/secondfire-desktop/desktop-targets";
 
 // Menu exec strings run through `/bin/sh -c`, where `#` starts a comment; rgb:a/b/c keeps
 // hex colors intact. infra/sandboxes/computer/fluxbox.menu carries the same entry.
@@ -628,13 +633,15 @@ export const TERMINAL_MENU_COMMAND =
 // Keep fixed mapping files present: TokenFile may be reading the directory concurrently.
 function revokeTargetCommand(kind: "view" | "control" | "terminal", display: number | string) {
   // SECONDFIRE: agent-desktop
-  return `mkdir -p ${TARGETS}; : >/tmp/koala-desktop/${kind}-target-next-${display}; mv /tmp/koala-desktop/${kind}-target-next-${display} ${TARGETS}/${kind}-${display}`;
+  return `mkdir -p ${TARGETS}; : >/tmp/secondfire-desktop/${kind}-target-next-${display}; mv /tmp/secondfire-desktop/${kind}-target-next-${display} ${TARGETS}/${kind}-${display}`;
 }
 
 function stopVncCommand(kind: "view" | "control", layout: DesktopLayout) {
   // SECONDFIRE: agent-desktop
-  const socketPrefix = `/tmp/koala-desktop/sockets/${kind}-${layout.displayNumber}-`;
-  const pattern = quoteLayout(`^([^ ]*/)?x11vnc .* -unixsock ${socketPrefix}[^ ]+( |$)`);
+  const socketPrefix = `/tmp/secondfire-desktop/sockets/${kind}-${layout.displayNumber}-`;
+  const pattern = quoteLayout(
+    eitherDesktopRoot(`^([^ ]*/)?x11vnc .* -unixsock ${socketPrefix}[^ ]+( |$)`),
+  );
   return [
     `pkill -f ${pattern} || true`,
     "sleep 0.1",
@@ -646,15 +653,16 @@ function stopVncCommand(kind: "view" | "control", layout: DesktopLayout) {
 }
 
 // SECONDFIRE: agent-desktop
-const TERMINAL_SERVER = "/tmp/koala-desktop/terminal.py";
+const TERMINAL_SERVER = "/tmp/secondfire-desktop/terminal.py";
 
 function terminalServerPattern(socket: string) {
-  return `^([^ ]*/)?python[0-9.]* (-I )?${TERMINAL_SERVER} ${socket}( |$)`;
+  // SECONDFIRE: agent-desktop
+  return eitherDesktopRoot(`^([^ ]*/)?python[0-9.]* (-I )?${TERMINAL_SERVER} ${socket}( |$)`);
 }
 
 function stopTerminalCommand(layout: DesktopLayout) {
   // SECONDFIRE: agent-desktop
-  const socketPrefix = `/tmp/koala-desktop/sockets/terminal-${layout.displayNumber}-`;
+  const socketPrefix = `/tmp/secondfire-desktop/sockets/terminal-${layout.displayNumber}-`;
   const pattern = quoteLayout(terminalServerPattern(`${socketPrefix}[^ ]+`));
   return [
     revokeTargetCommand("terminal", layout.displayNumber),
@@ -663,7 +671,7 @@ function stopTerminalCommand(layout: DesktopLayout) {
     `for i in $(seq 1 10); do pgrep -f ${pattern} >/dev/null || break; sleep 0.1; done`,
     `pkill -KILL -f ${pattern} || true`,
     // SECONDFIRE: agent-desktop
-    `rm -rf ${socketPrefix}* /tmp/koala-desktop/terminal-state-${layout.displayNumber}`,
+    `rm -rf ${socketPrefix}* /tmp/secondfire-desktop/terminal-state-${layout.displayNumber}`,
   ].join("\n");
 }
 
@@ -674,28 +682,29 @@ function gatewayCommand(port: string, host = "127.0.0.1") {
   const processPattern = `^([^ ]*/)?python[0-9.]* +(-m +websockify|[^ ]*websockify[^ ]*) +.*`;
   const portPattern = shellQuote(`${processPattern}[ :]${port}( |$)`);
   const gatewayPattern = shellQuote(
-    `${processPattern}--token-source=${TARGETS} +${hostPattern}:${port}( |$)`,
+    // SECONDFIRE: agent-desktop
+    eitherDesktopRoot(`${processPattern}--token-source=${TARGETS} +${hostPattern}:${port}( |$)`),
   );
   return [
     proxyEnvironmentCommand(),
     `mkdir -p ${TARGETS}`,
     // This lock only covers gateway startup; desktop startup remains independent.
     // SECONDFIRE: agent-desktop
-    `exec 10>/tmp/koala-desktop/gateway-${port}.lock; flock -w 120 10`,
+    `exec 10>/tmp/secondfire-desktop/gateway-${port}.lock; flock -w 120 10`,
     `if ! pgrep -f ${gatewayPattern} >/dev/null || ! (echo >/dev/tcp/${probeHost}/${port}) >/dev/null 2>&1; then`,
     // Older images boot a single-screen gateway on this port. Retire it under the startup lock.
     `  pkill -f ${portPattern} || true`,
     `  for i in $(seq 1 20); do if ! (echo >/dev/tcp/${probeHost}/${port}) >/dev/null 2>&1; then break; fi; sleep 0.1; done`,
     `  if (echo >/dev/tcp/${probeHost}/${port}) >/dev/null 2>&1; then echo 'screen gateway port is busy' >&2; exit 1; fi`,
     // SECONDFIRE: agent-desktop
-    `  nohup "$proxy" --heartbeat=30 --web="$web" --token-plugin=TokenFile --token-source=${TARGETS} ${host}:${port} 8>&- 9>&- 10>&- </dev/null >/tmp/koala-desktop/gateway-${port}.log 2>&1 &`,
+    `  nohup "$proxy" --heartbeat=30 --web="$web" --token-plugin=TokenFile --token-source=${TARGETS} ${host}:${port} 8>&- 9>&- 10>&- </dev/null >/tmp/secondfire-desktop/gateway-${port}.log 2>&1 &`,
     "fi",
     `for i in $(seq 1 50); do (echo >/dev/tcp/${probeHost}/${port}) >/dev/null 2>&1 && break; sleep 0.1; done`,
     `flock -u 10; exec 10>&-`,
     `if ! (echo >/dev/tcp/${probeHost}/${port}) >/dev/null 2>&1; then`,
     "  echo 'screen gateway did not start' >&2",
     // SECONDFIRE: agent-desktop
-    `  tail -c 2000 /tmp/koala-desktop/gateway-${port}.log >&2 || true`,
+    `  tail -c 2000 /tmp/secondfire-desktop/gateway-${port}.log >&2 || true`,
     `  exit ${SCREEN_NOT_READY_EXIT}`,
     "fi",
   ].join("\n");
@@ -722,6 +731,7 @@ function renderStopScreenTransportsCommand(index: number | undefined, env = DEFA
   const layout = commandLayout(index, env);
   return [
     ...layoutVariables(index, env),
+    locateDesktopCommand(), // SECONDFIRE: agent-desktop
     // Drop authorization first, then terminate VNC so already connected gateway clients disconnect.
     revokeTargetCommand("view", layout.displayNumber),
     revokeTargetCommand("control", layout.displayNumber),
@@ -729,7 +739,7 @@ function renderStopScreenTransportsCommand(index: number | undefined, env = DEFA
     stopVncCommand("control", layout),
     stopTerminalCommand(layout),
     // SECONDFIRE: agent-desktop
-    `rm -f /tmp/koala-desktop/control-token-${layout.displayNumber}`,
+    `rm -f /tmp/secondfire-desktop/control-token-${layout.displayNumber}`,
   ].join("\n");
 }
 
@@ -746,7 +756,7 @@ function renderStopExtraScreenCommand(
     renderStopScreenTransportsCommand(index, env),
     stopBrowserCommand(screenId, env),
     // SECONDFIRE: agent-desktop
-    `rm -f /tmp/koala-desktop/browser-profile-${layout.displayNumber} ${browserLauncherPath(layout.displayNumber)}`,
+    `rm -f /tmp/secondfire-desktop/browser-profile-${layout.displayNumber} ${browserLauncherPath(layout.displayNumber)}`,
     ...renderStopScreenSessionCommand(index, env),
     ...(index === 0 && env.preservePrimaryDisplay
       ? []
@@ -785,7 +795,7 @@ function renderEnsureScreenCommand(
   const layout = commandLayout(index, env);
   const fluxHome = `/tmp/fluxbox-home-${layout.displayNumber}`;
   // SECONDFIRE: agent-desktop
-  const log = `/tmp/koala-desktop/screen-${layout.displayNumber}`;
+  const log = `/tmp/secondfire-desktop/screen-${layout.displayNumber}`;
   const profile = browserProfilePathForScreen(screenId, env);
   const pidFile = browserPidPathForScreen(screenId);
   const setupDisplay =
@@ -802,12 +812,12 @@ function renderEnsureScreenCommand(
           `{ [ -r /etc/rakazo/fluxbox/menu ] && sed "s#{rakazo-browser\\([ }]\\)#{${browserLauncherPath(layout.displayNumber)}\\1#g" /etc/rakazo/fluxbox/menu || printf '[begin] (Desktop)\\n[exec] (Browser) {%s}\\n[exec] (Terminal) {%s}\\n[end]\\n' ${browserLauncherPath(layout.displayNumber)} ${shellQuote(TERMINAL_MENU_COMMAND)}; } >${fluxHome}/.fluxbox/menu`,
           `if ! xdpyinfo -display ${layout.display} >/dev/null 2>&1; then`,
           // SECONDFIRE: agent-desktop
-          `  mkdir -p /tmp/koala-desktop ${fluxHome}/.fluxbox /tmp/.X11-unix`,
+          `  mkdir -p /tmp/secondfire-desktop ${fluxHome}/.fluxbox /tmp/.X11-unix`,
           `  rm -f /tmp/.X${layout.displayNumber}-lock /tmp/.X11-unix/X${layout.displayNumber}`,
           // SECONDFIRE: agent-desktop
           // Other Linux providers and older images retain their original display.
           `  xserver=(Xvfb ${layout.display} -screen 0 1280x800x24 -ac +extension RANDR +render -noreset -nolisten tcp)`,
-          `  if [ -x /opt/koala-desktop/start-display ]; then xserver=(/opt/koala-desktop/start-display ${layout.display}); fi`,
+          `  if [ -x "$desktop_files/start-display" ]; then xserver=("$desktop_files/start-display" ${layout.display}); fi`,
           `  nohup "\${xserver[@]}" 8>&- 9>&- </dev/null >${log}-xvfb.log 2>&1 &`,
           `  for i in $(seq 1 100); do xdpyinfo -display ${layout.display} >/dev/null 2>&1 && break; sleep 0.1; done`,
           `  if ! xdpyinfo -display ${layout.display} >/dev/null 2>&1; then echo 'computer display did not start' >&2; tail -c 2000 ${log}-xvfb.log >&2 || true; exit ${SCREEN_NOT_READY_EXIT}; fi`,
@@ -820,23 +830,23 @@ function renderEnsureScreenCommand(
           // Without $HOME/.fluxbox, fluxbox copies the system's default settings over its -rc file.
           `  mkdir -p ${shellQuote(`${env.homeDir}/.fluxbox`)}`,
           // SECONDFIRE: agent-desktop
-          `  wm=(fluxbox -rc ${fluxHome}/.fluxbox/init); if [ -x /opt/koala-desktop/start-desktop ]; then wm=(/opt/koala-desktop/start-desktop); fi`,
+          `  wm=(fluxbox -rc ${fluxHome}/.fluxbox/init); if [ -x "$desktop_files/start-desktop" ]; then wm=("$desktop_files/start-desktop"); fi`,
           `  PATH=${fluxHome}/bin:$PATH HOME=${shellQuote(env.homeDir)} CHROME_USER_DATA_DIR=${shellQuote(profile)} BROWSER=${browserLauncherPath(layout.displayNumber)} DISPLAY=${layout.display} nohup "\${wm[@]}" 8>&- 9>&- </dev/null >${log}-fluxbox.log 2>&1 &`,
           "fi",
         ];
   const targetFile = `${TARGETS}/view-${layout.displayNumber}`;
   // SECONDFIRE: agent-desktop
-  const socket = `/tmp/koala-desktop/sockets/view-${layout.displayNumber}-\${desktop_view_token}`;
+  const socket = `/tmp/secondfire-desktop/sockets/view-${layout.displayNumber}-\${desktop_view_token}`;
   const setupView = [
     // SECONDFIRE: agent-desktop
-    `mkdir -p ${TARGETS} /tmp/koala-desktop/sockets`,
+    `mkdir -p ${TARGETS} /tmp/secondfire-desktop/sockets`,
     // The viewer takes no keys: -repeat leaves X key autorepeat to the control process, which
     // turns it off while a person types. Without it the viewer turns autorepeat back on, and a
     // key-up delayed on the network repeats the key. Replace a viewer started without it.
-    `if [ ! -S ${socket} ] || ! pgrep -f ${quoteLayout(`^([^ ]*/)?x11vnc .* -viewonly -repeat .* -unixsock ${socket}( |$)`)} >/dev/null; then`,
+    `if [ ! -S ${socket} ] || ! pgrep -f ${quoteLayout(eitherDesktopRoot(`^([^ ]*/)?x11vnc .* -viewonly -repeat .* -unixsock ${socket}( |$)`))} >/dev/null; then`,
     stopVncCommand("view", layout),
     // SECONDFIRE: agent-desktop
-    "  vnc_options=(); [ ! -r /opt/koala-desktop/vnc-options ] || read -r -a vnc_options < /opt/koala-desktop/vnc-options",
+    '  vnc_options=(); [ ! -r "$desktop_files/vnc-options" ] || read -r -a vnc_options < "$desktop_files/vnc-options"',
     `  nohup x11vnc -display ${layout.display} -forever -shared -viewonly -repeat -nopw -rfbport 0 -unixsock ${socket} -xkb -ncache 0 "\${vnc_options[@]}" 8>&- 9>&- </dev/null >${log}-x11vnc.log 2>&1 &`,
     "fi",
     `for i in $(seq 1 50); do [ -S ${socket} ] && break; sleep 0.1; done`,
@@ -846,9 +856,9 @@ function renderEnsureScreenCommand(
     `desired=$(printf '%s: unix_socket:%s\\n' "$desktop_view_token" ${socket})`,
     `if [ ! -f ${targetFile} ] || [ "$(cat ${targetFile})" != "$desired" ]; then`,
     // SECONDFIRE: agent-desktop
-    `  printf '%s\\n' "$desired" >/tmp/koala-desktop/view-target-next-${layout.displayNumber}`,
+    `  (umask 077; printf '%s\\n' "$desired" >/tmp/secondfire-desktop/view-target-next-${layout.displayNumber})`,
     // SECONDFIRE: agent-desktop
-    `  mv /tmp/koala-desktop/view-target-next-${layout.displayNumber} ${targetFile}`,
+    `  mv /tmp/secondfire-desktop/view-target-next-${layout.displayNumber} ${targetFile}`,
     "fi",
     gatewayCommand(layout.viewPort, layout.bindHost),
   ];
@@ -858,16 +868,16 @@ function renderEnsureScreenCommand(
     `desktop_view_token=${shellQuote(viewToken)}`,
     '[[ "$desktop_view_token" =~ ^[a-zA-Z0-9_-]{1,64}$ ]] || exit 75',
     proxyEnvironmentCommand(),
-    `mkdir -p /tmp/koala-desktop`, // SECONDFIRE: agent-desktop
+    locateDesktopCommand(), // SECONDFIRE: agent-desktop
     `printf %s ${shellQuote(browserLauncherCommand(index, screenId, env))} >${browserLauncherPath(layout.displayNumber)}`,
     `chmod 700 ${browserLauncherPath(layout.displayNumber)}`,
     ...setupDisplay,
     `xdpyinfo -display ${layout.display} >/dev/null 2>&1 || { echo 'computer display is not running' >&2; exit 1; }`,
     // SECONDFIRE: agent-desktop
-    `mkdir -p /tmp/koala-desktop ${shellQuote(path.posix.dirname(profile))}`,
+    `mkdir -p /tmp/secondfire-desktop ${shellQuote(path.posix.dirname(profile))}`,
     ...browserRunningFunction(profile, pidFile),
     // SECONDFIRE: agent-desktop
-    `printf %s ${shellQuote(profile)} >/tmp/koala-desktop/browser-profile-${layout.displayNumber}`,
+    `printf %s ${shellQuote(profile)} >/tmp/secondfire-desktop/browser-profile-${layout.displayNumber}`,
     ...renderStartScreenSessionCommand(index, env),
     "launch_browser() {",
     `  ${prepareBrowserProfileCommand(screenId, env)}`,
@@ -895,10 +905,11 @@ export function interactiveScreenCommand(
   layout: DesktopLayout = screenPorts(0),
 ) {
   // SECONDFIRE: agent-desktop
-  const tokenFile = `/tmp/koala-desktop/control-token-${layout.displayNumber}`;
+  const tokenFile = `/tmp/secondfire-desktop/control-token-${layout.displayNumber}`;
   const targetFile = `${TARGETS}/control-${layout.displayNumber}`;
   const stopProcesses = [
     "set -eu",
+    locateDesktopCommand(), // SECONDFIRE: agent-desktop
     revokeTargetCommand("control", layout.displayNumber),
     stopVncCommand("control", layout),
     // The terminal belongs to the control lease and ends with it.
@@ -908,6 +919,7 @@ export function interactiveScreenCommand(
   if (!interactive) {
     if (!controlToken) return stopProcesses;
     return [
+      locateDesktopCommand(), // SECONDFIRE: agent-desktop
       `if [ -f ${tokenFile} ] && [ "$(cat ${tokenFile})" = ${shellQuote(controlToken)} ]; then`,
       stopProcesses,
       "printf 'RAKAZO_CONTROL_RELEASED\\n'",
@@ -916,26 +928,28 @@ export function interactiveScreenCommand(
   }
   if (!controlToken) throw new Error("interactive screen requires a control token");
   // SECONDFIRE: agent-desktop
-  const socket = `/tmp/koala-desktop/sockets/control-${layout.displayNumber}-${browserKeyForScreen(controlToken)}`;
-  const process = quoteLayout(`^([^ ]*/)?x11vnc .* -unixsock ${socket}( |$)`);
+  const socket = `/tmp/secondfire-desktop/sockets/control-${layout.displayNumber}-${browserKeyForScreen(controlToken)}`;
+  const process = quoteLayout(eitherDesktopRoot(`^([^ ]*/)?x11vnc .* -unixsock ${socket}( |$)`));
   return [
     "set -eu",
+    locateDesktopCommand(), // SECONDFIRE: agent-desktop
     `if ! { [ -f ${tokenFile} ] && [ "$(cat ${tokenFile})" = ${shellQuote(controlToken)} ] && [ -S ${socket} ] && pgrep -f ${process} >/dev/null; }; then`,
     stopProcesses,
     // SECONDFIRE: agent-desktop
-    `mkdir -p ${TARGETS} /tmp/koala-desktop/sockets`,
+    `mkdir -p ${TARGETS} /tmp/secondfire-desktop/sockets`,
     ...controlX11vncLines(layout, socket),
     `for i in $(seq 1 50); do [ -S ${socket} ] && pgrep -f ${process} >/dev/null && break; sleep 0.1; done`,
     `[ -S ${socket} ] && pgrep -f ${process} >/dev/null || exit 1`,
-    `printf %s ${shellQuote(controlToken)} >${tokenFile}`,
+    // SECONDFIRE: agent-desktop
+    `(umask 077; printf %s ${shellQuote(controlToken)} >${tokenFile})`,
     "fi",
     // Repair missing/empty routes even when the input-capable process is already alive.
     `desired=$(printf '%s: unix_socket:%s\\n' ${shellQuote(controlToken)} ${socket})`,
     `if [ ! -f ${targetFile} ] || [ "$(cat ${targetFile})" != "$desired" ]; then`,
     // SECONDFIRE: agent-desktop
-    `  printf '%s\\n' "$desired" >/tmp/koala-desktop/control-target-next-${layout.displayNumber}`,
+    `  (umask 077; printf '%s\\n' "$desired" >/tmp/secondfire-desktop/control-target-next-${layout.displayNumber})`,
     // SECONDFIRE: agent-desktop
-    `  mv /tmp/koala-desktop/control-target-next-${layout.displayNumber} ${targetFile}`,
+    `  mv /tmp/secondfire-desktop/control-target-next-${layout.displayNumber} ${targetFile}`,
     "fi",
     gatewayCommand(layout.controlPort, layout.bindHost),
   ].join("\n");
@@ -971,46 +985,49 @@ export function startTerminalCommand(
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(terminalToken)) throw new Error("invalid terminal token");
   const display = layout.displayNumber;
   // SECONDFIRE: agent-desktop
-  const tokenFile = `/tmp/koala-desktop/control-token-${display}`;
+  const tokenFile = `/tmp/secondfire-desktop/control-token-${display}`;
   // SECONDFIRE: agent-desktop
-  const socket = `/tmp/koala-desktop/sockets/terminal-${display}-${browserKeyForScreen(controlToken)}`;
+  const socket = `/tmp/secondfire-desktop/sockets/terminal-${display}-${browserKeyForScreen(controlToken)}`;
   const target = `${TARGETS}/terminal-${display}`;
   // SECONDFIRE: agent-desktop
-  const next = `/tmp/koala-desktop/terminal-target-next-${display}`;
+  const next = `/tmp/secondfire-desktop/terminal-target-next-${display}`;
   const entry = `printf '%s: unix_socket:%s\\n' ${shellQuote(terminalToken)} ${socket}`;
   return [
     // Callers differ (the Docker supervisor runs plain `bash -c`); an unpublished token must
     // fail here, not hand out a URL the gateway refuses.
     "set -e",
+    locateDesktopCommand(), // SECONDFIRE: agent-desktop
     `[ -f ${tokenFile} ] && [ "$(cat ${tokenFile})" = ${shellQuote(controlToken)} ] || exit 75`,
     `if [ -S ${socket} ] && pgrep -f ${quoteLayout(terminalServerPattern(socket))} >/dev/null; then`,
-    `  { cat ${target} 2>/dev/null || true; ${entry}; } >${next}`,
+    // SECONDFIRE: agent-desktop
+    `  (umask 077; { cat ${target} 2>/dev/null || true; ${entry}; } >${next})`,
     "else",
     stopTerminalCommand(layout),
     // SECONDFIRE: agent-desktop
-    `  mkdir -p ${TARGETS} /tmp/koala-desktop/sockets`,
+    `  mkdir -p ${TARGETS} /tmp/secondfire-desktop/sockets`,
     // Displays share the program file; replace it whole so a starting server never reads half.
     `  printf %s ${shellQuote(TERMINAL_SERVER_PROGRAM)} >${TERMINAL_SERVER}.$$`,
     `  mv ${TERMINAL_SERVER}.$$ ${TERMINAL_SERVER}`,
     // SECONDFIRE: agent-desktop
-    `  export HOME=${shellQuote(env.homeDir)}; if [ -r /opt/koala-desktop/session-home.sh ]; then . /opt/koala-desktop/session-home.sh; fi`,
+    `  export HOME=${shellQuote(env.homeDir)}; if [ -r "$desktop_files/session-home.sh" ]; then . "$desktop_files/session-home.sh"; fi`,
     // SECONDFIRE: agent-desktop
-    `  nohup python3 -I ${TERMINAL_SERVER} ${socket} ${shellQuote(cwd)} /tmp/koala-desktop/terminal-state-${display} 8>&- 9>&- </dev/null >/tmp/koala-desktop/terminal-${display}.log 2>&1 &`,
+    `  nohup python3 -I ${TERMINAL_SERVER} ${socket} ${shellQuote(cwd)} /tmp/secondfire-desktop/terminal-state-${display} 8>&- 9>&- </dev/null >/tmp/secondfire-desktop/terminal-${display}.log 2>&1 &`,
     `  for i in $(seq 1 50); do [ -S ${socket} ] && break; sleep 0.1; done`,
     `  [ -S ${socket} ] || exit 1`,
-    `  ${entry} >${next}`,
+    `  (umask 077; ${entry} >${next})`, // SECONDFIRE: agent-desktop
     "fi",
     `mv ${next} ${target}`,
   ].join("\n");
 }
 
 // SECONDFIRE: agent-desktop
-const REGISTRY = "/tmp/koala-desktop/desktop-assignments";
+const REGISTRY = "/tmp/secondfire-desktop/desktop-assignments";
 const TOKEN_PLACEHOLDER = "RAKAZO_INTERNAL_VIEW_TOKEN";
 
 function registryLockCommand(screenId: string) {
   return [
     "set -eu",
+    locateDesktopCommand(), // SECONDFIRE: agent-desktop
     `dir=${shellQuote(REGISTRY)}`,
     'mkdir -p "$dir"',
     `exec 8>"$dir/${browserKeyForScreen(screenId)}.lifecycle-lock"`,
@@ -1108,7 +1125,7 @@ for slot in pathlib.Path(sys.argv[1]).glob("*.slot"):
     except ValueError: pass
 # A damaged assignment must not make a live display available to another bot.
 # SECONDFIRE: agent-desktop
-for marker in pathlib.Path("/tmp/koala-desktop").glob("browser-profile-*"):
+for marker in pathlib.Path("/tmp/secondfire-desktop").glob("browser-profile-*"):
     display = marker.name.rsplit("-", 1)[-1]
     if display.isascii() and display.isdigit(): used.add(int(display) - ${env.displayStart})
 index = 0
@@ -1121,7 +1138,8 @@ print(index)
     "fi",
     "case \"$view_token\" in ''|*[!a-zA-Z0-9_-]*) exit 75 ;; esac",
     '[ -n "$incoming" ] || incoming="$current"',
-    'printf "%s\\n%s\\n%s\\n" "$index" "$incoming" "$view_token" >"$slot.next"',
+    // SECONDFIRE: agent-desktop
+    '(umask 077; printf "%s\\n%s\\n%s\\n" "$index" "$incoming" "$view_token" >"$slot.next")',
     'mv "$slot.next" "$slot"',
     "flock -u 9; exec 9>&-",
     ...(leaseId
@@ -1145,7 +1163,8 @@ print(index)
 export function screenDisplayArgv(argv: readonly string[], screenId: string, displayStart: number) {
   const slot = `${REGISTRY}/${browserKeyForScreen(screenId)}.slot`;
   const program = [
-    `index=$(sed -n 1p ${shellQuote(slot)} 2>/dev/null)`,
+    // SECONDFIRE: agent-desktop
+    `index=\n${readDesktopCommand(`index=$(sed -n 1p ${shellQuote(slot)} 2>/dev/null)`)}`,
     `case "$index" in ''|*[!0-9]*) ;; *) DISPLAY=:$((index + ${displayStart})); export DISPLAY ;; esac`,
     'exec "$@"',
   ].join("\n");
@@ -1257,8 +1276,15 @@ export function desktopUrl(screenUrl: string, token: string) {
   url.searchParams.set("path", `websockify?${socketQuery}`);
   return url.toString();
 }
+export {
+  imageBootCommand,
+  imagePageBrowserCommand,
+  locateDesktopCommand,
+} from "./secondfire-desktop-root.js";
 // SECONDFIRE: agent-desktop
 export {
+  HOME_NAME_FILES,
+  HOME_PATH_FILES,
   LEGACY_WORKSPACE_HOME,
   MANAGED_WORKSPACE_HOME,
   managedHomeAliasCommand,

@@ -105,7 +105,7 @@ describe("DaytonaSandboxProvider", () => {
           `${actual.includes("DISPLAY=:20") ? 0 : 1}\n\nview\n`,
         );
         // SECONDFIRE: agent-desktop
-        actual = actual.replaceAll("/tmp/koala-desktop/desktop-assignments", registry);
+        actual = actual.replaceAll("/tmp/secondfire-desktop/desktop-assignments", registry);
       }
       const result = await run("bash", ["-c", `flock() { :; }\n${actual}`]);
       return { exitCode: 0, result: result.stdout };

@@ -29,7 +29,9 @@ import {
   desktopTerminalCommand,
   desktopUrl,
   desktopWorkCommand,
+  imagePageBrowserCommand,
   LEGACY_WORKSPACE_HOME, // SECONDFIRE: agent-desktop
+  locateDesktopCommand, // SECONDFIRE: agent-desktop
   MANAGED_WORKSPACE_HOME,
   managedDesktopCommand,
   managedHomeAliasCommand,
@@ -304,7 +306,7 @@ export class LinuxDesktop {
       // SECONDFIRE: agent-desktop
       await this.run(
         computer,
-        `export CHROME_USER_DATA_DIR=${shellQuote(browserProfilePathForScreen(key, env))} BROWSER=${browserLauncherPath(layout.displayNumber)}\n${browserActionCommand(resolved, layout, env)}`,
+        `${locateDesktopCommand()}\nexport CHROME_USER_DATA_DIR=${shellQuote(browserProfilePathForScreen(key, env))} BROWSER=${browserLauncherPath(layout.displayNumber)}\n${browserActionCommand(resolved, layout, env)}`,
         context,
       );
       completed += 1;
@@ -349,7 +351,7 @@ export class LinuxDesktop {
             : []),
           // SECONDFIRE: agent-desktop
           env.workspaceDir === MANAGED_WORKSPACE_HOME
-            ? "/usr/local/bin/koala-page-browser"
+            ? imagePageBrowserCommand().map(shellQuote).join(" ")
             : "/usr/local/bin/rakazo-page-browser",
           request.command,
         ].join(" "),
@@ -541,7 +543,7 @@ function browserActionCommand(
         ? ""
         : `[ -e ${shellQuote(file)} ] || { echo ${shellQuote(`file '${file}' does not exist`)} >&2; exit 2; }\n`;
     // SECONDFIRE: agent-desktop
-    return `${exists}nohup ${browserLauncherPath(layout.displayNumber)} ${shellQuote(browser)} </dev/null >/tmp/koala-desktop/browser-open-${layout.displayNumber}.log 2>&1 &`;
+    return `${exists}nohup ${browserLauncherPath(layout.displayNumber)} ${shellQuote(browser)} </dev/null >/tmp/secondfire-desktop/browser-open-${layout.displayNumber}.log 2>&1 &`;
   }
   return `cd ${shellQuote(workspace)}\n${extraDisplayActionCommand(layout, action)}`;
 }
@@ -586,7 +588,7 @@ function focusOrLaunchActionCommand(
   // up must not hold the command open, and one that exits at once with an error still fails.
   const launch = browser
     ? // SECONDFIRE: agent-desktop
-      `nohup ${browserLauncherPath(layout.displayNumber)} ${shellQuote(action.uri ?? "about:blank")} </dev/null >/tmp/koala-desktop/browser-open-${layout.displayNumber}.log 2>&1 &`
+      `nohup ${browserLauncherPath(layout.displayNumber)} ${shellQuote(action.uri ?? "about:blank")} </dev/null >/tmp/secondfire-desktop/browser-open-${layout.displayNumber}.log 2>&1 &`
     : `DISPLAY=${layout.display} python3 -I -c ${shellQuote(FOCUS_LAUNCH_PROBE)} ${quotedApp}${quotedArg} || exit $?`;
   if (!browser && !binary) return launch;
   const classCase = browser ? CHROME_WM_CLASSES : binary.toLowerCase();

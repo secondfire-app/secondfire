@@ -156,7 +156,7 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
                   "bash",
                   "-c",
                   // SECONDFIRE: agent-desktop
-                  "/usr/local/bin/rakazo-page-browser snapshot; tail -40 /tmp/koala-desktop/screen-1-browser.log",
+                  "/usr/local/bin/rakazo-page-browser snapshot; tail -40 /tmp/secondfire-desktop/screen-1-browser.log",
                 ],
                 { encoding: "utf8", timeout: 40_000 },
               );

@@ -9,7 +9,7 @@ import type {
   PageBrowserResult,
 } from "@rakazo/adapter-kit";
 import { SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { COMPUTER_CACHE_ENV } from "@rakazo/core/node/desktop-runtime";
+import { COMPUTER_CACHE_ENV, imageBootCommand } from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 import { getLogger } from "@rakazo/logging";
 import type { RawExecEvent } from "../../../computers/sandbox/exec-computer.js";
 import {
@@ -31,7 +31,7 @@ const CLI_TIMEOUT_MS = 60_000;
 // The first computer downloads the image (about 600 MB compressed).
 const CREATE_TIMEOUT_MS = 15 * 60_000;
 const IMAGE_USER = "1000";
-const IMAGE_COMMAND = ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/koala-computer"]; // SECONDFIRE: agent-desktop
+const IMAGE_COMMAND = ["/usr/bin/env", "-u", "LD_PRELOAD", ...imageBootCommand()]; // SECONDFIRE: agent-desktop
 const BOT_ID_LABEL = "rakazo.bot-id";
 const KIND = "local-vm";
 

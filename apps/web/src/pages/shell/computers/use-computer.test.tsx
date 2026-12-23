@@ -115,11 +115,9 @@ it("teaches in the current screen's pixels and drops its size on replacement", a
   await read();
   const frame = container.querySelector("iframe")!;
   const first = frame.contentWindow;
-  function send(source: Window | null, size: number[]) {
+  function send(source: Window | null, size: number[], key = "secondfireScreenSize") {
     act(() => {
-      window.dispatchEvent(
-        new MessageEvent("message", { data: { koalaScreenSize: size }, source }),
-      );
+      window.dispatchEvent(new MessageEvent("message", { data: { [key]: size }, source }));
     });
   }
   send(window, [2560, 1600]);
@@ -127,6 +125,9 @@ it("teaches in the current screen's pixels and drops its size on replacement", a
   expect(state.screenSize).toBeUndefined();
   send(first, [2560, 1600]);
   expect(state.screenSize).toEqual({ screenWidth: 2560, screenHeight: 1600 });
+  // A computer still on the previous image sends only the former key.
+  send(first, [1280, 800], "koalaScreenSize");
+  expect(state.screenSize).toEqual({ screenWidth: 1280, screenHeight: 800 });
   await report("connected");
   screenAnswer = () => singleUseScreen("takeover", "control");
   await read();

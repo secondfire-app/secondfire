@@ -59,7 +59,7 @@ if (command === "exec") {
     process.exit(0);
   }
   // SECONDFIRE: agent-desktop
-  if (script.includes("/usr/local/bin/koala-page-browser")) {
+  if (script.includes("/usr/local/bin/secondfire-page-browser")) {
     const request = JSON.parse(stdin);
     process.stdout.write(JSON.stringify({
       ok: true, completed: request.actions.length, url: "https://example.test/login", title: "Sign in"

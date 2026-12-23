@@ -117,28 +117,31 @@ describe("terminal server", () => {
 });
 
 // SECONDFIRE: agent-desktop
-// Runs the real start script against /tmp/koala-desktop on a display no computer uses.
+// Runs the real start script against /tmp/secondfire-desktop on a display no computer uses.
 const canRunScript =
   process.platform === "linux" && spawnSync("sh", ["-c", "command -v pgrep"]).status === 0;
 describe.skipIf(!canRunScript)("terminal start script", () => {
   const layout = screenPorts(4000);
   const display = layout.displayNumber;
   // SECONDFIRE: agent-desktop
-  const target = `/tmp/koala-desktop/desktop-targets/terminal-${display}`;
+  const target = `/tmp/secondfire-desktop/desktop-targets/terminal-${display}`;
   const stop = () => {
-    spawnSync("pkill", ["-KILL", "-f", `/tmp/koala-desktop/sockets/terminal-${display}-`]);
+    spawnSync("pkill", ["-KILL", "-f", `/tmp/secondfire-desktop/sockets/terminal-${display}-`]);
     // SECONDFIRE: agent-desktop
-    rmSync(`/tmp/koala-desktop/control-token-${display}`, { force: true });
+    rmSync(`/tmp/secondfire-desktop/control-token-${display}`, { force: true });
     rmSync(target, { recursive: true, force: true });
-    rmSync(`/tmp/koala-desktop/terminal-state-${display}`, { recursive: true, force: true });
+    rmSync(`/tmp/secondfire-desktop/terminal-state-${display}`, { recursive: true, force: true });
     // SECONDFIRE: agent-desktop
-    rmSync(`/tmp/koala-desktop/terminal-target-next-${display}`, { recursive: true, force: true });
+    rmSync(`/tmp/secondfire-desktop/terminal-target-next-${display}`, {
+      recursive: true,
+      force: true,
+    });
   };
   afterEach(stop);
 
   const start = (lease: string, token: string, cwd: string) => {
     // SECONDFIRE: agent-desktop
-    writeFileSync(`/tmp/koala-desktop/control-token-${display}`, lease);
+    writeFileSync(`/tmp/secondfire-desktop/control-token-${display}`, lease);
     return spawnSync(
       "bash",
       ["-eu", "-c", startTerminalCommand(lease, token, cwd, undefined, layout)],
@@ -156,13 +159,13 @@ describe.skipIf(!canRunScript)("terminal start script", () => {
   it("stops before the gateway when the token cannot be published", () => {
     stop();
     // SECONDFIRE: agent-desktop
-    mkdirSync("/tmp/koala-desktop", { recursive: true });
+    mkdirSync("/tmp/secondfire-desktop", { recursive: true });
     const cwd = mkdtempSync(path.join(tmpdir(), "terminal-cwd-"));
     cleanup.push(() => rmSync(cwd, { recursive: true, force: true }));
     // SECONDFIRE: agent-desktop
-    writeFileSync(`/tmp/koala-desktop/control-token-${display}`, "lease-a");
+    writeFileSync(`/tmp/secondfire-desktop/control-token-${display}`, "lease-a");
     // A directory where the target file is staged makes publishing fail.
-    mkdirSync(`/tmp/koala-desktop/terminal-target-next-${display}`);
+    mkdirSync(`/tmp/secondfire-desktop/terminal-target-next-${display}`);
     // The Docker supervisor runs the script with plain `bash -c`, without -e.
     const script = `${startTerminalCommand("lease-a", "tab-1", cwd, undefined, layout)}\necho reached-gateway`;
     const result = spawnSync("bash", ["-c", script], { encoding: "utf8" });
@@ -173,7 +176,7 @@ describe.skipIf(!canRunScript)("terminal start script", () => {
   it("keeps open shells when another tab joins, and replaces the server for a new lease", async () => {
     stop();
     // SECONDFIRE: agent-desktop
-    mkdirSync("/tmp/koala-desktop", { recursive: true });
+    mkdirSync("/tmp/secondfire-desktop", { recursive: true });
     const cwd = mkdtempSync(path.join(tmpdir(), "terminal-cwd-"));
     cleanup.push(() => rmSync(cwd, { recursive: true, force: true }));
 
@@ -215,7 +218,7 @@ describe.skipIf(!canRunScript)("terminal start script", () => {
 
     expect(start("lease-c", "tab-4", cwd).status).toBe(0);
     // SECONDFIRE: agent-desktop
-    writeFileSync(`/tmp/koala-desktop/control-token-${display}`, "lease-d");
+    writeFileSync(`/tmp/secondfire-desktop/control-token-${display}`, "lease-d");
     const stale = spawnSync(
       "bash",
       ["-eu", "-c", startTerminalCommand("lease-c", "tab-5", cwd, undefined, layout)],

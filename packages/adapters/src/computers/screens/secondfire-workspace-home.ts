@@ -5,6 +5,8 @@ import type {
   SandboxProvider,
 } from "@rakazo/adapter-kit";
 import {
+  HOME_NAME_FILES,
+  HOME_PATH_FILES,
   managedHomeAliasCommand,
   managedHomePrefix,
   resolveManagedHomePath,
@@ -41,17 +43,12 @@ export async function resolveSavedComputerHomePath(
   context: AdapterContext,
 ): Promise<string> {
   return resolveManagedHomePath(value, async (prefix) => {
-    const names = await home
-      .readFile(homeKey, ".config/koala-desktop-home-names", context, {
-        maxBytes: 16_384,
-      })
-      .catch(() => "");
-    if (names.split("\n").includes(prefix.slice("/home/".length))) return true;
-    const legacy = await home
-      .readFile(homeKey, ".config/koala-desktop-home", context, {
-        maxBytes: 64,
-      })
-      .catch(() => "");
-    return legacy === prefix;
+    const read = (file: string, maxBytes: number) =>
+      home.readFile(homeKey, file, context, { maxBytes }).catch(() => "");
+    const name = prefix.slice("/home/".length);
+    for (const file of HOME_NAME_FILES)
+      if ((await read(file, 16_384)).split("\n").includes(name)) return true;
+    for (const file of HOME_PATH_FILES) if ((await read(file, 64)) === prefix) return true;
+    return false;
   });
 }

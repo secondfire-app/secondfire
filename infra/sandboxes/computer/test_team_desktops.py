@@ -77,7 +77,7 @@ def assert_file_chooser_portals():
         time.sleep(0.1)
     raise AssertionError(
         # SECONDFIRE: agent-desktop
-        f"file-chooser portal daemons not running: {', '.join(missing)}; see /tmp/koala-desktop/portal.log and /tmp/koala-desktop/portal-gtk.log"
+        f"file-chooser portal daemons not running: {', '.join(missing)}; see /tmp/secondfire-desktop/portal.log and /tmp/secondfire-desktop/portal-gtk.log"
     )
 
 
@@ -128,7 +128,7 @@ def main():
     old_targets = [
         line.split(": ", 1)[1].strip().split(":", 1)[1]
         # SECONDFIRE: agent-desktop
-        for file in Path("/tmp/koala-desktop/desktop-targets").glob("*")
+        for file in Path("/tmp/secondfire-desktop/desktop-targets").glob("*")
         for line in file.read_text().splitlines()
         if line.startswith(("view-a: ", "control-a: "))
     ]
@@ -142,7 +142,7 @@ def main():
     # Reopen the same bot after Chromium stops, before any checkpoint/release.
     key = profile.name.removeprefix("chromium-bot-")
     # SECONDFIRE: agent-desktop
-    pid = int(Path(f"/tmp/koala-desktop/browser-pid-{key}").read_text())
+    pid = int(Path(f"/tmp/secondfire-desktop/browser-pid-{key}").read_text())
     os.kill(pid, 15)
     for _ in range(100):
         if not Path(f"/proc/{pid}/cmdline").exists():

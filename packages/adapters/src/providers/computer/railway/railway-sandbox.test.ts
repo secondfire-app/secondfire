@@ -1104,7 +1104,7 @@ describe("Railway computers", () => {
         env: expect.objectContaining({
           FAKE_TOKEN: "fake-secret",
           // SECONDFIRE: agent-desktop
-          UV_CACHE_DIR: "/tmp/koala-cache/uv",
+          UV_CACHE_DIR: "/tmp/secondfire-cache/uv",
         }),
         timeoutSec: 5,
       }),
@@ -1184,7 +1184,7 @@ describe("Railway computers", () => {
       // SECONDFIRE: agent-desktop
       .findLast((command) => command.includes("terminal.py"));
     expect(started).toContain(String(token));
-    expect(started).toContain("/tmp/koala-desktop/sockets/terminal-");
+    expect(started).toContain("/tmp/secondfire-desktop/sockets/terminal-");
     expect(started).toContain("0.0.0.0:6080 8>&-");
     expect(started).toContain("/home/rakazo");
   });

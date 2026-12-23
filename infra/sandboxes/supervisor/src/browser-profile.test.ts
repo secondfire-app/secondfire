@@ -38,7 +38,7 @@ function fixture() {
         "-c",
         portable
           // SECONDFIRE: agent-desktop
-          .replaceAll("/tmp/koala-desktop", runtime)
+          .replaceAll("/tmp/secondfire-desktop", runtime)
           .replaceAll("/home/.workspace", home)
           .replaceAll("/proc", path.join(root, "no-proc")),
       ],

@@ -411,12 +411,15 @@ describe("computer loopback provision lifecycle", () => {
       // SECONDFIRE: agent-desktop
       expect(options.HostConfig.Binds).toEqual([`${homePath}:/home/.workspace`]);
       // SECONDFIRE: agent-desktop
-      expect(options.Labels["koala.desktop.control-token"]).toEqual(expect.any(String));
+      const token = options.Labels["secondfire.desktop.control-token"];
+      expect(token).toEqual(expect.any(String));
+      // SECONDFIRE: agent-desktop
+      expect(options.Labels["koala.desktop.control-token"]).toBe(token);
       expect(options.Env).toContainEqual(
         expect.stringMatching(/^KOALA_DESKTOP_CONTROL_DIGEST=[0-9a-f]{64}$/),
       );
       // SECONDFIRE: agent-desktop
-      expect(options.Env.join("\n")).not.toContain(options.Labels["koala.desktop.control-token"]);
+      expect(options.Env.join("\n")).not.toContain(token);
     }
   });
 });
@@ -1464,7 +1467,7 @@ describe("screen release status", () => {
       );
       expect(setupCommand).not.toContain("Browser.close");
       // SECONDFIRE: agent-desktop
-      expect(setupCommand).not.toContain("for marker in /tmp/koala-desktop/browser-profile-*");
+      expect(setupCommand).not.toContain("for marker in /tmp/secondfire-desktop/browser-profile-*");
     },
   );
 
@@ -1720,7 +1723,7 @@ describe("computer deletion", () => {
     const resets = () =>
       // SECONDFIRE: agent-desktop
       commands.filter((command) =>
-        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+        command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
       ).length;
     return { container, resets };
   }
@@ -1878,14 +1881,14 @@ describe("screen registry across run boundaries", () => {
     expect(
       // SECONDFIRE: agent-desktop
       commands.filter((command) =>
-        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+        command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
       ),
     ).toHaveLength(2);
     expect((await view()).status).toBe(200);
     expect(
       // SECONDFIRE: agent-desktop
       commands.filter((command) =>
-        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+        command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
       ),
     ).toHaveLength(2);
   });
@@ -1923,14 +1926,14 @@ describe("screen registry across run boundaries", () => {
             const [, boots] = currentScreens.mock.calls.at(-1)!;
             expect(boots.has("mid-claim")).toBe(
               // SECONDFIRE: agent-desktop
-              !command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+              !command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
             );
           }
           commands.push(command);
           const restartsDuringCommand =
             phase === "reset"
               ? // SECONDFIRE: agent-desktop
-                command.includes("for marker in /tmp/koala-desktop/browser-profile-*")
+                command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*")
               : command.includes("computer browser CDP not ready");
           if (restartsDuringCommand && restart) {
             boot += 1;
@@ -1958,7 +1961,7 @@ describe("screen registry across run boundaries", () => {
       expect(
         commands.filter((command) =>
           // SECONDFIRE: agent-desktop
-          command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+          command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
         ).length,
       ).toBe(continuous ? 3 : 2);
       if (continuous) {
@@ -1970,13 +1973,13 @@ describe("screen registry across run boundaries", () => {
       if (!continuous) expect(await next.json()).toEqual(await response.json());
       const resets = commands.filter((command) =>
         // SECONDFIRE: agent-desktop
-        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+        command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
       ).length;
       expect((await view()).status).toBe(200);
       expect(
         commands.filter((command) =>
           // SECONDFIRE: agent-desktop
-          command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+          command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
         ).length,
       ).toBe(resets);
     },
@@ -2061,13 +2064,13 @@ describe("screen registry across run boundaries", () => {
     // Let the mock answer for the old ID to observe whether its registry was forgotten.
     const resets = commands.filter((command) =>
       // SECONDFIRE: agent-desktop
-      command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+      command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
     ).length;
     expect((await view()).status).toBe(200);
     expect(
       // SECONDFIRE: agent-desktop
       commands.filter((command) =>
-        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+        command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
       ).length,
     ).toBe(resets + 1);
   });
@@ -2128,7 +2131,7 @@ describe("screen registry across run boundaries", () => {
       const resets = () =>
         commands.filter((command) =>
           // SECONDFIRE: agent-desktop
-          command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+          command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
         ).length;
       expect((await view()).status).toBe(200);
       blockCommand = true;
@@ -2206,7 +2209,7 @@ describe("screen registry across run boundaries", () => {
     const resets = () =>
       // SECONDFIRE: agent-desktop
       commands.filter((command) =>
-        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+        command.includes("for marker in /tmp/secondfire-desktop/browser-profile-*"),
       ).length;
 
     expect((await view()).status).toBe(200);
