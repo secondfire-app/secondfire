@@ -387,7 +387,7 @@
   "packages/adapters/src/providers/memory/arkbrain/secondfire-arkbrain-purges.test.ts": 1,
   "packages/adapters/src/providers/memory/arkbrain/secondfire-arkbrain-socket.integration.test.ts": 3,
   "packages/adapters/src/providers/memory/arkbrain/secondfire-memory-errors.test.ts": 1,
-  "packages/adapters/src/runs/assembly/secondfire-identity.test.ts": 2,
+  "packages/adapters/src/runs/assembly/secondfire-identity.test.ts": 1,
   "packages/adapters/src/runs/assembly/secondfire-memory-turn.ts": 2,
   "packages/adapters/src/runs/assembly/secondfire-run-assembly-records.test.ts": 4,
   "packages/adapters/src/runs/lifecycle/secondfire-chat-notice.test.ts": 1,

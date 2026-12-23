@@ -29,8 +29,6 @@ it("checks authored prompts and tool definitions even when a run omits them", ()
   for (const file of files) {
     // Keep imports, the page kit module and the bundled skill URI protocol.
     const source = readFileSync(new URL(file, root), "utf8")
-      .replaceAll("./koala-", "./")
-      .replaceAll('from "@rakazo/secondfire/', 'from "')
       .replaceAll("@rakazo/", "")
       .replaceAll("rakazo/page", "")
       .replaceAll("rakazo://skills/", "")
