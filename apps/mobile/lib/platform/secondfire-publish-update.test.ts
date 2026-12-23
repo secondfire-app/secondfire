@@ -25,10 +25,18 @@ type PublishUpdateModule = {
   assertMatchingRuntimeVersion: (input: {
     runtimeVersion: string;
     expectedRuntimeVersion?: string;
-    installedRuntimeVersion?: { runtimeVersion: string; source: string } | null;
+    installedRuntimeVersion?: {
+      runtimeVersion: string;
+      personalTeam?: boolean;
+      source?: string;
+    } | null;
     allowNewRuntimeVersion?: boolean;
     platform?: string;
+    channel?: string;
+    bundleId?: string;
+    installedRuntimeDir?: string;
   }) => void;
+  assertValidRuntimeFingerprint: (value: unknown, label?: string) => string;
   buildPilotExportEnv: (input: {
     baseUrl: string;
     channel: string;
@@ -58,15 +66,36 @@ type PublishUpdateModule = {
     keepReleases: number;
     expectedRuntimeVersion?: string;
     allowNewRuntimeVersion: boolean;
+    installedRuntimeDir: string;
+    recordInstalled?: string;
+    personalTeam: boolean;
   };
   parseKeepCount: (raw: unknown) => number;
   pruneStagingReleases: (runtimeDir: string, activeRelease: string, keep?: number) => string[];
+  readAppBundleFingerprint: (appPath: string) => {
+    runtimeVersion: string;
+    fingerprintPath: string;
+  };
   readInstalledRuntimeVersion: (input: {
-    outputDir: string;
-    channel?: string;
+    installedRuntimeDir: string;
     platform?: string;
-    iosDir?: string;
-  }) => { runtimeVersion: string; source: string } | null;
+    channel?: string;
+    bundleId: string;
+  }) => { runtimeVersion: string; personalTeam: boolean; source: string } | null;
+  recordInstalledRuntimeVersion: (input: {
+    appPath: string;
+    installedRuntimeDir: string;
+    platform?: string;
+    channel?: string;
+    bundleId: string;
+    personalTeam?: boolean;
+    now?: Date;
+  }) => {
+    runtimeVersion: string;
+    personalTeam: boolean;
+    recordPath: string;
+    fingerprintPath: string;
+  };
   selectReleasesToPrune: (releaseNames: string[], activeRelease: string, keep?: number) => string[];
   validateBaseUrl: (rawUrl: string) => string;
   verifyManifestSignature: (
@@ -79,6 +108,7 @@ type PublishUpdateModule = {
 
 const {
   assertMatchingRuntimeVersion,
+  assertValidRuntimeFingerprint,
   buildPilotExportEnv,
   buildRollbackRelease,
   buildRollbackToEmbeddedDirective,
@@ -86,7 +116,9 @@ const {
   parseArgs,
   parseKeepCount,
   pruneStagingReleases,
+  readAppBundleFingerprint,
   readInstalledRuntimeVersion,
+  recordInstalledRuntimeVersion,
   selectReleasesToPrune,
   validateBaseUrl,
   verifyManifestSignature,
@@ -439,81 +471,149 @@ describe("publish-update script", () => {
     expect(existsSync(path.join(runtimeDir, oldest))).toBe(true);
   });
 
-  it("stops before export when the computed native fingerprint differs from the installed one", () => {
+  it("records the built .app fingerprint, rejects placeholders and missing records, and guards mismatches", () => {
     const root = makeTempDir("native-guard-");
-    const iosDir = path.join(root, "ios");
-    const plistDir = path.join(iosDir, "Secondfire", "Supporting");
-    mkdirSync(plistDir, { recursive: true });
-    const plistPath = path.join(plistDir, "Expo.plist");
-    writeFileSync(
-      plistPath,
-      `<plist><dict><key>EXUpdatesRuntimeVersion</key><string>fp-installed</string></dict></plist>`,
-      "utf8",
-    );
+    const installedDir = path.join(root, "installed");
+    const bundleId = "com.example.secondfire.personal";
 
-    const fromPlist = readInstalledRuntimeVersion({
-      outputDir: path.join(root, "staging"),
-      iosDir,
-    });
-    expect(fromPlist).toEqual({ runtimeVersion: "fp-installed", source: plistPath });
-
-    // Falls back to the latest staged release when ios/ is absent.
-    const stagingDir = path.join(root, "staging");
-    const olderDir = path.join(stagingDir, "pilot", "ios", "fp-old");
-    const newerDir = path.join(stagingDir, "pilot", "ios", "fp-current");
-    mkdirSync(olderDir, { recursive: true });
-    mkdirSync(newerDir, { recursive: true });
-    writeFileSync(
-      path.join(olderDir, "current.json"),
-      JSON.stringify({ release: "r1", createdAt: "2026-12-20T10:00:00.000Z" }),
-    );
-    writeFileSync(
-      path.join(newerDir, "current.json"),
-      JSON.stringify({ release: "r2", createdAt: "2026-12-22T10:00:00.000Z" }),
-    );
-    const fromStaging = readInstalledRuntimeVersion({
-      outputDir: stagingDir,
-      iosDir: path.join(root, "no-ios"),
-    });
-    expect(fromStaging?.runtimeVersion).toBe("fp-current");
-
-    expect(() =>
-      assertMatchingRuntimeVersion({
-        runtimeVersion: "fp-new-native",
-        installedRuntimeVersion: fromStaging,
+    // 1. Missing installed record must fail closed (staging directories never count as installed).
+    expect(
+      readInstalledRuntimeVersion({
+        installedRuntimeDir: installedDir,
+        platform: "ios",
+        channel: "pilot",
+        bundleId,
       }),
-    ).toThrow(/Native ios fingerprint changed.*reinstall with Xcode over USB/i);
-
+    ).toBeNull();
     expect(() =>
       assertMatchingRuntimeVersion({
-        runtimeVersion: "fp-new-native",
-        expectedRuntimeVersion: "fp-current",
+        runtimeVersion: "fp-computed",
+        installedRuntimeVersion: null,
+        platform: "ios",
+        channel: "pilot",
+        bundleId,
+        installedRuntimeDir: installedDir,
+      }),
+    ).toThrow(/No installed ios fingerprint recorded.*--record-installed/i);
+
+    // Explicit --allow-new-runtime-version or matching --expected-runtime-version allows proceeding.
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-computed",
+        installedRuntimeVersion: null,
         allowNewRuntimeVersion: true,
+        platform: "ios",
+        channel: "pilot",
+        bundleId,
+        installedRuntimeDir: installedDir,
       }),
-    ).toThrow(/expected fp-current, computed fp-new-native/);
-
+    ).not.toThrow();
     expect(() =>
       assertMatchingRuntimeVersion({
-        runtimeVersion: "fp-current",
-        installedRuntimeVersion: fromStaging,
+        runtimeVersion: "fp-computed",
+        expectedRuntimeVersion: "fp-computed",
+        installedRuntimeVersion: null,
+      }),
+    ).not.toThrow();
+
+    // 2. Placeholder "file:fingerprint" is never accepted anywhere.
+    const badApp = path.join(root, "Bad.app");
+    mkdirSync(path.join(badApp, "EXUpdates.bundle"), { recursive: true });
+    writeFileSync(path.join(badApp, "EXUpdates.bundle", "fingerprint"), "file:fingerprint\n");
+    expect(() => readAppBundleFingerprint(badApp)).toThrow(/file:fingerprint/);
+    expect(() => assertValidRuntimeFingerprint("file:fingerprint")).toThrow(/file:fingerprint/);
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-computed",
+        expectedRuntimeVersion: "file:fingerprint",
+      }),
+    ).toThrow(/file:fingerprint/);
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "fp-computed",
+        installedRuntimeVersion: { runtimeVersion: "file:fingerprint", source: "bad.json" },
+      }),
+    ).toThrow(/file:fingerprint/);
+
+    // 3. Record a real fingerprint from Secondfire.app/EXUpdates.bundle/fingerprint.
+    const appPath = path.join(root, "Secondfire.app");
+    mkdirSync(path.join(appPath, "EXUpdates.bundle"), { recursive: true });
+    writeFileSync(
+      path.join(appPath, "EXUpdates.bundle", "fingerprint"),
+      "24a583295a72a72e6b9d3871c6bf05d15b691ecd\n",
+    );
+    const saved = recordInstalledRuntimeVersion({
+      appPath,
+      installedRuntimeDir: installedDir,
+      platform: "ios",
+      channel: "pilot",
+      bundleId,
+      personalTeam: true,
+      now: new Date("2026-12-23T20:30:00.000Z"),
+    });
+    expect(saved.runtimeVersion).toBe("24a583295a72a72e6b9d3871c6bf05d15b691ecd");
+    expect(saved.recordPath).toBe(path.join(installedDir, "ios", "pilot", `${bundleId}.json`));
+
+    const loaded = readInstalledRuntimeVersion({
+      installedRuntimeDir: installedDir,
+      platform: "ios",
+      channel: "pilot",
+      bundleId,
+    });
+    expect(loaded).toEqual({
+      runtimeVersion: "24a583295a72a72e6b9d3871c6bf05d15b691ecd",
+      personalTeam: true,
+      source: saved.recordPath,
+    });
+
+    // Different bundleId or channel stays isolated.
+    expect(
+      readInstalledRuntimeVersion({
+        installedRuntimeDir: installedDir,
+        platform: "ios",
+        channel: "pilot",
+        bundleId: "com.example.secondfire.other",
+      }),
+    ).toBeNull();
+
+    // 4. Matching fingerprint passes; mismatched fingerprint fails clearly.
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "24a583295a72a72e6b9d3871c6bf05d15b691ecd",
+        installedRuntimeVersion: loaded,
       }),
     ).not.toThrow();
 
     expect(() =>
       assertMatchingRuntimeVersion({
-        runtimeVersion: "fp-new-native",
-        installedRuntimeVersion: fromStaging,
+        runtimeVersion: "ffffffffffffffffffffffffffffffffffffffff",
+        installedRuntimeVersion: loaded,
+      }),
+    ).toThrow(/Native ios fingerprint changed.*--record-installed/i);
+
+    expect(() =>
+      assertMatchingRuntimeVersion({
+        runtimeVersion: "ffffffffffffffffffffffffffffffffffffffff",
+        expectedRuntimeVersion: "24a583295a72a72e6b9d3871c6bf05d15b691ecd",
         allowNewRuntimeVersion: true,
       }),
-    ).not.toThrow();
+    ).toThrow(/expected 24a583295a72a72e6b9d3871c6bf05d15b691ecd/);
 
     const parsed = parseArgs([
+      "--record-installed",
+      appPath,
+      "--installed-runtime-dir",
+      installedDir,
       "--expected-runtime-version",
       "fp-abc",
       "--allow-new-runtime-version",
+      "--personal-team",
     ]);
+    expect(parsed.recordInstalled).toBe(appPath);
+    expect(parsed.installedRuntimeDir).toBe(installedDir);
     expect(parsed.expectedRuntimeVersion).toBe("fp-abc");
     expect(parsed.allowNewRuntimeVersion).toBe(true);
+    expect(parsed.personalTeam).toBe(true);
   });
 
   it("ignores comments and Android-only config in the iOS native fingerprint while keeping iOS native changes", () => {

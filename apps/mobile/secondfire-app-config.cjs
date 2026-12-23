@@ -6,6 +6,13 @@ const bundleId = "app.secondfire.mobile";
 const mobileSchemes = ["secondfire", "koalateam"];
 const UPDATE_CHANNEL = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const DISALLOWED_UPDATE_HOSTS = new Set(["u.expo.dev", "rakazo.com"]);
+const PERSONAL_TEAM_OMITTED_PLUGINS = new Set([
+  "./plugins/with-share-extension",
+  "./plugins/with-agent-notifications",
+  "./plugins/with-app-intents",
+  "./plugins/with-apple-watch",
+  "expo-apple-authentication",
+]);
 
 function withSecondfireMobileConfig(projectRoot, configure) {
   return (context) => {
@@ -93,6 +100,22 @@ function applySecondfireMobileConfig(result, projectRoot) {
   );
   const updates = resolveSecondfireUpdates(result.updates, projectRoot);
   const otaEnabled = Boolean(process.env.RAKAZO_UPDATES_URL?.trim());
+  const personalTeam = process.env.SECONDFIRE_IOS_PERSONAL_TEAM === "1";
+  const iosBase = {
+    ...result.ios,
+    icon: { light: `${assets}/icon.png`, dark: `${assets}/icon-dark.png` },
+    scheme: mobileSchemes,
+    infoPlist: secondfirePermissionText(result.ios?.infoPlist ?? {}),
+  };
+  if (personalTeam) {
+    delete iosBase.entitlements;
+    delete iosBase.icon;
+    delete iosBase.associatedDomains;
+    iosBase.infoPlist = {
+      ...iosBase.infoPlist,
+      UIBackgroundModes: ["audio"],
+    };
+  }
   return {
     ...result,
     name: "Secondfire",
@@ -102,12 +125,7 @@ function applySecondfireMobileConfig(result, projectRoot) {
     locales,
     ...(otaEnabled ? { runtimeVersion: { policy: "fingerprint" } } : {}),
     ...(updates !== undefined ? { updates } : {}),
-    ios: {
-      ...result.ios,
-      icon: { light: `${assets}/icon.png`, dark: `${assets}/icon-dark.png` },
-      scheme: mobileSchemes,
-      infoPlist: secondfirePermissionText(result.ios?.infoPlist ?? {}),
-    },
+    ios: iosBase,
     android: {
       ...result.android,
       icon: `${assets}/icon.png`,
@@ -126,7 +144,12 @@ function applySecondfireMobileConfig(result, projectRoot) {
       },
     },
     plugins: result.plugins
-      ?.filter((plugin) => plugin !== "./plugins/with-alternate-app-icons")
+      ?.filter((plugin) => {
+        const name = Array.isArray(plugin) ? plugin[0] : plugin;
+        if (name === "./plugins/with-alternate-app-icons") return false;
+        if (personalTeam && PERSONAL_TEAM_OMITTED_PLUGINS.has(name)) return false;
+        return true;
+      })
       .map((plugin) => {
         if (!Array.isArray(plugin) || plugin.length === 0) return plugin;
         const [name, options] = plugin;
@@ -142,7 +165,16 @@ function applySecondfireMobileConfig(result, projectRoot) {
             },
           ];
         if (name === "expo-notifications")
-          return [name, { ...options, icon: `${assets}/notification-icon.png` }];
+          return [
+            name,
+            {
+              ...options,
+              icon: `${assets}/notification-icon.png`,
+              ...(personalTeam ? { enableRemoteNotifications: false } : {}),
+            },
+          ];
+        if (personalTeam && name === "expo-sharing")
+          return [name, { ...options, ios: { ...options?.ios, enabled: false } }];
         return [name, secondfirePermissionText(options ?? {})];
       }),
   };

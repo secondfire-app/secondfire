@@ -20,39 +20,19 @@ The estimates include temporary space and vary with the cache. In Android Studio
 Use these steps for the first install, when native iOS code or plugins change, or every 7 days when the free Apple Personal Team profile expires. Always keep the same personal `RAKAZO_IOS_BUNDLE_ID` already in use on the iPhone and never write it into the repository.
 
 1. Check free disk space (`df -h .`, at least 15 GB), select Node `24.24.0`, prepare a clean disposable working copy of the branch, and run `pnpm install --frozen-lockfile`. Confirm your Apple ID is signed in under **Xcode → Settings → Apple Accounts** (**Personal Team**, 7-day profile). [Personal profile limits](https://developer.apple.com/help/account/basics/about-your-developer-account/)
-2. From the repository root, export your existing personal `RAKAZO_IOS_BUNDLE_ID` (replacing the placeholder below), strip paid-only capabilities, generate `ios/Secondfire`, write `.xcode.env.local`, install Pods, and open the workspace:
+2. From the repository root, export your existing personal `RAKAZO_IOS_BUNDLE_ID` (replacing the placeholder below) and `SECONDFIRE_IOS_PERSONAL_TEAM=1` (which automatically omits paid-only capabilities without editing `app.json`), generate `ios/Secondfire`, write `.xcode.env.local`, install Pods, and open the workspace:
 
    ```sh
    . apps/secondfire/deployment.sh
    export RAKAZO_IOS_BUNDLE_ID=com.example.secondfire.personal
    export RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest
    export RAKAZO_UPDATES_CHANNEL=pilot
+   export SECONDFIRE_IOS_PERSONAL_TEAM=1
    SECONDFIRE_TRIAL_ORIGIN=https://secondfire.app
    unset EXPO_PUBLIC_API_URL RAKAZO_PASSKEY_DEVELOPER_MODE RAKAZO_APPLE_TEAM_ID
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN EAS_BUILD_PROFILE
    export EXPO_NO_DOTENV=1
    export EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
-   node --input-type=module <<'JS'
-   import { readFileSync, writeFileSync } from "node:fs";
-   const path = "apps/mobile/app.json";
-   const app = JSON.parse(readFileSync(path, "utf8"));
-   const { expo } = app;
-   const omit = new Set([
-     "./plugins/with-share-extension", "./plugins/with-agent-notifications",
-     "./plugins/with-app-intents", "./plugins/with-apple-watch", "expo-apple-authentication",
-   ]);
-   expo.plugins = expo.plugins.flatMap((entry) => {
-     const [name, options] = Array.isArray(entry) ? entry : [entry];
-     if (omit.has(name)) return [];
-     if (name === "expo-sharing") return [[name, { ...options, ios: { enabled: false } }]];
-     if (name === "expo-notifications") return [[name, { ...options, enableRemoteNotifications: false }]];
-     return [entry];
-   });
-   delete expo.ios.entitlements;
-   delete expo.ios.icon;
-   expo.ios.infoPlist.UIBackgroundModes = ["audio"];
-   writeFileSync(path, `${JSON.stringify(app, null, 2)}\n`);
-   JS
    pnpm --filter @rakazo/mobile exec expo prebuild --platform ios --no-install
    /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.applesignin' \
      apps/mobile/ios/Secondfire/Secondfire.entitlements
@@ -62,29 +42,38 @@ Use these steps for the first install, when native iOS code or plugins change, o
      "export RAKAZO_IOS_BUNDLE_ID=$RAKAZO_IOS_BUNDLE_ID" \
      "export RAKAZO_UPDATES_URL=$RAKAZO_UPDATES_URL" \
      "export RAKAZO_UPDATES_CHANNEL=$RAKAZO_UPDATES_CHANNEL" \
+     'export SECONDFIRE_IOS_PERSONAL_TEAM=1' \
      'export EXPO_OFFLINE=1' 'export EXPO_NO_TELEMETRY=1' \
      'export EXPO_NO_DOTENV=1' >> apps/mobile/ios/.xcode.env.local
    (cd apps/mobile/ios && pod install)
    open apps/mobile/ios/*.xcworkspace
    ```
 
-   `EXTRA_PACKAGER_ARGS="--minify true"` is not needed: Metro's brand check ignores JavaScript comments. Leaving `EXPO_PUBLIC_API_URL` out of `prebuild` avoids generating the passkey capability, and `PlistBuddy` removes the Sign in with Apple entitlement.
+   `EXTRA_PACKAGER_ARGS="--minify true"` is not needed: Metro's brand check ignores JavaScript comments. Keeping `SECONDFIRE_IOS_PERSONAL_TEAM=1` in `.xcode.env.local` guarantees Xcode and future clean-checkout OTA scripts compute the exact same native fingerprint.
 3. Connect the unlocked iPhone with a USB data cable, confirm **Trust**, and enable **Settings → Privacy & Security → Developer Mode** if not already on. [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
 4. In Xcode, select the **Secondfire** target → **Signing & Capabilities** → check **Automatically manage signing**, choose your **Personal Team**, and verify **Bundle Identifier** matches your personal identifier. Select the physical iPhone, set **Product → Scheme → Edit Scheme → Run → Info → Build Configuration** to **Release**, and press **Run** (`⌘R`). If iOS asks you to trust the developer, confirm in **Settings → General → VPN & Device Management**. [Run on a physical device](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
-5. Open Secondfire, sign in with email and password on `https://secondfire.app` (use **Usa un server personalizzato** if an older install points elsewhere), and confirm **Impostazioni → Account** shows the **Aggiorna** button.
+5. Record the native fingerprint embedded inside the built `Secondfire.app` (reads `EXUpdates.bundle/fingerprint` and saves it under `~/.secondfire/mobile-installed-runtime/ios/pilot/<bundle-id>.json`, outside the repository, so every future clean working copy checks against what is actually on the iPhone):
+
+   ```sh
+   node apps/mobile/scripts/publish-update.mjs \
+     --record-installed "$DERIVED_DATA/Build/Products/Release-iphoneos/Secondfire.app" \
+     --channel pilot --bundle-id "$RAKAZO_IOS_BUNDLE_ID" --personal-team
+   ```
+
+6. Open Secondfire, sign in with email and password on `https://secondfire.app` (use **Usa un server personalizzato** if an older install points elsewhere), and confirm **Impostazioni → Account** shows the **Aggiorna** button.
 
 ### After cable day: over-the-air updates with «Aggiorna»
 
 When built with `RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest`, the iOS app uses Expo's `fingerprint` runtime version (ignoring comments and Android-only changes via `apps/mobile/fingerprint.config.cjs`), embeds `apps/mobile/certs/certificate.pem`, checks for signed updates on launch and foreground return, and shows **Aggiorna** in **Impostazioni → Account**. The private signing key stays only on the Mac at `~/.secondfire/mobile-update-keys/private-key.pem` (`chmod 600`, outside the repository, never printed).
 
-1. On the Mac, run the preparation script with the same personal bundle ID:
+1. On the Mac (from any clean working copy), run the preparation script with the same personal bundle ID:
 
    ```sh
    node apps/mobile/scripts/publish-update.mjs --platform ios --channel pilot \
      --bundle-id "$RAKAZO_IOS_BUNDLE_ID"
    ```
 
-   The script checks the iOS native fingerprint first. If native iOS code, iOS plugins, or entitlements changed compared with the installed build (`ios/Secondfire/Supporting/Expo.plist`, the latest staged release, or `--expected-runtime-version`), it stops before exporting and tells you a USB reinstall with Xcode is required first (after reinstalling over USB, pass `--allow-new-runtime-version` for the first OTA on the new native build). Otherwise it exports the iOS bundle with the preset's `EXPO_PUBLIC_*` values and `EXPO_PUBLIC_API_URL=https://secondfire.app`, runs `python3 apps/secondfire/check-mobile-package.py`, populates `extra.expoClient`, signs with the local private key, verifies against `apps/mobile/certs/certificate.pem`, prunes staging releases beyond the newest 10, and writes `apps/mobile/.ota-staging/pilot/ios/<fingerprint>/`.
+   The script reads the installed fingerprint saved under `~/.secondfire/mobile-installed-runtime/ios/pilot/<bundle-id>.json` (applying Personal Team mode automatically when recorded) and compares it with the newly computed iOS fingerprint before exporting. If no installed fingerprint is recorded, or if native iOS code, iOS plugins, or entitlements changed, it stops with a clear message telling you to reinstall over USB and re-run `--record-installed` (or pass `--expected-runtime-version <hash>` / `--allow-new-runtime-version`). Otherwise it exports the iOS bundle with the preset's `EXPO_PUBLIC_*` values and `EXPO_PUBLIC_API_URL=https://secondfire.app`, runs `python3 apps/secondfire/check-mobile-package.py`, populates `extra.expoClient`, signs with the local private key, verifies against `apps/mobile/certs/certificate.pem`, prunes staging releases beyond the newest 10, and writes `apps/mobile/.ota-staging/pilot/ios/<fingerprint>/`.
 2. Hand off the staged folder to the Server bot for upload to `/srv/mobile-updates/` on `secondfire.app`: upload the new `<releaseId>/` directory first, then replace `current.json` atomically so partial uploads are never served.
 3. On the iPhone, open **Impostazioni → Account** and tap **Aggiorna** (or relaunch the app).
 

@@ -125,4 +125,49 @@ describe("withSecondfireMobileConfig", () => {
       expect(() => configure({ config: {} })).toThrow();
     }
   });
+
+  it("omits paid-only iOS capabilities when SECONDFIRE_IOS_PERSONAL_TEAM=1", () => {
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
+    process.env.SECONDFIRE_IOS_PERSONAL_TEAM = "1";
+    delete process.env.RAKAZO_UPDATES_URL;
+
+    const configure = withSecondfireMobileConfig(mobileRoot, () => ({
+      ...detachedBaseConfig(),
+      ios: {
+        bundleIdentifier: "com.example.secondfire.personal",
+        entitlements: { "com.apple.developer.usernotifications.communication": true },
+        associatedDomains: ["webcredentials:secondfire.app"],
+        infoPlist: { UIBackgroundModes: ["voip", "audio", "remote-notification"] },
+      },
+      plugins: [
+        "./plugins/with-share-extension",
+        "./plugins/with-agent-notifications",
+        "./plugins/with-app-intents",
+        "./plugins/with-apple-watch",
+        "expo-apple-authentication",
+        ["expo-sharing", { ios: { enabled: true }, android: { enabled: true } }],
+        ["expo-notifications", { icon: "./assets/notification-icon.png" }],
+      ],
+    }));
+
+    const result = configure({ config: {} }) as {
+      ios: Record<string, unknown> & { infoPlist: { UIBackgroundModes: string[] } };
+      plugins: unknown[];
+    };
+
+    expect(result.ios.entitlements).toBeUndefined();
+    expect(result.ios.icon).toBeUndefined();
+    expect(result.ios.associatedDomains).toBeUndefined();
+    expect(result.ios.infoPlist.UIBackgroundModes).toEqual(["audio"]);
+    expect(result.plugins).toEqual([
+      ["expo-sharing", { ios: { enabled: false }, android: { enabled: true } }],
+      [
+        "expo-notifications",
+        {
+          icon: "../../packages/secondfire-brand/assets/mobile/notification-icon.png",
+          enableRemoteNotifications: false,
+        },
+      ],
+    ]);
+  });
 });
