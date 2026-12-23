@@ -12,7 +12,7 @@ import { withTransactionRetry } from "../database/transaction-retry.js";
 import { pageImageStorageKeys } from "../pages/page-images.js";
 import { cancelRunsInTransaction, conversationRunsWhere } from "../runs/cancel-runs.js";
 import { transientRunEventsWhere } from "../threads/events.js";
-import { redactRestrictedThreadPreviews } from "../threads/koala-thread-previews.js"; // SECONDFIRE: data-levels
+import { redactRestrictedThreadPreviews } from "../threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import {
   activeRunSelection,

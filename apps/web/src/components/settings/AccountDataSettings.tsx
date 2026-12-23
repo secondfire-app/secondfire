@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { isIdentityConfirmationRequired } from "@rakazo/contracts";
 import { Button, Spinner, toast } from "@rakazo/ui-web";
 import { useRef } from "react";
-import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // SECONDFIRE: web-alias-access
+import { useWebAliasRestricted } from "../../lib/auth/secondfire-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { reportClientError } from "../../lib/platform/monitoring";
 import { useSave } from "../../lib/query/query";
 import { recheckSessionOnUnauthorized } from "../../lib/query/rpc";

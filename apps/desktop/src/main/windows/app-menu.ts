@@ -3,7 +3,7 @@ import { app, BrowserWindow, dialog, Menu } from "electron";
 import { desktop } from "../desktop-state.js";
 import { freefallNotices } from "../freefall/notices.js"; // SECONDFIRE: freefall-engine
 import { desktopLocale, t } from "../i18n.js";
-import { desktopDisplayName } from "../koala-desktop.js"; // SECONDFIRE: brand
+import { desktopDisplayName } from "../secondfire-desktop.js"; // SECONDFIRE: brand
 import {
   isSetupSaveInProgress,
   leftBehindStopSettled,
@@ -12,7 +12,7 @@ import {
 import type { createLocalComputerChoice } from "../this-computer/local-settings.js";
 import { quitAndStopBotsItem } from "../this-computer/stop-local-stack.js";
 import { updaterSupport } from "../updates/auto-update.js";
-import * as koalaUpdate from "../updates/koala-desktop-update.js"; // SECONDFIRE: distribution
+import * as secondfireUpdate from "../updates/secondfire-desktop-update.js"; // SECONDFIRE: distribution
 import { revealSecondInstanceWindow, secondInstanceWindow } from "./second-instance.js";
 import { switchServer } from "./server-switch.js";
 
@@ -38,10 +38,10 @@ async function runMenuUpdateCheck(manual: boolean) {
     const parent = alertParent();
     return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
   };
-  const koalaCheck = koalaUpdate.menuCheck(manual, alertParent); // SECONDFIRE: distribution
-  let state = await (koalaCheck ?? desktop.desktopUpdater.check(true)); // SECONDFIRE: distribution
+  const secondfireCheck = secondfireUpdate.menuCheck(manual, alertParent); // SECONDFIRE: distribution
+  let state = await (secondfireCheck ?? desktop.desktopUpdater.check(true)); // SECONDFIRE: distribution
   // A found update starts downloading on its own; wait for it so the answer can be "restart".
-  if (!koalaCheck && (state.phase === "available" || state.phase === "downloading")) {
+  if (!secondfireCheck && (state.phase === "available" || state.phase === "downloading")) {
     // SECONDFIRE: distribution
     // Say so now: the download can take minutes, and the menu click has no other answer.
     const downloading = alert({
@@ -54,7 +54,7 @@ async function runMenuUpdateCheck(manual: boolean) {
   if (state.phase === "ready") {
     const { response } = await alert({
       message:
-        koalaUpdate.readyMessage(state) ??
+        secondfireUpdate.readyMessage(state) ??
         t("Rakazo {version} is ready to install.", {
           // SECONDFIRE: distribution
           version: state.availableVersion ?? "",
@@ -72,8 +72,8 @@ async function runMenuUpdateCheck(manual: boolean) {
         message: t("Could not install the update."),
         detail: result.message,
       });
-    } else if (koalaUpdate.enabled()) {
-      koalaUpdate.watchInstallFailure(desktop.desktopUpdater, alert); // SECONDFIRE: distribution
+    } else if (secondfireUpdate.enabled()) {
+      secondfireUpdate.watchInstallFailure(desktop.desktopUpdater, alert); // SECONDFIRE: distribution
     }
   } else if (state.message) {
     // Offline and other failed checks settle back to idle with a message.
@@ -85,14 +85,14 @@ async function runMenuUpdateCheck(manual: boolean) {
   } else if (state.phase === "idle" && manual) {
     // SECONDFIRE: distribution
     await alert({
-      message: koalaUpdate.currentMessage() ?? t("Rakazo is up to date."), // SECONDFIRE: distribution
+      message: secondfireUpdate.currentMessage() ?? t("Rakazo is up to date."), // SECONDFIRE: distribution
       detail: t("Version {version}", { version: state.currentVersion }),
     });
   }
 }
 export async function installUpdate() {
   if (desktop.desktopUpdater.state().phase !== "ready") return desktop.desktopUpdater.state();
-  const recovery = koalaUpdate.recoverDownload(alertParent); // SECONDFIRE: distribution
+  const recovery = secondfireUpdate.recoverDownload(alertParent); // SECONDFIRE: distribution
   if (recovery) {
     const state = await recovery;
     if (state.phase !== "ready") return state;
@@ -113,7 +113,7 @@ export async function installUpdate() {
 }
 /** Keeps the menu item's label and the Dock or taskbar progress bar in step with the updater. */
 export function followUpdateState(rebuildMenu: () => void) {
-  koalaUpdate.startChecks(); // SECONDFIRE: distribution
+  secondfireUpdate.startChecks(); // SECONDFIRE: distribution
   let phase = desktop.desktopUpdater.state().phase;
   let progressWindow: BrowserWindow | null = null;
   return desktop.desktopUpdater.subscribe((state) => {
@@ -137,7 +137,7 @@ export function followUpdateState(rebuildMenu: () => void) {
     if (state.phase !== phase) {
       phase = state.phase;
       rebuildMenu();
-      if (state.phase === "ready" && koalaUpdate.shouldOfferRestart())
+      if (state.phase === "ready" && secondfireUpdate.shouldOfferRestart())
         void checkForUpdatesFromMenu(false); // SECONDFIRE: distribution
     }
   });

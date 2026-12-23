@@ -17,8 +17,8 @@ import {
 } from "@rakazo/contracts";
 import type { ListedModelDetails } from "./endpoints/listed-model-details.js";
 import { ListedModelDetailsSchema, listedDetails } from "./endpoints/listed-model-details.js";
-import type { ModelLocation } from "./koala-model-location.js"; // SECONDFIRE: memory
-import { modelLocationField } from "./koala-model-location.js"; // SECONDFIRE: memory
+import type { ModelLocation } from "./secondfire-model-location.js"; // SECONDFIRE: memory
+import { modelLocationField } from "./secondfire-model-location.js"; // SECONDFIRE: memory
 
 const CORRUPT_MODEL_SECRET_MESSAGE =
   "Stored model credential is corrupt. Connect the provider again.";

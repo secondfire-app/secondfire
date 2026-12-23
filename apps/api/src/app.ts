@@ -83,8 +83,8 @@ import {
   runAsSystem,
 } from "@rakazo/db";
 // SECONDFIRE: install
-import { pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
-import { pilotNavLinks, pilotServiceHealth } from "@rakazo/koala-pilot/runtime";
+import { pilotRuntimeWithPermissions } from "@rakazo/secondfire/data-levels";
+import { pilotNavLinks, pilotServiceHealth } from "@rakazo/secondfire/runtime";
 import type { Logger } from "@rakazo/logging";
 import {
   bestEffort,
@@ -112,7 +112,7 @@ import {
   loadWebAliasAccessConfig,
   webAliasAccessMiddleware,
   wrapUpgradeWithWebAliasDeny,
-} from "./auth/koala-web-alias.js";
+} from "./auth/secondfire-web-alias.js";
 // SECONDFIRE: install
 import * as sessions from "./auth/request-session.js";
 import { createAuthResponseAudit } from "./auth/security-audit.js";

@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Alert, RefreshControl, StyleSheet, Text } from "react-native";
 import { ComputerSizeRow, computerSizeRead } from "../../components/computers/computer-size-row";
 // SECONDFIRE: bot-computer-defaults
-import { KoalaComputerDefaults } from "../../components/computers/koala-computer-defaults";
-import { KoalaWindowWatchRow } from "../../components/computers/koala-window-watch-row"; // SECONDFIRE: own-window-watch
+import { SecondfireComputerDefaults } from "../../components/computers/secondfire-computer-defaults";
+import { SecondfireWindowWatchRow } from "../../components/computers/secondfire-window-watch-row"; // SECONDFIRE: own-window-watch
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { SettingsScreen } from "../../components/settings/settings-screen";
 import { EmptyState } from "../../components/ui/empty-state";
@@ -74,7 +74,7 @@ export default function ComputersSettings() {
     >
       {!devices && !error ? <LoadingIndicator accessibilityLabel={t`Loading…`} /> : null}
       {/* SECONDFIRE: bot-computer-defaults */}
-      <KoalaComputerDefaults scope="organization" />
+      <SecondfireComputerDefaults scope="organization" />
       {cloud ? (
         <SettingsGroup>
           <ComputerSizeRow target={ACCOUNT_SETTINGS} setting={cloud} />
@@ -102,7 +102,7 @@ export default function ComputersSettings() {
         </SettingsGroup>
       ) : null}
       {/* SECONDFIRE: own-window-watch */}
-      {devices ? <KoalaWindowWatchRow devices={devices} /> : null}
+      {devices ? <SecondfireWindowWatchRow devices={devices} /> : null}
       {removal.error ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}

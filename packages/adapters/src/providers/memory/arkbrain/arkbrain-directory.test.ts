@@ -1,7 +1,7 @@
 import { ClientError } from "@rakazo/core";
-import { gatewayRouteLocation } from "@rakazo/koala-pilot/runtime";
+import { gatewayRouteLocation } from "@rakazo/secondfire/runtime";
 import { describe, expect, it, vi } from "vitest";
-import { withOrganizationModelLocation } from "../../../models/koala-organization-model-location.js";
+import { withOrganizationModelLocation } from "../../../models/secondfire-organization-model-location.js";
 import { parseModelSecret, serializeModelSecret } from "../../../models/model-secret.js";
 import { agentGrants } from "./arkbrain-directory.js";
 import { memoryTurnLocation, organizationMemoryAgentLocation } from "./arkbrain-location.js";

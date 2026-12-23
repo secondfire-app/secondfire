@@ -1,5 +1,5 @@
 import { buildSkillMd } from "@rakazo/core";
-import { secondfireDocs, secondfireHelp } from "./koala-help.prompt.js"; // SECONDFIRE: brand
+import { secondfireDocs, secondfireHelp } from "./secondfire-help.prompt.js"; // SECONDFIRE: brand
 
 /** Fixed URLs, so fetching one can't carry anything out of a run. */
 export const RAKAZO_DOCS_URLS = secondfireDocs.map(([, url]) => url);

@@ -1,6 +1,6 @@
 # Map of Secondfire
 
-Secondfire uses Rakazo as its base. The APIs mount Secondfire features from `packages/koala-pilot`. `packages/koala-brand` holds shared assets, drawings and copy. `apps/koala-pilot` holds web pages, the preset and package checks. Electron hosts the same web renderer. Expo reuses the contracts and the shared logic and keeps the native Koala components in the files listed below. Exact follows its own instructions and stays out of the functional changes in this map.
+Secondfire uses Rakazo as its base. The APIs mount Secondfire features from `packages/secondfire`. `packages/secondfire-brand` holds shared assets, drawings and copy. `apps/secondfire` holds web pages, the preset and package checks. Electron hosts the same web renderer. Expo reuses the contracts and the shared logic and keeps the native Koala components in the files listed below. Exact follows its own instructions and stays out of the functional changes in this map.
 
 The commit in [UPSTREAM](UPSTREAM) is the last Rakazo base already merged. [ORIGINALE](ORIGINALE) links to the same file. Paths in this map start at the Git root. The references `wiki/decisioni.md` and `wiki/aggiornamenti-rakazo.md` live in the separate Koala Manager wiki.
 
@@ -18,7 +18,7 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 
 1. On a local integration branch, find the new Rakazo commit. Compare it with `UPSTREAM` so you also see the upstream changes.
 2. Merge that commit into Secondfire. On each conflict, search the file for `SECONDFIRE:` and read the feature section. Keep the hook at the new extension point, and update the path and the reason in the map if it moves. Take the catalogs from upstream. Regenerate the lockfile when needed.
-3. Run `node --test scripts/checks/secondfire-translation-overrides.test.mjs` to find overrides that need review. Remove overrides that now match upstream. For each changed or new overlap you keep, record the upstream translation in `packages/i18n/koala/upstream-translations.json`. Remove records for pairs that no longer overlap.
+3. Run `node --test scripts/checks/secondfire-translation-overrides.test.mjs` to find overrides that need review. Remove overrides that now match upstream. For each changed or new overlap you keep, record the upstream translation in `packages/i18n/secondfire/upstream-translations.json`. Remove records for pairs that no longer overlap.
 4. Write the Rakazo commit you just merged into `docs/secondfire/UPSTREAM`. Record the reference and the map in the same integration, then run `pnpm secondfire:check-map` on the saved result. Fix every error before you call the merge ready.
 5. Nightly automation must keep enough history to read the Rakazo commit, update `UPSTREAM`, run the check after the commit, and report the result, the line counts and the leftover conflicts. The merge and the install are two operations. The owner confirms the install.
 
@@ -252,7 +252,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 **Migrations.** `20270131020000_secondfire_freefall_allow_rules` and `20270131030000_secondfire_freefall_sites`. A run remembers web reads, non-web reads and pending redirect confirmations through approval pauses. Browser rules store exact HTTP(S) origins per user, bot, space and action. The existing key supports old writers, while restrictive RLS hides browser grants from workers that cannot check sites. Existing browser grants without a site confer no permission. Run `VERIFY_DATABASE=1 pnpm exec vitest run packages/db/src/computers/secondfire-freefall-rules.postgres.test.ts` on a disposable migrated database.
 
-**Tests.** `KOALA_COMPUTER_LAB=0 pnpm exec vitest run apps/api/src/computers/koala-command-preview.test.ts apps/api/src/computers/koala-command-lab.test.ts apps/api/src/computers/secondfire-pending-proposal.test.ts apps/api/src/computers/screen-proxy.test.ts packages/core/src/computers/secondfire-freefall.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts packages/chat-ui/src/secondfire-computer-proposal.test.ts packages/adapters/src/providers/computer/fake/fake-screen.test.ts packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts packages/adapters/src/runs/tools/secondfire-freefall-content.test.ts packages/adapters/src/runtime/pi/secondfire-freefall-replay.test.ts apps/web/src/pages/shell/computers/computer-overlay.test.tsx apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx apps/web/src/components/settings/SecondfireFreefallRules.test.tsx apps/mobile/lib/computers/computer-screen.test.tsx apps/mobile/lib/cards/secondfire-ask-proposal.test.ts`.
+**Tests.** `KOALA_COMPUTER_LAB=0 pnpm exec vitest run apps/api/src/computers/secondfire-command-preview.test.ts apps/api/src/computers/secondfire-command-lab.test.ts apps/api/src/computers/secondfire-pending-proposal.test.ts apps/api/src/computers/screen-proxy.test.ts packages/core/src/computers/secondfire-freefall.test.ts packages/db/src/computers/secondfire-freefall-rules.test.ts packages/chat-ui/src/secondfire-computer-proposal.test.ts packages/adapters/src/providers/computer/fake/fake-screen.test.ts packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts packages/adapters/src/runs/tools/secondfire-freefall-content.test.ts packages/adapters/src/runtime/pi/secondfire-freefall-replay.test.ts apps/web/src/pages/shell/computers/computer-overlay.test.tsx apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx apps/web/src/components/settings/SecondfireFreefallRules.test.tsx apps/mobile/lib/computers/computer-screen.test.tsx apps/mobile/lib/cards/secondfire-ask-proposal.test.ts`.
 
 **Decision.** Reuse the Space-scoped status, private-member computer isolation, control checks, atomic control claim (checking `maintenanceId: null` and `controlHolder: "none"`), sealed screen URL, provider-neutral `sandbox.act` path, and the existing tool approval effect/pause/expiry machinery (`ExternalEffect`, `pauseRunForInput`, `answerRunInput`, `approval.expire`). Confirmation of the manual test command runs bounded single-tick scroll steps (`scroll_down`) with a 30 s per-step deadline while renewing and verifying its short `cmd_` claim (aborting the step and stopping if the claim is lost or the deadline expires). Real-bot proposals without a matching permission require confirmation in every approval mode, schedule a 10-minute `approval.expire` job even on interactive user runs, remember browser element labels from snapshot results so cards never show raw ref IDs, and expose `pendingProposal` on `ComputerStatus` so desktop and mobile Computer panels answer the same approval effect via `threads.answer`. Stop cancels immediately in the UI and prevents remaining steps from starting while letting any in-flight tick settle under the claim before `finally` releases it, and appends a `computer.command.confirmed` audit event with the real outcome (`completed`, `stopped`, `cancelled`, or `failed`) and `completedSteps`. Web and mobile share the pure state machines in `@rakazo/chat-ui/command-preview`.
 
@@ -264,25 +264,25 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/adapters/src/integrations/secondfire-ledger.test.ts`
 
 - `docs/secondfire/COMMAND-LAB.md`
-- `packages/core/src/computers/koala-command-lease.ts`
+- `packages/core/src/computers/secondfire-command-lease.ts`
 - `packages/core/src/computers/secondfire-freefall.prompt.ts`
 - `packages/core/src/computers/secondfire-freefall.ts`
 - `packages/core/src/computers/secondfire-freefall.test.ts`
 - `packages/contracts/src/computers/secondfire-computer-proposal.ts`
 - `packages/db/src/computers/secondfire-freefall-temporary.ts` — Ten-minute grants apply to a verified document or section in one unfinished run and Pilot activation. Approvals shows remaining time and revocation. Clients synthesize the extra button from a server capability to preserve legacy choices.
-- `packages/koala-pilot/migrations/20270131040000_secondfire_freefall_temporary/migration.sql` — Additive tenant-scoped grants with forced row security.
+- `packages/secondfire/migrations/20270131040000_secondfire_freefall_temporary/migration.sql` — Additive tenant-scoped grants with forced row security.
 - `packages/db/prisma/migrations/20270301000200_secondfire_freefall_rule_origins/migration.sql` — Account approval origins use tenant row security and cascade on revocation. No backfill.
 - `packages/db/src/computers/secondfire-freefall-rules.ts`
 - `packages/db/src/computers/secondfire-freefall-rules.test.ts`
 - `packages/db/src/computers/secondfire-freefall-rules.postgres.test.ts`
 - `packages/i18n/src/secondfire-freefall-actions.ts`
-- `packages/koala-pilot/migrations/20270131020000_secondfire_freefall_allow_rules/migration.sql`
+- `packages/secondfire/migrations/20270131020000_secondfire_freefall_allow_rules/migration.sql`
 - `packages/chat-ui/src/secondfire-command-preview-entry.ts`
 - `packages/chat-ui/src/secondfire-computer-proposal.ts`
 - `packages/chat-ui/src/secondfire-computer-proposal.test.ts`
 - `packages/chat-ui/src/secondfire-command-preview.ts` — The command preview's states, shared by web and phone.
 - `packages/chat-ui/src/secondfire-computer-proposal-state.ts` — The proposal answers, the scroll test and the current standing approvals that web and phone both show, so their screens keep only layout.
-- `packages/adapters/src/providers/computer/fake/koala-command-lab.ts`
+- `packages/adapters/src/providers/computer/fake/secondfire-command-lab.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-speed.ts` — Deduct only an explicit final wait from default settling. Record gate and execution durations with fixed categories only.
 - `packages/adapters/src/runs/tools/secondfire-freefall-speed.prompt.ts` — Group independent reads and predictable gestures, reusing current observations.
 - `packages/adapters/src/runs/tools/secondfire-freefall-content.ts`
@@ -293,27 +293,27 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/adapters/src/runtime/pi/secondfire-freefall-replay.ts`
 - `packages/adapters/src/runtime/pi/secondfire-freefall-replay.test.ts`
 - `infra/sandboxes/computer/test_secondfire_freefall.py` — Run `python3 -B -m unittest test_secondfire_freefall` from its directory.
-- `packages/koala-pilot/migrations/20270131030000_secondfire_freefall_sites/migration.sql`
+- `packages/secondfire/migrations/20270131030000_secondfire_freefall_sites/migration.sql`
 - `packages/adapters/src/runs/lifecycle/secondfire-proposal-notice.ts` — Route a generic notification to the committed proposal without sending the bot identity or any action details.
 - `packages/adapters/src/runs/lifecycle/secondfire-proposal-notice.test.ts`
 - `apps/web/src/lib/platform/secondfire-proposal-notice.ts` — Target the same message in an active thread and a browser alert.
 - `apps/web/src/lib/platform/secondfire-proposal-notice.test.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts` — Exercise approval replay and reject scoped clicks on changed, loading or unreadable pages.
-- `apps/api/src/computers/koala-command-preview.ts`
-- `apps/api/src/computers/koala-command-preview.test.ts`
-- `apps/api/src/computers/koala-command-lab.test.ts`
+- `apps/api/src/computers/secondfire-command-preview.ts`
+- `apps/api/src/computers/secondfire-command-preview.test.ts`
+- `apps/api/src/computers/secondfire-command-lab.test.ts`
 - `apps/api/src/computers/secondfire-freefall-rules.ts`
 - `apps/api/src/computers/secondfire-pending-proposal.ts`
 - `apps/api/src/computers/secondfire-pending-proposal.test.ts`
 - `apps/web/src/components/settings/SecondfireFreefallRules.tsx`
 - `apps/web/src/components/settings/SecondfireFreefallRules.test.tsx`
-- `apps/web/src/pages/shell/computers/koala-command-lab.tsx`
-- `apps/web/src/pages/shell/computers/koala-command-lab.test-cases.ts`
+- `apps/web/src/pages/shell/computers/secondfire-command-lab.tsx`
+- `apps/web/src/pages/shell/computers/secondfire-command-lab.test-cases.ts`
 - `apps/web/src/pages/shell/computers/secondfire-proposal-panel.tsx`
 - `apps/web/src/pages/shell/computers/secondfire-proposal-ui.test.tsx`
 - `apps/mobile/components/cards/secondfire-ask-proposal-badge.tsx`
-- `apps/mobile/components/computers/koala-command-preview.tsx`
+- `apps/mobile/components/computers/secondfire-command-preview.tsx`
 - `apps/mobile/components/computers/secondfire-proposal-card.tsx`
 - `apps/mobile/components/settings/secondfire-freefall-rules.tsx`
 - `apps/mobile/lib/computers/secondfire-proposal-answer.ts`
@@ -471,25 +471,25 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 
 ### Secondfire files
 
-- `packages/core/src/skills/koala-screen-coordinates.ts`
-- `packages/adapters/src/computers/screens/koala-model-screen.ts`
-- `packages/adapters/src/computers/screens/koala-model-screen.test.ts`
-- `infra/sandboxes/supervisor/src/koala-viewer-quality.test.ts`
-- `apps/web/src/pages/shell/computers/koala-screen-size.ts`
-- `apps/mobile/components/computers/koala-computer-preview.tsx`
-- `apps/mobile/lib/computers/koala-screen-retry.ts`
-- `apps/mobile/lib/computers/koala-screen-relink.ts`
-- `apps/web/src/components/computers/koala-computer-preview.tsx`
-- `packages/chat-ui/src/koala-computer-preview.ts`
+- `packages/core/src/skills/secondfire-screen-coordinates.ts`
+- `packages/adapters/src/computers/screens/secondfire-model-screen.ts`
+- `packages/adapters/src/computers/screens/secondfire-model-screen.test.ts`
+- `infra/sandboxes/supervisor/src/secondfire-viewer-quality.test.ts`
+- `apps/web/src/pages/shell/computers/secondfire-screen-size.ts`
+- `apps/mobile/components/computers/secondfire-computer-preview.tsx`
+- `apps/mobile/lib/computers/secondfire-screen-retry.ts`
+- `apps/mobile/lib/computers/secondfire-screen-relink.ts`
+- `apps/web/src/components/computers/secondfire-computer-preview.tsx`
+- `packages/chat-ui/src/secondfire-computer-preview.ts`
 - `infra/sandboxes/computer/koala-desktop/`
-- `infra/sandboxes/supervisor/src/koala-computer-control.ts`
-- `infra/sandboxes/supervisor/src/koala-workspace-home.ts`
-- `packages/adapters/src/computers/screens/koala-workspace-home.ts`
+- `infra/sandboxes/supervisor/src/secondfire-computer-control.ts`
+- `infra/sandboxes/supervisor/src/secondfire-workspace-home.ts`
+- `packages/adapters/src/computers/screens/secondfire-workspace-home.ts`
 - `packages/adapters/src/routines/secondfire-watch-computer.ts` — Checks a watch's paths before the computer wakes and resolves them once it is up. Also refuses a computer kept for Freefall and a bot whose Pilot is off.
-- `packages/core/src/node/koala-workspace-home.ts`
-- `packages/core/src/node/koala-workspace-home.test.ts`
-- `packages/core/src/node/koala-assigned-browser-profiles.ts`
-- `packages/core/src/node/koala-assigned-browser-profiles.test.ts`
+- `packages/core/src/node/secondfire-workspace-home.ts`
+- `packages/core/src/node/secondfire-workspace-home.test.ts`
+- `packages/core/src/node/secondfire-assigned-browser-profiles.ts`
+- `packages/core/src/node/secondfire-assigned-browser-profiles.test.ts`
 
 ### Upstream hooks
 
@@ -499,7 +499,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 - `packages/adapters/src/payments/purchase-gate.ts` and `purchase-gate.test.ts` in the same directory — Check the physical point the desktop will receive.
 - `packages/adapters/src/runs/assembly/run-context.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Remember the run’s screen scale and apply it to desktop input. `packages/adapters/src/runs/executor/executor-loop-guard.test.ts` provides the screen size before the first click.
 - `packages/adapters/src/runs/turn/tool-loop.test.ts` and `packages/testkit/src/computers/computer-recording.ts` — Await image conversion before fingerprinting or recording tool results.
-- `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped. `computer.tsx` also hooks `koala-screen-relink.ts` to the screen WebView's HTTP errors.
+- `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped. `computer.tsx` also hooks `secondfire-screen-relink.ts` to the screen WebView's HTTP errors.
 - `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover. Mobile also checks the action’s sizing mode, that preview taps send no desktop input, that an RPC refusal stays separate from a WebView error and that a connected preview renews before expiry. After busy renewals (409) and a revoke, a page the proxy refused loads the next fresh link by itself, up to three times until it connects.
 - `apps/mobile/lib/computers/computer-refresh.ts`, `computer-refresh.test.ts` and `use-computer-boot.ts` in the same directory — Report a refused status or screen read separately from navigation failures. Do not automatically start or keep a viewer open on a refused read (401, 403, 404). Other screen-link 4xx responses keep the current link and back off before asking again.
 - `apps/web/src/pages/shell/computers/computer-panel.tsx` and `apps/web/src/components/computers/ComputerCard.tsx` — Identify the side panel as a thumbnail even when widened and mark chat thumbnails as previews.
@@ -591,7 +591,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 **Migrations.** The pilot package includes the migrations listed under the other features. The install places them beside the upstream migrations through `RAKAZO_DB_PACKAGE_DIR`. See [CUTOVER.md](CUTOVER.md) and [LOCAL-DATABASE.md](LOCAL-DATABASE.md).
 
-**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/koala-pilot/src/runtime.test.ts`.
+**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/secondfire/src/runtime.test.ts`.
 
 **Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including exact OAuth return paths, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. On the server, recreate it from that folder with `docker compose up -d --force-recreate`. Set `SECONDFIRE_SITE_DIR` to the public site folder when `./public` does not exist there.
 
@@ -600,14 +600,14 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 ### Secondfire files
 
 - `apps/api/src/auth/auth-capabilities.test.ts`
-- `apps/api/src/account/koala-onboarding.test-cases.ts`
-- `apps/api/src/cli/koala-migrations.test.ts`
-- `apps/api/src/cli/koala-migrations.ts`
-- `apps/koala-pilot/check-egress.mjs`
-- `apps/koala-pilot/deployment.sh`
-- `apps/koala-pilot/docker-compose.pilot.yml`
-- `apps/koala-pilot/server-dockerfile.mjs`
-- `apps/mobile/components/koala/auth-mode-switch-row.tsx`
+- `apps/api/src/account/secondfire-onboarding.test-cases.ts`
+- `apps/api/src/cli/secondfire-migrations.test.ts`
+- `apps/api/src/cli/secondfire-migrations.ts`
+- `apps/secondfire/check-egress.mjs`
+- `apps/secondfire/deployment.sh`
+- `apps/secondfire/docker-compose.pilot.yml`
+- `apps/secondfire/server-dockerfile.mjs`
+- `apps/mobile/components/secondfire/auth-mode-switch-row.tsx`
 - `docs/secondfire/CUTOVER.md`
 - `docs/secondfire/LOCAL-DATABASE.md`
 - `docs/secondfire/PRESET.md`
@@ -617,10 +617,10 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `packages/adapters/src/server/messaging-startup.test.ts`
 - `packages/core/src/deployment/secondfire-env.test.ts`
 - `packages/core/src/deployment/secondfire-env.ts`
-- `packages/koala-pilot/package.json`
-- `packages/koala-pilot/src/runtime.test.ts`
-- `packages/koala-pilot/src/runtime.ts`
-- `packages/koala-pilot/src/secondfire-env-compose.test.ts`
+- `packages/secondfire/package.json`
+- `packages/secondfire/src/runtime.test.ts`
+- `packages/secondfire/src/runtime.ts`
+- `packages/secondfire/src/secondfire-env-compose.test.ts`
 
 ### Upstream hooks
 
@@ -635,7 +635,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/shared.ts` — Filters experimental workspace features from the install.
 - `apps/mobile/app/sign-in.tsx` — Uses the server's registration capability to select the sign-in form and show the mode switch.
-- `infra/compose/Dockerfile` — Copies the Secondfire workspace package manifests (`apps/koala-pilot`, `packages/koala-brand`, `packages/koala-pilot`) before `pnpm install` so `Validate app image` resolves workspace dependencies.
+- `infra/compose/Dockerfile` — Copies the Secondfire workspace package manifests (`apps/secondfire`, `packages/secondfire-brand`, `packages/secondfire`) before `pnpm install` so `Validate app image` resolves workspace dependencies.
 - `infra/compose/docker-compose.images.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.prod.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
@@ -652,11 +652,11 @@ Members classify documents and can approve allowed deliveries, while Reserved ma
 
 **Migrations.** `20270130020000_koala_data_levels`, `20270130030000_koala_approvals_and_keys`, `20270130100000_koala_document_level_insider` and `20270301000100_secondfire_link_prompt_default`.
 
-**Tests.** `pnpm exec vitest run apps/web/src/pages/koala-workspace.test.tsx apps/api/src/meetings/meeting-koala.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts packages/db/src/threads/koala-thread-previews.test.ts`. On the [local trial database](LOCAL-DATABASE.md), run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/bots/koala-restricted-previews.postgres.test.ts` with the application login.
+**Tests.** `pnpm exec vitest run apps/web/src/pages/secondfire-workspace.test.tsx apps/api/src/meetings/meeting-secondfire.test.ts packages/adapters/src/runtime/context/secondfire-history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/secondfire-conversation-memory.test.ts packages/db/src/threads/secondfire-thread-previews.test.ts`. On the [local trial database](LOCAL-DATABASE.md), run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/bots/secondfire-restricted-previews.postgres.test.ts` with the application login.
 
-For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lifecycle/koala-work-activity.test.ts apps/api/src/threads/koala-thread-notice-event.test.ts apps/web/src/lib/platform/koala-browser-notice.test.ts`.
+For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lifecycle/secondfire-work-activity.test.ts apps/api/src/threads/secondfire-thread-notice-event.test.ts apps/web/src/lib/platform/secondfire-browser-notice.test.ts`.
 
-For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/koala-public-task.test.ts`.
+For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/secondfire-public-task.test.ts`.
 
 A saved side chat (`/btw`) reads the chat it was opened from, so it is Reserved when that chat is: the run, the voice rule, exports, pages, previews, Live Activities, notices and memory search treat it the same way, and an open side chat follows its parent's level. In a Reserved chat, or one whose level is not known yet, web and phone keep web images waiting for a tap and ask before every external link, whatever the reader's settings say, because an image address or a link can carry chat text to its host. An image tap there counts for that chat only. A snapshot whose level could not be read comes back Reserved. An open chat or side chat takes its level only from the server's latest explicit true or false for that chat, which for a side chat includes its parent: a cached or saved copy, a missing field or an answer without a level leave it guarded, and a confirmed answer decides in either direction. Where the installation has levels, a chat without the field is guarded too. The level is not known from the render that shows new contents (a new message, or attachments or cards added to one) in the chat or its parent, and from a document or permission change the space signals, until the server answers again. On the phone a side chat takes its parent's cursor and listens from it; only once the server has opened that stream does it ask again, and it asks again at each new content there. Until the stream opens, and from when it closes, the chat stays guarded; calls from an ended stream are dropped. The phone guard knows both the current and the older pilot flag. Only a real tap lets a guarded chat load a web image, and it counts for that conversation only (for messages between bots, the bot and its peer). The guard keeps the transcript mounted and changes only provider values. Messages between bots are shown without their chat's level and stay guarded. The installation preset sets `VITE_DEFAULT_REMOTE_IMAGES=off` and `EXPO_PUBLIC_DEFAULT_REMOTE_IMAGES=off`, so web images wait for a tap until a reader turns them on. Every build path loads that one preset: the web image, the phone builds in the phone guide and the iPhone update script. The desktop renderer the native server serves takes only the image default from it, through a Node runner every Windows shell can start, because the native server keeps levels off unless its own configuration turns the pilot on. EAS profiles, which cannot load a shell file, carry the same value and a test keeps them equal. Run `pnpm exec vitest run packages/chat-ui/src/secondfire-reserved-images.test.tsx`.
 
@@ -666,50 +666,50 @@ A live call that is already open stops sending audio to the voice provider once 
 
 An MCP tool's interactive card is read only while the bot still has the server, checked on every read attempt, so a space that lost the server during the call gets the result without the card. Run `pnpm exec vitest run packages/adapters/src/mcp/mcp-connector.test.ts -t "lost the server"`.
 
-A reply from a Reserved chat cannot become a page, because a page cannot carry a data level. Replies queued for an external messaging app, including routine replies, and bot email use the same Reserved rule as export and pages: a memory mark or a Reserved document in the chat, quoted, or produced by one of its runs. Run `pnpm exec vitest run apps/api/src/content/koala-reply-page.test.ts packages/adapters/src/messaging/koala-outbound-source.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts packages/adapters/src/runs/tools/run-tools-email.test.ts -t "Reserved"`.
+A reply from a Reserved chat cannot become a page, because a page cannot carry a data level. Replies queued for an external messaging app, including routine replies, and bot email use the same Reserved rule as export and pages: a memory mark or a Reserved document in the chat, quoted, or produced by one of its runs. Run `pnpm exec vitest run apps/api/src/content/secondfire-reply-page.test.ts packages/adapters/src/messaging/secondfire-outbound-source.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts packages/adapters/src/runs/tools/run-tools-email.test.ts -t "Reserved"`.
 
-Decision-model approval checkers share the model authorization and audit policy at the HTTP call. Run `pnpm exec vitest run packages/adapters/src/runs/turn/koala-decision-review.test.ts`.
+Decision-model approval checkers share the model authorization and audit policy at the HTTP call. Run `pnpm exec vitest run packages/adapters/src/runs/turn/secondfire-decision-review.test.ts`.
 
 **Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
 
 ### Secondfire files
 
-- `apps/api/src/content/koala-reply-page.test.ts`
-- `apps/api/src/threads/koala-chat-export.test.ts`
-- `apps/api/src/threads/koala-thread-notice-event.ts`
-- `apps/api/src/threads/koala-thread-notice-event.test.ts`
-- `apps/api/src/bots/koala-restricted-previews.postgres.test.ts`
-- `apps/web/src/lib/platform/koala-browser-notice.ts`
-- `apps/web/src/lib/platform/koala-browser-notice.test.ts`
-- `packages/adapters/src/runs/lifecycle/koala-chat-notice.ts`
-- `packages/adapters/src/runs/lifecycle/koala-chat-notice.test.ts`
-- `packages/adapters/src/runs/lifecycle/koala-work-activity.ts`
-- `packages/adapters/src/runs/lifecycle/koala-work-activity.test.ts`
-- `packages/adapters/src/runs/tools/koala-tool-search.test.ts`
-- `packages/adapters/src/runs/turn/koala-decision-review.test.ts`
-- `packages/db/src/threads/koala-call-text.ts`
-- `packages/db/src/threads/koala-thread-previews.ts`
-- `packages/db/src/threads/koala-thread-previews.test.ts`
-- `packages/db/src/encryption/koala-reply-quote-plain.test.ts`
-- `packages/adapters/src/runs/tools/koala-page-image-paths.test.ts`
-- `packages/koala-pilot/src/data-levels-reserved-file.test.ts`
-- `apps/api/src/meetings/meeting-koala.test.ts`
-- `apps/koala-pilot/pages/levels.tsx`
-- `packages/adapters/src/messaging/koala-outbound-source.ts`
-- `packages/adapters/src/messaging/koala-outbound-source.test.ts`
-- `packages/adapters/src/runs/tools/koala-email-level.ts`
-- `packages/adapters/src/memory/koala-conversation-memory.test.ts`
-- `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
-- `packages/adapters/src/tasks/koala-public-task.test.ts`
+- `apps/api/src/content/secondfire-reply-page.test.ts`
+- `apps/api/src/threads/secondfire-chat-export.test.ts`
+- `apps/api/src/threads/secondfire-thread-notice-event.ts`
+- `apps/api/src/threads/secondfire-thread-notice-event.test.ts`
+- `apps/api/src/bots/secondfire-restricted-previews.postgres.test.ts`
+- `apps/web/src/lib/platform/secondfire-browser-notice.ts`
+- `apps/web/src/lib/platform/secondfire-browser-notice.test.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-chat-notice.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-chat-notice.test.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-work-activity.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-work-activity.test.ts`
+- `packages/adapters/src/runs/tools/secondfire-tool-search.test.ts`
+- `packages/adapters/src/runs/turn/secondfire-decision-review.test.ts`
+- `packages/db/src/threads/secondfire-call-text.ts`
+- `packages/db/src/threads/secondfire-thread-previews.ts`
+- `packages/db/src/threads/secondfire-thread-previews.test.ts`
+- `packages/db/src/encryption/secondfire-reply-quote-plain.test.ts`
+- `packages/adapters/src/runs/tools/secondfire-page-image-paths.test.ts`
+- `packages/secondfire/src/data-levels-reserved-file.test.ts`
+- `apps/api/src/meetings/meeting-secondfire.test.ts`
+- `apps/secondfire/pages/levels.tsx`
+- `packages/adapters/src/messaging/secondfire-outbound-source.ts`
+- `packages/adapters/src/messaging/secondfire-outbound-source.test.ts`
+- `packages/adapters/src/runs/tools/secondfire-email-level.ts`
+- `packages/adapters/src/memory/secondfire-conversation-memory.test.ts`
+- `packages/adapters/src/runtime/context/secondfire-history-compaction.test.ts`
+- `packages/adapters/src/tasks/secondfire-public-task.test.ts`
 - `packages/adapters/src/secrets/run-secret-redactions.ts`
-- `packages/koala-pilot/migrations/20270130020000_koala_data_levels/migration.sql`
-- `packages/koala-pilot/migrations/20270130030000_koala_approvals_and_keys/migration.sql`
-- `packages/koala-pilot/migrations/20270130100000_koala_document_level_insider/migration.sql`
-- `packages/koala-pilot/src/data-levels.ts`
-- `packages/koala-pilot/src/deliveries.ts`
-- `packages/koala-pilot/src/permissions-routes.ts`
-- `packages/contracts/src/content/koala-reply-page.ts`
-- `packages/i18n/src/koala/data-levels.ts`
+- `packages/secondfire/migrations/20270130020000_koala_data_levels/migration.sql`
+- `packages/secondfire/migrations/20270130030000_koala_approvals_and_keys/migration.sql`
+- `packages/secondfire/migrations/20270130100000_koala_document_level_insider/migration.sql`
+- `packages/secondfire/src/data-levels.ts`
+- `packages/secondfire/src/deliveries.ts`
+- `packages/secondfire/src/permissions-routes.ts`
+- `packages/contracts/src/content/secondfire-reply-page.ts`
+- `packages/i18n/src/secondfire/data-levels.ts`
 - `packages/chat-ui/src/secondfire-reserved-images.tsx`
 - `packages/chat-ui/src/secondfire-reserved-images.test.tsx`
 - `packages/chat-ui/src/secondfire-image-consent.ts`
@@ -719,11 +719,11 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `apps/mobile/lib/thread/secondfire-side-chat-parent.test.ts`
 - `apps/mobile/lib/thread/secondfire-chat-levels-on.ts`
 - `apps/mobile/lib/thread/secondfire-chat-levels-on.test.ts`
-- `apps/koala-pilot/renderer-build.mjs`
+- `apps/secondfire/renderer-build.mjs`
 - `apps/desktop/src/main/updates/secondfire-renderer-build.test.ts`
 - `packages/adapters/src/calls/secondfire-live-voice-level.ts`
 - `packages/adapters/src/calls/secondfire-live-voice-level.test.ts`
-- `packages/koala-pilot/migrations/20270301000100_secondfire_link_prompt_default/migration.sql`
+- `packages/secondfire/migrations/20270301000100_secondfire_link_prompt_default/migration.sql`
 
 ### Upstream hooks
 
@@ -801,7 +801,7 @@ With the pilot on, a page shared with the whole Space reaches its internal membe
 
 **Migrations.** `20270130010000_koala_space_permissions`. Chat and invites use `20270130050000_koala_chat_projects_teams`. Memory and scratchpad row policies use `20270130160000_koala_base_memory`.
 
-**Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/runs/assembly/koala-guest-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. Follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md), then run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.postgres.test.ts` to check the policy for guests and members using the application login.
+**Tests.** `pnpm exec vitest run apps/api/src/routes/secondfire-memory-insiders.test.ts packages/secondfire/src/guest-tools.test.ts packages/adapters/src/runtime/context/secondfire-history-compaction.test.ts packages/adapters/src/runs/assembly/secondfire-run-assembly-records.test.ts packages/adapters/src/runs/assembly/secondfire-guest-memory.test.ts packages/adapters/src/memory/secondfire-conversation-memory.test.ts apps/mobile/components/secondfire/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. Follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md), then run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/secondfire-memory-insiders.postgres.test.ts` to check the policy for guests and members using the application login.
 
 Run `pnpm exec vitest run packages/adapters/src/pages/secondfire-page-lists.test.ts packages/page-kit/src/kit/secondfire-guest-lists.test.tsx` for the bot refusal and the note on the page. With a migrated database, `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/content/secondfire-page-guests.postgres.test.ts` checks every path to a page shared with the Space for guests, guests invited by name, members who become guests, invitations by a member, and owners who become guests.
 
@@ -809,38 +809,38 @@ Run `pnpm exec vitest run packages/adapters/src/pages/secondfire-page-lists.test
 
 Run `pnpm exec vitest run apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx apps/web/src/pages/space/KnowledgeSection.test.tsx apps/mobile/lib/account/account-screen.test.tsx apps/mobile/lib/integrations/skills-screen.test.tsx` for the menus and create action.
 
-Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for the active Space capability in the account response. Run `pnpm exec vitest run apps/api/src/routes/koala-bot-template-share.test.ts` for the refusal when a guest sends a bot for listing as a shared template. The PostgreSQL suite above checks that response against real guest and internal memberships and checks that the field is omitted with the pilot off.
+Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` for the active Space capability in the account response. Run `pnpm exec vitest run apps/api/src/routes/secondfire-bot-template-share.test.ts` for the refusal when a guest sends a bot for listing as a shared template. The PostgreSQL suite above checks that response against real guest and internal memberships and checks that the field is omitted with the pilot off.
 
 ### Secondfire files
 
-- `apps/api/src/auth/koala-watch-call-access.test.ts`
-- `apps/api/src/bots/koala-checks.ts` — Gathers the guest and computer-choice checks under short names so the bot routes import them in one line.
-- `apps/api/src/integrations/koala-memory-provider-config.ts`
-- `apps/api/src/integrations/koala-skill-installs.ts`
-- `apps/api/src/routes/koala-memory-insiders.postgres.test.ts`
-- `apps/api/src/routes/koala-memory-insiders.test.ts`
-- `apps/api/src/routes/koala-memory-insiders.ts`
-- `apps/api/src/routes/koala-bot-template-share.test.ts`
-- `apps/api/src/routes/koala-skill-access.test.ts`
-- `apps/api/src/routes/koala-skill-access.ts`
-- `apps/mobile/components/koala/access.tsx`
-- `apps/mobile/components/integrations/new-skill-row-koala.tsx`
-- `apps/mobile/lib/settings/skill-access-koala.ts`
-- `apps/web/src/pages/shell/sidebar/skills-menu-item-koala.tsx`
-- `apps/web/src/pages/shell/skill-palette-action-koala.ts`
-- `apps/web/src/pages/shell/use-shell-account-koala.ts`
-- `packages/adapters/src/memory/koala-conversation-memory.test.ts`
-- `packages/adapters/src/runs/assembly/koala-guest-memory.test.ts`
-- `packages/adapters/src/runs/assembly/koala-guest-memory.ts`
-- `packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts`
-- `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
-- `packages/koala-pilot/migrations/20270130010000_koala_space_permissions/migration.sql`
-- `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
-- `packages/koala-pilot/src/agent-skills.ts`
-- `packages/koala-pilot/src/data-levels.ts`
-- `packages/koala-pilot/src/guest-tools.test.ts`
-- `packages/koala-pilot/src/guest-tools.ts`
-- `packages/koala-pilot/src/permissions-routes.ts`
+- `apps/api/src/auth/secondfire-watch-call-access.test.ts`
+- `apps/api/src/bots/secondfire-checks.ts` — Gathers the guest and computer-choice checks under short names so the bot routes import them in one line.
+- `apps/api/src/integrations/secondfire-memory-provider-config.ts`
+- `apps/api/src/integrations/secondfire-skill-installs.ts`
+- `apps/api/src/routes/secondfire-memory-insiders.postgres.test.ts`
+- `apps/api/src/routes/secondfire-memory-insiders.test.ts`
+- `apps/api/src/routes/secondfire-memory-insiders.ts`
+- `apps/api/src/routes/secondfire-bot-template-share.test.ts`
+- `apps/api/src/routes/secondfire-skill-access.test.ts`
+- `apps/api/src/routes/secondfire-skill-access.ts`
+- `apps/mobile/components/secondfire/access.tsx`
+- `apps/mobile/components/integrations/new-skill-row-secondfire.tsx`
+- `apps/mobile/lib/settings/skill-access-secondfire.ts`
+- `apps/web/src/pages/shell/sidebar/skills-menu-item-secondfire.tsx`
+- `apps/web/src/pages/shell/skill-palette-action-secondfire.ts`
+- `apps/web/src/pages/shell/use-shell-account-secondfire.ts`
+- `packages/adapters/src/memory/secondfire-conversation-memory.test.ts`
+- `packages/adapters/src/runs/assembly/secondfire-guest-memory.test.ts`
+- `packages/adapters/src/runs/assembly/secondfire-guest-memory.ts`
+- `packages/adapters/src/runs/assembly/secondfire-run-assembly-records.test.ts`
+- `packages/adapters/src/runtime/context/secondfire-history-compaction.test.ts`
+- `packages/secondfire/migrations/20270130010000_koala_space_permissions/migration.sql`
+- `packages/secondfire/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
+- `packages/secondfire/src/agent-skills.ts`
+- `packages/secondfire/src/data-levels.ts`
+- `packages/secondfire/src/guest-tools.test.ts`
+- `packages/secondfire/src/guest-tools.ts`
+- `packages/secondfire/src/permissions-routes.ts`
 
 ### Secondfire files
 
@@ -892,7 +892,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `packages/adapters/src/bots/child-bots.ts` — Guards taught skills before agent teardown and again under the agent lock before deletion.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Computes the tools disabled for guests once and reuses the result in selection. Passes the insider flag into my_chats.
 - `packages/adapters/src/runs/tools/run-tools-memory.ts` — Refuses my_chats when the run is not an insider.
-- `packages/adapters/src/runs/tools/koala-history-grant.test.ts` — Checks that a guest cannot use my_chats.
+- `packages/adapters/src/runs/tools/secondfire-history-grant.test.ts` — Checks that a guest cannot use my_chats.
 - `packages/db/src/history/history-retrieval.ts` — Requires an insider before my_chats search reads other chats.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; gives a guest turn no memory connection through `turnSemanticMemory`; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points.
@@ -911,22 +911,22 @@ The company grants models to people and to agents and can block personal connect
 
 **Migrations.** `20270130000000_koala_pilot_model_grants`, `20270130090000_koala_company_models`, `20270130130000_koala_personal_models`.
 
-**Tests.** `pnpm exec vitest run packages/koala-pilot/src/models/turn-choice.test.ts packages/koala-pilot/src/runtime.test.ts packages/core/src/billing/usage-model-labels.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
+**Tests.** `pnpm exec vitest run packages/secondfire/src/models/turn-choice.test.ts packages/secondfire/src/runtime.test.ts packages/core/src/billing/usage-model-labels.test.ts apps/mobile/components/secondfire/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
 
 **Decision.** Wiki `decisioni.md`, 2 December 2026, round 12. The company connection can be metered or through a subscription. The preset applies the company configuration, and the code keeps an explicit setting for personal models.
 
 ### Secondfire files
 
-- `apps/koala-pilot/pages/levels.tsx`
+- `apps/secondfire/pages/levels.tsx`
 - `apps/mobile/app/(settings)/(koala)/koala-workspace.tsx`
-- `packages/koala-pilot/migrations/20270130000000_koala_pilot_model_grants/migration.sql`
-- `packages/koala-pilot/migrations/20270130090000_koala_company_models/migration.sql`
-- `packages/koala-pilot/migrations/20270130130000_koala_personal_models/migration.sql`
-- `packages/koala-pilot/src/model-grants.ts`
-- `packages/koala-pilot/src/model-grants.test.ts`
-- `packages/koala-pilot/src/models/`
-- `apps/web/src/pages/model-settings/koala-routine-models.ts`
-- `apps/web/src/pages/model-settings/koala-routine-models.test.ts`
+- `packages/secondfire/migrations/20270130000000_koala_pilot_model_grants/migration.sql`
+- `packages/secondfire/migrations/20270130090000_koala_company_models/migration.sql`
+- `packages/secondfire/migrations/20270130130000_koala_personal_models/migration.sql`
+- `packages/secondfire/src/model-grants.ts`
+- `packages/secondfire/src/model-grants.test.ts`
+- `packages/secondfire/src/models/`
+- `apps/web/src/pages/model-settings/secondfire-routine-models.ts`
+- `apps/web/src/pages/model-settings/secondfire-routine-models.test.ts`
 
 ### Upstream hooks
 
@@ -961,23 +961,23 @@ Whoever manages the company or the space chooses the starting computer for new a
 
 **Migration.** `20270130180000_koala_bot_computer_defaults` in the pilot package. The Koala table stores the company and space preferences.
 
-**Tests.** `pnpm exec vitest run apps/api/src/client-error-mapping.test.ts apps/mobile/lib/computers/computers-settings.test.tsx apps/mobile/lib/spaces/space-settings.test.tsx apps/web/src/pages/shell/bots/bot-panel.test.tsx packages/adapters/src/bots/child-bots.test.ts packages/db/src/computers/computers.test.ts`. On a migrated trial database, with a local `DATABASE_URL`, `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/account/account-import.postgres.test.ts packages/db/src/computers/koala-computer-defaults.postgres.test.ts`.
+**Tests.** `pnpm exec vitest run apps/api/src/client-error-mapping.test.ts apps/mobile/lib/computers/computers-settings.test.tsx apps/mobile/lib/spaces/space-settings.test.tsx apps/web/src/pages/shell/bots/bot-panel.test.tsx packages/adapters/src/bots/child-bots.test.ts packages/db/src/computers/computers.test.ts`. On a migrated trial database, with a local `DATABASE_URL`, `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/account/account-import.postgres.test.ts packages/db/src/computers/secondfire-computer-defaults.postgres.test.ts`.
 
 **Decision.** Private-computer choice of 10 December 2026. For access boundaries, see wiki `decisioni.md`, 30 November 2026, the three circles.
 
 ### Secondfire files
 
-- `apps/api/src/account/koala-account-import-computer.ts`
-- `apps/api/src/bots/koala-agent-import.ts`
-- `apps/api/src/computers/koala-computer-default-routes.ts`
-- `apps/mobile/components/computers/koala-computer-defaults.tsx`
-- `apps/web/src/components/computers/KoalaComputerDefaults.tsx`
-- `apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx`
-- `packages/contracts/src/computers/koala-computer-defaults.ts`
-- `packages/db/src/computers/koala-computer-defaults.postgres.test.ts`
-- `packages/db/src/computers/koala-computer-defaults.ts`
-- `packages/i18n/src/koala/computer-defaults.ts`
-- `packages/koala-pilot/migrations/20270130180000_koala_bot_computer_defaults/migration.sql`
+- `apps/api/src/account/secondfire-account-import-computer.ts`
+- `apps/api/src/bots/secondfire-agent-import.ts`
+- `apps/api/src/computers/secondfire-computer-default-routes.ts`
+- `apps/mobile/components/computers/secondfire-computer-defaults.tsx`
+- `apps/web/src/components/computers/SecondfireComputerDefaults.tsx`
+- `apps/web/src/pages/shell/bots/secondfire-computer-mode-switch.tsx`
+- `packages/contracts/src/computers/secondfire-computer-defaults.ts`
+- `packages/db/src/computers/secondfire-computer-defaults.postgres.test.ts`
+- `packages/db/src/computers/secondfire-computer-defaults.ts`
+- `packages/i18n/src/secondfire/computer-defaults.ts`
+- `packages/secondfire/migrations/20270130180000_koala_bot_computer_defaults/migration.sql`
 
 ### Upstream hooks
 
@@ -1032,11 +1032,11 @@ Whoever has permission creates and revokes a key for one agent, with an optional
 
 ### Secondfire files
 
-- `apps/koala-pilot/pages/levels.tsx`
-- `packages/koala-pilot/migrations/20270130030000_koala_approvals_and_keys/migration.sql`
-- `packages/koala-pilot/migrations/20270130040000_koala_program_key_revocation/migration.sql`
-- `packages/koala-pilot/src/permissions-routes.ts`
-- `packages/koala-pilot/src/program-keys.ts`
+- `apps/secondfire/pages/levels.tsx`
+- `packages/secondfire/migrations/20270130030000_koala_approvals_and_keys/migration.sql`
+- `packages/secondfire/migrations/20270130040000_koala_program_key_revocation/migration.sql`
+- `packages/secondfire/src/permissions-routes.ts`
+- `packages/secondfire/src/program-keys.ts`
 
 ### Upstream hooks
 
@@ -1050,18 +1050,18 @@ A member opens a project's conversation and invites a consultant only to the all
 
 **Migrations.** `20270130050000_koala_chat_projects_teams` and `20270130150000_koala_workspace_collections`.
 
-**Tests.** `pnpm exec vitest run apps/web/src/lib/auth/sign-in-next.test.ts apps/web/src/App.test.tsx apps/web/src/pages/onboarding/Onboarding.test.tsx apps/web/src/pages/koala-workspace.test.tsx apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
+**Tests.** `pnpm exec vitest run apps/web/src/lib/auth/sign-in-next.test.ts apps/web/src/App.test.tsx apps/web/src/pages/onboarding/Onboarding.test.tsx apps/web/src/pages/secondfire-workspace.test.tsx apps/mobile/components/secondfire/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
 
 **Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", and `decisioni.md`, 30 November 2026, on access boundaries.
 
 ### Secondfire files
 
-- `apps/koala-pilot/pages/rooms.tsx`
-- `apps/mobile/components/koala/access.tsx`
-- `apps/mobile/components/koala/practices.tsx`
-- `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
-- `packages/koala-pilot/migrations/20270130150000_koala_workspace_collections/migration.sql`
-- `packages/koala-pilot/src/chat/`
+- `apps/secondfire/pages/rooms.tsx`
+- `apps/mobile/components/secondfire/access.tsx`
+- `apps/mobile/components/secondfire/practices.tsx`
+- `packages/secondfire/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
+- `packages/secondfire/migrations/20270130150000_koala_workspace_collections/migration.sql`
+- `packages/secondfire/src/chat/`
 
 ### Upstream hooks
 
@@ -1082,17 +1082,17 @@ A member organizes documents in a project and can link a practice to that projec
 
 **Migrations.** `20270130050000_koala_chat_projects_teams` and `20270130150000_koala_workspace_collections`.
 
-**Tests.** `pnpm exec vitest run apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
+**Tests.** `pnpm exec vitest run apps/mobile/components/secondfire/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
 
 **Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", the chat, projects and teams group.
 
 ### Secondfire files
 
-- `apps/koala-pilot/pages/rooms.tsx`
-- `apps/mobile/components/koala/projects.tsx`
-- `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
-- `packages/koala-pilot/migrations/20270130150000_koala_workspace_collections/migration.sql`
-- `packages/koala-pilot/src/chat/projects-routes.ts`
+- `apps/secondfire/pages/rooms.tsx`
+- `apps/mobile/components/secondfire/projects.tsx`
+- `packages/secondfire/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
+- `packages/secondfire/migrations/20270130150000_koala_workspace_collections/migration.sql`
+- `packages/secondfire/src/chat/projects-routes.ts`
 
 ### Upstream hooks
 
@@ -1106,18 +1106,18 @@ Whoever manages the space assigns a coordinator and roles to a team's agents and
 
 **Migration.** `20270130050000_koala_chat_projects_teams`.
 
-**Tests.** `pnpm exec vitest run apps/mobile/components/koala/workspace.test.tsx packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts` and the [PostgreSQL product tests](#tests--product-tests).
+**Tests.** `pnpm exec vitest run apps/mobile/components/secondfire/workspace.test.tsx packages/adapters/src/runs/assembly/secondfire-run-assembly-records.test.ts` and the [PostgreSQL product tests](#tests--product-tests).
 
 **Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", and `decisioni.md`, 2 December 2026, on the coordinator and skill import.
 
 ### Secondfire files
 
-- `apps/koala-pilot/pages/rooms.tsx`
+- `apps/secondfire/pages/rooms.tsx`
 - `apps/mobile/app/(settings)/(koala)/koala-workspace.tsx`
-- `apps/mobile/components/koala/practices.tsx`
-- `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
-- `packages/koala-pilot/src/chat/chat-routes.ts`
-- `packages/koala-pilot/src/chat/rooms.ts`
+- `apps/mobile/components/secondfire/practices.tsx`
+- `packages/secondfire/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
+- `packages/secondfire/src/chat/chat-routes.ts`
+- `packages/secondfire/src/chat/rooms.ts`
 
 ### Upstream hooks
 
@@ -1133,19 +1133,19 @@ The Guide covers queued chat messages, voice calls from the composer, live calls
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/koala-brand/src/guide.test.ts packages/koala-pilot/src/news.test.ts apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx`.
+**Tests.** `pnpm exec vitest run packages/secondfire-brand/src/guide.test.ts packages/secondfire/src/news.test.ts apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx`.
 
 **Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", the base and appearance group.
 
 ### Secondfire files
 
-- `apps/koala-pilot/pages.tsx`
+- `apps/secondfire/pages.tsx`
 - `apps/mobile/app/(settings)/(koala)/koala-info.tsx`
-- `packages/koala-brand/src/guide.test.ts`
-- `packages/koala-brand/src/guide.ts`
-- `packages/koala-pilot/src/news.test.ts`
-- `packages/koala-pilot/src/news.tool-definition.ts`
-- `packages/koala-pilot/src/news.ts`
+- `packages/secondfire-brand/src/guide.test.ts`
+- `packages/secondfire-brand/src/guide.ts`
+- `packages/secondfire/src/news.test.ts`
+- `packages/secondfire/src/news.tool-definition.ts`
+- `packages/secondfire/src/news.ts`
 
 ### Upstream hooks
 
@@ -1155,7 +1155,7 @@ The Guide covers queued chat messages, voice calls from the composer, live calls
 - `apps/web/src/pages/settings/SettingsOverlay.tsx` — Shows company access in Models and document deliveries in Approvals, passes News to updates and mounts the company computer picker.
 - `apps/web/src/pages/shell/shell-overlays.tsx` — Passes the active space and its pages to settings and the updates panel.
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx` — Checks that News replaces the changelog in the menu and in settings.
-- `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Uses `footerMenu` from `koala-menu.tsx` for work and help icons and for choosing when to render the original resource links.
+- `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Uses `footerMenu` from `secondfire-menu.tsx` for work and help icons and for choosing when to render the original resource links.
 
 ## `flames` — Secondfire avatars
 
@@ -1165,11 +1165,11 @@ Every bot in the preset uses a soft shape with two short eyes in the picker, ros
 
 **Migrations.** None. Read the stored suffix before the original eight-shape parser folds it. Indices 0 through 7 select profiles 11, 5, 2, 3, 12, 4, 1 and 7 in the one-based catalog. Indices 8 through 19 select profiles 1 through 12 directly. Remaining looks use the stable bot id. The original palette names, both generations of hex values, the early yellow and the December 16 colors still resolve to their December 18 swatch keys independently of shape and picker order. Keep the existing picker ids. The English and Italian accessible names describe the silhouettes and colors, independently of the original role keys. Other three- or six-digit custom colors survive a change of shape. Reading a bot writes nothing. New bots use the least common shape in the chosen space. Prefer its own tint, balance repeats with the reserved id and keep manual picks.
 
-**Artwork.** Keep each December 18 hex value as the swatch key. The picker, avatars, sender labels, bubbles, widgets and notifications use the swatch's muted fill at display time. Custom colors pass through. The white slot shows ice blue with a thin outline and still uses neutral bubbles. All twelve silhouettes share two dark ovals on the horizontal midline, eight units apart on a 32-unit grid. Below 32 px the 24-unit drawing gives each eye extra weight. SVG paths and the existing WidgetKit polygons come from the same line and cubic segments. Keep the site avatar SVGs, onboarding examples and welcome image in `packages/koala-brand/assets/site/` in sync. The original `flames` key, picker ids, public SVG filenames and widget format stay stable.
+**Artwork.** Keep each December 18 hex value as the swatch key. The picker, avatars, sender labels, bubbles, widgets and notifications use the swatch's muted fill at display time. Custom colors pass through. The white slot shows ice blue with a thin outline and still uses neutral bubbles. All twelve silhouettes share two dark ovals on the horizontal midline, eight units apart on a 32-unit grid. Below 32 px the 24-unit drawing gives each eye extra weight. SVG paths and the existing WidgetKit polygons come from the same line and cubic segments. Keep the site avatar SVGs, onboarding examples and welcome image in `packages/secondfire-brand/assets/site/` in sync. The original `flames` key, picker ids, public SVG filenames and widget format stay stable.
 
 **Motion.** The preview lights up in three diagonal cuts over 380 ms. A settled shape folds down in the first third of a change. Rapid picks skip unfinished faces. A color change keeps the pose. Reading, thinking, work, completion and attention each have a separate gesture. Visible active avatars share one frame request, with updates capped at 24 fps. Resting and sub-24 px portraits use no clock. Reduced motion stops the gestures, hover and the two-part loading mark. The phone shares one live system subscription and runs the loading mark on the UI thread.
 
-**Tests.** Run `pnpm exec vitest run packages/core/src/avatars packages/koala-brand/src apps/web/src/pages/shell/bots/secondfire-flames.test.tsx apps/web/server/secondfire-brand.test.ts packages/auth/src/secondfire-email.test.tsx apps/mobile/lib/bots/koala-reduced-motion.test.ts`, `node --test scripts/checks/secondfire-visible-brand.test.mjs`, `pnpm check --concurrency=1`, `pnpm lint` and `pnpm secondfire:check-map`. Review login, loading, roster, chat and the picker in both themes. Check the preset manifest, native packages and reduced motion.
+**Tests.** Run `pnpm exec vitest run packages/core/src/avatars packages/secondfire-brand/src apps/web/src/pages/shell/bots/secondfire-flames.test.tsx apps/web/server/secondfire-brand.test.ts packages/auth/src/secondfire-email.test.tsx apps/mobile/lib/bots/secondfire-reduced-motion.test.ts`, `node --test scripts/checks/secondfire-visible-brand.test.mjs`, `pnpm check --concurrency=1`, `pnpm lint` and `pnpm secondfire:check-map`. Review login, loading, roster, chat and the picker in both themes. Check the preset manifest, native packages and reduced motion.
 
 ### Secondfire files
 
@@ -1177,28 +1177,28 @@ Every bot in the preset uses a soft shape with two short eyes in the picker, ros
 - `packages/ui-web/src/secondfire-avatar.tsx`
 - `packages/ui-web/src/secondfire-assets.ts`
 - `apps/mobile/components/bots/secondfire-flames.tsx`
-- `apps/mobile/components/koala/sign-in-mark.tsx`
-- `apps/mobile/components/koala/signup-artwork.tsx`
+- `apps/mobile/components/secondfire/sign-in-mark.tsx`
+- `apps/mobile/components/secondfire/signup-artwork.tsx`
 - `apps/mobile/components/ui/secondfire-loading.tsx`
 - `apps/mobile/lib/appearance/secondfire-tokens.ts`
 - `apps/mobile/lib/bots/secondfire-motion.ts`
-- `apps/mobile/lib/bots/koala-reduced-motion.ts`
-- `apps/mobile/lib/bots/koala-reduced-motion.test.ts`
+- `apps/mobile/lib/bots/secondfire-reduced-motion.ts`
+- `apps/mobile/lib/bots/secondfire-reduced-motion.test.ts`
 - `apps/mobile/ios-widgets/SecondfireFlame.swift`
-- `apps/mobile/plugins/koala-native-brand.js`
+- `apps/mobile/plugins/secondfire-native-brand.js`
 - `apps/web/src/components/ai/secondfire-loading.tsx`
 - `apps/web/src/lib/bots/secondfire-label.ts`
 - `apps/web/src/pages/shell/bots/secondfire-flames.tsx`
 - `apps/web/src/pages/shell/bots/secondfire-flames.test.tsx`
-- `apps/web/server/koala-brand.ts`
+- `apps/web/server/secondfire-brand.ts`
 - `apps/web/server/secondfire-brand.test.ts`
 - `apps/www/src/secondfire-downloads.astro`
 - `apps/www/src/secondfire-downloads.md.ts`
 - `apps/www/src/secondfire-art.ts`
 - `apps/www/src/secondfire-assets.ts`
 - `apps/www/src/secondfire-kit.ts`
-- `apps/api/src/koala-brand.ts`
-- `packages/auth/src/koala-copy.ts`
+- `apps/api/src/secondfire-brand.ts`
+- `packages/auth/src/secondfire-copy.ts`
 - `packages/auth/src/secondfire-email.tsx`
 - `packages/auth/src/secondfire-email.test.tsx`
 - `scripts/checks/secondfire-visible-brand.test.mjs`
@@ -1229,13 +1229,13 @@ The Secondfire preset keeps theme preferences and reads old appearance settings.
 
 **Migration.** `20270130120000_koala_appearance`.
 
-**Tests.** `pnpm exec vitest run packages/koala-brand/src/auth-copy.test.ts apps/web/src/pages/auth/koala-auth-preset.test.ts apps/mobile/components/koala/workspace.test.tsx`. For the app icon, run `pnpm exec vitest run apps/web/src/pages/settings/secondfire-app-icon.test.tsx apps/web/src/pages/settings/AppIconPicker.test.tsx apps/desktop/src/main/system/app-icon.test.ts apps/mobile/lib/account/account-screen.test.tsx`.
+**Tests.** `pnpm exec vitest run packages/secondfire-brand/src/auth-copy.test.ts apps/web/src/pages/auth/secondfire-auth-preset.test.ts apps/mobile/components/secondfire/workspace.test.tsx`. For the app icon, run `pnpm exec vitest run apps/web/src/pages/settings/secondfire-app-icon.test.tsx apps/web/src/pages/settings/AppIconPicker.test.tsx apps/desktop/src/main/system/app-icon.test.ts apps/mobile/lib/account/account-screen.test.tsx`.
 
 **Decision.** On 16 December 2026 the owner chose Secondfire and `secondfire.app`. Keep package scopes, command names, identifiers, URL schemes, export formats, data paths and the installed Mac executable compatible. Keep upstream Lingui keys and apply the name to compiled values. Only the display copy changes in Exact.
 
-The bot identity is shared by the main run instructions, fallback and pilot chat. Check every prompt and tool definition source, including Exact, and the assembled inputs with `pnpm exec vitest run packages/adapters/src/runs/assembly/koala-identity.test.ts`. Check compiled translations and native packaging with `node --test scripts/checks/secondfire-visible-brand.test.mjs apps/koala-pilot/check-desktop-package.test.mjs`. The website publishes branded HTML, Markdown and agent indexes. The site, auth emails and offline evaluation fixtures import `@rakazo/core/published-copy`. Its source-name patterns stay out of mobile bundles. The setup page uses the preset instructions in this repository.
+The bot identity is shared by the main run instructions, fallback and pilot chat. Check every prompt and tool definition source, including Exact, and the assembled inputs with `pnpm exec vitest run packages/adapters/src/runs/assembly/secondfire-identity.test.ts`. Check compiled translations and native packaging with `node --test scripts/checks/secondfire-visible-brand.test.mjs apps/secondfire/check-desktop-package.test.mjs`. The website publishes branded HTML, Markdown and agent indexes. The site, auth emails and offline evaluation fixtures import `@rakazo/core/published-copy`. Its source-name patterns stay out of mobile bundles. The setup page uses the preset instructions in this repository.
 
-**Publisher.** Koala Manager publishes Secondfire. Auth templates change the legal name before inserting recipient data. The site uses the same name in the footer and structured data, without the upstream postal address or social profiles. The public site sends support requests to the troubleshooting guide. Its navigation and Markdown index share a list of published pages. Customer claims, testimonials, community invitations and installation steps from the upstream project stay out of Secondfire. File references show checkout paths. Keep the actual registry, updater and installer identifiers in executable examples. Run `pnpm exec vitest run packages/auth/src/secondfire-email.test.tsx packages/core/src/primitives/koala-published-copy.test.ts`.
+**Publisher.** Koala Manager publishes Secondfire. Auth templates change the legal name before inserting recipient data. The site uses the same name in the footer and structured data, without the upstream postal address or social profiles. The public site sends support requests to the troubleshooting guide. Its navigation and Markdown index share a list of published pages. Customer claims, testimonials, community invitations and installation steps from the upstream project stay out of Secondfire. File references show checkout paths. Keep the actual registry, updater and installer identifiers in executable examples. Run `pnpm exec vitest run packages/auth/src/secondfire-email.test.tsx packages/core/src/primitives/secondfire-published-copy.test.ts`.
 
 **Downloads.** No Secondfire installer is published. The edge handler stops before any release lookup or redirect and returns a non-cacheable 404. When installers exist, add the approved platform URLs to `apps/www/src/secondfire-links.ts` and handle them in the Secondfire branch of `apps/www/api/download.ts`. Keep missing platforms closed. Enable only the corresponding controls and check `node --import tsx --test apps/www/src/secondfire-download.test.ts`.
 
@@ -1249,28 +1249,28 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `packages/auth/src/secondfire-welcome.tsx`
 - `apps/www/src/pages/setup.md.ts`
 - `docs/secondfire/secondfire-setup.md`
-- `packages/adapters/src/runs/assembly/koala-identity.test.ts`
-- `packages/adapters/src/tools/koala-help.prompt.ts`
-- `packages/contracts/src/clients/koala-phone-pairing.ts`
-- `packages/contracts/src/clients/koala-phone-pairing.test.ts`
-- `packages/core/src/primitives/koala-identity.prompt.ts`
-- `packages/core/src/primitives/koala-published-copy.ts`
-- `packages/core/src/primitives/koala-published-copy.test.ts`
-- `apps/desktop/src/main/koala-mac-profile-migration.ts`
-- `apps/desktop/src/main/koala-mac-profile-migration.test.ts`
-- `apps/koala-pilot/assets/`
-- `apps/koala-pilot/theme.json`
-- `apps/web/src/components/integrations/koala-plugin-format-link.tsx`
-- `apps/mobile/components/bots/koala-avatar.tsx`
-- `apps/mobile/components/koala/appearance.tsx`
-- `apps/mobile/components/koala/preferences.tsx`
-- `apps/web/src/lib/preferences/koala-preferences.tsx`
-- `apps/web/src/pages/auth/koala-auth.tsx`
-- `apps/web/src/pages/auth/koala-auth-preset.test.ts`
+- `packages/adapters/src/runs/assembly/secondfire-identity.test.ts`
+- `packages/adapters/src/tools/secondfire-help.prompt.ts`
+- `packages/contracts/src/clients/secondfire-phone-pairing.ts`
+- `packages/contracts/src/clients/secondfire-phone-pairing.test.ts`
+- `packages/core/src/primitives/secondfire-identity.prompt.ts`
+- `packages/core/src/primitives/secondfire-published-copy.ts`
+- `packages/core/src/primitives/secondfire-published-copy.test.ts`
+- `apps/desktop/src/main/secondfire-mac-profile-migration.ts`
+- `apps/desktop/src/main/secondfire-mac-profile-migration.test.ts`
+- `apps/secondfire/assets/`
+- `apps/secondfire/theme.json`
+- `apps/web/src/components/integrations/secondfire-plugin-format-link.tsx`
+- `apps/mobile/components/bots/secondfire-avatar.tsx`
+- `apps/mobile/components/secondfire/appearance.tsx`
+- `apps/mobile/components/secondfire/preferences.tsx`
+- `apps/web/src/lib/preferences/secondfire-preferences.tsx`
+- `apps/web/src/pages/auth/secondfire-auth.tsx`
+- `apps/web/src/pages/auth/secondfire-auth-preset.test.ts`
 - `apps/web/src/pages/settings/secondfire-app-icon.test.tsx`
-- `packages/koala-brand/`
-- `packages/koala-pilot/migrations/20270130120000_koala_appearance/migration.sql`
-- `packages/koala-pilot/src/appearance-routes.ts`
+- `packages/secondfire-brand/`
+- `packages/secondfire/migrations/20270130120000_koala_appearance/migration.sql`
+- `packages/secondfire/src/appearance-routes.ts`
 
 ### Upstream hooks
 
@@ -1321,7 +1321,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Send feedback on the pilot build.
 - `apps/mobile/app/(settings)/account.tsx` — Hides Send feedback on the pilot build so the support alert never opens.
 - `apps/web/e2e/fixtures/marketing-shots.tsx` — Uses the Secondfire name on the catalog billing lines.
-- `packages/i18n/koala/messages.json` — Keeps Secondfire in CLI setup, calendar access, Point and Ask and the browser sync code.
+- `packages/i18n/secondfire/messages.json` — Keeps Secondfire in CLI setup, calendar access, Point and Ask and the browser sync code.
 - `apps/chrome/popup.html`, `apps/chrome/popup.js` and `apps/chrome/worker.js` — Name Secondfire in the browser sync extension's title, messages and code prompt. `apps/chrome/manifest.json` names the extension; it and `popup.html` sit in the exceptions table.
 - `packages/page-kit/src/kit/labels.ts` — Names Secondfire in page words, such as the note on a list a page cannot reach. `packages/page-kit/src/kit/records.test.tsx` checks the note.
 - `packages/db/src/runs/run-diagnostics.ts` — Heads the run diagnosis report with Secondfire. `packages/db/src/runs/run-diagnostics.test.ts` checks it.
@@ -1366,57 +1366,57 @@ The consent request belongs to a member’s external agent credential for a spac
 
 ### Secondfire files
 
-- `apps/web/src/pages/settings/koala-memory-feedback.test.tsx`
-- `apps/web/src/pages/settings/koala-memory-privacy.tsx`
-- `apps/web/src/pages/settings/koala-memory-privacy.test.tsx`
-- `apps/api/src/account/koala-memory-archive.ts`
-- `apps/api/src/account/koala-memory-archive.test.ts`
-- `apps/koala-pilot/docker-compose.arkbrain-socket.yml`
+- `apps/web/src/pages/settings/secondfire-memory-feedback.test.tsx`
+- `apps/web/src/pages/settings/secondfire-memory-privacy.tsx`
+- `apps/web/src/pages/settings/secondfire-memory-privacy.test.tsx`
+- `apps/api/src/account/secondfire-memory-archive.ts`
+- `apps/api/src/account/secondfire-memory-archive.test.ts`
+- `apps/secondfire/docker-compose.arkbrain-socket.yml`
 - `docs/secondfire/arkbrain-socket.md`
-- `packages/koala-pilot/migrations/20270131010000_koala_arkbrain_external_consent/migration.sql`
-- `packages/i18n/src/koala/memory-errors.ts`
-- `apps/koala-pilot/memory-host.tsx`
-- `apps/koala-pilot/memory-page.tsx`
+- `packages/secondfire/migrations/20270131010000_koala_arkbrain_external_consent/migration.sql`
+- `packages/i18n/src/secondfire/memory-errors.ts`
+- `apps/secondfire/memory-host.tsx`
+- `apps/secondfire/memory-page.tsx`
 - `apps/web/src/pages/settings/memory-document-label.test.ts`
 - `packages/db/src/spaces/space-memory-copy.test.ts`
 - `packages/db/src/spaces/space-memory-copy.ts`
-- `packages/koala-pilot/migrations/20270130060000_koala_memory/migration.sql`
-- `packages/koala-pilot/migrations/20270130160000_koala_base_memory/migration.sql`
-- `packages/koala-pilot/migrations/20270130170000_koala_erasure_receipt_space_name/migration.sql`
-- `packages/koala-pilot/src/memory/`
+- `packages/secondfire/migrations/20270130060000_koala_memory/migration.sql`
+- `packages/secondfire/migrations/20270130160000_koala_base_memory/migration.sql`
+- `packages/secondfire/migrations/20270130170000_koala_erasure_receipt_space_name/migration.sql`
+- `packages/secondfire/src/memory/`
 
-- `apps/api/src/routes/koala-organization-memory.ts`
-- `apps/mobile/components/koala/organization-memory.tsx`
-- `apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx`
-- `packages/adapters/src/models/koala-model-location.ts`
-- `packages/adapters/src/models/koala-organization-model-location.ts`
+- `apps/api/src/routes/secondfire-organization-memory.ts`
+- `apps/mobile/components/secondfire/organization-memory.tsx`
+- `apps/web/src/pages/settings/SecondfireOrganizationMemorySettings.tsx`
+- `packages/adapters/src/models/secondfire-model-location.ts`
+- `packages/adapters/src/models/secondfire-organization-model-location.ts`
 - `packages/adapters/src/providers/memory/arkbrain/`
-- `packages/adapters/src/runs/assembly/koala-memory-turn.ts`
+- `packages/adapters/src/runs/assembly/secondfire-memory-turn.ts`
 - `packages/adapters/src/runs/assembly/secondfire-turn-choice.ts` — Gathers the turn's company model and its disabled tools for guests and memory.
-- `packages/koala-pilot/migrations/20270130190000_koala_organization_memory/migration.sql`
-- `packages/koala-pilot/migrations/20270130200000_koala_memory_sync_state/migration.sql`
+- `packages/secondfire/migrations/20270130190000_koala_organization_memory/migration.sql`
+- `packages/secondfire/migrations/20270130200000_koala_memory_sync_state/migration.sql`
 
-- `apps/api/src/cli/space-transfer/koala-memory-transfer.ts`
-- `apps/api/src/routes/koala-memory-documents.ts`
-- `apps/mobile/components/koala/api.ts`
-- `apps/mobile/components/koala/memory.tsx`
-- `packages/adapters/src/memory/koala-conversation-retention.ts`
-- `packages/adapters/src/memory/koala-memory-errors.ts`
-- `packages/adapters/src/memory/koala-memory-http.ts`
-- `packages/adapters/src/memory/koala-memory-query.test.ts`
-- `packages/adapters/src/memory/koala-memory-tools.ts`
-- `packages/adapters/src/memory/koala-memory-tools.prompt.ts`
+- `apps/api/src/cli/space-transfer/secondfire-memory-transfer.ts`
+- `apps/api/src/routes/secondfire-memory-documents.ts`
+- `apps/mobile/components/secondfire/api.ts`
+- `apps/mobile/components/secondfire/memory.tsx`
+- `packages/adapters/src/memory/secondfire-conversation-retention.ts`
+- `packages/adapters/src/memory/secondfire-memory-errors.ts`
+- `packages/adapters/src/memory/secondfire-memory-http.ts`
+- `packages/adapters/src/memory/secondfire-memory-query.test.ts`
+- `packages/adapters/src/memory/secondfire-memory-tools.ts`
+- `packages/adapters/src/memory/secondfire-memory-tools.prompt.ts`
 - `packages/adapters/src/memory/routing-memory-store.ts`
-- `packages/db/src/bots/koala-memory-seed.ts`
-- `packages/koala-pilot/migrations/20270130210000_koala_arkbrain_documents/migration.sql`
+- `packages/db/src/bots/secondfire-memory-seed.ts`
+- `packages/secondfire/migrations/20270130210000_koala_arkbrain_documents/migration.sql`
 
-- `packages/db/src/threads/koala-memory-cleanup.ts`
-- `packages/koala-pilot/migrations/20270130220000_koala_arkbrain_lifecycle/migration.sql`
-- `packages/koala-pilot/migrations/20270130230000_koala_arkbrain_deferred_purge/migration.sql`
-- `packages/koala-pilot/migrations/20270130240000_koala_memory_migration/migration.sql`
-- `packages/koala-pilot/migrations/20270130260000_koala_arkbrain_loopback/migration.sql`
-- `packages/koala-pilot/migrations/20270130270000_koala_arkbrain_rejoin_lock/migration.sql`
-- `packages/koala-pilot/migrations/20270131000000_koala_arkbrain_import_receipts/migration.sql`
+- `packages/db/src/threads/secondfire-memory-cleanup.ts`
+- `packages/secondfire/migrations/20270130220000_koala_arkbrain_lifecycle/migration.sql`
+- `packages/secondfire/migrations/20270130230000_koala_arkbrain_deferred_purge/migration.sql`
+- `packages/secondfire/migrations/20270130240000_koala_memory_migration/migration.sql`
+- `packages/secondfire/migrations/20270130260000_koala_arkbrain_loopback/migration.sql`
+- `packages/secondfire/migrations/20270130270000_koala_arkbrain_rejoin_lock/migration.sql`
+- `packages/secondfire/migrations/20270131000000_koala_arkbrain_import_receipts/migration.sql`
 
 ### Upstream hooks
 
@@ -1435,7 +1435,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/api/src/cli/space-transfer/transfer-export.ts` — Refuses transfers with connected organization memory.
 - `apps/api/src/cli/space-transfer/transfer-tables.ts` — Names the optional organization memory tables.
 - `apps/api/src/routes/memory.ts` — Routes note settings and the Markdown export through the organization store, and hides notes of restricted bots the member cannot see.
-- `apps/api/src/routes/koala-memory-documents.test.ts` — Checks that a selected bot's notes stay hidden.
+- `apps/api/src/routes/secondfire-memory-documents.test.ts` — Checks that a selected bot's notes stay hidden.
 - `apps/mobile/app/(settings)/memory-note.tsx` — Displays document write outcomes.
 - `packages/adapters/src/memory/memory-query.ts` — Sends notes and queries to the embedding endpoint only on turns classified external. Local, enclave and unclassified turns, including Spaces without organization memory, stay on keyword search. A separately configured embedding endpoint has no location guarantee.
 - `packages/adapters/src/memory/memory-query.test.ts` — Marks the upstream semantic search cases as external turns.
@@ -1529,41 +1529,41 @@ Live control from the desktop menu asks for a bot chat first, so that chat's lev
 
 **Migration.** `20270130140000_koala_thread_voice_candidates`.
 
-**Tests.** `pnpm exec vitest run apps/api/src/calls/voice-koala.test.ts apps/desktop/src/main/system/system-speech-koala.test.ts apps/desktop/src/preload/preload-koala.test.ts apps/web/src/lib/calls/dictation-koala.test.ts apps/web/src/lib/calls/call-session-koala.test.ts apps/web/src/pages/shell/chat/use-read-aloud-koala.test.tsx apps/mobile/lib/calls/local-call-koala.test.ts apps/mobile/lib/calls/call-session-koala.test.ts apps/mobile/lib/calls/incoming-calls-koala.test.ts apps/mobile/lib/composer/composer-dictation-koala.test.tsx apps/mobile/lib/thread/thread-voice-koala.test.tsx apps/mobile/lib/voice/dictation-koala.test.ts apps/mobile/lib/voice/voice-koala.test.ts packages/koala-pilot/src/thread-voice.test.ts apps/api/src/calls/koala-voice-live-chat.test.ts packages/adapters/src/calls/koala-live-without-chat.test.ts apps/web/src/pages/shell/point-ask/koala-live-chat.test.tsx`.
+**Tests.** `pnpm exec vitest run apps/api/src/calls/voice-secondfire.test.ts apps/desktop/src/main/system/system-speech-secondfire.test.ts apps/desktop/src/preload/preload-secondfire.test.ts apps/web/src/lib/calls/dictation-secondfire.test.ts apps/web/src/lib/calls/call-session-secondfire.test.ts apps/web/src/pages/shell/chat/use-read-aloud-secondfire.test.tsx apps/mobile/lib/calls/local-call-secondfire.test.ts apps/mobile/lib/calls/call-session-secondfire.test.ts apps/mobile/lib/calls/incoming-calls-secondfire.test.ts apps/mobile/lib/composer/composer-dictation-secondfire.test.tsx apps/mobile/lib/thread/thread-voice-secondfire.test.tsx apps/mobile/lib/voice/dictation-secondfire.test.ts apps/mobile/lib/voice/voice-secondfire.test.ts packages/secondfire/src/thread-voice.test.ts apps/api/src/calls/secondfire-voice-live-chat.test.ts packages/adapters/src/calls/secondfire-live-without-chat.test.ts apps/web/src/pages/shell/point-ask/secondfire-live-chat.test.tsx`.
 
 **Decision.** Wiki `decisioni.md`, both Voice entries of 8 December 2026. Local dictation in Reserved chats, browser voice available, and phone voice kept.
 
 ### Secondfire files
 
-- `apps/api/src/calls/koala-voice-live-chat.test.ts`
-- `apps/api/src/calls/voice-koala.test.ts`
-- `apps/web/src/pages/shell/point-ask/koala-live-chat.tsx`
-- `apps/web/src/pages/shell/point-ask/koala-live-chat.test.tsx`
-- `packages/adapters/src/calls/koala-live-without-chat.test.ts`
-- `apps/api/src/calls/voice-koala.ts`
-- `apps/desktop/src/main/system/system-speech-koala.test.ts`
-- `apps/desktop/src/preload/preload-koala.test.ts`
-- `apps/mobile/lib/calls/call-session-koala.test.ts`
-- `apps/mobile/lib/calls/incoming-calls-koala.test.ts`
-- `apps/mobile/lib/calls/local-call-koala.test.ts`
-- `apps/mobile/lib/calls/local-call-koala.ts`
-- `apps/mobile/lib/composer/composer-dictation-koala.test.tsx`
-- `apps/mobile/lib/composer/composer-dictation-koala.ts`
-- `apps/mobile/lib/thread/thread-voice-koala.test.tsx`
-- `apps/mobile/lib/thread/thread-voice-koala.ts`
-- `apps/mobile/lib/voice/dictation-koala.test.ts`
+- `apps/api/src/calls/secondfire-voice-live-chat.test.ts`
+- `apps/api/src/calls/voice-secondfire.test.ts`
+- `apps/web/src/pages/shell/point-ask/secondfire-live-chat.tsx`
+- `apps/web/src/pages/shell/point-ask/secondfire-live-chat.test.tsx`
+- `packages/adapters/src/calls/secondfire-live-without-chat.test.ts`
+- `apps/api/src/calls/voice-secondfire.ts`
+- `apps/desktop/src/main/system/system-speech-secondfire.test.ts`
+- `apps/desktop/src/preload/preload-secondfire.test.ts`
+- `apps/mobile/lib/calls/call-session-secondfire.test.ts`
+- `apps/mobile/lib/calls/incoming-calls-secondfire.test.ts`
+- `apps/mobile/lib/calls/local-call-secondfire.test.ts`
+- `apps/mobile/lib/calls/local-call-secondfire.ts`
+- `apps/mobile/lib/composer/composer-dictation-secondfire.test.tsx`
+- `apps/mobile/lib/composer/composer-dictation-secondfire.ts`
+- `apps/mobile/lib/thread/thread-voice-secondfire.test.tsx`
+- `apps/mobile/lib/thread/thread-voice-secondfire.ts`
+- `apps/mobile/lib/voice/dictation-secondfire.test.ts`
 - `apps/mobile/lib/voice/on-device-language.ts`
-- `apps/mobile/lib/voice/voice-koala.test.ts`
-- `apps/mobile/lib/voice/voice-koala.ts`
-- `apps/web/src/lib/calls/call-dictation-koala.ts`
-- `apps/web/src/lib/calls/call-session-koala.test.ts`
-- `apps/web/src/lib/calls/dictation-koala.test.ts`
-- `apps/web/src/lib/calls/dictation-koala.ts`
+- `apps/mobile/lib/voice/voice-secondfire.test.ts`
+- `apps/mobile/lib/voice/voice-secondfire.ts`
+- `apps/web/src/lib/calls/call-dictation-secondfire.ts`
+- `apps/web/src/lib/calls/call-session-secondfire.test.ts`
+- `apps/web/src/lib/calls/dictation-secondfire.test.ts`
+- `apps/web/src/lib/calls/dictation-secondfire.ts`
 - `apps/web/src/pages/shell/chat/use-browser-read-aloud.ts`
-- `apps/web/src/pages/shell/chat/use-read-aloud-koala.test.tsx`
-- `packages/koala-brand/src/voice.ts`
-- `packages/koala-pilot/migrations/20270130140000_koala_thread_voice_candidates/migration.sql`
-- `packages/koala-pilot/src/thread-voice.test.ts`
+- `apps/web/src/pages/shell/chat/use-read-aloud-secondfire.test.tsx`
+- `packages/secondfire-brand/src/voice.ts`
+- `packages/secondfire/migrations/20270130140000_koala_thread_voice_candidates/migration.sql`
+- `packages/secondfire/src/thread-voice.test.ts`
 - `patches/expo-speech-recognition@58.0.1.patch`
 
 ### Upstream hooks
@@ -1572,7 +1572,7 @@ The upstream live voice bridge now calls the same thread resolver before deliver
 
 - `apps/api/src/calls/app-live-voice.ts` — Applies the thread export policy before opening a live voice session.
 - `packages/adapters/src/calls/live-voice-bridge.ts` — Refuses Live control without a bot chat unless the installation allows it.
-- `apps/koala-pilot/docker-compose.pilot.yml` — Forwards the optional `KOALA_LIVE_WITHOUT_CHAT` variable.
+- `apps/secondfire/docker-compose.pilot.yml` — Forwards the optional `KOALA_LIVE_WITHOUT_CHAT` variable.
 - `apps/web/src/pages/shell/point-ask/point-ask-layout.tsx` — Asks for a bot chat before Live control from the menu starts.
 - `apps/web/src/pages/shell/point-ask/use-point-ask.ts` — Passes on whether Live control needs a bot chat.
 - `apps/web/src/pages/shell/use-shell-status.ts` — Keeps the bot chat requirement for Live control in the voice status.
@@ -1628,26 +1628,26 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 **Migrations.** `20270130070000_koala_johnny`, `20270130080000_koala_johnny_bridge`, `20270130110000_koala_johnny_room_status`.
 
-**Tests.** `pnpm exec vitest run packages/koala-pilot/src/johnny/protocol.test.ts apps/mobile/components/thread/thread-screen-koala.test.tsx` and the Johnny suite in the [PostgreSQL product tests](#tests--product-tests).
+**Tests.** `pnpm exec vitest run packages/secondfire/src/johnny/protocol.test.ts apps/mobile/components/thread/thread-screen-secondfire.test.tsx` and the Johnny suite in the [PostgreSQL product tests](#tests--product-tests).
 
 **Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", the Johnny and Workshop group. Whoever opens a case uses data that is fit for review.
 
 ### Secondfire files
 
-- `apps/api/src/threads/koala-person-call.ts`
-- `apps/koala-pilot/johnny-client.ts`
-- `apps/koala-pilot/johnny-status.tsx`
-- `apps/koala-pilot/officina-link.tsx`
-- `apps/koala-pilot/officina.tsx`
-- `apps/mobile/components/thread/thread-screen-koala.test.tsx`
-- `apps/mobile/components/thread/thread-screen-koala.tsx`
-- `apps/mobile/components/thread/use-koala-thread-screen.ts`
+- `apps/api/src/threads/secondfire-person-call.ts`
+- `apps/secondfire/johnny-client.ts`
+- `apps/secondfire/johnny-status.tsx`
+- `apps/secondfire/officina-link.tsx`
+- `apps/secondfire/officina.tsx`
+- `apps/mobile/components/thread/thread-screen-secondfire.test.tsx`
+- `apps/mobile/components/thread/thread-screen-secondfire.tsx`
+- `apps/mobile/components/thread/use-secondfire-thread-screen.ts`
 - `apps/web/src/pages/shell/chat/watch-johnny.ts`
-- `packages/koala-pilot/johnny-bridge/`
-- `packages/koala-pilot/migrations/20270130070000_koala_johnny/migration.sql`
-- `packages/koala-pilot/migrations/20270130080000_koala_johnny_bridge/migration.sql`
-- `packages/koala-pilot/migrations/20270130110000_koala_johnny_room_status/migration.sql`
-- `packages/koala-pilot/src/johnny/`
+- `packages/secondfire/johnny-bridge/`
+- `packages/secondfire/migrations/20270130070000_koala_johnny/migration.sql`
+- `packages/secondfire/migrations/20270130080000_koala_johnny_bridge/migration.sql`
+- `packages/secondfire/migrations/20270130110000_koala_johnny_room_status/migration.sql`
+- `packages/secondfire/src/johnny/`
 
 ### Upstream hooks
 
@@ -1670,21 +1670,21 @@ Whoever installs Koala receives packages with the icons, permissions, updates an
 
 **Migrations.** None.
 
-**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. The packaged-application scan also rejects `rakazo`, in any letter case, in `Info.plist` and in the About strings (`InfoPlist.strings` and Credits). It rejects the original cloud choice and example address on the setup page, and it rejects `rakazo` in the packaged setup headings and Change server menu. It also rejects `rakazo` in every shipped catalog value, including menus, the tray, dialogs, Docker, sign-in, accessibility text and screen-control errors. The package ships Italian and English only, so any other system language falls back to English, and another locale file fails the scan. A catalog key is invisible only when it is an object key or a `t()` call whose value is clean. A long token is invisible only when it is an internal id, not a product word, a URL, or a sentence. The scan also reads `launch.js` and `page-app-shell.html`. The tray tooltip, the page-app folder, and the screen-control sentences use the Koala build flag. The dictation helper keeps its file name. Its permission text names Secondfire. The original `LICENSE` and `NOTICE` files stay unchanged. For mobile builds and package scans, see [PHONES.md](PHONES.md). Run `python3 apps/koala-pilot/check-mobile-package.test.py`. The mobile transformer applies the display name to localized values and fallback messages while preserving Lingui ids, wire values and registry names. A clean iOS prebuild now produces `Secondfire.app`.
+**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. The packaged-application scan also rejects `rakazo`, in any letter case, in `Info.plist` and in the About strings (`InfoPlist.strings` and Credits). It rejects the original cloud choice and example address on the setup page, and it rejects `rakazo` in the packaged setup headings and Change server menu. It also rejects `rakazo` in every shipped catalog value, including menus, the tray, dialogs, Docker, sign-in, accessibility text and screen-control errors. The package ships Italian and English only, so any other system language falls back to English, and another locale file fails the scan. A catalog key is invisible only when it is an object key or a `t()` call whose value is clean. A long token is invisible only when it is an internal id, not a product word, a URL, or a sentence. The scan also reads `launch.js` and `page-app-shell.html`. The tray tooltip, the page-app folder, and the screen-control sentences use the Koala build flag. The dictation helper keeps its file name. Its permission text names Secondfire. The original `LICENSE` and `NOTICE` files stay unchanged. For mobile builds and package scans, see [PHONES.md](PHONES.md). Run `python3 apps/secondfire/check-mobile-package.test.py`. The mobile transformer applies the display name to localized values and fallback messages while preserving Lingui ids, wire values and registry names. A clean iOS prebuild now produces `Secondfire.app`.
 
 Desktop browser SSO returns to `koala-team://sso` when the installed package owns the scheme and the server has `KOALA_PILOT=1`. The Electron bridge supplies the return URL with the nonce and challenge. The server exchanges a one-time code for the session. Offline coverage lives in the desktop, web and auth SSO tests.
 
 When both the feed and signing are configured, macOS packages use the generic Electron update provider. A feed URL without signing configuration fails the build. The app checks at launch, hourly and from the application menu. The menu shows a native notice during a manual check and reports when the app is current or the check fails. The restart dialog uses the visible name Secondfire. Koala packages replace the Linux update verifier with a module that rejects verification. Linux and Windows updates remain off, and macOS updates are off without a feed. This keeps the upstream signature download address out of the bundle.
 
-On Mac, Restart checks whether the downloaded ZIP still exists. If it disappeared, the app checks the feed again and downloads the current release before restarting. A normal quit skips the missing ZIP. The menu reports late staging failures. Run `pnpm exec vitest run apps/desktop/src/main/updates/koala-desktop-update.test.ts apps/desktop/src/main/updates/auto-update.test.ts apps/desktop/src/main/windows/app-menu.test.ts`.
+On Mac, Restart checks whether the downloaded ZIP still exists. If it disappeared, the app checks the feed again and downloads the current release before restarting. A normal quit skips the missing ZIP. The menu reports late staging failures. Run `pnpm exec vitest run apps/desktop/src/main/updates/secondfire-desktop-update.test.ts apps/desktop/src/main/updates/auto-update.test.ts apps/desktop/src/main/windows/app-menu.test.ts`.
 
 To check normal startup, use the packaged app in a disposable OS account with synthetic profiles, no startup overrides and a local HTTPS fixture for the configured domain. Keep external traffic blocked. Start with no profile and verify the first document is `/app` while a browser at `/` sees the public site. Open setup, check the suggested origin, switch to a second test origin and relaunch. Check that the selected server and its test headers survive. Switch back, disconnect and reconnect the fixture and verify recovery at `/app`. In both themes check that the status below the composer wraps and clears without covering the last message. Leave updates off when no test feed exists.
 
-After building the desktop bundle, run `node apps/koala-pilot/package-mac.mjs` to package the arm64 DMG and ZIP. For local Apple Development builds set only `KOALA_MAC_APPLE_DEVELOPMENT_SHA1` to the certificate's 40-digit hexadecimal fingerprint. The app and DMG use the login keychain. The wrapper leaves it unlocked or locked as the user configured it. For self-signed builds set `KOALA_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `KOALA_MAC_SIGNING_IDENTITY` to the signing identity. Only this mode reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Mixed settings or a blank Apple Development fingerprint fail the build. Without these settings and without a feed, the preset signs ad hoc. Run `node --test apps/koala-pilot/mac-signing.test.mjs`.
+After building the desktop bundle, run `node apps/secondfire/package-mac.mjs` to package the arm64 DMG and ZIP. For local Apple Development builds set only `KOALA_MAC_APPLE_DEVELOPMENT_SHA1` to the certificate's 40-digit hexadecimal fingerprint. The app and DMG use the login keychain. The wrapper leaves it unlocked or locked as the user configured it. For self-signed builds set `KOALA_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `KOALA_MAC_SIGNING_IDENTITY` to the signing identity. Only this mode reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Mixed settings or a blank Apple Development fingerprint fail the build. Without these settings and without a feed, the preset signs ad hoc. Run `node --test apps/secondfire/mac-signing.test.mjs`.
 
 The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Secondfire`.
 
-The DMG volume, CFBundleName and localized bundle names are Secondfire. Keep the Koala Team.app path, executable, productName in app.asar, profile, bundle identifier, Safe Storage service and feed. ShipIt can rename a bundle to the new executable name, then try to relaunch from its former path. Finder only localizes a filename matching the base CFBundleDisplayName. Each shipped locale therefore supplies Secondfire for both names. Declare the localized display name to Launch Services and use English as the fallback language. After renaming the helpers, verify that the main executable is still Koala Team and all four helper bundles have the executable paths Electron expects. Electron finds its helpers by the raw CFBundleName. Rename those helpers before signing and drop the localized app names from page clones so they keep their own names. Run `node --test apps/koala-pilot/check-desktop-package.test.mjs`.
+The DMG volume, CFBundleName and localized bundle names are Secondfire. Keep the Koala Team.app path, executable, productName in app.asar, profile, bundle identifier, Safe Storage service and feed. ShipIt can rename a bundle to the new executable name, then try to relaunch from its former path. Finder only localizes a filename matching the base CFBundleDisplayName. Each shipped locale therefore supplies Secondfire for both names. Declare the localized display name to Launch Services and use English as the fallback language. After renaming the helpers, verify that the main executable is still Koala Team and all four helper bundles have the executable paths Electron expects. Electron finds its helpers by the raw CFBundleName. Rename those helpers before signing and drop the localized app names from page clones so they keep their own names. Run `node --test apps/secondfire/check-desktop-package.test.mjs`.
 
 Before distribution, test signed old and new builds in a disposable macOS account or VM with its own login keychain. Point both at a loopback feed **before signing**. A temporary userData path alone does not isolate the login keychain. Verify that Restart updates the same copy, keeps the profile, decrypts a dummy value saved through Safe Storage and shows no new access prompt. Check the first menu, Dock, app switcher, Finder, notifications and privacy prompts. Verify existing permissions and the names of installed page apps.
 
@@ -1692,59 +1692,59 @@ For a change of signing identity, install the new DMG over the trial copy in tha
 
 The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site block. The pinned Caddy image validates the base config with a warning when the glob has no match. The desktop downloads Compose overlay mounts the matching route fragment and a read-only release directory. The route strips `/downloads/desktop/` and serves the files on that origin before the web catch-all. It sets `Cache-Control: no-cache` on `latest-mac.yml`, `Secondfire.dmg`, and `Koala-Team.dmg`. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time. Use `https://secondfire.app/downloads/desktop/` only if that overlay serves the signed release there.
 
-For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest` (and optional `RAKAZO_UPDATES_CHANNEL=pilot`) at mobile build time. `apps/mobile/koala-app-config.cjs` enables `expo-updates` with `runtimeVersion: { policy: "fingerprint" }`, `checkAutomatically: "ON_LOAD"`, `fallbackToCacheTimeout: 0`, and RSA-SHA256 code signing against `apps/mobile/certs/certificate.pem` (private key kept outside the repository on the Mac). The API serves pre-signed manifests and `rollBackToEmbedded` `multipart/mixed` directives at `GET /api/mobile-updates/manifest` from `KOALA_MOBILE_UPDATES_DIR`, while `apps/koala-pilot/mobile-updates.caddy` and `apps/koala-pilot/docker-compose.mobile-updates.yml` serve immutable bundles and assets under `/downloads/mobile/*` (routed through `infra/secondfire-app/Caddyfile`, with `no-store` on 404s). In Settings, all pilot iOS accounts with updates enabled see the manual **Aggiorna** control (`apps/mobile/components/koala/mobile-update-control.tsx`), which reports checking, up-to-date, restart-to-update, and signature, network, or reload errors without disturbing the running bundle. `apps/mobile/scripts/publish-update.mjs` computes the fingerprint, exports, scans, preserves the public `expoClient` config (`extra.passkeyRpIds`, `extra.iosAppGroup`), signs, verifies, prunes old staging releases, and supports `--rollback-to` and `--rollback-to-embedded`. Run `pnpm exec vitest run packages/koala-pilot/src/mobile-updates.test.ts apps/mobile/lib/api/koala-mobile-update.test.ts apps/mobile/lib/platform/koala-app-config.test.ts apps/mobile/lib/platform/koala-publish-update.test.ts`.
+For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest` (and optional `RAKAZO_UPDATES_CHANNEL=pilot`) at mobile build time. `apps/mobile/secondfire-app-config.cjs` enables `expo-updates` with `runtimeVersion: { policy: "fingerprint" }`, `checkAutomatically: "ON_LOAD"`, `fallbackToCacheTimeout: 0`, and RSA-SHA256 code signing against `apps/mobile/certs/certificate.pem` (private key kept outside the repository on the Mac). The API serves pre-signed manifests and `rollBackToEmbedded` `multipart/mixed` directives at `GET /api/mobile-updates/manifest` from `KOALA_MOBILE_UPDATES_DIR`, while `apps/secondfire/mobile-updates.caddy` and `apps/secondfire/docker-compose.mobile-updates.yml` serve immutable bundles and assets under `/downloads/mobile/*` (routed through `infra/secondfire-app/Caddyfile`, with `no-store` on 404s). In Settings, all pilot iOS accounts with updates enabled see the manual **Aggiorna** control (`apps/mobile/components/secondfire/mobile-update-control.tsx`), which reports checking, up-to-date, restart-to-update, and signature, network, or reload errors without disturbing the running bundle. `apps/mobile/scripts/publish-update.mjs` computes the fingerprint, exports, scans, preserves the public `expoClient` config (`extra.passkeyRpIds`, `extra.iosAppGroup`), signs, verifies, prunes old staging releases, and supports `--rollback-to` and `--rollback-to-embedded`. Run `pnpm exec vitest run packages/secondfire/src/mobile-updates.test.ts apps/mobile/lib/api/secondfire-mobile-update.test.ts apps/mobile/lib/platform/secondfire-app-config.test.ts apps/mobile/lib/platform/secondfire-publish-update.test.ts`.
 
 **Decision.** Wiki `decisioni.md`, 8 December 2026, the pilot and the Apple account, and 9 December 2026 on a separate yes for the install.
 
 ### Secondfire files
 
-- `apps/desktop/native/speech/koala-Info.plist`
-- `apps/desktop/native/mac-apps/koala-Info.plist`
-- `apps/desktop/scripts/koala-build.mjs`
-- `apps/desktop/scripts/koala-build.test.mjs`
-- `apps/desktop/scripts/koala-verify-mac-release.mjs`
-- `apps/desktop/src/main/koala-desktop.ts`
-- `apps/desktop/src/main/koala-document-url.ts`
-- `apps/desktop/src/main/koala-document-url.test.ts`
-- `apps/desktop/src/main/updates/koala-desktop-update.ts`
-- `apps/desktop/src/main/updates/koala-desktop-update.test.ts`
-- `apps/desktop/src/main/page-apps/koala-page-app-names.ts` clears the parent app’s localized names when cloning a page.
-- `apps/desktop/src/main/page-apps/koala-page-apps-folder.ts`
-- `apps/desktop/src/main/this-computer/koala-screen-permission.ts`
-- `packages/adapters/src/computers/screens/koala-host-screen-copy.ts`
-- `apps/desktop/src/main/updates/koala-update-messages.ts`
-- `apps/koala-pilot/assets/it.lproj/InfoPlist.strings`
-- `apps/koala-pilot/check-desktop-package.mjs`
-- `apps/koala-pilot/check-desktop-package.test.mjs`
-- `apps/koala-pilot/check-mobile-package.py` checks destinations and visible names in Metro, iOS and Android packages.
-- `apps/koala-pilot/check-mobile-package.test.py` exercises the package scanner with local CLI fixtures.
-- `apps/koala-pilot/desktop-downloads.caddy`
-- `apps/koala-pilot/docker-compose.desktop-downloads.yml`
-- `apps/koala-pilot/docker-compose.mobile-updates.yml`
-- `apps/koala-pilot/electron-builder.mjs`
-- `apps/koala-pilot/mac-display-names.mjs` localizes the Mac bundle and renames the Electron helpers before signing.
-- `apps/koala-pilot/mac-signing.mjs`
-- `apps/koala-pilot/mac-signing.test.mjs`
-- `apps/koala-pilot/mobile-brand-transformer.cjs`
-- `apps/koala-pilot/mobile-updates.caddy`
-- `apps/koala-pilot/package-mac.mjs`
+- `apps/desktop/native/speech/secondfire-Info.plist`
+- `apps/desktop/native/mac-apps/secondfire-Info.plist`
+- `apps/desktop/scripts/secondfire-build.mjs`
+- `apps/desktop/scripts/secondfire-build.test.mjs`
+- `apps/desktop/scripts/secondfire-verify-mac-release.mjs`
+- `apps/desktop/src/main/secondfire-desktop.ts`
+- `apps/desktop/src/main/secondfire-document-url.ts`
+- `apps/desktop/src/main/secondfire-document-url.test.ts`
+- `apps/desktop/src/main/updates/secondfire-desktop-update.ts`
+- `apps/desktop/src/main/updates/secondfire-desktop-update.test.ts`
+- `apps/desktop/src/main/page-apps/secondfire-page-app-names.ts` clears the parent app’s localized names when cloning a page.
+- `apps/desktop/src/main/page-apps/secondfire-page-apps-folder.ts`
+- `apps/desktop/src/main/this-computer/secondfire-screen-permission.ts`
+- `packages/adapters/src/computers/screens/secondfire-host-screen-copy.ts`
+- `apps/desktop/src/main/updates/secondfire-update-messages.ts`
+- `apps/secondfire/assets/it.lproj/InfoPlist.strings`
+- `apps/secondfire/check-desktop-package.mjs`
+- `apps/secondfire/check-desktop-package.test.mjs`
+- `apps/secondfire/check-mobile-package.py` checks destinations and visible names in Metro, iOS and Android packages.
+- `apps/secondfire/check-mobile-package.test.py` exercises the package scanner with local CLI fixtures.
+- `apps/secondfire/desktop-downloads.caddy`
+- `apps/secondfire/docker-compose.desktop-downloads.yml`
+- `apps/secondfire/docker-compose.mobile-updates.yml`
+- `apps/secondfire/electron-builder.mjs`
+- `apps/secondfire/mac-display-names.mjs` localizes the Mac bundle and renames the Electron helpers before signing.
+- `apps/secondfire/mac-signing.mjs`
+- `apps/secondfire/mac-signing.test.mjs`
+- `apps/secondfire/mobile-brand-transformer.cjs`
+- `apps/secondfire/mobile-updates.caddy`
+- `apps/secondfire/package-mac.mjs`
 - `apps/mobile/certs/certificate.pem`
-- `apps/mobile/components/koala/mobile-update-control.tsx`
-- `apps/mobile/koala-app-config.cjs`
-- `apps/mobile/koala-app-config.d.cts`
-- `apps/mobile/lib/api/koala-mobile-update.ts`
-- `apps/mobile/lib/api/koala-mobile-update.test.ts`
-- `apps/mobile/lib/platform/koala-app-config.test.ts`
-- `apps/mobile/lib/platform/koala-publish-update.test.ts`
+- `apps/mobile/components/secondfire/mobile-update-control.tsx`
+- `apps/mobile/secondfire-app-config.cjs`
+- `apps/mobile/secondfire-app-config.d.cts`
+- `apps/mobile/lib/api/secondfire-mobile-update.ts`
+- `apps/mobile/lib/api/secondfire-mobile-update.test.ts`
+- `apps/mobile/lib/platform/secondfire-app-config.test.ts`
+- `apps/mobile/lib/platform/secondfire-publish-update.test.ts`
 - `apps/mobile/scripts/publish-update.mjs`
 - `docs/secondfire/PHONES.md`
-- `packages/auth/src/koala-desktop-sso.ts`
-- `packages/core/src/deployment/koala-desktop-scheme.ts`
+- `packages/auth/src/secondfire-desktop-sso.ts`
+- `packages/core/src/deployment/secondfire-desktop-scheme.ts`
 - `apps/web/src/pages/integrations/secondfire-mcp-return.tsx` — Desktop MCP returns use the packaged protocol for both automatic and manual opening.
 - `apps/web/src/pages/integrations/secondfire-mcp-return.test.ts` — Run `pnpm exec vitest run apps/web/src/pages/integrations/secondfire-mcp-return.test.ts` to compare with the Electron package configuration.
-- `packages/koala-brand/assets/`
-- `packages/koala-pilot/src/mobile-updates.ts`
-- `packages/koala-pilot/src/mobile-updates.test.ts`
+- `packages/secondfire-brand/assets/`
+- `packages/secondfire/src/mobile-updates.ts`
+- `packages/secondfire/src/mobile-updates.test.ts`
 
 ### Upstream hooks
 
@@ -1808,18 +1808,18 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 
 ### Secondfire files
 
-- `apps/desktop/src/main/locales/koala-catalog.ts`
+- `apps/desktop/src/main/locales/secondfire-catalog.ts`
 - `apps/desktop/src/main/locales/secondfire-window-watch.ts` — Localizes window sharing and proposal confirmations in every desktop language.
-- `apps/mobile/koala-catalog-cache.cjs`
-- `apps/mobile/koala-lingui-transformer.cjs`
-- `apps/web/koala-lingui.ts`
+- `apps/mobile/secondfire-catalog-cache.cjs`
+- `apps/mobile/secondfire-lingui-transformer.cjs`
+- `apps/web/secondfire-lingui.ts`
 - `apps/web/src/lib/locale/space-policy-locales.test.ts`
 - `apps/web/src/lib/locale/trial-it-copy.test.ts`
 - `packages/db/src/spaces/space-memory-copy.ts`
-- `packages/i18n/koala/`
-- `packages/i18n/src/koala/integration-copy.ts`
-- `packages/i18n/src/koala/computer-defaults.ts`
-- `packages/koala-brand/src/auth-copy.ts`
+- `packages/i18n/secondfire/`
+- `packages/i18n/src/secondfire/integration-copy.ts`
+- `packages/i18n/src/secondfire/computer-defaults.ts`
+- `packages/secondfire-brand/src/auth-copy.ts`
 - `scripts/checks/secondfire-translation-overrides.test.mjs`
 
 ### Upstream hooks
@@ -1849,7 +1849,7 @@ Whoever opens a Koala link from the menu or from an invite reaches the internal 
 
 **Migrations.** None for opening. The pages use the data and the migrations of the features they belong to.
 
-**Tests.** `pnpm exec vitest run apps/web/src/App.test.tsx apps/web/src/pages/koala-workspace.test.tsx apps/mobile/components/koala/workspace.test.tsx apps/mobile/lib/account/account-screen.test.tsx packages/koala-brand/src/menu.test.ts apps/web/src/lib/auth/sign-in-next.test.ts`.
+**Tests.** `pnpm exec vitest run apps/web/src/App.test.tsx apps/web/src/pages/secondfire-workspace.test.tsx apps/mobile/components/secondfire/workspace.test.tsx apps/mobile/lib/account/account-screen.test.tsx packages/secondfire-brand/src/menu.test.ts apps/web/src/lib/auth/sign-in-next.test.ts`.
 
 **Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Upstream hosts the opening, and the pages live in Secondfire files.
 
@@ -1860,23 +1860,23 @@ The mobile Koala pages share the pathless `(koala)` route group inside Settings,
 ### Secondfire files
 
 - `apps/mobile/app/(settings)/(koala)/koala-approvals.tsx`
-- `apps/mobile/components/koala/menu.tsx`
-- `apps/web/src/pages/koala-watch.ts`
-- `apps/web/src/pages/settings/koala-access.tsx`
-- `apps/web/src/pages/shell/sidebar/koala-menu.tsx`
-- `packages/koala-brand/src/menu.ts`
-- `packages/koala-brand/src/menu.test.ts`
-- `apps/koala-pilot/nav-links.ts`
-- `apps/koala-pilot/package.json`
-- `apps/koala-pilot/page-controls.tsx`
-- `apps/koala-pilot/page-data.ts`
-- `apps/koala-pilot/pages.tsx`
+- `apps/mobile/components/secondfire/menu.tsx`
+- `apps/web/src/pages/secondfire-watch.ts`
+- `apps/web/src/pages/settings/secondfire-access.tsx`
+- `apps/web/src/pages/shell/sidebar/secondfire-menu.tsx`
+- `packages/secondfire-brand/src/menu.ts`
+- `packages/secondfire-brand/src/menu.test.ts`
+- `apps/secondfire/nav-links.ts`
+- `apps/secondfire/package.json`
+- `apps/secondfire/page-controls.tsx`
+- `apps/secondfire/page-data.ts`
+- `apps/secondfire/pages.tsx`
 - `apps/mobile/app/(settings)/(koala)/koala-info.tsx`
 - `apps/mobile/app/(settings)/(koala)/koala-workspace.tsx`
-- `apps/mobile/components/koala/api.ts`
-- `apps/mobile/components/koala/controls.tsx`
-- `packages/koala-pilot/src/workspace-changes.ts`
-- `packages/koala-pilot/src/workspace-routes.ts`
+- `apps/mobile/components/secondfire/api.ts`
+- `apps/mobile/components/secondfire/controls.tsx`
+- `packages/secondfire/src/workspace-changes.ts`
+- `packages/secondfire/src/workspace-routes.ts`
 
 ### Upstream hooks
 
@@ -1901,15 +1901,15 @@ People can attach XML, TSV, YAML, OpenDocument text, sheets and presentations, R
 
 **Decision.** Accept known extensions when a picker reports a missing or generic type. Normalize aliases before upload validation and keep the original bytes. Do not parse XML or verify signatures. Keep existing access checks, size and count limits, and download headers.
 
-**Tests.** Run `pnpm exec vitest run --maxWorkers=1 koala-attachment-preview.test.ts thread-listing.test.ts koala-work-files.test.ts artifact-routes.test.ts artifacts.test.ts attachment-picker-accept.test.ts pick-attachments.test.ts packages/core/src/messages/attachments.test.ts packages/contracts/src/threads/attachments.test.ts`.
+**Tests.** Run `pnpm exec vitest run --maxWorkers=1 secondfire-attachment-preview.test.ts thread-listing.test.ts secondfire-work-files.test.ts artifact-routes.test.ts artifacts.test.ts attachment-picker-accept.test.ts pick-attachments.test.ts packages/core/src/messages/attachments.test.ts packages/contracts/src/threads/attachments.test.ts`.
 
 ### Secondfire files
 
-- `packages/db/src/threads/koala-attachment-preview.ts`
-- `packages/db/src/threads/koala-attachment-preview.test.ts`
-- `packages/contracts/src/threads/koala-work-files.ts`
-- `packages/core/src/messages/koala-work-files.test.ts`
-- `apps/api/src/content/koala-work-files.test-support.ts`
+- `packages/db/src/threads/secondfire-attachment-preview.ts`
+- `packages/db/src/threads/secondfire-attachment-preview.test.ts`
+- `packages/contracts/src/threads/secondfire-work-files.ts`
+- `packages/core/src/messages/secondfire-work-files.test.ts`
+- `apps/api/src/content/secondfire-work-files.test-support.ts`
 
 ### Upstream hooks
 
@@ -1924,13 +1924,13 @@ People can attach XML, TSV, YAML, OpenDocument text, sheets and presentations, R
 
 ## `chat-send-queue` — Queued chat messages
 
-Whoever writes while the bot is still answering sees the message wait as a card above the composer, on web and Electron, and every tab and window shows the same cards: the queue lives on the server, per chat thread and per sender. When a turn ends the server sends the first card, and each card waits for the turn before it. Each card can be edited in place, reordered by drag or arrow keys, sent now into the running turn, or deleted; the queue can be sent all at once while the bot is idle, or cleared. The design and the mapping to Orca's queue are in [chat-send-queue.md](chat-send-queue.md). The new English and Italian copy is in our catalog, `packages/i18n/koala/messages.json`.
+Whoever writes while the bot is still answering sees the message wait as a card above the composer, on web and Electron, and every tab and window shows the same cards: the queue lives on the server, per chat thread and per sender. When a turn ends the server sends the first card, and each card waits for the turn before it. Each card can be edited in place, reordered by drag or arrow keys, sent now into the running turn, or deleted; the queue can be sent all at once while the bot is idle, or cleared. The design and the mapping to Orca's queue are in [chat-send-queue.md](chat-send-queue.md). The new English and Italian copy is in our catalog, `packages/i18n/secondfire/messages.json`.
 
 **Activation.** No switch. A plain send (no reply, quotes, open page, skill, group or routine mention, or file resend) goes through `POST /api/koala-pilot/chat-queue/submit`: the server sends it at once when the bot is idle, when the bot asks the person something, or when a message names only people and so starts no turn, and queues it otherwise. A message names only people in a group when it names no bot, and in a shared chat with one bot when it picks a teammate and not the bot. Such a card, also one queued by an earlier release, goes even while a turn works, the bot asks the sender something, or the queue pauses, and the bot's open questions never refuse it. Send all sends each such card on its own, first, and joins only the rest, so a request to the bot is never sent inside a message that keeps the bot asleep. The setting "While the bot is working" in account settings chooses between Queue (the default) and Send now (into the running turn); where Enter sends, Cmd or Ctrl+Enter does the other one, and where it does not, Cmd or Ctrl+Enter follows the setting. A send or a queue change aimed at a chat the bot has moved away from is refused, so private words never reach a shared chat. Clearing the chat drops its queued cards. Nothing leaves the queue while the bot asks the sender something, and Send now is refused then with a message saying why. After Stop or a failed turn the queue pauses until Resume or a new message the person writes into that chat. A card being edited stops the queue there; a card the server cannot send stays, held, with the reason, and a card whose pictures the model cannot see offers "Send as file". Mobile keeps the original behaviour for now: the routes take its bearer token, but the app has no cards yet.
 
 **Migrations.** `20270130250000_koala_chat_send_queue` adds `koala_chat_send_queue` (one row per card, words sealed with the space's content key, files as uploaded artifact ids, the token of the send that claimed it) and `koala_chat_send_queue_marks` (the last Resume), both with forced row-level security, and the `chat_send` column of `koala_appearance`.
 
-**Tests.** `pnpm exec vitest run apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx apps/web/src/pages/shell/chat/koala-thread-sync-queue.test.tsx apps/web/src/pages/shell/chat/koala-thread-sync-first-frame.test.tsx`, then, on the trial database of [tests](#tests--product-tests), `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts apps/api/src/threads/koala-chat-send-queue-routes.postgres.test.ts apps/api/src/threads/koala-chat-send-queue.postgres.test.ts --no-file-parallelism` and `KOALA_PILOT_VERIFY=1 pnpm exec vitest run packages/testkit/src/product/koala-pilot.postgres.test.ts`.
+**Tests.** `pnpm exec vitest run apps/web/src/pages/shell/composer/secondfire-chat-queue.integration.test.tsx apps/web/src/pages/shell/chat/secondfire-thread-sync-queue.test.tsx apps/web/src/pages/shell/chat/secondfire-thread-sync-first-frame.test.tsx`, then, on the trial database of [tests](#tests--product-tests), `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/threads/secondfire-chat-send-queue-service.postgres.test.ts apps/api/src/threads/secondfire-chat-send-queue-routes.postgres.test.ts apps/api/src/threads/secondfire-chat-send-queue.postgres.test.ts --no-file-parallelism` and `KOALA_PILOT_VERIFY=1 pnpm exec vitest run packages/testkit/src/product/secondfire-pilot.postgres.test.ts`.
 
 **Decision.** Owner request of 11 December 2026 (item 315), version 2 approved on 12 December 2026 ("Sì, come Orca"): the queue moved from the browser tab to the server so every tab and the desktop app show it and it survives reloads. The server sends each card through the app's own `threads.send` as the person, so every check of a composer send applies, with `queued: { questionsOnScreen: [] }` so a question that arrives meanwhile refuses the send instead of being answered by it. An advisory lock per thread and sender and a `sending` claim with its own token let only one send through, and the send removes its cards by that token in the transaction that stores the message, on Johnny's path for followed chats too, so a cleared chat never receives a card, a stored message never leaves its cards to go again, and a stale send never takes a card edited or claimed again. A new message clears a pause in that same transaction, only in the chat it lands in. Turn ends reach the queue from an in-process follower of the thread's events and from the chat on screen, which asks for a drain when it goes idle. Editing changes the words only; to change chips or files, delete the card and write it again.
 
@@ -1938,24 +1938,24 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 
 ### Secondfire files
 
-- `apps/api/src/threads/koala-chat-send-queue-routes.postgres.test.ts`
-- `apps/api/src/threads/koala-chat-send-queue-routes.ts`
-- `apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts`
-- `apps/api/src/threads/koala-chat-send-queue-service.ts`
-- `apps/api/src/threads/koala-chat-send-queue.postgres.test.ts`
-- `apps/api/src/threads/koala-chat-send-queue.ts`
-- `apps/web/src/lib/composer/koala-chat-queue.ts`
-- `apps/web/src/components/settings/koala-chat-send-setting.tsx`
-- `apps/web/src/pages/shell/chat/koala-thread-sync-first-frame.test.tsx`
-- `apps/web/src/pages/shell/chat/koala-thread-sync-queue.test.tsx`
-- `apps/web/src/pages/shell/composer/koala-chat-queue.tsx`
-- `apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx`
+- `apps/api/src/threads/secondfire-chat-send-queue-routes.postgres.test.ts`
+- `apps/api/src/threads/secondfire-chat-send-queue-routes.ts`
+- `apps/api/src/threads/secondfire-chat-send-queue-service.postgres.test.ts`
+- `apps/api/src/threads/secondfire-chat-send-queue-service.ts`
+- `apps/api/src/threads/secondfire-chat-send-queue.postgres.test.ts`
+- `apps/api/src/threads/secondfire-chat-send-queue.ts`
+- `apps/web/src/lib/composer/secondfire-chat-queue.ts`
+- `apps/web/src/components/settings/secondfire-chat-send-setting.tsx`
+- `apps/web/src/pages/shell/chat/secondfire-thread-sync-first-frame.test.tsx`
+- `apps/web/src/pages/shell/chat/secondfire-thread-sync-queue.test.tsx`
+- `apps/web/src/pages/shell/composer/secondfire-chat-queue.tsx`
+- `apps/web/src/pages/shell/composer/secondfire-chat-queue.integration.test.tsx`
 - `docs/secondfire/chat-send-queue.md`
-- `packages/contracts/src/threads/koala-chat-send-queue-api.ts`
-- `packages/contracts/src/threads/koala-chat-send-queue.ts`
-- `packages/db/src/threads/koala-chat-send-queue-cleanup.ts`
-- `packages/i18n/src/koala/chat-send-queue.ts`
-- `packages/koala-pilot/migrations/20270130250000_koala_chat_send_queue/migration.sql`
+- `packages/contracts/src/threads/secondfire-chat-send-queue-api.ts`
+- `packages/contracts/src/threads/secondfire-chat-send-queue.ts`
+- `packages/db/src/threads/secondfire-chat-send-queue-cleanup.ts`
+- `packages/i18n/src/secondfire/chat-send-queue.ts`
+- `packages/secondfire/migrations/20270130250000_koala_chat_send_queue/migration.sql`
 
 ### Upstream hooks
 
@@ -2021,28 +2021,28 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 
 **Migrations.** None. The state lives in the notes of the existing scratchpad items.
 
-**Tests.** `pnpm exec vitest run packages/koala-brand/src/work-continuity.test.ts packages/koala-pilot/src/work-continuity.test.ts packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/koala-work-continuation.test.ts apps/web/src/pages/shell/chat/koala-work-status.test.tsx apps/mobile/components/thread/thread-screen-koala.test.tsx packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/tasks/background-helpers.test.ts packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`.
+**Tests.** `pnpm exec vitest run packages/secondfire-brand/src/work-continuity.test.ts packages/secondfire/src/work-continuity.test.ts packages/adapters/src/runs/assembly/secondfire-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/secondfire-work-continuation.test.ts apps/web/src/pages/shell/chat/secondfire-work-status.test.tsx apps/mobile/components/thread/thread-screen-secondfire.test.tsx packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/tasks/background-helpers.test.ts packages/adapters/src/runs/executor/secondfire-work-continuity.executor.test.ts`.
 
 **Decision.** Owner request, Secondfire item 402, 16 December 2026: the complete behaviour, which is the continuity instruction, a wake that continues the work, and an end-of-turn restart. The same day's re-read keeps that restart inside one chat and one item. Item 443 places the status below the composer so the header, search and message anchors stay clear. Use up to two lines with the full label available to screen readers. On phones the footer follows the keyboard and clears the home indicator.
 
 ### Secondfire files
 
-- `apps/mobile/components/thread/thread-screen-koala.tsx`
-- `apps/mobile/components/thread/thread-screen-koala.test.tsx`
-- `apps/mobile/components/thread/use-koala-thread-screen.ts`
-- `apps/web/src/pages/shell/chat/koala-work-status.test.tsx`
-- `apps/web/src/pages/shell/chat/koala-work-status.tsx`
-- `packages/adapters/src/messaging/koala-reopen-waiting-work.ts`
-- `packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts`
-- `packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.ts`
-- `packages/adapters/src/runs/assembly/koala-work-signal.ts`
-- `packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`
-- `packages/adapters/src/runtime/pi/koala-work-continuation.test.ts`
-- `packages/adapters/src/runtime/pi/koala-work-continuation.ts`
-- `packages/koala-brand/src/work-continuity.test.ts`
-- `packages/koala-brand/src/work-continuity.ts`
-- `packages/koala-pilot/src/work-continuity.test.ts`
-- `packages/koala-pilot/src/work-continuity.ts`
+- `apps/mobile/components/thread/thread-screen-secondfire.tsx`
+- `apps/mobile/components/thread/thread-screen-secondfire.test.tsx`
+- `apps/mobile/components/thread/use-secondfire-thread-screen.ts`
+- `apps/web/src/pages/shell/chat/secondfire-work-status.test.tsx`
+- `apps/web/src/pages/shell/chat/secondfire-work-status.tsx`
+- `packages/adapters/src/messaging/secondfire-reopen-waiting-work.ts`
+- `packages/adapters/src/runs/assembly/secondfire-turn-continuity.prompt.test.ts`
+- `packages/adapters/src/runs/assembly/secondfire-turn-continuity.prompt.ts`
+- `packages/adapters/src/runs/assembly/secondfire-work-signal.ts`
+- `packages/adapters/src/runs/executor/secondfire-work-continuity.executor.test.ts`
+- `packages/adapters/src/runtime/pi/secondfire-work-continuation.test.ts`
+- `packages/adapters/src/runtime/pi/secondfire-work-continuation.ts`
+- `packages/secondfire-brand/src/work-continuity.test.ts`
+- `packages/secondfire-brand/src/work-continuity.ts`
+- `packages/secondfire/src/work-continuity.test.ts`
+- `packages/secondfire/src/work-continuity.ts`
 
 ### Upstream hooks
 
@@ -2056,7 +2056,7 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 - `apps/web/src/pages/Shell.tsx` — Supplies work status for the current direct chat and skips the read for guests and restricted aliases.
 - `apps/web/src/pages/shell/chat/chat-column.tsx` — Renders the status after the composer and confines search to the chat width.
 - `apps/web/src/pages/shell/chat/chat-find-bar.tsx` — Allows a long match count to wrap beside the search input.
-- `apps/web/src/pages/shell/chat/transcript.tsx` — Runs its alignment through `useKoalaAlignedTranscript`, which reuses the existing scroll and reply anchors when the footer changes the available height.
+- `apps/web/src/pages/shell/chat/transcript.tsx` — Runs its alignment through `useSecondfireAlignedTranscript`, which reuses the existing scroll and reply anchors when the footer changes the available height.
 - `apps/web/src/pages/space/ScratchpadSection.tsx` — Hides the machine line before the expandable note is built.
 - `packages/adapter-kit/src/agent-runtime.ts` — Lets a turn ask whether open work should continue.
 - `packages/adapters/src/messaging/bot-messages.test.ts` — Covers that wake and the reopened note.
@@ -2142,19 +2142,19 @@ Whoever prepares an update can repeat locally the cases for permissions, models,
 
 **Migrations.** The suites use the upstream schema and migrations plus the Koala ones.
 
-**Tests.** `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run packages/testkit/src/product/koala-pilot.postgres.test.ts packages/testkit/src/product/koala-johnny.postgres.test.ts`.
+**Tests.** `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run packages/testkit/src/product/secondfire-pilot.postgres.test.ts packages/testkit/src/product/secondfire-johnny.postgres.test.ts`.
 
 **Decision.** Wiki `decisioni.md`, 10 December 2026 on autonomous browser tests, and 9 December 2026 on the check before install.
 
 ### Secondfire files
 
-- `apps/mobile/components/koala/workspace.test.tsx`
-- `apps/web/src/pages/koala-workspace.test.tsx`
+- `apps/mobile/components/secondfire/workspace.test.tsx`
+- `apps/web/src/pages/secondfire-workspace.test.tsx`
 - `docs/secondfire/PRODUCT-CHECK.md`
 - `packages/adapters/src/computers/secondfire-loaded-computer.ts`
-- `packages/testkit/src/product/koala-insieme.ts`
-- `packages/testkit/src/product/koala-johnny.postgres.test.ts`
-- `packages/testkit/src/product/koala-pilot.postgres.test.ts`
+- `packages/testkit/src/product/secondfire-insieme.ts`
+- `packages/testkit/src/product/secondfire-johnny.postgres.test.ts`
+- `packages/testkit/src/product/secondfire-pilot.postgres.test.ts`
 
 ### Upstream hooks
 
@@ -2162,7 +2162,7 @@ Whoever prepares an update can repeat locally the cases for permissions, models,
 
 ## Exceptions
 
-The list includes only upstream files that change. Brand images are new Secondfire files under `packages/koala-brand/assets/` and do not need an exception. JSON manifests and the lockfile need a diff check when a new base is merged.
+The list includes only upstream files that change. Brand images are new Secondfire files under `packages/secondfire-brand/assets/` and do not need an exception. JSON manifests and the lockfile need a diff check when a new base is merged.
 
 | File                                                                                 | Feature for the count   | Reason                                                                                                                                                |
 | ------------------------------------------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2184,7 +2184,7 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `infra/compose/docker-compose.standalone.yml`                                        | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
 | `package.json`                                                                       | `map`                   | JSON has no comments. It registers the map check and points translation extraction at the source template.                                            |
 | `packages/adapters/package.json`                                                     | `install`               | JSON has no comments. It connects adapters to the pilot checks and the notice catalog.                                                                |
-| `packages/koala-pilot/package.json`                                                  | `memory`                | JSON has no comments. It exports the organization document access and the Reserved marker.                                                            |
+| `packages/secondfire/package.json`                                                  | `memory`                | JSON has no comments. It exports the organization document access and the Reserved marker.                                                            |
 | `packages/i18n/package.json`                                                         | `bot-computer-defaults` | JSON has no comments. It exports the localized computer messages and the Koala catalog build tools.                                                   |
 | `packages/testkit/package.json`                                                      | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
 | `packages/ui-web/package.json`                                                       | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
@@ -2205,24 +2205,24 @@ The API binds each batch to the recording and its current driver lease. A commit
 
 **Migrations.** `20270130000001_koala_teaching_input_sequences` adds a nullable receipt column. The existing recording and event format remains readable by the previous release.
 
-**Tests.** Run the teaching overlay, input queue, desktop action mapping, supervisor teaching route, teaching window and adapter teaching-session tests. With a disposable migrated database, run `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/computers/koala-teaching-input.postgres.test.ts`.
+**Tests.** Run the teaching overlay, input queue, desktop action mapping, supervisor teaching route, teaching window and adapter teaching-session tests. With a disposable migrated database, run `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/computers/secondfire-teaching-input.postgres.test.ts`.
 
 **Decision.** Item 316. Use ordered bounded batches and the existing desktop control service with provider fallback. An uncertain batch is never replayed. Keep the existing video transport. For a managed 2× display, mark pointer and scroll gestures with the scale. Apply physical input live and store logical coordinates for replay.
 
 ### Secondfire files
 
-- `apps/api/src/computers/koala-teaching-input.ts`
-- `apps/api/src/computers/koala-teaching-input.postgres.test.ts`
-- `apps/api/src/computers/koala-teaching-input.test.ts`
-- `apps/web/src/components/teach/koala-teaching-capture.ts`
-- `apps/web/src/components/teach/koala-teaching-capture.test.ts`
-- `apps/web/src/components/teach/koala-teaching-input-queue.ts`
-- `apps/web/src/components/teach/koala-teaching-input-queue.test.ts`
-- `infra/sandboxes/supervisor/src/koala-teaching-input.ts`
-- `infra/sandboxes/supervisor/src/koala-teaching-input.test.ts`
-- `packages/adapters/src/bots/koala-teaching-window.ts`
-- `packages/adapters/src/bots/koala-teaching-window.test.ts`
-- `packages/contracts/src/computers/koala-teaching-input.ts`
+- `apps/api/src/computers/secondfire-teaching-input.ts`
+- `apps/api/src/computers/secondfire-teaching-input.postgres.test.ts`
+- `apps/api/src/computers/secondfire-teaching-input.test.ts`
+- `apps/web/src/components/teach/secondfire-teaching-capture.ts`
+- `apps/web/src/components/teach/secondfire-teaching-capture.test.ts`
+- `apps/web/src/components/teach/secondfire-teaching-input-queue.ts`
+- `apps/web/src/components/teach/secondfire-teaching-input-queue.test.ts`
+- `infra/sandboxes/supervisor/src/secondfire-teaching-input.ts`
+- `infra/sandboxes/supervisor/src/secondfire-teaching-input.test.ts`
+- `packages/adapters/src/bots/secondfire-teaching-window.ts`
+- `packages/adapters/src/bots/secondfire-teaching-window.test.ts`
+- `packages/contracts/src/computers/secondfire-teaching-input.ts`
 - `packages/db/prisma/migrations/20270130000001_koala_teaching_input_sequences/migration.sql`
 
 ### Upstream hooks
@@ -2253,30 +2253,30 @@ Item 459. The person watches, from their phone, the one window they shared on th
 
 **Migrations.** None. No rows are stored; the `windowWatch` change kind is new.
 
-**Tests.** `pnpm exec vitest run --root . apps/desktop/src/main/koala-window-watch apps/api/src/computers/koala-window-watch-relay.test.ts apps/mobile/lib/computers/koala-window-point.test.ts` with a fake window, fake screen lock and fake phone; no real capture. `node --test scripts/checks/secondfire-translation-overrides.test.mjs` for the phone copy, which lives in `packages/i18n/koala/messages.json`; the Mac questions use the shared window-watch translations through `apps/desktop/src/main/locales/koala-catalog.ts`.
+**Tests.** `pnpm exec vitest run --root . apps/desktop/src/main/secondfire-window-watch apps/api/src/computers/secondfire-window-watch-relay.test.ts apps/mobile/lib/computers/secondfire-window-point.test.ts` with a fake window, fake screen lock and fake phone; no real capture. `node --test scripts/checks/secondfire-translation-overrides.test.mjs` for the phone copy, which lives in `packages/i18n/secondfire/messages.json`; the Mac questions use the shared window-watch translations through `apps/desktop/src/main/locales/secondfire-catalog.ts`.
 
 **Decision.** Reuse the single-window share, its grant, Stop and the JPEG frame limit of the live call, and the user device gateway that already reaches only the person's own computers. Keep input on the computer behind an explicit confirmation instead of trusting the remote device. One proposal acts at a time: a newer one dismisses the older question and aborts its input. A locked screen ends frames and running input at once. Proposals are fractions of the window, so the phone never needs the computer's pixel sizes; a tap on the bars around the contained frame proposes nothing. Cancelling a proposal request dismisses its question on the computer and reports it as cancelled, not declined. On macOS the questions use the main window as parent, because Electron can dismiss only those and a parentless box blocks the main process.
 
 ### Secondfire files
 
-- `apps/api/src/computers/koala-window-watch-relay.ts`
-- `apps/api/src/computers/koala-window-watch-relay.test.ts`
-- `apps/api/src/computers/koala-window-watch-routes.ts`
-- `apps/desktop/src/main/koala-window-watch/window-watch.ts`
-- `apps/desktop/src/main/koala-window-watch/window-watch.test.ts`
-- `apps/desktop/src/main/koala-window-watch/window-watch-dialogs.ts`
-- `apps/desktop/src/main/koala-window-watch/window-watch-electron.ts`
-- `apps/desktop/src/main/koala-window-watch/window-watch-host.ts`
-- `apps/desktop/src/main/koala-window-watch/window-watch-host.test.ts`
+- `apps/api/src/computers/secondfire-window-watch-relay.ts`
+- `apps/api/src/computers/secondfire-window-watch-relay.test.ts`
+- `apps/api/src/computers/secondfire-window-watch-routes.ts`
+- `apps/desktop/src/main/secondfire-window-watch/window-watch.ts`
+- `apps/desktop/src/main/secondfire-window-watch/window-watch.test.ts`
+- `apps/desktop/src/main/secondfire-window-watch/window-watch-dialogs.ts`
+- `apps/desktop/src/main/secondfire-window-watch/window-watch-electron.ts`
+- `apps/desktop/src/main/secondfire-window-watch/window-watch-host.ts`
+- `apps/desktop/src/main/secondfire-window-watch/window-watch-host.test.ts`
 - `apps/mobile/app/(settings)/(koala)/koala-window-watch.tsx`
-- `apps/mobile/components/computers/koala-window-watch-row.tsx`
-- `apps/mobile/lib/computers/koala-window-point.ts`
-- `apps/mobile/lib/computers/koala-window-point.test.ts`
-- `apps/mobile/lib/computers/koala-window-watch.ts`
+- `apps/mobile/components/computers/secondfire-window-watch-row.tsx`
+- `apps/mobile/lib/computers/secondfire-window-point.ts`
+- `apps/mobile/lib/computers/secondfire-window-point.test.ts`
+- `apps/mobile/lib/computers/secondfire-window-watch.ts`
 - `docs/secondfire/OWN-WINDOW-WATCH.md`
 - `docs/secondfire/PHONE-SCREEN-SHARE.md`
-- `packages/adapters/src/computers/host/koala-window-watch-host.ts`
-- `packages/contracts/src/computers/koala-window-watch.ts`
+- `packages/adapters/src/computers/host/secondfire-window-watch-host.ts`
+- `packages/contracts/src/computers/secondfire-window-watch.ts`
 
 ### Upstream hooks
 
@@ -2312,7 +2312,7 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/koala-pilot/src/web-alias-access.test.ts apps/api/src/auth/koala-web-alias.test.ts packages/auth/src/phone-pairing.test.ts apps/api/src/computers/koala-screen-ingress.test.ts apps/web/src/pages/shell/composer/use-composer-mentions.test.tsx apps/mobile/lib/thread/secondfire-group-people.test.tsx`.
+**Tests.** `pnpm exec vitest run packages/secondfire/src/web-alias-access.test.ts apps/api/src/auth/secondfire-web-alias.test.ts packages/auth/src/phone-pairing.test.ts apps/api/src/computers/secondfire-screen-ingress.test.ts apps/web/src/pages/shell/composer/use-composer-mentions.test.tsx apps/mobile/lib/thread/secondfire-group-people.test.tsx`.
 
 **Decision.** Items 433, 440, 485, and 487. Enforce one shared server-side policy across auth session creation/lookup, request session resolution, RPC, SSE `stillAuthorized`, invitations, and direct resource routes while reusing `pilotCanEnterSpace`. On the canonical apex the policy follows the caller's existing memberships instead of hiding every organization except the designated one. Full access is an explicit user-id setting, not a consequence of belonging to two organizations. Webhooks and callbacks stay on the host that serves them today. Item 486 is the plan to give them a new home when the old entrance is retired; this change does not move them.
 
@@ -2320,17 +2320,17 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 
 - `apps/desktop/src/main/devices/pairing-failure.ts`
 - `apps/desktop/src/main/devices/pairing-failure.test.ts`
-- `apps/api/src/auth/koala-web-alias.test.ts`
-- `apps/api/src/auth/koala-web-alias.ts`
-- `apps/api/src/computers/koala-screen-ingress.test.ts`
-- `apps/web/src/lib/auth/koala-web-alias-ui.test.ts`
-- `apps/web/src/lib/auth/koala-web-alias-ui.ts`
+- `apps/api/src/auth/secondfire-web-alias.test.ts`
+- `apps/api/src/auth/secondfire-web-alias.ts`
+- `apps/api/src/computers/secondfire-screen-ingress.test.ts`
+- `apps/web/src/lib/auth/secondfire-web-alias-ui.test.ts`
+- `apps/web/src/lib/auth/secondfire-web-alias-ui.ts`
 - `apps/mobile/lib/thread/secondfire-group-people.test.tsx`
 - `apps/mobile/lib/thread/secondfire-group-people.ts` — Asks for the people of a group chat only where the address allows it, and hides an earlier read elsewhere.
-- `packages/koala-pilot/src/chat/http.ts` — On the canonical apex, chat follows the resolved membership. The alias refusal is lifted only for a listed canonical account. The bridge still answers not-found unless the account is the designated bridge account. A secondary alias stays refused.
-- `packages/koala-pilot/src/web-alias-access.test.ts`
-- `packages/koala-pilot/src/web-alias-access.ts`
-- `packages/koala-pilot/src/workspace-routes.ts` — Omits `restrictedWebAlias` for a canonical full-access account. A secondary alias and every other account keep the flag.
+- `packages/secondfire/src/chat/http.ts` — On the canonical apex, chat follows the resolved membership. The alias refusal is lifted only for a listed canonical account. The bridge still answers not-found unless the account is the designated bridge account. A secondary alias stays refused.
+- `packages/secondfire/src/web-alias-access.test.ts`
+- `packages/secondfire/src/web-alias-access.ts`
+- `packages/secondfire/src/workspace-routes.ts` — Omits `restrictedWebAlias` for a canonical full-access account. A secondary alias and every other account keep the flag.
 
 ### Upstream hooks
 
@@ -2348,7 +2348,7 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 - `apps/api/src/routes/organizations.ts` — Filters `organizations.list` to the designated organization on a secondary alias. On the canonical apex the list keeps the caller's organizations, roles, and Space ids. Invitation links and alias invitation preview/accept stay unchanged.
 - `apps/api/src/routes/shared.ts` — Sets `webAliasRestricted: true` on `Me` when serving the restricted web alias, and omits it for a canonical full-access account.
 - `apps/api/src/routes/spaces.ts` — Filters `spaces.list` and `bootstrap` navigation to the designated Space on a secondary alias, and emits Space invite links on the matching canonical or transition origin. On the canonical apex navigation follows the caller's memberships.
-- `apps/koala-pilot/docker-compose.pilot.yml` — Forwards the optional `KOALA_WEB_ALIAS_*` environment variables.
+- `apps/secondfire/docker-compose.pilot.yml` — Forwards the optional `KOALA_WEB_ALIAS_*` environment variables.
 - `apps/mobile/components/thread/thread-screen.tsx` — Reads the group people through our hook.
 - `apps/mobile/lib/api/mobile-types.ts` — Keeps `webAliasRestricted` in the account the phone reads.
 - `apps/web/server/api-proxy.ts` — Forwards `x-forwarded-host` from the trusted web proxy's `Host` header.
@@ -2375,7 +2375,7 @@ For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL set
 - `packages/auth/src/phone-pairing.ts` — Refuses to create a session from a pairing code when the code's account is not admitted on the active alias.
 - `packages/contracts/src/account/me.ts` — Declares optional `webAliasRestricted` on `MeSchema`.
 - `packages/contracts/src/spaces/spaces-rpc.ts` — Allows nullable `spaceId` and optional `awaitingSpaceAccess` in `organizations.invitations.accept` output.
-- `packages/koala-pilot/package.json` — Exports `./web-alias-access`.
+- `packages/secondfire/package.json` — Exports `./web-alias-access`.
 
 ## `change-email` — Account email change
 
@@ -2385,29 +2385,29 @@ Signed-in users on the canonical web origin (including when the restricted domai
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/auth/src/koala-email-change.test.ts apps/api/src/auth/koala-email-change.test.ts apps/web/src/components/settings/koala-change-email-row.test.tsx`. With a disposable PostgreSQL database ([LOCAL-DATABASE.md](LOCAL-DATABASE.md)), run `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/auth/koala-email-change.postgres.test.ts`.
+**Tests.** `pnpm exec vitest run packages/auth/src/secondfire-email-change.test.ts apps/api/src/auth/secondfire-email-change.test.ts apps/web/src/components/settings/secondfire-change-email-row.test.tsx`. With a disposable PostgreSQL database ([LOCAL-DATABASE.md](LOCAL-DATABASE.md)), run `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/auth/secondfire-email-change.postgres.test.ts`.
 
 **Decision.** Items 433 and 437. Keep the minimal official Better Auth 1.7.30 verified change-email path on the canonical origin, reusing server-side recent identity confirmation and keeping `updateEmailWithoutVerification` off.
 
 ### Secondfire files
 
-- `apps/api/src/auth/koala-email-change.postgres.test.ts`
-- `apps/api/src/auth/koala-email-change.test.ts`
-- `apps/web/src/components/settings/koala-change-email-row.test.tsx`
-- `apps/web/src/components/settings/koala-change-email-row.tsx`
-- `packages/auth/src/koala-email-change-email.tsx`
-- `packages/auth/src/koala-email-change.test.ts`
-- `packages/auth/src/koala-email-change.ts`
+- `apps/api/src/auth/secondfire-email-change.postgres.test.ts`
+- `apps/api/src/auth/secondfire-email-change.test.ts`
+- `apps/web/src/components/settings/secondfire-change-email-row.test.tsx`
+- `apps/web/src/components/settings/secondfire-change-email-row.tsx`
+- `packages/auth/src/secondfire-email-change-email.tsx`
+- `packages/auth/src/secondfire-email-change.test.ts`
+- `packages/auth/src/secondfire-email-change.ts`
 
 ### Upstream hooks
 
 - `apps/api/src/app.ts` — Passes `emailChangeEnabled` to `createAuth`.
 - `apps/api/src/env.ts` — Parses opt-in `KOALA_EMAIL_CHANGE_ENABLED`.
-- `apps/koala-pilot/docker-compose.pilot.yml` — Forwards the optional `KOALA_EMAIL_CHANGE_ENABLED` variable.
+- `apps/secondfire/docker-compose.pilot.yml` — Forwards the optional `KOALA_EMAIL_CHANGE_ENABLED` variable.
 - `apps/web/src/lib/auth/sign-in-next.ts` — Preserves `/app?settings=general` across sign-in so signed-out email-change callbacks return to Account settings.
-- `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Mounts `KoalaChangeEmailRow` inside Account settings when enabled on the canonical origin.
+- `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Mounts `SecondfireChangeEmailRow` inside Account settings when enabled on the canonical origin.
 - `packages/auth/src/account-security.ts` — Exposes `emailChangeEnabled` on `GET /account-security`.
-- `packages/auth/src/index.ts` — Enables Better Auth `user.changeEmail` (with `updateEmailWithoutVerification: false`), mounts the `koalaEmailChange` plugin, and intercepts change-email verification delivery.
+- `packages/auth/src/index.ts` — Enables Better Auth `user.changeEmail` (with `updateEmailWithoutVerification: false`), mounts the `secondfireEmailChange` plugin, and intercepts change-email verification delivery.
 - `packages/contracts/src/account/auth.ts` — Declares optional `emailChangeEnabled` on `accountSecuritySchema`.
 
 ## `space-inbox-scope` — Organization-scoped inbox filter

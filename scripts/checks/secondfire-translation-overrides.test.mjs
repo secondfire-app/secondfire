@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { getConfig } from "@lingui/conf";
 
 const root = new URL("../../", import.meta.url);
-const overridesPath = "packages/i18n/koala/messages.json";
-const baselinePath = "packages/i18n/koala/upstream-translations.json";
+const overridesPath = "packages/i18n/secondfire/messages.json";
+const baselinePath = "packages/i18n/secondfire/upstream-translations.json";
 const config = getConfig({ configPath: fileURLToPath(new URL("lingui.config.ts", root)) });
 const format = config.format;
 

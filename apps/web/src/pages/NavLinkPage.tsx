@@ -5,7 +5,7 @@ import {
   isLocalNavLink,
   isPilotPage,
   isWorkspaceNavLink,
-} from "@rakazo/koala-pilot-guide/nav-links";
+} from "@rakazo/secondfire-guide/nav-links";
 import { buttonVariants } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
@@ -18,12 +18,12 @@ import { desktopBridge } from "../lib/platform/desktop";
 // SECONDFIRE: pages
 import { rpc, selectedSpaceId } from "../lib/query/rpc";
 // SECONDFIRE: pages
-import { watchMemory, watchWorkspace } from "./koala-watch";
-import { KoalaConnectedMemory } from "./settings/KoalaOrganizationMemorySettings"; // SECONDFIRE: memory
+import { watchMemory, watchWorkspace } from "./secondfire-watch";
+import { SecondfireConnectedMemory } from "./settings/SecondfireOrganizationMemorySettings"; // SECONDFIRE: memory
 import { watchJohnny } from "./shell/chat/watch-johnny";
 
-const PilotPage = lazy(() => import("@rakazo/koala-pilot-guide/pages"));
-const Officina = lazy(() => import("@rakazo/koala-pilot-guide/officina"));
+const PilotPage = lazy(() => import("@rakazo/secondfire-guide/pages"));
+const Officina = lazy(() => import("@rakazo/secondfire-guide/officina"));
 
 export function NavLinkPage() {
   const { t } = useLingui();
@@ -73,7 +73,7 @@ export function NavLinkPage() {
           <Officina key={me.data.spaceId} spaceId={me.data.spaceId} watch={watchJohnny} />
         </Suspense>
       ) : link.id === "koala-memoria" && spaceId ? (
-        <KoalaConnectedMemory
+        <SecondfireConnectedMemory
           key={spaceId}
           spaceId={spaceId}
           watch={watchMemory}

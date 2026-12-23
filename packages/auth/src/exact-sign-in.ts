@@ -28,7 +28,7 @@ const DESKTOP_SSO_RETURN = new URL(DESKTOP_SSO_RETURN_URL);
  * (as in PKCE). The exchange hands back every cookie the sign-in set, so the app ends up with
  * the session and the remembered accounts the server meant it to have.
  */
-export function exactSignIn(koalaReturn?: URL): BetterAuthPlugin {
+export function exactSignIn(secondfireReturn?: URL): BetterAuthPlugin {
   // SECONDFIRE: distribution
   return {
     id: "exact-sign-in",
@@ -43,7 +43,7 @@ export function exactSignIn(koalaReturn?: URL): BetterAuthPlugin {
             const destination = new URL(location);
             if (
               !isAppReturn(destination) &&
-              !(koalaReturn && isAppReturn(destination, koalaReturn))
+              !(secondfireReturn && isAppReturn(destination, secondfireReturn))
             )
               return; // SECONDFIRE: distribution
             const challenge = destination.searchParams.get("challenge");

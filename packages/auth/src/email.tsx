@@ -18,7 +18,7 @@ import {
   Text,
   toPlainText,
 } from "react-email";
-import { koalaDisplayCopy } from "./koala-copy.js"; // SECONDFIRE: brand
+import { secondfireDisplayCopy } from "./secondfire-copy.js"; // SECONDFIRE: brand
 import { AR_MESSAGES } from "./locales/ar.js";
 import { DE_MESSAGES } from "./locales/de.js";
 import { ES_MESSAGES } from "./locales/es.js";
@@ -102,7 +102,7 @@ export function emailText(locale: string) {
   const catalog = CATALOGS[locale];
   return (text: string, values?: Record<string, string | number>) =>
     // SECONDFIRE: brand
-    translate(undefined, koalaDisplayCopy(translate(catalog, text)), values);
+    translate(undefined, secondfireDisplayCopy(translate(catalog, text)), values);
 }
 
 export function greeting(say: ReturnType<typeof emailText>, name: string): string {
@@ -175,7 +175,7 @@ export async function message(
               >
                 {/* SECONDFIRE: brand */}
                 <SecondfireEmailMark />
-                {koalaDisplayCopy("rakazo")}
+                {secondfireDisplayCopy("rakazo")}
               </Text>
             )}
             {content}

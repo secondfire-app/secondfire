@@ -16,7 +16,7 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
-import { assertPersonalConnectionAllowed } from "@rakazo/koala-pilot/model-grants"; // SECONDFIRE: model-grants
+import { assertPersonalConnectionAllowed } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
 import { bestEffort } from "@rakazo/logging";
 import type { VoiceDeps } from "./voice.js";
 import {

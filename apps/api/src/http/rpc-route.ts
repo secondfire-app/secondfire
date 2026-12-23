@@ -10,10 +10,10 @@ import {
   runWithWebAliasAccess,
   webAliasCanonicalFullAccess, // SECONDFIRE: web-alias-access
   webAliasConfinesToDesignatedSpace,
-} from "@rakazo/koala-pilot/web-alias-access";
+} from "@rakazo/secondfire/web-alias-access";
 import { enrichLogContext } from "@rakazo/logging";
 import type { Hono } from "hono";
-import type { PendingAliasUser } from "../auth/koala-web-alias.js"; // SECONDFIRE: web-alias-access
+import type { PendingAliasUser } from "../auth/secondfire-web-alias.js"; // SECONDFIRE: web-alias-access
 import type { requestSessions } from "../auth/request-session.js";
 import { isTrustedOrigin } from "../auth/trusted-origins.js";
 import type { AppEnv } from "../env.js";

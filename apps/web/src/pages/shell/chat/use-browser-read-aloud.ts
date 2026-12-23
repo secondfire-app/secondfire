@@ -1,6 +1,6 @@
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import { speechLocaleTag, toUtterances } from "@rakazo/core";
-import { needsLocalVoice } from "@rakazo/koala-brand/voice";
+import { needsLocalVoice } from "@rakazo/secondfire-brand/voice";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getActiveUiLocale } from "../../../lib/locale/i18n";
 

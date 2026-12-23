@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     "./command-preview": "./src/secondfire-command-preview-entry.ts",
-    "./computer-preview": "./src/koala-computer-preview.ts",
+    "./computer-preview": "./src/secondfire-computer-preview.ts",
     "./voice-settings": "./src/settings/voice-settings.ts",
     "./model-fields": "./src/settings/model-fields.ts",
     "./scoped-save": "./src/use-scoped-save.ts",

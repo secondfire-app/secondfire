@@ -2,13 +2,13 @@ import type { SecretStore } from "@rakazo/adapter-kit";
 import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import type { OrganizationMemoryResolver } from "@rakazo/koala-pilot/memory/arkbrain-koala-memory";
+import type { OrganizationMemoryResolver } from "@rakazo/secondfire/memory/arkbrain-secondfire-memory";
 import {
   markRestrictedMemory,
   markRestrictedMemoryWrite,
-} from "@rakazo/koala-pilot/memory/restricted-memory";
+} from "@rakazo/secondfire/memory/restricted-memory";
 import * as z from "zod";
-import { MemoryTransferInProgressError } from "../../../memory/koala-memory-errors.js";
+import { MemoryTransferInProgressError } from "../../../memory/secondfire-memory-errors.js";
 import { withArkbrainAccess } from "./arkbrain-access.js";
 import {
   arkbrainSensitivity,

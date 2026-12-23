@@ -67,7 +67,7 @@ import { TimeSeparator, UnreadDivider } from "./chat-context";
 import { helperRowKey } from "./helper-details";
 import type { GalleryImage } from "./image-gallery";
 import { galleryImageKey, ImageGalleryProvider } from "./image-gallery";
-import { useKoalaAlignedTranscript } from "./koala-work-status"; // SECONDFIRE: work-continuity
+import { useSecondfireAlignedTranscript } from "./secondfire-work-status"; // SECONDFIRE: work-continuity
 import { isHandoff, messageFrame } from "./message-frame";
 import { MessageReactionChips } from "./message-reaction-chips";
 import { MessageView } from "./message-view";
@@ -619,7 +619,7 @@ export const Transcript = memo(function Transcript({
     width: number;
     value: number;
   } | null>(null);
-  useKoalaAlignedTranscript(scrollRef, () => {
+  useSecondfireAlignedTranscript(scrollRef, () => {
     const element = scrollRef.current; // SECONDFIRE: work-continuity
     const replyRow =
       element && following.current

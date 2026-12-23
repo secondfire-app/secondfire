@@ -42,7 +42,7 @@ import {
   currentWebAliasAccess,
   resolveWebAliasSpaceInviteUrl,
   webAliasConfinesToDesignatedSpace,
-} from "@rakazo/koala-pilot/web-alias-access"; // SECONDFIRE: web-alias-access
+} from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import { hasChatHistory } from "../account/first-bot.js";
 import { rosterAvatarFile } from "../bots/bot-avatar-file.js";
 import { otherSpaceOfBot, otherSpaceOfGroup } from "../bots/bot-space.js";

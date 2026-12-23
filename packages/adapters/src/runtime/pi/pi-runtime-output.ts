@@ -19,7 +19,7 @@ import { tagFreefallResult } from "../../runs/tools/secondfire-freefall-source.j
 import { withoutSavedToolEvidence } from "../../runs/turn/turn-checkpoint.js";
 import type { RejectedProviderRequest } from "../provider-request-shape.js";
 import { attachRejectedRequests } from "../provider-request-shape.js";
-import { notedWorkTool } from "./koala-work-continuation.js"; // SECONDFIRE: work-continuity
+import { notedWorkTool } from "./secondfire-work-continuation.js"; // SECONDFIRE: work-continuity
 import { withModelServerCheck } from "./models/pi-model-server-check.js";
 import { shouldRecordFinishedToolCall } from "./pi-runtime-checkpoint.js";
 import {

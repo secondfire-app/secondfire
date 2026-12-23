@@ -22,7 +22,7 @@ pilot_db_package="$pilot_dir/workspace/db"
 mkdir -p "$pilot_db_package/prisma/migrations"
 cp packages/db/package.json packages/db/prisma.config.ts "$pilot_db_package/"
 cp packages/db/prisma/schema.prisma "$pilot_db_package/prisma/"
-cp -R packages/db/prisma/migrations/. packages/koala-pilot/migrations/. "$pilot_db_package/prisma/migrations/"
+cp -R packages/db/prisma/migrations/. packages/secondfire/migrations/. "$pilot_db_package/prisma/migrations/"
 ln -s "$PWD/packages/db/node_modules" "$pilot_db_package/node_modules"
 export RAKAZO_DB_PACKAGE_DIR="$pilot_db_package"
 export DATABASE_MIGRATION_URL="postgresql://pilot_owner@127.0.0.1:$pilot_port/koala_pilot"
@@ -30,8 +30,8 @@ export DATABASE_URL="postgresql://pilot_app:pilot-test@127.0.0.1:$pilot_port/koa
 corepack pnpm db:migrate
 
 KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 corepack pnpm exec vitest run \
-  packages/testkit/src/product/koala-pilot.postgres.test.ts \
-  packages/testkit/src/product/koala-johnny.postgres.test.ts
+  packages/testkit/src/product/secondfire-pilot.postgres.test.ts \
+  packages/testkit/src/product/secondfire-johnny.postgres.test.ts
 pg_ctl -D "$pilot_dir/db" -w stop
 ```
 
@@ -41,8 +41,8 @@ The memory migration suite (`organization-memory-migration.postgres.test.ts`) al
 
 Run the Arkbrain suites against the pinned Arkbrain contract on PostgreSQL 17 or newer. Apply all Arkbrain migrations with the superuser who owns its `memory` schema. Both suites use an offline classifier that flags sentences containing “quercia”. Start the test application with an injected `Store` and classifier using Arkbrain's `tests/test_phase2.py` as a reference. Use a disposable label key and offline recognizer for the external agents, following `tests/test_protected_send.py`. Enable enclave access on the directory suite tenant. The suite reads Reserved memory with the enclave agent and grants and withdraws external consent through Secondfire with its fixture persons’ human keys. Set `KOALA_TEST_ARKBRAIN_OWNER_DSN` to the migration superuser connection of the disposable Arkbrain database to test a real first-batch lock timeout, a later statement timeout, and completion after multiple responses. Start the test service with batch size 1 and a budget of 100 to 800 ms for that case. Use the defaults for an install. Use separate fresh tenants for the directory suite, migration suite and its second destination.
 
-The product command above is the suite named in the map under `tests`. A wider local run can also include `packages/koala-pilot/src` when you are changing the pilot package.
+The product command above is the suite named in the map under `tests`. A wider local run can also include `packages/secondfire/src` when you are changing the pilot package.
 
-For a browser look at the same database, start the API and the web with `KOALA_PILOT=1` in both. On the API use `ANALYTICS_PROVIDER=none`, `RAKAZO_LIVE_MODEL_CATALOG=off`, `SANDBOX_PROVIDER=fake`, `RAKAZO_MODEL_PROVIDER_ALLOWLIST=local`, `RAKAZO_LOCAL_MODELS=cedro` and `RAKAZO_LOCAL_MODELS_URL` pointing at a local emulator under `/v1`. The default model uses `PI_DEFAULT_PROVIDER=local`, `PI_DEFAULT_MODEL=cedro` and `PI_DEFAULT_CREDENTIALS=host`. On the web set `VITE_DEFAULT_UI_LOCALE=it` and `RAKAZO_THEME="$PWD/apps/koala-pilot/theme.json"` from the repository root.
+For a browser look at the same database, start the API and the web with `KOALA_PILOT=1` in both. On the API use `ANALYTICS_PROVIDER=none`, `RAKAZO_LIVE_MODEL_CATALOG=off`, `SANDBOX_PROVIDER=fake`, `RAKAZO_MODEL_PROVIDER_ALLOWLIST=local`, `RAKAZO_LOCAL_MODELS=cedro` and `RAKAZO_LOCAL_MODELS_URL` pointing at a local emulator under `/v1`. The default model uses `PI_DEFAULT_PROVIDER=local`, `PI_DEFAULT_MODEL=cedro` and `PI_DEFAULT_CREDENTIALS=host`. On the web set `VITE_DEFAULT_UI_LOCALE=it` and `RAKAZO_THEME="$PWD/apps/secondfire/theme.json"` from the repository root.
 
 The manual walkthrough is [PRODUCT-CHECK.md](PRODUCT-CHECK.md). The install preset is [PRESET.md](PRESET.md).

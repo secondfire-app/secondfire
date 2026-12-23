@@ -32,7 +32,7 @@ import {
   runAsTenant,
   runGeneratorAsTenant,
 } from "@rakazo/db";
-import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
+import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
 import type { Hono } from "hono";
 import * as z from "zod";
 import { zipStream } from "../account/account-export.js";

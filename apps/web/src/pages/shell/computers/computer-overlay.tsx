@@ -18,7 +18,7 @@ import { ComputerRestartButton } from "../../../components/computers/ComputerRes
 import {
   PreviewStatus,
   PreviewSurface,
-} from "../../../components/computers/koala-computer-preview"; // SECONDFIRE: agent-desktop
+} from "../../../components/computers/secondfire-computer-preview"; // SECONDFIRE: agent-desktop
 import { SaveScreenshotButton } from "../../../components/computers/SaveScreenshotButton";
 import { TeachCaptureOverlay } from "../../../components/teach/TeachCaptureOverlay";
 import { TeachComputerOverlayControl } from "../../../components/teach/TeachComputerOverlay";
@@ -35,7 +35,7 @@ import {
 } from "../../../lib/platform/desktop";
 import { ComputerReleaseActions } from "./computer-release-actions";
 import { DesktopKindEmptyState } from "./computer-view";
-import { CommandLab } from "./koala-command-lab"; // SECONDFIRE: command-lab
+import { CommandLab } from "./secondfire-command-lab"; // SECONDFIRE: command-lab
 
 type ComputerOverlayProps = {
   bot: Bot;

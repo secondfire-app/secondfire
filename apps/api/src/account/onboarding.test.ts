@@ -1,7 +1,7 @@
 import type * as db from "@rakazo/db";
 import { appendEventInTransaction } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
-import { testKoalaOnboarding } from "./koala-onboarding.test-cases.js"; // SECONDFIRE: install
+import { testSecondfireOnboarding } from "./secondfire-onboarding.test-cases.js"; // SECONDFIRE: install
 import {
   chooseFocus,
   dismissFocus,
@@ -100,7 +100,7 @@ describe("promptFocus", () => {
     return { deps, actor, run };
   }
 
-  testKoalaOnboarding(focusFixture, fixture, posted); // SECONDFIRE: install
+  testSecondfireOnboarding(focusFixture, fixture, posted); // SECONDFIRE: install
 
   it("posts the fixed focus card when the bot has no creation intro", async () => {
     const { deps, actor } = focusFixture();

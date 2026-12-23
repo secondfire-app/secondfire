@@ -99,11 +99,11 @@ import { restartComputer } from "../computers/computer-force-restart.js";
 import { scrollPoint } from "../computers/computer-input.js";
 import { resolveComputerWork } from "../computers/computer-status.js"; // SECONDFIRE: command-lab
 // SECONDFIRE: command-lab
-import { executeConfirmedComputerCommand } from "../computers/koala-command-preview.js";
+import { executeConfirmedComputerCommand } from "../computers/secondfire-command-preview.js";
 // SECONDFIRE: bot-computer-defaults
-import { koalaComputerDefaultRoutes } from "../computers/koala-computer-default-routes.js";
-import { recordTeachingInputBatch } from "../computers/koala-teaching-input.js"; // SECONDFIRE: teach-fast-input
-import { koalaWindowWatchRoutes } from "../computers/koala-window-watch-routes.js"; // SECONDFIRE: own-window-watch
+import { secondfireComputerDefaultRoutes } from "../computers/secondfire-computer-default-routes.js";
+import { recordTeachingInputBatch } from "../computers/secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input
+import { secondfireWindowWatchRoutes } from "../computers/secondfire-window-watch-routes.js"; // SECONDFIRE: own-window-watch
 import { secondfireComputerRoutes } from "../computers/secondfire-pilot-routes.js"; // SECONDFIRE: command-lab
 import { hydrateComputerBrowserSync } from "./browser-sync.js";
 import type { RouterContext } from "./context.js";
@@ -262,9 +262,9 @@ export function computerRoutes(ctx: RouterContext) {
     return computerStatus(deps, actor, bot.id);
   }
   return {
-    computerDefaults: koalaComputerDefaultRoutes(ctx), // SECONDFIRE: bot-computer-defaults
+    computerDefaults: secondfireComputerDefaultRoutes(ctx), // SECONDFIRE: bot-computer-defaults
     ...secondfireComputerRoutes(ctx), // SECONDFIRE: command-lab
-    windowWatch: koalaWindowWatchRoutes(ctx), // SECONDFIRE: own-window-watch
+    windowWatch: secondfireWindowWatchRoutes(ctx), // SECONDFIRE: own-window-watch
     computer: {
       status: authed.computer.status.handler(async ({ context, input }) =>
         computerStatus(deps, context.actor, input.botId),

@@ -5,11 +5,11 @@ import {
   MemoryConsentRequiredError,
   MemoryPersonKeyRequiredError,
   MemoryStoreUnavailableError,
-} from "../../../memory/koala-memory-errors.js";
+} from "../../../memory/secondfire-memory-errors.js";
 import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";
 import { organizationMemoryAgentLocation } from "./arkbrain-location.js";
-import type { ArkbrainConsent } from "./koala-arkbrain-consent.js";
-import { requestArkbrainConsent } from "./koala-arkbrain-consent.js";
+import type { ArkbrainConsent } from "./secondfire-arkbrain-consent.js";
+import { requestArkbrainConsent } from "./secondfire-arkbrain-consent.js";
 import type { MemoryConnection } from "./organization-memory.js";
 import { loadMemoryCredential } from "./organization-memory.js";
 

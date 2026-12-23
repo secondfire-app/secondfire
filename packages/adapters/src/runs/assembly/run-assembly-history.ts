@@ -15,8 +15,8 @@ import {
   storedMessageBlocks,
 } from "@rakazo/db";
 // SECONDFIRE: data-levels
-import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
-import { memoryConsentRequired } from "../../memory/koala-memory-errors.js"; // SECONDFIRE: memory
+import { pilotRunHasRestrictedData } from "@rakazo/secondfire/data-levels";
+import { memoryConsentRequired } from "../../memory/secondfire-memory-errors.js"; // SECONDFIRE: memory
 import { loadAgentMemory } from "../../memory/memory-context.js";
 import { latestEndedDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";

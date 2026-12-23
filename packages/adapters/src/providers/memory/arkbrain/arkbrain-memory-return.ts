@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { HeldLease, Prisma } from "@rakazo/db";
 import { assertLeaseHeld } from "@rakazo/db";
-import type { PilotEntrySnapshot } from "@rakazo/koala-pilot/memory/base-entries-transfer";
+import type { PilotEntrySnapshot } from "@rakazo/secondfire/memory/base-entries-transfer";
 import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import {

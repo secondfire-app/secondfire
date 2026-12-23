@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { SecondfireLogo } from "@rakazo/koala-brand/web"; // SECONDFIRE: brand
+import { SecondfireLogo } from "@rakazo/secondfire-brand/web"; // SECONDFIRE: brand
 import { Button } from "@rakazo/ui-web";
 import { Check, Link } from "lucide-react";
 import { useState } from "react";

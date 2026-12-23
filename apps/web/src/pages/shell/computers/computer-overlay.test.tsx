@@ -35,7 +35,7 @@ vi.mock("../../../components/teach/TeachRecordingChrome", () => ({
 }));
 
 import { ComputerOverlay } from "./computer-overlay";
-import { testCommandLab } from "./koala-command-lab.test-cases"; // SECONDFIRE: command-lab
+import { testCommandLab } from "./secondfire-command-lab.test-cases"; // SECONDFIRE: command-lab
 
 let container: HTMLDivElement;
 let root: Root;

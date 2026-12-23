@@ -3,7 +3,7 @@ import { BACKGROUND_RUN_TRIGGERS, isBackgroundRunTrigger, userVisibleMessages } 
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
-import { restrictedMemoryThreadIds } from "../threads/koala-thread-previews.js"; // SECONDFIRE: data-levels
+import { restrictedMemoryThreadIds } from "../threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
 import { storedMessageBlocks } from "../threads/message-blocks.js";
 import { previewFromBlocks } from "../threads/thread-listing.js";
 

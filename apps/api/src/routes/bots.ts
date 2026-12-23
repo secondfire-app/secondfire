@@ -83,7 +83,7 @@ import { enqueueBotIntroRun } from "../bots/bot-intro.js";
 import { validateBotModelUpdate } from "../bots/bot-model-update.js";
 import { loadBotForRemoval, memberComputersOnModeSwitch } from "../bots/bot-removal.js";
 import { anySharedAsTemplate } from "../bots/bot-template-shares.js";
-import { checkBotComputer, duplicateComputerMode, requireBotEditor } from "../bots/koala-checks.js"; // SECONDFIRE: guests
+import { checkBotComputer, duplicateComputerMode, requireBotEditor } from "../bots/secondfire-checks.js"; // SECONDFIRE: guests
 import { botEmailRoutes } from "../email/bot-email-address.js";
 import type { RouterDeps } from "../router.js";
 import { restoreBotAndRoutines, resumeRoutinesAfterRestore } from "../routines/routine-resume.js";

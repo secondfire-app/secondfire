@@ -58,13 +58,13 @@ export * from "./computers/browser-egress.js";
 export * from "./computers/browser-sync.js";
 export * from "./computers/computer.js";
 export * from "./computers/computer-command.js";
-export * from "./computers/koala-computer-defaults.js"; // SECONDFIRE: bot-computer-defaults
-export * from "./computers/koala-teaching-input.js"; // SECONDFIRE: teach-fast-input
-export * from "./computers/koala-window-watch.js"; // SECONDFIRE: own-window-watch
+export * from "./computers/secondfire-computer-defaults.js"; // SECONDFIRE: bot-computer-defaults
+export * from "./computers/secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input
+export * from "./computers/secondfire-window-watch.js"; // SECONDFIRE: own-window-watch
 export * from "./computers/secondfire-computer-proposal.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/terminal.js";
-export * from "./content/koala-reply-page.js"; // SECONDFIRE: data-levels
+export * from "./content/secondfire-reply-page.js"; // SECONDFIRE: data-levels
 export * from "./content/secondfire-page-lists.js"; // SECONDFIRE: guests
 export * from "./devices/device-actions.js";
 export * from "./devices/devices-rpc.js";
@@ -135,8 +135,8 @@ export * from "./threads/code-mode.js";
 export * from "./threads/events.js";
 export * from "./threads/external-conversations.js";
 export * from "./threads/history.js";
-export { QUESTION_WAITING_ERROR_CODE } from "./threads/koala-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
-export * from "./threads/koala-chat-send-queue-api.js"; // SECONDFIRE: chat-send-queue
+export { QUESTION_WAITING_ERROR_CODE } from "./threads/secondfire-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
+export * from "./threads/secondfire-chat-send-queue-api.js"; // SECONDFIRE: chat-send-queue
 export * from "./threads/message-blocks.js";
 export * from "./threads/point-sources.js";
 export * from "./threads/reactions.js";

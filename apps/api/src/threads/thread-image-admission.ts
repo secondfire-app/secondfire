@@ -27,7 +27,7 @@ import { ClientError, MODEL_IMAGE_INPUT_ERROR, MODEL_IMAGE_INPUT_UNKNOWN } from 
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, findModelCredential, findModelCredentialById } from "@rakazo/db";
 // SECONDFIRE: model-grants
-import { pilotRunChoice } from "@rakazo/koala-pilot/turn-choice";
+import { pilotRunChoice } from "@rakazo/secondfire/turn-choice";
 
 type ModelChoice = {
   modelProvider: string | null;

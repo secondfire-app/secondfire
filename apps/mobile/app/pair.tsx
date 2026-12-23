@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { parsePhonePairingParams, parsePhonePairingUrl } from "@rakazo/contracts";
-import { koalaPairingLinkPlaceholder } from "@rakazo/koala-brand/auth-copy"; // SECONDFIRE: brand
+import { secondfirePairingLinkPlaceholder } from "@rakazo/secondfire-brand/auth-copy"; // SECONDFIRE: brand
 import { Stack, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { CommonActions } from "expo-router/react-navigation";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -175,7 +175,7 @@ export default function PairScreen() {
                 placeholder={
                   (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT ||
                     process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
-                    ? koalaPairingLinkPlaceholder(i18n.locale)
+                    ? secondfirePairingLinkPlaceholder(i18n.locale)
                     : "rakazo://pair?…"
                 }
                 placeholderTextColor={tokens.mutedForeground}

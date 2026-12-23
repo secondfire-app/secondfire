@@ -1,5 +1,5 @@
 import { ChatMarkdown } from "@rakazo/chat-ui/native";
-import { guide } from "@rakazo/koala-brand/guide";
+import { guide } from "@rakazo/secondfire-brand/guide";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -10,7 +10,7 @@ import { useMobileTokens } from "../../../lib/native/native";
 
 type News = { key: string; title: string; summary: string; text: string; howTo?: string };
 
-export default function KoalaInfo() {
+export default function SecondfireInfo() {
   const { page } = useLocalSearchParams<{ page?: string }>();
   const news = page === "news";
   const title = news ? "Novità" : "Guida";

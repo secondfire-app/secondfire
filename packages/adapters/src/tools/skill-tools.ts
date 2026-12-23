@@ -21,8 +21,8 @@ import {
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
-import { agentSkillIn, agentSkillListIn } from "@rakazo/koala-pilot/agent-skills"; // SECONDFIRE: guests
-import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
+import { agentSkillIn, agentSkillListIn } from "@rakazo/secondfire/agent-skills"; // SECONDFIRE: guests
+import { requireSkillEditor } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
 import { getLogger } from "@rakazo/logging";
 import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.prompt.js";
 

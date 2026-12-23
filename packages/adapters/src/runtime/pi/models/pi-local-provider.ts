@@ -3,7 +3,7 @@ import { createProvider } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { normalizeOpenAiCompatibleBaseUrl } from "@rakazo/contracts";
 // SECONDFIRE: model-grants
-import { pilotModelFetch } from "@rakazo/koala-pilot/runtime";
+import { pilotModelFetch } from "@rakazo/secondfire/runtime";
 import type { Dispatcher } from "undici";
 import { pacerTokensPerMinute } from "../../../models/endpoints/token-pacer.js";
 import { declaredVisionModelIds, inputModalities } from "../../../models/model-modalities.js";

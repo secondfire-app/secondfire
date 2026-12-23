@@ -10,7 +10,7 @@ import {
   peerConversations,
   // SECONDFIRE: flames
 } from "@rakazo/core";
-import { resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
+import { resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { webTokensForAppearance } from "@rakazo/ui-tokens";
 import {
   BotAvatar,

@@ -36,7 +36,7 @@ import { SettingsGroup } from "../../components/settings/SettingsRows";
 import { spaceQueries, useSave, useSpaceQueries } from "../../lib/query/query";
 import { SpaceRpcProvider, useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
-import { grantedLocalCatalogModels } from "./koala-routine-models"; // SECONDFIRE: model-grants
+import { grantedLocalCatalogModels } from "./secondfire-routine-models"; // SECONDFIRE: model-grants
 import type { RoleModelOption } from "./role-model-picker";
 import { RoleModelPicker, rolePickerTrigger } from "./role-model-picker";
 

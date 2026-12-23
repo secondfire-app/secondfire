@@ -3,7 +3,7 @@ import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import { deadlineSignal } from "@rakazo/core";
 import type { HeldLease } from "@rakazo/db";
 import { assertLeaseHeld, LeaseHeldError, Prisma, runAsSystem, withLease } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotEnabled } from "@rakazo/secondfire/runtime";
 import { getLogger } from "@rakazo/logging";
 import * as z from "zod";
 import { lockArkbrainMemberWrites } from "./arkbrain-access.js";
@@ -28,7 +28,7 @@ import {
 import { reservedMemoryRecallEnabled } from "./arkbrain-location.js";
 import { runMemoryMigration } from "./arkbrain-memory-migration.js";
 import { signalMemoryChange } from "./arkbrain-memory-transition.js";
-import { withArkbrainPersonData } from "./koala-arkbrain-person-data.js";
+import { withArkbrainPersonData } from "./secondfire-arkbrain-person-data.js";
 import type {
   MemoryConnection,
   MemoryDependencies,

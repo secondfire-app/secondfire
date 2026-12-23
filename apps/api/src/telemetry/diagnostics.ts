@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { runTimingFields } from "@rakazo/db";
 import type { AppEnv } from "../env.js";
-import { productName } from "../koala-brand.js"; // SECONDFIRE: brand
+import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 
 /*
  * A support report a self-hoster can paste into a public issue. Everything printed is

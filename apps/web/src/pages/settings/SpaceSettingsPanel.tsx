@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 // SECONDFIRE: bot-computer-defaults
-import { KoalaComputerDefaults } from "../../components/computers/KoalaComputerDefaults";
+import { SecondfireComputerDefaults } from "../../components/computers/SecondfireComputerDefaults";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import { SpaceMembersSettings } from "../../components/spaces/SpaceMembersSettings";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
@@ -122,7 +122,7 @@ export function SpaceSettingsPanel({
       {space.canRename ? <SpaceBrowserSyncSetting /> : null}
       <SpacePolicySettings spaceId={space.id} />
       {/* SECONDFIRE: bot-computer-defaults */}
-      <KoalaComputerDefaults scope="space" />
+      <SecondfireComputerDefaults scope="space" />
       <SpaceSettingOverrides
         hideUntilCustomized={lone}
         onUpgrade={onUpgrade}

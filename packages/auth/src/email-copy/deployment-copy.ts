@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { translate } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
-import { koalaDisplayCopy } from "../koala-copy.js"; // SECONDFIRE: brand
+import { secondfireDisplayCopy } from "../secondfire-copy.js"; // SECONDFIRE: brand
 import type { EmailCopyId } from "./email-keys.js";
 import { EMAIL_COPY_KEYS, EMAIL_LOCALES } from "./email-keys.js";
 import type { CopyByLocale } from "./validate.js";
@@ -80,7 +80,7 @@ export function emailCopyReader(
         const copy = load(id);
         const text = copy?.[locale]?.[key] ?? copy?.en?.[key];
         if (text === undefined) throw new Error(`The ${id} email has no copy`);
-        return translate(undefined, koalaDisplayCopy(text), values); // SECONDFIRE: brand
+        return translate(undefined, secondfireDisplayCopy(text), values); // SECONDFIRE: brand
       },
   };
 }

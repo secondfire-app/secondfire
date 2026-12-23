@@ -2,7 +2,7 @@ import type { SecretStore } from "@rakazo/adapter-kit";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { findModelCredential, findModelCredentialById } from "@rakazo/db";
-import { assertPersonalConnectionAllowed } from "@rakazo/koala-pilot/model-grants"; // SECONDFIRE: model-grants
+import { assertPersonalConnectionAllowed } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
 import { readModelCredential } from "../models/model-credential-read.js";
 import {
   resolveStoredModelAuth,

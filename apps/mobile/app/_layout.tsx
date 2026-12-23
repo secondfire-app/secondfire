@@ -45,7 +45,7 @@ import { IncomingCall } from "../components/calls/IncomingCall";
 import { VoicePlayerBar } from "../components/calls/voice-player-bar";
 import { ComputerUpdateProgress } from "../components/computers/computer-update-progress";
 // SECONDFIRE: brand
-import { MobileKoalaPreferences } from "../components/koala/preferences";
+import { MobileSecondfirePreferences } from "../components/secondfire/preferences";
 import { CodeCopyButton } from "../components/messages/code-copy-button";
 import { MermaidDiagram } from "../components/messages/mermaid-diagram";
 import { MessageMenuHost } from "../components/messages/message-action-menu";
@@ -364,7 +364,7 @@ function ChatContentProviders({
               <ThreadDockHeightContext.Provider value={threadDockHeight}>
                 {/* SECONDFIRE: brand */}
                 <OpenPageContext.Provider value={openPage}>
-                  <MobileKoalaPreferences>{children}</MobileKoalaPreferences>
+                  <MobileSecondfirePreferences>{children}</MobileSecondfirePreferences>
                 </OpenPageContext.Provider>
               </ThreadDockHeightContext.Provider>
             </CodeCopyButtonContext.Provider>

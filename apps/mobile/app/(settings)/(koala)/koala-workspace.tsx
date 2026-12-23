@@ -2,18 +2,18 @@ import { useLingui } from "@lingui/react/macro";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView } from "react-native";
-import { KoalaLevels, KoalaModels } from "../../../components/koala/access";
-import type { Workspace } from "../../../components/koala/api";
-import { usePilotRead, usePilotRefresh, usePilotSpace } from "../../../components/koala/api";
-import { KoalaAppearanceScreen } from "../../../components/koala/appearance";
-import { PilotStatus } from "../../../components/koala/controls";
-import { KoalaConnectedMemory } from "../../../components/koala/organization-memory"; // SECONDFIRE: memory
-import { KoalaPractices, PracticeInviteInput } from "../../../components/koala/practices";
-import { KoalaProjects, KoalaTeams } from "../../../components/koala/projects";
+import { SecondfireLevels, SecondfireModels } from "../../../components/secondfire/access";
+import type { Workspace } from "../../../components/secondfire/api";
+import { usePilotRead, usePilotRefresh, usePilotSpace } from "../../../components/secondfire/api";
+import { SecondfireAppearanceScreen } from "../../../components/secondfire/appearance";
+import { PilotStatus } from "../../../components/secondfire/controls";
+import { SecondfireConnectedMemory } from "../../../components/secondfire/organization-memory"; // SECONDFIRE: memory
+import { SecondfirePractices, PracticeInviteInput } from "../../../components/secondfire/practices";
+import { SecondfireProjects, SecondfireTeams } from "../../../components/secondfire/projects";
 import { glassHeaderOptions } from "../../../components/native/glass-title";
 import { native } from "../../../lib/native/native";
 
-export default function KoalaWorkspace() {
+export default function SecondfireWorkspace() {
   const { t } = useLingui();
   const { page, label } = useLocalSearchParams<{ page?: string; label?: string }>();
   const currentSpace = usePilotSpace();
@@ -45,20 +45,20 @@ export default function KoalaWorkspace() {
         )}
         {!props && <PilotStatus pending={workspace.isPending} error={workspace.error} />}
         {props && page === "koala-aspetto" && (
-          <KoalaAppearanceScreen agents={props.workspace.agents} />
+          <SecondfireAppearanceScreen agents={props.workspace.agents} />
         )}
-        {props && page === "koala-models" && <KoalaModels {...props} />}
-        {props && page === "koala-permissions" && <KoalaLevels {...props} />}
-        {props && page === "koala-projects" && <KoalaProjects {...props} />}
-        {props && page === "koala-teams" && <KoalaTeams {...props} />}
+        {props && page === "koala-models" && <SecondfireModels {...props} />}
+        {props && page === "koala-permissions" && <SecondfireLevels {...props} />}
+        {props && page === "koala-projects" && <SecondfireProjects {...props} />}
+        {props && page === "koala-teams" && <SecondfireTeams {...props} />}
         {props && page === "koala-chats" && (
-          <KoalaPractices
+          <SecondfirePractices
             key={`${space}:${invite?.chat ?? ""}`}
             initial={invite?.chat}
             {...props}
           />
         )}
-        {props && page === "koala-memoria" && <KoalaConnectedMemory space={space} />}
+        {props && page === "koala-memoria" && <SecondfireConnectedMemory space={space} />}
       </ScrollView>
     </>
   );

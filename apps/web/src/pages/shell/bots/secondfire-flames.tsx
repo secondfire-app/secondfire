@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { flameLook, flames, flameValue } from "@rakazo/core";
-import { Flame } from "@rakazo/koala-brand/web";
+import { Flame } from "@rakazo/secondfire-brand/web";
 import { BotAvatar, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@rakazo/ui-web";
 import { Button } from "@rakazo/ui-web/components/ui/button";
 import type { AvatarStudioPopoverProps } from "./avatar-studio-popover";

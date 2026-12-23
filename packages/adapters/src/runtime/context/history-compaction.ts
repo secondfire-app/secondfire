@@ -4,7 +4,7 @@ import { blocksToAgentHistoryText, botMessageContext, sliceWellFormed } from "@r
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
 // SECONDFIRE: data-levels
-import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
+import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
 import { getLogger, unwrapJobPayload } from "@rakazo/logging";
 import type {
   ConfiguredMemoryProvider,

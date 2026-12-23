@@ -1,0 +1,35 @@
+{
+  "name": "@rakazo/secondfire",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./agent-skills": "./src/agent-skills.ts",
+    "./data-levels": "./src/data-levels.ts",
+    "./guest-tools": "./src/guest-tools.ts",
+    "./johnny": "./src/johnny/cases.ts",
+    "./memory/arkbrain-secondfire-memory": "./src/memory/arkbrain-secondfire-memory.ts",
+    "./memory/restricted-memory": "./src/memory/restricted-memory.ts",
+    "./memory/entries": "./src/memory/entries.ts",
+    "./memory/base-entries-transfer": "./src/memory/base-entries-transfer.ts",
+    "./model-grants": "./src/model-grants.ts",
+    "./permissions-routes": "./src/permissions-routes.ts",
+    "./program-keys": "./src/program-keys.ts",
+    "./runtime": "./src/runtime.ts",
+    "./gateway": "./src/models/gateway.ts",
+    "./turn-choice": "./src/models/turn-choice.ts",
+    "./web-alias-access": "./src/web-alias-access.ts",
+    "./work-continuity": "./src/work-continuity.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.13",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@rakazo/adapter-kit": "workspace:*",
+    "@rakazo/contracts": "workspace:*",
+    "@rakazo/core": "workspace:*",
+    "@rakazo/db": "workspace:*",
+    "@rakazo/secondfire-brand": "workspace:*",
+    "hono": "4.13.27",
+    "zod": "4.6.7"
+  }
+}

@@ -18,7 +18,7 @@ import {
   hostComputerRequestPool,
   isHostComputerLifecycle,
 } from "./host-computer-protocol.js";
-import { dispatchWindowWatch } from "./koala-window-watch-host.js"; // SECONDFIRE: own-window-watch
+import { dispatchWindowWatch } from "./secondfire-window-watch-host.js"; // SECONDFIRE: own-window-watch
 
 /** Where one request's frames go. A write may wait for the transport to drain. */
 export interface HostComputerSink {

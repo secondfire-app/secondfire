@@ -7,7 +7,7 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
-import { attachmentPreview } from "./koala-attachment-preview.js"; // SECONDFIRE: work-files
+import { attachmentPreview } from "./secondfire-attachment-preview.js"; // SECONDFIRE: work-files
 
 export const activeRunStatuses = [...ACTIVE_RUN_STATUSES];
 const userVisibleBotRunTriggers = ["bot_message", ...BACKGROUND_RUN_TRIGGERS];

@@ -68,7 +68,7 @@ import {
   mcpServerToolKeys,
   organizationPolicyForSpace,
 } from "@rakazo/db";
-import { assertPilotImportAllowed } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: data-levels
+import { assertPilotImportAllowed } from "@rakazo/secondfire/runtime"; // SECONDFIRE: data-levels
 import { getLogger } from "@rakazo/logging";
 import {
   importedServerNeedsOAuth,
@@ -78,7 +78,7 @@ import {
 import { requestDigest } from "./agent-import-digest.js";
 import type { ImportRecord } from "./agent-import-setup.js";
 import { importedSkillNames, RENAMED_INSTRUCTIONS_TOO_LONG } from "./agent-import-skill-names.js";
-import * as pilot from "./koala-agent-import.js"; // SECONDFIRE: bot-computer-defaults
+import * as pilot from "./secondfire-agent-import.js"; // SECONDFIRE: bot-computer-defaults
 
 export { agentImportSetupState } from "./agent-import-setup.js";
 

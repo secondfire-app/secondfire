@@ -3,7 +3,7 @@ import type { ThreadSnapshot } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import type { RpcClient } from "../../../lib/query/rpc";
-import { watchWorkspace } from "../../koala-watch";
+import { watchWorkspace } from "../../secondfire-watch";
 
 type HeadTarget = Parameters<RpcClient["threads"]["head"]>[0];
 

@@ -1,7 +1,7 @@
 import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
 import { MEMORY_ARCHIVE_PATH } from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging";
-import { MemoryConsentRequiredError, MemoryStoreUnavailableError } from "./koala-memory-errors.js"; // SECONDFIRE: memory
+import { MemoryConsentRequiredError, MemoryStoreUnavailableError } from "./secondfire-memory-errors.js"; // SECONDFIRE: memory
 import type { MemoryPromptDocument } from "./memory-context.prompt.js";
 import { buildAgentMemoryPrompt } from "./memory-context.prompt.js";
 import { splitEndedEntries } from "./memory-expiry.js";

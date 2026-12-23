@@ -9,10 +9,10 @@ import type {
 } from "@rakazo/contracts";
 import { MAX_SIGNED_IN_ACCOUNTS } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
-import { hasPixelMenu } from "@rakazo/koala-brand/menu"; // SECONDFIRE: pages
+import { hasPixelMenu } from "@rakazo/secondfire-brand/menu"; // SECONDFIRE: pages
 // SECONDFIRE: pages
-import { isLocalNavLink, navLinkPath } from "@rakazo/koala-pilot-guide/nav-links";
-import { OfficinaLink } from "@rakazo/koala-pilot-guide/officina-link";
+import { isLocalNavLink, navLinkPath } from "@rakazo/secondfire-guide/nav-links";
+import { OfficinaLink } from "@rakazo/secondfire-guide/officina-link";
 import {
   InputGroup,
   InputGroupAddon,
@@ -57,7 +57,7 @@ import type { ChatMenuState } from "../chat/chat-context-menu";
 import { CreateOrganizationDialog, InviteDialog } from "../organization-dialogs";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
-import { useMenuStatus } from "./koala-menu"; // SECONDFIRE: pages
+import { useMenuStatus } from "./secondfire-menu"; // SECONDFIRE: pages
 import { SidebarFooter } from "./sidebar-footer";
 import { SidebarHeader } from "./sidebar-header";
 import { SidebarPins } from "./sidebar-pins";

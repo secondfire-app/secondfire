@@ -25,7 +25,7 @@ import { imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
 import { replyPageDescription } from "@rakazo/i18n/page-review";
 import { modelRetryLabel } from "@rakazo/i18n/run-error";
 import { workingFallback } from "@rakazo/i18n/working-label";
-import { chatUserBubbleColors, resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
+import { chatUserBubbleColors, resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
@@ -125,8 +125,8 @@ import { useThreadPins } from "./thread-pins";
 import { useLatestRowActions, useThreadRows } from "./thread-rows";
 import { useThreadRunError } from "./thread-run-error";
 // SECONDFIRE: work-continuity
-import { KoalaThreadNotice, KoalaWorkStatusLine } from "./thread-screen-koala"; // SECONDFIRE: johnny
-import { useKoalaThreadScreen, useKoalaWorkStatus } from "./use-koala-thread-screen"; // SECONDFIRE: johnny
+import { SecondfireThreadNotice, SecondfireWorkStatusLine } from "./thread-screen-secondfire"; // SECONDFIRE: johnny
+import { useSecondfireThreadScreen, useSecondfireWorkStatus } from "./use-secondfire-thread-screen"; // SECONDFIRE: johnny
 
 function isActiveStatus(status: string | undefined): boolean {
   return isRunWorking(status) || isRunWaitingOnUser(status);
@@ -300,7 +300,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   // The bot's thread on screen; switching between its shared and private chats changes it.
   const shownThreadId = groupId ? undefined : shownBotThreadId(botId, snap, chatThreadId);
   // SECONDFIRE: work-continuity
-  const workStatus = useKoalaWorkStatus(
+  const workStatus = useSecondfireWorkStatus(
     !inGroup && typeof botId === "string" ? botId : undefined,
     shownThreadId ?? "",
     `${snap?.messages.length ?? 0}:${snap?.run?.status ?? ""}`,
@@ -466,7 +466,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   // SECONDFIRE: data-levels
   const level = useOpenChatLevel(snap, { groupId, botId, sideThreadId }, threadContext);
   // SECONDFIRE: johnny
-  const koala = useKoalaThreadScreen({
+  const secondfire = useSecondfireThreadScreen({
     focused,
     navLinks: uploadConfig?.navLinks,
     threadId: snap?.threadId,
@@ -539,7 +539,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const speak = useSpeakMessages({
     visibleMessages,
     // SECONDFIRE: local-voice
-    threadId: koala.voice.threadId,
+    threadId: secondfire.voice.threadId,
     botId,
     members: snap?.members,
     displayName,
@@ -814,9 +814,9 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
                   failedSendBubbles={failedSendBubbles}
                   // SECONDFIRE: johnny
                   errorNotice={
-                    <KoalaThreadNotice showReview={koala.showReview} color={tokens.mutedForeground}>
+                    <SecondfireThreadNotice showReview={secondfire.showReview} color={tokens.mutedForeground}>
                       {errorNotice}
-                    </KoalaThreadNotice>
+                    </SecondfireThreadNotice>
                   }
                   workingFooter={workingFooter}
                   loadingNewer={paging.loadingNewer}
@@ -887,7 +887,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
               ref={composer.composerRef}
               draftScope={draftScope}
               // SECONDFIRE: local-voice
-              {...koala.voice}
+              {...secondfire.voice}
               agentSkills={agentSkills}
               composerMentionTargets={composerMentionTargets}
               onMentionRequested={handleMentionRequested}
@@ -918,7 +918,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
           </ThreadComposerDock>
         </View>
         {/* SECONDFIRE: work-continuity */}
-        <KoalaWorkStatusLine
+        <SecondfireWorkStatusLine
           label={workStatus}
           focused={focused && foreground}
           columnPadding={columnPadding}

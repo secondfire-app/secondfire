@@ -14,7 +14,7 @@ An organization owner enters the address and administrator key under Arkbrain in
    ```
 
    `KOALA_ARKBRAIN_ALLOWED_SOCKETS` takes comma-separated, exact absolute paths. Every socket must be visible to both processes. The override mounts the dedicated directory read-only at the same path and adds the numeric group to `api` and `worker`. The directory mount exposes the new socket if Arkbrain recreates it in place.
-3. Append `-f apps/koala-pilot/docker-compose.arkbrain-socket.yml` after the existing Compose files, including in the installed service command. Run `config --quiet`, then recreate `api` and `worker` with `up -d --no-deps --no-build --pull never --wait --force-recreate api worker`. Check API readiness, the supplementary group, and the socket from each container using its normal service user. A connection to the socket should succeed from both.
+3. Append `-f apps/secondfire/docker-compose.arkbrain-socket.yml` after the existing Compose files, including in the installed service command. Run `config --quiet`, then recreate `api` and `worker` with `up -d --no-deps --no-build --pull never --wait --force-recreate api worker`. Check API readiness, the supplementary group, and the socket from each container using its normal service user. A connection to the socket should succeed from both.
 4. In a trial organization, enter `http+unix://%2Frun%2Farkbrain-example%2Fapi%2Farkbrain.sock` using the percent-encoded socket path and the test tenant's administrator key. The HTTP host is `localhost`. Test a read in that organization and check that the worker completes directory sync.
 5. To withdraw the mount, first decide with the owner what to do with the linked organization's memory. Restore the Compose command and environment file from before the change, recreate `api` and `worker`, and verify that the supplementary group and socket mount are gone.
 
@@ -30,5 +30,5 @@ Use a disposable archive of Arkbrain `f39823d` and a disposable PostgreSQL 17 or
 
 ```sh
 env -u GIT_DIR -u GIT_WORK_TREE pnpm exec vitest run \
-  packages/adapters/src/providers/memory/arkbrain/koala-arkbrain-socket.integration.test.ts
+  packages/adapters/src/providers/memory/arkbrain/secondfire-arkbrain-socket.integration.test.ts
 ```

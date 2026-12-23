@@ -26,7 +26,7 @@ import {
   shippedBotAvatarShapePath,
 } from "@rakazo/core";
 // SECONDFIRE: brand
-import { isKoalaRenderer, SecondfireLogo } from "@rakazo/koala-brand/web";
+import { isSecondfireRenderer, SecondfireLogo } from "@rakazo/secondfire-brand/web";
 import type { ComponentProps, CSSProperties } from "react";
 import { lazy, memo, Suspense, useLayoutEffect, useMemo, useState } from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
@@ -121,10 +121,10 @@ export const BotAvatar = memo(function BotAvatar({
   );
 
   const portrait = isIllustratedSet(avatarSet) && parseBotAvatarValue(color).kind === "color";
-  const moving = !isKoalaRenderer() && portrait && size >= 32; // SECONDFIRE: flames
+  const moving = !isSecondfireRenderer() && portrait && size >= 32; // SECONDFIRE: flames
   const { ref, visible, reducedMotion } = useAvatarMotionVisibility<HTMLDivElement>(moving);
   // SECONDFIRE: flames
-  if (isKoalaRenderer())
+  if (isSecondfireRenderer())
     return <LiveFlame {...{ identity, color, preview, size, className, activity, status }} />;
 
   if (portrait || (imageUrl && imageUrl !== failedImage)) {
@@ -394,7 +394,7 @@ export function eyeFill(bodyHex: string): string {
 
 export function Wordmark({ className }: { className?: string }) {
   // SECONDFIRE: brand
-  if (isKoalaRenderer()) return <SecondfireLogo className={className} size={44} wordmark />;
+  if (isSecondfireRenderer()) return <SecondfireLogo className={className} size={44} wordmark />;
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <div className="flex h-11 w-11 items-center justify-center gap-1.5 rounded-full bg-card">

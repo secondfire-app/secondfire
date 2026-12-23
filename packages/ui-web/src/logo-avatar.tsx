@@ -8,7 +8,7 @@ import {
   logoAvatarTraits,
 } from "@rakazo/core";
 // SECONDFIRE: brand
-import { isKoalaRenderer, SecondfireLogo } from "@rakazo/koala-brand/web";
+import { isSecondfireRenderer, SecondfireLogo } from "@rakazo/secondfire-brand/web";
 import { botEyeColor, tokens } from "@rakazo/ui-tokens";
 import type { CSSProperties } from "react";
 import { memo, useId, useMemo } from "react";
@@ -73,7 +73,7 @@ export const LogoAvatar = memo(function LogoAvatar({
     gazeKey,
   );
   // SECONDFIRE: brand
-  if (isKoalaRenderer()) {
+  if (isSecondfireRenderer()) {
     return <SecondfireLogo {...{ size, label, className }} wordmark={!identity && size >= 64} />;
   }
   const eyeInk = logoAvatarEyeInk(traits.color, tokens);

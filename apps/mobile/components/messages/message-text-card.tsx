@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { senderTint } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
+import { senderTint } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { typeScale } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
 import { useContext } from "react";

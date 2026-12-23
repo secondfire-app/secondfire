@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/client";
 import type { MemoryDocument } from "@rakazo/contracts";
 import { isDeletableMemoryDocument } from "@rakazo/contracts/bot-memory";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
-import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // SECONDFIRE: memory
+import { secondfireMemoryErrorText } from "@rakazo/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
 import { Button, FormActions, SectionHeading, Skeleton, Textarea } from "@rakazo/ui-web";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@rakazo/ui-web/components/ui/tooltip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -140,7 +140,7 @@ export function useMemoryDocumentActions({
   });
 
   const actionError =
-    koalaMemoryErrorText(change.error) ?? // SECONDFIRE: memory
+    secondfireMemoryErrorText(change.error) ?? // SECONDFIRE: memory
     (change.error && !(change.input?.kind === "save" && isConflict(change.error))
       ? change.input?.kind === "remove"
         ? t`Could not remove`
@@ -232,7 +232,7 @@ function SharedNotesSpaceRow({
             <p className="mt-0.5 truncate text-body-sm text-muted-foreground" dir="auto">
               {listQuery.isError && docs.length === 0
                 ? // SECONDFIRE: memory
-                  (koalaMemoryErrorText(listQuery.error) ?? <Trans>Could not load</Trans>)
+                  (secondfireMemoryErrorText(listQuery.error) ?? <Trans>Could not load</Trans>)
                 : (preview ?? <Trans>Nothing remembered yet</Trans>)}
             </p>
           )}
@@ -362,7 +362,7 @@ function SpaceSharedNotesPageContent({
 
   const error = // SECONDFIRE: memory
     actionError ??
-    koalaMemoryErrorText(listQuery.error) ??
+    secondfireMemoryErrorText(listQuery.error) ??
     (listQuery.isError ? t`Could not load` : null);
 
   function handleBack() {

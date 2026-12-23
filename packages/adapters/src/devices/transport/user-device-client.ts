@@ -30,8 +30,8 @@ import {
 import type { HostScreen } from "../../computers/screens/host-screen.js";
 
 // SECONDFIRE: own-window-watch
-export type { WindowWatchHost } from "../../computers/host/koala-window-watch-host.js";
-export { setWindowWatchHost } from "../../computers/host/koala-window-watch-host.js";
+export type { WindowWatchHost } from "../../computers/host/secondfire-window-watch-host.js";
+export { setWindowWatchHost } from "../../computers/host/secondfire-window-watch-host.js";
 
 import { bridgeBrowserEgressStreams, openBrowserEgressSocket } from "./browser-egress-relay.js";
 

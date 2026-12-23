@@ -32,7 +32,7 @@ import { useState } from "react";
 import { useSpaceQueries } from "../../lib/query/query";
 import { AgentSkills } from "../../pages/space/KnowledgeSection";
 import { OverlayDialog } from "../OverlayDialog";
-import { KoalaPluginFormatLink } from "./koala-plugin-format-link"; // SECONDFIRE: brand
+import { SecondfirePluginFormatLink } from "./secondfire-plugin-format-link"; // SECONDFIRE: brand
 import type { PluginSelection } from "./plugin-marketplace";
 import { PluginDetail, PluginRow, pluginSelection } from "./plugin-marketplace";
 
@@ -173,7 +173,7 @@ export function SkillsDialog({
                 <Trans>
                   Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude,
                   or Cursor) or SKILL.md files.{" "}
-                  <KoalaPluginFormatLink>Plugin format</KoalaPluginFormatLink>
+                  <SecondfirePluginFormatLink>Plugin format</SecondfirePluginFormatLink>
                 </Trans>
                 {/* SECONDFIRE: brand */}
               </FieldDescription>

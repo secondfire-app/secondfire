@@ -5,7 +5,7 @@ import "../composer/composer-disk.test-support";
 import type { AccountSecurity } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { avatarSetRequest } from "@rakazo/i18n/avatar-set-request";
-import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences"; // SECONDFIRE: brand
+import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences"; // SECONDFIRE: brand
 import { tokensForAppearance } from "@rakazo/ui-tokens";
 import { notifyManager } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
@@ -778,11 +778,11 @@ it("saves the Pixel theme to the account from General and prevents overlapping w
   const pending = deferred<void>();
   const save = vi.fn(() => pending.promise);
   const { press } = await renderAccount(() => (
-    <KoalaPreferencesContext.Provider
+    <SecondfirePreferencesContext.Provider
       value={{ data: { theme: "system", agents: {} }, error: null, save }}
     >
       <General />
-    </KoalaPreferencesContext.Provider>
+    </SecondfirePreferencesContext.Provider>
   ));
   await press("Dark");
   await press("Light");

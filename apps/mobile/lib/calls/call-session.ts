@@ -21,7 +21,7 @@ import {
 import {
   localDictationPermissionDenied,
   localDictationUnavailable,
-} from "@rakazo/koala-brand/voice";
+} from "@rakazo/secondfire-brand/voice";
 import { useSyncExternalStore } from "react";
 import { configureSessionEndHangUp } from "../api/api-server";
 import type { MobileMessage, MobileSnapshot } from "../api/mobile-types";

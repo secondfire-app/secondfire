@@ -52,7 +52,7 @@ import {
 } from "../routines/routines.js";
 import { exportChat } from "../threads/chat-export.js";
 import { assertShownThread } from "../threads/chat-moved.js";
-import { koalaThreadNoticeEvent } from "../threads/koala-thread-notice-event.js"; // SECONDFIRE: data-levels
+import { secondfireThreadNoticeEvent } from "../threads/secondfire-thread-notice-event.js"; // SECONDFIRE: data-levels
 import {
   addThreadCartItem,
   assertCartCheckoutTarget,
@@ -438,7 +438,7 @@ export function threadsRoutes(ctx: RouterContext) {
             };
             continue;
           }
-          yield await koalaThreadNoticeEvent(deps.prisma, event); // SECONDFIRE: data-levels
+          yield await secondfireThreadNoticeEvent(deps.prisma, event); // SECONDFIRE: data-levels
         }
       }),
       send: authed.threads.send.handler(({ context, input }) =>

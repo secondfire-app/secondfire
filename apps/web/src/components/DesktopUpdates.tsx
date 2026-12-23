@@ -216,7 +216,7 @@ export function useSidebarUpdate() {
 }
 
 // SECONDFIRE: guide-news
-export function DesktopUpdateSection({ hasKoalaNews = false }: { hasKoalaNews?: boolean }) {
+export function DesktopUpdateSection({ hasKoalaNews: hasSecondfireNews = false }: { hasKoalaNews?: boolean }) {
   const updates = useContext(UpdatesContext);
   if (!updates?.state) return null;
   const { state, busy, installing, error, act, confirmedCheck } = updates;
@@ -234,7 +234,7 @@ export function DesktopUpdateSection({ hasKoalaNews = false }: { hasKoalaNews?: 
         <div className="flex items-baseline gap-3 text-body text-muted-foreground">
           <span>v{state.currentVersion}</span>
           {/* SECONDFIRE: guide-news */}
-          {!hasKoalaNews && (
+          {!hasSecondfireNews && (
             <a
               href={CHANGELOG_URL}
               target="_blank"

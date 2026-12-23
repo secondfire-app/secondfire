@@ -4,7 +4,7 @@ If the user already has a Secondfire workspace, open their installation and help
 
 ## Local installation
 
-Use a Secondfire checkout supplied by the operator. Check for `apps/koala-pilot/deployment.sh` and `docs/secondfire/MAP.md` before proceeding. The upstream packages and installer alone do not include the Secondfire preset.
+Use a Secondfire checkout supplied by the operator. Check for `apps/secondfire/deployment.sh` and `docs/secondfire/MAP.md` before proceeding. The upstream packages and installer alone do not include the Secondfire preset.
 
 Read the repository instructions, `docs/secondfire/PRESET.md` and `docs/secondfire/CUTOVER.md`. Confirm the target and data location with the operator. Keep secrets outside the checkout and preserve existing settings. Use a separate database and file store for a trial. Follow `docs/secondfire/LOCAL-DATABASE.md` for local tests and `docs/secondfire/PHONES.md` for client builds.
 

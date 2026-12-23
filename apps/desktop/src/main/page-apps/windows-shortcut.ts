@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { ShortcutDetails } from "electron";
 import { pageAppBundleId } from "./bundle-name.js";
-import { pageAppsFolderName } from "./koala-page-apps-folder.js"; // SECONDFIRE: distribution
+import { pageAppsFolderName } from "./secondfire-page-apps-folder.js"; // SECONDFIRE: distribution
 import { pageAppArgument } from "./page-app-launch.js";
 
 /** The Start Menu folder that holds every app's shortcut, inside Electron's `appData`. */

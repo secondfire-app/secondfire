@@ -3,7 +3,7 @@ import type { ConversationMode } from "@rakazo/contracts";
 import { isEmptyBotMemory } from "@rakazo/contracts";
 import { isServerUnreachable, shownOpenWork } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
-import { visibleWorkNotes } from "@rakazo/koala-brand/work-continuity"; // SECONDFIRE: work-continuity
+import { visibleWorkNotes } from "@rakazo/secondfire-brand/work-continuity"; // SECONDFIRE: work-continuity
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";

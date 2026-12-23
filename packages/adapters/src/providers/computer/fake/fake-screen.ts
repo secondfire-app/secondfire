@@ -1,6 +1,6 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { commandLabEnabled, commandLabScreen } from "./koala-command-lab.js"; // SECONDFIRE: command-lab
+import { commandLabEnabled, commandLabScreen } from "./secondfire-command-lab.js"; // SECONDFIRE: command-lab
 
 /**
  * A still desktop: the real computer's wallpaper with a browser window open. The root's

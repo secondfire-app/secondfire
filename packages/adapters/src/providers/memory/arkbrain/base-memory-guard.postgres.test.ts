@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { pollUntil } from "@rakazo/core/retry";
 import { deferred } from "@rakazo/core/test-async";
 import { createDb, createRepos, runAsSystem, runAsTenant } from "@rakazo/db";
-import { writePilotEntries } from "@rakazo/koala-pilot/memory/base-entries-transfer";
+import { writePilotEntries } from "@rakazo/secondfire/memory/base-entries-transfer";
 import { expect, it, vi } from "vitest";
 import { EncryptedSecretStore } from "../../../secrets/secrets.js";
 import { holdMemoryMove } from "./arkbrain-memory-transition.js";

@@ -1,5 +1,5 @@
 import { deploymentModelChangesScope } from "@rakazo/db";
-import { requireInsider } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
+import { requireInsider } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
 import { managedAppCatalog } from "../account/onboarding.js";
 import { requireAdmin } from "../auth/admins.js";
 import {

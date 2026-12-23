@@ -1,7 +1,7 @@
-import { guestRestrictedTools } from "@rakazo/koala-pilot/guest-tools";
-import { pilotRunChoiceForTurn } from "@rakazo/koala-pilot/turn-choice";
+import { guestRestrictedTools } from "@rakazo/secondfire/guest-tools";
+import { pilotRunChoiceForTurn } from "@rakazo/secondfire/turn-choice";
 import type { RunHold } from "../lifecycle/run-attempt.js";
-import { organizationMemoryDisabledTools } from "./koala-memory-turn.js";
+import { organizationMemoryDisabledTools } from "./secondfire-memory-turn.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
 
 /** The company model this turn uses, when neither the turn nor the person chose another. */

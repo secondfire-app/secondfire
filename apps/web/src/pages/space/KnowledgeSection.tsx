@@ -12,7 +12,7 @@ import {
 } from "@rakazo/contracts/bot-memory";
 import { activeOrganizationForSpace, canShareWithOrganization, sortOwnSkills } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
-import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // SECONDFIRE: memory
+import { secondfireMemoryErrorText } from "@rakazo/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
 import {
   Badge,
   Button,
@@ -139,7 +139,7 @@ function MemoryDocumentList({
   });
   const error = // SECONDFIRE: memory
     actionError ??
-    koalaMemoryErrorText(listQuery.error) ??
+    secondfireMemoryErrorText(listQuery.error) ??
     (listQuery.isError ? t`Could not load` : null);
 
   const latest = loaded && docs.find((doc) => doc.id === loaded.id);

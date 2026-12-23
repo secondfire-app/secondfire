@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
-import { compileKoalaCatalog } from "@rakazo/i18n/koala-compile-catalog";
+import { compileSecondfireCatalog } from "@rakazo/i18n/secondfire-compile-catalog";
 import {
   freefallMessages,
   freefallPreview,
@@ -19,14 +19,14 @@ beforeAll(async () => {
   const filename = fileURLToPath(
     new URL("../../../../../packages/i18n/locales/it/messages.po", import.meta.url),
   );
-  const { source } = await compileKoalaCatalog(filename);
+  const { source } = await compileSecondfireCatalog(filename);
   const moduleUrl = `data:text/javascript,${encodeURIComponent(source)}`;
   ({ messages } = await import(/* @vite-ignore */ moduleUrl));
 
   const enFilename = fileURLToPath(
     new URL("../../../../../packages/i18n/locales/en/messages.po", import.meta.url),
   );
-  const enCompiled = await compileKoalaCatalog(enFilename);
+  const enCompiled = await compileSecondfireCatalog(enFilename);
   const enModuleUrl = `data:text/javascript,${encodeURIComponent(enCompiled.source)}`;
   ({ messages: englishMessages } = await import(/* @vite-ignore */ enModuleUrl));
 });

@@ -4,7 +4,7 @@ import type { ModelRoleChoice } from "@rakazo/contracts";
 import { modelRoleConnectionId } from "@rakazo/contracts";
 import { usableMcpServerIn } from "@rakazo/db";
 // SECONDFIRE: model-grants
-import { pilotBackupModel, pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotBackupModel, pilotEnabled } from "@rakazo/secondfire/runtime";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
 import type { StartedTurnModel } from "./run-assembly-capabilities.js"; // SECONDFIRE: memory

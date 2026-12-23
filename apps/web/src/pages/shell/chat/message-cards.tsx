@@ -15,7 +15,7 @@ import {
   waitForDeviceFlow,
   waitForSignIn,
 } from "@rakazo/core";
-import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
+import { localizeSecondfireIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
 import { Button, Dialog, DialogClose, DialogContent, DialogTitle, Input } from "@rakazo/ui-web";
 import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +25,7 @@ import { BuiCard, SuccessPop } from "../../../components/ai/primitives";
 import { ErrorNotice } from "../../../components/ErrorNotice";
 import { AppLogo } from "../../../components/integrations/AppLogo";
 import { OptionRow } from "../../../components/messages/OptionRow";
-import { useWebAliasRestricted } from "../../../lib/auth/koala-web-alias-ui"; // SECONDFIRE: web-alias-access
+import { useWebAliasRestricted } from "../../../lib/auth/secondfire-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { useCopyText } from "../../../lib/copy-text";
 import { connectMcpEndpoint, connectMcpOauth } from "../../../lib/integrations/mcp-connect";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
@@ -565,7 +565,7 @@ export function AppConnectCard({
           {preset?.connectHint ? (
             <p className="text-body-sm text-muted-foreground">
               {/* SECONDFIRE: translations */}
-              {localizeKoalaIntegrationCopy(preset.connectHint)}
+              {localizeSecondfireIntegrationCopy(preset.connectHint)}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2">

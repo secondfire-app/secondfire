@@ -32,7 +32,7 @@ import {
   pruneRoutineItems,
   securityEventRetentionDays,
 } from "@rakazo/db";
-import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
+import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
 import { browserEgressRouteIssuer } from "../../computers/browser-egress-run.js";
@@ -103,7 +103,7 @@ import { deploymentLabsFromEnv } from "../labs-env.js";
 import { createBackgroundJobHandlers } from "../wakeups/background-job-handlers.js";
 import { createJobReconciler } from "../wakeups/job-reconciler.js";
 // SECONDFIRE: data-levels
-import { permitRestrictedMemoryModel } from "./koala-memory-turn.js"; // SECONDFIRE: memory
+import { permitRestrictedMemoryModel } from "./secondfire-memory-turn.js"; // SECONDFIRE: memory
 
 /**
  * Settings the run runtime reads. The API passes its parsed env, so its test overrides apply;

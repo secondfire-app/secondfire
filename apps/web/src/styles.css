@@ -4,7 +4,7 @@
 
 @source "../../packages/ui-web/src/**/*.{ts,tsx}";
 /* SECONDFIRE: pages */
-@source "../../koala-pilot";
+@source "../../secondfire";
 @source "./src/**/*.{ts,tsx}";
 /* Unused, and its breakpoints would flip this sheet's media queries at common desktop widths,
    which restyles every element on the page mid-resize. */

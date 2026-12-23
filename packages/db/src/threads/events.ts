@@ -70,8 +70,8 @@ import {
 import {
   clearChatSendQueue,
   publishChatSendQueueCleared,
-} from "./koala-chat-send-queue-cleanup.js"; // SECONDFIRE: chat-send-queue
-import { stageClearedArkbrainMemory } from "./koala-memory-cleanup.js"; // SECONDFIRE: memory
+} from "./secondfire-chat-send-queue-cleanup.js"; // SECONDFIRE: chat-send-queue
+import { stageClearedArkbrainMemory } from "./secondfire-memory-cleanup.js"; // SECONDFIRE: memory
 import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
 import {

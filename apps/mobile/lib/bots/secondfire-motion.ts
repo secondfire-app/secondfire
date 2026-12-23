@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useAvatarOnScreen } from "./avatar-life";
-import { createMotionPreference } from "./koala-reduced-motion";
+import { createMotionPreference } from "./secondfire-reduced-motion";
 
 const preference = createMotionPreference(() => AccessibilityInfo);
 

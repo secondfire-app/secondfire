@@ -24,7 +24,7 @@ import {
   workspacePath,
   workspaceRelativePath,
 } from "../screens/computer-support.js";
-import { resolveComputerHomePath } from "../screens/koala-workspace-home.js"; // SECONDFIRE: agent-desktop
+import { resolveComputerHomePath } from "../screens/secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { sandboxCommandArgv } from "./sandbox-command-environment.js";
 import { abortedCommandEvents } from "./sandbox-command-events.js";
 import { FIND_ENTRY_FORMAT, parseFindEntries } from "./workspace-shell.js";

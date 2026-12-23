@@ -1,4 +1,4 @@
-import { isPhonePairingProtocol } from "./koala-phone-pairing.js"; // SECONDFIRE: brand
+import { isPhonePairingProtocol } from "./secondfire-phone-pairing.js"; // SECONDFIRE: brand
 import { isPrivateNetworkHost, normalizeServerUrl } from "./network-host.js";
 
 export const PHONE_PAIRING_CODE_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;

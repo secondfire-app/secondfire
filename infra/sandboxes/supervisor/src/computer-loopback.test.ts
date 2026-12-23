@@ -44,8 +44,8 @@ vi.mock("dockerode", () => ({
 }));
 vi.mock("./home-ownership.js", () => ({ assertComputerHomeWritable: mocks.assertHomeWritable }));
 // SECONDFIRE: agent-desktop
-vi.mock("./koala-workspace-home.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./koala-workspace-home.js")>()),
+vi.mock("./secondfire-workspace-home.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./secondfire-workspace-home.js")>()),
   installContainerHomeAliases: vi.fn(),
 }));
 vi.mock("./egress-probe.js", () => ({

@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Button, Field, FieldDescription, FieldLabel, Input } from "@rakazo/ui-web";
-import { KoalaPluginFormatLink } from "../../components/integrations/koala-plugin-format-link"; // SECONDFIRE: brand
+import { SecondfirePluginFormatLink } from "../../components/integrations/secondfire-plugin-format-link"; // SECONDFIRE: brand
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
 import { ViewTitle } from "./parts";
 
@@ -49,7 +49,7 @@ export function GithubImport({
             <Trans>
               Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or
               Cursor) or SKILL.md files.{" "}
-              <KoalaPluginFormatLink>Plugin format</KoalaPluginFormatLink>
+              <SecondfirePluginFormatLink>Plugin format</SecondfirePluginFormatLink>
             </Trans>
             {/* SECONDFIRE: brand */}
           </FieldDescription>

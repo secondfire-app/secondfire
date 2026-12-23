@@ -316,9 +316,9 @@ importers:
       '@rakazo/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@rakazo/koala-pilot':
+      '@rakazo/secondfire':
         specifier: workspace:*
-        version: link:../../packages/koala-pilot
+        version: link:../../packages/secondfire
       '@rakazo/logging':
         specifier: workspace:*
         version: link:../../packages/logging
@@ -459,7 +459,7 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
-  apps/koala-pilot:
+  apps/secondfire:
     dependencies:
       '@rakazo/chat-ui':
         specifier: workspace:*
@@ -467,9 +467,9 @@ importers:
       '@rakazo/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rakazo/koala-brand':
+      '@rakazo/secondfire-brand':
         specifier: workspace:*
-        version: link:../../packages/koala-brand
+        version: link:../../packages/secondfire-brand
       '@rakazo/ui-web':
         specifier: workspace:*
         version: link:../../packages/ui-web
@@ -513,9 +513,9 @@ importers:
       '@rakazo/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@rakazo/koala-brand':
+      '@rakazo/secondfire-brand':
         specifier: workspace:*
-        version: link:../../packages/koala-brand
+        version: link:../../packages/secondfire-brand
       '@rakazo/logging':
         specifier: workspace:*
         version: link:../../packages/logging
@@ -775,12 +775,12 @@ importers:
       '@rakazo/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@rakazo/koala-brand':
+      '@rakazo/secondfire-brand':
         specifier: workspace:*
-        version: link:../../packages/koala-brand
-      '@rakazo/koala-pilot-guide':
+        version: link:../../packages/secondfire-brand
+      '@rakazo/secondfire-guide':
         specifier: workspace:*
-        version: link:../koala-pilot
+        version: link:../secondfire
       '@rakazo/logging':
         specifier: workspace:*
         version: link:../../packages/logging
@@ -1201,9 +1201,9 @@ importers:
       '@rakazo/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@rakazo/koala-pilot':
+      '@rakazo/secondfire':
         specifier: workspace:*
-        version: link:../koala-pilot
+        version: link:../secondfire
       '@rakazo/logging':
         specifier: workspace:*
         version: link:../logging
@@ -1632,7 +1632,7 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.9.1))
 
-  packages/koala-brand:
+  packages/secondfire-brand:
     dependencies:
       '@rakazo/core':
         specifier: workspace:*
@@ -1648,7 +1648,7 @@ importers:
         specifier: 19.3.4
         version: 19.3.4
 
-  packages/koala-pilot:
+  packages/secondfire:
     dependencies:
       '@hono/node-server':
         specifier: 2.1.13
@@ -1668,9 +1668,9 @@ importers:
       '@rakazo/db':
         specifier: workspace:*
         version: link:../db
-      '@rakazo/koala-brand':
+      '@rakazo/secondfire-brand':
         specifier: workspace:*
-        version: link:../koala-brand
+        version: link:../secondfire-brand
       hono:
         specifier: 4.13.27
         version: 4.13.27
@@ -1819,9 +1819,9 @@ importers:
       '@rakazo/api':
         specifier: workspace:*
         version: link:../../apps/api
-      '@rakazo/koala-pilot':
+      '@rakazo/secondfire':
         specifier: workspace:*
-        version: link:../koala-pilot
+        version: link:../secondfire
       '@rakazo/sandbox-supervisor':
         specifier: workspace:*
         version: link:../../infra/sandboxes/supervisor
@@ -1858,9 +1858,9 @@ importers:
       '@rakazo/core':
         specifier: workspace:*
         version: link:../core
-      '@rakazo/koala-brand':
+      '@rakazo/secondfire-brand':
         specifier: workspace:*
-        version: link:../koala-brand
+        version: link:../secondfire-brand
       '@rakazo/ui-tokens':
         specifier: workspace:*
         version: link:../ui-tokens

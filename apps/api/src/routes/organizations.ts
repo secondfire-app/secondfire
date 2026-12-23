@@ -34,7 +34,7 @@ import {
   previewWebAliasOrganizationInvitation,
   webAliasConfinesToDesignatedSpace, // SECONDFIRE: web-alias-access
   webAliasInvitationUrl,
-} from "@rakazo/koala-pilot/web-alias-access";
+} from "@rakazo/secondfire/web-alias-access";
 import { bestEffort } from "@rakazo/logging";
 import { deleteOrganization } from "../account/account-deletion.js";
 import { invitationRecipientKey, sendInvitationEmail } from "../email/invitation-email.js";

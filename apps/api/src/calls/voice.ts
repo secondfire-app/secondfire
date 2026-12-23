@@ -61,7 +61,7 @@ import { throwIfVoiceRateLimited, voiceHttpError } from "../voice/http-errors.js
 import { TRANSCRIBE, withSpeechCost } from "../voice/operator-cost.js";
 import { includedBotVoice, loadBotVoiceId } from "./bot-voice.js";
 import type { SpeechSummarizer } from "./speech-summary.js";
-import * as koalaVoice from "./voice-koala.js"; // SECONDFIRE: local-voice
+import * as secondfireVoice from "./voice-secondfire.js"; // SECONDFIRE: local-voice
 import { voiceLinkOf } from "./voice-model-connection.js";
 
 export interface VoiceDeps {
@@ -286,12 +286,12 @@ export async function effectiveVoiceStatus(deps: VoiceDeps, actor: Actor, scope?
   const cred = await findDefaultVoiceCredential(deps.prisma, actor, scope);
   // SECONDFIRE: local-voice
   if (!cred) {
-    return koalaVoice.withVoiceThreadRequirement(
+    return secondfireVoice.withVoiceThreadRequirement(
       toVoiceStatus(null, await includedVoice(deps, actor, scope)),
     );
   }
   const allowance = scope === "account" ? includedVoice(deps, actor, scope) : undefined;
-  return koalaVoice.withVoiceThreadRequirement(
+  return secondfireVoice.withVoiceThreadRequirement(
     // SECONDFIRE: local-voice
     toVoiceStatus(cred, await bestEffort("check included voice allowance", allowance)),
   );
@@ -663,7 +663,7 @@ export async function disconnectVoiceCredential(
 export async function prepareVoice(
   deps: VoiceDeps,
   actor: Actor,
-  input: koalaVoice.VoicePreviewOptions & {
+  input: secondfireVoice.VoicePreviewOptions & {
     // SECONDFIRE: local-voice
     text: string;
     voiceId?: string;
@@ -673,7 +673,7 @@ export async function prepareVoice(
   },
 ) {
   // SECONDFIRE: local-voice
-  const { target, preview } = await koalaVoice.voicePlayback(deps.prisma, actor, input);
+  const { target, preview } = await secondfireVoice.voicePlayback(deps.prisma, actor, input);
   try {
     await resolveVoiceTarget(deps, actor, target); // SECONDFIRE: local-voice
   } catch (error) {
@@ -693,14 +693,14 @@ async function spokenUtterances(
   deps: VoiceDeps,
   actor: Actor,
   // SECONDFIRE: local-voice
-  input: koalaVoice.VoiceThread & { text: string; botId?: string; signal?: AbortSignal },
+  input: secondfireVoice.VoiceThread & { text: string; botId?: string; signal?: AbortSignal },
 ): Promise<string[]> {
   const full = toUtterances(input.text);
   const summary = deps.speechSummary;
   if (!input.botId || !summary) return full;
   if (speakable(input.text).length <= summary.minChars) return full;
   // SECONDFIRE: local-voice
-  const spoken = await koalaVoice.summarizeForThread(summary.summarize, actor, input.botId, input);
+  const spoken = await secondfireVoice.summarizeForThread(summary.summarize, actor, input.botId, input);
   const utterances = spoken ? toUtterances(spoken) : [];
   return utterances.length > 0 ? utterances : full;
 }
@@ -709,8 +709,8 @@ export async function synthesizeVoice(
   deps: VoiceDeps,
   actor: Actor,
   // SECONDFIRE: local-voice
-  input: koalaVoice.VoiceSource &
-    koalaVoice.VoicePreviewOptions & {
+  input: secondfireVoice.VoiceSource &
+    secondfireVoice.VoicePreviewOptions & {
       text: string;
       voiceId?: string;
       botId?: string;
@@ -721,7 +721,7 @@ export async function synthesizeVoice(
 ) {
   input.signal?.throwIfAborted();
   // SECONDFIRE: local-voice
-  const playback = await koalaVoice.voicePlayback(deps.prisma, actor, input);
+  const playback = await secondfireVoice.voicePlayback(deps.prisma, actor, input);
   const target = await resolveVoiceTarget(deps, actor, playback.target);
   const text = playback.preview ? await playback.preview() : input.text.trim();
   if (!text) throw new ORPCError("BAD_REQUEST", { message: "Nothing to speak." });
@@ -766,7 +766,7 @@ export async function transcribeVoice(
   deps: VoiceDeps,
   actor: Actor,
   // SECONDFIRE: local-voice
-  input: koalaVoice.VoiceSource & {
+  input: secondfireVoice.VoiceSource & {
     audio: Uint8Array;
     mimeType: string;
     language?: string;
@@ -776,7 +776,7 @@ export async function transcribeVoice(
 ) {
   input.signal?.throwIfAborted();
   // SECONDFIRE: local-voice
-  await koalaVoice.assertVoiceSourceAllowed(deps.prisma, actor, input);
+  await secondfireVoice.assertVoiceSourceAllowed(deps.prisma, actor, input);
   const loaded = await loadDefaultVoiceCredential(
     deps,
     actor,
@@ -827,11 +827,11 @@ export async function transcribeInboundVoice(
   deps: VoiceDeps,
   owner: Pick<Actor, "userId" | "spaceId">,
   // SECONDFIRE: local-voice
-  input: koalaVoice.VoiceThread & { audio: Uint8Array; mimeType: string; signal?: AbortSignal },
+  input: secondfireVoice.VoiceThread & { audio: Uint8Array; mimeType: string; signal?: AbortSignal },
 ): Promise<string | null> {
   if (input.audio.byteLength > MAX_TRANSCRIBE_BYTES) return null;
   // SECONDFIRE: local-voice
-  await koalaVoice.assertVoiceSourceAllowed(deps.prisma, owner, input);
+  await secondfireVoice.assertVoiceSourceAllowed(deps.prisma, owner, input);
   const loaded = await loadDefaultVoiceCredential(
     deps,
     owner,
@@ -899,7 +899,7 @@ export function mountVoiceHttpRoutes(
       const clip = await runAsTenant(actor, () =>
         synthesizeVoice(deps, actor, {
           text: String((body as { text?: unknown }).text ?? ""),
-          ...koalaVoice.voicePreviewOptions(body), // SECONDFIRE: local-voice
+          ...secondfireVoice.voicePreviewOptions(body), // SECONDFIRE: local-voice
           callId: optionalString(body.callId)?.slice(0, 200),
           voiceId: optionalString((body as { voiceId?: unknown }).voiceId),
           botId: optionalString((body as { botId?: unknown }).botId),
@@ -942,7 +942,7 @@ export function mountVoiceHttpRoutes(
           mimeType: String((body as { mimeType?: unknown }).mimeType ?? "audio/webm"),
           language,
           // SECONDFIRE: local-voice
-          threadId: koalaVoice.voiceThreadId(body.threadId),
+          threadId: secondfireVoice.voiceThreadId(body.threadId),
           callId: optionalString(body.callId)?.slice(0, 200),
           signal: c.req.raw.signal,
         }),

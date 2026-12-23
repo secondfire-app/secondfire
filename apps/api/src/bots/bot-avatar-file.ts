@@ -9,12 +9,12 @@ import {
 import type { PrismaClient } from "@rakazo/db";
 import { isSpaceOwner, runAsTenant, visibleBotWhere } from "@rakazo/db";
 // SECONDFIRE: web-alias-access
-import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotCanEnterSpace } from "@rakazo/secondfire/data-levels";
+import { pilotEnabled } from "@rakazo/secondfire/runtime";
 import {
   currentWebAliasAccess,
   webAliasConfinesToDesignatedSpace,
-} from "@rakazo/koala-pilot/web-alias-access";
+} from "@rakazo/secondfire/web-alias-access";
 import type { Hono } from "hono";
 import { matchesIfNoneMatch } from "../http/conditional-request.js";
 

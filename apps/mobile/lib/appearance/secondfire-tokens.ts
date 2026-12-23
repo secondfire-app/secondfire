@@ -1,4 +1,4 @@
-import { symbolColors } from "@rakazo/koala-brand/symbol";
+import { symbolColors } from "@rakazo/secondfire-brand/symbol";
 import type { ResolvedAppearance } from "@rakazo/ui-tokens";
 import { tokensForAppearance as defaults } from "@rakazo/ui-tokens";
 

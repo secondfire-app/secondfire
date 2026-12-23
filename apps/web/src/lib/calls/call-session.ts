@@ -38,7 +38,7 @@ import { reportClientError } from "../platform/monitoring";
 import type { RpcClient } from "../query/rpc.js";
 import { createSpaceRpc, recheckSessionOnUnauthorized, selectedSpaceId } from "../query/rpc.js";
 import { errorText } from "../query/user-error";
-import { callDictationOptions, localDictationBlocksMic } from "./call-dictation-koala.js"; // SECONDFIRE: local-voice
+import { callDictationOptions, localDictationBlocksMic } from "./call-dictation-secondfire.js"; // SECONDFIRE: local-voice
 import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
 import type { CallApproval, CallState, StartCallOptions } from "./call-state.js";

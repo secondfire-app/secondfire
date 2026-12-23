@@ -99,7 +99,7 @@ export * from "./computers/screens/computer-tools.js";
 export {
   resolveComputerHomePath,
   resolveSavedComputerHomePath,
-} from "./computers/screens/koala-workspace-home.js";
+} from "./computers/screens/secondfire-workspace-home.js";
 export * from "./computers/sign-in/computer-sign-in.js";
 export * from "./credential-providers/credential-provider-store.js";
 export * from "./credential-providers/external-credentials.js";
@@ -286,8 +286,8 @@ export { assertBaseMemoryImport } from "./providers/memory/arkbrain/base-memory-
 export {
   arkbrainConsentSettings,
   changeArkbrainConsent,
-} from "./providers/memory/arkbrain/koala-arkbrain-consent.js";
-export { arkbrainArchive } from "./providers/memory/arkbrain/koala-arkbrain-download.js"; // SECONDFIRE: memory
+} from "./providers/memory/arkbrain/secondfire-arkbrain-consent.js";
+export { arkbrainArchive } from "./providers/memory/arkbrain/secondfire-arkbrain-download.js"; // SECONDFIRE: memory
 export {
   changeOrganizationMemory,
   organizationMemorySettings,

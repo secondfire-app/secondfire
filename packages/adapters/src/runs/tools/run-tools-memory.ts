@@ -22,8 +22,8 @@ import {
 import { bestEffort } from "@rakazo/logging";
 import { z } from "zod";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
-import { memoryWriteRefusal } from "../../memory/koala-memory-errors.js"; // SECONDFIRE: memory
-import { memorySaveStatus, proposeOrganizationMemory } from "../../memory/koala-memory-tools.js"; // SECONDFIRE: memory
+import { memoryWriteRefusal } from "../../memory/secondfire-memory-errors.js"; // SECONDFIRE: memory
+import { memorySaveStatus, proposeOrganizationMemory } from "../../memory/secondfire-memory-tools.js"; // SECONDFIRE: memory
 import { readAgentMemory } from "../../memory/memory-context.js";
 import { latestEndedDate, stampMemoryEntry, userMemoryDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";

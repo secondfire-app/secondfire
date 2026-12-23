@@ -23,7 +23,7 @@ import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { findSpaceMemoryConfig, Prisma, requireSpaceOwner, withTransactionRetry } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { hideSpaceProviderFromGuest } from "./koala-memory-provider-config.js"; // SECONDFIRE: guests
+import { hideSpaceProviderFromGuest } from "./secondfire-memory-provider-config.js"; // SECONDFIRE: guests
 
 export interface MemoryProviderConfigDeps {
   prisma: PrismaClient;

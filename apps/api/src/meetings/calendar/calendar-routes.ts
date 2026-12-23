@@ -14,7 +14,7 @@ import { ClientError } from "@rakazo/core";
 import type { Hono } from "hono";
 import { clientErrorStatus } from "../../client-error-status.js";
 import { readBoundedBody } from "../../http/http-body.js";
-import { productName } from "../../koala-brand.js"; // SECONDFIRE: brand
+import { productName } from "../../secondfire-brand.js"; // SECONDFIRE: brand
 import type { RouterContext } from "../../routes/context.js";
 
 function calendarOAuthError(error: string | undefined): MeetingCalendarOAuthError {

@@ -25,7 +25,7 @@ import {
 import {
   insiderHistorySql,
   unrestrictedMemoryThreadSql,
-} from "../threads/koala-thread-previews.js"; // SECONDFIRE: data-levels
+} from "../threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
 import { routineReadableSql } from "../threads/messages.js";
 import {
   historyAttachmentBlocks,

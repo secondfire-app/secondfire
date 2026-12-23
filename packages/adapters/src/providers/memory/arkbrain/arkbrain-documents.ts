@@ -3,7 +3,7 @@ import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import type { ClientErrorKind } from "@rakazo/core";
 import { ClientError } from "@rakazo/core";
 import * as z from "zod";
-import { MemoryStoreUnavailableError } from "../../../memory/koala-memory-errors.js";
+import { MemoryStoreUnavailableError } from "../../../memory/secondfire-memory-errors.js";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError } from "./arkbrain-client.js";
 

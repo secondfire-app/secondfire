@@ -13,7 +13,7 @@ import {
   voiceTiming,
 } from "@rakazo/core";
 // SECONDFIRE: local-voice
-import { localReadAloudUnavailable } from "@rakazo/koala-brand/voice";
+import { localReadAloudUnavailable } from "@rakazo/secondfire-brand/voice";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Alert, Platform } from "react-native";
 import type { ApiRequestContext } from "../api/api";
@@ -43,7 +43,7 @@ import {
 } from "./call-sounds";
 import type { NativeLiveAudioModule } from "./live-voice-client";
 import { startMobileLiveVoiceSession } from "./live-voice-client";
-import { callVoicePolicy, listenForLocalCall } from "./local-call-koala"; // SECONDFIRE: local-voice
+import { callVoicePolicy, listenForLocalCall } from "./local-call-secondfire"; // SECONDFIRE: local-voice
 
 async function loadNativeLiveAudio(): Promise<NativeLiveAudioModule | null> {
   if (typeof WebSocket === "undefined") return null;

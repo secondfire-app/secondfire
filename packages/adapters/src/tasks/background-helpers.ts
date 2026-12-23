@@ -18,14 +18,14 @@ import {
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
-import { reopenWaitingWork } from "../messaging/koala-reopen-waiting-work.js"; // SECONDFIRE: work-continuity
+import { reopenWaitingWork } from "../messaging/secondfire-reopen-waiting-work.js"; // SECONDFIRE: work-continuity
 import { withoutDeclinedModels } from "../models/model-ai-recipient.js";
 import { resolveModelChoice } from "../models/model-choice.js";
 import {
   PINNED_PROVIDER_NOT_CONNECTED,
   validateBotModelChange,
 } from "../models/model-selection.js";
-import { signalScratchpadChange } from "../runs/assembly/koala-work-signal.js"; // SECONDFIRE: work-continuity
+import { signalScratchpadChange } from "../runs/assembly/secondfire-work-signal.js"; // SECONDFIRE: work-continuity
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { chatResourceScope } from "../runs/assembly/run-context.js";
 import { runLeaseFor } from "../runs/assembly/run-messages.js";

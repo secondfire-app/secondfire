@@ -1,6 +1,6 @@
 import { isLoopbackAddress, isLoopbackHost, normalizeHost } from "@rakazo/contracts/network-host";
 import type { ConfigContext, ExpoConfig } from "expo/config";
-import { withKoalaMobileConfig } from "./koala-app-config.cjs"; // SECONDFIRE: distribution
+import { withSecondfireMobileConfig } from "./secondfire-app-config.cjs"; // SECONDFIRE: distribution
 
 const RELEASE_PROFILES = new Set(["production", "preview", "android-apk", "diagnostic"]);
 const BUNDLE_ID = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
@@ -140,7 +140,7 @@ const configureApp = ({ config }: ConfigContext, defaultBundleId?: string): Expo
   return result;
 };
 
-export default withKoalaMobileConfig(__dirname, configureApp); // SECONDFIRE: distribution
+export default withSecondfireMobileConfig(__dirname, configureApp); // SECONDFIRE: distribution
 
 /** Identifies EAS device profiles and Xcode iOS device Release builds that need a live API URL. */
 function releaseApiUrlContext(): string | null {

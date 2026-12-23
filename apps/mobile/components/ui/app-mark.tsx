@@ -1,7 +1,7 @@
 // SECONDFIRE: brand
 
-import koalaMark from "@rakazo/koala-brand/mobile-mark.png";
-import darkMark from "@rakazo/koala-brand/mobile-mark-dark.png";
+import secondfireMark from "@rakazo/secondfire-brand/mobile-mark.png";
+import darkMark from "@rakazo/secondfire-brand/mobile-mark-dark.png";
 import { Image, StyleSheet } from "react-native";
 import appMark from "../../assets/app-mark.png";
 // SECONDFIRE: brand
@@ -12,7 +12,7 @@ const MARK = 60;
 /** The app icon as the home screen shows it, for the about footer. */
 export function AppMark() {
   const styles = useThemedStyles(createAppMarkStyles);
-  const mark = useResolvedAppearance() === "dark" ? darkMark : koalaMark; // SECONDFIRE: brand
+  const mark = useResolvedAppearance() === "dark" ? darkMark : secondfireMark; // SECONDFIRE: brand
   return (
     <Image
       accessible={false}

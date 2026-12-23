@@ -42,7 +42,7 @@ import {
   workspacePath,
   workspaceRelativePath,
 } from "../../../computers/screens/computer-support.js";
-import { resolveComputerHomePath } from "../../../computers/screens/koala-workspace-home.js"; // SECONDFIRE: agent-desktop
+import { resolveComputerHomePath } from "../../../computers/screens/secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import {
   INSTALL_LINUX_BROWSER,
   LinuxDesktop,

@@ -33,7 +33,7 @@ import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
 import { HelperDetailsContext, useHelperDetails } from "./shell/chat/helper-details";
-import { KoalaWorkStatus } from "./shell/chat/koala-work-status"; // SECONDFIRE: work-continuity
+import { SecondfireWorkStatus } from "./shell/chat/secondfire-work-status"; // SECONDFIRE: work-continuity
 import { OpenChatContent } from "./shell/chat/secondfire-chat-level"; // SECONDFIRE: data-levels
 import { Transcript } from "./shell/chat/transcript";
 import { useChatRead } from "./shell/chat/use-chat-read";
@@ -86,7 +86,7 @@ import { useReportedUiLocale } from "./shell/use-reported-ui-locale";
 import { chatSettingsOpener, useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
 import { useRoutineEditor } from "./shell/use-routine-editor";
 import { useRoutineList } from "./shell/use-routine-list";
-import { useShellAccount } from "./shell/use-shell-account-koala"; // SECONDFIRE: guests
+import { useShellAccount } from "./shell/use-shell-account-secondfire"; // SECONDFIRE: guests
 import { chatAlertRoute, useShellNavigation } from "./shell/use-shell-navigation";
 import { useShellReadyMarks } from "./shell/use-shell-ready-marks";
 import { useShellSettings } from "./shell/use-shell-settings";
@@ -882,7 +882,7 @@ function SpaceShell({
         // SECONDFIRE: work-continuity
         workStatus={
           !inGroup && active && canCreateSkills && !webAliasRestricted ? ( // SECONDFIRE: web-alias-access
-            <KoalaWorkStatus
+            <SecondfireWorkStatus
               botId={active.id}
               revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
               threadId={activeSnapshot?.threadId ?? ""}

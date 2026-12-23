@@ -15,7 +15,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { BotTemplateIcon } from "../../components/bots/bot-template-icon";
-import { NewSkillRow } from "../../components/integrations/new-skill-row-koala"; // SECONDFIRE: guests
+import { NewSkillRow } from "../../components/integrations/new-skill-row-secondfire"; // SECONDFIRE: guests
 import { PluginIcon } from "../../components/integrations/plugin-icon";
 import { SkillSymbol } from "../../components/integrations/skill-symbol";
 import { NativeActionButton } from "../../components/native/native-action-button";

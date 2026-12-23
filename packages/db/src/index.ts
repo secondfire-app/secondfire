@@ -41,7 +41,7 @@ export * from "./bots/roster-changes.js";
 export * from "./bots/teaching-recordings.js";
 export * from "./computers/computer-runs.js";
 export * from "./computers/computers.js";
-export * from "./computers/koala-computer-defaults.js"; // SECONDFIRE: bot-computer-defaults
+export * from "./computers/secondfire-computer-defaults.js"; // SECONDFIRE: bot-computer-defaults
 export * as freefallAccess from "./computers/secondfire-freefall-access.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-freefall-rules.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-freefall-temporary.js"; // SECONDFIRE: command-lab
@@ -118,14 +118,14 @@ export {
   threadTopic, // SECONDFIRE: data-levels
 } from "./threads/event-stream.js";
 export * from "./threads/events.js";
-export { callAnswerText, ringingCallForThread } from "./threads/koala-call-text.js"; // SECONDFIRE: data-levels
+export { callAnswerText, ringingCallForThread } from "./threads/secondfire-call-text.js"; // SECONDFIRE: data-levels
 export {
   insiderHistorySql,
   reservedSideChatParentSql,
   reservedThreadSql,
   restrictedMemoryThreadIds,
   unrestrictedMemoryThreadSql,
-} from "./threads/koala-thread-previews.js"; // SECONDFIRE: data-levels
+} from "./threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
 export * from "./threads/message-blocks.js";
 export * from "./threads/messages.js";
 export { settlePrivateWaitingQuestionsInTransaction } from "./threads/secondfire-single-turn-send.js"; // SECONDFIRE: single-turn-chat

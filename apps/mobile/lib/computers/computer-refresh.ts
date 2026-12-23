@@ -1,7 +1,7 @@
 import type { ComputerStatus } from "@rakazo/contracts";
 import { isRetryableError } from "@rakazo/core";
 import { SCREEN_URL_RENEW_MS, screenRenewReadAt } from "./computer";
-import { createScreenReadBackoff, isComputerReadRefusal } from "./koala-screen-retry"; // SECONDFIRE: agent-desktop
+import { createScreenReadBackoff, isComputerReadRefusal } from "./secondfire-screen-retry"; // SECONDFIRE: agent-desktop
 
 export { SCREEN_URL_RENEW_MS };
 

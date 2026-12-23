@@ -13,7 +13,7 @@ import { BROWSER_GPU_ENV, computerGpuHostConfig } from "./computer-gpu.js";
 import type { ComputerLocale } from "./computer-locale.js";
 import { computerLocaleEnv } from "./computer-locale.js";
 import { browserImageFiles } from "./freefall/image.js"; // SECONDFIRE: freefall-engine
-import { computerControlCredentials } from "./koala-computer-control.js"; // SECONDFIRE: agent-desktop
+import { computerControlCredentials } from "./secondfire-computer-control.js"; // SECONDFIRE: agent-desktop
 /**
  * The computer image. RAKAZO_COMPUTER_IMAGE_TAG is appended the way Compose does, so a
  * supervisor started outside Compose pulls the same published tag instead of an untagged

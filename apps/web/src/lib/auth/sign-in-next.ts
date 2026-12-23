@@ -11,7 +11,7 @@ import {
   isLocalNavLink,
   isWorkspaceNavLink,
   PRACTICE_PAGE_PATH,
-} from "@rakazo/koala-pilot-guide/nav-links";
+} from "@rakazo/secondfire-guide/nav-links";
 
 export const MCP_OAUTH_CALLBACK_PATH = "/mcp/oauth/callback";
 export const SLACK_INSTALL_CALLBACK_PATH = "/messaging/slack/callback";

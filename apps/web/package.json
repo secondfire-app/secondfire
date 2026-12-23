@@ -12,8 +12,8 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@rakazo/koala-brand": "workspace:*",
-    "@rakazo/koala-pilot-guide": "workspace:*",
+    "@rakazo/secondfire-brand": "workspace:*",
+    "@rakazo/secondfire-guide": "workspace:*",
     "@babel/core": "7.29.13",
     "@better-auth/passkey": "1.7.30",
     "@lingui/babel-plugin-lingui-macro": "6.13.0",

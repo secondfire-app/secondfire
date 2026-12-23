@@ -35,7 +35,7 @@ import { clearComposerDrafts } from "../../lib/composer/composer-draft";
 import { desktopBridge, windowChromeKind } from "../../lib/platform/desktop";
 import { clearSpaceSelection } from "../../lib/query/rpc";
 import { authErrorText, credentialIssueText } from "../../lib/query/user-error";
-import { AuthLoading, SignInTitle } from "./koala-auth"; // SECONDFIRE: brand
+import { AuthLoading, SignInTitle } from "./secondfire-auth"; // SECONDFIRE: brand
 import { PasswordResetUnavailable } from "./PasswordResetUnavailable";
 
 const fieldClass = "mt-2";

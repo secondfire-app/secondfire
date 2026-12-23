@@ -20,7 +20,7 @@ import {
 import { getLogger } from "@rakazo/logging";
 import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
-import { protectedOutboundSource } from "./koala-outbound-source.js"; // SECONDFIRE: data-levels
+import { protectedOutboundSource } from "./secondfire-outbound-source.js"; // SECONDFIRE: data-levels
 import {
   applyMessagingOutboundStatus,
   lockDeliveryHandle,

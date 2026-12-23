@@ -40,8 +40,8 @@ import {
 import { WebView } from "react-native-webview";
 import { ComputerKeyboardBar } from "../components/computers/computer-keyboard-bar";
 import { ComputerModePicker } from "../components/computers/computer-mode-picker";
-import { MobileCommandPreview } from "../components/computers/koala-command-preview"; // SECONDFIRE: command-lab
-import { PreviewBadge, PreviewSurface } from "../components/computers/koala-computer-preview"; // SECONDFIRE: agent-desktop
+import { MobileCommandPreview } from "../components/computers/secondfire-command-preview"; // SECONDFIRE: command-lab
+import { PreviewBadge, PreviewSurface } from "../components/computers/secondfire-computer-preview"; // SECONDFIRE: agent-desktop
 import { SecondfireProposalCard } from "../components/computers/secondfire-proposal-card"; // SECONDFIRE: command-lab
 import { GlassIconButton } from "../components/native/glass-icon-button";
 import { NativeActionButton } from "../components/native/native-action-button";
@@ -69,7 +69,7 @@ import {
   isComputerKeyboardReadyMessage,
   NATIVE_COMPUTER_KEYBOARD_BOOT,
 } from "../lib/computers/computer-keyboard";
-import { createScreenRelink } from "../lib/computers/koala-screen-relink"; // SECONDFIRE: agent-desktop
+import { createScreenRelink } from "../lib/computers/secondfire-screen-relink"; // SECONDFIRE: agent-desktop
 import { answerMobileComputerProposal } from "../lib/computers/secondfire-proposal-answer"; // SECONDFIRE: command-lab
 import { useComputerBoot } from "../lib/computers/use-computer-boot";
 import { tabletopLayout } from "../lib/layout/fold-layout";

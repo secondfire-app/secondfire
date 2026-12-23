@@ -33,12 +33,12 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import { continueOwnRequestWake } from "../runs/assembly/koala-turn-continuity.prompt.js"; // SECONDFIRE: work-continuity
-import { signalScratchpadChange } from "../runs/assembly/koala-work-signal.js"; // SECONDFIRE: work-continuity
+import { continueOwnRequestWake } from "../runs/assembly/secondfire-turn-continuity.prompt.js"; // SECONDFIRE: work-continuity
+import { signalScratchpadChange } from "../runs/assembly/secondfire-work-signal.js"; // SECONDFIRE: work-continuity
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
-import { reopenWaitingWork } from "./koala-reopen-waiting-work.js"; // SECONDFIRE: work-continuity
+import { reopenWaitingWork } from "./secondfire-reopen-waiting-work.js"; // SECONDFIRE: work-continuity
 import {
   findOpenRequestTo,
   hasQueuedStatus,

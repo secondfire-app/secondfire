@@ -5,7 +5,7 @@ import { freefallAccess, parseComputerMode } from "@rakazo/db";
 import {
   possibleHomePath,
   resolveComputerHomePath,
-} from "../computers/screens/koala-workspace-home.js";
+} from "../computers/screens/secondfire-workspace-home.js";
 import { RoutineWatchError } from "./routine-watch-errors.js";
 
 /** The computer's mode. Refuses one kept for Freefall, and a bot whose Pilot is off. */

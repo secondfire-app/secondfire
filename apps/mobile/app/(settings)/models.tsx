@@ -15,7 +15,7 @@ import {
 } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 import { localizeModelEntry, moreModelsSection } from "@rakazo/i18n/model-provider";
-import { accessLabel } from "@rakazo/koala-brand/menu"; // SECONDFIRE: pages
+import { accessLabel } from "@rakazo/secondfire-brand/menu"; // SECONDFIRE: pages
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { isCancelledError, useQuery } from "@tanstack/react-query";
 import type { Href } from "expo-router";
@@ -23,7 +23,7 @@ import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "e
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PixelRow } from "../../components/koala/menu"; // SECONDFIRE: pages
+import { PixelRow } from "../../components/secondfire/menu"; // SECONDFIRE: pages
 import { MediaModelSettings } from "../../components/models/media-model-settings";
 import { ModelMarkIcon } from "../../components/models/model-mark";
 import { ModelProviders } from "../../components/models/model-providers";

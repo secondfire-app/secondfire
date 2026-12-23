@@ -23,7 +23,7 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 // SECONDFIRE: install
-import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
 import { bestEffort } from "@rakazo/logging";
 import { requireBotThread } from "../bots/bot-thread.js";
 import { appConnectedPrompt } from "../bots/hidden-turns.prompt.js";

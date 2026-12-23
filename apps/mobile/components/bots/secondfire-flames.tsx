@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { AvatarMotionMode, LogoAvatarActivity } from "@rakazo/core";
 import { flameArt, flameLook, flames, flameValue } from "@rakazo/core";
-import { useFlame } from "@rakazo/koala-brand/preferences";
+import { useFlame } from "@rakazo/secondfire-brand/preferences";
 import { useId, useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { ClipPath, Defs, G, Path } from "react-native-svg";

@@ -12,7 +12,7 @@ import { runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { credentialDigest } from "../../secrets/credential-digest.js";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
-import { koalaWorkActivityRows } from "./koala-work-activity.js"; // SECONDFIRE: data-levels
+import { secondfireWorkActivityRows } from "./secondfire-work-activity.js"; // SECONDFIRE: data-levels
 
 /** One bot at work, as a row on the card. Opens its chat when tapped. */
 export type WorkActivityRow = {
@@ -592,7 +592,7 @@ export class WorkActivities {
         }),
       ),
     );
-    const noticeRows = await koalaWorkActivityRows(this.prisma, userId, rows); // SECONDFIRE: data-levels
+    const noticeRows = await secondfireWorkActivityRows(this.prisma, userId, rows); // SECONDFIRE: data-levels
     return {
       state: { count: shown.length, waiting: waiting.length, rows: noticeRows }, // SECONDFIRE: data-levels
       ...(started.length

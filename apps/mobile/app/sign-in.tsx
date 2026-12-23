@@ -12,7 +12,7 @@ import {
 } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 // SECONDFIRE: brand
-import { koalaAuthTitle, visibleKoalaAuthMode } from "@rakazo/koala-brand/auth-copy";
+import { secondfireAuthTitle, visibleSecondfireAuthMode } from "@rakazo/secondfire-brand/auth-copy";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   useCallback,
@@ -37,8 +37,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import { AuthModeSwitchRow } from "../components/koala/auth-mode-switch-row"; // SECONDFIRE: install
-import { SignInMark } from "../components/koala/sign-in-mark"; // SECONDFIRE: brand
+import { AuthModeSwitchRow } from "../components/secondfire/auth-mode-switch-row"; // SECONDFIRE: install
+import { SignInMark } from "../components/secondfire/sign-in-mark"; // SECONDFIRE: brand
 import { NativeActionButton } from "../components/native/native-action-button";
 import { SocialSignInButtons } from "../components/settings/social-sign-in-buttons";
 import { currentApiBase } from "../lib/api/api";
@@ -83,7 +83,7 @@ export default function SignIn() {
   );
   const reset = authCapabilities(flow); // SECONDFIRE: install
   const registrationClosed = reset?.registrationOpen === false;
-  const mode = visibleKoalaAuthMode(flow.mode, registrationClosed);
+  const mode = visibleSecondfireAuthMode(flow.mode, registrationClosed);
   const capabilityError = flow.capabilities.status === "failed";
   const emailStep = flow.step === "email";
   const resetSent = flow.step === "sent";
@@ -194,11 +194,11 @@ export default function SignIn() {
   );
 
   // SECONDFIRE: brand
-  const koalaTitle =
+  const secondfireTitle =
     (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1" &&
     !resetSent &&
     !codeStep
-      ? koalaAuthTitle(i18n.locale, mode, chooser)
+      ? secondfireAuthTitle(i18n.locale, mode, chooser)
       : undefined;
 
   async function submit(enteredCode = code) {
@@ -405,8 +405,8 @@ export default function SignIn() {
                   }}
                 >
                   {/* SECONDFIRE: brand */}
-                  {resetSent || codeStep || koalaTitle
-                    ? (koalaTitle ?? t`Check your email`)
+                  {resetSent || codeStep || secondfireTitle
+                    ? (secondfireTitle ?? t`Check your email`)
                     : chooser
                       ? t`Welcome to Rakazo`
                       : presented && mode === "in"

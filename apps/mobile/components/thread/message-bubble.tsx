@@ -17,7 +17,7 @@ import {
   loginSummary,
   temporaryActions,
 } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: freefall-engine
-import { senderTint } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
+import { senderTint } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import type { ComponentProps, ReactNode } from "react";
 import { memo, useMemo, useState } from "react";

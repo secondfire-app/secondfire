@@ -4,7 +4,7 @@ import {
   parseRetryAfter,
   readResponseWithin,
 } from "@rakazo/core"; // SECONDFIRE: memory
-import { memoryResponseError } from "./koala-memory-http.js"; // SECONDFIRE: memory
+import { memoryResponseError } from "./secondfire-memory-http.js"; // SECONDFIRE: memory
 
 export const MAX_MEMORY_RESPONSE_BYTES = 1024 * 1024;
 

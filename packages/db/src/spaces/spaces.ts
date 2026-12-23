@@ -10,7 +10,7 @@ import type { PageShareSecret } from "../artifacts/page-shares.js";
 import { deletePageShareSecrets } from "../artifacts/page-shares.js";
 import { GUEST_ROLE, isOwnerRole, ownedOrganizationId } from "../billing/billing.js";
 import { releasePendingSpacePayments } from "../billing/spending.js";
-import { organizationOwnsSpaceMemory } from "../bots/koala-memory-seed.js"; // SECONDFIRE: memory
+import { organizationOwnsSpaceMemory } from "../bots/secondfire-memory-seed.js"; // SECONDFIRE: memory
 import type { DeletedDevSandboxTemplate } from "../computers/dev-sandbox-templates.js";
 import { listSpaceDevSandboxTemplates } from "../computers/dev-sandbox-templates.js";
 import type { PrismaClient } from "../database/client.js";

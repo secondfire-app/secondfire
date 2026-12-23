@@ -8,7 +8,7 @@ import {
 } from "./computer-spec.js";
 import { controlViaLoopback } from "./context.js";
 import { pilotRequest } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
-import { readComputerControlToken } from "./koala-computer-control.js"; // SECONDFIRE: agent-desktop
+import { readComputerControlToken } from "./secondfire-computer-control.js"; // SECONDFIRE: agent-desktop
 import type { computerActionSchema } from "./supervisor-logic.js";
 import {
   ComputerControlUnavailableError,

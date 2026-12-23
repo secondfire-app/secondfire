@@ -10,13 +10,13 @@ import {
   keepNativeJohnnyMessage,
   changed as notifyJohnny,
   prepareNativeCase,
-} from "@rakazo/koala-pilot/johnny";
+} from "@rakazo/secondfire/johnny";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import type { RouterDeps } from "../router.js";
 import { botsRunOwnModels, modelSetup } from "../routes/shared.js";
 import { assertShownThread } from "./chat-moved.js";
 // SECONDFIRE: chat-send-queue
-import { settleQueuedSend } from "./koala-chat-send-queue.js";
+import { settleQueuedSend } from "./secondfire-chat-send-queue.js";
 import { sendThreadMessage } from "./thread-dispatch.js";
 import { takeoverReleaser } from "./thread-takeover.js";
 import {

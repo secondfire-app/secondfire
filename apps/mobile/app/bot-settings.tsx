@@ -18,7 +18,7 @@ import {
   MODEL_SEARCH_THRESHOLD,
 } from "@rakazo/core";
 // SECONDFIRE: bot-computer-defaults
-import { computerModeSwitchNotice } from "@rakazo/i18n/koala-computer-defaults";
+import { computerModeSwitchNotice } from "@rakazo/i18n/secondfire-computer-defaults";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import { typeScale } from "@rakazo/ui-tokens";

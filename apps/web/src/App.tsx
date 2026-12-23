@@ -51,7 +51,7 @@ import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
 import { lazyComponent } from "./lib/platform/preload-recovery";
 // SECONDFIRE: brand
-import { WebKoalaPreferences } from "./lib/preferences/koala-preferences";
+import { WebSecondfirePreferences } from "./lib/preferences/secondfire-preferences";
 import { remoteImagesPreference } from "./lib/preferences/remote-images-preference";
 import { QueryUserProvider, setQueryUser } from "./lib/query/query";
 import { rpc } from "./lib/query/rpc";
@@ -198,9 +198,9 @@ export function App() {
             <IntegrationCallbackPage />
           ) : (
             // SECONDFIRE: brand
-            <WebKoalaPreferences>
+            <WebSecondfirePreferences>
               <SessionApp />
-            </WebKoalaPreferences>
+            </WebSecondfirePreferences>
           )}
         </ErrorBoundary>
       </LinkFaviconsContext.Provider>

@@ -49,6 +49,6 @@
   "packages/testkit/src/performance/performance-report.test.ts",
   "packages/testkit/src/performance/performance-stack.test.ts",
   "packages/testkit/src/screenshots/playwright-artifact-publication.test.ts",
-  "packages/testkit/src/product/koala-johnny.postgres.test.ts",
-  "packages/testkit/src/product/koala-pilot.postgres.test.ts"
+  "packages/testkit/src/product/secondfire-johnny.postgres.test.ts",
+  "packages/testkit/src/product/secondfire-pilot.postgres.test.ts"
 ]

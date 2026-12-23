@@ -20,12 +20,12 @@ import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import { prepareRoutineScript } from "../../routines/routine-script.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
-import { createRunWorkContinuation } from "../../runtime/pi/koala-work-continuation.js"; // SECONDFIRE: work-continuity
+import { createRunWorkContinuation } from "../../runtime/pi/secondfire-work-continuation.js"; // SECONDFIRE: work-continuity
 import { turnMediaLoader } from "../../storage/thread-artifacts.js";
 import { backgroundHelpersAllowed, HELPER_RUN_LIMITS } from "../../tasks/background-helpers.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
-import { workContinuityInstruction } from "../assembly/koala-turn-continuity.prompt.js"; // SECONDFIRE: work-continuity
-import { workThreadIsReserved } from "../assembly/koala-work-signal.js"; // SECONDFIRE: work-continuity
+import { workContinuityInstruction } from "../assembly/secondfire-turn-continuity.prompt.js"; // SECONDFIRE: work-continuity
+import { workThreadIsReserved } from "../assembly/secondfire-work-signal.js"; // SECONDFIRE: work-continuity
 import { promptVersion } from "../assembly/prompt-version.js";
 import { snapshotReply } from "../assembly/reply-snapshot.js";
 import type { AssembledTurn } from "../assembly/run-assembly.js";

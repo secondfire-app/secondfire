@@ -14,7 +14,7 @@ import {
 } from "./arkbrain-documents.js";
 import { purgeEvents, purgePrivateEvents } from "./arkbrain-event-purges.js";
 import { personExportPath, readExport } from "./arkbrain-memory-transition.js";
-import { withArkbrainPersonData } from "./koala-arkbrain-person-data.js";
+import { withArkbrainPersonData } from "./secondfire-arkbrain-person-data.js";
 import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";
 import {
   loadMemoryCredential,

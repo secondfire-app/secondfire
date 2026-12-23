@@ -38,13 +38,13 @@ import {
   startHostedSpeechSession,
 } from "./hosted-session";
 // SECONDFIRE: local-voice
-import type { ThreadSpeech } from "./voice-koala";
+import type { ThreadSpeech } from "./voice-secondfire";
 import {
   sameVoiceThread,
   usesMobileDeviceVoice,
   voiceRequestContext,
   voiceThreadContext,
-} from "./voice-koala";
+} from "./voice-secondfire";
 
 /** Who is speaking, for the dock: it is mounted outside any one thread's bot list. */
 export type PlaybackSpeaker = { name?: string; color?: string };

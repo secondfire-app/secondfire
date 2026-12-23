@@ -59,7 +59,7 @@ function withAppIntents(config) {
     fs.cpSync(WIDGETS, widgetDir, { recursive: true });
     // SECONDFIRE: brand
     if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1")
-      require("./koala-native-brand").widget(widgetDir, path.join(root, name), APP_FILES);
+      require("./secondfire-native-brand").widget(widgetDir, path.join(root, name), APP_FILES);
     fs.copyFileSync(
       path.join(INTENTS, "VoiceMessageActivity.swift"),
       path.join(widgetDir, "VoiceMessageActivity.swift"),

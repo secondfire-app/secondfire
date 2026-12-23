@@ -11,8 +11,8 @@ import { browserExecLines } from "./browser-launch.js"; // SECONDFIRE: agent-des
 import { browserRunningFunction } from "./browser-process.js";
 import { browserReadyCommand } from "./browser-ready.js";
 import { controlX11vncLines } from "./control-x11vnc.js";
-import { koalaAssignedBrowserProfiles } from "./koala-assigned-browser-profiles.js"; // SECONDFIRE: agent-desktop
-import { MANAGED_WORKSPACE_HOME } from "./koala-workspace-home.js"; // SECONDFIRE: agent-desktop
+import { secondfireAssignedBrowserProfiles } from "./secondfire-assigned-browser-profiles.js"; // SECONDFIRE: agent-desktop
+import { MANAGED_WORKSPACE_HOME } from "./secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { TERMINAL_SERVER_PROGRAM } from "./terminal-server.js";
 // Each live Chrome needs a private debugger port. This is the TCP address-space
 // boundary, not a product limit on bots or saved browser profiles.
@@ -546,7 +546,7 @@ function stopProfileDirectoriesCommand(profileList?: string) {
     "running=0",
     // SECONDFIRE: agent-desktop
     "mkdir -p /tmp/koala-desktop",
-    ...(profileList ? [`for profile in ${profileList}; do`] : koalaAssignedBrowserProfiles()), // SECONDFIRE: agent-desktop
+    ...(profileList ? [`for profile in ${profileList}; do`] : secondfireAssignedBrowserProfiles()), // SECONDFIRE: agent-desktop
     '  [ -d "$profile" ] || continue',
     '  case "$profile" in',
     // biome-ignore lint/suspicious/noTemplateCurlyInString: shell parameter expansion
@@ -1264,4 +1264,4 @@ export {
   managedHomeAliasCommand,
   managedHomePrefix,
   resolveManagedHomePath,
-} from "./koala-workspace-home.js";
+} from "./secondfire-workspace-home.js";

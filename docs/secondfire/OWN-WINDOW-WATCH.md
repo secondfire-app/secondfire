@@ -6,7 +6,7 @@ Item 459. The person watches, from their phone, one window they shared on their 
 
 - Point and Ask live on the Mac shares exactly one window after an explicit dialog. It issues a random grant and ends it on Stop, a new selection or when the panel closes (`apps/desktop/src/main/point-ask/point-controller.ts`).
 - With that grant the desktop sends base64 JPEG frames of that window only (`screenWatch` in `packages/adapters/src/computers/host/host-computer-protocol.ts`). The server reads them through the user device gateway. Today only the live voice call uses them (`packages/adapters/src/calls/live-screen.ts`).
-- `apps/desktop/src/main/koala-window-watch/window-watch.ts` adds the rules for a watcher on another device: frames only while the grant lives, proposals confirmed on the Mac, one proposal acting at a time, and Stop or a locked screen that ends frames, questions and running input. Each watch carries the Space it started in. The account is the one the computer is paired with, because device requests reach only the requesting person's own computers.
+- `apps/desktop/src/main/secondfire-window-watch/window-watch.ts` adds the rules for a watcher on another device: frames only while the grant lives, proposals confirmed on the Mac, one proposal acting at a time, and Stop or a locked screen that ends frames, questions and running input. Each watch carries the Space it started in. The account is the one the computer is paired with, because device requests reach only the requesting person's own computers.
 
 ## How it works
 

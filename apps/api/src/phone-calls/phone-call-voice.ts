@@ -2,7 +2,7 @@ import type { RealtimeVoiceSession, RealtimeVoiceSessionRequest } from "@rakazo/
 import type { PhoneCallOwner } from "@rakazo/adapters";
 import { runAsTenant } from "@rakazo/db";
 // SECONDFIRE: local-voice
-import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels";
+import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels";
 import type { VoiceDeps } from "../calls/voice.js";
 import {
   loadDefaultVoiceCredential,

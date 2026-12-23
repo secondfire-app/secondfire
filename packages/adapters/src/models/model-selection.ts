@@ -18,7 +18,7 @@ import {
   personalModelIn,
 } from "@rakazo/db";
 // SECONDFIRE: model-grants
-import { validatePilotBotModel } from "@rakazo/koala-pilot/turn-choice";
+import { validatePilotBotModel } from "@rakazo/secondfire/turn-choice";
 import {
   assertPersonalCliAvailable,
   connectablePersonalCli,

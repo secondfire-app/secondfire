@@ -49,7 +49,7 @@ let sharing:
   | undefined;
 
 // SECONDFIRE: own-window-watch
-export function koalaLiveShare() {
+export function secondfireLiveShare() {
   return sharing && { grant: sharing.grant, app: sharing.app };
 }
 

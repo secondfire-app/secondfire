@@ -8,7 +8,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountArtifactHttpRoutes } from "./artifact-routes.js";
-import { testWorkFileUploads } from "./koala-work-files.test-support.js"; // SECONDFIRE: work-files
+import { testWorkFileUploads } from "./secondfire-work-files.test-support.js"; // SECONDFIRE: work-files
 
 const ARTIFACT_HTTP_PATH = "/api/artifacts";
 

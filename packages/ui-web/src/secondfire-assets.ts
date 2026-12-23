@@ -1,1 +1,1 @@
-export { webArtwork } from "@rakazo/koala-brand/web-assets";
+export { webArtwork } from "@rakazo/secondfire-brand/web-assets";

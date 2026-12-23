@@ -8,7 +8,7 @@ import type {
 import { ANDROID_APP_STORE_URL, CHANGELOG_URL, IOS_APP_STORE_URL } from "@rakazo/contracts";
 import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
 // SECONDFIRE: pages
-import type { MenuStatus } from "@rakazo/koala-brand/menu";
+import type { MenuStatus } from "@rakazo/secondfire-brand/menu";
 import {
   AppMarkStack,
   Button,
@@ -49,8 +49,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useSidebarUpdate } from "../../../components/DesktopUpdates";
 import { IconTooltip } from "../../../components/IconTooltip";
 import type { Organization } from "../../../lib/spaces/organizations";
-import { footerMenu } from "./koala-menu"; // SECONDFIRE: pages
-import { SkillsMenuItem } from "./skills-menu-item-koala"; // SECONDFIRE: guests
+import { footerMenu } from "./secondfire-menu"; // SECONDFIRE: pages
+import { SkillsMenuItem } from "./skills-menu-item-secondfire"; // SECONDFIRE: guests
 
 type Props = {
   mini?: boolean;

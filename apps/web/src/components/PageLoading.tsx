@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { SecondfireLogo } from "@rakazo/koala-brand/web"; // SECONDFIRE: brand
+import { SecondfireLogo } from "@rakazo/secondfire-brand/web"; // SECONDFIRE: brand
 import { Spinner } from "@rakazo/ui-web";
 
 /** A whole-page wait. The spinner fades in late, so a quick load paints nothing in between. */

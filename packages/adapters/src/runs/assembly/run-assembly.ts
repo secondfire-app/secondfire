@@ -7,7 +7,7 @@ import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-defini
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { mayOpenModelStream, requeueComputerRun } from "../lifecycle/run-lifecycle.js";
 import { takeoverCheckpointOf } from "../turn/takeover-resume.js";
-import { startOrganizationMemoryModel } from "./koala-memory-turn.js"; // SECONDFIRE: memory
+import { startOrganizationMemoryModel } from "./secondfire-memory-turn.js"; // SECONDFIRE: memory
 import {
   prepareRunComputer,
   resolveRunCapabilities,

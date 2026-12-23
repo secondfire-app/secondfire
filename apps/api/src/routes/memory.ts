@@ -28,7 +28,7 @@ import {
   safeIsSpaceOwner,
   visibleBotWhere,
 } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
+import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
@@ -41,8 +41,8 @@ import {
   listOrganizationNotes,
   organizationNote,
   usesOrganizationNotes,
-} from "./koala-memory-documents.js"; // SECONDFIRE: memory
-import { withMemoryInsiders } from "./koala-memory-insiders.js"; // SECONDFIRE: guests
+} from "./secondfire-memory-documents.js"; // SECONDFIRE: memory
+import { withMemoryInsiders } from "./secondfire-memory-insiders.js"; // SECONDFIRE: guests
 
 export function memoryRoutes(ctx: RouterContext) {
   const { deps, repos, taughtSkills, agentSkills, authed } = ctx;

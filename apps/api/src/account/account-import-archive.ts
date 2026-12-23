@@ -16,7 +16,7 @@ import {
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
-import { productName } from "../koala-brand.js"; // SECONDFIRE: brand
+import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import { isAccountHomePath } from "./account-home-path.js";
 import { inflateEntry, parseZipArchive, readExact, ZipFormatError } from "./account-zip-reader.js";
 

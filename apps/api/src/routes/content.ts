@@ -16,11 +16,11 @@ import {
   readUsageBreakdown,
 } from "@rakazo/db";
 // SECONDFIRE: model-grants
-import { companyUsageModelLabel } from "@rakazo/koala-pilot/model-grants";
+import { companyUsageModelLabel } from "@rakazo/secondfire/model-grants";
 import {
   currentWebAliasAccess,
   webAliasConfinesToDesignatedSpace,
-} from "@rakazo/koala-pilot/web-alias-access"; // SECONDFIRE: web-alias-access
+} from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import { exportBotManifest } from "../bots/bot-export.js";
 import { markUpArtifact } from "../content/artifact-markup.js";

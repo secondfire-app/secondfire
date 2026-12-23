@@ -25,7 +25,7 @@ import {
   SENSITIVE_WINDOW_MESSAGE,
   screenSnapshot,
 } from "./host-screen.js";
-import { ownWindowRefusal } from "./koala-host-screen-copy.js"; // SECONDFIRE: distribution
+import { ownWindowRefusal } from "./secondfire-host-screen-copy.js"; // SECONDFIRE: distribution
 
 /** What the driver returns for one tool call: MCP content blocks and structured output. */
 export interface CuaToolResult {

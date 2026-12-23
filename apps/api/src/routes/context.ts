@@ -73,16 +73,16 @@ import {
   spacePaused,
 } from "@rakazo/db";
 // SECONDFIRE: guests
-import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
-import { pilotCatalog } from "@rakazo/koala-pilot/model-grants";
-import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
+import { pilotCatalog } from "@rakazo/secondfire/model-grants";
+import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
 // SECONDFIRE: web-alias-access
 import {
   assertWebAliasRpcInputAllowed,
   currentWebAliasAccess,
-} from "@rakazo/koala-pilot/web-alias-access";
+} from "@rakazo/secondfire/web-alias-access";
 import { bestEffort } from "@rakazo/logging";
-import type { PendingAliasUser } from "../auth/koala-web-alias.js"; // SECONDFIRE: web-alias-access
+import type { PendingAliasUser } from "../auth/secondfire-web-alias.js"; // SECONDFIRE: web-alias-access
 import { procedureSecurityEvent } from "../auth/security-audit.js";
 import { createAgentImportServices } from "../bots/agent-import-services.js";
 import { createAgentSkillsService } from "../bots/agent-skills.js";
@@ -90,7 +90,7 @@ import { createBotRemoval } from "../bots/bot-removal.js";
 import { rosterChangeFor } from "../bots/roster-procedures.js";
 import { createTaughtSkillsService } from "../bots/taught-skills.js";
 import { createMcpServers } from "../integrations/mcp-servers.js";
-import { productName } from "../koala-brand.js"; // SECONDFIRE: brand
+import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import { createModelConnector, prepareAllowedThinkingLevels } from "../models/model-credentials.js";
 import type { RouterDeps } from "../router.js";
 import { createRoutineAnnouncer } from "../routines/routines.js";

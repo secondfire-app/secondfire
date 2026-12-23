@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { MemoryStore } from "@rakazo/adapter-kit";
 import { createDb, createOwnSpace, createRepos, runAsSystem, runAsTenant } from "@rakazo/db";
-import { writePilotEntries } from "@rakazo/koala-pilot/memory/base-entries-transfer";
+import { writePilotEntries } from "@rakazo/secondfire/memory/base-entries-transfer";
 import { expect, it, vi } from "vitest";
 import * as z from "zod";
 import { RoutingMemoryStore } from "../../../memory/routing-memory-store.js";

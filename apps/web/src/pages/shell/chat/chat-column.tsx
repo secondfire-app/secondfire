@@ -5,7 +5,7 @@ import type { CartComposer } from "../../../lib/composer/cart-composer";
 import { CartComposerContext } from "../../../lib/composer/cart-composer";
 import { AttachmentPlaybackPausedContext } from "../../../lib/pages/attachment-playback-context";
 import type { ChatTarget } from "../../../lib/query/query";
-import { KoalaMemoryConsentRequest } from "../../settings/koala-memory-privacy"; // SECONDFIRE: memory
+import { SecondfireMemoryConsentRequest } from "../../settings/secondfire-memory-privacy"; // SECONDFIRE: memory
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import type { PointAsk } from "../point-ask/use-point-ask";
 import { ChatCartProvider } from "./chat-cart";
@@ -115,7 +115,7 @@ export function ChatColumn({
       {/* SECONDFIRE: memory */}
       {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
         pinTarget &&
-        onOpenMemoryPrivacy && <KoalaMemoryConsentRequest onOpen={onOpenMemoryPrivacy} />}
+        onOpenMemoryPrivacy && <SecondfireMemoryConsentRequest onOpen={onOpenMemoryPrivacy} />}
       <CartComposerContext value={cartComposer}>
         <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
       </CartComposerContext>

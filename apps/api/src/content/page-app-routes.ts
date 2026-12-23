@@ -13,7 +13,7 @@ import {
 } from "@rakazo/contracts";
 import { abortableDelay, ClientError } from "@rakazo/core";
 import { assertSpaceNotPaused, IsolationError, pageChangesScope, runAsTenant } from "@rakazo/db";
-import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // SECONDFIRE: web-alias-access
+import { currentWebAliasAccess } from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import { bestEffort } from "@rakazo/logging";
 import { widgetValues } from "@rakazo/page-kit/compile";
 import type { Context, Hono } from "hono";

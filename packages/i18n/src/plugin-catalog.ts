@@ -30,4 +30,4 @@ export function mcpServerStatusLabel(state: McpServerConnection): string {
   }
 }
 
-export { localizeKoalaIntegrationCopy } from "./koala/integration-copy.js"; // SECONDFIRE: translations
+export { localizeSecondfireIntegrationCopy } from "./secondfire/integration-copy.js"; // SECONDFIRE: translations

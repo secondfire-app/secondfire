@@ -1,7 +1,7 @@
 import { API_KEY_RATE_LIMIT } from "@rakazo/auth";
 import { CreateTaskInputSchema, PublicTaskSchema, TaskMessageInputSchema } from "@rakazo/contracts";
 import * as z from "zod";
-import { productName } from "../koala-brand.js"; // SECONDFIRE: brand
+import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import { ChatCompletionRequestSchema } from "./openai-compat.js";
 
 const schema = (type: z.ZodType, io: "input" | "output") => {

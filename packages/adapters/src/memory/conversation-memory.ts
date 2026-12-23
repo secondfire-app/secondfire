@@ -21,7 +21,7 @@ import {
   storedMessageBlocks,
 } from "@rakazo/db";
 // SECONDFIRE: data-levels
-import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
+import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
 import { getLogger } from "@rakazo/logging";
 import { messageBlocksText } from "../runs/assembly/run-replies.prompt.js";
 import {
@@ -30,7 +30,7 @@ import {
 } from "../runs/lifecycle/user-progress.js";
 // SECONDFIRE: data-levels
 import { loadRunSecretRedactions } from "../secrets/run-secret-redactions.js";
-import { conversationRetentionRoom } from "./koala-conversation-retention.js"; // SECONDFIRE: memory
+import { conversationRetentionRoom } from "./secondfire-conversation-retention.js"; // SECONDFIRE: memory
 import { warnMemoryAccountRefused } from "./memory-failures.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 

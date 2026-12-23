@@ -2,7 +2,7 @@ import { GUEST_PAGE_LISTS_REFUSAL } from "@rakazo/contracts";
 import { ClientError, isSecondfirePilot } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { GUEST_ROLE, IsolationError } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
+import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
 
 /** With Pilot on, a page shared with the whole Space reaches its internal members, never guests. */
 export const internalSpaceMember = (): Prisma.SpaceMemberWhereInput =>

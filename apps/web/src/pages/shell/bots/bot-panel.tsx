@@ -52,7 +52,7 @@ import {
 import { BrowserRoutingSetting } from "./browser-routing-setting";
 import { InstructionSettings } from "./instruction-settings";
 // SECONDFIRE: bot-computer-defaults
-import { KoalaComputerModeSwitch } from "./koala-computer-mode-switch";
+import { SecondfireComputerModeSwitch } from "./secondfire-computer-mode-switch";
 import { MeetingSpeechSettings } from "./meeting-speech-settings";
 import { MemorySuggestionsSection } from "./memory-suggestions-section";
 
@@ -775,7 +775,7 @@ export function BotSettings({
                 }}
               />
               {/* SECONDFIRE: bot-computer-defaults */}
-              <KoalaComputerModeSwitch
+              <SecondfireComputerModeSwitch
                 id={`${ids}-own-computer`}
                 checked={computerMode === "dedicated"}
                 disabled={saving || !canEdit || bot.access === "selected"}

@@ -4,7 +4,7 @@ import { emailLocale, welcomeEmail } from "@rakazo/auth";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { Hono } from "hono";
-import { productName } from "../koala-brand.js"; // SECONDFIRE: brand
+import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 
 export const UNSUBSCRIBE_PATH = "/api/v1/email/unsubscribe";
 

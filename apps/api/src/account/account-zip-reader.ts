@@ -1,6 +1,6 @@
 import type { FileHandle } from "node:fs/promises";
 import { Inflate } from "fflate";
-import { productName } from "../koala-brand.js"; // SECONDFIRE: brand
+import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import {
   END_OF_CENTRAL_DIRECTORY,
   MAX_ARCHIVE_ENTRIES,

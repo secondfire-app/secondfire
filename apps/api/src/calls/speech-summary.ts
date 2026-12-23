@@ -4,7 +4,7 @@ import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage } from "@rakazo/db";
 // SECONDFIRE: local-voice
-import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels";
+import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels";
 import { getLogger } from "@rakazo/logging";
 import { SUMMARY_MAX_CHARS, speechSummaryInstructions } from "./speech-summary.prompt.js";
 

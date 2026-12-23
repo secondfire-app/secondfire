@@ -44,8 +44,8 @@ import {
   teamComputerUserId,
   withTransactionRetry,
 } from "@rakazo/db";
-import { assertMayDeleteBotSkills } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: guests
+import { assertMayDeleteBotSkills } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
+import { pilotEnabled } from "@rakazo/secondfire/runtime"; // SECONDFIRE: guests
 import { bestEffort, getLogger } from "@rakazo/logging";
 import {
   checkpointAndStopComputer,
