@@ -1,0 +1,131 @@
+name: Secondfire full rehearsal
+
+# Real images of both versions, invented data. It takes most of an hour of machine time, so it
+# runs only when the cutover scripts, the guide, the Compose files or the front door change.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/secondfire-full-rehearsal.yml
+      - docs/secondfire/install-and-rollback.md
+      - scripts/secondfire/cutover-*.mjs
+      - scripts/secondfire/rehearsal/**
+      - scripts/secondfire/check-memory-labels.mjs
+      - scripts/secondfire/database-rollback.mjs
+      - scripts/secondfire/memory-*.sql
+      - infra/secondfire-app/**
+      - infra/compose/docker-compose.prod*.yml
+      - apps/secondfire/docker-compose.*.yml
+      - apps/secondfire/*.caddy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-full-rehearsal-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: secondfire/app
+
+jobs:
+  memory-labels:
+    name: Memory labels on an invented schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - &checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - &node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: docker pull --quiet postgres:18
+      - run: node scripts/secondfire/check-memory-labels.mjs
+
+  images:
+    name: Image ${{ matrix.version }} ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        version: [previous, next]
+        image: [app, computer]
+    steps:
+      - *checkout
+      - *node
+      - &versions
+        name: Find both versions
+        run: |
+          previous=$(sed -n 's/^export const REVISION = "\(.*\)";$/\1/p' scripts/secondfire/rehearsal/previous-install.mjs)
+          echo "PREVIOUS_TAG=$(git rev-parse "$previous")" >> "$GITHUB_ENV"
+          echo "NEXT_TAG=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "PREVIOUS_CHECKOUT=$RUNNER_TEMP/previous" >> "$GITHUB_ENV"
+          git worktree add --detach "$RUNNER_TEMP/previous" "$previous"
+      - name: Build
+        env:
+          VERSION: ${{ matrix.version }}
+          PART: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          if [ "$VERSION" = previous ]; then cd "$PREVIOUS_CHECKOUT"; fi
+          revision=$(git rev-parse HEAD)
+          if [ "$PART" = app ]; then
+            preset=$(ls -d apps/*/server-dockerfile.mjs)
+            node "$preset" |
+              docker buildx build --load --file - --build-arg "GIT_SHA=$revision" --tag "secondfire/app:$revision" .
+          else
+            docker buildx build --load --tag "secondfire/computer:$revision" infra/sandboxes/computer
+          fi
+          docker save "secondfire/$PART:$revision" | zstd -T0 -3 -o "$RUNNER_TEMP/image.tar.zst"
+          docker image ls; ls -lh "$RUNNER_TEMP/image.tar.zst"; df -h /
+      # The build cache of this repository is full, and these are needed for one hour.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rehearsal-${{ matrix.version }}-${{ matrix.image }}
+          path: ${{ runner.temp }}/image.tar.zst
+          compression-level: 0
+          retention-days: 1
+
+  rehearsal:
+    name: Return ${{ matrix.scenario }}
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [before-reopening, after-reopening]
+    steps:
+      - *checkout
+      - *node
+      - *versions
+      - name: Make room on the machine
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: rehearsal-*
+          path: ${{ runner.temp }}/images
+      - name: Load the images
+        run: |
+          set -euo pipefail
+          for file in "$RUNNER_TEMP"/images/*/image.tar.zst; do
+            zstd -dc "$file" | docker load
+            rm "$file"
+          done
+          docker pull --quiet debian:trixie-slim
+          docker compose -f infra/secondfire-app/docker-compose.yml pull --quiet
+          grep -hoE '(postgres|caddy|busybox):[^}]+' infra/compose/docker-compose.prod.yml infra/compose/docker-compose.prod.docker.yml |
+            grep -E '@sha256|^busybox' | sort -u | xargs -n1 docker pull --quiet
+          df -h /
+      - name: Follow the guide
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+          REHEARSAL_DIR: ${{ runner.temp }}/host
+        run: node scripts/secondfire/rehearsal/run.mjs "$SCENARIO"
