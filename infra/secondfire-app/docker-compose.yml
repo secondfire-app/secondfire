@@ -1,5 +1,5 @@
 # Front door for secondfire.app (public site from ./public + app paths) and doctorbed.secondfire.app (full app) to the stack's Caddy.
-# Start from this folder: docker compose up -d --force-recreate
+# Start from this folder: docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate
 name: secondfire-app
 
 services:

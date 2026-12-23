@@ -21,7 +21,7 @@ These facts are only on the host. Write the answers down.
 4. **Scheduled jobs.** List the timers and cron jobs that name the project, its volumes, its network or its images: backups, monitoring (`RAKAZO_MONITOR_COMPOSE_PROJECT`), image cleanup, restarts. Write the new line for each. A backup that keeps the old name would save the old volume and look healthy.
 5. **Space.** Every volume is copied once. The preflight measures it.
 6. **Installed stages.** Note the running commit, the image tags, and whether stage 4 is already installed. It decides steps 6 and 10. Keep the checkout of the running commit in its own folder.
-7. **Host folders.** Every folder named in the environment file (downloads, phone updates, Arkbrain socket) must exist.
+7. **Host folders.** Every folder named in the environment file (downloads, phone updates, Arkbrain socket) must exist. Find the folder of the public site: `docker inspect -f '{{range .Mounts}}{{.Source}} {{.Destination}}{{println}}{{end}}' secondfire-app` prints it next to `/srv/static`. Add `SECONDFIRE_SITE_DIR=<that folder>` to the environment file in use today, because the scripts read it only from there. They stop before they open the site when the folder is missing or empty.
 
 ## Prepare the shell
 
@@ -73,7 +73,7 @@ Before the window, with the site open:
    docker pull debian:trixie-slim
    ```
 4. **Arkbrain.** Check its version, its schema, the `memory_owner` role, and the exact tenant UUID of every linked organization. A space or organization id is not a tenant UUID.
-5. Write the new environment file, mode `0600`, outside the checkout: the current values, `SECONDFIRE_*` names, `RAKAZO_IMAGE=secondfire/app`, `RAKAZO_COMPUTER_IMAGE=secondfire/computer`, both tags equal to the commit, and `COMPOSE_PROJECT_NAME=secondfire`. Then run the preflight while the site is up:
+5. Write the new environment file, mode `0600`, outside the checkout: the current values, `SECONDFIRE_*` names, `RAKAZO_IMAGE=secondfire/app`, `RAKAZO_COMPUTER_IMAGE=secondfire/computer`, both tags equal to the commit, the same `SECONDFIRE_SITE_DIR`, and `COMPOSE_PROJECT_NAME=secondfire`. Then run the preflight while the site is up:
 
    ```bash
    node scripts/secondfire/cutover-preflight.mjs "${FORWARD[@]}"
@@ -172,7 +172,7 @@ Use this when step 18 has not run, at whatever step you stopped. The previous vo
    node scripts/secondfire/cutover-rollback.mjs --mode before-reopen "${BACK[@]}" "${DOOR_OLD[@]}" --apply
    ```
 
-   When you stopped before step 11, `old up -d --no-build --pull never --wait` is enough, and step 5 opens the front door with `docker compose -f "$OLD/infra/secondfire-app/docker-compose.yml" up -d`.
+   When you stopped before step 11, `old up -d --no-build --pull never --wait` is enough, and step 5 opens the front door with `docker compose -f "$OLD/infra/secondfire-app/docker-compose.yml" start`. Do not use `up` there: it would look for the public site in another folder.
 4. Start Arkbrain. Test as in step 17.
 5. Open the site, then the layer of step 7, and start the jobs of check 4 with their previous names.
 
@@ -206,7 +206,7 @@ Use this when step 18 has run. People have written on the new project, so the pr
    new "${SQL[@]}" < rollback.sql
    ```
 
-   When it fails, do not start the previous version: read the error. The new version can start again with the command of step 6 and `"${FORWARD[@]}"` as its only list. Never use `prisma migrate resolve` here.
+   When it fails, do not start the previous version: read the error. The new version can start again with step 6 of [Go forward again](#go-forward-again-after-that). Never use `prisma migrate resolve` here.
 5. **If the previous version is older than stage 4,** reverse the Arkbrain labels: the two commands of step 10 with `direction=reverse`.
 6. Start the previous version. The front door is the new one, because it joins the network of the project `secondfire`. If the previous checkout has no `docker-compose.stack-caddy.yml`, add the new one to `OLD_FILES` and `BACK`.
 
@@ -220,13 +220,61 @@ Use this when step 18 has run. People have written on the new project, so the pr
    ```
 
    Open the layer of step 7 and start the jobs with the **new** names: project and volumes did not change.
+8. **Put the old project name out of reach.** The environment file in use, `$OLD_ENV`, still names the previous project. A later command that reads it would start the older volumes. In that file set `COMPOSE_PROJECT_NAME=secondfire`, then check it and remove the old function. The check must print `1`.
 
-To go forward again, no copy is needed: it is an ordinary update of the project `secondfire`. Repeat steps 6 to 10 on it, run `new --profile '*' down`, then steps 13 and 14, and start Arkbrain. Start the new version closed with the command of step 6 above and `"${FORWARD[@]}"` as its only list, test, and finish with step 18.
+   ```bash
+   grep -c '^COMPOSE_PROJECT_NAME=secondfire$' "$OLD_ENV"
+   unset -f old
+   ```
+
+   From here on use `new` to look at the project or stop it. To start the previous version again, repeat steps 6 and 7.
+
+## Go forward again after that
+
+No copy is needed: it is an ordinary update of the project `secondfire`. Do not repeat steps 6 to 12 of [Install](#install), because their commands name the previous project. Use these.
+
+1. Tell people, have computer control sessions released, and start no new work. Run the memory check. Every number must be `0`, and `GET /v1/admin/imports` on Arkbrain must list nothing.
+
+   ```bash
+   # Only if the version that is running is older than stage 4:
+   git show 614346b99d:scripts/secondfire/memory-preflight.sql | new "${SQL[@]}"
+   ```
+2. Close the site as in step 7 of Install, and check from outside. Pause the jobs. Wait for running work, stop what writes, and repeat both checks.
+
+   ```bash
+   docker compose -f "$NEW/infra/secondfire-app/docker-compose.yml" stop
+   new stop caddy web api worker
+   ```
+3. Stop the Arkbrain service. Back up both databases and the files again, as in step 3 of the way back, in a new folder.
+4. If you reversed the Arkbrain labels on the way back, run step 10 of Install again.
+5. Stop the project, never with `-v`. Then migrate and run the memory check of the new version. Every number must be `0`.
+
+   ```bash
+   new --profile '*' down
+   new up -d --no-build --pull never --wait postgres
+   new up --no-deps --no-build --pull never --exit-code-from migrate migrate
+   new "${SQL[@]}" < scripts/secondfire/memory-preflight.sql
+   ```
+6. Start Arkbrain. Start the new version, still closed. The mode is `after-reopen` here too: it starts the version you pass on the `secondfire` volumes.
+
+   ```bash
+   node scripts/secondfire/cutover-rollback.mjs --mode after-reopen "${FORWARD[@]}" --apply
+   ```
+7. Test as in step 17 of Install, then open.
+
+   ```bash
+   node scripts/secondfire/cutover-open.mjs "${FORWARD[@]}" --apply
+   ```
+
+   Open the layer of step 7 of Install and start the jobs. The environment file in use is `$NEW_ENV` again.
 
 ## If something stops
 
 - **`An earlier helper is still running`**: a script was killed, but its copy goes on. Wait, or run the `docker rm -f` it prints, then repeat.
-- **`changed after the copy`** or **`is not the one that was copied`**: repeat step 12, then 13 and 14.
+- **`changed after the copy`**, **`is not the one that was copied`** or **`record of the copy is incomplete`**: before step 18, repeat step 12, then 13 and 14. After step 18, change nothing and ask for help.
+- **`already exists and was left alone`**: a safety copy with that name exists. Repeat the command; it uses a new name.
+- **`started from`**: `PREVIOUS` is not the project this cutover began with. Correct it.
+- **`which is missing or empty`**: set `SECONDFIRE_SITE_DIR` in the environment file it names to the folder from check 7.
 - **`already hold data that no cutover put there`**: someone started a project called `secondfire` on this host. Find out what it is before anything else.
 - **`would lose what people wrote`** or **`already opened`**: you are on the wrong list. Use [Roll back after reopening](#roll-back-after-reopening).
 - **The migration fails** with `current transaction is aborted`: the tables still have their previous names.

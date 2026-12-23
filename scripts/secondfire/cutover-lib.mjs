@@ -6,7 +6,7 @@
 // - Progress lives in one record, in the Docker volume "<target>-cutover". A step that does not
 //   find the record it needs stops, so an interrupted or misordered command never goes live.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -184,15 +184,30 @@ export function startClosed(stack) {
     if (published.includes(service)) console.log(`For tests only: ${name} ${ports}`);
 }
 
-/** The front door joins the network of the project it serves; a wrong one would show nothing. */
+/**
+ * The front door joins the network of the project it serves, and mounts the folder of the public
+ * site: a wrong network or an empty folder would show nothing. It is a project of its own, so it
+ * reads the environment file but not the project name in it.
+ */
 export function loadFrontDoor(opts, project) {
   if (!opts.frontDoorFiles.length) return undefined;
-  const door = loadStack(opts.frontDoorFiles);
+  const { project: ownName } = loadStack(opts.frontDoorFiles);
+  const door = loadStack(opts.frontDoorFiles, opts.envFile, ownName);
   const names = Object.values(door.networks).map((network) => network.name);
   if (!names.includes(`${project}_edge`))
     throw new Error(
       `The front door in ${opts.frontDoorFiles[0]} does not join the network ${project}_edge. Use the file that matches project ${project}.`,
     );
+  for (const { type, source } of Object.values(door.services).flatMap(
+    ({ volumes = [] }) => volumes,
+  )) {
+    if (type !== "bind") continue;
+    const found = statSync(source, { throwIfNoEntry: false });
+    if (!found || (found.isDirectory() && !readdirSync(source).length))
+      throw new Error(
+        `The front door needs ${source}, which is missing or empty. For the public site, set SECONDFIRE_SITE_DIR in ${opts.envFile}.`,
+      );
+  }
   return door;
 }
 
@@ -347,11 +362,18 @@ function createVolume(name, labels) {
 
 const recordVolume = (project) => `${project}-cutover`;
 
+/** The record of a project. The one of the target must be about the source passed here. */
 export function readRecord(opts, project = opts.targetProject) {
   if (!listVolumes().includes(recordVolume(project))) return undefined;
   const mount = `${recordVolume(project)}:/record:ro`;
   const text = helper(opts, [mount], "cat /record/record.json 2>/dev/null || true");
-  return text ? JSON.parse(text) : undefined;
+  if (!text) return undefined;
+  const record = JSON.parse(text);
+  if (project === opts.targetProject && record.source !== opts.sourceProject)
+    throw new Error(
+      `The cutover to "${project}" started from "${record.source}", not from "${opts.sourceProject}".`,
+    );
+  return record;
 }
 
 export function writeRecord(opts, record) {
@@ -365,13 +387,9 @@ export function writeRecord(opts, record) {
   );
 }
 
-/** The record of a finished copy between these two projects, or a refusal. */
+/** The record of a finished copy of every volume, or a refusal. */
 export function requireCopied(opts, record) {
   if (!record) throw new Error(`There is no finished copy for "${opts.targetProject}".`);
-  if (record.source !== opts.sourceProject)
-    throw new Error(
-      `"${opts.targetProject}" was copied from "${record.source}", not from "${opts.sourceProject}".`,
-    );
   if (record.phase === "copying")
     throw new Error("The last copy did not finish. Run cutover-copy-volumes.mjs --apply again.");
   if (record.phase === "returned")
@@ -379,6 +397,15 @@ export function requireCopied(opts, record) {
       `The previous project "${record.source}" was started again after the copy, so the copy is out of date. Run cutover-copy-volumes.mjs --apply again.`,
     );
   const existing = listVolumes();
+  const { volumes } = loadStack(opts.composeFiles, opts.envFile, opts.sourceProject);
+  const copied = (record.volumes ?? []).map(({ source }) => source);
+  const lost = Object.values(volumes).filter(
+    ({ name }) => existing.includes(name) && !copied.includes(name),
+  );
+  if (!copied.length || lost.length)
+    throw new Error(
+      `The record of the copy is incomplete: ${lost.map(({ name }) => name).join(", ") || "it lists no volume"}. Nothing was started.`,
+    );
   for (const { target, createdAt: at } of record.volumes)
     if (!existing.includes(target) || createdAt(target) !== at)
       throw new Error(`Volume ${target} is not the one that was copied and verified.`);
@@ -423,7 +450,8 @@ export function planCopy(opts, source, target, record, minFreeGb = 3) {
     throw new Error(`No volume of "${opts.sourceProject}" holds a PostgreSQL database.`);
   // An unfinished copy is ours to overwrite: what was there before is already set aside.
   const filled = record?.unfinished ? [] : pairs.filter((pair) => sizes.get(pair.target)?.data);
-  if (filled.length && !record)
+  // A rollback before any copy leaves a record without volumes, which explains no data.
+  if (filled.length && !record?.volumes?.length)
     throw new Error(
       `These volumes already hold data that no cutover put there: ${filled.map((pair) => pair.target).join(", ")}. Find out what they are first.`,
     );
@@ -444,6 +472,9 @@ export function copyAll(opts, { pairs, filled }, record) {
   const setAside = [...(record?.setAside ?? [])];
   for (const { key, target } of filled) {
     const volume = `${opts.targetProject}-aside-${key}-${stamp}`;
+    // Docker would reuse it without a word, and the copy would replace what it holds.
+    if (listVolumes().includes(volume))
+      throw new Error(`Volume ${volume} already exists and was left alone. Repeat the command.`);
     createVolume(volume, []);
     setAside.push({ volume, of: target, ...copyVolume(opts, target, volume) });
   }

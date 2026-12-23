@@ -48,7 +48,7 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
       throw new Error(`"${opts.sourceProject}" is the target of a cutover. Are the names swapped?`);
 
     const stack = loadStack(opts.composeFiles, opts.envFile, project);
-    const target = loadStack(opts.composeFiles, opts.envFile, opts.targetProject);
+    const target = after ? stack : loadStack(opts.composeFiles, opts.envFile, opts.targetProject);
     const door = loadFrontDoor(opts, project);
     const existing = listVolumes();
     const names = ({ volumes }) =>

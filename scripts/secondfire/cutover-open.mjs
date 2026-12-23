@@ -18,7 +18,7 @@ the previous one after a rollback before reopening. Without --apply it only chec
   extraHelp: "\n  --apply                     Do it",
   main(opts) {
     const record = readRecord(opts);
-    const returned = record?.phase === "returned" && record.source === opts.sourceProject;
+    const returned = record?.phase === "returned";
     if (!returned && requireCopied(opts, record).phase !== "started")
       throw new Error("Run cutover-switch.mjs --apply and test the site first.");
     const [project, other] = returned
