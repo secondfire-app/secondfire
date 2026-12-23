@@ -44,6 +44,8 @@ import { LiveVoiceModel } from "./live-voice-model.js";
 import { liveVoiceNewsText, repeatsLiveModel, repliesToCaller } from "./live-voice-news.js";
 import { loadLiveVoiceOpening, loadRecentVoiceChat } from "./live-voice-opening.js";
 import { LiveVoiceRuns } from "./live-voice-run.js";
+import { CallAnswer } from "./secondfire-call-answer.js"; // SECONDFIRE: call-answer
+import { lostCallCloser } from "./secondfire-call-close.js"; // SECONDFIRE: call-answer
 import type { LevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
 import { liveVoiceLevelGuard } from "./secondfire-live-voice-level.js"; // SECONDFIRE: data-levels
 import type { StopVoiceWork, VoiceStop } from "./secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
@@ -315,6 +317,9 @@ export class LiveVoiceBridge {
     },
   ): Promise<void> {
     const log = getLogger();
+    const reply = new CallAnswer(); // SECONDFIRE: call-answer
+    let disconnected = false;
+    let closeAfterLoss: (() => Promise<void>) | undefined;
     const controller = new AbortController();
     let model: LiveVoiceModel | undefined;
     let levelGuard: LevelGuard = (forward) => forward; // SECONDFIRE: data-levels
@@ -390,6 +395,7 @@ export class LiveVoiceBridge {
       },
       // SECONDFIRE: continuous-voice
       hungUp: (explicit) => {
+        disconnected = explicit === undefined; // SECONDFIRE: call-answer
         if (!explicit || !stop?.take()) void cleanup();
       },
     });
@@ -414,6 +420,9 @@ export class LiveVoiceBridge {
       releaseUserSlot();
       await bestEffort("live-voice.flush-transcripts", transcriptChain);
       error = (await stop?.failure) ?? error; // SECONDFIRE: continuous-voice
+      if (!params.screen) reply.end(Boolean(error)); // SECONDFIRE: call-answer
+      if (disconnected && closeAfterLoss)
+        await bestEffort("voice.close-lost-call", closeAfterLoss());
       device.close({ ...(error ? { error } : {}), ...(farewell ? { farewell } : {}) });
       await providerClosed;
       // Last: aborting drops the provider's connection, and with it an orderly close.
@@ -561,8 +570,16 @@ export class LiveVoiceBridge {
         modelAudio = levelGuard(modelAudio);
       }
 
-      const answer = (callId: string, text: string, speak: boolean) =>
+      // SECONDFIRE: call-answer
+      const answer = (
+        callId: string,
+        text: string,
+        speak: boolean,
+        outcome?: Parameters<CallAnswer["delivered"]>[2],
+      ) => {
+        reply.delivered(callId, speak, outcome);
         model?.answer(callId, text, speak);
+      }; // SECONDFIRE: call-answer
       const hangUpAfterWords = (stillTrue: () => boolean) =>
         floor.speak({ say: () => void cleanup(), unprompted: true, stillTrue });
       // A reply can wait behind other speech long after the caller lost access.
@@ -592,7 +609,7 @@ export class LiveVoiceBridge {
                       if (closed || !stillTrue()) return;
                       const denied = await refusal();
                       if (denied) return cleanup("Check the chat before continuing this call.");
-                      if (!closed && stillTrue()) answer(callId, text, true);
+                      if (!closed && stillTrue()) answer(callId, text, true, news.kind); // SECONDFIRE: call-answer
                     });
                   },
                   unprompted: !repliesToCaller(news),
@@ -614,6 +631,7 @@ export class LiveVoiceBridge {
       /** Sends words to the bot after the lines already said, and follows the work on them. */
       const handOver = async (callId: string, words: string) => {
         if (!setup || !runs) return;
+        reply.begin(callId); // SECONDFIRE: call-answer
         sendingWords += 1;
         device.send({ type: "phase", phase: "thinking" });
         try {
@@ -730,6 +748,7 @@ export class LiveVoiceBridge {
             // A model that takes tools does not mark which lines are results.
             const awaited = speaker === "bot" && (event.relayed ?? !delegations);
             device.send({ type: "transcript", speaker, text: event.text }, awaited);
+            if (!delegations && event.relayed) return; // SECONDFIRE: call-answer
             if (!delegations) persistTranscript(speaker, event.text);
             else if (speaker === "user") delegations.heard(event.text);
             else delegations.said(event.text, event.relayed ?? false);
@@ -755,6 +774,7 @@ export class LiveVoiceBridge {
       model = new LiveVoiceModel({
         request: {
           onCaption: (speaker, text) => {
+            if (speaker === "agent" && reply.waiting) return; // SECONDFIRE: call-answer
             if (!closed)
               device.send({
                 type: "caption",
@@ -782,6 +802,7 @@ export class LiveVoiceBridge {
         },
         open: (request, account) => this.deps.openRealtime(actor, request, account),
         renewedContext: (said) => setup?.callContext({ said, working: !!runs?.working }) ?? said,
+        accept: (event) => reply.accept(event), // SECONDFIRE: call-answer
         onEvent: onProviderEvent,
       });
       const opened = await model.open();
@@ -944,6 +965,14 @@ export class LiveVoiceBridge {
         else if (told) model.instruct(told);
       }
 
+      // SECONDFIRE: call-answer
+      if (setup && !params.screen)
+        closeAfterLoss = lostCallCloser(
+          this.deps,
+          actor,
+          { threadId: setup.threadId, botId: setup.bot.id, callId: params.callId },
+          refusal,
+        );
       this.calls.set(key, { actor, botId: params.botId, device, refusal });
       device.start(params.callId, opened.provider);
     } catch (error) {

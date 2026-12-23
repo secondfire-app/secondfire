@@ -265,6 +265,8 @@ export async function openElevenLive(
     let lastTurn = -1;
     let turn = 0;
     let reporting = false;
+    // Audio may precede the final user transcript. Only a server report opens playback.
+    let canSpeak = false;
     return await connect(
       {
         providerName: "ElevenLabs",
@@ -308,9 +310,11 @@ export async function openElevenLive(
             case "interruption":
               interrupted = Math.max(interrupted, event.interruption_event?.event_id ?? -1);
               reporting = false;
+              canSpeak = false;
               onEvent({ type: "speech_started" });
               break;
             case "audio": {
+              if (!canSpeak) return;
               const audio = event.audio_event;
               if (typeof audio?.audio_base_64 === "string" && (audio.event_id ?? 0) >= interrupted)
                 onEvent({ type: "audio", payload: audio.audio_base_64 });
@@ -325,6 +329,8 @@ export async function openElevenLive(
                 if (line.event_id <= lastTurn) return;
                 lastTurn = line.event_id;
               }
+              canSpeak = false;
+              reporting = false;
               // Only a final caller transcript can start work. No remote tool or approval channel.
               onEvent({ type: "party_speaking" });
               onEvent({ type: "transcript", speaker: "party", text });
@@ -332,6 +338,7 @@ export async function openElevenLive(
               break;
             }
             case "agent_response": {
+              if (!reporting) return;
               const text = event.agent_response_event?.agent_response;
               if (typeof text === "string" && text.trim())
                 onEvent({ type: "transcript", speaker: "agent", text, relayed: reporting });
@@ -349,6 +356,7 @@ export async function openElevenLive(
       (handle) => {
         const speak = (text: string) => {
           reporting = handle.send({ type: "user_message", text: REPORT_PREFIX + text });
+          canSpeak = reporting;
         };
         return {
           delegates: true,

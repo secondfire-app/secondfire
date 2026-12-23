@@ -464,7 +464,8 @@ export const workTools: ConnectorTool[] = [
   {
     name: "end_call",
     description:
-      "End the current voice call. Call this when the user asks to hang up or end the call, or the conversation is clearly finished. Your farewell is spoken as the call ends, so do not also say goodbye in text; finish any remaining work in chat afterwards.",
+      // SECONDFIRE: call-answer
+      "End the current voice call when asked or the conversation is clearly finished. Your farewell is spoken. Do not repeat it in text or start new work after hanging up.",
     inputSchema: {
       type: "object",
       properties: {

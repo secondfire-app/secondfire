@@ -27,6 +27,7 @@ interface LiveVoiceModelHost {
   open(request: SessionRequest, account?: string): Promise<OpenedLiveVoice>;
   /** The per-call facts for a session that takes over a conversation. */
   renewedContext(said: string): string;
+  accept?: (event: RealtimeVoiceEvent) => RealtimeVoiceEvent | undefined; // SECONDFIRE: call-answer
   onEvent(event: RealtimeVoiceEvent): void;
 }
 
@@ -118,7 +119,8 @@ export class LiveVoiceModel {
         onEvent: (event) => {
           if (!current) return;
           if (event.type === "closed") current = false;
-          this.take(event);
+          const accepted = this.host.accept ? this.host.accept(event) : event; // SECONDFIRE: call-answer
+          if (accepted) this.take(accepted);
         },
       },
       this.account,

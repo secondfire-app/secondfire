@@ -275,8 +275,8 @@ export async function flushProgress(ctx: RunContext) {
     progressHeldForSilence(ctx)
   )
     return;
-  // Live calls speak text marked as shown. In messages mode it may still turn out to be a tool note.
-  const shown = ctx.replyMode === "chat" ? { shown: true as const } : {};
+  // SECONDFIRE: call-answer
+  const shown = ctx.replyMode === "chat" && !ctx.source.voiceCall ? { shown: true as const } : {};
   await deps.events.append({
     spaceId: run.spaceId,
     threadId: thread.id,

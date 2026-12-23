@@ -4,6 +4,7 @@ export {
   enrichLogContext,
   getLogContext,
   runWithLogContext,
+  withoutLogContext, // SECONDFIRE: call-answer
 } from "./context.js";
 export {
   correlationBindings,

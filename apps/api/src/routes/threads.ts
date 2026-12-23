@@ -3,6 +3,7 @@ import { ORPCError } from "@orpc/server";
 import { createAdapterContext, runJobKey } from "@rakazo/adapter-kit";
 import {
   claimNativeCalendar,
+  closeVoiceCard, // SECONDFIRE: call-answer
   finishNativeCalendar,
   nativeCalendarDeviceDigest,
   pendingNativeCalendar,
@@ -12,13 +13,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor, CardAnswer } from "@rakazo/contracts";
 import { FIRST_BOT_SPAWN_KEY, MAC_DEVICE_PREFIX, sendHasContent } from "@rakazo/contracts";
-import {
-  CALL_CLIENT_NONCE_PREFIX,
-  ClientError,
-  callClientNonce,
-  QUEUE_HOLDING_RUN_STATUSES,
-  resolveAskChoice,
-} from "@rakazo/core";
+import { ClientError, QUEUE_HOLDING_RUN_STATUSES, resolveAskChoice } from "@rakazo/core"; // SECONDFIRE: call-answer
 import type { Prisma } from "@rakazo/db";
 import {
   AnswerTooLongError,
@@ -41,7 +36,7 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
-import { HANG_UP_PROMPT } from "../bots/hidden-turns.prompt.js";
+// SECONDFIRE: call-answer
 import { assertTeachingSendAllowed, teachingHoldsChat } from "../bots/taught-skills.js";
 import { createReplyPage } from "../content/reply-page.js";
 import {
@@ -93,12 +88,7 @@ import {
   withHeartbeats,
 } from "./shared.js";
 
-/** Deterministic nonce for a call's marker message. The unique (threadId, clientNonce)
- * index makes it the hang-up idempotency key, and the "call:" prefix lets clients derive
- * the marker's callId. User turns carry a uuid suffix, so they never collide. */
-export function callMarkerClientNonce(callId: string): string {
-  return `${CALL_CLIENT_NONCE_PREFIX}${callId}:marker`;
-}
+export { callMarkerClientNonce } from "@rakazo/adapters"; // SECONDFIRE: call-answer
 
 /** A send with routines that already has runs saved under its nonce. */
 class SavedSubmission extends Error {}
@@ -825,93 +815,8 @@ export function threadsRoutes(ctx: RouterContext) {
             ? {}
             : { durationSeconds: input.durationSeconds }),
         });
-        const blocks = [
-          {
-            kind: "voice_call" as const,
-            callId: input.callId,
-            title: "",
-            farewell: "",
-            ...(input.durationSeconds === undefined
-              ? {}
-              : { durationSeconds: input.durationSeconds }),
-          },
-        ];
-        const committed = await deps.prisma
-          .$transaction(async (tx) => {
-            // A late provider hang-up is harmless when the call never produced a
-            // user utterance; do not create a phantom marker or follow-up run.
-            const userUtterance = await tx.message.findFirst({
-              where: {
-                threadId,
-                role: "user",
-                clientNonce: { startsWith: `${CALL_CLIENT_NONCE_PREFIX}${input.callId}:` },
-              },
-              select: { id: true },
-            });
-            if (!userUtterance) return null;
-            // The marker's deterministic nonce is the idempotency key: the unique
-            // (threadId, clientNonce) index rejects a second hang-up, concurrent or not.
-            const message = await createThreadMessageInTransaction(tx, {
-              threadId,
-              role: "bot",
-              botId,
-              blocks,
-              clientNonce: callMarkerClientNonce(input.callId),
-            });
-            await appendEventInTransaction(tx, {
-              spaceId: context.actor.spaceId,
-              threadId,
-              botId,
-              type: "thread.message.created",
-              payload: { messageId: message.id, role: "bot", blocks, callId: input.callId },
-            });
-            const task = await tx.task.create({
-              data: {
-                spaceId: context.actor.spaceId,
-                botId,
-                threadId,
-                userId: context.actor.userId,
-                prompt: HANG_UP_PROMPT,
-                status: "queued",
-              },
-            });
-            const run = await tx.run.create({
-              data: {
-                spaceId: context.actor.spaceId,
-                botId,
-                threadId,
-                taskId: task.id,
-                userId: context.actor.userId,
-                status: "queued",
-                trigger: "call_end",
-                clientNonce: callClientNonce(input.callId),
-              },
-              select: { id: true },
-            });
-            const ended = await appendEventInTransaction(tx, {
-              spaceId: context.actor.spaceId,
-              threadId,
-              botId,
-              type: "thread.call.ended",
-              runId: run.id,
-              payload: {
-                botId,
-                threadId,
-                callId: input.callId,
-                title: "",
-                farewell: "",
-                messageId: message.id,
-              },
-            });
-            return { runId: run.id, eventSeq: ended.seq };
-          })
-          .catch((error) => {
-            if (!isUniqueViolation(error)) throw error;
-            return null;
-          });
-        if (!committed) return { ok: true as const };
-        await deps.events.notify(threadId, committed.eventSeq);
-        await wakeRun(deps.jobs, committed.runId);
+        // SECONDFIRE: call-answer
+        await closeVoiceCard(deps, context.actor, { ...input, botId, threadId });
         return { ok: true as const };
       }),
       answer: authed.threads.answer.handler(async ({ context, input }) => {

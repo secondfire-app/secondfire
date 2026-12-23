@@ -163,10 +163,8 @@ describe("account preferences", () => {
     await expect(
       client.analytics.voiceTiming({ ...event, text: "private" } as never),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    expect(capture).toHaveBeenCalledExactlyOnceWith(actor.userId, {
-      name: "voice_timing",
-      ...event,
-    });
+    // SECONDFIRE: call-answer
+    expect(capture).not.toHaveBeenCalled();
   });
 
   it("reports model credential store outages as service unavailable", async () => {

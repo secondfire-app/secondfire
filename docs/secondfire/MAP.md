@@ -1512,6 +1512,33 @@ The consent request belongs to a member’s external agent credential for a spac
 
 Guest and Reserved limits are in the Guests and Data levels hooks.
 
+## `call-answer` — One answer per call request
+
+A call's original work owns the answer, including after a hang-up. Closing writes a localized, neutral marker and duration, never another model turn. The same marker protects against duplicate closes after connection loss. Stop, approvals, unfinished work and the original chat's data level keep their existing owners. No new service, database migration or client update is required.
+
+Only committed replies are safe to speak on turn-based calls: a streaming attempt can still be replaced. Live handoffs suppress unverified audio, captions and transcripts while awaiting the bot. The automatic handoff adapter also blocks unsolicited audio before the caller's first transcript. Selective services can still speak before declaring a handoff, and audio does not attest that a later paraphrase is faithful. Playback measurements use fresh random keys, separate from account analytics; legacy playback events cannot be linked to a server session. Server live reports share one key per call.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-answer.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.test.ts apps/api/src/calls/secondfire-voice-timing.test.ts apps/api/src/threads/router-threads.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/testkit/src/product/secondfire-call-answer.postgres.test.ts packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`.
+
+### Secondfire files
+
+- `apps/api/src/calls/secondfire-voice-timing.ts`
+- `apps/api/src/calls/secondfire-voice-timing.test.ts`
+- `packages/adapters/src/calls/secondfire-call-answer.ts`
+- `packages/adapters/src/calls/secondfire-call-answer.prompt.ts`
+- `packages/adapters/src/calls/secondfire-call-answer.test.ts`
+- `packages/adapters/src/calls/secondfire-call-answer.test-support.ts`
+- `packages/adapters/src/calls/secondfire-call-close.ts`
+- `packages/testkit/src/product/secondfire-call-answer.postgres.test.ts`
+
+### Upstream hooks
+
+- `apps/api/src/routes/threads.ts` and `apps/api/src/bots/hidden-turns.prompt.ts` retire the generated wrap-up. `apps/api/src/threads/router-threads.test.ts` checks the legacy request.
+- `apps/api/src/analytics/analytics-routes.ts`, `apps/api/src/router.test.ts`, `packages/logging/src/context.ts` and `packages/logging/src/index.ts` keep request identifiers out of call measurements.
+- `packages/adapters/src/index.ts`, `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` share the marker and fence live playback during a lookup.
+- `packages/adapters/src/calls/live-voice.prompt.ts`, `packages/adapters/src/calls/call-request.ts`, `packages/adapters/src/tools/builtin-work.tool-definition.ts`, `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` and `packages/adapters/src/runs/executor/executor.test.ts` align verification and correction guidance.
+- `packages/adapters/src/runs/lifecycle/run-progress.ts` withholds the spoken flag on replaceable drafts.
+
 ## `continuous-voice` — Live calls with a bot
 
 A caller can interrupt the voice and give the bot more instructions while it uses its computer. The same chat and Freefall approvals still require a tap. Saying “Stop”, “ferma”, “fermati” or “basta” alone, or tapping Hang up, cancels only the caller’s work in the bot chat. The shared Stop parser also accepts these words in text. Escape, losing audio, signing out, switching chats and starting another call leave work running.

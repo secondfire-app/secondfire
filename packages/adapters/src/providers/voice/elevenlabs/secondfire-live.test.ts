@@ -80,8 +80,10 @@ it("drops interrupted audio but accepts the next reply and answers pings", async
   expect(frames[0]).toMatchObject({ dynamic_variables: { bot_name: "Aurora" } });
   const play = (id: number) =>
     emit({ type: "audio", audio_event: { event_id: id, audio_base_64: "AQI=" } });
+  session.instruct("Opening");
   play(1);
   emit({ type: "interruption", interruption_event: { event_id: 2 } });
+  session.toolResult("1", "Result", true);
   play(1);
   play(2);
   emit({ type: "ping", ping_event: { event_id: 3 } });
@@ -110,6 +112,26 @@ it("delegates each final utterance once, ignoring provider tools, drafts and ech
     "Solo in lettura",
   ]);
   await session.close();
+});
+
+it("drops a premature denial and plays only the bot's checked answer", async () => {
+  const { start, hear, emit, events } = setup();
+  const session = await start();
+  const say = (text: string, audio: string) => {
+    emit({ type: "audio", audio_event: { audio_base_64: audio } });
+    emit({ type: "agent_response", agent_response_event: { agent_response: text } });
+  };
+  hear("Sono arrivati nuovi lead?", 1);
+  say("Non ho accesso.", "AAAA");
+  session.toolResult("1", "Due lead.", true);
+  say("Due lead.", "BBBB");
+  await session.close();
+  expect(
+    events.filter((e) => e.type === "audio" || (e.type === "transcript" && e.speaker === "agent")),
+  ).toEqual([
+    { type: "audio", payload: "BBBB" },
+    { type: "transcript", speaker: "agent", text: "Due lead.", relayed: true },
+  ]);
 });
 
 it("refuses direct control and phone lines before contacting the service", async () => {

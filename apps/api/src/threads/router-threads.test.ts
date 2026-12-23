@@ -676,6 +676,7 @@ describe("threads.endCall", () => {
     const created: { blocks?: unknown; clientNonce?: string }[] = [];
     const events: { type: string; payload: Record<string, unknown> }[] = [];
     const tx = {
+      user: { findUnique: async () => ({ locale: "it" }) }, // SECONDFIRE: call-answer
       $queryRaw: vi.fn(async () => []),
       $executeRaw: vi.fn(async () => 0),
       thread: { update: vi.fn().mockResolvedValue({ nextMessageSeq: 3, nextEventSeq: 5 }) },
@@ -744,13 +745,14 @@ describe("threads.endCall", () => {
     };
   }
 
-  it("closes the card and queues a call_end run", async () => {
+  // SECONDFIRE: call-answer
+  it("closes the card without running another turn", async () => {
     const { call, created, events, tx, enqueue } = fixture();
     const response = await call();
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ json: { ok: true } });
     expect(created[0]?.blocks).toEqual([
-      { kind: "voice_call", callId: "call-1", title: "", farewell: "" },
+      { kind: "voice_call", callId: "call-1", title: "Chiamata", farewell: "" }, // SECONDFIRE: call-answer
     ]);
     expect(created[0]?.clientNonce).toBe("call:call-1:marker");
     expect(events.map((event) => event.type)).toEqual([
@@ -759,17 +761,14 @@ describe("threads.endCall", () => {
     ]);
     expect(events[1]?.payload).toMatchObject({
       callId: "call-1",
-      title: "",
+      title: "Chiamata", // SECONDFIRE: call-answer
       messageId: "message-1",
     });
     expect(events[0]?.payload).toMatchObject({ callId: "call-1", messageId: "message-1" });
-    expect(tx.run.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ trigger: "call_end", taskId: "task-1" }),
-      }),
-    );
-    expect(String(tx.run.create.mock.calls[0]?.[0]?.data?.clientNonce)).toMatch(/^call:call-1:/);
-    expect(enqueue).toHaveBeenCalledOnce();
+    // SECONDFIRE: call-answer
+    expect(tx.task.create).not.toHaveBeenCalled();
+    expect(tx.run.create).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
   });
 
   it("keeps the connected time the caller reported on the card", async () => {
@@ -777,7 +776,14 @@ describe("threads.endCall", () => {
     const response = await call({ durationSeconds: 83 });
     expect(response.status).toBe(200);
     expect(created[0]?.blocks).toEqual([
-      { kind: "voice_call", callId: "call-1", title: "", farewell: "", durationSeconds: 83 },
+      // SECONDFIRE: call-answer
+      {
+        kind: "voice_call",
+        callId: "call-1",
+        title: "Chiamata",
+        farewell: "",
+        durationSeconds: 83,
+      },
     ]);
   });
 

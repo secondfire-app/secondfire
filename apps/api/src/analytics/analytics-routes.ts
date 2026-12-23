@@ -1,5 +1,6 @@
 import { trackStarterCreditRecovery } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { recordVoiceTiming } from "../calls/secondfire-voice-timing.js"; // SECONDFIRE: call-answer
 import { recordSignInStep } from "../models/model-connect-analytics.js";
 import type { RouterContext } from "../routes/context.js";
 
@@ -16,8 +17,8 @@ export function analyticsRoutes({ deps, authed }: RouterContext) {
         return { attempt: attempt ?? null };
       },
     ),
-    voiceTiming: authed.analytics.voiceTiming.handler(async ({ context, input }) => {
-      deps.analytics?.capture(context.actor.userId, { name: "voice_timing", ...input });
+    voiceTiming: authed.analytics.voiceTiming.handler(async ({ input }) => {
+      recordVoiceTiming(input); // SECONDFIRE: call-answer
       return { ok: true as const };
     }),
     screen: authed.analytics.screen.handler(async ({ context, input }) => {
