@@ -91,7 +91,12 @@ export function createHostComputerRunner(options: {
     context: AdapterContext,
   ): AsyncIterable<unknown> {
     const computer = ref(input.botId);
-    const scope = { botId: input.botId, signal: context.signal };
+    const scope = {
+      botId: input.botId,
+      runId: input.runId,
+      signal: context.signal,
+      ...("botName" in input ? { botName: input.botName } : {}),
+    };
     switch (input.method) {
       // SECONDFIRE: freefall-engine
       case "screenFreefall":
@@ -111,8 +116,12 @@ export function createHostComputerRunner(options: {
         await options.browserEgress(input, context.signal);
         break;
       case "screenSession":
-        yield (await screen().liveSession?.(input.liveGrant, context.signal, input.switchTo)) ??
-          null;
+        yield (await screen().liveSession?.(
+          input.liveGrant,
+          context.signal,
+          input.switchTo,
+          input.botName,
+        )) ?? null;
         break;
       case "screenCheck":
         yield screen().hasLiveGrant?.(input.liveGrant, input.app) === true;

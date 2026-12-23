@@ -20,7 +20,6 @@ import {
   SITE_SENDING_TOOLS,
   savedContextWriteNeedsReview,
   textEditsGiven,
-  toolAsksInEveryMode,
   toolRequiresApproval,
   toolRequiresExplicitApproval,
   writesRoutinePrompt,
@@ -156,9 +155,7 @@ export async function gateToolCall(
   const { replayEffectToolName } = request;
   let { args, effectRequest } = request;
   const viaConnector = !BUILTIN_AGENT_TOOL_NAMES.has(name);
-  // Declared effect of the operation this call dispatches (installed API method and
-  // flag). Install config is immutable per route resource, so it cannot drift before
-  // execute; a catalog call uses the tool it was just resolved to.
+  // Install config is immutable per route. Catalog calls use the resolved tool’s effect.
   const connectorTool = viaConnector ? (resolvedTool ?? ctx.tools.connector.get(name)) : undefined;
   // A batch tool names the actions it runs in its arguments, so rules and the read/write
   // check look at each action, never the batch tool. An entry naming no action asks.
@@ -474,7 +471,7 @@ export async function gateToolCall(
         mode: name === SUGGEST_APPROVAL_RULE && mode === "never" ? "ask" : mode,
         mandatory: mandatoryInAnyRun,
         // SECONDFIRE: gmail-send
-        everyMode: Boolean(gmail) || toolAsksInEveryMode(name) || freefall || freefallOnce, // SECONDFIRE: command-lab
+        everyMode: Boolean(gmail) || freefall || freefallOnce, // SECONDFIRE: command-lab
         steerable:
           mode === "never" &&
           (outsideScreenshot ||
@@ -614,6 +611,7 @@ export async function gateToolCall(
                   : action,
               )
             : []),
+        ctx.state.effects.freshChat,
       );
 
   if (

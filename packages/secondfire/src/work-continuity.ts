@@ -31,7 +31,7 @@ const CONTINUITY_TRIGGERS = new Set([
   "helper_result",
 ]);
 const BLOCKING_TOOLS = new Set(["ask_user", "request_takeover"]);
-const HANDOFF_TOOLS = new Set(["message_bot", "run_subagent", "handoff_to_bot"]);
+const HANDOFF_TOOLS = new Set(["message_bot", "run_subagent", "message_group"]);
 
 const PROMISE_PHRASES = [
   "proseguo",
@@ -63,10 +63,11 @@ export function conversationalWorkTrigger(trigger: string): boolean {
 }
 
 export function workToolName(toolName: string, args: unknown): string {
-  if (toolName === "use_tool" && args && typeof args === "object" && "name" in args) {
-    const inner = (args as { name?: unknown }).name;
-    if (typeof inner === "string" && inner.trim()) return inner.trim();
-  }
+  const given = args && typeof args === "object" ? (args as Record<string, unknown>) : {};
+  if (toolName === "use_tool" && typeof given.name === "string" && given.name.trim())
+    return given.name.trim();
+  // Only a group message addressed to a bot hands work over; the others are plain posts.
+  if (toolName === "message_group" && !given.bot_id) return "message_group:post";
   return toolName;
 }
 

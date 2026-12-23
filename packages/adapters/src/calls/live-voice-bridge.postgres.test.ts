@@ -15,6 +15,7 @@ import {
   createThreadMessageInTransaction,
   storedMessageBlocks,
 } from "@rakazo/db";
+import * as Logging from "@rakazo/logging";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
@@ -109,6 +110,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     standalone = false,
     stops = false, // SECONDFIRE: call-answer
     silent = false, // SECONDFIRE: call-answer
+    player,
     called,
   }: {
     delegates: boolean;
@@ -118,6 +120,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     standalone?: boolean;
     stops?: boolean; // SECONDFIRE: call-answer
     silent?: boolean; // SECONDFIRE: call-answer
+    player?: string;
     called?: BotCall;
   }) {
     const { prisma, fixture } = db;
@@ -239,7 +242,9 @@ postgres("live voice bridge (PostgreSQL)", () => {
       socket.on("message", (raw) => got.push(JSON.parse(raw.toString())));
       return { client: socket, toClient: got };
     };
-    const { client, toClient } = open(resume ? "&resume=offer" : "");
+    const { client, toClient } = open(
+      `${resume ? "&resume=offer" : ""}${player ? `&player=${player}` : ""}`,
+    );
     closers.push(async () => {
       await bridge.close();
       client.terminate();
@@ -806,6 +811,39 @@ postgres("live voice bridge (PostgreSQL)", () => {
       LULL,
     );
     expect(spoken(session)).toEqual([["d1", "Do usłyszenia!"]]);
+  });
+
+  it("logs how smoothly a call played for a player that reports its gaps", async () => {
+    const info = vi.fn();
+    const spy = vi
+      .spyOn(Logging, "getLogger")
+      .mockReturnValue({ info, warn: vi.fn(), error: vi.fn() } as never);
+    try {
+      const payload = Buffer.alloc(4_800).toString("base64");
+      for (const player of [undefined, "toaster", "watch"]) {
+        const { session, client, toClient } = await connect({ delegates: true, player });
+        session.emit({ type: "audio", payload, pauseMs: 300 });
+        await vi.waitFor(() =>
+          expect(toClient).toContainEqual({ type: "audio", payload, pauseMs: 300 }),
+        );
+        client.send(JSON.stringify({ type: "gap", ms: 170, lateMs: 20 }));
+        client.send(JSON.stringify({ type: "end" }));
+        await once(client, "close");
+      }
+      const logged = info.mock.calls.filter(([message]) => message === "live voice playback");
+      expect(logged.map(([, bindings]) => bindings)).toEqual([
+        expect.objectContaining({
+          player: "watch",
+          provider: "fake",
+          speechMs: 100,
+          gaps: 1,
+          longestGapMs: 170,
+          gapLateMs: 20,
+        }),
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("keeps the last unfinished words when the caller hangs up", async () => {

@@ -26,7 +26,7 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
-The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main, and then to `970c41328162602f72729acc6d7e53fae9ce72d2`, 310 commits after v0.40.0 on main. Installation and service activation remain separate.
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main, then to `970c41328162602f72729acc6d7e53fae9ce72d2`, 310 commits after v0.40.0 on main, and then to `2c5de938497ca522fbfbd3ccbfb531e0e117304c`, 157 commits later on main, which includes v0.41.0. Installation and service activation remain separate.
 
 ## Features
 
@@ -100,6 +100,7 @@ Only a personal connection owned by the run user can send. Replies show the supp
 - `packages/adapters/src/mcp/mcp-connector.ts` checks the server revision before dispatch.
 - `packages/adapters/src/mcp/mcp-transport.ts` and `packages/adapters/src/mcp/remote-mcp.ts` require a single-use approval at dispatch.
 - `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` shares its run fixture with Gmail tests.
+- `packages/core/src/runs/action-approval.ts` — Keeps the flag that asks for a confirmation even in Never ask. Upstream removed it with its last use.
 
 ## `gmail-screen` — Gmail safety screening
 
@@ -775,7 +776,6 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/tools/run-tools-email.ts` — Refuses bot email from a Reserved chat.
 - `packages/adapters/src/runs/tools/run-tools-email.test.ts` — Checks that a chat with a Reserved document sends no email and an ordinary chat still does.
 - `packages/adapters/src/runs/lifecycle/run-notifications.ts` — Protects notices before publishing to open apps and push providers.
-- `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` — Keeps the database exports the notice guard uses.
 - `packages/adapters/src/runs/lifecycle/work-activity.ts` — Checks the thread marker after reading progress and before starting or updating the Live Activity.
 - `packages/adapters/src/tasks/public-task.ts` — Hides protected replies in the shared task reader used by the public API and webhook callbacks.
 - `packages/db/src/account/account-export.ts` — Skips protected threads and checks each message page again before export.
@@ -893,7 +893,9 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `apps/api/src/integrations/memory-provider-config.ts` — Hides Space provider settings and labels from guests.
 - `apps/api/src/integrations/plugin-installs.ts` — Guards adding and removing plugin skills.
 - `apps/api/src/routes/bot-templates.ts` — Lets only internal members send a bot for listing as a server-wide template.
-- `apps/api/src/routes/bots.ts` — Imports its Koala checks from `bots/koala-checks.ts`. Uses the shared bot editor check to require an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
+- `apps/api/src/routes/bots.ts` — Imports its Koala checks from `bots/koala-checks.ts`. Uses the shared bot editor check to require an internal member to restore someone else's instructions. Protects taught skills when a guest deletes an agent.
+- `apps/api/src/bots/bot-update-access.ts` — Requires an internal member to edit someone else's agent. A guest can still mute that agent for themselves.
+- `packages/adapters/src/runs/assembly/run-device-access.ts` — Applies the guest restrictions before a turn reads the paired computers and phones.
 - `apps/api/src/routes/capabilities.ts` — Guards installation and removal of skill capabilities.
 - `apps/api/src/routes/context.ts` — Excludes guests from Tasks, Calendar and Collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/memory.ts` — Mounts the Koala check on scratchpad creation and on taught and reusable skill writes. The private-memory list returns an empty list to guests.
@@ -1233,7 +1235,7 @@ Every bot in the preset uses a soft shape with two short eyes in the picker, ros
 
 - `packages/core/src/index.ts` exports the catalog, look, creation and notification helpers. The brand package owns the clock, shared symbol and web drawing.
 - `packages/ui-web/src/bot-avatar.tsx` and `packages/ui-web/src/logo-avatar.tsx` select the preset artwork. Sender names, mentions and bubble tints resolve the displayed color. Labels and message bubbles retain the avatar hue with at least 4.5:1 text contrast.
-- `apps/mobile/components/messages/message-text-card.tsx` — Applies the shared sender tint after the upstream message card split.
+- `apps/web/src/pages/shell/chat/message-cards.tsx` — Draws the linked bot mention with its Secondfire label.
 - `apps/mobile/plugins/with-app-intents.js` and `apps/mobile/plugins/with-apple-watch.js` — Include the avatar drawing alongside Page widgets and use the preset icons for watch complications. The native brand helper updates copied Page and watch call labels.
 - `apps/mobile/lib/models/chat-model-picker.test.tsx` and `apps/mobile/lib/voice/bot-settings-voice.test.tsx` stub the native shape picker alongside the bot avatar.
 - Web avatar studio, creation and account settings, mobile creation, settings and avatar components select the same picker. Both platforms use the reserved bot id while creating a bot.
@@ -1514,7 +1516,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/worker/src/index.ts` — Routes notes and starts the memory directory listener.
 - `packages/adapter-kit/src/background-jobs.ts` — Registers the directory recovery task.
 - `packages/adapter-kit/src/background-jobs.test.ts` — Provides the new handler in the test fixture.
-- `packages/adapter-kit/src/memory.ts` — Declares room-scoped recall and read-only provider capabilities.
+- `packages/adapter-kit/src/memory/memory.ts` — Declares room-scoped recall and read-only provider capabilities.
 - `packages/adapter-kit/src/types.ts` — Carries the verified model location and private member context.
 - `packages/adapters/src/index.ts` — Exports organization memory wiring.
 - `packages/adapters/src/memory/memory-http.ts` — Allows the directory HTTP verbs and bounded document error codes; raises the response cap for admin exports.
@@ -1575,7 +1577,7 @@ Measurements use fresh random keys, separate from account analytics, with the pr
 
 ### Upstream hooks
 
-- `apps/api/src/routes/threads.ts` and `apps/api/src/bots/hidden-turns.prompt.ts` retire the generated wrap-up. `apps/api/src/threads/router-threads.test.ts` checks the legacy request.
+- `apps/api/src/routes/threads.ts` closes the voice card of a call whose client ended without reporting it. Upstream retired the generated wrap-up.
 - `apps/api/src/analytics/analytics-routes.ts`, `apps/api/src/router.test.ts`, `packages/logging/src/context.ts` and `packages/logging/src/index.ts` keep request identifiers out of call measurements.
 - `packages/adapters/src/index.ts`, `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` share the marker, fence live playback during a lookup and pass on the last words.
 - `packages/adapters/src/calls/live-voice-floor.ts`, `packages/adapters/src/calls/live-voice-run.ts` and `packages/adapters/src/calls/live-voice-delegations.ts` wait for a voice nobody hears, say which news ends a question, and give back unanswered words.
@@ -1688,6 +1690,7 @@ The upstream live voice bridge now calls the same thread resolver before deliver
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
 - `apps/mobile/lib/calls/call-deps.ts` — Prepares call transcription and reading with the thread constraint.
 - `apps/mobile/lib/calls/call-state.ts` — Carries the local microphone and playback requirement on the shared call start type.
+- `apps/mobile/lib/calls/call-deps.ts` — Passes the local requirement to dictation and the speech queue.
 - `apps/mobile/lib/calls/call-session.ts` — Applies the local requirement and reports when the call microphone is unavailable.
 - `apps/mobile/lib/calls/incoming-calls.ts` — Classifies the thread before answering from the system screen. Reserved and unclassified calls skip provider setup and live audio.
 - `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan.

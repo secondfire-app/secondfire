@@ -59,8 +59,6 @@ export function botIntroPrompt(input: {
     .join("\n");
 }
 
-// SECONDFIRE: call-answer
-
 export function mcpConnectedPrompt(name: string): string {
   return `The user just connected the MCP server ${JSON.stringify(name)} from its approval card, so its tools are available now. Carry on with what they asked for. If nothing is left to do, confirm in one short sentence.`;
 }

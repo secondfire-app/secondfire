@@ -64,6 +64,7 @@ import {
   followIncomingCallSignals,
   followThreadEvents,
   mapProductEvent,
+  notifyAppendedEvent,
   notifyCommittedEvent,
   notifyRealtime,
 } from "./event-stream.js";
@@ -362,7 +363,7 @@ export async function clearThread(
     });
     await stageClearedArkbrainMemory(tx, input, thread.historyCompactionGeneration); // SECONDFIRE: memory
     const queueSenders = await clearChatSendQueue(tx, input.threadId); // SECONDFIRE: chat-send-queue
-    await clearThreadReads(tx, input.threadId);
+    await clearThreadReads(tx, input.threadId, thread.nextMessageSeq);
     const { threadIds, activeRuns } = await runsForChatClear(tx, input);
     const now = new Date();
     const runIds = (await cancelRunsInTransaction(tx, activeRuns, now)).map((run) => run.id);
@@ -738,13 +739,7 @@ export async function appendEvent(
   ) {
     void captureRunAnalytics(prisma, analytics, input.runId, input.type);
   }
-  await notifyCommittedEvent(
-    prisma,
-    realtime,
-    input.threadId,
-    event.seq,
-    event.firstResponse ? input.runId : undefined,
-  );
+  await notifyAppendedEvent(prisma, realtime, input, event);
   return mapProductEvent(event);
 }
 

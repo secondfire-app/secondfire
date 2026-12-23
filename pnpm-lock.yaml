@@ -1416,9 +1416,6 @@ importers:
       katex:
         specifier: 0.19.1
         version: 0.19.1
-      linkify-it:
-        specifier: 5.0.2
-        version: 5.0.2
       mermaid:
         specifier: 11.17.2
         version: 11.17.2
@@ -1529,6 +1526,9 @@ importers:
       json5:
         specifier: 2.2.3
         version: 2.2.3
+      linkify-it:
+        specifier: 5.0.2
+        version: 5.0.2
       mdast-util-to-hast:
         specifier: 13.2.2
         version: 13.2.2

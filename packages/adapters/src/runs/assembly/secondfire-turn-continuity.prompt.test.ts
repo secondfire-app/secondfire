@@ -48,7 +48,8 @@ it("tells a bot to continue its own request and leaves other wakes alone", () =>
   });
   const continued = continueOwnRequestWake(own, "result", "request");
   expect(continued).toContain("Use this result to continue the open work");
-  expect(continued).not.toContain("Relay it to the user now");
+  expect(continued).toContain("include the actual names, dates, numbers and details");
+  expect(continued).not.toContain("Tell them what they need from it");
   expect(continued).toContain("Il totale è 120.");
 
   const quiet = buildBotMessageWakePrompt({
@@ -56,11 +57,12 @@ it("tells a bot to continue its own request and leaves other wakes alone", () =>
     text: "Il totale è 120.",
     intent: "result",
     inReplyTo: "request",
-    allowSilentRequestReply: true,
+    senderMessagedUser: true,
   });
   expect(continueOwnRequestWake(quiet, "result", "request")).toContain(
-    "reply exactly NO_RESPONSE with no tool calls",
+    "Use this result to continue the open work. If none is open",
   );
+  expect(continueOwnRequestWake(quiet, "result", "request")).toContain("reply exactly NO_RESPONSE");
 
   const unasked = buildBotMessageWakePrompt({
     from,
@@ -80,7 +82,9 @@ it("tells a bot to continue its own request and leaves other wakes alone", () =>
     intent: "fyi",
     inReplyTo: "request",
   });
-  expect(continueOwnRequestWake(fyi, "fyi", "request")).toContain("Relay it to the user now");
+  expect(continueOwnRequestWake(fyi, "fyi", "request")).toContain(
+    "Tell them what they need from it",
+  );
   expect(workContinueFollowUp("thread-1")).toContain("The work is still open");
   expect(workContinueFollowUp("thread-1")).toContain('thread="thread-1"');
   expect(workMarkWaitingFollowUp("thread-1")).toContain("Do not send another message");

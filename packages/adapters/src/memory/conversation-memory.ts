@@ -18,6 +18,7 @@ import {
   loadMessageAuthor,
   loadMessageAuthors,
   partialReplyClientNonce,
+  spaceIsShared,
   storedMessageBlocks,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -316,7 +317,8 @@ export async function retainRunConversation(
     );
   }
   const selected = capConversationWindow(said);
-  // Keep different people's words separate instead of attributing the whole turn to its starter.
+  // Name people whenever others share the Space: later turns join the same document, so a bare
+  // "User" would be credited to whoever spoke last.
   const humans = selected.filter(
     (message) =>
       message.role === "user" &&
@@ -329,7 +331,7 @@ export async function retainRunConversation(
       ...humans.flatMap((message) => (message.authorUserId ? [message.authorUserId] : [])),
     ]),
   ];
-  if (authorIds.length > 1) {
+  if (authorIds.length > 1 || (await spaceIsShared(deps.prisma, run.spaceId))) {
     const authors = await loadMessageAuthors(deps.prisma, authorIds);
     for (const message of humans) {
       message.speaker = message.authorUserId

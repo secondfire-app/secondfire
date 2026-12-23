@@ -2,6 +2,7 @@ import type { SemanticMemoryProvider } from "@rakazo/adapter-kit";
 import { guestRestrictedTools } from "@rakazo/secondfire/guest-tools";
 import { describe, expect, it, vi } from "vitest";
 import { selectBuiltinToolsForRun } from "../tools/run-tool-selection.js";
+import { assemblyTiming } from "./assembly-timing.js";
 import { loadTurnContext } from "./run-assembly-history.js";
 import { turnSemanticMemory } from "./secondfire-guest-memory.js";
 import type { OrganizationMemoryTurn } from "./secondfire-memory-turn.js";
@@ -101,6 +102,7 @@ describe("a guest in a Space with organization memory connected", () => {
         runId: "run",
       } as unknown as TurnInput[0],
       {
+        timing: assemblyTiming(),
         records: {
           bot: { id: "bot" },
           messages: [],

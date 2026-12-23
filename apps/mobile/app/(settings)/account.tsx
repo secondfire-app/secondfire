@@ -49,6 +49,7 @@ import {
 import {
   SettingsGroup,
   SettingsRow,
+  SettingsSwitch,
   useStackedSettings,
 } from "../../components/settings/settings-group";
 import { SpendingLimitRow, useSpendingStatus } from "../../components/settings/spending-limit-row";
@@ -85,6 +86,7 @@ import { formatUpdateLabel, getAppVersionInfo } from "../../lib/platform/app-ver
 import { openExternalUrl, openMailto } from "../../lib/platform/open-url";
 import { openWriteReview, writeReviewUrl } from "../../lib/platform/store-review";
 import { openStoreListing, useStoreUpdateAvailable } from "../../lib/platform/store-update";
+import { allAccounts, useAllAccounts } from "../../lib/preferences/all-accounts";
 import { rpcQuery, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
 import { ACCOUNT_SETTINGS } from "../../lib/query/settings-target";
@@ -122,6 +124,7 @@ export default function Account() {
     currentSessionAccount(current),
   );
   const others = otherAccounts(current, signedIn, parked);
+  const showAll = useAllAccounts();
   const severalAccounts = others.length > 0;
   // A switch lands in the other account's inbox; this page showed the previous one.
   const accountSwitching = useAccountSwitching(current, signedIn, () => router.dismissTo("/"));
@@ -490,6 +493,13 @@ export default function Account() {
               title={other.email}
             />
           ))}
+          {severalAccounts ? (
+            <SettingsSwitch
+              label={t`Show all accounts in inbox`}
+              value={showAll}
+              onChange={(value) => void allAccounts.set(value)}
+            />
+          ) : null}
         </SettingsGroup>
 
         <SettingsGroup>
