@@ -75,12 +75,12 @@ export async function seed(install) {
   }
 
   const post = (who, path, json) => who.app("POST", path, { space, json });
-  const project = (await post(ada, "/projects", { name: "Kite", client: "Nobody" })).id;
+  const project = (await post(ada, "/projects", { name: OWN_WORDS, client: "Nobody" })).id;
   await ada.app("PUT", `/projects/${project}/people/${accounts.ivo.id}`, { space });
   const bots = [data.bot.id];
   const chat = async (name, more) => (await post(ada, "/chats", { name, ...more })).id;
   data.chats = {
-    group: await chat("Group", { agents: bots, people: [accounts.ivo.id] }),
+    group: await chat(OWN_WORDS, { agents: bots, people: [accounts.ivo.id] }),
     own: await chat("Only Ada", { projectId: project }),
     guest: await chat("With a guest", { projectId: project, practice: true, agents: bots }),
   };
@@ -373,6 +373,11 @@ export async function check(install, data) {
     old.data?.messages?.some(({ body }) => body === OWN_WORDS),
     `old address: ${old.status}`,
   );
+  // The database keeps these names readable, unlike messages and notes.
+  for (const kind of ["chats", "projects"]) {
+    const names = (await ada.app("GET", `/${kind}`, { space }))[kind].map(({ name }) => name);
+    need(names.includes(OWN_WORDS), `names of ${kind}: ${names.join(", ")}`);
+  }
   need((await ivo.app("GET", "/space-rules", { space })).body === data.rules, "space rules");
   const source = await ada.app("GET", `/source-versions/${data.source.version}`, { space });
   need(source.body === data.source.body, "source");
