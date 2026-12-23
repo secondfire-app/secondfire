@@ -50,7 +50,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("koala manual mobile updates", () => {
+describe("secondfire manual mobile updates", () => {
   it("shows the update control only on pilot iOS builds with expo-updates enabled", () => {
     delete process.env.EXPO_PUBLIC_SECONDFIRE_PILOT;
     process.env.EXPO_PUBLIC_KOALA_PILOT = "1";

@@ -98,7 +98,7 @@ describe("loadWebAliasAccessConfig", () => {
     ).toBeNull();
     expect(error).toHaveBeenCalledOnce();
     const logged = String(error.mock.calls[0]?.[0]);
-    expect(logged).toContain("KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS");
+    expect(logged).toContain("SECONDFIRE_WEB_ALIAS_FULL_ACCESS_USER_IDS");
     expect(logged).toContain("ignored");
     expect(logged).not.toContain("user_owner_test");
     error.mockRestore();
@@ -1153,7 +1153,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
         KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_fake",
         KOALA_WEB_ALIAS_TRANSITION_ORIGINS: "https://apex.example.test",
       }),
-    ).toThrow(/must not include KOALA_WEB_ALIAS_ORIGIN/);
+    ).toThrow(/must not include SECONDFIRE_WEB_ALIAS_ORIGIN/);
     expect(() =>
       loadWebAliasAccessConfig({
         KOALA_WEB_ALIAS_ORIGIN: "https://apex.example.test",
@@ -1162,7 +1162,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
         KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_fake",
         KOALA_WEB_ALIAS_TRANSITION_ORIGINS: "https://legacy.example.test/path",
       }),
-    ).toThrow(/KOALA_WEB_ALIAS_TRANSITION_ORIGINS/);
+    ).toThrow(/SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS/);
     expect(() =>
       loadWebAliasAccessConfig({
         KOALA_WEB_ALIAS_TRANSITION_ORIGINS: "https://legacy.example.test",

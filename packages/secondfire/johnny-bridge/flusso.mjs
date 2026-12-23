@@ -1,4 +1,4 @@
-// Koala fork, Johnny (21/11/2026): the bridge case stream does not stay half open.
+// Secondfire, Johnny (21/11/2026): the bridge case stream does not stay half open.
 // After an API-only restart the connection stayed open with no more data, and the bridge noticed
 // only after almost two minutes. The server sends a heartbeat every 20 seconds (HEARTBEAT_MS): if
 // nothing arrives for 45 seconds, as for the app (IDLE_TIMEOUT_MS), the bridge drops the stream

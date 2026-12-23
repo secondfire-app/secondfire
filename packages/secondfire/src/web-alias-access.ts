@@ -127,14 +127,14 @@ function parseConfiguredOrigin(raw: string, varName: string): { origin: string; 
 
 /**
  * Loads the optional restricted web-domain binding from environment variables.
- * Returns `null` when none of the `KOALA_WEB_ALIAS_*` variables are set.
+ * Returns `null` when none of the `SECONDFIRE_WEB_ALIAS_*` variables are set.
  * Throws if partially or invalidly configured so a misconfiguration fails closed.
  * When `canonicalWebOrigin` (or `source.WEB_ORIGIN`) matches the configured origin,
  * `isCanonicalOrigin` is set to `true` so isolation remains enforced independently
  * of whether the domain is an alias or the canonical origin. Optional
- * `KOALA_WEB_ALIAS_TRANSITION_ORIGINS` lists explicit separate origins admitted
+ * `SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS` lists explicit separate origins admitted
  * through a trusted proxy during transition. Optional
- * `KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS` lists accounts that receive the full
+ * `SECONDFIRE_WEB_ALIAS_FULL_ACCESS_USER_IDS` lists accounts that receive the full
  * app on the canonical apex; unset or blank keeps today's restricted behaviour.
  * Set alone, with no alias binding, it is logged and ignored.
  */
@@ -153,7 +153,7 @@ export function loadWebAliasAccessConfig(
     // The list does nothing without the alias binding. Stopping boot would hide an unused setting.
     if (rawFull) {
       console.error(
-        "KOALA_WEB_ALIAS_FULL_ACCESS_USER_IDS is set but the web alias binding is not. The list is ignored.",
+        "SECONDFIRE_WEB_ALIAS_FULL_ACCESS_USER_IDS is set but the web alias binding is not. The list is ignored.",
       );
     }
     return null;
@@ -161,15 +161,15 @@ export function loadWebAliasAccessConfig(
 
   if (!rawOrigin || !organizationId || !spaceId || !rawUsers) {
     throw new Error(
-      "KOALA_WEB_ALIAS_ORIGIN, KOALA_WEB_ALIAS_ORGANIZATION_ID, KOALA_WEB_ALIAS_SPACE_ID, and KOALA_WEB_ALIAS_ALLOWED_USER_IDS must all be set together",
+      "SECONDFIRE_WEB_ALIAS_ORIGIN, SECONDFIRE_WEB_ALIAS_ORGANIZATION_ID, SECONDFIRE_WEB_ALIAS_SPACE_ID, and SECONDFIRE_WEB_ALIAS_ALLOWED_USER_IDS must all be set together",
     );
   }
 
-  const parsed = parseConfiguredOrigin(rawOrigin, "KOALA_WEB_ALIAS_ORIGIN");
+  const parsed = parseConfiguredOrigin(rawOrigin, "SECONDFIRE_WEB_ALIAS_ORIGIN");
 
   const allowedUserIds = configuredUserIds(rawUsers);
   if (allowedUserIds.size === 0) {
-    throw new Error("KOALA_WEB_ALIAS_ALLOWED_USER_IDS must list at least one user id");
+    throw new Error("SECONDFIRE_WEB_ALIAS_ALLOWED_USER_IDS must list at least one user id");
   }
   const fullAccessUserIds = configuredUserIds(rawFull);
 
@@ -179,12 +179,14 @@ export function loadWebAliasAccessConfig(
     for (const entry of rawTransitions.split(",")) {
       const trimmed = entry.trim();
       if (!trimmed) {
-        throw new Error("KOALA_WEB_ALIAS_TRANSITION_ORIGINS must not contain empty origin entries");
+        throw new Error(
+          "SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS must not contain empty origin entries",
+        );
       }
-      const transition = parseConfiguredOrigin(trimmed, "KOALA_WEB_ALIAS_TRANSITION_ORIGINS");
+      const transition = parseConfiguredOrigin(trimmed, "SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS");
       if (transition.origin === parsed.origin || transition.host === parsed.host) {
         throw new Error(
-          "KOALA_WEB_ALIAS_TRANSITION_ORIGINS must not include KOALA_WEB_ALIAS_ORIGIN",
+          "SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS must not include SECONDFIRE_WEB_ALIAS_ORIGIN",
         );
       }
       transitionOrigins.add(transition.origin);

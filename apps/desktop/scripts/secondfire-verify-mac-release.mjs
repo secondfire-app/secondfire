@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   assertMacProfile,
+  assertMacUpdateChannel,
   assertNoAuthorAddresses,
   assertNoRakazoInAbout,
   assertNoVisibleRakazo,
@@ -55,9 +56,10 @@ try {
     path.join(bundle, "Contents", "Resources", "app-update.yml"),
     "utf8",
   );
-  if (!updateYml.includes("url: https://secondfire.app/downloads/desktop/")) {
+  if (!updateYml.includes("url: https://secondfire.app/downloads/desktop/secondfire/")) {
     throw new Error(`Unexpected app-update.yml:\n${updateYml}`);
   }
+  await assertMacUpdateChannel(bundle);
   const asarBytes = readFileSync(path.join(bundle, "Contents", "Resources", "app.asar"));
   if (asarBytes.includes(Buffer.from("test.koalamanager.com", "utf8"))) {
     throw new Error("Packaged app.asar still references the legacy domain");
@@ -87,7 +89,7 @@ if (checkLive) {
     ["GET", "https://secondfire.app/app/sign-in", undefined],
     ["POST", "https://secondfire.app/rpc/health", JSON.stringify({ json: {} })],
     ["GET", "https://secondfire.app/api/auth/get-session", undefined],
-    ["GET", "https://secondfire.app/downloads/desktop/latest-mac.yml", undefined],
+    ["GET", "https://secondfire.app/downloads/desktop/secondfire/latest-mac.yml", undefined],
   ];
   for (const [method, url, body] of checks) {
     const res = await fetch(url, {

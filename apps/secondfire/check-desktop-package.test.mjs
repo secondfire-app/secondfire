@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -7,6 +8,7 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import {
   assertMacProfile,
+  assertMacUpdateChannel,
   assertNoRakazoInAbout,
   assertNoVisibleRakazo,
   visibleRakazoProblems,
@@ -87,11 +89,11 @@ test("checks the app's own profile name even when a dependency still has the old
 });
 
 test("reads a real asar and accepts the setup page, catalogs, and speech prompt", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-visible-"));
   try {
     const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "node_modules/dotenv/lib/main.js": "module.exports = {}",
@@ -108,11 +110,11 @@ test("reads a real asar and accepts the setup page, catalogs, and speech prompt"
 });
 
 test("rejects the original setup page and a Rakazo permission prompt", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-visible-"));
   try {
     await pack(dir, {
       "setup.html": page,
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "locales/it.json": JSON.stringify({
@@ -124,7 +126,7 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
     await assert.rejects(() => assertNoVisibleRakazo(dir), /setup\.html/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "locales/it.json": JSON.stringify({
@@ -143,11 +145,11 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
 });
 
 test("accepts a catalog key whose value is Secondfire and an internal struct name", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-visible-"));
   try {
     const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
     await pack(dir, {
-      "koala-setup.html": `${page}<h1>Welcome to Rakazo</h1><span>Rakazo</span>`,
+      "secondfire-setup.html": `${page}<h1>Welcome to Rakazo</h1><span>Rakazo</span>`,
       "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n{"Open Rakazo":"Open Secondfire"}\n"RakazoJobLimits"\n"open page in Rakazo"`,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
@@ -160,11 +162,11 @@ test("accepts a catalog key whose value is Secondfire and an internal struct nam
 });
 
 test("rejects a visible catalog value in English or Italian", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "secondfire-visible-"));
   const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
   try {
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": `${english}\n"Open Rakazo":"Open Rakazo"`,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
@@ -173,7 +175,7 @@ test("rejects a visible catalog value in English or Italian", async () => {
     await assert.rejects(() => assertNoVisibleRakazo(dir), /Open Rakazo/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": `${english}\nt("Open Rakazo")`,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
@@ -181,7 +183,7 @@ test("rejects a visible catalog value in English or Italian", async () => {
     await assert.rejects(() => assertNoVisibleRakazo(dir), /Open Rakazo/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "locales/it.json": JSON.stringify({ ...italian, "Open Rakazo": "Apri Rakazo" }),
@@ -189,7 +191,7 @@ test("rejects a visible catalog value in English or Italian", async () => {
     await assert.rejects(() => assertNoVisibleRakazo(dir), /Apri Rakazo/);
     await rm(path.join(dir, "src"), { recursive: true, force: true });
     await pack(dir, {
-      "koala-setup.html": page,
+      "secondfire-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
@@ -330,4 +332,53 @@ test("localizes every shipped Mac locale without losing the Italian permissions"
   } finally {
     await rm(bundle, { recursive: true, force: true });
   }
+});
+
+test("rejects the legacy Mac update channel and accepts the dedicated secondfire channel", async () => {
+  const bundle = await mkdtemp(path.join(tmpdir(), "secondfire-channel-"));
+  try {
+    const resources = path.join(bundle, "Contents", "Resources");
+    await mkdir(resources, { recursive: true });
+    await assertMacUpdateChannel(bundle);
+    const updateYml = path.join(resources, "app-update.yml");
+    await writeFile(
+      updateYml,
+      "provider: generic\nurl: https://secondfire.app/downloads/desktop/\n",
+    );
+    await assert.rejects(
+      assertMacUpdateChannel(bundle),
+      /Legacy desktop update channel in app-update\.yml/,
+    );
+    await writeFile(
+      updateYml,
+      "provider: generic\nurl: https://secondfire.app/downloads/desktop/secondfire/\n",
+    );
+    await assertMacUpdateChannel(bundle);
+  } finally {
+    await rm(bundle, { recursive: true, force: true });
+  }
+});
+
+test("signed Mac builds default to the dedicated secondfire update channel without env vars", () => {
+  const builderUrl = pathToFileURL(path.join(import.meta.dirname, "electron-builder.mjs")).href;
+  const output = execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `import m from ${JSON.stringify(builderUrl)}; console.log(JSON.stringify(m.mac.publish));`,
+    ],
+    {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH ?? "",
+        HOME: process.env.HOME ?? "",
+        SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1: "abcd1234".repeat(5),
+      },
+    },
+  ).trim();
+  assert.deepEqual(JSON.parse(output), {
+    provider: "generic",
+    url: "https://secondfire.app/downloads/desktop/secondfire/",
+  });
 });

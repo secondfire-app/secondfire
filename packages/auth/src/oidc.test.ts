@@ -978,9 +978,10 @@ describe("OIDC callbacks", () => {
     it("returns the attempt and a code in place of the session cookie, which the verifier exchanges", () =>
       expectDesktopReturn(DESKTOP_SSO_RETURN_URL)); // SECONDFIRE: distribution
 
-    it("returns a one-time desktop sign-in code to Koala Team", async () => {
+    it("returns a one-time desktop sign-in code to Secondfire and its legacy scheme", async () => {
       // SECONDFIRE: distribution
-      vi.stubEnv("KOALA_PILOT", "1");
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      await expectDesktopReturn("secondfire://sso");
       await expectDesktopReturn("koala-team://sso");
     });
     it("refuses a wrong verifier, so a return meant for the app signs nobody else in", async () => {

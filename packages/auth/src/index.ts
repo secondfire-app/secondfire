@@ -70,7 +70,7 @@ import type { OidcConfig } from "./oidc.js";
 import { isCurrentOidcAccount, oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
-import { secondfireDesktopSsoReturn } from "./secondfire-desktop-sso.js"; // SECONDFIRE: distribution
+import { secondfireDesktopSsoReturns } from "./secondfire-desktop-sso.js"; // SECONDFIRE: distribution
 // SECONDFIRE: change-email
 import {
   isEmailChangeEnabled,
@@ -303,7 +303,7 @@ export function authRateLimitOptions(
 }
 
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
-  const secondfireReturn = secondfireDesktopSsoReturn(); // SECONDFIRE: distribution
+  const secondfireReturns = secondfireDesktopSsoReturns(); // SECONDFIRE: distribution
   const emailChangeEnabled = isEmailChangeEnabled(env); // SECONDFIRE: change-email
   if (env.passwordAuth === false && !env.oidc && !env.social?.providers.length)
     throw new Error("Disabling password auth requires OIDC, Google or Apple sign-in");
@@ -356,7 +356,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       }),
       APP_SCHEME_ORIGIN,
       EXACT_SCHEME_ORIGIN,
-      ...(secondfireReturn ? [secondfireReturn.href] : []), // SECONDFIRE: distribution
+      ...secondfireReturns.map((url) => url.href), // SECONDFIRE: distribution
       ...socialTrustedOrigins(env.social, request),
     ],
     account: {
@@ -614,7 +614,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         : []),
       accountSwitching(),
       // After account switching, so an app's return carries the cookies it changed as well.
-      exactSignIn(secondfireReturn), // SECONDFIRE: distribution
+      exactSignIn(secondfireReturns), // SECONDFIRE: distribution
       accountSecurity(
         env.email,
         emailLocaleOf,

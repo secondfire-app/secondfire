@@ -15,12 +15,15 @@ import {
 import * as nodeModule from "node:module";
 import path from "node:path";
 
-// Derive legacy names from the single allowed technical string so the package
-// scanner continues to block any accidental "Koala Team" copy elsewhere.
+// compat-shim(after v0.40.0): derive legacy names from the single allowed technical string so
+// the package scanner continues to block any accidental "Koala Team" copy elsewhere.
 const LEGACY_KEYCHAIN_SERVICE = "Koala Team Safe Storage";
 const LEGACY_APP_NAME = LEGACY_KEYCHAIN_SERVICE.replace(/ Safe Storage$/, "");
 const LEGACY_KEYCHAIN_ACCOUNT = `${LEGACY_APP_NAME} Key`;
 const LEGACY_PAGE_APPS_FOLDER = `${LEGACY_APP_NAME} Apps`;
+// compat-shim(after v0.40.0): previous macOS bundle identifier before app.secondfire.desktop.
+const LEGACY_BUNDLE_ID = "com.koalamanager.team";
+const TARGET_BUNDLE_ID = "app.secondfire.desktop";
 const TARGET_APP_NAME = "Secondfire";
 const TARGET_KEYCHAIN_SERVICE = `${TARGET_APP_NAME} Safe Storage`;
 const TARGET_KEYCHAIN_ACCOUNT = `${TARGET_APP_NAME} Key`;
@@ -55,6 +58,7 @@ export interface MacProfileMigrationResult {
   userData: DirectoryMigrationResult;
   pageAppsData: DirectoryMigrationResult;
   pageAppsBundles: DirectoryMigrationResult;
+  preferences: DirectoryMigrationResult;
 }
 
 export interface DirectoryCopyOptions {
@@ -410,6 +414,28 @@ export function migrateLegacyPageAppsBundles(
   }
 }
 
+export function migrateLegacyMacPreferences(homeDir: string): DirectoryMigrationResult {
+  const prefsDir = path.join(homeDir, "Library", "Preferences");
+  const legacyPlist = path.join(prefsDir, `${LEGACY_BUNDLE_ID}.plist`);
+  const targetPlist = path.join(prefsDir, `${TARGET_BUNDLE_ID}.plist`);
+  try {
+    const legacyStat = lstatSync(legacyPlist, { throwIfNoEntry: false });
+    if (!legacyStat?.isFile()) return "skipped";
+    if (lstatSync(targetPlist, { throwIfNoEntry: false })) return "skipped";
+    const temp = path.join(prefsDir, `.${TARGET_BUNDLE_ID}.plist.${process.pid}.tmp`);
+    try {
+      writeFileSync(temp, readFileSync(legacyPlist), { mode: 0o600 });
+      renameSync(temp, targetPlist);
+      return "migrated";
+    } catch {
+      rmSync(temp, { force: true });
+      return "failed";
+    }
+  } catch {
+    return "failed";
+  }
+}
+
 export function migrateLegacyMacProfile(
   appDataDir: string,
   homeDir: string,
@@ -418,6 +444,7 @@ export function migrateLegacyMacProfile(
 ): MacProfileMigrationResult {
   const targetUserData = path.join(appDataDir, TARGET_APP_NAME);
   const keychain = migrateLegacyKeychain(bridge);
+  const preferences = migrateLegacyMacPreferences(homeDir);
   const userData = migrateLegacyUserData(appDataDir, options);
   if (userData === "deferred-running") {
     return {
@@ -425,6 +452,7 @@ export function migrateLegacyMacProfile(
       userData,
       pageAppsData: "deferred-running",
       pageAppsBundles: "deferred-running",
+      preferences,
     };
   }
   const pageAppsData = migrateLegacyPageAppsData(appDataDir, options);
@@ -434,8 +462,9 @@ export function migrateLegacyMacProfile(
       userData,
       pageAppsData,
       pageAppsBundles: "deferred-running",
+      preferences,
     };
   }
   const pageAppsBundles = migrateLegacyPageAppsBundles(homeDir, targetUserData);
-  return { keychain, userData, pageAppsData, pageAppsBundles };
+  return { keychain, userData, pageAppsData, pageAppsBundles, preferences };
 }

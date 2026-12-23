@@ -16,7 +16,7 @@ export function signingIdentity(env = process.env) {
   if (development !== undefined) {
     if (keychain || identity || !/^[a-f0-9]{40}$/i.test(development)) {
       throw new Error(
-        "Set KOALA_MAC_APPLE_DEVELOPMENT_SHA1 to a 40-digit hex fingerprint without dedicated keychain settings.",
+        "Set SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1 to a 40-digit hex fingerprint without dedicated keychain settings.",
       );
     }
     return {
@@ -28,7 +28,7 @@ export function signingIdentity(env = process.env) {
   if (!keychain && !identity) return null;
   if (!keychain || !path.isAbsolute(keychain) || !identity || identity === "-") {
     throw new Error(
-      "Set a non-ad-hoc KOALA_MAC_SIGNING_IDENTITY and an absolute KOALA_MAC_SIGNING_KEYCHAIN.",
+      "Set a non-ad-hoc SECONDFIRE_MAC_SIGNING_IDENTITY and an absolute SECONDFIRE_MAC_SIGNING_KEYCHAIN.",
     );
   }
   return { keychain, identity, mode: "dedicated" };

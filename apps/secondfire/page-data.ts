@@ -49,11 +49,11 @@ export function usePilotPage(spaceId: string) {
   const query = useQueryClient();
   const request = requestFor(spaceId);
   const refresh = useCallback(
-    () => query.invalidateQueries({ queryKey: ["koala-pagina", spaceId] }),
+    () => query.invalidateQueries({ queryKey: ["secondfire-pagina", spaceId] }),
     [query, spaceId],
   );
   const workspace = useQuery({
-    queryKey: ["koala-pagina", spaceId, "workspace"],
+    queryKey: ["secondfire-pagina", spaceId, "workspace"],
     queryFn: ({ signal }) => request<Workspace>("workspace", "GET", undefined, signal),
     retry: false,
   });
@@ -69,7 +69,7 @@ export function usePilotPage(spaceId: string) {
 export type PilotPage = ReturnType<typeof usePilotPage>;
 export function usePilotRead<T>(page: PilotPage, path: string, enabled = true) {
   return useQuery({
-    queryKey: ["koala-pagina", page.spaceId, path],
+    queryKey: ["secondfire-pagina", page.spaceId, path],
     queryFn: ({ signal }) => page.request<T>(path, "GET", undefined, signal),
     enabled,
     retry: false,

@@ -25,7 +25,7 @@ vi.mock("./api", () => ({
   }),
   pilotRequest: request,
 }));
-vi.mock("../../lib/api/api", () => ({ currentApiBase: () => "https://koala.example.test" }));
+vi.mock("../../lib/api/api", () => ({ currentApiBase: () => "https://secondfire.example.test" }));
 vi.mock("../../lib/native/native", () => ({ useMobileTokens: () => ({}) }));
 vi.mock("@rakazo/chat-ui/native", () => ({
   ChatMarkdown: ({ children }: { children: string }) => <p>{children}</p>,
@@ -121,7 +121,7 @@ function button(label: string) {
   return Array.from(host.querySelectorAll("button")).find((item) => item.textContent === label);
 }
 
-describe("Koala native workspace", () => {
+describe("Secondfire native workspace", () => {
   it("shows a member granted model names and reserves changes for managers", () => {
     reads.set("models", { models: [{ id: "cedro", label: "Cedro" }] });
     reads.set("model-grants", { models: [{ id: "cedro", name: "Cedro" }], grants: [], people: [] });
@@ -201,7 +201,7 @@ describe("Koala native workspace", () => {
   it.each(["koala", "secondfire"])(
     "accepts %s invite links only for the current deployment",
     (page) => {
-      const current = "https://koala.example.test";
+      const current = "https://secondfire.example.test";
       const path = `/app/x/${page}-chats?pratica=123e4567-e89b-42d3-a456-426614174000&spazio=ufficio`;
       expect(parsePracticeLink(current + path, current)).toEqual({
         chat: "123e4567-e89b-42d3-a456-426614174000",

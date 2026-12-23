@@ -1,4 +1,4 @@
-// Koala fork, Johnny (20/11/2026): the Mac bridge between Koala and the direction chat.
+// Secondfire, Johnny (20/11/2026): the Mac bridge between Secondfire and the direction chat.
 // It subscribes live (RPC secondfireJohnny/subscribe, server-sent events) to the trial server as the
 // "Johnny" account and delivers each new case (an "@Johnny" in a chat, an agent calling Johnny,
 // or a handoff to direction) with `orca terminal send`. It reconnects on its own. No dependencies.
@@ -34,8 +34,8 @@ const ORCA = config.orca || "orca";
 const STATE = join(DIR, "consegnati.json");
 // A bridge in another folder (for example another space) tells direction how to answer from that folder.
 const HOME_DIR = DIR === join(homedir(), ".koala-manager", "johnny");
-const REPLY = HOME_DIR ? "johnny-rispondi.sh" : `KOALA_JOHNNY_DIR=${DIR} johnny-rispondi.sh`;
-const NOTE = HOME_DIR ? "johnny-stato.sh" : `KOALA_JOHNNY_DIR=${DIR} johnny-stato.sh`;
+const REPLY = HOME_DIR ? "johnny-rispondi.sh" : `SECONDFIRE_JOHNNY_DIR=${DIR} johnny-rispondi.sh`;
+const NOTE = HOME_DIR ? "johnny-stato.sh" : `SECONDFIRE_JOHNNY_DIR=${DIR} johnny-stato.sh`;
 // What direction does with a case: a reply closes it; if it needs more than a minute, a note.
 const HOW = `Reply with ${REPLY}. If you need more than a minute, post a note now with ${NOTE}`;
 const MAX_LINE = 900;

@@ -246,6 +246,49 @@ describe("reduceUpdateState", () => {
     });
   });
 
+  // SECONDFIRE: distribution
+  it("stops retrying after a signature or code-requirement install failure", () => {
+    const failed = apply([
+      { type: "downloaded", version: "0.41.0" },
+      {
+        type: "failed",
+        error: new Error("code failed to satisfy specified code requirement(s)"),
+        userInitiated: true,
+        installFailed: true,
+      },
+    ]);
+    expect(failed).toMatchObject({
+      phase: "unsupported",
+      availableVersion: "0.41.0",
+      percent: null,
+      message: "This update could not be verified. Reinstall Rakazo from a trusted download.",
+    });
+    expect(shouldCheck(failed, 10_000_000, 0, { environmentSupportsUpdates: true })).toBe(false);
+    expect(
+      shouldCheck(failed, 10_000_000, 0, {
+        userInitiated: true,
+        environmentSupportsUpdates: true,
+      }),
+    ).toBe(true);
+  });
+
+  // SECONDFIRE: distribution
+  it("keeps a corrupted archive retryable even when the error mentions signature", () => {
+    const failed = apply([
+      { type: "downloaded", version: "0.41.0" },
+      {
+        type: "failed",
+        error: new Error("ditto: Couldn't read PKZip signature"),
+        userInitiated: true,
+        installFailed: true,
+      },
+    ]);
+    expect(failed).toMatchObject({
+      phase: "ready",
+      availableVersion: "0.41.0",
+    });
+  });
+
   it("does not let a stray check-start interrupt an in-flight download", () => {
     const downloading = apply([
       { type: "download-start" },

@@ -24,7 +24,7 @@ A clean Expo prebuild creates the `ios/Secondfire` project, `Secondfire.xcworksp
 
    ```sh
    . apps/secondfire/deployment.sh
-   export RAKAZO_IOS_BUNDLE_ID=com.example.koalateam.prova
+   export RAKAZO_IOS_BUNDLE_ID=com.example.secondfire.prova
    export RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest
    export RAKAZO_UPDATES_CHANNEL=pilot
    SECONDFIRE_TRIAL_ORIGIN=https://secondfire.app
@@ -139,7 +139,7 @@ The free Apple Personal Team profile still expires after 7 days; over-the-air up
    ```
 
    The command selects an ARM64 phone. For a phone with a different architecture, change `reactNativeArchitectures` to match. [Local Expo build](https://docs.expo.dev/guides/local-app-production/) · [APK on a physical device](https://docs.expo.dev/build-reference/apk/)
-2. Copy the APK into the phone's Download folder. Open it from Files, allow **Install unknown apps** for that source if asked, then install. Over a cable with USB debugging on, you can use `adb install -r "$APK"`. An older app with the same identifier and a different signature must be removed before you install the trial one. Removal deletes its local data.
+2. Copy the APK into the phone's Download folder. Open it from Files, allow **Install unknown apps** for that source if asked, then install. Over a cable with USB debugging on, you can use `adb install -r "$APK"`. An older app with the same identifier and a different signature must be removed before you install the trial one. Removal deletes its local data. Switching from the previous `com.koalamanager.team` package to `app.secondfire.mobile` installs Secondfire side by side with the older app even with the same signing key; sign in to the new app, verify it works, then uninstall the old one.
 3. Open Secondfire and sign in as on iPhone. Keep the signed APK, then delete the generated outputs in the working copy.
 
 ## Optional prebuilt artifacts
@@ -147,7 +147,7 @@ The free Apple Personal Team profile still expires after 7 days; over-the-air up
 Use optional prebuilt artifacts provided by the operator if they match the candidate commit and the trial server in the local deployment configuration.
 
 - If the operator provides a prepared iOS working copy, open `apps/mobile/ios/Secondfire.xcworkspace` inside it. Keep the sources and dependencies in that copy, then follow the signing and device steps above.
-- If the operator provides `koala-team-arm64.apk` and its checksum, run `shasum -a 256 -c koala-team-arm64.apk.sha256` in the directory containing both files before installing the APK.
+- If the operator provides `secondfire-arm64.apk` and its checksum, run `shasum -a 256 -c secondfire-arm64.apk.sha256` in the directory containing both files before installing the APK.
 
 ## Check the packages
 

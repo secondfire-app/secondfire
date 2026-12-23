@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Koala fork, Johnny (20/11/2026): installs the bridge as the user's launchd service.
+# Secondfire, Johnny (20/11/2026): installs the bridge as the user's launchd service.
 #   installa-ponte.sh <origin> <space id> <direction terminal>
 # Copies ponte.mjs, revisione.mjs, flusso.mjs, johnny-rispondi.sh, johnny-scrivi.sh, johnny-leggi.sh,
 # johnny-revisione.sh, johnny-stato.sh and REGIA.md (the direction rules) into

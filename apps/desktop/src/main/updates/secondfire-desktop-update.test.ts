@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 async function ready() {
-  const dir = mkdtempSync(join(tmpdir(), "koala-update-"));
+  const dir = mkdtempSync(join(tmpdir(), "secondfire-update-"));
   directories.push(dir);
   const zip = join(dir, "pending.zip");
   let version = "1.1.0";

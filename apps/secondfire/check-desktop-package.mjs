@@ -115,6 +115,27 @@ async function asarFiles(archive) {
   }
 }
 
+// Reject the legacy 0.40.0 root update channel so app.secondfire.desktop never mixes feeds.
+export async function assertMacUpdateChannel(bundle) {
+  const file = path.join(bundle, "Contents", "Resources", "app-update.yml");
+  let yml;
+  try {
+    yml = readFileSync(file, "utf8");
+  } catch (error) {
+    if (error && typeof error === "object" && error.code === "ENOENT") return;
+    throw error;
+  }
+  const match = /^\s*url:\s*["']?([^\s"']+)["']?\s*$/m.exec(yml);
+  if (!match) return;
+  const parsed = new URL(match[1]);
+  const pathname = parsed.pathname.endsWith("/") ? parsed.pathname : `${parsed.pathname}/`;
+  if (parsed.hostname.toLowerCase() === "secondfire.app" && pathname === "/downloads/desktop/") {
+    throw new Error(
+      "Legacy desktop update channel in app-update.yml; use https://secondfire.app/downloads/desktop/secondfire/",
+    );
+  }
+}
+
 // Electron applies the packaged productName before choosing userData and the Keychain service.
 export async function assertMacProfile(bundle) {
   const file = path.join(bundle, "Contents", "Resources", "app.asar");
@@ -158,6 +179,7 @@ function assertEnglishMessages(sourceText, source) {
 }
 
 // Lookup ids and internal names. A capital product sentence is not in this set.
+// compat-shim(after v0.40.0): keep legacy keychain service allowed while Mac profile migration reads it.
 const invisibleExact = new Set(["open page in Rakazo", "Koala Team Safe Storage"]);
 
 function previousCodeChar(source, index) {
@@ -508,7 +530,7 @@ const packagedScripts = {
 };
 
 // English and Italian catalog values, the setup page, and the dictation prompt.
-// A Koala package ships no other language file. LICENSE and NOTICE stay unchanged.
+// A Secondfire package ships no other language file. LICENSE and NOTICE stay unchanged.
 export async function assertNoVisibleRakazo(entry, platform = "darwin") {
   const info = await lstat(entry);
   if (!info.isDirectory()) return;
@@ -535,9 +557,9 @@ export async function assertNoVisibleRakazo(entry, platform = "darwin") {
           if (base === "setup.html") failVisible("setup.html", packed.path);
           const localeCatalog = /(?:^|\/)locales\/[a-z]{2}(?:-[A-Z]{2})?\.json$/.test(packed.path);
           const script = Object.keys(packagedScripts).find((item) => packed.path.endsWith(item));
-          if (base !== "koala-setup.html" && script === undefined && !localeCatalog) continue;
+          if (base !== "secondfire-setup.html" && script === undefined && !localeCatalog) continue;
           const text = (await readAsarFile(file, archive.headerSize, packed)).toString("utf8");
-          if (base === "koala-setup.html") found.page = { text, source: packed.path };
+          if (base === "secondfire-setup.html") found.page = { text, source: packed.path };
           else if (script !== undefined) {
             found.scripts.set(script, { text, source: packed.path });
             if (script === "dist/setup.js" && text.includes("\\bRakazo\\b"))
@@ -598,6 +620,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await assertNoAuthorAddresses(entry);
     await assertNoRakazoInAbout(entry);
     await assertNoVisibleRakazo(entry);
+    await assertMacUpdateChannel(entry);
     console.log(`No original author addresses in ${entry}`);
     console.log(`No rakazo in Info.plist or About strings in ${entry}`);
     console.log(`No visible rakazo in the English or Italian desktop catalogs in ${entry}`);

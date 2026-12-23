@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Koala fork, Johnny reviewer (21/11/2026), experimental: run the daily review by hand, now
+# Secondfire, Johnny reviewer (21/11/2026), experimental: run the daily review by hand, now
 # (for example after an install, for a trial). The bridge usually does it at 07:00.
 #   johnny-revisione.sh [--stampa] [--ore N]
 #     --stampa  prints the report here, without delivering it to direction and without confirming it

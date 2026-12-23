@@ -13,7 +13,7 @@ export default function MemoryHost({
   watch: (spaceId: string, refresh: () => void) => () => void;
 }) {
   const read = useQuery({
-    queryKey: ["koala-memoria", spaceId],
+    queryKey: ["secondfire-memoria", spaceId],
     queryFn: ({ signal }) => memoryRequest<Memory>(spaceId, "", "GET", undefined, signal),
     refetchOnWindowFocus: "always",
   });

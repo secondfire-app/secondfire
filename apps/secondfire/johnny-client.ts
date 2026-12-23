@@ -30,7 +30,7 @@ export function useJohnnyRead<T>(
   input?: unknown,
 ) {
   const read = useQuery({
-    queryKey: ["koala-johnny", spaceId, path, input],
+    queryKey: ["secondfire-johnny", spaceId, path, input],
     queryFn: ({ signal }) =>
       johnnyRequest<T>(spaceId, path, input === undefined ? "GET" : "POST", input, signal),
     refetchOnWindowFocus: "always",

@@ -77,7 +77,7 @@ export function withSecondfireDesktopMessages(catalogs: Catalogs): Catalogs {
     "Move Rakazo to Applications to install updates.":
       "Sposta Secondfire in Applicazioni per installare gli aggiornamenti.",
     "This update could not be verified. Reinstall Rakazo from a trusted download.":
-      "Impossibile verificare questo aggiornamento. Reinstalla Secondfire da una fonte attendibile.",
+      "Impossibile installare questo aggiornamento automaticamente. Scarica e reinstalla Secondfire dal file di installazione.",
     "Change Rakazo Server…": "Cambia server di Secondfire…",
   };
   return merged;

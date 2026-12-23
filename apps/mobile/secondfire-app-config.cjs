@@ -1,7 +1,9 @@
 const { existsSync, readFileSync } = require("node:fs");
 const path = require("node:path");
 
-const bundleId = "com.koalamanager.team";
+const bundleId = "app.secondfire.mobile";
+// compat-shim(after v0.40.0): keep accepting koalateam:// alongside secondfire:// for existing links and pairing.
+const mobileSchemes = ["secondfire", "koalateam"];
 const UPDATE_CHANNEL = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const DISALLOWED_UPDATE_HOSTS = new Set(["u.expo.dev", "rakazo.com"]);
 
@@ -103,13 +105,13 @@ function applySecondfireMobileConfig(result, projectRoot) {
     ios: {
       ...result.ios,
       icon: { light: `${assets}/icon.png`, dark: `${assets}/icon-dark.png` },
-      scheme: "koalateam",
+      scheme: mobileSchemes,
       infoPlist: secondfirePermissionText(result.ios?.infoPlist ?? {}),
     },
     android: {
       ...result.android,
       icon: `${assets}/icon.png`,
-      scheme: "koalateam",
+      scheme: mobileSchemes,
       package: bundleId,
       blockedPermissions: [
         ...(result.android?.blockedPermissions ?? []),

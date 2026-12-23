@@ -82,7 +82,13 @@ const DISK_FULL = [
   "设备上无剩余空间",
   "no queda espacio en el dispositivo",
 ];
-const SIGNATURE = ["code sign", "signature", "not signed", "notariz"];
+const SIGNATURE = ["code sign", "signature", "not signed", "notariz", "code requirement"]; // SECONDFIRE: distribution
+const PERMANENT_SIGNATURE_FAILURE = ["did not pass validation", "code requirement"]; // SECONDFIRE: distribution
+
+function isPermanentSignatureFailure(error: unknown): boolean {
+  const text = (error instanceof Error ? error.message : String(error)).trim().toLowerCase();
+  return PERMANENT_SIGNATURE_FAILURE.some((needle) => text.includes(needle));
+}
 
 /** Error text can contain local paths or URLs, so renderer-visible messages stay generic. */
 export function classifyUpdaterFailure(error: unknown): UpdaterFailure {
@@ -219,6 +225,16 @@ export function reduceUpdateState(
       if (installable && event.installFailed !== true) return state;
       const failure = classifyUpdaterFailure(event.error);
       if (installable && event.installFailed === true) {
+        // SECONDFIRE: distribution
+        if (failure.kind === "signature" && isPermanentSignatureFailure(event.error)) {
+          return {
+            ...state,
+            phase: "unsupported",
+            percent: null,
+            message: failure.message,
+            checkedAt: now,
+          };
+        }
         return {
           ...state,
           phase: "ready",

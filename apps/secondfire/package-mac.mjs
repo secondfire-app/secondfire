@@ -12,13 +12,13 @@ async function security(...args) {
     await exec("/usr/bin/security", args);
   } catch {
     // Child process errors embed the full command, including arguments.
-    throw new Error(`Could not ${args[0]} for Koala Mac signing.`);
+    throw new Error(`Could not ${args[0]} for Secondfire Mac signing.`);
   }
 }
 
 function unlockKeychain(password, keychain) {
   const quote = (value) => {
-    if (/[\r\n\0]/.test(value)) throw new Error("Invalid input for Koala Mac signing.");
+    if (/[\r\n\0]/.test(value)) throw new Error("Invalid input for Secondfire Mac signing.");
     return `"${value.replace(/["\\]/g, "\\$&")}"`;
   };
   // Interactive security reads the command from stdin. Suppress its output on every path.
@@ -26,7 +26,7 @@ function unlockKeychain(password, keychain) {
     input: `unlock-keychain -p ${quote(password)} ${quote(keychain)}\n`,
     stdio: ["pipe", "ignore", "ignore"],
   });
-  if (status !== 0) throw new Error("Could not unlock-keychain for Koala Mac signing.");
+  if (status !== 0) throw new Error("Could not unlock-keychain for Secondfire Mac signing.");
 }
 
 async function pack() {

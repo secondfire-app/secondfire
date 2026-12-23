@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Koala fork, Johnny's status is visible (22/11/2026): direction says in one line what it is
+# Secondfire, Johnny's status is visible (22/11/2026): direction says in one line what it is
 # doing with a case. The case chat shows "Johnny: <note>" instead of "Johnny sta
 # lavorando…", in the agent-indicator slot. The note does not write a chat message and does not
 # wake any agent; it also marks the case's last activity (after 15 minutes with no note and no

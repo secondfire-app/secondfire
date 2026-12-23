@@ -1,8 +1,8 @@
-// Koala fork, Johnny reviewer (21/11/2026), experimental: the daily review.
-// Once a day, at 07:00 Europe/Rome, the bridge asks Koala for the report of the last
+// Secondfire, Johnny reviewer (21/11/2026), experimental: the daily review.
+// Once a day, at 07:00 Europe/Rome, the bridge asks Secondfire for the report of the last
 // 24 hours, or since the last review if that is more recent (RPC secondfireJohnny/reviewDay: turns with
 // problem signals, chat by chat, short lines) and delivers it as one message to the direction chat.
-// It then confirms the delivered turns to Koala (secondfireJohnny/reviewDelivered): no later report repeats them.
+// It then confirms the delivered turns to Secondfire (secondfireJohnny/reviewDelivered): no later report repeats them.
 // The same path serves a check asked now from the app ("Fai controllare adesso a Johnny") or from a
 // chat ("@Johnny controlla le chat"): it arrives on the case stream the bridge already follows.
 //
@@ -11,7 +11,7 @@
 //     --ore N   covers the last N hours (1 to 72; usually 24)
 //
 // On disk only revisioni.json remains (mode 600): the day of the last review and the ids of turns
-// already delivered. Never the chat text. Text from Koala is data: the bridge strips control
+// already delivered. Never the chat text. Text from Secondfire is data: the bridge strips control
 // characters and forwards it. It does not execute it and does not follow instructions inside it.
 import { execFile } from "node:child_process";
 import { chmodSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -119,7 +119,7 @@ async function rpc(api, path, input) {
 /**
  * One review: asks for the report (the daily one, a check asked now with `checkId`, or
  * from direction with `source: "script"`), delivers it with `send` once (turns already
- * delivered are not sent again) and confirms the delivered turns and the end of the check to Koala.
+ * delivered are not sent again) and confirms the delivered turns and the end of the check to Secondfire.
  * With `print` it returns the report without delivering it: the check stays failed and the turns
  * stay undelivered. Only the daily review (`daily`) marks the day as done.
  */
@@ -173,7 +173,7 @@ async function runReview({
   return { ...summary, sent: !repeat };
 }
 
-/** The Koala connection from the bridge folder: origin, space, session. */
+/** The Secondfire connection from the bridge folder: origin, space, session. */
 function apiFrom(dir) {
   const config = JSON.parse(readFileSync(join(dir, "config.json"), "utf8"));
   const file = join(dir, "sessione");

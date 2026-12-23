@@ -4,7 +4,7 @@ import { createSecondfireGateway } from "./gateway.js";
 
 const endpoint = new URL(loopbackEndpoint(process.env.RAKAZO_LOCAL_MODELS_URL ?? "", "/v1"));
 const models = gatewayModels();
-if (!models) throw new Error("Koala Gateway requires KOALA_GATEWAY_MODELS");
+if (!models) throw new Error("Secondfire Gateway requires SECONDFIRE_GATEWAY_MODELS");
 
 const app = createSecondfireGateway({
   token: process.env.RAKAZO_LOCAL_MODELS_API_KEY ?? "",
