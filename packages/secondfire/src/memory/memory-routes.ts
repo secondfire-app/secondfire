@@ -93,7 +93,7 @@ export function mountPilotMemory(
         memorySettings(prisma, actor),
         prisma.$queryRaw<
           { manager: boolean }[]
-        >`SELECT koala_pilot_manages(${actor.spaceId}) AS manager`,
+        >`SELECT secondfire_pilot_manages(${actor.spaceId}) AS manager`,
       ]);
       return c.json({
         entries:
@@ -287,7 +287,7 @@ export function mountPilotMemory(
       const input = await parseBody(c, settingsBody);
       await memoryTransaction(prisma, actor, async (tx) => {
         await tx.$executeRaw`
-        INSERT INTO koala_pilot_memory_settings VALUES (${actor.spaceId}, ${input.writer}, ${input.keeper})
+        INSERT INTO secondfire_pilot_memory_settings VALUES (${actor.spaceId}, ${input.writer}, ${input.keeper})
         ON CONFLICT (space_id) DO UPDATE SET writer = EXCLUDED.writer, keeper = EXCLUDED.keeper
       `;
       });

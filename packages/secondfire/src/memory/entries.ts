@@ -30,14 +30,14 @@ export function memoryTransaction<T>(
   fn: (tx: Connection) => Promise<T>,
 ) {
   return prisma.$transaction(async (tx) => {
-    await lockOwner(tx, actor.spaceId, "koala-memory");
+    await lockOwner(tx, actor.spaceId, "secondfire-memory");
     return fn(tx);
   });
 }
 
 export async function assertMemoryMember(db: Connection, actor: PilotActor) {
   const [row] = await db.$queryRaw<{ allowed: boolean }[]>`
-    SELECT koala_pilot_insider(${actor.spaceId}) AS allowed
+    SELECT secondfire_pilot_insider(${actor.spaceId}) AS allowed
   `;
   if (!row?.allowed)
     throw new PilotPermissionError("FORBIDDEN", "La memoria è riservata allo spazio.");
@@ -61,8 +61,8 @@ export function openEntries(prisma: PrismaClient, actor: PilotActor, entries: En
 export function currentEntries(db: Connection, id?: string) {
   return db.$queryRaw<Entry[]>`
     SELECT id, revision_id AS "revisionId", revision, title, body, kind, exception_of AS "exceptionOf",
-      state, (COALESCE(author_id = koala_pilot_actor_user(), false) OR koala_pilot_manages(space_id)) AS "canEdit"
-    FROM koala_pilot_memory_current
+      state, (COALESCE(author_id = secondfire_pilot_actor_user(), false) OR secondfire_pilot_manages(space_id)) AS "canEdit"
+    FROM secondfire_pilot_memory_current
     WHERE (${id ?? null}::uuid IS NULL OR id = ${id ?? null}::uuid)
     ORDER BY created_at DESC, revision_id LIMIT 200
   `;
@@ -71,8 +71,8 @@ export function currentEntries(db: Connection, id?: string) {
 export function entryHistory(db: Connection, id: string, revision?: number) {
   return db.$queryRaw<Entry[]>`
     SELECT e.id, r.id AS "revisionId", r.revision, r.title, r.body, e.kind, e.exception_of AS "exceptionOf",
-      r.state, (COALESCE(e.author_id = koala_pilot_actor_user(), false) OR koala_pilot_manages(e.space_id)) AS "canEdit"
-    FROM koala_pilot_memory_entries e JOIN koala_pilot_memory_revisions r ON r.entry_id = e.id
+      r.state, (COALESCE(e.author_id = secondfire_pilot_actor_user(), false) OR secondfire_pilot_manages(e.space_id)) AS "canEdit"
+    FROM secondfire_pilot_memory_entries e JOIN secondfire_pilot_memory_revisions r ON r.entry_id = e.id
     WHERE e.id = ${id}::uuid AND (${revision ?? null}::integer IS NULL OR r.revision = ${revision ?? null})
     ORDER BY r.revision DESC LIMIT 200
   `;
@@ -95,7 +95,7 @@ export async function appendRevision(
     input.body,
   );
   await db.$executeRaw`
-    INSERT INTO koala_pilot_memory_revisions (id, entry_id, revision, title, body, state, editor_id)
+    INSERT INTO secondfire_pilot_memory_revisions (id, entry_id, revision, title, body, state, editor_id)
     VALUES (${revisionId}::uuid, ${id}::uuid, ${revision}, ${input.title}, ${sealed}, ${state}, ${actor.userId})
   `;
   return { id, revisionId, revision };
@@ -109,7 +109,7 @@ export async function createEntry(
 ) {
   const id = randomUUID();
   await db.$executeRaw`
-    INSERT INTO koala_pilot_memory_entries (id, space_id, author_id, kind, exception_of)
+    INSERT INTO secondfire_pilot_memory_entries (id, space_id, author_id, kind, exception_of)
     VALUES (${id}::uuid, ${actor.spaceId}, ${actor.userId}, ${input.kind}, ${input.exceptionOf ?? null}::uuid)
   `;
   return appendRevision(prisma, db, actor, id, 1, input);
@@ -127,11 +127,11 @@ export async function editableEntry(db: Connection, id: string, expected: number
 export async function readMemoryRules(prisma: PrismaClient, actor: PilotActor) {
   const entries = await prisma.$queryRaw<Entry[]>`
     SELECT id, revision_id AS "revisionId", title, body
-    FROM koala_pilot_memory_current
+    FROM secondfire_pilot_memory_current
     WHERE kind = 'rule' AND state = 'active'
       AND NOT EXISTS (
-        SELECT 1 FROM koala_pilot_memory_current own
-        WHERE own.exception_of = koala_pilot_memory_current.id AND own.state = 'active'
+        SELECT 1 FROM secondfire_pilot_memory_current own
+        WHERE own.exception_of = secondfire_pilot_memory_current.id AND own.state = 'active'
       )
     ORDER BY created_at DESC, revision_id LIMIT 30
   `;

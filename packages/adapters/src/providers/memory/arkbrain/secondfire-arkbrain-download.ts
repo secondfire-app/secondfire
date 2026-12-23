@@ -27,7 +27,7 @@ export async function arkbrainArchive(
     const [row] = await prisma.$queryRaw<{ id: string }[]>`
       SELECT s."organizationId" AS id FROM spaces s
       WHERE s.id = ${actor.spaceId}
-        AND koala_memory_role(s.id, ${actor.userId}) IN ('member', 'manager')
+        AND secondfire_memory_role(s.id, ${actor.userId}) IN ('member', 'manager')
     `;
     if (!row) throw new ClientError("FORBIDDEN", "Personal memory is unavailable.");
     return row.id;
@@ -39,7 +39,7 @@ export async function arkbrainArchive(
       throw new ClientError("NOT_FOUND", "Organization memory is not connected.");
     if (scope === "person") {
       const [person] = await prisma.$queryRaw<{ id: string }[]>`
-        SELECT remote_id AS id FROM koala_organization_memory_links
+        SELECT remote_id AS id FROM secondfire_organization_memory_links
         WHERE organization_id = ${org} AND space_id = '' AND kind = 'person'
           AND user_id = ${actor.userId} AND remote_id IS NOT NULL
       `;

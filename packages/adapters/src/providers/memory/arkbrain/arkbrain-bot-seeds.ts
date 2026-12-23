@@ -13,7 +13,7 @@ export async function seedOrganizationBotMemory(
     { id: string; name: string; spaceId: string; author_id: string }[]
   >`
     SELECT b.id, b.name, b."spaceId", seed.author_id
-    FROM koala_arkbrain_bot_seeds seed JOIN bots b ON b.id = seed.bot_id
+    FROM secondfire_arkbrain_bot_seeds seed JOIN bots b ON b.id = seed.bot_id
     WHERE seed.organization_id = ${org}
     ORDER BY b."createdAt", b.id
   `;
@@ -38,6 +38,7 @@ export async function seedOrganizationBotMemory(
         context,
       );
     }
-    await deps.prisma.$executeRaw`DELETE FROM koala_arkbrain_bot_seeds WHERE bot_id = ${row.id}`;
+    await deps.prisma
+      .$executeRaw`DELETE FROM secondfire_arkbrain_bot_seeds WHERE bot_id = ${row.id}`;
   }
 }

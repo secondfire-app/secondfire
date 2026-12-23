@@ -129,7 +129,7 @@ it("disables ticket board and marks spaceInsider false for guest Ivo in Studio A
       secret: { findMany: empty },
       spacePolicy: { findUnique: none },
       $queryRaw: async (strings: TemplateStringsArray) =>
-        strings.join(" ").includes("koala_pilot_insider") ? [{ allowed: false }] : [],
+        strings.join(" ").includes("secondfire_pilot_insider") ? [{ allowed: false }] : [],
     };
     type Input = Parameters<typeof loadRunRecords>;
     const records = await loadRunRecords(

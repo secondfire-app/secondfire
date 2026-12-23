@@ -42,7 +42,7 @@ export async function zipSecondfireMemoryArchive(
     headers: {
       "Cache-Control": "private, no-store",
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="koala-memory-${scope}.zip"`,
+      "Content-Disposition": `attachment; filename="secondfire-memory-${scope}.zip"`,
     },
   });
 }

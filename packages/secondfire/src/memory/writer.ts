@@ -19,7 +19,7 @@ export const writerBody = z.discriminatedUnion("approved", [
 
 export async function memorySettings(db: Pick<PrismaClient, "$queryRaw">, actor: PilotActor) {
   const [settings] = await db.$queryRaw<Settings[]>`
-    SELECT writer, keeper FROM koala_pilot_memory_settings WHERE space_id = ${actor.spaceId}
+    SELECT writer, keeper FROM secondfire_pilot_memory_settings WHERE space_id = ${actor.spaceId}
   `;
   return settings ?? { writer: false, keeper: false };
 }
@@ -35,7 +35,7 @@ export function writeFromMessage(
   return memoryTransaction(prisma, actor, async (tx) => {
     const [existing] = await tx.$queryRaw<Receipt[]>`
       SELECT message_id AS "messageId", revision_id AS "revisionId"
-      FROM koala_pilot_memory_receipts WHERE message_id = ${input.messageId}::uuid
+      FROM secondfire_pilot_memory_receipts WHERE message_id = ${input.messageId}::uuid
         AND author_id = ${actor.userId}
     `;
     if (existing?.revisionId || (existing && (!input.approved || !remote))) return existing;
@@ -43,7 +43,7 @@ export function writeFromMessage(
       throw new PilotPermissionError("FORBIDDEN", "Lo scrittore della memoria è spento.");
     const [row] = await tx.$queryRaw<{ chatId: string; body: string }[]>`
       SELECT c.id AS "chatId", m.body
-      FROM koala_pilot_chat_messages m JOIN koala_pilot_chats c ON c.id = m.chat_id
+      FROM secondfire_pilot_chat_messages m JOIN secondfire_pilot_chats c ON c.id = m.chat_id
       WHERE m.id = ${input.messageId}::uuid AND m.author_id = ${actor.userId}
         AND c.space_id = ${actor.spaceId} AND NOT c.practice
     `;
@@ -69,7 +69,7 @@ export function writeFromMessage(
       );
       if (connected) {
         await tx.$executeRaw`
-          INSERT INTO koala_pilot_memory_receipts (message_id, space_id, author_id)
+          INSERT INTO secondfire_pilot_memory_receipts (message_id, space_id, author_id)
           VALUES (${input.messageId}::uuid, ${actor.spaceId}, ${actor.userId}) ON CONFLICT DO NOTHING
         `;
         return { messageId: input.messageId, revisionId: connected.value.revisionId };
@@ -78,7 +78,7 @@ export function writeFromMessage(
       revisionId = (await createEntry(prisma, tx, actor, { ...entry, kind: "sheet" })).revisionId;
     }
     await tx.$executeRaw`
-      INSERT INTO koala_pilot_memory_receipts (message_id, space_id, author_id, revision_id)
+      INSERT INTO secondfire_pilot_memory_receipts (message_id, space_id, author_id, revision_id)
       VALUES (${input.messageId}::uuid, ${actor.spaceId}, ${actor.userId}, ${revisionId}::uuid)
     `;
     return { messageId: input.messageId, revisionId };

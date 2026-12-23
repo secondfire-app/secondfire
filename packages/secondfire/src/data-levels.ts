@@ -58,7 +58,7 @@ export function pilotCanEnterSpace(prisma: PrismaClient, actor: PilotActor) {
   if (!pilotEnabled()) return Promise.resolve(true);
   return runAsTenant(actor, async () => {
     const [row] = await prisma.$queryRaw<{ visible: boolean }[]>`
-      SELECT koala_pilot_space_visible(${actor.spaceId}) AS visible
+      SELECT secondfire_pilot_space_visible(${actor.spaceId}) AS visible
     `;
     return row?.visible === true;
   });
@@ -68,7 +68,7 @@ export function pilotWorkspaceInsider(prisma: Pick<PrismaClient, "$queryRaw">, a
   if (!pilotEnabled()) return Promise.resolve(true);
   return runAsTenant(actor, async () => {
     const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-      SELECT koala_pilot_insider(${actor.spaceId}) AS allowed
+      SELECT secondfire_pilot_insider(${actor.spaceId}) AS allowed
     `;
     return row?.allowed === true;
   });
@@ -120,7 +120,7 @@ export async function visibleArtifact(prisma: Pick<PrismaClient, "$queryRaw">, i
     { id: string; name: string; size: number; level: DataLevel; hash: string; storageKey: string }[]
   >`
     SELECT a.id, a.name, a.size, a.hash, a."storageKey", COALESCE(l.level, 'privato')::text AS level
-    FROM artifacts a LEFT JOIN koala_document_levels l ON l.artifact_id = a.id
+    FROM artifacts a LEFT JOIN secondfire_document_levels l ON l.artifact_id = a.id
     WHERE a.id = ${id}
   `;
   if (!artifact) throw new PilotPermissionError("NOT_FOUND", "Documento non trovato.");
@@ -128,8 +128,8 @@ export async function visibleArtifact(prisma: Pick<PrismaClient, "$queryRaw">, i
 }
 
 export const canChangeDocumentLevel = Prisma.sql`
-  (koala_pilot_insider(a."spaceId")
-    AND (a."userId" = koala_pilot_actor_user() OR koala_pilot_manages(a."spaceId")))
+  (secondfire_pilot_insider(a."spaceId")
+    AND (a."userId" = secondfire_pilot_actor_user() OR secondfire_pilot_manages(a."spaceId")))
 `;
 
 export async function setDocumentLevel(prisma: PrismaClient, id: string, level: DataLevel) {
@@ -142,14 +142,14 @@ export async function setDocumentLevel(prisma: PrismaClient, id: string, level: 
       "Non puoi cambiare il livello di questo documento.",
     );
   await prisma.$executeRaw`
-    INSERT INTO koala_document_levels VALUES (${id}, ${level}::koala_data_level)
+    INSERT INTO secondfire_document_levels VALUES (${id}, ${level}::secondfire_data_level)
     ON CONFLICT (artifact_id) DO UPDATE SET level = EXCLUDED.level
   `;
 }
 
 export async function requireManager(prisma: PrismaClient, actor: PilotActor) {
   const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-    SELECT koala_pilot_manages(${actor.spaceId}) AS allowed
+    SELECT secondfire_pilot_manages(${actor.spaceId}) AS allowed
   `;
   if (!row?.allowed)
     throw new PilotPermissionError("FORBIDDEN", "Solo chi gestisce lo spazio può farlo.");
@@ -163,8 +163,8 @@ export async function pilotModelLevelBlocked(
   if (level === "riservato") return true;
   const [row] = await prisma.$queryRaw<{ blocked: boolean }[]>`
     SELECT EXISTS (
-      SELECT 1 FROM koala_model_level_blocks
-      WHERE space_id = ${spaceId} AND level = ${level}::koala_data_level
+      SELECT 1 FROM secondfire_model_level_blocks
+      WHERE space_id = ${spaceId} AND level = ${level}::secondfire_data_level
     ) AS blocked
   `;
   return row?.blocked === true;
@@ -190,7 +190,7 @@ export async function reservedChatFileError(
   if (!pilotEnabled()) return;
   const [row] = await prisma.$queryRaw<{ hit: boolean }[]>`
     SELECT EXISTS (
-      SELECT 1 FROM koala_document_levels l
+      SELECT 1 FROM secondfire_document_levels l
       WHERE l.artifact_id = ${artifactId} AND l.level = 'riservato'
       UNION ALL
       SELECT 1 FROM messages m
@@ -290,7 +290,7 @@ export async function assertPilotMeetingTranscriptExportAllowed(
   if (!pilotEnabled()) return;
   const [row] = await prisma.$queryRaw<{ restricted: boolean }[]>`
     SELECT EXISTS (
-      SELECT 1 FROM artifacts a JOIN koala_document_levels l ON a.id = l.artifact_id
+      SELECT 1 FROM artifacts a JOIN secondfire_document_levels l ON a.id = l.artifact_id
       WHERE a."meetingSessionId" = ${meetingId} AND a."spaceId" = ${actor.spaceId}
         AND a."userId" = ${actor.userId} AND l.level = 'riservato'
     ) AS restricted
@@ -328,10 +328,10 @@ async function pilotRunDataLevel(prisma: PrismaClient, request: RunData): Promis
     ),
   );
   const rows = await prisma.$queryRaw<{ level: DataLevel }[]>`
-    SELECT l.level::text AS level FROM koala_document_levels l
+    SELECT l.level::text AS level FROM secondfire_document_levels l
     JOIN artifacts a ON a.id = l.artifact_id
     WHERE a.id = ANY(${artifacts}::text[]) OR a."runId" = ${request.runId ?? null}
-    UNION ALL SELECT 'riservato' FROM koala_restricted_memory_threads WHERE thread_id = ${request.threadId}
+    UNION ALL SELECT 'riservato' FROM secondfire_restricted_memory_threads WHERE thread_id = ${request.threadId}
     UNION ALL SELECT 'riservato' WHERE ${reservedSideChatParentSql(Prisma.sql`${request.threadId}`)}
   `;
   return maximumDataLevel(["privato", ...rows.map((row) => row.level)]);
@@ -343,7 +343,7 @@ export function pilotRunArtifacts(prisma: PrismaClient, store: ArtifactStore): A
     runAsSystem("check document export classification", async () => {
       const [row] = await prisma.$queryRaw<{ restricted: boolean }[]>`
         SELECT EXISTS (
-          SELECT 1 FROM artifacts a JOIN koala_document_levels l ON a.id = l.artifact_id
+          SELECT 1 FROM artifacts a JOIN secondfire_document_levels l ON a.id = l.artifact_id
           WHERE a."spaceId" = ${context.spaceId} AND a."storageKey" = ${key} AND l.level = 'riservato'
         ) AS restricted
       `;

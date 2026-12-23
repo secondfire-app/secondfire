@@ -35,8 +35,8 @@ export function mountPilotProjects(app: Hono, deps: ChatDependencies) {
     member(async (c) => {
       const projects = await prisma.$queryRaw`
       SELECT id, name, client_name AS client,
-        koala_pilot_project_manager(id) AS "canCreatePracticeChat"
-      FROM koala_pilot_projects ORDER BY name, id LIMIT 200
+        secondfire_pilot_project_manager(id) AS "canCreatePracticeChat"
+      FROM secondfire_pilot_projects ORDER BY name, id LIMIT 200
     `;
       return c.json({ projects });
     }),
@@ -46,13 +46,13 @@ export function mountPilotProjects(app: Hono, deps: ChatDependencies) {
     member(async (c, actor) => {
       const { name, client } = await parseBody(c, projectSchema);
       const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-      SELECT koala_pilot_insider(${actor.spaceId}) AS allowed
+      SELECT secondfire_pilot_insider(${actor.spaceId}) AS allowed
     `;
       if (!row?.allowed)
         throw new PilotPermissionError("FORBIDDEN", "Non puoi aprire una pratica.");
       const id = randomUUID();
       await prisma.$executeRaw`
-      INSERT INTO koala_pilot_projects (id, space_id, creator_id, name, client_name)
+      INSERT INTO secondfire_pilot_projects (id, space_id, creator_id, name, client_name)
       VALUES (${id}::uuid, ${actor.spaceId}, ${actor.userId}, ${name}, ${client ?? null})
     `;
       return c.json({ id, name, client }, 201);
@@ -65,13 +65,13 @@ export function mountPilotProjects(app: Hono, deps: ChatDependencies) {
       const id = pathId(c, "project");
       const { person } = z.object({ person: resourceId }).parse(c.req.param());
       const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-      SELECT koala_pilot_project_manager(${id}::uuid) AND
-        koala_pilot_shareable_person(${actor.spaceId}, ${person}) AS allowed
+      SELECT secondfire_pilot_project_manager(${id}::uuid) AND
+        secondfire_pilot_shareable_person(${actor.spaceId}, ${person}) AS allowed
     `;
       if (!row?.allowed)
         throw new PilotPermissionError("NOT_FOUND", "Pratica o persona non trovata.");
       await prisma.$executeRaw`
-      INSERT INTO koala_pilot_project_people (project_id, user_id)
+      INSERT INTO secondfire_pilot_project_people (project_id, user_id)
       VALUES (${id}::uuid, ${person}) ON CONFLICT DO NOTHING
     `;
       return c.body(null, 204);
@@ -83,7 +83,7 @@ export function mountPilotProjects(app: Hono, deps: ChatDependencies) {
       const id = pathId(c, "project");
       const person = found(c.req.param("person"));
       const deleted = await prisma.$executeRaw`
-      DELETE FROM koala_pilot_project_people WHERE project_id = ${id}::uuid AND user_id = ${person}
+      DELETE FROM secondfire_pilot_project_people WHERE project_id = ${id}::uuid AND user_id = ${person}
     `;
       if (!deleted) found(undefined);
       return c.body(null, 204);
@@ -96,9 +96,9 @@ export function mountPilotProjects(app: Hono, deps: ChatDependencies) {
       const teams = await prisma.$queryRaw`
       SELECT t.id, t.name, t.leader_id AS "leaderId",
         jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'role', r.role) ORDER BY b.name, b.id) AS agents
-      FROM koala_pilot_teams t JOIN koala_pilot_team_agents a ON a.team_id = t.id
+      FROM secondfire_pilot_teams t JOIN secondfire_pilot_team_agents a ON a.team_id = t.id
       JOIN bots b ON b.id = a.bot_id AND b."archivedAt" IS NULL
-      LEFT JOIN koala_pilot_agent_roles r ON r.bot_id = b.id
+      LEFT JOIN secondfire_pilot_agent_roles r ON r.bot_id = b.id
       GROUP BY t.id ORDER BY t.name, t.id LIMIT 200
     `;
       return c.json({ teams });
@@ -117,11 +117,11 @@ export function mountPilotProjects(app: Hono, deps: ChatDependencies) {
         if (count !== agents.length)
           throw new PilotPermissionError("NOT_FOUND", "Agente non disponibile.");
         await tx.$executeRaw`
-        INSERT INTO koala_pilot_teams (id, space_id, name, leader_id)
+        INSERT INTO secondfire_pilot_teams (id, space_id, name, leader_id)
         VALUES (${id}::uuid, ${actor.spaceId}, ${name}, ${leaderId})
       `;
         await tx.$executeRaw`
-        INSERT INTO koala_pilot_team_agents (team_id, bot_id)
+        INSERT INTO secondfire_pilot_team_agents (team_id, bot_id)
         SELECT ${id}::uuid, agent FROM unnest(${agents}::text[]) agent
       `;
       });
@@ -140,7 +140,7 @@ export function mountPilotProjects(app: Hono, deps: ChatDependencies) {
       });
       if (!bot) throw new PilotPermissionError("NOT_FOUND", "Agente non disponibile.");
       await prisma.$executeRaw`
-      INSERT INTO koala_pilot_agent_roles (bot_id, space_id, role) VALUES (${bot.id}, ${actor.spaceId}, ${role})
+      INSERT INTO secondfire_pilot_agent_roles (bot_id, space_id, role) VALUES (${bot.id}, ${actor.spaceId}, ${role})
       ON CONFLICT (bot_id) DO UPDATE SET role = EXCLUDED.role
     `;
       return c.json({ ...bot, role });
@@ -165,7 +165,7 @@ export function mountPilotProjects(app: Hono, deps: ChatDependencies) {
         body,
       );
       await prisma.$executeRaw`
-      INSERT INTO koala_pilot_space_rules (space_id, body) VALUES (${actor.spaceId}, ${sealed})
+      INSERT INTO secondfire_pilot_space_rules (space_id, body) VALUES (${actor.spaceId}, ${sealed})
       ON CONFLICT (space_id) DO UPDATE SET body = EXCLUDED.body
     `;
       return c.json({ body });

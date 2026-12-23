@@ -75,7 +75,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
   const [spaces, people, members, links] = await Promise.all([
     prisma.$queryRaw<DirectorySpace[]>`
       SELECT s.id, (s."pausedAt" IS NOT NULL OR s."deletingAt" IS NOT NULL) AS paused,
-        EXISTS (SELECT 1 FROM koala_model_level_blocks b WHERE b.space_id = s.id) AS blocked
+        EXISTS (SELECT 1 FROM secondfire_model_level_blocks b WHERE b.space_id = s.id) AS blocked
       FROM spaces s WHERE s."organizationId" = ${org} ORDER BY s.id
     `,
     prisma.$queryRaw<DirectoryPerson[]>`
@@ -85,7 +85,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
     `,
     prisma.$queryRaw<DirectoryMember[]>`
       SELECT m."spaceId" AS space_id, m."userId" AS user_id,
-        koala_memory_role(m."spaceId", m."userId") AS role
+        secondfire_memory_role(m."spaceId", m."userId") AS role
       FROM space_members m
       JOIN spaces s ON s.id = m."spaceId" AND s."organizationId" = m."organizationId"
       JOIN member o ON o."organizationId" = m."organizationId" AND o."userId" = m."userId"
@@ -93,7 +93,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
         AND (o.role <> 'guest' OR NOT s."isDefault")
     `,
     prisma.$queryRaw<DirectoryLink[]>`
-      SELECT * FROM koala_organization_memory_links WHERE organization_id = ${org}
+      SELECT * FROM secondfire_organization_memory_links WHERE organization_id = ${org}
     `,
   ]);
   const linkKey = (space: string, user: string, kind: string) =>
@@ -139,7 +139,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
           })
         : undefined;
       const [row] = await tx.$queryRaw<DirectoryLink[]>`
-        INSERT INTO koala_organization_memory_links
+        INSERT INTO secondfire_organization_memory_links
           (organization_id, space_id, user_id, kind, remote_id, scope_id, remote_space_id, secret_id, synced_role, applied_state)
         VALUES (${org}, ${space_id}, ${user_id}, ${kind}, ${remote_id ?? null}::uuid,
           ${scope_id ?? null}::uuid, ${remote_space_id ?? null}::uuid, ${secretId ?? null}, ${synced_role ?? null}, ${JSON.stringify(applied_state ?? null)}::jsonb)
@@ -157,7 +157,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
   async function rememberPatch(link: DirectoryLink, state: object | null) {
     await prisma.$transaction(async (tx) => {
       await assertLeaseHeld(tx, lease);
-      await tx.$executeRaw`UPDATE koala_organization_memory_links
+      await tx.$executeRaw`UPDATE secondfire_organization_memory_links
         SET applied_state = ${JSON.stringify(state)}::jsonb
         WHERE organization_id = ${org} AND space_id = ${link.space_id}
           AND user_id = ${link.user_id} AND kind = ${link.kind}`;
@@ -176,7 +176,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
   async function removeLink(link: DirectoryLink) {
     await prisma.$transaction(async (tx) => {
       await assertLeaseHeld(tx, lease);
-      await tx.$executeRaw`DELETE FROM koala_organization_memory_links
+      await tx.$executeRaw`DELETE FROM secondfire_organization_memory_links
         WHERE organization_id = ${org} AND space_id = ${link.space_id} AND user_id = ${link.user_id} AND kind = ${link.kind}`;
       if (link.secret_id) await tx.secret.delete({ where: { id: link.secret_id } });
     });
@@ -444,7 +444,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
 
 async function hasPendingMembershipExit(prisma: MemoryDependencies["prisma"], org: string) {
   const [row] = await prisma.$queryRaw<{ pending: boolean }[]>`
-    SELECT EXISTS (SELECT FROM koala_organization_memory_links WHERE organization_id = ${org}
+    SELECT EXISTS (SELECT FROM secondfire_organization_memory_links WHERE organization_id = ${org}
       AND kind = 'membership' AND applied_state @> '{"exiting":true}'::jsonb) AS pending
   `;
   return row?.pending;
@@ -452,10 +452,10 @@ async function hasPendingMembershipExit(prisma: MemoryDependencies["prisma"], or
 
 const missingEnclaveAgents = Prisma.sql`
   ${reservedMemoryRecallEnabled} AND c.settings->>'enclave_allowed' = 'true' AND EXISTS (
-    SELECT FROM koala_organization_memory_links a
+    SELECT FROM secondfire_organization_memory_links a
     WHERE a.organization_id = c.organization_id AND a.kind IN ('shared:external', 'private:external')
       AND NOT EXISTS (
-        SELECT FROM koala_organization_memory_links e
+        SELECT FROM secondfire_organization_memory_links e
         WHERE e.organization_id = a.organization_id AND e.space_id = a.space_id AND e.user_id = a.user_id
           AND e.kind = replace(a.kind, ':external', ':enclave') AND e.applied_state IS NOT NULL
       )
@@ -478,7 +478,7 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
           if (connection.retry_after) {
             const [backoff] = await deps.prisma.$queryRaw<{ waiting: boolean }[]>`
               SELECT retry_after > statement_timestamp() AS waiting
-              FROM koala_organization_memory_connections WHERE organization_id = ${organizationId}
+              FROM secondfire_organization_memory_connections WHERE organization_id = ${organizationId}
             `;
             if (backoff?.waiting) return;
           }
@@ -494,7 +494,7 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
               (connection.settings.enclave_allowed &&
                 (
                   await deps.prisma.$queryRaw<unknown[]>`
-                  SELECT 1 FROM koala_organization_memory_connections c
+                  SELECT 1 FROM secondfire_organization_memory_connections c
                   WHERE c.organization_id = ${organizationId} AND (${missingEnclaveAgents})
                 `
                 ).length > 0)
@@ -503,11 +503,11 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
             const settled = await deps.prisma.$transaction(async (tx) => {
               await assertLeaseHeld(tx, lease);
               const n = await tx.$executeRaw`
-            UPDATE koala_organization_memory_connections SET synced_revision = revision
+            UPDATE secondfire_organization_memory_connections SET synced_revision = revision
             WHERE organization_id = ${organizationId} AND status = 'active' AND revision = ${connection.revision}
           `;
               if (!n) return false;
-              await tx.$executeRaw`UPDATE koala_organization_memory_links SET pending_sync = false
+              await tx.$executeRaw`UPDATE secondfire_organization_memory_links SET pending_sync = false
             WHERE organization_id = ${organizationId} AND pending_sync`;
               return true;
             });
@@ -517,17 +517,17 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
               await deps.prisma.$transaction(async (tx) => {
                 await assertLeaseHeld(tx, lease);
                 const current = await tx.$queryRaw<unknown[]>`
-                SELECT 1 FROM koala_organization_memory_connections WHERE organization_id = ${organizationId}
+                SELECT 1 FROM secondfire_organization_memory_connections WHERE organization_id = ${organizationId}
                   AND revision = synced_revision FOR UPDATE
               `;
                 if (!current.length) return;
                 const [row] = await tx.$queryRaw<{ pending: boolean }[]>`
-                SELECT (EXISTS (SELECT FROM koala_arkbrain_bot_seeds WHERE organization_id = ${organizationId})
-                  OR EXISTS (SELECT FROM koala_arkbrain_space_seeds WHERE organization_id = ${organizationId})
-                  OR EXISTS (SELECT FROM koala_arkbrain_event_purges WHERE organization_id = ${organizationId})) AS pending
+                SELECT (EXISTS (SELECT FROM secondfire_arkbrain_bot_seeds WHERE organization_id = ${organizationId})
+                  OR EXISTS (SELECT FROM secondfire_arkbrain_space_seeds WHERE organization_id = ${organizationId})
+                  OR EXISTS (SELECT FROM secondfire_arkbrain_event_purges WHERE organization_id = ${organizationId})) AS pending
               `;
                 const cleared = await tx.$executeRaw`
-                UPDATE koala_organization_memory_connections SET retry_after = NULL
+                UPDATE secondfire_organization_memory_connections SET retry_after = NULL
                 WHERE organization_id = ${organizationId} AND retry_after IS NOT NULL
               `;
                 if (cleared) await signalMemoryChange(tx, organizationId);
@@ -549,11 +549,11 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
             await deps.prisma.$transaction(async (tx) => {
               await assertLeaseHeld(tx, lease);
               await tx.$executeRaw`
-                UPDATE koala_organization_memory_connections
+                UPDATE secondfire_organization_memory_connections
                 SET retry_after = statement_timestamp() + make_interval(secs => ${delay})
                 WHERE organization_id = ${organizationId}
               `;
-              await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 0)`;
+              await tx.$queryRaw`SELECT 1 AS queued FROM secondfire_queue_memory_sync(${organizationId}, 0)`;
               if (!connection.retry_after) await signalMemoryChange(tx, organizationId);
             });
             return;
@@ -569,17 +569,24 @@ export async function startOrganizationMemorySync(
   realtime: RealtimeFanout,
 ) {
   if (!pilotEnabled()) return;
+  // The database emits both topics in the same transaction. Share the in-flight
+  // attempt here; the lease and durable job cover other processes and later writes.
+  const running = new Set<string>();
   const start = (organizationId: string) => {
-    void syncOrganizationMemory(deps, organizationId).catch(async (error: unknown) => {
-      if (error instanceof LeaseHeldError) return;
-      getLogger().warn("Organization memory synchronization failed");
-      await runAsSystem(
-        "retry organization memory synchronization",
-        () =>
-          deps.prisma
-            .$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 30)`,
-      ).catch(() => getLogger().warn("Organization memory backup could not be moved forward"));
-    });
+    if (running.has(organizationId)) return;
+    running.add(organizationId);
+    void syncOrganizationMemory(deps, organizationId)
+      .catch(async (error: unknown) => {
+        if (error instanceof LeaseHeldError) return;
+        getLogger().warn("Organization memory synchronization failed");
+        await runAsSystem(
+          "retry organization memory synchronization",
+          () =>
+            deps.prisma
+              .$queryRaw`SELECT 1 AS queued FROM secondfire_queue_memory_sync(${organizationId}, 30)`,
+        ).catch(() => getLogger().warn("Organization memory backup could not be moved forward"));
+      })
+      .finally(() => running.delete(organizationId));
   };
   const receive = (organizationId: string) => {
     if (organizationId) {
@@ -588,16 +595,16 @@ export async function startOrganizationMemorySync(
     }
     void runAsSystem("resume pending organization memory synchronization", async () => {
       const pending = await deps.prisma.$queryRaw<{ organization_id: string }[]>`
-        SELECT organization_id FROM koala_organization_memory_connections c
+        SELECT organization_id FROM secondfire_organization_memory_connections c
         WHERE (status IN ('migrating', 'migrating_back') AND EXISTS (
-          SELECT FROM koala_organization_memory_migrations m
+          SELECT FROM secondfire_organization_memory_migrations m
           WHERE m.organization_id = c.organization_id AND m.phase = 'running'
         )) OR status = 'active' AND (revision <> synced_revision OR (${missingEnclaveAgents}) OR EXISTS (
-          SELECT FROM koala_arkbrain_bot_seeds seed WHERE seed.organization_id = c.organization_id
+          SELECT FROM secondfire_arkbrain_bot_seeds seed WHERE seed.organization_id = c.organization_id
         ) OR EXISTS (
-          SELECT FROM koala_arkbrain_space_seeds seed WHERE seed.organization_id = c.organization_id
+          SELECT FROM secondfire_arkbrain_space_seeds seed WHERE seed.organization_id = c.organization_id
         ) OR EXISTS (
-          SELECT FROM koala_arkbrain_event_purges purge WHERE purge.organization_id = c.organization_id
+          SELECT FROM secondfire_arkbrain_event_purges purge WHERE purge.organization_id = c.organization_id
         ))
       `;
       for (const row of pending) start(row.organization_id);
@@ -605,9 +612,9 @@ export async function startOrganizationMemorySync(
       getLogger().warn("Pending organization memory synchronization could not be read"),
     );
   };
-  // compat-shim(after v0.40.0): database producers still send the previous topic.
   await realtime.subscribe(organizationMemorySyncTopic, receive);
-  await realtime.subscribe("secondfire.memory.sync", receive);
+  // compat-shim(after v0.40.0): accept the previous topic through the cutover.
+  await realtime.subscribe("koala.memory.sync", receive);
 }
 
 export function organizationMemorySyncJob(deps: MemoryDependencies) {

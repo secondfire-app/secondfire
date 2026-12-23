@@ -62,7 +62,7 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
     const officeExport = async () => {
       const [group] = await system(
         () => prisma.$queryRaw<{ remote_id: string }[]>`
-          SELECT remote_id::text FROM koala_organization_memory_links
+          SELECT remote_id::text FROM secondfire_organization_memory_links
           WHERE organization_id = ${org} AND space_id = ${office} AND kind = 'group'
         `,
       );
@@ -75,7 +75,7 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
     const linkedRecords = async () => {
       const links = await system(
         () => prisma.$queryRaw<{ kind: string; remote_id: string }[]>`
-          SELECT kind, remote_id::text FROM koala_organization_memory_links
+          SELECT kind, remote_id::text FROM secondfire_organization_memory_links
           WHERE organization_id = ${org} AND kind IN ('group', 'person') AND remote_id IS NOT NULL
           ORDER BY remote_id
         `,
@@ -109,8 +109,8 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
     const failArchive = (on: boolean) =>
       schemaOwner.prisma.$executeRawUnsafe(
         on
-          ? `ALTER TABLE koala_organization_memory_archives ADD CONSTRAINT koala_acero_archive_fails CHECK (organization_id <> '${org}') NOT VALID`
-          : "ALTER TABLE koala_organization_memory_archives DROP CONSTRAINT IF EXISTS koala_acero_archive_fails",
+          ? `ALTER TABLE secondfire_organization_memory_archives ADD CONSTRAINT secondfire_acero_archive_fails CHECK (organization_id <> '${org}') NOT VALID`
+          : "ALTER TABLE secondfire_organization_memory_archives DROP CONSTRAINT IF EXISTS secondfire_acero_archive_fails",
       );
     try {
       await system(async () => {
@@ -297,7 +297,7 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
       );
       await system(
         () => prisma.$executeRaw`
-        INSERT INTO koala_organization_memory_links
+        INSERT INTO secondfire_organization_memory_links
           (organization_id, space_id, kind, remote_id, scope_id, remote_space_id)
         VALUES (${org}, ${"retired-fixture-space"}, 'group',
           ${retired.id}::uuid, ${retired.scope_id}::uuid, ${retired.space_id}::uuid)
@@ -490,8 +490,8 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
         () => prisma.$queryRaw<{ sha256: string; recorded: string; secret: boolean }[]>`
           SELECT a.sha256, c.settings->'archive'->>'sha256' AS recorded,
             (c.settings->'archive'->>'secret_id') = a.secret_id AS secret
-          FROM koala_organization_memory_archives a
-          JOIN koala_organization_memory_connections c USING (organization_id)
+          FROM secondfire_organization_memory_archives a
+          JOIN secondfire_organization_memory_connections c USING (organization_id)
           WHERE a.organization_id = ${org} AND a.kind = 'migration'
         `,
       );
@@ -596,8 +596,8 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
             .sort(),
         ).toContain("pending:Ricorda il listino 2027.");
         const entries = await prisma.$queryRaw<{ author_id: string; parent: string | null }[]>`
-          SELECT e.author_id, p.author_id AS parent FROM koala_pilot_memory_entries e
-          LEFT JOIN koala_pilot_memory_entries p ON p.id = e.exception_of
+          SELECT e.author_id, p.author_id AS parent FROM secondfire_pilot_memory_entries e
+          LEFT JOIN secondfire_pilot_memory_entries p ON p.id = e.exception_of
           WHERE e.space_id = ${office} ORDER BY e.exception_of NULLS FIRST
         `;
         expect(entries).toEqual([
@@ -605,8 +605,8 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
           { author_id: ada, parent: nora },
         ]);
         const [kept] = await prisma.$queryRaw<{ id: string }[]>`
-          SELECT a.id::text FROM koala_organization_memory_archives a
-          JOIN koala_organization_memory_connections c USING (organization_id)
+          SELECT a.id::text FROM secondfire_organization_memory_archives a
+          JOIN secondfire_organization_memory_connections c USING (organization_id)
           WHERE a.organization_id = ${org} AND a.kind = 'return'
             AND c.settings->'return_archive'->>'id' = a.id::text
         `;

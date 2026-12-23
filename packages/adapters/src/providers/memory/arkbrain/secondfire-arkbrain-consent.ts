@@ -24,7 +24,7 @@ export async function requestArkbrainConsent(
   if (previous !== null && previous !== "granted") return;
   await db.$queryRaw`
     WITH requested AS (
-      UPDATE koala_organization_memory_links SET external_consent = 'requested'
+      UPDATE secondfire_organization_memory_links SET external_consent = 'requested'
       WHERE space_id = ${actor.spaceId} AND user_id = ${actor.userId} AND remote_id = ${id}::uuid
         AND kind IN ('shared:external', 'private:external')
         AND external_consent IS NOT DISTINCT FROM ${previous}::text
@@ -42,23 +42,23 @@ export async function arkbrainConsentSettings(
   return runAsSystem("list the current person's Arkbrain consent", async () => {
     const [active] = await prisma.$queryRaw<{ enabled: boolean }[]>`
       SELECT EXISTS (
-        SELECT FROM spaces s JOIN koala_organization_memory_connections c ON c.organization_id = s."organizationId"
-        JOIN koala_organization_memory_links p ON p.organization_id = c.organization_id
+        SELECT FROM spaces s JOIN secondfire_organization_memory_connections c ON c.organization_id = s."organizationId"
+        JOIN secondfire_organization_memory_links p ON p.organization_id = c.organization_id
           AND p.kind = 'person' AND p.user_id = ${actor.userId}
         WHERE s.id = ${actor.spaceId} AND c.status = 'active'
-          AND koala_memory_role(s.id, p.user_id) IN ('member', 'manager')
+          AND secondfire_memory_role(s.id, p.user_id) IN ('member', 'manager')
       ) AS enabled
     `;
     const grants = await prisma.$queryRaw<ConsentLink[]>`
       SELECT a.remote_id AS id, split_part(a.kind, ':', 1) AS room, a.external_consent AS state
-      FROM koala_organization_memory_links a
-      JOIN koala_organization_memory_connections c ON c.organization_id = a.organization_id
-      JOIN koala_organization_memory_links m ON m.organization_id = a.organization_id
+      FROM secondfire_organization_memory_links a
+      JOIN secondfire_organization_memory_connections c ON c.organization_id = a.organization_id
+      JOIN secondfire_organization_memory_links m ON m.organization_id = a.organization_id
         AND m.space_id = a.space_id AND m.user_id = a.user_id AND m.kind = 'membership'
       WHERE a.space_id = ${actor.spaceId} AND a.user_id = ${actor.userId}
         AND a.kind IN ('shared:external', 'private:external') AND a.external_consent IS NOT NULL
         AND c.status = 'active' AND NOT COALESCE(m.applied_state @> '{"exiting":true}'::jsonb, false)
-        AND koala_memory_role(a.space_id, a.user_id) IS NOT NULL
+        AND secondfire_memory_role(a.space_id, a.user_id) IS NOT NULL
       ORDER BY a.kind
     `;
     return { enabled: active?.enabled === true, grants };
@@ -84,17 +84,17 @@ export async function changeArkbrainConsent(
           }[]
         >`
         SELECT a.organization_id, c.base_url, c.settings, p.secret_id, a.external_consent AS state
-        FROM koala_organization_memory_links a
-        JOIN koala_organization_memory_connections c ON c.organization_id = a.organization_id
-        JOIN koala_organization_memory_links p ON p.organization_id = a.organization_id
+        FROM secondfire_organization_memory_links a
+        JOIN secondfire_organization_memory_connections c ON c.organization_id = a.organization_id
+        JOIN secondfire_organization_memory_links p ON p.organization_id = a.organization_id
           AND p.user_id = a.user_id AND p.kind = 'person' AND p.space_id = ''
-        JOIN koala_organization_memory_links m ON m.organization_id = a.organization_id
+        JOIN secondfire_organization_memory_links m ON m.organization_id = a.organization_id
           AND m.user_id = a.user_id AND m.space_id = a.space_id AND m.kind = 'membership'
         WHERE a.space_id = ${actor.spaceId} AND a.user_id = ${actor.userId}
           AND a.remote_id = ${input.id}::uuid AND a.kind IN ('shared:external', 'private:external')
           AND a.external_consent IS NOT NULL AND c.status = 'active'
           AND NOT COALESCE(m.applied_state @> '{"exiting":true}'::jsonb, false)
-          AND koala_memory_role(a.space_id, a.user_id) IS NOT NULL
+          AND secondfire_memory_role(a.space_id, a.user_id) IS NOT NULL
         FOR UPDATE OF a
       `;
         if (!link)
@@ -119,7 +119,7 @@ export async function changeArkbrainConsent(
           throw error;
         }
         await tx.$executeRaw`
-        UPDATE koala_organization_memory_links SET external_consent = ${state}
+        UPDATE secondfire_organization_memory_links SET external_consent = ${state}
         WHERE organization_id = ${link.organization_id} AND space_id = ${actor.spaceId}
           AND user_id = ${actor.userId} AND remote_id = ${input.id}::uuid
       `;

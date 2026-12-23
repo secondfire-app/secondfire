@@ -25,8 +25,8 @@ it("refuses a chat file when the thread is Reserved by a document or a run artif
   ).resolves.toBe("Un documento riservato resta nell’azienda.");
   const [strings, ...values] = query.mock.calls[0] as [readonly string[], ...unknown[]];
   const text = queryText(strings, values);
-  expect(text).toContain("koala_document_levels");
+  expect(text).toContain("secondfire_document_levels");
   expect(text).toContain("replyQuotes");
-  expect(text).toContain("koala_restricted_memory_threads");
+  expect(text).toContain("secondfire_restricted_memory_threads");
   expect(text).toContain('"runId"');
 });

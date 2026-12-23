@@ -134,7 +134,7 @@ describe("retainRunConversation with Koala permissions", () => {
       ],
     });
     const lookup = vi.fn(async (strings: TemplateStringsArray) =>
-      strings.join(" ").includes("koala_pilot_insider") ? [{ allowed: false }] : [],
+      strings.join(" ").includes("secondfire_pilot_insider") ? [{ allowed: false }] : [],
     );
     Object.assign(prisma, { $queryRaw: lookup });
     vi.stubEnv("KOALA_PILOT", "1");

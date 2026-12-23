@@ -34,7 +34,7 @@ const answerSchema = z.object({
 export async function practiceModel(prisma: PrismaClient, chatId: string) {
   const [row] = await prisma.$queryRaw<Choice[]>`
     SELECT bot_id AS "botId", payer_id AS "userId", model_id AS "modelId"
-    FROM koala_pilot_practice_models WHERE chat_id = ${chatId}::uuid
+    FROM secondfire_pilot_practice_models WHERE chat_id = ${chatId}::uuid
   `;
   return row;
 }
@@ -61,7 +61,7 @@ export function mountPilotAnswers(
       const input = await parseBody(c, answerSchema);
       const agents = await prisma.$queryRaw<
         Agent[]
-      >`SELECT * FROM koala_pilot_chat_roster(${chatId}::uuid)`;
+      >`SELECT * FROM secondfire_pilot_chat_roster(${chatId}::uuid)`;
       const choice = room.practice
         ? await practiceModel(prisma, chatId)
         : { userId: actor.userId, botId: input.botId ?? agents[0]?.botId, modelId: input.modelId };
@@ -133,12 +133,12 @@ export function mountPilotAnswers(
       });
       const id = input.requestId;
       const claimed = await prisma.$executeRaw`
-      INSERT INTO koala_pilot_chat_answer_requests (id, chat_id, user_id)
+      INSERT INTO secondfire_pilot_chat_answer_requests (id, chat_id, user_id)
       VALUES (${id}::uuid, ${chatId}::uuid, ${actor.userId}) ON CONFLICT DO NOTHING
     `;
       if (!claimed) {
         const [existing] = await prisma.$queryRaw<{ id: string }[]>`
-        SELECT m.id FROM koala_pilot_chat_messages m JOIN koala_pilot_chat_answer_requests a ON a.id = m.id
+        SELECT m.id FROM secondfire_pilot_chat_messages m JOIN secondfire_pilot_chat_answer_requests a ON a.id = m.id
         WHERE a.id = ${id}::uuid AND a.chat_id = ${chatId}::uuid AND a.user_id = ${actor.userId}
       `;
         if (existing) return c.json(existing);
@@ -244,15 +244,15 @@ async function saveAnswer(
   );
   await prisma.$transaction(async (tx) => {
     const [visible] =
-      (await tx.$queryRaw`SELECT 1 FROM koala_pilot_chats WHERE id = ${chatId}::uuid`) as unknown[];
+      (await tx.$queryRaw`SELECT 1 FROM secondfire_pilot_chats WHERE id = ${chatId}::uuid`) as unknown[];
     found(visible);
     await runAsSystemInTransaction(
       tx,
       "write the Koala answer into the checked chat",
       () => tx.$executeRaw`
-      INSERT INTO koala_pilot_chat_messages (id, chat_id, bot_id, author_name, body, reply_id, level, citations)
+      INSERT INTO secondfire_pilot_chat_messages (id, chat_id, bot_id, author_name, body, reply_id, level, citations)
       VALUES (${answer.id}::uuid, ${chatId}::uuid, ${answer.botId}, ${answer.name}, ${sealed},
-        ${answer.replyTo ?? null}::uuid, ${answer.level}::koala_data_level, ${answer.sourceIds}::uuid[])
+        ${answer.replyTo ?? null}::uuid, ${answer.level}::secondfire_data_level, ${answer.sourceIds}::uuid[])
     `,
     );
   });

@@ -1598,7 +1598,7 @@ describe("canonical apex route visibility for both memberships and a Secondfire-
         const values = Array.isArray(query)
           ? rest
           : ((query as { values?: unknown[] }).values ?? []);
-        if (sql.includes("koala_pilot_space_visible")) {
+        if (sql.includes("secondfire_pilot_space_visible")) {
           const spaceId = String(values[0]);
           return [{ visible: belongs(routeUser, spaceId) }];
         }

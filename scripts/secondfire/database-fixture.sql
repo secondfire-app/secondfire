@@ -1,0 +1,10 @@
+BEGIN;
+INSERT INTO organization(id,name,slug,"createdAt") VALUES ('demo','Demo','demo',now());
+INSERT INTO "user"(id,name,email,"updatedAt") SELECT id,id,id||'@example.invalid',now() FROM unnest(ARRAY['ada','ivo','guest']) id;
+INSERT INTO member(id,"organizationId","userId",role,"createdAt") SELECT id,'demo',id,CASE WHEN id='guest' THEN 'guest' ELSE 'member' END,now() FROM "user";
+INSERT INTO spaces(id,"organizationId",name,"isDefault") VALUES ('private','demo','Private',true),('other','demo','Other',false);
+INSERT INTO space_members(id,"organizationId","spaceId","userId","createdAt") VALUES ('a','demo','private','ada',now()),('b','demo','other','ivo',now()),('c','demo','other','guest',now());
+INSERT INTO secondfire_pilot_memory_entries(id,space_id,author_id,kind) VALUES (gen_random_uuid(),'private','ada','sheet');
+INSERT INTO secondfire_pilot_chats(id,space_id,name,creator_id) VALUES (gen_random_uuid(),'private','Private','ada');
+INSERT INTO secondfire_pilot_chat_messages(id,chat_id,author_id,author_name,body) SELECT gen_random_uuid(),id,'ada','Ada','example' FROM secondfire_pilot_chats CROSS JOIN generate_series(1,100000);
+COMMIT;

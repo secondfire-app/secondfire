@@ -431,7 +431,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     try {
       const seen = await runAsTenant(
         stranger,
-        () => prisma.$queryRaw<unknown[]>`SELECT id FROM koala_chat_send_queue`,
+        () => prisma.$queryRaw<unknown[]>`SELECT id FROM secondfire_chat_send_queue`,
       );
       expect(seen).toEqual([]);
       // Neither in the stranger's own Space nor in the owner's: the row policy refuses both.
@@ -440,7 +440,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
           runAsTenant(
             stranger,
             () => prisma.$executeRaw`
-              INSERT INTO koala_chat_send_queue
+              INSERT INTO secondfire_chat_send_queue
                 (id, space_id, thread_id, user_id, bot_id, client_nonce, position, body)
               VALUES (${randomUUID()}::uuid, ${spaceId}, ${chat.threadId}, ${stranger.userId},
                 ${chat.botId}, 'n', 1, '{}')`,
@@ -710,7 +710,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     deps.send = real;
     // Two minutes later a claim left behind goes back to waiting.
     await system.$executeRaw`
-      UPDATE koala_chat_send_queue SET sending_since = now() - interval '3 minutes'
+      UPDATE secondfire_chat_send_queue SET sending_since = now() - interval '3 minutes'
       WHERE thread_id = ${chat.threadId} AND state = 'sending'`;
 
     await endTurns();
@@ -746,7 +746,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     const group = await groupChat();
     await asPerson(
       () => prisma.$executeRaw`
-        INSERT INTO koala_johnny_followed (space_id, thread_id)
+        INSERT INTO secondfire_johnny_followed (space_id, thread_id)
         VALUES (${actor.spaceId}, ${group.target.threadId})`,
     );
     return group;
@@ -779,7 +779,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     const cases = async () =>
       (
         await system.$queryRaw<{ count: bigint }[]>`
-          SELECT count(*) FROM koala_johnny_cases WHERE thread_id = ${target.threadId}`
+          SELECT count(*) FROM secondfire_johnny_cases WHERE thread_id = ${target.threadId}`
       )[0]!.count;
     return {
       target,
@@ -869,7 +869,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
   /** A card for a teammate as the previous release queued it, behind the turn. */
   const queuedBefore = (text: string, mentions: ChatQueueSubmitInput["mentions"], position = 0) =>
     system.$executeRaw`
-      INSERT INTO koala_chat_send_queue
+      INSERT INTO secondfire_chat_send_queue
         (id, space_id, thread_id, user_id, bot_id, client_nonce, position, body)
       VALUES (${randomUUID()}::uuid, ${actor.spaceId}, ${chat.threadId}, ${actor.userId},
         ${chat.botId}, ${randomUUID()}, ${position}, ${JSON.stringify({ text, mentions })})`;
@@ -1061,7 +1061,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     await expect(group.change({ action: "send-all", ids })).rejects.toThrow("The server stopped");
     deps.send = real;
     await system.$executeRaw`
-      UPDATE koala_chat_send_queue SET sending_since = now() - interval '3 minutes'
+      UPDATE secondfire_chat_send_queue SET sending_since = now() - interval '3 minutes'
       WHERE thread_id = ${group.target.threadId} AND state = 'sending'`;
 
     await group.change({ action: "resume" });
@@ -1115,7 +1115,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     // The send stalls past the two minutes; the card goes back to waiting and an edit opens.
     deps.send = async (who, input) => {
       await system.$executeRaw`
-        UPDATE koala_chat_send_queue SET sending_since = now() - interval '3 minutes'
+        UPDATE secondfire_chat_send_queue SET sending_since = now() - interval '3 minutes'
         WHERE id = ${card!.id}::uuid`;
       await change({ action: "edit-start", id: card!.id });
       return real(who, input);
@@ -1133,7 +1133,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     await turn("running");
     const [stale] = await queuedCards("Stale");
     await system.$executeRaw`
-      UPDATE koala_chat_send_queue
+      UPDATE secondfire_chat_send_queue
       SET state = 'sending', sending_since = now() - interval '3 minutes', claim = gen_random_uuid()
       WHERE id = ${stale!.id}::uuid`;
     const locked = deferred();
@@ -1144,7 +1144,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
           await tx.$queryRaw`SELECT id FROM threads WHERE id = ${chat.threadId} FOR UPDATE`;
           locked.resolve();
           await someoneWaitsOnALock();
-          await tx.$executeRaw`DELETE FROM koala_chat_send_queue WHERE id = ${stale!.id}::uuid`;
+          await tx.$executeRaw`DELETE FROM secondfire_chat_send_queue WHERE id = ${stale!.id}::uuid`;
         },
         { timeout: 20_000 },
       );
@@ -1220,10 +1220,10 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
         // Resume waits for the chat before it writes its row: a cycle would need it the other way.
         const [row] = await tx.$queryRaw<{ held: bigint }[]>`
           SELECT count(*) AS held FROM pg_locks
-          WHERE relation = 'koala_chat_send_queue_marks'::regclass AND pid <> pg_backend_pid()`;
+          WHERE relation = 'secondfire_chat_send_queue_marks'::regclass AND pid <> pg_backend_pid()`;
         resumeHeldItsRow = Number(row!.held);
         await tx.$executeRaw`
-          INSERT INTO koala_chat_send_queue_marks (thread_id, user_id, space_id)
+          INSERT INTO secondfire_chat_send_queue_marks (thread_id, user_id, space_id)
           VALUES (${chat.threadId}, ${actor.userId}, ${actor.spaceId})
           ON CONFLICT (thread_id, user_id) DO UPDATE SET resumed_at = statement_timestamp()`;
       },
@@ -1253,7 +1253,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
       other = system.$transaction(
         async (tx) => {
           await tx.$executeRaw`
-            UPDATE koala_chat_send_queue SET position = position WHERE id = ${card.id}::uuid`;
+            UPDATE secondfire_chat_send_queue SET position = position WHERE id = ${card.id}::uuid`;
           locked.resolve();
           await someoneWaitsOnALock();
           await tx.$queryRaw`SELECT id FROM threads WHERE id = ${group.target.threadId} FOR KEY SHARE`;

@@ -176,7 +176,7 @@ describe.skipIf(!enabled)("Koala computer defaults", () => {
     try {
       const other = person("member", otherSpace);
       const read = () => db.prisma.$queryRaw<{ mode: string }[]>`
-        SELECT mode FROM koala_bot_computer_defaults
+        SELECT mode FROM secondfire_bot_computer_defaults
         WHERE organization_id = ${organizationId} OR space_id = ${mainSpace}
       `;
       await expect(runAsTenant(other, read)).resolves.toEqual([{ mode: "team" }]);
@@ -185,7 +185,7 @@ describe.skipIf(!enabled)("Koala computer defaults", () => {
         runAsTenant(
           owner,
           () => db.prisma.$executeRaw`
-        UPDATE koala_bot_computer_defaults SET mode = 'team' WHERE space_id = ${mainSpace}
+        UPDATE secondfire_bot_computer_defaults SET mode = 'team' WHERE space_id = ${mainSpace}
       `,
         ),
       ).resolves.toBe(0);
@@ -193,7 +193,7 @@ describe.skipIf(!enabled)("Koala computer defaults", () => {
         runAsTenant(
           other,
           () => db.prisma.$executeRaw`
-        INSERT INTO koala_bot_computer_defaults (space_id, mode) VALUES (${otherSpace}, 'team')
+        INSERT INTO secondfire_bot_computer_defaults (space_id, mode) VALUES (${otherSpace}, 'team')
       `,
         ),
       ).rejects.toThrow("row-level security");

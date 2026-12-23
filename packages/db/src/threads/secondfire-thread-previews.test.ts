@@ -27,8 +27,8 @@ it("treats a document-level Reserved chat as reserved history and keeps guests o
   vi.stubEnv("KOALA_PILOT", "1");
   const thread = Prisma.sql`t.id`;
   const reserved = sqlText(reservedThreadSql(thread));
-  expect(reserved).toContain("koala_restricted_memory_threads");
-  expect(reserved).toContain("koala_document_levels");
+  expect(reserved).toContain("secondfire_restricted_memory_threads");
+  expect(reserved).toContain("secondfire_document_levels");
   expect(reserved).toContain("replyToMessageId");
   expect(reserved).toContain("replyQuotes");
   expect(reserved).toContain("runId");
@@ -36,9 +36,9 @@ it("treats a document-level Reserved chat as reserved history and keeps guests o
   expect(reserved).toContain("sideChatOfMessageId");
   expect(sqlText(unrestrictedMemoryThreadSql(thread))).toContain("NOT");
   const insider = sqlText(insiderHistorySql(Prisma.sql`s`, Prisma.sql`u`));
-  expect(insider).toContain("koala_pilot_insider");
-  expect(insider).toContain("koala_pilot_actor_user");
-  expect(insider).not.toContain("koala_pilot_member_role");
+  expect(insider).toContain("secondfire_pilot_insider");
+  expect(insider).toContain("secondfire_pilot_actor_user");
+  expect(insider).not.toContain("secondfire_pilot_member_role");
 });
 
 it("leaves history open when the pilot is off", () => {

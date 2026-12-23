@@ -98,7 +98,7 @@ describe("validatePilotBotModel", () => {
   it("accepts a granted company model when personal models are off", async () => {
     const prisma = {
       $queryRaw: vi.fn(async (query: TemplateStringsArray) =>
-        query.join(" ").includes("koala_pilot_can_use")
+        query.join(" ").includes("secondfire_pilot_can_use")
           ? [{ allowed: true }]
           : [{ enabled: false }],
       ),

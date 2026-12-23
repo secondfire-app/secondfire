@@ -106,10 +106,10 @@ async function prepareOrganizationMemoryTurn(
       deps.prisma.$queryRaw<{ blocked: boolean; public_blocked: boolean; enclave: boolean }[]>`
       SELECT count(*) > 0 AS blocked, coalesce(bool_or(b.level = 'pubblico'), false) AS public_blocked,
         EXISTS (
-          SELECT 1 FROM spaces s JOIN koala_organization_memory_connections c ON c.organization_id = s."organizationId"
+          SELECT 1 FROM spaces s JOIN secondfire_organization_memory_connections c ON c.organization_id = s."organizationId"
           WHERE s.id = ${run.spaceId} AND c.status = 'active' AND c.settings->>'enclave_allowed' = 'true'
         ) AS enclave
-      FROM koala_model_level_blocks b WHERE b.space_id = ${run.spaceId}
+      FROM secondfire_model_level_blocks b WHERE b.space_id = ${run.spaceId}
     `,
   );
   if (modelLocation === "enclave" && !blocks?.enclave) modelLocation = "external";

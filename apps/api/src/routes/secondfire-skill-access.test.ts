@@ -18,7 +18,9 @@ it("reports skill creation access for the active Space only when the pilot is on
     deploymentSettings: { findUnique: async () => null },
     userModelPreference: { findFirst: async () => null },
     $queryRaw: async (sql: TemplateStringsArray, spaceId: string) =>
-      sql.join("?").includes("koala_pilot_insider(") ? [{ allowed: spaceId === memberSpace }] : [],
+      sql.join("?").includes("secondfire_pilot_insider(")
+        ? [{ allowed: spaceId === memberSpace }]
+        : [],
   };
   const router = createRouter({
     prisma,

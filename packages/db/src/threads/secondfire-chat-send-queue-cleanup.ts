@@ -16,7 +16,7 @@ export async function clearChatSendQueue(
     tx,
     "drop the send queue of a cleared chat",
     () => tx.$queryRaw<Array<{ user_id: string }>>`
-      DELETE FROM koala_chat_send_queue WHERE thread_id = ${threadId} RETURNING user_id`,
+      DELETE FROM secondfire_chat_send_queue WHERE thread_id = ${threadId} RETURNING user_id`,
   );
   return [...new Set(rows.map((row) => row.user_id))];
 }

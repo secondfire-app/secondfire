@@ -27,7 +27,7 @@ async function protectMemoryThread(db: Pick<PrismaClient, "$executeRaw">, contex
     "protect a turn before exposing restricted memory",
     () =>
       db.$executeRaw`
-      INSERT INTO koala_restricted_memory_threads (thread_id)
+      INSERT INTO secondfire_restricted_memory_threads (thread_id)
       SELECT r."threadId" FROM runs r
       WHERE r.id = ${context.runId} AND r."threadId" = ${context.threadId}
         AND r."spaceId" = ${context.spaceId} AND r."userId" = ${context.userId}
@@ -42,7 +42,7 @@ export async function hasRestrictedMemory(
   threadId: string,
 ) {
   const [row] = await prisma.$queryRaw<{ restricted: boolean }[]>`
-    SELECT EXISTS (SELECT FROM koala_restricted_memory_threads WHERE thread_id = ${threadId}) AS restricted
+    SELECT EXISTS (SELECT FROM secondfire_restricted_memory_threads WHERE thread_id = ${threadId}) AS restricted
   `;
   return row?.restricted === true;
 }

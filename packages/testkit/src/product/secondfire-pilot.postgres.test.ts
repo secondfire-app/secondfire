@@ -291,14 +291,14 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
             AND pg_has_role(session_user, 'rakazo_app', 'member') AS app_restricted,
           NOT owner.rolsuper AND NOT owner.rolbypassrls AS fn_owner_nonsuper
         FROM pg_roles app
-        JOIN pg_proc fn ON fn.proname = 'koala_pilot_erase_person_in_space'
+        JOIN pg_proc fn ON fn.proname = 'secondfire_pilot_erase_person_in_space'
         JOIN pg_roles owner ON owner.oid = fn.proowner
         WHERE app.rolname = session_user
       `;
       expect(dbRoles).toEqual({ app_restricted: true, fn_owner_nonsuper: true });
       await expect(
         db.$executeRaw`
-          INSERT INTO koala_pilot_erasure_receipts (deleted_personal, anonymized_shared)
+          INSERT INTO secondfire_pilot_erasure_receipts (deleted_personal, anonymized_shared)
           VALUES (0, 0)
         `,
       ).rejects.toThrow(/row-level security/);
@@ -429,7 +429,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           () =>
             app.prisma.$queryRaw<
               Array<{ model_id: string }>
-            >`SELECT model_id FROM koala_pilot_models`,
+            >`SELECT model_id FROM secondfire_pilot_models`,
         );
       expect(await rows(tenant)).toEqual([{ model_id: "cedro" }]);
       expect(await rows({ userId: admin.user.id, spaceId: inside.id })).toEqual([
@@ -548,7 +548,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         runAsTenant(
           tenant,
           () => app.prisma.$executeRaw`
-        INSERT INTO koala_pilot_agents VALUES (${inside.id}, 'cedro', ${otherBot})
+        INSERT INTO secondfire_pilot_agents VALUES (${inside.id}, 'cedro', ${otherBot})
       `,
         ),
       ).rejects.toThrow(/row-level security/);
@@ -659,11 +659,11 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           { spaceId: outside.id, userId: guest.user.id },
           () =>
             app.prisma.$executeRaw`
-            INSERT INTO koala_document_levels (artifact_id, level)
+            INSERT INTO secondfire_document_levels (artifact_id, level)
             VALUES (${guestFile.id}, 'pubblico')
           `,
         ),
-      ).rejects.toThrow('row-level security policy for table "koala_document_levels"');
+      ).rejects.toThrow('row-level security policy for table "secondfire_document_levels"');
       expect(
         (await secondfire("model-levels/riservato", "PUT", admin.cookie, { blocked: false }))
           .status,
@@ -979,7 +979,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         tenant,
         () =>
           app.prisma.$executeRaw`
-            UPDATE koala_program_keys SET expires_at = now() WHERE id = ${workKey.id}::uuid
+            UPDATE secondfire_program_keys SET expires_at = now() WHERE id = ${workKey.id}::uuid
           `,
       );
       expect((await program("agent", workKey.key)).status).toBe(401);
@@ -1055,14 +1055,14 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       await json("appearance", "PUT", member.cookie, 404, { agentId: guestBot, appearance: face });
       const own = { userId: member.user.id, spaceId: inside.id };
       const other = { userId: owner.user.id, spaceId: inside.id };
-      const appearances = () => app.prisma.$queryRaw`SELECT user_id FROM koala_appearance`;
+      const appearances = () => app.prisma.$queryRaw`SELECT user_id FROM secondfire_appearance`;
       expect(await runAsTenant(own, appearances)).toEqual([{ user_id: member.user.id }]);
       expect(await runAsTenant(other, appearances)).toEqual([]);
       expect(
         await runAsTenant(
           other,
           () => app.prisma.$executeRaw`
-        UPDATE koala_appearance SET theme = 'light' WHERE user_id = ${member.user.id}
+        UPDATE secondfire_appearance SET theme = 'light' WHERE user_id = ${member.user.id}
       `,
         ),
       ).toBe(0);
@@ -1070,7 +1070,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         runAsTenant(
           other,
           () => app.prisma.$executeRaw`
-        INSERT INTO koala_appearance (user_id) VALUES (${guest.user.id})
+        INSERT INTO secondfire_appearance (user_id) VALUES (${guest.user.id})
       `,
         ),
       ).rejects.toThrow(/row-level security/);
@@ -1318,7 +1318,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       const inaccessible = await runAsTenant(
         consultantScope,
         () => app.prisma.$queryRaw`
-        SELECT id FROM koala_pilot_chat_messages UNION ALL SELECT id FROM koala_pilot_source_versions
+        SELECT id FROM secondfire_pilot_chat_messages UNION ALL SELECT id FROM secondfire_pilot_source_versions
       `,
       );
       expect(inaccessible).toEqual([]);
@@ -1326,7 +1326,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         runAsTenant(
           consultantScope,
           () => app.prisma.$executeRaw`
-        INSERT INTO koala_pilot_chat_messages (id, chat_id, author_id, author_name, body)
+        INSERT INTO secondfire_pilot_chat_messages (id, chat_id, author_id, author_name, body)
         VALUES (${randomUUID()}::uuid, ${practice.id}::uuid, ${consultant.user.id}, 'Elena', 'Dopo la revoca')
       `,
         ),
@@ -1621,12 +1621,12 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           { spaceId: inside.id, userId: owner.user.id },
           () =>
             app.prisma.$executeRaw`
-          UPDATE koala_pilot_practice_models SET bot_id = ${otherBot} WHERE chat_id = ${practice.id}::uuid
+          UPDATE secondfire_pilot_practice_models SET bot_id = ${otherBot} WHERE chat_id = ${practice.id}::uuid
         `,
         ),
-      ).rejects.toThrow("koala_pilot_practice_models_chat_id_bot_id_fkey");
+      ).rejects.toThrow("secondfire_pilot_practice_models_chat_id_bot_id_fkey");
       await expect(db.$executeRaw`
-        INSERT INTO koala_pilot_agents (space_id, model_id, bot_id)
+        INSERT INTO secondfire_pilot_agents (space_id, model_id, bot_id)
         VALUES (${inside.id}, 'cedro', ${guestBot})
       `).rejects.toThrow("The model grant and agent belong to different spaces");
       spare.assertComplete();
@@ -1970,14 +1970,14 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
             AND pg_has_role(session_user, 'rakazo_app', 'member') AS app_restricted,
           NOT owner.rolsuper AND NOT owner.rolbypassrls AS fn_owner_nonsuper
         FROM pg_roles app
-        JOIN pg_proc fn ON fn.proname = 'koala_pilot_erase_person_in_space'
+        JOIN pg_proc fn ON fn.proname = 'secondfire_pilot_erase_person_in_space'
         JOIN pg_roles owner ON owner.oid = fn.proowner
         WHERE app.rolname = session_user
       `;
       expect(dbRoles).toEqual({ app_restricted: true, fn_owner_nonsuper: true });
       await expect(
         db.$executeRaw`
-          INSERT INTO koala_pilot_erasure_receipts (deleted_personal, anonymized_shared)
+          INSERT INTO secondfire_pilot_erasure_receipts (deleted_personal, anonymized_shared)
           VALUES (0, 0)
         `,
       ).rejects.toThrow(/row-level security/);
@@ -2342,7 +2342,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         await runAsTenant(
           { spaceId: ufficio.id, userId: nora.user.id },
           () => app.prisma.$queryRaw`
-            SELECT id FROM koala_pilot_erasure_receipts WHERE space_id = ${ufficio.id}
+            SELECT id FROM secondfire_pilot_erasure_receipts WHERE space_id = ${ufficio.id}
           `,
         ),
       ).toEqual([]);
@@ -2809,7 +2809,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       await runAsTenant(
         noraScope,
         () => app.prisma.$executeRaw`
-          INSERT INTO koala_pilot_memory_settings (space_id, writer, keeper)
+          INSERT INTO secondfire_pilot_memory_settings (space_id, writer, keeper)
           VALUES (${ufficio.id}, true, true)
         `,
       );
@@ -2831,7 +2831,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           body: "Per Ada preparare prima bozza in Word.",
         });
         await app.prisma.$executeRaw`
-          INSERT INTO koala_pilot_memory_receipts (message_id, space_id, author_id, revision_id)
+          INSERT INTO secondfire_pilot_memory_receipts (message_id, space_id, author_id, revision_id)
           VALUES (${adaRoomMsg.id}::uuid, ${ufficio.id}, ${ada.user.id}, ${sheet.revisionId}::uuid)
         `;
         return { sharedSheet: sheet, commonRule: rule, adaException: exception };
@@ -2871,11 +2871,11 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         Array<{ exceptions: bigint; keys: bigint; project_people: bigint; chat_people: bigint }>
       >`
         SELECT
-          (SELECT count(*) FROM koala_pilot_memory_entries WHERE id = ${adaException.id}::uuid) AS exceptions,
-          (SELECT count(*) FROM koala_program_keys WHERE space_id = ${ufficio.id} AND user_id = ${ada.user.id}) AS keys,
-          (SELECT count(*) FROM koala_pilot_project_people p JOIN koala_pilot_projects pr ON pr.id = p.project_id
+          (SELECT count(*) FROM secondfire_pilot_memory_entries WHERE id = ${adaException.id}::uuid) AS exceptions,
+          (SELECT count(*) FROM secondfire_program_keys WHERE space_id = ${ufficio.id} AND user_id = ${ada.user.id}) AS keys,
+          (SELECT count(*) FROM secondfire_pilot_project_people p JOIN secondfire_pilot_projects pr ON pr.id = p.project_id
             WHERE pr.space_id = ${ufficio.id} AND p.user_id = ${ada.user.id}) AS project_people,
-          (SELECT count(*) FROM koala_pilot_chat_people cp JOIN koala_pilot_chats c ON c.id = cp.chat_id
+          (SELECT count(*) FROM secondfire_pilot_chat_people cp JOIN secondfire_pilot_chats c ON c.id = cp.chat_id
             WHERE c.space_id = ${ufficio.id} AND cp.user_id = ${ada.user.id}) AS chat_people
       `;
       expect(adaLeftoverCounts).toEqual({
@@ -2955,16 +2955,16 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           }>
         >`
           SELECT
-            (SELECT count(*) FROM koala_pilot_memory_entries WHERE space_id = ${ufficio.id} AND author_id = ${ada.user.id}) AS entry_authors,
-            (SELECT count(*) FROM koala_pilot_memory_revisions r JOIN koala_pilot_memory_entries e ON e.id = r.entry_id
+            (SELECT count(*) FROM secondfire_pilot_memory_entries WHERE space_id = ${ufficio.id} AND author_id = ${ada.user.id}) AS entry_authors,
+            (SELECT count(*) FROM secondfire_pilot_memory_revisions r JOIN secondfire_pilot_memory_entries e ON e.id = r.entry_id
               WHERE e.space_id = ${ufficio.id} AND r.editor_id = ${ada.user.id}) AS revision_editors,
-            (SELECT count(*) FROM koala_pilot_memory_receipts WHERE space_id = ${ufficio.id} AND author_id = ${ada.user.id}) AS receipt_authors,
-            (SELECT count(*) FROM koala_pilot_projects WHERE space_id = ${ufficio.id} AND creator_id = ${ada.user.id}) AS project_creators,
-            (SELECT count(*) FROM koala_pilot_chats WHERE space_id = ${ufficio.id} AND creator_id = ${ada.user.id}) AS chat_creators,
-            (SELECT count(*) FROM koala_pilot_sources WHERE creator_id = ${ada.user.id}) AS source_creators,
-            (SELECT count(*) FROM koala_pilot_chat_messages m JOIN koala_pilot_chats c ON c.id = m.chat_id
+            (SELECT count(*) FROM secondfire_pilot_memory_receipts WHERE space_id = ${ufficio.id} AND author_id = ${ada.user.id}) AS receipt_authors,
+            (SELECT count(*) FROM secondfire_pilot_projects WHERE space_id = ${ufficio.id} AND creator_id = ${ada.user.id}) AS project_creators,
+            (SELECT count(*) FROM secondfire_pilot_chats WHERE space_id = ${ufficio.id} AND creator_id = ${ada.user.id}) AS chat_creators,
+            (SELECT count(*) FROM secondfire_pilot_sources WHERE creator_id = ${ada.user.id}) AS source_creators,
+            (SELECT count(*) FROM secondfire_pilot_chat_messages m JOIN secondfire_pilot_chats c ON c.id = m.chat_id
               WHERE c.space_id = ${ufficio.id} AND (m.author_id = ${ada.user.id} OR m.author_name = 'Ada')) AS ada_named_messages,
-            (SELECT count(*) FROM koala_pilot_chat_messages WHERE id = ${adaRoomMsg.id}::uuid
+            (SELECT count(*) FROM secondfire_pilot_chat_messages WHERE id = ${adaRoomMsg.id}::uuid
               AND author_id IS NULL AND author_name = 'Ex collaboratore') AS ex_messages
         `,
       );
@@ -2994,10 +2994,10 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           Array<{ invites: bigint; anonymized_msg: bigint; elena_named_messages: bigint }>
         >`
           SELECT
-            (SELECT count(*) FROM koala_pilot_chat_invites WHERE chat_id = ${praticaBilancio.id}::uuid) AS invites,
-            (SELECT count(*) FROM koala_pilot_chat_messages WHERE id = ${elenaMsg.id}::uuid
+            (SELECT count(*) FROM secondfire_pilot_chat_invites WHERE chat_id = ${praticaBilancio.id}::uuid) AS invites,
+            (SELECT count(*) FROM secondfire_pilot_chat_messages WHERE id = ${elenaMsg.id}::uuid
               AND author_id IS NULL AND author_name = 'Ex collaboratore') AS anonymized_msg,
-            (SELECT count(*) FROM koala_pilot_chat_messages WHERE chat_id = ${praticaBilancio.id}::uuid
+            (SELECT count(*) FROM secondfire_pilot_chat_messages WHERE chat_id = ${praticaBilancio.id}::uuid
               AND (author_id = ${elena.user.id} OR author_name = 'Elena')) AS elena_named_messages
         `,
       );
@@ -3009,7 +3009,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(
         await runAsTenant(
           { spaceId: ufficio.id, userId: elena.user.id },
-          () => app.prisma.$queryRaw`SELECT user_id FROM koala_appearance`,
+          () => app.prisma.$queryRaw`SELECT user_id FROM secondfire_appearance`,
         ),
       ).toEqual([]);
 
@@ -3020,7 +3020,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         noraScope,
         () => app.prisma.$queryRaw<Array<{ deleted_personal: number; anonymized_shared: number }>>`
           SELECT deleted_personal, anonymized_shared
-          FROM koala_pilot_erasure_receipts
+          FROM secondfire_pilot_erasure_receipts
           WHERE space_id = ${ufficio.id}
           ORDER BY created_at ASC
         `,
@@ -3062,7 +3062,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(
         await runAsTenant(
           { spaceId: ufficio.id, userId: ivo.user.id },
-          () => app.prisma.$queryRaw`SELECT id FROM koala_pilot_erasure_receipts`,
+          () => app.prisma.$queryRaw`SELECT id FROM secondfire_pilot_erasure_receipts`,
         ),
       ).toEqual([]);
 

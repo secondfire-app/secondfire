@@ -69,14 +69,14 @@ export async function requestDelivery(
   const artifact = await visibleArtifact(prisma, artifactId);
   checkRelease(artifact);
   await prisma.$executeRaw`
-    INSERT INTO koala_document_deliveries (id, space_id, user_id, artifact_id, destination, level, status)
+    INSERT INTO secondfire_document_deliveries (id, space_id, user_id, artifact_id, destination, level, status)
     VALUES (${requestId}::uuid, ${actor.spaceId}, ${actor.userId}, ${artifactId}, ${url.href},
-      ${artifact.level}::koala_data_level, 'pending')
+      ${artifact.level}::secondfire_data_level, 'pending')
     ON CONFLICT (id) DO NOTHING
   `;
   const [delivery] = await prisma.$queryRaw<Delivery[]>`
     SELECT id, artifact_id, destination, level::text, status
-    FROM koala_document_deliveries WHERE id = ${requestId}::uuid
+    FROM secondfire_document_deliveries WHERE id = ${requestId}::uuid
   `;
   if (
     !delivery ||
@@ -87,7 +87,7 @@ export async function requestDelivery(
     throw new PilotPermissionError("CONFLICT", "Crea una nuova richiesta di invio.");
   if (delivery.status !== "pending") return { id: delivery.id, status: delivery.status };
   const [rule] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-    SELECT EXISTS (SELECT 1 FROM koala_delivery_rules
+    SELECT EXISTS (SELECT 1 FROM secondfire_delivery_rules
       WHERE space_id = ${actor.spaceId} AND user_id = ${actor.userId}
         AND ((kind = 'target' AND destination = ${url.href}) OR kind = 'kind')) AS allowed
   `;
@@ -115,7 +115,7 @@ export async function approveDelivery(
   const delivery = await prisma.$transaction(async (tx) => {
     const [row] = await tx.$queryRaw<Delivery[]>`
       SELECT id, artifact_id, destination, level::text, status
-      FROM koala_document_deliveries WHERE id = ${id}::uuid FOR UPDATE
+      FROM secondfire_document_deliveries WHERE id = ${id}::uuid FOR UPDATE
     `;
     if (!row) throw new PilotPermissionError("NOT_FOUND", "Richiesta di invio non trovata.");
     if (row.status !== "pending")
@@ -130,12 +130,12 @@ export async function approveDelivery(
     if (decision !== "once") {
       const match = decision === "target" ? url.href : "";
       await tx.$executeRaw`
-        INSERT INTO koala_delivery_rules VALUES (${actor.spaceId}, ${actor.userId}, ${decision}, ${match})
+        INSERT INTO secondfire_delivery_rules VALUES (${actor.spaceId}, ${actor.userId}, ${decision}, ${match})
         ON CONFLICT DO NOTHING
       `;
     }
     await tx.$executeRaw`
-      UPDATE koala_document_deliveries SET status = 'sending' WHERE id = ${id}::uuid
+      UPDATE secondfire_document_deliveries SET status = 'sending' WHERE id = ${id}::uuid
     `;
     return row;
   });
@@ -170,7 +170,7 @@ export async function approveDelivery(
   } finally {
     const status = sent ? "sent" : "uncertain";
     await prisma.$executeRaw`
-      UPDATE koala_document_deliveries SET status = ${status} WHERE id = ${id}::uuid
+      UPDATE secondfire_document_deliveries SET status = ${status} WHERE id = ${id}::uuid
     `;
     await recordAuditEvent({
       action: "secondfire.document_delivery",

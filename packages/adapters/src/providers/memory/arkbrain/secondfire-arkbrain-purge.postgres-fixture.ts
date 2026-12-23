@@ -30,13 +30,13 @@ export async function assertStudioAceroBatches(
   let beforeRetry: number | undefined;
   try {
     await db.query(`
-      CREATE SEQUENCE memory.koala_test_purge_attempt;
-      CREATE FUNCTION memory.koala_test_purge_delay() RETURNS trigger
+      CREATE SEQUENCE memory.secondfire_test_purge_attempt;
+      CREATE FUNCTION memory.secondfire_test_purge_delay() RETURNS trigger
       LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
       DECLARE attempt bigint;
       BEGIN
         IF OLD.metadata ? 'koalaPurgeFixture' THEN
-          attempt := nextval('memory.koala_test_purge_attempt');
+          attempt := nextval('memory.secondfire_test_purge_attempt');
           IF attempt = 2 THEN
             PERFORM pg_sleep(12);
           ELSIF attempt = 3 THEN
@@ -46,8 +46,8 @@ export async function assertStudioAceroBatches(
         RETURN OLD;
       END;
       $$;
-      CREATE TRIGGER koala_test_purge_delay BEFORE DELETE ON memory.events
-      FOR EACH ROW EXECUTE FUNCTION memory.koala_test_purge_delay();
+      CREATE TRIGGER secondfire_test_purge_delay BEFORE DELETE ON memory.events
+      FOR EACH ROW EXECUTE FUNCTION memory.secondfire_test_purge_delay();
     `);
     await db.query("BEGIN");
     await db.query("SELECT pg_advisory_xact_lock_shared(memory.tenant_lock_key($1))", [tenantId]);
@@ -91,9 +91,9 @@ export async function assertStudioAceroBatches(
   } finally {
     await db.query("ROLLBACK");
     await db.query(`
-      DROP TRIGGER IF EXISTS koala_test_purge_delay ON memory.events;
-      DROP FUNCTION IF EXISTS memory.koala_test_purge_delay();
-      DROP SEQUENCE IF EXISTS memory.koala_test_purge_attempt;
+      DROP TRIGGER IF EXISTS secondfire_test_purge_delay ON memory.events;
+      DROP FUNCTION IF EXISTS memory.secondfire_test_purge_delay();
+      DROP SEQUENCE IF EXISTS memory.secondfire_test_purge_attempt;
     `);
     await db.end();
   }

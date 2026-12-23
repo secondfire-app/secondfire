@@ -22,7 +22,7 @@ it("returns the Arkbrain JSON and Italian README as a private ZIP download", asy
     "person",
     new AbortController().signal,
   );
-  expect(response.headers.get("content-disposition")).toContain("koala-memory-person.zip");
+  expect(response.headers.get("content-disposition")).toContain("secondfire-memory-person.zip");
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
   const decoder = new TextDecoder();
@@ -71,7 +71,7 @@ describe("organization memory archive routes", () => {
       if (query.includes("FROM member m"))
         return role === "guest" ? [] : [{ id: organizationId, role }];
       if (query.includes("FROM spaces s")) return role === "guest" ? [] : [{ id: organizationId }];
-      if (query.includes("FROM koala_organization_memory_connections"))
+      if (query.includes("FROM secondfire_organization_memory_connections"))
         return status === "active"
           ? [
               {
@@ -88,9 +88,9 @@ describe("organization memory archive routes", () => {
               },
             ]
           : [];
-      if (query.includes("SELECT remote_id AS id FROM koala_organization_memory_links"))
+      if (query.includes("SELECT remote_id AS id FROM secondfire_organization_memory_links"))
         return [{ id: personId }];
-      if (query.includes("FROM koala_organization_memory_links"))
+      if (query.includes("FROM secondfire_organization_memory_links"))
         return [
           {
             kind: "group",
@@ -139,7 +139,9 @@ describe("organization memory archive routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/zip");
-    expect(response.headers.get("content-disposition")).toContain("koala-memory-organization.zip");
+    expect(response.headers.get("content-disposition")).toContain(
+      "secondfire-memory-organization.zip",
+    );
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
     const decoder = new TextDecoder();
@@ -182,7 +184,7 @@ describe("organization memory archive routes", () => {
     const allowed = archiveApp("member");
     const ok = await allowed.app.request("/api/secondfire/organization-memory/archive/person");
     expect(ok.status).toBe(200);
-    expect(ok.headers.get("content-disposition")).toContain("koala-memory-person.zip");
+    expect(ok.headers.get("content-disposition")).toContain("secondfire-memory-person.zip");
     const files = unzipSync(new Uint8Array(await ok.arrayBuffer()));
     expect(Object.keys(files)).toEqual(["LEGGIMI.txt", "person.json"]);
 

@@ -30,13 +30,13 @@ export function mountPilotAppearance(app: Hono, deps: ChatDependencies) {
     const preferences = await runAsTenant(actor, async (): Promise<SecondfirePreferences> => {
       if (!change) {
         const [saved] = await prisma.$queryRaw<SecondfirePreferences[]>`
-          SELECT theme, agents, chat_send AS "chatSend" FROM koala_appearance WHERE user_id = ${user.id}
+          SELECT theme, agents, chat_send AS "chatSend" FROM secondfire_appearance WHERE user_id = ${user.id}
         `;
         return saved ?? { theme: "system", agents: {}, chatSend: "queue" };
       }
       if ("theme" in change) {
         const [saved] = await prisma.$queryRaw<SecondfirePreferences[]>`
-          INSERT INTO koala_appearance (user_id, theme) VALUES (${user.id}, ${change.theme})
+          INSERT INTO secondfire_appearance (user_id, theme) VALUES (${user.id}, ${change.theme})
           ON CONFLICT (user_id) DO UPDATE SET theme = EXCLUDED.theme
           RETURNING theme, agents, chat_send AS "chatSend"
         `;
@@ -44,7 +44,7 @@ export function mountPilotAppearance(app: Hono, deps: ChatDependencies) {
       }
       if ("chatSend" in change) {
         const [saved] = await prisma.$queryRaw<SecondfirePreferences[]>`
-          INSERT INTO koala_appearance (user_id, chat_send) VALUES (${user.id}, ${change.chatSend})
+          INSERT INTO secondfire_appearance (user_id, chat_send) VALUES (${user.id}, ${change.chatSend})
           ON CONFLICT (user_id) DO UPDATE SET chat_send = EXCLUDED.chat_send
           RETURNING theme, agents, chat_send AS "chatSend"
         `;
@@ -57,9 +57,9 @@ export function mountPilotAppearance(app: Hono, deps: ChatDependencies) {
         })) ?? undefined,
       );
       const [saved] = await prisma.$queryRaw<SecondfirePreferences[]>`
-        INSERT INTO koala_appearance (user_id, agents)
+        INSERT INTO secondfire_appearance (user_id, agents)
         VALUES (${user.id}, jsonb_build_object(${change.agentId}::text, ${JSON.stringify(change.appearance)}::jsonb))
-        ON CONFLICT (user_id) DO UPDATE SET agents = koala_appearance.agents || EXCLUDED.agents
+        ON CONFLICT (user_id) DO UPDATE SET agents = secondfire_appearance.agents || EXCLUDED.agents
         RETURNING theme, agents, chat_send AS "chatSend"
       `;
       return found(saved);

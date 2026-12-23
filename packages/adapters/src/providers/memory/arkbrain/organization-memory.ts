@@ -25,7 +25,7 @@ export type MemoryConnection = ArkbrainEndpoint & {
 
 export async function readMemoryConnection(db: MemoryDatabase, organizationId: string) {
   const [connection] = await db.$queryRaw<MemoryConnection[]>`
-    SELECT * FROM koala_organization_memory_connections WHERE organization_id = ${organizationId}
+    SELECT * FROM secondfire_organization_memory_connections WHERE organization_id = ${organizationId}
   `;
   return connection;
 }
@@ -39,7 +39,7 @@ export async function spaceMemoryConnection(
     "read the organization memory switch",
     () =>
       db.$queryRaw<MemoryConnection[]>`
-      SELECT c.* FROM koala_organization_memory_connections c
+      SELECT c.* FROM secondfire_organization_memory_connections c
       JOIN spaces s ON s."organizationId" = c.organization_id
       WHERE s.id = ${spaceId} AND c.status <> 'off'
     `,
@@ -84,7 +84,7 @@ export function organizationMemoryIdentity(connection: MemoryConnection) {
   return `org:${connection.organization_id}:${connection.tenant_id}`;
 }
 
-export const organizationMemorySyncTopic = "koala.memory.sync";
+export const organizationMemorySyncTopic = "secondfire.memory.sync";
 export const organizationMemoryLease = (organizationId: string) =>
   `org-memory-sync:${organizationId}`;
 

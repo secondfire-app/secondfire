@@ -74,10 +74,10 @@ async function sealedSources(
     (SELECT 'koala_pilot_chat_messages' AS "table", m.chat_id AS owner, m.id, c.name AS title, m.body,
       CASE WHEN c.practice THEN 'practice' ELSE 'chat' END AS kind,
       m.level::text,
-      NOT c.practice AND COALESCE(m.author_id = koala_pilot_actor_user(), false) AND NOT EXISTS (
-        SELECT 1 FROM koala_pilot_memory_receipts receipt WHERE receipt.message_id = m.id
+      NOT c.practice AND COALESCE(m.author_id = secondfire_pilot_actor_user(), false) AND NOT EXISTS (
+        SELECT 1 FROM secondfire_pilot_memory_receipts receipt WHERE receipt.message_id = m.id
       ) AS "canWrite"
-     FROM koala_pilot_chat_messages m JOIN koala_pilot_chats c ON c.id = m.chat_id
+     FROM secondfire_pilot_chat_messages m JOIN secondfire_pilot_chats c ON c.id = m.chat_id
      WHERE (${all} OR c.id = ${chatId}::uuid)
        AND (${restricted} OR m.level <> 'riservato')
        AND (${sourceId}::uuid IS NULL OR m.id = ${sourceId}::uuid)
@@ -85,11 +85,11 @@ async function sealedSources(
     UNION ALL
     (SELECT 'koala_pilot_source_versions', s.id, v.id, s.name, v.body,
       CASE WHEN p.id IS NOT NULL OR c.practice THEN 'practice' ELSE 'note' END, v.level::text, false
-     FROM koala_pilot_sources s
-     LEFT JOIN koala_pilot_projects p ON p.id = s.project_id
-     LEFT JOIN koala_pilot_chats c ON c.id = s.chat_id
+     FROM secondfire_pilot_sources s
+     LEFT JOIN secondfire_pilot_projects p ON p.id = s.project_id
+     LEFT JOIN secondfire_pilot_chats c ON c.id = s.chat_id
      JOIN LATERAL (
-       SELECT id, body, level FROM koala_pilot_source_versions
+       SELECT id, body, level FROM secondfire_pilot_source_versions
        WHERE source_id = s.id ORDER BY version DESC LIMIT 1
      ) v ON true
      WHERE (${all} OR s.chat_id = ${chatId}::uuid)
@@ -98,7 +98,7 @@ async function sealedSources(
      ORDER BY s.id LIMIT 200)
     UNION ALL
     (SELECT 'koala_pilot_memory_revisions', id, revision_id, title, body, 'sheet', 'privato', false
-     FROM koala_pilot_memory_current WHERE ${sheets} AND state = 'active' AND kind = 'sheet'
+     FROM secondfire_pilot_memory_current WHERE ${sheets} AND state = 'active' AND kind = 'sheet'
        AND (${sourceId}::uuid IS NULL OR revision_id = ${sourceId}::uuid)
      ORDER BY created_at DESC, id LIMIT 200)
   `;
@@ -161,7 +161,7 @@ async function personalSources(
 ): Promise<MemorySource[]> {
   const { spaceId, userId } = actor;
   const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-    SELECT koala_pilot_insider(${spaceId}) AS allowed
+    SELECT secondfire_pilot_insider(${spaceId}) AS allowed
   `;
   if (!row?.allowed) return [];
   const [chats, notes, documents] = await Promise.all([

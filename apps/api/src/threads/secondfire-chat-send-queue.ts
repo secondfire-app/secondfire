@@ -45,7 +45,7 @@ export async function markResumed(
   threadId: string,
 ) {
   await db.$executeRaw`
-    INSERT INTO koala_chat_send_queue_marks (thread_id, user_id, space_id)
+    INSERT INTO secondfire_chat_send_queue_marks (thread_id, user_id, space_id)
     VALUES (${threadId}, ${actor.userId}, ${actor.spaceId})
     ON CONFLICT (thread_id, user_id) DO UPDATE SET resumed_at = statement_timestamp()`;
 }
@@ -71,16 +71,16 @@ export async function settleQueuedSend(
     // Work a program key started is not the person writing.
     if (isStopMessage(input) || input.clientNonce?.startsWith(programWorkNoncePrefix)) return;
     await tx.$executeRaw`
-      INSERT INTO koala_chat_send_queue_marks (thread_id, user_id, space_id)
+      INSERT INTO secondfire_chat_send_queue_marks (thread_id, user_id, space_id)
       SELECT ${threadId}, ${actor.userId}, ${actor.spaceId}
-      WHERE EXISTS (SELECT 1 FROM koala_chat_send_queue
+      WHERE EXISTS (SELECT 1 FROM secondfire_chat_send_queue
         WHERE thread_id = ${threadId} AND user_id = ${actor.userId})
       ON CONFLICT (thread_id, user_id) DO UPDATE SET resumed_at = statement_timestamp()`;
     return;
   }
   if (sending.threadId !== threadId) throw new QueuedCardGoneError();
   const taken = await tx.$executeRaw`
-    DELETE FROM koala_chat_send_queue
+    DELETE FROM secondfire_chat_send_queue
     WHERE id = ANY(${sending.ids}::uuid[]) AND claim = ${sending.claim}::uuid
       AND state = 'sending' AND thread_id = ${threadId} AND user_id = ${actor.userId}`;
   if (taken !== sending.ids.length) throw new QueuedCardGoneError();

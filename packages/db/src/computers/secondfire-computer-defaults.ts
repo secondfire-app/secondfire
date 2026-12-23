@@ -22,8 +22,8 @@ async function storedModes(db: Pick<PrismaClient, "$queryRaw">, spaceId: string)
   const [row] = await db.$queryRaw<{ space: string | null; organization: string | null }[]>`
     SELECT local.mode AS space, inherited.mode AS organization
     FROM spaces s
-    LEFT JOIN koala_bot_computer_defaults local ON local.space_id = s.id
-    LEFT JOIN koala_bot_computer_defaults inherited ON inherited.organization_id = s."organizationId"
+    LEFT JOIN secondfire_bot_computer_defaults local ON local.space_id = s.id
+    LEFT JOIN secondfire_bot_computer_defaults inherited ON inherited.organization_id = s."organizationId"
     WHERE s.id = ${spaceId}
   `;
   return {
@@ -129,10 +129,10 @@ export async function saveComputerDefault(
           const key = scope === "organization" ? Prisma.sql`organization_id` : Prisma.sql`space_id`;
           const id = scope === "organization" ? membership.organizationId : actor.spaceId;
           if (mode === null) {
-            await tx.$executeRaw`DELETE FROM koala_bot_computer_defaults WHERE ${key} = ${id}`;
+            await tx.$executeRaw`DELETE FROM secondfire_bot_computer_defaults WHERE ${key} = ${id}`;
           } else {
             await tx.$executeRaw`
-              INSERT INTO koala_bot_computer_defaults (${key}, mode) VALUES (${id}, ${mode})
+              INSERT INTO secondfire_bot_computer_defaults (${key}, mode) VALUES (${id}, ${mode})
               ON CONFLICT (${key}) DO UPDATE SET mode = EXCLUDED.mode
             `;
           }

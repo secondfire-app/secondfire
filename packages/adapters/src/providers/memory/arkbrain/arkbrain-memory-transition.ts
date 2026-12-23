@@ -60,7 +60,7 @@ export async function readMemoryMigration(
   organizationId: string,
 ) {
   const [row] = await db.$queryRaw<MemoryMigration[]>`
-    SELECT * FROM koala_organization_memory_migrations WHERE organization_id = ${organizationId}
+    SELECT * FROM secondfire_organization_memory_migrations WHERE organization_id = ${organizationId}
   `;
   return row;
 }
@@ -80,7 +80,7 @@ export async function readMemoryDirectory(
     }[]
   >`
     SELECT kind, space_id, user_id, remote_id, scope_id, remote_space_id
-    FROM koala_organization_memory_links
+    FROM secondfire_organization_memory_links
     WHERE organization_id = ${organizationId} AND kind IN ('group', 'person')
     ORDER BY kind, space_id, user_id
   `;
@@ -136,13 +136,13 @@ export function transitionContext(organizationId: string, signal: AbortSignal): 
 }
 
 export function lockMemorySwitch(tx: Pick<Transaction, "$queryRaw">, organizationId: string) {
-  return tx.$queryRaw`SELECT 1 AS locked FROM koala_memory_switch_lock(${organizationId}, true)`;
+  return tx.$queryRaw`SELECT 1 AS locked FROM secondfire_memory_switch_lock(${organizationId}, true)`;
 }
 
 /** Marks the transaction as the move itself: Base memory of the organization may change in it. */
 export async function holdMemoryMove(tx: Pick<Transaction, "$queryRaw">, organizationId: string) {
   await lockMemorySwitch(tx, organizationId);
-  await tx.$queryRaw`SELECT set_config('koala.memory_move', ${organizationId}, true) AS moving`;
+  await tx.$queryRaw`SELECT set_config('secondfire.memory_move', ${organizationId}, true) AS moving`;
 }
 
 export const groupExportPath = (groupId: string) => `/v1/admin/groups/${groupId}/export`;
@@ -190,7 +190,7 @@ export async function updateMigrationProgress(
   await deps.prisma.$transaction(async (tx) => {
     await assertLeaseHeld(tx, lease);
     const updated = await tx.$executeRaw`
-      UPDATE koala_organization_memory_migrations
+      UPDATE secondfire_organization_memory_migrations
       SET documents_total = ${progress.documents_total}, documents_done = ${progress.documents_done},
         updated_at = now()
       WHERE organization_id = ${organizationId} AND phase = 'running'
@@ -207,16 +207,16 @@ export async function updateMigrationProgress(
  */
 export async function activateMemoryConnection(tx: Transaction, organizationId: string) {
   await tx.$executeRaw`
-    UPDATE koala_organization_memory_connections SET status = 'active', revision = revision + 1
+    UPDATE secondfire_organization_memory_connections SET status = 'active', revision = revision + 1
     WHERE organization_id = ${organizationId}
   `;
   await tx.$executeRaw`
-    UPDATE koala_organization_memory_links l SET pending_sync = true, access_revision = c.revision
-    FROM koala_organization_memory_connections c
+    UPDATE secondfire_organization_memory_links l SET pending_sync = true, access_revision = c.revision
+    FROM secondfire_organization_memory_connections c
     WHERE c.organization_id = ${organizationId} AND l.organization_id = c.organization_id
       AND l.kind = 'membership'
   `;
-  await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 30)`;
+  await tx.$queryRaw`SELECT 1 AS queued FROM secondfire_queue_memory_sync(${organizationId}, 30)`;
   await tx.$queryRaw`SELECT 1 AS sent FROM pg_notify('rakazo_events', json_build_object('topic',
     ${organizationMemorySyncTopic}::text, 'payload', ${organizationId}::text)::text)`;
 }
@@ -232,7 +232,7 @@ export async function settleStagedSeeds(tx: Transaction, organizationId: string)
     { bot_id: string; author_id: string; name: string; space_id: string }[]
   >`
     SELECT seed.bot_id, seed.author_id, b.name, b."spaceId" AS space_id
-    FROM koala_arkbrain_bot_seeds seed JOIN bots b ON b.id = seed.bot_id
+    FROM secondfire_arkbrain_bot_seeds seed JOIN bots b ON b.id = seed.bot_id
     WHERE seed.organization_id = ${organizationId}
   `;
   for (const bot of bots) {
@@ -253,10 +253,10 @@ export async function settleStagedSeeds(tx: Transaction, organizationId: string)
       },
     });
   }
-  await tx.$executeRaw`DELETE FROM koala_arkbrain_bot_seeds WHERE organization_id = ${organizationId}`;
+  await tx.$executeRaw`DELETE FROM secondfire_arkbrain_bot_seeds WHERE organization_id = ${organizationId}`;
   const spaces = await tx.$queryRaw<{ space_id: string; creator: string | null }[]>`
     SELECT seed.space_id, s."createdByUserId" AS creator
-    FROM koala_arkbrain_space_seeds seed JOIN spaces s ON s.id = seed.space_id
+    FROM secondfire_arkbrain_space_seeds seed JOIN spaces s ON s.id = seed.space_id
     WHERE seed.organization_id = ${organizationId}
   `;
   for (const space of spaces) {
@@ -276,7 +276,7 @@ export async function settleStagedSeeds(tx: Transaction, organizationId: string)
       },
     });
   }
-  await tx.$executeRaw`DELETE FROM koala_arkbrain_space_seeds WHERE organization_id = ${organizationId}`;
+  await tx.$executeRaw`DELETE FROM secondfire_arkbrain_space_seeds WHERE organization_id = ${organizationId}`;
   return seeded;
 }
 
@@ -295,7 +295,7 @@ export async function stopMemoryMigration(
       if (lease) await assertLeaseHeld(tx, lease);
       await lockMemorySwitch(tx, organizationId);
       const [migration] = await tx.$queryRaw<{ direction: MemoryMigration["direction"] }[]>`
-        UPDATE koala_organization_memory_migrations
+        UPDATE secondfire_organization_memory_migrations
         SET phase = 'stopped', stop_reason = ${stop.reason},
           review = ${JSON.stringify(stop.review ?? [])}::jsonb, updated_at = now()
         WHERE organization_id = ${organizationId} AND phase = 'running'
@@ -304,13 +304,13 @@ export async function stopMemoryMigration(
       if (!migration) return;
       if (migration.direction === "to_arkbrain") {
         await tx.$executeRaw`
-          UPDATE koala_organization_memory_connections SET status = 'off'
+          UPDATE secondfire_organization_memory_connections SET status = 'off'
           WHERE organization_id = ${organizationId} AND status = 'migrating'
         `;
         await settleStagedSeeds(tx, organizationId);
       } else {
         const [back] = await tx.$queryRaw<{ status: string }[]>`
-          SELECT status FROM koala_organization_memory_connections
+          SELECT status FROM secondfire_organization_memory_connections
           WHERE organization_id = ${organizationId} FOR UPDATE
         `;
         if (back?.status === "migrating_back") await activateMemoryConnection(tx, organizationId);
