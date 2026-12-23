@@ -10,9 +10,9 @@ function sameMigration(baseDir: string, secondfireDir: string, name: string): bo
 }
 
 /**
- * Stages a combined migrations folder when the Koala pilot migrations sit beside `packages/db`
+ * Stages a combined migrations folder when the Secondfire migrations sit beside `packages/db`
  * and are not already identical in `prisma/migrations` (for example in CI or a local checkout).
- * Matching `apps/secondfire/server-dockerfile.mjs`, a `koala-pilot` migration overrides one with
+ * Matching `apps/secondfire/server-dockerfile.mjs`, a `secondfire` migration overrides one with
  * the same name in `prisma/migrations`. Returns the staged path and a cleanup function, or
  * `undefined` when `prisma/migrations` already has everything.
  */
@@ -23,7 +23,7 @@ export function stageSecondfireMigrations(dbPackageDir: string):
     }
   | undefined {
   const baseDir = path.join(dbPackageDir, "prisma", "migrations");
-  const secondfireDir = path.resolve(dbPackageDir, "..", "koala-pilot", "migrations");
+  const secondfireDir = path.resolve(dbPackageDir, "..", "secondfire", "migrations");
   if (!existsSync(baseDir) || !existsSync(secondfireDir)) return undefined;
 
   const toOverlay = readdirSync(secondfireDir, { withFileTypes: true })
