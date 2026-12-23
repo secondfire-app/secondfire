@@ -47,6 +47,7 @@ export {
 } from "./calls/call-request.js";
 export { LiveVoiceBridge } from "./calls/live-voice-bridge.js";
 export type { OpenedLiveVoice } from "./calls/live-voice-model.js";
+export { callMarkerClientNonce, closeVoiceCard } from "./calls/secondfire-call-close.js"; // SECONDFIRE: call-answer
 export * from "./cli-models/personal-cli-connections.js";
 export * from "./cloud-agents/cloud-agent-emulator.js";
 export * from "./cloud-agents/cloud-agent-factory.js";

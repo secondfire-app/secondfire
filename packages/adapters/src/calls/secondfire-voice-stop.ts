@@ -1,3 +1,4 @@
+import type { RealtimeVoiceSession } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import { runAsTenant } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -33,6 +34,14 @@ export class VoiceStop {
   }
 }
 
-export function voiceStop(stop: StopVoiceWork, actor: Actor, botId: string, close: () => void) {
+/** The Stop of a call with a bot, if its voice asks for one. */
+export function voiceStop(
+  stop: StopVoiceWork | undefined,
+  session: RealtimeVoiceSession | undefined,
+  actor: Actor,
+  botId: string | undefined,
+  close: () => void,
+) {
+  if (!stop || !session?.stopWorkOnEnd || !botId) return undefined;
   return new VoiceStop(() => runAsTenant(actor, () => stop(actor, botId)), close);
 }

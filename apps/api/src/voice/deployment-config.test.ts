@@ -874,7 +874,9 @@ describe("included live calls", () => {
     const { d, open } = setup();
     const liveRate = adapters.defaultLiveRate("google")!;
     const live = { model: liveRate.model, estimatedMicros: 987 };
-    open.mockResolvedValueOnce({ close: vi.fn(), liveUsage: () => live });
+    // SECONDFIRE: call-answer
+    const voice = { speaksOncePerCall: true, language: "it" };
+    open.mockResolvedValueOnce({ close: vi.fn(), liveUsage: () => live, ...voice });
     const result = await openInAppRealtime(d, actor, request);
     expect(admitSpeech).toHaveBeenCalledWith(
       d.prisma,
@@ -883,6 +885,8 @@ describe("included live calls", () => {
       "live",
       expect.objectContaining(liveRate),
     );
+    // SECONDFIRE: call-answer
+    expect(result.session).toMatchObject({ speaksOncePerCall: true, language: "it" });
     await result.session.close();
     await result.session.close();
     expect(settleSpeech).toHaveBeenCalledExactlyOnceWith(

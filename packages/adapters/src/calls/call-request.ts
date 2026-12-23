@@ -30,6 +30,7 @@ import { getLogger } from "@rakazo/logging";
 import { advisoryLock } from "../locks/advisory-lock.js";
 import { publishMessage, runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
+import { afterHangUp } from "./secondfire-call-answer.prompt.js"; // SECONDFIRE: call-answer
 
 const REASON_MAX = 120;
 const OPENING_MAX = 240;
@@ -538,6 +539,6 @@ export async function endCallFromTool(
   return {
     ok: callEndRun
       ? "The call is already closed and now carries your title. The user is reading, not listening: finish any remaining work as a normal chat reply with full formatting."
-      : "Call ended and your farewell was spoken. The user is now reading, not listening: finish any remaining work as a normal chat reply with full formatting.",
+      : afterHangUp, // SECONDFIRE: call-answer
   };
 }

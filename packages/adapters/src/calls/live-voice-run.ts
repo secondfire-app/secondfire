@@ -79,13 +79,24 @@ export class LiveVoiceRuns {
     private readonly actor: Actor,
     private readonly chat: { threadId: string; botId: string; voiceCallId: string },
     /** `stillTrue` says whether the news holds at the moment it is spoken. */
-    private readonly tell: (callId: string, news: LiveVoiceNews, stillTrue: () => boolean) => void,
+    private readonly tell: (
+      callId: string,
+      news: LiveVoiceNews,
+      stillTrue: () => boolean,
+      // SECONDFIRE: call-answer
+      /** The newest words moved to a later run, so this is not theirs. */
+      wordsWait?: boolean,
+    ) => void,
     /** The bot ended the call, with the goodbye it wrote; what it still does is for the chat. */
     private readonly hangUp: (callId: string, farewell: string) => void,
     private readonly callEnded: AbortSignal,
   ) {
     callEnded.addEventListener("abort", () => this.stop(), { once: true });
   }
+
+  // SECONDFIRE: call-answer
+  /** Words whose answer had already been told. */
+  settled?: (callId: string) => void;
 
   /** Whether anything is still under way, subagents included. */
   get working(): boolean {
@@ -259,7 +270,11 @@ export class LiveVoiceRuns {
       orderBy: { createdAt: "desc" },
       select: { id: true, blocks: true },
     });
-    if (reply && this.told.has(reply.id)) return this.settleWords(row.id);
+    if (reply && this.told.has(reply.id)) {
+      this.settleWords(row.id);
+      if (!this.words.has(run.callId)) this.settled?.(run.callId); // SECONDFIRE: call-answer
+      return;
+    }
     if (reply) this.told.add(reply.id);
     const text = reply ? messageText(reply) : "";
     if (run.childIds.length) this.news(row.id, run, { kind: "started", text });
@@ -301,7 +316,9 @@ export class LiveVoiceRuns {
     if (this.callEnded.aborted) return;
     this.settleWords(runId, news.kind === "needs_user");
     const askedNow = () => run.askedUser && this.runs.get(runId) === run;
-    this.tell(run.callId, news, news.kind === "needs_user" ? askedNow : () => true);
+    // SECONDFIRE: call-answer
+    const wordsWait = this.words.has(run.callId);
+    this.tell(run.callId, news, news.kind === "needs_user" ? askedNow : () => true, wordsWait);
   }
 
   /** An approval pause stops reminders, but unread words can still move to a continuation. */

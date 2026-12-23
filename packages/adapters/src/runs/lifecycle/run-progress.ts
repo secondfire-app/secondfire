@@ -30,6 +30,7 @@ import {
 } from "../assembly/silent-reply.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { PAGE_BROWSER_TOOL_NAMES } from "../tools/run-tool-selection.js";
+import { holdsCallNarration, keepsCallAnswer } from "./secondfire-call-narration.js"; // SECONDFIRE: call-answer
 import {
   clampUserProgressMessage,
   extractNarrationText,
@@ -185,6 +186,8 @@ export async function publishInterimMessage(ctx: RunContext, text: string, markU
 
 /** Whether text written before a step may be posted as an interim message at all. */
 export function narrationBecomesMessages(ctx: RunContext) {
+  // SECONDFIRE: call-answer
+  if (holdsCallNarration(ctx)) return false;
   return ctx.replyMode === "chat" && runPromotesMidTurnNarration(ctx.run.trigger);
 }
 
@@ -272,6 +275,7 @@ export async function flushProgress(ctx: RunContext) {
     ctx.scripted ||
     !reply.pendingProgress ||
     holdsTransientProgress(ctx) ||
+    holdsCallNarration(ctx) || // SECONDFIRE: call-answer
     progressHeldForSilence(ctx)
   )
     return;
@@ -299,15 +303,19 @@ export async function flushProgress(ctx: RunContext) {
  * and it fits; otherwise it is a note on that step, kept out of the reply. Returns the note so
  * the caller can show it as the working line.
  */
-export async function publishMidTurnNarration(ctx: RunContext, beforeConnectCard = false) {
+export async function publishMidTurnNarration(
+  ctx: RunContext,
+  beforeConnectCard = false,
+  step?: string, // SECONDFIRE: call-answer
+) {
   const { run } = ctx;
   const { reply } = ctx.state;
-  // A live voice call speaks only the reply's text, never a step's note, so text written
-  // before a step stays in the reply, ahead of the step. The call-end wrap-up is not spoken.
-  if (ctx.source.voiceCall && !ctx.source.callEndRun) {
+  // SECONDFIRE: call-answer
+  if (keepsCallAnswer(ctx, step)) {
     const before = extractNarrationText(reply.messageSegments, reply.currentTextSegment).text;
     const text = redactSecretsAfter(reply.narrationSoFar, before, ctx.secrets).trim();
     if (text && !isSilentEnding(ctx, text)) {
+      reply.workingNotes.length = 0; // SECONDFIRE: call-answer
       flushPendingTools(reply);
       return undefined;
     }
@@ -339,6 +347,12 @@ export async function publishMidTurnNarration(ctx: RunContext, beforeConnectCard
   }
   reply.discardedMidTurnNarration = true;
   reply.lastDiscardedMidTurnNarration = clampUserProgressMessage(text);
+  // SECONDFIRE: call-answer
+  if (holdsCallNarration(ctx)) {
+    reply.workingNotes = [text];
+    flushPendingTools(reply);
+    return undefined;
+  }
   if (promotes && !ctx.allowSilentEmptyRun) {
     reply.workingNotes.push(text);
     flushPendingTools(reply);

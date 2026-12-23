@@ -175,6 +175,31 @@ describe("Google Gemini realtime session", () => {
     await session.close();
   });
 
+  // SECONDFIRE: call-answer
+  it("reports the caller's unfinished words at once when the call closes", async () => {
+    const captions: string[] = [];
+    const session = await openGoogleRealtimeSession(
+      {
+        apiKey: "test",
+        instructions: "",
+        tools: [],
+        onEvent: (event) => events.push(event),
+        onCaption: (_, text) => captions.push(text),
+      },
+      context,
+      { url },
+    );
+    sockets[0]!.send(
+      JSON.stringify({ serverContent: { inputTranscription: { text: "Send me the summary." } } }),
+    );
+    await vi.waitFor(() => expect(captions).toHaveLength(1));
+    const closing = session.close();
+    expect(events).toEqual([
+      { type: "transcript", speaker: "party", text: "Send me the summary." },
+    ]);
+    await closing;
+  });
+
   it("ignores replies and tool calls triggered by history until the caller speaks", async () => {
     const captions = vi.fn();
     const session = await openGoogleRealtimeSession(

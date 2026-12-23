@@ -149,6 +149,11 @@ export interface RealtimeVoiceSessionRequest {
 /** A live speech-to-speech session with a realtime model. */
 export interface RealtimeVoiceSession {
   readonly stopWorkOnEnd?: boolean; // SECONDFIRE: continuous-voice
+  // SECONDFIRE: call-answer
+  /** Nothing but the one answer to a tool call makes it speak. */
+  readonly speaksOncePerCall?: boolean;
+  /** The language it is set to speak. Missing when it follows the caller. */
+  readonly language?: string;
   /** Available after close when the provider reported priced turns. */
   liveUsage?(): LiveVoiceUsage | undefined;
   /** The model sends `delegation` events, and takes any number of results for each. */

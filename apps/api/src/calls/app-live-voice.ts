@@ -261,6 +261,8 @@ function meteredSession(
     session: {
       delegates: session.delegates,
       historySeeded: session.historySeeded,
+      speaksOncePerCall: session.speaksOncePerCall, // SECONDFIRE: call-answer
+      language: session.language, // SECONDFIRE: call-answer
       interrupt: session.interrupt?.bind(session),
       appendImage: session.appendImage?.bind(session),
       appendText: session.appendText?.bind(session),

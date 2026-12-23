@@ -91,7 +91,7 @@ export async function onToolCalled(ctx: RunContext, event: RuntimeEvent<"tool">)
     event.name === "ask_user" ||
     (event.name === "handoff_to_bot" && thread.groupId)
       ? undefined
-      : await publishMidTurnNarration(ctx);
+      : await publishMidTurnNarration(ctx, false, event.name); // SECONDFIRE: call-answer
   // A step without a note of its own replaces the earlier one in the live view, so its status
   // lines show again.
   if (!heldNote) reply.narrationStatus = undefined;

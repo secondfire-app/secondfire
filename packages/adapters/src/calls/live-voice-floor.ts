@@ -31,11 +31,22 @@ export class LiveVoiceFloor {
   private waiting: Waiting[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
 
+  // SECONDFIRE: call-answer
+  /** The model talks without being heard until then. */
+  private mutedUntil = 0;
+
+  modelMuted(ms: number): void {
+    const talking = this.mutedUntil > Date.now();
+    this.mutedUntil = ms ? Date.now() + ms : 0;
+    if (!ms && talking) this.next();
+  }
+
   /** The caller began to speak and goes on until `callerSpoke`. */
   callerStarted(): void {
     this.callerUntil = Date.now() + UNENDED_SPEECH_MS;
     // The model falls silent when the caller speaks.
     this.modelUntil = 0;
+    this.mutedUntil = 0; // SECONDFIRE: call-answer
   }
 
   /** The caller said a word and may go on. */
@@ -102,7 +113,12 @@ export class LiveVoiceFloor {
     const first = this.waiting.find(({ unprompted }) => !unprompted) ?? this.waiting[0];
     if (!first) return;
     const now = Date.now();
-    const busyUntil = Math.max(this.callerUntil, this.catchUpUntil, this.modelUntil);
+    const busyUntil = Math.max(
+      this.callerUntil,
+      this.catchUpUntil,
+      this.modelUntil,
+      this.mutedUntil, // SECONDFIRE: call-answer
+    );
     const free = busyUntil + (first.unprompted ? LULL_MS : 0);
     if (free > now) {
       this.timer = setTimeout(this.next, free - now);

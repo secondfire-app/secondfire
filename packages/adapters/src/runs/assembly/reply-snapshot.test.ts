@@ -61,6 +61,7 @@ describe("a reply saved with a handed-back turn", () => {
     const ctx = {
       deps: { events: { append } },
       run: { trigger: "message" },
+      source: {}, // SECONDFIRE: call-answer
       thread: {},
       bot: {},
       tools: { offered: [] },

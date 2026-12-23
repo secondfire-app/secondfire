@@ -28,6 +28,7 @@ import { returnHelperOutcome, startBackgroundHelper } from "../tasks/background-
 import { endCallFromTool } from "./call-request.js";
 import { LIVE_VOICE_DELEGATION_REPLIES, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
+import * as callAnswer from "./secondfire-call-answer.test-support.js"; // SECONDFIRE: call-answer
 
 const postgres = postgresOnly ? describe : describe.skip;
 
@@ -36,6 +37,8 @@ class FakeSession implements RealtimeVoiceSession {
   /** Lines the provider still holds when the call ends. */
   unfinished: RealtimeVoiceEvent[] = [];
   abortedWhileClosing?: boolean;
+  stopWorkOnEnd = false; // SECONDFIRE: call-answer
+  speaksOncePerCall = false; // SECONDFIRE: call-answer
 
   constructor(
     readonly request: Omit<RealtimeVoiceSessionRequest, "apiKey">,
@@ -104,6 +107,8 @@ postgres("live voice bridge (PostgreSQL)", () => {
     historySeeded = false,
     resume = false,
     standalone = false,
+    stops = false, // SECONDFIRE: call-answer
+    silent = false, // SECONDFIRE: call-answer
     called,
   }: {
     delegates: boolean;
@@ -111,6 +116,8 @@ postgres("live voice bridge (PostgreSQL)", () => {
     historySeeded?: boolean;
     resume?: boolean;
     standalone?: boolean;
+    stops?: boolean; // SECONDFIRE: call-answer
+    silent?: boolean; // SECONDFIRE: call-answer
     called?: BotCall;
   }) {
     const { prisma, fixture } = db;
@@ -199,6 +206,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     let session: FakeSession | undefined;
     let caller = { userId, spaceId } as Actor;
     let allowed = !standalone;
+    let teaching = false; // SECONDFIRE: call-answer
     const bridge = new LiveVoiceBridge({
       prisma,
       events,
@@ -207,8 +215,15 @@ postgres("live voice bridge (PostgreSQL)", () => {
       authenticate: async () => caller,
       trustedOrigin: () => true,
       resolveBotThread: async () => (allowed ? { botId, threadId } : null),
+      stopWork: async () => {}, // SECONDFIRE: call-answer
+      assertCanSend: async () => {
+        // SECONDFIRE: call-answer
+        if (teaching) throw new Error("Teaching in progress");
+      },
       openRealtime: async (_actor, request) => {
         session = new FakeSession(request, delegates, historySeeded);
+        session.stopWorkOnEnd = stops; // SECONDFIRE: call-answer
+        session.speaksOncePerCall = silent; // SECONDFIRE: call-answer
         return { provider: "fake", session };
       },
     });
@@ -247,6 +262,10 @@ postgres("live voice bridge (PostgreSQL)", () => {
       newestSession: () => session!,
       revoke: () => {
         allowed = false;
+      },
+      startTeaching: () => {
+        // SECONDFIRE: call-answer
+        teaching = true;
       },
       client,
       toClient,
@@ -577,11 +596,13 @@ postgres("live voice bridge (PostgreSQL)", () => {
     const { session, client, newestRun, finish, chat, toClient } = await connect({
       delegates: true,
     });
+    // SECONDFIRE: call-answer
     session.hear("Jaki dzień był 11 dni temu?");
     session.emit({ type: "delegation", callId: "d1" });
-    session.say("Już sprawdzam.");
+    session.emit({ type: "audio", payload: "AAAA" });
+    session.say("No access.");
     const run = await newestRun(1);
-    await vi.waitFor(async () => expect(await chat()).toHaveLength(2));
+    expect(await chat()).toHaveLength(1); // SECONDFIRE: call-answer
     await finish(run.id, "To był piątek.");
     await vi.waitFor(() =>
       expect(session.toolResults).toEqual([
@@ -600,14 +621,15 @@ postgres("live voice bridge (PostgreSQL)", () => {
     await vi.waitFor(async () =>
       expect(await chat()).toEqual([
         "user: Jaki dzień był 11 dni temu?",
-        "bot: Już sprawdzam.",
+        // SECONDFIRE: call-answer
         "bot: To był piątek.",
         "user: Dzięki.",
         "bot: Proszę.",
       ]),
     );
-    // The screen still shows every spoken line.
-    expect(toClient.filter(({ type }) => type === "transcript")).toHaveLength(5);
+    // SECONDFIRE: call-answer
+    expect(toClient.filter(({ type }) => type === "transcript")).toHaveLength(4);
+    expect(audioIn(toClient)).toEqual([]);
   });
 
   it("follows an unread nudge into a continuation after an approval pause", async () => {
@@ -787,12 +809,59 @@ postgres("live voice bridge (PostgreSQL)", () => {
   });
 
   it("keeps the last unfinished words when the caller hangs up", async () => {
-    const { session, client, chat } = await connect({ delegates: true });
+    const { session, client, chat, runs } = await connect({ delegates: true }); // SECONDFIRE: call-answer
     session.unfinished = [{ type: "transcript", speaker: "party", text: "To na razie wszystko" }];
     client.send(JSON.stringify({ type: "end" }));
     await once(client, "close");
     expect(await chat()).toEqual(["user: To na razie wszystko"]);
+    expect(await runs()).toHaveLength(1); // SECONDFIRE: call-answer
     await vi.waitFor(() => expect(session.abortedWhileClosing).toBe(false));
+  });
+
+  // SECONDFIRE: call-answer
+  it("keeps one pending lookup on permanent connection loss", async () =>
+    callAnswer.dropCallDuringLookup(await connect({ delegates: true })));
+
+  // SECONDFIRE: call-answer
+  describe("while the bot checks", () => {
+    it(
+      "talks like a friend: one line, a reply to every word, no guess, one answer",
+      async () => callAnswer.talkDuringLookup(await connect({ delegates: true })),
+      30_000,
+    );
+    it(
+      "says a line on a tool call and its result later",
+      async () => callAnswer.answerToolCallTwice(await connect({ delegates: false })),
+      30_000,
+    );
+    it(
+      "keeps the second question shut while the first is answered",
+      async () => callAnswer.keepSecondQuestionShut(await connect({ delegates: true })),
+      30_000,
+    );
+    it.each([true, false])(
+      "answers a goodbye (delegates: %s)",
+      async (delegates) =>
+        callAnswer.sayGoodbyeDuringLookup(await connect({ delegates }), !delegates),
+      30_000,
+    );
+  });
+
+  // SECONDFIRE: call-answer
+  describe("when the caller hangs up", () => {
+    it.each([true, false])("sends their last words once (delegates: %s)", async (delegates) =>
+      callAnswer.hangUpAfterRequest(await connect({ delegates })),
+    );
+    it("starts nothing after a Stop", async () =>
+      callAnswer.hangUpAfterRequest(await connect({ delegates: true, stops: true }), true));
+    it("sends nothing the model already took care of", async () =>
+      callAnswer.hangUpAfterAnswer(await connect({ delegates: false })));
+    it.each([true, false])("sends no small talk from a silent wait (silent: %s)", async (silent) =>
+      callAnswer.hangUpAfterSmallTalk(await connect({ delegates: false, silent }), silent),
+    );
+    it.each([true, false])("writes nothing it may not send (delegates: %s)", async (delegates) =>
+      callAnswer.hangUpWhileTeaching(await connect({ delegates })),
+    );
   });
 
   it("goes on with a call whose device comes back, and tells a result from meanwhile once", async () => {
@@ -806,14 +875,16 @@ postgres("live voice bridge (PostgreSQL)", () => {
     client.terminate();
     await vi.waitFor(() => expect(client.readyState).toBe(client.CLOSED));
     await finish(run.id, "To był piątek.");
-    session.say("Już sprawdzam.");
+    session.say("No access."); // SECONDFIRE: call-answer
     // More returns in a row than a user may have calls.
     for (let turn = 0; turn < 3; turn += 1) {
       const back = await comeBack({ recorded: ["AAAA"] });
       expect(back.toClient[0]).toEqual({ type: "returned", received: turn && 1 });
+      // SECONDFIRE: call-answer
       await vi.waitFor(() =>
-        expect(back.toClient).toContainEqual(expect.objectContaining({ text: "Już sprawdzam." })),
+        expect(back.toClient).toContainEqual(expect.objectContaining({ type: "phase" })),
       );
+      expect(back.toClient).not.toContainEqual(expect.objectContaining({ text: "No access." })); // SECONDFIRE: call-answer
       if (turn < 2) back.client.terminate();
     }
     await vi.waitFor(
@@ -828,7 +899,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     expect(await chat()).toEqual([
       "user: Jaki dzień był 11 dni temu?",
       "bot: To był piątek.",
-      "bot: Już sprawdzam.",
+      // SECONDFIRE: call-answer
     ]);
   });
 
@@ -932,6 +1003,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
       arguments: JSON.stringify({ request: "Read today's calendar" }),
     });
     const run = await newestRun(1);
+    session.say("No access."); // SECONDFIRE: call-answer
     const helper = await startHelper(run.id, "Invitations");
     await finish(run.id, "Nothing today.");
     await vi.waitFor(() =>
@@ -939,11 +1011,16 @@ postgres("live voice bridge (PostgreSQL)", () => {
         { callId: "t1", output: "Nothing today.", respond: true },
       ]),
     );
+    // SECONDFIRE: call-answer
+    session.emit({ type: "transcript", speaker: "agent", text: "Nothing today." });
+    session.hear("Thanks.");
+    await vi.waitFor(async () => expect((await chat()).at(-1)).toBe("user: Thanks."));
     expect(await chat()).toEqual([
       "user: What's on my calendar?",
       "user: Read today's calendar",
       "bot: subagent",
       "bot: Nothing today.",
+      "user: Thanks.", // SECONDFIRE: call-answer
     ]);
     const turn = await helper.finish("two");
     await finish(turn.id, "You have two invitations.");

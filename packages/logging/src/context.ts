@@ -8,6 +8,11 @@ const storage: AsyncLocalStorage<LogBindings> | undefined = (() => {
   return asyncHooks ? new asyncHooks.AsyncLocalStorage<LogBindings>() : undefined;
 })();
 
+// SECONDFIRE: call-answer
+export function withoutLogContext<T>(fn: () => T): T {
+  return storage ? storage.exit(fn) : fn();
+}
+
 export function getLogContext(): LogBindings {
   return { ...(storage?.getStore() ?? {}) };
 }
