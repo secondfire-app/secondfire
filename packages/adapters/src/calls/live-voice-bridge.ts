@@ -591,13 +591,13 @@ export class LiveVoiceBridge {
               actor,
               { threadId: setup.threadId, botId: setup.bot.id, voiceCallId: params.callId },
               (callId, news, stillTrue, wordsWait) => {
-                if (reply.skips(callId, news, delegations)) return; // SECONDFIRE: call-answer
-                const final = !wordsWait && endsQuestion(news);
+                const final = !wordsWait && endsQuestion(news); // SECONDFIRE: call-answer
                 const said = liveVoiceNewsText(news);
                 const text =
                   delegations && news.kind === "answer"
                     ? LIVE_VOICE_DELEGATION_REPLIES.resultFor(news.request, said)
                     : said;
+                if (reply.skips(callId, news, delegations)) return; // SECONDFIRE: call-answer
                 if (news.kind === "joined") {
                   answer(callId, text, false);
                   return;
