@@ -14,17 +14,17 @@ const FORMER_NAME = "koala";
 export const DESKTOP_ROOT_SCRIPT = `desktop_root=${DESKTOP_ROOT}
 desktop_former="\${desktop_root%/*}/${FORMER_NAME}-desktop"
 desktop_refuse() {
-  echo "$1 is not this computer's own desktop folder; nothing was changed, recreate the computer" >&2
+  echo "$1 is not this computer's own desktop folder. Its files were left as found. Recreate the computer: a restart keeps this folder" >&2
   exit 1
 }
 mkdir -m 700 "$desktop_former" 2>/dev/null || [ -d "$desktop_former" ] || desktop_refuse "$desktop_former"
 [ -n "$(find "$desktop_former" -prune -type d -user "$(id -u)")" ] || desktop_refuse "$desktop_former"
-chmod 700 "$desktop_former" || desktop_refuse "$desktop_former"
 [ -L "$desktop_root" ] || python3 -I -c 'import os, sys
 try: os.symlink(sys.argv[1], sys.argv[2])
 except FileExistsError: pass' "$desktop_former" "$desktop_root" || desktop_refuse "$desktop_root"
 [ -n "$(find "$desktop_root" -prune -type l -user "$(id -u)")" ] || desktop_refuse "$desktop_root"
-[ "$(readlink "$desktop_root")" = "$desktop_former" ] || desktop_refuse "$desktop_root"`;
+[ "$(readlink "$desktop_root")" = "$desktop_former" ] || desktop_refuse "$desktop_root"
+chmod 700 "$desktop_former" || desktop_refuse "$desktop_former"`;
 
 /**
  * Starts every desktop command. `$desktop_files` is where the image keeps its desktop files, under
@@ -36,6 +36,17 @@ export function locateDesktopCommand(): string {
     `[ -d "$desktop_files" ] || desktop_files=/opt/${FORMER_NAME}-desktop`,
     DESKTOP_ROOT_SCRIPT,
   ].join("\n");
+}
+
+/**
+ * Runs `read` only on a computer that already has a desktop folder. No folder is ordinary; a refused
+ * one ends the whole command, so nothing goes on with a fallback such as an inherited display.
+ */
+export function readDesktopCommand(read: string): string {
+  const exists = [DESKTOP_ROOT, `/tmp/${FORMER_NAME}-desktop`]
+    .map((name) => `[ -e ${name} ] || [ -L ${name} ]`)
+    .join(" || ");
+  return `if ${exists}; then\n${locateDesktopCommand()}\n${read}\nfi`;
 }
 
 /**

@@ -458,7 +458,8 @@ describe("shared Linux desktop lifecycle", () => {
           // SECONDFIRE: agent-desktop
           word
             .replaceAll(DESKTOP_ROOT_SCRIPT, "")
-            .replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root),
+            .replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root)
+            .replaceAll("/tmp/secondfire-desktop", f.root),
         );
         return spawnSync(program ?? "", args, {
           encoding: "utf8",

@@ -3,6 +3,7 @@ set -eu
 RAKAZO_HOME="${HOME:-/home/rakazo}"
 # SECONDFIRE: agent-desktop
 if [ -r /opt/secondfire-desktop/session-home.sh ]; then
+  . /opt/secondfire-desktop/desktop-root.sh
   . /opt/secondfire-desktop/session-home.sh
   . /opt/secondfire-desktop/launch-paths.sh
   RAKAZO_HOME="$HOME"

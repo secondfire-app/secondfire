@@ -12,7 +12,12 @@ import { browserRunningFunction } from "./browser-process.js";
 import { browserReadyCommand } from "./browser-ready.js";
 import { controlX11vncLines } from "./control-x11vnc.js";
 import { secondfireAssignedBrowserProfiles } from "./secondfire-assigned-browser-profiles.js"; // SECONDFIRE: agent-desktop
-import { eitherDesktopRoot, locateDesktopCommand } from "./secondfire-desktop-root.js"; // SECONDFIRE: agent-desktop
+// SECONDFIRE: agent-desktop
+import {
+  eitherDesktopRoot,
+  locateDesktopCommand,
+  readDesktopCommand,
+} from "./secondfire-desktop-root.js";
 import { MANAGED_WORKSPACE_HOME } from "./secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { TERMINAL_SERVER_PROGRAM } from "./terminal-server.js";
 // Each live Chrome needs a private debugger port. This is the TCP address-space
@@ -1159,7 +1164,7 @@ export function screenDisplayArgv(argv: readonly string[], screenId: string, dis
   const slot = `${REGISTRY}/${browserKeyForScreen(screenId)}.slot`;
   const program = [
     // SECONDFIRE: agent-desktop
-    `index=$( (${locateDesktopCommand()}\n) 2>/dev/null && sed -n 1p ${shellQuote(slot)} 2>/dev/null)`,
+    `index=\n${readDesktopCommand(`index=$(sed -n 1p ${shellQuote(slot)} 2>/dev/null)`)}`,
     `case "$index" in ''|*[!0-9]*) ;; *) DISPLAY=:$((index + ${displayStart})); export DISPLAY ;; esac`,
     'exec "$@"',
   ].join("\n");

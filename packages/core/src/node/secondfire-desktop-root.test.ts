@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   chmodSync,
   existsSync,
@@ -20,6 +21,7 @@ import {
   ensureScreenCommand,
   interactiveScreenCommand,
   managedDesktopCommand,
+  screenDisplayArgv,
   terminalCommand,
 } from "./desktop-runtime.js";
 import {
@@ -120,13 +122,14 @@ describe.each([
 
   it("refuses two real folders and leaves both as found", () => {
     for (const folder of [current, former]) {
-      mkdirSync(folder);
+      mkdirSync(folder, { mode: 0o755 });
       writeFileSync(path.join(folder, "control-token-1"), path.basename(folder));
     }
     const { status, stderr } = run();
     expect(status).toBe(1);
-    expect(stderr).toContain("recreate the computer");
+    expect(stderr).toContain("Recreate the computer");
     for (const folder of [current, former]) {
+      expect(statSync(folder).mode & 0o777).toBe(0o755);
       expect(readdirSync(folder)).toEqual(["control-token-1"]);
       expect(readFileSync(path.join(folder, "control-token-1"), "utf8")).toBe(
         path.basename(folder),
@@ -182,4 +185,42 @@ it.each([
     expect(statSync(file).mode & 0o777).toBe(0o600);
     rmSync(file);
   }
+});
+
+describe("a bot's own command", () => {
+  const slot = () => path.join(current, "desktop-assignments", slotName);
+  const slotName = `${createHash("sha256").update("bot").digest("hex").slice(0, 32)}.slot`;
+  const run = () => {
+    const [shell, ...args] = screenDisplayArgv(["sh", "-c", 'echo "$DISPLAY"'], "bot", 3).map(
+      (word) => word.replaceAll(DESKTOP_ROOT, current).replaceAll(`/tmp/${FORMER}`, former),
+    );
+    return spawnSync(shell!, args, {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, DISPLAY: ":1" },
+    });
+  };
+  const assign = () => {
+    mkdirSync(path.dirname(slot()), { recursive: true });
+    writeFileSync(slot(), "1\n");
+  };
+
+  it("keeps the display it inherited without a desktop or an assignment", () => {
+    expect(run()).toMatchObject({ status: 0, stdout: ":1\n", stderr: "" });
+    expect(readdirSync(dir)).toEqual([]);
+    mkdirSync(former);
+    expect(run()).toMatchObject({ status: 0, stdout: ":1\n", stderr: "" });
+  });
+
+  it("does not run on any display when the folder is refused", () => {
+    mkdirSync(former);
+    symlinkSync(former, current);
+    assign();
+    expect(run()).toMatchObject({ status: 0, stdout: ":4\n" });
+
+    rmSync(current);
+    assign();
+    const refused = run();
+    expect(refused).toMatchObject({ status: 1, stdout: "" });
+    expect(refused.stderr).toContain("Recreate the computer");
+  });
 });

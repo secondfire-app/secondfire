@@ -31,6 +31,7 @@ import {
   desktopWorkCommand,
   imagePageBrowserCommand,
   LEGACY_WORKSPACE_HOME, // SECONDFIRE: agent-desktop
+  locateDesktopCommand, // SECONDFIRE: agent-desktop
   MANAGED_WORKSPACE_HOME,
   managedDesktopCommand,
   managedHomeAliasCommand,
@@ -305,7 +306,7 @@ export class LinuxDesktop {
       // SECONDFIRE: agent-desktop
       await this.run(
         computer,
-        `export CHROME_USER_DATA_DIR=${shellQuote(browserProfilePathForScreen(key, env))} BROWSER=${browserLauncherPath(layout.displayNumber)}\n${browserActionCommand(resolved, layout, env)}`,
+        `${locateDesktopCommand()}\nexport CHROME_USER_DATA_DIR=${shellQuote(browserProfilePathForScreen(key, env))} BROWSER=${browserLauncherPath(layout.displayNumber)}\n${browserActionCommand(resolved, layout, env)}`,
         context,
       );
       completed += 1;

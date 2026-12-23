@@ -154,10 +154,26 @@ def activate(window):
     raise SystemExit(result.returncode)
 
 
+# SECONDFIRE: agent-desktop
+DESKTOP_ROOT_SCRIPT = "/opt/secondfire-desktop/desktop-root.sh"
+
+
+# SECONDFIRE: agent-desktop
+def require_desktop_root():
+    """Stop on a refused desktop folder instead of guessing this display's browser profile."""
+    if os.path.exists(DESKTOP_ROOT_SCRIPT):
+        code = subprocess.run(["/bin/sh", DESKTOP_ROOT_SCRIPT]).returncode
+        if code:
+            raise SystemExit(code)
+
+
 def main(argv):
     if not argv:
         raise SystemExit("usage: rakazo-focus-or-launch <launcher> [args...]")
     launcher, args = argv[0], argv[1:]
+    # SECONDFIRE: agent-desktop
+    if launcher.rsplit("/", 1)[-1] == "rakazo-browser":
+        require_desktop_root()
     try:
         listing = subprocess.run(
             ["wmctrl", "-lxp"], capture_output=True, text=True, timeout=WMCTRL_TIMEOUT_SEC
