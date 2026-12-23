@@ -142,6 +142,7 @@ export function openGoogleDuplex(
     },
     context,
     (handle) => ({
+      speaksOncePerCall: true, // SECONDFIRE: call-answer
       appendAudio(payload, replay) {
         last = Date.now();
         return handle.send(audio(encode(payload)), { dropIfBackedUp: !replay });

@@ -1514,30 +1514,48 @@ Guest and Reserved limits are in the Guests and Data levels hooks.
 
 ## `call-answer` — One answer per call request
 
-A call's original work owns the answer, including after a hang-up. Closing writes a localized, neutral marker and duration, never another model turn. The same marker protects against duplicate closes after connection loss. Stop, approvals, unfinished work and the original chat's data level keep their existing owners. No new service, database migration or client update is required.
+A call's original work owns the answer, including after a hang-up. Closing writes a neutral marker and duration, never another model turn. The marker has no title, so the card shows the first sentence of the bot's first answer. The same marker protects against duplicate closes after connection loss. Stop, approvals, unfinished work and the original chat's data level keep their existing owners. No new service, database migration or client update is required.
 
-Only committed replies are safe to speak on turn-based calls: a streaming attempt can still be replaced. Live handoffs suppress unverified audio, captions and transcripts while awaiting the bot. The automatic handoff adapter also blocks unsolicited audio before the caller's first transcript. Selective services can still speak before declaring a handoff, and audio does not attest that a later paraphrase is faithful. Playback measurements use fresh random keys, separate from account analytics; legacy playback events cannot be linked to a server session. Server live reports share one key per call.
+**Turn-based calls.** Text the bot writes before a step that checks something is held: neither spoken nor shown, not even while it types. Only what follows the last check is the answer. If nothing follows, the last held text is. Steps that look nothing up, such as saving a memory or hanging up, do not hold it.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-answer.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.test.ts apps/api/src/calls/secondfire-voice-timing.test.ts apps/api/src/threads/router-threads.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/testkit/src/product/secondfire-call-answer.postgres.test.ts packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`.
+**Live calls.** While a question waits for the bot, the voice's sound is held until its words are known. Three things are heard: a line the server asked for, one short question to the caller, and the reading of what the bot wrote. The server asks for “One moment” about 1.5 seconds after the hand-over, once, only if no answer is ready, and again only when the caller speaks. The lines exist in every app language and must be said word for word. A question opens with its own answer, not with a notice, another answer or the end of an earlier sentence. The check on words can still pass a denial phrased as a short question.
+
+**By service.** OpenAI Realtime, compatible services and xAI hold each reply until it is complete and drop it if it also asks the bot. ElevenLabs reads only server reports, reads one again that an interruption swallowed, and shuts when the reading ends. Gemini Live and GPT Live can still speak before they declare a hand-over, because they do not say in time that one is coming. Gemini duplex accepts one result per question and no other instruction, so it stays silent while it waits: silence was preferred over a possible denial.
+
+**Hang-up.** The caller's last words that nobody answered or handed over go to the bot once, as a normal request. A goodbye or a Stop sends nothing. If GPT Live acknowledged a request without handing it over, the words are only recorded.
+
+Measurements use fresh random keys, separate from account analytics, with the provider family and the kind of device. Playback events cannot be linked to a server session. Server live reports share one key per call.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-answer.test.ts packages/adapters/src/voice/secondfire-held-reply.test.ts packages/adapters/src/providers/voice packages/adapters/src/runs/executor/executor-user-progress.test.ts apps/api/src/calls/secondfire-voice-timing.test.ts apps/api/src/threads/router-threads.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/testkit/src/product/secondfire-call-answer.postgres.test.ts packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`.
 
 ### Secondfire files
 
 - `apps/api/src/calls/secondfire-voice-timing.ts`
 - `apps/api/src/calls/secondfire-voice-timing.test.ts`
-- `packages/adapters/src/calls/secondfire-call-answer.ts`
+- `packages/adapters/src/calls/secondfire-call-answer.ts` — What is heard while a question waits.
+- `packages/adapters/src/calls/secondfire-call-lines.ts` — The server's lines, and how words are compared.
+- `packages/adapters/src/calls/secondfire-call-last-words.ts` — Unanswered words at hang-up.
 - `packages/adapters/src/calls/secondfire-call-answer.prompt.ts`
 - `packages/adapters/src/calls/secondfire-call-answer.test.ts`
 - `packages/adapters/src/calls/secondfire-call-answer.test-support.ts`
 - `packages/adapters/src/calls/secondfire-call-close.ts`
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-report-reader.ts` — One report at a time.
+- `packages/adapters/src/providers/voice/elevenlabs/secondfire-report-reader.test.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-call-narration.ts` — Text before a check on a call.
+- `packages/adapters/src/voice/secondfire-held-reply.ts` — Whole replies for OpenAI Realtime and xAI.
+- `packages/adapters/src/voice/secondfire-held-reply.test.ts`
 - `packages/testkit/src/product/secondfire-call-answer.postgres.test.ts`
 
 ### Upstream hooks
 
 - `apps/api/src/routes/threads.ts` and `apps/api/src/bots/hidden-turns.prompt.ts` retire the generated wrap-up. `apps/api/src/threads/router-threads.test.ts` checks the legacy request.
 - `apps/api/src/analytics/analytics-routes.ts`, `apps/api/src/router.test.ts`, `packages/logging/src/context.ts` and `packages/logging/src/index.ts` keep request identifiers out of call measurements.
-- `packages/adapters/src/index.ts`, `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` share the marker and fence live playback during a lookup.
-- `packages/adapters/src/calls/live-voice.prompt.ts`, `packages/adapters/src/calls/call-request.ts`, `packages/adapters/src/tools/builtin-work.tool-definition.ts`, `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` and `packages/adapters/src/runs/executor/executor.test.ts` align verification and correction guidance.
-- `packages/adapters/src/runs/lifecycle/run-progress.ts` withholds the spoken flag on replaceable drafts.
+- `packages/adapters/src/index.ts`, `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` share the marker, fence live playback during a lookup and pass on the last words.
+- `packages/adapters/src/calls/live-voice-floor.ts`, `packages/adapters/src/calls/live-voice-run.ts` and `packages/adapters/src/calls/live-voice-delegations.ts` wait for a voice nobody hears, say which news ends a question, and give back unanswered words.
+- `packages/adapter-kit/src/voice.ts` and `packages/adapters/src/providers/voice/google/google-duplex.ts` declare a service that speaks once per question. `packages/adapters/src/providers/voice/google/google-realtime.ts` and `packages/adapters/src/providers/voice/google/google-realtime.test.ts` report unfinished words when the call closes.
+- `packages/adapters/src/voice/realtime-ws.ts` holds whole replies. `packages/adapters/src/providers/voice/xai/xai-realtime.test.ts` ends a reply before expecting its sound.
+- `packages/adapters/src/calls/live-voice.prompt.ts`, `packages/adapters/src/calls/call-request.ts`, `packages/adapters/src/tools/builtin-work.tool-definition.ts`, `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` and `packages/adapters/src/runs/executor/executor.test.ts` align verification, correction and hang-up guidance.
+- `packages/adapters/src/runs/lifecycle/run-progress.ts`, `packages/adapters/src/runs/turn/run-turn-tools.ts`, `packages/adapters/src/runs/executor/executor-user-progress.test.ts` and `packages/adapters/src/runs/assembly/reply-snapshot.test.ts` hold text written before a check.
 
 ## `continuous-voice` — Live calls with a bot
 

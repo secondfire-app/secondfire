@@ -90,6 +90,21 @@ export class LiveVoiceDelegations {
     return false;
   }
 
+  // SECONDFIRE: call-answer
+  /** The caller's goodbye is about to end the call. */
+  get leaving(): boolean {
+    return this.goodbye !== undefined;
+  }
+
+  // SECONDFIRE: call-answer
+  /** The caller's last words, if nobody answered or handed them over. */
+  takeUnanswered(): string {
+    if (this.goodbye || this.reply.length) return "";
+    const words = this.unrecorded.join(" ");
+    this.unrecorded = [];
+    return words;
+  }
+
   /** Records what is still held back. */
   private flush(): void {
     for (const line of this.unrecorded) this.host.record("user", line);

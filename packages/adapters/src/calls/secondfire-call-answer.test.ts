@@ -1,8 +1,204 @@
+import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
 import { createCallReplySpeech, reduceLiveMessageBlocks } from "@rakazo/core";
 import type { AppendEventInput } from "@rakazo/db";
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LiveConversation } from "../providers/voice/openai/live-conversation.js";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { flushProgress } from "../runs/lifecycle/run-progress.js";
+import { LiveVoiceFloor } from "./live-voice-floor.js";
+import { callAnswer, deviceKind, endsQuestion } from "./secondfire-call-answer.js";
+import { callLines, onlyAsks } from "./secondfire-call-lines.js";
+
+const loud = Buffer.from(
+  Int16Array.from({ length: 2_400 }, (_, i) => 8_000 * Math.sin(i / 5)).buffer,
+);
+
+/** One call: what the caller hears, what the server asks for, and who has the floor. */
+function call({ marks = false, leaving = false } = {}) {
+  const heard: string[] = [];
+  const asked: string[] = [];
+  const floor = new LiveVoiceFloor();
+  const play = (event: RealtimeVoiceEvent) => {
+    if (event.type === "audio") heard.push(`(${event.payload})`);
+    if (event.type === "transcript" && event.speaker === "agent") heard.push(event.text);
+  };
+  const model = { say: (line: string) => void asked.push(line) };
+  const gate = callAnswer(floor, "ios", () => ({ model, delegations: { leaving } }));
+  gate.play = play;
+  gate.speaks("it-IT");
+  const take = (event: RealtimeVoiceEvent) => gate.accept(event, marks).forEach(play);
+  return {
+    gate,
+    floor,
+    heard,
+    asked,
+    take,
+    caller: (text: string) => take({ type: "transcript", speaker: "party", text }),
+    voice: (text: string, sound = "suono", relayed?: boolean) => {
+      take({ type: "audio", payload: sound });
+      take({ type: "transcript", speaker: "agent", text, relayed });
+    },
+    answer: (id: string, text: string) => gate.delivered(id, text, true, "answer"),
+  };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("while the bot looks something up", () => {
+  it("lets the server's line and a short question through, and never a guess", () => {
+    const c = call();
+    c.gate.begin("lead");
+    c.voice("Non ho accesso ai lead.");
+    c.voice("Ci sono tre lead.");
+    vi.advanceTimersByTime(1_500);
+    expect(c.asked).toEqual(["Un attimo, guardo."]);
+    c.voice("Un attimo, guardo.", "cenno");
+    c.voice("Un attimo, guardo. Non trovo niente.");
+    c.caller("E quello là?");
+    c.voice("Non c'è niente, giusto?");
+    c.voice("Che cosa intendi?", "domanda");
+    expect(c.heard).toEqual(["(cenno)", "Un attimo, guardo.", "(domanda)", "Che cosa intendi?"]);
+  });
+
+  it("asks for a line only when the answer is late, and once until the caller speaks again", () => {
+    const quick = call();
+    quick.gate.begin("lead");
+    vi.advanceTimersByTime(1_400);
+    quick.answer("lead", "Due lead.");
+    vi.advanceTimersByTime(60_000);
+    expect(quick.asked).toEqual([]);
+
+    const slow = call();
+    slow.gate.begin("lead");
+    vi.advanceTimersByTime(20_000);
+    expect(slow.asked).toEqual(["Un attimo, guardo."]);
+    slow.caller("Ci sei?");
+    vi.advanceTimersByTime(20_000);
+    expect(slow.asked).toEqual(["Un attimo, guardo.", "Ci sono, sto guardando."]);
+  });
+
+  it("says no line once the answer waits for its turn, and a goodbye to a caller who leaves", () => {
+    const c = call();
+    c.gate.begin("lead");
+    c.gate.ready();
+    vi.advanceTimersByTime(20_000);
+    expect(c.asked).toEqual([]);
+
+    const goodbye = call({ leaving: true });
+    goodbye.gate.begin("lead");
+    vi.advanceTimersByTime(1_500);
+    goodbye.voice("A presto!", "ciao");
+    expect(goodbye.heard).toEqual(["(ciao)", "A presto!"]);
+  });
+
+  it("plays the line as soon as its words are complete, and shuts again if the voice goes on", () => {
+    const c = call();
+    c.gate.begin("lead");
+    vi.advanceTimersByTime(1_500);
+    c.take({ type: "audio", payload: "un attimo" });
+    expect(c.gate.shows("Un attimo")).toBe(false);
+    expect(c.gate.shows("Un attimo, guardo.")).toBe(true);
+    expect(c.heard).toEqual(["(un attimo)"]);
+    expect(c.gate.shows("Un attimo, guardo. Non")).toBe(false);
+    c.take({ type: "audio", payload: "non trovo" });
+    c.take({ type: "transcript", speaker: "agent", text: "Un attimo, guardo. Non trovo." });
+    expect(c.heard).toEqual(["(un attimo)"]);
+  });
+});
+
+describe("what opens the voice again", () => {
+  it("stays shut after a notice and opens with the answer", () => {
+    const c = call();
+    c.gate.begin("lead");
+    const notice = { kind: "needs_user" } as const;
+    c.gate.delivered("lead", "Mi serve un'approvazione.", true, notice.kind, endsQuestion(notice));
+    c.voice("Mi serve un'approvazione.", "avviso");
+    c.voice("Non ho accesso ai lead.");
+    expect(c.heard).toEqual(["(avviso)", "Mi serve un'approvazione."]);
+    c.caller("Fatto.");
+    vi.advanceTimersByTime(1_500);
+    expect(c.asked).toEqual(["Mi serve la tua approvazione nella chat."]);
+    c.answer("lead", "Due lead.");
+    c.voice("Due lead.", "risposta");
+    c.voice("Altro?", "poi");
+    expect(c.heard.slice(2)).toEqual(["(risposta)", "Due lead.", "(poi)", "Altro?"]);
+  });
+
+  it("reads one answer whole and keeps a guess about the other question out", () => {
+    const c = call({ marks: true });
+    c.gate.begin("lead");
+    c.gate.begin("ordini");
+    c.answer("lead", "Oggi due lead dal sito. Il primo è di Prato.");
+    c.voice("Oggi due lead dal sito.", "uno", true);
+    c.voice("Il primo è di Prato.", "due", true);
+    c.voice("Agli ordini non ho accesso.", "negazione", true);
+    expect(c.heard).toEqual(["(uno)", "Oggi due lead dal sito.", "(due)", "Il primo è di Prato."]);
+  });
+
+  it("still reads an answer the caller talked over while another question waits", () => {
+    const c = call();
+    c.gate.begin("lead");
+    c.gate.begin("ordini");
+    c.answer("lead", "Oggi due lead dal sito.");
+    c.take({ type: "speech_started" });
+    c.voice("Non saprei.", "negazione");
+    c.voice("Oggi due lead dal sito.", "risposta");
+    expect(c.heard).toEqual(["(risposta)", "Oggi due lead dal sito."]);
+  });
+
+  it("does not play the end of a denial GPT Live had begun when the answer came", () => {
+    const c = call({ marks: true });
+    const live = new LiveConversation((event) => {
+      if (event.type === "delegation") c.gate.begin(event.callId);
+      c.take(event);
+    });
+    live.heard("Sono arrivati nuovi lead?", 0);
+    live.delegated("lead");
+    vi.advanceTimersByTime(300);
+    live.said("Mi dispiace, non ho", 1_500);
+    live.play(loud);
+    vi.advanceTimersByTime(300);
+    c.gate.ready();
+    c.floor.speak({
+      say: () => {
+        c.answer("lead", "Due lead.");
+        live.readResult(4_000);
+      },
+      unprompted: false,
+      stillTrue: () => true,
+    });
+    live.said(" accesso ai lead.", 1_900);
+    live.play(loud);
+    vi.advanceTimersByTime(3_000);
+    expect(c.heard).toEqual([]);
+    live.said("Due lead.", 4_100);
+    live.play(loud);
+    vi.advanceTimersByTime(3_000);
+    expect(c.heard.at(-1)).toBe("Due lead.");
+    expect(c.heard).toHaveLength(2);
+  });
+});
+
+it("has a line for each language of the app and finds questions in other scripts", () => {
+  const languages = "ar de en es fr he hi id it ja ko nl pl pt-BR ru th tr uk vi zh-CN zh-TW".split(
+    " ",
+  );
+  const waits = languages.map((language) => callLines(language).wait);
+  expect(waits.filter((line) => line === callLines("en").wait)).toHaveLength(1);
+  expect(callLines(undefined, "it").still).toBe("Ci sono, sto guardando.");
+  expect(["¿Qué quieres decir?", "你是什么意思？", "ماذا تقصد؟"].every(onlyAsks)).toBe(true);
+  expect(["Non trovo niente.", "Non c'è nulla. Va bene?", "?"].some(onlyAsks)).toBe(false);
+});
+
+it("records the kind of device and nothing else about it", () => {
+  const agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/140";
+  expect(deviceKind(`${agent} Secondfire/1.2 Electron/38`)).toBe("desktop");
+  expect(deviceKind(agent)).toBe("web");
+  expect(deviceKind("Secondfire/33 CFNetwork/3826 Darwin/25.1.0")).toBe("ios");
+  expect(deviceKind("okhttp/4.12.0")).toBe("android");
+  expect(deviceKind()).toBe("other");
+});
 
 it("an old turn-based reader never speaks a replaced draft", async () => {
   const reader = createCallReplySpeech();

@@ -2193,7 +2193,10 @@ describe("dockerComputerToolInstruction", () => {
 
 describe("voiceCallInstruction", () => {
   it("preserves live-call guidance when end_call is offered", () => {
-    expect(voiceCallInstruction()).toContain("call end_call"); // SECONDFIRE: call-answer
+    // SECONDFIRE: call-answer
+    expect(voiceCallInstruction()).toBe(
+      "You are on a live voice call. Reply in one to three short spoken sentences. No markdown, lists, links, or option cards; do not use ask_user unless you truly cannot proceed. Answer simple, stable facts directly. For personal or changing facts, check the current source before answering or denying access. Verify permissions read-only, never by attempting an action. If verification fails, say you could not verify and give only the known reason: distinguish denied permission, missing connection and service failure. Never bypass a refusal. If you previously said something wrong, explicitly correct it once with the verified result. If the user asks to end the call or hang up, or the conversation is finished, call end_call with a short title and a one-sentence farewell instead of saying goodbye in text. Then finish in chat, once, what they asked for in this message or before it. Never resume cancelled work.",
+    );
     expect(voiceCallInstruction(new Set(["shell"]))).toBe(VOICE_CALL_INSTRUCTION);
   });
 

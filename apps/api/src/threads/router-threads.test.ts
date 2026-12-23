@@ -676,7 +676,6 @@ describe("threads.endCall", () => {
     const created: { blocks?: unknown; clientNonce?: string }[] = [];
     const events: { type: string; payload: Record<string, unknown> }[] = [];
     const tx = {
-      user: { findUnique: async () => ({ locale: "it" }) }, // SECONDFIRE: call-answer
       $queryRaw: vi.fn(async () => []),
       $executeRaw: vi.fn(async () => 0),
       thread: { update: vi.fn().mockResolvedValue({ nextMessageSeq: 3, nextEventSeq: 5 }) },
@@ -752,7 +751,7 @@ describe("threads.endCall", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ json: { ok: true } });
     expect(created[0]?.blocks).toEqual([
-      { kind: "voice_call", callId: "call-1", title: "Chiamata", farewell: "" }, // SECONDFIRE: call-answer
+      { kind: "voice_call", callId: "call-1", title: "", farewell: "" },
     ]);
     expect(created[0]?.clientNonce).toBe("call:call-1:marker");
     expect(events.map((event) => event.type)).toEqual([
@@ -761,7 +760,7 @@ describe("threads.endCall", () => {
     ]);
     expect(events[1]?.payload).toMatchObject({
       callId: "call-1",
-      title: "Chiamata", // SECONDFIRE: call-answer
+      title: "",
       messageId: "message-1",
     });
     expect(events[0]?.payload).toMatchObject({ callId: "call-1", messageId: "message-1" });
@@ -776,14 +775,7 @@ describe("threads.endCall", () => {
     const response = await call({ durationSeconds: 83 });
     expect(response.status).toBe(200);
     expect(created[0]?.blocks).toEqual([
-      // SECONDFIRE: call-answer
-      {
-        kind: "voice_call",
-        callId: "call-1",
-        title: "Chiamata",
-        farewell: "",
-        durationSeconds: 83,
-      },
+      { kind: "voice_call", callId: "call-1", title: "", farewell: "", durationSeconds: 83 },
     ]);
   });
 

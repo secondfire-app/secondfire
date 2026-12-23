@@ -28,7 +28,7 @@ import { returnHelperOutcome, startBackgroundHelper } from "../tasks/background-
 import { endCallFromTool } from "./call-request.js";
 import { LIVE_VOICE_DELEGATION_REPLIES, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
-import { dropCallDuringLookup } from "./secondfire-call-answer.test-support.js"; // SECONDFIRE: call-answer
+import * as callAnswer from "./secondfire-call-answer.test-support.js"; // SECONDFIRE: call-answer
 
 const postgres = postgresOnly ? describe : describe.skip;
 
@@ -37,6 +37,7 @@ class FakeSession implements RealtimeVoiceSession {
   /** Lines the provider still holds when the call ends. */
   unfinished: RealtimeVoiceEvent[] = [];
   abortedWhileClosing?: boolean;
+  stopWorkOnEnd = false; // SECONDFIRE: call-answer
 
   constructor(
     readonly request: Omit<RealtimeVoiceSessionRequest, "apiKey">,
@@ -105,6 +106,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     historySeeded = false,
     resume = false,
     standalone = false,
+    stops = false, // SECONDFIRE: call-answer
     called,
   }: {
     delegates: boolean;
@@ -112,6 +114,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     historySeeded?: boolean;
     resume?: boolean;
     standalone?: boolean;
+    stops?: boolean; // SECONDFIRE: call-answer
     called?: BotCall;
   }) {
     const { prisma, fixture } = db;
@@ -208,8 +211,10 @@ postgres("live voice bridge (PostgreSQL)", () => {
       authenticate: async () => caller,
       trustedOrigin: () => true,
       resolveBotThread: async () => (allowed ? { botId, threadId } : null),
+      stopWork: async () => {}, // SECONDFIRE: call-answer
       openRealtime: async (_actor, request) => {
         session = new FakeSession(request, delegates, historySeeded);
+        session.stopWorkOnEnd = stops; // SECONDFIRE: call-answer
         return { provider: "fake", session };
       },
     });
@@ -581,8 +586,8 @@ postgres("live voice bridge (PostgreSQL)", () => {
     // SECONDFIRE: call-answer
     session.hear("Jaki dzień był 11 dni temu?");
     session.emit({ type: "delegation", callId: "d1" });
-    session.say("No access.");
     session.emit({ type: "audio", payload: "AAAA" });
+    session.say("No access.");
     const run = await newestRun(1);
     expect(await chat()).toHaveLength(1); // SECONDFIRE: call-answer
     await finish(run.id, "To był piątek.");
@@ -791,17 +796,54 @@ postgres("live voice bridge (PostgreSQL)", () => {
   });
 
   it("keeps the last unfinished words when the caller hangs up", async () => {
-    const { session, client, chat } = await connect({ delegates: true });
+    const { session, client, chat, runs } = await connect({ delegates: true }); // SECONDFIRE: call-answer
     session.unfinished = [{ type: "transcript", speaker: "party", text: "To na razie wszystko" }];
     client.send(JSON.stringify({ type: "end" }));
     await once(client, "close");
     expect(await chat()).toEqual(["user: To na razie wszystko"]);
+    expect(await runs()).toHaveLength(1); // SECONDFIRE: call-answer
     await vi.waitFor(() => expect(session.abortedWhileClosing).toBe(false));
   });
 
   // SECONDFIRE: call-answer
   it("keeps one pending lookup on permanent connection loss", async () =>
-    dropCallDuringLookup(await connect({ delegates: true })));
+    callAnswer.dropCallDuringLookup(await connect({ delegates: true })));
+
+  // SECONDFIRE: call-answer
+  describe("while the bot checks", () => {
+    it(
+      "talks like a friend: one line, a reply to every word, no guess, one answer",
+      async () => callAnswer.talkDuringLookup(await connect({ delegates: true })),
+      30_000,
+    );
+    it(
+      "says a line on a tool call and its result later",
+      async () => callAnswer.answerToolCallTwice(await connect({ delegates: false })),
+      30_000,
+    );
+    it(
+      "keeps the second question shut while the first is answered",
+      async () => callAnswer.keepSecondQuestionShut(await connect({ delegates: true })),
+      30_000,
+    );
+    it.each([true, false])(
+      "answers a goodbye (delegates: %s)",
+      async (delegates) =>
+        callAnswer.sayGoodbyeDuringLookup(await connect({ delegates }), !delegates),
+      30_000,
+    );
+  });
+
+  // SECONDFIRE: call-answer
+  describe("when the caller hangs up", () => {
+    it.each([true, false])("sends their last words once (delegates: %s)", async (delegates) =>
+      callAnswer.hangUpAfterRequest(await connect({ delegates })),
+    );
+    it("starts nothing after a Stop", async () =>
+      callAnswer.hangUpAfterRequest(await connect({ delegates: true, stops: true }), true));
+    it("sends nothing the model already took care of", async () =>
+      callAnswer.hangUpAfterAnswer(await connect({ delegates: false })));
+  });
 
   it("goes on with a call whose device comes back, and tells a result from meanwhile once", async () => {
     const { session, client, newestRun, finish, comeBack, runs, chat } = await connect({

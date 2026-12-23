@@ -1,0 +1,135 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import type { AdapterContext, RealtimeVoiceEvent, RealtimeVoiceSession } from "@rakazo/adapter-kit";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { WebSocket } from "ws";
+import { WebSocketServer } from "ws";
+import { LIVE_VOICE_TOOLS } from "../calls/live-voice.tool-definition.js";
+import { openOpenAIRealtimeSession } from "../providers/voice/openai/openai-realtime.js";
+import { openXaiRealtimeSession } from "../providers/voice/xai/xai-realtime.js";
+
+const context = {
+  operationId: "op",
+  traceId: "trace",
+  spaceId: "space",
+  userId: "user",
+  signal: new AbortController().signal,
+} as AdapterContext;
+
+const closers: (() => void)[] = [];
+afterEach(() => {
+  for (const close of closers.splice(0)) close();
+});
+
+describe.each([
+  ["OpenAI Realtime", openOpenAIRealtimeSession],
+  ["xAI", openXaiRealtimeSession],
+])("%s", (_name, open) => {
+  async function call(tools = LIVE_VOICE_TOOLS) {
+    const http = createServer();
+    const wss = new WebSocketServer({ server: http });
+    const received: string[] = [];
+    let service: WebSocket | undefined;
+    wss.on("connection", (ws) => {
+      service = ws;
+      ws.on("message", (raw) => {
+        const { type } = JSON.parse(raw.toString());
+        received.push(type);
+        if (type === "session.update") ws.send(JSON.stringify({ type: "session.updated" }));
+      });
+    });
+    await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
+    const events: RealtimeVoiceEvent[] = [];
+    const captions: string[] = [];
+    const session: RealtimeVoiceSession = await open(
+      {
+        apiKey: "test",
+        instructions: "",
+        tools,
+        onEvent: (event) => events.push(event),
+        onCaption: (_speaker, text) => captions.push(text),
+      },
+      context,
+      { url: `ws://127.0.0.1:${(http.address() as AddressInfo).port}/v1/realtime` },
+    );
+    closers.push(() => {
+      void session.close();
+      wss.close();
+      http.close();
+    });
+    const send = (event: object) => service!.send(JSON.stringify(event));
+    return {
+      session,
+      events,
+      captions,
+      replies: () => received.filter((type) => type === "response.create").length,
+      /** Everything sent before has been handled. */
+      caughtUp: async () => {
+        const mark = `mark-${events.length}`;
+        const type = "conversation.item.input_audio_transcription.completed";
+        send({ type, transcript: mark });
+        await vi.waitFor(() => expect(JSON.stringify(events)).toContain(mark));
+        events.splice(
+          events.findIndex((event) => event.type === "transcript" && event.text === mark),
+          1,
+        );
+      },
+      begin: (text: string) => {
+        send({ type: "response.created", response: { id: "reply" } });
+        send({ type: "response.output_audio.delta", delta: "AAAA" });
+        send({ type: "response.output_audio_transcript.delta", delta: text });
+        send({ type: "response.output_audio_transcript.done", transcript: text });
+      },
+      end: (tool?: string) =>
+        send({
+          type: "response.done",
+          response: {
+            id: "reply",
+            status: "completed",
+            output: tool
+              ? [{ type: "function_call", call_id: "t", name: tool, arguments: "{}" }]
+              : [],
+          },
+        }),
+    };
+  }
+
+  it("drops what the voice said ahead of asking the bot", async () => {
+    const c = await call();
+    c.begin("I have no access.");
+    c.end("ask_bot");
+    await c.caughtUp();
+    expect(c.events).toMatchObject([{ type: "tool_call", name: "ask_bot" }]);
+    expect(c.captions).toEqual([]);
+  });
+
+  it("plays a reply of its own once it is complete", async () => {
+    const c = await call();
+    c.begin("Hi there!");
+    await c.caughtUp();
+    expect(c.events).toEqual([]);
+    c.end();
+    await c.caughtUp();
+    expect(c.events.map(({ type }) => type)).toEqual(["audio", "transcript"]);
+  });
+
+  it("says the bot's answer after a reply under way, and not that outdated reply", async () => {
+    const c = await call();
+    c.begin("I see nothing yet.");
+    await c.caughtUp();
+    c.session.toolResult("t", "Two leads.", true);
+    c.session.instruct("Another result.");
+    await c.caughtUp();
+    expect(c.replies()).toBe(0);
+    c.end();
+    await vi.waitFor(() => expect(c.replies()).toBe(1));
+    expect(c.events).toEqual([]);
+  });
+
+  it("does not hold a phone line, which has no bot to ask", async () => {
+    const c = await call(LIVE_VOICE_TOOLS.filter(({ name }) => name !== "ask_bot"));
+    c.begin("Hello?");
+    await c.caughtUp();
+    expect(c.events.map(({ type }) => type)).toEqual(["audio", "transcript"]);
+  });
+});

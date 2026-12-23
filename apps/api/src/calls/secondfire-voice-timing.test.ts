@@ -15,13 +15,26 @@ it("keeps playback measurements separate from request and account identifiers", 
   try {
     runWithLogContext({ userId: "private-user", threadId: "private-thread" }, () => {
       for (const mode of ["regular", "fallback"] as const) {
-        recordVoiceTiming({ mode, outcome: "playing", elapsedMs: 700, playbackStartMs: 700 });
+        recordVoiceTiming({
+          mode,
+          outcome: "playing",
+          provider: "other",
+          surface: "ios",
+          elapsedMs: 700,
+          playbackStartMs: 700,
+        });
       }
     });
     expect(sink.events.map((e) => e.mode)).toEqual(["regular", "fallback"]);
     expect(new Set(sink.events.map((e) => e.key)).size).toBe(2);
     for (const event of sink.events) {
-      expect(event).toMatchObject({ outcome: "playing", playbackStartMs: 700, delegated: false });
+      expect(event).toMatchObject({
+        outcome: "playing",
+        provider: "other",
+        device: "ios",
+        playbackStartMs: 700,
+        delegated: false,
+      });
       expect(event).not.toHaveProperty("userId");
       expect(event).not.toHaveProperty("threadId");
     }

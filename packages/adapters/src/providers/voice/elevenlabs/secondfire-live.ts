@@ -5,6 +5,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { ClientError, deadlineSignal } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
+import { isLoud } from "../../../voice/pcm-loudness.js";
 import { openRealtimeSocket } from "../../../voice/realtime-ws.js";
 import {
   readVoiceJson,
@@ -15,6 +16,7 @@ import {
   voiceRequestError,
 } from "../../../voice/voice-http.js";
 import { ELEVEN_AGENT_PROMPT, REPORT_PREFIX } from "./secondfire-live.prompt.js";
+import { ReportReader } from "./secondfire-report-reader.js";
 
 const API = "https://api.elevenlabs.io/v1/convai";
 const FORMAT = "pcm_24000";
@@ -44,7 +46,14 @@ function agentConfig(request: RealtimeVoiceSessionRequest) {
         agent_output_audio_format: FORMAT,
       },
       conversation: {
-        client_events: ["audio", "interruption", "user_transcript", "agent_response", "ping"],
+        client_events: [
+          "audio",
+          "interruption",
+          "user_transcript",
+          "agent_response",
+          "agent_response_complete",
+          "ping",
+        ],
       },
     },
   };
@@ -213,6 +222,7 @@ interface AgentEvent {
   audio_event?: { event_id?: number; audio_base_64?: string };
   user_transcription_event?: { user_transcript?: string; event_id?: number };
   agent_response_event?: { agent_response?: string };
+  agent_response_complete_event?: { event_id?: number };
 }
 
 export async function openElevenLive(
@@ -261,12 +271,9 @@ export async function openElevenLive(
       throw new VoiceProviderUnavailableError();
     }
     let ready = false;
-    let interrupted = -1;
     let lastTurn = -1;
     let turn = 0;
-    let reporting = false;
-    // Audio may precede the final user transcript. Only a server report opens playback.
-    let canSpeak = false;
+    let reader: ReportReader | undefined;
     return await connect(
       {
         providerName: "ElevenLabs",
@@ -308,16 +315,12 @@ export async function openElevenLive(
           }
           switch (event?.type) {
             case "interruption":
-              interrupted = Math.max(interrupted, event.interruption_event?.event_id ?? -1);
-              reporting = false;
-              canSpeak = false;
-              onEvent({ type: "speech_started" });
+              reader?.interruption(event.interruption_event?.event_id);
               break;
             case "audio": {
-              if (!canSpeak) return;
               const audio = event.audio_event;
-              if (typeof audio?.audio_base_64 === "string" && (audio.event_id ?? 0) >= interrupted)
-                onEvent({ type: "audio", payload: audio.audio_base_64 });
+              if (typeof audio?.audio_base_64 === "string")
+                reader?.audio(audio.audio_base_64, audio.event_id);
               break;
             }
             case "user_transcript": {
@@ -329,46 +332,49 @@ export async function openElevenLive(
                 if (line.event_id <= lastTurn) return;
                 lastTurn = line.event_id;
               }
-              canSpeak = false;
-              reporting = false;
               // Only a final caller transcript can start work. No remote tool or approval channel.
               onEvent({ type: "party_speaking" });
               onEvent({ type: "transcript", speaker: "party", text });
               onEvent({ type: "delegation", callId: String(++turn) });
+              reader?.callerSpoke();
               break;
             }
             case "agent_response": {
-              if (!reporting) return;
               const text = event.agent_response_event?.agent_response;
-              if (typeof text === "string" && text.trim())
-                onEvent({ type: "transcript", speaker: "agent", text, relayed: reporting });
-              reporting = false;
+              if (typeof text === "string") reader?.words(text);
               break;
             }
+            case "agent_response_complete":
+              reader?.complete(event.agent_response_complete_event?.event_id);
+              break;
           }
         },
         onClose(intentional) {
           void remove();
+          reader?.finish();
           if (!intentional) onEvent({ type: "closed", error: "ElevenLabs ended the call." });
         },
       },
       context,
       (handle) => {
-        const speak = (text: string) => {
-          reporting = handle.send({ type: "user_message", text: REPORT_PREFIX + text });
-          canSpeak = reporting;
-        };
+        const reports = new ReportReader(onEvent, (text) =>
+          handle.send({ type: "user_message", text: REPORT_PREFIX + text }),
+        );
+        reader = reports;
         return {
           delegates: true,
           stopWorkOnEnd: true,
-          appendAudio: (user_audio_chunk) =>
-            handle.send({ user_audio_chunk }, { dropIfBackedUp: true }),
-          instruct: speak,
+          appendAudio: (user_audio_chunk) => {
+            if (isLoud(Buffer.from(user_audio_chunk, "base64"))) reports.callerLoud();
+            return handle.send({ user_audio_chunk }, { dropIfBackedUp: true });
+          },
+          instruct: (text) => reports.read(text, false),
           toolResult(_id, text, respond) {
-            if (respond) speak(text);
+            if (respond) reports.read(text, true);
             else handle.send({ type: "contextual_update", text });
           },
           async close() {
+            reports.finish();
             try {
               await handle.close();
             } finally {

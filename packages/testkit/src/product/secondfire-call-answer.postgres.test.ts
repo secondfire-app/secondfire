@@ -148,7 +148,7 @@ describe.skipIf(!databaseUrl || process.env.VERIFY_DATABASE !== "1")(
           {
             kind: "voice_call",
             callId,
-            title: expect.stringMatching(/^(Call|Chiamata)$/),
+            title: "",
             farewell: "",
             durationSeconds: 42,
           },

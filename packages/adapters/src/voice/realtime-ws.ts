@@ -10,6 +10,7 @@ import type {
 import { newClientId, settleWithTimeout } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import WebSocket from "ws";
+import { HeldReply } from "./secondfire-held-reply.js"; // SECONDFIRE: call-answer
 import { VoiceProviderUnavailableError, voiceRequestError } from "./voice-http.js";
 
 const OPEN_TIMEOUT_MS = 15_000;
@@ -264,6 +265,7 @@ export function openOpenAiStyleRealtimeSession(
   let responseActive = false;
   let awaitingCreation = false;
   let cancelledCreations = 0;
+  let held: HeldReply | undefined; // SECONDFIRE: call-answer
   function createResponse(handle: RealtimeSocketHandle) {
     const sent = handle.send({ type: "response.create" });
     if (config.screen && sent) awaitingCreation = true;
@@ -288,6 +290,8 @@ export function openOpenAiStyleRealtimeSession(
       headers: config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {},
       signal: config.signal,
       onOpen: (handle) => {
+        // SECONDFIRE: call-answer
+        held = HeldReply.for(config.sessionUpdate, emit, () => createResponse(handle));
         handle.send({ type: "session.update", session: config.sessionUpdate });
       },
       onMessage: (raw, handle) => {
@@ -314,6 +318,9 @@ export function openOpenAiStyleRealtimeSession(
             return;
           case "response.output_audio.delta":
           case "response.audio.delta":
+            // SECONDFIRE: call-answer
+            if (held && event.delta)
+              return held.add({ type: "audio", payload: event.delta, ...item });
             if (!interrupted && event.delta) emit({ type: "audio", payload: event.delta, ...item });
             return;
           case "response.created":
@@ -328,11 +335,13 @@ export function openOpenAiStyleRealtimeSession(
               return;
             }
             outputCaption = "";
+            held?.started(); // SECONDFIRE: call-answer
             responseActive = true;
             responseId = event.response?.id;
             return;
           case "input_audio_buffer.speech_started":
             interrupted = false;
+            held?.callerSpeaks(); // SECONDFIRE: call-answer
             responseActive = false;
             responseId = undefined;
             resetCalls();
@@ -351,7 +360,8 @@ export function openOpenAiStyleRealtimeSession(
             return;
           case "response.output_audio_transcript.delta":
           case "response.audio_transcript.delta":
-            if (!interrupted && event.delta && config.onCaption) {
+            // SECONDFIRE: call-answer
+            if (!held && !interrupted && event.delta && config.onCaption) {
               outputCaption = (outputCaption + event.delta).slice(-4096);
               config.onCaption("agent", outputCaption);
             }
@@ -361,6 +371,9 @@ export function openOpenAiStyleRealtimeSession(
             if (interrupted) return;
             outputCaption = "";
             const text = event.transcript?.trim();
+            // SECONDFIRE: call-answer
+            if (text && held)
+              return held.add({ type: "transcript", speaker: "agent", text, ...item });
             if (text) emit({ type: "transcript", speaker: "agent", text, ...item });
             return;
           }
@@ -420,6 +433,7 @@ export function openOpenAiStyleRealtimeSession(
               (interrupted || !responseActive || responseId !== event.response?.id)
             )
               return;
+            held?.finished(event.response?.status, event.response?.output ?? []); // SECONDFIRE: call-answer
             responseActive = false;
             responseId = undefined;
             if (
@@ -463,6 +477,8 @@ export function openOpenAiStyleRealtimeSession(
               });
               return;
             }
+            // SECONDFIRE: call-answer
+            if (code === "conversation_already_has_active_response") held?.refused();
             handle.failBeforeOpen(
               message || code || "The voice service refused the call.",
               openAiErrorStatus(event.error),
@@ -551,6 +567,7 @@ export function openOpenAiStyleRealtimeSession(
           type: "conversation.item.create",
           item: { type: "message", role: "system", content: [{ type: "input_text", text }] },
         });
+        if (held) return held.request(); // SECONDFIRE: call-answer
         createResponse(handle);
       },
       toolResult: (callId, output, respond) => {
@@ -566,6 +583,7 @@ export function openOpenAiStyleRealtimeSession(
           if (responseActive || pendingCalls.size || !needsResponse) return;
           needsResponse = false;
         } else if (!respond) return;
+        if (held) return held.request(); // SECONDFIRE: call-answer
         createResponse(handle);
       },
       close: () => handle.close(),

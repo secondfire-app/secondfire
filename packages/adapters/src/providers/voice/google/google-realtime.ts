@@ -335,7 +335,10 @@ export function openGoogleRealtimeSession(
           },
         });
       },
-      close: () => handle.close(),
+      close: () => {
+        flushTranscript("party"); // SECONDFIRE: call-answer
+        return handle.close();
+      },
     }),
   );
 }

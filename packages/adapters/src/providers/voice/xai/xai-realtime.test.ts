@@ -149,6 +149,7 @@ describe("xAI realtime session", () => {
     expect(received[1]).toEqual({ type: "input_audio_buffer.append", audio: "AAAA" });
 
     sockets[0]!.send(JSON.stringify({ type: "response.output_audio.delta", delta: "BBBB" }));
+    sockets[0]!.send(JSON.stringify({ type: "response.done", response: { output: [] } })); // SECONDFIRE: call-answer
     sockets[0]!.send(JSON.stringify({ type: "input_audio_buffer.speech_started" }));
     while (events.length < 2) await new Promise((resolve) => setImmediate(resolve));
     expect(events).toEqual([{ type: "audio", payload: "BBBB" }, { type: "speech_started" }]);

@@ -3212,20 +3212,62 @@ describe("text written before a step on a live voice call", () => {
   const blocksOf = (finalizeRun: Awaited<ReturnType<typeof runTurn>>["finalizeRun"]) =>
     finalizeRun.mock.calls[0]![0].blocks as MessageBlock[];
 
-  it("keeps the long text in the reply, ahead of the step and the short text, with no step note", async () => {
-    const { finalizeRun } = await runTurn("", false, undefined, [], "fyi", {
-      runtimeEvents: events,
+  // SECONDFIRE: call-answer
+  const onCall = async (runtimeEvents: AgentRuntimeEvent[]) => {
+    const { finalizeRun, append, messages } = await runTurn("", false, undefined, [], "fyi", {
+      runtimeEvents: [...runtimeEvents, { type: "done", text: "" }],
       sourceClientNonce: "call:call-1:abc",
     });
-    const blocks = blocksOf(finalizeRun);
-    expect(stepNotes(finalizeRun)).toEqual([]);
-    expect(
-      blocks.filter((block) => block.kind === "text").map((block) => block.text.trim()),
-    ).toEqual([long, short]);
-    const kinds = blocks.map((block) => block.kind);
-    expect(kinds.indexOf("text")).toBeLessThan(kinds.indexOf("steps"));
-    expect(kinds.lastIndexOf("text")).toBeGreaterThan(kinds.indexOf("steps"));
-    expect(speechFromBlocks(blocks).replace(/\s+/g, " ")).toBe(`${long} ${short}`);
+    const blocks = blocksOf(finalizeRun); // SECONDFIRE: call-answer
+    return {
+      heard: speechFromBlocks(blocks).replace(/\s+/g, " "),
+      // Everything the chat shows, while the bot types and afterwards.
+      chat: JSON.stringify([
+        append.mock.calls.filter(([event]) => event.type === "thread.progress"),
+        messages,
+        blocks,
+      ]),
+    };
+  };
+  const say = (text: string): AgentRuntimeEvent => ({ type: "text", text });
+  const use = (name: string): AgentRuntimeEvent => ({
+    type: "tool",
+    name,
+    args: {},
+    executionId: `call-${name}`,
+  });
+
+  it("speaks and shows only what follows the last check, never the denial before it", async () => {
+    const { heard, chat } = await onCall([
+      say("I have no access to your leads."),
+      use("read_file"),
+      say("Nothing yet, one more place."),
+      use("web_search"),
+      say("Two leads came in today."),
+    ]);
+    expect(heard).toBe("Two leads came in today.");
+    expect(chat).not.toMatch(/no access|Nothing yet/);
+  });
+
+  it("falls back to the last thing it wrote when nothing follows the check", async () => {
+    const answer = [long, long, long].join(" ");
+    const { heard } = await onCall([
+      say("Let me look."),
+      use("read_file"),
+      say(answer),
+      use("web_search"),
+    ]);
+    expect(heard).toBe(answer);
+  });
+
+  it("keeps an answer written before a step that checks nothing", async () => {
+    const { heard } = await onCall([
+      say("Let me look."),
+      use("read_file"),
+      say("Two leads came in today."),
+      use("end_call"),
+    ]);
+    expect(heard).toBe("Two leads came in today.");
   });
 
   it("hides a secret split across a step in the reply and in the speech", async () => {
@@ -3247,7 +3289,7 @@ describe("text written before a step on a live voice call", () => {
       .filter(([, value]) => /abcxyz|hunter/.test(JSON.stringify(value)))
       .map(([name]) => name);
     expect(where).toEqual([]);
-    expect(speechFromBlocks(blocks).replace(/\s+/g, " ")).toContain("is [redacted] saved.");
+    expect(speechFromBlocks(blocks)).toBe("Done."); // SECONDFIRE: call-answer
   });
 
   it("hides a secret split across a step with no whitespace on either side", async () => {
@@ -3280,8 +3322,9 @@ describe("text written before a step on a live voice call", () => {
       .filter(([, value]) => /abcxyz|hunter/.test(JSON.stringify(value)))
       .map(([name]) => name);
     expect(where).toEqual([]);
-    expect(progressDeltas).toContain("is [redacted] saved.");
-    expect(speechFromBlocks(blocks).replace(/\s+/g, " ")).toContain("is [redacted] saved.");
+    // SECONDFIRE: call-answer
+    expect(progressDeltas).toBe("");
+    expect(speechFromBlocks(blocks)).toBe("Done.");
   });
 
   it("leaves the call-end wrap-up run unchanged", async () => {

@@ -1,0 +1,66 @@
+import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
+
+/** The tool that hands the caller's question to the bot. */
+const HANDS_OVER = "ask_bot";
+
+/**
+ * Holds back each reply of a realtime model until it is complete. Only then does the service say
+ * whether the reply also asks the bot, and what the model said ahead of that is a guess.
+ */
+export class HeldReply {
+  private events: RealtimeVoiceEvent[] = [];
+  private active = false;
+  /** Something new to say came in during a reply. The service takes one reply at a time. */
+  private replyWanted = false;
+
+  constructor(
+    private readonly emit: (event: RealtimeVoiceEvent) => void,
+    private readonly createReply: () => void,
+  ) {}
+
+  /** The hold for a session that can ask the bot. Phone lines and screen control have none. */
+  static for(
+    session: Record<string, unknown>,
+    ...rest: ConstructorParameters<typeof HeldReply>
+  ): HeldReply | undefined {
+    const tools = Array.isArray(session.tools) ? session.tools : [];
+    return tools.some((tool) => tool?.name === HANDS_OVER) ? new HeldReply(...rest) : undefined;
+  }
+
+  started(): void {
+    this.active = true;
+    this.events = [];
+  }
+
+  add(event: RealtimeVoiceEvent): void {
+    this.events.push(event);
+  }
+
+  /** The caller speaks: the service drops this reply and makes a new one after their words. */
+  callerSpeaks(): void {
+    this.active = false;
+    this.replyWanted = false;
+    this.events = [];
+  }
+
+  /** Asks for a reply now, or after the one under way. */
+  request(): void {
+    if (this.active) this.replyWanted = true;
+    else this.createReply();
+  }
+
+  /** The service refused a reply because it had just begun one by itself. */
+  refused(): void {
+    this.active = true;
+    this.replyWanted = true;
+  }
+
+  finished(status: string | undefined, output: { name?: string }[]): void {
+    const { events, replyWanted } = this;
+    const guess = output.some(({ name }) => name === HANDS_OVER);
+    this.callerSpeaks();
+    // A reply begun before the news it was waiting for is already out of date.
+    if (!guess && !replyWanted && status !== "cancelled") events.forEach(this.emit);
+    if (replyWanted) this.createReply();
+  }
+}

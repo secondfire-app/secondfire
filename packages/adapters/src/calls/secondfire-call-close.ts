@@ -55,11 +55,8 @@ export async function closeVoiceCard(
         select: { id: true },
       });
       if (!spoke) return null;
-      const user = await tx.user.findUnique({
-        where: { id: actor.userId },
-        select: { locale: true },
-      });
-      const title = user?.locale === "it" ? "Chiamata" : "Call";
+      // The apps then show the first sentence of the bot's first answer.
+      const title = "";
       const blocks = [
         {
           kind: "voice_call" as const,

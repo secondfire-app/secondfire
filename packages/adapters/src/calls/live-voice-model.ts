@@ -5,6 +5,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { LIVE_VOICE_HANDED_OVER, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
+import { sayExactly } from "./secondfire-call-answer.prompt.js"; // SECONDFIRE: call-answer
 
 /** A session that lasted less than this is not renewed, so a failing service ends the call. */
 const MIN_SESSION_MS = 10_000;
@@ -27,7 +28,7 @@ interface LiveVoiceModelHost {
   open(request: SessionRequest, account?: string): Promise<OpenedLiveVoice>;
   /** The per-call facts for a session that takes over a conversation. */
   renewedContext(said: string): string;
-  accept?: (event: RealtimeVoiceEvent) => RealtimeVoiceEvent | undefined; // SECONDFIRE: call-answer
+  accept?: (event: RealtimeVoiceEvent) => RealtimeVoiceEvent[]; // SECONDFIRE: call-answer
   onEvent(event: RealtimeVoiceEvent): void;
 }
 
@@ -93,6 +94,20 @@ export class LiveVoiceModel {
     }
   }
 
+  // SECONDFIRE: call-answer
+  /**
+   * Has the model say one line while these calls wait. A tool call left
+   * open would be cancelled by the line in some services, so the line answers it.
+   */
+  say(line: string, callIds: string[]): void {
+    const { session } = this;
+    if (!session || session.speaksOncePerCall) return;
+    this.muted = false;
+    const callId = session.delegates ? undefined : callIds.find((id) => this.answerable.delete(id));
+    if (callId === undefined) session.instruct(sayExactly(line));
+    else session.toolResult(callId, sayExactly(line), true);
+  }
+
   /** Reports the last unfinished lines before it returns. */
   close(): Promise<void> | undefined {
     const closing = this.session?.close();
@@ -119,8 +134,8 @@ export class LiveVoiceModel {
         onEvent: (event) => {
           if (!current) return;
           if (event.type === "closed") current = false;
-          const accepted = this.host.accept ? this.host.accept(event) : event; // SECONDFIRE: call-answer
-          if (accepted) this.take(accepted);
+          // SECONDFIRE: call-answer
+          for (const accepted of this.host.accept?.(event) ?? [event]) this.take(accepted);
         },
       },
       this.account,
