@@ -115,6 +115,27 @@ async function asarFiles(archive) {
   }
 }
 
+// Reject the legacy 0.40.0 root update channel so app.secondfire.desktop never mixes feeds.
+export async function assertMacUpdateChannel(bundle) {
+  const file = path.join(bundle, "Contents", "Resources", "app-update.yml");
+  let yml;
+  try {
+    yml = readFileSync(file, "utf8");
+  } catch (error) {
+    if (error && typeof error === "object" && error.code === "ENOENT") return;
+    throw error;
+  }
+  const match = /^\s*url:\s*["']?([^\s"']+)["']?\s*$/m.exec(yml);
+  if (!match) return;
+  const parsed = new URL(match[1]);
+  const pathname = parsed.pathname.endsWith("/") ? parsed.pathname : `${parsed.pathname}/`;
+  if (parsed.hostname.toLowerCase() === "secondfire.app" && pathname === "/downloads/desktop/") {
+    throw new Error(
+      "Legacy desktop update channel in app-update.yml; use https://secondfire.app/downloads/desktop/secondfire/",
+    );
+  }
+}
+
 // Electron applies the packaged productName before choosing userData and the Keychain service.
 export async function assertMacProfile(bundle) {
   const file = path.join(bundle, "Contents", "Resources", "app.asar");
@@ -599,6 +620,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await assertNoAuthorAddresses(entry);
     await assertNoRakazoInAbout(entry);
     await assertNoVisibleRakazo(entry);
+    await assertMacUpdateChannel(entry);
     console.log(`No original author addresses in ${entry}`);
     console.log(`No rakazo in Info.plist or About strings in ${entry}`);
     console.log(`No visible rakazo in the English or Italian desktop catalogs in ${entry}`);

@@ -1,12 +1,14 @@
 import { Trans } from "@lingui/react/macro";
 import { DESKTOP_MCP_OAUTH_STATE_PREFIX } from "@rakazo/contracts";
-import { DESKTOP_SCHEME } from "@rakazo/core/desktop-scheme";
+import { LEGACY_DESKTOP_SCHEME } from "@rakazo/core/desktop-scheme";
 import { Button } from "@rakazo/ui-web";
 
 export function desktopMcpReturn(params: URLSearchParams) {
   if (!import.meta.env.SECONDFIRE_PILOT) return null;
   if (!params.get("state")?.startsWith(DESKTOP_MCP_OAUTH_STATE_PREFIX)) return null;
-  return `${DESKTOP_SCHEME}://mcp-oauth?${params}`;
+  // compat-shim(after v0.40.0): keep returning to koala-team:// so 0.40.0 and newer desktop
+  // installs (which register both secondfire:// and koala-team://) both complete MCP OAuth.
+  return `${LEGACY_DESKTOP_SCHEME}://mcp-oauth?${params}`;
 }
 
 export function OpenDesktopApp({ url }: { url: string }) {

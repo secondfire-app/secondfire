@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -7,6 +8,7 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import {
   assertMacProfile,
+  assertMacUpdateChannel,
   assertNoRakazoInAbout,
   assertNoVisibleRakazo,
   visibleRakazoProblems,
@@ -330,4 +332,53 @@ test("localizes every shipped Mac locale without losing the Italian permissions"
   } finally {
     await rm(bundle, { recursive: true, force: true });
   }
+});
+
+test("rejects the legacy Mac update channel and accepts the dedicated secondfire channel", async () => {
+  const bundle = await mkdtemp(path.join(tmpdir(), "secondfire-channel-"));
+  try {
+    const resources = path.join(bundle, "Contents", "Resources");
+    await mkdir(resources, { recursive: true });
+    await assertMacUpdateChannel(bundle);
+    const updateYml = path.join(resources, "app-update.yml");
+    await writeFile(
+      updateYml,
+      "provider: generic\nurl: https://secondfire.app/downloads/desktop/\n",
+    );
+    await assert.rejects(
+      assertMacUpdateChannel(bundle),
+      /Legacy desktop update channel in app-update\.yml/,
+    );
+    await writeFile(
+      updateYml,
+      "provider: generic\nurl: https://secondfire.app/downloads/desktop/secondfire/\n",
+    );
+    await assertMacUpdateChannel(bundle);
+  } finally {
+    await rm(bundle, { recursive: true, force: true });
+  }
+});
+
+test("signed Mac builds default to the dedicated secondfire update channel without env vars", () => {
+  const builderUrl = pathToFileURL(path.join(import.meta.dirname, "electron-builder.mjs")).href;
+  const output = execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `import m from ${JSON.stringify(builderUrl)}; console.log(JSON.stringify(m.mac.publish));`,
+    ],
+    {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH ?? "",
+        HOME: process.env.HOME ?? "",
+        SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1: "abcd1234".repeat(5),
+      },
+    },
+  ).trim();
+  assert.deepEqual(JSON.parse(output), {
+    provider: "generic",
+    url: "https://secondfire.app/downloads/desktop/secondfire/",
+  });
 });

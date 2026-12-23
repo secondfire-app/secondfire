@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { DESKTOP_SCHEME, LEGACY_DESKTOP_SCHEME } from "@rakazo/core/desktop-scheme";
 import {
   assertMacProfile,
+  assertMacUpdateChannel,
   assertNoAuthorAddresses,
   assertNoAuthorAddressIn,
   assertNoRakazoInAbout,
@@ -43,10 +44,16 @@ export const desktopCloudUrl =
   "https://secondfire.app";
 
 export const desktopComputerImage = process.env.RAKAZO_COMPUTER_IMAGE?.trim() ?? "";
-const updateUrl = desktopUpdateUrl(
-  process.env.SECONDFIRE_DESKTOP_UPDATE_URL || process.env.KOALA_DESKTOP_UPDATE_URL,
-);
+export const defaultDesktopUpdateUrl = "https://secondfire.app/downloads/desktop/secondfire/";
 const signing = signingIdentity();
+const configuredUpdateUrl =
+  process.env.SECONDFIRE_DESKTOP_UPDATE_URL ?? process.env.KOALA_DESKTOP_UPDATE_URL;
+const updateUrl =
+  configuredUpdateUrl === undefined
+    ? signing
+      ? defaultDesktopUpdateUrl
+      : null
+    : desktopUpdateUrl(configuredUpdateUrl);
 if (updateUrl && !signing) {
   throw new Error(
     "SECONDFIRE_DESKTOP_UPDATE_URL requires SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1 or both SECONDFIRE_MAC_SIGNING_KEYCHAIN and SECONDFIRE_MAC_SIGNING_IDENTITY.",
@@ -122,6 +129,7 @@ export default {
     if (electronPlatformName === "darwin") {
       const bundle = path.join(appOutDir, `${productName}.app`);
       await assertMacProfile(bundle);
+      await assertMacUpdateChannel(bundle);
       await labelMacHelpers(appOutDir, productName, "Secondfire");
       await localizeMacName(bundle, "Secondfire");
       await assertMacExecutables(bundle);

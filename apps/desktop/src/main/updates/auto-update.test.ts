@@ -272,6 +272,23 @@ describe("reduceUpdateState", () => {
     ).toBe(true);
   });
 
+  // SECONDFIRE: distribution
+  it("keeps a corrupted archive retryable even when the error mentions signature", () => {
+    const failed = apply([
+      { type: "downloaded", version: "0.41.0" },
+      {
+        type: "failed",
+        error: new Error("ditto: Couldn't read PKZip signature"),
+        userInitiated: true,
+        installFailed: true,
+      },
+    ]);
+    expect(failed).toMatchObject({
+      phase: "ready",
+      availableVersion: "0.41.0",
+    });
+  });
+
   it("does not let a stray check-start interrupt an in-flight download", () => {
     const downloading = apply([
       { type: "download-start" },
