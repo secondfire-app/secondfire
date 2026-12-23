@@ -540,7 +540,8 @@ export const fleetTools: ConnectorTool[] = [
   {
     name: "diagnose",
     description:
-      "Only on request or after a clear Rakazo failure, inspect the previous reply's server timings, tool delays and errors in this chat. Never routine checks. Report evidence, not guesses.",
+      // SECONDFIRE: brand
+      "Only on request or after a clear Secondfire failure, inspect the previous reply's server timings, tool delays and errors in this chat. Never routine checks. Report evidence, not guesses.",
     inputSchema: {
       type: "object",
       properties: {

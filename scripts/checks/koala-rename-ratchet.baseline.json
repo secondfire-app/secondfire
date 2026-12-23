@@ -1018,7 +1018,7 @@
   "packages/adapters/src/runs/tools/run-tool-review.ts": 1,
   "packages/adapters/src/runs/tools/run-tool-search.test.ts": 1,
   "packages/adapters/src/runs/tools/run-tool-search.ts": 6,
-  "packages/adapters/src/runs/tools/run-tools-computer.ts": 15,
+  "packages/adapters/src/runs/tools/run-tools-computer.ts": 12,
   "packages/adapters/src/runs/tools/run-tools-email.test.ts": 4,
   "packages/adapters/src/runs/tools/run-tools-email.ts": 3,
   "packages/adapters/src/runs/tools/run-tools-files.test.ts": 5,
