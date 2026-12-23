@@ -13,6 +13,8 @@ import {
 } from "@rakazo/contracts";
 import { stuckWorkStatusMessages } from "./stuck-work.js";
 
+export const SAVED_MODEL_UNAVAILABLE = "This model is unavailable. Choose another model."; // SECONDFIRE: model-catalog
+
 export const MISSING_TOOL_FINAL_RESPONSE_ERROR =
   "The tools finished, but the model did not write a final answer. Rephrase the request and try again.";
 
@@ -368,7 +370,10 @@ export function normalizeRunError(
   providerMessage?: string;
 } {
   const trimmed = details.trim();
-  if ([MODEL_IMAGE_INPUT_ERROR, MODEL_IMAGE_INPUT_UNKNOWN].includes(trimmed)) {
+  // SECONDFIRE: model-catalog
+  if (
+    [MODEL_IMAGE_INPUT_ERROR, MODEL_IMAGE_INPUT_UNKNOWN, SAVED_MODEL_UNAVAILABLE].includes(trimmed)
+  ) {
     return {
       summary: translate(trimmed),
       details,

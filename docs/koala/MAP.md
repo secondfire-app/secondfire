@@ -31,7 +31,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 ## Features
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
@@ -2429,26 +2429,45 @@ The lockfile updates es-toolkit within Mermaid's range. Cheerio, CSS selectors, 
 
 ## `claude-5-6` — Claude Opus 5.6 and Sonnet 5.6 defaults
 
-Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low` effort), Anthropic API-key deployment defaults to `claude-sonnet-5-6`, and the internal catalog-translation and PR-screenshot Claude workflows to `claude-sonnet-5-6` (keeping `PR_SCREENSHOT_MODEL` as the override variable and pinning `@anthropic-ai/claude-code@2.1.355` so the CLI natively supports Claude 5.6). Registers `claude-opus-5-6` and `claude-sonnet-5-6` on Pi's `anthropic` provider ahead of `@earendil-works/pi-ai` 1.7.0, preferring Pi's native entries once shipped. Haiku, Fable, saved user choices and other providers stay unchanged.
+Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low` effort), Anthropic API-key deployment defaults to `claude-sonnet-5-6`, and the internal catalog-translation and PR-screenshot Claude workflows to `claude-sonnet-5-6` (keeping `PR_SCREENSHOT_MODEL` as the override variable and pinning `@anthropic-ai/claude-code@2.1.355` so the CLI natively supports Claude 5.6). Pi 1.11.0 supplies both model cards. Haiku, Fable, saved user choices and other providers stay unchanged.
 
 **Activation.** Always on.
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/runtime/pi/models/secondfire-claude-5-6-compat.test.ts packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts packages/adapters/src/models/deployment-model.test.ts packages/adapters/src/models/model-selection.test.ts`.
+**Tests.** `pnpm exec vitest run packages/adapters/src/runtime/pi/models/secondfire-catalog.test.ts packages/adapters/src/models/deployment-model.test.ts packages/adapters/src/models/model-selection.test.ts`.
 
 **Decision.** Owner decision (item 567): move these four Anthropic defaults to Claude Opus 5.6 and Claude Sonnet 5.6 without changing Haiku, Fable, saved user selections or other providers.
 
-### Secondfire files
-
-- `packages/adapters/src/runtime/pi/models/secondfire-claude-5-6-compat.ts`
-- `packages/adapters/src/runtime/pi/models/secondfire-claude-5-6-compat.test.ts`
-
 ### Upstream hooks
 
-- `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` — Registers `claude-opus-5-6` and `claude-sonnet-5-6` on Pi's `anthropic` provider ahead of Pi's static catalog.
 - `packages/adapters/src/models/model-provider-registry.ts` — Sets `anthropic.subscriptionModel.id` to `claude-opus-5-6` and `anthropic.deployment.defaultModel` to `claude-sonnet-5-6`.
 - `.github/scripts/translate-catalogs.sh` — Runs catalog translation with `--model claude-sonnet-5-6`.
 - `.github/workflows/pr-screenshots.yml` — Uses `claude-sonnet-5-6` as the fallback for `PR_SCREENSHOT_MODEL`.
 - `.github/scripts/install-claude-cli.sh` — Pins `@anthropic-ai/claude-code@2.1.355` for native Claude 5.6 support.
-- `packages/adapters/src/models/deployment-model.test.ts`, `packages/adapters/src/models/model-selection.test.ts` and `packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts` — Update assertions that depend on the Anthropic defaults and compatibility boundary.
+- `packages/adapters/src/models/deployment-model.test.ts` and `packages/adapters/src/models/model-selection.test.ts` — Check the Anthropic defaults.
+
+## `model-catalog` — Saved models and provider metadata
+
+Pi 1.11.0 supplies current chat models. Existing choices keep their model, endpoint and connection. New selections omit retired cards. An unresolved turn fails and offers a model change.
+
+**Activation.** Always on. No background downloads.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run secondfire-catalog.test.ts pi-current-models.test.ts pi-model-compat.test.ts computer-model-settings.test.ts model-provider-conformance.test.ts run-error.test.ts`.
+
+**Decision.** Preserve chat cards removed between the Pi 1.7.0 and 1.11.0 npm archives for Anthropic, OpenAI and OpenRouter. The JSON is the difference by provider and ID of their `dist/providers/data` files. Retain the OpenAI API context window and supported Astra efforts. Google Flash and Robotics standard rates change on January 1, 2027.
+
+### Secondfire files
+
+- `packages/adapters/src/runtime/pi/models/secondfire-catalog.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-catalog.test.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-saved-models.json`
+
+### Upstream hooks
+
+- `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` and `packages/adapters/src/runtime/pi/models/pi-models.ts` — Share corrections between runtime and catalog and hide retired choices.
+- `packages/adapters/src/models/model-provider-registry.ts` — Recommend the dated DeepSeek Flash card on Baseten.
+- `packages/adapters/src/runtime/pi/pi-runtime.ts`, `packages/core/src/runs/run-error.ts` and `packages/i18n/src/run-error.ts` — Fail an unresolved request and translate its recovery message using the Italian translation overlay.
+- `packages/adapters/src/runtime/pi/pi-runtime-history-wire.test.ts`, `packages/adapters/src/runtime/pi/pi-runtime-transcript.test.ts`, `packages/adapters/src/runtime/pi/tools/pi-runtime-computer-wire.test.ts` and `packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts` — Use current protocol fixtures and check the native catalog.

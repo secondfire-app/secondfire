@@ -39,6 +39,7 @@ import {
   probeOpenAiCompatibleModels,
   registerOpenAiCompatibleCatalog,
 } from "./pi-openai-compatible-provider.js";
+import { savedModelOnly } from "./secondfire-catalog.js"; // SECONDFIRE: model-catalog
 
 export type PiCatalogAuth = "api-key" | "oauth" | "both";
 
@@ -89,6 +90,7 @@ export function catalogModelServesAgents(
   },
 ): boolean {
   const provider = canonicalPiProviderId(model.provider);
+  if (savedModelOnly(provider, model.id)) return false; // SECONDFIRE: model-catalog
   // OpenRouter's `:batch` variants only exist on its batch endpoint, never on chat completions.
   if (model.id.endsWith(":batch")) return false;
   // OpenCode's free tier only answers its own app; the registry prices those models at zero.

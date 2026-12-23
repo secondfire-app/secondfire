@@ -49,7 +49,7 @@ describe("Mistral 5 compatibility models", () => {
       .getModels()
       .filter((model) => model.id.startsWith("mistral-5-"))
       .map((model) => model.id);
-    expect(ids).toEqual(["mistral-5-nano", "mistral-5-flash"]);
+    expect(ids.toSorted()).toEqual(["mistral-5-flash", "mistral-5-nano"]); // SECONDFIRE: model-catalog
   });
 
   it("keeps a native Mistral 5 entry Pi already ships", () => {
@@ -84,10 +84,10 @@ describe("Mistral 5 compatibility models", () => {
 describe("provider compatibility boundaries", () => {
   it("keeps other providers unchanged", () => {
     const original = builtinModels();
-    // SECONDFIRE: claude-5-6
-    const openrouter = original.getProvider("openrouter");
-    expect(openrouter).toBeDefined();
-    expect(applyPiModelCompatibility(original).getProvider("openrouter")).toBe(openrouter);
+    // SECONDFIRE: model-catalog
+    const xai = original.getProvider("xai");
+    expect(xai).toBeDefined();
+    expect(applyPiModelCompatibility(original).getProvider("xai")).toBe(xai);
   });
 });
 
