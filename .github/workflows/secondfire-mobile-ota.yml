@@ -78,19 +78,29 @@ jobs:
           openssl req -x509 -new -nodes -key "$keys_dir/private-key.pem" \
             -sha256 -days 1 -out "$keys_dir/certificate.pem" \
             -config "$keys_dir/codesign.cnf"
-          result="$(node apps/mobile/scripts/publish-update.mjs \
+          node apps/mobile/scripts/publish-update.mjs \
             --platform ios \
             --channel pilot \
             --bundle-id com.example.secondfire.ci \
             --private-key "$keys_dir/private-key.pem" \
             --certificate "$keys_dir/certificate.pem" \
-            --output-dir "$staging_dir")"
+            --output-dir "$staging_dir"
           node -e '
             const fs = require("node:fs");
             const path = require("node:path");
-            const out = JSON.parse(process.argv[1]);
-            for (const file of [out.pointerPath, path.join(out.releaseDir, "manifest.json"), path.join(out.releaseDir, "manifest.sig")]) {
+            const iosDir = path.join(process.argv[1], "pilot", "ios");
+            const runtimes = fs.readdirSync(iosDir).filter((name) =>
+              fs.existsSync(path.join(iosDir, name, "current.json")),
+            );
+            if (runtimes.length !== 1) {
+              throw new Error(`Expected 1 staged runtimeVersion in ${iosDir}, found ${runtimes.length}`);
+            }
+            const runtimeVersion = runtimes[0];
+            const pointerPath = path.join(iosDir, runtimeVersion, "current.json");
+            const pointer = JSON.parse(fs.readFileSync(pointerPath, "utf8"));
+            const releaseDir = path.join(iosDir, runtimeVersion, pointer.release);
+            for (const file of [pointerPath, path.join(releaseDir, "manifest.json"), path.join(releaseDir, "manifest.sig")]) {
               if (!fs.existsSync(file)) throw new Error(`Missing staged OTA file: ${file}`);
             }
-            console.log(`Verified iOS OTA staging for runtimeVersion ${out.runtimeVersion} (${out.release})`);
-          ' "$result"
+            console.log(`Verified iOS OTA staging for runtimeVersion ${runtimeVersion} (${pointer.release})`);
+          ' "$staging_dir"
