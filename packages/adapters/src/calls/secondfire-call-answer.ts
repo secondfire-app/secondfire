@@ -67,7 +67,7 @@ interface CallAnswerHost {
  * server asked for, one short question to the caller, and the reading of what the bot wrote.
  * Anything else, such as a guess or a denial, reaches neither the device nor the chat.
  */
-export class CallAnswer {
+class CallAnswer {
   provider?: string;
   device?: string;
   /** The caller's words that nobody took care of yet. */
