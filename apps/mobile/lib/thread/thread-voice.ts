@@ -8,8 +8,8 @@ import {
   speechFromBlocks,
 } from "@rakazo/core";
 import { cloudDefaultLabel } from "@rakazo/i18n/voice";
-import { resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
 import { bestEffort } from "@rakazo/logging/best-effort";
+import { resolvePersonaColorDef } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
@@ -44,7 +44,7 @@ import {
 import { available as dictationAvailable } from "../voice/dictation";
 import { speakQueue, speakText } from "../voice/voice";
 import { speakerColorFor } from "./thread-message-text";
-import { useLocalThreadVoiceCall } from "./thread-voice-koala"; // SECONDFIRE: local-voice
+import { useLocalThreadVoiceCall } from "./thread-voice-secondfire"; // SECONDFIRE: local-voice
 
 function speakableMessageText(message: MobileMessage): string {
   return speechFromBlocks(message.blocks);

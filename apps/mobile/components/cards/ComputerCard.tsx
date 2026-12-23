@@ -16,7 +16,7 @@ import { native, useMobileTokens, useResolvedAppearance } from "../../lib/native
 import { rpcQuery, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
 import { useThreadReadOnly } from "../../lib/thread/thread-read-only";
-import { PreviewBadge } from "../computers/koala-computer-preview"; // SECONDFIRE: agent-desktop
+import { PreviewBadge } from "../computers/secondfire-computer-preview"; // SECONDFIRE: agent-desktop
 import { NativeActionButton } from "../native/native-action-button";
 import { NativeSymbol } from "../native/native-symbol";
 import { ThreadCard } from "./ThreadCard";

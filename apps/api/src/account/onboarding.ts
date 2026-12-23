@@ -22,9 +22,9 @@ import {
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
-// SECONDFIRE: install
-import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort } from "@rakazo/logging";
+// SECONDFIRE: install
+import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
 import { requireBotThread } from "../bots/bot-thread.js";
 import { appConnectedPrompt } from "../bots/hidden-turns.prompt.js";
 import { AppCardChangedError, ensureAppServerAccess } from "../integrations/assign-mcp-server.js";

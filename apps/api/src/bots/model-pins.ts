@@ -14,7 +14,7 @@ import {
   usableModelId,
 } from "@rakazo/contracts";
 import { modelCredentialProviderFilter, modelRoleTarget, runAsSystem } from "@rakazo/db";
-import { validatePilotBotModel } from "@rakazo/koala-pilot/turn-choice"; // SECONDFIRE: model-grants
+import { validatePilotBotModel } from "@rakazo/secondfire/turn-choice"; // SECONDFIRE: model-grants
 import type { RouterDeps } from "../router.js";
 
 /**

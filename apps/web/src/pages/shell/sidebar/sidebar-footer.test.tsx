@@ -296,11 +296,11 @@ it.each([false, true])(
 
 it("hides the Changelog in desktop update settings when Koala news is available", async () => {
   bridge("idle");
-  async function renderUpdates(hasKoalaNews: boolean) {
+  async function renderUpdates(hasSecondfireNews: boolean) {
     await act(async () =>
       root.render(
         <DesktopUpdatesProvider>
-          <DesktopUpdateSection hasKoalaNews={hasKoalaNews} />
+          <DesktopUpdateSection hasKoalaNews={hasSecondfireNews} />
         </DesktopUpdatesProvider>,
       ),
     );

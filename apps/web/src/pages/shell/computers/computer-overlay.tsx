@@ -15,11 +15,11 @@ import { BotAvatar, Button } from "@rakazo/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
+import { SaveScreenshotButton } from "../../../components/computers/SaveScreenshotButton";
 import {
   PreviewStatus,
   PreviewSurface,
-} from "../../../components/computers/koala-computer-preview"; // SECONDFIRE: agent-desktop
-import { SaveScreenshotButton } from "../../../components/computers/SaveScreenshotButton";
+} from "../../../components/computers/secondfire-computer-preview"; // SECONDFIRE: agent-desktop
 import { TeachCaptureOverlay } from "../../../components/teach/TeachCaptureOverlay";
 import { TeachComputerOverlayControl } from "../../../components/teach/TeachComputerOverlay";
 import {
@@ -35,7 +35,7 @@ import {
 } from "../../../lib/platform/desktop";
 import { ComputerReleaseActions } from "./computer-release-actions";
 import { DesktopKindEmptyState } from "./computer-view";
-import { CommandLab } from "./koala-command-lab"; // SECONDFIRE: command-lab
+import { CommandLab } from "./secondfire-command-lab"; // SECONDFIRE: command-lab
 
 type ComputerOverlayProps = {
   bot: Bot;

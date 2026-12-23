@@ -23,7 +23,7 @@ import {
 } from "@rakazo/core";
 import { importSkipMessage } from "@rakazo/i18n/import-need";
 // SECONDFIRE: bot-computer-defaults
-import { computerChoiceErrorText } from "@rakazo/i18n/koala-computer-defaults";
+import { computerChoiceErrorText } from "@rakazo/i18n/secondfire-computer-defaults";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";

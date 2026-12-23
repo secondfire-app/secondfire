@@ -20,7 +20,7 @@ import {
   rakazoImportErrorText,
 } from "@rakazo/i18n/agent-import-errors";
 // SECONDFIRE: bot-computer-defaults
-import { computerChoiceErrorText } from "@rakazo/i18n/koala-computer-defaults";
+import { computerChoiceErrorText } from "@rakazo/i18n/secondfire-computer-defaults";
 import { Button, Checkbox, DialogFooter, FieldError, Label, SectionHeading } from "@rakazo/ui-web";
 import { Check, ChevronRight } from "lucide-react";
 import type { Dispatch, RefObject, SetStateAction } from "react";

@@ -1,6 +1,6 @@
 import type { Bot, Group } from "@rakazo/contracts";
 import { chatSnoozed } from "@rakazo/core";
-import { chatUserBubbleColors } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
+import { chatUserBubbleColors } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { desktopBridge } from "../../lib/platform/desktop";
 import type { ChatTarget } from "../../lib/query/query";

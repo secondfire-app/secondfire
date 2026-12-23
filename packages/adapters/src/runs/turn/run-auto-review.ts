@@ -1,6 +1,6 @@
 import type { AgentRuntimeEvent, AutoReviewProvider } from "@rakazo/adapter-kit";
 import { recordUsage } from "@rakazo/db";
-import { pilotDecisionFetch } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
+import { pilotDecisionFetch } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
 import type { AutoReviewChecker } from "../../approvals/auto-review.js";
 import {
   autoReviewTimeoutMs,

@@ -1,6 +1,6 @@
 import { getLogger } from "@rakazo/logging";
 import type { FleetCardSummary } from "../approvals/approval-ask.js";
-import { desktopPoints } from "../computers/screens/koala-model-screen.js"; // SECONDFIRE: agent-desktop
+import { desktopPoints } from "../computers/screens/secondfire-model-screen.js"; // SECONDFIRE: agent-desktop
 import { redactConnectorPayload } from "../integrations/connector-safety.js";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { cardName } from "../tools/fleet/fleet-fields.js";

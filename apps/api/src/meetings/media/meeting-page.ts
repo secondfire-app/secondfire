@@ -1,5 +1,5 @@
 import { MEETING_MEDIA_PATH } from "@rakazo/adapters/meeting-media";
-import { productName } from "../../koala-brand.js"; // SECONDFIRE: brand
+import { productName } from "../../secondfire-brand.js"; // SECONDFIRE: brand
 import { MEETING_SAMPLE_RATE } from "./meeting-audio.js";
 
 export const meetingPage = `<!doctype html>

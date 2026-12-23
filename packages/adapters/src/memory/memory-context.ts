@@ -1,11 +1,14 @@
 import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
 import { MEMORY_ARCHIVE_PATH } from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging";
-import { MemoryConsentRequiredError, MemoryStoreUnavailableError } from "./koala-memory-errors.js"; // SECONDFIRE: memory
 import type { MemoryPromptDocument } from "./memory-context.prompt.js";
 import { buildAgentMemoryPrompt } from "./memory-context.prompt.js";
 import { splitEndedEntries } from "./memory-expiry.js";
 import { appendMemoryFact } from "./memory-tools.js";
+import {
+  MemoryConsentRequiredError,
+  MemoryStoreUnavailableError,
+} from "./secondfire-memory-errors.js"; // SECONDFIRE: memory
 
 /**
  * Reads the bot's and the Space's memory for a run's prompt, first moving entries whose end date has

@@ -1,0 +1,80 @@
+import { conversationalWorkTrigger } from "@rakazo/secondfire/work-continuity";
+
+function quotedThread(threadId: string): string {
+  return threadId.replaceAll('"', "");
+}
+
+function continuityInstruction(threadId: string): string {
+  const thread = quotedThread(threadId);
+  return [
+    "Writing a reply with no tool call ends the turn. Do not end on a promise, a progress note, or an apology while the work is unfinished.",
+    "After remember or update_bot saves a correction from the user, continue that work in the same turn.",
+    "Stop only when the work is finished, when you are blocked and have called ask_user, or when you are waiting on another bot or a subagent and you have said what you are waiting for.",
+    `Record the work on this chat's scratchpad. The first line of the item's notes is exactly one of: work-continuity: phase=in_progress thread="${thread}", work-continuity: phase=waiting_user thread="${thread}", work-continuity: phase=waiting_bot peer="Name" thread="${thread}", or work-continuity: phase=done thread="${thread}".`,
+    "Keep the spent number when you rewrite the line. Do not reset it, and do not copy the line onto another chat.",
+    "Use status open while it is in progress, parked while waiting, and done when it is finished. Keep any human note on the following lines.",
+  ].join(" ");
+}
+
+const RELAY_SENTENCE = "Relay it to the user now, and include the actual substance";
+const CONTINUE_SENTENCE =
+  "Use this result to continue the open work, and include the actual substance";
+
+export function workContinuityInstruction(input: {
+  trigger: string;
+  guest: boolean;
+  threadId: string;
+  group: boolean;
+  reserved: boolean;
+  quiet: boolean;
+  scratchpadOffered: boolean;
+}): string | undefined {
+  if (
+    input.guest ||
+    input.group ||
+    input.reserved ||
+    input.quiet ||
+    !input.scratchpadOffered ||
+    !conversationalWorkTrigger(input.trigger)
+  ) {
+    return undefined;
+  }
+  return continuityInstruction(input.threadId);
+}
+
+/**
+ * A result for this bot's own request should continue the open work.
+ * Status updates and notes the bot did not ask for keep their original wording.
+ */
+export function continueOwnRequestWake(
+  prompt: string,
+  intent: string,
+  inReplyTo: string | undefined,
+): string {
+  if (intent !== "result" || inReplyTo !== "request" || !prompt.includes(RELAY_SENTENCE)) {
+    return prompt;
+  }
+  return [
+    prompt.replace(RELAY_SENTENCE, CONTINUE_SENTENCE),
+    "Use the result to continue the open work. Write to the user only when the work is finished, you are blocked, or you send a short message_user. If you are waiting on another bot, say what you are waiting for.",
+  ].join("\n\n");
+}
+
+export function workContinueFollowUp(threadId: string): string {
+  const thread = quotedThread(threadId);
+  return [
+    "The work is still open. Take the next step now with a tool. Do not stop after a promise or an apology.",
+    `When it is finished, set the scratchpad note's first line to work-continuity: phase=done thread="${thread}" and mark the item done. Keep the spent number.`,
+    `When you need the user, call ask_user and set work-continuity: phase=waiting_user thread="${thread}". Keep the spent number.`,
+    `When you are waiting on another bot, set work-continuity: phase=waiting_bot peer="Name" thread="${thread}" and say what you expect back. Keep the spent number.`,
+  ].join(" ");
+}
+
+export function workMarkWaitingFollowUp(threadId: string): string {
+  const thread = quotedThread(threadId);
+  return [
+    "You already sent a message to another bot or started a subagent, and the work is still marked in progress.",
+    `Set the scratchpad note's first line to work-continuity: phase=waiting_bot peer="Name" thread="${thread}" (status parked) and say what you are waiting for. Keep the spent number.`,
+    "Do not send another message about the same request.",
+  ].join(" ");
+}

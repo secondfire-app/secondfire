@@ -31,11 +31,11 @@ import {
   runAsTenant,
   SpaceLimitError,
 } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { pageViewerCode } from "@rakazo/page-kit/compile";
 import { isPageIcon } from "@rakazo/page-kit/icon-names";
 import { checkPageSource, pageAbilities } from "@rakazo/page-kit/validate";
+import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
 import type { SpaceDeletionDeps } from "../spaces/space-deletion.js";
 import { deleteSpaceWithContent } from "../spaces/space-deletion.js";
 import { isAccountHomePath } from "./account-home-path.js";
@@ -51,7 +51,7 @@ import {
   unreadable,
 } from "./account-import-archive.js";
 // SECONDFIRE: bot-computer-defaults
-import { createAccountImportedBot } from "./koala-account-import-computer.js";
+import { createAccountImportedBot } from "./secondfire-account-import-computer.js";
 
 const MESSAGE_BATCH_SIZE = 500;
 

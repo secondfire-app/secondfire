@@ -20,9 +20,9 @@ import {
   partialReplyClientNonce,
   storedMessageBlocks,
 } from "@rakazo/db";
-// SECONDFIRE: data-levels
-import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { getLogger } from "@rakazo/logging";
+// SECONDFIRE: data-levels
+import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
 import { messageBlocksText } from "../runs/assembly/run-replies.prompt.js";
 import {
   isUserProgressClientNonce,
@@ -30,9 +30,9 @@ import {
 } from "../runs/lifecycle/user-progress.js";
 // SECONDFIRE: data-levels
 import { loadRunSecretRedactions } from "../secrets/run-secret-redactions.js";
-import { conversationRetentionRoom } from "./koala-conversation-retention.js"; // SECONDFIRE: memory
 import { warnMemoryAccountRefused } from "./memory-failures.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
+import { conversationRetentionRoom } from "./secondfire-conversation-retention.js"; // SECONDFIRE: memory
 
 /** A person or another bot talking to the bot; routines, webhooks and channels are not. */
 export const CONVERSATION_MEMORY_TRIGGERS: ReadonlySet<string> = new Set([

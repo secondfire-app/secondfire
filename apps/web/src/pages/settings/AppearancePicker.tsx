@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 // SECONDFIRE: brand
-import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
+import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
 import { ToggleGroup, ToggleGroupItem, toast } from "@rakazo/ui-web";
 import { lazy, Suspense, useContext } from "react";
 import { uiAppearancePreference } from "../../lib/preferences/ui-appearance";
@@ -12,7 +12,7 @@ export function AppearancePicker() {
   const { t } = useLingui();
   // SECONDFIRE: brand
   const local = uiAppearancePreference.use();
-  const preferences = useContext(KoalaPreferencesContext);
+  const preferences = useContext(SecondfirePreferencesContext);
   const value = preferences?.data?.theme ?? local;
   function setTheme(theme: AppearanceItem["value"]) {
     if (!preferences) {

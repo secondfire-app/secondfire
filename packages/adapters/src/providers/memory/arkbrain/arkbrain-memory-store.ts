@@ -18,7 +18,7 @@ import { assertCanChangeLockedBot, lockOwner } from "@rakazo/db";
 import {
   markRestrictedMemory,
   markRestrictedMemoryWrite,
-} from "@rakazo/koala-pilot/memory/restricted-memory";
+} from "@rakazo/secondfire/memory/restricted-memory";
 import * as z from "zod";
 import { withArkbrainAccess } from "./arkbrain-access.js";
 import {

@@ -24,14 +24,14 @@ import {
   useThisComputer,
 } from "../../components/computers/ComputerDeviceSettings";
 import { computersAreUnavailable } from "../../components/computers/ComputersUnavailableHint";
-// SECONDFIRE: bot-computer-defaults
-import { KoalaOrganizationComputerDefaults } from "../../components/computers/KoalaComputerDefaults";
 import { PhonePairingSettings } from "../../components/computers/PhonePairingSettings";
+// SECONDFIRE: bot-computer-defaults
+import { SecondfireOrganizationComputerDefaults } from "../../components/computers/SecondfireComputerDefaults";
 import { DesktopUpdateSection } from "../../components/DesktopUpdates";
 import { ApprovalRulesSettings } from "../../components/settings/ApprovalRulesSettings";
 import { SETTINGS_CONTENT_WIDTH } from "../../components/settings/SettingsRows";
 import { VaultSettings } from "../../components/vault/VaultSettings";
-import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // SECONDFIRE: web-alias-access
+import { useWebAliasRestricted } from "../../lib/auth/secondfire-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { canChooseOwnComputer } from "../../lib/computers/computer-sandbox";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useQueryUserId } from "../../lib/query/query";
@@ -44,8 +44,6 @@ import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import type { SettingsSection } from "../shell/shell-overlay-url";
 import { ComputerSettingsPanel, GeneralSettingsPanels } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
-import { PixelAccess } from "./koala-access"; // SECONDFIRE: pages
-import { KoalaMemoryPrivacySettings } from "./koala-memory-privacy"; // SECONDFIRE: memory
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
@@ -55,6 +53,8 @@ import { PaymentWalletSettingsPanel } from "./PaymentWalletSettingsPanel";
 import { PointAskSettings } from "./PointAskSettings";
 import { SpaceSettingsPanel } from "./SpaceSettingsPanel";
 import { SpacesSettingsPanel } from "./SpacesSettingsPanel";
+import { PixelAccess } from "./secondfire-access"; // SECONDFIRE: pages
+import { SecondfireMemoryPrivacySettings } from "./secondfire-memory-privacy"; // SECONDFIRE: memory
 import { useSettingsNavItems } from "./settings-nav";
 import { useSettingsSearch } from "./settings-search";
 import { UsageSettingsPanel } from "./UsageSettingsPanel";
@@ -510,7 +510,7 @@ export function SettingsOverlay({
                   {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
                     section === "general" && (
                       <div className="mb-8 empty:hidden">
-                        <KoalaMemoryPrivacySettings spaceId={parentSpaceId} />
+                        <SecondfireMemoryPrivacySettings spaceId={parentSpaceId} />
                       </div>
                     )}
                   {section === "live" ? (
@@ -587,7 +587,7 @@ export function SettingsOverlay({
                   {section === "computer" ? (
                     <div className="space-y-8">
                       {/* SECONDFIRE: bot-computer-defaults */}
-                      <KoalaOrganizationComputerDefaults />
+                      <SecondfireOrganizationComputerDefaults />
                       {hasPhoneAccess ? <PhonePairingSettings /> : null}
                       <ComputerSettingsPanel
                         setup={showComputerSetup}

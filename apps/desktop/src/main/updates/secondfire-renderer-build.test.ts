@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, it } from "vitest";
 
 const root = path.resolve(import.meta.dirname, "../../../../..");
-const preset = "koala-pilot";
+const preset = "secondfire";
 const runner = path.join(root, `apps/${preset}/renderer-build.mjs`);
 const { rendererBuildEnv } = (await import(runner)) as {
   rendererBuildEnv: (preset: string, env: Record<string, string>) => Record<string, string>;

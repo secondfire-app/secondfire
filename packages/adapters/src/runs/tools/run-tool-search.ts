@@ -1,7 +1,7 @@
 import type { ToolSearchRequest, ToolSearchResult } from "@rakazo/adapter-kit";
 import { organizationPolicyForSpace } from "@rakazo/db";
-import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
-import { pilotPublicMcpDirectoryAllowed } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: data-levels
+import { pilotRunHasRestrictedData } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
+import { pilotPublicMcpDirectoryAllowed } from "@rakazo/secondfire/runtime"; // SECONDFIRE: data-levels
 import { mcpPresetCatalogItems } from "../../integrations/connect-app.js";
 import { connectableApps, withAllowedConnections } from "../../integrations/connection-context.js";
 import { PAID_SERVICE_SEARCH_LIMIT } from "../../payments/paid-service-tools.js";

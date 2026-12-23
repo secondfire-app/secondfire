@@ -67,11 +67,6 @@ import {
   notifyCommittedEvent,
   notifyRealtime,
 } from "./event-stream.js";
-import {
-  clearChatSendQueue,
-  publishChatSendQueueCleared,
-} from "./koala-chat-send-queue-cleanup.js"; // SECONDFIRE: chat-send-queue
-import { stageClearedArkbrainMemory } from "./koala-memory-cleanup.js"; // SECONDFIRE: memory
 import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
 import {
@@ -83,6 +78,11 @@ import {
   RunHistoryWriteError,
 } from "./messages.js";
 import { captureRunAnalytics } from "./run-analytics.js";
+import {
+  clearChatSendQueue,
+  publishChatSendQueueCleared,
+} from "./secondfire-chat-send-queue-cleanup.js"; // SECONDFIRE: chat-send-queue
+import { stageClearedArkbrainMemory } from "./secondfire-memory-cleanup.js"; // SECONDFIRE: memory
 import { settlePrivateWaitingRunInSendUserMessage } from "./secondfire-single-turn-send.js"; // SECONDFIRE: single-turn-chat
 import type { AnswerRunInput, PauseRunForInput, RunSecretWriter } from "./thread-ask.js";
 import { answerRunInput, pauseRunForInput } from "./thread-ask.js";

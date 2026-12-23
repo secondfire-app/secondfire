@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { flameArt, flameValue } from "@rakazo/core";
-import { Flame } from "@rakazo/koala-brand/web";
+import { Flame } from "@rakazo/secondfire-brand/web";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

@@ -70,7 +70,7 @@ import { takeFocusPrompt } from "../bots/create-bot-in-space";
 import type { PendingAttachment } from "../chat/chat-shared";
 import type { usePointAsk } from "../point-ask/use-point-ask";
 import type { useShellNavigation } from "../use-shell-navigation";
-import type { KoalaQueueSubmit } from "./koala-chat-queue"; // SECONDFIRE: chat-send-queue
+import type { SecondfireQueueSubmit } from "./secondfire-chat-queue"; // SECONDFIRE: chat-send-queue
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 
@@ -531,7 +531,7 @@ export function useComposerActions({
       mentions: ComposerMention[],
       clientNonce: string,
       imageHandling?: "file",
-      koala?: KoalaQueueSubmit, // SECONDFIRE: chat-send-queue
+      secondfire?: SecondfireQueueSubmit, // SECONDFIRE: chat-send-queue
     ) => {
       const initialBotTarget = activeBotId.current;
       const initialGroupTarget = activeGroupId.current;
@@ -638,7 +638,7 @@ export function useComposerActions({
       if (
         plan.shouldSend &&
         !reroutedToGroup &&
-        (!koala || koala.showAtOnce) && // SECONDFIRE: chat-send-queue
+        (!secondfire || secondfire.showAtOnce) && // SECONDFIRE: chat-send-queue
         attachments.length === 0 &&
         !pointPicks &&
         (pendingText || sentQuotes.length) &&
@@ -784,8 +784,8 @@ export function useComposerActions({
         if (botTarget) setPendingSendBots((current) => new Set(current).add(botTarget));
         const sent = plan.shouldRunRoutines
           ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
-          : koala // SECONDFIRE: chat-send-queue
-            ? await koala.submit(payload)
+          : secondfire // SECONDFIRE: chat-send-queue
+            ? await secondfire.submit(payload)
             : await rpc.threads.send(payload);
         if (sent?.runId && botTarget) {
           trackSend(sent.runId, sendStarted);

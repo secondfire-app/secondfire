@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 import { native, useMobileTokens } from "../../lib/native/native";
 import { NativeSegmentedControl } from "../native/native-segmented-control";
 // SECONDFIRE: bot-computer-defaults
-import { useConfirmComputerModeSwitch } from "./koala-computer-defaults";
+import { useConfirmComputerModeSwitch } from "./secondfire-computer-defaults";
 
 export function ComputerModePicker({
   value,

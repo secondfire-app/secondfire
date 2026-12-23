@@ -1,0 +1,30 @@
+{
+  "name": "@rakazo/secondfire-brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./auth-copy": "./src/auth-copy.ts",
+    "./preferences": "./src/secondfire-preferences.ts",
+    "./appearance": "./src/secondfire-appearance.ts",
+    "./drawing": "./src/secondfire-forms.ts",
+    "./bot-colors": "./src/bot-colors.ts",
+    "./web": "./src/web.tsx",
+    "./menu": "./src/menu.ts",
+    "./guide": "./src/guide.ts",
+    "./voice": "./src/voice.ts",
+    "./mobile-mark.png": "./assets/mobile/app-mark.png",
+    "./symbol": "./src/secondfire-symbol.ts",
+    "./work-continuity": "./src/work-continuity.ts",
+    "./web-assets": "./src/web-assets.ts",
+    "./mobile-mark-dark.png": "./assets/mobile/app-mark-dark.png"
+  },
+  "dependencies": {
+    "@rakazo/core": "workspace:*",
+    "react": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4"
+  }
+}

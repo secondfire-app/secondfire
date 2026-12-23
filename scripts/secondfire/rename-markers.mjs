@@ -58,9 +58,9 @@ const SELF_FILES = new Set([
 const RATCHET = "scripts/checks/secondfire-rename-ratchet.mjs";
 const BASELINE = "scripts/checks/secondfire-rename-ratchet.baseline.json";
 // Prisma compares applied migrations by checksum, so they keep their old wording.
-const MIGRATIONS = /(?:^|\/)migrations\//;
+export const MIGRATIONS = /(?:^|\/)migrations\//;
 
-function gitRunner(cwd) {
+export function gitRunner(cwd) {
   return (args, input) => {
     const result = spawnSync("git", args, {
       cwd,
@@ -95,14 +95,14 @@ function rewritable(file) {
   return !SELF_FILES.has(file) && file !== BASELINE && !MIGRATIONS.test(file);
 }
 
-function readText(file) {
+export function readText(file) {
   if (!existsSync(file) || !lstatSync(file).isFile()) return null;
   const buffer = readFileSync(file);
   return buffer.subarray(0, 8192).includes(0) ? null : buffer.toString("utf8");
 }
 
 /** Carries baseline entries to the moved paths, then lowers them to the current counts. */
-async function updateBaseline(root, moves) {
+export async function updateBaseline(root, moves) {
   const baselinePath = path.join(root, BASELINE);
   const ratchetPath = path.join(root, RATCHET);
   if (!existsSync(baselinePath) || !existsSync(ratchetPath)) return false;

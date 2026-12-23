@@ -13,7 +13,7 @@ import type { CuaHostScreenOptions } from "@rakazo/adapters/cua-host-screen";
 import { createCuaHostScreen, cuaDriverConnector } from "@rakazo/adapters/cua-host-screen";
 import type { HostScreen, HostScreenScope, ScreenDestination } from "@rakazo/adapters/host-screen";
 import { EXPIRED_LIVE_GRANT_MESSAGE, HostScreenError } from "@rakazo/adapters/host-screen";
-import { screenPermissionMessage } from "./koala-screen-permission.js"; // SECONDFIRE: distribution
+import { screenPermissionMessage } from "./secondfire-screen-permission.js"; // SECONDFIRE: distribution
 
 export const SCREEN_LOCKED_MESSAGE =
   "The user's screen is locked, so their apps can't be seen or used. Ask them to unlock it, then try again.";

@@ -64,20 +64,20 @@ import type { EmailLocaleOf } from "./email.js";
 import { emailLocale, passwordResetEmail, signInCodeEmail, verificationEmail } from "./email.js";
 import { EXACT_SIGN_IN_CODE_PREFIX, exactSignIn } from "./exact-sign-in.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
-import { koalaDesktopSsoReturn } from "./koala-desktop-sso.js"; // SECONDFIRE: distribution
-// SECONDFIRE: change-email
-import {
-  isEmailChangeEnabled,
-  koalaEmailChange,
-  rewriteKoalaTransitionAuthUrl,
-  sendKoalaEmailChangeVerification,
-} from "./koala-email-change.js";
 import type { mcpOAuthPlugins } from "./mcp-oauth.js";
 import { MOBILE_PASSKEY_CODE_PREFIX, mobilePasskeySignIn } from "./mobile-passkey.js";
 import type { OidcConfig } from "./oidc.js";
 import { isCurrentOidcAccount, oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
+import { secondfireDesktopSsoReturn } from "./secondfire-desktop-sso.js"; // SECONDFIRE: distribution
+// SECONDFIRE: change-email
+import {
+  isEmailChangeEnabled,
+  rewriteSecondfireTransitionAuthUrl,
+  secondfireEmailChange,
+  sendSecondfireEmailChangeVerification,
+} from "./secondfire-email-change.js";
 import { signupAdmission } from "./signup/admission.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
 import {
@@ -303,7 +303,7 @@ export function authRateLimitOptions(
 }
 
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
-  const koalaReturn = koalaDesktopSsoReturn(); // SECONDFIRE: distribution
+  const secondfireReturn = secondfireDesktopSsoReturn(); // SECONDFIRE: distribution
   const emailChangeEnabled = isEmailChangeEnabled(env); // SECONDFIRE: change-email
   if (env.passwordAuth === false && !env.oidc && !env.social?.providers.length)
     throw new Error("Disabling password auth requires OIDC, Google or Apple sign-in");
@@ -356,7 +356,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       }),
       APP_SCHEME_ORIGIN,
       EXACT_SCHEME_ORIGIN,
-      ...(koalaReturn ? [koalaReturn.href] : []), // SECONDFIRE: distribution
+      ...(secondfireReturn ? [secondfireReturn.href] : []), // SECONDFIRE: distribution
       ...socialTrustedOrigins(env.social, request),
     ],
     account: {
@@ -431,7 +431,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       sendResetPassword: env.email
         ? async ({ user, url }, request) => {
             // SECONDFIRE: web-alias-access
-            const resetLink = rewriteKoalaTransitionAuthUrl(
+            const resetLink = rewriteSecondfireTransitionAuthUrl(
               url,
               env.webAliasAccess?.currentTransitionOrigin?.(),
             );
@@ -455,7 +455,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         ? async ({ user, url, token }, request) => {
             // SECONDFIRE: change-email
             if (
-              await sendKoalaEmailChangeVerification({
+              await sendSecondfireEmailChangeVerification({
                 secret: env.secret,
                 webOrigin: env.webOrigin,
                 transitionOrigin: env.webAliasAccess?.currentTransitionOrigin?.() ?? null,
@@ -472,7 +472,9 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             }
             // SECONDFIRE: web-alias-access
             const transitionOrigin = env.webAliasAccess?.currentTransitionOrigin?.() ?? null;
-            const verificationUrl = new URL(rewriteKoalaTransitionAuthUrl(url, transitionOrigin));
+            const verificationUrl = new URL(
+              rewriteSecondfireTransitionAuthUrl(url, transitionOrigin),
+            );
             verificationUrl.searchParams.set(
               "callbackURL",
               new URL("/sign-in", transitionOrigin ?? env.webOrigin).href, // SECONDFIRE: web-alias-access
@@ -612,7 +614,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         : []),
       accountSwitching(),
       // After account switching, so an app's return carries the cookies it changed as well.
-      exactSignIn(koalaReturn), // SECONDFIRE: distribution
+      exactSignIn(secondfireReturn), // SECONDFIRE: distribution
       accountSecurity(
         env.email,
         emailLocaleOf,
@@ -623,7 +625,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       ),
       identityConfirmation(env.email, emailLocaleOf),
       // SECONDFIRE: change-email
-      koalaEmailChange({
+      secondfireEmailChange({
         enabled: emailChangeEnabled,
         secret: env.secret,
         webOrigin: env.webOrigin,

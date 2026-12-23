@@ -12,7 +12,7 @@ import {
   reportJsonColumnOnce,
 } from "../database/json-column.js";
 import { runAsTenant } from "../database/row-security.js";
-import { restrictedMemoryThreadIds } from "../threads/koala-thread-previews.js"; // SECONDFIRE: data-levels
+import { restrictedMemoryThreadIds } from "../threads/secondfire-thread-previews.js"; // SECONDFIRE: data-levels
 
 const PAGE = 200;
 

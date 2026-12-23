@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import type { PageImageSource, SharedPage } from "@rakazo/contracts";
 import { pageShareTokenFromSlug, SHARED_PAGE_PATH_PREFIX } from "@rakazo/contracts";
-import { SecondfireLogo } from "@rakazo/koala-brand/web"; // SECONDFIRE: brand
+import { SecondfireLogo } from "@rakazo/secondfire-brand/web"; // SECONDFIRE: brand
 import { Button, buttonVariants, Spinner } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";

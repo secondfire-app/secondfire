@@ -66,7 +66,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const mobileDir = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(mobileDir, "../..");
 // The same preset the web build and the phone build instructions load.
-const presetPath = path.join(repoRoot, "apps", "koala-pilot", "deployment.sh");
+const presetPath = path.join(repoRoot, "apps", "secondfire", "deployment.sh");
 
 export function validateBaseUrl(rawUrl) {
   const trimmed = String(rawUrl ?? "")
@@ -735,7 +735,7 @@ function runExpoExport(platform, exportEnv, exportDir) {
 }
 
 function runPackageCheck(bundlePath) {
-  const checker = path.join(repoRoot, "apps", "koala-pilot", "check-mobile-package.py");
+  const checker = path.join(repoRoot, "apps", "secondfire", "check-mobile-package.py");
   execFileSync("python3", [checker, bundlePath], { cwd: repoRoot, stdio: "inherit" });
 }
 

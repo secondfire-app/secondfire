@@ -4,12 +4,12 @@ import { translate } from "@rakazo/core/translate";
 import { matchUiLocale } from "@rakazo/core/ui-locale";
 import type { DesktopCatalogTag, DesktopMessages } from "./locale-catalogs.js";
 import { desktopCatalogTags, loadDesktopCatalog } from "./locale-catalogs.js";
-import { englishKoalaUpdateMessages } from "./updates/koala-update-messages.js"; // SECONDFIRE: distribution
+import { englishSecondfireUpdateMessages } from "./updates/secondfire-update-messages.js"; // SECONDFIRE: distribution
 
 export type DesktopLocale = "en" | DesktopCatalogTag;
 const ENGLISH_MESSAGES: DesktopMessages =
   (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"
-    ? englishKoalaUpdateMessages
+    ? englishSecondfireUpdateMessages
     : {}; // SECONDFIRE: distribution
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/;
 

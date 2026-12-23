@@ -1,0 +1,3516 @@
+{
+  "ar": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "أرشفة"
+    }
+  },
+  "de": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archivieren"
+    }
+  },
+  "en": {
+    "sfGm1B": {
+      "message": "This Gmail request was blocked before running because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail request was blocked before running because the safety filter flagged it as suspicious."
+    },
+    "sfGm2U": {
+      "message": "Gmail safety check failed before running the request. Try again later.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail safety check failed before running the request. Try again later."
+    },
+    "sfGm3B": {
+      "message": "This Gmail content was blocked because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail content was blocked because the safety filter flagged it as suspicious."
+    },
+    "sfGm4U": {
+      "message": "Gmail safety check failed. The content was withheld. Try again later.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail safety check failed. The content was withheld. Try again later."
+    },
+    "sfGm5O": {
+      "message": "1 Gmail message was withheld because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "1 Gmail message was withheld because the safety filter flagged it as suspicious."
+    },
+    "sfGm6M": {
+      "message": "{count} Gmail messages were withheld because the safety filter flagged them as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "{count} Gmail messages were withheld because the safety filter flagged them as suspicious."
+    },
+    "sfGm7O": {
+      "message": "1 Gmail message was withheld because it could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "1 Gmail message was withheld because it could not be checked by the safety filter."
+    },
+    "sfGm8M": {
+      "message": "{count} Gmail messages were withheld because they could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "{count} Gmail messages were withheld because they could not be checked by the safety filter."
+    },
+    "sfGm7S": {
+      "message": "Gmail answered after sending, but the response was blocked as suspicious. Do not send again; check Sent mail in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail answered after sending, but the response was blocked as suspicious. Do not send again; check Sent mail in Gmail to verify the outcome."
+    },
+    "sfGm8T": {
+      "message": "Gmail answered after sending, but the safety check on the response failed. Do not send again; check Sent mail in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail answered after sending, but the safety check on the response failed. Do not send again; check Sent mail in Gmail to verify the outcome."
+    },
+    "sfGm9D": {
+      "message": "Gmail answered after saving the draft, but the response was blocked as suspicious. Do not repeat it; check Drafts in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail answered after saving the draft, but the response was blocked as suspicious. Do not repeat it; check Drafts in Gmail to verify the outcome."
+    },
+    "sfGm0E": {
+      "message": "Gmail answered after saving the draft, but the safety check on the response failed. Do not repeat it; check Drafts in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail answered after saving the draft, but the safety check on the response failed. Do not repeat it; check Drafts in Gmail to verify the outcome."
+    },
+    "sfGmAw": {
+      "message": "Gmail answered after the action, but the response could not be verified by the safety filter. Do not repeat it; check Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail answered after the action, but the response could not be verified by the safety filter. Do not repeat it; check Gmail to verify the outcome."
+    },
+    "sfGmNt": {
+      "message": "Non-text Gmail content (such as images, audio, or binary attachments) was omitted because it cannot be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "Non-text Gmail content (such as images, audio, or binary attachments) was omitted because it cannot be checked by the safety filter."
+    },
+    "sfGmTl": {
+      "message": "This Gmail content is too large for the safety filter to check, so it was withheld. Narrow the search or open it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail content is too large for the safety filter to check, so it was withheld. Narrow the search or open it in Gmail."
+    },
+    "sfGmTo": {
+      "message": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail."
+    },
+    "sfGmUc": {
+      "message": "This Gmail content could not be checked by the safety filter, so it was withheld.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail content could not be checked by the safety filter, so it was withheld."
+    },
+    "sfGmUo": {
+      "message": "This Gmail request could not be checked by the safety filter, so it was not run.",
+      "context": "Gmail safety screening",
+      "translation": "This Gmail request could not be checked by the safety filter, so it was not run."
+    },
+    "sfGmUb": {
+      "message": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change."
+    },
+    "sfGmUu": {
+      "message": "Gmail returned a response for this request, but the safety check failed. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail returned a response for this request, but the safety check failed. Do not repeat the request automatically; check Gmail if it may have made a change."
+    },
+    "sfGmUl": {
+      "message": "Gmail returned a response for this request, but it is too large for the safety filter to check. Do not repeat the request automatically; check Gmail directly.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail returned a response for this request, but it is too large for the safety filter to check. Do not repeat the request automatically; check Gmail directly."
+    },
+    "sfGmEn": {
+      "message": "Google asked for confirmation to access this Gmail content, which cannot be approved in an unattended or scheduled run. Open the chat and ask the bot to read the email there.",
+      "context": "Gmail safety screening",
+      "translation": "Google asked for confirmation to access this Gmail content, which cannot be approved in an unattended or scheduled run. Open the chat and ask the bot to read the email there."
+    },
+    "sfGmEu": {
+      "message": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Ask the bot again in chat if you want it to read the email.",
+      "context": "Gmail safety screening",
+      "translation": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Ask the bot again in chat if you want it to read the email."
+    },
+    "sfGmEd": {
+      "message": "Google asked for confirmation to access this Gmail content, and the request was declined. The email was not read.",
+      "context": "Gmail safety screening",
+      "translation": "Google asked for confirmation to access this Gmail content, and the request was declined. The email was not read."
+    },
+    "gGW1Tr": {
+      "message": "Google refused the request. Check that {product} MCP API and {product} API are enabled in the OAuth client’s Google Cloud project, then reconnect.",
+      "translation": "Google refused the request. Check that {product} MCP API and {product} API are enabled in the OAuth client’s Google Cloud project, then reconnect."
+    },
+    "3H3AOM": {
+      "message": "Google refused the request because a service is disabled (SERVICE_DISABLED). Enable {product} MCP API and {product} API in the OAuth client’s Google Cloud project, then reconnect.",
+      "translation": "Google refused the request because a service is disabled (SERVICE_DISABLED). Enable {product} MCP API and {product} API in the OAuth client’s Google Cloud project, then reconnect."
+    },
+    "eaQl_K": {
+      "message": "Google refused the request because an OAuth scope is missing. Check the configured permissions and reconnect to grant access.",
+      "translation": "Google refused the request because an OAuth scope is missing. Check the configured permissions and reconnect to grant access."
+    },
+    "6K9o3s": {
+      "message": "Deny",
+      "context": "Gmail send confirmation",
+      "translation": "Deny"
+    },
+    "pPk8f4": {
+      "message": "Allow once",
+      "context": "Gmail send confirmation",
+      "translation": "Allow once"
+    },
+    "1Qa_jQ": {
+      "message": "Gmail requires a new confirmation for this email.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail requires a new confirmation for this email."
+    },
+    "3Fs4Ph": {
+      "message": "Gmail did not send the email. The full message must be available for review. Save a draft instead.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail did not send the email. The full message must be available for review. Save a draft instead."
+    },
+    "x9ZQEF": {
+      "message": "Gmail did not send the email. Save a draft and ask the owner to send it from a private chat.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail did not send the email. Save a draft and ask the owner to send it from a private chat."
+    },
+    "XsZbZl": {
+      "message": "HTML message",
+      "context": "Gmail send confirmation",
+      "translation": "HTML message"
+    },
+    "O8yRkP": {
+      "message": "Message",
+      "context": "Gmail send confirmation",
+      "translation": "Message"
+    },
+    "JXGkBy": {
+      "message": "Attachments",
+      "context": "Gmail send confirmation",
+      "translation": "Attachments"
+    },
+    "loo4Ol": {
+      "message": "Subject",
+      "context": "Gmail send confirmation",
+      "translation": "Subject"
+    },
+    "2wJb1y": {
+      "message": "Bcc",
+      "context": "Gmail send confirmation",
+      "translation": "Bcc"
+    },
+    "vjFihW": {
+      "message": "Cc",
+      "context": "Gmail send confirmation",
+      "translation": "Cc"
+    },
+    "Mzc75O": {
+      "message": "To",
+      "context": "Gmail send confirmation",
+      "translation": "To"
+    },
+    "HOTp5C": {
+      "message": "Gmail has not sent this email. Confirm here to send it once.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail has not sent this email. Confirm here to send it once."
+    },
+    "RXly2o": {
+      "message": "Send this email with Gmail?",
+      "context": "Gmail send confirmation",
+      "translation": "Send this email with Gmail?"
+    },
+    "sYdqS5": {
+      "message": "This Gmail action is unavailable with the configured permissions.",
+      "translation": "This Gmail action is unavailable with the configured permissions."
+    },
+    "chiR8U": {
+      "message": "Google granted more permissions than configured. Remove this app’s access in your Google Account, then reconnect.",
+      "translation": "Google granted more permissions than configured. Remove this app’s access in your Google Account, then reconnect."
+    },
+    "kYMw1R": {
+      "message": "Freefall is off on this computer. Choose “Private per bot” for this bot.",
+      "context": "computer command preview",
+      "translation": "Freefall is off on this computer. Choose “Private per bot” for this bot."
+    },
+    "MDhLLd": {
+      "message": "Freefall is off. Ask the administrator to check the bot, user and company.",
+      "context": "computer command preview",
+      "translation": "Freefall is off. Ask the administrator to check the bot, user and company."
+    },
+    "qBJygl": {
+      "message": "Sending Stop…",
+      "context": "computer command preview",
+      "translation": "Sending Stop…"
+    },
+    "Q4J05X": {
+      "message": "Sending confirmation…",
+      "context": "computer command preview",
+      "translation": "Sending confirmation…"
+    },
+    "s8C-Qw": {
+      "message": "Proposal cancelled.",
+      "context": "computer command preview",
+      "translation": "Proposal cancelled."
+    },
+    "ksGrcj": {
+      "message": "Confirmation sent. Checking the result…",
+      "context": "computer command preview",
+      "translation": "Confirmation sent. Checking the result…"
+    },
+    "x5VgYE": {
+      "message": "Reply unverified. Check the chat before continuing.",
+      "context": "computer command preview",
+      "translation": "Reply unverified. Check the chat before continuing."
+    },
+    "zwLKjX": {
+      "message": "Proposal expired.",
+      "context": "computer command preview",
+      "translation": "Proposal expired."
+    },
+    "c6DvX4": {
+      "message": "Record {record} for {company} opened and verified.",
+      "translation": "Record {record} for {company} opened and verified."
+    },
+    "1EpXGU": {
+      "message": "Record {record} for {company}. Action stopped.",
+      "translation": "Record {record} for {company}. Action stopped."
+    },
+    "Xp1fxd": {
+      "message": "Record {record} for {company}. Checking the result…",
+      "translation": "Record {record} for {company}. Checking the result…"
+    },
+    "tmDx6R": {
+      "message": "Record {record} for {company}. Result uncertain. Check before trying again.",
+      "translation": "Record {record} for {company}. Result uncertain. Check before trying again."
+    },
+    "fAE16Y": {
+      "message": "Open this document?",
+      "context": "computer command preview",
+      "translation": "Open this document?"
+    },
+    "nAOkIs": {
+      "message": "Document {record}",
+      "translation": "Document {record}"
+    },
+    "mHEPs6": {
+      "message": "Button “{label}”",
+      "translation": "Button “{label}”"
+    },
+    "MpmaKD": {
+      "message": "Allow browser launch for 10 minutes",
+      "context": "computer command preview",
+      "translation": "Allow browser launch for 10 minutes"
+    },
+    "mnWqpG": {
+      "message": "Allow clicks here for 10 minutes",
+      "context": "computer command preview",
+      "translation": "Allow clicks here for 10 minutes"
+    },
+    "O2dMqG": {
+      "message": "Stop permission",
+      "context": "computer command preview",
+      "translation": "Stop permission"
+    },
+    "lyxGJ3": {
+      "message": "Launch browser",
+      "context": "computer command preview",
+      "translation": "Launch browser"
+    },
+    "rVY3Bx": {
+      "message": "Test command",
+      "translation": "Test command"
+    },
+    "ZjOawn": {
+      "message": "Proposed action",
+      "translation": "Proposed action"
+    },
+    "vPfEyt": {
+      "message": "Scroll down one screen",
+      "translation": "Scroll down one screen"
+    },
+    "vbkWQs": {
+      "message": "Scroll down",
+      "translation": "Scroll down"
+    },
+    "N0ARH1": {
+      "message": "Proposal cancelled",
+      "translation": "Proposal cancelled"
+    },
+    "8x7Ln9": {
+      "message": "Stop",
+      "context": "computer command preview",
+      "translation": "Stop"
+    },
+    "H-LZ9l": {
+      "message": "Confirm",
+      "context": "computer command preview",
+      "translation": "Confirm"
+    },
+    "otZjA0": {
+      "message": "Always allow",
+      "context": "computer command preview",
+      "translation": "Always allow"
+    },
+    "_L1FO9": {
+      "message": "Always allow on this site",
+      "context": "computer command preview",
+      "translation": "Always allow on this site"
+    },
+    "OJjbmD": {
+      "message": "Always allowed",
+      "context": "computer command preview",
+      "translation": "Always allowed"
+    },
+    "cSfflb": {
+      "message": "Bot computer actions",
+      "context": "computer command preview",
+      "translation": "Bot computer actions"
+    },
+    "zVRmUW": {
+      "message": "Run commands",
+      "context": "computer command preview",
+      "translation": "Run commands"
+    },
+    "0x6Eny": {
+      "message": "Write files",
+      "context": "computer command preview",
+      "translation": "Write files"
+    },
+    "Sd3Zz0": {
+      "message": "Control the screen",
+      "context": "computer command preview",
+      "translation": "Control the screen"
+    },
+    "F8JWVD": {
+      "message": "Open files and links",
+      "context": "computer command preview",
+      "translation": "Open files and links"
+    },
+    "VxBIx8": {
+      "message": "Open apps",
+      "context": "computer command preview",
+      "translation": "Open apps"
+    },
+    "RTAuh7": {
+      "message": "Open web pages",
+      "context": "computer command preview",
+      "translation": "Open web pages"
+    },
+    "Mn0eSD": {
+      "message": "Use the browser",
+      "context": "computer command preview",
+      "translation": "Use the browser"
+    },
+    "dqRMav": {
+      "message": "Create charts",
+      "context": "computer command preview",
+      "translation": "Create charts"
+    },
+    "baPD5G": {
+      "message": "Could not run command",
+      "translation": "Could not run command"
+    },
+    "6Qf1x4": {
+      "message": "Preview only",
+      "translation": "Preview only"
+    },
+    "3c4iBv": {
+      "message": "At work: {title}",
+      "translation": "At work: {title}"
+    },
+    "/PPnWL": {
+      "message": "Paused at limit: {title}",
+      "translation": "Paused at limit: {title}"
+    },
+    "n8dSEI": {
+      "message": "Waiting for {name}",
+      "translation": "Waiting for {name}"
+    },
+    "N6oHir": {
+      "message": "Waiting for you",
+      "translation": "Waiting for you"
+    },
+    "CbNYoF": {
+      "message": "Waiting for another agent",
+      "translation": "Waiting for another agent"
+    },
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archive"
+    },
+    "jqsTM5": {
+      "message": "Computer for new bots",
+      "translation": "Computer for new bots"
+    },
+    "vfHmGM": {
+      "message": "Files stay on the computer where they were saved. Switching computers does not move them.",
+      "translation": "Files stay on the computer where they were saved. Switching computers does not move them."
+    },
+    "OZ7CY8": {
+      "message": "Guests cannot change which computer a bot uses.",
+      "translation": "Guests cannot change which computer a bot uses."
+    },
+    "o1oHoJ": {
+      "message": "Organization ({inherited})",
+      "translation": "Organization ({inherited})"
+    },
+    "CCE9mp": {
+      "message": "Private per bot",
+      "translation": "Private per bot"
+    },
+    "Hy3g3I": {
+      "message": "Default ({inherited})",
+      "translation": "Default ({inherited})"
+    },
+    "EUJgwo": {
+      "message": "Switch computer",
+      "translation": "Switch computer"
+    },
+    "zTxsp4": {
+      "message": "Team computer",
+      "translation": "Team computer"
+    },
+    "Q1QTmD": {
+      "message": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again.",
+      "translation": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again."
+    },
+    "Eldtfl": {
+      "message": "Queued messages",
+      "translation": "Queued messages"
+    },
+    "Z1gwQi": {
+      "message": "Attachments: {count}",
+      "translation": "Attachments: {count}"
+    },
+    "NpEm3p": {
+      "message": "Send now",
+      "translation": "Send now"
+    },
+    "fVSKWl": {
+      "message": "The bot just asked you something. Answer it, then send the queued message.",
+      "translation": "The bot just asked you something. Answer it, then send the queued message."
+    },
+    "oEVtpW": {
+      "message": "Waiting for your answer",
+      "translation": "Waiting for your answer"
+    },
+    "BvOKLQ": {
+      "message": "Paused because you stopped the bot",
+      "translation": "Paused because you stopped the bot"
+    },
+    "w5gFqz": {
+      "message": "Paused because the last turn failed",
+      "translation": "Paused because the last turn failed"
+    },
+    "v39wLo": {
+      "message": "Resume",
+      "translation": "Resume"
+    },
+    "hRwQFJ": {
+      "message": "Send all",
+      "translation": "Send all"
+    },
+    "W7TtQ5": {
+      "message": "Clear queue",
+      "translation": "Clear queue"
+    },
+    "KGi3u9": {
+      "message": "Drag to reorder",
+      "translation": "Drag to reorder"
+    },
+    "5soCUZ": {
+      "message": "Edit queued message",
+      "translation": "Edit queued message"
+    },
+    "bSWTyY": {
+      "message": "The model can't see pictures",
+      "translation": "The model can't see pictures"
+    },
+    "cUsz9L": {
+      "message": "Editing on another device",
+      "translation": "Editing on another device"
+    },
+    "bea0Rv": {
+      "message": "Could not change the queue",
+      "translation": "Could not change the queue"
+    },
+    "F3Iy4U": {
+      "message": "Send all works only while the bot is idle.",
+      "translation": "Send all works only while the bot is idle."
+    },
+    "Audq9p": {
+      "message": "This message was already sent, deleted or opened for editing elsewhere.",
+      "translation": "This message was already sent, deleted or opened for editing elsewhere."
+    },
+    "T78Mv7": {
+      "message": "The queue could not take this request. Reload the page and try again.",
+      "translation": "The queue could not take this request. Reload the page and try again."
+    },
+    "kstG25": {
+      "message": "This chat is gone, or you can no longer see it.",
+      "translation": "This chat is gone, or you can no longer see it."
+    },
+    "t0WEkI": {
+      "message": "This chat changed. Open it again to send.",
+      "translation": "This chat changed. Open it again to send."
+    },
+    "3J4kts": {
+      "message": "While the bot is working",
+      "translation": "While the bot is working"
+    },
+    "ZEgUxq": {
+      "message": "Cmd or Ctrl+Enter does the other one.",
+      "translation": "Cmd or Ctrl+Enter does the other one."
+    },
+    "b24kPi": {
+      "message": "Queue",
+      "translation": "Queue"
+    },
+    "GKXpAh": {
+      "message": "Could not save the setting",
+      "translation": "Could not save the setting"
+    },
+    "bKg50a": {
+      "message": "Clear",
+      "context": "chat queue",
+      "translation": "Clear"
+    },
+    "p73GTH": {
+      "message": "A file in this message is no longer available in this chat.",
+      "translation": "A file in this message is no longer available in this chat."
+    },
+    "gDMCF2": {
+      "message": "A subscription is required to use Rakazo.",
+      "translation": "A subscription is required to use Secondfire."
+    },
+    "eP3GOS": {
+      "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
+      "translation": "Allow Secondfire to use Speech Recognition and the microphone in System Settings."
+    },
+    "h-va4I": {
+      "message": "Choose how to use Rakazo",
+      "translation": "Choose how to use Secondfire"
+    },
+    "7_Wq9N": {
+      "message": "Choose where you installed Rakazo.",
+      "translation": "Choose where you installed Secondfire."
+    },
+    "Connect your own API key in Models or choose Rakazo credits in Billing.": {
+      "translation": "Connect your own API key in Models or choose Secondfire credits in Billing."
+    },
+    "u9ZDzC": {
+      "message": "Enjoying Rakazo?",
+      "translation": "Enjoying Secondfire?"
+    },
+    "OyQTk9": {
+      "message": "How will you use Rakazo?",
+      "translation": "How will you use Secondfire?"
+    },
+    "Sssi_j": {
+      "message": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
+      "translation": "Pairing is for Secondfire running on your computer. For a separate server, enter its address on the Server screen."
+    },
+    "GYrUh5": {
+      "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
+      "translation": "In your browser, sign in and paste this code when asked. Then return to Secondfire."
+    },
+    "hBC9Vi": {
+      "message": "Not in Rakazo's catalog",
+      "translation": "Not in Secondfire's catalog"
+    },
+    "fdufJL": {
+      "message": "Not reviewed by Rakazo. Only add it if you trust this address.",
+      "translation": "Not reviewed by Secondfire. Only add it if you trust this address."
+    },
+    "fCCSEB": {
+      "message": "Not reviewed by Rakazo. Review the source before adding.",
+      "translation": "Not reviewed by Secondfire. Review the source before adding."
+    },
+    "kR-emp": {
+      "message": "Not supported in Rakazo",
+      "translation": "Not supported in Secondfire"
+    },
+    "90AAFu": {
+      "message": "Not used by Rakazo",
+      "translation": "Not used by Secondfire"
+    },
+    "MXHnXk": {
+      "message": "Open Rakazo",
+      "translation": "Open Secondfire"
+    },
+    "0IkX_G": {
+      "message": "Rakazo",
+      "translation": "Secondfire"
+    },
+    "5D8n6r": {
+      "message": "Rakazo credits",
+      "translation": "Secondfire credits"
+    },
+    "daCipj": {
+      "message": "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help.",
+      "translation": "Secondfire is free to self-host. Subscribers can reach out for help."
+    },
+    "IxlvAS": {
+      "message": "rakazo-shared and IDs starting with bot- are reserved for Rakazo.",
+      "translation": "The shared peer ID and IDs starting with bot- are reserved for Secondfire."
+    },
+    "TkbS3b": {
+      "message": "Rate Rakazo",
+      "translation": "Rate Secondfire"
+    },
+    "2LmACL": {
+      "message": "Recall from this peer; save to Rakazo’s own peers.",
+      "translation": "Recall from this peer; save to Secondfire’s own peers."
+    },
+    "4LHaoN": {
+      "message": "Return to Rakazo",
+      "translation": "Return to Secondfire"
+    },
+    "7_0fBV": {
+      "message": "Set up Rakazo",
+      "translation": "Set up Secondfire"
+    },
+    "cvJXTB": {
+      "message": "Sign in to Rakazo",
+      "translation": "Sign in to Secondfire"
+    },
+    "eT9Gv9": {
+      "message": "Sign up for Rakazo",
+      "translation": "Sign up for Secondfire"
+    },
+    "DbdeKl": {
+      "message": "Start using Rakazo",
+      "translation": "Start using Secondfire"
+    },
+    "h3_MpU": {
+      "message": "Support Rakazo",
+      "translation": "Support Secondfire"
+    },
+    "-7RP_X": {
+      "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>.",
+      "translation": "Thanks for being an early user. Running Secondfire in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
+    },
+    "SVuyuf": {
+      "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host.",
+      "translation": "Thanks for being an early user. Running Secondfire in the cloud has real costs, so it's now paid. It's still free if you self-host."
+    },
+    "pEG3kE": {
+      "message": "That doesn’t look like a Rakazo pairing link.",
+      "translation": "That doesn’t look like a Secondfire pairing link."
+    },
+    "rmgYuv": {
+      "message": "That isn't a bot export from Rakazo.",
+      "translation": "That isn't a bot export from Secondfire."
+    },
+    "hPBLAI": {
+      "message": "That URL did not look like a Rakazo server",
+      "translation": "That URL did not look like a Secondfire server"
+    },
+    "VypkZO": {
+      "message": "The transcript will be removed from Rakazo.",
+      "translation": "The transcript will be removed from Secondfire."
+    },
+    "WlJUsY": {
+      "message": "This export is newer than Rakazo can read. Update Rakazo and try again.",
+      "translation": "This export is newer than Secondfire can read. Update Secondfire and try again."
+    },
+    "zln4QB": {
+      "message": "This server has no events Rakazo can watch",
+      "translation": "This server has no events Secondfire can watch"
+    },
+    "dOjo4q": {
+      "message": "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider.",
+      "translation": "This subscription sign-in is not available in Secondfire yet. Use a deployment credential or choose another provider."
+    },
+    "FiDog_": {
+      "message": "Update Rakazo to connect your calendar from the desktop app.",
+      "translation": "Update Secondfire to connect your calendar from the desktop app."
+    },
+    "rMaJiE": {
+      "message": "Use Rakazo credits",
+      "translation": "Use Secondfire credits"
+    },
+    "8UuVvl": {
+      "message": "Welcome to Rakazo",
+      "translation": "Welcome to Secondfire"
+    },
+    "iQCVjE": {
+      "message": "What do you most want Rakazo to help with?",
+      "translation": "What do you most want Secondfire to help with?"
+    },
+    "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
+      "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
+      "translation": "Self-hosting setup: install the CLI on the computer running Secondfire, run this command to sign in, then select Verify."
+    },
+    "uabBNF": {
+      "message": "Open in Rakazo",
+      "translation": "Open in Secondfire"
+    },
+    "ErbDnX": {
+      "message": "Secondfire memory is not empty. Nothing was copied back.",
+      "translation": "Secondfire memory is not empty. Nothing was copied back."
+    },
+    "g6jfvx": {
+      "message": "Bringing notes back to Secondfire",
+      "translation": "Bringing notes back to Secondfire"
+    },
+    "WVJCOS": {
+      "message": "Review these documents in Secondfire, then try again. Memory stays in Secondfire.",
+      "translation": "Review these documents in Secondfire, then try again. Memory stays in Secondfire."
+    },
+    "V1icLC": {
+      "message": "Bring notes back to Secondfire and disconnect?",
+      "translation": "Bring notes back to Secondfire and disconnect?"
+    },
+    "8MX_Dx": {
+      "message": "Memory changes wait until every note is back in Secondfire.",
+      "translation": "Memory changes wait until every note is back in Secondfire."
+    },
+    "WZA6I4": {
+      "message": "Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and you can restore it from the encrypted archive.",
+      "translation": "Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and you can restore it from the encrypted archive."
+    },
+    "OJ0rSM": {
+      "message": "Connect {calendarLabel} with an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
+      "translation": "Connect {calendarLabel} with an app password made for Secondfire. Secondfire reads your upcoming meetings, and you choose which ones your bot joins."
+    },
+    "4VtFo_": {
+      "message": "Use an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
+      "translation": "Use an app password made for Secondfire. Secondfire reads your upcoming meetings, and you choose which ones your bot joins."
+    },
+    "4J9XkR": {
+      "message": "Let Rakazo include a picture when you select an area. You can still pick text without this permission.",
+      "translation": "Let Secondfire include a picture when you select an area. You can still pick text without this permission."
+    },
+    "6QZnLy": {
+      "message": "Allow Rakazo to identify the text and controls you point to in other apps.",
+      "translation": "Allow Secondfire to identify the text and controls you point to in other apps."
+    },
+    "ajUFrl": {
+      "message": "On your Home Screen, touch and hold, then choose Edit → Add Widget → Rakazo → Page. Edit the widget to select this page.",
+      "translation": "On your Home Screen, touch and hold, then choose Edit → Add Widget → Secondfire → Page. Edit the widget to select this page."
+    },
+    "mG4zBA": {
+      "message": "Try with Rakazo credits",
+      "translation": "Try with Secondfire credits"
+    },
+    "-VnHuW": {
+      "message": "Use your own AI account or API key. You can also try Rakazo with free starter credits, then connect your AI or buy more credits.",
+      "translation": "Use your own AI account or API key. You can also try Secondfire with free starter credits, then connect your AI or buy more credits."
+    },
+    "bkWiOe": {
+      "message": "You can try Rakazo with your credits. When they run out, connect your own AI or buy more credits.",
+      "translation": "You can try Secondfire with your credits. When they run out, connect your own AI or buy more credits."
+    },
+    "1F-DNi": {
+      "message": "Your plan requires your own AI. Rakazo credits are billed immediately and your current plan won’t renew.",
+      "translation": "Your plan requires your own AI. Secondfire credits are billed immediately and your current plan won’t renew."
+    },
+    "H18HXd": {
+      "message": "Done on your computer.",
+      "translation": "Done on your computer."
+    },
+    "9iTqeR": {
+      "message": "Declined on your computer.",
+      "translation": "Declined on your computer."
+    },
+    "K0aTjL": {
+      "message": "Proposal cancelled.",
+      "translation": "Proposal cancelled."
+    },
+    "ApCzFK": {
+      "message": "Replaced by your newer proposal.",
+      "translation": "Replaced by your newer proposal."
+    },
+    "JyLH/b": {
+      "message": "Watching has stopped.",
+      "translation": "Watching has stopped."
+    },
+    "ogar81": {
+      "message": "Could not watch this window.",
+      "translation": "Could not watch this window."
+    },
+    "EA3fqx": {
+      "message": "Waiting for a yes on your computer…",
+      "translation": "Waiting for a yes on your computer…"
+    },
+    "WEbNLL": {
+      "message": "Could not send that proposal.",
+      "translation": "Could not send that proposal."
+    },
+    "CG5oPl": {
+      "message": "Watch your computer",
+      "translation": "Watch your computer"
+    },
+    "qevw46": {
+      "message": "No computer is connected. Open the app on your computer first.",
+      "translation": "No computer is connected. Open the app on your computer first."
+    },
+    "s1CDLv": {
+      "message": "Your computers",
+      "translation": "Your computers"
+    },
+    "S24d1v": {
+      "message": "Confirm on your computer to start watching.",
+      "translation": "Confirm on your computer to start watching."
+    },
+    "pZTp7Y": {
+      "message": "Shared window",
+      "translation": "Shared window"
+    },
+    "Z43TDT": {
+      "message": "Tap to propose a click there. Your computer asks before doing it.",
+      "translation": "Tap to propose a click there. Your computer asks before doing it."
+    },
+    "2AejyA": {
+      "message": "Scroll up",
+      "translation": "Scroll up"
+    },
+    "978Vfm": {
+      "message": "Watch a shared window",
+      "translation": "Watch a shared window"
+    },
+    "rV6Xf_": {
+      "message": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu.",
+      "translation": "Point and Ask needs a private chat. For voice control, choose Live control from the Secondfire menu."
+    },
+    "3p-9XB": {
+      "message": "A reply from a Reserved chat stays in that chat, so it cannot become a page.",
+      "translation": "A reply from a Reserved chat stays in that chat, so it cannot become a page."
+    },
+    "-huo8y": {
+      "message": "Choose a bot chat for Live control.",
+      "translation": "Choose a bot chat for Live control."
+    },
+    "DMvuZ-": {
+      "message": "Live control needs a private chat with a bot.",
+      "translation": "Live control needs a private chat with a bot."
+    },
+    "eUKbBj": {
+      "message": "Checking…",
+      "context": "mobile update",
+      "translation": "Checking…"
+    },
+    "v1SY/l": {
+      "message": "Update rejected: invalid signature.",
+      "translation": "Update rejected: invalid signature."
+    },
+    "48Vv5z": {
+      "message": "Could not check for updates. Try again later.",
+      "translation": "Could not check for updates. Try again later."
+    },
+    "yk7Dj8": {
+      "message": "Could not restart. Close and reopen the app.",
+      "translation": "Could not restart. Close and reopen the app."
+    },
+    "hJVA2K": {
+      "message": "Saved login",
+      "context": "computer command preview",
+      "translation": "Saved login"
+    },
+    "tyll8q": {
+      "message": "Destination",
+      "context": "computer command preview",
+      "translation": "Destination"
+    },
+    "aboE6n": {
+      "message": "Vault",
+      "context": "computer command preview",
+      "translation": "Vault"
+    },
+    "ZMiS4b": {
+      "message": "Username",
+      "context": "computer command preview",
+      "translation": "Username"
+    },
+    "s3cf_3": {
+      "message": "Button",
+      "context": "computer command preview",
+      "translation": "Button"
+    },
+    "HuGQpc": {
+      "message": "Open page",
+      "context": "computer command preview",
+      "translation": "Open page"
+    },
+    "Dq4I2Y": {
+      "message": "Open the site and sign in?",
+      "context": "computer command preview",
+      "translation": "Open the site and sign in?"
+    },
+    "xOd81o": {
+      "message": "Sign in to the site?",
+      "context": "computer command preview",
+      "translation": "Sign in to the site?"
+    },
+    "b4zyIy": {
+      "message": "Open and sign in",
+      "context": "computer command preview",
+      "translation": "Open and sign in"
+    },
+    "tAHiCM": {
+      "message": "Sign in",
+      "context": "computer command preview",
+      "translation": "Sign in"
+    },
+    "_zc6tW": {
+      "message": "Once only · Expires in",
+      "context": "computer command preview",
+      "translation": "Once only · Expires in"
+    },
+    "kt4gTh": {
+      "message": "This saved login isn’t available to me in this space. Open it in the Vault and select me under Available to.",
+      "context": "computer command preview",
+      "translation": "This saved login isn’t available to me in this space. Open it in the Vault and select me under Available to."
+    },
+    "TOfDT6": {
+      "message": "I couldn’t find this saved login. Check the name and site in the Vault.",
+      "context": "computer command preview",
+      "translation": "I couldn’t find this saved login. Check the name and site in the Vault."
+    },
+    "nBpAyt": {
+      "message": "Gmail did not send the email. Use your own Gmail connection to send it.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail did not send the email. Use your own Gmail connection to send it."
+    },
+    "exLugd": {
+      "message": "Reply to an existing conversation",
+      "context": "Gmail send confirmation",
+      "translation": "Reply to an existing conversation"
+    },
+    "_z8kVt": {
+      "message": "Conversation ID",
+      "context": "Gmail send confirmation",
+      "translation": "Conversation ID"
+    },
+    "5sZaM4": {
+      "message": "Message ID",
+      "context": "Gmail send confirmation",
+      "translation": "Message ID"
+    },
+    "CobBBA": {
+      "message": "Paste this secret code in the Rakazo Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Rakazo computers.",
+      "translation": "Paste this secret code in the Secondfire Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Secondfire computers."
+    }
+  },
+  "es": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archivar"
+    }
+  },
+  "fr": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archiver"
+    }
+  },
+  "he": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "העברה לארכיון"
+    }
+  },
+  "hi": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "आर्काइव करें"
+    }
+  },
+  "id": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Arsipkan"
+    }
+  },
+  "it": {
+    "sfGm1B": {
+      "message": "This Gmail request was blocked before running because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "Questa richiesta Gmail è stata bloccata prima dell’esecuzione perché il filtro di sicurezza l’ha ritenuta sospetta."
+    },
+    "sfGm2U": {
+      "message": "Gmail safety check failed before running the request. Try again later.",
+      "context": "Gmail safety screening",
+      "translation": "Controllo di sicurezza Gmail non riuscito prima di eseguire la richiesta. Riprova più tardi."
+    },
+    "sfGm3B": {
+      "message": "This Gmail content was blocked because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "Questo contenuto Gmail è stato bloccato perché il filtro di sicurezza lo ha ritenuto sospetto."
+    },
+    "sfGm4U": {
+      "message": "Gmail safety check failed. The content was withheld. Try again later.",
+      "context": "Gmail safety screening",
+      "translation": "Controllo di sicurezza Gmail non riuscito. Il contenuto non è stato mostrato. Riprova più tardi."
+    },
+    "sfGm5O": {
+      "message": "1 Gmail message was withheld because the safety filter flagged it as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "1 messaggio Gmail è stato omesso perché il filtro di sicurezza lo ha ritenuto sospetto."
+    },
+    "sfGm6M": {
+      "message": "{count} Gmail messages were withheld because the safety filter flagged them as suspicious.",
+      "context": "Gmail safety screening",
+      "translation": "{count} messaggi Gmail sono stati omessi perché il filtro di sicurezza li ha ritenuti sospetti."
+    },
+    "sfGm7O": {
+      "message": "1 Gmail message was withheld because it could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "1 messaggio Gmail è stato omesso perché non è stato possibile controllarlo con il filtro di sicurezza."
+    },
+    "sfGm8M": {
+      "message": "{count} Gmail messages were withheld because they could not be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "{count} messaggi Gmail sono stati omessi perché non è stato possibile controllarli con il filtro di sicurezza."
+    },
+    "sfGm7S": {
+      "message": "Gmail answered after sending, but the response was blocked as suspicious. Do not send again; check Sent mail in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto dopo l’invio, ma la risposta è stata bloccata perché sospetta. Non inviare di nuovo: controlla la posta inviata in Gmail per verificare l’esito."
+    },
+    "sfGm8T": {
+      "message": "Gmail answered after sending, but the safety check on the response failed. Do not send again; check Sent mail in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto dopo l’invio, ma il controllo di sicurezza sulla risposta non è riuscito. Non inviare di nuovo: controlla la posta inviata in Gmail per verificare l’esito."
+    },
+    "sfGm9D": {
+      "message": "Gmail answered after saving the draft, but the response was blocked as suspicious. Do not repeat it; check Drafts in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto dopo aver salvato la bozza, ma la risposta è stata bloccata perché sospetta. Non ripetere l’operazione: controlla le bozze in Gmail per verificare l’esito."
+    },
+    "sfGm0E": {
+      "message": "Gmail answered after saving the draft, but the safety check on the response failed. Do not repeat it; check Drafts in Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto dopo aver salvato la bozza, ma il controllo di sicurezza sulla risposta non è riuscito. Non ripetere l’operazione: controlla le bozze in Gmail per verificare l’esito."
+    },
+    "sfGmAw": {
+      "message": "Gmail answered after the action, but the response could not be verified by the safety filter. Do not repeat it; check Gmail to verify the outcome.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto dopo l’operazione, ma la risposta non è stata verificata dal filtro di sicurezza. Non ripetere l’operazione: controlla in Gmail per verificare l’esito."
+    },
+    "sfGmNt": {
+      "message": "Non-text Gmail content (such as images, audio, or binary attachments) was omitted because it cannot be checked by the safety filter.",
+      "context": "Gmail safety screening",
+      "translation": "Contenuti Gmail non testuali (come immagini, audio o allegati binari) sono stati omessi perché non possono essere controllati dal filtro di sicurezza."
+    },
+    "sfGmTl": {
+      "message": "This Gmail content is too large for the safety filter to check, so it was withheld. Narrow the search or open it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "Questo contenuto Gmail è troppo grande per essere controllato dal filtro di sicurezza, quindi non è stato mostrato. Restringi la ricerca o aprilo in Gmail."
+    },
+    "sfGmTo": {
+      "message": "This Gmail request is too large for the safety filter to check, so it was not run. Shorten the request or do it in Gmail.",
+      "context": "Gmail safety screening",
+      "translation": "Questa richiesta Gmail è troppo grande per essere controllata dal filtro di sicurezza, quindi non è stata eseguita. Accorcia la richiesta o eseguila in Gmail."
+    },
+    "sfGmUc": {
+      "message": "This Gmail content could not be checked by the safety filter, so it was withheld.",
+      "context": "Gmail safety screening",
+      "translation": "Non è stato possibile controllare questo contenuto Gmail con il filtro di sicurezza, quindi non è stato mostrato."
+    },
+    "sfGmUo": {
+      "message": "This Gmail request could not be checked by the safety filter, so it was not run.",
+      "context": "Gmail safety screening",
+      "translation": "Non è stato possibile controllare questa richiesta Gmail con il filtro di sicurezza, quindi non è stata eseguita."
+    },
+    "sfGmUb": {
+      "message": "Gmail returned a response for this request, but it was blocked as suspicious. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto a questa richiesta, ma la risposta è stata bloccata perché sospetta. Non ripetere la richiesta in automatico: controlla in Gmail nel caso abbia prodotto un effetto."
+    },
+    "sfGmUu": {
+      "message": "Gmail returned a response for this request, but the safety check failed. Do not repeat the request automatically; check Gmail if it may have made a change.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto a questa richiesta, ma il controllo di sicurezza non è riuscito. Non ripetere la richiesta in automatico: controlla in Gmail nel caso abbia prodotto un effetto."
+    },
+    "sfGmUl": {
+      "message": "Gmail returned a response for this request, but it is too large for the safety filter to check. Do not repeat the request automatically; check Gmail directly.",
+      "context": "Gmail safety screening",
+      "translation": "Gmail ha risposto a questa richiesta, ma è troppo grande per essere controllata dal filtro di sicurezza. Non ripetere la richiesta in automatico: controlla direttamente in Gmail."
+    },
+    "sfGmEn": {
+      "message": "Google asked for confirmation to access this Gmail content, which cannot be approved in an unattended or scheduled run. Open the chat and ask the bot to read the email there.",
+      "context": "Gmail safety screening",
+      "translation": "Google ha chiesto conferma per accedere a questo contenuto Gmail, ma in un lavoro programmato o senza nessuno presente non è possibile rispondere. Apri la chat e chiedi al bot di leggere l’email da lì."
+    },
+    "sfGmEu": {
+      "message": "Google asked for confirmation to access this Gmail content, and nobody answered in time. The email was not read. Ask the bot again in chat if you want it to read the email.",
+      "context": "Gmail safety screening",
+      "translation": "Google ha chiesto conferma per accedere a questo contenuto Gmail e nessuno ha risposto in tempo. L’email non è stata letta. Chiedi di nuovo al bot in chat se vuoi che la legga."
+    },
+    "sfGmEd": {
+      "message": "Google asked for confirmation to access this Gmail content, and the request was declined. The email was not read.",
+      "context": "Gmail safety screening",
+      "translation": "Google ha chiesto conferma per accedere a questo contenuto Gmail e la richiesta è stata rifiutata. L’email non è stata letta."
+    },
+    "gGW1Tr": {
+      "message": "Google refused the request. Check that {product} MCP API and {product} API are enabled in the OAuth client’s Google Cloud project, then reconnect.",
+      "translation": "Google ha rifiutato la richiesta. Verifica che {product} MCP API e {product} API siano attive nel progetto Google Cloud del client OAuth, poi ricollega il connettore."
+    },
+    "3H3AOM": {
+      "message": "Google refused the request because a service is disabled (SERVICE_DISABLED). Enable {product} MCP API and {product} API in the OAuth client’s Google Cloud project, then reconnect.",
+      "translation": "Google ha rifiutato la richiesta perché un servizio è disattivato (SERVICE_DISABLED). Attiva {product} MCP API e {product} API nel progetto Google Cloud del client OAuth, poi ricollega il connettore."
+    },
+    "eaQl_K": {
+      "message": "Google refused the request because an OAuth scope is missing. Check the configured permissions and reconnect to grant access.",
+      "translation": "Google ha rifiutato la richiesta perché manca un ambito OAuth. Verifica i permessi configurati e ricollega il connettore per autorizzare l’accesso."
+    },
+    "6K9o3s": {
+      "message": "Deny",
+      "context": "Gmail send confirmation",
+      "translation": "Nega"
+    },
+    "pPk8f4": {
+      "message": "Allow once",
+      "context": "Gmail send confirmation",
+      "translation": "Consenti una volta"
+    },
+    "1Qa_jQ": {
+      "message": "Gmail requires a new confirmation for this email.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail richiede una nuova conferma per questa email."
+    },
+    "3Fs4Ph": {
+      "message": "Gmail did not send the email. The full message must be available for review. Save a draft instead.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail non ha inviato l’email. Per confermare serve il messaggio completo. Salva una bozza."
+    },
+    "x9ZQEF": {
+      "message": "Gmail did not send the email. Save a draft and ask the owner to send it from a private chat.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail non ha inviato l’email. Salva una bozza e chiedi al proprietario di inviarla da una chat privata."
+    },
+    "XsZbZl": {
+      "message": "HTML message",
+      "context": "Gmail send confirmation",
+      "translation": "Messaggio HTML"
+    },
+    "O8yRkP": {
+      "message": "Message",
+      "context": "Gmail send confirmation",
+      "translation": "Messaggio"
+    },
+    "JXGkBy": {
+      "message": "Attachments",
+      "context": "Gmail send confirmation",
+      "translation": "Allegati"
+    },
+    "loo4Ol": {
+      "message": "Subject",
+      "context": "Gmail send confirmation",
+      "translation": "Oggetto"
+    },
+    "2wJb1y": {
+      "message": "Bcc",
+      "context": "Gmail send confirmation",
+      "translation": "Ccn"
+    },
+    "vjFihW": {
+      "message": "Cc",
+      "context": "Gmail send confirmation",
+      "translation": "Cc"
+    },
+    "Mzc75O": {
+      "message": "To",
+      "context": "Gmail send confirmation",
+      "translation": "A"
+    },
+    "HOTp5C": {
+      "message": "Gmail has not sent this email. Confirm here to send it once.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail non ha inviato questa email. Conferma qui per inviarla una sola volta."
+    },
+    "RXly2o": {
+      "message": "Send this email with Gmail?",
+      "context": "Gmail send confirmation",
+      "translation": "Inviare questa email con Gmail?"
+    },
+    "sYdqS5": {
+      "message": "This Gmail action is unavailable with the configured permissions.",
+      "translation": "Questa azione di Gmail non è disponibile con le autorizzazioni configurate."
+    },
+    "chiR8U": {
+      "message": "Google granted more permissions than configured. Remove this app’s access in your Google Account, then reconnect.",
+      "translation": "Google ha concesso più autorizzazioni di quelle configurate. Rimuovi l’accesso dell’app dal tuo Account Google, poi ricollegala."
+    },
+    "kYMw1R": {
+      "message": "Freefall is off on this computer. Choose “Private per bot” for this bot.",
+      "context": "computer command preview",
+      "translation": "Freefall è disattivato su questo computer. Scegli «Privato per ogni bot» per questo bot."
+    },
+    "MDhLLd": {
+      "message": "Freefall is off. Ask the administrator to check the bot, user and company.",
+      "context": "computer command preview",
+      "translation": "Freefall è disattivato. Chiedi all’amministratore di controllare bot, persona e ditta."
+    },
+    "qBJygl": {
+      "message": "Sending Stop…",
+      "context": "computer command preview",
+      "translation": "Invio Stop…"
+    },
+    "Q4J05X": {
+      "message": "Sending confirmation…",
+      "context": "computer command preview",
+      "translation": "Invio conferma…"
+    },
+    "s8C-Qw": {
+      "message": "Proposal cancelled.",
+      "context": "computer command preview",
+      "translation": "Proposta annullata."
+    },
+    "ksGrcj": {
+      "message": "Confirmation sent. Checking the result…",
+      "context": "computer command preview",
+      "translation": "Conferma inviata. Verifica in corso…"
+    },
+    "x5VgYE": {
+      "message": "Reply unverified. Check the chat before continuing.",
+      "context": "computer command preview",
+      "translation": "Risposta non verificata. Controlla la chat prima di procedere."
+    },
+    "zwLKjX": {
+      "message": "Proposal expired.",
+      "context": "computer command preview",
+      "translation": "Proposta scaduta."
+    },
+    "c6DvX4": {
+      "message": "Record {record} for {company} opened and verified.",
+      "translation": "Scheda {record} di {company} aperta e verificata."
+    },
+    "1EpXGU": {
+      "message": "Record {record} for {company}. Action stopped.",
+      "translation": "Scheda {record} di {company}. Azione interrotta."
+    },
+    "Xp1fxd": {
+      "message": "Record {record} for {company}. Checking the result…",
+      "translation": "Scheda {record} di {company}. Verifica in corso…"
+    },
+    "tmDx6R": {
+      "message": "Record {record} for {company}. Result uncertain. Check before trying again.",
+      "translation": "Scheda {record} di {company}. Esito incerto. Controlla prima di riprovare."
+    },
+    "fAE16Y": {
+      "message": "Open this document?",
+      "context": "computer command preview",
+      "translation": "Aprire la scheda del documento?"
+    },
+    "nAOkIs": {
+      "message": "Document {record}",
+      "translation": "Documento {record}"
+    },
+    "mHEPs6": {
+      "message": "Button “{label}”",
+      "translation": "Pulsante «{label}»"
+    },
+    "MpmaKD": {
+      "message": "Allow browser launch for 10 minutes",
+      "context": "computer command preview",
+      "translation": "Consenti avvio browser per 10 minuti"
+    },
+    "mnWqpG": {
+      "message": "Allow clicks here for 10 minutes",
+      "context": "computer command preview",
+      "translation": "Consenti clic qui per 10 minuti"
+    },
+    "O2dMqG": {
+      "message": "Stop permission",
+      "context": "computer command preview",
+      "translation": "Interrompi permesso"
+    },
+    "lyxGJ3": {
+      "message": "Launch browser",
+      "context": "computer command preview",
+      "translation": "Avvia browser"
+    },
+    "rVY3Bx": {
+      "message": "Test command",
+      "translation": "Comando di prova"
+    },
+    "ZjOawn": {
+      "message": "Proposed action",
+      "translation": "Azione proposta"
+    },
+    "vPfEyt": {
+      "message": "Scroll down one screen",
+      "translation": "Scorri giù di una schermata"
+    },
+    "vbkWQs": {
+      "message": "Scroll down",
+      "translation": "Scorri in basso"
+    },
+    "N0ARH1": {
+      "message": "Proposal cancelled",
+      "translation": "Proposta annullata"
+    },
+    "8x7Ln9": {
+      "message": "Stop",
+      "context": "computer command preview",
+      "translation": "Stop"
+    },
+    "H-LZ9l": {
+      "message": "Confirm",
+      "context": "computer command preview",
+      "translation": "Conferma"
+    },
+    "otZjA0": {
+      "message": "Always allow",
+      "context": "computer command preview",
+      "translation": "Consenti sempre"
+    },
+    "_L1FO9": {
+      "message": "Always allow on this site",
+      "context": "computer command preview",
+      "translation": "Consenti sempre su questo sito"
+    },
+    "OJjbmD": {
+      "message": "Always allowed",
+      "context": "computer command preview",
+      "translation": "Consentito sempre"
+    },
+    "cSfflb": {
+      "message": "Bot computer actions",
+      "context": "computer command preview",
+      "translation": "Azioni del bot sul computer"
+    },
+    "zVRmUW": {
+      "message": "Run commands",
+      "context": "computer command preview",
+      "translation": "Eseguire comandi"
+    },
+    "0x6Eny": {
+      "message": "Write files",
+      "context": "computer command preview",
+      "translation": "Scrivere file"
+    },
+    "Sd3Zz0": {
+      "message": "Control the screen",
+      "context": "computer command preview",
+      "translation": "Usare schermo e tastiera"
+    },
+    "F8JWVD": {
+      "message": "Open files and links",
+      "context": "computer command preview",
+      "translation": "Aprire file e link"
+    },
+    "VxBIx8": {
+      "message": "Open apps",
+      "context": "computer command preview",
+      "translation": "Aprire app"
+    },
+    "RTAuh7": {
+      "message": "Open web pages",
+      "context": "computer command preview",
+      "translation": "Aprire pagine web"
+    },
+    "Mn0eSD": {
+      "message": "Use the browser",
+      "context": "computer command preview",
+      "translation": "Usare il browser"
+    },
+    "dqRMav": {
+      "message": "Create charts",
+      "context": "computer command preview",
+      "translation": "Creare grafici"
+    },
+    "baPD5G": {
+      "message": "Could not run command",
+      "translation": "Impossibile eseguire il comando"
+    },
+    "6Qf1x4": {
+      "message": "Preview only",
+      "translation": "Solo anteprima"
+    },
+    "3c4iBv": {
+      "message": "At work: {title}",
+      "translation": "Al lavoro: {title}"
+    },
+    "/PPnWL": {
+      "message": "Paused at limit: {title}",
+      "translation": "In pausa al limite: {title}"
+    },
+    "n8dSEI": {
+      "message": "Waiting for {name}",
+      "translation": "Aspetta {name}"
+    },
+    "N6oHir": {
+      "message": "Waiting for you",
+      "translation": "Aspetta te"
+    },
+    "CbNYoF": {
+      "message": "Waiting for another agent",
+      "translation": "Aspetta un altro agente"
+    },
+    "l7FFon": {
+      "message": "Follows bot",
+      "translation": "Segue l'agente"
+    },
+    "1fZyTv": {
+      "message": "Follow bot",
+      "translation": "Segui l'agente"
+    },
+    "HEtZnF": {
+      "message": "Set by this Space",
+      "translation": "Fissato da questo spazio"
+    },
+    "Ny_vcD": {
+      "message": "Could not load Spaces",
+      "translation": "Impossibile caricare gli spazi"
+    },
+    "2gsdlC": {
+      "message": "Create a {0} OAuth client with this redirect URI, then enter its client ID.",
+      "translation": "Crea un client OAuth {0} con questo URI di reindirizzamento, poi inserisci l'ID client."
+    },
+    "a6xMCM": {
+      "message": "Create a {0} OAuth web client with this redirect URI, then enter its client ID and secret.",
+      "translation": "Crea un client OAuth web {0} con questo URI di reindirizzamento, poi inserisci l'ID client e il segreto client."
+    },
+    "9GjupU": {
+      "message": "Create a {name} OAuth client with this redirect URI, then enter its client ID.",
+      "translation": "Crea un client OAuth {name} con questo URI di reindirizzamento, poi inserisci l'ID client."
+    },
+    "xzxBlN": {
+      "message": "Create a {name} OAuth web client with this redirect URI, then enter its client ID and secret.",
+      "translation": "Crea un client OAuth web {name} con questo URI di reindirizzamento, poi inserisci l'ID client e il segreto client."
+    },
+    "9MK87p": {
+      "message": "Register an OAuth client with this redirect URI, then enter its client ID.",
+      "translation": "Registra un client OAuth con questo URI di reindirizzamento, poi inserisci l'ID client."
+    },
+    "IlRmuz": {
+      "message": "Each member gets their own chat.",
+      "translation": "Ogni membro ha la sua chat."
+    },
+    "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
+      "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
+      "translation": "Configurazione self-host: installa la CLI sul computer che esegue Secondfire, esegui questo comando per accedere, poi seleziona Verifica."
+    },
+    "gDMCF2": {
+      "message": "A subscription is required to use Rakazo.",
+      "translation": "È necessario un abbonamento per usare Secondfire."
+    },
+    "qfZoXN": {
+      "message": "Administrator key",
+      "translation": "Chiave di amministrazione"
+    },
+    "eP3GOS": {
+      "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
+      "translation": "Consenti a Secondfire di utilizzare il riconoscimento vocale e il microfono in Impostazioni di Sistema."
+    },
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archivio"
+    },
+    "m7ej5l": {
+      "message": "Archived bots",
+      "translation": "Bot archiviati"
+    },
+    "0sF0bh": {
+      "message": "Arkbrain",
+      "translation": "Arkbrain"
+    },
+    "l_LWcA": {
+      "message": "Arkbrain administrator key",
+      "translation": "Chiave di amministrazione di Arkbrain"
+    },
+    "0ushUp": {
+      "message": "Arkbrain could not complete the request. Try again.",
+      "translation": "Arkbrain non ha potuto completare la richiesta. Riprova."
+    },
+    "iZDeOs": {
+      "message": "Arkbrain address",
+      "translation": "Indirizzo di Arkbrain"
+    },
+    "h-va4I": {
+      "message": "Choose how to use Rakazo",
+      "translation": "Scegli come usare Secondfire"
+    },
+    "7_Wq9N": {
+      "message": "Choose where you installed Rakazo.",
+      "translation": "Scegli dove hai installato Secondfire."
+    },
+    "foCJS9": {
+      "message": "Connect Arkbrain",
+      "translation": "Collega Arkbrain"
+    },
+    "Connect your own API key in Models or choose Rakazo credits in Billing.": {
+      "message": "Connect your own API key in Models or choose Rakazo credits in Billing.",
+      "translation": "Connetti la tua chiave API in Modelli o scegli i crediti Secondfire in Fatturazione."
+    },
+    "u9ZDzC": {
+      "message": "Enjoying Rakazo?",
+      "translation": "Ti piace Secondfire?"
+    },
+    "djRtpP": {
+      "message": "Every bot in a space reads its memory and keeps it up to date.",
+      "translation": "Ogni bot di uno spazio legge questa memoria e la tiene aggiornata."
+    },
+    "OyQTk9": {
+      "message": "How will you use Rakazo?",
+      "translation": "Come userai Secondfire?"
+    },
+    "GYrUh5": {
+      "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
+      "translation": "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna su Secondfire."
+    },
+    "icpEdc": {
+      "message": "Make private",
+      "translation": "Rendi privata"
+    },
+    "6ODYe0": {
+      "message": "Make shared",
+      "translation": "Rendi condivisa"
+    },
+    "hBC9Vi": {
+      "message": "Not in Rakazo's catalog",
+      "translation": "Non presente nel catalogo di Secondfire"
+    },
+    "fdufJL": {
+      "message": "Not reviewed by Rakazo. Only add it if you trust this address.",
+      "translation": "Non verificato da Secondfire. Aggiungilo solo se ti fidi di questo indirizzo."
+    },
+    "fCCSEB": {
+      "message": "Not reviewed by Rakazo. Review the source before adding.",
+      "translation": "Non verificato da Secondfire. Controlla la fonte prima di aggiungerla."
+    },
+    "kR-emp": {
+      "message": "Not supported in Rakazo",
+      "translation": "Non supportato in Secondfire"
+    },
+    "90AAFu": {
+      "message": "Not used by Rakazo",
+      "translation": "Non utilizzato da Secondfire"
+    },
+    "MXHnXk": {
+      "message": "Open Rakazo",
+      "translation": "Apri Secondfire"
+    },
+    "qdsCT-": {
+      "message": "Open Voice settings",
+      "translation": "Apri impostazioni Voce"
+    },
+    "Rt-b-E": {
+      "message": "Private chats stay private.",
+      "translation": "Le chat già private restano private."
+    },
+    "Wx3AjB": {
+      "message": "Private per member",
+      "translation": "Privata per membro"
+    },
+    "0IkX_G": {
+      "message": "Rakazo",
+      "translation": "Secondfire"
+    },
+    "5D8n6r": {
+      "message": "Rakazo credits",
+      "translation": "Crediti Secondfire"
+    },
+    "daCipj": {
+      "message": "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help.",
+      "translation": "Secondfire è gratuito da ospitare in proprio. Gli abbonati possono chiedere assistenza."
+    },
+    "IxlvAS": {
+      "message": "rakazo-shared and IDs starting with bot- are reserved for Rakazo.",
+      "translation": "L'ID peer condiviso e gli ID che iniziano con bot- sono riservati a Secondfire."
+    },
+    "TkbS3b": {
+      "message": "Rate Rakazo",
+      "translation": "Valuta Secondfire"
+    },
+    "2LmACL": {
+      "message": "Recall from this peer; save to Rakazo’s own peers.",
+      "translation": "Richiama da questo peer; salva nei peer di Secondfire."
+    },
+    "4LHaoN": {
+      "message": "Return to Rakazo",
+      "translation": "Torna a Secondfire"
+    },
+    "yejZAe": {
+      "message": "Rotate Arkbrain administrator key",
+      "translation": "Ruota la chiave di amministrazione di Arkbrain"
+    },
+    "7_0fBV": {
+      "message": "Set up Rakazo",
+      "translation": "Configura Secondfire"
+    },
+    "cvJXTB": {
+      "message": "Sign in to Rakazo",
+      "translation": "Accedi a Secondfire"
+    },
+    "eT9Gv9": {
+      "message": "Sign up for Rakazo",
+      "translation": "Registrati su Secondfire"
+    },
+    "DbdeKl": {
+      "message": "Start using Rakazo",
+      "translation": "Inizia a usare Secondfire"
+    },
+    "h3_MpU": {
+      "message": "Support Rakazo",
+      "translation": "Sostieni Secondfire"
+    },
+    "-7RP_X": {
+      "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>.",
+      "translation": "Grazie per essere tra i primi utenti. Eseguire Secondfire nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai <0>self-host</0>."
+    },
+    "SVuyuf": {
+      "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host.",
+      "translation": "Grazie per essere tra i primi utenti. Eseguire Secondfire nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai self-host."
+    },
+    "pEG3kE": {
+      "message": "That doesn’t look like a Rakazo pairing link.",
+      "translation": "Questo non sembra un link di associazione Secondfire."
+    },
+    "rmgYuv": {
+      "message": "That isn't a bot export from Rakazo.",
+      "translation": "Non è un'esportazione di un bot da Secondfire."
+    },
+    "hPBLAI": {
+      "message": "That URL did not look like a Rakazo server",
+      "translation": "Questo URL non sembra appartenere a un server Secondfire"
+    },
+    "VypkZO": {
+      "message": "The transcript will be removed from Rakazo.",
+      "translation": "La trascrizione verrà rimossa da Secondfire."
+    },
+    "WlJUsY": {
+      "message": "This export is newer than Rakazo can read. Update Rakazo and try again.",
+      "translation": "Questa esportazione è più recente di quanto Secondfire possa leggere. Aggiorna Secondfire e riprova."
+    },
+    "zln4QB": {
+      "message": "This server has no events Rakazo can watch",
+      "translation": "Questo server non ha eventi che Secondfire possa monitorare"
+    },
+    "dOjo4q": {
+      "message": "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider.",
+      "translation": "Questo accesso tramite abbonamento non è ancora disponibile in Secondfire. Usa una credenziale di distribuzione o scegli un altro provider."
+    },
+    "FiDog_": {
+      "message": "Update Rakazo to connect your calendar from the desktop app.",
+      "translation": "Aggiorna Secondfire per collegare il tuo calendario dall'app desktop."
+    },
+    "rMaJiE": {
+      "message": "Use Rakazo credits",
+      "translation": "Usa i crediti Secondfire"
+    },
+    "8UuVvl": {
+      "message": "Welcome to Rakazo",
+      "translation": "Benvenuto su Secondfire"
+    },
+    "iQCVjE": {
+      "message": "What do you most want Rakazo to help with?",
+      "translation": "In cosa vuoi che Secondfire ti aiuti di più?"
+    },
+    "bTBsvI": {
+      "message": "Approval settings…",
+      "translation": "Impostazioni approvazioni…"
+    },
+    "ke1j35": {
+      "message": "Ask your server administrator for help, or configure an email provider on the server to enable password resets.",
+      "translation": "Chiedi aiuto all’amministratore del server, oppure configura un provider email sul server per abilitare il recupero della password."
+    },
+    "VxsNqh": {
+      "message": "Browser routing",
+      "translation": "Percorso di navigazione"
+    },
+    "TEzuJ6": {
+      "message": "Chat message",
+      "translation": "Messaggio di chat"
+    },
+    "dwpXpx": {
+      "message": "Connect an app",
+      "translation": "Collega un’app"
+    },
+    "79-WcK": {
+      "message": "Could not create list",
+      "translation": "Impossibile creare l’elenco"
+    },
+    "bIlmzi": {
+      "message": "Could not save appearance",
+      "translation": "Impossibile salvare l’aspetto"
+    },
+    "LdWcrf": {
+      "message": "Could not save browser routing",
+      "translation": "Impossibile salvare il percorso di navigazione"
+    },
+    "R-qAQh": {
+      "message": "Email setup guide",
+      "translation": "Guida alla configurazione dell’email"
+    },
+    "pSydXy": {
+      "message": "Enter up to 20 site names such as www.example.com.",
+      "translation": "Inserisci al massimo 20 nomi di sito, per esempio www.example.com."
+    },
+    "uARzv2": {
+      "message": "Expired {expiry}",
+      "translation": "Scaduto il {expiry}"
+    },
+    "r-csmf": {
+      "message": "Help me create a new skill for ",
+      "translation": "Aiutami a creare una nuova competenza per "
+    },
+    "lRqvz3": {
+      "message": "If this computer is offline when a run starts, the bot browses from the cloud.",
+      "translation": "Se questo computer è offline quando inizia un’esecuzione, il bot naviga dal cloud."
+    },
+    "GCOK1_": {
+      "message": "Only email addresses on these domains can join.",
+      "translation": "Solo gli indirizzi email di questi domini possono unirsi."
+    },
+    "dpzPzC": {
+      "message": "Pair this computer in Computers settings first.",
+      "translation": "Associa prima questo computer nelle impostazioni Computer."
+    },
+    "LRQdhX": {
+      "message": "Password reset emails aren’t enabled on this server because outgoing email isn’t configured.",
+      "translation": "Le email per reimpostare la password non sono attive su questo server, perché l’email in uscita non è configurata."
+    },
+    "UWCzrS": {
+      "message": "Track contacts, deals, projects, and custom lists your bots keep up to date",
+      "translation": "Tieni traccia di contatti, trattative, progetti ed elenchi personalizzati che i bot tengono aggiornati"
+    },
+    "e8nzDD": {
+      "message": "{0} · Versione {1}",
+      "translation": "{0} · Versione {1}"
+    },
+    "oAfSrH": {
+      "message": "Abbonamenti e chiavi personali",
+      "translation": "Abbonamenti e chiavi personali"
+    },
+    "Fg5b18": {
+      "message": "Accetta invito alla pratica",
+      "translation": "Accetta invito alla pratica"
+    },
+    "O55rd3": {
+      "message": "Accettato",
+      "translation": "Accettato"
+    },
+    "cEPXEw": {
+      "message": "Agente",
+      "translation": "Agente"
+    },
+    "UmY-TX": {
+      "message": "Agente (facoltativo)",
+      "translation": "Agente (facoltativo)"
+    },
+    "E-1EDA": {
+      "message": "Agenti della squadra",
+      "translation": "Agenti della squadra"
+    },
+    "_32MWD": {
+      "message": "Aggiungi eccezione personale",
+      "translation": "Aggiungi eccezione personale"
+    },
+    "ez1QDK": {
+      "message": "Aggiungi fonte",
+      "translation": "Aggiungi fonte"
+    },
+    "YTPR0h": {
+      "message": "Annulla",
+      "translation": "Annulla"
+    },
+    "wdDNar": {
+      "message": "Approva questo invio",
+      "translation": "Approva questo invio"
+    },
+    "TfdTai": {
+      "message": "Approvazioni di invio",
+      "translation": "Approvazioni di invio"
+    },
+    "SfM7Ze": {
+      "message": "Apri chat",
+      "translation": "Apri chat"
+    },
+    "vXb64E": {
+      "message": "Apri invito",
+      "translation": "Apri invito"
+    },
+    "-fRwad": {
+      "message": "Archivia",
+      "translation": "Archivia"
+    },
+    "p4zfrl": {
+      "message": "Archivio",
+      "translation": "Archivio"
+    },
+    "4Q6GFd": {
+      "message": "Assegna un ruolo",
+      "translation": "Assegna un ruolo"
+    },
+    "ENBm5V": {
+      "message": "Assistenza",
+      "translation": "Assistenza"
+    },
+    "6vRVi_": {
+      "message": "Blocca l’uso nei modelli",
+      "translation": "Blocca l’uso nei modelli"
+    },
+    "kD6Vu6": {
+      "message": "Cerca",
+      "translation": "Cerca"
+    },
+    "rlwve5": {
+      "message": "Chat actions",
+      "translation": "Azioni della chat"
+    },
+    "0er9Ej": {
+      "message": "Chiaro",
+      "translation": "Chiaro"
+    },
+    "hPj3FX": {
+      "message": "Chiedi all’agente",
+      "translation": "Chiedi all’agente"
+    },
+    "nfp51W": {
+      "message": "Chiedi alla memoria",
+      "translation": "Chiedi alla memoria"
+    },
+    "w_w6UR": {
+      "message": "Cliente",
+      "translation": "Cliente"
+    },
+    "jICPsT": {
+      "message": "Cliente (facoltativo)",
+      "translation": "Cliente (facoltativo)"
+    },
+    "khxElo": {
+      "message": "Concedi modello",
+      "translation": "Concedi modello"
+    },
+    "wlRA4r": {
+      "message": "Condividi estratto",
+      "translation": "Condividi estratto"
+    },
+    "Qk_A2s": {
+      "message": "Condividi link di invito",
+      "translation": "Condividi link di invito"
+    },
+    "ANgE22": {
+      "message": "Condividi un estratto",
+      "translation": "Condividi un estratto"
+    },
+    "CFUd4R": {
+      "message": "Coordinatore",
+      "translation": "Coordinatore"
+    },
+    "kM5Aik": {
+      "message": "Could not create event",
+      "translation": "Impossibile creare l’evento"
+    },
+    "P_qGzX": {
+      "message": "Crea progetto",
+      "translation": "Crea progetto"
+    },
+    "W1L70S": {
+      "message": "Crea squadra",
+      "translation": "Crea squadra"
+    },
+    "cbXl0J": {
+      "message": "Cronologia",
+      "translation": "Cronologia"
+    },
+    "34yZSi": {
+      "message": "Custode",
+      "translation": "Custode"
+    },
+    "k3hiBO": {
+      "message": "Da approvare",
+      "translation": "Da approvare"
+    },
+    "kJD3Cu": {
+      "message": "Da rivedere",
+      "translation": "Da rivedere"
+    },
+    "SCbZjF": {
+      "message": "Documento",
+      "translation": "Documento"
+    },
+    "lphK81": {
+      "message": "Domanda",
+      "translation": "Domanda"
+    },
+    "8Gsc5p": {
+      "message": "Email della persona invitata",
+      "translation": "Email della persona invitata"
+    },
+    "omixWT": {
+      "message": "Esito incerto",
+      "translation": "Esito incerto"
+    },
+    "tRrxb3": {
+      "message": "Expired {date}",
+      "translation": "Scaduto il {date}"
+    },
+    "UZzUd0": {
+      "message": "Fogli",
+      "translation": "Fogli"
+    },
+    "RhDTqU": {
+      "message": "Fonte",
+      "translation": "Fonte"
+    },
+    "jXEysH": {
+      "message": "Fonti",
+      "translation": "Fonti"
+    },
+    "o_-ZuX": {
+      "message": "Impostazioni memoria",
+      "translation": "Impostazioni memoria"
+    },
+    "LiZNGD": {
+      "message": "In attesa",
+      "translation": "In attesa"
+    },
+    "yfBvtJ": {
+      "message": "In invio",
+      "translation": "In invio"
+    },
+    "pS_b3Y": {
+      "message": "Indirizzo di destinazione",
+      "translation": "Indirizzo di destinazione"
+    },
+    "8Hc-YJ": {
+      "message": "Invia messaggio",
+      "translation": "Invia messaggio"
+    },
+    "ZH04bM": {
+      "message": "Inviato",
+      "translation": "Inviato"
+    },
+    "Fpj-gm": {
+      "message": "Inviti alla pratica",
+      "translation": "Inviti alla pratica"
+    },
+    "qYstHv": {
+      "message": "Johnny può leggere questa chat per la revisione sperimentale.",
+      "translation": "Johnny può leggere questa chat per la revisione sperimentale."
+    },
+    "JuO7cn": {
+      "message": "Link di invito",
+      "translation": "Link di invito"
+    },
+    "629Er7": {
+      "message": "Link di invito non valido per questo server.",
+      "translation": "Link di invito non valido per questo server."
+    },
+    "jWg0jm": {
+      "message": "Livelli dei documenti",
+      "translation": "Livelli dei documenti"
+    },
+    "r3l0J-": {
+      "message": "Livello",
+      "translation": "Livello"
+    },
+    "XOsZ-e": {
+      "message": "Messaggio",
+      "translation": "Messaggio"
+    },
+    "6rMn31": {
+      "message": "Modello",
+      "translation": "Modello"
+    },
+    "zfZ42W": {
+      "message": "Modello per la pratica",
+      "translation": "Modello per la pratica"
+    },
+    "VNTkFf": {
+      "message": "Modifica",
+      "translation": "Modifica"
+    },
+    "5pVsZq": {
+      "message": "Naso",
+      "translation": "Naso"
+    },
+    "A7FQwe": {
+      "message": "Nessun documento nello spazio.",
+      "translation": "Nessun documento nello spazio."
+    },
+    "jg77N6": {
+      "message": "Nessun messaggio.",
+      "translation": "Nessun messaggio."
+    },
+    "0sanLJ": {
+      "message": "Nessun modello concesso.",
+      "translation": "Nessun modello concesso."
+    },
+    "Ifuip7": {
+      "message": "Nessun progetto nello spazio.",
+      "translation": "Nessun progetto nello spazio."
+    },
+    "QDLvVc": {
+      "message": "Nessuna concessione",
+      "translation": "Nessuna concessione"
+    },
+    "llDV8F": {
+      "message": "Nessuna conversazione di pratica o di squadra.",
+      "translation": "Nessuna conversazione di pratica o di squadra."
+    },
+    "8yu44z": {
+      "message": "Nessuna fonte condivisa.",
+      "translation": "Nessuna fonte condivisa."
+    },
+    "1PBStq": {
+      "message": "Nessuna fonte trovata.",
+      "translation": "Nessuna fonte trovata."
+    },
+    "w32DKV": {
+      "message": "Nessuna squadra nello spazio.",
+      "translation": "Nessuna squadra nello spazio."
+    },
+    "1NpQCz": {
+      "message": "Nessuno",
+      "translation": "Nessuno"
+    },
+    "WrY6XI": {
+      "message": "Nome del progetto",
+      "translation": "Nome del progetto"
+    },
+    "bLupm8": {
+      "message": "Nome della conversazione",
+      "translation": "Nome della conversazione"
+    },
+    "tYPMg0": {
+      "message": "Nome della fonte",
+      "translation": "Nome della fonte"
+    },
+    "6S5z6Q": {
+      "message": "Nome della squadra",
+      "translation": "Nome della squadra"
+    },
+    "1fn120": {
+      "message": "Nuova chat di pratica",
+      "translation": "Nuova chat di pratica"
+    },
+    "fEsvx2": {
+      "message": "Nuova chat di squadra",
+      "translation": "Nuova chat di squadra"
+    },
+    "zOG6iS": {
+      "message": "Nuova concessione",
+      "translation": "Nuova concessione"
+    },
+    "T6JQ_2": {
+      "message": "Nuova regola",
+      "translation": "Nuova regola"
+    },
+    "ow05g0": {
+      "message": "Nuova squadra",
+      "translation": "Nuova squadra"
+    },
+    "yA1qam": {
+      "message": "Nuovo foglio",
+      "translation": "Nuovo foglio"
+    },
+    "Wt4eXC": {
+      "message": "Nuovo progetto",
+      "translation": "Nuovo progetto"
+    },
+    "8_Vv0n": {
+      "message": "Operazione non riuscita.",
+      "translation": "Operazione non riuscita."
+    },
+    "RzJ0Gd": {
+      "message": "Orecchie",
+      "translation": "Orecchie"
+    },
+    "2Gfr1u": {
+      "message": "Pelo",
+      "translation": "Pelo"
+    },
+    "obX5sF": {
+      "message": "Prepara invito",
+      "translation": "Prepara invito"
+    },
+    "IjgLMG": {
+      "message": "Privato",
+      "translation": "Privato"
+    },
+    "ff0EB9": {
+      "message": "Progetto",
+      "translation": "Progetto"
+    },
+    "oTmBAb": {
+      "message": "Pubblico",
+      "translation": "Pubblico"
+    },
+    "lNcjE9": {
+      "message": "Regole condivise",
+      "translation": "Regole condivise"
+    },
+    "02rUmP": {
+      "message": "Revisione {0}",
+      "translation": "Revisione {0}"
+    },
+    "PLPOEm": {
+      "message": "Revoca accesso",
+      "translation": "Revoca accesso"
+    },
+    "k_uMal": {
+      "message": "Revoca invito",
+      "translation": "Revoca invito"
+    },
+    "qL4TN8": {
+      "message": "Richiedi invio",
+      "translation": "Richiedi invio"
+    },
+    "OaSwUi": {
+      "message": "Ripristina",
+      "translation": "Ripristina"
+    },
+    "Uq4hOw": {
+      "message": "Riservato",
+      "translation": "Riservato"
+    },
+    "GbMxnE": {
+      "message": "Risposta a {0}",
+      "translation": "Risposta a {0}"
+    },
+    "2tpQdc": {
+      "message": "Ruolo",
+      "translation": "Ruolo"
+    },
+    "SfwoG-": {
+      "message": "Salva",
+      "translation": "Salva"
+    },
+    "9XHYtd": {
+      "message": "Salva aspetto",
+      "translation": "Salva aspetto"
+    },
+    "F3yX9_": {
+      "message": "Salva fonte",
+      "translation": "Salva fonte"
+    },
+    "MoahZF": {
+      "message": "Salva modello",
+      "translation": "Salva modello"
+    },
+    "wjs4rT": {
+      "message": "Salva ruolo",
+      "translation": "Salva ruolo"
+    },
+    "jopTSN": {
+      "message": "Scegli",
+      "translation": "Scegli"
+    },
+    "kPUv-_": {
+      "message": "Scrittore",
+      "translation": "Scrittore"
+    },
+    "KNQlGk": {
+      "message": "Scuro",
+      "translation": "Scuro"
+    },
+    "fC48QU": {
+      "message": "Segna come superata",
+      "translation": "Segna come superata"
+    },
+    "s1J6pt": {
+      "message": "Set date",
+      "translation": "Imposta la data"
+    },
+    "GvaGfB": {
+      "message": "Sistema",
+      "translation": "Sistema"
+    },
+    "8JqGCd": {
+      "message": "Squadra",
+      "translation": "Squadra"
+    },
+    "ZygiYD": {
+      "message": "System voice quality varies by device. Connect a voice provider for better calls.",
+      "translation": "La qualità della voce di sistema cambia da un dispositivo all’altro. Collega un provider vocale per chiamate migliori."
+    },
+    "DuqNge": {
+      "message": "Tema",
+      "translation": "Tema"
+    },
+    "AKQg6f": {
+      "message": "Testo",
+      "translation": "Testo"
+    },
+    "w6wq9N": {
+      "message": "Testo dell’estratto",
+      "translation": "Testo dell’estratto"
+    },
+    "MXPjuu": {
+      "message": "Testo della fonte",
+      "translation": "Testo della fonte"
+    },
+    "LaXjMm": {
+      "message": "This also removes its message filter.",
+      "translation": "Questo rimuove anche il filtro dei messaggi."
+    },
+    "xogrva": {
+      "message": "Titolo",
+      "translation": "Titolo"
+    },
+    "ooxPln": {
+      "message": "Verifica doppioni",
+      "translation": "Verifica doppioni"
+    },
+    "73lp8c": {
+      "message": "View profile",
+      "translation": "Vedi profilo"
+    },
+    "x0qTMJ": {
+      "message": "Browsing through cloud",
+      "translation": "Navigazione tramite il cloud"
+    },
+    "FrKJfi": {
+      "message": "Browsing through paired computer",
+      "translation": "Navigazione tramite il computer associato"
+    },
+    "The model endpoint is paused. Resume it with your provider or choose another model.": {
+      "message": "The model endpoint is paused. Resume it with your provider or choose another model.",
+      "translation": "L’endpoint del modello è in pausa. Riattivalo dal provider oppure scegli un altro modello."
+    },
+    "The model provider rejected the request as too large. Send less content or choose another model.": {
+      "message": "The model provider rejected the request as too large. Send less content or choose another model.",
+      "translation": "Il provider del modello ha rifiutato la richiesta perché è troppo grande. Invia meno contenuto oppure scegli un altro modello."
+    },
+    "This request is too large for the model. Send less content or choose a model with a larger context window.": {
+      "message": "This request is too large for the model. Send less content or choose a model with a larger context window.",
+      "translation": "Questa richiesta è troppo grande per il modello. Invia meno contenuto oppure scegli un modello con una finestra di contesto più ampia."
+    },
+    "jqsTM5": {
+      "message": "Computer for new bots",
+      "translation": "Computer dei bot nuovi"
+    },
+    "vfHmGM": {
+      "message": "Files stay on the computer where they were saved. Switching computers does not move them.",
+      "translation": "I file restano sul computer dove sono stati salvati. Cambiare computer non li sposta."
+    },
+    "OZ7CY8": {
+      "message": "Guests cannot change which computer a bot uses.",
+      "translation": "Gli ospiti non possono cambiare il computer di un bot."
+    },
+    "o1oHoJ": {
+      "message": "Organization ({inherited})",
+      "translation": "Dall’organizzazione ({inherited})"
+    },
+    "CCE9mp": {
+      "message": "Private per bot",
+      "translation": "Privato per ogni bot"
+    },
+    "Hy3g3I": {
+      "message": "Default ({inherited})",
+      "translation": "Predefinito ({inherited})"
+    },
+    "EUJgwo": {
+      "message": "Switch computer",
+      "translation": "Cambia computer"
+    },
+    "zTxsp4": {
+      "message": "Team computer",
+      "translation": "Di squadra"
+    },
+    "Q1QTmD": {
+      "message": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again.",
+      "translation": "L’account ha raggiunto il limite di computer. Passa un bot al computer di squadra o archivialo, poi riprova."
+    },
+    "Tgu9Oq": {
+      "message": "Ask your organization administrator to reissue your personal memory key.",
+      "translation": "Chiedi a chi amministra l’organizzazione di riemettere la tua chiave personale della memoria."
+    },
+    "skgTFO": {
+      "message": "Memory proposals need a shared group.",
+      "translation": "Le proposte di memoria richiedono un gruppo condiviso."
+    },
+    "3l9ls7": {
+      "message": "Your clearance does not allow this memory sensitivity level.",
+      "translation": "La tua autorizzazione non consente questo livello di sensibilità della memoria."
+    },
+    "BRb66G": {
+      "message": "Memory is moving. Wait for the transfer to finish.",
+      "translation": "La memoria è in trasferimento. Attendi che finisca."
+    },
+    "zyvUyw": {
+      "message": "Chat update",
+      "translation": "Aggiornamento della chat"
+    },
+    "aNCLm7": {
+      "message": "Open the chat to see the update.",
+      "translation": "Apri la chat per vedere l’aggiornamento."
+    },
+    "qWe11E": {
+      "message": "Live voice is unavailable. The call will continue in turns.",
+      "translation": "La voce continua non è disponibile. La chiamata continua a turni."
+    },
+    "MGQJAy": {
+      "message": "At work",
+      "translation": "Al lavoro"
+    },
+    "t7YiJ6": {
+      "message": "Memory was not saved because it contains more sensitive information.",
+      "translation": "La memoria non è stata salvata perché contiene informazioni più sensibili."
+    },
+    "MQrBQL": {
+      "message": "This memory document exceeds the 64 KB limit.",
+      "translation": "Questo documento di memoria supera il limite di 64 KB."
+    },
+    "eTWi12": {
+      "message": "Some information was masked before saving.",
+      "translation": "Alcune informazioni sono state oscurate prima del salvataggio."
+    },
+    "OLIqdD": {
+      "message": "Saved, but unavailable to read.",
+      "translation": "Salvato, ma non disponibile in lettura."
+    },
+    "Rl0iTg": {
+      "message": "Sheets",
+      "translation": "Fogli"
+    },
+    "799JYI": {
+      "message": "Shared rules",
+      "translation": "Regole condivise"
+    },
+    "i1FCIq": {
+      "message": "To review",
+      "translation": "Da rivedere"
+    },
+    "Wt1Dfg": {
+      "message": "New sheet",
+      "translation": "Nuovo foglio"
+    },
+    "yBF5J5": {
+      "message": "New rule",
+      "translation": "Nuova regola"
+    },
+    "0caMy7": {
+      "message": "History",
+      "translation": "Cronologia"
+    },
+    "xeiujy": {
+      "message": "Text",
+      "translation": "Testo"
+    },
+    "8u2I7V": {
+      "message": "This space controls where Arkbrain can write. Change the write boundary before deleting it.",
+      "translation": "Questo spazio controlla dove Arkbrain può scrivere. Cambia il confine di scrittura prima di eliminarlo."
+    },
+    "DibfUX": {
+      "message": "Organization memory deletion could not be completed. Try again.",
+      "translation": "Impossibile completare la cancellazione della memoria dell’organizzazione. Riprova."
+    },
+    "Nd719C": {
+      "message": "Memory saved, but this agent cannot read it.",
+      "translation": "Ricordo salvato. Questo agente non può rileggerlo."
+    },
+    "jFdu0z": {
+      "message": "Memory saved with sensitive details hidden.",
+      "translation": "Ricordo salvato con i dettagli sensibili oscurati."
+    },
+    "DwJEeh": {
+      "message": "Arkbrain could not confirm whether the memory was saved.",
+      "translation": "Arkbrain non ha potuto confermare il salvataggio del ricordo."
+    },
+    "t4SOJ6": {
+      "message": "This memory was already deleted.",
+      "translation": "Questo ricordo era già stato cancellato."
+    },
+    "8M9VVt": {
+      "message": "This memory is too large to save.",
+      "translation": "Questo ricordo è troppo grande per essere salvato."
+    },
+    "5aobl_": {
+      "message": "The memory request already exists with different content.",
+      "translation": "Esiste già una richiesta di memoria con contenuto diverso."
+    },
+    "aXRGM6": {
+      "message": "This organization keeps its memory in Arkbrain. Leave memory out of the import.",
+      "translation": "Questa organizzazione tiene la memoria in Arkbrain. Togli la memoria dall'importazione."
+    },
+    "zxFxcH": {
+      "message": "Private note",
+      "translation": "Nota privata"
+    },
+    "qcybNQ": {
+      "message": "Proposal",
+      "translation": "Proposta"
+    },
+    "5nK0bw": {
+      "message": "Sheet",
+      "translation": "Scheda"
+    },
+    "oAN4H_": {
+      "message": "Rule",
+      "translation": "Regola"
+    },
+    "qNuTh3": {
+      "message": "Exception",
+      "translation": "Eccezione"
+    },
+    "KiJn9B": {
+      "message": "Note",
+      "translation": "Nota"
+    },
+    "XSQSP5": {
+      "message": "Contains more sensitive information",
+      "translation": "Contiene informazioni più sensibili"
+    },
+    "pEWdqG": {
+      "message": "Its author's clearance is too low",
+      "translation": "L'autorizzazione di chi l'ha scritto è troppo bassa"
+    },
+    "7mD8th": {
+      "message": "Too large to move",
+      "translation": "Troppo grande da spostare"
+    },
+    "DPieB9": {
+      "message": "Its space is unavailable",
+      "translation": "Il suo spazio non è disponibile"
+    },
+    "Vt3-Zi": {
+      "message": "Its author is unavailable",
+      "translation": "Chi l'ha scritto non è disponibile"
+    },
+    "GG6VvR": {
+      "message": "Arrived changed",
+      "translation": "È arrivato modificato"
+    },
+    "L49M_F": {
+      "message": "Arrived incomplete",
+      "translation": "È arrivato incompleto"
+    },
+    "3PXVia": {
+      "message": "Refused by Arkbrain",
+      "translation": "Rifiutato da Arkbrain"
+    },
+    "h-FXrG": {
+      "message": "The move was cancelled.",
+      "translation": "Lo spostamento è stato annullato."
+    },
+    "EcOqF2": {
+      "message": "The encrypted archive could not be saved. Nothing was deleted.",
+      "translation": "Non è stato possibile salvare l'archivio cifrato. Non è stato cancellato nulla."
+    },
+    "TkMpN5": {
+      "message": "Arkbrain already holds memory for this key. Nothing was copied or deleted. Use the key of an empty Arkbrain.",
+      "translation": "Arkbrain contiene già della memoria per questa chiave. Non è stato copiato né cancellato nulla. Usa la chiave di un Arkbrain vuoto."
+    },
+    "UcCPDk": {
+      "message": "Arkbrain could not export part of the memory. Nothing was copied back.",
+      "translation": "Arkbrain non è riuscito a esportare una parte della memoria. Non è stato riportato nulla."
+    },
+    "ErbDnX": {
+      "message": "Secondfire memory is not empty. Nothing was copied back.",
+      "translation": "La memoria di Secondfire non è vuota. Non è stato riportato nulla."
+    },
+    "Y80mZI": {
+      "message": "The move stopped. Nothing was deleted.",
+      "translation": "Lo spostamento si è fermato. Non è stato cancellato nulla."
+    },
+    "p8UAhq": {
+      "message": "Moving memory to Arkbrain",
+      "translation": "Spostamento della memoria in Arkbrain"
+    },
+    "g6jfvx": {
+      "message": "Bringing notes back to Secondfire",
+      "translation": "Le note tornano in Secondfire"
+    },
+    "SgPyLT": {
+      "message": "{0} of {1} documents. Memory changes wait until it ends.",
+      "translation": "{0} di {1} documenti. Le modifiche alla memoria attendono la fine."
+    },
+    "4ZQu5r": {
+      "message": "Memory changes wait until it ends.",
+      "translation": "Le modifiche alla memoria attendono la fine."
+    },
+    "WVJCOS": {
+      "message": "Review these documents in Secondfire, then try again. Memory stays in Secondfire.",
+      "translation": "Rivedi questi documenti in Secondfire, poi riprova. La memoria resta in Secondfire."
+    },
+    "cfFdr6": {
+      "message": "Review these documents, then try again. Memory stays in Arkbrain.",
+      "translation": "Rivedi questi documenti, poi riprova. La memoria resta in Arkbrain."
+    },
+    "KG3_Tv": {
+      "message": "Encrypted archive",
+      "translation": "Archivio cifrato"
+    },
+    "_8XDdC": {
+      "message": "Restore memory",
+      "translation": "Ripristina la memoria"
+    },
+    "5quGa7": {
+      "message": "{skipped} items belonged to deleted spaces or bots and were left out.",
+      "translation": "{skipped} elementi appartenevano a spazi o bot eliminati e sono stati esclusi."
+    },
+    "u63tBW": {
+      "message": "Arkbrain server lost",
+      "translation": "Server Arkbrain perduto"
+    },
+    "FlUD3Y": {
+      "message": "Disconnect cold",
+      "translation": "Scollega a freddo"
+    },
+    "V1icLC": {
+      "message": "Bring notes back to Secondfire and disconnect?",
+      "translation": "Riportare le note in Secondfire e scollegare?"
+    },
+    "8MX_Dx": {
+      "message": "Memory changes wait until every note is back in Secondfire.",
+      "translation": "Le modifiche alla memoria attendono che ogni nota sia tornata in Secondfire."
+    },
+    "M8u1Md": {
+      "message": "Bring notes back",
+      "translation": "Riporta le note in Secondfire e scollega"
+    },
+    "DXtXjy": {
+      "message": "Disconnect without copying notes back?",
+      "translation": "Scollegare senza riportare le note?"
+    },
+    "WZA6I4": {
+      "message": "Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and you can restore it from the encrypted archive.",
+      "translation": "Usalo solo se il server Arkbrain non esiste più. Secondfire riparte con la memoria vuota e puoi ripristinarla dall'archivio cifrato."
+    },
+    "kB506u": {
+      "message": "Disconnect Arkbrain now?",
+      "translation": "Scollegare Arkbrain adesso?"
+    },
+    "KudUHi": {
+      "message": "Notes written since the move to Arkbrain are not in the archive.",
+      "translation": "Le note scritte dopo lo spostamento in Arkbrain non sono nell'archivio."
+    },
+    "GtycJ_": {
+      "message": "Tasks",
+      "translation": "Compiti"
+    },
+    "SSI_Bo": {
+      "message": "A shared task list and kanban board your bots can work on",
+      "translation": "Un elenco condiviso di compiti e una bacheca kanban su cui possono lavorare i tuoi bot"
+    },
+    "6cFjei": {
+      "message": "Could not move the task",
+      "translation": "Impossibile spostare il compito"
+    },
+    "7sEJTf": {
+      "message": "Could not archive the task",
+      "translation": "Impossibile archiviare il compito"
+    },
+    "yuhpNB": {
+      "message": "Could not restore the task",
+      "translation": "Impossibile ripristinare il compito"
+    },
+    "NYmeom": {
+      "message": "All tasks",
+      "translation": "Tutti i compiti"
+    },
+    "VVBlwg": {
+      "message": "Open tasks",
+      "translation": "Compiti aperti"
+    },
+    "vxSz4V": {
+      "message": "Filter tasks",
+      "translation": "Filtra compiti"
+    },
+    "wl18ST": {
+      "message": "New task",
+      "translation": "Nuovo compito"
+    },
+    "TLkN5Z": {
+      "message": "No tasks yet.",
+      "translation": "Non ci sono ancora compiti."
+    },
+    "qg0XeA": {
+      "message": "No tasks yet",
+      "translation": "Non ci sono ancora compiti"
+    },
+    "zfB5Bv": {
+      "message": "No matching tasks",
+      "translation": "Nessun compito corrispondente"
+    },
+    "26dtmt": {
+      "message": "Show all tasks",
+      "translation": "Mostra tutti i compiti"
+    },
+    "EPFfyP": {
+      "message": "Create a task on the Tasks board for ",
+      "translation": "Crea un compito nella bacheca Compiti per "
+    },
+    "1w6eib": {
+      "message": "Restore task",
+      "translation": "Ripristina compito"
+    },
+    "qkYT2S": {
+      "message": "Archive task",
+      "translation": "Archivia compito"
+    },
+    "RAdZNa": {
+      "message": "Task actions",
+      "translation": "Azioni del compito"
+    },
+    "WCqD0g": {
+      "message": "Could not refresh tasks. {detail}",
+      "translation": "Impossibile aggiornare i compiti. {detail}"
+    },
+    "qZxOKS": {
+      "message": "Could not create task",
+      "translation": "Impossibile creare il compito"
+    },
+    "BRerd4": {
+      "message": "Create a bot first to assign tasks.",
+      "translation": "Crea prima un bot per assegnare i compiti."
+    },
+    "V5Q2xv": {
+      "message": "Live task updates are unavailable.",
+      "translation": "Gli aggiornamenti in tempo reale dei compiti non sono disponibili."
+    },
+    "-jNKDL": {
+      "message": "Tasks view",
+      "translation": "Vista Compiti"
+    },
+    "Q3P_4s": {
+      "message": "Task",
+      "translation": "Compito"
+    },
+    "Cd5arg": {
+      "message": "The recording input queue is full. Wait a moment, then repeat the last action.",
+      "translation": "La coda dei comandi della registrazione è piena. Attendi un momento, poi ripeti l'ultima azione."
+    },
+    "4PbfG0": {
+      "message": "Some recording input could not be confirmed. Check the computer before trying again.",
+      "translation": "Alcuni comandi della registrazione non sono stati confermati. Controlla il computer prima di riprovare."
+    },
+    "1QLbNm": {
+      "message": "Everyone in {organizationName} Organization",
+      "translation": "Tutti i membri dell’organizzazione {organizationName}"
+    },
+    "Slm3sB": {
+      "message": "Plugin format",
+      "translation": "Formato del plugin"
+    },
+    "bVh3TE": {
+      "message": "Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files.",
+      "translation": "Repository GitHub pubblico o sottocartella con un file plugin.json (Agent Plugins, Claude o Cursor) o file SKILL.md."
+    },
+    "avNzkR": {
+      "message": "Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files. <0>Plugin format</0>",
+      "translation": "Repository GitHub pubblico o sottocartella con un file plugin.json (Agent Plugins, Claude o Cursor) o file SKILL.md. <0>Formato del plugin</0>"
+    },
+    "Manage repositories, issues, and pull requests": {
+      "message": "Manage repositories, issues, and pull requests",
+      "translation": "Gestisci repository, issue e pull request"
+    },
+    "Query SERP, keyword, backlink, and SEO data": {
+      "message": "Query SERP, keyword, backlink, and SEO data",
+      "translation": "Consulta dati su SERP, parole chiave, backlink e SEO"
+    },
+    "Run coding tasks in your T3 Code environment": {
+      "message": "Run coding tasks in your T3 Code environment",
+      "translation": "Esegui attività di sviluppo nel tuo ambiente T3 Code"
+    },
+    "Copy the /mcp URL from T3 Code (Use T3 Code in another app) and choose Auto access when approving.": {
+      "message": "Copy the /mcp URL from T3 Code (Use T3 Code in another app) and choose Auto access when approving.",
+      "translation": "Copia l’URL /mcp da T3 Code (Use T3 Code in another app) e scegli Auto access quando confermi."
+    },
+    "Eldtfl": {
+      "message": "Queued messages",
+      "translation": "Messaggi in coda"
+    },
+    "Z1gwQi": {
+      "message": "Attachments: {count}",
+      "translation": "Allegati: {count}"
+    },
+    "NpEm3p": {
+      "message": "Send now",
+      "translation": "Invia subito"
+    },
+    "fVSKWl": {
+      "message": "The bot just asked you something. Answer it, then send the queued message.",
+      "translation": "Il bot ti ha appena chiesto qualcosa. Rispondi, poi invia il messaggio in coda."
+    },
+    "oEVtpW": {
+      "message": "Waiting for your answer",
+      "translation": "In attesa della tua risposta"
+    },
+    "BvOKLQ": {
+      "message": "Paused because you stopped the bot",
+      "translation": "In pausa: hai fermato il bot"
+    },
+    "w5gFqz": {
+      "message": "Paused because the last turn failed",
+      "translation": "In pausa: l'ultimo turno non è riuscito"
+    },
+    "v39wLo": {
+      "message": "Resume",
+      "translation": "Riprendi"
+    },
+    "hRwQFJ": {
+      "message": "Send all",
+      "translation": "Invia tutti"
+    },
+    "W7TtQ5": {
+      "message": "Clear queue",
+      "translation": "Svuota la coda"
+    },
+    "KGi3u9": {
+      "message": "Drag to reorder",
+      "translation": "Trascina per riordinare"
+    },
+    "5soCUZ": {
+      "message": "Edit queued message",
+      "translation": "Modifica il messaggio in coda"
+    },
+    "bSWTyY": {
+      "message": "The model can't see pictures",
+      "translation": "Il modello non vede le immagini"
+    },
+    "cUsz9L": {
+      "message": "Editing on another device",
+      "translation": "In modifica su un altro dispositivo"
+    },
+    "bea0Rv": {
+      "message": "Could not change the queue",
+      "translation": "Non è stato possibile modificare la coda"
+    },
+    "F3Iy4U": {
+      "message": "Send all works only while the bot is idle.",
+      "translation": "Invia tutti funziona solo quando il bot è libero."
+    },
+    "Audq9p": {
+      "message": "This message was already sent, deleted or opened for editing elsewhere.",
+      "translation": "Questo messaggio è già stato inviato, eliminato o aperto per la modifica altrove."
+    },
+    "T78Mv7": {
+      "message": "The queue could not take this request. Reload the page and try again.",
+      "translation": "La coda non ha accettato questa richiesta. Ricarica la pagina e riprova."
+    },
+    "kstG25": {
+      "message": "This chat is gone, or you can no longer see it.",
+      "translation": "Questa chat non c'è più, o non puoi più vederla."
+    },
+    "t0WEkI": {
+      "message": "This chat changed. Open it again to send.",
+      "translation": "Questa chat è cambiata. Riaprila per inviare."
+    },
+    "3J4kts": {
+      "message": "While the bot is working",
+      "translation": "Mentre il bot lavora"
+    },
+    "ZEgUxq": {
+      "message": "Cmd or Ctrl+Enter does the other one.",
+      "translation": "Cmd o Ctrl+Invio fa l'altra scelta."
+    },
+    "b24kPi": {
+      "message": "Queue",
+      "translation": "Metti in coda"
+    },
+    "GKXpAh": {
+      "message": "Could not save the setting",
+      "translation": "Non è stato possibile salvare l'impostazione"
+    },
+    "bKg50a": {
+      "message": "Clear",
+      "context": "chat queue",
+      "translation": "Svuota"
+    },
+    "p73GTH": {
+      "message": "A file in this message is no longer available in this chat.",
+      "translation": "Un file di questo messaggio non è più disponibile in questa chat."
+    },
+    "SfzJ2-": {
+      "message": "Your memory access has ended.",
+      "translation": "Il tuo accesso alla memoria è terminato."
+    },
+    "asMb2n": {
+      "message": "This memory is unavailable.",
+      "translation": "Questo contenuto della memoria non è disponibile."
+    },
+    "D47T94": {
+      "message": "You cannot edit this memory.",
+      "translation": "Non puoi modificare questo contenuto della memoria."
+    },
+    "nPdrpK": {
+      "message": "This memory request was already used with different content.",
+      "translation": "Questa richiesta è già stata usata con un contenuto diverso."
+    },
+    "wUQpA6": {
+      "message": "Keep protected placeholders when editing memory.",
+      "translation": "Mantieni i segnaposto protetti quando modifichi la memoria."
+    },
+    "MMeAWX": {
+      "message": "Arkbrain synchronization is delayed.",
+      "translation": "La sincronizzazione di Arkbrain è in ritardo."
+    },
+    "twfEh3": {
+      "message": "Can agents using external models read your memory in this space?",
+      "translation": "Vuoi consentire agli agenti con modelli esterni di leggere la tua memoria in questo spazio?"
+    },
+    "EgPVAi": {
+      "message": "Review consent",
+      "translation": "Controlla il consenso"
+    },
+    "7Cffem": {
+      "message": "The memory archive is temporarily unavailable.",
+      "translation": "L’archivio della memoria è temporaneamente indisponibile."
+    },
+    "uuYXry": {
+      "message": "Organization memory archive",
+      "translation": "Archivio della memoria dell’organizzazione"
+    },
+    "GxvZ84": {
+      "message": "Your memory archive",
+      "translation": "Archivio della tua memoria"
+    },
+    "pRi-u1": {
+      "message": "Download ZIP",
+      "translation": "Scarica ZIP"
+    },
+    "ZS9QN6": {
+      "message": "Could not update memory consent. Try again.",
+      "translation": "Non è stato possibile aggiornare il consenso. Riprova."
+    },
+    "7SwBvX": {
+      "message": "Memory privacy",
+      "translation": "Privacy della memoria"
+    },
+    "xuzwbo": {
+      "message": "External models in private chats",
+      "translation": "Modelli esterni nelle chat private"
+    },
+    "YC3zO0": {
+      "message": "External models in shared chats",
+      "translation": "Modelli esterni nelle chat condivise"
+    },
+    "3oWDQx": {
+      "message": "Withdraw consent",
+      "translation": "Ritira il consenso"
+    },
+    "gO11XC": {
+      "message": "Allow memory access",
+      "translation": "Consenti l’accesso alla memoria"
+    },
+    "GesQP0": {
+      "message": "Consent requested",
+      "translation": "Consenso richiesto"
+    },
+    "Sssi_j": {
+      "message": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
+      "translation": "L’abbinamento serve per usare Secondfire sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
+    },
+    "E8fH_i": {
+      "message": "Avatar Studio",
+      "translation": "Studio avatar"
+    },
+    "4GWmqF": {
+      "message": "Bind it in your desktop",
+      "translation": "Configura la scorciatoia sul desktop"
+    },
+    "SzEfO-": {
+      "message": "Bot to ask",
+      "translation": "Agente a cui chiedere"
+    },
+    "o-XJ9D": {
+      "message": "Change",
+      "translation": "Modifica"
+    },
+    "g3uHXf": {
+      "message": "Couldn't use that shortcut. Another app may have it.",
+      "translation": "Scorciatoia non disponibile. Potrebbe usarla un’altra app."
+    },
+    "Pi4ViD": {
+      "message": "Doing some reading",
+      "translation": "Sto leggendo"
+    },
+    "nZxY9J": {
+      "message": "Email submitter",
+      "translation": "Invia un’email a chi ha inviato la proposta"
+    },
+    "Globe": {
+      "message": "Globe",
+      "translation": "Globo"
+    },
+    "ETJVv7": {
+      "message": "If the shortcut doesn't work on Wayland, have your desktop run this command. On GNOME, add it under Settings, Keyboard, Custom shortcuts.",
+      "translation": "Se la scorciatoia non funziona su Wayland, configura il desktop per eseguire questo comando. Su GNOME, aggiungilo in Impostazioni, Tastiera, Scorciatoie personalizzate."
+    },
+    "Minimal": {
+      "message": "Minimal",
+      "translation": "Minimalista"
+    },
+    "uabBNF": {
+      "message": "Open in Rakazo",
+      "translation": "Apri in Secondfire"
+    },
+    "Outfit": {
+      "message": "Outfit",
+      "translation": "Abbigliamento"
+    },
+    "ODDRa8": {
+      "message": "Press the new shortcut, or Esc to cancel",
+      "translation": "Premi la nuova combinazione di tasti o Esc per annullare"
+    },
+    "Px2Nkv": {
+      "message": "Putting it together",
+      "translation": "Sto mettendo tutto insieme"
+    },
+    "Ranger": {
+      "message": "Ranger",
+      "translation": "Guardaboschi"
+    },
+    "Record": {
+      "message": "Record",
+      "translation": "Disco"
+    },
+    "qhVLv8": {
+      "message": "Shortcut keys",
+      "translation": "Combinazione di tasti"
+    },
+    "mMFfHp": {
+      "message": "Show in the tray menu",
+      "translation": "Mostra nel menu dell’area di notifica"
+    },
+    "MQa_0n": {
+      "message": "Things picked on screen can only be sent to one bot.",
+      "translation": "Puoi inviare ciò che selezioni sullo schermo a un solo agente."
+    },
+    "yjFMsG": {
+      "message": "Things picked on screen can only be sent to your own chat with a bot.",
+      "translation": "Puoi inviare ciò che selezioni sullo schermo solo nella tua chat privata con un agente."
+    },
+    "j-Qq-n": {
+      "message": "This desktop didn't take the shortcut. Add it in your system settings.",
+      "translation": "Il desktop non ha accettato la scorciatoia. Aggiungila nelle impostazioni di sistema."
+    },
+    "J4p7Hv": {
+      "message": "This draft will be lost if you reload the page.",
+      "translation": "Se ricarichi la pagina, perderai questa bozza."
+    },
+    "TQydiJ": {
+      "message": "This draft will be lost if you restart the app.",
+      "translation": "Se riavvii l’app, perderai questa bozza."
+    },
+    "z6JJlh": {
+      "message": "Working in {0}",
+      "translation": "Sto lavorando in {0}"
+    },
+    "TabDN8": {
+      "message": "Working on your computer",
+      "translation": "Sto lavorando sul tuo computer"
+    },
+    "Manage Meta ad campaigns, audiences, and performance": {
+      "message": "Manage Meta ad campaigns, audiences, and performance",
+      "translation": "Gestisci campagne pubblicitarie, gruppi di pubblico e risultati su Meta"
+    },
+    "Manage WhatsApp Business accounts, templates, and messages": {
+      "message": "Manage WhatsApp Business accounts, templates, and messages",
+      "translation": "Gestisci account, modelli e messaggi di WhatsApp Business"
+    },
+    "Manage Meta apps, webhooks, and developer docs": {
+      "message": "Manage Meta apps, webhooks, and developer docs",
+      "translation": "Gestisci app e webhook di Meta e consulta la documentazione per sviluppatori"
+    },
+    "Query search performance and site data": {
+      "message": "Query search performance and site data",
+      "translation": "Consulta i dati del sito e il rendimento nelle ricerche"
+    },
+    "Query GA4 reports and realtime analytics": {
+      "message": "Query GA4 reports and realtime analytics",
+      "translation": "Consulta i report GA4 e le statistiche in tempo reale"
+    },
+    "Explore datasets and run SQL queries": {
+      "message": "Explore datasets and run SQL queries",
+      "translation": "Esplora i set di dati ed esegui query SQL"
+    },
+    "Search places, routes, and weather": {
+      "message": "Search places, routes, and weather",
+      "translation": "Cerca luoghi, percorsi e previsioni meteo"
+    },
+    "Inspect designs, components, and variables": {
+      "message": "Inspect designs, components, and variables",
+      "translation": "Esamina progetti, componenti e variabili"
+    },
+    "Manage projects, deployments, and logs": {
+      "message": "Manage projects, deployments, and logs",
+      "translation": "Gestisci progetti, distribuzioni e registri"
+    },
+    "Manage repositories, issues, and merge requests": {
+      "message": "Manage repositories, issues, and merge requests",
+      "translation": "Gestisci repository, segnalazioni e richieste di unione"
+    },
+    "Search conversations, contacts, and help articles": {
+      "message": "Search conversations, contacts, and help articles",
+      "translation": "Cerca conversazioni, contatti e articoli di assistenza"
+    },
+    "Search and manage files and folders": {
+      "message": "Search and manage files and folders",
+      "translation": "Cerca e gestisci file e cartelle"
+    },
+    "Manage audiences, campaigns, and reports": {
+      "message": "Manage audiences, campaigns, and reports",
+      "translation": "Gestisci pubblico, campagne e report"
+    },
+    "Manage payments, catalog, and orders": {
+      "message": "Manage payments, catalog, and orders",
+      "translation": "Gestisci pagamenti, catalogo e ordini"
+    },
+    "Query SEO, keyword, and domain analytics": {
+      "message": "Query SEO, keyword, and domain analytics",
+      "translation": "Consulta le analisi SEO, delle parole chiave e dei domini"
+    },
+    "Query backlinks, keywords, and site audits": {
+      "message": "Query backlinks, keywords, and site audits",
+      "translation": "Consulta link in entrata, parole chiave e verifiche del sito"
+    },
+    "Search sales calls and transcripts": {
+      "message": "Search sales calls and transcripts",
+      "translation": "Cerca chiamate commerciali e trascrizioni"
+    },
+    "Send emails and manage domains and audiences": {
+      "message": "Send emails and manage domains and audiences",
+      "translation": "Invia email e gestisci domini e destinatari"
+    },
+    "Manage feature flags and experiments": {
+      "message": "Manage feature flags and experiments",
+      "translation": "Gestisci funzionalità ed esperimenti"
+    },
+    "Query traces, events, and SLOs": {
+      "message": "Query traces, events, and SLOs",
+      "translation": "Consulta tracce, eventi e obiettivi di servizio"
+    },
+    "Manage droplets, apps, and databases": {
+      "message": "Manage droplets, apps, and databases",
+      "translation": "Gestisci Droplet, app e database"
+    },
+    "Manage task lists and to-dos": {
+      "message": "Manage task lists and to-dos",
+      "translation": "Gestisci elenchi di attività e cose da fare"
+    },
+    "Read and send Google Chat messages": {
+      "message": "Read and send Google Chat messages",
+      "translation": "Leggi e invia messaggi di Google Chat"
+    },
+    "secondfire.flame.calendar": {
+      "message": "Rounded square",
+      "translation": "Quadrato arrotondato"
+    },
+    "secondfire.color.antique-rose": {
+      "message": "Violet",
+      "translation": "Viola"
+    },
+    "secondfire.flame.accounting": {
+      "message": "Pebble",
+      "translation": "Ciottolo"
+    },
+    "secondfire.color.sage": {
+      "message": "Sky blue",
+      "translation": "Azzurro"
+    },
+    "secondfire.flame.clients": {
+      "message": "Five-lobed blob",
+      "translation": "Macchia a cinque lobi"
+    },
+    "secondfire.color.mauve": {
+      "message": "Teal",
+      "translation": "Verde petrolio"
+    },
+    "secondfire.flame.deadlines": {
+      "message": "Rounded triangle",
+      "translation": "Triangolo arrotondato"
+    },
+    "secondfire.color.terracotta": {
+      "message": "Dusty rose",
+      "translation": "Rosa antico"
+    },
+    "secondfire.flame.contracts": {
+      "message": "Arch",
+      "translation": "Arco"
+    },
+    "secondfire.color.lavender": {
+      "message": "Slate blue",
+      "translation": "Blu ardesia"
+    },
+    "secondfire.flame.archive": {
+      "message": "Cloud",
+      "translation": "Nuvola"
+    },
+    "secondfire.color.denim": {
+      "message": "Ice blue",
+      "translation": "Azzurro ghiaccio"
+    },
+    "secondfire.flame.mail": {
+      "message": "Rounded diamond",
+      "translation": "Rombo arrotondato"
+    },
+    "secondfire.color.ochre": {
+      "message": "Periwinkle",
+      "translation": "Pervinca"
+    },
+    "secondfire.flame.purchasing": {
+      "message": "Bean",
+      "translation": "Fagiolo"
+    },
+    "secondfire.color.olive": {
+      "message": "Sage green",
+      "translation": "Verde salvia"
+    },
+    "secondfire.flame.quotes": {
+      "message": "Drop",
+      "translation": "Goccia"
+    },
+    "secondfire.color.petrol": {
+      "message": "Orchid",
+      "translation": "Orchidea"
+    },
+    "secondfire.flame.staff": {
+      "message": "Clover",
+      "translation": "Quadrifoglio"
+    },
+    "secondfire.color.heather": {
+      "message": "Coral pink",
+      "translation": "Rosa corallo"
+    },
+    "secondfire.flame.projects": {
+      "message": "Vertical capsule",
+      "translation": "Capsula verticale"
+    },
+    "secondfire.color.slate": {
+      "message": "Pink",
+      "translation": "Rosa"
+    },
+    "secondfire.flame.support": {
+      "message": "Slanted lozenge",
+      "translation": "Losanga inclinata"
+    },
+    "secondfire.color.jade": {
+      "message": "Cyan",
+      "translation": "Ciano"
+    },
+    "CF3BnG": {
+      "message": "Organization members",
+      "translation": "Membri dell’organizzazione"
+    },
+    "ABPge-": {
+      "message": "Add to Space",
+      "translation": "Aggiungi allo spazio"
+    },
+    "PrVuUo": {
+      "message": "Allow personal model connections",
+      "translation": "Consenti collegamenti a modelli personali"
+    },
+    "p5VvqS": {
+      "message": "Automatically add organization members",
+      "translation": "Aggiungi automaticamente i membri dell’organizzazione"
+    },
+    "N1ySyt": {
+      "message": "Retrying the model request…",
+      "translation": "Nuovo tentativo di richiesta al modello…"
+    },
+    "OJ0rSM": {
+      "message": "Connect {calendarLabel} with an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
+      "translation": "Collega {calendarLabel} con una password per l'app creata per Secondfire. Secondfire legge le tue prossime riunioni e tu scegli a quali partecipa il tuo bot."
+    },
+    "4VtFo_": {
+      "message": "Use an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
+      "translation": "Usa una password per l'app creata per Secondfire. Secondfire legge le tue prossime riunioni e tu scegli a quali partecipa il tuo bot."
+    },
+    "4J9XkR": {
+      "message": "Let Rakazo include a picture when you select an area. You can still pick text without this permission.",
+      "translation": "Consenti a Secondfire di includere un’immagine quando selezioni un’area. Puoi selezionare il testo anche senza questo permesso."
+    },
+    "6QZnLy": {
+      "message": "Allow Rakazo to identify the text and controls you point to in other apps.",
+      "translation": "Consenti a Secondfire di riconoscere il testo e i controlli che indichi nelle altre app."
+    },
+    "ajUFrl": {
+      "message": "On your Home Screen, touch and hold, then choose Edit → Add Widget → Rakazo → Page. Edit the widget to select this page.",
+      "translation": "Nella schermata Home, tieni premuto, poi scegli Modifica → Aggiungi widget → Secondfire → Pagina. Modifica il widget per selezionare questa pagina."
+    },
+    "mG4zBA": {
+      "message": "Try with Rakazo credits",
+      "translation": "Prova con i crediti Secondfire"
+    },
+    "-VnHuW": {
+      "message": "Use your own AI account or API key. You can also try Rakazo with free starter credits, then connect your AI or buy more credits.",
+      "translation": "Usa il tuo account AI o la tua chiave API. Puoi anche provare Secondfire con i crediti iniziali gratuiti, poi collegare la tua AI o acquistare altri crediti."
+    },
+    "bkWiOe": {
+      "message": "You can try Rakazo with your credits. When they run out, connect your own AI or buy more credits.",
+      "translation": "Puoi provare Secondfire con i tuoi crediti. Quando finiscono, collega la tua AI o acquista altri crediti."
+    },
+    "1F-DNi": {
+      "message": "Your plan requires your own AI. Rakazo credits are billed immediately and your current plan won’t renew.",
+      "translation": "Il tuo piano richiede la tua AI. I crediti Secondfire vengono fatturati subito e il tuo piano attuale non verrà rinnovato."
+    },
+    "H18HXd": {
+      "message": "Done on your computer.",
+      "translation": "Fatto sul computer."
+    },
+    "9iTqeR": {
+      "message": "Declined on your computer.",
+      "translation": "Rifiutato sul computer."
+    },
+    "K0aTjL": {
+      "message": "Proposal cancelled.",
+      "translation": "Proposta annullata."
+    },
+    "ApCzFK": {
+      "message": "Replaced by your newer proposal.",
+      "translation": "Sostituita dalla tua proposta più recente."
+    },
+    "JyLH/b": {
+      "message": "Watching has stopped.",
+      "translation": "Visione terminata."
+    },
+    "ogar81": {
+      "message": "Could not watch this window.",
+      "translation": "Impossibile guardare questa finestra."
+    },
+    "EA3fqx": {
+      "message": "Waiting for a yes on your computer…",
+      "translation": "In attesa del sì sul computer…"
+    },
+    "WEbNLL": {
+      "message": "Could not send that proposal.",
+      "translation": "Impossibile inviare la proposta."
+    },
+    "CG5oPl": {
+      "message": "Watch your computer",
+      "translation": "Guarda il computer"
+    },
+    "qevw46": {
+      "message": "No computer is connected. Open the app on your computer first.",
+      "translation": "Nessun computer collegato. Apri prima l’app sul computer."
+    },
+    "s1CDLv": {
+      "message": "Your computers",
+      "translation": "I tuoi computer"
+    },
+    "S24d1v": {
+      "message": "Confirm on your computer to start watching.",
+      "translation": "Conferma sul computer per iniziare a guardare."
+    },
+    "pZTp7Y": {
+      "message": "Shared window",
+      "translation": "Finestra condivisa"
+    },
+    "Z43TDT": {
+      "message": "Tap to propose a click there. Your computer asks before doing it.",
+      "translation": "Tocca per proporre un clic in quel punto. Il computer chiede conferma prima di farlo."
+    },
+    "2AejyA": {
+      "message": "Scroll up",
+      "translation": "Scorri in alto"
+    },
+    "978Vfm": {
+      "message": "Watch a shared window",
+      "translation": "Guarda una finestra condivisa"
+    },
+    "rV6Xf_": {
+      "message": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu.",
+      "translation": "Indica e chiedi richiede una chat privata. Per il controllo vocale, scegli Controllo Live dal menu di Secondfire."
+    },
+    "3p-9XB": {
+      "message": "A reply from a Reserved chat stays in that chat, so it cannot become a page.",
+      "translation": "Una risposta di una chat Riservata resta in quella chat, quindi non può diventare una pagina."
+    },
+    "-huo8y": {
+      "message": "Choose a bot chat for Live control.",
+      "translation": "Scegli la chat di un agente per il Controllo Live."
+    },
+    "DMvuZ-": {
+      "message": "Live control needs a private chat with a bot.",
+      "translation": "Il Controllo Live richiede una chat privata con un agente."
+    },
+    "eUKbBj": {
+      "message": "Checking…",
+      "context": "mobile update",
+      "translation": "Cerco…"
+    },
+    "v1SY/l": {
+      "message": "Update rejected: invalid signature.",
+      "translation": "Aggiornamento rifiutato: firma non valida."
+    },
+    "48Vv5z": {
+      "message": "Could not check for updates. Try again later.",
+      "translation": "Non riesco a cercare aggiornamenti. Riprova più tardi."
+    },
+    "yk7Dj8": {
+      "message": "Could not restart. Close and reopen the app.",
+      "translation": "Non riesco a riavviare. Chiudi e riapri l’app."
+    },
+    "hJVA2K": {
+      "message": "Saved login",
+      "context": "computer command preview",
+      "translation": "Accesso salvato"
+    },
+    "tyll8q": {
+      "message": "Destination",
+      "context": "computer command preview",
+      "translation": "Destinazione"
+    },
+    "aboE6n": {
+      "message": "Vault",
+      "context": "computer command preview",
+      "translation": "Cassaforte"
+    },
+    "ZMiS4b": {
+      "message": "Username",
+      "context": "computer command preview",
+      "translation": "Utente"
+    },
+    "s3cf_3": {
+      "message": "Button",
+      "context": "computer command preview",
+      "translation": "Pulsante"
+    },
+    "HuGQpc": {
+      "message": "Open page",
+      "context": "computer command preview",
+      "translation": "Pagina da aprire"
+    },
+    "Dq4I2Y": {
+      "message": "Open the site and sign in?",
+      "context": "computer command preview",
+      "translation": "Aprire il sito e accedere?"
+    },
+    "xOd81o": {
+      "message": "Sign in to the site?",
+      "context": "computer command preview",
+      "translation": "Accedere al sito?"
+    },
+    "b4zyIy": {
+      "message": "Open and sign in",
+      "context": "computer command preview",
+      "translation": "Apri e accedi"
+    },
+    "tAHiCM": {
+      "message": "Sign in",
+      "context": "computer command preview",
+      "translation": "Accedi"
+    },
+    "_zc6tW": {
+      "message": "Once only · Expires in",
+      "context": "computer command preview",
+      "translation": "Una sola volta · Scade tra"
+    },
+    "kt4gTh": {
+      "message": "This saved login isn’t available to me in this space. Open it in the Vault and select me under Available to.",
+      "context": "computer command preview",
+      "translation": "Questo accesso salvato non è disponibile per me in questo spazio: aprilo nella Cassaforte e scegli me in Disponibile per"
+    },
+    "TOfDT6": {
+      "message": "I couldn’t find this saved login. Check the name and site in the Vault.",
+      "context": "computer command preview",
+      "translation": "Non trovo questo accesso salvato. Controlla il nome e il sito nella Cassaforte."
+    },
+    "nBpAyt": {
+      "message": "Gmail did not send the email. Use your own Gmail connection to send it.",
+      "context": "Gmail send confirmation",
+      "translation": "Gmail non ha inviato questa email. Per inviarla, usa il tuo collegamento Gmail."
+    },
+    "exLugd": {
+      "message": "Reply to an existing conversation",
+      "context": "Gmail send confirmation",
+      "translation": "Risposta a una conversazione esistente"
+    },
+    "_z8kVt": {
+      "message": "Conversation ID",
+      "context": "Gmail send confirmation",
+      "translation": "ID conversazione"
+    },
+    "5sZaM4": {
+      "message": "Message ID",
+      "context": "Gmail send confirmation",
+      "translation": "ID messaggio"
+    },
+    "CobBBA": {
+      "message": "Paste this secret code in the Rakazo Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Rakazo computers.",
+      "translation": "Incolla questo codice segreto nell'estensione Secondfire Browser Sync in Chrome. Non viene caricato nulla finché non scegli i siti in Chrome. Le sessioni sincronizzate sono disponibili solo sui tuoi computer Secondfire personali."
+    },
+    "This model is unavailable. Choose another model.": {
+      "message": "This model is unavailable. Choose another model.",
+      "translation": "Questo modello non è disponibile. Scegli un altro modello."
+    }
+  },
+  "ja": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "アーカイブ"
+    }
+  },
+  "ko": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "보관"
+    }
+  },
+  "nl": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archiveren"
+    }
+  },
+  "pl": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archiwizuj"
+    }
+  },
+  "pt-BR": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Arquivar"
+    }
+  },
+  "ru": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Архивировать"
+    }
+  },
+  "th": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "เก็บถาวร"
+    }
+  },
+  "tr": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Arşivle"
+    }
+  },
+  "uk": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Архів"
+    }
+  },
+  "vi": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Lưu trữ"
+    }
+  },
+  "zh-CN": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "归档"
+    }
+  },
+  "zh-TW": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "封存"
+    }
+  }
+}

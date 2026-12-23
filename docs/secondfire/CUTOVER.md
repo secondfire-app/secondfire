@@ -8,14 +8,14 @@
 
 ## Install
 
-1. Prepare an environment file for this install, mode `0600`, outside the public checkout. Start from the [preset](../../apps/koala-pilot/deployment.sh). Set the image name the owner controls, a tag equal to the commit, the domain, `WEB_ORIGIN`, `BETTER_AUTH_URL`, `API_URL` (all on the canonical origin, e.g. `https://secondfire.app`, because `API_URL` enters `trustedRequestOrigins` and webhook/telephony fallbacks), session and proxy secrets, encryption keys, and distinct PostgreSQL passwords for migrations and for the application login. Leave sign-up closed and integrations off. Use a trial model that only the process loopback can reach. Set `RAKAZO_MODEL_PROVIDER_ALLOWLIST=local`, `RAKAZO_LOCAL_MODELS` and `RAKAZO_LOCAL_MODELS_URL=http://127.0.0.1:<port>/v1`. A process must listen in the network namespace of each container that runs turns, the API and the worker. For a real provider, install and check the Gateway and its local link before you enable the model. Keep hosted agents, messaging, computers, telemetry, payments and mail off until the owner decides.
+1. Prepare an environment file for this install, mode `0600`, outside the public checkout. Start from the [preset](../../apps/secondfire/deployment.sh). Set the image name the owner controls, a tag equal to the commit, the domain, `WEB_ORIGIN`, `BETTER_AUTH_URL`, `API_URL` (all on the canonical origin, e.g. `https://secondfire.app`, because `API_URL` enters `trustedRequestOrigins` and webhook/telephony fallbacks), session and proxy secrets, encryption keys, and distinct PostgreSQL passwords for migrations and for the application login. Leave sign-up closed and integrations off. Use a trial model that only the process loopback can reach. Set `RAKAZO_MODEL_PROVIDER_ALLOWLIST=local`, `RAKAZO_LOCAL_MODELS` and `RAKAZO_LOCAL_MODELS_URL=http://127.0.0.1:<port>/v1`. A process must listen in the network namespace of each container that runs turns, the API and the worker. For a real provider, install and check the Gateway and its local link before you enable the model. Keep hosted agents, messaging, computers, telemetry, payments and mail off until the owner decides.
 2. From the root of the commit, build the Secondfire image locally. The generator uses the upstream production stages, includes the preset migrations and loads the preset during the web build.
 
    ```sh
    set -o pipefail
    df -h .
    revision=$(git rev-parse HEAD)
-   node apps/koala-pilot/server-dockerfile.mjs |
+   node apps/secondfire/server-dockerfile.mjs |
      docker buildx build --load --file - --build-arg "GIT_SHA=$revision" \
        --tag "koala/app:$revision" .
    ```
@@ -26,7 +26,7 @@
    koala() {
      docker compose --project-name koala-team --env-file "$KOALA_ENV_FILE" \
        -f infra/compose/docker-compose.prod.yml \
-       -f apps/koala-pilot/docker-compose.pilot.yml "$@"
+       -f apps/secondfire/docker-compose.pilot.yml "$@"
    }
    koala config --images
    koala pull postgres caddy
@@ -45,7 +45,7 @@
 
 ## Close egress on an install that already exists
 
-1. The Server bot checks the Docker and Compose versions and keeps the current checkout, tag and configuration for a return. The [Secondfire preset](../../apps/koala-pilot/docker-compose.pilot.yml) needs Compose with `!override` and Docker Engine with bridge mode `isolated`. Check that support on a separate project with invented data. [Docker bridge modes](https://docs.docker.com/engine/network/port-publishing/#gateway-modes)
+1. The Server bot checks the Docker and Compose versions and keeps the current checkout, tag and configuration for a return. The [Secondfire preset](../../apps/secondfire/docker-compose.pilot.yml) needs Compose with `!override` and Docker Engine with bridge mode `isolated`. Check that support on a separate project with invented data. [Docker bridge modes](https://docs.docker.com/engine/network/port-publishing/#gateway-modes)
 2. On the candidate checkout, run `koala config --quiet` and `koala config --images`, and inspect the networks in the output of `koala config`. Do not store that output: it contains credentials. The API and the worker must have only internal networks and no published ports. PostgreSQL stays on `data`, web on `app`, and Caddy on `app` and `edge`. The networks `app`, `control` and `data` must be `internal: true`, with IPv4 mode `isolated` and IPv6 disabled. Leave extra profiles, egress proxies and integrations disabled.
 3. In the agreed window, close ingress and wait for running jobs to finish. Using the current version's project name and file, run `koala down` **without `--volumes`**. That removes the containers and the previous bridges. The bridges must be recreated to change their mode. Keep the PostgreSQL, application and Caddy volumes, and check that the candidate project refers to the same dedicated volumes.
 4. Use the candidate checkout and image and start `koala up -d --no-build --pull never --wait postgres migrate api worker web caddy`. Start the trial model on `127.0.0.1` in the network namespace of each API and worker. Run the check from every replica. The check verifies that PostgreSQL and the model answer over TCP, that internal DNS resolves PostgreSQL, and that public DNS and direct IPv4 and IPv6 connections are blocked.
@@ -53,7 +53,7 @@
    ```sh
    for service in api worker; do
      for container in $(koala ps -q "$service"); do
-       docker exec -i "$container" node --input-type=module - < apps/koala-pilot/check-egress.mjs || exit 1
+       docker exec -i "$container" node --input-type=module - < apps/secondfire/check-egress.mjs || exit 1
      done
    done
    ```

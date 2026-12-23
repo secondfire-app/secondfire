@@ -1,7 +1,7 @@
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
-import { redactRestrictedThreadPreviews } from "./koala-thread-previews.js"; // SECONDFIRE: data-levels
+import { redactRestrictedThreadPreviews } from "./secondfire-thread-previews.js"; // SECONDFIRE: data-levels
 
 /** Scalar columns a sidebar row reads from its thread's newest message. */
 export interface SidebarPreviewMessage {

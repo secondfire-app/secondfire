@@ -12,7 +12,7 @@ import { HardDrive, Maximize2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
 import { ComputersUnavailableHint } from "../../../components/computers/ComputersUnavailableHint";
-import { PreviewStatus } from "../../../components/computers/koala-computer-preview"; // SECONDFIRE: agent-desktop
+import { PreviewStatus } from "../../../components/computers/secondfire-computer-preview"; // SECONDFIRE: agent-desktop
 import { runsOnUserMachine } from "../../../lib/computers/computer-sandbox";
 import { screenFrames, screenIframeSandbox } from "../../../lib/computers/computer-screen";
 import { DesktopKindEmptyState } from "./computer-view";

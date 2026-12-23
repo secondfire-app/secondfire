@@ -11,13 +11,13 @@ import { runAsSystem } from "@rakazo/db";
 import {
   markRestrictedMemory,
   markRestrictedMemoryWrite,
-} from "@rakazo/koala-pilot/memory/restricted-memory";
+} from "@rakazo/secondfire/memory/restricted-memory";
 import * as z from "zod";
 import {
   MemoryConsentRequiredError,
   MemoryStoreUnavailableError,
   memoryConsentRequired,
-} from "../../../memory/koala-memory-errors.js";
+} from "../../../memory/secondfire-memory-errors.js";
 import { withArkbrainAccess } from "./arkbrain-access.js";
 import { ArkbrainRequestError } from "./arkbrain-client.js";
 import { arkbrainSensitivity, memoryWriteKey, privateSpaceMetadata } from "./arkbrain-documents.js";

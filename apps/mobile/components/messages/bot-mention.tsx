@@ -1,6 +1,6 @@
 import type { BotAvatarSet } from "@rakazo/contracts";
 import type { ChildBotBlock } from "@rakazo/core";
-import { resolvePersonaColorDef, senderTint } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
+import { resolvePersonaColorDef, senderTint } from "@rakazo/secondfire-brand/bot-colors"; // SECONDFIRE: flames
 import type { ColorTokens } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";

@@ -22,7 +22,7 @@ import { useMemberLimits } from "../../lib/spaces/space-policy";
 import { useSettingsNavItems } from "../settings/settings-nav";
 import type { CommandPaletteAction } from "./command-palette";
 import type { SettingsSection, ShellOverlay } from "./shell-overlay-url";
-import { skillPaletteAction } from "./skill-palette-action-koala"; // SECONDFIRE: guests
+import { skillPaletteAction } from "./skill-palette-action-secondfire"; // SECONDFIRE: guests
 
 /** What the command menu offers: create, connect, settings sections, and appearance. */
 export function usePaletteActions({

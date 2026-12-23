@@ -14,12 +14,12 @@ import {
   assertPilotThreadExportAllowed,
   pilotRunHasRestrictedData,
   pilotRuntimeWithPermissions,
-} from "@rakazo/koala-pilot/data-levels";
+} from "@rakazo/secondfire/data-levels";
 import {
-  createKoalaEntry,
-  listKoalaEntries,
+  createSecondfireEntry,
+  listSecondfireEntries,
   reviewDuplicates,
-} from "@rakazo/koala-pilot/memory/arkbrain-koala-memory";
+} from "@rakazo/secondfire/memory/arkbrain-secondfire-memory";
 import { expect, it, vi } from "vitest";
 import * as z from "zod";
 import { loadAgentMemory } from "../../../memory/memory-context.js";
@@ -35,19 +35,19 @@ import { purgeEvents } from "./arkbrain-event-purges.js";
 import { deleteArkbrainSpace, eraseArkbrainAccount } from "./arkbrain-lifecycle.js";
 import { ArkbrainMemoryStore } from "./arkbrain-memory-store.js";
 import { organizationDocuments } from "./arkbrain-workspace-documents.js";
-import {
-  arkbrainConsentSettings,
-  changeArkbrainConsent,
-  requestArkbrainConsent,
-} from "./koala-arkbrain-consent.js";
-import { arkbrainArchive } from "./koala-arkbrain-download.js";
-import { assertStudioAceroBatches } from "./koala-arkbrain-purge.postgres-fixture.js";
 import { loadMemoryCredential, spaceMemoryConnection } from "./organization-memory.js";
 import {
   changeOrganizationMemory,
   organizationMemorySettings,
 } from "./organization-memory-settings.js";
 import { startOrganizationMemorySync, syncOrganizationMemory } from "./organization-memory-sync.js";
+import {
+  arkbrainConsentSettings,
+  changeArkbrainConsent,
+  requestArkbrainConsent,
+} from "./secondfire-arkbrain-consent.js";
+import { arkbrainArchive } from "./secondfire-arkbrain-download.js";
+import { assertStudioAceroBatches } from "./secondfire-arkbrain-purge.postgres-fixture.js";
 
 const url = process.env.KOALA_TEST_ARKBRAIN_URL;
 const keyFile = process.env.KOALA_TEST_ARKBRAIN_KEY_FILE;
@@ -643,7 +643,9 @@ it.skipIf(!enabled || !url || !keyFile)(
       await documents(
         ownerContext,
         async (store) => {
-          const review = (await listKoalaEntries(store, office)).find(({ id }) => id === draft.id);
+          const review = (await listSecondfireEntries(store, office)).find(
+            ({ id }) => id === draft.id,
+          );
           expect(review).toMatchObject({ state: "review", body: "Use PDF for Acero invoices." });
           await store.write(
             `${draft.id}/revisions/${review!.revision}/approve`,
@@ -659,7 +661,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         ),
       ).toContain("Use PDF for Acero invoices.");
       const rule = await documents(ownerContext, (store) =>
-        createKoalaEntry(store, office, {
+        createSecondfireEntry(store, office, {
           kind: "rule",
           title: "PDF invoices",
           body: "Send Acero invoices in PDF.",
@@ -683,17 +685,21 @@ it.skipIf(!enabled || !url || !keyFile)(
       };
       const savedSheet = await documents(
         context,
-        (store) => createKoalaEntry(store, office, sheet, "writer-test"),
+        (store) => createSecondfireEntry(store, office, sheet, "writer-test"),
         true,
       );
       await expect(
-        documents(context, (store) => createKoalaEntry(store, office, sheet, "writer-test"), true),
+        documents(
+          context,
+          (store) => createSecondfireEntry(store, office, sheet, "writer-test"),
+          true,
+        ),
       ).resolves.toEqual(savedSheet);
       await expect(
         documents(
           context,
           (store) =>
-            createKoalaEntry(
+            createSecondfireEntry(
               store,
               office,
               { ...sheet, body: "A different template." },
@@ -705,7 +711,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       await documents(
         context,
         (store) =>
-          createKoalaEntry(store, office, {
+          createSecondfireEntry(store, office, {
             kind: "rule",
             title: "Ada's format",
             body: "Use Word for Ada.",
@@ -743,7 +749,7 @@ it.skipIf(!enabled || !url || !keyFile)(
             ["Acero cabinet", "Password: invented-secret-639104"],
           ] as const) {
             await expect(
-              createKoalaEntry(store, office, { kind: "sheet", title, body }),
+              createSecondfireEntry(store, office, { kind: "sheet", title, body }),
             ).resolves.toMatchObject({ masked: true });
           }
           await expect(reviewDuplicates(store, office)).resolves.toEqual({ review: 1 });

@@ -17,9 +17,9 @@ import {
 import { jwt } from "better-auth/plugins";
 import { API_KEY_RATE_LIMIT } from "./api-keys.js";
 import type { Auth } from "./index.js";
-import { koalaDisplayCopy } from "./koala-copy.js"; // SECONDFIRE: brand
 import type { McpOAuthConfig } from "./mcp-oauth-config.js";
 import { MCP_SCOPE } from "./mcp-oauth-config.js";
+import { secondfireDisplayCopy } from "./secondfire-copy.js"; // SECONDFIRE: brand
 
 const SCOPES = [MCP_SCOPE, "offline_access"];
 const CONSENT_CLAIM = "rakazo_mcp_consent";
@@ -77,7 +77,7 @@ export function mcpOAuthPlugins(
       resource,
       // SECONDFIRE: brand
       resources: [
-        { identifier: resource, name: koalaDisplayCopy("Rakazo MCP"), allowedScopes: SCOPES },
+        { identifier: resource, name: secondfireDisplayCopy("Rakazo MCP"), allowedScopes: SCOPES },
       ],
       loginPage: consentPage,
       consentPage,

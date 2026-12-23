@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // SECONDFIRE: memory
+import { secondfireMemoryErrorText } from "@rakazo/i18n/secondfire-memory-errors"; // SECONDFIRE: memory
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -22,7 +22,7 @@ export default function MemoryScreen() {
   // A refetch replaces one still running, so a slow earlier read cannot bring back a deleted note.
   const { data: notes, error: failure, refetch } = useQuery(read, queryClient);
   const error =
-    koalaMemoryErrorText(failure) ??
+    secondfireMemoryErrorText(failure) ??
     (failure ? errorText(failure, t`Could not load memory`) : null); // SECONDFIRE: memory
   const [refreshing, setRefreshing] = useState(false);
 

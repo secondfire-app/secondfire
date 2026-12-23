@@ -27,7 +27,7 @@ import { wakeableComputerRef } from "../computers/computer-wake.js";
 import { botForMember } from "../computers/member-computers.js";
 import { releaseComputerControlLease } from "../computers/screens/computer-control.js";
 import { toComputerRef } from "../computers/screens/computer-support.js";
-import { teachingWindowTitle } from "./koala-teaching-window.js"; // SECONDFIRE: teach-fast-input
+import { teachingWindowTitle } from "./secondfire-teaching-window.js"; // SECONDFIRE: teach-fast-input
 
 export type TaughtSkillRow = {
   id: string;

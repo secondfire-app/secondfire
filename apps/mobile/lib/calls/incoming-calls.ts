@@ -38,7 +38,7 @@ import {
   subscribe as subscribeCall,
 } from "./call-session";
 // SECONDFIRE: local-voice
-import { localIncomingVoice, resolveLocalCallThread } from "./local-call-koala";
+import { localIncomingVoice, resolveLocalCallThread } from "./local-call-secondfire";
 
 type Ringing = NonNullable<ReturnType<typeof ringingCall>>;
 export function usesNativeIncomingCallRingtone() {

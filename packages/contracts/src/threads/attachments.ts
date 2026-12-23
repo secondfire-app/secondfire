@@ -1,6 +1,6 @@
-import { WORK_FILE_TYPES } from "./koala-work-files.js"; // SECONDFIRE: work-files
+import { WORK_FILE_TYPES } from "./secondfire-work-files.js"; // SECONDFIRE: work-files
 
-export * from "./koala-work-files.js"; // SECONDFIRE: work-files
+export * from "./secondfire-work-files.js"; // SECONDFIRE: work-files
 
 /** Default for deployments and clients connected to older servers. */
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;

@@ -1,5 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
-import { koalaPublishedCopy } from "@rakazo/core/published-copy";
+import { secondfirePublishedCopy } from "@rakazo/core/published-copy";
 import { showUpstreamProject } from "./secondfire-publisher";
 
 // Apply the same naming to all rendered locales, the Markdown twins and the agent indexes.
@@ -9,7 +9,7 @@ export const onRequest = defineMiddleware(async (_, next) => {
   if (!response.body || !response.headers.get("content-type")?.startsWith("text/")) return response;
   const headers = new Headers(response.headers);
   headers.delete("content-length");
-  return new Response(koalaPublishedCopy(await response.text()), {
+  return new Response(secondfirePublishedCopy(await response.text()), {
     status: response.status,
     statusText: response.statusText,
     headers,

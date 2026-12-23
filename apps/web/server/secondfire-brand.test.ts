@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { secondfireManifest, secondfirePage } from "./koala-brand.js";
 import { webManifest } from "./pwa-plugin.js";
+import { secondfireManifest, secondfirePage } from "./secondfire-brand.js";
 
 const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -30,7 +30,10 @@ it("keeps the installed web app identity while serving separate full-bleed maska
   const urls = new Set<string>();
   for (const { src, sizes, purpose } of manifest.icons) {
     const png = readFileSync(
-      new URL(`../../../packages/koala-brand/assets/web/${src.split("/").at(-1)}`, import.meta.url),
+      new URL(
+        `../../../packages/secondfire-brand/assets/web/${src.split("/").at(-1)}`,
+        import.meta.url,
+      ),
     );
     expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(sizes);
     if (purpose === "maskable") expect(png[25]).toBe(2);

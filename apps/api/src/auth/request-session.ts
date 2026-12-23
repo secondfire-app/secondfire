@@ -7,24 +7,24 @@ import type { Auth } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, requireMembershipStatus, SpacePausedError, spacePaused } from "@rakazo/db";
-// SECONDFIRE: guests
-import { PilotPermissionError, pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
-import { mountPilotPermissions } from "@rakazo/koala-pilot/permissions-routes";
-import { isJohnnyAccount } from "@rakazo/koala-pilot/runtime";
-import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // SECONDFIRE: web-alias-access
 import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
+// SECONDFIRE: guests
+import { PilotPermissionError, pilotCanEnterSpace } from "@rakazo/secondfire/data-levels";
+import { mountPilotPermissions } from "@rakazo/secondfire/permissions-routes";
+import { isJohnnyAccount } from "@rakazo/secondfire/runtime";
+import { currentWebAliasAccess } from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import type { Hono, MiddlewareHandler } from "hono";
 import { mountVoiceStop } from "../calls/secondfire-voice-stop.js"; // SECONDFIRE: continuous-voice
 import { noStore } from "../http/no-store.js";
 // SECONDFIRE: guests
 import type { createRouter, RouterDeps } from "../router.js";
-import { mountOrganizationMemory } from "../routes/koala-organization-memory.js"; // SECONDFIRE: memory
-import { mountChatSendQueue } from "../threads/koala-chat-send-queue-routes.js"; // SECONDFIRE: chat-send-queue
+import { mountOrganizationMemory } from "../routes/secondfire-organization-memory.js"; // SECONDFIRE: memory
+import { mountChatSendQueue } from "../threads/secondfire-chat-send-queue-routes.js"; // SECONDFIRE: chat-send-queue
 import {
   DeviceSignIn,
   resolveWebAliasPendingInviteUser,
   resolveWebAliasSession,
-} from "./koala-web-alias.js"; // SECONDFIRE: web-alias-access
+} from "./secondfire-web-alias.js"; // SECONDFIRE: web-alias-access
 
 export function preventSessionResponseCaching(app: Hono) {
   for (const path of ["/api/auth/*", "/rpc/*"]) {

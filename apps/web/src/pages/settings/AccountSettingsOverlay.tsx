@@ -39,14 +39,14 @@ import {
 } from "../../components/computers/ComputersUnavailableHint";
 import { AccountDataSettings } from "../../components/settings/AccountDataSettings";
 import { ApiKeysSettings } from "../../components/settings/ApiKeysSettings";
-import { KoalaChangeEmailRow } from "../../components/settings/koala-change-email-row"; // SECONDFIRE: change-email
-import { KoalaChatSendSetting } from "../../components/settings/koala-chat-send-setting"; // SECONDFIRE: chat-send-queue
 import { McpClientsSettings } from "../../components/settings/McpClientsSettings";
 import {
   SettingsGroup,
   SettingsRow,
   SettingsSwitchRow,
 } from "../../components/settings/SettingsRows";
+import { SecondfireChangeEmailRow } from "../../components/settings/secondfire-change-email-row"; // SECONDFIRE: change-email
+import { SecondfireChatSendSetting } from "../../components/settings/secondfire-chat-send-setting"; // SECONDFIRE: chat-send-queue
 import { TrustedLinkSitesSettings } from "../../components/settings/TrustedLinkSitesSettings";
 import { authClient } from "../../lib/auth/auth";
 import { fetchAuthCapabilities } from "../../lib/auth/auth-capabilities";
@@ -319,13 +319,16 @@ export function GeneralSettingsPanels({
           <ServerAdminRow setup={me.serverAdminSetup} email={me.email} />
         ) : null}
         {/* SECONDFIRE: change-email */}
-        <KoalaChangeEmailRow email={email} enabled={accountSecurity?.emailChangeEnabled === true} />
+        <SecondfireChangeEmailRow
+          email={email}
+          enabled={accountSecurity?.emailChangeEnabled === true}
+        />
       </SettingsGroup>
 
       <SettingsGroup title={<Trans>Preferences</Trans>}>
         <SettingsRow label={<Trans>Appearance</Trans>} control={<AppearancePicker />} />
         {/* SECONDFIRE: chat-send-queue */}
-        <KoalaChatSendSetting />
+        <SecondfireChatSendSetting />
         {/* SECONDFIRE: flames */}
         {!(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
         onBotAvatarSetChange ? (

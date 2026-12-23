@@ -65,10 +65,10 @@ import {
   resolveSendAttachments,
 } from "../content/artifacts.js";
 import { sendHelperReply } from "./helper-reply.js";
-import { assertQueuedSendSawQuestions } from "./koala-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
-import { keepPersonCall, personCallResult } from "./koala-person-call.js"; // SECONDFIRE: johnny
 import { assertPointChat, PointSourcesNeedPrivateChatError } from "./point-chat.js";
 import { pickReplyQuotes, verifiedQuote } from "./reply-quotes.js";
+import { assertQueuedSendSawQuestions } from "./secondfire-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
+import { keepPersonCall, personCallResult } from "./secondfire-person-call.js"; // SECONDFIRE: johnny
 import {
   enqueueRunsNeedingContinue,
   replayExistingSend,

@@ -99,7 +99,7 @@ export * from "./computers/screens/computer-tools.js";
 export {
   resolveComputerHomePath,
   resolveSavedComputerHomePath,
-} from "./computers/screens/koala-workspace-home.js";
+} from "./computers/screens/secondfire-workspace-home.js";
 export * from "./computers/sign-in/computer-sign-in.js";
 export * from "./credential-providers/credential-provider-store.js";
 export * from "./credential-providers/external-credentials.js";
@@ -282,18 +282,18 @@ export {
 } from "./providers/memory/arkbrain/arkbrain-lifecycle.js"; // SECONDFIRE: memory
 export { organizationDocuments } from "./providers/memory/arkbrain/arkbrain-workspace-documents.js"; // SECONDFIRE: memory
 export { assertBaseMemoryImport } from "./providers/memory/arkbrain/base-memory-imports.js"; // SECONDFIRE: memory
-// SECONDFIRE: memory
-export {
-  arkbrainConsentSettings,
-  changeArkbrainConsent,
-} from "./providers/memory/arkbrain/koala-arkbrain-consent.js";
-export { arkbrainArchive } from "./providers/memory/arkbrain/koala-arkbrain-download.js"; // SECONDFIRE: memory
 export {
   changeOrganizationMemory,
   organizationMemorySettings,
   organizationMemoryVisible,
 } from "./providers/memory/arkbrain/organization-memory-settings.js"; // SECONDFIRE: memory
 export { startOrganizationMemorySync } from "./providers/memory/arkbrain/organization-memory-sync.js"; // SECONDFIRE: memory
+// SECONDFIRE: memory
+export {
+  arkbrainConsentSettings,
+  changeArkbrainConsent,
+} from "./providers/memory/arkbrain/secondfire-arkbrain-consent.js";
+export { arkbrainArchive } from "./providers/memory/arkbrain/secondfire-arkbrain-download.js"; // SECONDFIRE: memory
 export { HindsightMemoryProvider } from "./providers/memory/hindsight/hindsight-memory-provider.js";
 export { HonchoMemoryProvider } from "./providers/memory/honcho/honcho-memory-provider.js";
 export { MnemoverseMemoryProvider } from "./providers/memory/mnemoverse/mnemoverse-memory-provider.js";

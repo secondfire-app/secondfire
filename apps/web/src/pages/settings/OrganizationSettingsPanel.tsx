@@ -35,10 +35,10 @@ import { SpaceRpcProvider } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
 import type { Organization } from "../../lib/spaces/organizations";
 import { organizationsQuery, useOrganizations } from "../../lib/spaces/organizations";
-import { KoalaOrganizationMemorySettings } from "./KoalaOrganizationMemorySettings"; // SECONDFIRE: memory
 import { OrganizationIntegrations } from "./OrganizationIntegrations";
 import { OrganizationModelsSettings } from "./OrganizationModelsSettings";
 import { OrganizationVaultSettings } from "./OrganizationVaultSettings";
+import { SecondfireOrganizationMemorySettings } from "./SecondfireOrganizationMemorySettings"; // SECONDFIRE: memory
 
 export type OrganizationPage =
   | "main"
@@ -221,7 +221,7 @@ function OrganizationSettings({
       {/* SECONDFIRE: memory */}
       {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
         organization.canManage && (
-          <KoalaOrganizationMemorySettings spaceId={organization.defaultSpaceId} />
+          <SecondfireOrganizationMemorySettings spaceId={organization.defaultSpaceId} />
         )}
       <SettingsGroup>
         <SettingsRow

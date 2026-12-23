@@ -9,7 +9,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Alert, StyleSheet, Text } from "react-native";
 import { ComputerSizeRow, computerSizeRead } from "../../components/computers/computer-size-row";
 // SECONDFIRE: bot-computer-defaults
-import { KoalaComputerDefaults } from "../../components/computers/koala-computer-defaults";
+import { SecondfireComputerDefaults } from "../../components/computers/secondfire-computer-defaults";
 import { NativeSwitch } from "../../components/native/native-switch";
 import {
   ApprovalModeRow,
@@ -223,7 +223,7 @@ export default function SpaceSettings() {
       ) : null}
       {space ? <SpacePolicyGroup spaceId={space} target={target} /> : null}
       {/* SECONDFIRE: bot-computer-defaults */}
-      {space ? <KoalaComputerDefaults scope="space" spaceId={space} /> : null}
+      {space ? <SecondfireComputerDefaults scope="space" spaceId={space} /> : null}
     </SettingsScreen>
   );
 }

@@ -16,10 +16,10 @@ import {
   userErrorMessage,
 } from "@rakazo/core";
 // SECONDFIRE: chat-send-queue
-import { chatQueueErrorText } from "./koala/chat-send-queue.js";
+import { chatQueueErrorText } from "./secondfire/chat-send-queue.js";
 // SECONDFIRE: bot-computer-defaults
-import { computerChoiceErrorText } from "./koala/computer-defaults.js";
-import { dataLevelErrorText } from "./koala/data-levels.js"; // SECONDFIRE: data-levels
+import { computerChoiceErrorText } from "./secondfire/computer-defaults.js";
+import { dataLevelErrorText } from "./secondfire/data-levels.js"; // SECONDFIRE: data-levels
 
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
 export function errorText(error: unknown, fallback = t`Something went wrong. Try again.`): string {

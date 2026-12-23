@@ -1,7 +1,7 @@
 import { writeSaved } from "@rakazo/core/query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { useWebAliasRestricted } from "../auth/koala-web-alias-ui"; // SECONDFIRE: web-alias-access
+import { useWebAliasRestricted } from "../auth/secondfire-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { spaceQueries, useQueryUserId } from "../query/query";
 import type { RpcClient } from "../query/rpc";
 import { rpc } from "../query/rpc";

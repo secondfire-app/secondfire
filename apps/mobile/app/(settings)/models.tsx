@@ -15,15 +15,14 @@ import {
 } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 import { localizeModelEntry, moreModelsSection } from "@rakazo/i18n/model-provider";
-import { accessLabel } from "@rakazo/koala-brand/menu"; // SECONDFIRE: pages
 import { bestEffort } from "@rakazo/logging/best-effort";
+import { accessLabel } from "@rakazo/secondfire-brand/menu"; // SECONDFIRE: pages
 import { isCancelledError, useQuery } from "@tanstack/react-query";
 import type { Href } from "expo-router";
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PixelRow } from "../../components/koala/menu"; // SECONDFIRE: pages
 import { MediaModelSettings } from "../../components/models/media-model-settings";
 import { ModelMarkIcon } from "../../components/models/model-mark";
 import { ModelProviders } from "../../components/models/model-providers";
@@ -32,6 +31,7 @@ import type {
   ModelConnectIntent,
 } from "../../components/models/model-role-settings";
 import { ModelRoleSettings } from "../../components/models/model-role-settings";
+import { PixelRow } from "../../components/secondfire/menu"; // SECONDFIRE: pages
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { SpaceBotsModel } from "../../components/settings/space-bots-model";
 import { LoadFailure } from "../../components/ui/load-failure";

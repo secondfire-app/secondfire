@@ -2,7 +2,7 @@ import type { JobPublisher } from "@rakazo/adapter-kit";
 import { wakeRun } from "@rakazo/adapters";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 
-import { replayPersonCall } from "./koala-person-call.js"; // SECONDFIRE: johnny
+import { replayPersonCall } from "./secondfire-person-call.js"; // SECONDFIRE: johnny
 
 const RUNS_NEEDING_CONTINUE = new Set(["queued", "waiting_takeover"]);
 

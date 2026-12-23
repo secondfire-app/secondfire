@@ -1,7 +1,7 @@
 import { copyFile, mkdir, rm } from "node:fs/promises"; // SECONDFIRE: distribution
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { brandDesktopWindows } from "./koala-build.mjs"; // SECONDFIRE: brand
+import { brandDesktopWindows } from "./secondfire-build.mjs"; // SECONDFIRE: brand
 
 // tsc only emits the TypeScript sources; the preload bridges and the setup
 // window's static assets have to be copied into dist alongside them.

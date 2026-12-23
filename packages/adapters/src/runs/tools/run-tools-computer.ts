@@ -51,8 +51,8 @@ import {
   unchangedVisualLoopToolResult,
   unchangedVisualStreakAfterPageBrowser,
 } from "../../computers/screens/computer-tools.js";
-import { desktopPoints } from "../../computers/screens/koala-model-screen.js"; // SECONDFIRE: agent-desktop
-import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // SECONDFIRE: agent-desktop
+import { desktopPoints } from "../../computers/screens/secondfire-model-screen.js"; // SECONDFIRE: agent-desktop
+import { resolveComputerHomePath } from "../../computers/screens/secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { providerCodeFor, providerFillFor } from "../../credential-providers/external-login-use.js";
 import { credentialProxyEnvironment } from "../../credential-proxy/credential-proxy-shell.js";
 import { purchaseApprovalOf } from "../../payments/purchase-gate.js";

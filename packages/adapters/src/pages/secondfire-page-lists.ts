@@ -1,5 +1,5 @@
-import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { pageCollectionBindings } from "@rakazo/page-kit/compile";
+import { pilotWorkspaceInsider } from "@rakazo/secondfire/data-levels";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { collectionActorOf } from "../runs/tools/run-tools-collections.js";
 

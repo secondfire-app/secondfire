@@ -6,12 +6,12 @@ const { resolveTypeScriptSource } = require("./metro-resolver");
 
 const projectRoot = __dirname;
 const config = getSentryExpoConfig(projectRoot);
-config.cacheVersion += require("./koala-catalog-cache.cjs"); // SECONDFIRE: translations
+config.cacheVersion += require("./secondfire-catalog-cache.cjs"); // SECONDFIRE: translations
 // SECONDFIRE: distribution
 if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1") {
   config.cacheVersion += "-koala-brand";
   const serialize = config.serializer.customSerializer;
-  const scanner = path.resolve(projectRoot, "../koala-pilot/check-mobile-package.py");
+  const scanner = path.resolve(projectRoot, "../secondfire/check-mobile-package.py");
   config.serializer.customSerializer = async (...args) => {
     const result = await serialize(...args);
     if (args[3].dev) return result;
@@ -36,7 +36,7 @@ process.env.RAKAZO_UPSTREAM_BABEL_TRANSFORMER = config.transformer.babelTransfor
 // SECONDFIRE: distribution
 config.transformer.babelTransformerPath =
   (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
-    ? require.resolve("../koala-pilot/mobile-brand-transformer.cjs")
+    ? require.resolve("../secondfire/mobile-brand-transformer.cjs")
     : require.resolve("./metro-transformer");
 config.transformer.getTransformOptions = async () => ({
   transform: {
@@ -58,7 +58,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1" &&
     moduleName.startsWith("../../assets/")
   )
-    moduleName = require("./plugins/koala-native-brand").artwork(moduleName);
+    moduleName = require("./plugins/secondfire-native-brand").artwork(moduleName);
   if (pinned.has(moduleName) || moduleName.startsWith("react-native/")) {
     try {
       return { type: "sourceFile", filePath: resolveFromApp(moduleName) };

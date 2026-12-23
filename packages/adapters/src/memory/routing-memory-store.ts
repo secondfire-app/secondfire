@@ -14,7 +14,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { ArkbrainMemoryStore } from "../providers/memory/arkbrain/arkbrain-memory-store.js";
 import { spaceMemoryConnection } from "../providers/memory/arkbrain/organization-memory.js";
 
-import { MemoryTransferInProgressError } from "./koala-memory-errors.js";
+import { MemoryTransferInProgressError } from "./secondfire-memory-errors.js";
 
 export class RoutingMemoryStore implements MemoryStore {
   constructor(

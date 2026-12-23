@@ -15,7 +15,7 @@ import {
   screenSnapshot,
   windowsScreenActionError,
 } from "./host-screen.js";
-import { elevatedAppRefusal, ownWindowRefusal } from "./koala-host-screen-copy.js"; // SECONDFIRE: distribution
+import { elevatedAppRefusal, ownWindowRefusal } from "./secondfire-host-screen-copy.js"; // SECONDFIRE: distribution
 
 /** The JSON envelope every agent-desktop command prints. */
 export interface AgentDesktopEnvelope {

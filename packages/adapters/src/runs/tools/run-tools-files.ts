@@ -42,7 +42,7 @@ import {
   resolveBotWorkspacePath,
   teamBotWorkspaceDirectory,
 } from "../../computers/screens/computer-support.js";
-import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // SECONDFIRE: agent-desktop
+import { resolveComputerHomePath } from "../../computers/screens/secondfire-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { MAX_INPUT_PIXELS } from "../../media/image-markup.js";
 import { GENERATED_IMAGE_MIME_TYPES } from "../../media/media-generation-provider.js";
 import {

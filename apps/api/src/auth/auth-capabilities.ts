@@ -7,7 +7,7 @@ import {
   currentWebAliasAccess,
   currentWebAliasTransitionOrigin,
   webAliasAuthCapabilities,
-} from "@rakazo/koala-pilot/web-alias-access"; // SECONDFIRE: web-alias-access
+} from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import type { Hono } from "hono";
 import type { BillingService } from "../billing/billing.js";
 import type { AppEnv } from "../env.js";

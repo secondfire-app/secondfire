@@ -1,4 +1,4 @@
-import { Flame } from "@rakazo/koala-brand/web";
+import { Flame } from "@rakazo/secondfire-brand/web";
 import type { BotAvatarProps } from "./bot-avatar.js";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";

@@ -53,7 +53,7 @@ for (const { folder, binary } of HELPERS) {
               path.join(
                 source,
                 (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"
-                  ? "koala-Info.plist"
+                  ? "secondfire-Info.plist"
                   : "Info.plist",
               ),
             ].flatMap((arg) => ["-Xlinker", arg])),

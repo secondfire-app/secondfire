@@ -20,8 +20,8 @@ import {
   createThreadMessageInTransaction,
   runAsTenant,
 } from "@rakazo/db";
-import { pilotLiveWithoutChatAllowed } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: local-voice
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { pilotLiveWithoutChatAllowed } from "@rakazo/secondfire/runtime"; // SECONDFIRE: local-voice
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";

@@ -13,8 +13,8 @@ import {
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
-import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: guests
+import { requireSkillEditor } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
+import { pilotEnabled } from "@rakazo/secondfire/runtime"; // SECONDFIRE: guests
 
 /** What a user adds themselves follows them into every space; see VISION.md. */
 export function userAddedAvailability(actor: Pick<Actor, "spaceId">): SpaceAvailability {

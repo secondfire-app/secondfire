@@ -38,7 +38,7 @@ import {
   voiceProviderFor,
   withVoiceConnection,
 } from "./voice.js";
-import { assertVoiceSourceAllowed } from "./voice-koala.js"; // SECONDFIRE: local-voice
+import { assertVoiceSourceAllowed } from "./voice-secondfire.js"; // SECONDFIRE: local-voice
 
 type UpgradeListener = (request: IncomingMessage, socket: Duplex, head: Buffer) => void;
 

@@ -27,7 +27,7 @@ import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { screenReadLoaded } from "../../../lib/query/thread-events";
 import { useEventListener } from "../../../lib/use-event-listener";
 import type { Panel } from "../right-panel-state";
-import { useScreenSize } from "./koala-screen-size"; // SECONDFIRE: agent-desktop
+import { useScreenSize } from "./secondfire-screen-size"; // SECONDFIRE: agent-desktop
 
 // Caps the per-bot computer cache so a long session that opens many distinct bots
 // over time doesn't accumulate one entry per bot forever.

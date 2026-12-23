@@ -18,7 +18,7 @@ import {
   sideChatQuestion,
 } from "@rakazo/core";
 // SECONDFIRE: local-voice
-import { needsLocalVoice } from "@rakazo/koala-brand/voice";
+import { needsLocalVoice } from "@rakazo/secondfire-brand/voice";
 import { Button, toast } from "@rakazo/ui-web";
 import type { ComponentProps } from "react";
 // SECONDFIRE: johnny
@@ -35,7 +35,7 @@ import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { Composer } from "./composer";
 import { DiagnoseReply } from "./diagnose-reply";
-import { KoalaChatQueue, useKoalaChatQueue } from "./koala-chat-queue"; // SECONDFIRE: chat-send-queue
+import { SecondfireChatQueue, useSecondfireChatQueue } from "./secondfire-chat-queue"; // SECONDFIRE: chat-send-queue
 import type { useComposerActions } from "./use-composer-actions";
 import { useModelSignInRecovery } from "./use-model-sign-in-recovery";
 
@@ -45,7 +45,7 @@ const ComposerModelPicker = lazyComponent(() =>
 
 type ComposerProps = ComponentProps<typeof Composer>;
 // SECONDFIRE: johnny
-const JohnnyStatus = lazy(() => import("@rakazo/koala-pilot-guide/johnny-status"));
+const JohnnyStatus = lazy(() => import("@rakazo/secondfire-guide/johnny-status"));
 
 /** The side chat reads one bot's chat; a group has no single bot to ask yet. */
 const GROUP_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat"];
@@ -144,7 +144,7 @@ export function ChatComposerArea({
   );
   // SECONDFIRE: chat-send-queue
   const queueDisabled = space?.webAliasRestricted === true; // SECONDFIRE: web-alias-access
-  const queue = useKoalaChatQueue({
+  const queue = useSecondfireChatQueue({
     composer,
     chat:
       point || composer.sideThreadId
@@ -236,7 +236,7 @@ export function ChatComposerArea({
       ) : null}
       {/* SECONDFIRE: chat-send-queue */}
       {/* SECONDFIRE: web-alias-access */}
-      {!queueDisabled && <KoalaChatQueue queue={queue} disabled={recordingSkill} />}
+      {!queueDisabled && <SecondfireChatQueue queue={queue} disabled={recordingSkill} />}
       <Composer
         key={draftKey}
         draftKey={point ? "" : draftKey}

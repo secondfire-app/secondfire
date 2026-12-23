@@ -14,8 +14,8 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { historyMessageText } from "@rakazo/db";
-import type { PilotActor } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
-import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
+import type { PilotActor } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
+import { assertPilotThreadExportAllowed } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
 import { FOCUS_DISMISSED_ANSWER_ID } from "../account/onboarding.js";
 import { exportBudget } from "../http/export-budget.js";
 import { exportMessagePages } from "./thread-message-pages.js";

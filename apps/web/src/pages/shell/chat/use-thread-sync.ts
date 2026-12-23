@@ -37,7 +37,7 @@ import {
   transcriptCanSnapAfterFrame,
   transcriptIsNearEnd,
 } from "../../../lib/chat/transcript-scroll";
-import { CHAT_QUEUE_QUERY } from "../../../lib/composer/koala-chat-queue"; // SECONDFIRE: chat-send-queue
+import { CHAT_QUEUE_QUERY } from "../../../lib/composer/secondfire-chat-queue"; // SECONDFIRE: chat-send-queue
 import { relistPagesForBlocks } from "../../../lib/pages/page-actions";
 import { markOnce } from "../../../lib/platform/performance";
 import { endReply } from "../../../lib/platform/reply-timing";

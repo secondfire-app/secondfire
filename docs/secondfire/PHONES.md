@@ -1,6 +1,6 @@
 # Secondfire on phones
 
-Build the app from the Secondfire checkout with the preset `apps/koala-pilot/deployment.sh` loaded: it sets the pilot flags and keeps web images off until the reader turns them on. Use a trial account already created on the server. Default the server origin to `https://secondfire.app` (or substitute another operator-configured origin when targeting a separate environment). The repository requires Node `^24.15.0 || >=26.0.0` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time.
+Build the app from the Secondfire checkout with the preset `apps/secondfire/deployment.sh` loaded: it sets the pilot flags and keeps web images off until the reader turns them on. Use a trial account already created on the server. Default the server origin to `https://secondfire.app` (or substitute another operator-configured origin when targeting a separate environment). The repository requires Node `^24.15.0 || >=26.0.0` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time.
 
 ## Tools on the Mac
 
@@ -23,7 +23,7 @@ A clean Expo prebuild creates the `ios/Secondfire` project, `Secondfire.xcworksp
 2. In the working copy, start from the root. Set `RAKAZO_IOS_BUNDLE_ID` to a unique personal identifier. The commands remove capabilities that need a different profile from the trial build, including push notifications, app groups, associated domains and Sign in with Apple. For this trial use email and password. The Share, Watch and widget extensions stay out of the build.
 
    ```sh
-   . apps/koala-pilot/deployment.sh
+   . apps/secondfire/deployment.sh
    export RAKAZO_IOS_BUNDLE_ID=com.example.koalateam.prova
    export RAKAZO_UPDATES_URL=https://secondfire.app/api/mobile-updates/manifest
    export RAKAZO_UPDATES_CHANNEL=pilot
@@ -57,7 +57,7 @@ A clean Expo prebuild creates the `ios/Secondfire` project, `Secondfire.xcworksp
    /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.applesignin' \
      apps/mobile/ios/Secondfire/Secondfire.entitlements
    printf 'export NODE_BINARY="%s"\n' "$(command -v node)" > apps/mobile/ios/.xcode.env.local
-   grep '^export EXPO_PUBLIC_' apps/koala-pilot/deployment.sh >> apps/mobile/ios/.xcode.env.local
+   grep '^export EXPO_PUBLIC_' apps/secondfire/deployment.sh >> apps/mobile/ios/.xcode.env.local
    printf '%s\n' "export EXPO_PUBLIC_API_URL=$KOALA_TRIAL_ORIGIN" \
      "export RAKAZO_IOS_BUNDLE_ID=$RAKAZO_IOS_BUNDLE_ID" \
      "export RAKAZO_UPDATES_URL=$RAKAZO_UPDATES_URL" \
@@ -84,7 +84,7 @@ node apps/mobile/scripts/publish-update.mjs --platform ios --channel pilot \
   --bundle-id "$RAKAZO_IOS_BUNDLE_ID"
 ```
 
-The script reads `RAKAZO_IOS_BUNDLE_ID` from `--bundle-id`, the environment, or `apps/mobile/ios/.xcode.env.local`, computes the matching `fingerprint` runtime version, exports the iOS bundle with the preset's `EXPO_PUBLIC_*` values and `EXPO_PUBLIC_API_URL=https://secondfire.app`, runs `python3 apps/koala-pilot/check-mobile-package.py` on the bundle, populates `extra.expoClient` from `expo config --type public --json` (preserving `extra.passkeyRpIds` and `extra.iosAppGroup`), signs the manifest with the local private key, verifies it against `apps/mobile/certs/certificate.pem`, prunes staging releases beyond the newest 10, and writes `apps/mobile/.ota-staging/pilot/ios/<fingerprint>/`. Upload the new `<releaseId>/` directory first, then replace `current.json` atomically so partial uploads are never served.
+The script reads `RAKAZO_IOS_BUNDLE_ID` from `--bundle-id`, the environment, or `apps/mobile/ios/.xcode.env.local`, computes the matching `fingerprint` runtime version, exports the iOS bundle with the preset's `EXPO_PUBLIC_*` values and `EXPO_PUBLIC_API_URL=https://secondfire.app`, runs `python3 apps/secondfire/check-mobile-package.py` on the bundle, populates `extra.expoClient` from `expo config --type public --json` (preserving `extra.passkeyRpIds` and `extra.iosAppGroup`), signs the manifest with the local private key, verifies it against `apps/mobile/certs/certificate.pem`, prunes staging releases beyond the newest 10, and writes `apps/mobile/.ota-staging/pilot/ios/<fingerprint>/`. Upload the new `<releaseId>/` directory first, then replace `current.json` atomically so partial uploads are never served.
 
 To roll back to a previous OTA release, re-sign it with a new update ID:
 
@@ -115,7 +115,7 @@ The free Apple Personal Team profile still expires after 7 days; over-the-air up
    export ANDROID_HOME="$HOME/Library/Android/sdk"
    export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
    export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
-   . apps/koala-pilot/deployment.sh
+   . apps/secondfire/deployment.sh
    export EXPO_PUBLIC_API_URL=https://secondfire.app
    export EXPO_NO_DOTENV=1
    export EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
@@ -132,7 +132,7 @@ The free Apple Personal Team profile still expires after 7 days; over-the-air up
    (cd apps/mobile/android && ./gradlew --no-daemon --no-parallel --max-workers=1 :app:assembleRelease \
      -PreactNativeArchitectures=arm64-v8a)
    APK=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
-   python3 apps/koala-pilot/check-mobile-package.py "$APK"
+   python3 apps/secondfire/check-mobile-package.py "$APK"
    "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$APK"
    ```
 
@@ -149,7 +149,7 @@ Use optional prebuilt artifacts provided by the operator if they match the candi
 
 ## Check the packages
 
-Metro uses Python 3 to check the pilot Release bundles. Before you hand over the APK or try the iOS app, run the same check on the full package. Pass the APK path or the compiled `Secondfire.app` folder to `python3 apps/koala-pilot/check-mobile-package.py` from the repository root. The check rejects upstream destinations and flags previous product names in visible mobile text. It checks Metro JavaScript before Hermes compiles it, iOS display names and permission descriptions, localized strings, and Android resources including UTF-16. Keep the Metro check enabled. Packed bytecode alone cannot reliably separate labels from internal ids.
+Metro uses Python 3 to check the pilot Release bundles. Before you hand over the APK or try the iOS app, run the same check on the full package. Pass the APK path or the compiled `Secondfire.app` folder to `python3 apps/secondfire/check-mobile-package.py` from the repository root. The check rejects upstream destinations and flags previous product names in visible mobile text. It checks Metro JavaScript before Hermes compiles it, iOS display names and permission descriptions, localized strings, and Android resources including UTF-16. Keep the Metro check enabled. Packed bytecode alone cannot reliably separate labels from internal ids.
 
 After a clean build, use the Release product path Xcode shows. This command assumes you assigned the build’s derived data directory to `DERIVED_DATA`.
 
@@ -163,7 +163,7 @@ Personal Team iOS builds omit Associated Domains and passkeys. For signed releas
 4. **Profile migration on physical devices**: test both a clean install (defaults to `https://secondfire.app`) and an upgrade over an existing profile pointing to another origin (confirming server switch clears the old Bearer token, requires fresh sign-in on `https://secondfire.app`, and leaves saved profiles for other organizations untouched).
 
 ```sh
-python3 apps/koala-pilot/check-mobile-package.py "$DERIVED_DATA/Build/Products/Release-iphoneos/Secondfire.app"
+python3 apps/secondfire/check-mobile-package.py "$DERIVED_DATA/Build/Products/Release-iphoneos/Secondfire.app"
 ```
 
 Open the avatar picker and change Reduce Motion while it stays open. Motion should stop and resume without a relaunch.

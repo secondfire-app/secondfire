@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { PAGE_APP_TOKEN } from "@rakazo/contracts";
 import { PAGE_APP_ID } from "./bundle-name.js";
-import { pageAppsFolderName } from "./koala-page-apps-folder.js"; // SECONDFIRE: distribution
+import { pageAppsFolderName } from "./secondfire-page-apps-folder.js"; // SECONDFIRE: distribution
 
 /**
  * Written into each app's bundle on macOS, where its presence is what starts the bundle as a page

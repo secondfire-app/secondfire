@@ -27,12 +27,12 @@ import { abortableDelay, HIDDEN_PRODUCT_CHANGELOG_IDS } from "@rakazo/core";
 import type { ThreadEvents } from "@rakazo/db";
 import { chatPreferencesSelect } from "@rakazo/db";
 // SECONDFIRE: install
-import { pilotNavLinks, pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
-import { currentWebAliasAccess, webAliasRestrictedFor } from "@rakazo/koala-pilot/web-alias-access"; // SECONDFIRE: web-alias-access
+import { pilotNavLinks, pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
+import { currentWebAliasAccess, webAliasRestrictedFor } from "@rakazo/secondfire/web-alias-access"; // SECONDFIRE: web-alias-access
 import { adminSelect, hasServerAdmin, isVerifiedAdmin, serverAdminSetup } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
-import { koalaSkillAccess } from "./koala-skill-access.js"; // SECONDFIRE: guests
+import { secondfireSkillAccess } from "./secondfire-skill-access.js"; // SECONDFIRE: guests
 
 export { createAdapterContext as computerContext } from "@rakazo/adapter-kit";
 
@@ -69,7 +69,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     modelSetup(deps, actor),
     hasServerAdmin(deps.prisma, admins),
     deps.meetings?.visible(actor),
-    koalaSkillAccess(deps.prisma, actor), // SECONDFIRE: guests
+    secondfireSkillAccess(deps.prisma, actor), // SECONDFIRE: guests
   ]);
   const admin = isVerifiedAdmin(admins, user);
   // Where the deployment runs computers once an admin's choice in Settings applies.

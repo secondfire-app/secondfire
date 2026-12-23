@@ -1,7 +1,7 @@
 import { fetchFresh } from "@rakazo/core/query";
 import type { RefObject } from "react";
 import { useCallback, useState } from "react";
-import { stopTeachGestures } from "../../../components/teach/koala-teaching-input-queue"; // SECONDFIRE: teach-fast-input
+import { stopTeachGestures } from "../../../components/teach/secondfire-teaching-input-queue"; // SECONDFIRE: teach-fast-input
 import type { spaceQueries } from "../../../lib/query/query";
 import { queryClient } from "../../../lib/query/query";
 import type { createSpaceRpc } from "../../../lib/query/rpc";

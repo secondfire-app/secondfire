@@ -1,6 +1,6 @@
 # Preset: what stays on
 
-The reference configuration is the local preset with isolated networks and a fake model. The files are [apps/koala-pilot/deployment.sh](../../apps/koala-pilot/deployment.sh) and [apps/koala-pilot/docker-compose.pilot.yml](../../apps/koala-pilot/docker-compose.pilot.yml). How to turn a service on, and which data it touches, is in [CUTOVER.md](CUTOVER.md#turning-upstream-features-on).
+The reference configuration is the local preset with isolated networks and a fake model. The files are [apps/secondfire/deployment.sh](../../apps/secondfire/deployment.sh) and [apps/secondfire/docker-compose.pilot.yml](../../apps/secondfire/docker-compose.pilot.yml). How to turn a service on, and which data it touches, is in [CUTOVER.md](CUTOVER.md#turning-upstream-features-on).
 
 A local install used Docker Compose, an empty PostgreSQL, and Chromium. External DNS, IPv4 and IPv6 were blocked for the API and the worker. The database and the fake model were reachable. API checks reported analytics, affiliation and messaging off, with no integration and no hosted-agent, billing or mail provider.
 

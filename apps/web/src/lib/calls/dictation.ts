@@ -14,8 +14,8 @@ import { selectedSpaceId } from "../query/rpc.js";
 import { errorText } from "../query/user-error.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
 // SECONDFIRE: local-voice
-import type { DictationOptions, LocalRecognitionConstructor } from "./dictation-koala.js";
-import { localDictation, localRecognitionError } from "./dictation-koala.js";
+import type { DictationOptions, LocalRecognitionConstructor } from "./dictation-secondfire.js";
+import { localDictation, localRecognitionError } from "./dictation-secondfire.js";
 import { claimVoiceMicrophone } from "./meeting-microphone.js";
 import { ensureVoiceConsent } from "./voice-consent.js";
 

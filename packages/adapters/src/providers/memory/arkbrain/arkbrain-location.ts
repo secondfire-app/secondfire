@@ -1,7 +1,7 @@
 import type { AgentRunModel } from "@rakazo/adapter-kit";
 import type { ModelRoleChoice } from "@rakazo/contracts";
 import { modelRoleConnectionId } from "@rakazo/contracts";
-import type { ModelLocation } from "../../../models/koala-model-location.js";
+import type { ModelLocation } from "../../../models/secondfire-model-location.js";
 
 export const reservedMemoryRecallEnabled = true;
 

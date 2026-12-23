@@ -1,7 +1,7 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
 import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
 // SECONDFIRE: data-levels
-import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
+import { pilotRunHasRestrictedData } from "@rakazo/secondfire/data-levels";
 import {
   isInternalTermination,
   isTerminatingReplyResult,

@@ -18,13 +18,13 @@ import * as dictation from "../voice/dictation";
 import { ensureVoiceConsent } from "../voice/voice";
 import { microphonePermission, recordClip, transcribeClip } from "../voice/voice-clip";
 // SECONDFIRE: local-voice
-import type { ComposerVoiceThread } from "./composer-dictation-koala";
+import type { ComposerVoiceThread } from "./composer-dictation-secondfire";
 import {
   composerNeedsLocalDictation,
   localComposerDictationError,
   localComposerDictationOptions,
   recordingThreadId,
-} from "./composer-dictation-koala";
+} from "./composer-dictation-secondfire";
 
 /** A pause long enough to think in; one this long, or a mic that never hears anything, ends it. */
 const DICTATION_PAUSE_MS = 30_000;

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { HeldLease, Prisma } from "@rakazo/db";
 import { assertLeaseHeld } from "@rakazo/db";
-import type { PilotEntrySnapshot } from "@rakazo/koala-pilot/memory/base-entries-transfer";
+import type { PilotEntrySnapshot } from "@rakazo/secondfire/memory/base-entries-transfer";
 import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import {
@@ -342,7 +342,7 @@ function sameCounts(left: Record<string, number>, right: Record<string, number>)
   return Object.keys(emptyBaseCounts).every((name) => left[name] === right[name]);
 }
 
-/** «Bring the notes back to Koala and disconnect»: Arkbrain exports become Base rows again. */
+/** «Bring the notes back to Secondfire and disconnect»: Arkbrain exports become Base rows again. */
 export async function returnToBase(
   deps: MemoryDependencies,
   connection: MemoryConnection,

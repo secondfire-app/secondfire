@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import type { Bot, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import { speechFromBlocks } from "@rakazo/core";
 // SECONDFIRE: local-voice
-import { localReadAloudUnavailable } from "@rakazo/koala-brand/voice";
+import { localReadAloudUnavailable } from "@rakazo/secondfire-brand/voice";
 import { toast } from "@rakazo/ui-web";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";

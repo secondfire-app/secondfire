@@ -10,7 +10,7 @@ import { ComputerBackupSchema, ComputerHomeInventorySchema } from "@rakazo/contr
 import { ACTIVE_RUN_STATUSES, isConfirmedCommandLease, isFreefallEnabled } from "@rakazo/core"; // SECONDFIRE: command-lab
 import type { PrismaClient } from "@rakazo/db";
 import { readJsonColumn, runsOnComputer } from "@rakazo/db";
-import { commandPreviewAvailable } from "./koala-command-preview.js"; // SECONDFIRE: command-lab
+import { commandPreviewAvailable } from "./secondfire-command-preview.js"; // SECONDFIRE: command-lab
 
 /** What this bot is doing with its computer: which run holds it, and whether one waits for a person. */
 export async function resolveComputerWork(

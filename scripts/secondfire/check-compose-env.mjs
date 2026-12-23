@@ -32,13 +32,13 @@ function render(files, extraEnv = {}) {
 
 const PILOT_STACK = [
   "infra/compose/docker-compose.images.yml",
-  "apps/koala-pilot/docker-compose.pilot.yml",
+  "apps/secondfire/docker-compose.pilot.yml",
 ];
-const ARKBRAIN_STACK = [...PILOT_STACK, "apps/koala-pilot/docker-compose.arkbrain-socket.yml"];
+const ARKBRAIN_STACK = [...PILOT_STACK, "apps/secondfire/docker-compose.arkbrain-socket.yml"];
 const DOWNLOADS_STACK = [
   "infra/compose/docker-compose.prod.yml",
-  "apps/koala-pilot/docker-compose.pilot.yml",
-  "apps/koala-pilot/docker-compose.desktop-downloads.yml",
+  "apps/secondfire/docker-compose.pilot.yml",
+  "apps/secondfire/docker-compose.desktop-downloads.yml",
 ];
 
 // 1. docker-compose.pilot.yml: unset, empty vs unset (-), old-only, new-only, both-set.

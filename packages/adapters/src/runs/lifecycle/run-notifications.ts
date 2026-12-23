@@ -25,7 +25,7 @@ import { memorySuggestionNotice } from "../../memory/memory-suggestions.prompt.j
 import { notificationIdentity } from "../../notifications/notification-identity.js";
 import { messageBlocksText } from "../assembly/run-replies.prompt.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
-import { koalaChatNotice } from "./koala-chat-notice.js"; // SECONDFIRE: data-levels
+import { secondfireChatNotice } from "./secondfire-chat-notice.js"; // SECONDFIRE: data-levels
 import { proposalLink } from "./secondfire-proposal-notice.js"; // SECONDFIRE: command-lab
 
 /** Limits chat alert recipients to members who can view a restricted bot. */
@@ -371,7 +371,12 @@ async function deliverChatNotice(
       : new Set<string>();
   const userIds = input.recipients.filter((userId) => !snoozing.has(userId));
   // SECONDFIRE: command-lab
-  const noticeFor = await koalaChatNotice(deps.prisma, message, userIds, input.privateProposal); // SECONDFIRE: data-levels
+  const noticeFor = await secondfireChatNotice(
+    deps.prisma,
+    message,
+    userIds,
+    input.privateProposal,
+  ); // SECONDFIRE: data-levels
   const recipients = userIds.map((userId) => ({
     userId,
     alertPublishedAt: publishChatAlert(

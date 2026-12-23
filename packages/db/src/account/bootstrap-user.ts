@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { ClientError } from "@rakazo/core";
-import { organizationOwnsSpaceMemory } from "../bots/koala-memory-seed.js"; // SECONDFIRE: memory
+import { organizationOwnsSpaceMemory } from "../bots/secondfire-memory-seed.js"; // SECONDFIRE: memory
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";

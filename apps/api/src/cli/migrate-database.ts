@@ -14,7 +14,7 @@ import {
   RUNTIME_ROLE,
   SINGLE_DATABASE_URL_WARNING,
 } from "@rakazo/db";
-import { stageKoalaMigrations } from "./koala-migrations.js"; // SECONDFIRE: install
+import { stageSecondfireMigrations } from "./secondfire-migrations.js"; // SECONDFIRE: install
 
 loadRootEnv();
 await unwrapEnvFromKeyManager();
@@ -30,7 +30,7 @@ const dbPackageDir = process.env.RAKAZO_DB_PACKAGE_DIR // SECONDFIRE: install
     : execFileSync("pnpm", ["--filter", "@rakazo/db", "exec", "pwd"], {
         encoding: "utf8",
       }).trim();
-const stagedMigrations = stageKoalaMigrations(dbPackageDir); // SECONDFIRE: install
+const stagedMigrations = stageSecondfireMigrations(dbPackageDir); // SECONDFIRE: install
 try {
   await deployMigrations({
     migrationUrl: urls.migrationUrl,

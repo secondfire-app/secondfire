@@ -82,9 +82,6 @@ import {
   parsePositiveInteger,
   runAsSystem,
 } from "@rakazo/db";
-// SECONDFIRE: install
-import { pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
-import { pilotNavLinks, pilotServiceHealth } from "@rakazo/koala-pilot/runtime";
 import type { Logger } from "@rakazo/logging";
 import {
   bestEffort,
@@ -95,6 +92,9 @@ import {
 } from "@rakazo/logging";
 import { logRouteMiss, requestLogging } from "@rakazo/logging/hono";
 import { MarkdownMemoryStore } from "@rakazo/memory";
+// SECONDFIRE: install
+import { pilotRuntimeWithPermissions } from "@rakazo/secondfire/data-levels";
+import { pilotNavLinks, pilotServiceHealth } from "@rakazo/secondfire/runtime";
 import { Hono } from "hono";
 import { finishStalledOrganizationDeletions } from "./account/account-deletion.js";
 import { mountAccountImportRoute } from "./account/account-import-route.js";
@@ -106,15 +106,15 @@ import {
   withAuthLibraryFailures,
 } from "./auth/auth-library-failures.js";
 import { organizationEnrollment, scimDirectory } from "./auth/directory-route.js";
+// SECONDFIRE: install
+import * as sessions from "./auth/request-session.js";
 // SECONDFIRE: web-alias-access
 import {
   createWebAliasAuthPolicy,
   loadWebAliasAccessConfig,
   webAliasAccessMiddleware,
   wrapUpgradeWithWebAliasDeny,
-} from "./auth/koala-web-alias.js";
-// SECONDFIRE: install
-import * as sessions from "./auth/request-session.js";
+} from "./auth/secondfire-web-alias.js";
 import { createAuthResponseAudit } from "./auth/security-audit.js";
 import { accountLifecycleHooks } from "./auth/session-hooks.js";
 import { createApiCors, isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";

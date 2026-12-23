@@ -22,8 +22,8 @@ import {
 } from "../../providers/mail/bot/index.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { argsError } from "../turn/tool-args.js";
-import { RESERVED_EMAIL_ERROR, reservedEmailSource } from "./koala-email-level.js"; // SECONDFIRE: data-levels
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
+import { RESERVED_EMAIL_ERROR, reservedEmailSource } from "./secondfire-email-level.js"; // SECONDFIRE: data-levels
 
 /** Longest a read_email call waits for mail to arrive, well inside a run's lease renewal. */
 export const READ_EMAIL_MAX_WAIT_SECONDS = 120;

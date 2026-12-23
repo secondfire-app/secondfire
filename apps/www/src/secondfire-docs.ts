@@ -1,4 +1,4 @@
-import { koalaPublishedCopy } from "@rakazo/core/published-copy";
+import { secondfirePublishedCopy } from "@rakazo/core/published-copy";
 import { showUpstreamProject, supportPath } from "./secondfire-links";
 import { GITHUB_URL, SETUP_PROMPT_URL, SITE_URL } from "./site";
 
@@ -16,7 +16,7 @@ function publishedLink(link: string, label: string, href: string) {
 /** Only the published guides change. Keep executable examples and image names intact. */
 export function publishedGuide(markdown: string, slug: string) {
   if (showUpstreamProject) return markdown;
-  let text = koalaPublishedCopy(markdown);
+  let text = secondfirePublishedCopy(markdown);
   if (slug === "mobile-app" || slug === "desktop-app") {
     // Both installation sections advertise packages distributed by the upstream project.
     text = text.replace(/^## Install\n[\s\S]*?(?=^## )/m, "");

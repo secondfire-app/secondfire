@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { compileKoalaCatalog } from "../../packages/i18n/koala/compile-catalog.ts";
+import { compileSecondfireCatalog } from "../../packages/i18n/secondfire/compile-catalog.ts";
 
 const root = new URL("../../", import.meta.url);
 const read = (file) => readFile(new URL(file, root), "utf8");
@@ -25,7 +25,7 @@ test("all compiled web and phone catalogs use Secondfire", async () => {
   for (const entry of await readdir(locales, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const filename = fileURLToPath(new URL(`${entry.name}/messages.po`, locales));
-    const { source } = await compileKoalaCatalog(filename);
+    const { source } = await compileSecondfireCatalog(filename);
     const { messages } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
     for (const [id, value] of Object.entries(messages)) {
       // The reserved peer id is a protocol value.
@@ -36,14 +36,14 @@ test("all compiled web and phone catalogs use Secondfire", async () => {
 
 test("Secondfire copy stays clear of old names outside Lingui", async () => {
   for (const file of [
-    "packages/koala-brand/src/guide.ts",
-    "packages/koala-brand/src/auth-copy.ts",
-    "apps/koala-pilot/assets/it.lproj/InfoPlist.strings",
-    "apps/desktop/native/speech/koala-Info.plist",
-    "apps/desktop/native/mac-apps/koala-Info.plist",
-    "apps/desktop/src/main/updates/koala-update-messages.ts",
-    "apps/mobile/koala-app-config.cjs",
-    "apps/api/src/account/koala-memory-archive.ts",
+    "packages/secondfire-brand/src/guide.ts",
+    "packages/secondfire-brand/src/auth-copy.ts",
+    "apps/secondfire/assets/it.lproj/InfoPlist.strings",
+    "apps/desktop/native/speech/secondfire-Info.plist",
+    "apps/desktop/native/mac-apps/secondfire-Info.plist",
+    "apps/desktop/src/main/updates/secondfire-update-messages.ts",
+    "apps/mobile/secondfire-app-config.cjs",
+    "apps/api/src/account/secondfire-memory-archive.ts",
     "apps/api/src/email/marketing-email.ts",
     "apps/api/src/meetings/media/meeting-page.ts",
     "apps/api/src/meetings/calendar/calendar-routes.ts",
@@ -51,7 +51,7 @@ test("Secondfire copy stays clear of old names outside Lingui", async () => {
   ]) {
     const source = await read(file);
     for (const [i, line] of source.split("\n").entries()) {
-      if (file.endsWith("koala-update-messages.ts") && line.includes('":'))
+      if (file.endsWith("secondfire-update-messages.ts") && line.includes('":'))
         check(file + i, line.slice(line.indexOf('":') + 2));
       else if (
         !/^(import |} from "@rakazo\/)/.test(line) &&

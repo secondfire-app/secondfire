@@ -303,4 +303,4 @@ export async function changeOrganizationMemory(
   });
 }
 
-export { organizationMemoryPageVisible as organizationMemoryVisible } from "@rakazo/koala-pilot/memory/arkbrain-koala-memory";
+export { organizationMemoryPageVisible as organizationMemoryVisible } from "@rakazo/secondfire/memory/arkbrain-secondfire-memory";

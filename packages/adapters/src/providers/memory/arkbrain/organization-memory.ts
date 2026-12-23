@@ -1,7 +1,7 @@
 import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotEnabled } from "@rakazo/secondfire/runtime";
 import type { EffectiveMemoryProvider } from "../../../memory/memory-provider-factory.js";
 import type { ArkbrainEndpoint } from "./arkbrain-client.js";
 
@@ -9,7 +9,7 @@ type MemoryCredentials = Pick<SecretStore, "put" | "load">;
 export type MemoryDependencies = { prisma: PrismaClient; secrets: MemoryCredentials };
 export type MemoryDatabase = Prisma.TransactionClient;
 export type MemoryRole = "manager" | "member" | "guest";
-export type { ModelLocation } from "../../../models/koala-model-location.js";
+export type { ModelLocation } from "../../../models/secondfire-model-location.js";
 
 export type MemoryConnection = ArkbrainEndpoint & {
   organization_id: string;

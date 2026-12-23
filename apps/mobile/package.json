@@ -101,7 +101,7 @@
     "react-native-webview": "14.0.1",
     "react-native-worklets": "0.13.0",
     "zod": "4.6.7",
-    "@rakazo/koala-brand": "workspace:*"
+    "@rakazo/secondfire-brand": "workspace:*"
   },
   "devDependencies": {
     "@lingui/babel-plugin-lingui-macro": "6.13.0",

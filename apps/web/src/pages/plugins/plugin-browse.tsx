@@ -20,7 +20,7 @@ import {
   presetsOutsideCatalog,
   publicMcpCatalogQuery,
 } from "@rakazo/core";
-import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
+import { localizeSecondfireIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
 import { Button, SectionHeading, Spinner } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
@@ -265,7 +265,7 @@ export function PluginBrowse({
               key={preset.id}
               name={preset.name}
               // SECONDFIRE: translations
-              description={localizeKoalaIntegrationCopy(preset.description ?? "")}
+              description={localizeSecondfireIntegrationCopy(preset.description ?? "")}
               logo={preset.logo}
               site={preset.site}
               installed={Boolean(preset.url && addedEndpoints.has(preset.url))}

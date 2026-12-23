@@ -4,7 +4,7 @@ import type { WatchCallCredential } from "@rakazo/contracts/voice-live";
 import { VOICE_LIVE_WATCH_PATH } from "@rakazo/contracts/voice-live";
 import type { PrismaClient } from "@rakazo/db";
 import { requireMembershipStatus, runAsSystem } from "@rakazo/db";
-import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
+import { pilotCanEnterSpace } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
 import type { Hono } from "hono";
 import { z } from "zod";
 import { noStore } from "../http/no-store.js";

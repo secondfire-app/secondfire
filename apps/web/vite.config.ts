@@ -13,10 +13,9 @@ import { defineConfig, loadEnv } from "vite";
 import { wuyingScreenAssets } from "../../packages/adapters/src/providers/computer/wuying/wuying-screen-assets.ts";
 import { wuyingScreenPolicy } from "../../packages/adapters/src/providers/computer/wuying/wuying-screen-policy.ts";
 import { createServiceLogger } from "../../packages/logging/src/env.ts";
-import { koalaLingui } from "./koala-lingui.js"; // SECONDFIRE: translations
+import { secondfireLingui } from "./secondfire-lingui.js"; // SECONDFIRE: translations
 import { apiProxy } from "./server/api-proxy.js";
 import { withInstanceThemeLink } from "./server/instance-theme.js";
-import { secondfireManifest, secondfirePage } from "./server/koala-brand.js"; // SECONDFIRE: brand
 import {
   attachDesktopStackProbe,
   attachNovncProxy,
@@ -25,6 +24,7 @@ import {
   webServerSettings,
 } from "./server/preview-middleware.js";
 import { rakazoPwa } from "./server/pwa-plugin.js";
+import { secondfireManifest, secondfirePage } from "./server/secondfire-brand.js"; // SECONDFIRE: brand
 import { dedupeTldtsTrie } from "./server/tldts-trie.js";
 
 export default defineConfig(({ command, mode }) => {
@@ -85,7 +85,7 @@ export default defineConfig(({ command, mode }) => {
       },
       react(),
       babel({ plugins: ["@lingui/babel-plugin-lingui-macro"] }),
-      koalaLingui(), // SECONDFIRE: translations
+      secondfireLingui(), // SECONDFIRE: translations
       tailwindcss(),
       // SECONDFIRE: brand
       pilot && secondfirePage,

@@ -106,7 +106,7 @@ jobs:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
       # SECONDFIRE: data-levels
       - name: Build renderer and Electron main process
-        run: node apps/koala-pilot/renderer-build.mjs && pnpm --filter @rakazo/desktop build
+        run: node apps/secondfire/renderer-build.mjs && pnpm --filter @rakazo/desktop build
         env:
           RAKAZO_ALLOW_DEV_SECRETS: "1"
           RAKAZO_DESKTOP_RELEASE: "1"

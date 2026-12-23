@@ -21,7 +21,7 @@ Design note for the `chat-send-queue` feature in [MAP.md](MAP.md#chat-send-queue
 
 ## Data model
 
-Two tables in `packages/koala-pilot/migrations/20270130250000_koala_chat_send_queue`, with row-level security like the other Koala tables.
+Two tables in `packages/secondfire/migrations/20270130250000_koala_chat_send_queue`, with row-level security like the other Koala tables.
 
 `koala_chat_send_queue`, one row per card:
 
@@ -76,7 +76,7 @@ Then it marks the card `sending`, commits, and sends it through `threads.send` w
 
 ## API
 
-Koala HTTP routes under `/api/koala-pilot/chat-queue`, with the session cookie or the bearer token, so the Expo app can use them as they are. Schemas are in `packages/contracts/src/threads/koala-chat-send-queue-api.ts`.
+Koala HTTP routes under `/api/koala-pilot/chat-queue`, with the session cookie or the bearer token, so the Expo app can use them as they are. Schemas are in `packages/contracts/src/threads/secondfire-chat-send-queue-api.ts`.
 
 - `GET ?botId=…` or `?groupId=…`: the cards, the pause and whether the bot is busy or asking.
 - `POST /submit`: a plain composer send with already uploaded files. The server decides: it sends at once (the bot is idle and the queue is empty or stopped) and answers with the send receipt, or it queues and answers with the queue.

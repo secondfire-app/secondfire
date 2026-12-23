@@ -6,7 +6,7 @@ import { chatThreadKey } from "@rakazo/core";
 import type { ComponentProps, RefObject } from "react";
 import { Suspense } from "react";
 import { lazyOverlay } from "../../components/ErrorBoundary";
-import { useWebAliasRestricted } from "../../lib/auth/koala-web-alias-ui"; // SECONDFIRE: web-alias-access
+import { useWebAliasRestricted } from "../../lib/auth/secondfire-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { setLabs } from "../../lib/bootstrap";
 import { invalidateVoiceConsent } from "../../lib/calls/voice-consent";
 import { appendComposerDraftText } from "../../lib/composer/composer-draft";

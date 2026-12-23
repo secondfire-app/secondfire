@@ -20,7 +20,6 @@ import {
 import { getLogger } from "@rakazo/logging";
 import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
-import { protectedOutboundSource } from "./koala-outbound-source.js"; // SECONDFIRE: data-levels
 import {
   applyMessagingOutboundStatus,
   lockDeliveryHandle,
@@ -28,6 +27,7 @@ import {
   pruneStaleDeliveryReceipts,
 } from "./messaging-delivery-status.js";
 import { attachmentLoader, fileArtifactId } from "./outbound-files.js";
+import { protectedOutboundSource } from "./secondfire-outbound-source.js"; // SECONDFIRE: data-levels
 
 /**
  * Margin under vendor consecutive-outbound caps (sendblue enforces one hard):

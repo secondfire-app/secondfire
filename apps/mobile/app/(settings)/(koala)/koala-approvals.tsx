@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { deliveriesLabel } from "@rakazo/koala-brand/menu";
+import { deliveriesLabel } from "@rakazo/secondfire-brand/menu";
 import { Stack, useRouter } from "expo-router";
-import { PixelRow } from "../../../components/koala/menu";
 import { glassHeaderOptions } from "../../../components/native/glass-title";
+import { PixelRow } from "../../../components/secondfire/menu";
 import {
   ApprovalModeRow,
   ApprovalRulesRow,

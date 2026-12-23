@@ -11,7 +11,7 @@ import {
   FakeWebProvider,
   RAKAZO_DOCS_URLS,
 } from "@rakazo/adapters";
-import { koalaPublishedCopy } from "@rakazo/core/published-copy"; // SECONDFIRE: brand
+import { secondfirePublishedCopy } from "@rakazo/core/published-copy"; // SECONDFIRE: brand
 import { CUSTOMER_SUPPORT_PROVIDERS, CUSTOMER_SUPPORT_TOOLS } from "./service-contract.js";
 
 export const INBOX = [
@@ -45,7 +45,7 @@ export function evalWeb(): FakeWebProvider {
   for (const url of RAKAZO_DOCS_URLS) {
     // SECONDFIRE: brand
     if (url === "https://secondfire.app/changelog.md") {
-      web.pages[url] = koalaPublishedCopy(
+      web.pages[url] = secondfirePublishedCopy(
         readFileSync(new URL("../../../../CHANGELOG.md", import.meta.url), "utf8"),
       );
       continue;
@@ -54,7 +54,7 @@ export function evalWeb(): FakeWebProvider {
     const slug =
       new URL(url).pathname.replace(/^\/docs\/?/, "").replace(/\.md$/, "") || "getting-started";
     // SECONDFIRE: brand
-    web.pages[url] = koalaPublishedCopy(readFileSync(new URL(`${slug}.md`, docs), "utf8"));
+    web.pages[url] = secondfirePublishedCopy(readFileSync(new URL(`${slug}.md`, docs), "utf8"));
   }
   return web;
 }

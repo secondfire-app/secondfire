@@ -2,7 +2,7 @@ import type { TaughtSkill } from "@rakazo/contracts";
 import { DEFAULT_COMPUTER_SCREEN } from "@rakazo/core";
 import { useEffect, useRef } from "react";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
-import { captureTeachGestures } from "./koala-teaching-capture"; // SECONDFIRE: teach-fast-input
+import { captureTeachGestures } from "./secondfire-teaching-capture"; // SECONDFIRE: teach-fast-input
 
 export function TeachCaptureOverlay({
   botId,

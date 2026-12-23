@@ -38,7 +38,7 @@ import {
   TransactionConflictError,
   withTransactionRetry,
 } from "@rakazo/db";
-import { agentSkillIn, agentSkillListIn } from "@rakazo/koala-pilot/agent-skills"; // SECONDFIRE: guests
+import { agentSkillIn, agentSkillListIn } from "@rakazo/secondfire/agent-skills"; // SECONDFIRE: guests
 import { z } from "zod";
 import { userAddedAvailability } from "../spaces/name-claims.js";
 import {

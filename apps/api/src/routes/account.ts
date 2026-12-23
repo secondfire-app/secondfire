@@ -60,8 +60,8 @@ import {
   vaultChangesScope,
   voicePreferenceTarget,
 } from "@rakazo/db";
-import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: install
 import { getLogger } from "@rakazo/logging";
+import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime"; // SECONDFIRE: install
 import { aiConsentStatus, allowAiConsent, declineAiConsent } from "../account/ai-consent.js";
 import { desktopPresence, registerDesktopPush } from "../account/desktop-push.js";
 import { submitFeedback } from "../account/feedback.js";

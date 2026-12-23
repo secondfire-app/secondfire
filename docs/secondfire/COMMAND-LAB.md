@@ -15,7 +15,7 @@ export NODE_ENV=development RAKAZO_ENV_FILE=none KOALA_PILOT=1 KOALA_COMPUTER_LA
 export SANDBOX_PROVIDER=fake AGENT_RUNTIME=scripted WAKEUP_DRIVER=memory USER_DEVICES_ENABLED=false
 export ANALYTICS_PROVIDER=none RAKAZO_LIVE_MODEL_CATALOG=off INTEGRATIONS_CATALOG_URL=off
 export SIGNUPS_ENABLED=false VITE_DEFAULT_UI_LOCALE=it
-export DATA_DIR="${pilot_dir:?}/lab-data" RAKAZO_THEME="$PWD/apps/koala-pilot/theme.json"
+export DATA_DIR="${pilot_dir:?}/lab-data" RAKAZO_THEME="$PWD/apps/secondfire/theme.json"
 export API_HOST=127.0.0.1 API_PORT=3167 API_URL=http://127.0.0.1:3167
 export API_PROXY_TARGET="$API_URL" RAKAZO_DEV_HOST=127.0.0.1 WEB_PORT=5187
 export WEB_ORIGIN="${LAB_ORIGIN:-http://127.0.0.1:5187}"
@@ -57,7 +57,7 @@ Con le dipendenze già presenti, dalla radice e senza esportare la modalità lab
 
 ```bash
 KOALA_COMPUTER_LAB=0 pnpm exec vitest run \
-  apps/api/src/computers/koala-command-lab.test.ts \
+  apps/api/src/computers/secondfire-command-lab.test.ts \
   apps/api/src/computers/screen-proxy.test.ts \
   packages/adapters/src/providers/computer/fake/fake-screen.test.ts \
   apps/web/src/pages/shell/computers/computer-overlay.test.tsx
@@ -70,8 +70,8 @@ Per una verifica ridotta con il solo Node, senza dipendenze del progetto, esegui
 ```bash
 node --input-type=module -e '
 import assert from "node:assert/strict";
-import { commandPreview } from "./packages/chat-ui/src/koala-command-preview.ts";
-import { commandLabScreen } from "./packages/adapters/src/providers/computer/fake/koala-command-lab.ts";
+import { commandPreview } from "./packages/chat-ui/src/secondfire-command-preview-entry.ts";
+import { commandLabScreen } from "./packages/adapters/src/providers/computer/fake/secondfire-command-lab.ts";
 let calls = 0;
 globalThis.fetch = globalThis.postMessage = () => { calls++; };
 const view = () => commandLabScreen(new URLSearchParams("view_only=true&manual=1"));

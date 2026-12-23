@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { useLingui } from "@lingui/react/macro";
-import { SecondfireLogo } from "@rakazo/koala-brand/web"; // SECONDFIRE: brand
+import { SecondfireLogo } from "@rakazo/secondfire-brand/web"; // SECONDFIRE: brand
 import { InputRevealLabelsProvider, KitLabelsProvider } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";

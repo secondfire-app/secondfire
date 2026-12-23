@@ -1,7 +1,7 @@
 import type { DesktopReachability } from "@rakazo/contracts";
 import { desktop } from "../desktop-state.js";
 import { t, withDetail } from "../i18n.js";
-import { desktopDocumentUrl } from "../koala-document-url.js"; // SECONDFIRE: distribution
+import { desktopDocumentUrl } from "../secondfire-document-url.js"; // SECONDFIRE: distribution
 import { PROBE_TIMEOUT_MS, ServerUnavailable, serverProbeSession } from "../windows/app-window.js";
 import {
   isRakazoHealth,

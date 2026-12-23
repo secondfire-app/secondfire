@@ -6,8 +6,8 @@ import { CornerDownLeft } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
-import { showTeachInputFailure } from "./koala-teaching-capture"; // SECONDFIRE: teach-fast-input
-import { enqueueTeachGesture } from "./koala-teaching-input-queue"; // SECONDFIRE: teach-fast-input
+import { showTeachInputFailure } from "./secondfire-teaching-capture"; // SECONDFIRE: teach-fast-input
+import { enqueueTeachGesture } from "./secondfire-teaching-input-queue"; // SECONDFIRE: teach-fast-input
 
 export function formatRemaining(expiresAt: string | null, now = Date.now()): string {
   if (!expiresAt) return "10:00";

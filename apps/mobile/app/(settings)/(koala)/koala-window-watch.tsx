@@ -7,19 +7,19 @@ import { glassHeaderOptions } from "../../../components/native/glass-title";
 import { SettingsGroup, SettingsRow } from "../../../components/settings/settings-group";
 import { useSpaceChanges } from "../../../lib/api/roster-signals";
 import { errorText } from "../../../lib/api/user-error";
-import { tapPoint } from "../../../lib/computers/koala-window-point";
+import { tapPoint } from "../../../lib/computers/secondfire-window-point";
 import {
   proposeOnWindow,
   stopWindowWatch,
   watchWindow,
-} from "../../../lib/computers/koala-window-watch";
+} from "../../../lib/computers/secondfire-window-watch";
 import { native, useMobileTokens } from "../../../lib/native/native";
 import { iosAtLeast } from "../../../lib/native/native-controls";
 import { rpcQuery } from "../../../lib/query/query";
 import { useScreenQuery } from "../../../lib/query/screen-query";
 
 /** Watches the one window shared on the person's own computer. Input is only ever proposed. */
-export default function KoalaWindowWatch() {
+export default function SecondfireWindowWatch() {
   const { t } = useLingui();
   const tokens = useMobileTokens();
   const { data, refetch } = useScreenQuery(rpcQuery("windowWatch/computers"));

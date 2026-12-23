@@ -5,8 +5,8 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./published-copy": "./src/primitives/koala-published-copy.ts",
-    "./desktop-scheme": "./src/deployment/koala-desktop-scheme.ts",
+    "./published-copy": "./src/primitives/secondfire-published-copy.ts",
+    "./desktop-scheme": "./src/deployment/secondfire-desktop-scheme.ts",
     ".": {
       "types": "./src/index.ts",
       "development": "./src/index.ts",

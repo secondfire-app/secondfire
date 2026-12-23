@@ -27,7 +27,7 @@ import {
   usageModelLabels,
 } from "@rakazo/core/usage-model-labels";
 import { customUsageNote, formatResetWait } from "@rakazo/i18n/billing";
-import { hasPixelMenu, sharedNotesLabel } from "@rakazo/koala-brand/menu"; // SECONDFIRE: pages
+import { hasPixelMenu, sharedNotesLabel } from "@rakazo/secondfire-brand/menu"; // SECONDFIRE: pages
 import type { Href } from "expo-router";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps } from "react";
@@ -38,10 +38,10 @@ import { BOT_TEMPLATES_SYMBOL } from "../../components/bots/bot-template-icon";
 import { useAccountSwitching } from "../../components/inbox/account-switching";
 import { OrganizationRowMenu } from "../../components/inbox/organization-menu";
 import { ServerRowMenu } from "../../components/inbox/server-menu";
-import { PixelMenu } from "../../components/koala/menu"; // SECONDFIRE: pages
-import { KoalaMobileUpdateControl } from "../../components/koala/mobile-update-control"; // SECONDFIRE: distribution
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { NativeSymbol } from "../../components/native/native-symbol";
+import { PixelMenu } from "../../components/secondfire/menu"; // SECONDFIRE: pages
+import { SecondfireMobileUpdateControl } from "../../components/secondfire/mobile-update-control"; // SECONDFIRE: distribution
 import {
   ApprovalModeRow,
   ApprovalRulesRow,
@@ -96,7 +96,7 @@ import {
 } from "../../lib/settings/back-to-settings";
 import { createSettingsPageStyles } from "../../lib/settings/settings-page-styles";
 import { isSettingsLink, openFromSettingsSheet } from "../../lib/settings/settings-sheet";
-import { canCreateSkills } from "../../lib/settings/skill-access-koala"; // SECONDFIRE: guests
+import { canCreateSkills } from "../../lib/settings/skill-access-secondfire"; // SECONDFIRE: guests
 import { activeOrganization, useOrganizations } from "../../lib/spaces/organizations";
 import { confirmUnsentSendLoss } from "../../lib/thread/send/unsent-send-warning";
 
@@ -782,7 +782,7 @@ export default function Account() {
               {updateLabel ? <Text style={styles.versionLine}>{updateLabel}</Text> : null}
             </View>
           ) : null}
-          <KoalaMobileUpdateControl />
+          <SecondfireMobileUpdateControl />
           {/* SECONDFIRE: distribution */}
           {storeUpdateAvailable ? (
             <NativeActionButton

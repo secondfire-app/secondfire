@@ -35,10 +35,10 @@ import {
   spaceAvailability,
   withMcpApprovalTransaction,
 } from "@rakazo/db";
-import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
 import { getLogger } from "@rakazo/logging";
-import { requireSkillInstallRemoval } from "./koala-skill-installs.js"; // SECONDFIRE: guests
+import { requireSkillEditor } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: guests
 import { assertNotInOrganization } from "./mcp-servers.js";
+import { requireSkillInstallRemoval } from "./secondfire-skill-installs.js"; // SECONDFIRE: guests
 
 export type PluginInstallOAuthInspection = {
   oauthClientRequired: boolean;

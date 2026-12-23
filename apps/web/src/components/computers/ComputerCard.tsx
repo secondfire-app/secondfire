@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
-import { PreviewStatus } from "./koala-computer-preview"; // SECONDFIRE: agent-desktop
+import { PreviewStatus } from "./secondfire-computer-preview"; // SECONDFIRE: agent-desktop
 
 type ComputerBlock = Extract<MessageBlock, { kind: "computer" }>;
 
