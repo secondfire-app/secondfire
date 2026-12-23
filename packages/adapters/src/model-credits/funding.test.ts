@@ -13,7 +13,7 @@ const offering = {
   id: "offering-example",
   connectionId: "operator-connection",
   provider: "anthropic",
-  modelId: "approved-model",
+  modelId: "claude-opus-5-6", // SECONDFIRE: auto-models
   price: { input: 1, output: 2, cacheRead: 0, cacheWrite: 1 },
 };
 function setup() {
