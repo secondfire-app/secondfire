@@ -1,3 +1,7 @@
+import { auditAction, auditActionFilter } from "./secondfire-audit.js"; // SECONDFIRE: data-levels
+
+export { auditActionFilter } from "./secondfire-audit.js"; // SECONDFIRE: data-levels
+
 import type {
   AuditEvent,
   AuditEventFilter,
@@ -277,7 +281,7 @@ function filterWhere(
       ? { actorLabel: { equals: filter.actorLabel, mode: "insensitive" as const } }
       : {}),
     ...(filter.outcome ? { outcome: filter.outcome } : {}),
-    ...(filter.action ? { action: filter.action } : {}),
+    ...(filter.action ? { action: auditActionFilter(filter.action) } : {}), // SECONDFIRE: data-levels
     ...(filter.from || filter.to
       ? {
           createdAt: {
@@ -362,7 +366,7 @@ export function auditEventDto(row: AuditEventRow): AuditEvent {
     actorType: AuditActorTypeSchema.catch("system").parse(row.actorType),
     actorId: row.actorId,
     actorLabel: row.actorLabel,
-    action: row.action,
+    action: auditAction(row.action), // SECONDFIRE: data-levels
     targetType: row.targetType,
     targetId: row.targetId,
     targetLabel: row.targetLabel,

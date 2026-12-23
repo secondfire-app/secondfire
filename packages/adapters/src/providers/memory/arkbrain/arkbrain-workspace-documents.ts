@@ -24,10 +24,12 @@ import {
   writeDocument,
 } from "./arkbrain-documents.js";
 import { spaceMemoryConnection } from "./organization-memory.js";
+import { currentLabels, readBoth } from "./secondfire-labels.js";
 
 const searchResults = z.array(
   z.object({
     id: z.uuid(),
+    score: z.number(),
     title: z.string(),
     text: z.string(),
     sensitivity: arkbrainSensitivity,
@@ -61,7 +63,7 @@ export function organizationDocuments(
               remoteSpaceId: access.remote_space_id,
               personId: access.person_id,
               manager: access.role === "manager",
-              list: async (filters) => protect(await listDocuments(client, filters)),
+              list: (filters) => listDocuments(client, filters, protect),
               get: async (id) => {
                 const row = await readDocument(client, id);
                 if (row) await protect([row]);
@@ -79,6 +81,10 @@ export function organizationDocuments(
                 const current =
                   path && method === "PUT" ? await readDocument(client, path) : undefined;
                 if (current) await protect([current]);
+                if (method === "PUT") {
+                  const labels = body.labels ?? current?.labels;
+                  if (Array.isArray(labels)) body = { ...body, labels: currentLabels(labels) };
+                }
                 const marker =
                   body.audience === "person" || current?.audience === "person"
                     ? privateSpaceMetadata(context.spaceId)
@@ -129,14 +135,18 @@ export function organizationDocuments(
                 writeDocument(client, "DELETE", `${documentUrl(id)}?expected_revision=${revision}`),
               search: async (query, label) => {
                 if (!query.trim()) return [];
-                return protect(
-                  await client("POST", "/v1/search", searchResults, {
-                    query: [...query].slice(0, 3200).join(""),
-                    limit: 5,
-                    targets: ["documents"],
-                    scope_id: access.group_scope,
-                    labels: [label],
-                  }),
+                return readBoth(
+                  [label],
+                  (labels) =>
+                    client("POST", "/v1/search", searchResults, {
+                      query: [...query].slice(0, 3200).join(""),
+                      limit: 5,
+                      targets: ["documents"],
+                      scope_id: access.group_scope,
+                      labels,
+                    }),
+                  protect,
+                  { score: (row) => row.score, limit: 5 },
                 );
               },
             }),

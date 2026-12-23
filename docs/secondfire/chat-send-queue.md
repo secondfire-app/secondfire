@@ -17,7 +17,7 @@ Design note for the `chat-send-queue` feature in [MAP.md](MAP.md#chat-send-queue
   - at a card that could not be sent: the card stays, held, with the reason.
 - Files are uploaded when the card is queued, and pass the checks the chat's own send makes. The card keeps the uploaded file references, so a reload never asks for the files again. Editing may empty the caption of a card with files. A file deleted while its card waits, even after the send took the card, holds the card, with the reason worded in the person's language (`CHAT_QUEUE_FILE_UNAVAILABLE`): a refused send checks the card's files again.
 - Clearing the chat drops every card queued in it, and a card already on its way is not written into the cleared chat.
-- The first version kept the queue in the tab's session storage. Version 2 removes those keys on its first load; no queue there ever held a message.
+- The first version kept the queue in the tab's session storage. Version 2 preserves those keys under the new prefix without replaying them. The server is authoritative. Conflicting snapshots remain untouched.
 
 ## Data model
 

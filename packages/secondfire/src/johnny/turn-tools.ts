@@ -86,7 +86,7 @@ export async function withJohnnyTurn(
         caseId = id;
         if (events) await changed(events, actor);
         await recordAuditEvent({
-          action: "koala.johnny.call",
+          action: "secondfire.johnny.call",
           actor: { type: "user", id: actor.userId },
           spaceId: actor.spaceId,
           threadId: request.threadId,

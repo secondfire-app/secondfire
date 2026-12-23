@@ -695,7 +695,9 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         .toBe("failed");
       expect(model.requests).toHaveLength(0);
       expect(
-        await db.auditEvent.findFirst({ where: { runId: classified, action: "koala.model_call" } }),
+        await db.auditEvent.findFirst({
+          where: { runId: classified, action: "secondfire.model_call" },
+        }),
       ).toMatchObject({ outcome: "denied", metadata: { level: "riservato" } });
       const restrictedRun = await db.run.findUniqueOrThrow({ where: { id: classified } });
       const personalCalls: string[] = [];
@@ -957,7 +959,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       ).toMatchObject({ notices: [{ targetId: botId }, { targetId: botId }] });
       expect(
         await db.auditEvent.count({
-          where: { spaceId: inside.id, action: "koala.program_access.used" },
+          where: { spaceId: inside.id, action: "secondfire.program_access.used" },
         }),
       ).toBe(4);
       const manageable = await secondfire("program-keys", "GET", owner.cookie);
@@ -1560,7 +1562,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       );
       expect(
         await db.auditEvent.findMany({
-          where: { runId: backupRun.runId, action: "koala.model_call" },
+          where: { runId: backupRun.runId, action: "secondfire.model_call" },
           select: { targetId: true, outcome: true, metadata: true },
         }),
       ).toEqual(

@@ -95,7 +95,11 @@ it.each(["opencode-go", "opencode"])(
     expect(fetchReview).not.toHaveBeenCalled();
     expect(createAudit).toHaveBeenLastCalledWith({
       data: [
-        expect.objectContaining({ action: "koala.model_call", outcome: "denied", runId: "run" }),
+        expect.objectContaining({
+          action: "secondfire.model_call",
+          outcome: "denied",
+          runId: "run",
+        }),
       ],
     });
 
@@ -105,7 +109,7 @@ it.each(["opencode-go", "opencode"])(
     expect(createAudit).toHaveBeenLastCalledWith({
       data: [
         expect.objectContaining({
-          action: "koala.model_call",
+          action: "secondfire.model_call",
           outcome: "success",
           runId: "run",
           threadId: "thread",

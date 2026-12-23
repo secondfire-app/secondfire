@@ -173,7 +173,7 @@ export async function approveDelivery(
       UPDATE koala_document_deliveries SET status = ${status} WHERE id = ${id}::uuid
     `;
     await recordAuditEvent({
-      action: "koala.document_delivery",
+      action: "secondfire.document_delivery",
       actor: { type: "user", id: actor.userId },
       spaceId: actor.spaceId,
       target: { type: "artifact", id: delivery.artifact_id },

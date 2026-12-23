@@ -101,7 +101,7 @@ export function mountPilotAnswers(
           );
           if (blocked) {
             await recordAuditEvent({
-              action: "koala.model_call",
+              action: "secondfire.model_call",
               actor: { type: "user", id: actor.userId },
               spaceId: actor.spaceId,
               target: { type: "model", id: modelId },

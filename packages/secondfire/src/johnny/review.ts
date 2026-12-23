@@ -95,8 +95,10 @@ export async function reviewDay(
     })),
   }));
   await requireReviewer(prisma, actor);
-  await audit(actor, "koala.johnny.review");
-  await Promise.all(chats.map(({ threadId }) => audit(actor, "koala.johnny.read_chat", threadId)));
+  await audit(actor, "secondfire.johnny.review");
+  await Promise.all(
+    chats.map(({ threadId }) => audit(actor, "secondfire.johnny.read_chat", threadId)),
+  );
   return {
     checkId: checkId ?? randomUUID(),
     from: from.toISOString(),
@@ -223,7 +225,7 @@ export async function readReviewChat(
   // Recheck eligibility and the switch before returning decoded text.
   await reviewTarget(prisma, actor, target.id);
   await requireReviewer(prisma, actor);
-  await audit(actor, "koala.johnny.read_chat", target.id);
+  await audit(actor, "secondfire.johnny.read_chat", target.id);
   return {
     chat: { threadId: target.id, kind: target.type, label: target.name, chatLink: null },
     messages: rows.map((row) => ({

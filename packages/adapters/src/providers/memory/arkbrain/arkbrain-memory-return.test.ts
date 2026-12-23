@@ -24,7 +24,7 @@ const shape = {
   members: new Set([JSON.stringify([office, "nora"]), JSON.stringify([office, "ada"])]),
 };
 
-const personNote = (author: string, path: string) => {
+const personNote = (author: string, path: string, label = "secondfire-note") => {
   const id = randomUUID();
   const at = "2026-11-20T09:00:00.000Z";
   return {
@@ -44,7 +44,7 @@ const personNote = (author: string, path: string) => {
         path,
         title: path,
         body: "Preferisco il preventivo in PDF.",
-        labels: ["koala-note"],
+        labels: [label],
         metadata: { spaceId: office, botId: bot },
         created_at: at,
       },
@@ -56,7 +56,10 @@ it("brings a group note visible to one person back as that person's private note
   const { snapshot, archive } = rebuildBase(
     "org-acero",
     {
-      documents: [personNote(people.ada, "preventivi.md"), personNote(people.ivo, "turni.md")],
+      documents: [
+        personNote(people.ada, "preventivi.md", "koala-note"),
+        personNote(people.ivo, "turni.md"),
+      ],
       events: [],
     },
     directory,

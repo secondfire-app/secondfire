@@ -16,6 +16,7 @@ import { toast } from "@rakazo/ui-web";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { clearComposerDrafts } from "../../../lib/composer/composer-draft";
+import { migrateTabQueues } from "../../../lib/composer/secondfire-chat-queue";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { createPageSession, PagesProvider } from "../../../lib/pages/pages";
 import { queryClient } from "../../../lib/query/query";
@@ -765,15 +766,40 @@ it("never shows a queued answer for the thread the composer left", async () => {
   expect(queued()).toEqual([]);
 });
 
-it("drops the queues the first version kept in the tab", async () => {
-  sessionStorage.setItem("koala.chatSendQueue.owner", "user-1");
-  sessionStorage.setItem("koala.chatSendQueue.space-1:bot:bot-1", "[]");
+const formerOwner = "koala.chatSendQueue.owner";
+const formerChat = "koala.chatSendQueue.space-1:bot:bot-1";
+
+it("does not assign a different or missing owner's saved queues to the previous owner", async () => {
+  sessionStorage.setItem(formerOwner, "user-1");
+  sessionStorage.setItem(formerChat, '[{"id":"pending"}]');
+  sessionStorage.setItem("secondfire.chatSendQueue.space-2:bot:bot-2", '[{"id":"other"}]');
+  try {
+    for (const owner of [null, "user-2"]) {
+      if (owner) sessionStorage.setItem("secondfire.chatSendQueue.owner", owner);
+      const before = { ...sessionStorage };
+      await migrateTabQueues();
+      expect({ ...sessionStorage }).toEqual(before);
+    }
+  } finally {
+    sessionStorage.clear();
+  }
+});
+
+it("preserves old queues once without replaying them", async () => {
+  sessionStorage.setItem(formerOwner, "user-1");
+  sessionStorage.setItem(formerChat, '[{"id":"pending"}]');
   sessionStorage.setItem("other.key", "kept");
 
   act(() => root.unmount());
   root = createQueryRoot(container);
   await show("running");
 
-  expect(Object.keys(sessionStorage)).toEqual(["other.key"]);
+  await migrateTabQueues();
+  expect({ ...sessionStorage }).toEqual({
+    "other.key": "kept",
+    "secondfire.chatSendQueue.owner": "user-1",
+    "secondfire.chatSendQueue.space-1:bot:bot-1": '[{"id":"pending"}]',
+  });
+  expect(queued()).toEqual([]);
   sessionStorage.clear();
 });
