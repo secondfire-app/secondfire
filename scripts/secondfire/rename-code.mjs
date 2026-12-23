@@ -17,6 +17,8 @@
 // - agent computers (`infra/sandboxes/computer/`, stage 3c) and Expo Router files, whose names
 //   are app routes (stage 3b);
 // - the approved publisher name, which never matches a code symbol.
+// A folder named in pieces, such as `path.join("apps", "koala-pilot")`, is reported for a look by
+// hand instead.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -145,7 +147,11 @@ function indexRepo(files, readPackage) {
         exportKeys.set(`${manifest.name}${key.slice(1)}`, renameWord(key).slice(1));
     }
   }
-  return { tracked, dirs, basenames, exportKeys };
+  const folders = new Set();
+  for (const dir of dirs) {
+    if (posix.basename(movedDir(dir)) !== posix.basename(dir)) folders.add(posix.basename(dir));
+  }
+  return { tracked, dirs, basenames, exportKeys, folders };
 }
 
 function mapPackage(spec, repo) {
@@ -205,15 +211,18 @@ function mapToken(token, fileDir, repo) {
     const next = mapPackage(body, repo);
     return next === body ? null : next + tail;
   }
-  if (body.startsWith("./") || body.startsWith("../")) {
-    if (posix.normalize(posix.join(fileDir, body)).startsWith("../")) return null;
+  if (
+    (body.startsWith("./") || body.startsWith("../")) &&
+    !posix.normalize(posix.join(fileDir, body)).startsWith("../")
+  ) {
     const next = mapRelative(fileDir, body, repo);
-    return next === body ? null : next + tail;
+    if (next !== body) return next + tail;
   }
   if (!body.includes("/")) {
     const next = repo.basenames.get(body);
     return next ? next + tail : null;
   }
+  // A path relative to somewhere else, such as the packaged app, still ends in a repository path.
   for (let start = 0; start !== -1 && start < body.length; ) {
     const moved = mapRepoPath(body.slice(start).replace(/\/$/, ""), repo);
     if (moved !== null) {
@@ -620,6 +629,17 @@ export async function renameCode(cwd = process.cwd()) {
   const prose = new Set([...renamed].filter((word) => !kept.has(word) && !PROSE_WORDS.has(word)));
   const words = { renamed, prose: wordPattern(prose) };
 
+  // `path.join("apps", "koala-pilot")` names a folder in pieces, which no rule can follow.
+  const hints = [];
+  for (const [file, facts] of code) {
+    const text = read(file);
+    for (const { start, end, spec } of facts.literals) {
+      if (spec === undefined && repo.folders.has(text.slice(start, end))) {
+        hints.push(`${movedPath(file)}:${text.slice(0, start).split("\n").length}`);
+      }
+    }
+  }
+
   const writes = new Map();
   for (const [file, facts] of code) {
     const text = read(file);
@@ -644,17 +664,24 @@ export async function renameCode(cwd = process.cwd()) {
   if (touched.size) {
     git(["add", "--pathspec-from-file=-", "--pathspec-file-nul"], [...touched].join("\0"));
   }
-  return { moved: moves.length, changed: touched.size, symbols: renamed.size };
+  return { moved: moves.length, changed: touched.size, symbols: renamed.size, hints };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const { moved, changed, symbols } = await renameCode();
+    const { moved, changed, symbols, hints } = await renameCode();
     console.log(
       changed
         ? `Moved ${moved} files, staged ${changed} files and renamed ${symbols} symbols. Review with git diff --cached, then commit.`
         : "Nothing to rename.",
     );
+    if (hints.length) {
+      console.log(
+        ["These strings may name a moved folder in pieces. Check them by hand:", ...hints].join(
+          "\n  ",
+        ),
+      );
+    }
   } catch (error) {
     console.error(`Rename failed.\n${error.message}`);
     process.exitCode = 1;

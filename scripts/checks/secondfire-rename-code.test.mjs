@@ -77,6 +77,11 @@ const before = {
   ].join("\n"),
   [route]: 'import { withKoalaMobileConfig } from "../../../koala-app-config.cjs";\n',
   [computer]: "exec /opt/koala-desktop/run apps/koala-pilot/theme.json\n",
+  "apps/desktop/main.ts": [
+    'const icons = path.resolve(app.getAppPath(), "../../packages/koala-pilot/src");',
+    'const theme = path.join(root, "apps", "koala-pilot", "theme.json");',
+    "",
+  ].join("\n"),
   "apps/koala-pilot/package.json": `${JSON.stringify({
     name: "@rakazo/koala-pilot-guide",
     dependencies: { "@rakazo/koala-pilot": "workspace:*" },
@@ -180,6 +185,11 @@ const after = {
   ].join("\n"),
   [route]: 'import { withSecondfireMobileConfig } from "../../../secondfire-app-config.cjs";\n',
   [computer]: before[computer],
+  "apps/desktop/main.ts": [
+    'const icons = path.resolve(app.getAppPath(), "../../packages/secondfire/src");',
+    'const theme = path.join(root, "apps", "koala-pilot", "theme.json");',
+    "",
+  ].join("\n"),
   "apps/secondfire/package.json": `${JSON.stringify({
     name: "@rakazo/secondfire-guide",
     dependencies: { "@rakazo/secondfire": "workspace:*" },
@@ -252,7 +262,9 @@ test("moves packages and files and renames symbols, keeping data, routes and com
   const repo = oldBranch(t);
   const { status, stderr, stdout } = repo.rename();
   assert.equal(status, 0, stderr);
-  assert.match(stdout, /^Moved 11 files, staged 17 files and renamed 6 symbols\./);
+  assert.match(stdout, /^Moved 11 files, staged 18 files and renamed 6 symbols\./);
+  // A folder named in pieces is left alone and reported for a look by hand.
+  assert.match(stdout, /Check them by hand:\n {2}apps\/desktop\/main\.ts:2$/m);
   assert.equal(repo.git("diff", "--name-only"), "", "the result is staged");
   const baseline = "scripts/checks/secondfire-rename-ratchet.baseline.json";
   assert.deepEqual(
