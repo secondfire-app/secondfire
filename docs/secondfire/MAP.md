@@ -277,7 +277,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/db/src/computers/secondfire-freefall-rules.postgres.test.ts`
 - `packages/i18n/src/secondfire-freefall-actions.ts`
 - `packages/koala-pilot/migrations/20270131020000_secondfire_freefall_allow_rules/migration.sql`
-- `packages/chat-ui/src/koala-command-preview.ts`
+- `packages/chat-ui/src/secondfire-command-preview-entry.ts`
 - `packages/chat-ui/src/secondfire-computer-proposal.ts`
 - `packages/chat-ui/src/secondfire-computer-proposal.test.ts`
 - `packages/chat-ui/src/secondfire-command-preview.ts` — The command preview's states, shared by web and phone.

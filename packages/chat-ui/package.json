@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
-    "./command-preview": "./src/koala-command-preview.ts",
+    "./command-preview": "./src/secondfire-command-preview-entry.ts",
     "./computer-preview": "./src/koala-computer-preview.ts",
     "./voice-settings": "./src/settings/voice-settings.ts",
     "./model-fields": "./src/settings/model-fields.ts",
