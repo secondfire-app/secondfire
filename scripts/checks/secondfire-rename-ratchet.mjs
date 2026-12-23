@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../..");
 
-export const BASELINE_PATH = path.join(here, "koala-rename-ratchet.baseline.json");
+export const BASELINE_PATH = path.join(here, "secondfire-rename-ratchet.baseline.json");
 
 /**
  * Approved historical Prisma migration directories (30 in koala-pilot + 1 in db).
@@ -53,13 +53,13 @@ const MIGRATION_PATH =
 /** Legal publisher name approved by the owner to remain outside the rename. */
 const APPROVED_PHRASES = [/\bKoala Manager\b/g];
 
+/** These files name the old spelling in order to count it or to replace it. */
 const SELF_FILES = new Set([
-  "scripts/checks/koala-rename-ratchet.mjs",
-  "scripts/checks/koala-rename-ratchet.test.mjs",
-  "scripts/checks/koala-rename-ratchet.baseline.json",
   "scripts/checks/secondfire-rename-ratchet.mjs",
   "scripts/checks/secondfire-rename-ratchet.test.mjs",
   "scripts/checks/secondfire-rename-ratchet.baseline.json",
+  "scripts/secondfire/rename-markers.mjs",
+  "scripts/checks/secondfire-rename-markers.test.mjs",
 ]);
 
 const KOALA_TOKEN = /koala/gi;
@@ -194,12 +194,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (mode === "--freeze") {
     const current = scanRepoKoalaUsage();
     writeFileSync(BASELINE_PATH, formatBaseline(current));
-    console.log(`Froze koala-rename-ratchet baseline (${Object.keys(current).length} files).`);
+    console.log(`Froze secondfire-rename-ratchet baseline (${Object.keys(current).length} files).`);
   } else if (mode === "--tighten") {
     const current = scanRepoKoalaUsage();
     const next = tightenBaseline(readBaseline(), current);
     writeFileSync(BASELINE_PATH, formatBaseline(next));
-    console.log(`Tightened koala-rename-ratchet baseline (${Object.keys(next).length} files).`);
+    console.log(
+      `Tightened secondfire-rename-ratchet baseline (${Object.keys(next).length} files).`,
+    );
   } else {
     const current = scanRepoKoalaUsage();
     const baseline = readBaseline();
@@ -207,7 +209,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const slack = findBaselineSlack(baseline, current);
     if (violations.length > 0) {
       console.error(
-        "koala-rename-ratchet failed: new non-exempt 'koala' references were introduced.",
+        "secondfire-rename-ratchet failed: new non-exempt 'koala' references were introduced.",
       );
       for (const v of violations) {
         console.error(`  ${v.file}: ${v.found} found, ${v.allowed} allowed (+${v.delta})`);
@@ -215,14 +217,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       process.exitCode = 1;
     } else if (slack.length > 0) {
       console.error(
-        "koala-rename-ratchet failed: baseline allows more than the code has. Run node scripts/checks/koala-rename-ratchet.mjs --tighten",
+        "secondfire-rename-ratchet failed: baseline allows more than the code has. Run node scripts/checks/secondfire-rename-ratchet.mjs --tighten",
       );
       for (const s of slack) {
         console.error(`  ${s.file}: ${s.found} found, ${s.allowed} allowed`);
       }
       process.exitCode = 1;
     } else {
-      console.log(`koala-rename-ratchet passed (${Object.keys(current).length} files).`);
+      console.log(`secondfire-rename-ratchet passed (${Object.keys(current).length} files).`);
     }
   }
 }

@@ -1,4 +1,4 @@
-const lingui = require("./koala-lingui-transformer.cjs"); // KOALA: translations
+const lingui = require("./koala-lingui-transformer.cjs"); // SECONDFIRE: translations
 
 const upstream = require(process.env.RAKAZO_UPSTREAM_BABEL_TRANSFORMER);
 

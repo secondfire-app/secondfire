@@ -152,13 +152,13 @@ export class FakeSandboxProvider implements SandboxProvider {
 
   async connectScreen(
     computer: ComputerRef,
-    request: ScreenRequest, // KOALA: command-lab
+    request: ScreenRequest, // SECONDFIRE: command-lab
     context: AdapterContext,
   ): Promise<ScreenSession> {
     const key = screenSessionKey(context);
     this.screenSlot(this.requiredBox(computer), key, context.screenLeaseId);
     return {
-      // KOALA: command-lab
+      // SECONDFIRE: command-lab
       url: await this.screenServer.url(
         computer.id,
         key,

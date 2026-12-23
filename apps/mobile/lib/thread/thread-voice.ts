@@ -4,11 +4,11 @@ import type { VoiceStatus } from "@rakazo/contracts";
 import {
   memberName,
   nextAutoSpeakAction,
-  // KOALA: flames
+  // SECONDFIRE: flames
   speechFromBlocks,
 } from "@rakazo/core";
 import { cloudDefaultLabel } from "@rakazo/i18n/voice";
-import { resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
+import { resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import type { RefObject } from "react";
@@ -44,7 +44,7 @@ import {
 import { available as dictationAvailable } from "../voice/dictation";
 import { speakQueue, speakText } from "../voice/voice";
 import { speakerColorFor } from "./thread-message-text";
-import { useLocalThreadVoiceCall } from "./thread-voice-koala"; // KOALA: local-voice
+import { useLocalThreadVoiceCall } from "./thread-voice-koala"; // SECONDFIRE: local-voice
 
 function speakableMessageText(message: MobileMessage): string {
   return speechFromBlocks(message.blocks);
@@ -96,7 +96,7 @@ export function useAutoSpeakReply({
     autoSpoken.current = decision.messageId;
     void speakText(decision.text, {
       botId: currentBot.id,
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       threadId: snap?.threadId,
       speaker: {
         name: currentBot.name,
@@ -110,7 +110,7 @@ export function useAutoSpeakReply({
     navigation,
     showingSaved,
     snap?.botId,
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     snap?.threadId,
     snap?.messages,
     snap?.run?.status,
@@ -134,7 +134,7 @@ export function useAutoSpeakReply({
 /** Reads the chat aloud from one message on, each bot reply in its speaker's voice. */
 export function useSpeakMessages({
   visibleMessages,
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   threadId,
   botId,
   members,
@@ -142,7 +142,7 @@ export function useSpeakMessages({
   mentionBots,
 }: {
   visibleMessages: MobileMessage[];
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   threadId?: string;
   botId?: string;
   members: MobileSnapshot["members"] | undefined;
@@ -167,7 +167,7 @@ export function useSpeakMessages({
             text,
             botId: speakerBotId,
             messageId: candidate.id,
-            // KOALA: local-voice
+            // SECONDFIRE: local-voice
             threadId,
             speaker: {
               name: memberName(members, speakerBotId) ?? displayName,
@@ -187,7 +187,7 @@ export function useSpeakMessages({
         })
         .catch((err: unknown) => Alert.alert(t`Could not speak`, errorText(err, t`Try again.`)));
     },
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     [botId, displayName, mentionBots, members, threadId, visibleMessages],
   );
 }
@@ -235,7 +235,7 @@ export function useThreadVoiceCall({
     { displayName, mentionBots, mentionBotsRef, shownThreadIdRef },
     openBotChat,
     callGreeting,
-  ); // KOALA: local-voice
+  ); // SECONDFIRE: local-voice
 
   /**
    * `switchedHere`: the caller asked another bot to put them through, so this bot answers.
@@ -261,11 +261,11 @@ export function useThreadVoiceCall({
       selectedSpaceId() === spaceId &&
       !getCallSnapshot();
     try {
-      const localCall = // KOALA: local-voice
+      const localCall = // SECONDFIRE: local-voice
         (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
           ? await startLocal(targetBotId, spaceId, { setupSession, switchedHere, stillHere })
           : undefined;
-      if (localCall?.handled || !stillHere()) return; // KOALA: local-voice
+      if (localCall?.handled || !stillHere()) return; // SECONDFIRE: local-voice
       const confirmation = await bestEffort("read voice choice", needsDeviceVoiceConfirmation());
       // An unreadable preference cannot authorize hosted reply playback, even if storage recovers mid-call.
       let forceDevice = confirmation === undefined;
@@ -360,7 +360,7 @@ export function useThreadVoiceCall({
       // not move its turns, speech or hang-up to another Space.
       const requestContext: ApiRequestContext = await captureApiRequestContext(spaceId);
       if (!stillHere()) return;
-      const threadId = await resolveCallThread(targetBotId, plan, requestContext, localCall); // KOALA: local-voice
+      const threadId = await resolveCallThread(targetBotId, plan, requestContext, localCall); // SECONDFIRE: local-voice
       if (!stillHere()) return;
       const startedCallId = startCall({
         botId: targetBotId,
@@ -376,7 +376,7 @@ export function useThreadVoiceCall({
         greeting: greet ? callGreeting(botName, callerName, switchedHere) : undefined,
         session: setupSession,
         requestContext,
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         threadId,
         switchBot: (text) => {
           const target = findSwitchTarget(text, mentionBotsRef.current);

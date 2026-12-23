@@ -25,7 +25,7 @@ export const webhooksUnpublishCommand: AdminCommand = {
           const provider = ingress();
           if (!provider.describe().canUnpublish) {
             throw new AdminCommandError(
-              // KOALA: brand
+              // SECONDFIRE: brand
               "Secondfire does not run this tunnel: stop it or its port forward yourself",
             );
           }

@@ -9,13 +9,13 @@ gid=$(id -g) || exit 1
   cp /etc/passwd "$NSS_WRAPPER_PASSWD" || exit 1
   cp /etc/group "$NSS_WRAPPER_GROUP" || exit 1
   if ! awk -F: -v uid="$uid" '$3 == uid { found = 1 } END { exit !found }' /etc/passwd; then
-    # KOALA: agent-desktop
+    # SECONDFIRE: agent-desktop
     agent_user="${SECONDFIRE_AGENT_USER:-${KOALA_AGENT_USER:-}}"
     agent_display="${SECONDFIRE_AGENT_DISPLAY_NAME:-${KOALA_AGENT_DISPLAY_NAME:-}}"
     sed "/^$agent_user:/d" /etc/passwd > "$NSS_WRAPPER_PASSWD" || exit 1
     printf '%s:x:%s:%s:%s:/home/%s:/bin/bash\n' "$agent_user" "$uid" "$gid" "$agent_display" "$agent_user" >> "$NSS_WRAPPER_PASSWD" || exit 1
   fi
-  # KOALA: agent-desktop
+  # SECONDFIRE: agent-desktop
   if ! awk -F: -v gid="$gid" '$3 == gid { found = 1 } END { exit !found }' /etc/group; then
     agent_user="${SECONDFIRE_AGENT_USER:-${KOALA_AGENT_USER:-}}"
     sed "/^$agent_user:/d" /etc/group > "$NSS_WRAPPER_GROUP" || exit 1

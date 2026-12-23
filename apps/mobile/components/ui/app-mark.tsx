@@ -1,10 +1,10 @@
-// KOALA: brand
+// SECONDFIRE: brand
 
 import koalaMark from "@rakazo/koala-brand/mobile-mark.png";
 import darkMark from "@rakazo/koala-brand/mobile-mark-dark.png";
 import { Image, StyleSheet } from "react-native";
 import appMark from "../../assets/app-mark.png";
-// KOALA: brand
+// SECONDFIRE: brand
 import { native, useResolvedAppearance, useThemedStyles } from "../../lib/native/native";
 
 const MARK = 60;
@@ -12,13 +12,13 @@ const MARK = 60;
 /** The app icon as the home screen shows it, for the about footer. */
 export function AppMark() {
   const styles = useThemedStyles(createAppMarkStyles);
-  const mark = useResolvedAppearance() === "dark" ? darkMark : koalaMark; // KOALA: brand
+  const mark = useResolvedAppearance() === "dark" ? darkMark : koalaMark; // SECONDFIRE: brand
   return (
     <Image
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      // KOALA: brand
+      // SECONDFIRE: brand
       source={
         (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"
           ? mark

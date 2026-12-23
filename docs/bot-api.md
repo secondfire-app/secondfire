@@ -1,13 +1,13 @@
 # Bot API
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 With Bot Access enabled, send messages and start tasks from your code. To connect another agent, use the
 [MCP server](./mcp-server.md). To work from a terminal, use the [CLI](./cli.md).
 
 The examples use `https://secondfire.app` for the address you open Secondfire at. Replace it with
 yours.
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Use your installation’s address and a Bot Access key. A program key scoped to one agent is a separate credential and cannot authenticate these endpoints.
 
 ## API keys
@@ -35,11 +35,11 @@ question with a follow-up message; approve or decline an action in the app.
 
 ## OpenAI-compatible endpoint
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 `https://secondfire.app/api/v1/openapi.json` describes these endpoints and the task API for
 tools that read OpenAPI.
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Point any OpenAI SDK at `https://secondfire.app/api/v1` with your key. Models are your bots:
 `GET /models` lists them, and `model` takes a bot's id or its exact name.
 
@@ -52,7 +52,7 @@ thumbnail. Fall back to initials if the field is absent or the image is unavaila
 import OpenAI from "openai";
 
 const client = new OpenAI({
-  baseURL: "https://secondfire.app/api/v1", // KOALA: brand
+  baseURL: "https://secondfire.app/api/v1", // SECONDFIRE: brand
   apiKey: process.env.RAKAZO_API_KEY,
 });
 
@@ -108,7 +108,7 @@ bot asked while it needs input.
 
 ### Callbacks
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 With an HTTPS `callback_url`, Secondfire posts `{ "type": "task.settled", "id": "…", "task": { … } }`
 there each time the task completes, fails, is cancelled or needs input. `id`, also sent as the
 `x-rakazo-delivery` header, names that state and stays the same if a delivery is retried, so drop

@@ -35,7 +35,7 @@ COPY --chmod=755 packages/ui-tokens/package.json packages/ui-tokens/
 COPY --chmod=755 packages/ui-web/package.json packages/ui-web/
 COPY --chmod=755 infra/sandboxes/supervisor/package.json infra/sandboxes/supervisor/
 COPY --chmod=755 infra/updater/package.json infra/updater/
-# KOALA: install
+# SECONDFIRE: install
 COPY --chmod=755 apps/koala-pilot/package.json apps/koala-pilot/
 COPY --chmod=755 packages/koala-brand/package.json packages/koala-brand/
 COPY --chmod=755 packages/koala-pilot/package.json packages/koala-pilot/

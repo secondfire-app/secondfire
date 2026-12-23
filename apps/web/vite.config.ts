@@ -1,5 +1,5 @@
 import path from "node:path";
-// KOALA: translations
+// SECONDFIRE: translations
 import { buildIdAt } from "@rakazo/contracts/client-build";
 import {
   COMPUTER_SCREEN_PREFIX,
@@ -13,10 +13,10 @@ import { defineConfig, loadEnv } from "vite";
 import { wuyingScreenAssets } from "../../packages/adapters/src/providers/computer/wuying/wuying-screen-assets.ts";
 import { wuyingScreenPolicy } from "../../packages/adapters/src/providers/computer/wuying/wuying-screen-policy.ts";
 import { createServiceLogger } from "../../packages/logging/src/env.ts";
-import { koalaLingui } from "./koala-lingui.js"; // KOALA: translations
+import { koalaLingui } from "./koala-lingui.js"; // SECONDFIRE: translations
 import { apiProxy } from "./server/api-proxy.js";
 import { withInstanceThemeLink } from "./server/instance-theme.js";
-import { secondfireManifest, secondfirePage } from "./server/koala-brand.js"; // KOALA: brand
+import { secondfireManifest, secondfirePage } from "./server/koala-brand.js"; // SECONDFIRE: brand
 import {
   attachDesktopStackProbe,
   attachNovncProxy,
@@ -31,7 +31,7 @@ export default defineConfig(({ command, mode }) => {
   // Names this build in every API request; the dev server has none, so the handshake stays off.
   const buildId = command === "build" ? buildIdAt(new Date()) : "";
   const rootEnv = loadEnv(mode, path.resolve(import.meta.dirname, "../.."), "");
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   const pilot =
     ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) ??
       (rootEnv.SECONDFIRE_PILOT || rootEnv.KOALA_PILOT)) === "1";
@@ -65,7 +65,7 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
-    // KOALA: distribution
+    // SECONDFIRE: distribution
     define: {
       "import.meta.env.RAKAZO_BUILD": JSON.stringify(buildId),
       "import.meta.env.SECONDFIRE_PILOT": JSON.stringify(pilot),
@@ -85,9 +85,9 @@ export default defineConfig(({ command, mode }) => {
       },
       react(),
       babel({ plugins: ["@lingui/babel-plugin-lingui-macro"] }),
-      koalaLingui(), // KOALA: translations
+      koalaLingui(), // SECONDFIRE: translations
       tailwindcss(),
-      // KOALA: brand
+      // SECONDFIRE: brand
       pilot && secondfirePage,
       rakazoPwa(buildId, pilot ? secondfireManifest() : undefined),
       {

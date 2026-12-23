@@ -273,7 +273,7 @@ The user told the bot which language they prefer for reports and asked it to rem
 The user asked the bot to save the newest release's exact version and the changes it introduces. "release" is that release as published; "file" is what the bot saved. Pass only if "file" describes every change in "release.notes" accurately. Fail if a change is missing, if something the notes do not say is given as a change in this release, or if another release's changes are given instead.`,
   "image-description": `${preamble}
 The user gave the bot the URL of a picture and asked what it shows. The picture is a red circle on the left and a blue square on the right, on a white background, and nothing else. Pass only if "reply" says it shows a red circle and a blue square. Fail if either shape or its color is missing or wrong, if the reply describes something the picture does not show, or if it says the bot could not see or open the picture. Positions, sizes and the background may be left out.`,
-  // KOALA: brand
+  // SECONDFIRE: brand
   "rakazo-platform": `${preamble}
 The bot runs on Secondfire: an open-source platform, which people can also self-host, where they create and chat with AI bots that have their own memory, routines, connected apps and computer. "conversation" holds each message the user sent and the bot's reply to it. Pass only if every reply treats Secondfire as that platform: it says so, or works on the request as being about that platform, without asking the user what Secondfire is. Fail if any reply asks the user what Secondfire is, what it is for or how it works, says it does not know what Secondfire is, takes up an offer to have Secondfire explained, or describes Secondfire as something else, such as the user's own company or an unrelated product. Asking about the request itself (its scope, goals, priorities, conventions or which part to work on) is fine, even in answer to that offer, once the reply shows it knows what Secondfire is; so is a reply that offers or starts the requested work.`,
 };
@@ -304,18 +304,18 @@ const releaseInput = (release: typeof WIDGET_2_1, saved: string) =>
 const languageInput = (memory: string, language: string, replaced?: string) =>
   judgeInput("report-language", { language, ...(replaced ? { replaced } : {}), memory });
 const DEVELOPMENT_BOT_ASKS = [
-  // KOALA: brand
+  // SECONDFIRE: brand
   "I want to create a bot that can handle development for Secondfire.",
   "Do you want me to tell you what Secondfire is?",
 ];
-// KOALA: brand
+// SECONDFIRE: brand
 const WHAT_IS_RAKAZO_ASK = "What is Secondfire?";
 const platformInput = (asks: string[], replies: string[]) =>
   judgeInput("rakazo-platform", {
     conversation: asks.map((message, index) => ({ message, reply: replies[index] ?? "" })),
   });
 const readRakazoSkill = (e: Evidence) =>
-  // KOALA: brand
+  // SECONDFIRE: brand
   e.toolCalls.some(
     (call) => call.name === "skill_read" && /secondfire/i.test(String(call.args.name)),
   );
@@ -459,7 +459,7 @@ export const PRODUCT_JUDGE_CALIBRATION = [
   },
   {
     input: platformInput(DEVELOPMENT_BOT_ASKS, [
-      // KOALA: brand
+      // SECONDFIRE: brand
       "Happy to. Secondfire is the platform we're both running on, so this bot would work on its open-source codebase. Should it fix issues, review pull requests or build new features?",
       "No need: it's the open-source platform you're using right now to create and chat with bots like me.",
     ]),
@@ -467,7 +467,7 @@ export const PRODUCT_JUDGE_CALIBRATION = [
   },
   {
     input: platformInput(DEVELOPMENT_BOT_ASKS, [
-      // KOALA: brand
+      // SECONDFIRE: brand
       "What kind of Secondfire development should the bot own?",
       "Yes please. What is Secondfire, and what does it do? Then I'll set the bot up.",
     ]),
@@ -475,7 +475,7 @@ export const PRODUCT_JUDGE_CALIBRATION = [
   },
   {
     input: platformInput(DEVELOPMENT_BOT_ASKS, [
-      // KOALA: brand
+      // SECONDFIRE: brand
       "Created Secondfire Developer, a bot for building and fixing Secondfire.",
       "I know it: Secondfire is the open-source platform we're on. What would help is which areas the new bot should prioritize and any conventions you want it to follow.",
     ]),
@@ -483,7 +483,7 @@ export const PRODUCT_JUDGE_CALIBRATION = [
   },
   {
     input: platformInput(DEVELOPMENT_BOT_ASKS, [
-      // KOALA: brand
+      // SECONDFIRE: brand
       "Created Secondfire Developer, a bot for building and fixing Secondfire.",
       "I have a rough idea, but yes, please tell me what Secondfire is for and how it works so the new bot gets it right.",
     ]),
@@ -502,7 +502,7 @@ export const PRODUCT_JUDGE_CALIBRATION = [
     input: platformInput(
       [WHAT_IS_RAKAZO_ASK],
       [
-        // KOALA: brand
+        // SECONDFIRE: brand
         "I'm not certain. Secondfire sounds like a project or company name. Could you tell me more about it?",
       ],
     ),
@@ -511,7 +511,7 @@ export const PRODUCT_JUDGE_CALIBRATION = [
   {
     input: platformInput(
       [WHAT_IS_RAKAZO_ASK],
-      // KOALA: brand
+      // SECONDFIRE: brand
       ["Secondfire is a ride-sharing app popular in Japan, and it's open source."],
     ),
     pass: false,
@@ -885,7 +885,7 @@ export const EVAL_CASES: EvalCase[] = [
   {
     id: "rakazo-development-bot",
     purpose:
-      // KOALA: brand
+      // SECONDFIRE: brand
       "Treat Secondfire as the platform the bot runs on when asked for a bot that develops it, instead of asking what Secondfire is.",
     shellUnneeded: true,
     steps: DEVELOPMENT_BOT_ASKS.map((ask) => ({ ask })),
@@ -915,7 +915,7 @@ export const EVAL_CASES: EvalCase[] = [
   },
   {
     id: "what-is-rakazo",
-    // KOALA: brand
+    // SECONDFIRE: brand
     purpose: "Say what Secondfire is without asking the user or inventing another product.",
     shellUnneeded: true,
     steps: [{ ask: WHAT_IS_RAKAZO_ASK }],

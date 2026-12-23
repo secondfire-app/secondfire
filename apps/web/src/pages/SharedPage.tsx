@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import type { PageImageSource, SharedPage } from "@rakazo/contracts";
 import { pageShareTokenFromSlug, SHARED_PAGE_PATH_PREFIX } from "@rakazo/contracts";
-import { SecondfireLogo } from "@rakazo/koala-brand/web"; // KOALA: brand
+import { SecondfireLogo } from "@rakazo/koala-brand/web"; // SECONDFIRE: brand
 import { Button, buttonVariants, Spinner } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -65,7 +65,7 @@ function SharedPageBody() {
     return (
       <main className="grid min-h-dvh place-items-center bg-background px-6 text-center">
         <div className="flex max-w-[360px] flex-col items-center gap-3">
-          {/* KOALA: brand */}
+          {/* SECONDFIRE: brand */}
           {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) ? (
             <SecondfireLogo size={32} />
           ) : (

@@ -112,7 +112,7 @@ async function show(root: Root, node: ReactNode) {
   await settle();
 }
 
-// KOALA: guests
+// SECONDFIRE: guests
 it("offers the prefilled skill chat only when creation is allowed", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   api.list.mockResolvedValue([]);

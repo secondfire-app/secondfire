@@ -59,7 +59,7 @@ vi.mock("./components/billing/SubscriptionGate", () => ({
   SubscriptionGate: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("./pages/Shell", () => ({ ShellPage: () => <div>Shell</div> }));
-// KOALA: practices
+// SECONDFIRE: practices
 vi.mock("./pages/NavLinkPage", () => ({ NavLinkPage: () => <div>Workspace page</div> }));
 vi.mock("./pages/auth/JoinOrganization", () => ({ JoinOrganizationPage: () => <div>Join</div> }));
 vi.mock("./pages/auth/Invite", () => ({ InvitePage: () => <div>Invite</div> }));
@@ -85,7 +85,7 @@ vi.mock("./pages/PageAppPage", () => ({
 
 import { App } from "./App";
 
-// KOALA: practices
+// SECONDFIRE: practices
 it.each([
   "/app/x/koala-chats?pratica=123e4567-e89b-42d3-a456-426614174000&spazio=studio",
   "/app/x/koala-memoria?spazio=studio",

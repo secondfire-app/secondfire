@@ -60,7 +60,7 @@ import {
   vaultChangesScope,
   voicePreferenceTarget,
 } from "@rakazo/db";
-import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime"; // KOALA: install
+import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: install
 import { getLogger } from "@rakazo/logging";
 import { aiConsentStatus, allowAiConsent, declineAiConsent } from "../account/ai-consent.js";
 import { desktopPresence, registerDesktopPush } from "../account/desktop-push.js";
@@ -307,7 +307,7 @@ export function accountRoutes(ctx: RouterContext) {
         const computeNextLabs = (currentLabs: readonly string[]) => {
           if (input.labToggle !== undefined) {
             const { feature, enabled } = input.labToggle;
-            // KOALA: install
+            // SECONDFIRE: install
             if (!pilotWorkspaceAppEnabled(feature)) throw new ORPCError("NOT_FOUND");
             const enabledHere = enabled && !deploymentLabs.includes(feature);
             return toggleStoredLab(currentLabs, feature, enabledHere);
@@ -575,8 +575,8 @@ export function accountRoutes(ctx: RouterContext) {
                 special
                   ? spaceChange === special ||
                     (special === "preferences" && spaceChange === "memory") ||
-                    (special === "preferences" && spaceChange === "chatQueue") || // KOALA: chat-send-queue
-                    (special === "preferences" && spaceChange === "windowWatch") || // KOALA: own-window-watch
+                    (special === "preferences" && spaceChange === "chatQueue") || // SECONDFIRE: chat-send-queue
+                    (special === "preferences" && spaceChange === "windowWatch") || // SECONDFIRE: own-window-watch
                     (special === "deploymentModel" && spaceChange === "botTemplates")
                   : spaceChange !== "meetingCalendar" &&
                     spaceChange !== "nativeCalendar" &&

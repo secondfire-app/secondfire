@@ -57,7 +57,7 @@ async function answer(run: () => Promise<Record<string, unknown>>): Promise<Tool
 
 /** Builds a server for one request: the protocol keeps no session, so any instance answers. */
 function mcpServer(access: BotAccess, caller: BotCaller, signal: AbortSignal) {
-  const server = new McpServer({ name: "rakazo", title: "Secondfire", version: "1.0.0" }); // KOALA: brand
+  const server = new McpServer({ name: "rakazo", title: "Secondfire", version: "1.0.0" }); // SECONDFIRE: brand
   const wait = (
     started: Parameters<BotAccess["waitForTask"]>[1],
     seconds = DEFAULT_TOOL_WAIT_SECONDS,

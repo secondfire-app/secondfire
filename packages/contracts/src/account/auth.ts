@@ -109,7 +109,7 @@ export const accountSecuritySchema = z.object({
   ssoLinked: z.boolean(),
   linkedProviderIds: z.array(z.string()).optional(),
   emailDeletion: z.boolean(),
-  emailChangeEnabled: z.boolean().optional(), // KOALA: change-email
+  emailChangeEnabled: z.boolean().optional(), // SECONDFIRE: change-email
   sso: z.object({ name: z.string().min(1) }).nullable(),
 });
 export type AccountSecurity = z.infer<typeof accountSecuritySchema>;

@@ -20,7 +20,7 @@ import {
 import { getLogger } from "@rakazo/logging";
 import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
-import { protectedOutboundSource } from "./koala-outbound-source.js"; // KOALA: data-levels
+import { protectedOutboundSource } from "./koala-outbound-source.js"; // SECONDFIRE: data-levels
 import {
   applyMessagingOutboundStatus,
   lockDeliveryHandle,
@@ -667,7 +667,7 @@ export class MessagingOutboundQueue {
     });
     const work = (async (): Promise<SendOutcome> => {
       if (await protectedOutboundSource(this.deps.prisma, row.sourceMessageId))
-        // KOALA: data-levels
+        // SECONDFIRE: data-levels
         return { kind: "failed" };
       if (row.kind !== "dm") return this.sendToThread(row, context, attach);
       const identity = row.identityId

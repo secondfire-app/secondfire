@@ -7,7 +7,7 @@ import type {
 } from "@rakazo/contracts";
 import { ANDROID_APP_STORE_URL, CHANGELOG_URL, IOS_APP_STORE_URL } from "@rakazo/contracts";
 import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
-// KOALA: pages
+// SECONDFIRE: pages
 import type { MenuStatus } from "@rakazo/koala-brand/menu";
 import {
   AppMarkStack,
@@ -36,7 +36,7 @@ import {
   Plug,
   Plus,
   Power,
-  // KOALA: guests
+  // SECONDFIRE: guests
   Server,
   Settings,
   Smartphone,
@@ -49,8 +49,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useSidebarUpdate } from "../../../components/DesktopUpdates";
 import { IconTooltip } from "../../../components/IconTooltip";
 import type { Organization } from "../../../lib/spaces/organizations";
-import { footerMenu } from "./koala-menu"; // KOALA: pages
-import { SkillsMenuItem } from "./skills-menu-item-koala"; // KOALA: guests
+import { footerMenu } from "./koala-menu"; // SECONDFIRE: pages
+import { SkillsMenuItem } from "./skills-menu-item-koala"; // SECONDFIRE: guests
 
 type Props = {
   mini?: boolean;
@@ -61,12 +61,12 @@ type Props = {
   email?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onIntegrations?: () => void; // KOALA: web-alias-access
-  onSkills?: () => void; // KOALA: guests
+  onIntegrations?: () => void; // SECONDFIRE: web-alias-access
+  onSkills?: () => void; // SECONDFIRE: guests
   onTemplates?: () => void;
   workspaceApps?: readonly WorkspaceAppDescriptor[];
   onWorkspaceApp?: (app: WorkspaceAppDescriptor) => void;
-  menuStatus?: MenuStatus; // KOALA: pages
+  menuStatus?: MenuStatus; // SECONDFIRE: pages
   links?: NavLink[];
   onLink?: (link: NavLink) => void;
   onArtifacts: () => void;
@@ -118,7 +118,7 @@ export function SidebarFooter({
   onTemplates,
   workspaceApps = [],
   onWorkspaceApp,
-  menuStatus, // KOALA: pages
+  menuStatus, // SECONDFIRE: pages
   links = [],
   onLink,
   onArtifacts,
@@ -145,7 +145,7 @@ export function SidebarFooter({
 }: Props) {
   const { t } = useLingui();
   const update = useSidebarUpdate();
-  // KOALA: pages
+  // SECONDFIRE: pages
   const { work, help, other, ResourceLink } = footerMenu(links, menuStatus, onLink);
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const pillRef = useRef<HTMLButtonElement>(null);
@@ -218,7 +218,7 @@ export function SidebarFooter({
               onSwitch={onSwitchOrganization}
               onCreate={onCreateOrganization}
             />
-            {mini && onIntegrations ? ( // KOALA: web-alias-access
+            {mini && onIntegrations ? ( // SECONDFIRE: web-alias-access
               <Button
                 variant="ghost"
                 size="lg"
@@ -229,7 +229,7 @@ export function SidebarFooter({
                 <Trans>Connect apps</Trans>
               </Button>
             ) : null}
-            {usage && onUsage ? ( // KOALA: web-alias-access
+            {usage && onUsage ? ( // SECONDFIRE: web-alias-access
               <Button
                 variant="ghost"
                 size="lg"
@@ -253,7 +253,7 @@ export function SidebarFooter({
               <Settings className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Settings</Trans>
             </Button>
-            {/* KOALA: guests */}
+            {/* SECONDFIRE: guests */}
             <SkillsMenuItem onClick={onSkills} />
             {onTemplates ? (
               <Button
@@ -312,7 +312,7 @@ export function SidebarFooter({
                   );
                 })
               : null}
-            {/* KOALA: pages */}
+            {/* SECONDFIRE: pages */}
             {work}
             {other.map((link) => (
               <Button
@@ -327,7 +327,7 @@ export function SidebarFooter({
               </Button>
             ))}
             <div className="my-1 border-t border-border" />
-            {/* KOALA: guide-news */}
+            {/* SECONDFIRE: guide-news */}
             {help}
             <ResourceLink
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
@@ -340,7 +340,7 @@ export function SidebarFooter({
               <Smartphone className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Get the mobile app</Trans>
             </ResourceLink>
-            {/* KOALA: guide-news */}
+            {/* SECONDFIRE: guide-news */}
             {onInvite ? (
               <Button
                 variant="ghost"
@@ -352,7 +352,7 @@ export function SidebarFooter({
                 <Trans>Invite friends</Trans>
               </Button>
             ) : null}
-            {/* KOALA: guide-news */}
+            {/* SECONDFIRE: guide-news */}
             <ResourceLink
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
               href="https://secondfire.app/docs/self-host/"
@@ -362,7 +362,7 @@ export function SidebarFooter({
               <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Docs</Trans>
             </ResourceLink>
-            {/* KOALA: guide-news */}
+            {/* SECONDFIRE: guide-news */}
             <ResourceLink
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
               href={CHANGELOG_URL}
@@ -372,7 +372,7 @@ export function SidebarFooter({
               <History className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Changelog</Trans>
             </ResourceLink>
-            {/* KOALA: guide-news */}
+            {/* SECONDFIRE: guide-news */}
             {onFeedback ? (
               <Button
                 variant="ghost"
@@ -417,7 +417,7 @@ export function SidebarFooter({
           </PopoverContent>
         ) : null}
       </Popover>
-      {!mini && onIntegrations ? ( // KOALA: web-alias-access
+      {!mini && onIntegrations ? ( // SECONDFIRE: web-alias-access
         <Button
           variant="secondary"
           ref={pillRef}

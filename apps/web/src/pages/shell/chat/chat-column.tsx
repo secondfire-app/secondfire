@@ -5,7 +5,7 @@ import type { CartComposer } from "../../../lib/composer/cart-composer";
 import { CartComposerContext } from "../../../lib/composer/cart-composer";
 import { AttachmentPlaybackPausedContext } from "../../../lib/pages/attachment-playback-context";
 import type { ChatTarget } from "../../../lib/query/query";
-import { KoalaMemoryConsentRequest } from "../../settings/koala-memory-privacy"; // KOALA: memory
+import { KoalaMemoryConsentRequest } from "../../settings/koala-memory-privacy"; // SECONDFIRE: memory
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import type { PointAsk } from "../point-ask/use-point-ask";
 import { ChatCartProvider } from "./chat-cart";
@@ -23,10 +23,10 @@ export function ChatColumn({
   pinTarget,
   cartThreadId,
   onJumpToMessage,
-  onOpenMemoryPrivacy, // KOALA: memory
+  onOpenMemoryPrivacy, // SECONDFIRE: memory
   children,
   composer,
-  workStatus, // KOALA: work-continuity
+  workStatus, // SECONDFIRE: work-continuity
   pointAsk,
 }: {
   /** The phone drawer is open over the chat. */
@@ -40,10 +40,10 @@ export function ChatColumn({
   pinTarget?: ChatTarget;
   cartThreadId?: string;
   onJumpToMessage?: (messageId: string) => void;
-  onOpenMemoryPrivacy?: () => void; // KOALA: memory
+  onOpenMemoryPrivacy?: () => void; // SECONDFIRE: memory
   children: ReactNode;
   composer: ReactNode;
-  workStatus?: ReactNode; // KOALA: work-continuity
+  workStatus?: ReactNode; // SECONDFIRE: work-continuity
   pointAsk?: PointAsk | null;
 }) {
   const chatColumnRef = useRef<HTMLDivElement>(null);
@@ -93,7 +93,7 @@ export function ChatColumn({
           className="header-fade h-(--chat-top-clearance) pointer-events-none absolute inset-x-0 top-0 z-[5] print:hidden"
         />
         {findOpen ? (
-          // KOALA: work-continuity
+          // SECONDFIRE: work-continuity
           <div className="absolute end-3 top-14 z-20 max-w-[calc(100%-1.5rem)]">
             <ChatFindBar scope={chatColumnRef} inputRef={findInputRef} onClose={onCloseFind} />
           </div>
@@ -112,14 +112,14 @@ export function ChatColumn({
           </ChatCartProvider>
         </MessagePinsProvider>
       </div>
-      {/* KOALA: memory */}
+      {/* SECONDFIRE: memory */}
       {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
         pinTarget &&
         onOpenMemoryPrivacy && <KoalaMemoryConsentRequest onOpen={onOpenMemoryPrivacy} />}
       <CartComposerContext value={cartComposer}>
         <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
       </CartComposerContext>
-      {/* KOALA: work-continuity */}
+      {/* SECONDFIRE: work-continuity */}
       {workStatus}
     </main>
   );

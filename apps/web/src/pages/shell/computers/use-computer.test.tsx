@@ -110,7 +110,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// KOALA: agent-desktop
+// SECONDFIRE: agent-desktop
 it("teaches in the current screen's pixels and drops its size on replacement", async () => {
   await read();
   const frame = container.querySelector("iframe")!;

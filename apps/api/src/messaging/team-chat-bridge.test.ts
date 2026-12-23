@@ -881,7 +881,7 @@ describe("TeamChatBridge voice notes", () => {
       expect.objectContaining({
         spaceId: "space-1",
         userId: "owner-1",
-        threadId: "thread-1", // KOALA: local-voice
+        threadId: "thread-1", // SECONDFIRE: local-voice
         mimeType: "audio/ogg",
       }),
     );
@@ -1287,7 +1287,7 @@ describe("TeamChatBridge thread history", () => {
     // Its words are kept, so another delivery does not transcribe it again.
     await chat.bridge.receive({ ...voiceNote, kind: "mention" });
     expect(transcribe).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ threadId: "thread-1" }), // KOALA: local-voice
+      expect.objectContaining({ threadId: "thread-1" }), // SECONDFIRE: local-voice
     );
   });
 

@@ -17,7 +17,7 @@ def identity(env):
         return env, []
     except KeyError:
         pass
-    # KOALA: agent-desktop
+    # SECONDFIRE: agent-desktop
     name = env.get("SECONDFIRE_AGENT_USER") or env.get("KOALA_AGENT_USER", "agente")
     display = env.get("SECONDFIRE_AGENT_DISPLAY_NAME") or env.get("KOALA_AGENT_DISPLAY_NAME", "Agente")
     env = dict(env, USER=name, LOGNAME=name)
@@ -26,12 +26,12 @@ def identity(env):
         return env, []
     uid, gid, home = os.getuid(), os.getgid(), env.get("HOME", "/")
     with open("/etc/passwd") as source:
-        # KOALA: agent-desktop
+        # SECONDFIRE: agent-desktop
         passwd = "".join(line for line in source if not line.startswith(name + ":"))
     with open("/etc/group") as source:
-        # KOALA: agent-desktop
+        # SECONDFIRE: agent-desktop
         group = "".join(line for line in source if not line.startswith(name + ":"))
-    # KOALA: agent-desktop
+    # SECONDFIRE: agent-desktop
     passwd += "%s:x:%d:%d:%s:%s:/bin/bash\\n" % (name, uid, gid, display, home)
     if not any(line.split(":")[2:3] == [str(gid)] for line in group.splitlines()):
         group += "%s:x:%d:\\n" % (name, gid)

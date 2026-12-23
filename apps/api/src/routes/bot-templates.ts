@@ -1,5 +1,5 @@
 import { deploymentModelChangesScope } from "@rakazo/db";
-import { requireInsider } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
+import { requireInsider } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
 import { managedAppCatalog } from "../account/onboarding.js";
 import { requireAdmin } from "../auth/admins.js";
 import {
@@ -44,7 +44,7 @@ export function botTemplateRoutes(ctx: RouterContext) {
       botTemplateSharing(deps.prisma, context.actor, input.botId),
     ),
     shareTemplate: authed.bots.shareTemplate.handler(async ({ context, input }) => {
-      // KOALA: guests
+      // SECONDFIRE: guests
       await requireInsider(
         deps.prisma,
         context.actor,

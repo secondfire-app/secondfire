@@ -36,7 +36,7 @@ function addNotificationExtension(project, root, config) {
   const directory = path.join(root, TARGET);
   fs.mkdirSync(directory, { recursive: true });
   fs.copyFileSync(SOURCE, path.join(directory, "NotificationService.swift"));
-  // KOALA: brand
+  // SECONDFIRE: brand
   fs.writeFileSync(
     path.join(directory, "Info.plist"),
     (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"

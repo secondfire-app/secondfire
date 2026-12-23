@@ -4,11 +4,11 @@ import { resolveActionApprovalDetail, siteAlwaysAllowed } from "@rakazo/core";
 import { normalizedHttpUrl, urlSite } from "@rakazo/core/egress";
 import type { Prisma } from "@rakazo/db";
 import { pageImagesNamedIn } from "@rakazo/db";
-import { reservedChatFileError } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
+import { reservedChatFileError } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
 import { bestEffort } from "@rakazo/logging";
 import { MAX_FETCH_URL_LENGTH } from "../../approvals/approval-ask.js";
 import { resolveBotWorkspacePath } from "../../computers/screens/computer-support.js";
-import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // KOALA: agent-desktop
+import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { detectImageMimeType } from "../../media/image-mime-type.js";
 import type { EncodedPageImage } from "../../pages/page-image.js";
 import {
@@ -60,7 +60,7 @@ async function addressGiven(ctx: RunContext, url: string, site: string): Promise
 
 /** `attachments/<artifactId>` on the computer, with or without one file extension. */
 function attachmentIdInPath(path: string): string | undefined {
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   const parts: string[] = [];
   for (const segment of path.replace(/\\/g, "/").split("/")) {
     if (segment === "" || segment === ".") continue;
@@ -120,7 +120,7 @@ export async function chatOrComputerFile(
     select: { storageKey: true, size: true, mimeType: true },
   });
   if (artifact) {
-    const reserved = await reservedChatFileError(deps.prisma, ctx.run.spaceId, source); // KOALA: data-levels
+    const reserved = await reservedChatFileError(deps.prisma, ctx.run.spaceId, source); // SECONDFIRE: data-levels
     if (reserved) return reserved;
     if (!deps.artifacts) return "file storage is unavailable";
     if (artifact.size > PAGE_IMAGE_SOURCE_MAX_BYTES) return "the picture is larger than 10 MB";
@@ -136,14 +136,14 @@ export async function chatOrComputerFile(
     return "no chat file with that artifactId";
   try {
     const computer = await ctx.computer.get("tool", call.name);
-    const resolved = await resolveComputerHomePath(deps.sandbox, computer, source, context); // KOALA: agent-desktop
+    const resolved = await resolveComputerHomePath(deps.sandbox, computer, source, context); // SECONDFIRE: agent-desktop
     let workspacePath: string;
     try {
-      workspacePath = resolveBotWorkspacePath(ctx.computer.mode, bot.id, resolved); // KOALA: data-levels
+      workspacePath = resolveBotWorkspacePath(ctx.computer.mode, bot.id, resolved); // SECONDFIRE: data-levels
     } catch (error) {
-      const attachmentId = attachmentIdInPath(resolved) ?? attachmentIdInPath(source); // KOALA: data-levels
+      const attachmentId = attachmentIdInPath(resolved) ?? attachmentIdInPath(source); // SECONDFIRE: data-levels
       if (attachmentId) {
-        const reserved = await reservedChatFileError(deps.prisma, ctx.run.spaceId, attachmentId); // KOALA: data-levels
+        const reserved = await reservedChatFileError(deps.prisma, ctx.run.spaceId, attachmentId); // SECONDFIRE: data-levels
         if (reserved) return reserved;
       }
       throw error;
@@ -151,14 +151,14 @@ export async function chatOrComputerFile(
     const attachmentId =
       attachmentIdInPath(workspacePath) ??
       attachmentIdInPath(resolved) ??
-      attachmentIdInPath(source); // KOALA: data-levels
+      attachmentIdInPath(source); // SECONDFIRE: data-levels
     if (attachmentId) {
-      const reserved = await reservedChatFileError(deps.prisma, ctx.run.spaceId, attachmentId); // KOALA: data-levels
+      const reserved = await reservedChatFileError(deps.prisma, ctx.run.spaceId, attachmentId); // SECONDFIRE: data-levels
       if (reserved) return reserved;
     }
     const bytes = await deps.sandbox.readFile(
       computer,
-      workspacePath, // KOALA: data-levels
+      workspacePath, // SECONDFIRE: data-levels
       context,
       { maxBytes: PAGE_IMAGE_SOURCE_MAX_BYTES },
     );

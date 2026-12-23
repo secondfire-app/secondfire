@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { gitTestEnv } from "../git-test-env.js"; // KOALA: map
+import { gitTestEnv } from "../git-test-env.js"; // SECONDFIRE: map
 
 const repoRoot = path.resolve(import.meta.dirname, "../../../..");
 const COMPOSE = "docker compose --env-file .env -f infra/compose/docker-compose.prod.yml";
@@ -90,7 +90,7 @@ function write(file: string, content: string, mode?: number) {
 }
 
 function git(cwd: string, ...args: string[]) {
-  return execFileSync("git", args, { cwd, env: gitTestEnv(), encoding: "utf8" }).trim(); // KOALA: map
+  return execFileSync("git", args, { cwd, env: gitTestEnv(), encoding: "utf8" }).trim(); // SECONDFIRE: map
 }
 
 function commit(cwd: string, message: string) {

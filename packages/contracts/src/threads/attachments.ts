@@ -1,6 +1,6 @@
-import { WORK_FILE_TYPES } from "./koala-work-files.js"; // KOALA: work-files
+import { WORK_FILE_TYPES } from "./koala-work-files.js"; // SECONDFIRE: work-files
 
-export * from "./koala-work-files.js"; // KOALA: work-files
+export * from "./koala-work-files.js"; // SECONDFIRE: work-files
 
 /** Default for deployments and clients connected to older servers. */
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
@@ -64,7 +64,7 @@ export const ATTACHMENT_ARCHIVE_MIME_TYPES = [
 
 export const ATTACHMENT_FILE_MIME_TYPES = [
   ...ATTACHMENT_AUDIO_MIME_TYPES,
-  ...WORK_FILE_TYPES, // KOALA: work-files
+  ...WORK_FILE_TYPES, // SECONDFIRE: work-files
   "video/mp4",
   "video/quicktime",
   "video/3gpp",

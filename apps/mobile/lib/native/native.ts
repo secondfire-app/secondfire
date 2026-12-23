@@ -1,4 +1,4 @@
-// KOALA: brand
+// SECONDFIRE: brand
 import { useMemo, useSyncExternalStore } from "react";
 import type { ColorValue } from "react-native";
 import { Platform, PlatformColor } from "react-native";
@@ -10,7 +10,7 @@ import {
   subscribeAppearance,
 } from "../appearance/appearance";
 import { translucentColor } from "../appearance/color";
-import { tokensForAppearance } from "../appearance/secondfire-tokens"; // KOALA: brand
+import { tokensForAppearance } from "../appearance/secondfire-tokens"; // SECONDFIRE: brand
 
 function systemColor(iosName: string, fallback: string): ColorValue {
   // PlatformColor follows the OS scheme, not an explicit app Light/Dark choice.

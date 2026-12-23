@@ -11,7 +11,7 @@ import {
 } from "@rakazo/db";
 import { stampMemoryEntry, userMemoryDate } from "./memory-expiry.js";
 import { editMemory } from "./memory-tools.js";
-import { RoutingMemoryStore } from "./routing-memory-store.js"; // KOALA: memory
+import { RoutingMemoryStore } from "./routing-memory-store.js"; // SECONDFIRE: memory
 
 export class MemorySuggestionReviewedError extends ClientError {
   constructor() {
@@ -32,7 +32,7 @@ export async function reviewMemorySuggestion(
   signal: AbortSignal = new AbortController().signal,
 ): Promise<void> {
   if (deps.memory instanceof RoutingMemoryStore && (await deps.memory.arkbrain(actor, true)))
-    // KOALA: memory
+    // SECONDFIRE: memory
     throw new ClientError("CONFLICT", "Review this proposal on the Memory page.");
   const suggestion = await reviewableMemorySuggestion(deps.prisma, actor, input.suggestionId);
   if (suggestion.status !== "pending") throw new MemorySuggestionReviewedError();

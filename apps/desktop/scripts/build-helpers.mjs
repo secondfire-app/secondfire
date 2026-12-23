@@ -49,7 +49,7 @@ for (const { folder, binary } of HELPERS) {
               "-sectcreate",
               "__TEXT",
               "__info_plist",
-              // KOALA: distribution
+              // SECONDFIRE: distribution
               path.join(
                 source,
                 (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"

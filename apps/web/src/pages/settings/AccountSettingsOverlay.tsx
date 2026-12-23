@@ -39,8 +39,8 @@ import {
 } from "../../components/computers/ComputersUnavailableHint";
 import { AccountDataSettings } from "../../components/settings/AccountDataSettings";
 import { ApiKeysSettings } from "../../components/settings/ApiKeysSettings";
-import { KoalaChangeEmailRow } from "../../components/settings/koala-change-email-row"; // KOALA: change-email
-import { KoalaChatSendSetting } from "../../components/settings/koala-chat-send-setting"; // KOALA: chat-send-queue
+import { KoalaChangeEmailRow } from "../../components/settings/koala-change-email-row"; // SECONDFIRE: change-email
+import { KoalaChatSendSetting } from "../../components/settings/koala-chat-send-setting"; // SECONDFIRE: chat-send-queue
 import { McpClientsSettings } from "../../components/settings/McpClientsSettings";
 import {
   SettingsGroup,
@@ -318,15 +318,15 @@ export function GeneralSettingsPanels({
         {me?.serverAdminSetup ? (
           <ServerAdminRow setup={me.serverAdminSetup} email={me.email} />
         ) : null}
-        {/* KOALA: change-email */}
+        {/* SECONDFIRE: change-email */}
         <KoalaChangeEmailRow email={email} enabled={accountSecurity?.emailChangeEnabled === true} />
       </SettingsGroup>
 
       <SettingsGroup title={<Trans>Preferences</Trans>}>
         <SettingsRow label={<Trans>Appearance</Trans>} control={<AppearancePicker />} />
-        {/* KOALA: chat-send-queue */}
+        {/* SECONDFIRE: chat-send-queue */}
         <KoalaChatSendSetting />
-        {/* KOALA: flames */}
+        {/* SECONDFIRE: flames */}
         {!(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
         onBotAvatarSetChange ? (
           <SettingsRow

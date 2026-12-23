@@ -135,7 +135,7 @@ async function signInThroughBrowser(
       });
     });
     const callbackURL = (url: string) => {
-      const callback = new URL(attempt.returnUrl ?? DESKTOP_SSO_RETURN_URL); // KOALA: distribution
+      const callback = new URL(attempt.returnUrl ?? DESKTOP_SSO_RETURN_URL); // SECONDFIRE: distribution
       callback.searchParams.set("nonce", attempt.nonce);
       const destination = new URL(url, window.location.href).href;
       destinations.add(destination);

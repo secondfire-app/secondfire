@@ -54,7 +54,7 @@ const client = vi.hoisted(() => ({
     status: vi.fn(async () => ({ enabled: false, connection: null, sites: [] })),
   },
   spaces: {},
-  computerDefaults: { get: async () => null }, // KOALA: bot-computer-defaults
+  computerDefaults: { get: async () => null }, // SECONDFIRE: bot-computer-defaults
   bots: { list: async (): Promise<{ id: string; name: string }[]> => [] },
 }));
 vi.mock("../../lib/query/rpc", () => ({

@@ -1,5 +1,5 @@
 import type { SCIMOptions } from "@better-auth/scim";
-import { displayName, isMessagingEmail, isSecondfirePilot } from "@rakazo/core"; // KOALA: brand
+import { displayName, isMessagingEmail, isSecondfirePilot } from "@rakazo/core"; // SECONDFIRE: brand
 import type { PrismaClient } from "@rakazo/db";
 import {
   AccountBeingDeletedError,
@@ -112,7 +112,7 @@ export async function createDirectory(
     };
   };
   return betterAuth({
-    appName: isSecondfirePilot() ? "Secondfire" : "Rakazo", // KOALA: brand
+    appName: isSecondfirePilot() ? "Secondfire" : "Rakazo", // SECONDFIRE: brand
     logger: options.logger,
     secret: options.secret,
     baseURL: options.baseURL,

@@ -25,7 +25,7 @@ import {
   SHIPPED_BOT_AVATAR_VIEWBOX,
   shippedBotAvatarShapePath,
 } from "@rakazo/core";
-// KOALA: brand
+// SECONDFIRE: brand
 import { isKoalaRenderer, SecondfireLogo } from "@rakazo/koala-brand/web";
 import type { ComponentProps, CSSProperties } from "react";
 import { lazy, memo, Suspense, useLayoutEffect, useMemo, useState } from "react";
@@ -35,7 +35,7 @@ import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.
 import { syncAvatarAnimations } from "./lib/sync-avatar-animations.js";
 import { cn } from "./lib/utils.js";
 import { LogoAvatar } from "./logo-avatar.js";
-import { LiveFlame } from "./secondfire-avatar.js"; // KOALA: flames
+import { LiveFlame } from "./secondfire-avatar.js"; // SECONDFIRE: flames
 import "./styles.css";
 
 const IllustratedAvatar = lazy(() =>
@@ -88,7 +88,7 @@ export function defaultBotAvatarValue(rawColor: string): string {
 
 export interface BotAvatarProps {
   color: string;
-  preview?: boolean; // KOALA: flames
+  preview?: boolean; // SECONDFIRE: flames
   avatarSet?: BotAvatarSet;
   activity?: LogoAvatarActivity;
   size?: number;
@@ -99,7 +99,7 @@ export interface BotAvatarProps {
 
 export const BotAvatar = memo(function BotAvatar({
   color = "#F97316",
-  preview, // KOALA: flames
+  preview, // SECONDFIRE: flames
   avatarSet,
   activity,
   size = 36,
@@ -121,9 +121,9 @@ export const BotAvatar = memo(function BotAvatar({
   );
 
   const portrait = isIllustratedSet(avatarSet) && parseBotAvatarValue(color).kind === "color";
-  const moving = !isKoalaRenderer() && portrait && size >= 32; // KOALA: flames
+  const moving = !isKoalaRenderer() && portrait && size >= 32; // SECONDFIRE: flames
   const { ref, visible, reducedMotion } = useAvatarMotionVisibility<HTMLDivElement>(moving);
-  // KOALA: flames
+  // SECONDFIRE: flames
   if (isKoalaRenderer())
     return <LiveFlame {...{ identity, color, preview, size, className, activity, status }} />;
 
@@ -393,7 +393,7 @@ export function eyeFill(bodyHex: string): string {
 }
 
 export function Wordmark({ className }: { className?: string }) {
-  // KOALA: brand
+  // SECONDFIRE: brand
   if (isKoalaRenderer()) return <SecondfireLogo className={className} size={44} wordmark />;
   return (
     <div className={cn("flex items-center gap-3", className)}>

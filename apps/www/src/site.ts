@@ -1,11 +1,11 @@
-// KOALA: brand
+// SECONDFIRE: brand
 export const SITE_NAME = "Secondfire";
 export const SITE_URL = "https://secondfire.app";
 export const SITE_DESCRIPTION =
   "Work with your team and AI agents in Secondfire. Organize projects, share documents and delegate tasks.";
 
 export const STATUS_URL = "https://rakazo.openstatus.dev/";
-// KOALA: brand
+// SECONDFIRE: brand
 export const APP_URL = "https://secondfire.app";
 export const PLUGIN_SUBMISSIONS_URL = `${APP_URL}/api/v1/plugin-submissions`;
 export const APPROVED_PLUGINS_URL = `${APP_URL}/api/v1/plugin-submissions/approved`;
@@ -15,11 +15,11 @@ export const CATALOG_URL =
 export const GITHUB_URL = "https://github.com/elie222/rakazo";
 export const IOS_APP_URL = "https://apps.apple.com/app/rakazo/id6801531099";
 export const GITHUB_API_REPO = "https://api.github.com/repos/elie222/rakazo";
-// KOALA: brand
+// SECONDFIRE: brand
 export const DOCS_URL = `${SITE_URL}/docs/self-host/`;
 export const SELF_HOST_SECRETS_URL = `${SITE_URL}/docs/self-host-secrets/`;
 export const SELF_HOST_RESTRICTED_URL = `${SITE_URL}/docs/self-host-restricted-network/`;
-export const SETUP_PROMPT_URL = `${SITE_URL}/setup.md`; // KOALA: brand
+export const SETUP_PROMPT_URL = `${SITE_URL}/setup.md`; // SECONDFIRE: brand
 export const SELF_HOST_GUIDE_PATH = "/self-hosted-ai-agent/";
 export const PLUGIN_SUBMIT_PATH = "/plugins/submit/";
 export const OPENCLAW_ALTERNATIVE_PATH = "/openclaw-alternative/";

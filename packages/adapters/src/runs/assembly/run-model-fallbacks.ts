@@ -1,13 +1,13 @@
-// KOALA: model-grants
-import type { AgentRunRequest } from "@rakazo/adapter-kit"; // KOALA: memory
+// SECONDFIRE: model-grants
+import type { AgentRunRequest } from "@rakazo/adapter-kit"; // SECONDFIRE: memory
 import type { ModelRoleChoice } from "@rakazo/contracts";
 import { modelRoleConnectionId } from "@rakazo/contracts";
 import { usableMcpServerIn } from "@rakazo/db";
-// KOALA: model-grants
+// SECONDFIRE: model-grants
 import { pilotBackupModel, pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
-import type { StartedTurnModel } from "./run-assembly-capabilities.js"; // KOALA: memory
+import type { StartedTurnModel } from "./run-assembly-capabilities.js"; // SECONDFIRE: memory
 import type { RunRecords } from "./run-assembly-records.js";
 
 /** Same reach as the MCP connector: usable servers assigned to the bot or shared with every bot. */
@@ -35,7 +35,7 @@ export async function loadModelFallbacks(
   parts: {
     records: RunRecords;
     model: StartedTurnModel;
-    capabilities: { mainRunModel: AgentRunRequest["model"] }; // KOALA: memory
+    capabilities: { mainRunModel: AgentRunRequest["model"] }; // SECONDFIRE: memory
   },
 ) {
   const { deps, run } = hold;
@@ -48,7 +48,7 @@ export async function loadModelFallbacks(
     userId: run.userId,
   });
   // The running model is not its own backup, unless another account serves it.
-  // KOALA: model-grants
+  // SECONDFIRE: model-grants
   const companyBackup =
     pilotEnabled() && runModelProvider === "local" && !mainRunModel.connectionId
       ? pilotBackupModel(runModelId)

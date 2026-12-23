@@ -76,7 +76,7 @@ def assert_file_chooser_portals():
             return
         time.sleep(0.1)
     raise AssertionError(
-        # KOALA: agent-desktop
+        # SECONDFIRE: agent-desktop
         f"file-chooser portal daemons not running: {', '.join(missing)}; see /tmp/koala-desktop/portal.log and /tmp/koala-desktop/portal-gtk.log"
     )
 
@@ -127,7 +127,7 @@ def main():
     assert b"101 Switching Protocols" in response, response
     old_targets = [
         line.split(": ", 1)[1].strip().split(":", 1)[1]
-        # KOALA: agent-desktop
+        # SECONDFIRE: agent-desktop
         for file in Path("/tmp/koala-desktop/desktop-targets").glob("*")
         for line in file.read_text().splitlines()
         if line.startswith(("view-a: ", "control-a: "))
@@ -141,7 +141,7 @@ def main():
     login.write_text("preserved-after-browser-restart")
     # Reopen the same bot after Chromium stops, before any checkpoint/release.
     key = profile.name.removeprefix("chromium-bot-")
-    # KOALA: agent-desktop
+    # SECONDFIRE: agent-desktop
     pid = int(Path(f"/tmp/koala-desktop/browser-pid-{key}").read_text())
     os.kill(pid, 15)
     for _ in range(100):

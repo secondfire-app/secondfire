@@ -231,7 +231,7 @@ describe("payment wallet connection", () => {
       expiresAt: new Date(NOW.getTime() + 15 * 60_000).toISOString(),
     });
     expect(env.provider?.beginConnect).toHaveBeenCalledWith(
-      // KOALA: brand
+      // SECONDFIRE: brand
       { clientName: "Secondfire" },
       expect.objectContaining({ userId: actor.userId }),
     );

@@ -155,7 +155,7 @@ export const ModelCredentialSchema = z.object({
   region: z.string().optional(),
   /** Requests only reach endpoints that keep no prompts or replies. Absent means off. */
   zeroDataRetention: z.boolean().optional(),
-  modelLocation: z.enum(["external", "enclave", "local"]).optional(), // KOALA: memory
+  modelLocation: z.enum(["external", "enclave", "local"]).optional(), // SECONDFIRE: memory
   modelId: z.string().optional(),
   reasoning: z.boolean().optional(),
   thinkingLevel: ThinkingLevelSchema.nullable().optional(),
@@ -429,7 +429,7 @@ export type ModelConnectInput = z.infer<typeof ModelConnectInputSchema>;
 export const ORGANIZATION_MODEL_API_KEY_MIN_LENGTH = 8;
 
 export const OrganizationModelConnectInputSchema = ModelConnectInputSchema.safeExtend({
-  modelLocation: ModelCredentialSchema.shape.modelLocation, // KOALA: memory
+  modelLocation: ModelCredentialSchema.shape.modelLocation, // SECONDFIRE: memory
   apiKey: z.string().trim().min(ORGANIZATION_MODEL_API_KEY_MIN_LENGTH),
   modelId: z.string().trim().min(1).max(512),
   label: ModelConnectionLabelSchema,

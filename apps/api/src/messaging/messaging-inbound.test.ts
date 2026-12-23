@@ -745,7 +745,7 @@ describe("createMessagingInboundHandler DM routing", () => {
     expect(transcribe).toHaveBeenCalledWith({
       spaceId: "ws-1",
       userId: "user-1",
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       threadId: "thread-1",
       audio: bytes,
       mimeType: "audio/ogg",

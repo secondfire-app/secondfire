@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { cpSync, mkdtempSync, rmSync } from "node:fs"; // KOALA: agent-desktop
+import { cpSync, mkdtempSync, rmSync } from "node:fs"; // SECONDFIRE: agent-desktop
 import http from "node:http";
 import type { Socket } from "node:net";
 import { tmpdir } from "node:os";
@@ -488,7 +488,7 @@ describe("dockerode BuildKit session", () => {
     cleanups.push(() => rmSync(partial, { recursive: true, force: true }));
     for (const file of COMPUTER_IMAGE_CONTEXT_FILES) {
       if (file !== "browser-policy.json") {
-        cpSync(path.join(context, file), path.join(partial, file), { recursive: true }); // KOALA: agent-desktop
+        cpSync(path.join(context, file), path.join(partial, file), { recursive: true }); // SECONDFIRE: agent-desktop
       }
     }
     await expect(computerImageEnsurer(daemon.docker, local, partial)()).rejects.toThrow(

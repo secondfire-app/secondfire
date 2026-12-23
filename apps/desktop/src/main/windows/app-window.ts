@@ -15,8 +15,8 @@ import {
 import { appWindowTargets, desktop } from "../desktop-state.js";
 import { t, withDetail } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
-import { desktopDisplayName, developmentIcons } from "../koala-desktop.js"; // KOALA: brand
-import { desktopDocumentUrl } from "../koala-document-url.js"; // KOALA: distribution
+import { desktopDisplayName, developmentIcons } from "../koala-desktop.js"; // SECONDFIRE: brand
+import { desktopDocumentUrl } from "../koala-document-url.js"; // SECONDFIRE: distribution
 import { macAppsHelperPath } from "../mac-apps/mac-apps-ipc.js";
 import { PAGE_APPS_ARGUMENT, pageAppsSupported } from "../page-apps/page-apps-support.js";
 import { installServerHeaders } from "../setup/server-request-headers.js";
@@ -103,14 +103,14 @@ export function markOnce(name: string) {
 /** Dock/taskbar icon for unpackaged launches; packaged builds get theirs from electron-builder. */
 function developmentIcon() {
   if (app.isPackaged) return undefined;
-  // KOALA: brand
+  // SECONDFIRE: brand
   if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1")
     return appIconFile(developmentIcons(), DEFAULT_APP_ICON, process.platform);
   const icon = path.join(app.getAppPath(), "assets", developmentIconFile(process.platform));
   return existsSync(icon) ? icon : undefined;
 }
 function appIconsDir() {
-  return app.isPackaged ? path.join(process.resourcesPath, "app-icons") : developmentIcons(); // KOALA: brand
+  return app.isPackaged ? path.join(process.resourcesPath, "app-icons") : developmentIcons(); // SECONDFIRE: brand
 }
 function applyAppIcon(icon: AppIcon) {
   const file = appIconFile(appIconsDir(), icon, process.platform);
@@ -357,7 +357,7 @@ async function defaultSessionHasOriginData(
   probe.once("closed", () => cancel.abort());
   const deadline = requestDeadline(PROBE_TIMEOUT_MS, "Session probe timed out.", cancel.signal);
   try {
-    await withAbort(probe.loadURL(desktopDocumentUrl(origin)), deadline.signal); // KOALA: distribution
+    await withAbort(probe.loadURL(desktopDocumentUrl(origin)), deadline.signal); // SECONDFIRE: distribution
     if (probe.isDestroyed()) return "unknown";
     const loadedUrl = probe.webContents.getURL?.();
     if (loadedUrl && safeOrigin(loadedUrl) !== origin) return "unknown";
@@ -530,7 +530,7 @@ export function createWindow(
   ];
   const win = new BrowserWindow({
     ...browserWindowOptions(process.platform, screen.getPrimaryDisplay().workAreaSize),
-    title: desktopDisplayName(), // KOALA: brand
+    title: desktopDisplayName(), // SECONDFIRE: brand
     backgroundColor: appWindowBackground(
       serverSavedBackground(lastPaintedBackground(), targetOrigin),
       appWindowUsesDarkColors(nativeTheme),
@@ -857,7 +857,7 @@ export function loadAppUrl(
 
     contents.on("did-fail-load", onFail);
     contents.on("render-process-gone", onGone);
-    // KOALA: distribution
+    // SECONDFIRE: distribution
     void contents.loadURL(desktopDocumentUrl(url)).then(
       async () => {
         // onCompleted can lag loadURL; wait briefly for the main-frame status.

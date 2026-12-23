@@ -104,7 +104,7 @@ describe("terminal server", () => {
     const { socket, state } = await startServer({ uid: 501, gid: 20 });
     const { client, waitFor } = connect(socket);
     client.write(encodeTerminalInput("echo who-$(whoami)-$USER\n"));
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     await expect(waitFor(/who-agente-agente/)).resolves.toContain("who-agente-agente");
     expect(readdirSync(state)).toHaveLength(2);
     // Stopping the terminal signals every session; each removes its identity files.
@@ -116,28 +116,28 @@ describe("terminal server", () => {
   });
 });
 
-// KOALA: agent-desktop
+// SECONDFIRE: agent-desktop
 // Runs the real start script against /tmp/koala-desktop on a display no computer uses.
 const canRunScript =
   process.platform === "linux" && spawnSync("sh", ["-c", "command -v pgrep"]).status === 0;
 describe.skipIf(!canRunScript)("terminal start script", () => {
   const layout = screenPorts(4000);
   const display = layout.displayNumber;
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   const target = `/tmp/koala-desktop/desktop-targets/terminal-${display}`;
   const stop = () => {
     spawnSync("pkill", ["-KILL", "-f", `/tmp/koala-desktop/sockets/terminal-${display}-`]);
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     rmSync(`/tmp/koala-desktop/control-token-${display}`, { force: true });
     rmSync(target, { recursive: true, force: true });
     rmSync(`/tmp/koala-desktop/terminal-state-${display}`, { recursive: true, force: true });
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     rmSync(`/tmp/koala-desktop/terminal-target-next-${display}`, { recursive: true, force: true });
   };
   afterEach(stop);
 
   const start = (lease: string, token: string, cwd: string) => {
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     writeFileSync(`/tmp/koala-desktop/control-token-${display}`, lease);
     return spawnSync(
       "bash",
@@ -155,11 +155,11 @@ describe.skipIf(!canRunScript)("terminal start script", () => {
 
   it("stops before the gateway when the token cannot be published", () => {
     stop();
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     mkdirSync("/tmp/koala-desktop", { recursive: true });
     const cwd = mkdtempSync(path.join(tmpdir(), "terminal-cwd-"));
     cleanup.push(() => rmSync(cwd, { recursive: true, force: true }));
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     writeFileSync(`/tmp/koala-desktop/control-token-${display}`, "lease-a");
     // A directory where the target file is staged makes publishing fail.
     mkdirSync(`/tmp/koala-desktop/terminal-target-next-${display}`);
@@ -172,7 +172,7 @@ describe.skipIf(!canRunScript)("terminal start script", () => {
 
   it("keeps open shells when another tab joins, and replaces the server for a new lease", async () => {
     stop();
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     mkdirSync("/tmp/koala-desktop", { recursive: true });
     const cwd = mkdtempSync(path.join(tmpdir(), "terminal-cwd-"));
     cleanup.push(() => rmSync(cwd, { recursive: true, force: true }));
@@ -214,7 +214,7 @@ describe.skipIf(!canRunScript)("terminal start script", () => {
     expect(readFileSync(target, "utf8")).toBe("");
 
     expect(start("lease-c", "tab-4", cwd).status).toBe(0);
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     writeFileSync(`/tmp/koala-desktop/control-token-${display}`, "lease-d");
     const stale = spawnSync(
       "bash",

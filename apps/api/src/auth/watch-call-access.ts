@@ -4,7 +4,7 @@ import type { WatchCallCredential } from "@rakazo/contracts/voice-live";
 import { VOICE_LIVE_WATCH_PATH } from "@rakazo/contracts/voice-live";
 import type { PrismaClient } from "@rakazo/db";
 import { requireMembershipStatus, runAsSystem } from "@rakazo/db";
-import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
+import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
 import type { Hono } from "hono";
 import { z } from "zod";
 import { noStore } from "../http/no-store.js";
@@ -64,11 +64,11 @@ export function watchCallAccess(deps: {
       }),
     );
     if (!session) return null;
-    // KOALA: guests
+    // SECONDFIRE: guests
     const membership = await actorFromMembership(
       requireMembershipStatus(prisma, session.user, claims.spaceId, session),
     );
-    // KOALA: guests
+    // SECONDFIRE: guests
     if (membership && !(await pilotCanEnterSpace(prisma, membership.actor))) return null;
     return sessions.admit(membership);
   };

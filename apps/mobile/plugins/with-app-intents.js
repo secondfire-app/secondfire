@@ -15,7 +15,7 @@ const NOTIFICATIONS = path.join(__dirname, "..", "modules", "rakazo-notification
 const WIDGET_FILES = [
   "RakazoWidgets.swift",
   "HomeBots.swift",
-  "SecondfireFlame.swift", // KOALA: flames
+  "SecondfireFlame.swift", // SECONDFIRE: flames
   "PageWidget.swift",
   "PageWidgetStore.swift",
   "WorkLiveActivity.swift",
@@ -57,7 +57,7 @@ function withAppIntents(config) {
 
     const widgetDir = path.join(root, WIDGET_TARGET);
     fs.cpSync(WIDGETS, widgetDir, { recursive: true });
-    // KOALA: brand
+    // SECONDFIRE: brand
     if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1")
       require("./koala-native-brand").widget(widgetDir, path.join(root, name), APP_FILES);
     fs.copyFileSync(

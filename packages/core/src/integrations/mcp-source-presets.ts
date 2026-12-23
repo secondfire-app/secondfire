@@ -548,7 +548,7 @@ export const MCP_SOURCE_PRESETS: SourcePreset[] = [
     site: "https://github.com",
     url: "https://api.githubcopilot.com/mcp/",
     featured: true,
-    // KOALA: brand
+    // SECONDFIRE: brand
     credentialHelpUrl:
       "https://github.com/settings/personal-access-tokens/new?name=GitHub+MCP&description=Manage+repositories%2C+issues%2C+and+pull+requests&expires_in=90&contents=write&issues=write&pull_requests=write",
     deviceFlow: {

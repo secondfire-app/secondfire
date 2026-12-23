@@ -1,7 +1,7 @@
 ---
 import { formatReleaseDate } from "../changelog";
 import { GITHUB_RELEASES_URL } from "../site";
-import { showUpstreamProject } from "../secondfire-publisher"; // KOALA: brand
+import { showUpstreamProject } from "../secondfire-publisher"; // SECONDFIRE: brand
 
 type Props = {
   release: {
@@ -26,7 +26,7 @@ const isUnreleased = release.anchor === "unreleased";
     <div class="changelog-release__meta">
       {release.date && <time datetime={release.date}>{formatReleaseDate(release.date)}</time>}
       {
-        showUpstreamProject && !isUnreleased && ( // KOALA: brand
+        showUpstreamProject && !isUnreleased && ( // SECONDFIRE: brand
           <a
             href={`${GITHUB_RELEASES_URL}/tag/v${release.version}`}
             target="_blank"

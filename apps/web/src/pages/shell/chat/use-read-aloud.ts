@@ -1,13 +1,13 @@
 import { t } from "@lingui/core/macro";
 import type { Bot, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import { speechFromBlocks } from "@rakazo/core";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import { localReadAloudUnavailable } from "@rakazo/koala-brand/voice";
 import { toast } from "@rakazo/ui-web";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { speaker, voiceNotReadyText } from "../../../lib/calls/tts";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import { useBrowserReadAloud } from "./use-browser-read-aloud";
 
 const READ_ALOUD_TOAST = "read-aloud-error";
@@ -19,7 +19,7 @@ const READ_ALOUD_TOAST = "read-aloud-error";
  */
 function readAloud(
   text: string,
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   opts: { botId: string; messageId: string; threadId?: string },
   openVoiceSettings: RefObject<(() => void) | null>,
 ) {
@@ -45,7 +45,7 @@ export function useReadAloud({
   sentRunIds,
   pendingSendBotId,
   openVoiceSettings,
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   serverVoiceReady,
   loadVoiceThread,
 }: {
@@ -56,7 +56,7 @@ export function useReadAloud({
   sentRunIds: RefObject<ReadonlySet<string>>;
   pendingSendBotId: string | undefined;
   openVoiceSettings: () => void;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   serverVoiceReady?: boolean;
   loadVoiceThread?: () => Promise<ThreadSnapshot>;
 }) {
@@ -73,7 +73,7 @@ export function useReadAloud({
     [],
   );
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   const browser = useBrowserReadAloud({
     enabled:
       Boolean(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
@@ -130,7 +130,7 @@ export function useReadAloud({
     hiddenReplyAwaitingReceipt.current = null;
     autoSpoken.current = lastBot.id;
     if (hidden && !sentHere) return;
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     readAloud(
       text,
       { botId: active.id, messageId: lastBot.id, threadId: snapshot.threadId },
@@ -140,7 +140,7 @@ export function useReadAloud({
     snapshot?.messages,
     snapshot?.run?.status,
     snapshot?.botId,
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     snapshot?.threadId,
     active?.autoSpeak,
     active?.id,
@@ -153,11 +153,11 @@ export function useReadAloud({
   speakingMessageIdRef.current = speakingMessageId;
   const callBotIdRef = useRef(callBotId);
   callBotIdRef.current = callBotId;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   const threadIdRef = useRef(snapshot?.threadId);
   threadIdRef.current = snapshot?.threadId;
   const speakMessage = useCallback((message: ThreadMessage) => {
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     const browserVoice = browserRef.current;
     if (browserVoice.messageId === message.id) {
       browserVoice.stop();
@@ -170,7 +170,7 @@ export function useReadAloud({
     // An active call owns the speaker; a manual read must not cut into it.
     if (callBotIdRef.current !== undefined) return;
     const text = speechFromBlocks(message.blocks);
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     if (browserVoice.enabled) {
       if (text) void browserVoice.speak(text, message.id);
       return;
@@ -182,7 +182,7 @@ export function useReadAloud({
       hiddenReplyAwaitingReceipt.current = null;
       autoSpoken.current = message.id;
     }
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     readAloud(
       text,
       { botId: id, messageId: message.id, threadId: threadIdRef.current },
@@ -190,7 +190,7 @@ export function useReadAloud({
     );
   }, []);
 
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   return {
     speakingMessageId: speakingMessageId ?? browser.messageId,
     browserVoiceReady: browser.available,

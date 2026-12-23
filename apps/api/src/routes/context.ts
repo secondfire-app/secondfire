@@ -72,17 +72,17 @@ import {
   SpacePausedError,
   spacePaused,
 } from "@rakazo/db";
-// KOALA: guests
+// SECONDFIRE: guests
 import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { pilotCatalog } from "@rakazo/koala-pilot/model-grants";
 import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
-// KOALA: web-alias-access
+// SECONDFIRE: web-alias-access
 import {
   assertWebAliasRpcInputAllowed,
   currentWebAliasAccess,
 } from "@rakazo/koala-pilot/web-alias-access";
 import { bestEffort } from "@rakazo/logging";
-import type { PendingAliasUser } from "../auth/koala-web-alias.js"; // KOALA: web-alias-access
+import type { PendingAliasUser } from "../auth/koala-web-alias.js"; // SECONDFIRE: web-alias-access
 import { procedureSecurityEvent } from "../auth/security-audit.js";
 import { createAgentImportServices } from "../bots/agent-import-services.js";
 import { createAgentSkillsService } from "../bots/agent-skills.js";
@@ -90,7 +90,7 @@ import { createBotRemoval } from "../bots/bot-removal.js";
 import { rosterChangeFor } from "../bots/roster-procedures.js";
 import { createTaughtSkillsService } from "../bots/taught-skills.js";
 import { createMcpServers } from "../integrations/mcp-servers.js";
-import { productName } from "../koala-brand.js"; // KOALA: brand
+import { productName } from "../koala-brand.js"; // SECONDFIRE: brand
 import { createModelConnector, prepareAllowedThinkingLevels } from "../models/model-credentials.js";
 import type { RouterDeps } from "../router.js";
 import { createRoutineAnnouncer } from "../routines/routines.js";
@@ -130,7 +130,7 @@ export async function asTenant<T extends { output: unknown }>(
 export function createRouterContext(deps: RouterDeps) {
   const os = implement(appContract).$context<{
     actor: Actor | null;
-    // KOALA: web-alias-access
+    // SECONDFIRE: web-alias-access
     pendingAliasUser?: PendingAliasUser;
     /** Whether the actor's space was paused when membership was resolved, avoiding a second read. */
     spacePaused?: boolean;
@@ -208,7 +208,7 @@ export function createRouterContext(deps: RouterDeps) {
     role: ModelRole = "main",
     reads?: CatalogReads,
   ) => {
-    // KOALA: model-grants
+    // SECONDFIRE: model-grants
     const catalog = await pilotCatalog(
       deps.prisma,
       actor,
@@ -367,7 +367,7 @@ export function createRouterContext(deps: RouterDeps) {
           ? {
               ...entry,
               managed: true,
-              // KOALA: brand
+              // SECONDFIRE: brand
               billing: runsOnHostedCredits(auth, entry)
                 ? `Uses ${productName} credits`
                 : entry.billing,
@@ -724,7 +724,7 @@ export function createRouterContext(deps: RouterDeps) {
   const signedIn = os.middleware(async ({ context, next, path }, input) => {
     const actor = context.actor;
     if (!actor) throw new ORPCError("UNAUTHORIZED");
-    // KOALA: web-alias-access
+    // SECONDFIRE: web-alias-access
     const webAlias = currentWebAliasAccess();
     if (webAlias?.isCanonicalOrigin) {
       const membership = await deps.prisma.spaceMember.findFirst({
@@ -758,7 +758,7 @@ export function createRouterContext(deps: RouterDeps) {
     return asTenant(actor, () => next({ context: { ...context, actor, spacePaused: paused } }));
   });
 
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   const inviteActor = os.middleware(async ({ context, next }, input) => {
     const webAlias = currentWebAliasAccess();
     if (webAlias) assertWebAliasRpcInputAllowed(input, webAlias);
@@ -796,7 +796,7 @@ export function createRouterContext(deps: RouterDeps) {
   };
 
   const boardEnabled = authed.use(async ({ context, next }) => {
-    // KOALA: guests
+    // SECONDFIRE: guests
     if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
       throw new ORPCError("FORBIDDEN");
     if (deps.env?.deploymentLabs?.includes("board")) return next();
@@ -806,7 +806,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const calendarEnabled = authed.use(async ({ context, next }) => {
-    // KOALA: guests
+    // SECONDFIRE: guests
     if (!pilotWorkspaceAppEnabled("calendar")) throw new ORPCError("NOT_FOUND");
     if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
       throw new ORPCError("FORBIDDEN");
@@ -818,7 +818,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const collectionsEnabled = authed.use(async ({ context, next }) => {
-    // KOALA: guests
+    // SECONDFIRE: guests
     if (!pilotWorkspaceAppEnabled("collections")) throw new ORPCError("NOT_FOUND");
     if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
       throw new ORPCError("FORBIDDEN");
@@ -830,7 +830,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const mailEnabled = authed.use(async ({ context, next }) => {
-    // KOALA: install
+    // SECONDFIRE: install
     if (!pilotWorkspaceAppEnabled("mail")) throw new ORPCError("NOT_FOUND");
     if (deps.env?.deploymentLabs?.includes("mail")) return next();
     if (!hasLab(await readUserLabs(context.actor, context.userLabs), "mail")) {
@@ -869,7 +869,7 @@ export function createRouterContext(deps: RouterDeps) {
     taughtSkills,
     agentSkills,
     authed,
-    inviteAuthed, // KOALA: web-alias-access
+    inviteAuthed, // SECONDFIRE: web-alias-access
     callsEnabled,
     boardEnabled,
     calendarEnabled,

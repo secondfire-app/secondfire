@@ -722,7 +722,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["computer/takeover", { botId: "missing-bot" }],
       ["computer/release", { botId: "missing-bot" }],
       ["computer/input", { botId: "missing-bot", kind: "key", payload: { key: "A" } }],
-      ["computer/confirmCommand", { botId: "missing-bot", command: "scroll_down" }], // KOALA: command-lab
+      ["computer/confirmCommand", { botId: "missing-bot", command: "scroll_down" }], // SECONDFIRE: command-lab
       ["computer/files", { botId: "missing-bot", path: "/" }],
       ["computer/readFile", { botId: "missing-bot", path: "MEMORY.md" }],
       ["computer/screenUrl", { botId: "missing-bot" }],
@@ -748,17 +748,17 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["computerProvider/account/update", { provider: "default" }],
       ["computerProvider/account/signIn/begin", { provider: "boat" }],
       ["computerProvider/account/signIn/complete", { state: "fake-state", code: "fake-code" }],
-      ["computerDefaults/get", { scope: "space" }], // KOALA: bot-computer-defaults
-      ["computerDefaults/set", { scope: "space", mode: null }], // KOALA: bot-computer-defaults
+      ["computerDefaults/get", { scope: "space" }], // SECONDFIRE: bot-computer-defaults
+      ["computerDefaults/set", { scope: "space", mode: null }], // SECONDFIRE: bot-computer-defaults
       ["freefallRules/list", {}], // SECONDFIRE: command-lab
       ["freefallRules/remove", { botId: "missing-bot", actionKind: "shell" }], // SECONDFIRE: command-lab
-      ["windowWatch/computers"], // KOALA: own-window-watch
-      ["windowWatch/frames", { deviceId: "missing-device" }], // KOALA: own-window-watch
+      ["windowWatch/computers"], // SECONDFIRE: own-window-watch
+      ["windowWatch/frames", { deviceId: "missing-device" }], // SECONDFIRE: own-window-watch
       [
         "windowWatch/propose",
         { deviceId: "missing-device", proposal: { kind: "click", x: 0.5, y: 0.5 } },
-      ], // KOALA: own-window-watch
-      ["windowWatch/stop", { deviceId: "missing-device" }], // KOALA: own-window-watch
+      ], // SECONDFIRE: own-window-watch
+      ["windowWatch/stop", { deviceId: "missing-device" }], // SECONDFIRE: own-window-watch
       ["pilot/get", { botId: "missing-bot" }], // SECONDFIRE: freefall-engine
       ["pilot/set", { botId: "missing-bot", enabled: true }], // SECONDFIRE: freefall-engine
       ["memory/list", {}],

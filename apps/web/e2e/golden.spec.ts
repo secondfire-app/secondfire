@@ -448,8 +448,8 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
         pathname === "/rpc/me" ||
         pathname === "/rpc/agentSkills/list" ||
         pathname === "/rpc/voice/status" ||
-        pathname === "/api/koala-pilot/chat-queue" || // KOALA: chat-send-queue
-        pathname === "/rpc/scratchpad/list") && // KOALA: work-continuity
+        pathname === "/api/koala-pilot/chat-queue" || // SECONDFIRE: chat-send-queue
+        pathname === "/rpc/scratchpad/list") && // SECONDFIRE: work-continuity
       request.failure()?.errorText === "net::ERR_ABORTED"
     )
       return;
@@ -505,7 +505,7 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(
-    // KOALA: chat-send-queue
+    // SECONDFIRE: chat-send-queue
     page
       .getByTestId("koala-chat-queue")
       .getByText("Use the newer report and keep the answer short."),

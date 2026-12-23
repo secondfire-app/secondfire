@@ -19,7 +19,7 @@ import {
   normalizeWorkspacePath,
   resolveBotWorkspacePath,
 } from "../../computers/screens/computer-support.js";
-import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // KOALA: agent-desktop
+import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // SECONDFIRE: agent-desktop
 import { messageBot, unresolvedBotError } from "../../messaging/bot-messages.js";
 import { startBackgroundHelper } from "../../tasks/background-helpers.js";
 import { stopBackgroundHelper } from "../../tasks/running-helpers.js";
@@ -191,7 +191,7 @@ async function sharedFiles(
   for (const path of paths) {
     let stored: string;
     try {
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       const resolved = await resolveComputerHomePath(ctx.deps.sandbox, computer, path, ctx.context);
       stored = normalizeWorkspacePath(
         resolveBotWorkspacePath(ctx.computer.mode, ctx.bot.id, resolved),

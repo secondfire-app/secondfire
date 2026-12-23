@@ -1,9 +1,9 @@
 # AGENTS.md
 
-<!-- KOALA: map -->
-This is the product built on top of the upstream project. Read [docs/koala/MAP.md](docs/koala/MAP.md) first.
-New code goes in our own files. In upstream files leave only short hooks marked `KOALA: <feature>`.
-Update the map in the same commit. After the commit run `pnpm koala:check-map`.
+<!-- SECONDFIRE: map -->
+This is the product built on top of the upstream project. Read [docs/secondfire/MAP.md](docs/secondfire/MAP.md) first.
+New code goes in our own files. In upstream files leave only short hooks marked `SECONDFIRE: <feature>`.
+Update the map in the same commit. After the commit run `pnpm secondfire:check-map`.
 
 Rules a check cannot hold. `pnpm checks`, `pnpm lint`, typecheck and the PR metadata job enforce the rest, and each failure names its fix: run them before pushing and follow what they say.
 

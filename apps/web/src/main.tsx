@@ -31,7 +31,7 @@ registerServiceWorker();
 lockStandaloneZoom();
 applyUiDirection(resolveUiLocale());
 applyUiAppearance();
-// KOALA: brand
+// SECONDFIRE: brand
 if (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) {
   document.documentElement.dataset.koalaPilot = "true";
   document.title = "Secondfire";

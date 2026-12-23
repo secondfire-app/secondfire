@@ -43,7 +43,7 @@ import { useMobileTokens } from "../../lib/native/native";
 import { NativeSymbol } from "../native/native-symbol";
 import { ActivityDots } from "./activity-dots";
 import { LogoAvatar } from "./logo-avatar";
-// KOALA: brand
+// SECONDFIRE: brand
 import { FlameAvatar } from "./secondfire-flames";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
@@ -122,7 +122,7 @@ function eyeState(life: AvatarLife) {
 }
 
 export interface BotAvatarProps {
-  preview?: boolean; // KOALA: flames
+  preview?: boolean; // SECONDFIRE: flames
   color: string;
   size?: number;
   status?: string;
@@ -141,7 +141,7 @@ export function AvatarArtwork({ xml, size }: { xml: string; size: number }) {
 
 /** Missing set metadata deliberately preserves every existing avatar. */
 export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
-  // KOALA: flames
+  // SECONDFIRE: flames
   const portrait =
     (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1" &&
     illustratedAvatar(props.avatarSet, props.color, props.identity || props.color);
@@ -157,7 +157,7 @@ export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
       </View>
     );
   }
-  // KOALA: brand
+  // SECONDFIRE: brand
   if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1") {
     const { size = 54, status, muted = false } = props;
     return (

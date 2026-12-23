@@ -105,7 +105,7 @@ function deps(
       update: vi.fn().mockResolvedValue({}),
     },
     steeringMessage,
-    // KOALA: work-continuity
+    // SECONDFIRE: work-continuity
     scratchpadItem: {
       findMany: vi.fn().mockResolvedValue([]),
       update: vi.fn().mockResolvedValue({}),
@@ -618,7 +618,7 @@ describe("messaging another bot", () => {
       message: "finished",
       intent: "result",
     });
-    // KOALA: work-continuity
+    // SECONDFIRE: work-continuity
     expect(prompt(answered)).toContain("Use this result to continue the open work");
     expect(prompt(answered)).not.toContain("NO_RESPONSE");
     const quietOptIn = deps({ hopBlocks: [source], targetReplyMode: "messages" });
@@ -627,7 +627,7 @@ describe("messaging another bot", () => {
       message: "finished",
       intent: "result",
     });
-    // KOALA: work-continuity
+    // SECONDFIRE: work-continuity
     expect(prompt(quietOptIn)).toContain("Use this result to continue the open work");
     expect(prompt(quietOptIn)).toContain("reply exactly NO_RESPONSE with no tool calls");
     const unasked = deps();
@@ -680,7 +680,7 @@ describe("messaging another bot", () => {
       message: "built",
       intent: "result",
     });
-    // KOALA: work-continuity
+    // SECONDFIRE: work-continuity
     expect(prompt(later)).toContain("Use this result to continue the open work");
     // Once a result answered the request, the next unasked one ends quiet again.
     const answered = deps();
@@ -697,7 +697,7 @@ describe("messaging another bot", () => {
   });
 
   it("continues the work when the answering bot returns, and reopens the waiting note", async () => {
-    // KOALA: work-continuity
+    // SECONDFIRE: work-continuity
     const source = {
       kind: "bot_message_received",
       fromBotId: "bot-target",
@@ -1047,7 +1047,7 @@ describe("messaging another bot", () => {
     expect(harness.tx.task.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          // KOALA: work-continuity
+          // SECONDFIRE: work-continuity
           prompt: expect.stringContaining(
             intent === "result"
               ? "Use this result to continue the open work"

@@ -8,7 +8,7 @@ import {
 } from "./computer-spec.js";
 import { controlViaLoopback } from "./context.js";
 import { pilotRequest } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
-import { readComputerControlToken } from "./koala-computer-control.js"; // KOALA: agent-desktop
+import { readComputerControlToken } from "./koala-computer-control.js"; // SECONDFIRE: agent-desktop
 import type { computerActionSchema } from "./supervisor-logic.js";
 import {
   ComputerControlUnavailableError,
@@ -19,7 +19,7 @@ import {
 
 export function computerControlEndpoint(info: Docker.ContainerInspectInfo) {
   if (pilotRequest.getStore()) return undefined; // SECONDFIRE: freefall-engine
-  const token = readComputerControlToken(info); // KOALA: agent-desktop
+  const token = readComputerControlToken(info); // SECONDFIRE: agent-desktop
   const publishedHostPort = controlViaLoopback
     ? publishedLoopbackControlHostPort(info.NetworkSettings?.Ports)
     : undefined;

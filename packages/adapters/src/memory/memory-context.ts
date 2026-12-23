@@ -1,7 +1,7 @@
 import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
 import { MEMORY_ARCHIVE_PATH } from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging";
-import { MemoryConsentRequiredError, MemoryStoreUnavailableError } from "./koala-memory-errors.js"; // KOALA: memory
+import { MemoryConsentRequiredError, MemoryStoreUnavailableError } from "./koala-memory-errors.js"; // SECONDFIRE: memory
 import type { MemoryPromptDocument } from "./memory-context.prompt.js";
 import { buildAgentMemoryPrompt } from "./memory-context.prompt.js";
 import { splitEndedEntries } from "./memory-expiry.js";
@@ -21,17 +21,17 @@ export async function loadAgentMemory(
   unavailable?: true;
   consentRequired?: true;
 }> {
-  // KOALA: memory
+  // SECONDFIRE: memory
   const memberUserId = options.memberUserId ?? undefined;
   const stored = await readStoredMemory(memory, botId, context, memberUserId).catch(
     (error: unknown) => {
-      // KOALA: memory
+      // SECONDFIRE: memory
       if (!(error instanceof MemoryStoreUnavailableError)) throw error;
       return error;
     },
   );
   if (stored instanceof MemoryStoreUnavailableError)
-    // KOALA: memory
+    // SECONDFIRE: memory
     return {
       documents: [],
       unavailable: true,

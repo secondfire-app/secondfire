@@ -63,7 +63,7 @@ const noDockState = { page: null };
 const noDock = { subscribe: () => () => {}, get: () => noDockState };
 
 /**
- * The person's queue for the chat on screen, kept on the server (docs/koala/chat-send-queue.md):
+ * The person's queue for the chat on screen, kept on the server (docs/secondfire/chat-send-queue.md):
  * every tab and the desktop app show the same cards, and the server sends them one per turn. A plain send goes to the queue's route, which hands an idle bot the message at once;
  * the setting chooses whether a send while the bot works waits or goes into the running turn.
  * Where Enter sends, Cmd or Ctrl+Enter does the other; where Enter writes a new line, Cmd or

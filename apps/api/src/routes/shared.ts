@@ -7,7 +7,7 @@ import {
   hasHostedModelCredits,
   hostCredentialSource,
   mcpStdioAvailable,
-  organizationMemoryVisible, // KOALA: memory
+  organizationMemoryVisible, // SECONDFIRE: memory
   resolveMemberMainModel,
   sandboxKindCapabilities,
   selectConfiguredModel,
@@ -26,13 +26,13 @@ import {
 import { abortableDelay, HIDDEN_PRODUCT_CHANGELOG_IDS } from "@rakazo/core";
 import type { ThreadEvents } from "@rakazo/db";
 import { chatPreferencesSelect } from "@rakazo/db";
-// KOALA: install
+// SECONDFIRE: install
 import { pilotNavLinks, pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
-import { currentWebAliasAccess, webAliasRestrictedFor } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
+import { currentWebAliasAccess, webAliasRestrictedFor } from "@rakazo/koala-pilot/web-alias-access"; // SECONDFIRE: web-alias-access
 import { adminSelect, hasServerAdmin, isVerifiedAdmin, serverAdminSetup } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
-import { koalaSkillAccess } from "./koala-skill-access.js"; // KOALA: guests
+import { koalaSkillAccess } from "./koala-skill-access.js"; // SECONDFIRE: guests
 
 export { createAdapterContext as computerContext } from "@rakazo/adapter-kit";
 
@@ -45,7 +45,7 @@ function hostCredentials(active: boolean, provider: string) {
 export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   const admins = deps.env.adminEmails ?? [];
   const [user, setup, configured, meetingsEnabled, skillAccess] = await Promise.all([
-    // KOALA: guests
+    // SECONDFIRE: guests
     deps.prisma.user.findUniqueOrThrow({
       where: { id: actor.userId },
       select: {
@@ -69,17 +69,17 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     modelSetup(deps, actor),
     hasServerAdmin(deps.prisma, admins),
     deps.meetings?.visible(actor),
-    koalaSkillAccess(deps.prisma, actor), // KOALA: guests
+    koalaSkillAccess(deps.prisma, actor), // SECONDFIRE: guests
   ]);
   const admin = isVerifiedAdmin(admins, user);
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
   const deploymentLabs = deps.env.deploymentLabs ?? [];
-  // KOALA: install
+  // SECONDFIRE: install
   const labs = resolveLabs(user.labs, deploymentLabs).filter(pilotWorkspaceAppEnabled);
   return {
     labs,
-    // KOALA: install
+    // SECONDFIRE: install
     labsAvailable: LAB_FEATURES.filter(
       (feature) => !deploymentLabs.includes(feature) && pilotWorkspaceAppEnabled(feature),
     ),
@@ -87,11 +87,11 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     meetingsEnabled,
     inboundOrigin: deps.env.publishedInboundOrigin,
     phoneCallsEnabled: deps.env.phoneCallsEnabled === true,
-    ...skillAccess, // KOALA: guests
+    ...skillAccess, // SECONDFIRE: guests
     ...(webAliasRestrictedFor(currentWebAliasAccess(), actor.userId)
       ? { webAliasRestricted: true }
-      : {}), // KOALA: web-alias-access
-    navLinks: (await organizationMemoryVisible(deps.prisma, actor)) // KOALA: memory
+      : {}), // SECONDFIRE: web-alias-access
+    navLinks: (await organizationMemoryVisible(deps.prisma, actor)) // SECONDFIRE: memory
       ? (pilotNavLinks(deps.env.navLinks, { koalaMemory: true }) ?? [])
       : (deps.env.navLinks ?? []),
     maxUploadSizeBytes: attachmentMaxBytes(deps.env),

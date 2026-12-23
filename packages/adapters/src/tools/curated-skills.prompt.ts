@@ -10,7 +10,7 @@ type BundledCuratedSkill = {
 };
 
 const SKILL_BODIES: Readonly<Record<string, string>> = {
-  // KOALA: brand
+  // SECONDFIRE: brand
   "find-skills": `Help the user find an existing agent skill on skills.sh or create a custom one in Secondfire.
 
 ## Search skills.sh
@@ -57,7 +57,7 @@ Return 3-5 suitable available names with the exact domain, why it fits, registra
 
 const BUNDLED_SKILL_PREFIX = "rakazo://skills/";
 
-// KOALA: brand
+// SECONDFIRE: brand
 /** Optional skill packs bundled with Secondfire and installed on demand from Skills -> Browse. */
 const BUNDLED_CURATED_SKILLS: readonly BundledCuratedSkill[] = CURATED_SKILL_PACKS.flatMap(
   (entry) => {

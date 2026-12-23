@@ -26,7 +26,7 @@ import {
   assertCanChangeLockedBot,
   BotCreationLockedError,
   cancelRunsInTransaction,
-  // KOALA: bot-computer-defaults
+  // SECONDFIRE: bot-computer-defaults
   computerModeUnlessGuest,
   computerScopeKey,
   createRepos,
@@ -44,8 +44,8 @@ import {
   teamComputerUserId,
   withTransactionRetry,
 } from "@rakazo/db";
-import { assertMayDeleteBotSkills } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime"; // KOALA: guests
+import { assertMayDeleteBotSkills } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: guests
 import { bestEffort, getLogger } from "@rakazo/logging";
 import {
   checkpointAndStopComputer,
@@ -129,7 +129,7 @@ export async function spawnBot(
       // Creation provenance only; bots remain peers in the roster.
       parentBotId: input.spawnedBy.id,
       spawnKey,
-      // KOALA: bot-computer-defaults
+      // SECONDFIRE: bot-computer-defaults
       computerMode: await computerModeUnlessGuest(deps.prisma, actor, input.computerMode),
       seed: async (_tx, id) => {
         insertedId = id;
@@ -440,10 +440,10 @@ export async function destroyBot(
     deleteMemories: boolean;
     /** Keep the bot and computer handles when the provider cannot confirm destruction. */
     strictTeardown?: boolean;
-    protectTaughtSkills?: boolean; // KOALA: guests
+    protectTaughtSkills?: boolean; // SECONDFIRE: guests
   },
 ) {
-  // KOALA: guests
+  // SECONDFIRE: guests
   if (options.protectTaughtSkills && pilotEnabled())
     await deps.prisma.$transaction((tx) => assertMayDeleteBotSkills(tx, context, bot.id));
   if (!options.strictTeardown) await deps.messagingInstallations?.removeForBot(bot);
@@ -503,7 +503,7 @@ export async function destroyBot(
       // A concurrent removal of the same bot committed while this one waited for the lock;
       // it owns the deletion and the cleanup that follows.
       if (locked.length === 0) return null;
-      if (options.protectTaughtSkills) await assertMayDeleteBotSkills(tx, context, bot.id); // KOALA: guests
+      if (options.protectTaughtSkills) await assertMayDeleteBotSkills(tx, context, bot.id); // SECONDFIRE: guests
       const webhookSecretId = locked[0]?.webhookSecretId ?? bot.webhookSecretId ?? null;
       const { deleteMemories } = options;
       // The thread cascades with the bot; retain its namespace only when deletion was requested.

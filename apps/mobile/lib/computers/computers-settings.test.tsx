@@ -37,7 +37,7 @@ vi.mock("../api/api", () => ({
   rpc: (method: string, body: unknown) => {
     if (method === "cloudComputers/size/get") return mocks.cloud(body);
     if (method === "cloudComputers/size/set") return mocks.setSize(body);
-    // KOALA: bot-computer-defaults
+    // SECONDFIRE: bot-computer-defaults
     if (method === "computerDefaults/get") return null;
     throw new Error(`Unexpected ${method}`);
   },

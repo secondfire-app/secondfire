@@ -6,18 +6,18 @@ const repoFile = (path: string) => new URL(`../../../../${path}`, import.meta.ur
 const publishedSlugs = [
   ...readFileSync(repoFile("apps/www/src/docs.ts"), "utf8").matchAll(/slug: "([\w-]+)"/g),
 ].map((match) => match[1]);
-// KOALA: brand
+// SECONDFIRE: brand
 const CHANGELOG_URL = "https://secondfire.app/changelog.md";
 
 describe("Secondfire skill", () => {
   it("links only to published docs pages", () => {
-    // KOALA: brand
+    // SECONDFIRE: brand
     const skill = BUILTIN_AGENT_SKILLS.find((s) => s.name === "Secondfire")!;
     const urls = [...skill.content.matchAll(/https?:\/\/\S+/g)].map((match) => match[0]);
     expect(urls).toEqual(RAKAZO_DOCS_URLS);
     for (const url of urls.filter((url) => url !== CHANGELOG_URL)) {
       const slug =
-        // KOALA: brand
+        // SECONDFIRE: brand
         url === "https://secondfire.app/docs.md"
           ? publishedSlugs[0]
           : /^https:\/\/secondfire\.app\/docs\/([\w-]+)\.md$/.exec(url)?.[1];

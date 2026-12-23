@@ -725,12 +725,12 @@ function seedMailbox(): Mailbox {
       {
         messageId: "18c5f5d1a2b3c4d5",
         threadId: "18c5f5d1a2b3c4d5",
-        // KOALA: brand
+        // SECONDFIRE: brand
         subject: "Welcome to Secondfire",
         sender: "hello@rakazo.test",
         to: "me@example.test",
         snippet: "Your inbox is ready for agent workflows.",
-        // KOALA: brand
+        // SECONDFIRE: brand
         messageText: "Your inbox is ready for agent workflows.\n\n— Secondfire",
         labelIds: ["INBOX", "UNREAD"],
         internalDate: String(base),

@@ -12,7 +12,7 @@ const DEV_MEETING_SIGNING_KEY = "test-only-meeting-signing-key-change-before-pro
 const EXAMPLE_ENCRYPTION_KEY_PLACEHOLDER = "replace-with-64-random-hex-characters";
 
 const RUNTIME_SECRETS_ERROR =
-  // KOALA: brand
+  // SECONDFIRE: brand
   "Set BETTER_AUTH_SECRET and ENCRYPTION_KEY to long random strings before starting Secondfire outside local development or tests.";
 
 const DEDICATED_SECRET_PLACEHOLDERS = new Set([

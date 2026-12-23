@@ -1,7 +1,7 @@
 import type { ToolSearchRequest, ToolSearchResult } from "@rakazo/adapter-kit";
 import { organizationPolicyForSpace } from "@rakazo/db";
-import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
-import { pilotPublicMcpDirectoryAllowed } from "@rakazo/koala-pilot/runtime"; // KOALA: data-levels
+import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
+import { pilotPublicMcpDirectoryAllowed } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: data-levels
 import { mcpPresetCatalogItems } from "../../integrations/connect-app.js";
 import { connectableApps, withAllowedConnections } from "../../integrations/connection-context.js";
 import { PAID_SERVICE_SEARCH_LIMIT } from "../../payments/paid-service-tools.js";
@@ -26,7 +26,7 @@ export async function searchRunTools(
   ctx: RunContext,
   request: ToolSearchRequest,
 ): Promise<ToolSearchResult> {
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   if (
     await pilotRunHasRestrictedData(ctx.deps.prisma, { runId: ctx.runId, threadId: ctx.thread.id })
   )
@@ -50,7 +50,7 @@ export async function searchRunTools(
     request.source !== "paid_services" &&
     "query" in request &&
     ctx.deps.searchPublicMcpCatalog &&
-    pilotPublicMcpDirectoryAllowed() && // KOALA: data-levels
+    pilotPublicMcpDirectoryAllowed() && // SECONDFIRE: data-levels
     ctx.tools.offered.some((tool) => tool.name === "add_mcp_server") &&
     (await organizationPolicyForSpace(ctx.deps.prisma, ctx.context.spaceId)).allowPersonalMcp
   ) {

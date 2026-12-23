@@ -28,7 +28,7 @@ import {
   safeIsSpaceOwner,
   visibleBotWhere,
 } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
+import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
@@ -41,8 +41,8 @@ import {
   listOrganizationNotes,
   organizationNote,
   usesOrganizationNotes,
-} from "./koala-memory-documents.js"; // KOALA: memory
-import { withMemoryInsiders } from "./koala-memory-insiders.js"; // KOALA: guests
+} from "./koala-memory-documents.js"; // SECONDFIRE: memory
+import { withMemoryInsiders } from "./koala-memory-insiders.js"; // SECONDFIRE: guests
 
 export function memoryRoutes(ctx: RouterContext) {
   const { deps, repos, taughtSkills, agentSkills, authed } = ctx;
@@ -84,7 +84,7 @@ export function memoryRoutes(ctx: RouterContext) {
 
   /** The actor's own private memory with a private bot, with its index ready to write in. */
   async function listMemberMemory(actor: Actor, botId: string) {
-    if (!(await pilotWorkspaceInsider(deps.prisma, actor))) return []; // KOALA: guests
+    if (!(await pilotWorkspaceInsider(deps.prisma, actor))) return []; // SECONDFIRE: guests
     const bot = await repos.getBot(actor, botId);
     if (!isPrivateBot(bot)) return [];
     const scope = { scope: "member" as const, botId, memberUserId: actor.userId };
@@ -126,8 +126,8 @@ export function memoryRoutes(ctx: RouterContext) {
       documentId,
       memoryContext(actor),
       deps.prisma,
-    ); // KOALA: memory
-    if (remote) return remote; // KOALA: memory
+    ); // SECONDFIRE: memory
+    if (remote) return remote; // SECONDFIRE: memory
     const doc = await deps.prisma.memoryDocument.findFirst({
       where: { id: documentId, spaceId: actor.spaceId },
       include: {
@@ -169,7 +169,7 @@ export function memoryRoutes(ctx: RouterContext) {
   }
 
   return withMemoryInsiders(deps.prisma, {
-    // KOALA: guests
+    // SECONDFIRE: guests
     memory: {
       list: authed.memory.list.handler(async ({ context, input }) => {
         if (input.scope === "member") {
@@ -180,9 +180,9 @@ export function memoryRoutes(ctx: RouterContext) {
           deps.memory,
           input,
           memoryContext(context.actor),
-          deps.prisma, // KOALA: memory
+          deps.prisma, // SECONDFIRE: memory
         );
-        if (remote) return remote; // KOALA: memory
+        if (remote) return remote; // SECONDFIRE: memory
         const docs = await deps.prisma.memoryDocument.findMany({
           where: await visibleMemoryDocumentWhere(context.actor, input.botId, input.scope),
         });
@@ -241,8 +241,8 @@ export function memoryRoutes(ctx: RouterContext) {
         await memoryDocumentChanged(context.actor, doc.scope);
         return {
           id: updated.id,
-          ...(updated.readable === false && { readable: false as const }), // KOALA: memory
-          ...(updated.masked && { masked: true }), // KOALA: memory
+          ...(updated.readable === false && { readable: false as const }), // SECONDFIRE: memory
+          ...(updated.masked && { masked: true }), // SECONDFIRE: memory
           scope: doc.scope,
           botId: doc.botId,
           path: updated.path,
@@ -276,7 +276,7 @@ export function memoryRoutes(ctx: RouterContext) {
       }),
       suggestions: authed.memory.suggestions.handler(async ({ context, input }) => {
         if (await usesOrganizationNotes(deps.memory, context.actor))
-          return { canReview: false, suggestions: [] }; // KOALA: memory
+          return { canReview: false, suggestions: [] }; // SECONDFIRE: memory
         if (input.botId) await repos.getBot(context.actor, input.botId);
         const { canReview, suggestions } = await listMemorySuggestions(
           deps.prisma,
@@ -309,9 +309,9 @@ export function memoryRoutes(ctx: RouterContext) {
           deps.memory,
           input,
           memoryContext(context.actor),
-          deps.prisma, // KOALA: memory
+          deps.prisma, // SECONDFIRE: memory
         );
-        if (remote) return remote.map((d) => `# ${d.path}\n\n${d.content}`).join("\n\n"); // KOALA: memory
+        if (remote) return remote.map((d) => `# ${d.path}\n\n${d.content}`).join("\n\n"); // SECONDFIRE: memory
         const docs = await deps.prisma.memoryDocument.findMany({
           where: await visibleMemoryDocumentWhere(context.actor, input.botId),
         });
@@ -379,7 +379,7 @@ export function memoryRoutes(ctx: RouterContext) {
             },
           });
         });
-        await deps.events.publishSpaceChange?.(context.actor.spaceId, "scratchpad"); // KOALA: work-continuity
+        await deps.events.publishSpaceChange?.(context.actor.spaceId, "scratchpad"); // SECONDFIRE: work-continuity
         return mapScratchpadItem(row);
       }),
       update: authed.scratchpad.update.handler(async ({ context, input }) => {
@@ -402,7 +402,7 @@ export function memoryRoutes(ctx: RouterContext) {
             },
           });
         });
-        await deps.events.publishSpaceChange?.(context.actor.spaceId, "scratchpad"); // KOALA: work-continuity
+        await deps.events.publishSpaceChange?.(context.actor.spaceId, "scratchpad"); // SECONDFIRE: work-continuity
         return mapScratchpadItem(row);
       }),
       remove: authed.scratchpad.remove.handler(async ({ context, input }) => {
@@ -410,7 +410,7 @@ export function memoryRoutes(ctx: RouterContext) {
           const existing = await editableScratchpadItem(tx, context.actor, input.itemId);
           await tx.scratchpadItem.delete({ where: { id: existing.id } });
         });
-        await deps.events.publishSpaceChange?.(context.actor.spaceId, "scratchpad"); // KOALA: work-continuity
+        await deps.events.publishSpaceChange?.(context.actor.spaceId, "scratchpad"); // SECONDFIRE: work-continuity
         return { ok: true as const };
       }),
     },
@@ -466,5 +466,5 @@ export function memoryRoutes(ctx: RouterContext) {
         agentSkills.remove(context.actor, input.skillId),
       ),
     },
-  }); // KOALA: guests
+  }); // SECONDFIRE: guests
 }

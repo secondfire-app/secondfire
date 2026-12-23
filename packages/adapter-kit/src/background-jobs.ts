@@ -43,7 +43,7 @@ export interface BackgroundJobPayloads {
   /** Wake the thread once the media holder finishes writing the final transcript. */
   "phone_call.wake": { callId: string; threadId: string };
   "history.compact": { threadId: string; userId?: string };
-  "koala.memory.sync": { organizationId: string }; // KOALA: memory
+  "koala.memory.sync": { organizationId: string }; // SECONDFIRE: memory
   /** Retry a failed post-clear purge without relying on deleted thread/run rows. */
   "memory.purge-history": {
     spaceId: string;
@@ -333,7 +333,7 @@ const payloadSchemas = {
     threadId: z.string().min(1),
     userId: z.string().min(1).optional(),
   }),
-  "koala.memory.sync": z.object({ organizationId: z.string().min(1) }), // KOALA: memory
+  "koala.memory.sync": z.object({ organizationId: z.string().min(1) }), // SECONDFIRE: memory
   "memory.purge-history": z.object({
     spaceId: z.string().min(1),
     userId: z.string().min(1),

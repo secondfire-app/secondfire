@@ -1,6 +1,6 @@
 import type { AgentRuntimeEvent, AutoReviewProvider } from "@rakazo/adapter-kit";
 import { recordUsage } from "@rakazo/db";
-import { pilotDecisionFetch } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
+import { pilotDecisionFetch } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: data-levels
 import type { AutoReviewChecker } from "../../approvals/auto-review.js";
 import {
   autoReviewTimeoutMs,
@@ -37,7 +37,7 @@ export async function autoReviewCheckerProvider(
     userId: string;
     botId: string;
     threadId: string;
-    sourceMessageId?: string | null; // KOALA: data-levels
+    sourceMessageId?: string | null; // SECONDFIRE: data-levels
     /** Names the reviewed action on the review's usage records. */
     operationId: string;
   },
@@ -143,7 +143,7 @@ export async function autoReviewCheckerProvider(
     return new DecisionAutoReviewProvider({
       provider: decision.create({
         apiKey: deploymentKey ?? judgeKey?.apiKey ?? "",
-        // KOALA: data-levels
+        // SECONDFIRE: data-levels
         fetch: pilotDecisionFetch(deps.prisma, scope, {
           provider: checker.provider,
           id: checker.model,

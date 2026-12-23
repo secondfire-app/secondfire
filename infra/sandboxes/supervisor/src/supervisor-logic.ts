@@ -5,7 +5,7 @@ import {
   terminalCommand as coreTerminalCommand,
   DEFAULT_DESKTOP_ENV,
   BROWSER_APPLICATIONS as DOCKER_BROWSER_ALIASES,
-  MANAGED_WORKSPACE_HOME, // KOALA: agent-desktop
+  MANAGED_WORKSPACE_HOME, // SECONDFIRE: agent-desktop
   MAX_DESKTOP_DISPLAY,
   resetDesktopRuntimeCommand,
   screenPorts,
@@ -614,7 +614,7 @@ export function normalizeWorkspaceRelative(value: string) {
 }
 
 export function workspaceTarget(relative: string) {
-  return path.posix.join(MANAGED_WORKSPACE_HOME, relative); // KOALA: agent-desktop
+  return path.posix.join(MANAGED_WORKSPACE_HOME, relative); // SECONDFIRE: agent-desktop
 }
 
 export function sandboxTimeoutCommand(argv: string[], timeoutMs: number, completionMarker: string) {
@@ -802,7 +802,7 @@ export function computerCommandEnv(
     ...(layout
       ? [`DISPLAY=${layout.display}`, `RAKAZO_CDP_PORT=${layout.debugPort}`]
       : ["DISPLAY="]),
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     // keep the image-supplied identity for commands.
     "PIP_USER=1",
   ];

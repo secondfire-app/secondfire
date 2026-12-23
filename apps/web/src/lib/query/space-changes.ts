@@ -2,11 +2,11 @@ import type { OnboardingChecklist, SpaceChangeKind } from "@rakazo/contracts";
 import { affectsAvatarGeneration, CAPABILITY_READ_PATHS } from "@rakazo/contracts";
 import { refreshQueriesAfterInFlight, refreshQueriesAfterSignal } from "@rakazo/core";
 import type { QueryFilters } from "@tanstack/react-query";
-import { CHAT_QUEUE_QUERY } from "../composer/koala-chat-queue"; // KOALA: chat-send-queue
+import { CHAT_QUEUE_QUERY } from "../composer/koala-chat-queue"; // SECONDFIRE: chat-send-queue
 import { queryClient } from "./query";
 import type { RpcClient } from "./rpc";
 
-// KOALA: pages
+// SECONDFIRE: pages
 type ReadChangeKind = Exclude<SpaceChangeKind, "computerUpdates" | "johnny" | "koalaWorkspace">;
 /** A procedure as its query key ends, typed so a renamed procedure fails to compile here. */
 type Procedure = {
@@ -18,9 +18,9 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["bots", "browserEgress"],
     ["spaceSettings", "browser"],
   ],
-  computerDefaults: [["computerDefaults", "get"]], // KOALA: bot-computer-defaults
-  chatQueue: [], // KOALA: chat-send-queue
-  windowWatch: [["windowWatch", "computers"]], // KOALA: own-window-watch
+  computerDefaults: [["computerDefaults", "get"]], // SECONDFIRE: bot-computer-defaults
+  chatQueue: [], // SECONDFIRE: chat-send-queue
+  windowWatch: [["windowWatch", "computers"]], // SECONDFIRE: own-window-watch
   browserSync: [["browserSync", "status"]],
   deploymentModel: [],
   botTemplates: [
@@ -71,7 +71,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   ],
   nativeCalendar: [],
   deviceWork: [],
-  scratchpad: [["scratchpad", "list"]], // KOALA: work-continuity
+  scratchpad: [["scratchpad", "list"]], // SECONDFIRE: work-continuity
   meetingCalendar: [
     ["meetingCalendar", "upcoming"],
     ["calendar", "range"],
@@ -172,7 +172,7 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
   const procedures = READS[kind].map((procedure) => procedure.join("."));
   const filters: QueryFilters = {
     predicate: ({ queryKey: [path, options, segment] }) => {
-      if (kind === "chatQueue") return path === CHAT_QUEUE_QUERY; // KOALA: chat-send-queue
+      if (kind === "chatQueue") return path === CHAT_QUEUE_QUERY; // SECONDFIRE: chat-send-queue
       if (!Array.isArray(path)) return false;
       // The credential provider reads, kept under their own key in the space's.
       if (kind === "vault" && segment === "credential-providers") return true;

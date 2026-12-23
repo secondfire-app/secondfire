@@ -79,7 +79,7 @@ model User {
   composerModelPicker          Boolean?
   streamReplies                Boolean?
   shortReplies                 Boolean                      @default(true)
-  unifiedInbox                 Boolean                       @default(false) // KOALA: space-inbox-scope
+  unifiedInbox                 Boolean                       @default(false) // SECONDFIRE: space-inbox-scope
   notificationSounds           Boolean                       @default(false)
   /// Chat links leave the app without the external-link prompt.
   openLinksWithoutPrompt       Boolean                       @default(true)
@@ -2317,7 +2317,7 @@ model TaughtSkill {
   goal      String
   status    String
   playbook  Json      @default("{}")
-  koalaInputSequences Json? // KOALA: teach-fast-input
+  koalaInputSequences Json? // SECONDFIRE: teach-fast-input
   recording Json      @default("{\"events\":[],\"snapshots\":[]}")
   startedAt DateTime?
   expiresAt DateTime?

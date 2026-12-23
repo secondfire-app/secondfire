@@ -7,7 +7,7 @@ import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { KoalaOrganizationMemorySettings } from "../../../components/koala/organization-memory"; // KOALA: memory
+import { KoalaOrganizationMemorySettings } from "../../../components/koala/organization-memory"; // SECONDFIRE: memory
 import {
   SettingsGroup,
   SettingsInputRow,
@@ -186,7 +186,7 @@ export default function OrganizationSettings() {
             />
           ) : null}
         </SettingsGroup>
-        {/* KOALA: memory */}
+        {/* SECONDFIRE: memory */}
         {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) ===
           "1" &&
           current.canManage && (

@@ -11,7 +11,7 @@ const CLI_URL = "https://www.npmjs.com/package/@rakazo/cli";
 export const mcpServerCard = {
   $schema: "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
   version: "1.0",
-  // KOALA: brand
+  // SECONDFIRE: brand
   serverInfo: { name: "rakazo", title: "Secondfire", version: "1.0.0" },
   description:
     "Hand work to your Secondfire bots: list them, start tasks, and answer their questions.",
@@ -32,7 +32,7 @@ export const apiCatalog = {
   ],
 };
 
-// KOALA: brand
+// SECONDFIRE: brand
 export const AGENT_INTEGRATION_MARKDOWN = `## Use Secondfire from another agent
 
 - [MCP server](${MCP_DOCS_URL}): \`${MCP_SERVER_URL}\`, over Streamable HTTP. Sign in with OAuth, or send an API key as \`Authorization: Bearer <key>\`. [Server card](${SITE_URL}${MCP_SERVER_CARD_PATH}).
@@ -44,7 +44,7 @@ export const AGENT_INTEGRATION_MARKDOWN = `## Use Secondfire from another agent
 export const agentIntegrationCatalogEntries = [
   {
     identifier: "urn:air:rakazo.com:mcp:server",
-    // KOALA: brand
+    // SECONDFIRE: brand
     displayName: "Secondfire MCP server",
     type: "application/json",
     url: `${SITE_URL}${MCP_SERVER_CARD_PATH}`,
@@ -52,7 +52,7 @@ export const agentIntegrationCatalogEntries = [
   },
   {
     identifier: "urn:air:rakazo.com:api:openapi",
-    // KOALA: brand
+    // SECONDFIRE: brand
     displayName: "Secondfire API",
     type: "application/json",
     url: OPENAPI_URL,

@@ -10,7 +10,7 @@ import type { PageShareSecret } from "../artifacts/page-shares.js";
 import { deletePageShareSecrets } from "../artifacts/page-shares.js";
 import { GUEST_ROLE, isOwnerRole, ownedOrganizationId } from "../billing/billing.js";
 import { releasePendingSpacePayments } from "../billing/spending.js";
-import { organizationOwnsSpaceMemory } from "../bots/koala-memory-seed.js"; // KOALA: memory
+import { organizationOwnsSpaceMemory } from "../bots/koala-memory-seed.js"; // SECONDFIRE: memory
 import type { DeletedDevSandboxTemplate } from "../computers/dev-sandbox-templates.js";
 import { listSpaceDevSandboxTemplates } from "../computers/dev-sandbox-templates.js";
 import type { PrismaClient } from "../database/client.js";
@@ -20,7 +20,7 @@ import { assertLeaseHeld } from "../database/leases.js";
 import { IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
 import { pageImageStorageKeys } from "../pages/page-images.js";
-// KOALA: memory
+// SECONDFIRE: memory
 import { newSpaceMemoryContent } from "./space-memory-copy.js";
 
 /** Per member, per organization: one person cannot fan out unbounded boundaries. */
@@ -107,7 +107,7 @@ type SpaceClient = Pick<
   | "notificationPreference"
   | "bot"
   | "chatGroup"
-  | "$queryRaw" // KOALA: memory
+  | "$queryRaw" // SECONDFIRE: memory
 >;
 
 interface CreateSpaceInput {
@@ -146,7 +146,7 @@ async function createSpaceDefaults(
   input: { spaceId: string; userId: string; memoryContent: string },
 ): Promise<void> {
   if (!(await organizationOwnsSpaceMemory(prisma, input.spaceId)))
-    // KOALA: memory
+    // SECONDFIRE: memory
     await seedSpaceMemory(
       prisma,
       { spaceId: input.spaceId, userId: input.userId, content: input.memoryContent },
@@ -175,7 +175,7 @@ export async function createOwnSpace(
   await createSpaceDefaults(tx, {
     spaceId,
     userId: input.userId,
-    // KOALA: memory
+    // SECONDFIRE: memory
     memoryContent: newSpaceMemoryContent,
   });
   return spaceId;
@@ -241,7 +241,7 @@ export async function createSpaceForMember(
         await createSpaceDefaults(tx, {
           spaceId,
           userId: input.userId,
-          // KOALA: memory
+          // SECONDFIRE: memory
           memoryContent: newSpaceMemoryContent,
         });
       },

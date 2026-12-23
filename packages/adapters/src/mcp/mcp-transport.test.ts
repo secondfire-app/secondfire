@@ -220,7 +220,7 @@ describe("MCP transport seam", () => {
         allowedCommands: ["npx"],
         installedBin: { binPath: process.execPath },
       }),
-      // KOALA: brand
+      // SECONDFIRE: brand
     ).rejects.toThrow("not installed by Secondfire");
     await expect(
       session.connectStdio({ command: "npx", args: ["-c", "echo hi"], allowedCommands: ["npx"] }),

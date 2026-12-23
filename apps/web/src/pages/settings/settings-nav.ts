@@ -39,7 +39,7 @@ export function useSettingsNavItems(available: {
   billing: boolean;
   updates: boolean;
   labs: boolean;
-  usage?: boolean; // KOALA: web-alias-access
+  usage?: boolean; // SECONDFIRE: web-alias-access
 }) {
   const { t } = useLingui();
   const { phoneAccess } = useDesktopPhoneAccess();
@@ -130,7 +130,7 @@ export function useSettingsNavItems(available: {
           },
         ]
       : []),
-    ...(available.usage !== false ? [{ id: "usage" as const, label: t`Usage`, icon: Gauge }] : []), // KOALA: web-alias-access
+    ...(available.usage !== false ? [{ id: "usage" as const, label: t`Usage`, icon: Gauge }] : []), // SECONDFIRE: web-alias-access
     ...(available.billing ? [{ id: "billing" as const, label: t`Billing`, icon: CreditCard }] : []),
     ...(available.labs ? [{ id: "labs" as const, label: t`Labs`, icon: FlaskConical }] : []),
     ...(available.updates

@@ -1,7 +1,7 @@
 import type {
   BackgroundJobPayloads,
   JobPublisher,
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   PaymentWalletProvider,
   SecretStore,
   SemanticMemoryConversationTurn,
@@ -9,7 +9,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { memoryRetainTurnJob } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
-// KOALA: data-levels
+// SECONDFIRE: data-levels
 import { redactSecrets } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -20,7 +20,7 @@ import {
   partialReplyClientNonce,
   storedMessageBlocks,
 } from "@rakazo/db";
-// KOALA: data-levels
+// SECONDFIRE: data-levels
 import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { getLogger } from "@rakazo/logging";
 import { messageBlocksText } from "../runs/assembly/run-replies.prompt.js";
@@ -28,9 +28,9 @@ import {
   isUserProgressClientNonce,
   USER_PROGRESS_CLIENT_NONCE_PREFIX,
 } from "../runs/lifecycle/user-progress.js";
-// KOALA: data-levels
+// SECONDFIRE: data-levels
 import { loadRunSecretRedactions } from "../secrets/run-secret-redactions.js";
-import { conversationRetentionRoom } from "./koala-conversation-retention.js"; // KOALA: memory
+import { conversationRetentionRoom } from "./koala-conversation-retention.js"; // SECONDFIRE: memory
 import { warnMemoryAccountRefused } from "./memory-failures.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 
@@ -186,7 +186,7 @@ export async function answeredSteeringMessageIds(
   }
 }
 
-// KOALA: data-levels
+// SECONDFIRE: data-levels
 type RetainDeps = {
   prisma: PrismaClient;
   memoryProviders: MemoryProviderResolver;
@@ -250,14 +250,14 @@ export async function retainRunConversation(
       historyCompactionGeneration: true,
       memberBotId: true,
       memberUserId: true,
-    }, // KOALA: memory
+    }, // SECONDFIRE: memory
   });
-  if (!thread || thread.spaceId !== run.spaceId) return done; // KOALA: memory
+  if (!thread || thread.spaceId !== run.spaceId) return done; // SECONDFIRE: memory
   const inGroup = Boolean(thread.groupId);
   const configured = await deps.memoryProviders.resolve(run.spaceId);
   const provider = configured?.provider;
   if (!configured || !provider?.retainConversation) return done;
-  const retentionRoom = conversationRetentionRoom(thread, run, provider); // KOALA: memory
+  const retentionRoom = conversationRetentionRoom(thread, run, provider); // SECONDFIRE: memory
   if (!retentionRoom) return done;
   const { privateMemberUserId } = retentionRoom;
   const connectionIdentity = provider.connectionIdentity;
@@ -377,7 +377,7 @@ export async function retainRunConversation(
   ) {
     return done;
   }
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   if (
     await pilotRunHasRestrictedData(deps.prisma, {
       runId,
@@ -393,7 +393,7 @@ export async function retainRunConversation(
     ? turns.map((turn) => ({ ...turn, content: redactSecrets(turn.content, secrets) }))
     : turns;
   const generation = thread.historyCompactionGeneration;
-  const context = { ...retainContext(run), privateMemberUserId }; // KOALA: memory
+  const context = { ...retainContext(run), privateMemberUserId }; // SECONDFIRE: memory
   const pending: PendingTurn = {
     generation,
     connectionIdentity,
@@ -417,7 +417,7 @@ export async function retainRunConversation(
       conversation: thread.groupId ? "group" : "direct",
       generation,
       runId,
-      // KOALA: data-levels
+      // SECONDFIRE: data-levels
       turns: redactedTurns,
     },
     context,

@@ -6,7 +6,7 @@ import { app, BrowserWindow, screen, shell } from "electron";
 import { desktop } from "../desktop-state.js";
 import { desktopDirection, desktopLocale, desktopMessages, t } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
-import { desktopDisplayName } from "../koala-desktop.js"; // KOALA: brand
+import { desktopDisplayName } from "../koala-desktop.js"; // SECONDFIRE: brand
 import { setSetupAppearance } from "../system/appearance.js";
 import { dockerDownloadUrl, isDesktopSetupLink } from "../this-computer/docker-cli.js";
 import type { LeftBehindStop } from "../this-computer/stop-local-stack.js";
@@ -136,7 +136,7 @@ function createSetupWindow() {
   const icon = windowIcon();
   const win = new BrowserWindow({
     ...setupWindowOptions(process.platform, screen.getPrimaryDisplay().workAreaSize),
-    title: desktopDisplayName(), // KOALA: brand
+    title: desktopDisplayName(), // SECONDFIRE: brand
     ...(icon ? { icon } : {}),
     webPreferences: {
       preload: path.join(import.meta.dirname, "setup-preload.cjs"),

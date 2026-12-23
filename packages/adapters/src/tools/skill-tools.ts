@@ -16,13 +16,13 @@ import {
   AVAILABILITY_SELECT,
   assertNameFreeWhereAvailable,
   availableInSpace,
-  availableSkillsIn, // KOALA: guests
+  availableSkillsIn, // SECONDFIRE: guests
   lockOwner,
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
-import { agentSkillIn, agentSkillListIn } from "@rakazo/koala-pilot/agent-skills"; // KOALA: guests
-import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
+import { agentSkillIn, agentSkillListIn } from "@rakazo/koala-pilot/agent-skills"; // SECONDFIRE: guests
+import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
 import { getLogger } from "@rakazo/logging";
 import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.prompt.js";
 
@@ -146,7 +146,7 @@ export async function renameSkillInRoutines(
     if (!rows) {
       rows = await db.agentSkill.findMany({
         // The open rename transaction keeps the caller's space, so the guest filter would skip other spaces.
-        ...(await repairSkillListQuery(db, routine)), // KOALA: guests
+        ...(await repairSkillListQuery(db, routine)), // SECONDFIRE: guests
         select: { id: true, name: true },
       });
       catalogs.set(key, rows);
@@ -207,7 +207,7 @@ export const VISIBLE_SKILL_ORDER = [
 /** Upstream catalog for a rename. The guest filter stays on the visible list. */
 async function repairSkillListQuery(prisma: Pick<PrismaClient, "space">, owner: SkillOwner) {
   return {
-    where: await availableSkillsIn(prisma, owner), // KOALA: guests
+    where: await availableSkillsIn(prisma, owner), // SECONDFIRE: guests
     orderBy: VISIBLE_SKILL_ORDER,
   } satisfies Prisma.AgentSkillFindManyArgs;
 }
@@ -217,7 +217,7 @@ async function visibleSkillListQuery(
   owner: SkillOwner,
 ) {
   return {
-    where: await agentSkillListIn(prisma, owner), // KOALA: guests
+    where: await agentSkillListIn(prisma, owner), // SECONDFIRE: guests
     orderBy: VISIBLE_SKILL_ORDER,
   } satisfies Prisma.AgentSkillFindManyArgs;
 }
@@ -345,7 +345,7 @@ export async function skillReadFromTool(
     : await prisma.agentSkill.findFirst({
         where: {
           id: key.id,
-          ...(await agentSkillIn(prisma, owner)), // KOALA: guests
+          ...(await agentSkillIn(prisma, owner)), // SECONDFIRE: guests
           ...(input.skillId ? {} : { name: key.name }),
         },
         select: {
@@ -395,7 +395,7 @@ export async function skillCreateFromTool(
   owner: SkillOwner,
   input: { name?: string; description?: string; body?: string; content?: string },
 ): Promise<Record<string, unknown>> {
-  await requireSkillEditor(prisma, owner); // KOALA: guests
+  await requireSkillEditor(prisma, owner); // SECONDFIRE: guests
   let name = "";
   let description = "";
   let content = "";
@@ -461,7 +461,7 @@ export async function skillUpdateFromTool(
   },
   events?: Pick<ThreadEvents, "publishSpaceChange">,
 ): Promise<Record<string, unknown>> {
-  await requireSkillEditor(prisma, owner); // KOALA: guests
+  await requireSkillEditor(prisma, owner); // SECONDFIRE: guests
   const existing = await findOwnedSkill(prisma, owner, {
     skillId: input.skillId,
     name: input.name,
@@ -575,7 +575,7 @@ export async function skillDeleteFromTool(
   owner: SkillOwner,
   input: { name?: string; skillId?: string },
 ): Promise<Record<string, unknown>> {
-  await requireSkillEditor(prisma, owner); // KOALA: guests
+  await requireSkillEditor(prisma, owner); // SECONDFIRE: guests
   const existing = await findOwnedSkill(prisma, owner, input);
   if (!existing) return { error: "Skill not found." };
   if (existing.readOnly || existing.source !== "user" || existing.id.startsWith("builtin:")) {

@@ -255,7 +255,7 @@ export class StripeBillingProvider implements BillingProvider {
                 price: await this.recurringPrice(
                   `rakazo_monthly_credits_${input.amountCents}`,
                   input.amountCents,
-                  // KOALA: brand
+                  // SECONDFIRE: brand
                   "Secondfire monthly model credits",
                 ),
               }
@@ -264,7 +264,7 @@ export class StripeBillingProvider implements BillingProvider {
                 price_data: {
                   currency: "usd",
                   unit_amount: input.amountCents,
-                  // KOALA: brand
+                  // SECONDFIRE: brand
                   product_data: { name: "Secondfire model credits" },
                 },
               },
@@ -300,7 +300,7 @@ export class StripeBillingProvider implements BillingProvider {
           price: await this.recurringPrice(
             `rakazo_monthly_credits_${amountCents}`,
             amountCents,
-            // KOALA: brand
+            // SECONDFIRE: brand
             "Secondfire monthly model credits",
           ),
           quantity: 1,
@@ -404,7 +404,7 @@ export class StripeBillingProvider implements BillingProvider {
         : `${BYOK_PRICE_KEY_PREFIX}${tier}_${period}_${amountCents}`,
       amountCents,
       tier === "standard"
-        ? // KOALA: brand
+        ? // SECONDFIRE: brand
           "Secondfire own-key plan"
         : `Secondfire own-key plan (${BYOK_TIERS[tier].name})`,
       interval,

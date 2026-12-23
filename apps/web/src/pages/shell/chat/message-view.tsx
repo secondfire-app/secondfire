@@ -21,7 +21,7 @@ import {
   splitMentionText,
 } from "@rakazo/core";
 import { skippedImageLabel } from "@rakazo/i18n/image-skip";
-import { BotAvatar, cn } from "@rakazo/ui-web"; // KOALA: flames
+import { BotAvatar, cn } from "@rakazo/ui-web"; // SECONDFIRE: flames
 import { UserRound, Users } from "lucide-react";
 import { memo, Suspense, use, useCallback, useEffect, useMemo } from "react";
 import { CollaborationMarker } from "../../../components/ai/CollaborationMarker";
@@ -45,7 +45,7 @@ import {
   ToolSteps,
 } from "../../../components/messages/ToolActivityDisclosure";
 import { PageBlockCard } from "../../../components/pages/PageBlockCard";
-import { botLabel } from "../../../lib/bots/secondfire-label"; // KOALA: flames
+import { botLabel } from "../../../lib/bots/secondfire-label"; // SECONDFIRE: flames
 import {
   isToolOnlyNarration,
   renderableMessageBlocks,
@@ -263,7 +263,7 @@ export const MessageView = memo(function MessageView({
   const firstTextIndex = blocks.findIndex((block) => block.kind === "text");
   const pointMark = pointPanel ? <pointPanel.Mark blocks={blocks} /> : null;
   const quotesOnly = Boolean(quoteWells) && firstTextIndex === -1;
-  // KOALA: flames
+  // SECONDFIRE: flames
   const speakerColor = useMemo(
     () => botLabel(message.botId ?? "bot", speakerBot?.color),
     [message.botId, speakerBot?.color],
@@ -302,7 +302,7 @@ export const MessageView = memo(function MessageView({
         <div
           className="mb-1.5 flex items-center gap-2 text-body-sm font-semibold tracking-tight"
           dir="auto"
-          style={{ color: speakerColor }} // KOALA: flames
+          style={{ color: speakerColor }} // SECONDFIRE: flames
         >
           <AvatarDownloadMenu name={speakerName}>
             <BotAvatar
@@ -964,7 +964,7 @@ function BotMention({
     <span
       dir="auto"
       className="font-medium"
-      style={live ? { color: botLabel(block.botId, color) } : undefined} // KOALA: flames
+      style={live ? { color: botLabel(block.botId, color) } : undefined} // SECONDFIRE: flames
     >
       {block.name}
     </span>

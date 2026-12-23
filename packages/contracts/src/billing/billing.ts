@@ -168,7 +168,7 @@ export const BILLING_CANCELLATION_REASONS = [
 ] as const;
 export type BillingCancellationReason = (typeof BILLING_CANCELLATION_REASONS)[number];
 
-// KOALA: brand
+// SECONDFIRE: brand
 export const SELF_HOST_URL = "https://secondfire.app/docs/self-host";
 
 export const BillingStatusSchema = z.object({

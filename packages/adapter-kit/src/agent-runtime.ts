@@ -256,10 +256,10 @@ export interface AgentRunRequest {
   tools: ConnectorTool[];
   /** Why each built-in tool this run was not offered is unavailable, keyed by tool name. */
   unavailableToolReasons?: Readonly<Record<string, string>>;
-  // KOALA: model-grants
+  // SECONDFIRE: model-grants
   /** Check export permissions for the actual model selected for the next invocation. */
   beforeModelCall?: (model: AgentRunModel) => Promise<void>;
-  // KOALA: work-continuity
+  // SECONDFIRE: work-continuity
   /** When a text-only stop leaves work open, return the next instruction. Null ends the turn. */
   continueOpenWork?: (input: {
     text: string;

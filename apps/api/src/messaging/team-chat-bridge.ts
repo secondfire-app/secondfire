@@ -240,7 +240,7 @@ export class TeamChatBridge {
     );
     const artifacts = await transcribeStoredAttachments(
       this.deps.transcribe,
-      { ...conversation, threadId: conversation.thread?.id ?? "" }, // KOALA: local-voice
+      { ...conversation, threadId: conversation.thread?.id ?? "" }, // SECONDFIRE: local-voice
       stored,
       lease.signal,
     );
@@ -428,7 +428,7 @@ export class TeamChatBridge {
 
   private async storeFiles(
     externalMessageId: string,
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     conversation: {
       spaceId: string;
       userId: string;
@@ -456,7 +456,7 @@ export class TeamChatBridge {
     const artifacts = options.transcribe
       ? await transcribeStoredAttachments(
           this.deps.transcribe,
-          { ...conversation, threadId: conversation.thread?.id ?? "" }, // KOALA: local-voice
+          { ...conversation, threadId: conversation.thread?.id ?? "" }, // SECONDFIRE: local-voice
           await this.withKeptAudio(conversation, stored, options.signal),
           options.signal,
         )
@@ -607,7 +607,7 @@ export class TeamChatBridge {
       conversation.spaceId !== target.spaceId ||
       !conversation.thread
     ) {
-      // KOALA: brand
+      // SECONDFIRE: brand
       throw new Error("Team chat conversation belongs to a different Secondfire target");
     }
     return { ...conversation, thread: conversation.thread };

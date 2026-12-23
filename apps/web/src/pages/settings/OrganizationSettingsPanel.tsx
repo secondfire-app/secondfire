@@ -35,7 +35,7 @@ import { SpaceRpcProvider } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
 import type { Organization } from "../../lib/spaces/organizations";
 import { organizationsQuery, useOrganizations } from "../../lib/spaces/organizations";
-import { KoalaOrganizationMemorySettings } from "./KoalaOrganizationMemorySettings"; // KOALA: memory
+import { KoalaOrganizationMemorySettings } from "./KoalaOrganizationMemorySettings"; // SECONDFIRE: memory
 import { OrganizationIntegrations } from "./OrganizationIntegrations";
 import { OrganizationModelsSettings } from "./OrganizationModelsSettings";
 import { OrganizationVaultSettings } from "./OrganizationVaultSettings";
@@ -218,7 +218,7 @@ function OrganizationSettings({
   const inviteFirst = organization.memberCount === 1 && manager;
   return (
     <div className="space-y-8" data-testid="organization-settings">
-      {/* KOALA: memory */}
+      {/* SECONDFIRE: memory */}
       {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) &&
         organization.canManage && (
           <KoalaOrganizationMemorySettings spaceId={organization.defaultSpaceId} />

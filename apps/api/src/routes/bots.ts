@@ -83,7 +83,7 @@ import { enqueueBotIntroRun } from "../bots/bot-intro.js";
 import { validateBotModelUpdate } from "../bots/bot-model-update.js";
 import { loadBotForRemoval, memberComputersOnModeSwitch } from "../bots/bot-removal.js";
 import { anySharedAsTemplate } from "../bots/bot-template-shares.js";
-import { checkBotComputer, duplicateComputerMode, requireBotEditor } from "../bots/koala-checks.js"; // KOALA: guests
+import { checkBotComputer, duplicateComputerMode, requireBotEditor } from "../bots/koala-checks.js"; // SECONDFIRE: guests
 import { botEmailRoutes } from "../email/bot-email-address.js";
 import type { RouterDeps } from "../router.js";
 import { restoreBotAndRoutines, resumeRoutinesAfterRestore } from "../routines/routine-resume.js";
@@ -312,7 +312,7 @@ export function botsRoutes(ctx: RouterContext) {
       create: authed.bots.create.handler(async ({ context, input }) => {
         // Older apps always send Original, which would pin every new bot to it.
         const { avatarSet: _ignored, ...request } = input;
-        if (request.computerMode) await checkBotComputer(deps.prisma, context.actor); // KOALA: bot-computer-defaults
+        if (request.computerMode) await checkBotComputer(deps.prisma, context.actor); // SECONDFIRE: bot-computer-defaults
         const bot = await repos.createBot(context.actor, request);
         deps.analytics?.capture(context.actor.userId, { name: "bot_created", origin: "custom" });
         await enqueueBotIntroRun(deps, context.actor, bot).catch((error) => {
@@ -374,7 +374,7 @@ export function botsRoutes(ctx: RouterContext) {
           color: source.color,
           avatarSet: resolveBotAvatarSet(source.avatarSet),
           avatarSetPinned: source.avatarSetPinned,
-          computerMode: await duplicateComputerMode(deps.prisma, context.actor, source.computer), // KOALA: bot-computer-defaults
+          computerMode: await duplicateComputerMode(deps.prisma, context.actor, source.computer), // SECONDFIRE: bot-computer-defaults
           ...carriedBotModelPin(source),
           disabledBuiltinTools: source.disabledBuiltinTools,
           replyMode: source.replyMode,
@@ -408,7 +408,7 @@ export function botsRoutes(ctx: RouterContext) {
       }),
       update: authed.bots.update.handler(async ({ context, input }) => {
         const existing = await repos.getBot(context.actor, input.botId);
-        await requireBotEditor(deps.prisma, context.actor, existing); // KOALA: guests
+        await requireBotEditor(deps.prisma, context.actor, existing); // SECONDFIRE: guests
         const modeChange =
           input.conversationMode !== undefined &&
           input.conversationMode !== conversationModeOf(existing);
@@ -564,7 +564,7 @@ export function botsRoutes(ctx: RouterContext) {
       ),
       restoreInstructions: authed.bots.restoreInstructions.handler(async ({ context, input }) => {
         const bot = await repos.getBot(context.actor, input.botId);
-        await requireBotEditor(deps.prisma, context.actor, bot); // KOALA: guests
+        await requireBotEditor(deps.prisma, context.actor, bot); // SECONDFIRE: guests
         await assertCanChangeBot(deps.prisma, context.actor, bot);
         if (!bot.thread) throw new IsolationError();
         await commitBotUpdate({
@@ -631,7 +631,7 @@ export function botsRoutes(ctx: RouterContext) {
         const shared = await anySharedAsTemplate(deps.prisma, [input.botId]);
         const result = await removeBot(context.actor, input.botId, {
           deleteMemories: input.deleteMemories,
-          protectTaughtSkills: true, // KOALA: guests
+          protectTaughtSkills: true, // SECONDFIRE: guests
         });
         await templateListingChanged(shared);
         deps.analytics?.capture(context.actor.userId, { name: "bot_deleted" });

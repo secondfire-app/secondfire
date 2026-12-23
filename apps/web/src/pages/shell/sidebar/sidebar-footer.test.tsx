@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-// KOALA: guide-news
+// SECONDFIRE: guide-news
 import type { DesktopUpdateState, NavLink, WorkspaceAppDescriptor } from "@rakazo/contracts";
 import { CHANGELOG_URL, WORKSPACE_APPS } from "@rakazo/contracts";
 import { Toaster } from "@rakazo/ui-web";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-// KOALA: guide-news
+// SECONDFIRE: guide-news
 import { DesktopUpdateSection, DesktopUpdatesProvider } from "../../../components/DesktopUpdates";
 import { SidebarFooter, sidebarMarkCount } from "./sidebar-footer";
 
@@ -29,10 +29,10 @@ async function render(
   onIntegrations = vi.fn(),
   workspaceApps?: readonly WorkspaceAppDescriptor[],
   logos?: Array<{ name: string; logo?: string }>,
-  // KOALA: guide-news
+  // SECONDFIRE: guide-news
   links?: NavLink[],
-  onSkills: (() => void) | null = vi.fn(), // KOALA: guests
-  hasNews = false, // KOALA: pages
+  onSkills: (() => void) | null = vi.fn(), // SECONDFIRE: guests
+  hasNews = false, // SECONDFIRE: pages
 ) {
   const email = "account@rakazo.test";
   await act(async () =>
@@ -52,11 +52,11 @@ async function render(
           open
           onOpenChange={() => {}}
           onIntegrations={onIntegrations}
-          onSkills={onSkills ?? undefined} // KOALA: guests
+          onSkills={onSkills ?? undefined} // SECONDFIRE: guests
           workspaceApps={workspaceApps}
-          // KOALA: guide-news
+          // SECONDFIRE: guide-news
           links={links}
-          menuStatus={{ hasNews, pendingDeliveries: false }} // KOALA: pages
+          menuStatus={{ hasNews, pendingDeliveries: false }} // SECONDFIRE: pages
           onWorkspaceApp={workspaceApps ? vi.fn() : undefined}
           onArtifacts={() => {}}
           onSettings={() => {}}
@@ -69,7 +69,7 @@ async function render(
     ),
   );
 }
-// KOALA: guests
+// SECONDFIRE: guests
 it("omits the Skills row when skill creation is unavailable", async () => {
   await render("Guest", undefined, undefined, undefined, undefined, undefined, null);
   const labels = [...document.querySelectorAll("button")].map((button) => button.textContent);
@@ -242,7 +242,7 @@ it("omits Board when unavailable", async () => {
   );
 });
 
-// KOALA: pages
+// SECONDFIRE: pages
 it("keeps the workspace and Guide when the bulletin is empty and omits old shortcuts", async () => {
   const ids = [
     "guida",
@@ -273,7 +273,7 @@ it("keeps the workspace and Guide when the bulletin is empty and omits old short
   expect(menu.querySelector("a")).toBeNull();
 });
 
-// KOALA: guide-news
+// SECONDFIRE: guide-news
 it.each([false, true])(
   "replaces the Changelog menu entry with Koala news (desktop %s)",
   async (desktop) => {
@@ -287,7 +287,7 @@ it.each([false, true])(
       [{ id: "koala-news", label: "Novità", path: "/ext/koala-news/", trusted: false }],
       undefined,
       true,
-    ); // KOALA: pages
+    ); // SECONDFIRE: pages
     const menu = document.querySelector('[data-slot="popover-content"]')!;
     expect(menu.textContent).toContain("Novità");
     expect(menu.querySelector(`a[href="${CHANGELOG_URL}"]`)).toBeNull();

@@ -557,4 +557,4 @@ export function modelCredentialDto(
   };
 }
 
-export { withOrganizationModelLocation } from "./koala-organization-model-location.js"; // KOALA: memory
+export { withOrganizationModelLocation } from "./koala-organization-model-location.js"; // SECONDFIRE: memory

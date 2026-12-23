@@ -6,7 +6,7 @@ import { localizedHref } from "../i18n/translations";
 import type { Locale } from "../i18n/locales";
 import { BRAND_KIT_PATH, WORDMARK_SVG_PATH } from "../brand";
 import { APP_URL, GITHUB_URL } from "../site";
-import { secondfireNavigation, showUpstreamProject } from "../secondfire-links"; // KOALA: brand
+import { secondfireNavigation, showUpstreamProject } from "../secondfire-links"; // SECONDFIRE: brand
 import Logo from "./Logo.astro";
 
 type Props = {
@@ -24,13 +24,13 @@ const locale =
 const copy = Astro.props.copy ?? getHomeCopy(locale).nav;
 const homeHref = Astro.props.homeHref ?? localeHomePath(locale);
 
-// KOALA: brand
+// SECONDFIRE: brand
 const NAV_LINKS = (showUpstreamProject ? [
   { href: "/download/", label: getHomeCopy(locale).footer.links.download },
   { href: "/docs/", label: copy.docs },
   { href: "/integrations/", label: copy.integrations },
   { href: "/pricing/", label: copy.pricing },
-] : secondfireNavigation(copy)) // KOALA: brand
+] : secondfireNavigation(copy)) // SECONDFIRE: brand
   .filter((link) => link.href !== section?.href)
   .map((link) => ({ ...link, href: localizedHref(link.href, locale) }));
 
@@ -74,7 +74,7 @@ function isCurrent(href: string): boolean {
   </div>
   <div class="site-header__right">
     <slot />
-    {/* KOALA: brand */}
+    {/* SECONDFIRE: brand */}
     {showUpstreamProject && <a
       class="star-pill"
       href={GITHUB_URL}
@@ -86,7 +86,7 @@ function isCurrent(href: string): boolean {
       <span aria-hidden="true">★</span>
       <span>{starsLabel}</span>
     </a>}
-    {/* KOALA: brand */}
+    {/* SECONDFIRE: brand */}
     <div class="site-header__cta">
       <a class="button button--primary button--small" href={APP_URL}>
         {copy.getStarted}
@@ -112,7 +112,7 @@ function isCurrent(href: string): boolean {
             </a>
           ))
         }
-        {/* KOALA: brand */}
+        {/* SECONDFIRE: brand */}
         {showUpstreamProject && <a href={GITHUB_URL} target="_blank" rel="noopener" data-attr="menu-github">{copy.github}</a>}
       </nav>
     </details>

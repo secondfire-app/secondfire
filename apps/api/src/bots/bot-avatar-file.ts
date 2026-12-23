@@ -8,7 +8,7 @@ import {
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { isSpaceOwner, runAsTenant, visibleBotWhere } from "@rakazo/db";
-// KOALA: web-alias-access
+// SECONDFIRE: web-alias-access
 import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import {
@@ -40,7 +40,7 @@ async function avatarBot(
   botId: string,
   scope: "session" | "listed",
 ) {
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   const webAlias = currentWebAliasAccess();
   const confined = webAliasConfinesToDesignatedSpace(webAlias);
   if (
@@ -61,7 +61,7 @@ async function avatarBot(
         space: {
           pausedAt: null,
           deletingAt: scope === "listed" ? null : undefined,
-          // KOALA: web-alias-access
+          // SECONDFIRE: web-alias-access
           ...(confined ? { organizationId: webAlias.organizationId } : {}),
           memberships: { some: { userId } },
         },

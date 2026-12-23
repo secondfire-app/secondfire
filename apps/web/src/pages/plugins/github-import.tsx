@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Button, Field, FieldDescription, FieldLabel, Input } from "@rakazo/ui-web";
-import { KoalaPluginFormatLink } from "../../components/integrations/koala-plugin-format-link"; // KOALA: brand
+import { KoalaPluginFormatLink } from "../../components/integrations/koala-plugin-format-link"; // SECONDFIRE: brand
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
 import { ViewTitle } from "./parts";
 
@@ -51,7 +51,7 @@ export function GithubImport({
               Cursor) or SKILL.md files.{" "}
               <KoalaPluginFormatLink>Plugin format</KoalaPluginFormatLink>
             </Trans>
-            {/* KOALA: brand */}
+            {/* SECONDFIRE: brand */}
           </FieldDescription>
         </Field>
         <Button type="submit" disabled={!value.trim()}>

@@ -23,7 +23,7 @@ import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { findSpaceMemoryConfig, Prisma, requireSpaceOwner, withTransactionRetry } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { hideSpaceProviderFromGuest } from "./koala-memory-provider-config.js"; // KOALA: guests
+import { hideSpaceProviderFromGuest } from "./koala-memory-provider-config.js"; // SECONDFIRE: guests
 
 export interface MemoryProviderConfigDeps {
   prisma: PrismaClient;
@@ -157,7 +157,7 @@ export async function readMemoryProviderConfig(
     });
     return null;
   });
-  return hideSpaceProviderFromGuest(deps, actor, scope, saved, serializeSpaceMemoryConfig); // KOALA: guests
+  return hideSpaceProviderFromGuest(deps, actor, scope, saved, serializeSpaceMemoryConfig); // SECONDFIRE: guests
 }
 
 export async function persistMemoryProviderConfig(

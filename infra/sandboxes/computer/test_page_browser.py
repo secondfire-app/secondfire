@@ -960,7 +960,7 @@ class DesktopPurchaseTest(unittest.TestCase):
             assert.equal(pagePoint(800, 487, [2560, 1600]), null, "unverified display scale");
             focused = false;
             assert.equal(pagePoint(800, 487, [1280, 800]), null, "unfocused browser");
-            // KOALA: agent-desktop
+            // SECONDFIRE: agent-desktop
             Object.assign(window, { devicePixelRatio: 2, innerWidth: 1280, innerHeight: 681, outerHeight: 768 });
             window.screen.availHeight = 768;
             const target = () => pagePoint(2352, 1408, [2560, 1600]);
@@ -972,7 +972,7 @@ class DesktopPurchaseTest(unittest.TestCase):
             assert.equal(pagePoint(2352, 1408, [2560, 800]), null, "inconsistent dimensions");
             Object.assign(window, { devicePixelRatio: 2.5, innerWidth: 1024, innerHeight: 545 });
             assert.equal(target()?.x, 940.8);
-            // KOALA: agent-desktop
+            // SECONDFIRE: agent-desktop
             Object.assign(window, { screenX: 100, screenY: 40, outerWidth: 960, outerHeight: 640,
                 devicePixelRatio: 2, innerWidth: 952, innerHeight: 549 });
             const moved = pagePoint(1808, 1054, [2560, 1600]);

@@ -9,7 +9,7 @@ import {
   scanKoalaUsage,
   scanRepoKoalaUsage,
   tightenBaseline,
-} from "./koala-rename-ratchet.mjs";
+} from "./secondfire-rename-ratchet.mjs";
 
 test("approved historical migrations list has all 31 frozen directories", () => {
   assert.equal(APPROVED_HISTORICAL_MIGRATIONS.size, 31);
@@ -112,7 +112,7 @@ test("repository introduces no new non-exempt koala references above per-file ba
   }
 });
 
-test("koala-rename-ratchet baseline allows no more than the code currently has", () => {
+test("secondfire-rename-ratchet baseline allows no more than the code currently has", () => {
   const baseline = readBaseline();
   const current = scanRepoKoalaUsage();
   const slack = findBaselineSlack(baseline, current);
@@ -121,7 +121,7 @@ test("koala-rename-ratchet baseline allows no more than the code currently has",
       .map((s) => `  ${s.file}: ${s.found} found, ${s.allowed} allowed`)
       .join("\n");
     assert.fail(
-      `These baseline entries allow more than the code has. Run node scripts/checks/koala-rename-ratchet.mjs --tighten\n${details}`,
+      `These baseline entries allow more than the code has. Run node scripts/checks/secondfire-rename-ratchet.mjs --tighten\n${details}`,
     );
   }
 });

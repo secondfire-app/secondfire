@@ -41,7 +41,7 @@ import {
   ClientError,
   computerUsingRuns,
   controlAfterPause,
-  isConfirmedCommandLease, // KOALA: command-lab
+  isConfirmedCommandLease, // SECONDFIRE: command-lab
   pollUntil,
   RELEASED_CONTROL,
   stoppedComputer,
@@ -278,7 +278,7 @@ export function holdsComputerControl(
 ): boolean {
   return (
     hasActiveComputerControl(computer) &&
-    !isConfirmedCommandLease(computer.controlLeaseId) && // KOALA: command-lab
+    !isConfirmedCommandLease(computer.controlLeaseId) && // SECONDFIRE: command-lab
     computer.controlBotId === botId &&
     holdsUserControl(computer, actor.userId)
   );
@@ -332,7 +332,7 @@ export async function releaseComputerControl(
     return false;
   }
   if (expectedLeaseId !== undefined && expectedLeaseId !== leaseId) return false;
-  if (isConfirmedCommandLease(leaseId)) return false; // KOALA: command-lab
+  if (isConfirmedCommandLease(leaseId)) return false; // SECONDFIRE: command-lab
   if (!holdsUserControl(computer, actor.userId)) return false;
   const released = await releaseComputerControlLease(
     deps,

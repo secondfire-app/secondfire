@@ -76,7 +76,7 @@ export async function fetchArtifactBytes(
 }
 
 export function downloadArtifactBytes(name: string, mimeType: string, bytes: Uint8Array): void {
-  downloadArtifactBlob(name, new Blob([new Uint8Array(bytes)], { type: mimeType })); // KOALA: memory
+  downloadArtifactBlob(name, new Blob([new Uint8Array(bytes)], { type: mimeType })); // SECONDFIRE: memory
 }
 
 export function downloadBlob(name: string, blob: Blob): void {
@@ -85,7 +85,7 @@ export function downloadBlob(name: string, blob: Blob): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-// KOALA: memory
+// SECONDFIRE: memory
 export function downloadArtifactBlob(name: string, blob: Blob): void {
   downloadBlob(name, blob);
 }
@@ -102,5 +102,5 @@ export async function downloadArtifact(
   artifactId: string,
   name: string,
 ): Promise<void> {
-  downloadArtifactBlob(name, await fetchArtifactBlob(target, artifactId)); // KOALA: memory
+  downloadArtifactBlob(name, await fetchArtifactBlob(target, artifactId)); // SECONDFIRE: memory
 }

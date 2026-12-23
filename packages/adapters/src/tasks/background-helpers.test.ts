@@ -457,7 +457,7 @@ describe("passing a helper's result back in a shared space", () => {
       member?: boolean;
       archived?: boolean;
       attachments?: unknown[];
-      waiting?: { id: string; notes: string | null }[]; // KOALA: work-continuity
+      waiting?: { id: string; notes: string | null }[]; // SECONDFIRE: work-continuity
     } = {},
   ) {
     const createRun = vi.fn(async (_args: unknown) => ({ id: "wake" }));
@@ -494,7 +494,7 @@ describe("passing a helper's result back in a shared space", () => {
       scratchpadItem: {
         findMany: vi.fn(async () => overrides.waiting ?? []),
         update: vi.fn(async () => ({})),
-      }, // KOALA: work-continuity
+      }, // SECONDFIRE: work-continuity
     };
     const prisma = {
       message: { findUnique: vi.fn(async () => ({ threadId: "chat" })) },
@@ -513,11 +513,11 @@ describe("passing a helper's result back in a shared space", () => {
       run,
       { status: "completed", text: "found three venues" },
     );
-    return { returned, createRun, enqueue, tx }; // KOALA: work-continuity
+    return { returned, createRun, enqueue, tx }; // SECONDFIRE: work-continuity
   }
 
   it("reopens a note that was waiting on the helper", async () => {
-    // KOALA: work-continuity
+    // SECONDFIRE: work-continuity
     const h = shared({
       waiting: [
         { id: "item-1", notes: 'work-continuity: phase=waiting_bot peer="scout"\nInvoice' },

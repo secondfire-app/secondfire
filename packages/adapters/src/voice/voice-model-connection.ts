@@ -2,7 +2,7 @@ import type { SecretStore } from "@rakazo/adapter-kit";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { findModelCredential, findModelCredentialById } from "@rakazo/db";
-import { assertPersonalConnectionAllowed } from "@rakazo/koala-pilot/model-grants"; // KOALA: model-grants
+import { assertPersonalConnectionAllowed } from "@rakazo/koala-pilot/model-grants"; // SECONDFIRE: model-grants
 import { readModelCredential } from "../models/model-credential-read.js";
 import {
   resolveStoredModelAuth,
@@ -100,7 +100,7 @@ export async function resolveModelConnectionKey(
   provider: string,
   { credentialId, signal }: { credentialId?: string; signal?: AbortSignal } = {},
 ): Promise<{ apiKey: string; credentialId: string }> {
-  await assertPersonalConnectionAllowed(deps.prisma, scope); // KOALA: model-grants
+  await assertPersonalConnectionAllowed(deps.prisma, scope); // SECONDFIRE: model-grants
   // A model connection the deployment's allowlist refuses is not borrowed for voice either.
   if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
     throw new VoiceAccountError(undefined, MODEL_PROVIDER_NOT_ALLOWED_ERROR);

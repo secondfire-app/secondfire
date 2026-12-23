@@ -154,9 +154,9 @@ export type SpaceMemoryConfig = z.infer<typeof SpaceMemoryConfigSchema>;
 /** What a Space change signal tells apps to read again; each is a `notifications.subscribe` frame. */
 export const SpaceChangeKind = z.enum([
   "computerUpdates",
-  "computerDefaults", // KOALA: bot-computer-defaults
-  "chatQueue", // KOALA: chat-send-queue
-  "windowWatch", // KOALA: own-window-watch
+  "computerDefaults", // SECONDFIRE: bot-computer-defaults
+  "chatQueue", // SECONDFIRE: chat-send-queue
+  "windowWatch", // SECONDFIRE: own-window-watch
   "browserRouting",
   "browserSync",
   "capabilities",
@@ -175,7 +175,7 @@ export const SpaceChangeKind = z.enum([
   "nativeCalendar",
   "preferences",
   "memory",
-  // KOALA: pages
+  // SECONDFIRE: pages
   "johnny",
   "koalaWorkspace",
   "messagePins",
@@ -185,7 +185,7 @@ export const SpaceChangeKind = z.enum([
   "vault",
   /** Work is waiting for one of the user's paired phones. */
   "deviceWork",
-  "scratchpad", // KOALA: work-continuity
+  "scratchpad", // SECONDFIRE: work-continuity
 ]);
 export type SpaceChangeKind = z.infer<typeof SpaceChangeKind>;
 

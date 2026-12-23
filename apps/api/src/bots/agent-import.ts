@@ -68,7 +68,7 @@ import {
   mcpServerToolKeys,
   organizationPolicyForSpace,
 } from "@rakazo/db";
-import { assertPilotImportAllowed } from "@rakazo/koala-pilot/runtime"; // KOALA: data-levels
+import { assertPilotImportAllowed } from "@rakazo/koala-pilot/runtime"; // SECONDFIRE: data-levels
 import { getLogger } from "@rakazo/logging";
 import {
   importedServerNeedsOAuth,
@@ -78,7 +78,7 @@ import {
 import { requestDigest } from "./agent-import-digest.js";
 import type { ImportRecord } from "./agent-import-setup.js";
 import { importedSkillNames, RENAMED_INSTRUCTIONS_TOO_LONG } from "./agent-import-skill-names.js";
-import * as pilot from "./koala-agent-import.js"; // KOALA: bot-computer-defaults
+import * as pilot from "./koala-agent-import.js"; // SECONDFIRE: bot-computer-defaults
 
 export { agentImportSetupState } from "./agent-import-setup.js";
 
@@ -402,7 +402,7 @@ function selected<
     throw refused("BAD_REQUEST", "selection_mismatch", "The selection does not match the files.");
   }
   const picked = items.filter((item) => chosen.has(item.id));
-  assertPilotImportAllowed(picked); // KOALA: data-levels
+  assertPilotImportAllowed(picked); // SECONDFIRE: data-levels
   if (picked.some((item) => item.warnings?.some((warning) => BLOCKING.has(warning)))) {
     throw refused("BAD_REQUEST", "cannot_run_here", "That MCP server cannot run here.");
   }
@@ -422,7 +422,7 @@ export async function createImportedBot<PreparedKey>(
   input: AgentImportCreateInput,
   signal?: AbortSignal,
 ): Promise<Bot> {
-  input = await pilot.withComputerDefault(services.prisma, actor, input); // KOALA: bot-computer-defaults
+  input = await pilot.withComputerDefault(services.prisma, actor, input); // SECONDFIRE: bot-computer-defaults
   const { importKey, ...request } = input;
   const written = await writeImportedBot(
     services,
@@ -477,7 +477,7 @@ export async function createImportedBots<PreparedKey>(
           digest: requestDigest({ files, ...(workspaceFiles?.length ? { workspaceFiles } : {}) }),
           name: name.data,
           description: plan.suggestedDescription.trim().slice(0, BOT_DESCRIPTION_MAX_LENGTH),
-          // KOALA: bot-computer-defaults
+          // SECONDFIRE: bot-computer-defaults
           selection: agentImportSelection(plan, {
             unchecked,
             destinations: {},
@@ -494,7 +494,7 @@ export async function createImportedBots<PreparedKey>(
         error instanceof ClientError || (error instanceof ORPCError && error.status < 500);
       if (!refusal) throw error;
       const data = error instanceof ORPCError && isRecord(error.data) ? error.data : undefined;
-      results.push(pilot.importFailure(error, data)); // KOALA: bot-computer-defaults
+      results.push(pilot.importFailure(error, data)); // SECONDFIRE: bot-computer-defaults
     }
   }
   return results;
@@ -562,8 +562,8 @@ export async function writeImportedBot<PreparedKey>(
     input.selection.memory.map((choice) => choice.id),
   ).map((item) => item.id);
   const skillIds = selected(plan.skills, input.selection.skills).map((item) => item.id);
-  // KOALA: guests
-  await pilot.requireAccess(services.prisma, actor, skillIds, memoryIds); // KOALA: memory
+  // SECONDFIRE: guests
+  await pilot.requireAccess(services.prisma, actor, skillIds, memoryIds); // SECONDFIRE: memory
   const selectedServers = selected(plan.mcpServers, input.selection.mcpServers).map(
     (item) => mcpConfigs.get(item.id)!,
   );

@@ -231,7 +231,7 @@ export class CalendarAuthorization {
             ) {
               throw new ClientError(
                 "SERVICE_UNAVAILABLE",
-                // KOALA: brand
+                // SECONDFIRE: brand
                 "Calendar sign-in could not be confirmed. Check the connection in Secondfire.",
                 undefined,
                 { cause: error },

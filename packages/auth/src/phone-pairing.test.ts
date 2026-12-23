@@ -21,7 +21,7 @@ type MemoryDb = Record<string, Array<Record<string, unknown>>> & {
   verification: Array<Record<string, unknown>>;
 };
 
-// KOALA: web-alias-access
+// SECONDFIRE: web-alias-access
 function createHarness(
   options: { enabled?: boolean; accountAdmitted?: (userId: string) => boolean } = {},
 ) {
@@ -511,7 +511,7 @@ describe("phone pairing auth plugin", () => {
     expect((await desktopCall("/phone-pairing/revoke", { all: true })).status).toBe(200);
   });
 
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   it("refuses exchange when the code's account is not admitted on this address", async () => {
     const { desktopCall, mobileCall } = createHarness({ accountAdmitted: () => false });
     await desktopCall("/sign-up/email", {

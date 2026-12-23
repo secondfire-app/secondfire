@@ -606,7 +606,7 @@ describe("call session", () => {
         messageId: "current-reply",
         callId: expect.any(String),
         spaceId: null,
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         threadId: "thread-1",
       });
       expect(getSnapshot()?.exchanges).toEqual([
@@ -708,7 +708,7 @@ describe("call session", () => {
       messageId: "current",
       callId: expect.any(String),
       spaceId: null,
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       threadId: "thread-1",
     });
   });
@@ -1898,7 +1898,7 @@ describe("call session", () => {
         messageId: "progress:run-1",
         callId: expect.any(String),
         spaceId: null,
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         threadId: "thread-1",
       });
       expect(speak).not.toHaveBeenCalled();
@@ -1931,7 +1931,7 @@ describe("call session", () => {
         messageId: "progress:run-1",
         callId: expect.any(String),
         spaceId: null,
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         threadId: "thread-1",
       });
       expect(getSnapshot()?.exchanges.at(-1)).toEqual({

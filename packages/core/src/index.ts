@@ -12,7 +12,7 @@ export * from "./account/auth-flow.js";
 export { filterDisposableDomains } from "./account/email-domains.js";
 export * from "./account/email-typo.js";
 export * from "./account/inbox.js";
-export * from "./account/inbox-scope.js"; // KOALA: space-inbox-scope
+export * from "./account/inbox-scope.js"; // SECONDFIRE: space-inbox-scope
 export * from "./account/organization-domains.js";
 export * from "./account/organizations.js";
 export * from "./account/passkey-offer.js";
@@ -39,7 +39,7 @@ export * from "./avatars/logo-avatar-art.js";
 export * from "./avatars/logo-avatar-motion.js";
 export * from "./avatars/logo-avatar-traits.js";
 export * from "./avatars/notification-avatar.js";
-// KOALA: flames
+// SECONDFIRE: flames
 export * from "./avatars/secondfire/index.js";
 export * from "./billing/spending.js";
 export * from "./billing/subscription.js";
@@ -104,7 +104,7 @@ export * from "./computers/computer-browsers.js";
 export * from "./computers/computer-state.js";
 export * from "./computers/computer-updates.js";
 export * from "./computers/home-versions.js";
-export * from "./computers/koala-command-lease.js"; // KOALA: command-lab
+export * from "./computers/koala-command-lease.js"; // SECONDFIRE: command-lab
 export * from "./computers/page-lists.js";
 export * from "./computers/page-source-feed.js";
 export * from "./computers/private-surface.js";
@@ -112,7 +112,7 @@ export * from "./computers/screen-reconnect.js";
 export * from "./computers/secondfire-freefall.js"; // SECONDFIRE: command-lab
 export * from "./deployment/compose-update.js";
 export * from "./deployment/env-flag.js";
-export * from "./deployment/secondfire-env.js"; // KOALA: install
+export * from "./deployment/secondfire-env.js"; // SECONDFIRE: install
 export * from "./deployment/self-update.js";
 export * from "./devices/serve-native-requests.js";
 export * from "./devices/user-device-client.js";
@@ -184,7 +184,7 @@ export * from "./primitives/format-file-size.js";
 export * from "./primitives/format-time-until.js";
 export * from "./primitives/http-response.js";
 export * from "./primitives/keyed-listeners.js";
-export * from "./primitives/koala-identity.prompt.js"; // KOALA: brand
+export * from "./primitives/koala-identity.prompt.js"; // SECONDFIRE: brand
 export * from "./primitives/list-search.js";
 export * from "./primitives/query-refresh.js";
 export * from "./primitives/records.js";
@@ -226,7 +226,7 @@ export * from "./runs/stuck-work.js";
 export * from "./runs/tool-activity.js";
 export * from "./skills/agent-skill.js";
 export * from "./skills/agent-skill.prompt.js";
-export * from "./skills/koala-screen-coordinates.js"; // KOALA: agent-desktop
+export * from "./skills/koala-screen-coordinates.js"; // SECONDFIRE: agent-desktop
 export * from "./skills/teach-playbook.js";
 export * from "./skills/teach-recording.js";
 export * from "./spaces/space-selection.js";

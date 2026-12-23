@@ -3,7 +3,7 @@
 
 import base64
 import ctypes
-# KOALA: agent-desktop
+# SECONDFIRE: agent-desktop
 import hashlib
 import hmac
 import json
@@ -14,19 +14,19 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-# KOALA: agent-desktop
+# SECONDFIRE: agent-desktop
 TOKEN_DIGEST = (
     os.environ.get("SECONDFIRE_DESKTOP_CONTROL_DIGEST")
     or os.environ.get("KOALA_DESKTOP_CONTROL_DIGEST", "")
 )
 # Commands this server starts are found only in the image's folders, never in the user's
 # ~/.local/bin, and never get the control token.
-# KOALA: agent-desktop
+# SECONDFIRE: agent-desktop
 CHILD_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/koala-desktop/compat-bin"
 
 
 def child_env(display):
-    # KOALA: agent-desktop
+    # SECONDFIRE: agent-desktop
     env = {key: value for key, value in os.environ.items()
            if key not in {"SECONDFIRE_DESKTOP_CONTROL_DIGEST", "KOALA_DESKTOP_CONTROL_DIGEST", "RAKAZO_COMPUTER_CONTROL_TOKEN"}}
     return {**env, "PATH": CHILD_PATH, "DISPLAY": display}
@@ -225,7 +225,7 @@ def allowed_control_argv(argv, display):
     command = argv[index]
     if index == 3:
         profile = argv[2].removeprefix("RAKAZO_BROWSER_PROFILE=")
-        # KOALA: agent-desktop
+        # SECONDFIRE: agent-desktop
         if not re.fullmatch(r"/home/(?:rakazo|\.workspace)/\.browser-profiles/chromium-bot-[a-f0-9]{32}", profile):
             return False
         if command not in ("xdg-open", "rakazo-browser", FOCUS_OR_LAUNCH):
@@ -379,7 +379,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        # KOALA: agent-desktop
+        # SECONDFIRE: agent-desktop
         scheme, _, token = self.headers.get("Authorization", "").partition(" ")
         if self.path != "/v1/desktop" or scheme != "Bearer" or not hmac.compare_digest(
             hashlib.sha256(token.encode()).hexdigest(), TOKEN_DIGEST

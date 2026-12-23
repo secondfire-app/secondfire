@@ -26,7 +26,7 @@ export async function transcribeAudio(
     mimeType: string;
     language?: string;
     callId?: string;
-    threadId?: string; // KOALA: local-voice
+    threadId?: string; // SECONDFIRE: local-voice
   },
 ) {
   signal.throwIfAborted();

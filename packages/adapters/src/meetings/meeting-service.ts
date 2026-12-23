@@ -944,6 +944,6 @@ export async function keepDeletedBotMeetingsCounted(
 
 /** The name the bot shows in a call, so its own seat can be told apart from the people in it. */
 function meetingBotName(name: string) {
-  // KOALA: brand
+  // SECONDFIRE: brand
   return `${name.slice(0, 88)} · Secondfire`;
 }

@@ -710,7 +710,7 @@ code-b
         toolCalls: [
           {
             name: "destination.write",
-            // KOALA: brand
+            // SECONDFIRE: brand
             args: { collection: "notes", title: "Secondfire result", body: prompt },
           },
         ],

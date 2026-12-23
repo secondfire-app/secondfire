@@ -37,7 +37,7 @@ import {
   isCurrentHostedSpeechSession,
   startHostedSpeechSession,
 } from "./hosted-session";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import type { ThreadSpeech } from "./voice-koala";
 import {
   sameVoiceThread,
@@ -57,7 +57,7 @@ export function createSpeechOwner(): SpeechOwner {
 }
 
 type SpeechOptions = ThreadSpeech & {
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   onPlaybackStart?: () => void;
   deviceOnly?: boolean;
   callId?: string;
@@ -358,7 +358,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
   };
   setPlayback(playbackState("playing", opts, false), prepareControl);
   try {
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     let useDeviceVoice = opts.localOnly === true || opts.deviceOnly === true;
     try {
       useDeviceVoice ||= await loadDeviceVoiceEnabled();
@@ -393,7 +393,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
         botId: opts.botId,
         scope: opts.scope,
         ...voiceRequestContext(opts),
-      }, // KOALA: local-voice
+      }, // SECONDFIRE: local-voice
       { requestContext },
     );
     if (!isCurrentSpeech(epoch)) return false;
@@ -462,7 +462,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
 class NoVoice extends Error {}
 
 type QueuedSpeech = ThreadSpeech & {
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   onPlaybackStart?: () => void;
   feed: SpeechFeed;
   epoch: number;
@@ -494,7 +494,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
     !queued ||
     queued.feed.stopped ||
     queued.owner !== opts.owner ||
-    !sameVoiceThread(queued, opts) || // KOALA: local-voice
+    !sameVoiceThread(queued, opts) || // SECONDFIRE: local-voice
     (queued.pending === 0 && queued.onPlaybackStart !== opts.onPlaybackStart) ||
     !isCurrentSpeech(queued.epoch)
   ) {
@@ -525,7 +525,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
 function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
   const epoch = beginSpeech(opts.owner);
   // A read failure must not send reply text through hosted voice: see speakPrepared.
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   const onDevice = opts.deviceOnly ? Promise.resolve(true) : usesMobileDeviceVoice(opts);
   const context = opts.requestContext
     ? Promise.resolve(opts.requestContext)
@@ -560,7 +560,7 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
           botId: opts.botId,
           scope: opts.scope,
           threadId: opts.threadId,
-        }, // KOALA: local-voice
+        }, // SECONDFIRE: local-voice
         { requestContext: await context, signal },
       );
       if (!prepared.ready) throw new NoVoice();
@@ -603,7 +603,7 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
     owner: opts.owner,
     control,
     pending: 0,
-    ...voiceThreadContext(opts), // KOALA: local-voice
+    ...voiceThreadContext(opts), // SECONDFIRE: local-voice
     onPlaybackStart: opts.onPlaybackStart,
   };
 }
@@ -781,7 +781,7 @@ async function renderUtterance(
             voiceId: opts.voiceId,
             botId: opts.botId,
             callId: opts.callId,
-            ...voiceRequestContext(opts), // KOALA: local-voice
+            ...voiceRequestContext(opts), // SECONDFIRE: local-voice
             scope: opts.scope,
           }),
           signal: deadline.signal,

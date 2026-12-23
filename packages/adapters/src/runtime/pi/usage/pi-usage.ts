@@ -397,7 +397,7 @@ export function observedPiStream(
     operationKind: "answer",
   },
   hooks?: {
-    // KOALA: model-grants
+    // SECONDFIRE: model-grants
     beforeCall?: () => Promise<void>;
     onSecondfireContext?: () => Promise<void>; // SECONDFIRE: command-lab
     prepareContext?: (context: Context, model: Model<Api>) => Context;
@@ -503,7 +503,7 @@ export function observedPiStream(
         // aborting. It is not a model invocation and must not create unknown usage.
         options?.signal?.throwIfAborted();
         // Reject an unsupported declared control before reserving or making any request.
-        // KOALA: model-grants
+        // SECONDFIRE: model-grants
         await hooks?.beforeCall?.();
         const cacheRetention = resolvePiCacheRetention(model, options?.cacheRetention);
         const preparedContext = hooks?.prepareContext?.(context, model) ?? context;

@@ -1,7 +1,7 @@
 # Set up Secondfire with a coding agent
 
-<!-- KOALA: brand -->
-Use the [Secondfire setup instructions](docs/koala/secondfire-setup.md) for this checkout or open [Secondfire](https://secondfire.app).
+<!-- SECONDFIRE: brand -->
+Use the [Secondfire setup instructions](docs/secondfire/secondfire-setup.md) for this checkout or open [Secondfire](https://secondfire.app).
 The following recipes install the upstream project alone. They omit the Secondfire preset.
 
 ## Published images (no checkout)

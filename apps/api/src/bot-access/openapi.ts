@@ -1,7 +1,7 @@
 import { API_KEY_RATE_LIMIT } from "@rakazo/auth";
 import { CreateTaskInputSchema, PublicTaskSchema, TaskMessageInputSchema } from "@rakazo/contracts";
 import * as z from "zod";
-import { productName } from "../koala-brand.js"; // KOALA: brand
+import { productName } from "../koala-brand.js"; // SECONDFIRE: brand
 import { ChatCompletionRequestSchema } from "./openai-compat.js";
 
 const schema = (type: z.ZodType, io: "input" | "output") => {
@@ -75,12 +75,12 @@ export function publicApiOpenApi(requestsPerMinute: number = API_KEY_RATE_LIMIT.
   return {
     openapi: "3.1.0",
     info: {
-      // KOALA: brand
+      // SECONDFIRE: brand
       title: `${productName} API`,
       version: "1",
       description: `Hand work to your bots from scripts and other agents. An API key acts as you: it can use the bots you can use. Each key may make ${requestsPerMinute} ${requestsPerMinute === 1 ? "request" : "requests"} a minute.`,
     },
-    // KOALA: brand
+    // SECONDFIRE: brand
     externalDocs: { url: "https://secondfire.app/docs/bot-api/" },
     servers: [{ url: "/api/v1" }],
     security: [{ bearerAuth: [] }],

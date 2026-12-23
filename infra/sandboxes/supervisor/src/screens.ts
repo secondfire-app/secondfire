@@ -309,7 +309,7 @@ async function ensureManagedScreenAttempt(
     const browserLog = await runContainerCommand(container, [
       "bash",
       "-c",
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       `tail -c 4000 /tmp/koala-desktop/screen-${layout.displayNumber}-browser.log 2>/dev/null || true`,
     ]).catch(() => ({ stdout: "", stderr: "", code: 1 }));
     releaseAssignedScreen(assigned, screenKey);

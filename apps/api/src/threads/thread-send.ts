@@ -4,7 +4,7 @@ import { isStopMessage, nativeCalendarDeviceDigest } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { AttachmentValidationError, ClientError, MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-// KOALA: johnny
+// SECONDFIRE: johnny
 import {
   johnnyMessageKind,
   keepNativeJohnnyMessage,
@@ -15,7 +15,7 @@ import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import type { RouterDeps } from "../router.js";
 import { botsRunOwnModels, modelSetup } from "../routes/shared.js";
 import { assertShownThread } from "./chat-moved.js";
-// KOALA: chat-send-queue
+// SECONDFIRE: chat-send-queue
 import { settleQueuedSend } from "./koala-chat-send-queue.js";
 import { sendThreadMessage } from "./thread-dispatch.js";
 import { takeoverReleaser } from "./thread-takeover.js";
@@ -44,13 +44,13 @@ export async function sendAsUser(
   startRoutines?: Parameters<typeof sendThreadMessage>[5],
   nativeSessionId?: string,
 ) {
-  // KOALA: johnny
+  // SECONDFIRE: johnny
   const target = await resolveThreadTarget(deps.prisma, actor, input);
   assertShownThread(target, input.expectedThreadId);
-  // KOALA: johnny
+  // SECONDFIRE: johnny
   const chat = { kind: "native" as const, id: target.threadId };
   const johnny = await johnnyMessageKind(deps.prisma, actor, chat, input);
-  // KOALA: chat-send-queue
+  // SECONDFIRE: chat-send-queue
   const settleQueue = (tx: Prisma.TransactionClient) => settleQueuedSend(tx, chat.id, actor, input);
   const hasReferences = Boolean(
     input.artifactIds?.length || input.replyQuotes?.length || input.replyQuote,
@@ -72,7 +72,7 @@ export async function sendAsUser(
     const botIds = sendTargetBotIds(target, input, replied, people);
     noModel = botIds.length > 0 && !(await botsRunOwnModels(deps, actor, botIds));
   }
-  // KOALA: johnny
+  // SECONDFIRE: johnny
   const noModelCall = johnny && noModel && !startRoutines && !isStopMessage(input);
   if (noModelCall && !hasReferences)
     return keepNativeJohnnyMessage(deps, actor, chat, input, johnny, settleQueue);
@@ -80,7 +80,7 @@ export async function sendAsUser(
   if (noModel && !personCallOnly && !isStopMessage(input)) {
     throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
   }
-  // KOALA: johnny
+  // SECONDFIRE: johnny
   if (target.kind === "bot" && !personCallOnly) {
     await assertTeachingSendAllowed(deps.prisma, actor, target.botId);
   }
@@ -90,7 +90,7 @@ export async function sendAsUser(
     ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
     : null;
   const deviceKey = nativeSessionId && target.kind === "bot" && input.nativeCalendarDeviceKey;
-  // KOALA: johnny
+  // SECONDFIRE: johnny
   const saveJohnny = johnny && prepareNativeCase(deps.prisma, actor, chat, input, johnny);
   const sent = await sendThreadMessage(
     {
@@ -110,13 +110,13 @@ export async function sendAsUser(
     {
       ...input,
       noModel,
-      // KOALA: johnny
+      // SECONDFIRE: johnny
       personCallOnly,
       nativeCalendarSessionId: deviceKey ? nativeSessionId : undefined,
       nativeCalendarDeviceDigest: deviceKey ? nativeCalendarDeviceDigest(deviceKey) : undefined,
     },
     takeoverReleaser(deps, actor, target),
-    // KOALA: johnny
+    // SECONDFIRE: johnny
     saveJohnny
       ? async (tx) => {
           const runs = await startRoutines?.(tx);
@@ -130,7 +130,7 @@ export async function sendAsUser(
     }
     throw error;
   });
-  // KOALA: johnny
+  // SECONDFIRE: johnny
   if (saveJohnny) await notifyJohnny(deps.events, actor);
   return sent;
 }

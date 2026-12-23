@@ -6,8 +6,8 @@ import { CornerDownLeft } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
-import { showTeachInputFailure } from "./koala-teaching-capture"; // KOALA: teach-fast-input
-import { enqueueTeachGesture } from "./koala-teaching-input-queue"; // KOALA: teach-fast-input
+import { showTeachInputFailure } from "./koala-teaching-capture"; // SECONDFIRE: teach-fast-input
+import { enqueueTeachGesture } from "./koala-teaching-input-queue"; // SECONDFIRE: teach-fast-input
 
 export function formatRemaining(expiresAt: string | null, now = Date.now()): string {
   if (!expiresAt) return "10:00";
@@ -121,10 +121,10 @@ function ProtectedTeachInput({ botId, skillId }: { botId: string; skillId: strin
     pendingRef.current = true;
     setPending(true);
     void (async () => {
-      // KOALA: teach-fast-input
+      // SECONDFIRE: teach-fast-input
       try {
         if (activeSkillIdRef.current !== queuedSkillId) return;
-        // KOALA: teach-fast-input
+        // SECONDFIRE: teach-fast-input
         await enqueueTeachGesture(
           botId,
           queuedSkillId,
@@ -135,7 +135,7 @@ function ProtectedTeachInput({ botId, skillId }: { botId: string; skillId: strin
         if (activeSkillIdRef.current !== queuedSkillId) return;
         setProtectedText((current) => (current === text ? "" : current));
       } catch (error) {
-        // KOALA: teach-fast-input
+        // SECONDFIRE: teach-fast-input
         if (activeSkillIdRef.current === queuedSkillId) {
           showTeachInputFailure(queuedSkillId, error);
           protectedInputRef.current?.focus();
@@ -144,7 +144,7 @@ function ProtectedTeachInput({ botId, skillId }: { botId: string; skillId: strin
         pendingRef.current = false;
         if (activeSkillIdRef.current === queuedSkillId) setPending(false);
       }
-    })(); // KOALA: teach-fast-input
+    })(); // SECONDFIRE: teach-fast-input
     protectedInputRef.current?.blur();
   }
 

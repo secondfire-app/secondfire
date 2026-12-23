@@ -20,7 +20,7 @@ import { useEventListener } from "../../../lib/use-event-listener";
 import { MessagePinsProvider } from "../chat/message-pins";
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import { isEditableTarget } from "../shell-shortcuts";
-import { KoalaLiveChatPicker } from "./koala-live-chat"; // KOALA: local-voice
+import { KoalaLiveChatPicker } from "./koala-live-chat"; // SECONDFIRE: local-voice
 import { PointLive } from "./point-live";
 import { PointPanelContext } from "./point-panel-context";
 import { pointPanelParts } from "./point-panel-parts";
@@ -86,7 +86,7 @@ export function PointAskLayout({
   }, []);
 
   const picked = state.sources.map((pick) => pick.key).join();
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   const [livePick, setLivePick] = useState<{ session: number; botId: string }>();
   const liveBot = livePick?.session === state.session ? livePick.botId : undefined;
   const liveNeedsChat = state.startLive && pointAsk.liveChatRequired && !liveBot;
@@ -163,7 +163,7 @@ export function PointAskLayout({
             "point-muted",
           )}
         >
-          {liveNeedsChat ? ( // KOALA: local-voice
+          {liveNeedsChat ? ( // SECONDFIRE: local-voice
             <KoalaLiveChatPicker
               bots={bots}
               onPick={(botId) => setLivePick({ session: state.session, botId })}
@@ -193,7 +193,7 @@ export function PointAskLayout({
                   targetApp={state.liveApp ?? state.sources[0]?.source.app ?? ""}
                   app={state.sources[0]?.source.app ?? ""}
                   deviceId={state.liveDeviceId}
-                  botId={state.startLive ? liveBot : active?.id} // KOALA: local-voice
+                  botId={state.startLive ? liveBot : active?.id} // SECONDFIRE: local-voice
                   close={close}
                 />
               ) : state.startLive ? (

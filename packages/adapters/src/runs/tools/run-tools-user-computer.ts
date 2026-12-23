@@ -52,7 +52,7 @@ export {
 export type UserComputerState = "paired" | "unpaired" | undefined;
 
 const USER_COMPUTER_UNAVAILABLE =
-  // KOALA: brand
+  // SECONDFIRE: brand
   'The user\'s computer is not connected. If the task needs it, ask them to open the Secondfire desktop app and turn on "Let bots use this computer" in its settings.';
 
 /**

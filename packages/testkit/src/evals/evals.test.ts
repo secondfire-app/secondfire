@@ -83,12 +83,12 @@ describe("eval web", () => {
   it("serves this checkout's docs at the docs URLs the Rakazo skill links", async () => {
     const web = evalWeb();
     const page = await web.fetch(
-      // KOALA: brand
+      // SECONDFIRE: brand
       { url: "https://secondfire.app/docs/account.md" },
       {} as AdapterContext,
     );
     expect(page.text).toContain("Settings → Billing");
-    // KOALA: brand
+    // SECONDFIRE: brand
     const home = await web.fetch({ url: "https://secondfire.app/docs.md" }, {} as AdapterContext);
     expect(home.text).not.toBe(web.fetchResult.text);
     const other = await web.fetch({ url: "https://example.test/x" }, {} as AdapterContext);

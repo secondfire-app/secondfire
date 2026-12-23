@@ -37,7 +37,7 @@ export function useComposerMentions({
   groupId,
   integrationsOpen,
   initialBotsLoaded,
-  connectionsEnabled = true, // KOALA: web-alias-access
+  connectionsEnabled = true, // SECONDFIRE: web-alias-access
 }: {
   spaceId: string | null;
   userId: string | undefined;
@@ -49,7 +49,7 @@ export function useComposerMentions({
   groupId: string | undefined;
   integrationsOpen: boolean;
   initialBotsLoaded: boolean;
-  connectionsEnabled?: boolean; // KOALA: web-alias-access
+  connectionsEnabled?: boolean; // SECONDFIRE: web-alias-access
 }) {
   const { i18n } = useLingui();
   const loadRoutineMentions = useMemo(
@@ -82,17 +82,17 @@ export function useComposerMentions({
       const connections = await rpc.connections.list().catch(() => null);
       return { catalog, connections };
     },
-    enabled: initialBotsLoaded && connectionsEnabled, // KOALA: web-alias-access
+    enabled: initialBotsLoaded && connectionsEnabled, // SECONDFIRE: web-alias-access
   });
   // Apps can change in the integrations overlay; leaving it refreshes what the composer offers.
   const wasIntegrationsOpen = useRef(integrationsOpen);
   useEffect(() => {
     if (connectionsEnabled && wasIntegrationsOpen.current && !integrationsOpen) {
-      // KOALA: web-alias-access
+      // SECONDFIRE: web-alias-access
       void queryClient.invalidateQueries({ queryKey: queries.connections.key() });
     }
     wasIntegrationsOpen.current = integrationsOpen;
-  }, [connectionsEnabled, integrationsOpen, queries]); // KOALA: web-alias-access
+  }, [connectionsEnabled, integrationsOpen, queries]); // SECONDFIRE: web-alias-access
   // A changed roster refreshes connection data too.
   const mentionBotsKey = useMemo(
     () => bots.map((bot) => `${bot.id}:${bot.name}`).join(","),
@@ -100,11 +100,11 @@ export function useComposerMentions({
   );
   const connectionsRoster = useRef<string | null>(null);
   useEffect(() => {
-    if (!initialBotsLoaded || !connectionsEnabled) return; // KOALA: web-alias-access
+    if (!initialBotsLoaded || !connectionsEnabled) return; // SECONDFIRE: web-alias-access
     const previous = connectionsRoster.current;
     connectionsRoster.current = mentionBotsKey;
     if (previous !== null && previous !== mentionBotsKey) void composerConnections.refetch();
-  }, [connectionsEnabled, initialBotsLoaded, mentionBotsKey]); // KOALA: web-alias-access
+  }, [connectionsEnabled, initialBotsLoaded, mentionBotsKey]); // SECONDFIRE: web-alias-access
   const [footerLogos, setFooterLogos] = useState(() =>
     connectedAppMarksOf(composerConnections.data),
   );

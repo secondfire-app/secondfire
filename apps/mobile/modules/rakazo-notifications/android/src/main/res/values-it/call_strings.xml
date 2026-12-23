@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="rakazo_call_channel">Chiamata in corso</string>
-  <!-- KOALA: brand -->
+  <!-- SECONDFIRE: brand -->
   <string name="rakazo_call_title">Chiamata Secondfire</string>
   <string name="rakazo_call_text">Il microfono è attivo</string>
   <string name="rakazo_call_answer">Rispondi</string>

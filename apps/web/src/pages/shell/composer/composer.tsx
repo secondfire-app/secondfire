@@ -122,7 +122,7 @@ const ComposerBody = memo(function Composer({
   hiddenSlashActions,
   draftKey,
   groupMembers,
-  localVoice, // KOALA: local-voice
+  localVoice, // SECONDFIRE: local-voice
   pickKeys,
   point,
   leading,
@@ -168,7 +168,7 @@ const ComposerBody = memo(function Composer({
   hiddenSlashActions?: readonly SlashActionId[];
   draftKey: string;
   groupMembers?: readonly { botId: string; name: string }[];
-  localVoice?: { threadId?: string; localOnly?: () => Promise<boolean> }; // KOALA: local-voice
+  localVoice?: { threadId?: string; localOnly?: () => Promise<boolean> }; // SECONDFIRE: local-voice
   pickKeys?: string;
   point?: "pill" | "panel";
   leading?: ReactNode;
@@ -281,7 +281,7 @@ const ComposerBody = memo(function Composer({
     draftKey,
     hasDraft,
     transcribe: dictationTranscribe,
-    ...localVoice, // KOALA: local-voice
+    ...localVoice, // SECONDFIRE: local-voice
     disabled: disabled || onCall || !phoneCallsEnabled,
     onText: (text, reviewRequired) => {
       // Dictation rides the typed-message path: the words land in the draft and

@@ -2,7 +2,7 @@ import type { Bot } from "@rakazo/contracts";
 import { shownBotThreadId } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
-// KOALA: guests
+// SECONDFIRE: guests
 import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CallCard } from "../components/call/CallCard";
@@ -18,7 +18,7 @@ import { desktopBridge } from "../lib/platform/desktop";
 import { useDesktopMacApps } from "../lib/platform/desktop-mac-apps";
 import { usePreloadRecoveryState } from "../lib/platform/preload-recovery";
 import { botsSidebarDensityPreference } from "../lib/preferences/bots-sidebar-density-pref";
-// KOALA: guests
+// SECONDFIRE: guests
 import { queryClient, spaceQueries } from "../lib/query/query";
 import type { RpcClient } from "../lib/query/rpc";
 import { createSpaceRpc, rpcForSpace, selectedSpaceId } from "../lib/query/rpc";
@@ -33,7 +33,7 @@ import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
 import { HelperDetailsContext, useHelperDetails } from "./shell/chat/helper-details";
-import { KoalaWorkStatus } from "./shell/chat/koala-work-status"; // KOALA: work-continuity
+import { KoalaWorkStatus } from "./shell/chat/koala-work-status"; // SECONDFIRE: work-continuity
 import { OpenChatContent } from "./shell/chat/secondfire-chat-level"; // SECONDFIRE: data-levels
 import { Transcript } from "./shell/chat/transcript";
 import { useChatRead } from "./shell/chat/use-chat-read";
@@ -58,7 +58,7 @@ import { isApplePlatform } from "./shell/shell-shortcuts";
 import { useSideChats } from "./shell/side-chat/use-side-chats";
 import { ShellSidePanel } from "./shell/side-panel";
 import { ArchivedChats } from "./shell/sidebar/archived-chats";
-import { useInboxScope, useWebInboxFilter } from "./shell/sidebar/inbox-organization-scope"; // KOALA: space-inbox-scope
+import { useInboxScope, useWebInboxFilter } from "./shell/sidebar/inbox-organization-scope"; // SECONDFIRE: space-inbox-scope
 import { ShellSidebar } from "./shell/sidebar/shell-sidebar";
 import { BotsSidebarLayout } from "./shell/sidebar/sidebar-layout";
 import { SidebarRoster } from "./shell/sidebar/sidebar-roster";
@@ -86,7 +86,7 @@ import { useReportedUiLocale } from "./shell/use-reported-ui-locale";
 import { chatSettingsOpener, useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
 import { useRoutineEditor } from "./shell/use-routine-editor";
 import { useRoutineList } from "./shell/use-routine-list";
-import { useShellAccount } from "./shell/use-shell-account-koala"; // KOALA: guests
+import { useShellAccount } from "./shell/use-shell-account-koala"; // SECONDFIRE: guests
 import { chatAlertRoute, useShellNavigation } from "./shell/use-shell-navigation";
 import { useShellReadyMarks } from "./shell/use-shell-ready-marks";
 import { useShellSettings } from "./shell/use-shell-settings";
@@ -98,16 +98,16 @@ import { useOpenSpaceChat } from "./shell/use-space-switch";
 export function ShellPage() {
   const spaceEpoch = useSpaceEpoch();
   const inbox = useInboxNavigation();
-  const orgScope = useInboxScope(); // KOALA: space-inbox-scope
-  return <SpaceShell key={spaceEpoch} inbox={inbox} orgScope={orgScope} />; // KOALA: space-inbox-scope
+  const orgScope = useInboxScope(); // SECONDFIRE: space-inbox-scope
+  return <SpaceShell key={spaceEpoch} inbox={inbox} orgScope={orgScope} />; // SECONDFIRE: space-inbox-scope
 }
 
 function SpaceShell({
   inbox,
-  orgScope, // KOALA: space-inbox-scope
+  orgScope, // SECONDFIRE: space-inbox-scope
 }: {
   inbox: ReturnType<typeof useInboxNavigation>;
-  orgScope: ReturnType<typeof useInboxScope>; // KOALA: space-inbox-scope
+  orgScope: ReturnType<typeof useInboxScope>; // SECONDFIRE: space-inbox-scope
 }) {
   const { botId, groupId } = useParams();
   const [shellSpaceId] = useState(selectedSpaceId);
@@ -164,12 +164,12 @@ function SpaceShell({
     refreshBots,
   });
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   const { me, chatPreferences, canCreateSkills, webAliasRestricted } = useShellAccount(
     queries,
     userId,
     bootstrapMe,
-  ); // KOALA: guests
+  ); // SECONDFIRE: guests
   const enterToSend = composerEnterToSendPreference.use();
   const showToolActivity = toolActivityPreference.use();
   const thread = useThreadState(chatPreferences.streamReplies);
@@ -189,18 +189,18 @@ function SpaceShell({
     messagingIdentities,
     chatConnections,
     voiceStatus,
-  } = useShellStatus(queries, Boolean(session.data?.user), webAliasRestricted); // KOALA: web-alias-access
+  } = useShellStatus(queries, Boolean(session.data?.user), webAliasRestricted); // SECONDFIRE: web-alias-access
   const { mobileSidebarOpen, setMobileSidebarOpen, swipeHandlers } = useMobileSidebar();
   const search = useSidebarSearch({ rpc, navigate, setMobileSidebarOpen });
   const isMobileSidebar = useIsMobile();
   const pages = usePagesForChat();
   const openSpaceChatRef = useRef<(spaceId: string, path: string) => void>(() => {});
-  // KOALA: space-inbox-scope
+  // SECONDFIRE: space-inbox-scope
   const scoped = useWebInboxFilter(spaces, openSpaceId, orgScope, userId, openSpaceChatRef);
   const sidebar = useSidebarView({
-    filter: scoped.filter, // KOALA: space-inbox-scope
+    filter: scoped.filter, // SECONDFIRE: space-inbox-scope
     roster,
-    setFilter: scoped.setFilter, // KOALA: space-inbox-scope
+    setFilter: scoped.setFilter, // SECONDFIRE: space-inbox-scope
     userId,
     isMobile: isMobileSidebar,
     bootstrapMe,
@@ -274,7 +274,7 @@ function SpaceShell({
     navigate,
     me: bootstrapMe,
     live,
-    liveChatRequired: voiceStatus?.liveChatRequired, // KOALA: local-voice
+    liveChatRequired: voiceStatus?.liveChatRequired, // SECONDFIRE: local-voice
   });
   const read = useChatRead({
     snapshot: searchParams.get("m") ? null : snapshot,
@@ -440,7 +440,7 @@ function SpaceShell({
     groupId,
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
-    connectionsEnabled: !webAliasRestricted, // KOALA: web-alias-access
+    connectionsEnabled: !webAliasRestricted, // SECONDFIRE: web-alias-access
   });
   // Hide the prompt while navigating to onboarding or reopening a group chat.
   const showNewBotPrompt =
@@ -530,7 +530,7 @@ function SpaceShell({
   };
   const composer = useComposerActions(composerOptions);
   const { stopping, sendError, stopRun } = composer;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   const { speakingMessageId, speakMessage, callHoldsSpeaker, browserVoiceReady } = useReadAloud({
     active,
     snapshot,
@@ -539,7 +539,7 @@ function SpaceShell({
     sentRunIds: composer.sentRunIds,
     pendingSendBotId: composer.pendingSendBotId,
     openVoiceSettings: () => openSettings("voice"),
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     serverVoiceReady: voiceStatus?.ready,
     loadVoiceThread: groupId
       ? () => rpc.threads.get({ groupId })
@@ -615,7 +615,7 @@ function SpaceShell({
   });
   const paletteActions = usePaletteActions({
     me: bootstrapMe,
-    canCreateSkills, // KOALA: guests
+    canCreateSkills, // SECONDFIRE: guests
     messagingEnabled: messagingSurfaceEnabled,
     onNewBot: () => dialogs.setCreateBotOpen(true),
     onNewGroup: () => setPanel("create-group"),
@@ -686,7 +686,7 @@ function SpaceShell({
     modelPicker: chatPreferences.composerModelPicker ? modelShortcuts.pickerProps : null,
     onBotSaved: (updated) =>
       setBots((current) => current.map((bot) => (bot.id === updated.id ? updated : bot))),
-    space: bootstrapMe, // KOALA: johnny
+    space: bootstrapMe, // SECONDFIRE: johnny
     phoneCallsEnabled: bootstrapMe?.phoneCallsEnabled === true,
     voiceCall,
     dictationTranscribe: voiceStatus ? Boolean(voiceStatus.transcribe) : undefined,
@@ -723,14 +723,14 @@ function SpaceShell({
     onRefresh: refreshActiveThread,
     onBotChanged: refreshBots,
     onAddRoutine: addSkillRoutine,
-    voiceReady: Boolean(voiceStatus?.ready) || browserVoiceReady, // KOALA: local-voice
+    voiceReady: Boolean(voiceStatus?.ready) || browserVoiceReady, // SECONDFIRE: local-voice
     speakingMessageId,
     callHoldsSpeaker,
     onSpeak: speakMessage,
     onOpenComputer: computerControls.onOpenComputer,
     onReleaseComputer: computerControls.onReleaseComputer,
     onOpenImportSetup: openImportSetup,
-    onOpenAgentImport: webAliasRestricted ? undefined : openAgentImport, // KOALA: web-alias-access
+    onOpenAgentImport: webAliasRestricted ? undefined : openAgentImport, // SECONDFIRE: web-alias-access
     onOpenApprovalSettings: openApprovalSettings,
   };
   const shell = (
@@ -789,7 +789,7 @@ function SpaceShell({
             mini={sidebar.mini}
             searching={Boolean(search.query.trim())}
             inbox={sidebar.inbox}
-            setFilter={scoped.setFilter} // KOALA: space-inbox-scope
+            setFilter={scoped.setFilter} // SECONDFIRE: space-inbox-scope
             sidebarGroups={sidebar.sidebarGroups}
             collapsedSidebarSections={collapsedSidebarSections}
             bootstrapMe={bootstrapMe}
@@ -841,24 +841,24 @@ function SpaceShell({
         user={session.data?.user}
         changelog={{ me: bootstrapMe, rpc, onMeUpdated: setBootstrapMe }}
         billingEnabled={bootstrapMe?.billingEnabled}
-        // KOALA: pages
+        // SECONDFIRE: pages
         navLinks={bootstrapMe?.navLinks ?? []}
         activeSpaceId={bootstrapMe?.spaceId}
         openSettings={openSettings}
         openIntegrations={
           webAliasRestricted ? undefined : () => setOverlay({ kind: "integrations" })
-        } // KOALA: web-alias-access
-        webAliasRestricted={webAliasRestricted} // KOALA: web-alias-access
-        // KOALA: guests
+        } // SECONDFIRE: web-alias-access
+        webAliasRestricted={webAliasRestricted} // SECONDFIRE: web-alias-access
+        // SECONDFIRE: guests
         openSkills={
           canCreateSkills && !webAliasRestricted ? () => setOverlay({ kind: "skills" }) : undefined
-        } // KOALA: web-alias-access
+        } // SECONDFIRE: web-alias-access
         openTemplates={() => setOverlay({ kind: "templates" })}
-        openAgentImport={webAliasRestricted ? undefined : () => setOverlay({ kind: "import" })} // KOALA: web-alias-access
+        openAgentImport={webAliasRestricted ? undefined : () => setOverlay({ kind: "import" })} // SECONDFIRE: web-alias-access
         openSpaceChat={openSpaceChat}
       />
       <ChatColumn
-        onOpenMemoryPrivacy={() => openSettings("general")} // KOALA: memory
+        onOpenMemoryPrivacy={() => openSettings("general")} // SECONDFIRE: memory
         pinTarget={groupId ? { groupId } : active ? { botId: active.id } : undefined}
         cartThreadId={view.shownThreadId}
         onJumpToMessage={jumpToReplyMessage}
@@ -879,9 +879,9 @@ function SpaceShell({
             onTogglePanel={toggleChatPanel}
           />
         }
-        // KOALA: work-continuity
+        // SECONDFIRE: work-continuity
         workStatus={
-          !inGroup && active && canCreateSkills && !webAliasRestricted ? ( // KOALA: web-alias-access
+          !inGroup && active && canCreateSkills && !webAliasRestricted ? ( // SECONDFIRE: web-alias-access
             <KoalaWorkStatus
               botId={active.id}
               revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
@@ -979,7 +979,7 @@ function SpaceShell({
         />
         <AppOverlays
           overlay={overlay}
-          canCreateSkills={canCreateSkills} // KOALA: guests
+          canCreateSkills={canCreateSkills} // SECONDFIRE: guests
           setOverlay={setOverlay}
           activeBotId={active?.id}
           activeBot={active}
@@ -1042,7 +1042,7 @@ function SpaceShell({
           onStopRun={() => void stopRun()}
           onRelease={computerControls.releaseComputer}
           onTakeControl={() => void openComputer(computerBot.id, true)}
-          // KOALA: command-lab
+          // SECONDFIRE: command-lab
           onConfirmCommand={(signal) =>
             rpc.computer
               .confirmCommand({ botId: computerBot.id, command: "scroll_down" }, { signal })

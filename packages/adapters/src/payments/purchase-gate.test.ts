@@ -27,7 +27,7 @@ function contextWith(
     bot: { id: "b" },
     context: { signal: new AbortController().signal },
     providers: { browser: { purchaseCheck: check } },
-    state: { walletHosts: new Set<string>(), screen: { modelScale: 1 } }, // KOALA: agent-desktop
+    state: { walletHosts: new Set<string>(), screen: { modelScale: 1 } }, // SECONDFIRE: agent-desktop
     secrets: [],
     computer: { pageBrowserAllowed: true, heldForTakeover: false, get: async () => ({ id: "c" }) },
     ...overrides,

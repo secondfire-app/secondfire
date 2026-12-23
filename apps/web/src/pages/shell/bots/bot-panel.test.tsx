@@ -605,7 +605,7 @@ describe("BotSettings model autosave", () => {
     expect(onSave).toHaveBeenCalledTimes(2);
   });
 
-  // KOALA: bot-computer-defaults
+  // SECONDFIRE: bot-computer-defaults
   it("warns before saving Own computer and puts back a refused change", async () => {
     await render();
     const toggle = () => container.querySelector<HTMLButtonElement>('button[id$="-own-computer"]')!;
@@ -614,14 +614,14 @@ describe("BotSettings model autosave", () => {
     const warning = () => document.querySelector('[role="alertdialog"]')?.textContent;
     const notice = "Files stay on the computer where they were saved.";
     await act(async () => toggle().click());
-    // KOALA: bot-computer-defaults
+    // SECONDFIRE: bot-computer-defaults
     expect(warning()).toContain(notice);
     expect(onSave).not.toHaveBeenCalled();
     await act(async () => confirm().click());
     expect(onSave.mock.lastCall?.[0]).toMatchObject({ computerMode: "dedicated" });
     onSave.mockRejectedValueOnce(new Error("offline"));
     await act(async () => toggle().click());
-    // KOALA: bot-computer-defaults
+    // SECONDFIRE: bot-computer-defaults
     expect(warning()).toContain(notice);
     await act(async () => confirm().click());
     expect(onSave.mock.lastCall?.[0]).toMatchObject({ computerMode: "team" });

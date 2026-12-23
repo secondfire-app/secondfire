@@ -35,7 +35,7 @@ import { clearComposerDrafts } from "../../lib/composer/composer-draft";
 import { desktopBridge, windowChromeKind } from "../../lib/platform/desktop";
 import { clearSpaceSelection } from "../../lib/query/rpc";
 import { authErrorText, credentialIssueText } from "../../lib/query/user-error";
-import { AuthLoading, SignInTitle } from "./koala-auth"; // KOALA: brand
+import { AuthLoading, SignInTitle } from "./koala-auth"; // SECONDFIRE: brand
 import { PasswordResetUnavailable } from "./PasswordResetUnavailable";
 
 const fieldClass = "mt-2";
@@ -148,7 +148,7 @@ export function AuthPage({
     ) : presented && mode === "in" ? (
       <Trans>Welcome back</Trans>
     ) : mode === "in" ? (
-      <SignInTitle passwordOnly={Boolean(reset?.passwordAuth && !useCode)} /> // KOALA: brand
+      <SignInTitle passwordOnly={Boolean(reset?.passwordAuth && !useCode)} /> // SECONDFIRE: brand
     ) : mode === "up" ? (
       <Trans>Create your account</Trans>
     ) : (
@@ -446,7 +446,7 @@ export function AuthPage({
     ) : null;
 
   if (!sent && !reset && !capabilityError) {
-    return <AuthLoading />; // KOALA: brand
+    return <AuthLoading />; // SECONDFIRE: brand
   }
   if (firstAccountSetup) {
     const setupError = error ? (
@@ -504,7 +504,7 @@ export function AuthPage({
             )}
             <a
               className="text-body text-muted-foreground underline"
-              // KOALA: brand
+              // SECONDFIRE: brand
               href="https://secondfire.app/docs/self-host-accounts/#first-account-setup-link"
             >
               <Trans>Get a setup link</Trans>
@@ -943,7 +943,7 @@ export function AuthFrame({
               className={
                 surface
                   ? "mt-5 mb-6 text-balance text-center text-display font-medium tracking-tight"
-                  : "mt-7 mb-9 text-balance text-center text-display font-medium tracking-tight has-[.sr-only]:mt-0" // KOALA: brand
+                  : "mt-7 mb-9 text-balance text-center text-display font-medium tracking-tight has-[.sr-only]:mt-0" // SECONDFIRE: brand
               }
             >
               {title}

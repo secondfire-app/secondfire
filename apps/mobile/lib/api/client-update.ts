@@ -51,7 +51,7 @@ export function clientBuildHeaders(appVersion?: string): Record<string, string> 
 
 /** Download a newer update or rollback; expo-updates runs it on the next launch unless reloaded. */
 export function downloadUpdate(): Promise<DownloadOutcome> {
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   if (!Updates.isEnabled) return Promise.resolve("none");
   if (downloading) return downloading;
   const run = (async (): Promise<DownloadOutcome> => {
@@ -82,7 +82,7 @@ async function waitForDownload(
 }
 
 export async function reloadBundle(): Promise<boolean> {
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   if (!Updates.isEnabled) return false;
   if (reloading) return reloading;
   const run = bestEffort(
@@ -147,7 +147,7 @@ async function androidUpdateUrl(): Promise<string> {
 export async function applyRequiredUpdate(timeoutMs = UPDATE_CHECK_TIMEOUT_MS): Promise<void> {
   const outcome = await waitForDownload("check for required update", timeoutMs);
   if (outcome === "update" && (await reloadBundle())) return;
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   if ((process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1") {
     const distribution =
       process.env.EXPO_PUBLIC_SECONDFIRE_UPDATE_URL || process.env.EXPO_PUBLIC_KOALA_UPDATE_URL;

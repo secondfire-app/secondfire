@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // SECONDFIRE: memory
 import { useState } from "react";
 import { Alert } from "react-native";
 import { SettingsGroup, SettingsInputRow, SettingsRow } from "../settings/settings-group";

@@ -12,7 +12,7 @@ import type { createRepos, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   assertCanChangeBot,
   assertCanChangeLockedBot,
-  // KOALA: bot-computer-defaults
+  // SECONDFIRE: bot-computer-defaults
   assertCanChooseBotComputer,
   botAccessOf,
   expireComputerExecutionLeases,
@@ -46,7 +46,7 @@ export async function switchBotComputer(
 ): Promise<{ bot: Bot; switched: boolean }> {
   const bot = await deps.repos.getBot(actor, botId);
   await assertCanChangeBot(deps.prisma, actor, bot);
-  // KOALA: bot-computer-defaults
+  // SECONDFIRE: bot-computer-defaults
   await assertCanChooseBotComputer(deps.prisma, actor);
   if (!bot.computer) throw new IsolationError();
   if (mode === "team" && botAccessOf(bot) === "selected") {

@@ -15,12 +15,12 @@ import {
   memberVisibleWhere,
   readUsageBreakdown,
 } from "@rakazo/db";
-// KOALA: model-grants
+// SECONDFIRE: model-grants
 import { companyUsageModelLabel } from "@rakazo/koala-pilot/model-grants";
 import {
   currentWebAliasAccess,
   webAliasConfinesToDesignatedSpace,
-} from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
+} from "@rakazo/koala-pilot/web-alias-access"; // SECONDFIRE: web-alias-access
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import { exportBotManifest } from "../bots/bot-export.js";
 import { markUpArtifact } from "../content/artifact-markup.js";
@@ -294,9 +294,9 @@ export function contentRoutes(ctx: RouterContext) {
             ),
         };
       }),
-      // KOALA: model-grants
+      // SECONDFIRE: model-grants
       breakdown: authed.usage.breakdown.handler(async ({ context, input }) => {
-        // KOALA: web-alias-access
+        // SECONDFIRE: web-alias-access
         const webAlias = currentWebAliasAccess();
         const scopedInput = webAliasConfinesToDesignatedSpace(webAlias)
           ? { ...input, spaceId: webAlias.spaceId }

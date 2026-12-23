@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { gitEnvironment } from "./git-environment.mjs"; // KOALA: map
+import { gitEnvironment } from "./git-environment.mjs"; // SECONDFIRE: map
 
 const script = fileURLToPath(new URL("./setup-worktree.mjs", import.meta.url));
 
@@ -21,11 +21,11 @@ test("worktree settings stay private and local", () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "rakazo worktree "));
   const main = path.join(dir, "main");
   const worktree = path.join(dir, process.platform === "win32" ? "worktree" : "worktree ");
-  const options = { env: gitEnvironment(), stdio: "pipe" }; // KOALA: map
+  const options = { env: gitEnvironment(), stdio: "pipe" }; // SECONDFIRE: map
   const git = (...args) => execFileSync("git", args, { ...options, cwd: main });
   const setup = (cwd) => execFileSync(process.execPath, [script], { ...options, cwd });
   try {
-    execFileSync("git", ["init", main], options); // KOALA: map
+    execFileSync("git", ["init", main], options); // SECONDFIRE: map
     writeFileSync(path.join(main, ".gitignore"), ".env\n");
     git("add", ".gitignore");
     git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-m", "Fixture");
@@ -43,7 +43,7 @@ test("worktree settings stay private and local", () => {
     }
     assert.equal(
       execFileSync("git", ["status", "--porcelain"], {
-        ...options, // KOALA: map
+        ...options, // SECONDFIRE: map
         cwd: worktree,
         encoding: "utf8",
       }),
@@ -56,10 +56,10 @@ test("worktree settings stay private and local", () => {
     writeFileSync(path.join(worktree, ".gitignore"), "");
     setup(worktree);
     assert.equal(readFileSync(path.join(worktree, ".env"), "utf8"), "RAKAZO_DEV_TAILNET=0\n");
-    execFileSync("git", ["add", ".env"], { ...options, cwd: worktree }); // KOALA: map
+    execFileSync("git", ["add", ".env"], { ...options, cwd: worktree }); // SECONDFIRE: map
     setup(worktree);
     assert.equal(readFileSync(path.join(worktree, ".env"), "utf8"), "RAKAZO_DEV_TAILNET=0\n");
-    execFileSync("git", ["reset", "--", ".env"], { ...options, cwd: worktree }); // KOALA: map
+    execFileSync("git", ["reset", "--", ".env"], { ...options, cwd: worktree }); // SECONDFIRE: map
     rmSync(path.join(worktree, ".env"));
     assert.throws(() => setup(worktree));
     assert.equal(existsSync(path.join(worktree, ".env")), false);
@@ -68,7 +68,7 @@ test("worktree settings stay private and local", () => {
     const bareWorktree = path.join(dir, "bare-worktree");
     git("clone", "--bare", main, bare);
     writeFileSync(path.join(bare, ".env"), settings);
-    // KOALA: map
+    // SECONDFIRE: map
     execFileSync("git", ["--git-dir", bare, "worktree", "add", "--detach", bareWorktree], options);
     setup(bareWorktree);
     assert.equal(existsSync(path.join(bareWorktree, ".env")), false);

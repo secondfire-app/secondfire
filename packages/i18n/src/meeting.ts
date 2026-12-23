@@ -19,7 +19,7 @@ export function meetingLinkNotice() {
 }
 
 export function meetingSetup(reason: "provider" | "space" | "calendar" | undefined) {
-  const guide = "https://secondfire.app/docs/self-host-meetings/"; // KOALA: brand
+  const guide = "https://secondfire.app/docs/self-host-meetings/"; // SECONDFIRE: brand
   if (reason === "calendar") {
     return {
       title: i18n._({ id: "Auto-join calendar meetings" }),

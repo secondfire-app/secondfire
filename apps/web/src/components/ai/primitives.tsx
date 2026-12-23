@@ -1,7 +1,7 @@
 import { useNow } from "@rakazo/chat-ui/hooks";
 import { cn } from "@rakazo/ui-web";
 import { useState } from "react";
-import { SecondfireLoading } from "./secondfire-loading"; // KOALA: brand
+import { SecondfireLoading } from "./secondfire-loading"; // SECONDFIRE: brand
 import "./beautiful-ui.css";
 
 /* Beautiful UI primitives — hand-ported from beautifului.dev
@@ -44,7 +44,7 @@ function useElapsed(startedAtMs?: number): string {
 /** Pixel-grid loader with shimmering label and live elapsed timer. */
 function DefaultLoadingState({ label, startedAt }: { label: string; startedAt?: number }) {
   const elapsed = useElapsed(startedAt);
-  // KOALA: brand
+  // SECONDFIRE: brand
   if (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)
     return <SecondfireLoading label={label} elapsed={elapsed} />;
   return (

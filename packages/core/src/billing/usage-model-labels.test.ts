@@ -7,7 +7,7 @@ import {
   usageModelLabels,
 } from "./usage-model-labels.js";
 
-// KOALA: model-grants
+// SECONDFIRE: model-grants
 it("labels company models in usage when absent from the active space catalog", () => {
   const company = { provider: "local", model: "cedro", label: "Cedro" };
   const unknown = { provider: "local", model: "unknown" };

@@ -2,7 +2,7 @@ import type { AdapterContext, JobPublisher, SandboxProvider } from "@rakazo/adap
 import { computerControlExpireJob, computerControlExpireJobKey } from "@rakazo/adapter-kit";
 import {
   COMPUTER_CONTROL_LEASE_MS,
-  isConfirmedCommandLease, // KOALA: command-lab
+  isConfirmedCommandLease, // SECONDFIRE: command-lab
   RELEASED_CONTROL,
   stoppedComputer,
 } from "@rakazo/core";
@@ -76,7 +76,7 @@ export async function revokeScreenControl(
   leaseId: string | undefined,
   opts?: { clearGoneRef?: boolean },
 ): Promise<void> {
-  // KOALA: command-lab
+  // SECONDFIRE: command-lab
   if (!computer.providerRef || isConfirmedCommandLease(leaseId)) return;
   try {
     await deps.sandbox?.setScreenControl?.(toComputerRef(computer), false, context, leaseId);

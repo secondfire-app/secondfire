@@ -37,7 +37,7 @@ export class RecallMeetingEmulator {
     { id: 100, name: "Alex Rivera", is_host: true, email: "alex@example.test" },
     { id: 101, name: "Sam Chen", is_host: false },
     { id: 102, name: "Jordan Lee", is_host: false },
-    // KOALA: brand
+    // SECONDFIRE: brand
     { id: 103, name: "Atlas · Secondfire", is_host: false },
   ];
   participantEvents: unknown[] = [

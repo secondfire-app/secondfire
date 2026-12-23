@@ -29,11 +29,11 @@ export function BotCreatePicker({
   createLocked?: boolean;
   onCreateBot: () => void;
   /** The other way to get a bot: bring one over from another assistant. */
-  onImportAgent?: () => void; // KOALA: web-alias-access
+  onImportAgent?: () => void; // SECONDFIRE: web-alias-access
   onOpenBot: (botId: string) => void;
   onCreateGroup: () => void;
   onCreateSection: () => void;
-  onCreateSpace?: () => void; // KOALA: web-alias-access
+  onCreateSpace?: () => void; // SECONDFIRE: web-alias-access
 }) {
   const { t } = useLingui();
   const [query, setQuery] = useState("");
@@ -88,7 +88,7 @@ export function BotCreatePicker({
                 {createLabel}
               </CommandItem>
             ) : null}
-            {showImport && onImportAgent ? ( // KOALA: web-alias-access
+            {showImport && onImportAgent ? ( // SECONDFIRE: web-alias-access
               <CommandItem
                 value="import-agent"
                 data-testid="create-import-agent"
@@ -124,7 +124,7 @@ export function BotCreatePicker({
               </span>
               <Trans>New section</Trans>
             </CommandItem>
-            {onCreateSpace ? ( // KOALA: web-alias-access
+            {onCreateSpace ? ( // SECONDFIRE: web-alias-access
               <CommandItem
                 value="create-space"
                 data-testid="create-new-space"

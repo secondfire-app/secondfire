@@ -4,7 +4,7 @@ import {
   koalaMemoryMoveStopped,
   koalaMemoryReviewKind,
   koalaMemoryReviewProblem,
-} from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
+} from "@rakazo/i18n/koala-memory-errors"; // SECONDFIRE: memory
 import { Button, Field, FieldLabel, Input, Switch } from "@rakazo/ui-web";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Unplug } from "lucide-react";

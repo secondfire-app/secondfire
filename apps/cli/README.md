@@ -1,4 +1,4 @@
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 # Secondfire CLI
 
 Chat with your [Secondfire](https://secondfire.app) bots and delegate tasks from a terminal or script.
@@ -11,7 +11,7 @@ Requires Node.js 24.24.0 or newer in the 24.x line, or Node.js 26.15.1 or newer.
 npm install --global @rakazo/cli
 ```
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 ## Connect to Secondfire
 
 Use an installation with Bot Access enabled. In Secondfire, open **Settings → API keys** and create a key. Enter the key
@@ -41,7 +41,7 @@ Replace `TASK_ID` with the ID printed by `rakazo task create`. Add `--wait` to
 chat, or task commands for machine-readable output. For scripts, set
 `RAKAZO_URL` and `RAKAZO_API_KEY` to override the saved login.
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Run `rakazo --help` for command options. See the
 [Secondfire API documentation](https://secondfire.app/docs/bot-api/)
 for more on authentication, tasks, and callbacks.

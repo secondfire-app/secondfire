@@ -230,7 +230,7 @@ export function makeTurnCache(
   };
 }
 
-export const COMPACTED_LEAD = "Secondfire-owned compacted context through message sequence "; // KOALA: brand
+export const COMPACTED_LEAD = "Secondfire-owned compacted context through message sequence "; // SECONDFIRE: brand
 
 export function turnHistorySignals(history: AgentRunRequest["history"]) {
   const notes = history.filter((m) => !m.id && m.role === "user");

@@ -15,11 +15,11 @@ import {
   MODEL_IMAGE_INPUT_UNKNOWN,
   userErrorMessage,
 } from "@rakazo/core";
-// KOALA: chat-send-queue
+// SECONDFIRE: chat-send-queue
 import { chatQueueErrorText } from "./koala/chat-send-queue.js";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { computerChoiceErrorText } from "./koala/computer-defaults.js";
-import { dataLevelErrorText } from "./koala/data-levels.js"; // KOALA: data-levels
+import { dataLevelErrorText } from "./koala/data-levels.js"; // SECONDFIRE: data-levels
 
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
 export function errorText(error: unknown, fallback = t`Something went wrong. Try again.`): string {
@@ -39,12 +39,12 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
     return t`This app needs its own sign-in setup to connect.`;
   if (errorCode(error) === MCP_OAUTH_CLIENT_REQUIRED) return t`Needs an OAuth client ID`;
   if (errorCode(error) === COMPUTER_RUNNING_ERROR) return t`Stop the computer first.`;
-  // KOALA: bot-computer-defaults
+  // SECONDFIRE: bot-computer-defaults
   return (
-    // KOALA: bot-computer-defaults
+    // SECONDFIRE: bot-computer-defaults
     computerChoiceErrorText(error) ??
-    chatQueueErrorText(error) ?? // KOALA: chat-send-queue
-    dataLevelErrorText(error) ?? // KOALA: data-levels
+    chatQueueErrorText(error) ?? // SECONDFIRE: chat-send-queue
+    dataLevelErrorText(error) ?? // SECONDFIRE: data-levels
     voiceAccountErrorText(error) ??
     userErrorMessage(error, { fallback, offline: t`Could not reach the server` })
   );

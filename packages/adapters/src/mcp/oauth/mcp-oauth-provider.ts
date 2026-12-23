@@ -266,7 +266,7 @@ export class StoredMcpOAuthProvider implements OAuthClientProvider {
     const grants = discovery?.authorizationServerMetadata?.grant_types_supported;
     return {
       redirect_uris: [redirectUri],
-      // KOALA: brand
+      // SECONDFIRE: brand
       client_name: "Secondfire",
       grant_types:
         grants?.length && !grants.includes("refresh_token")

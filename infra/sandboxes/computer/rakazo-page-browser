@@ -24,7 +24,7 @@ import threading
 import time
 import unicodedata
 import urllib.request
-# KOALA: agent-desktop
+# SECONDFIRE: agent-desktop
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import unquote, urljoin, urlsplit
@@ -1894,14 +1894,14 @@ PURCHASE_REFUSED = ("This click would complete a purchase, so the user must appr
 
 # The click that pays, books or orders is the one the user must approve. Read in page_secrets' isolated
 # world, so the page cannot hide a button or fake an approval; it can only word its own text.
-# KOALA: agent-desktop
+# SECONDFIRE: agent-desktop
 _point = Path(__file__).resolve().parent / "koala-desktop/page-point.js"
 if not _point.is_file():
     _point = Path("/opt/koala-desktop/page-point.js")
 PURCHASE_HELPERS = r"""
 (() => {
   if (window.__rakazoPurchase) return true;
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   function visible(el) {
     if (!(el instanceof Element)) return false;
     const style = window.getComputedStyle(el);
@@ -2238,7 +2238,7 @@ PURCHASE_HELPERS = r"""
     pagePoint(x, y, display) {
       const ratio = window.devicePixelRatio;
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(ratio) || ratio <= 0) return null;
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       if (display && (display[0] !== window.screen.width || display[1] !== window.screen.height))
         return window.__koalaPagePoint?.(x, y, display, TOOLBAR_HEIGHT) ?? null;
       if (ratio !== 1) {
@@ -2298,9 +2298,9 @@ PURCHASE_HELPERS = r"""
   return true;
 })()
 """
-# KOALA: agent-desktop
+# SECONDFIRE: agent-desktop
 if _point.is_file():
-    PURCHASE_HELPERS = PURCHASE_HELPERS.replace("// KOALA: agent-desktop", _point.read_text(encoding="utf-8"), 1)
+    PURCHASE_HELPERS = PURCHASE_HELPERS.replace("// SECONDFIRE: agent-desktop", _point.read_text(encoding="utf-8"), 1)
 
 # Zero-width, bidirectional and tag characters, which the card does not show.
 INVISIBLE = re.compile("[\U000E0000-\U000E007F​-‏⁠-⁤‪-‮⁦-⁩﻿]")

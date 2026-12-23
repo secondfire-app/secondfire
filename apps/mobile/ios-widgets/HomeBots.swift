@@ -70,7 +70,7 @@ struct HomeBot: Decodable, Identifiable {
   var spaceName: String?
   let name: String
   let color: String?
-  var flame: SecondfireFlame? // KOALA: flames
+  var flame: SecondfireFlame? // SECONDFIRE: flames
   var avatarKey: String? = nil
   let unread: Bool
   let working: Bool
@@ -286,7 +286,7 @@ struct HomeBotsView: View {
       Color(red: Double($0 >> 16) / 255, green: Double(($0 >> 8) & 255) / 255, blue: Double($0 & 255) / 255)
     } ?? .secondary
     return ZStack {
-      // KOALA: flames
+      // SECONDFIRE: flames
       if let flame = bot.flame {
         flame.portrait(color: color, size: size)
       } else if let image {
@@ -311,7 +311,7 @@ struct HomeBotsView: View {
       }
     }
       .frame(width: size, height: size)
-      .clipShape(RoundedRectangle(cornerRadius: bot.flame == nil ? size / 2 : 0)) // KOALA: flames
+      .clipShape(RoundedRectangle(cornerRadius: bot.flame == nil ? size / 2 : 0)) // SECONDFIRE: flames
       .overlay(alignment: .bottomTrailing) {
         statusBadge(bot)
       }

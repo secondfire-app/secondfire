@@ -89,7 +89,7 @@ describe("settings links", () => {
   it("knows every public page in the settings group", () => {
     const settings = resolve(mobileRoot, "app/(settings)");
     const pages = readdirSync(settings)
-      .flatMap((file) => (file.startsWith("(") ? readdirSync(resolve(settings, file)) : [file])) // KOALA: pages
+      .flatMap((file) => (file.startsWith("(") ? readdirSync(resolve(settings, file)) : [file])) // SECONDFIRE: pages
       .filter((file) => !["_layout.tsx", "model-picker.tsx", "model-connection.tsx"].includes(file))
       .map((file) => file.replace(/\.tsx$/, ""));
 

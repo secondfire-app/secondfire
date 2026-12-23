@@ -5,7 +5,7 @@ import { settingsFieldProblem, visibleSettingsFields } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { isOwnerRole, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { readOrganizationMemoryProvider } from "../providers/memory/arkbrain/organization-memory.js"; // KOALA: memory
+import { readOrganizationMemoryProvider } from "../providers/memory/arkbrain/organization-memory.js"; // SECONDFIRE: memory
 import {
   isUnreadableAccountMemoryProvider,
   loadAccountMemoryProvider,
@@ -200,7 +200,7 @@ export function spaceMemoryConnection(
 type EffectiveMemoryClient = Pick<
   PrismaClient,
   "spaceMemoryConfig" | "spaceMember" | "secret" | "$queryRaw" | "$executeRaw" | "$transaction"
->; // KOALA: memory
+>; // SECONDFIRE: memory
 
 export interface EffectiveMemoryProvider {
   provider: string;
@@ -209,7 +209,7 @@ export interface EffectiveMemoryProvider {
   /** Changes when the stored connection does, so work bound to the old one stops. */
   connectionVersion: string;
   loadCredentials(): Promise<Record<string, string>>;
-  createProvider?(): Promise<SemanticMemoryProvider>; // KOALA: memory
+  createProvider?(): Promise<SemanticMemoryProvider>; // SECONDFIRE: memory
 }
 
 /**
@@ -222,7 +222,7 @@ export async function findEffectiveMemoryProvider(
   secrets: Pick<SecretStore, "load">,
   spaceId: string,
 ): Promise<EffectiveMemoryProvider | null> {
-  const organization = await readOrganizationMemoryProvider(prisma, secrets, spaceId); // KOALA: memory
+  const organization = await readOrganizationMemoryProvider(prisma, secrets, spaceId); // SECONDFIRE: memory
   if (organization) return organization;
   const own = await prisma.spaceMemoryConfig.findUnique({
     where: { spaceId },
@@ -281,7 +281,7 @@ export class SpaceMemoryProviderResolver implements MemoryProviderResolver {
     const config = await findEffectiveMemoryProvider(this.prisma, this.secrets, spaceId);
     if (!config) return null;
     if (config.createProvider) {
-      // KOALA: memory
+      // SECONDFIRE: memory
       return { provider: await config.createProvider(), defaultScope: config.defaultMemoryScope };
     }
     const { settings } = config;

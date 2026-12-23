@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { SecondfireLogo } from "@rakazo/koala-brand/web"; // KOALA: brand
+import { SecondfireLogo } from "@rakazo/koala-brand/web"; // SECONDFIRE: brand
 import { Button } from "@rakazo/ui-web";
 import { Check, Link } from "lucide-react";
 import { useState } from "react";
@@ -28,7 +28,7 @@ export function PublicPageShell({ title, document }: { title: string; document: 
           rel="noopener"
           className="inline-flex min-w-0 items-center gap-1.5 rounded-full py-1 pr-2 text-body-sm text-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {/* KOALA: brand */}
+          {/* SECONDFIRE: brand */}
           {(import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT) ? (
             <SecondfireLogo size={24} />
           ) : (

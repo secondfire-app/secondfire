@@ -5,7 +5,7 @@ import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
 import type { ReactNode, Ref } from "react";
-import { act, createElement, Fragment, useEffect, useImperativeHandle } from "react"; // KOALA: agent-desktop
+import { act, createElement, Fragment, useEffect, useImperativeHandle } from "react"; // SECONDFIRE: agent-desktop
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +14,7 @@ import Computer from "../../app/computer";
 import { enginePhoneCases } from "./secondfire-engine-cases"; // SECONDFIRE: freefall-engine
 
 const rpc = vi.hoisted(() => vi.fn());
-const injectJavaScript = vi.hoisted(() => vi.fn()); // KOALA: agent-desktop
+const injectJavaScript = vi.hoisted(() => vi.fn()); // SECONDFIRE: agent-desktop
 const textScale = vi.hoisted(() => ({ fontScale: 1 }));
 const appState = vi.hoisted(() => ({ listeners: new Set<(state: string) => void>() }));
 const foreground = vi.hoisted(() => ({ value: true }));
@@ -24,7 +24,7 @@ const folds = vi.hoisted(() => ({
 const screens = vi.hoisted(() => ({
   mounts: 0,
   error: undefined as undefined | (() => void),
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   httpError: undefined as undefined | ((event: { nativeEvent: { statusCode: number } }) => void),
   onMessage: undefined as
     | ((event: { nativeEvent: { data: string; url?: string } }) => void)
@@ -129,21 +129,21 @@ vi.mock("../../components/computers/computer-keyboard-bar", () => ({
 vi.mock("react-native-webview", () => {
   return {
     WebView: (props: {
-      pointerEvents?: string; // KOALA: agent-desktop
+      pointerEvents?: string; // SECONDFIRE: agent-desktop
       ref?: Ref<{ injectJavaScript: (script: string) => void }>;
       accessibilityElementsHidden?: boolean;
       importantForAccessibility?: string;
       onMessage?: (event: { nativeEvent: { data: string; url?: string } }) => void;
       onError?: () => void;
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       onHttpError?: (event: { nativeEvent: { statusCode: number } }) => void;
       source?: { uri: string };
       onLoadStart?: (event?: { nativeEvent: { url: string } }) => void;
     }) => {
-      useImperativeHandle(props.ref, () => ({ injectJavaScript }), []); // KOALA: agent-desktop
+      useImperativeHandle(props.ref, () => ({ injectJavaScript }), []); // SECONDFIRE: agent-desktop
       screens.onMessage = props.onMessage;
       screens.error = props.onError;
-      screens.httpError = props.onHttpError; // KOALA: agent-desktop
+      screens.httpError = props.onHttpError; // SECONDFIRE: agent-desktop
       screens.source = props.source?.uri ?? "";
       screens.onLoadStart = props.onLoadStart;
       useEffect(() => {
@@ -151,7 +151,7 @@ vi.mock("react-native-webview", () => {
       }, []);
       return createElement("iframe", {
         title: "screen",
-        "data-pointer-events": props.pointerEvents, // KOALA: agent-desktop
+        "data-pointer-events": props.pointerEvents, // SECONDFIRE: agent-desktop
         "data-elements-hidden": String(Boolean(props.accessibilityElementsHidden)),
         "data-important": props.importantForAccessibility ?? "auto",
       });
@@ -184,7 +184,7 @@ vi.mock("../../components/native/native-action-button", () => {
     NativeActionButton: (props: {
       label: string;
       onPress: () => void;
-      fill?: boolean; // KOALA: agent-desktop
+      fill?: boolean; // SECONDFIRE: agent-desktop
       prominence?: string;
       size?: string;
       disabled?: boolean;
@@ -193,7 +193,7 @@ vi.mock("../../components/native/native-action-button", () => {
         "button",
         {
           type: "button",
-          "data-fill": props.fill, // KOALA: agent-desktop
+          "data-fill": props.fill, // SECONDFIRE: agent-desktop
           "data-prominence": props.prominence,
           "data-size": props.size,
           disabled: props.disabled,
@@ -286,7 +286,7 @@ describe("computer screen", () => {
 
   beforeEach(() => {
     rpc.mockReset();
-    injectJavaScript.mockClear(); // KOALA: agent-desktop
+    injectJavaScript.mockClear(); // SECONDFIRE: agent-desktop
     routeParams.botId = "bot-1";
     textScale.fontScale = 1;
     picker.mounts = 0;
@@ -337,7 +337,7 @@ describe("computer screen", () => {
     );
   }
 
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   it.each(["status", "screenUrl"])(
     "keeps an RPC refusal for %s out of the WebView",
     async (read) => {
@@ -357,7 +357,7 @@ describe("computer screen", () => {
     },
   );
 
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   it("renews a connected preview twice and closes it when renewal is refused", async () => {
     vi.useFakeTimers();
     try {
@@ -420,7 +420,7 @@ describe("computer screen", () => {
     expect(window?.textContent).toContain("Reconnect");
   });
 
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   it("loads a fresh link by itself after busy renewals left a revoked page refused", async () => {
     vi.useFakeTimers();
     try {
@@ -701,7 +701,7 @@ describe("computer screen", () => {
     expect(view.querySelector("section")).toBeNull();
 
     expect(view.querySelector("iframe")?.dataset.pointerEvents).toBe("none");
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); // KOALA: agent-desktop
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); // SECONDFIRE: agent-desktop
     await act(async () => preview(view).click());
     await settle();
 
@@ -716,11 +716,11 @@ describe("computer screen", () => {
     expect(screens[0]?.getAttribute("data-important")).toBe("no-hide-descendants");
     const buttons = takeControlButtons(view);
     expect(buttons).toHaveLength(2);
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(buttons[0]?.dataset.prominence).toBe("secondary");
 
     const headerTakeControl = buttons.find((button) => fullWindow?.contains(button));
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(headerTakeControl?.dataset.prominence).toBe("primary");
     await act(async () => vi.advanceTimersByTimeAsync(3000));
     vi.useRealTimers();
@@ -729,11 +729,11 @@ describe("computer screen", () => {
       '[aria-label="Bot screen preview"]',
     );
     expect(surface).toBeTruthy();
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(screens[0]?.dataset.pointerEvents).toBe("none");
     const callsBefore = rpc.mock.calls.length;
     await act(async () => surface?.click());
-    expect(rpc.mock.calls).toHaveLength(callsBefore); // KOALA: agent-desktop
+    expect(rpc.mock.calls).toHaveLength(callsBefore); // SECONDFIRE: agent-desktop
     expect(injectJavaScript).not.toHaveBeenCalled();
     expect(calls("computer/takeover")).toEqual([]);
     expect(headerTakeControl?.dataset.prominence).toBe("primary");
@@ -743,7 +743,7 @@ describe("computer screen", () => {
     await settle();
 
     expect(calls("computer/takeover")).toEqual([["computer/takeover", { botId: "bot-1" }]]);
-    expect(fullWindow?.querySelector("iframe")?.dataset.pointerEvents).toBe("auto"); // KOALA: agent-desktop
+    expect(fullWindow?.querySelector("iframe")?.dataset.pointerEvents).toBe("auto"); // SECONDFIRE: agent-desktop
     expect(injectJavaScript).toHaveBeenCalled();
     expect(fullWindow?.querySelector("iframe")?.getAttribute("data-elements-hidden")).toBe("false");
     expect(fullWindow?.querySelector("iframe")?.getAttribute("data-important")).toBe("auto");
@@ -788,7 +788,7 @@ describe("computer screen", () => {
     expect(statusLabel(view).parentElement?.dataset.direction).toBe("row");
     expect(statusLabel(view).dataset.flex).toBe("1");
     expect(statusLabel(view).dataset.alignSelf).toBeUndefined();
-    expect(takeControlButtons(view)[0]?.dataset.fill).toBe("false"); // KOALA: agent-desktop
+    expect(takeControlButtons(view)[0]?.dataset.fill).toBe("false"); // SECONDFIRE: agent-desktop
   });
 
   it("puts Take control under the status once text reaches its largest size", async () => {
@@ -803,7 +803,7 @@ describe("computer screen", () => {
     expect(statusLabel(view).dataset.flex).toBeUndefined();
     expect(statusLabel(view).dataset.alignSelf).toBe("stretch");
     expect(row?.lastElementChild?.textContent).toBe("Take control");
-    expect(takeControlButtons(view)[0]?.dataset.fill).toBe("true"); // KOALA: agent-desktop
+    expect(takeControlButtons(view)[0]?.dataset.fill).toBe("true"); // SECONDFIRE: agent-desktop
   });
 
   it("remounts the mode picker when the status row restacks, without side effects", async () => {
@@ -1636,7 +1636,7 @@ describe("computer screen", () => {
     });
   });
 
-  // KOALA: command-lab
+  // SECONDFIRE: command-lab
   describe("command preview on mobile", () => {
     const labStatus = (mode: "team" | "dedicated"): ComputerStatus => ({
       botId: "bot-1",

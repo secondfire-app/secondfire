@@ -35,9 +35,9 @@ import {
   spaceAvailability,
   withMcpApprovalTransaction,
 } from "@rakazo/db";
-import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
+import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
 import { getLogger } from "@rakazo/logging";
-import { requireSkillInstallRemoval } from "./koala-skill-installs.js"; // KOALA: guests
+import { requireSkillInstallRemoval } from "./koala-skill-installs.js"; // SECONDFIRE: guests
 import { assertNotInOrganization } from "./mcp-servers.js";
 
 export type PluginInstallOAuthInspection = {
@@ -437,7 +437,7 @@ export async function installPlugin(
     });
   }
   const servers = parts.includes("connector") ? plugin.mcpServers : [];
-  if (parts.includes("skills")) await requireSkillEditor(deps.prisma, actor); // KOALA: guests
+  if (parts.includes("skills")) await requireSkillEditor(deps.prisma, actor); // SECONDFIRE: guests
   await requirePluginPartsAllowed(deps.prisma, actor, organizationId, parts);
   if (servers.length) await assertToolAllowed(deps.prisma, actor);
   return withPreparedServers(deps, actor, servers, signal, async (prepared) => {
@@ -563,7 +563,7 @@ export async function setPluginParts(
     ? await loadPlugin(deps, pinnedSource(existing), existing.digest, signal)
     : null;
   const added = plugin ? availableParts(plugin, adding) : [];
-  if (added.includes("skills")) await requireSkillEditor(deps.prisma, actor); // KOALA: guests
+  if (added.includes("skills")) await requireSkillEditor(deps.prisma, actor); // SECONDFIRE: guests
   const parts = [...current.filter((part) => !removing.includes(part)), ...added];
   if (!parts.length) return null;
   const servers = plugin && added.includes("connector") ? plugin.mcpServers : [];
@@ -597,7 +597,7 @@ export async function setPluginParts(
           throw new ORPCError("CONFLICT", { message: "Plugin changed. Reload and try again" });
         const skillsToAdd = added.includes("skills") ? plugin : null;
         if (skillsToAdd) await assertSkillNamesFree(tx, actor, skillsToAdd, install);
-        if (removing.includes("skills")) await requireSkillInstallRemoval(tx, actor, install); // KOALA: guests
+        if (removing.includes("skills")) await requireSkillInstallRemoval(tx, actor, install); // SECONDFIRE: guests
         if (removing.includes("connector")) {
           const rows = await tx.mcpServer.findMany({
             where: owned,

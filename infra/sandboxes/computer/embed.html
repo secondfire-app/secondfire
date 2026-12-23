@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <!-- KOALA: agent-desktop -->
+    <!-- SECONDFIRE: agent-desktop -->
     <title>Agent computer</title>
     <style>
       html,
@@ -181,7 +181,7 @@
       const protocol = window.location.protocol === "https:" ? "wss" : "ws";
       const url = `${protocol}://${window.location.host}${prefix}${path}`;
 
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       import { tuneViewer } from "./viewer-quality.js";
 
       const socket = new WebSocket(url);
@@ -192,7 +192,7 @@
       rfb.addEventListener("connect", () => {
         root.classList.remove("noVNC_connecting");
         root.classList.add("noVNC_connected");
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         // Teaching uses X pixels even when noVNC scales the canvas.
         const canvas = document.querySelector("#screen canvas");
         if (canvas && window.parent !== window)
@@ -208,7 +208,7 @@
         }
       });
       rfb.viewOnly = flag("view_only");
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       tuneViewer(rfb, socket, isTouchBrowser() || window.__rakazoNativeKeys, navigator.connection);
       rfb.scaleViewport = true;
       rfb.clipViewport = false;

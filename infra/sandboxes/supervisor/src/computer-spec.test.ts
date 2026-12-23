@@ -144,12 +144,12 @@ describe("graphical computer spec", () => {
     expect(options).not.toHaveProperty("Entrypoint");
     expect(JSON.stringify(options)).not.toMatch(/sleep/);
     expect(options.HostConfig.Binds).toEqual(["/var/rakazo/homes/abc:/home/.workspace"]);
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     // These defaults come from the image's configured account.
     expect(options.Env).not.toContainEqual(
       expect.stringMatching(/^(HOME|PATH|NPM_CONFIG_PREFIX)=/),
     );
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(options.Env?.join("\n")).not.toMatch(/AXIOM_|LOG_LEVEL|LOG_FORMAT/);
     expect(options.ExposedPorts).toEqual({ "6080/tcp": {} });
     // Browser debugging stays inside the computer trust boundary.
@@ -347,7 +347,7 @@ describe("graphical computer spec", () => {
       "srv/docs:/mnt/docs",
       "/srv/docs:mnt/docs",
       "/:/mnt/host",
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       "/srv/docs:/home/.workspace/docs",
       "/srv/docs:/mnt",
       "/srv/docs:/usr/local/bin",
@@ -383,7 +383,7 @@ describe("graphical computer spec", () => {
     ];
     expect(containerCreateOptions(base).HostConfig.Mounts).toBeUndefined();
     const bound = containerCreateOptions({ ...base, mounts }).HostConfig;
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(bound.Binds).toEqual(["/data/x:/home/.workspace"]);
     expect(bound.Mounts).toEqual(expected);
     const volume = containerCreateOptions({
@@ -391,7 +391,7 @@ describe("graphical computer spec", () => {
       homeVolume: { name: "appdata", subpath: "homes/x" },
       mounts,
     }).HostConfig;
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(volume.Mounts?.[0]).toMatchObject({ Type: "volume", Target: "/home/.workspace" });
     expect(volume.Mounts?.slice(1)).toEqual(expected);
   });
@@ -400,7 +400,7 @@ describe("graphical computer spec", () => {
     const desired = resolveComputerMounts(
       "/srv/docs:/mnt/docs:ro,/srv/shares:/mnt/shares:rw:rslave",
     );
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     const home = { Type: "bind", Source: "/data/x", Target: "/home/.workspace" };
     const docs = { Type: "bind", Source: "/srv/docs", Target: "/mnt/docs", ReadOnly: true };
     const shares = {
@@ -660,7 +660,7 @@ describe("graphical computer spec", () => {
     );
     const beforeUserEnvironment = start.split("source /usr/local/lib/rakazo-user-env.sh")[0];
     expect(beforeUserEnvironment).toMatch(
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       /exec \/usr\/bin\/setpriv --reuid=1000 --regid=1000 --init-groups --no-new-privs/,
     );
   });
@@ -675,7 +675,7 @@ describe("graphical computer spec", () => {
     expect(dockerfile).toMatch(/rakazo-browser\.desktop/);
     expect(dockerfile).toMatch(/control.py/);
     expect(dockerfile).toMatch(/USER 1000:1000/);
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(start).toMatch(/koala-computer-control/);
     expect(start).toMatch(/rakazo-browser/);
     expect(start).not.toMatch(/browser\.log/);
@@ -693,7 +693,7 @@ describe("graphical computer spec", () => {
     expect(browser).toMatch(/chromium-screen-\$DISPLAY_NUM/);
     expect(browser).toMatch(/USER_DATA_DIR_SET/);
     expect(browser).toMatch(/RAKAZO_BROWSER_PROFILE/);
-    expect(desktop).toMatch(/Exec=\/opt\/koala-desktop\/launch-browser %U/); // KOALA: agent-desktop
+    expect(desktop).toMatch(/Exec=\/opt\/koala-desktop\/launch-browser %U/); // SECONDFIRE: agent-desktop
     expect(dockerfile).toMatch(/rakazo-page-browser/);
     expect(browser).toMatch(/remote-debugging-port/);
     expect(desktop).toMatch(/x-scheme-handler\/http/);
@@ -1035,7 +1035,7 @@ describe("graphical computer spec", () => {
         mkdirSync(path.dirname(menuPath), { recursive: true });
         writeFileSync(
           menuPath,
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           "[begin] (Desktop)\n[exec] (Browser) {/tmp/koala-desktop/browser-launch-1}\n[end]\n",
         );
         writeFileSync(initPath, init);
@@ -1064,7 +1064,7 @@ describe("graphical computer spec", () => {
         expect(written).toBe(
           [
             "[begin] (Desktop)",
-            // KOALA: agent-desktop
+            // SECONDFIRE: agent-desktop
             "[exec] (Browser) {/tmp/koala-desktop/browser-launch-1}",
             terminalLine,
             "[end]",
@@ -1292,7 +1292,7 @@ describe("graphical computer spec", () => {
       };
       // Software WebGL on Mesa; SwiftShader only as its fallback.
       const software = [
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         "--disable-gpu-compositing",
         "--use-gl=angle",
         "--use-angle=gl",
@@ -1323,7 +1323,7 @@ describe("graphical computer spec", () => {
         const gpu = run(launcher);
         expect(gpu).toEqual(expect.arrayContaining([...vulkan, "--enable-unsafe-swiftshader"]));
         expect(gpu).not.toContain("--disable-gpu");
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         expect(gpu).not.toContain("--disable-gpu-compositing");
         expect(gpu.filter((flag) => flag === "--enable-unsafe-swiftshader")).toHaveLength(1);
         expect(gpu.slice(-2)).toEqual(["--no-first-run", "https://example.test/a b"]);
@@ -1372,7 +1372,7 @@ describe("graphical computer spec", () => {
       writeFileSync(
         wrapper,
         readFileSync(path.join(root, "rakazo-browser"), "utf8").replaceAll(
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           "/tmp/koala-desktop/",
           `${runtime}/`,
         ),
@@ -2773,7 +2773,7 @@ describe("computer home storage", () => {
       {
         Type: "volume",
         Source: "example_appdata",
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         Target: "/home/.workspace",
         VolumeOptions: { NoCopy: true, Subpath: "homes/bot" },
       },
@@ -2874,7 +2874,7 @@ describe("computer home storage", () => {
       "utf8",
     );
     expect(start).toMatch(
-      // KOALA: agent-desktop
+      // SECONDFIRE: agent-desktop
       /while true; do\s+\/usr\/local\/bin\/koala-computer-control[^\n]*\s+sleep 1\s+(?:# [^\n]*\s+)?done >\/tmp\/koala-desktop\/control\.log 2>&1 &/,
     );
     // PID 1 terminates both the background loop and its current child on stop.
@@ -2889,7 +2889,7 @@ describe("computer home storage", () => {
         "utf8",
       );
       const loop = start.match(
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         /while true; do[\s\S]*?done >\/tmp\/koala-desktop\/control\.log 2>&1 &/,
       )?.[0];
       expect(loop).toBeDefined();
@@ -2902,7 +2902,7 @@ describe("computer home storage", () => {
             "control() { echo control; return 137; }",
             'sleep() { echo "delay $1"; attempts=$((attempts + 1)); if [ "$attempts" -eq 2 ]; then exit 0; fi; }',
             loop
-              // KOALA: agent-desktop
+              // SECONDFIRE: agent-desktop
               ?.replace("/usr/local/bin/koala-computer-control", "control")
               .replace(" >/tmp/koala-desktop/control.log 2>&1 &", ""),
           ].join("\n"),

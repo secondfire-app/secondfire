@@ -1,12 +1,17 @@
 import { spawnSync } from "node:child_process";
 import { gitEnvironment } from "../git-environment.mjs";
+import { LEGACY_HEADING, LEGACY_MARKER } from "./rename-markers.mjs";
 
-const mapPath = "docs/koala/MAP.md";
-const upstreamPath = "docs/koala/UPSTREAM";
+const mapPath = "docs/secondfire/MAP.md";
+const upstreamPath = "docs/secondfire/UPSTREAM";
 const marker =
-  /^\s*(?:\/\/|#|--|<!--|\/\*|\{\/\*)\s*(?:KOALA|SECONDFIRE):\s*([^\s*<>}]+)(?:\s*(?:\*\/\}|\*\/|-->)\s*)?$/;
+  /^\s*(?:\/\/|#|--|<!--|\/\*|\{\/\*)\s*SECONDFIRE:\s*([^\s*<>}]+)(?:\s*(?:\*\/\}|\*\/|-->)\s*)?$/;
 const diffOptions = ["--no-renames", "--no-color", "--no-ext-diff", "--no-textconv"];
-const trailingMarker = /\S[ \t]+\/\/\s*(?:KOALA|SECONDFIRE):\s*([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const trailingMarker = /\S[ \t]+\/\/\s*SECONDFIRE:\s*([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const legacyMarker = new RegExp(LEGACY_MARKER.source);
+const legacyHeading = new RegExp(LEGACY_HEADING.source, "m");
+const renameHint =
+  "Run node scripts/secondfire/rename-markers.mjs on a clean worktree, then commit.";
 const markerDistance = 3;
 const env = gitEnvironment();
 
@@ -19,6 +24,11 @@ function git(args, allowed = [0]) {
 }
 
 function readMap(markdown) {
+  if (legacyHeading.test(markdown)) {
+    throw new Error(
+      `${mapPath}: rename "### Koala files" to "### Secondfire files". ${renameHint}`,
+    );
+  }
   const features = new Set();
   const owned = new Set();
   const exceptions = new Map();
@@ -30,7 +40,7 @@ function readMap(markdown) {
       if (features.has(feature)) throw new Error(`Repeated feature in the map: ${feature}.`);
       features.add(feature);
     }
-    if (section === "### Koala files" || section === "### Secondfire files") {
+    if (section === "### Secondfire files") {
       const path = /^- `([^`]+)`\s*$/.exec(line)?.[1];
       if (path) owned.add(path.replace(/\/$/, ""));
     }
@@ -53,18 +63,29 @@ function tree(ref) {
   );
 }
 
+function grepHead(text) {
+  const output = git(["grep", "-I", "-n", "-z", "-F", "-e", text, "HEAD", "--"], [0, 1]);
+  // With -z the path may contain spaces, tabs, or newlines.
+  return output.matchAll(/HEAD:([^\0]+)\0(\d+)\0([^\n]*)\n/g);
+}
+
+/** A branch made before the rename must not pass with markers the check no longer reads. */
+function rejectLegacyMarkers() {
+  const legacy = [];
+  for (const [, path, line, content] of grepHead("KOALA:")) {
+    if (legacyMarker.test(content))
+      legacy.push(`${path}:${line}: rename the KOALA marker to SECONDFIRE.`);
+  }
+  if (legacy.length) throw new Error([...legacy, renameHint].join("\n"));
+}
+
 function readMarkers(features, errors) {
   const byPath = new Map();
-  const output = git(
-    ["grep", "-I", "-n", "-z", "-F", "-e", "KOALA:", "-e", "SECONDFIRE:", "HEAD", "--"],
-    [0, 1],
-  );
-  // With -z the path may contain spaces, tabs, or newlines.
-  for (const [, path, line, content] of output.matchAll(/HEAD:([^\0]+)\0(\d+)\0([^\n]*)\n/g)) {
+  for (const [, path, line, content] of grepHead("SECONDFIRE:")) {
     const text = content.trimEnd();
     const id = (marker.exec(text) ?? trailingMarker.exec(text))?.[1];
     if (!id) continue;
-    if (!features.has(id)) errors.push(`${path}:${line}: unknown KOALA feature "${id}".`);
+    if (!features.has(id)) errors.push(`${path}:${line}: unknown SECONDFIRE feature "${id}".`);
     if (!byPath.has(path)) byPath.set(path, []);
     byPath.get(path).push({ line: Number(line), id });
   }
@@ -90,7 +111,7 @@ function countPatch(path, patch, marks, exception, totals, errors) {
         );
         if (hunkMarks.length === 0) {
           errors.push(
-            `${path}:${lineNumber}: upstream block changed with no KOALA marker within ${markerDistance} lines.`,
+            `${path}:${lineNumber}: upstream block changed with no SECONDFIRE marker within ${markerDistance} lines.`,
           );
         }
       }
@@ -119,14 +140,15 @@ function main() {
       `Upstream commit "${upstream}" is missing. Fetch Git history before the check.`,
     );
   }
+  rejectLegacyMarkers();
   const { features, owned, exceptions } = readMap(git(["show", `HEAD:${mapPath}`]));
   const upstreamTree = tree(upstream);
   const headTree = tree("HEAD");
   const errors = [];
   for (const path of owned) {
-    if (!headTree.has(path)) errors.push(`Koala file or directory missing in HEAD: ${path}.`);
+    if (!headTree.has(path)) errors.push(`Secondfire file or directory missing in HEAD: ${path}.`);
     if (upstreamTree.has(path))
-      errors.push(`The map lists an upstream path as Koala-owned: ${path}.`);
+      errors.push(`The map lists an upstream path as Secondfire-owned: ${path}.`);
   }
   for (const [path, id] of exceptions) {
     if (!features.has(id)) errors.push(`${path}: exception uses unknown feature "${id}".`);
@@ -140,7 +162,7 @@ function main() {
   const originalPaths = paths.filter((path) => upstreamTree.has(path));
   for (const path of originalPaths) {
     if (!marks.has(path) && !exceptions.has(path)) {
-      errors.push(`${path}: upstream file changed with no KOALA marker and no map exception.`);
+      errors.push(`${path}: upstream file changed with no SECONDFIRE marker and no map exception.`);
     }
   }
   if (errors.length) throw new Error(errors.join("\n"));
@@ -168,7 +190,7 @@ function main() {
     added += counts.added;
     removed += counts.removed;
   }
-  console.log(`Koala lines in upstream files  +${added} / −${removed}`);
+  console.log(`Secondfire lines in upstream files  +${added} / −${removed}`);
   const exceptionLabel = exceptionCount === 1 ? "exception" : "exceptions";
   console.log(
     `Check passed. ${originalPaths.length} upstream files changed, ${markerCount} markers, ${exceptionCount} ${exceptionLabel}.`,
@@ -178,6 +200,6 @@ function main() {
 try {
   main();
 } catch (error) {
-  console.error(`Koala map check failed.\n${error.message}`);
+  console.error(`Secondfire map check failed.\n${error.message}`);
   process.exitCode = 1;
 }

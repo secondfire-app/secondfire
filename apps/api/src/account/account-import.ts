@@ -7,7 +7,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import {
-  assertBaseMemoryImport, // KOALA: memory
+  assertBaseMemoryImport, // SECONDFIRE: memory
   carriedBotModelPin,
   carriedRoutineModelPin,
   resolveBotWorkspacePath,
@@ -31,7 +31,7 @@ import {
   runAsTenant,
   SpaceLimitError,
 } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
+import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // SECONDFIRE: guests
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { pageViewerCode } from "@rakazo/page-kit/compile";
 import { isPageIcon } from "@rakazo/page-kit/icon-names";
@@ -50,7 +50,7 @@ import {
   readArchive,
   unreadable,
 } from "./account-import-archive.js";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { createAccountImportedBot } from "./koala-account-import-computer.js";
 
 const MESSAGE_BATCH_SIZE = 500;
@@ -375,7 +375,7 @@ class AccountImporter implements ArchiveSink {
     const space = this.current!;
     const { prisma } = this.deps;
     const { spaceId } = space;
-    if (record.type.includes("memory")) await assertBaseMemoryImport(prisma, spaceId); // KOALA: memory
+    if (record.type.includes("memory")) await assertBaseMemoryImport(prisma, spaceId); // SECONDFIRE: memory
     const userId = this.actor.userId;
     const newId = () => {
       if (space.taken(record.id)) throw unreadable();
@@ -693,7 +693,7 @@ class AccountImporter implements ArchiveSink {
       }
       case "agent_skill":
         if (!(await pilotWorkspaceInsider(prisma, this.actor))) {
-          // KOALA: guests
+          // SECONDFIRE: guests
           space.leaveOut(record.id);
           return;
         }
@@ -771,7 +771,7 @@ class AccountImporter implements ArchiveSink {
   private async importBot(record: RecordOf<"bot">) {
     const space = this.current!;
     if (space.taken(record.id)) throw unreadable();
-    // KOALA: bot-computer-defaults
+    // SECONDFIRE: bot-computer-defaults
     const bot = await createAccountImportedBot(this.repos, space.actor, {
       name: record.name,
       description: record.description,

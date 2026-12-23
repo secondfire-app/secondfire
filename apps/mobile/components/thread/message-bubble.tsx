@@ -17,7 +17,7 @@ import {
   loginSummary,
   temporaryActions,
 } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: freefall-engine
-import { senderTint } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
+import { senderTint } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import type { ComponentProps, ReactNode } from "react";
 import { memo, useMemo, useState } from "react";
@@ -690,7 +690,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
           <View style={hasInlineImages ? bubbleStyle : undefined}>
             {showSpeaker && speaker ? (
               <Text
-                style={{ color: senderTint(speakerColor, tokens), ...typeScale.footnote }} // KOALA: flames
+                style={{ color: senderTint(speakerColor, tokens), ...typeScale.footnote }} // SECONDFIRE: flames
               >
                 {speaker}
               </Text>

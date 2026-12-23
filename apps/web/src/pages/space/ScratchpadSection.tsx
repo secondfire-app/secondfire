@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { ConversationMode, ScratchpadItem } from "@rakazo/contracts";
 import { shownOpenWork } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
-import { visibleWorkNotes } from "@rakazo/koala-brand/work-continuity"; // KOALA: work-continuity
+import { visibleWorkNotes } from "@rakazo/koala-brand/work-continuity"; // SECONDFIRE: work-continuity
 import {
   Button,
   Checkbox,
@@ -82,7 +82,7 @@ export function ScratchpadSection({
   });
   const busy = change.pending;
   // Parked work waits behind Show more, so what is still open leads the list.
-  // KOALA: work-continuity
+  // SECONDFIRE: work-continuity
   const shown = shownOpenWork(items, showAll).map((item) => ({
     ...item,
     notes: visibleWorkNotes(item.notes),

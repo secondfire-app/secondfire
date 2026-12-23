@@ -3,7 +3,7 @@ import { BACKGROUND_RUN_TRIGGERS, isBackgroundRunTrigger, userVisibleMessages } 
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
-import { restrictedMemoryThreadIds } from "../threads/koala-thread-previews.js"; // KOALA: data-levels
+import { restrictedMemoryThreadIds } from "../threads/koala-thread-previews.js"; // SECONDFIRE: data-levels
 import { storedMessageBlocks } from "../threads/message-blocks.js";
 import { previewFromBlocks } from "../threads/thread-listing.js";
 
@@ -183,7 +183,7 @@ export async function botThreadPreviews(prisma: PrismaClient, threadIds: string[
       }),
     );
   }
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   for (const id of await restrictedMemoryThreadIds(prisma, [...previews.keys()]))
     previews.delete(id);
   return { previews, newestAt };

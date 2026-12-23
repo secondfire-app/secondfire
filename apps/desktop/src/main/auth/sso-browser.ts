@@ -7,7 +7,7 @@ import type { WebContents } from "electron";
 import { t } from "../i18n.js";
 import type { IpcHandler } from "../ipc/ipc.js";
 import type { ParsedSsoLink } from "../windows/deep-link.js";
-import { DEEP_LINK_SCHEME } from "../windows/deep-link.js"; // KOALA: distribution
+import { DEEP_LINK_SCHEME } from "../windows/deep-link.js"; // SECONDFIRE: distribution
 
 const ATTEMPT_TTL_MS = 10 * 60_000;
 const NONCE = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -214,7 +214,7 @@ export function createSsoHandlers(
       nonce,
       challenge,
       returnUrl: `${DEEP_LINK_SCHEME}://sso`,
-    } satisfies RakazoDesktopSsoAttempt; // KOALA: distribution
+    } satisfies RakazoDesktopSsoAttempt; // SECONDFIRE: distribution
   };
 
   const open: IpcHandler<"desktop.sso.open"> = async (event, authorizationUrl, nonce) => {

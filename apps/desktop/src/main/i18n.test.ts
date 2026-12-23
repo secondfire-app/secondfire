@@ -17,7 +17,7 @@ import {
 } from "./i18n.js";
 import { CATALOGS } from "./locale-catalogs.js";
 import { ES_MESSAGES } from "./locales/es.js";
-// KOALA: translations
+// SECONDFIRE: translations
 import { readUiLocale, writeUiLocale } from "./setup/setup-store.js";
 
 const srcDir = path.resolve(import.meta.dirname, "..");
@@ -87,7 +87,7 @@ describe("desktop language", () => {
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Secondfire 1.2.0 está listo para instalarse.",
     );
-    expect(desktopMessages()).toBe(CATALOGS.es); // KOALA: translations
+    expect(desktopMessages()).toBe(CATALOGS.es); // SECONDFIRE: translations
 
     expect(startDesktopLocale("es; rm -rf /", "en-US")).toBe("en");
     expect(t("Check for Updates…")).toBe("Check for Updates…");
@@ -96,7 +96,7 @@ describe("desktop language", () => {
 
   it("uses the Polish catalog at startup and interpolates native messages", () => {
     expect(startDesktopLocale("pl-PL", "en-US")).toBe("pl");
-    expect(desktopMessages()).toBe(CATALOGS.pl); // KOALA: translations
+    expect(desktopMessages()).toBe(CATALOGS.pl); // SECONDFIRE: translations
     expect(t("Check for Updates…")).toBe("Sprawdź aktualizacje…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Secondfire 1.2.0 jest gotowe do zainstalowania.",
@@ -105,7 +105,7 @@ describe("desktop language", () => {
 
   it("uses the Thai catalog at startup and interpolates native messages", () => {
     expect(startDesktopLocale("th-TH", "en-US")).toBe("th");
-    expect(desktopMessages()).toBe(CATALOGS.th); // KOALA: translations
+    expect(desktopMessages()).toBe(CATALOGS.th); // SECONDFIRE: translations
     expect(t("Check for Updates…")).toBe("ตรวจสอบการอัปเดต…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Secondfire 1.2.0 พร้อมติดตั้งแล้ว",
@@ -114,7 +114,7 @@ describe("desktop language", () => {
 
   it("uses the Vietnamese catalog at startup and interpolates native messages", () => {
     expect(startDesktopLocale("vi-VN", "en-US")).toBe("vi");
-    expect(desktopMessages()).toBe(CATALOGS.vi); // KOALA: translations
+    expect(desktopMessages()).toBe(CATALOGS.vi); // SECONDFIRE: translations
     expect(t("Check for Updates…")).toBe("Kiểm tra cập nhật…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Secondfire 1.2.0 đã sẵn sàng để cài.",
@@ -124,7 +124,7 @@ describe("desktop language", () => {
   it("uses Hebrew text and rtl when that catalog loads", () => {
     expect(startDesktopLocale("he", "en-US")).toBe("he");
     expect(desktopDirection()).toBe("rtl");
-    expect(desktopMessages()).toBe(CATALOGS.he); // KOALA: translations
+    expect(desktopMessages()).toBe(CATALOGS.he); // SECONDFIRE: translations
     expect(t("Check for Updates…")).toBe("בדיקת עדכונים…");
   });
 

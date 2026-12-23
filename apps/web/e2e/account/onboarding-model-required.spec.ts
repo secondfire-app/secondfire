@@ -143,7 +143,7 @@ test("a rejected key can be skipped with starter credits", async ({ page }, test
   await page.getByRole("button", { name: "OpenAI API", exact: true }).click();
   await page.getByLabel("API key", { exact: true }).fill("fixture-key");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  const fallback = page.getByRole("button", { name: "Try with Secondfire credits" }); // KOALA: brand
+  const fallback = page.getByRole("button", { name: "Try with Secondfire credits" }); // SECONDFIRE: brand
   await expect(fallback).toBeVisible();
   await captureScreenshot(page, testInfo, "starter-credit-recovery");
   await fallback.click();

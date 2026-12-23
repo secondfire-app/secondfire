@@ -74,12 +74,12 @@ export function createMeetingMedia(
               };
               const model = await meetingReplyModel(scope);
               if (!model) return { clip: null };
-              // KOALA: local-voice
+              // SECONDFIRE: local-voice
               // This signed meeting session uses its live audio and session history only.
               const { text } = await transcribeVoice(deps, session.actor, {
                 audio,
                 mimeType: "audio/wav",
-                // KOALA: local-voice
+                // SECONDFIRE: local-voice
                 meeting: true,
                 callId: session.sessionId,
                 signal: lease.signal,
@@ -93,7 +93,7 @@ Participant: ${utterance}`.trimStart();
               const clip = await synthesizeVoice(deps, session.actor, {
                 botId: session.botId,
                 text: answer,
-                // KOALA: local-voice
+                // SECONDFIRE: local-voice
                 meeting: true,
                 callId: session.sessionId,
                 signal: lease.signal,

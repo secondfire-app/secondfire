@@ -82,7 +82,7 @@ vi.mock("react-native", () => ({
     <span role={accessibilityRole === "alert" ? "alert" : undefined}>{children}</span>
   ),
 }));
-// KOALA: memory
+// SECONDFIRE: memory
 vi.mock("../../components/native/native-menu-picker", () => ({ NativeMenuPicker: () => null }));
 vi.mock("../../components/ui/load-failure", () => ({ LoadFailure: () => null }));
 vi.mock("../../components/settings/settings-group", () => ({

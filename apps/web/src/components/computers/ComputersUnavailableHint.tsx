@@ -130,11 +130,11 @@ export function ComputersUnavailableHint({
           ) : null}
           <a
             className={buttonVariants({ variant: "ghost", size: "sm" })}
-            // KOALA: guide-news
+            // SECONDFIRE: guide-news
             href={
               (import.meta.env.SECONDFIRE_PILOT ?? import.meta.env.KOALA_PILOT)
                 ? "/app/x/guida"
-                : // KOALA: brand
+                : // SECONDFIRE: brand
                   "https://secondfire.app/docs/self-host-sandbox-providers/"
             }
             target="_blank"

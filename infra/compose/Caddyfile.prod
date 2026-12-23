@@ -69,7 +69,7 @@
 		import api
 	}
 
-	# KOALA: distribution
+	# SECONDFIRE: distribution
 	import koala-desktop-downloads/*.caddy
 
 	handle {

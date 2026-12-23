@@ -12,7 +12,7 @@ import {
   speechFromBlocks,
   voiceTiming,
 } from "@rakazo/core";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import { localReadAloudUnavailable } from "@rakazo/koala-brand/voice";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Alert, Platform } from "react-native";
@@ -43,7 +43,7 @@ import {
 } from "./call-sounds";
 import type { NativeLiveAudioModule } from "./live-voice-client";
 import { startMobileLiveVoiceSession } from "./live-voice-client";
-import { callVoicePolicy, listenForLocalCall } from "./local-call-koala"; // KOALA: local-voice
+import { callVoicePolicy, listenForLocalCall } from "./local-call-koala"; // SECONDFIRE: local-voice
 
 async function loadNativeLiveAudio(): Promise<NativeLiveAudioModule | null> {
   if (typeof WebSocket === "undefined") return null;
@@ -73,7 +73,7 @@ export type CallDepsContext = {
   onFeedLost: () => void;
   /** The chat the call was placed from, when the caller knew it. */
   threadId?: string;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   /** Keeps both microphone and read-aloud on the device for Restricted chats. */
   localOnly?: boolean;
 };
@@ -87,7 +87,7 @@ export function productionDeps({
   onUnauthorized,
   onFeedLost,
   threadId,
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   localOnly,
 }: CallDepsContext): CallDeps {
   // One owner per call: its hang-up stops only its own speech, never
@@ -138,7 +138,7 @@ export function productionDeps({
     }
   };
   const threadGuard = createCallThreadGuard({ threadId, onFeedLost });
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   const voice = callVoicePolicy(
     localOnly,
     () => threadGuard.threadId,
@@ -147,7 +147,7 @@ export function productionDeps({
   );
   const own: CallDeps = {
     dictate: dictateTurn,
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     localOnly: voice.localOnly,
     record: async (signal) => {
       await ensureVoiceConsent(await callContext());
@@ -156,7 +156,7 @@ export function productionDeps({
     transcribe: async (clip, signal) =>
       transcribeClip(clip, signal, await callContext(), {
         callId: sessionCallId,
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         threadId: threadGuard.threadId,
         autoLanguage: autoLanguage(),
       }),
@@ -212,7 +212,7 @@ export function productionDeps({
           callId: sessionCallId,
           requestContext,
           deviceOnly,
-          // KOALA: local-voice
+          // SECONDFIRE: local-voice
           threadId: threadGuard.threadId,
           localOnly: voice.required,
           onPlaybackStart,
@@ -241,7 +241,7 @@ export function productionDeps({
           onEnded,
           onThread: (thread, reply) => {
             threadGuard.recordThreadId(thread.threadId);
-            // KOALA: local-voice
+            // SECONDFIRE: local-voice
             voice.observed(thread);
             onThread(thread, reply);
           },
@@ -267,7 +267,7 @@ export function productionDeps({
 }
 
 /** The device's own speech recognition, which works with a speak-only voice provider. */
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 async function dictateTurn(
   handlers: DictationHandlers,
   signal: AbortSignal,
@@ -275,7 +275,7 @@ async function dictateTurn(
 ): Promise<boolean> {
   if (!localOnly && !(await dictation.available())) return false;
   const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   if (localOnly)
     return listenForLocalCall(dictation.listen, { ...handlers, signal, lang, call: true });
   await dictation.listen({ ...handlers, signal, lang, call: true });
@@ -290,7 +290,7 @@ async function speakReply(
   const say = queue ? queueSpeech : speakText;
   if (!(await say(text, options))) {
     throw new Error(
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       options?.localOnly ? localReadAloudUnavailable : t`Add a voice provider in Voice settings.`,
     );
   }

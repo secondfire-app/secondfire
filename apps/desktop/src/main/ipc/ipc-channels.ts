@@ -162,7 +162,7 @@ export const ipcChannels = {
   "desktop.speech.abort": orPointPage<Desktop["speech"]["abort"]>("backgroundOrPoint", undefined),
   "desktop.speech.start": orPointPage<Desktop["speech"]["start"]>("appOrPoint", false),
   "desktop.speech.stop": orPointPage<Desktop["speech"]["stop"]>("backgroundOrPoint", undefined),
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   "desktop.speech.startOnDevice": orPointPage<Desktop["speech"]["start"]>("appOrPoint", false),
   "desktop.tray.setRecentBots": backgroundPage<Desktop["tray"]["setRecentBots"]>(undefined),
   "desktop.update.check": appPageLive<Desktop["update"]["check"]>(),

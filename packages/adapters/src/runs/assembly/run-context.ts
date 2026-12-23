@@ -208,7 +208,7 @@ export interface EffectState {
 
 export interface ScreenState {
   lastFrameId: string | undefined;
-  modelScale?: 1 | 2; // KOALA: agent-desktop
+  modelScale?: 1 | 2; // SECONDFIRE: agent-desktop
   unchangedVisualStreak: UnchangedVisualStreak;
   turn: ScreenTurn;
 }

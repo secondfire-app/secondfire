@@ -26,7 +26,7 @@ import {
   readSpacePolicy,
   teamChatRunFromOwner,
 } from "@rakazo/db";
-// KOALA: guests
+// SECONDFIRE: guests
 import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort } from "@rakazo/logging";
@@ -53,7 +53,7 @@ import {
   runModelChoice,
   UNKNOWN_PROVIDER_MODEL,
 } from "../../models/model-selection.js";
-// KOALA: data-levels
+// SECONDFIRE: data-levels
 import {
   mergeConnectedPlugins,
   needsLivePluginSync,
@@ -67,7 +67,7 @@ import {
   restoreComputerModels,
   restoreTurnModel,
 } from "../../runtime/pi/tools/pi-runtime-computer-mode.js";
-// KOALA: data-levels
+// SECONDFIRE: data-levels
 import { loadRunSecretRedactions } from "../../secrets/run-secret-redactions.js";
 import { listAgentSkillRecords } from "../../tools/skill-tools.js";
 import { mayContainSkillBody } from "../lifecycle/routine-skills.js";
@@ -80,8 +80,8 @@ import {
   RunOriginUnauthorizedError,
 } from "../lifecycle/run-origin.js";
 import { runReplaysToolHistory } from "../turn/tool-step-calls.js";
-import { turnSemanticMemory } from "./koala-guest-memory.js"; // KOALA: guests
-import type { OrganizationMemoryTurn } from "./koala-memory-turn.js"; // KOALA: memory
+import { turnSemanticMemory } from "./koala-guest-memory.js"; // SECONDFIRE: guests
+import type { OrganizationMemoryTurn } from "./koala-memory-turn.js"; // SECONDFIRE: memory
 import type { HistoryReach } from "./run-instructions.prompt.js";
 
 export async function loadSavedTurn(services: RunExecutorServices, hold: RunHold) {
@@ -245,7 +245,7 @@ export async function loadRunRecords(
     configuredMemory,
     savedSkills,
     agentSkills,
-    // KOALA: data-levels
+    // SECONDFIRE: data-levels
     { commandEnvironment: initialBotCommandEnvironment, redactions: loadedSecretRedactions },
   ] = await Promise.all([
     loadRunSourceMessage(hold),
@@ -326,7 +326,7 @@ export async function loadRunRecords(
       spaceId: run.spaceId,
       userId: run.userId,
     }),
-    // KOALA: data-levels
+    // SECONDFIRE: data-levels
     loadRunSecretRedactions(deps, run),
   ]);
   // Timer ticks and manual snapshots never append watch data, even when they quote its marker.
@@ -388,7 +388,7 @@ export async function loadRunRecords(
     nonOwnerChat: nonOwnerChatRun,
   });
   const effectiveLabs = resolveLabs(ownerLabs, deps.deploymentLabs);
-  // KOALA: guests
+  // SECONDFIRE: guests
   const spaceInsider = await pilotWorkspaceInsider(deps.prisma, conversationRun);
   const ticketBoardEnabled = hasLab(effectiveLabs, "board") && spaceInsider;
   const calendarLab = pilotWorkspaceAppEnabled("calendar") && hasLab(effectiveLabs, "calendar");
@@ -411,10 +411,10 @@ export async function loadRunRecords(
   // Encoded forms too: read_file redacts with these values before any shell command runs.
   // Read here only to hide the values and to tell the model the variables' names: no
   // command has them yet, so nothing is recorded as used until the shell tool sends one.
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   // A login filled in an earlier run may still be on its page, and anything this run reads
   // or is given may contain it, so every run hides its saved passwords before the model runs.
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   runSecrets.push(...loadedSecretRedactions);
   const agentEnvironmentInstruction = formatAgentEnvironmentInstruction(
     initialBotCommandEnvironment,
@@ -461,7 +461,7 @@ export async function loadRunRecords(
   return {
     sourceMessage,
     privateMemberUserId,
-    // KOALA: guests
+    // SECONDFIRE: guests
     spaceInsider,
     // A private bot's shared computer is off for every chat; a private chat's run gets its member's own.
     computerOff: !memberComputer && (Boolean(privateMemberUserId) || isPrivateBot(bot)),
@@ -522,7 +522,7 @@ export async function connectRun(
   parts: {
     records: RunRecords;
     memoryTurn?: OrganizationMemoryTurn;
-  }, // KOALA: memory
+  }, // SECONDFIRE: memory
 ) {
   const { executorDeps } = services;
   const { deps, run, runId, fence, computerLease, lease } = hold;
@@ -556,7 +556,7 @@ export async function connectRun(
     userId: run.userId,
     botId: bot.id,
     runId,
-    threadId: thread.id, // KOALA: memory
+    threadId: thread.id, // SECONDFIRE: memory
     privateMemberUserId: privateMemberUserId ?? undefined,
     modelLocation: parts.memoryTurn?.modelLocation,
     screenLeaseId: screenLeaseIdForRun(computerLease, runId, fence),
@@ -567,7 +567,7 @@ export async function connectRun(
     ? effectiveMemoryScope(bot.memoryScope, configuredMemory.defaultScope)
     : null;
   // A member's private chat sends nothing to the Space's outside memory connection.
-  // KOALA: guests
+  // SECONDFIRE: guests
   const semanticMemory: SemanticMemoryProvider | null = turnSemanticMemory(
     configuredMemory?.provider,
     { memoryTurn: parts.memoryTurn, privateMemberUserId, spaceInsider: parts.records.spaceInsider },
@@ -615,7 +615,7 @@ export async function connectRun(
     context,
     memoryScope,
     semanticMemory,
-    memoryTurn: parts.memoryTurn, // KOALA: memory
+    memoryTurn: parts.memoryTurn, // SECONDFIRE: memory
     discoveredPromise,
     cloudAgentPromise,
   };

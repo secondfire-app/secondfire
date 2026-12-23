@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { parsePhonePairingParams, parsePhonePairingUrl } from "@rakazo/contracts";
-import { koalaPairingLinkPlaceholder } from "@rakazo/koala-brand/auth-copy"; // KOALA: brand
+import { koalaPairingLinkPlaceholder } from "@rakazo/koala-brand/auth-copy"; // SECONDFIRE: brand
 import { Stack, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { CommonActions } from "expo-router/react-navigation";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -33,7 +33,7 @@ function defaultPhoneDeviceName(): string {
 export default function PairScreen() {
   const call = useContext(CallKeyboardContext);
   const sideInsets = useSideInsets();
-  const { t, i18n } = useLingui(); // KOALA: brand
+  const { t, i18n } = useLingui(); // SECONDFIRE: brand
   const tokens = useMobileTokens();
   const router = useRouter();
   const navigation = useNavigation();
@@ -150,7 +150,7 @@ export default function PairScreen() {
             <>
               <View style={{ gap: 8 }}>
                 <Text style={{ color: tokens.mutedForeground, fontSize: 14, lineHeight: 20 }}>
-                  {/* KOALA: translations */}
+                  {/* SECONDFIRE: translations */}
                   {t`Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.`}
                 </Text>
                 <Text style={{ color: tokens.mutedForeground, fontSize: 14, lineHeight: 20 }}>
@@ -171,7 +171,7 @@ export default function PairScreen() {
                 onSubmitEditing={() => {
                   if (parsed?.ok) connect.run({ server: parsed.server, code: parsed.code });
                 }}
-                // KOALA: brand
+                // SECONDFIRE: brand
                 placeholder={
                   (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT ||
                     process.env.EXPO_PUBLIC_KOALA_PILOT) === "1"

@@ -1,13 +1,13 @@
 import { isLoopbackAddress, isLoopbackHost, normalizeHost } from "@rakazo/contracts/network-host";
 import type { ConfigContext, ExpoConfig } from "expo/config";
-import { withKoalaMobileConfig } from "./koala-app-config.cjs"; // KOALA: distribution
+import { withKoalaMobileConfig } from "./koala-app-config.cjs"; // SECONDFIRE: distribution
 
 const RELEASE_PROFILES = new Set(["production", "preview", "android-apk", "diagnostic"]);
 const BUNDLE_ID = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 const APPLE_TEAM_ID = /^[A-Z0-9]{10}$/;
 const EXPO_PROJECT_ID = /^[A-Za-z0-9-]+$/;
 
-// KOALA: distribution
+// SECONDFIRE: distribution
 const configureApp = ({ config }: ConfigContext, defaultBundleId?: string): ExpoConfig => {
   const releaseContext = releaseApiUrlContext();
   if (releaseContext) {
@@ -18,7 +18,7 @@ const configureApp = ({ config }: ConfigContext, defaultBundleId?: string): Expo
 
   // Self-signed iOS builds use their own bundle id and team. Config plugins derive extension ids
   // from ios.bundleIdentifier, and EAS appExtensions and the share extension's app group follow.
-  const ownBundleId = env("RAKAZO_IOS_BUNDLE_ID") ?? defaultBundleId; // KOALA: distribution
+  const ownBundleId = env("RAKAZO_IOS_BUNDLE_ID") ?? defaultBundleId; // SECONDFIRE: distribution
   if (ownBundleId && !BUNDLE_ID.test(ownBundleId)) {
     throw new Error("RAKAZO_IOS_BUNDLE_ID must be a reverse-DNS bundle identifier.");
   }
@@ -140,7 +140,7 @@ const configureApp = ({ config }: ConfigContext, defaultBundleId?: string): Expo
   return result;
 };
 
-export default withKoalaMobileConfig(__dirname, configureApp); // KOALA: distribution
+export default withKoalaMobileConfig(__dirname, configureApp); // SECONDFIRE: distribution
 
 /** Identifies EAS device profiles and Xcode iOS device Release builds that need a live API URL. */
 function releaseApiUrlContext(): string | null {

@@ -17,7 +17,7 @@ import { loadDeviceVoiceEnabled } from "../voice/device-voice";
 import * as dictation from "../voice/dictation";
 import { ensureVoiceConsent } from "../voice/voice";
 import { microphonePermission, recordClip, transcribeClip } from "../voice/voice-clip";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import type { ComposerVoiceThread } from "./composer-dictation-koala";
 import {
   composerNeedsLocalDictation,
@@ -67,13 +67,13 @@ type Session = {
  */
 export function useComposerDictation({
   disabled,
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   onWords,
   ...voiceThread
 }: ComposerVoiceThread & {
   /** Something else owns the microphone, such as a call. */
   disabled: boolean;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   /**
    * The words heard so far: called live on-device, and once with `final` after a provider
    * transcribes, so those words are kept even if the box changed while recording.
@@ -166,7 +166,7 @@ export function useComposerDictation({
   }
 
   async function start(mine: Session) {
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     const localOnly =
       (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1" &&
       (await composerNeedsLocalDictation(voiceThread, mine.cancel.signal));
@@ -201,7 +201,7 @@ export function useComposerDictation({
     if (plan.kind === "provider" && plan.transcribe) {
       const requestContext = await captureApiRequestContext();
       if (session.current !== mine) return;
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       const threadId = await recordingThreadId(
         voiceThread,
         plan.threadRequired,
@@ -239,7 +239,7 @@ export function useComposerDictation({
       );
       let text = "";
       try {
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         text = clip
           ? await transcribeClip(clip, deadline.signal, requestContext, { threadId })
           : "";
@@ -256,13 +256,13 @@ export function useComposerDictation({
       mine.afterWords?.();
       return;
     }
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     await listenOnDevice(mine, false);
   }
 
   async function listenOnDevice(mine: Session, localOnly: boolean) {
     const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     // The original plan has already obtained permission. Local-only checks support first.
     if (!localOnly && !(await goLive(mine))) return;
     const reportLocalError = (message: string) => {
@@ -276,7 +276,7 @@ export function useComposerDictation({
     };
     await dictation.listen({
       lang,
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       ...localComposerDictationOptions(localOnly, () => goLive(mine), reportLocalError),
       endpointMs: DICTATION_PAUSE_MS,
       signal: mine.cancel.signal,
@@ -291,7 +291,7 @@ export function useComposerDictation({
       },
       // Hearing nothing is not an error; a recognizer that broke is.
       onGiveUp: (reason) => {
-        // KOALA: local-voice
+        // SECONDFIRE: local-voice
         const localError = localComposerDictationError(localOnly, reason);
         if (localError) return reportLocalError(localError);
         if (!end(mine)) return;

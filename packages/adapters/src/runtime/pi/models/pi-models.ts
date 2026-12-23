@@ -450,19 +450,19 @@ function catalogBilling(
   const signInMeta = modelProviderDefinition(providerId)?.signIn;
   if (signInMeta) return signInMeta.billing;
   if (providerId === LOCAL_PROVIDER_ID) {
-    // KOALA: brand
+    // SECONDFIRE: brand
     return "Runs on infrastructure configured by the server operator. No model charges from Secondfire.";
   }
   if (providerId === OPENAI_COMPATIBLE_PROVIDER_ID) {
-    // KOALA: brand
+    // SECONDFIRE: brand
     return "Runs on a URL you control. Secondfire does not pay for model usage.";
   }
   if (opts.oauth && !opts.apiKey) {
-    // KOALA: brand
+    // SECONDFIRE: brand
     return `${name} subscription login is not in the Secondfire UI yet. Skip if this deployment already has credentials.`;
   }
   if (opts.apiKey) {
-    // KOALA: brand
+    // SECONDFIRE: brand
     return `Uses your ${name} API key. Secondfire does not pay for model usage.`;
   }
   return `Uses your ${name} key. Secondfire does not pay for model usage.`;

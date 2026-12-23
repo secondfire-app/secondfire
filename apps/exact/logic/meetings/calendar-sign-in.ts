@@ -68,7 +68,7 @@ export const calendarSignInSources: Pick<
         state !== pending.state ||
         ["state", "code", "error"].some((key) => params.getAll(key).length > 1)
       ) {
-        // KOALA: brand
+        // SECONDFIRE: brand
         throw new Refusal("Start calendar sign-in again in Secondfire.");
       }
       store.forget(KEPT.calendarSignIn);

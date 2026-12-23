@@ -133,7 +133,7 @@ export function usageModelLabels(
       providerNames.set(provider, entry.providerName);
     }
   }
-  // KOALA: model-grants
+  // SECONDFIRE: model-grants
   for (const { provider, model, label } of models) {
     if (!label) continue;
     const canonical = canonicalPiProviderId(provider);

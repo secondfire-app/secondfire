@@ -314,7 +314,7 @@ export function connectedBackupOptions(
         ...option(entry),
         label: entry.offeringLabel ?? entry.label,
         creditOfferingId: entry.creditOfferingId,
-        connectionName: "Secondfire credits", // KOALA: brand
+        connectionName: "Secondfire credits", // SECONDFIRE: brand
       });
     }
     if (owners.length === 0) {

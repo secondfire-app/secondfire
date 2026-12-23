@@ -123,7 +123,7 @@ export async function privateProfile(name: string, label: string): Promise<strin
   }
   if (!isPrivateDirectory(await lstat(profile))) {
     throw new Error(
-      `Make ${name} in the Secondfire worker's home a private directory before using ${label}.`, // KOALA: brand
+      `Make ${name} in the Secondfire worker's home a private directory before using ${label}.`, // SECONDFIRE: brand
     );
   }
   return profile;

@@ -397,7 +397,7 @@ function sameSession(store: Store, base: string, token: string): boolean {
 }
 
 export const IDENTITY_SIGN_IN_UNAVAILABLE =
-  // KOALA: brand
+  // SECONDFIRE: brand
   "Open Secondfire Exact on iPhone or Mac to confirm your identity.";
 
 export function supportsIdentitySignIn(platform: string): boolean {

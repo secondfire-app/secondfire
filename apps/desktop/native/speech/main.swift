@@ -121,11 +121,11 @@ final class Session {
     if result.isFinal { end() }
   }
 
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   func start(_ speech: SFSpeechRecognizer, localOnly: Bool) {
     request.shouldReportPartialResults = true
     // On-device keeps the audio on this Mac; languages without a local model use Apple's service.
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     let supportsLocal = speech.supportsOnDeviceRecognition
     guard !localOnly || supportsLocal else { end(error: "language-not-supported") }
     if supportsLocal { request.requiresOnDeviceRecognition = true }
@@ -177,12 +177,12 @@ if arguments.count == 3 && arguments[1] == "--live" {
   #endif
   exit(1)
 }
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 let localOnly = arguments.count == 3 && arguments[2] == "--local-only"
 guard arguments.count == 2 || localOnly, let speech = recognizer(for: arguments[1]) else {
   end(error: "language-not-supported")
 }
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 guard !localOnly || speech.supportsOnDeviceRecognition else { end(error: "language-not-supported") }
 guard speech.isAvailable else { end(error: "service-not-allowed") }
 
@@ -197,7 +197,7 @@ authorizeSpeech { speechAllowed in
   guard speechAllowed else { end(error: "not-allowed") }
   authorizeMicrophone { microphoneAllowed in
     guard microphoneAllowed else { end(error: "not-allowed") }
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     DispatchQueue.main.async { session.start(speech, localOnly: localOnly) }
   }
 }

@@ -212,7 +212,7 @@ describe("setup", () => {
   });
 
   it("fills the saved server when the cloud choice is not on the page", async () => {
-    // KOALA: brand
+    // SECONDFIRE: brand
     const saved = {
       mode: "existing" as const,
       serverUrl: CLOUD_URL,

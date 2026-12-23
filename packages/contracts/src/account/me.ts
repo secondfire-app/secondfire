@@ -31,8 +31,8 @@ export const MeSchema = z.object({
   /** Deprecated: whether `labs` includes "board", kept for apps that predate Labs. */
   ticketBoardEnabled: z.boolean(),
   phoneCallsEnabled: z.boolean().default(false),
-  canCreateSkills: z.boolean().optional(), // KOALA: guests
-  webAliasRestricted: z.boolean().optional(), // KOALA: web-alias-access
+  canCreateSkills: z.boolean().optional(), // SECONDFIRE: guests
+  webAliasRestricted: z.boolean().optional(), // SECONDFIRE: web-alias-access
   /** Operator-configured menu links. Absent from older servers. */
   navLinks: z.array(NavLinkSchema).default([]),
   userId: Id,

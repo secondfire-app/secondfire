@@ -16,7 +16,7 @@ import {
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
-import { productName } from "../koala-brand.js"; // KOALA: brand
+import { productName } from "../koala-brand.js"; // SECONDFIRE: brand
 import { isAccountHomePath } from "./account-home-path.js";
 import { inflateEntry, parseZipArchive, readExact, ZipFormatError } from "./account-zip-reader.js";
 
@@ -47,7 +47,7 @@ export class AccountImportError extends ClientError {
   }
 }
 
-// KOALA: brand
+// SECONDFIRE: brand
 export const unreadable = () =>
   new AccountImportError(`The file is not a readable ${productName} export.`);
 export const invalidEntry = () => new AccountImportError("The export contains an unexpected file.");
@@ -238,7 +238,7 @@ export function parseManifest(bytes: Uint8Array): AccountExportManifest {
   const manifest = AccountExportManifestSchema.safeParse(parsed);
   if (manifest.success) return manifest.data;
   if (version !== ACCOUNT_EXPORT_VERSION)
-    // KOALA: brand
+    // SECONDFIRE: brand
     throw new AccountImportError(`This export is from a newer version of ${productName}.`);
   throw unreadable();
 }

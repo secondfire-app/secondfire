@@ -1,22 +1,22 @@
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 # Secondfire
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 ![Secondfire：由你掌控的 AI 队友](./docs/readme-hero.png)
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Secondfire 是 Grok Bot 的开源、自托管替代方案。
 
 给每个 AI Bot 分配一份工作。每个 Bot 都有自己的记忆、例行任务、应用和计算机。在自己的机器上运行，模型随你选。
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 [打开 Secondfire 网页版](https://secondfire.app)，或查阅[桌面端指南](https://secondfire.app/docs/desktop-app/)和[移动端指南](https://secondfire.app/docs/mobile-app/)。
 
 它也是 Meta Muse、OpenAI Dots、Instinct、OpenClaw、Hermes Agent 和 Claude Duet 的替代方案。
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 详情见 [secondfire.app](https://secondfire.app)。
 
 本文是 [英文 README](./README.md) 的简体中文译文。[自托管指南](./docs/zh-CN/self-host.md)已提供中文。
@@ -108,7 +108,7 @@ curl -fsSLO https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose/
 bash install-images.sh
 ```
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 安装脚本会下载 Compose 文件，生成包含随机密钥的 `.env`，并启动 Secondfire。
 再次运行时会保留已有的 `.env`。
 
@@ -239,7 +239,7 @@ Railway 沙箱按用量计费。
 
 ## 桌面端与移动端
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Electron 和 Expo 应用都是 Secondfire API 的客户端，与网页版使用同一套 API。
 
 Secondfire Exact 是基于 [Exact](https://github.com/expo/exact) 构建的客户端，目前处于 macOS、iOS 和网页端的 **alpha** 阶段。
@@ -251,7 +251,7 @@ Secondfire Exact 是基于 [Exact](https://github.com/expo/exact) 构建的客�
 pnpm --filter @rakazo/desktop dev
 ```
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 首次运行时，桌面应用会询问是在这台电脑上运行 Secondfire，还是连接现有服务器。
 选择 **This computer**（这台电脑）时，搭载 Apple 芯片、运行 macOS 26 或更高版本且构建包含服务器包的 Mac
 可以不使用 Docker。全新设置默认采用此方式，由应用按需下载服务器和计算机运行时。
@@ -261,7 +261,7 @@ pnpm --filter @rakazo/desktop dev
 使用的文件与 `infra/compose/install-images.sh` 相同。这一路径需要 Docker Desktop、OrbStack 或 Docker Engine；
 未安装时，应用会提供下载链接。已安装的发行版将镜像标签固定为自身版本，未打包的开发版本则拉取 `edge`。
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 运行 `pnpm dev` 的开发者应选择 **Existing instance**（现有实例），地址填写终端打印的地址（默认为 `http://127.0.0.1:5173`）。
 公共服务器必须使用 HTTPS；只有回环地址和局域网私有地址允许 HTTP，不包括链路本地地址。
 应用会在保存地址前检查 Secondfire 的健康检查端点，之后启动时直接连接该实例。
@@ -279,7 +279,7 @@ chmod +x Rakazo-*.AppImage
 **This computer** 的 Docker 路径会查找 `docker` CLI，但不会自动识别 Podman。若要尝试另一个支持 `compose` 命令的
 Docker 兼容 CLI，请在启动应用前把 `RAKAZO_DOCKER_BINARY` 设为该 CLI 的路径。
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 使用应用菜单中的 **Change Secondfire Server…**（更换 Secondfire 服务器）重新选择服务器。
 关闭该窗口且不保存时，会返回之前的实例。
 开发自动化中，可以设置 `RAKAZO_WEB_URL`，让桌面应用连接其他地址而不改变已保存的实例；
@@ -350,10 +350,10 @@ pnpm test:e2e
 
 ## 与其他产品对比
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 - [Grok Bot](https://secondfire.app/grok-bot-alternative/)
 - [Claude Duet](https://secondfire.app/claude-duet-alternative/)
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 - [Muse](https://secondfire.app/muse-alternative/)
 - [Dots](https://secondfire.app/dots-alternative/)
 - [Instinct](https://secondfire.app/instinct-alternative/)
@@ -390,7 +390,7 @@ pnpm test:e2e
 欢迎贡献。提交 PR 前，请阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 发现安全漏洞时，请按照 [SECURITY.md](./SECURITY.md) 的说明报告，勿提交公开 Issue。
 
-<!-- KOALA: brand -->
+<!-- SECONDFIRE: brand -->
 Secondfire 采用 [Apache License 2.0](./LICENSE) 许可证。
 
 如需帮助，请参阅[故障排除指南](https://secondfire.app/docs/troubleshooting/)。

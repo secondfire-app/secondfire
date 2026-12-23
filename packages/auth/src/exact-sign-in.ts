@@ -13,11 +13,11 @@ const DESKTOP_SSO_RETURN = new URL(DESKTOP_SSO_RETURN_URL);
 
 /** The returns any app on the device can claim: the Exact alpha's scheme, and the desktop app's. */ function isAppReturn(
   destination: URL,
-  desktopReturn: URL = DESKTOP_SSO_RETURN, // KOALA: distribution
+  desktopReturn: URL = DESKTOP_SSO_RETURN, // SECONDFIRE: distribution
 ): boolean {
   return (
     destination.protocol === EXACT_PROTOCOL ||
-    (destination.protocol === desktopReturn.protocol && destination.host === desktopReturn.host) // KOALA: distribution
+    (destination.protocol === desktopReturn.protocol && destination.host === desktopReturn.host) // SECONDFIRE: distribution
   );
 }
 
@@ -29,7 +29,7 @@ const DESKTOP_SSO_RETURN = new URL(DESKTOP_SSO_RETURN_URL);
  * the session and the remembered accounts the server meant it to have.
  */
 export function exactSignIn(koalaReturn?: URL): BetterAuthPlugin {
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   return {
     id: "exact-sign-in",
     hooks: {
@@ -45,7 +45,7 @@ export function exactSignIn(koalaReturn?: URL): BetterAuthPlugin {
               !isAppReturn(destination) &&
               !(koalaReturn && isAppReturn(destination, koalaReturn))
             )
-              return; // KOALA: distribution
+              return; // SECONDFIRE: distribution
             const challenge = destination.searchParams.get("challenge");
             destination.searchParams.delete("challenge");
             destination.searchParams.delete("cookie");

@@ -40,7 +40,7 @@ function fakeTools() {
 }
 
 describe("observing an extra display", () => {
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   it("reports the actual screenshot dimensions and keeps physical cursor coordinates", async () => {
     const { default: sharp } = await import("sharp");
     const png = await sharp({

@@ -104,7 +104,7 @@ export const ComputerStatusSchema = z.object({
   terminalAvailable: z.boolean(),
   /** True when the computer is the person's own machine, which has no remote screen to show. */
   runsOnUserMachine: z.boolean().optional(),
-  commandPreviewLab: z.boolean().optional(), // KOALA: command-lab
+  commandPreviewLab: z.boolean().optional(), // SECONDFIRE: command-lab
   pendingProposal: ComputerProposalSchema.optional(), // SECONDFIRE: command-lab
   freefallStatus: FreefallStatusSchema.optional(), // SECONDFIRE: freefall-engine
   freefallUnavailable: z.enum(["private_required", "invalid_assignment"]).optional(), // SECONDFIRE: freefall-engine

@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { senderTint } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
+import { senderTint } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
 import { typeScale } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
 import { useContext } from "react";
@@ -99,7 +99,7 @@ export function MessageTextCard({
       {speaker ? (
         <Text
           style={{
-            color: senderTint(speakerColor, tokens), // KOALA: flames
+            color: senderTint(speakerColor, tokens), // SECONDFIRE: flames
             ...typeScale.footnote,
             marginBottom: 4,
           }}

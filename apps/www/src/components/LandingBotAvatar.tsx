@@ -1,4 +1,4 @@
-import { demoFlame } from "../secondfire-art"; // KOALA: brand
+import { demoFlame } from "../secondfire-art"; // SECONDFIRE: brand
 
 export function LandingBotAvatar({
   color,
@@ -9,6 +9,6 @@ export function LandingBotAvatar({
   size?: number;
   className?: string;
 }) {
-  // KOALA: brand
+  // SECONDFIRE: brand
   return <img alt="" src={demoFlame(color)} width={size} height={size} className={className} />;
 }

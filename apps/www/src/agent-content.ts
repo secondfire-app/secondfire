@@ -1,6 +1,6 @@
 import { getHomeCopy, HOME_CHANNELS, HOME_FEATURE_KINDS, HOME_MODEL_PROVIDERS } from "./i18n/home";
 import { DEFAULT_LOCALE, isLocale } from "./i18n/locales";
-import { secondfireSiteIndex, showUpstreamProject } from "./secondfire-links"; // KOALA: brand
+import { secondfireSiteIndex, showUpstreamProject } from "./secondfire-links"; // SECONDFIRE: brand
 import { APP_URL } from "./site";
 
 export const AGENT_DISCOVERY_LINKS =
@@ -8,7 +8,7 @@ export const AGENT_DISCOVERY_LINKS =
 
 const home = getHomeCopy("en");
 
-// KOALA: brand
+// SECONDFIRE: brand
 const overview = `# Secondfire
 
 ${home.hero.eyebrow}
@@ -36,7 +36,7 @@ ${HOME_FEATURE_KINDS.map((kind) => `- **${home.features.items[kind].title}:** ${
 ${home.security.items.map((item) => `- **${item.title}:** ${item.body}`).join("\n")}
 
 ${
-  showUpstreamProject // KOALA: brand
+  showUpstreamProject // SECONDFIRE: brand
     ? `## ${home.testimonials.heading}
 
 ${home.testimonials.items.map((item) => `> ${item.quote}\n>\n> — ${item.attribution}`).join("\n\n")}`
@@ -67,7 +67,7 @@ ${home.cta.copy}
 
 - [Agent setup prompt](https://secondfire.app/setup.md)
 - [Self-hosting guide](https://secondfire.app/docs/self-host/)
-- [Connect another agent](https://secondfire.app/docs/bot-api.md)`; // KOALA: brand
+- [Connect another agent](https://secondfire.app/docs/bot-api.md)`; // SECONDFIRE: brand
 
 const siteIndex = `
 
@@ -94,10 +94,10 @@ const siteIndex = `
 - [Privacy](https://secondfire.app/privacy/)
 - [Terms](https://secondfire.app/terms/)
 - [Sitemap](https://secondfire.app/sitemap-index.xml)
-`; // KOALA: brand
+`; // SECONDFIRE: brand
 
 export const HOME_MARKDOWN =
-  overview + (showUpstreamProject ? siteIndex : secondfireSiteIndex(home)); // KOALA: brand
+  overview + (showUpstreamProject ? siteIndex : secondfireSiteIndex(home)); // SECONDFIRE: brand
 
 export const NOT_FOUND_MARKDOWN = `# Secondfire · Page not found
 
@@ -107,7 +107,7 @@ The requested Secondfire page does not exist.
 - [Site map](https://secondfire.app/sitemap-index.xml)
 - [Home](https://secondfire.app/)
 - [Self-hosting guide](https://secondfire.app/docs/self-host/)
-`; // KOALA: brand
+`; // SECONDFIRE: brand
 
 type MediaPreference = {
   quality: number;

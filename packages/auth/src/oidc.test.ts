@@ -328,7 +328,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   auth?.disposeOidcDiscovery();
-  vi.unstubAllEnvs(); // KOALA: distribution
+  vi.unstubAllEnvs(); // SECONDFIRE: distribution
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -938,12 +938,12 @@ describe("OIDC callbacks", () => {
     const challenge = createHash("sha256").update(verifier).digest("base64url");
 
     async function desktopReturn(returnUrl = DESKTOP_SSO_RETURN_URL) {
-      // KOALA: distribution
+      // SECONDFIRE: distribution
       setup();
       const callback = await start(
         undefined,
         false,
-        `${returnUrl}?${new URLSearchParams({ nonce: "n1", returnTo: `${origin}/app`, challenge })}`, // KOALA: distribution
+        `${returnUrl}?${new URLSearchParams({ nonce: "n1", returnTo: `${origin}/app`, challenge })}`, // SECONDFIRE: distribution
       );
       const returned = new URL((await request(callback)).headers.get("location")!);
       cookies = "";
@@ -951,14 +951,14 @@ describe("OIDC callbacks", () => {
     }
 
     async function expectDesktopReturn(returnUrl: string) {
-      // KOALA: distribution
+      // SECONDFIRE: distribution
       const returned = await desktopReturn(returnUrl);
       expect(returned.protocol).toBe(new URL(returnUrl).protocol);
       expect(returned.host).toBe("sso");
       expect([...returned.searchParams.keys()].sort()).toEqual(["code", "nonce", "returnTo"]);
-      expect(returned.searchParams.get("nonce")).toBe("n1"); // KOALA: distribution
+      expect(returned.searchParams.get("nonce")).toBe("n1"); // SECONDFIRE: distribution
       expect(returned.searchParams.get("returnTo")).toBe(`${origin}/app`);
-      const proof = { code: returned.searchParams.get("code"), verifier }; // KOALA: distribution
+      const proof = { code: returned.searchParams.get("code"), verifier }; // SECONDFIRE: distribution
       const exchanged = await request("/exact-sign-in/exchange", proof);
       expect(exchanged.status).toBe(200);
       const { token, setCookies } = (await exchanged.json()) as {
@@ -972,14 +972,14 @@ describe("OIDC callbacks", () => {
       expect(setCookies.some((cookie) => cookie.includes("_account-"))).toBe(true);
       const session = await request("/get-session", undefined, token);
       expect(await session.json()).toMatchObject({ user: { email: "sso@example.test" } });
-      expect((await request("/exact-sign-in/exchange", proof)).status).toBe(400); // KOALA: distribution
+      expect((await request("/exact-sign-in/exchange", proof)).status).toBe(400); // SECONDFIRE: distribution
     }
 
     it("returns the attempt and a code in place of the session cookie, which the verifier exchanges", () =>
-      expectDesktopReturn(DESKTOP_SSO_RETURN_URL)); // KOALA: distribution
+      expectDesktopReturn(DESKTOP_SSO_RETURN_URL)); // SECONDFIRE: distribution
 
     it("returns a one-time desktop sign-in code to Koala Team", async () => {
-      // KOALA: distribution
+      // SECONDFIRE: distribution
       vi.stubEnv("KOALA_PILOT", "1");
       await expectDesktopReturn("koala-team://sso");
     });

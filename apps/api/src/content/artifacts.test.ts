@@ -600,7 +600,7 @@ describe("configured artifact upload limit", () => {
     );
     put.mockClear();
     for (const [name, mimeType, expected] of [
-      ["ordine.XML", "text/xml", "application/xml"], // KOALA: work-files
+      ["ordine.XML", "text/xml", "application/xml"], // SECONDFIRE: work-files
       ["bundle.rar", "application/x-rar-compressed", "application/vnd.rar"],
       ["bundle.RAR", "application/octet-stream", "application/vnd.rar"],
       ["bundle.7z", "application/x-7z", "application/x-7z-compressed"],

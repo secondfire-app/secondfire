@@ -1,9 +1,9 @@
 import * as z from "zod";
 import type { PointSourceInput } from "../threads/point-sources.js";
 
-// KOALA: brand
+// SECONDFIRE: brand
 export const POINT_ASK_EVENT = "koala:point-ask";
-// KOALA: brand
+// SECONDFIRE: brand
 export const POINT_ASK_PID = "koala_point";
 
 const XKB: Record<string, string> = {

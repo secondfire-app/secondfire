@@ -1,7 +1,7 @@
 import { fetchFresh } from "@rakazo/core/query";
 import type { RefObject } from "react";
 import { useCallback, useState } from "react";
-import { stopTeachGestures } from "../../../components/teach/koala-teaching-input-queue"; // KOALA: teach-fast-input
+import { stopTeachGestures } from "../../../components/teach/koala-teaching-input-queue"; // SECONDFIRE: teach-fast-input
 import type { spaceQueries } from "../../../lib/query/query";
 import { queryClient } from "../../../lib/query/query";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
@@ -39,7 +39,7 @@ export function useTeaching({
     if (!recording) return;
     setStopping((ids) => [...ids, id]);
     try {
-      await stopTeachGestures(id, recording.id, () => rpc.skills.stop({ skillId: recording.id })); // KOALA: teach-fast-input
+      await stopTeachGestures(id, recording.id, () => rpc.skills.stop({ skillId: recording.id })); // SECONDFIRE: teach-fast-input
       if (activeBotId.current !== id) return;
       await refreshThreadRef.current(id);
       if (activeBotId.current === id) closeComputer();

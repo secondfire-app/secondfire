@@ -49,7 +49,7 @@ export function useComputerBoot(botId: string | undefined) {
         onScreen: setScreenUrl,
         onReady: () => setReadyBotId(botId ?? null),
         onReadError: (err) => {
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           setError(errorText(err));
           errorRecovery.current = { read: readIdentity, kind: "read" };
         },

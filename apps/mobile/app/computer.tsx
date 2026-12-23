@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useComputerPreviewHint } from "@rakazo/chat-ui/computer-preview"; // KOALA: agent-desktop
+import { useComputerPreviewHint } from "@rakazo/chat-ui/computer-preview"; // SECONDFIRE: agent-desktop
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { ComputerMode, ComputerReleaseReason } from "@rakazo/contracts";
 import { isComputerAllowanceUsed } from "@rakazo/contracts";
@@ -40,8 +40,8 @@ import {
 import { WebView } from "react-native-webview";
 import { ComputerKeyboardBar } from "../components/computers/computer-keyboard-bar";
 import { ComputerModePicker } from "../components/computers/computer-mode-picker";
-import { MobileCommandPreview } from "../components/computers/koala-command-preview"; // KOALA: command-lab
-import { PreviewBadge, PreviewSurface } from "../components/computers/koala-computer-preview"; // KOALA: agent-desktop
+import { MobileCommandPreview } from "../components/computers/koala-command-preview"; // SECONDFIRE: command-lab
+import { PreviewBadge, PreviewSurface } from "../components/computers/koala-computer-preview"; // SECONDFIRE: agent-desktop
 import { SecondfireProposalCard } from "../components/computers/secondfire-proposal-card"; // SECONDFIRE: command-lab
 import { GlassIconButton } from "../components/native/glass-icon-button";
 import { NativeActionButton } from "../components/native/native-action-button";
@@ -69,7 +69,7 @@ import {
   isComputerKeyboardReadyMessage,
   NATIVE_COMPUTER_KEYBOARD_BOOT,
 } from "../lib/computers/computer-keyboard";
-import { createScreenRelink } from "../lib/computers/koala-screen-relink"; // KOALA: agent-desktop
+import { createScreenRelink } from "../lib/computers/koala-screen-relink"; // SECONDFIRE: agent-desktop
 import { answerMobileComputerProposal } from "../lib/computers/secondfire-proposal-answer"; // SECONDFIRE: command-lab
 import { useComputerBoot } from "../lib/computers/use-computer-boot";
 import { tabletopLayout } from "../lib/layout/fold-layout";
@@ -153,7 +153,7 @@ export default function Computer() {
     screenVisible,
   );
   heldScreenUrl.current = loadedScreenUrl;
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   const preview = foreground && Boolean(loadedScreenUrl) && !hasControl;
   const hint = useComputerPreviewHint(preview);
   const thumbnail =
@@ -247,7 +247,7 @@ export default function Computer() {
   // commits, such as a suspended transition toward another bot that is then cancelled,
   // leaves the screen on screen with its budget.
   const screenReconnect = useMemo(() => createScreenReconnect(), [botId]);
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   const screenRelink = useMemo(() => createScreenRelink(), [botId]);
   useEffect(() => {
     if (!screenRelink.take(embeddedScreenUrl)) return;
@@ -260,7 +260,7 @@ export default function Computer() {
   currentScreenUrl.current = loadedScreenUrl ?? embeddedScreenUrl;
   const onScreenState = useCallback(
     (state: ScreenPageState) => {
-      if (state === "connected") screenRelink.reset(); // KOALA: agent-desktop
+      if (state === "connected") screenRelink.reset(); // SECONDFIRE: agent-desktop
       const next = screenReconnect.report(state);
       if (next !== "reconnect") {
         // A drop that won't reconnect by itself shows why, with Retry.
@@ -302,7 +302,7 @@ export default function Computer() {
         });
       }, delay);
     },
-    [reloadScreen, screenReconnect, screenRelink, t], // KOALA: agent-desktop
+    [reloadScreen, screenReconnect, screenRelink, t], // SECONDFIRE: agent-desktop
   );
   const onScreenLoadStart = useCallback(() => {
     screenReconnecting.current = false;
@@ -493,7 +493,7 @@ export default function Computer() {
       onPress={() => {
         // A pressed retry starts the screen's reconnects over, with their whole budget.
         screenReconnect.reset();
-        screenRelink.reset(); // KOALA: agent-desktop
+        screenRelink.reset(); // SECONDFIRE: agent-desktop
         void reloadScreen();
       }}
     />
@@ -562,15 +562,15 @@ export default function Computer() {
             <Text style={{ color: tokens.mutedForeground }}>{t`Open in full window`}</Text>
           </View>
         ) : thumbnail ? (
-          // KOALA: agent-desktop
+          // SECONDFIRE: agent-desktop
           <ScreenWebView
             key={screenReload}
-            url={thumbnail} // KOALA: agent-desktop
+            url={thumbnail} // SECONDFIRE: agent-desktop
             interactive={false}
             onScreenState={onScreenState}
             onLoadStart={onScreenLoadStart}
             onRendererLost={() => void reloadScreen()}
-            onAnswer={screenRelink.answered} // KOALA: agent-desktop
+            onAnswer={screenRelink.answered} // SECONDFIRE: agent-desktop
             onError={() => {
               refreshController.invalidateScreen();
               setScreenOriginError(true);
@@ -595,7 +595,7 @@ export default function Computer() {
             </Text>
           </View>
         )}
-        {/* KOALA: agent-desktop */}
+        {/* SECONDFIRE: agent-desktop */}
         {thumbnail ? <PreviewBadge /> : null}
         <Pressable
           accessibilityRole="button"
@@ -622,14 +622,14 @@ export default function Computer() {
           flexDirection: stacked ? "column" : "row",
           alignItems: stacked ? "flex-start" : "center",
           justifyContent: "space-between",
-          flexWrap: stacked ? "nowrap" : "wrap", // KOALA: agent-desktop
+          flexWrap: stacked ? "nowrap" : "wrap", // SECONDFIRE: agent-desktop
           gap: 12,
         }}
       >
         <Text
           style={{
             color: tokens.mutedForeground,
-            ...(stacked ? { alignSelf: "stretch" } : { flex: 1, minWidth: 88 }), // KOALA: agent-desktop
+            ...(stacked ? { alignSelf: "stretch" } : { flex: 1, minWidth: 88 }), // SECONDFIRE: agent-desktop
           }}
         >
           {controlLabel(computer, name)}
@@ -643,7 +643,7 @@ export default function Computer() {
         ) : (
           <NativeActionButton
             label={t`Take control`}
-            prominence={thumbnail ? "primary" : "secondary"} // KOALA: agent-desktop
+            prominence={thumbnail ? "primary" : "secondary"} // SECONDFIRE: agent-desktop
             fill={stacked}
             disabled={bootPending}
             style={stacked ? undefined : { alignSelf: "center" }}
@@ -736,7 +736,7 @@ export default function Computer() {
                     fontWeight: "500",
                   }}
                 >
-                  {/* KOALA: agent-desktop */}
+                  {/* SECONDFIRE: agent-desktop */}
                   {preview ? t`Preview only` : label}
                 </Text>
               </View>
@@ -750,7 +750,7 @@ export default function Computer() {
                 ) : (
                   <NativeActionButton
                     label={t`Take control`}
-                    prominence={hint.highlighted ? "primary" : "secondary"} // KOALA: agent-desktop
+                    prominence={hint.highlighted ? "primary" : "secondary"} // SECONDFIRE: agent-desktop
                     fill={false}
                     style={{ alignSelf: "center" }}
                     onPress={() =>
@@ -778,7 +778,7 @@ export default function Computer() {
                 {t`Sites you sign in to stay signed in for everyone in this space`}
               </Text>
             ) : null}
-            {/* KOALA: command-lab */}
+            {/* SECONDFIRE: command-lab */}
             {botId ? (
               <MobileCommandPreview
                 active={preview && !booting && !switching && !releasing}
@@ -818,7 +818,7 @@ export default function Computer() {
                   onScreenState={onScreenState}
                   onLoadStart={onScreenLoadStart}
                   onRendererLost={() => void reloadScreen()}
-                  onAnswer={screenRelink.answered} // KOALA: agent-desktop
+                  onAnswer={screenRelink.answered} // SECONDFIRE: agent-desktop
                   onError={() => {
                     refreshController.invalidateScreen();
                     setScreenOriginError(true);
@@ -837,7 +837,7 @@ export default function Computer() {
                   {retryScreenAction}
                 </View>
               )}
-              {/* KOALA: agent-desktop */}
+              {/* SECONDFIRE: agent-desktop */}
               {preview ? <PreviewSurface onHint={hint.show} /> : null}
             </View>
             {tabletop ? (
@@ -905,7 +905,7 @@ function ScreenWebView({
   onScreenState,
   onLoadStart,
   onRendererLost,
-  onAnswer, // KOALA: agent-desktop
+  onAnswer, // SECONDFIRE: agent-desktop
   onError,
 }: {
   url: string;
@@ -918,7 +918,7 @@ function ScreenWebView({
   onScreenState?: (state: ScreenPageState) => void;
   onLoadStart?: () => void;
   onRendererLost?: () => void;
-  onAnswer?: (url: string, status: number | undefined) => void; // KOALA: agent-desktop
+  onAnswer?: (url: string, status: number | undefined) => void; // SECONDFIRE: agent-desktop
   onError: () => void;
 }) {
   const tokens = useMobileTokens();
@@ -992,7 +992,7 @@ function ScreenWebView({
       overScrollMode="never"
       onError={onError}
       onHttpError={(event) => {
-        onAnswer?.(sourceUrl.current, event?.nativeEvent?.statusCode); // KOALA: agent-desktop
+        onAnswer?.(sourceUrl.current, event?.nativeEvent?.statusCode); // SECONDFIRE: agent-desktop
         onError();
       }}
       onRenderProcessGone={onRendererLost}

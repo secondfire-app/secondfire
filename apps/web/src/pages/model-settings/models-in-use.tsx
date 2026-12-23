@@ -36,7 +36,7 @@ import { SettingsGroup } from "../../components/settings/SettingsRows";
 import { spaceQueries, useSave, useSpaceQueries } from "../../lib/query/query";
 import { SpaceRpcProvider, useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
-import { grantedLocalCatalogModels } from "./koala-routine-models"; // KOALA: model-grants
+import { grantedLocalCatalogModels } from "./koala-routine-models"; // SECONDFIRE: model-grants
 import type { RoleModelOption } from "./role-model-picker";
 import { RoleModelPicker, rolePickerTrigger } from "./role-model-picker";
 
@@ -198,7 +198,7 @@ function SpaceModels({
   const botOptions = optionsFor(botChoices);
   const routineChoices = connectedModelChoices(credentials, catalog, { connectedOnly: true });
   const connectedRoutineOptions = optionsFor(routineChoices);
-  // KOALA: model-grants
+  // SECONDFIRE: model-grants
   const routineOptions = [
     ...connectedRoutineOptions,
     ...grantedLocalCatalogModels(connectedRoutineOptions, catalog),

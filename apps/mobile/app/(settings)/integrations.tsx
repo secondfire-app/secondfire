@@ -23,7 +23,7 @@ import {
   pluginCategories,
   presetsOutsideCatalog,
 } from "@rakazo/core";
-import { localizeKoalaIntegrationCopy, pluginCategoryLabel } from "@rakazo/i18n/plugin-catalog"; // KOALA: translations
+import { localizeKoalaIntegrationCopy, pluginCategoryLabel } from "@rakazo/i18n/plugin-catalog"; // SECONDFIRE: translations
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
@@ -601,7 +601,7 @@ export default function Integrations() {
                         </Text>
                         {preset.description ? (
                           <Text numberOfLines={1} style={styles.secondary}>
-                            {/* KOALA: translations */}
+                            {/* SECONDFIRE: translations */}
                             {localizeKoalaIntegrationCopy(preset.description)}
                           </Text>
                         ) : null}

@@ -11,17 +11,17 @@ import {
   callRequestBlock,
   callRequestClientNonce,
   phoneCallSettings,
-  sliceWellFormed, // KOALA: data-levels
+  sliceWellFormed, // SECONDFIRE: data-levels
 } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
-  callAnswerText, // KOALA: data-levels
+  callAnswerText, // SECONDFIRE: data-levels
   changeMessageBlocks,
   createThreadMessageInTransaction,
   isUniqueViolation,
-  restrictedMemoryThreadIds, // KOALA: data-levels
-  ringingCallForThread, // KOALA: data-levels
+  restrictedMemoryThreadIds, // SECONDFIRE: data-levels
+  ringingCallForThread, // SECONDFIRE: data-levels
   runAsSystem,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -207,7 +207,7 @@ export async function settleCallRequest(
       payload: { messageId: message.id, role: "bot", blocks, callId: input.callId },
     });
     return {
-      // KOALA: data-levels
+      // SECONDFIRE: data-levels
       next:
         input.status === "answered" && next.status === "answered"
           ? { ...next, ...(await callAnswerText(tx, input.threadId, next)) }
@@ -408,12 +408,12 @@ export async function loadUserIncomingCalls(
     });
     // Newest first: a bot's newer request replaces its older one, as one bot rings once.
     const seen = new Set<string>();
-    // KOALA: data-levels
+    // SECONDFIRE: data-levels
     const restricted = await restrictedMemoryThreadIds(prisma, [
       ...new Set(messages.map((message) => message.threadId)),
     ]);
     return messages.flatMap((message) => {
-      const incomingCall = ringingCallForThread(message, restricted); // KOALA: data-levels
+      const incomingCall = ringingCallForThread(message, restricted); // SECONDFIRE: data-levels
       const bot = message.thread.bot ?? message.thread.memberBot;
       if (!incomingCall || !bot || seen.has(bot.id)) return [];
       seen.add(bot.id);

@@ -6,7 +6,7 @@ import {
   MANAGED_WORKSPACE_HOME,
   managedHomePrefix,
   LEGACY_WORKSPACE_HOME as VIRTUAL_HOME,
-} from "@rakazo/core/node/desktop-runtime"; // KOALA: agent-desktop
+} from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 
 export function toComputerRef(computer: {
   homeKey: string;
@@ -95,7 +95,7 @@ export function workspaceRelativePath(root: string, value: string): string {
     root === MANAGED_WORKSPACE_HOME && managedHomePrefix(value) === VIRTUAL_HOME
       ? value.slice(VIRTUAL_HOME.length)
       : value,
-  ); // KOALA: agent-desktop
+  ); // SECONDFIRE: agent-desktop
   const rootRelative = normalizeWorkspacePath(root);
   if (!rootRelative) return normalized;
   if (normalized === rootRelative) return "";
@@ -109,7 +109,7 @@ export function workspacePath(root: string, relative: string): string {
   return tail ? path.posix.join(root, tail) : root;
 }
 
-// KOALA: agent-desktop
+// SECONDFIRE: agent-desktop
 /**
  * The directory a command runs in. Empty, ".", "/", the workspace root and any home alias
  * mean the root; absolute paths under one of them keep their tail; anything else is taken
@@ -139,7 +139,7 @@ export function resolveBotWorkspacePath(
 ): string {
   const requestedPath = expandHomePrefix(rawPath);
   if (scope !== "team") return requestedPath;
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   if (requestedPath === rawPath && managedHomePrefix(rawPath)) {
     normalizeWorkspacePath(rawPath);
     return rawPath;
@@ -228,11 +228,11 @@ export function outsideWorkspaceHome(value: string): boolean {
   return /^[\\/]/.test(value) && expandHomePrefix(value) === value;
 }
 
-// KOALA: agent-desktop
+// SECONDFIRE: agent-desktop
 // accept the stable and legacy addresses as workspace roots.
 function expandHomePrefix(value: string): string {
   return value.replace(
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     /^(?:~|[\\/]home[\\/](?:rakazo|\.workspace))([\\/]|$)/,
     (_, separator: string) => separator || "/",
   );

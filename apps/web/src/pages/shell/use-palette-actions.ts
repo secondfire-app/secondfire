@@ -10,7 +10,7 @@ import {
   Moon,
   Plug,
   Plus,
-  // KOALA: guests
+  // SECONDFIRE: guests
   Sun,
   Users,
 } from "lucide-react";
@@ -22,12 +22,12 @@ import { useMemberLimits } from "../../lib/spaces/space-policy";
 import { useSettingsNavItems } from "../settings/settings-nav";
 import type { CommandPaletteAction } from "./command-palette";
 import type { SettingsSection, ShellOverlay } from "./shell-overlay-url";
-import { skillPaletteAction } from "./skill-palette-action-koala"; // KOALA: guests
+import { skillPaletteAction } from "./skill-palette-action-koala"; // SECONDFIRE: guests
 
 /** What the command menu offers: create, connect, settings sections, and appearance. */
 export function usePaletteActions({
   me,
-  canCreateSkills = true, // KOALA: guests
+  canCreateSkills = true, // SECONDFIRE: guests
   messagingEnabled,
   onNewBot,
   onNewGroup,
@@ -38,7 +38,7 @@ export function usePaletteActions({
   openSettings,
 }: {
   me: Me | null | undefined;
-  canCreateSkills?: boolean; // KOALA: guests
+  canCreateSkills?: boolean; // SECONDFIRE: guests
   messagingEnabled: boolean;
   onNewBot: () => void;
   onNewGroup: () => void;
@@ -49,7 +49,7 @@ export function usePaletteActions({
   openSettings: (section: SettingsSection) => void;
 }): CommandPaletteAction[] {
   const { t } = useLingui();
-  const webAliasRestricted = me?.webAliasRestricted === true; // KOALA: web-alias-access
+  const webAliasRestricted = me?.webAliasRestricted === true; // SECONDFIRE: web-alias-access
   const { navItems } = useSettingsNavItems({
     messaging: messagingEnabled,
     wallet: Boolean(me?.paymentWalletProvider),
@@ -57,7 +57,7 @@ export function usePaletteActions({
     billing: me?.billingEnabled === true,
     updates: Boolean(desktopBridge()?.update),
     labs: Boolean(me?.labsAvailable.length),
-    usage: !webAliasRestricted, // KOALA: web-alias-access
+    usage: !webAliasRestricted, // SECONDFIRE: web-alias-access
   });
   // The sidebar disables the same choice where only the Space's owner can create bots.
   const { botsLocked } = useMemberLimits();
@@ -84,7 +84,7 @@ export function usePaletteActions({
       icon: FolderPlus,
       onSelect: onNewSection,
     },
-    // KOALA: web-alias-access
+    // SECONDFIRE: web-alias-access
     ...(webAliasRestricted
       ? []
       : [
@@ -107,7 +107,7 @@ export function usePaletteActions({
       icon: LayoutTemplate,
       onSelect: () => setOverlay({ kind: "templates" }),
     },
-    ...(webAliasRestricted // KOALA: web-alias-access
+    ...(webAliasRestricted // SECONDFIRE: web-alias-access
       ? []
       : [
           {
@@ -123,7 +123,7 @@ export function usePaletteActions({
       icon: Keyboard,
       onSelect: onShortcuts,
     },
-    ...(canCreateSkills ? [skillPaletteAction(t`Skills`, setOverlay)] : []), // KOALA: guests
+    ...(canCreateSkills ? [skillPaletteAction(t`Skills`, setOverlay)] : []), // SECONDFIRE: guests
     ...navItems.map(({ id, label, icon, keywords }) => ({
       id: `settings-${id}`,
       label: t`Settings: ${label}`,

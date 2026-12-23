@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobQueueOrder, JobWorkerHost } from "@rakazo/adapter-kit";
 import {
   liveModelCatalogEnabled,
-  startOrganizationMemorySync, // KOALA: memory
+  startOrganizationMemorySync, // SECONDFIRE: memory
   unwrapEnvFromKeyManager,
 } from "@rakazo/adapters";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
@@ -51,7 +51,7 @@ import {
   PiAgentRuntime,
   PostgresRealtimeFanout,
   RemoteDiskAgentHomeStore,
-  RoutingMemoryStore, // KOALA: memory
+  RoutingMemoryStore, // SECONDFIRE: memory
   RunJobPublisher,
   RunStarter,
   RunWorkerHost,
@@ -67,7 +67,7 @@ import {
   userDeviceForwardSecret,
   withHostComputerScreen,
   withRunWorker,
-} from "@rakazo/adapters"; // KOALA: memory
+} from "@rakazo/adapters"; // SECONDFIRE: memory
 import { emailCopyAvailable } from "@rakazo/auth/email-copy";
 import { LIFECYCLE_EMAIL_KINDS } from "@rakazo/contracts";
 import { abortableDelay, parseEnvFlag } from "@rakazo/core";
@@ -124,7 +124,7 @@ async function main() {
     runningExperiments: process.env.EXPERIMENTS,
   });
   const { prisma, realtime, secrets, analytics, experiments, events } = foundation;
-  await startOrganizationMemorySync({ prisma, secrets }, realtime); // KOALA: memory
+  await startOrganizationMemorySync({ prisma, secrets }, realtime); // SECONDFIRE: memory
   // Fail at boot rather than on the first catalog read, which would fail a run.
   liveModelCatalogEnabled(process.env);
   gmailScreenConfigFromEnv(process.env); // SECONDFIRE: gmail-screen
@@ -240,7 +240,7 @@ async function main() {
     // Live per-account Codex catalog; never refreshes or writes credentials.
     codexCatalog: new CodexCatalogCache(),
     sandbox,
-    memory: new RoutingMemoryStore(new MarkdownMemoryStore(prisma), prisma, secrets), // KOALA: memory
+    memory: new RoutingMemoryStore(new MarkdownMemoryStore(prisma), prisma, secrets), // SECONDFIRE: memory
     memoryProviders,
     home,
     artifacts,

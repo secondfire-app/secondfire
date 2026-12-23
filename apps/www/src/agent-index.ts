@@ -6,7 +6,7 @@ import type { AgentResourceGroup } from "./marketing-site";
 import { marketing } from "./marketing-site";
 import { SITE_URL } from "./site";
 
-// KOALA: brand
+// SECONDFIRE: brand
 const AGENT_INSTRUCTIONS_INTRO = `# Secondfire
 
 > Secondfire is a workspace for people and AI agents. Organize projects, share documents and delegate tasks. The installation and your role determine available tools and models.
@@ -18,7 +18,7 @@ const AGENT_INSTRUCTIONS_INTRO = `# Secondfire
 - [Website Markdown](${SITE_URL}/index.md): the English product overview as Markdown.
 - [Docs](${SITE_URL}/docs/): getting started, using Secondfire, and self-hosting. Each page has a Markdown version.
 - [Connect another agent](${SITE_URL}/docs/bot-api.md)
-`; // KOALA: brand
+`; // SECONDFIRE: brand
 
 function markdownPath(path: string): string {
   const markdown = getMarkdownAlternate(path);
@@ -66,14 +66,14 @@ export function aiCatalog(groups: readonly AgentResourceGroup[]) {
   return {
     specVersion: "1.0",
     host: {
-      // KOALA: brand
+      // SECONDFIRE: brand
       displayName: "Secondfire",
       documentationUrl: `${SITE_URL}${marketing.agentDocumentationPath ?? "/docs/"}`,
     },
     entries: [
       {
         identifier: "urn:air:rakazo.com:docs:llms",
-        // KOALA: brand
+        // SECONDFIRE: brand
         displayName: "Secondfire agent guide",
         type: "text/plain",
         url: `${SITE_URL}/llms.txt`,
@@ -81,7 +81,7 @@ export function aiCatalog(groups: readonly AgentResourceGroup[]) {
       },
       {
         identifier: "urn:air:rakazo.com:docs:overview",
-        // KOALA: brand
+        // SECONDFIRE: brand
         displayName: "Secondfire overview",
         type: "text/markdown",
         url: `${SITE_URL}/index.md`,

@@ -49,7 +49,7 @@ describe("self-hosted support offer", () => {
     expect(native.alert).toHaveBeenCalledTimes(1);
 
     buttons()[1]?.onPress?.();
-    // KOALA: brand
+    // SECONDFIRE: brand
     expect(native.openUrl).toHaveBeenCalledWith("https://secondfire.app/priority-support");
 
     resetSelfHostedSupportForTests();

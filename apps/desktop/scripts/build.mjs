@@ -1,6 +1,6 @@
 import path from "node:path";
 import { build } from "esbuild";
-import { desktopBundleBuilder, shippedDesktopLocaleTags } from "./koala-build.mjs"; // KOALA: distribution
+import { desktopBundleBuilder, shippedDesktopLocaleTags } from "./koala-build.mjs"; // SECONDFIRE: distribution
 import { desktopLocaleCatalogFiles, emitDesktopLocaleCatalogs } from "./locale-catalogs.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -20,11 +20,11 @@ const localeDir = path.join(root, "dist", "locales");
 const localeTags = await shippedDesktopLocaleTags(
   localeDir,
   await emitDesktopLocaleCatalogs(localeDir),
-); // KOALA: distribution
-const buildBundle = await desktopBundleBuilder(build, root); // KOALA: distribution
+); // SECONDFIRE: distribution
+const buildBundle = await desktopBundleBuilder(build, root); // SECONDFIRE: distribution
 
 const result = await buildBundle({
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   absWorkingDir: root,
   entryPoints: ["src/main/main.ts"],
   outfile: path.join(root, "dist", "main.js"),
@@ -59,7 +59,7 @@ if (leakedCatalogs.length > 0) {
 
 // An installed page app's main process: launch.ts loads it instead of main.js inside such an app.
 await buildBundle({
-  // KOALA: distribution
+  // SECONDFIRE: distribution
   absWorkingDir: root,
   entryPoints: ["src/main/page-app.ts"],
   outfile: path.join(root, "dist", "page-app.js"),

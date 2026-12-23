@@ -13,7 +13,7 @@ import {
 } from "@rakazo/core";
 import { Platform } from "react-native";
 import { reportMobileError } from "../platform/monitoring";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import type { DictationOptions, OnDeviceRecognizer } from "./on-device-language";
 import { localRecognitionStatusFor, prepareLocalRecognition } from "./on-device-language";
 
@@ -42,7 +42,7 @@ const FATAL_ERRORS = new Set([
 /** Recoverable errors that indicate failure if the last empty attempt still has one. */
 const TRANSIENT_ERRORS = new Set(["client", "busy", "network", "unknown", "too-many-requests"]);
 
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 export type DictationGiveUp = "idle" | "failed" | "permission";
 
 type ResultEvent = { isFinal: boolean; results: { transcript: string }[] };
@@ -59,12 +59,12 @@ type AudioSession = { category: string; categoryOptions: string[]; mode: string 
 
 /** The slice of `expo-speech-recognition` this module needs, so tests can drive the events. */
 export type SpeechRecognizer = OnDeviceRecognizer & {
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   start(options: {
     lang: string;
     interimResults: boolean;
     continuous: boolean;
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     requiresOnDeviceRecognition?: true;
     iosCategory?: AudioSession;
     volumeChangeEventOptions?: { enabled: boolean; intervalMillis: number };
@@ -74,7 +74,7 @@ export type SpeechRecognizer = OnDeviceRecognizer & {
   abort(): void;
   isRecognitionAvailable(): boolean;
   requestPermissionsAsync(): Promise<{ granted: boolean }>;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   addListener<Event extends keyof DictationEventMap>(
     event: Event,
     listener: (payload: DictationEventMap[Event]) => void,
@@ -84,7 +84,7 @@ export type SpeechRecognizer = OnDeviceRecognizer & {
 type Session = {
   recognizer: SpeechRecognizer;
   lang: string;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   localOnly?: boolean;
   call: boolean;
   onInterim?: (text: string) => void;
@@ -171,7 +171,7 @@ export async function available(): Promise<boolean> {
   }
 }
 
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 /** Status of offline speech recognition for `preferredLang` on this device. */
 export function localRecognitionStatus(preferredLang?: string) {
   return localRecognitionStatusFor(load, supportedLocales, preferredLang);
@@ -204,14 +204,14 @@ export function finishListening(): void {
  * A caller's own `endpointMs` also counts from the start, so a mic that never hears
  * anything closes too.
  */
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 export async function listen(opts: DictationOptions): Promise<void> {
   // A cancelled request can arrive after a newer session started; it must not stop that one.
   if (opts.signal?.aborted) return;
   stop();
   const mine = token;
   const recognizer = await load();
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   const tag = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
   const current = () => token === mine && !opts.signal?.aborted;
   const lang = opts.localOnly ? await prepareLocalRecognition(recognizer, tag, current, opts) : tag;
@@ -223,7 +223,7 @@ export async function listen(opts: DictationOptions): Promise<void> {
   const session: Session = {
     recognizer,
     lang,
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     localOnly: opts.localOnly,
     call: opts.call ?? false,
     onInterim: opts.onInterim,
@@ -314,7 +314,7 @@ function start(session: Session): void {
     lang: session.lang,
     interimResults: true,
     continuous: true,
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     ...(session.localOnly ? { requiresOnDeviceRecognition: true } : {}),
     ...(session.onLevel
       ? { volumeChangeEventOptions: { enabled: true, intervalMillis: LEVEL_INTERVAL_MS } }
@@ -410,7 +410,7 @@ function onError(session: Session, event: ErrorEvent): void {
   if (active !== session) return;
   if (!event?.error) return;
   if (TRANSIENT_ERRORS.has(event.error)) session.transientError = true;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   if (FATAL_ERRORS.has(event.error)) {
     const reason = session.localOnly && event.error === "not-allowed" ? "permission" : "failed";
     giveUp(session, reason, event.error);

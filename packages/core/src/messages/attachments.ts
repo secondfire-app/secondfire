@@ -10,12 +10,12 @@ import {
   ATTACHMENT_COUNT_CEILING,
   ATTACHMENT_MAX_BYTES,
   attachmentSizeLabel,
-  inferWorkFileType, // KOALA: work-files
+  inferWorkFileType, // SECONDFIRE: work-files
   isAllowedAttachmentMimeType,
   isAttachmentImageMimeType,
   isModelImageBlock,
-  isWorkFileType, // KOALA: work-files
-  WORK_FILE_EXTENSIONS, // KOALA: work-files
+  isWorkFileType, // SECONDFIRE: work-files
+  WORK_FILE_EXTENSIONS, // SECONDFIRE: work-files
 } from "@rakazo/contracts";
 import { askOptionLetter, isQuestionAskBlock } from "../asks/ask-kind.js";
 import { positiveIntFromEnv } from "../deployment/env-flag.js";
@@ -393,7 +393,7 @@ const EXTENSION_MIME_TYPES: Record<string, AttachmentMimeType> = {
 };
 
 const MIME_TYPE_EXTENSIONS: Record<AttachmentMimeType, string> = {
-  ...WORK_FILE_EXTENSIONS, // KOALA: work-files
+  ...WORK_FILE_EXTENSIONS, // SECONDFIRE: work-files
   "audio/mpeg": ".mp3",
   "audio/wav": ".wav",
   "audio/ogg": ".ogg",
@@ -506,7 +506,7 @@ export function inferAttachmentMimeType(
   name: string,
   reportedType?: string,
 ): AttachmentMimeType | null {
-  const workType = inferWorkFileType(name, reportedType); // KOALA: work-files
+  const workType = inferWorkFileType(name, reportedType); // SECONDFIRE: work-files
   if (workType !== undefined) return workType;
   const archiveAliases: Record<string, AttachmentMimeType> = {
     "application/x-zip-compressed": "application/zip",
@@ -560,7 +560,7 @@ const OFFICE_MIME_TYPES: ReadonlySet<string> = new Set([
  * the name they were given.
  */
 export function attachmentStoredName(name: string, mimeType: string): string {
-  if (!OFFICE_MIME_TYPES.has(mimeType) && !isWorkFileType(mimeType)) return name; // KOALA: work-files
+  if (!OFFICE_MIME_TYPES.has(mimeType) && !isWorkFileType(mimeType)) return name; // SECONDFIRE: work-files
   if (isWorkFileType(mimeType) && inferWorkFileType(name) === mimeType) return name;
   const extension = attachmentExtensionForMimeType(mimeType);
   if (name.toLowerCase().endsWith(extension)) return name;

@@ -23,11 +23,11 @@ const settingsScreens = new Set([
   "integration-setup",
   "integrations",
   "labs",
-  // KOALA: pages
+  // SECONDFIRE: pages
   "koala-approvals",
   "koala-info",
   "koala-workspace",
-  "koala-window-watch", // KOALA: own-window-watch
+  "koala-window-watch", // SECONDFIRE: own-window-watch
   "messaging",
   "language",
   "mcp-server",

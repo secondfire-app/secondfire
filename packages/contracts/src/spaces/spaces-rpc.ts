@@ -149,7 +149,7 @@ export const spacesRpc = {
         .output(z.object({ ok: z.literal(true) })),
       /** The invited person, signed in with the address it went to. */
       preview: oc.input(z.object({ invitationId: Id })).output(OrganizationInvitationPreviewSchema),
-      // KOALA: web-alias-access
+      // SECONDFIRE: web-alias-access
       accept: oc
         .input(z.object({ invitationId: Id }))
         .output(z.object({ spaceId: Id.nullable(), awaitingSpaceAccess: z.boolean().optional() })),

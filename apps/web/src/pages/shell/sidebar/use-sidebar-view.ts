@@ -85,7 +85,7 @@ export function useSidebarView({
     [bootstrapMe, botSections, bots, groups, spaces],
   );
   const inbox = useMemo(
-    () => inboxView(sidebarSpaces, filter), // KOALA: space-inbox-scope
+    () => inboxView(sidebarSpaces, filter), // SECONDFIRE: space-inbox-scope
     [sidebarSpaces, filter],
   );
   useEffect(() => {

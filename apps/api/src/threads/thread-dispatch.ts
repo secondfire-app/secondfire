@@ -65,8 +65,8 @@ import {
   resolveSendAttachments,
 } from "../content/artifacts.js";
 import { sendHelperReply } from "./helper-reply.js";
-import { assertQueuedSendSawQuestions } from "./koala-chat-send-queue.js"; // KOALA: chat-send-queue
-import { keepPersonCall, personCallResult } from "./koala-person-call.js"; // KOALA: johnny
+import { assertQueuedSendSawQuestions } from "./koala-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
+import { keepPersonCall, personCallResult } from "./koala-person-call.js"; // SECONDFIRE: johnny
 import { assertPointChat, PointSourcesNeedPrivateChatError } from "./point-chat.js";
 import { pickReplyQuotes, verifiedQuote } from "./reply-quotes.js";
 import {
@@ -262,8 +262,8 @@ export async function sendThreadMessage(
     nativeCalendarDeviceDigest?: string;
     /** No model to start a turn: the send may only stop active work. */
     noModel?: boolean;
-    queued?: { questionsOnScreen: string[] }; // KOALA: chat-send-queue
-    // KOALA: johnny
+    queued?: { questionsOnScreen: string[] }; // SECONDFIRE: chat-send-queue
+    // SECONDFIRE: johnny
     personCallOnly?: boolean;
   },
   releaseTakeover?: (runId: string) => Promise<void>,
@@ -410,7 +410,7 @@ export async function sendThreadMessage(
             run.userId === actor.userId,
         )?.id;
 
-      // KOALA: johnny
+      // SECONDFIRE: johnny
       const callDetails = {
         author,
         callId,
@@ -472,7 +472,7 @@ export async function sendThreadMessage(
         });
         // A message only for people wakes no turn, so the bot's open questions do not hold it.
         const questioned = wakeBot ? activeRuns : [];
-        await assertQueuedSendSawQuestions(tx, target.threadId, input, questioned, actor); // KOALA: chat-send-queue
+        await assertQueuedSendSawQuestions(tx, target.threadId, input, questioned, actor); // SECONDFIRE: chat-send-queue
         if (wakeBot && input.imageHandling === "confirm") {
           await assertImageRecipients(tx, actor, target, text, attachmentBlocks, {
             botId: target.botId,
@@ -501,7 +501,7 @@ export async function sendThreadMessage(
           nativeCalendarDeviceDigest: input.nativeCalendarDeviceDigest,
         });
         if (input.personCallOnly)
-          // KOALA: johnny
+          // SECONDFIRE: johnny
           return keepPersonCall(tx, actor, target, message, blocks, routineRuns, callDetails);
         const messagePayload = {
           messageId: message.id,
@@ -728,7 +728,7 @@ export async function sendThreadMessage(
         namesNobody = false;
         activeRuns = activeRuns.filter((run) => run.botId === asking.botId);
       }
-      await assertQueuedSendSawQuestions(tx, target.threadId, input, activeRuns, actor); // KOALA: chat-send-queue
+      await assertQueuedSendSawQuestions(tx, target.threadId, input, activeRuns, actor); // SECONDFIRE: chat-send-queue
       if (input.imageHandling === "confirm") {
         for (const botId of targetBotIds) {
           await assertImageRecipients(tx, actor, target, text, attachmentBlocks, {
@@ -754,7 +754,7 @@ export async function sendThreadMessage(
         clientNonce: input.clientNonce,
       });
       if (input.personCallOnly)
-        // KOALA: johnny
+        // SECONDFIRE: johnny
         return keepPersonCall(tx, actor, target, message, blocks, routineRuns, callDetails);
       // A bare "stop" while any member, or a helper it started, works is the Stop button,
       // as in a bot's own chat.
@@ -984,7 +984,7 @@ export async function sendThreadMessage(
     return sendResult(committed.message, committed.runs);
   }
   await deps.events.notify(target.threadId, committed.eventSeq);
-  // KOALA: johnny
+  // SECONDFIRE: johnny
   if (input.personCallOnly) return personCallResult(committed.message);
   if (committed.runs.length > 0 || committed.routineRuns.length > 0)
     await deps.events.publishSpaceChange?.(actor.spaceId, "runs");

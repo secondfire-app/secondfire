@@ -113,12 +113,12 @@ function forwardRequests(api: string): Middleware {
         path: req.url,
         agent,
         headers: [
-          ...withoutHopHeaders(req.rawHeaders, ["host", "x-forwarded-for", "x-forwarded-host"]), // KOALA: web-alias-access
+          ...withoutHopHeaders(req.rawHeaders, ["host", "x-forwarded-for", "x-forwarded-host"]), // SECONDFIRE: web-alias-access
           "host",
           target.host,
           "x-forwarded-for",
           appendForwardedFor(req),
-          ...(req.headers.host ? ["x-forwarded-host", req.headers.host] : []), // KOALA: web-alias-access
+          ...(req.headers.host ? ["x-forwarded-host", req.headers.host] : []), // SECONDFIRE: web-alias-access
         ],
       },
       (incoming) => {
@@ -143,12 +143,12 @@ function forwardUpgrade(api: string, req: IncomingMessage, socket: Duplex, head:
     ? tls.connect({ host: target.hostname, port: target.port, servername: target.hostname })
     : net.connect(target.port, target.hostname);
   const headers = [
-    ...withoutHopHeaders(req.rawHeaders, ["host", "x-forwarded-for", "x-forwarded-host"]), // KOALA: web-alias-access
+    ...withoutHopHeaders(req.rawHeaders, ["host", "x-forwarded-for", "x-forwarded-host"]), // SECONDFIRE: web-alias-access
     "Host",
     target.host,
     "X-Forwarded-For",
     appendForwardedFor(req),
-    ...(req.headers.host ? ["X-Forwarded-Host", req.headers.host] : []), // KOALA: web-alias-access
+    ...(req.headers.host ? ["X-Forwarded-Host", req.headers.host] : []), // SECONDFIRE: web-alias-access
     "Connection",
     "Upgrade",
   ];

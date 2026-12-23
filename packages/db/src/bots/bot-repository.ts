@@ -16,7 +16,7 @@ import {
   initialBotMemory,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
-import { ClientError, displayName, phoneCallSettings } from "@rakazo/core"; // KOALA: data-levels
+import { ClientError, displayName, phoneCallSettings } from "@rakazo/core"; // SECONDFIRE: data-levels
 import { isOwnerRole } from "../billing/billing.js";
 import type { ComputerMode } from "../computers/computers.js";
 import {
@@ -25,7 +25,7 @@ import {
   parseComputerMode,
   teamComputerUserId,
 } from "../computers/computers.js";
-import { newBotComputerMode } from "../computers/koala-computer-defaults.js"; // KOALA: bot-computer-defaults
+import { newBotComputerMode } from "../computers/koala-computer-defaults.js"; // SECONDFIRE: bot-computer-defaults
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { runAsSystemInTransaction } from "../database/row-security.js";
@@ -38,8 +38,8 @@ import {
   readSpacePolicy,
 } from "../spaces/space-policy.js";
 import { lockSpaceForContentCreation } from "../spaces/spaces.js";
-import { ringingCallForThread } from "../threads/koala-call-text.js"; // KOALA: data-levels
-import { restrictedMemoryThreadIds } from "../threads/koala-thread-previews.js"; // KOALA: data-levels
+import { ringingCallForThread } from "../threads/koala-call-text.js"; // SECONDFIRE: data-levels
+import { restrictedMemoryThreadIds } from "../threads/koala-thread-previews.js"; // SECONDFIRE: data-levels
 import { createThreadMessageInTransaction } from "../threads/messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import {
@@ -60,7 +60,7 @@ import {
 } from "./bot-access.js";
 import { chooseBotAvatar } from "./bot-avatar-choice.js";
 import { botThreadPreviews } from "./bot-previews.js";
-import { stageOrganizationBotMemory } from "./koala-memory-seed.js"; // KOALA: memory
+import { stageOrganizationBotMemory } from "./koala-memory-seed.js"; // SECONDFIRE: memory
 import {
   assertCanChangeBot,
   assertCanChangeLockedBot,
@@ -444,7 +444,7 @@ export function createRepos(
         : Promise.resolve(undefined),
     ]);
     const callsByThread = new Map(callMessages.map((message) => [message.threadId, message]));
-    // KOALA: data-levels
+    // SECONDFIRE: data-levels
     const restricted = await restrictedMemoryThreadIds(prisma, [...callsByThread.keys()]);
     return bots.map((bot) => {
       const threadId = bot.thread?.id;
@@ -455,7 +455,7 @@ export function createRepos(
         activeRun?.status ?? "idle",
         rosterRunErrorId(bot.thread?.runs[0], activeRun),
         (threadId && newestAt.get(threadId)) || bot.updatedAt,
-        ringingCallForThread(threadId ? callsByThread.get(threadId) : undefined, restricted), // KOALA: data-levels
+        ringingCallForThread(threadId ? callsByThread.get(threadId) : undefined, restricted), // SECONDFIRE: data-levels
       );
       const canManageAccess = canManageBotAccessRecord(bot, actor.userId, spaceOwner);
       const canEdit = canEditBotRecord(bot, actor.userId, spaceOwner, bot.members?.[0]?.role);
@@ -731,7 +731,7 @@ export function createRepos(
           disabledBuiltinTools = parent.disabledBuiltinTools;
         }
       }
-      // KOALA: bot-computer-defaults
+      // SECONDFIRE: bot-computer-defaults
       const settings = await prisma.deploymentSettings.findUnique({ where: { id: "default" } });
       const kind = newComputerKind(
         process.env.SANDBOX_PROVIDER ?? "docker",
@@ -777,7 +777,7 @@ export function createRepos(
             input.color,
             { family: input.avatarFamily, avatarSet, id: input.id },
           );
-          // KOALA: bot-computer-defaults
+          // SECONDFIRE: bot-computer-defaults
           const computerMode = input.computerMode ?? (await newBotComputerMode(tx, actor.spaceId));
           const computer = await ensureComputerRecord(
             tx,
@@ -848,9 +848,9 @@ export function createRepos(
               userId: actor.userId,
             },
           });
-          // KOALA: memory
+          // SECONDFIRE: memory
           if (!(await stageOrganizationBotMemory(tx, actor, created.id)))
-            // KOALA: memory
+            // SECONDFIRE: memory
             await runAsSystemInTransaction(tx, "seed initial bot memory document", () =>
               tx.memoryDocument.create({
                 data: {

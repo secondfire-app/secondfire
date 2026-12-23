@@ -108,7 +108,7 @@ export async function conversationRetentionMessages(
         thread.botId ??
         (ctx.memory.semantic?.describe?.()?.capabilities.privateMemberScope
           ? thread.memberBotId
-          : null), // KOALA: memory
+          : null), // SECONDFIRE: memory
       threadGroupId: thread.groupId,
       nonOwnerChatRun: ctx.source.messagingChannelRun,
       provider: ctx.memory.semantic,

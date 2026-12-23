@@ -31,7 +31,7 @@ describe("acceleratorFromKey", () => {
 });
 
 const LUA =
-  // KOALA: brand
+  // SECONDFIRE: brand
   'hl.bind("CTRL + ALT + SPACE", function() local f = koala_point and io.open("/proc/" .. koala_point .. "/stat") if f then f:close() hl.dispatch(hl.dsp.event("koala:point-ask")) else hl.dispatch(hl.dsp.exec_cmd(%s)) end end)';
 
 describe("bindLines", () => {

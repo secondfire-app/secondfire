@@ -3,7 +3,7 @@ import { Id } from "../ids.js";
 import { meetingTranscriptMessage } from "../meetings/meeting-transcript.prompt.js";
 import { NativeCalendarDeviceKey } from "../native-device/device-key.js";
 import { ATTACHMENT_COUNT_CEILING } from "./attachments.js";
-import { queuedSendFields } from "./koala-chat-send-queue.js"; // KOALA: chat-send-queue
+import { queuedSendFields } from "./koala-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
 import { MAX_POINT_SOURCES, PointSourceInputSchema } from "./point-sources.js";
 import {
   messageTextFits,
@@ -89,7 +89,7 @@ const sendFields = chatTarget.safeExtend({
   clientNonce: z.string().min(1).max(200).optional(),
   /** The chat the client shows; the send is refused when the bot's chat for this person moved. */
   expectedThreadId: Id.optional(),
-  ...queuedSendFields, // KOALA: chat-send-queue
+  ...queuedSendFields, // SECONDFIRE: chat-send-queue
 });
 
 const threadSendFields = sendFields.superRefine((input, ctx) => {
@@ -187,7 +187,7 @@ export const threadSendInput = threadSendFields
     }
   });
 
-// KOALA: johnny
+// SECONDFIRE: johnny
 export const threadSendOutput = z.union([
   z.object({
     taskId: Id.optional(),

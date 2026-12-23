@@ -8,9 +8,9 @@ import {
   newestPageCards,
   pageCardSuperseded,
   peerConversations,
-  // KOALA: flames
+  // SECONDFIRE: flames
 } from "@rakazo/core";
-import { resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
+import { resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // SECONDFIRE: flames
 import { webTokensForAppearance } from "@rakazo/ui-tokens";
 import {
   BotAvatar,

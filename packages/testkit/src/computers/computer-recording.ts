@@ -124,7 +124,7 @@ export function createContactsRecorder(
           const observation = await sandbox.observe(computer, context);
           assert.equal(observation.mimeType, "image/png");
           assert.deepEqual([...observation.image.slice(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
-          result = await observationToolResult(observation); // KOALA: agent-desktop
+          result = await observationToolResult(observation); // SECONDFIRE: agent-desktop
         }
       } else {
         throw new Error("Tool is outside the recording fixture's allowlist");

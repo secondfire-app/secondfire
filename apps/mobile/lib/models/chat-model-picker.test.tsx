@@ -609,7 +609,7 @@ vi.mock("../../components/settings/settings-group", () => ({
     );
   },
 }));
-vi.mock("../../components/bots/secondfire-flames", () => ({ FlamePicker: () => null })); // KOALA: flames
+vi.mock("../../components/bots/secondfire-flames", () => ({ FlamePicker: () => null })); // SECONDFIRE: flames
 vi.mock("../../components/bots/bot-avatar", () => ({ BotAvatar: () => null }));
 vi.mock("../../components/models/model-mark", () => ({ ModelMarkIcon: () => null }));
 vi.mock("../../components/computers/computer-mode-picker", () => ({

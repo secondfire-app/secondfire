@@ -1,6 +1,6 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
 import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
-// KOALA: data-levels
+// SECONDFIRE: data-levels
 import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
 import {
   isInternalTermination,
@@ -326,7 +326,7 @@ export async function dispatchTool(
   // SECONDFIRE: freefall-engine
   const restricted = await computerRefusal(ctx, name, args, COMPUTER_TOOL_NAMES);
   if (restricted) return refuse(restricted);
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   if (
     await pilotRunHasRestrictedData(ctx.deps.prisma, { runId: ctx.runId, threadId: ctx.thread.id })
   ) {

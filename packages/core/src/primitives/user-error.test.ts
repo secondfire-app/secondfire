@@ -219,7 +219,7 @@ describe("isConnectionFailure", () => {
 describe("errorHelpUrl", () => {
   it("looks up a documented code independently of its message", () => {
     expect(errorHelpUrl({ code: "MCP_OAUTH_REDIRECT_MISMATCH", message: "Localized copy" })).toBe(
-      // KOALA: brand
+      // SECONDFIRE: brand
       "https://secondfire.app/docs/troubleshooting/#mcp-oauth-redirect-mismatch",
     );
   });

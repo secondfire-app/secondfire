@@ -60,7 +60,7 @@ describe("startPointTrigger", () => {
       hyprctl: async (request) => runs.push(request),
     });
     const socket = await hypr.first;
-    // KOALA: brand
+    // SECONDFIRE: brand
     await vi.waitFor(() => expect(runs).toEqual(["/eval koala_point = 4242"]));
 
     socket.write("activewindow>>firefox,Page\ncustom>>rakazo:other\ncustom>>koala:poi");
@@ -68,13 +68,13 @@ describe("startPointTrigger", () => {
     await vi.waitFor(() => expect(presses).toBe(1));
 
     enabled = false;
-    // KOALA: brand
+    // SECONDFIRE: brand
     socket.write("custom>>koala:point-ask\nconfigreloaded>>\n");
-    // KOALA: brand
+    // SECONDFIRE: brand
     await vi.waitFor(() => expect(runs[1]).toBe("/eval koala_point = 4242"));
     expect(presses).toBe(1);
     trigger?.stop();
-    // KOALA: brand
+    // SECONDFIRE: brand
     expect(runs[2]).toBe("/eval koala_point = nil");
   });
 
@@ -86,7 +86,7 @@ describe("startPointTrigger", () => {
     let presses = 0;
     const press = swayMessage(
       0x80000005,
-      // KOALA: brand
+      // SECONDFIRE: brand
       JSON.stringify({ change: "run", binding: { command: "nop koala:point-ask" } }),
     );
     const trigger = startPointTrigger({
@@ -125,10 +125,10 @@ describe("startPointTrigger", () => {
     expect(presses).toBe(1);
     expect(swayCommands(sway.received)).toEqual([
       [2, '["binding","workspace"]'],
-      // KOALA: brand
+      // SECONDFIRE: brand
       [0, "bindsym --no-warn Ctrl+Alt+space nop koala:point-ask"],
       [0, "unbindsym --no-warn Ctrl+Alt+space"],
-      // KOALA: brand
+      // SECONDFIRE: brand
       [0, "bindsym --no-warn Super+p nop koala:point-ask"],
       [0, "bindsym --no-warn Super+p exec rakazo --point-ask"],
     ]);

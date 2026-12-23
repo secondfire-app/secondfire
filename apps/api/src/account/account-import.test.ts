@@ -177,7 +177,7 @@ describe("account import archive", () => {
     const bytes = buildArchive([
       ["manifest.json", JSON.stringify({ ...manifestFor([]), format: "other-export" })],
     ]);
-    // KOALA: brand
+    // SECONDFIRE: brand
     await expect(importBytes(bytes)).rejects.toThrow("not a readable Secondfire export");
   });
 
@@ -185,7 +185,7 @@ describe("account import archive", () => {
     const bytes = buildArchive([
       ["manifest.json", JSON.stringify({ ...manifestFor([]), version: 2 })],
     ]);
-    // KOALA: brand
+    // SECONDFIRE: brand
     await expect(importBytes(bytes)).rejects.toThrow("newer version of Secondfire");
   });
 
@@ -194,13 +194,13 @@ describe("account import archive", () => {
       ["spaces/s1/records.jsonl", ""],
       ["manifest.json", JSON.stringify(manifestFor([{ id: "s1", name: "Home" }]))],
     ]);
-    // KOALA: brand
+    // SECONDFIRE: brand
     await expect(importBytes(bytes)).rejects.toThrow("not a readable Secondfire export");
   });
 
   it("rejects bytes that are not a zip, and a truncated zip", async () => {
     await expect(importBytes(new TextEncoder().encode("hello"))).rejects.toThrow(
-      // KOALA: brand
+      // SECONDFIRE: brand
       "not a readable Secondfire export",
     );
     const name = Array.from({ length: 4000 }, (_, i) => i.toString(36)).join("");
@@ -208,7 +208,7 @@ describe("account import archive", () => {
       ["manifest.json", JSON.stringify(manifestFor([{ id: "s1", name }]))],
     ]);
     await expect(importBytes(bytes.subarray(0, bytes.byteLength / 2))).rejects.toThrow(
-      // KOALA: brand
+      // SECONDFIRE: brand
       "not a readable Secondfire export",
     );
   });
@@ -370,7 +370,7 @@ describe("account import archive", () => {
       ]),
     );
     await expect(readArchive(chunked(bytes), limits, new RecordingSink())).rejects.toThrow(
-      // KOALA: brand
+      // SECONDFIRE: brand
       "not a readable Secondfire export",
     );
   });
@@ -394,7 +394,7 @@ describe("account import archive", () => {
         readArchive(chunked(new TextEncoder().encode("hello")), limits, new RecordingSink(), {
           spoolDir: dir,
         }),
-        // KOALA: brand
+        // SECONDFIRE: brand
       ).rejects.toThrow("not a readable Secondfire export");
       expect(await readdir(dir)).toEqual([]);
     } finally {

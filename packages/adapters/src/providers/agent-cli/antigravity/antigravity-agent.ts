@@ -6,7 +6,7 @@ import { privateProfile } from "../../../cli-models/cli-process.js";
 import type { AcpAgentDescriptor } from "../../../runtime/acp/acp-agent.js";
 import { ANTIGRAVITY_CLI_PROVIDER_ID } from "./provider-id.js";
 
-const PROFILE_DIRECTORY = ".koala-antigravity"; // KOALA: brand
+const PROFILE_DIRECTORY = ".koala-antigravity"; // SECONDFIRE: brand
 
 export const ANTIGRAVITY_SIGN_IN_COMMAND = `agy acp --gemini-dir "$HOME/${PROFILE_DIRECTORY}" --login`;
 
@@ -20,7 +20,7 @@ export const antigravityAgent: AcpAgentDescriptor = {
   label: "Antigravity",
   command: "agy",
   acceptsImages: true,
-  // KOALA: brand
+  // SECONDFIRE: brand
   notInstalled:
     "The Antigravity CLI is not installed on this server. Install it for the user that runs the Secondfire worker.",
   signIn: `Run \`${ANTIGRAVITY_SIGN_IN_COMMAND}\` as the user that runs the Secondfire worker.`,

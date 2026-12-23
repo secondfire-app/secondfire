@@ -22,7 +22,7 @@ import {
   resolveGrokBotGroups,
 } from "@rakazo/core";
 import { importSkipMessage } from "@rakazo/i18n/import-need";
-// KOALA: bot-computer-defaults
+// SECONDFIRE: bot-computer-defaults
 import { computerChoiceErrorText } from "@rakazo/i18n/koala-computer-defaults";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
@@ -196,7 +196,7 @@ export default function AgentImportScreen() {
         skillFiles: {},
         name: request.name,
         description: request.description,
-        // KOALA: bot-computer-defaults
+        // SECONDFIRE: bot-computer-defaults
         selection: request.selection,
       }),
     onSaved: (created, request) => {
@@ -263,10 +263,10 @@ export default function AgentImportScreen() {
         if ("bot" in result) {
           nextBotReasons.delete(row.id);
         } else {
-          // KOALA: bot-computer-defaults
+          // SECONDFIRE: bot-computer-defaults
           nextBotReasons.set(
             row.id,
-            // KOALA: bot-computer-defaults
+            // SECONDFIRE: bot-computer-defaults
             result.error === AGENT_IMPORT_NOT_FOUND
               ? grokExportErrorText("not_export")
               : (computerChoiceErrorText(result.data) ??

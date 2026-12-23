@@ -426,12 +426,12 @@ describe("sandbox supervisor input containment", () => {
     });
   });
 
-  // KOALA: agent-desktop
+  // SECONDFIRE: agent-desktop
   it.each([undefined, "/home/.workspace/.browser-profiles/bot-test"])(
     "opens workspace files in the assigned browser (profile=%s)",
     (profile) => {
       for (const [file, url] of [
-        // KOALA: agent-desktop
+        // SECONDFIRE: agent-desktop
         ["screenshots/it's #1%.png", "file:///home/.workspace/screenshots/it's%20%231%25.png"],
         ["/image.png", "file:///home/.workspace/image.png"],
         ["screenshots/back\\slash.png", "file:///home/.workspace/screenshots/back/slash.png"],
@@ -769,7 +769,7 @@ describe("sandbox supervisor input containment", () => {
   it("resets stale managed screens without killing unrelated container jobs", () => {
     const command = resetManagedScreensCommand();
     expect(command).toContain("chromium-bot-*");
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(command).toContain("for marker in /tmp/koala-desktop/browser-profile-*");
     expect(command).toContain("/tmp/koala-desktop/browser-pid-*");
     expect(command).not.toContain("pkill -9 -1");
@@ -784,13 +784,13 @@ describe("sandbox supervisor input containment", () => {
     expect(command).toContain(writer);
     expect(ensureScreenCommand(3, "writer", "view-token")).toContain(writer);
     expect(ensureScreenCommand(0, "researcher", "view-token")).toContain(researcher);
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(command).not.toContain("/home/.workspace/.browser-profiles/chromium/.");
     expect(command).not.toContain(".rakazo-base-generation");
     expect(command).toContain("browser-pid-");
     expect(command).toContain("tr '\\0' '\\n' <\"/proc/$1/cmdline\"");
     expect(browserProfilePathForScreen("../../writer")).toMatch(
-      /^\/home\/\.workspace\/\.browser-profiles\/chromium-bot-[0-9a-f]+$/, // KOALA: agent-desktop
+      /^\/home\/\.workspace\/\.browser-profiles\/chromium-bot-[0-9a-f]+$/, // SECONDFIRE: agent-desktop
     );
   });
 
@@ -1057,7 +1057,7 @@ describe("sandbox supervisor input containment", () => {
     expect(primary).not.toContain("websockify");
     expect(primary).toContain("sockets/view-1-");
     expect(primary).toContain("sockets/control-1-");
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(primary).toContain("rm -f /tmp/koala-desktop/control-token-1");
     expect(primary).toContain("transport failed to stop");
 
@@ -1077,7 +1077,7 @@ describe("sandbox supervisor input containment", () => {
     });
     expect(stop).toContain(`sockets/view-${index + 1}-`);
     expect(stop).toContain(`sockets/control-${index + 1}-`);
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(stop).toContain(`rm -f /tmp/koala-desktop/control-token-${index + 1}`);
     expect(stop).not.toContain("--user-data-dir");
     expect(stop).not.toContain("browser-profile-");
@@ -1307,7 +1307,7 @@ describe("docker exec stream demux", () => {
 
 describe("computer command identity", () => {
   it("sets the command's display while inheriting the workspace user's home and tools", () => {
-    // KOALA: agent-desktop
+    // SECONDFIRE: agent-desktop
     expect(computerCommandEnv({ display: ":2", debugPort: 9223 })).toEqual([
       "DISPLAY=:2",
       "RAKAZO_CDP_PORT=9223",

@@ -1,5 +1,5 @@
 export const NO_GRANTED_PHONE =
-  // KOALA: brand
+  // SECONDFIRE: brand
   "No paired phone lets bots read app usage. Ask the user to turn it on in Secondfire's settings on their phone.";
 
 export function choosePhoneError(

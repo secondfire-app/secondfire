@@ -13,7 +13,7 @@ import { desktopBridge } from "../platform/desktop.js";
 import { selectedSpaceId } from "../query/rpc.js";
 import { errorText } from "../query/user-error.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 import type { DictationOptions, LocalRecognitionConstructor } from "./dictation-koala.js";
 import { localDictation, localRecognitionError } from "./dictation-koala.js";
 import { claimVoiceMicrophone } from "./meeting-microphone.js";
@@ -28,11 +28,11 @@ export type DictationSnapshot = {
   permissionDenied?: boolean;
 };
 
-// KOALA: local-voice
+// SECONDFIRE: local-voice
 type SpeechRecognitionCtor = LocalRecognitionConstructor<SpeechRecognitionLike>;
 
 interface SpeechRecognitionLike {
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   processLocally?: boolean;
   continuous: boolean;
   interimResults: boolean;
@@ -160,7 +160,7 @@ function speechRecognitionCtor(): SpeechRecognitionCtor | undefined {
   return host.SpeechRecognition ?? host.webkitSpeechRecognition;
 }
 
-const tryLocal = localDictation(speechRecognitionCtor, recognitionLanguage); // KOALA: local-voice
+const tryLocal = localDictation(speechRecognitionCtor, recognitionLanguage); // SECONDFIRE: local-voice
 
 function audioContextCtor(): (new () => AudioContext) | undefined {
   if (typeof AudioContext === "function") return AudioContext;
@@ -179,7 +179,7 @@ export class Dictation {
   private silenceTimer: ReturnType<typeof setTimeout> | undefined;
   private restartTimer: ReturnType<typeof setTimeout> | undefined;
   private requestCallId: string | undefined;
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   private requestThreadId: string | undefined;
   private microphone?: AbortController;
   private transcribeAbort: AbortController | null = null;
@@ -270,15 +270,15 @@ export class Dictation {
     if (this.snapshot.status !== "idle" || this.snapshot.error || next.error) this.set(next);
   }
 
-  // KOALA: local-voice
+  // SECONDFIRE: local-voice
   async listen(opts: DictationOptions): Promise<void> {
     this.stop("replace");
     this.requestCallId = opts.callId;
     this.deviceLanguage = opts.deviceLanguage;
-    this.requestThreadId = opts.threadId; // KOALA: local-voice
+    this.requestThreadId = opts.threadId; // SECONDFIRE: local-voice
     const mine = this.token;
     const spaceId = opts.spaceId === undefined ? selectedSpaceId() : opts.spaceId;
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     if (!opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
       this.set({
         ...IDLE,
@@ -289,7 +289,7 @@ export class Dictation {
     this.onFinal = opts.onFinal;
     this.mode = opts.mode;
     this.set({ status: "listening", transcript: "" });
-    const endpointMs = opts.endpointMs ?? ENDPOINT_SILENCE_MS; // KOALA: local-voice
+    const endpointMs = opts.endpointMs ?? ENDPOINT_SILENCE_MS; // SECONDFIRE: local-voice
     const local = opts.localOnly && (await tryLocal(opts.localOnly, () => this.token === mine));
     if (local === null || (local !== undefined && this.token !== mine)) return;
     if (typeof local === "string") return this.set({ ...IDLE, error: local });
@@ -309,7 +309,7 @@ export class Dictation {
     }
     const transcribe = Boolean(opts.transcribe);
     if (opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       const error = t`Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings.`;
       return this.set({ ...IDLE, error });
     }
@@ -317,11 +317,11 @@ export class Dictation {
     // An unknown capability is not a refusal: a device whose browser cannot hold the
     // microphone open goes to the server even before the voice status has loaded.
     if (opts.autoLanguage || usesServerDictation(opts.transcribe)) {
-      await this.listenRecorder(mine, opts.mode, endpointMs, spaceId, opts.autoLanguage); // KOALA: local-voice
+      await this.listenRecorder(mine, opts.mode, endpointMs, spaceId, opts.autoLanguage); // SECONDFIRE: local-voice
       return;
     }
     if (webSpeechAvailable()) {
-      this.listenWebSpeech(opts.mode, endpointMs, mine, transcribe, spaceId); // KOALA: local-voice
+      this.listenWebSpeech(opts.mode, endpointMs, mine, transcribe, spaceId); // SECONDFIRE: local-voice
       return;
     }
     this.set({
@@ -336,17 +336,17 @@ export class Dictation {
     mine: number,
     transcribe: boolean,
     spaceId: string | null,
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     localRecognition?: SpeechRecognitionLike,
   ) {
     const Ctor = speechRecognitionCtor();
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     const rec = localRecognition ?? (Ctor ? new Ctor() : null);
     if (!rec) return;
     let live = true;
     rec.continuous = true;
     rec.interimResults = true;
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     if (!localRecognition) rec.lang = this.deviceLanguage ?? recognitionLanguage();
     // Chrome numbers results per session, so a restart starts over: keep the earlier text.
     let carried = "";
@@ -388,7 +388,7 @@ export class Dictation {
       }
       live = false;
       const code = event.error;
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       if (localRecognition) this.releaseRecognition(rec);
       const localError = localRecognitionError(Boolean(localRecognition), code);
       if (localError) return this.set({ ...IDLE, error: localError });
@@ -460,7 +460,7 @@ export class Dictation {
       }
       live = false;
       this.releaseRecognition(rec);
-      // KOALA: local-voice
+      // SECONDFIRE: local-voice
       this.set({
         ...IDLE,
         error: localRecognitionError(Boolean(localRecognition)) ?? t`Dictation failed.`,
@@ -663,7 +663,7 @@ export class Dictation {
 
   private async transcribeChunks(mine: number, spaceId: string | null, autoLanguage: boolean) {
     const requestCallId = this.requestCallId;
-    // KOALA: local-voice
+    // SECONDFIRE: local-voice
     const requestThreadId = this.requestThreadId;
     if (this.token !== mine) return;
     // Whisper-style models invent text for silence, so a recording that never rose above
@@ -710,7 +710,7 @@ export class Dictation {
           ? undefined
           : (this.deviceLanguage?.split("-")[0]?.toLowerCase() ?? transcriptionLanguage()),
         callId: requestCallId,
-        threadId: requestThreadId, // KOALA: local-voice
+        threadId: requestThreadId, // SECONDFIRE: local-voice
         signal: abort.signal,
       });
       if (this.token !== mine) return;

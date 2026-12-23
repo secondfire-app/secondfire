@@ -9,7 +9,7 @@ import { app, Menu, nativeImage, Tray } from "electron";
 import { desktop } from "../desktop-state.js";
 import { onDesktopLocaleChange, t } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
-import { desktopDisplayName, developmentIcons } from "../koala-desktop.js"; // KOALA: brand
+import { desktopDisplayName, developmentIcons } from "../koala-desktop.js"; // SECONDFIRE: brand
 import { revealSecondInstanceWindow, secondInstanceWindow } from "../windows/second-instance.js";
 import { createBadgeHandler } from "./badge.js";
 
@@ -200,7 +200,7 @@ export function registerDesktopTrayQuickAsk(
           ]
         : []),
       { type: "separator" },
-      // KOALA: brand
+      // SECONDFIRE: brand
       { role: "quit", label: t("Quit {name}", { name: desktopDisplayName() }) },
     ];
     const menuOwner = currentContents();
@@ -292,7 +292,7 @@ export function registerDesktopTrayQuickAsk(
       (async () => {
         const icons = app.isPackaged
           ? path.join(process.resourcesPath, "app-icons")
-          : developmentIcons(); // KOALA: brand
+          : developmentIcons(); // SECONDFIRE: brand
         const image = nativeImage.createFromPath(
           path.join(icons, isMac ? "QuickAskTemplate.png" : "default.png"),
         );
@@ -306,7 +306,7 @@ export function registerDesktopTrayQuickAsk(
           tray?.destroy();
           tray = undefined;
         });
-        tray.setToolTip(desktopDisplayName()); // KOALA: brand
+        tray.setToolTip(desktopDisplayName()); // SECONDFIRE: brand
         if (isMac) updateUnreadTitle();
         refreshMenu();
       })(),

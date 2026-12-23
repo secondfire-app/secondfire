@@ -250,7 +250,7 @@ async function teamChatRun(input: {
     task: {
       findUniqueOrThrow: vi.fn(async () => ({
         id: run.taskId,
-        // KOALA: brand
+        // SECONDFIRE: brand
         prompt: "Use @Private recipe and @Secondfire and @Grill Me",
       })),
     },
@@ -520,7 +520,7 @@ describe("private skills in shared-channel prompts", () => {
     const result = await teamChatRun({ senders: [{ senderId: "member" }], sharedChannel: true });
     expect(result.context).not.toContain("PRIVATE_SKILL");
     expect(result.context).not.toContain("PRIVATE_TAUGHT");
-    // KOALA: brand
+    // SECONDFIRE: brand
     expect(result.context).toContain("Use skill: Secondfire");
     expect(result.context).toContain("Use skill: Grill Me");
   });

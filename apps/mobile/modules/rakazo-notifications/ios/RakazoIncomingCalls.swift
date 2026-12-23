@@ -79,7 +79,7 @@ final class IncomingCalls: NSObject, PKPushRegistryDelegate, CXProviderDelegate,
     declined = declined.filter { $0.value > Date() }
     if (calls[id] != nil || declined[id] != nil) && !mandatory { completion(); return }
     let update = CXCallUpdate()
-    // KOALA: brand
+    // SECONDFIRE: brand
     update.remoteHandle = CXHandle(type: .generic, value: call["botName"] ?? "Secondfire")
     update.localizedCallerName = call["botName"] ?? "Secondfire"
     update.hasVideo = false

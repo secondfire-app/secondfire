@@ -10,7 +10,7 @@ import {
   branchDatabaseName,
   branchDatabaseOwner,
 } from "../../../../scripts/dev-branch-databases.ts";
-import { gitTestEnv } from "../git-test-env.js"; // KOALA: map
+import { gitTestEnv } from "../git-test-env.js"; // SECONDFIRE: map
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const exec = promisify(execFile);
@@ -25,7 +25,7 @@ async function fixture() {
   await mkdir(path.join(dir, "scripts"));
   await mkdir(path.join(dir, "packages/db"), { recursive: true });
   await mkdir(path.join(dir, "bin"));
-  await exec("git", ["init", "-q", dir], { env: gitTestEnv() }); // KOALA: map
+  await exec("git", ["init", "-q", dir], { env: gitTestEnv() }); // SECONDFIRE: map
   await copyFile(path.join(root, "scripts/dev.mjs"), path.join(dir, "scripts/dev.mjs"));
   await copyFile(path.join(root, "scripts/pnpm.mjs"), path.join(dir, "scripts/pnpm.mjs"));
   await copyFile(

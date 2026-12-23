@@ -42,7 +42,7 @@ import {
   currentWebAliasAccess,
   resolveWebAliasSpaceInviteUrl,
   webAliasConfinesToDesignatedSpace,
-} from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
+} from "@rakazo/koala-pilot/web-alias-access"; // SECONDFIRE: web-alias-access
 import { hasChatHistory } from "../account/first-bot.js";
 import { rosterAvatarFile } from "../bots/bot-avatar-file.js";
 import { otherSpaceOfBot, otherSpaceOfGroup } from "../bots/bot-space.js";
@@ -371,7 +371,7 @@ export function spacesRoutes(ctx: RouterContext) {
                 actor: { type: "user", id: context.actor.userId },
                 spaceId: input.spaceId,
               });
-              // KOALA: web-alias-access
+              // SECONDFIRE: web-alias-access
               const url = await resolveWebAliasSpaceInviteUrl(
                 deps.prisma,
                 input.spaceId,
@@ -455,17 +455,17 @@ export function spacesRoutes(ctx: RouterContext) {
       ]);
       const { bots, groups, botSections } = navigation.current;
       const requested = bots.find((bot) => bot.id === input.botId);
-      // KOALA: web-alias-access
+      // SECONDFIRE: web-alias-access
       const webAlias = currentWebAliasAccess();
       const confined = webAliasConfinesToDesignatedSpace(webAlias);
       const botSpaceId =
-        !confined && input.botId && !requested // KOALA: web-alias-access
+        !confined && input.botId && !requested // SECONDFIRE: web-alias-access
           ? await otherSpaceOfBot(deps.prisma, actor, input.botId)
           : undefined;
       const groupSpaceId =
         !confined && input.groupId && !groups.some((group) => group.id === input.groupId)
           ? await otherSpaceOfGroup(deps.prisma, actor, input.groupId)
-          : undefined; // KOALA: web-alias-access
+          : undefined; // SECONDFIRE: web-alias-access
       const active = requested ?? bots[0];
       let eagerResult:
         | readonly [
@@ -579,7 +579,7 @@ async function memberSpaceNavigation(
   avatarFiles: boolean,
   inbox: boolean,
 ): Promise<SpaceNavigation> {
-  // KOALA: web-alias-access
+  // SECONDFIRE: web-alias-access
   const webAlias = currentWebAliasAccess();
   const confined = webAliasConfinesToDesignatedSpace(webAlias);
   const organizationId = confined
@@ -590,7 +590,7 @@ async function memberSpaceNavigation(
       ? await inboxOrganizations(deps.prisma, actor.userId, organizationId)
       : undefined;
   const memberships = await deps.prisma.spaceMember.findMany({
-    // KOALA: web-alias-access
+    // SECONDFIRE: web-alias-access
     where: confined
       ? { userId: actor.userId, spaceId: webAlias.spaceId, organizationId: webAlias.organizationId }
       : {

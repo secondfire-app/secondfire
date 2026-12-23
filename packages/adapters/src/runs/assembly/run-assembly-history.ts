@@ -14,9 +14,9 @@ import {
   readMessageBlocks,
   storedMessageBlocks,
 } from "@rakazo/db";
-// KOALA: data-levels
+// SECONDFIRE: data-levels
 import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
-import { memoryConsentRequired } from "../../memory/koala-memory-errors.js"; // KOALA: memory
+import { memoryConsentRequired } from "../../memory/koala-memory-errors.js"; // SECONDFIRE: memory
 import { loadAgentMemory } from "../../memory/memory-context.js";
 import { latestEndedDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";
@@ -329,7 +329,7 @@ export async function loadTurnContext(
   } = parts.records;
   // Memory, the scratchpad and tickets hold text other runs and members wrote, which a routine
   // with its owner's computer or a guest's turn never reads.
-  // KOALA: data-levels
+  // SECONDFIRE: data-levels
   const savedContextHidden =
     nonOwnerChatRun || ownerComputerRoutine || parts.records.spaceInsider === false;
   // Expand only the saved instructions. A watch's event data cannot select skills.
@@ -418,7 +418,7 @@ export async function loadTurnContext(
     semanticMemory &&
     memoryScope &&
     capabilities?.recallOnRequestOnly !== true &&
-    // KOALA: data-levels
+    // SECONDFIRE: data-levels
     (compacted || recallsEachRun) &&
     !(await pilotRunHasRestrictedData(deps.prisma, { runId, threadId: thread.id }))
       ? semanticMemory.recall(
@@ -437,12 +437,12 @@ export async function loadTurnContext(
           context,
         )
       : Promise.resolve(null);
-  const notesHidden = savedContextHidden || parts.connected.memoryTurn?.hideNotes; // KOALA: memory
+  const notesHidden = savedContextHidden || parts.connected.memoryTurn?.hideNotes; // SECONDFIRE: memory
   const [discovered, currentTurnImages, memoryResult, scratchpadContext, ticketContext, recalled] =
     await Promise.all([
       discoveredPromise,
       loadCurrentTurnImages(deps, turnBlocks, context),
-      notesHidden // KOALA: memory
+      notesHidden // SECONDFIRE: memory
         ? Promise.resolve({ documents: [] })
         : loadAgentMemory(deps.memory, bot.id, context, {
             today: latestEndedDate(deps.now?.() ?? new Date()),
@@ -469,24 +469,24 @@ export async function loadTurnContext(
       recallPromise,
     ]);
   const semanticMemoryEnabled = Boolean(semanticMemory) && !savedContextHidden;
-  // KOALA: memory
+  // SECONDFIRE: memory
   const memoryConsentDenied =
     ("consentRequired" in memoryResult && memoryResult.consentRequired === true) ||
     (recalled?.ok === false && recalled.error === memoryConsentRequired);
-  const memoryUnavailable = // KOALA: memory
+  const memoryUnavailable = // SECONDFIRE: memory
     ("unavailable" in memoryResult && memoryResult.unavailable === true) ||
     (capabilities?.privateMemberScope === true && recalled?.ok === false);
   let recalledMemories: SemanticMemoryResult[] = [];
   let recallSucceeded = false;
   if (recalled) {
     if (recalled.ok) {
-      const stored = memoryConsentDenied ? [] : recalled.value.filter((memory) => !memory.external); // KOALA: memory
+      const stored = memoryConsentDenied ? [] : recalled.value.filter((memory) => !memory.external); // SECONDFIRE: memory
       recallSucceeded = stored.length > 0;
       // Provider extraction and recall return derived knowledge, even when the original
       // conversation was this bot's own. Storage cannot promote it to owner authority.
       recalledMemories = stored;
     } else if (recalled.error !== memoryConsentRequired) {
-      // KOALA: memory
+      // SECONDFIRE: memory
       reportRecallFailure(recalled);
     }
   }
@@ -510,7 +510,7 @@ export async function loadTurnContext(
     emptyResponseText,
     discovered,
     currentTurnImages,
-    // KOALA: memory
+    // SECONDFIRE: memory
     memoryDocuments: memoryConsentDenied ? [] : memoryResult.documents,
     nativeMemoryEnabled: !notesHidden && !memoryConsentDenied && !memoryUnavailable,
     memoryConsentRequired: memoryConsentDenied,

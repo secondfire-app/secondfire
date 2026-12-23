@@ -21,7 +21,7 @@ export type PluginCategory = (typeof PLUGIN_CATEGORIES)[number];
 /** The chip-less filter behind the uncategorized section's View all. */
 export const OTHER_PLUGINS = "other";
 
-// KOALA: brand
+// SECONDFIRE: brand
 export const BUILD_A_PLUGIN_DOCS_URL = "https://secondfire.app/docs/build-a-plugin/";
 
 /** Registries use their own coarse labels; these are the ones that already say what a plugin is for. */

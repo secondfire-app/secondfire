@@ -150,14 +150,14 @@ async function sendDestinationWrite(page: Page, prompt: string) {
   await composer.fill(prompt);
   const sent = page.waitForResponse(
     (response) =>
-      // KOALA: chat-send-queue
+      // SECONDFIRE: chat-send-queue
       (response.url().includes("/rpc/threads/send") ||
         response.url().includes("/api/koala-pilot/chat-queue/submit")) &&
       response.ok(),
   );
   await page.keyboard.press("Enter");
   const response = await sent;
-  // KOALA: chat-send-queue
+  // SECONDFIRE: chat-send-queue
   if (response.url().includes("/api/koala-pilot/chat-queue/submit")) {
     expect(await response.json()).toMatchObject({ queued: false });
   }
