@@ -44,7 +44,7 @@ export async function memoryRequest<T>(
   value?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const response = await fetch(`/api/koala-pilot/memory${path}`, {
+  const response = await fetch(`/api/secondfire/memory${path}`, {
     method,
     signal,
     credentials: "same-origin",

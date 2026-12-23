@@ -20,7 +20,7 @@ services:
     networks: [default, stack-edge]
 
 networks:
-  # The stack's edge network, where its Caddy answers as koala-team-caddy-1.
+  # The stack's edge network, where its Caddy answers as stack-caddy.
   stack-edge:
     external: true
     name: koala-team_edge

@@ -54,10 +54,10 @@ export function PixelRow({ page, label }: { page: string; label: string }) {
       chevron="right"
       leading={icon && <NativeSymbol {...icon} color={tokens.mutedForeground} />}
       onPress={() => {
-        if (page === "guida") router.push("/koala-info");
+        if (page === "guida") router.push("/secondfire-info");
         else if (page === "koala-news")
-          router.push({ pathname: "/koala-info", params: { page: "news" } });
-        else router.push({ pathname: "/koala-workspace", params: { page, label } });
+          router.push({ pathname: "/secondfire-info", params: { page: "news" } });
+        else router.push({ pathname: "/secondfire-workspace", params: { page, label } });
       }}
     />
   );

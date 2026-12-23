@@ -149,7 +149,7 @@ try {
     data?: unknown,
     status = 200,
     space = inside,
-  ) => request(subject, `/api/koala-pilot/${path}`, method, data, status, space);
+  ) => request(subject, `/api/secondfire/${path}`, method, data, status, space);
   const rpc = async (
     subject: Subject,
     path: string,

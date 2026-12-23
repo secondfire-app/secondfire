@@ -3,6 +3,7 @@ import {
   MOBILE_MEETING_CALENDAR_CALLBACK_URL,
 } from "@rakazo/contracts";
 import { receiveIncomingShare } from "../lib/composer/incoming-share";
+import { renamedScreenLink } from "../lib/settings/secondfire-old-screens"; // SECONDFIRE: route-alias
 import { closeSettingsSheet, isSettingsLink, linkScreen } from "../lib/settings/settings-sheet";
 
 const browserCallbacks = new Set(
@@ -12,7 +13,9 @@ const browserCallbacks = new Set(
 /** A link to a screen outside settings closes the settings sheet first, so the screen opens on
  * the root stack instead of over the sheet. Settings links open inside the sheet. Something
  * shared from another app (expo-sharing opens `rakazo://expo-sharing`) opens the share target screen. */
-export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string {
+export function redirectSystemPath(link: { path: string; initial: boolean }): string {
+  const { initial } = link;
+  const path = renamedScreenLink(link.path); // SECONDFIRE: route-alias
   const screen = linkScreen(path);
   const isShare = screen === "expo-sharing";
   receiveIncomingShare(isShare, initial);

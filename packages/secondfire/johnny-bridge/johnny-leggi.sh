@@ -38,7 +38,7 @@ const clean = (value) =>
 const when = new Intl.DateTimeFormat("it-IT", {
   timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
 });
-fetch(`${origin}/rpc/koalaJohnny/readChat`, {
+fetch(`${origin}/rpc/secondfireJohnny/readChat`, {
   method: "POST",
   headers: { origin, "content-type": "application/json", cookie, "x-rakazo-space-id": String(config.spaceId) },
   body: JSON.stringify({ json: { chatId, last } }),

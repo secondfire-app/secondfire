@@ -1,4 +1,4 @@
-x-koala-arkbrain-socket: &koala-arkbrain-socket
+x-secondfire-arkbrain-socket: &secondfire-arkbrain-socket
   environment:
     SECONDFIRE_ARKBRAIN_ALLOWED_SOCKETS: ${SECONDFIRE_ARKBRAIN_ALLOWED_SOCKETS:-${KOALA_ARKBRAIN_ALLOWED_SOCKETS:?Set the allowed Arkbrain socket paths}}
     KOALA_ARKBRAIN_ALLOWED_SOCKETS: ${SECONDFIRE_ARKBRAIN_ALLOWED_SOCKETS:-${KOALA_ARKBRAIN_ALLOWED_SOCKETS:?Set the allowed Arkbrain socket paths}}
@@ -15,5 +15,5 @@ x-koala-arkbrain-socket: &koala-arkbrain-socket
         create_host_path: false
 
 services:
-  api: *koala-arkbrain-socket
-  worker: *koala-arkbrain-socket
+  api: *secondfire-arkbrain-socket
+  worker: *secondfire-arkbrain-socket

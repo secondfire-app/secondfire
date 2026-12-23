@@ -253,7 +253,7 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
         requestSpaceId = space.id,
       ) {
         const rpc = route.startsWith("/rpc/");
-        const path = rpc ? route : `/api/koala-pilot/${route}`;
+        const path = rpc ? route : `/api/secondfire/${route}`;
         const response = await app.app.request(path, {
           method,
           headers: {
@@ -324,8 +324,8 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
         await api("/rpc/threads/get", johnny, 404, { botId: bot.id });
       };
       await assertOrdinaryRoutesClosed();
-      await api("/rpc/koalaJohnny/delivered", ada, 404, { id: randomUUID() });
-      await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: native.threadId });
+      await api("/rpc/secondfireJohnny/delivered", ada, 404, { id: randomUUID() });
+      await api("/rpc/secondfireJohnny/readChat", johnny, 404, { chatId: native.threadId });
       await api("johnny/settings", ada, 403, { enabled: true }, "PUT");
       const readCases = (userId: string) =>
         runAsTenant(
@@ -460,7 +460,7 @@ esac
       expect(referencedCase.match(/controlla il testo con riferimenti/g)).toHaveLength(1);
 
       await api("johnny/settings", admin, 200, { enabled: true }, "PUT");
-      await api("/rpc/koalaJohnny/readChat", admin, 404, { chatId: native.threadId });
+      await api("/rpc/secondfireJohnny/readChat", admin, 404, { chatId: native.threadId });
       const otherSpace = await db.space.create({
         data: { id: randomUUID(), organizationId: orgId, name: "Studio Ferro" },
       });
@@ -482,9 +482,9 @@ esac
         "POST",
         otherSpace.id,
       );
-      await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: otherRoom.id });
+      await api("/rpc/secondfireJohnny/readChat", johnny, 404, { chatId: otherRoom.id });
       await api(
-        "/rpc/koalaJohnny/readChat",
+        "/rpc/secondfireJohnny/readChat",
         johnny,
         404,
         { chatId: otherRoom.id },
@@ -504,7 +504,7 @@ esac
       expect(await api("johnny/status", bea, 200, { kind: "room", id: shared.id })).toMatchObject({
         followed: false,
       });
-      await api("/rpc/koalaJohnny/write", johnny, 404, {
+      await api("/rpc/secondfireJohnny/write", johnny, 404, {
         chatId: shared.id,
         text: "Dopo la revoca.",
       });
@@ -521,7 +521,7 @@ esac
       expect(
         await api("johnny/status", admin, 200, { kind: "room", id: practice.id }),
       ).toMatchObject({ reviewEnabled: false });
-      await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: practice.id });
+      await api("/rpc/secondfireJohnny/readChat", johnny, 404, { chatId: practice.id });
       const otherBot = await createBot("Olmo");
       const group = await api("/rpc/groups/create", ada, 200, {
         name: "Collaudo errori Acero",
@@ -561,7 +561,7 @@ esac
       }
       const visibleFailure = await failedRun(groupThread.threadId);
       const privateFailure = await failedRun(native.threadId);
-      const report = await api("/rpc/koalaJohnny/reviewDay", johnny, 200, { hours: 1 });
+      const report = await api("/rpc/secondfireJohnny/reviewDay", johnny, 200, { hours: 1 });
       expect(report.ids).toEqual([visibleFailure.id]);
       expect(report.ids).not.toContain(privateFailure.id);
       await api("johnny/check", admin, 200, {});
@@ -573,9 +573,9 @@ esac
         )
         .toBe("done");
       expect(await readFile(output, "utf8")).toContain("turni falliti: 1");
-      expect((await api("/rpc/koalaJohnny/reviewDay", johnny, 200, {})).ids).toEqual([]);
+      expect((await api("/rpc/secondfireJohnny/reviewDay", johnny, 200, {})).ids).toEqual([]);
       await followGroup(false);
-      await api("/rpc/koalaJohnny/write", johnny, 404, {
+      await api("/rpc/secondfireJohnny/write", johnny, 404, {
         chatId: groupThread.threadId,
         text: "Dopo la revoca.",
       });
@@ -639,7 +639,9 @@ esac
       await api(`johnny/lessons/${pendingCase}/approve`, ada, 200, {});
       const failureId = randomUUID();
       await ask(500, [], failureId);
-      expect((await api("/rpc/koalaJohnny/reviewDay", johnny, 200, {})).ids).toEqual([failureId]);
+      expect((await api("/rpc/secondfireJohnny/reviewDay", johnny, 200, {})).ids).toEqual([
+        failureId,
+      ]);
       const toolTable = await api("johnny/tables", admin, 201, {
         name: "Banco Ferro",
         people: [ada.user.id],
@@ -670,9 +672,9 @@ esac
         ORDER BY created_at DESC LIMIT 1
       `;
       const answerInput = { id: wakeCase!.id, text: "La diagnosi di prova è pronta." };
-      const wake = await api("/rpc/koalaJohnny/answer", johnny, 200, answerInput);
+      const wake = await api("/rpc/secondfireJohnny/answer", johnny, 200, answerInput);
       expect(wake).toMatchObject({ woke: true });
-      expect(await api("/rpc/koalaJohnny/answer", johnny, 200, answerInput)).toEqual(wake);
+      expect(await api("/rpc/secondfireJohnny/answer", johnny, 200, answerInput)).toEqual(wake);
       await expect
         .poll(
           async () => {
@@ -694,7 +696,7 @@ esac
 
       await api("johnny/settings", admin, 200, { enabled: false }, "PUT");
       await assertOrdinaryRoutesClosed();
-      await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: native.threadId });
+      await api("/rpc/secondfireJohnny/readChat", johnny, 404, { chatId: native.threadId });
       const audit = await db.$queryRaw<{ action: string; userId: string; targetId: string }[]>`
         SELECT action, "actorId" AS "userId", "targetId" FROM audit_events
         WHERE "spaceId" = ${space.id} AND action LIKE 'koala.johnny.%'`;

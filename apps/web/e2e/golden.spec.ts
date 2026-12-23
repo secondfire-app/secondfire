@@ -448,7 +448,7 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
         pathname === "/rpc/me" ||
         pathname === "/rpc/agentSkills/list" ||
         pathname === "/rpc/voice/status" ||
-        pathname === "/api/koala-pilot/chat-queue" || // SECONDFIRE: chat-send-queue
+        pathname === "/api/secondfire/chat-queue" || // SECONDFIRE: chat-send-queue
         pathname === "/rpc/scratchpad/list") && // SECONDFIRE: work-continuity
       request.failure()?.errorText === "net::ERR_ABORTED"
     )

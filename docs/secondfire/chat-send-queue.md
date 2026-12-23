@@ -76,7 +76,7 @@ Then it marks the card `sending`, commits, and sends it through `threads.send` w
 
 ## API
 
-Koala HTTP routes under `/api/koala-pilot/chat-queue`, with the session cookie or the bearer token, so the Expo app can use them as they are. Schemas are in `packages/contracts/src/threads/secondfire-chat-send-queue-api.ts`.
+Koala HTTP routes under `/api/secondfire/chat-queue`, with the session cookie or the bearer token, so the Expo app can use them as they are. Schemas are in `packages/contracts/src/threads/secondfire-chat-send-queue-api.ts`.
 
 - `GET ?botId=…` or `?groupId=…`: the cards, the pause and whether the bot is busy or asking.
 - `POST /submit`: a plain composer send with already uploaded files. The server decides: it sends at once (the bot is idle and the queue is empty or stopped) and answers with the send receipt, or it queues and answers with the queue.

@@ -10,6 +10,8 @@ import { isBotChatRouteId } from "@rakazo/core";
 import {
   isLocalNavLink,
   isWorkspaceNavLink,
+  navLinkId,
+  PRACTICE_INVITE_PATH,
   PRACTICE_PAGE_PATH,
 } from "@rakazo/secondfire-guide/nav-links";
 
@@ -40,13 +42,16 @@ const PRACTICE_QUERY =
   /^(?:pratica=[A-Za-z0-9_-]{1,200}(?:&spazio=[A-Za-z0-9_-]{1,200})?|spazio=[A-Za-z0-9_-]{1,200}&pratica=[A-Za-z0-9_-]{1,200})$/;
 
 export function practiceInviteDestination(next: string | null): string | null {
-  const prefix = `${PRACTICE_PAGE_PATH}?`;
-  return next?.startsWith(prefix) && PRACTICE_QUERY.test(next.slice(prefix.length)) ? next : null;
+  const prefix = [PRACTICE_PAGE_PATH, PRACTICE_INVITE_PATH] // SECONDFIRE: route-alias
+    .map((path) => `${path}?`)
+    .find((path) => next?.startsWith(path));
+  return next && prefix && PRACTICE_QUERY.test(next.slice(prefix.length)) ? next : null;
 }
 
 function isPilotNavDestination(next: string) {
   if (!next.startsWith(NAV_LINK_PREFIX)) return false;
-  const [id, query, extra] = next.slice(NAV_LINK_PREFIX.length).split("?", 3);
+  const [segment, query, extra] = next.slice(NAV_LINK_PREFIX.length).split("?", 3);
+  const id = segment === undefined ? undefined : navLinkId(segment); // SECONDFIRE: route-alias
   return (
     id !== undefined &&
     isLocalNavLink(id) &&

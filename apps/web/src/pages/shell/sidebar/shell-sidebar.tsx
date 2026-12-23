@@ -389,7 +389,7 @@ export function ShellSidebar({
                   <OfficinaLink
                     onOpen={() => {
                       setMobileOpen(false);
-                      navigate("/app/x/koala-officina");
+                      navigate(navLinkPath("koala-officina", undefined));
                     }}
                   />
                 )}

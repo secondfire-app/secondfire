@@ -37,7 +37,7 @@ type Dependencies = ChatDependencies & {
   events: JohnnyEvents;
   wakeJohnnyRun: (id: string) => Promise<void>;
 };
-const rpcPath = "/rpc/koalaJohnny";
+const rpcPath = "/rpc/secondfireJohnny";
 const bridgeScope = "Johnny bridge operations scoped to the authenticated space";
 
 async function bridgeAuthorized(prisma: PrismaClient, actor: PilotActor) {
@@ -96,7 +96,7 @@ async function caseFrame(prisma: PrismaClient, actor: PilotActor, row: JohnnyCas
     }));
   const link =
     target.kind === "room"
-      ? `/app/x/koala-officina?tavolo=${target.id}`
+      ? `/app/x/secondfire-officina?tavolo=${target.id}`
       : native &&
         (native.groupId
           ? `/app/g/${native.groupId}`

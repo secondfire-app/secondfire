@@ -33,7 +33,7 @@
 
         @app path /app /app/* /sign-in /sign-in/email /forgot-password /reset-password /join/* /invite/* /mcp/oauth/callback /integrations/callback /computers/sign-in/callback /messaging/slack/callback /sso/callback /assets/* /api/* /rpc/* /computer-screen/* /novnc/* /downloads/desktop/* /downloads/mobile/*
         handle @app {
-            reverse_proxy koala-team-caddy-1:5173 {
+            reverse_proxy stack-caddy:5173 {
                 header_up Host secondfire.app
                 header_up X-Forwarded-Host secondfire.app
                 header_up X-Forwarded-Proto https
@@ -52,7 +52,7 @@
             Referrer-Policy "no-referrer"
         }
 
-        reverse_proxy koala-team-caddy-1:5173 {
+        reverse_proxy stack-caddy:5173 {
             header_up Host doctorbed.secondfire.app
             header_up X-Forwarded-Host doctorbed.secondfire.app
             header_up X-Forwarded-Proto https

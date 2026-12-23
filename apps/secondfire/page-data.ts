@@ -30,7 +30,7 @@ export type NewsEntry = {
 
 export function requestFor(spaceId: string): Request {
   return async (path, method = "GET", data, signal) => {
-    const response = await fetch(`/api/koala-pilot/${path}`, {
+    const response = await fetch(`/api/secondfire/${path}`, {
       method,
       signal,
       credentials: "same-origin",

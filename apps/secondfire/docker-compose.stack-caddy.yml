@@ -1,0 +1,7 @@
+# Gives the stack's Caddy a name on edge that does not depend on the Compose project,
+# so the secondfire-app front door (infra/secondfire-app) survives a project rename.
+services:
+  caddy:
+    networks:
+      edge:
+        aliases: [stack-caddy]

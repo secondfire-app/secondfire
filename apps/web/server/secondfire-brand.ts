@@ -1,5 +1,7 @@
 import { readdirSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { webArtwork } from "@rakazo/secondfire-brand/web-assets";
+import { renamedPagePath } from "@rakazo/secondfire-guide/nav-links";
 import type { Plugin } from "vite";
 import { webManifest } from "./pwa-plugin.js";
 
@@ -43,10 +45,26 @@ export function secondfireManifest() {
   };
 }
 
+/** Bookmarks, emails and notifications with an old page address land on the new one. */
+export function movePages(req: IncomingMessage, res: ServerResponse, next: () => void) {
+  const url = new URL(req.url ?? "/", "http://page.invalid");
+  const pathname = renamedPagePath(url.pathname);
+  if (!pathname || (req.method !== "GET" && req.method !== "HEAD")) return next();
+  res.statusCode = 308;
+  res.setHeader("location", pathname + url.search);
+  // Permanent, but not cached: returning to a release without the new names stays possible.
+  res.setHeader("cache-control", "no-store");
+  res.end();
+}
+
 export const secondfirePage = {
   name: "koala-brand",
   configureServer(server) {
+    server.middlewares.use(movePages);
     server.middlewares.use(art.serve);
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use(movePages);
   },
   async writeBundle({ dir }) {
     if (dir) await art.publish(dir);

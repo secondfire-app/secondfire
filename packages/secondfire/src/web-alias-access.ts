@@ -747,20 +747,20 @@ export function isWebAliasHttpPathAllowed(
   // Confined Pratiche & shell bootstrap read/send endpoints (excluding async chat-queue and out-of-scope writes)
   if (
     upper === "GET" &&
-    (pathname === "/api/koala-pilot/appearance" ||
-      pathname === "/api/koala-pilot/menu" ||
-      pathname === "/api/koala-pilot/workspace" ||
-      pathname === "/api/koala-pilot/chats" ||
-      pathname === "/api/koala-pilot/projects" ||
-      pathname === "/api/koala-pilot/teams" ||
-      pathname === "/api/koala-pilot/sources" ||
-      /^\/api\/koala-pilot\/chats\/[^/]+$/.test(pathname) ||
-      /^\/api\/koala-pilot\/chats\/[^/]+\/messages$/.test(pathname) ||
-      /^\/api\/koala-pilot\/source-versions\/[^/]+$/.test(pathname))
+    (pathname === "/api/secondfire/appearance" ||
+      pathname === "/api/secondfire/menu" ||
+      pathname === "/api/secondfire/workspace" ||
+      pathname === "/api/secondfire/chats" ||
+      pathname === "/api/secondfire/projects" ||
+      pathname === "/api/secondfire/teams" ||
+      pathname === "/api/secondfire/sources" ||
+      /^\/api\/secondfire\/chats\/[^/]+$/.test(pathname) ||
+      /^\/api\/secondfire\/chats\/[^/]+\/messages$/.test(pathname) ||
+      /^\/api\/secondfire\/source-versions\/[^/]+$/.test(pathname))
   ) {
     return true;
   }
-  if (upper === "POST" && /^\/api\/koala-pilot\/chats\/[^/]+\/messages$/.test(pathname)) {
+  if (upper === "POST" && /^\/api\/secondfire\/chats\/[^/]+\/messages$/.test(pathname)) {
     return true;
   }
   return false;
@@ -787,7 +787,7 @@ export function webAliasFullAccessHttpPath(method: string, pathname: string): bo
   if (upper === "GET" && pathname === "/api/account/export") return true;
   if (upper === "POST" && pathname === "/api/account/import") return true;
   if (pathname === "/api/v1" || pathname.startsWith("/api/v1/")) return true;
-  if (pathname === "/api/koala-pilot" || pathname.startsWith("/api/koala-pilot/")) return true;
+  if (pathname === "/api/secondfire" || pathname.startsWith("/api/secondfire/")) return true;
   if (upper === "POST" && (pathname === "/api/voice/speak" || pathname === "/api/voice/transcribe"))
     return true;
   if (pathname === "/api/devices" || pathname.startsWith("/api/devices/")) return true;

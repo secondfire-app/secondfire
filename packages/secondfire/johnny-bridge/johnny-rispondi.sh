@@ -22,7 +22,7 @@ const [dir, id, text] = process.argv.slice(2);
 const config = JSON.parse(readFileSync(join(dir, "config.json"), "utf8"));
 const origin = new URL(config.origin).origin;
 const cookie = readFileSync(join(dir, "sessione"), "utf8").trim();
-fetch(`${origin}/rpc/koalaJohnny/answer`, {
+fetch(`${origin}/rpc/secondfireJohnny/answer`, {
   method: "POST",
   headers: {
     origin,

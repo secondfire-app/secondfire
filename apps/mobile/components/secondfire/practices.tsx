@@ -21,10 +21,14 @@ type Room = Named & { practice: boolean; projectId: string | null; canManageInvi
 type Message = { id: string; author: string; body: string; replyTo: string | null };
 type RoomDetails = { agents: { botId: string; name: string }[]; canAskPractice: boolean };
 
+// compat-shim(after v0.40.0): invites carry the old address, the only one iPhone 1.0.33 accepts.
+const PRACTICE_INVITE_PATH = "/app/x/koala-chats";
+const PRACTICE_PATHS = [PRACTICE_INVITE_PATH, "/app/x/secondfire-chats"];
+
 export function parsePracticeLink(link: string, origin: string) {
   try {
     const url = new URL(link);
-    if (url.origin !== new URL(origin).origin || url.pathname !== "/app/x/koala-chats") return;
+    if (url.origin !== new URL(origin).origin || !PRACTICE_PATHS.includes(url.pathname)) return;
     const chat = url.searchParams.get("pratica");
     const space = url.searchParams.get("spazio");
     if (
@@ -391,7 +395,7 @@ function Invites({
             title={t`Condividi link di invito`}
             onPress={() =>
               void action.run(async () => {
-                const url = new URL("/app/x/koala-chats", currentApiBase());
+                const url = new URL(PRACTICE_INVITE_PATH, currentApiBase());
                 url.search = new URLSearchParams({ pratica: room.id, spazio: space }).toString();
                 await Share.share({ message: url.href });
               })

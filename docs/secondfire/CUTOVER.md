@@ -26,7 +26,8 @@
    koala() {
      docker compose --project-name koala-team --env-file "$KOALA_ENV_FILE" \
        -f infra/compose/docker-compose.prod.yml \
-       -f apps/secondfire/docker-compose.pilot.yml "$@"
+       -f apps/secondfire/docker-compose.pilot.yml \
+       -f apps/secondfire/docker-compose.stack-caddy.yml "$@"
    }
    koala config --images
    koala pull postgres caddy

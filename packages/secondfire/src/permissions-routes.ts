@@ -39,7 +39,7 @@ const resourceId = z
   .min(1)
   .max(160)
   .refine((value) => !value.includes("\u0000"));
-const path = "/api/koala-pilot";
+const path = "/api/secondfire";
 
 type ProgramActor = PilotActor & { email: string; isDeploymentOwner: boolean };
 type Dependencies = {

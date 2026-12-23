@@ -136,6 +136,25 @@ describe("settings links", () => {
     expect(close).toHaveBeenCalledTimes(3);
     unregister();
   });
+
+  // SECONDFIRE: route-alias
+  it("opens a screen from its old name inside settings, keeping parameters and anchor", () => {
+    const close = vi.fn();
+    const unregister = registerSettingsSheet(close);
+    const old = "koala";
+    const open = (path: string) => redirectSystemPath({ path, initial: false });
+    expect(open(`rakazo:///${old}-info?page=news#top`)).toBe(
+      "rakazo:///secondfire-info?page=news#top",
+    );
+    expect(open(`rakazo://${old}-workspace?page=${old}-chats&label=Pratiche`)).toBe(
+      `rakazo://secondfire-workspace?page=${old}-chats&label=Pratiche`,
+    );
+    expect(open(`/${old}-approvals`)).toBe("/secondfire-approvals");
+    expect(open(`${old}:///${old}-window-watch`)).toBe(`${old}:///secondfire-window-watch`);
+    expect(close).not.toHaveBeenCalled();
+    expect(open(`rakazo:///thread?next=/${old}-info`)).toBe(`rakazo:///thread?next=/${old}-info`);
+    unregister();
+  });
 });
 
 it("keeps Settings return markers out of incoming links", () => {

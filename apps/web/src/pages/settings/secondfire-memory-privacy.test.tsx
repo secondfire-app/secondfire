@@ -100,7 +100,7 @@ it.each([
     const consentHeaders: (string | null)[] = [];
     const remote = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url.endsWith("/api/koala-pilot/organization-memory/consent")) {
+      if (url.endsWith("/api/secondfire/organization-memory/consent")) {
         consentHeaders.push(new Headers(init?.headers).get("x-rakazo-space-id"));
         return Response.json({
           enabled: true,

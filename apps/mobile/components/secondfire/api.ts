@@ -31,7 +31,7 @@ export async function pilotRequest<T>(
   data?: unknown,
 ) {
   const { response, body } = await fetchAuthenticatedAccountJson<T | null>(
-    `/api/koala-pilot/${path}`,
+    `/api/secondfire/${path}`,
     {
       method,
       headers: {

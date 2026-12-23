@@ -4,7 +4,7 @@ import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "./thread.js";
 import { sendHasContent, threadSendInput, threadSendOutput, threadTarget } from "./thread-send.js";
 
 /** The queue's HTTP routes: `GET` reads one chat's queue, `POST /submit` and `POST /action` change it. */
-export const CHAT_QUEUE_PATH = "/api/koala-pilot/chat-queue";
+export const CHAT_QUEUE_PATH = "/api/secondfire/chat-queue";
 
 /** The code of Send all refused because the bot is working. */
 export const CHAT_QUEUE_BUSY_ERROR_CODE = "CHAT_QUEUE_BUSY";

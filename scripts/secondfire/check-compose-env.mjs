@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 const baseEnv = {
   PATH: process.env.PATH ?? "",
@@ -35,6 +36,11 @@ const PILOT_STACK = [
   "apps/secondfire/docker-compose.pilot.yml",
 ];
 const ARKBRAIN_STACK = [...PILOT_STACK, "apps/secondfire/docker-compose.arkbrain-socket.yml"];
+const STACK_CADDY = [
+  "infra/compose/docker-compose.prod.yml",
+  "apps/secondfire/docker-compose.pilot.yml",
+  "apps/secondfire/docker-compose.stack-caddy.yml",
+];
 const DOWNLOADS_STACK = [
   "infra/compose/docker-compose.prod.yml",
   "apps/secondfire/docker-compose.pilot.yml",
@@ -170,6 +176,18 @@ const DOWNLOADS_STACK = [
     SECONDFIRE_DESKTOP_DOWNLOADS_DIR: "/srv/new-downloads",
   });
   assert.ok(newOnly.services.caddy.volumes.some((v) => v.source === "/srv/new-downloads"));
+}
+
+// 4. docker-compose.stack-caddy.yml: the front door reaches the stack's Caddy by a name
+// that does not depend on the Compose project, and Caddy keeps its other networks.
+{
+  const caddy = render(STACK_CADDY).services.caddy;
+  assert.deepEqual(caddy.networks.edge?.aliases, ["stack-caddy"]);
+  assert.ok("app" in caddy.networks, "Caddy must stay on the app network");
+  const frontDoor = readFileSync("infra/secondfire-app/Caddyfile", "utf8");
+  const upstreams = [...frontDoor.matchAll(/reverse_proxy\s+(\S+)/g)].map((match) => match[1]);
+  assert.ok(upstreams.length > 0);
+  assert.deepEqual([...new Set(upstreams)], ["stack-caddy:5173"]);
 }
 
 console.log("All real docker compose config dual-read checks passed.");

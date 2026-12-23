@@ -398,7 +398,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       const otherBot = await createBot("Olmo");
       const guestBot = await createBot("Sportello", guest.cookie, outside.id);
       const link = (cookie: string, personId = member.user.id) =>
-        app.app.request("/api/koala-pilot/model-grants", {
+        app.app.request("/api/secondfire/model-grants", {
           method: "POST",
           headers: headers(cookie),
           body: JSON.stringify({ modelId: "cedro", personId, botId }),
@@ -511,7 +511,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       const designer = await rpc("botAvatars/createDesigner", member.cookie, {});
       expect(designer.status).toBe(400);
       const personalModels = (cookie: string, enabled: boolean) =>
-        app.app.request("/api/koala-pilot/personal-models", {
+        app.app.request("/api/secondfire/personal-models", {
           method: "PUT",
           headers: headers(cookie),
           body: JSON.stringify({ enabled }),
@@ -560,7 +560,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         input?: unknown,
         spaceId = inside.id,
       ) =>
-        app.app.request(`/api/koala-pilot/${route}`, {
+        app.app.request(`/api/secondfire/${route}`, {
           method,
           headers: headers(cookie, spaceId),
           ...(input === undefined ? {} : { body: JSON.stringify(input) }),
@@ -933,7 +933,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         await createKey("work", "2099-01-01T00:00:00Z")
       ).json()) as typeof readKey;
       const program = (route: string, key: string, body?: unknown) =>
-        app.app.request(`/api/koala-pilot/program/${route}`, {
+        app.app.request(`/api/secondfire/program/${route}`, {
           method: body === undefined ? "GET" : "POST",
           headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
           ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -1043,7 +1043,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       });
       const { token } = (await phoneLogin.json()) as { token: string };
       expect(token).toBeTruthy();
-      const phoneRead = await app.app.request("/api/koala-pilot/appearance", {
+      const phoneRead = await app.app.request("/api/secondfire/appearance", {
         headers: { origin: "rakazo://", authorization: `Bearer ${token}` },
       });
       expect(phoneRead.status).toBe(200);
@@ -1084,7 +1084,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       await json("chat-queue/action", "POST", "", 401, { botId, action: "clear" });
       await json("chat-queue/action", "POST", member.cookie, 400, { botId, action: "shout" });
       await json(`chat-queue?botId=${guestBot}`, "GET", member.cookie, 404);
-      const strayQueue = await app.app.request("/api/koala-pilot/chat-queue/action", {
+      const strayQueue = await app.app.request("/api/secondfire/chat-queue/action", {
         method: "POST",
         headers: { ...headers(member.cookie), origin: "https://elsewhere.example" },
         body: JSON.stringify({ botId, action: "clear" }),
@@ -1093,12 +1093,12 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       // Queued words are never cached, and the queue answers the pages the rest of the API trusts.
       const queueRead = await secondfire(`chat-queue?botId=${botId}`, "GET", member.cookie);
       expect(queueRead.headers.get("cache-control")).toBe("no-store");
-      const twinQueue = await app.app.request(`/api/koala-pilot/chat-queue?botId=${botId}`, {
+      const twinQueue = await app.app.request(`/api/secondfire/chat-queue?botId=${botId}`, {
         headers: { ...headers(member.cookie), origin: "http://localhost:5173" },
       });
       expect(twinQueue.status).toBe(200);
       const { origin: _origin, ...noOrigin } = headers(member.cookie);
-      const embeddedQueue = await app.app.request(`/api/koala-pilot/chat-queue?botId=${botId}`, {
+      const embeddedQueue = await app.app.request(`/api/secondfire/chat-queue?botId=${botId}`, {
         headers: { ...noOrigin, "sec-fetch-site": "cross-site" },
       });
       expect(embeddedQueue.status).toBe(403);
@@ -2074,7 +2074,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         input?: unknown,
         spaceId = ufficio.id,
       ) => {
-        const response = await app.app.request(`/api/koala-pilot/${route}`, {
+        const response = await app.app.request(`/api/secondfire/${route}`, {
           method,
           headers: headers(cookie, spaceId),
           ...(input === undefined ? {} : { body: JSON.stringify(input) }),
@@ -3012,7 +3012,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       ).toEqual([]);
 
       // 3) Problem 8: Erasure receipts contain counts & timestamps only (no PII), are exposed to
-      // space managers via /api/koala-pilot/levels-and-approvals, hidden from guests, and survive
+      // space managers via /api/secondfire/levels-and-approvals, hidden from guests, and survive
       // space deletion (ON DELETE SET NULL).
       const noraReceipts = await runAsTenant(
         noraScope,

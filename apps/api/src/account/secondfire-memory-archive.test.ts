@@ -135,7 +135,7 @@ describe("organization memory archive routes", () => {
 
   it("returns the organization ZIP archive to the organization owner", async () => {
     const { app, remoteFetch } = archiveApp("owner");
-    const response = await app.request("/api/koala-pilot/organization-memory/archive/organization");
+    const response = await app.request("/api/secondfire/organization-memory/archive/organization");
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/zip");
@@ -161,7 +161,7 @@ describe("organization memory archive routes", () => {
 
   it("refuses the organization archive to a member with HTTP 403 and no archive leak", async () => {
     const { app, remoteFetch } = archiveApp("member");
-    const response = await app.request("/api/koala-pilot/organization-memory/archive/organization");
+    const response = await app.request("/api/secondfire/organization-memory/archive/organization");
 
     expect(response.status).toBe(403);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
@@ -180,7 +180,7 @@ describe("organization memory archive routes", () => {
 
   it("returns the personal ZIP archive to a member and refuses a guest with HTTP 403", async () => {
     const allowed = archiveApp("member");
-    const ok = await allowed.app.request("/api/koala-pilot/organization-memory/archive/person");
+    const ok = await allowed.app.request("/api/secondfire/organization-memory/archive/person");
     expect(ok.status).toBe(200);
     expect(ok.headers.get("content-disposition")).toContain("koala-memory-person.zip");
     const files = unzipSync(new Uint8Array(await ok.arrayBuffer()));
@@ -188,7 +188,7 @@ describe("organization memory archive routes", () => {
 
     const denied = archiveApp("guest");
     const forbidden = await denied.app.request(
-      "/api/koala-pilot/organization-memory/archive/person",
+      "/api/secondfire/organization-memory/archive/person",
     );
     expect(forbidden.status).toBe(403);
     expect(forbidden.headers.get("cache-control")).toBe("private, no-store");
@@ -206,14 +206,14 @@ describe("organization memory archive routes", () => {
   it("translates ClientError statuses on disconnected archives and owner settings", async () => {
     const disconnected = archiveApp("owner", "off");
     const missing = await disconnected.app.request(
-      "/api/koala-pilot/organization-memory/archive/organization",
+      "/api/secondfire/organization-memory/archive/organization",
     );
     expect(missing.status).toBe(404);
     expect(disconnected.remoteFetch).not.toHaveBeenCalled();
 
     const memberSettings = archiveApp("member");
     const settingsResponse = await memberSettings.app.request(
-      "/api/koala-pilot/organization-memory",
+      "/api/secondfire/organization-memory",
     );
     expect(settingsResponse.status).toBe(403);
     await expect(settingsResponse.json()).resolves.toEqual({

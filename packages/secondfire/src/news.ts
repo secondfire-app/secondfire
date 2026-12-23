@@ -42,7 +42,7 @@ export async function readPilotNews(file = readSecondfireEnv("NEWS_FILE"), now =
 }
 
 export function mountPilotNews(app: Hono, { sessionUser }: ChatDependencies) {
-  app.get("/api/koala-pilot/news", async (c) => {
+  app.get("/api/secondfire/news", async (c) => {
     if (!(await sessionUser(c.req.raw))) return c.json({ error: "Accedi per continuare." }, 401);
     return c.json({ entries: await readPilotNews() });
   });

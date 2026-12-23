@@ -24,7 +24,7 @@ const config = JSON.parse(readFileSync(join(dir, "config.json"), "utf8"));
 const origin = new URL(config.origin).origin;
 const cookie = readFileSync(join(dir, "sessione"), "utf8").trim();
 const settle = text === "--chiudi";
-fetch(`${origin}/rpc/koalaJohnny/${settle ? "settle" : "note"}`, {
+fetch(`${origin}/rpc/secondfireJohnny/${settle ? "settle" : "note"}`, {
   method: "POST",
   headers: {
     origin,

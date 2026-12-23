@@ -16,10 +16,11 @@ const UNCOVERED: Record<string, string> = {
   "collections/index": "behind the collections Labs toggle; the catalog fixtures do not enable it",
   "feedback/index": "opens only on billing deployments; the catalog fixtures run without billing",
   "integration-setup": "redirects to Integrations",
-  "koala-approvals": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
-  "koala-info": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
-  "koala-window-watch": "Secondfire desktop window watch screen; the catalog fixtures do not open it", // SECONDFIRE: own-window-watch
-  "koala-workspace": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
+  "secondfire-approvals": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
+  "secondfire-info": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
+  "secondfire-window-watch":
+    "Secondfire desktop window watch screen; the catalog fixtures do not open it", // SECONDFIRE: own-window-watch
+  "secondfire-workspace": "Koala settings screen; the catalog fixtures do not open it", // SECONDFIRE: pages
   "mail/index": "behind the mail Labs toggle; the catalog fixtures do not enable it",
   "meeting-calendar": "the catalog fixtures do not enable a meeting calendar",
   "meeting-transcript": "the catalog fixtures produce no meeting transcripts",

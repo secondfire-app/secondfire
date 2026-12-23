@@ -509,7 +509,7 @@ export default function Account() {
           {pixelApprovals ? (
             settingsLink({
               title: t`Approvals`,
-              href: "/koala-approvals",
+              href: "/secondfire-approvals",
               icon: { ios: "checkmark.shield", android: "shield-checkmark-outline" },
             })
           ) : (

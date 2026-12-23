@@ -160,6 +160,7 @@ import { startPeriodicSweep } from "./http/periodic-sweep.js";
 import { mountApiRequestBodyLimits } from "./http/request-body-limit.js";
 import { mountRpcRoute } from "./http/rpc-route.js";
 import { mountScriptAssets } from "./http/script-assets.js";
+import { serveOldRouteNames } from "./http/secondfire-route-alias.js"; // SECONDFIRE: route-alias
 import { SYSTEM_CONTEXT_PATHS } from "./http/system-context-routes.js";
 import { moveMcpArgsIntoSecrets } from "./integrations/mcp-args-migration.js";
 import { pluginSubmissionRoutes, withListedServers } from "./integrations/plugin-submissions.js";
@@ -993,6 +994,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ),
   };
   app.use("*", logRouteMiss);
+  serveOldRouteNames(app); // SECONDFIRE: route-alias
 
   let stopped: Promise<void> | undefined;
   return {
