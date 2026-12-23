@@ -1292,7 +1292,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/app/(settings)/account.tsx` — Hides Send feedback on the pilot build so the support alert never opens.
 - `apps/web/e2e/fixtures/marketing-shots.tsx` — Uses the Secondfire name on the catalog billing lines.
 - `packages/i18n/koala/messages.json` — Keeps Secondfire in CLI setup, calendar access, Point and Ask and the browser sync code.
-- `apps/chrome/popup.html`, `apps/chrome/popup.js` and `apps/chrome/worker.js` — Name Secondfire in the browser sync extension's title, messages and code prompt. `apps/chrome/manifest.json` names the extension.
+- `apps/chrome/popup.html`, `apps/chrome/popup.js` and `apps/chrome/worker.js` — Name Secondfire in the browser sync extension's title, messages and code prompt. `apps/chrome/manifest.json` names the extension; it and `popup.html` sit in the exceptions table.
 - `packages/page-kit/src/kit/labels.ts` — Names Secondfire in page words, such as the note on a list a page cannot reach. `packages/page-kit/src/kit/records.test.tsx` checks the note.
 - `packages/db/src/runs/run-diagnostics.ts` — Heads the run diagnosis report with Secondfire. `packages/db/src/runs/run-diagnostics.test.ts` checks it.
 - `packages/i18n/src/meeting.ts` — Links to the Secondfire meeting setup guide.
@@ -2141,6 +2141,7 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `apps/cli/package.json`                                                              | `brand`                 | JSON has no comments. Keep the published package and binary names.                                                                                    |
 | `apps/exact/app.json`                                                                | `brand`                 | JSON has no comments. Only the alpha display names change.                                                                                            |
 | `apps/chrome/manifest.json`                                                          | `brand`                 | JSON has no comments. Names the browser sync extension and its description.                                                                           |
+| `apps/chrome/popup.html`                                                             | `brand`                 | A comment cannot sit inside the code box tag. Names Secondfire in the title, messages and code prompt.                                                |
 | `apps/www/package.json`                                                              | `website`               | JSON has no comments. Link website UI packages and run search only in the guide build.                                                                |
 | `apps/www/public/site.webmanifest`                                                   | `brand`                 | JSON has no comments. Name the installed site and declare the full-bleed icons.                                                                       |
 | `apps/www/vercel.json`                                                               | `brand`                 | JSON has no comments. Use the product domain for published links.                                                                                     |
