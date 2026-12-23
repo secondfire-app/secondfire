@@ -11,7 +11,11 @@ import {
   creditOfferingFromConnectionId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
-import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
+import {
+  MISSING_MODEL_RUN_ERROR,
+  MODEL_UNPRICED_FOR_CREDITS_ERROR,
+  savedThinkingLevel,
+} from "@rakazo/core"; // SECONDFIRE: auto-models
 import { readSpacePolicy } from "@rakazo/db";
 import {
   approvedModelCreditOffering,
@@ -80,6 +84,11 @@ import {
   isRetiredModelCredentialError,
   RetiredModelCredentialError,
 } from "../../runtime/pi/models/pi-oauth.js";
+// SECONDFIRE: auto-models
+import {
+  ensureDynamicCatalogModel,
+  isDynamicSubscriptionModel,
+} from "../../runtime/pi/models/secondfire-dynamic-catalog.js";
 import type { FleetPrepareDeps } from "../../tools/fleet-tools.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 
@@ -210,7 +219,11 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     !args[7]?.creditOfferingId
   )
     throw new UnavailableModelForAuthError("Selected personal connection is unavailable");
+  await ensureDynamicCatalogModel(provider, args[5]); // SECONDFIRE: auto-models
   if (!args[3] && billingEnabled && (await hasHostedModelCredits(deps.prisma, scope, provider))) {
+    // SECONDFIRE: auto-models
+    if (!modelCreditOfferings() && isDynamicSubscriptionModel(provider, args[5]))
+      throw new UnavailableModelForAuthError(MODEL_UNPRICED_FOR_CREDITS_ERROR);
     args[3] = null;
     // Funded managed backups use deployment credentials just like the primary.
     args[7] = { ...args[7], requireStoredSecret: false };

@@ -33,6 +33,7 @@ import {
   registerOpenAiCompatibleCatalog,
   registerOpenAiCompatibleRuntime,
 } from "./models/pi-openai-compatible-provider.js";
+import { dynamicCatalogGeneration } from "./models/secondfire-dynamic-catalog.js"; // SECONDFIRE: auto-models
 import {
   effectiveContextWindow,
   operatorMaxTokens,
@@ -45,12 +46,19 @@ import { scopedRuntimeModels } from "./pi-runtime-scope.js";
 // their imports, and ESM hoists those imports, so module-level env reads here
 // would run before .env is loaded and miss the local provider entirely.
 let catalogModelsCache: Models | undefined;
+let catalogModelsGeneration: number | undefined; // SECONDFIRE: auto-models
 export function createRuntimeModels(): MutableModels {
   return registerOpenAiCompatibleCatalog(
     registerLocalProvider(applyPiModelCompatibility(piBuiltinModels())),
   );
 }
 function catalogModels(): Models {
+  // SECONDFIRE: auto-models
+  const generation = dynamicCatalogGeneration();
+  if (catalogModelsGeneration !== generation) {
+    catalogModelsCache = undefined;
+    catalogModelsGeneration = generation;
+  }
   catalogModelsCache ??= createRuntimeModels();
   return catalogModelsCache;
 }

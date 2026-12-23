@@ -10,6 +10,7 @@ import {
   assertPersonalCliAvailable,
   compatibleEndpointPreset,
   connectablePersonalCli,
+  ensureDynamicCatalogModel, // SECONDFIRE: auto-models
   listModelCredentials,
   listPiCatalog,
   ModelSignInError,
@@ -577,6 +578,7 @@ export function modelsRoutes(ctx: RouterContext) {
         assertModelProviderAllowed(input.provider);
         const modelId = usableModelId(input.modelId);
         if (!modelId) throw new ORPCError("BAD_REQUEST", { message: "Choose a model" });
+        await ensureDynamicCatalogModel(input.provider, modelId); // SECONDFIRE: auto-models
         const isPersonalCli = connectablePersonalCli(input.provider) !== undefined;
         if (isPersonalCli) {
           await assertPersonalCliAvailable(input.provider, {

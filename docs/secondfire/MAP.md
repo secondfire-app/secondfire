@@ -31,7 +31,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 ## Features
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
@@ -2631,3 +2631,31 @@ Pi 1.11.0 supplies current chat models. Existing choices keep their model, endpo
 - `packages/adapters/src/models/model-provider-registry.ts` — Recommend the dated DeepSeek Flash card on Baseten.
 - `packages/adapters/src/runtime/pi/pi-runtime.ts`, `packages/core/src/runs/run-error.ts` and `packages/i18n/src/run-error.ts` — Fail an unresolved request and translate its recovery message using the Italian translation overlay.
 - `packages/adapters/src/runtime/pi/pi-runtime-history-wire.test.ts`, `packages/adapters/src/runtime/pi/pi-runtime-transcript.test.ts`, `packages/adapters/src/runtime/pi/tools/pi-runtime-computer-wire.test.ts` and `packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts` — Use current protocol fixtures and check the native catalog.
+
+## `auto-models` — Automatic subscription model updates
+
+Users with a personal Claude (Anthropic) or Grok (xAI) subscription automatically see newly published compatible models in pickers, save them on bots, routines, and roles, and run them without reinstalling Secondfire. The server fetches only public `@earendil-works/pi-ai` data from the fixed `https://registry.npmjs.org` origin with redirects disabled every 6 hours (plus a bounded, cooldown-protected on-demand refresh when a process receives an unknown Anthropic or xAI model ID), never sends credentials, account info, or saved model IDs, never writes archive files to disk, and never imports or executes downloaded code.
+
+**Activation.** Follows the existing `RAKAZO_LIVE_MODEL_CATALOG` switch (`off` makes zero network calls). Google remains excluded until its tool-calling and `compat` requirements are verified.
+
+**Migrations.** None. Keeps per-process in-memory state with generation-based cache invalidation and on-demand refresh across API and worker processes so no schema changes occur during the rename rollback window.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.test.ts`.
+
+**Decision.** Accept only stable, non-deprecated versions within the installed major release, at or above the active version and at most `dist-tags.latest`, published at least 24 hours ago (checked against both npm `time[version]` and signed Rekor `integratedTime`). Before reading the tarball, verify SHA-512 integrity, the npm registry ECDSA signature against pinned TUF keys, and SLSA v1 provenance via `@sigstore/verify` against pinned Sigstore Public Good trust roots from `@sigstore/tuf/seeds.json` in memory. Extract only `anthropic.json` and `xai.json` in memory under compressed/decompressed byte and entry caps, rejecting links, traversal, anomalous paths, and duplicates. Build new cards field by field from a closed schema anchored to the installed provider's host, protocol, and auth, discarding cards with unknown fields or requirements. Additions never alter existing cards, defaults, saved choices, company grants, organization connections, hosted model credits, or deployment models; in-flight turns keep their resolved snapshot.
+
+### Secondfire files
+
+- `packages/adapters/src/runtime/pi/models/secondfire-tar.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-npm-verify.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-dynamic-schema.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` — Appends validated dynamic Anthropic and xAI cards after existing compatibility rules.
+- `packages/adapters/src/runtime/pi/models/pi-models.ts` — Invalidates cached catalogs on dynamic catalog updates and excludes dynamic cards from automatic credit pricing.
+- `packages/adapters/src/runtime/pi/pi-runtime-models.ts`, `packages/adapters/src/models/model-vision.ts`, and `packages/adapters/src/runtime/acp/acp-runtime.ts` — Invalidate process-local model caches on dynamic catalog updates while preserving in-flight turn snapshots.
+- `packages/adapters/src/models/model-selection.ts`, `packages/adapters/src/models/deployment-model.ts`, `packages/adapters/src/runs/turn/run-model.ts`, `apps/api/src/routes/context.ts`, `apps/api/src/routes/models.ts`, and `apps/api/src/threads/thread-image-admission.ts` — Refresh on unknown Anthropic/xAI model IDs for cross-process consistency (with `packages/adapters/src/runs/assembly/secondfire-turn-choice.ts` covering pinned runs and routines) and keep company credits, grants, organization connections, and deployment defaults untouched.
+- `packages/adapters/src/index.ts`, `apps/api/src/index.ts`, and `apps/worker/src/index.ts` — Export and start the non-blocking 6-hour background refresh on API and worker processes and stop it on shutdown.

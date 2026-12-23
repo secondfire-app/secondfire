@@ -20,6 +20,7 @@ import { cliEnv, privateFolder } from "../../cli-models/cli-process.js";
 import type { PersonalCliAccessCheck } from "../../cli-models/personal-access.js";
 import { deliverFinishedShells } from "../../computers/sandbox/shell-command-stream.js";
 import { agentCliModelSeesImages } from "../../models/model-vision.js";
+import { dynamicCatalogGeneration } from "../pi/models/secondfire-dynamic-catalog.js"; // SECONDFIRE: auto-models
 import { sanitizeSensitiveText } from "../pi/pi-runtime-errors.js";
 import { modelStreamIdleTimeoutMs } from "../pi/pi-runtime-limits.js";
 import { createRuntimeModels } from "../pi/pi-runtime-models.js";
@@ -80,6 +81,7 @@ const CANCEL_GRACE_MS = 3_000;
 const agentFolder = privateFolder("rakazo-agent-cli", false);
 
 let toolHostModels: Models | undefined;
+let toolHostModelsGeneration: number | undefined; // SECONDFIRE: auto-models
 
 type Update = Record<string, unknown>;
 
@@ -928,6 +930,12 @@ function toolHost(
   toolCallBudget: ReturnType<typeof toolCallBudgetFor>,
 ): ToolHost {
   // Tools never call a model through the host; the CLI is the model.
+  // SECONDFIRE: auto-models
+  const generation = dynamicCatalogGeneration();
+  if (toolHostModelsGeneration !== generation) {
+    toolHostModels = undefined;
+    toolHostModelsGeneration = generation;
+  }
   toolHostModels ??= createRuntimeModels();
   const model = {
     id: request.model.id,

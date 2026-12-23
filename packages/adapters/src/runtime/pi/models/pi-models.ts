@@ -40,6 +40,11 @@ import {
   registerOpenAiCompatibleCatalog,
 } from "./pi-openai-compatible-provider.js";
 import { savedModelOnly } from "./secondfire-catalog.js"; // SECONDFIRE: model-catalog
+// SECONDFIRE: auto-models
+import {
+  dynamicCatalogGeneration,
+  isDynamicSubscriptionModel,
+} from "./secondfire-dynamic-catalog.js";
 
 export type PiCatalogAuth = "api-key" | "oauth" | "both";
 
@@ -228,6 +233,14 @@ function pinnedCatalogProbeBaseUrl(
 }
 
 export function listPiCatalog(): PiCatalogEntry[] {
+  // SECONDFIRE: auto-models
+  const generation = dynamicCatalogGeneration();
+  if (cachedCatalogGeneration !== generation) {
+    cachedCatalog = undefined;
+    filteredCatalogKey = undefined;
+    filteredCatalogEntries = undefined;
+    cachedCatalogGeneration = generation;
+  }
   cachedCatalog ??= buildPiCatalog();
   const allowlist = modelProviderAllowlist();
   if (allowlist === null) return cachedCatalog;
@@ -249,6 +262,7 @@ let filteredCatalogKey: string | undefined;
 let filteredCatalogEntries: PiCatalogEntry[] | undefined;
 
 let cachedCatalog: PiCatalogEntry[] | undefined;
+let cachedCatalogGeneration: number | undefined; // SECONDFIRE: auto-models
 
 function buildPiCatalog(): PiCatalogEntry[] {
   catalogProbeBaseUrls.clear();
@@ -286,7 +300,11 @@ function buildPiCatalog(): PiCatalogEntry[] {
     const routingFields = definition?.routingFields ?? cloudflareRoutingFields(provider.id);
     for (const model of providerModels) {
       if (!catalogModelServesAgents(model)) hiddenCatalogKeys.add(`${provider.id}:${model.id}`);
-      if (maximumModelCallCost(model.cost, 0, 0) !== undefined)
+      // SECONDFIRE: auto-models
+      if (
+        !isDynamicSubscriptionModel(provider.id, model.id) &&
+        maximumModelCallCost(model.cost, 0, 0) !== undefined
+      )
         pricedCatalogKeys.add(`${provider.id}:${model.id}`);
       const thinkingLevels = getSupportedThinkingLevels(model) as ThinkingLevel[];
       entries.push({

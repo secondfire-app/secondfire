@@ -52,6 +52,11 @@ import {
 } from "../runtime/pi/models/pi-models.js";
 import { CHATGPT_OAUTH_PROVIDER } from "../runtime/pi/models/pi-oauth.js";
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "../runtime/pi/models/pi-openai-compatible-provider.js";
+// SECONDFIRE: auto-models
+import {
+  ensureDynamicCatalogModel,
+  isDynamicSubscriptionModel,
+} from "../runtime/pi/models/secondfire-dynamic-catalog.js";
 import { resolveDeploymentModel } from "./deployment-model.js";
 import {
   assertAllowedOpenAiCompatibleUrl,
@@ -500,6 +505,7 @@ export async function connectedModelSeesImages(
   credential: ModelCredential,
   catalogImages?: boolean,
 ): Promise<boolean> {
+  if (catalogImages === undefined) await ensureDynamicCatalogModel(provider, modelId); // SECONDFIRE: auto-models
   if (catalogImages !== undefined || catalogKnowsModel(provider, modelId))
     return modelAcceptsImageInput(provider, modelId, catalogImages);
   const settings = credential
@@ -893,6 +899,7 @@ export async function validateBotModelChange(
     if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
       return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_ERROR };
     }
+    await ensureDynamicCatalogModel(provider, model); // SECONDFIRE: auto-models
     const hosted =
       !credentialId &&
       Boolean(deps.hostedProvider) &&
@@ -1020,6 +1027,7 @@ export async function prepareAllowedThinkingLevels(
 }> {
   const isPersonalCli = connectablePersonalCli(provider) !== undefined;
   if (provider !== OPENAI_COMPATIBLE_PROVIDER_ID && !isPersonalCli) {
+    await ensureDynamicCatalogModel(provider, modelId); // SECONDFIRE: auto-models
     return {
       allowed: listPiCatalog().find(
         (item) => item.provider === canonicalPiProviderId(provider) && item.id === modelId,
@@ -1128,12 +1136,13 @@ export async function validateConnectedModelChoice(
   modelId: string,
   resolution: ConnectedModelResolution = {},
 ) {
+  await ensureDynamicCatalogModel(provider, modelId); // SECONDFIRE: auto-models
   if (resolution.hostedProvider && (await hasHostedModelCredits(prisma, actor, provider))) {
     return (
       modelCreditOfferings()
         ? approvedModelCreditOffering(provider, modelId)
-        : isCatalogModelChoice(provider, modelId)
-    )
+        : !isDynamicSubscriptionModel(provider, modelId) && isCatalogModelChoice(provider, modelId)
+    ) // SECONDFIRE: auto-models
       ? undefined
       : UNKNOWN_PROVIDER_MODEL;
   }
