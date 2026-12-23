@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+. /opt/secondfire-desktop/session-home.sh
+. /opt/secondfire-desktop/launch-paths.sh
+if [ "$#" -eq 1 ]; then
+  secondfire_launch_path "$1"
+  set -- "$secondfire_path"
+fi
+exec /usr/bin/xdg-open "$@"

@@ -1895,9 +1895,9 @@ PURCHASE_REFUSED = ("This click would complete a purchase, so the user must appr
 # The click that pays, books or orders is the one the user must approve. Read in page_secrets' isolated
 # world, so the page cannot hide a button or fake an approval; it can only word its own text.
 # SECONDFIRE: agent-desktop
-_point = Path(__file__).resolve().parent / "koala-desktop/page-point.js"
+_point = Path(__file__).resolve().parent / "secondfire-desktop/page-point.js"
 if not _point.is_file():
-    _point = Path("/opt/koala-desktop/page-point.js")
+    _point = Path("/opt/secondfire-desktop/page-point.js")
 PURCHASE_HELPERS = r"""
 (() => {
   if (window.__rakazoPurchase) return true;
@@ -2240,7 +2240,7 @@ PURCHASE_HELPERS = r"""
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(ratio) || ratio <= 0) return null;
       // SECONDFIRE: agent-desktop
       if (display && (display[0] !== window.screen.width || display[1] !== window.screen.height))
-        return window.__koalaPagePoint?.(x, y, display, TOOLBAR_HEIGHT) ?? null;
+        return window.__secondfirePagePoint?.(x, y, display, TOOLBAR_HEIGHT) ?? null;
       if (ratio !== 1) {
         const viewport = window.visualViewport;
         // The native display confirms unscaled browser chrome. Require a focused, maximized browser

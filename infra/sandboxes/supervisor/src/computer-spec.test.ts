@@ -676,7 +676,7 @@ describe("graphical computer spec", () => {
     expect(dockerfile).toMatch(/control.py/);
     expect(dockerfile).toMatch(/USER 1000:1000/);
     // SECONDFIRE: agent-desktop
-    expect(start).toMatch(/koala-computer-control/);
+    expect(start).toMatch(/secondfire-computer-control/);
     expect(start).toMatch(/rakazo-browser/);
     expect(start).not.toMatch(/browser\.log/);
     expect(start).toMatch(/xdg-mime default rakazo-browser\.desktop/);
@@ -693,7 +693,7 @@ describe("graphical computer spec", () => {
     expect(browser).toMatch(/chromium-screen-\$DISPLAY_NUM/);
     expect(browser).toMatch(/USER_DATA_DIR_SET/);
     expect(browser).toMatch(/RAKAZO_BROWSER_PROFILE/);
-    expect(desktop).toMatch(/Exec=\/opt\/koala-desktop\/launch-browser %U/); // SECONDFIRE: agent-desktop
+    expect(desktop).toMatch(/Exec=\/opt\/secondfire-desktop\/launch-browser %U/); // SECONDFIRE: agent-desktop
     expect(dockerfile).toMatch(/rakazo-page-browser/);
     expect(browser).toMatch(/remote-debugging-port/);
     expect(desktop).toMatch(/x-scheme-handler\/http/);
@@ -1036,7 +1036,7 @@ describe("graphical computer spec", () => {
         writeFileSync(
           menuPath,
           // SECONDFIRE: agent-desktop
-          "[begin] (Desktop)\n[exec] (Browser) {/tmp/koala-desktop/browser-launch-1}\n[end]\n",
+          "[begin] (Desktop)\n[exec] (Browser) {/tmp/secondfire-desktop/browser-launch-1}\n[end]\n",
         );
         writeFileSync(initPath, init);
         const lines = generated
@@ -1065,7 +1065,7 @@ describe("graphical computer spec", () => {
           [
             "[begin] (Desktop)",
             // SECONDFIRE: agent-desktop
-            "[exec] (Browser) {/tmp/koala-desktop/browser-launch-1}",
+            "[exec] (Browser) {/tmp/secondfire-desktop/browser-launch-1}",
             terminalLine,
             "[end]",
             "",
@@ -1373,7 +1373,7 @@ describe("graphical computer spec", () => {
         wrapper,
         readFileSync(path.join(root, "rakazo-browser"), "utf8").replaceAll(
           // SECONDFIRE: agent-desktop
-          "/tmp/koala-desktop/",
+          "/tmp/secondfire-desktop/",
           `${runtime}/`,
         ),
       );
@@ -2875,7 +2875,7 @@ describe("computer home storage", () => {
     );
     expect(start).toMatch(
       // SECONDFIRE: agent-desktop
-      /while true; do\s+\/usr\/local\/bin\/koala-computer-control[^\n]*\s+sleep 1\s+(?:# [^\n]*\s+)?done >\/tmp\/koala-desktop\/control\.log 2>&1 &/,
+      /while true; do\s+\/usr\/local\/bin\/secondfire-computer-control[^\n]*\s+sleep 1\s+(?:# [^\n]*\s+)?done >\/tmp\/secondfire-desktop\/control\.log 2>&1 &/,
     );
     // PID 1 terminates both the background loop and its current child on stop.
     expect(start).toContain("kill -TERM -- -1");
@@ -2890,7 +2890,7 @@ describe("computer home storage", () => {
       );
       const loop = start.match(
         // SECONDFIRE: agent-desktop
-        /while true; do[\s\S]*?done >\/tmp\/koala-desktop\/control\.log 2>&1 &/,
+        /while true; do[\s\S]*?done >\/tmp\/secondfire-desktop\/control\.log 2>&1 &/,
       )?.[0];
       expect(loop).toBeDefined();
       const result = spawnSync(
@@ -2903,8 +2903,8 @@ describe("computer home storage", () => {
             'sleep() { echo "delay $1"; attempts=$((attempts + 1)); if [ "$attempts" -eq 2 ]; then exit 0; fi; }',
             loop
               // SECONDFIRE: agent-desktop
-              ?.replace("/usr/local/bin/koala-computer-control", "control")
-              .replace(" >/tmp/koala-desktop/control.log 2>&1 &", ""),
+              ?.replace("/usr/local/bin/secondfire-computer-control", "control")
+              .replace(" >/tmp/secondfire-desktop/control.log 2>&1 &", ""),
           ].join("\n"),
         ],
         { encoding: "utf8", timeout: 5_000 },

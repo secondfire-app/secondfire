@@ -15,7 +15,7 @@ export function controlX11vncLines(
     `led=$(xset -display ${layout.display} q | sed -n 's/.*LED mask:[[:space:]]*//p' | head -n 1)`,
     `if [ "$((16#\${led:-0} & 2))" -ne 0 ]; then DISPLAY=${layout.display} xdotool key --clearmodifiers Num_Lock; fi`,
     // SECONDFIRE: agent-desktop
-    "vnc_options=(-wait 5 -defer 5); [ ! -r /opt/koala-desktop/vnc-options ] || read -r -a vnc_options < /opt/koala-desktop/vnc-options",
-    `nohup x11vnc -display ${layout.display} -forever -shared -nopw -rfbport 0 -unixsock ${socket} -xkb -skip_lockkeys -ncache 0 "\${vnc_options[@]}" 8>&- 9>&- </dev/null >/tmp/koala-desktop/x11vnc-control-${layout.displayNumber}.log 2>&1 &`,
+    'vnc_options=(-wait 5 -defer 5); [ ! -r "$desktop_files/vnc-options" ] || read -r -a vnc_options < "$desktop_files/vnc-options"',
+    `nohup x11vnc -display ${layout.display} -forever -shared -nopw -rfbport 0 -unixsock ${socket} -xkb -skip_lockkeys -ncache 0 "\${vnc_options[@]}" 8>&- 9>&- </dev/null >/tmp/secondfire-desktop/x11vnc-control-${layout.displayNumber}.log 2>&1 &`,
   ];
 }

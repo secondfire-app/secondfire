@@ -2,18 +2,18 @@
 set -eu
 RAKAZO_HOME="${HOME:-/home/rakazo}"
 # SECONDFIRE: agent-desktop
-if [ -r /opt/koala-desktop/session-home.sh ]; then
-  . /opt/koala-desktop/session-home.sh
-  . /opt/koala-desktop/launch-paths.sh
+if [ -r /opt/secondfire-desktop/session-home.sh ]; then
+  . /opt/secondfire-desktop/session-home.sh
+  . /opt/secondfire-desktop/launch-paths.sh
   RAKAZO_HOME="$HOME"
-  for arg do shift; koala_launch_path "$arg"; set -- "$@" "$koala_path"; done
+  for arg do shift; secondfire_launch_path "$arg"; set -- "$@" "$secondfire_path"; done
 fi
 # start.sh exports the session bus for the whole desktop; the supervisor may
 # launch this script with a minimal environment, so recover the bus address.
 # SECONDFIRE: agent-desktop
-if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -r /tmp/koala-desktop/dbus-session ]; then
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -r /tmp/secondfire-desktop/dbus-session ]; then
   # SECONDFIRE: agent-desktop
-  . /tmp/koala-desktop/dbus-session
+  . /tmp/secondfire-desktop/dbus-session
 fi
 # Page-browser tools and desktop launchers share the assigned display profile.
 DISPLAY_NUM="${DISPLAY:-:1}"
@@ -29,9 +29,9 @@ DEBUG_PORT=$((9221 + DISPLAY_NUM))
 if [ -n "${RAKAZO_BROWSER_PROFILE:-}" ]; then
   PROFILE="$RAKAZO_BROWSER_PROFILE"
 # SECONDFIRE: agent-desktop
-elif [ -s "/tmp/koala-desktop/browser-profile-$DISPLAY_NUM" ]; then
+elif [ -s "/tmp/secondfire-desktop/browser-profile-$DISPLAY_NUM" ]; then
   # SECONDFIRE: agent-desktop
-  PROFILE="$(cat "/tmp/koala-desktop/browser-profile-$DISPLAY_NUM")"
+  PROFILE="$(cat "/tmp/secondfire-desktop/browser-profile-$DISPLAY_NUM")"
 else
   case "$DISPLAY_NUM" in
     1) PROFILE="$RAKAZO_HOME/.browser-profiles/chromium" ;;
@@ -85,10 +85,10 @@ done
 # The default URL handler uses the same launcher as the screen. That launcher passes an
 # explicit profile, so its call back into this wrapper does not redispatch.
 # SECONDFIRE: agent-desktop
-SCREEN_LAUNCHER="/tmp/koala-desktop/browser-launch-$DISPLAY_NUM"
+SCREEN_LAUNCHER="/tmp/secondfire-desktop/browser-launch-$DISPLAY_NUM"
 # SECONDFIRE: agent-desktop
 if [ "$USER_DATA_DIR_SET" -eq 0 ] && [ -z "${RAKAZO_BROWSER_PROFILE:-}" ] \
-  && [ -s "/tmp/koala-desktop/browser-profile-$DISPLAY_NUM" ] && [ -x "$SCREEN_LAUNCHER" ]; then
+  && [ -s "/tmp/secondfire-desktop/browser-profile-$DISPLAY_NUM" ] && [ -x "$SCREEN_LAUNCHER" ]; then
   exec "$SCREEN_LAUNCHER" "$@"
 fi
 
@@ -146,7 +146,7 @@ is_wrapper_pid() {
     chromium|chromium-browser|chrome|google-chrome|google-chrome-stable|brave|brave-browser) return 1 ;;
   esac
   # SECONDFIRE: agent-desktop
-  cmdline_text "$pid" | grep -qE '^([^=]*/)?(rakazo|koala)-browser$'
+  cmdline_text "$pid" | grep -qE '^([^=]*/)?(rakazo|secondfire|koala)-browser$'
 }
 
 profile_lock_is_live() {
@@ -414,7 +414,7 @@ if [ -d "$ACTUAL_PROFILE" ]; then
     # SECONDFIRE: agent-desktop
     agent_display="${SECONDFIRE_AGENT_DISPLAY_NAME:-${KOALA_AGENT_DISPLAY_NAME:-}}"
     if [ -n "$agent_display" ]; then
-      /usr/bin/python3 -I /opt/koala-desktop/identity-state.py profile "$ACTUAL_PROFILE" "$agent_display" "$HOME" || true
+      /usr/bin/python3 -I /opt/secondfire-desktop/identity-state.py profile "$ACTUAL_PROFILE" "$agent_display" "$HOME" || true
     fi
     rm -f "$ACTUAL_PROFILE/SingletonLock" "$ACTUAL_PROFILE/SingletonCookie" "$ACTUAL_PROFILE/SingletonSocket" 2>/dev/null || true
     find "$ACTUAL_PROFILE" \( -name Preferences -o -name 'Local State' \) -type f 2>/dev/null |

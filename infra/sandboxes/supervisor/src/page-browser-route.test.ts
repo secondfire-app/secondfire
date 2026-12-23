@@ -32,7 +32,7 @@ beforeEach(() => {
         readable: Readable.from([
           Buffer.from(
             // SECONDFIRE: agent-desktop
-            options.Cmd.includes("/usr/local/bin/koala-page-browser") ||
+            options.Cmd.includes("/usr/local/bin/secondfire-page-browser") ||
               options.Cmd.includes("/opt/secondfire-freefall/page-browser") // SECONDFIRE: freefall-engine
               ? JSON.stringify({
                   ok: true,
@@ -216,7 +216,8 @@ it("closes helper stdin when the request is cancelled", async () => {
   const defaultExec = mock.exec.getMockImplementation()!;
   mock.exec.mockImplementation(async (options: { Cmd: string[]; AttachStdin?: boolean }) => {
     // SECONDFIRE: agent-desktop
-    if (!options.Cmd.includes("/usr/local/bin/koala-page-browser")) return defaultExec(options);
+    if (!options.Cmd.includes("/usr/local/bin/secondfire-page-browser"))
+      return defaultExec(options);
     expect(options.AttachStdin).toBe(true);
     return {
       start: async (options: { stdin: boolean }) => {
@@ -288,7 +289,7 @@ it.each([
   expect(await response.json()).toMatchObject({ ok: true });
   const helperCall = mock.exec.mock.calls.find(([options]) =>
     // SECONDFIRE: agent-desktop
-    options.Cmd.includes("/usr/local/bin/koala-page-browser"),
+    options.Cmd.includes("/usr/local/bin/secondfire-page-browser"),
   )!;
   expect(JSON.stringify(helperCall[0].Cmd)).not.toContain(fill.text);
   expect(helperCall[0].Env).toContain("RAKAZO_BROWSER_ARGS_STDIN=1");
@@ -302,7 +303,7 @@ it.each([
   const defaultExec = mock.exec.getMockImplementation()!;
   mock.exec.mockImplementation(async (options: { Cmd: string[] }) => {
     // SECONDFIRE: agent-desktop
-    if (options.Cmd.includes("/usr/local/bin/koala-page-browser")) {
+    if (options.Cmd.includes("/usr/local/bin/secondfire-page-browser")) {
       return {
         start: async () =>
           Duplex.from({ readable: Readable.from([]), writable: new PassThrough() }),
@@ -355,7 +356,7 @@ it("passes a settled step error through with the page, without a desktop fallbac
   const defaultExec = mock.exec.getMockImplementation()!;
   mock.exec.mockImplementation(async (options: { Cmd: string[] }) =>
     // SECONDFIRE: agent-desktop
-    options.Cmd.includes("/usr/local/bin/koala-page-browser")
+    options.Cmd.includes("/usr/local/bin/secondfire-page-browser")
       ? {
           start: async () =>
             Duplex.from({
@@ -492,7 +493,7 @@ it("forwards a purchase check without acting", async () => {
   expect(JSON.parse(mock.stdin.join(""))).toEqual(body);
   const helper = mock.exec.mock.calls.find(([options]) =>
     // SECONDFIRE: agent-desktop
-    options.Cmd.includes("/usr/local/bin/koala-page-browser"),
+    options.Cmd.includes("/usr/local/bin/secondfire-page-browser"),
   )!;
   expect(helper[0].Cmd).toContain("purchase_check");
 });
@@ -519,7 +520,7 @@ it.each([undefined, "5"])("forwards the upload size override only when set: %j",
     expect(await (await uploadRequest()).json()).toMatchObject({ ok: true });
     const helper = mock.exec.mock.calls.find(([options]) =>
       // SECONDFIRE: agent-desktop
-      options.Cmd.includes("/usr/local/bin/koala-page-browser"),
+      options.Cmd.includes("/usr/local/bin/secondfire-page-browser"),
     )!;
     const overrides = helper[0].Env.filter((value: string) =>
       value.startsWith("RAKAZO_BROWSER_UPLOAD_MAX_BYTES="),
@@ -537,7 +538,7 @@ describe("screen setup reuse", () => {
   const bootedAt = "2026-10-27T00:00:00.000Z";
   const helper = (options: { Cmd: string[] }) =>
     // SECONDFIRE: agent-desktop
-    options.Cmd.includes("/usr/local/bin/koala-page-browser");
+    options.Cmd.includes("/usr/local/bin/secondfire-page-browser");
   const commands = () =>
     mock.exec.mock.calls.map(([options]) => (helper(options) ? "helper" : "setup"));
 
@@ -619,7 +620,7 @@ describe("a helper that refuses the command (exit 2)", () => {
     mock.exec.mockImplementation(async (options: { Cmd: string[] }) => {
       // Screen setup succeeds; only the page helper refuses.
       // SECONDFIRE: agent-desktop
-      const helper = options.Cmd.includes("/usr/local/bin/koala-page-browser");
+      const helper = options.Cmd.includes("/usr/local/bin/secondfire-page-browser");
       return {
         start: async () =>
           Duplex.from({

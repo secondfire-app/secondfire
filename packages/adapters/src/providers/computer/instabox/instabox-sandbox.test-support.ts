@@ -265,7 +265,7 @@ export class InstaboxEmulator implements InstaboxApi {
     }
     const desktop = computer.respond(command) ?? fakeWorkspaceArchive(command, computer.files);
     if (desktop) return desktop;
-    if (command.includes("ln -s")) return ok();
+    if (command.includes('ln -s "$HOME"')) return ok(); // SECONDFIRE: agent-desktop
     const parsed = parse(command, (name) => envs[name] ?? "");
     const argv = parsed.filter((token): token is string => typeof token === "string");
     if (argv[0] === "bash" && argv[1] === "-c" && argv[2]?.startsWith("rm -f -- "))

@@ -5,7 +5,7 @@ export const EXEC_WRAPPER = "/run/rakazo-exe/exec";
 export const BOOT_SCRIPT = String.raw`set -eu
 dir=/run/rakazo-exe
 # SECONDFIRE: agent-desktop
-command=/usr/local/bin/koala-computer
+command="/usr/local/bin/(secondfire|koala)-computer"
 for _ in $(seq 1 240); do
   pid=$(pgrep -o -u 1000 -f "^(/usr)?(/bin/)?bash $command\$" || true)
   [ -n "$pid" ] && break

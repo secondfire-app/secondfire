@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Browser
+Icon=org.xfce.webbrowser
+Exec=/opt/secondfire-desktop/launch-browser

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Keep the white file icons local to Thunar. The menu and panel share the folder glyph.
+export XDG_DATA_DIRS="/opt/secondfire-desktop/thunar:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+exec /opt/secondfire-desktop/launch-app /usr/bin/thunar "$@"

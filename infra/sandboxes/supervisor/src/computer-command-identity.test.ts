@@ -164,7 +164,7 @@ describe("computer command identity", () => {
     const opened = mock.exec.getMockImplementation();
     mock.exec.mockImplementation(async (options: ExecOptions) => {
       // SECONDFIRE: agent-desktop
-      if (!options.Cmd.includes("/usr/local/bin/koala-page-browser")) return opened?.(options);
+      if (!options.Cmd.includes("/usr/local/bin/secondfire-page-browser")) return opened?.(options);
       return {
         start: async () =>
           Duplex.from({

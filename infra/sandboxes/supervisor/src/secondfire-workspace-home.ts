@@ -8,22 +8,34 @@ import type Docker from "dockerode";
 import { runContainerCommand } from "./exec.js";
 import { normalizeWorkspaceRelative } from "./supervisor-logic.js";
 
-const identityScript = "/opt/koala-desktop/identity-state.py";
+// compat-shim(after v0.40.0): an older image keeps the script under the former folder name.
+const identityScripts = [
+  "/opt/secondfire-desktop/identity-state.py",
+  "/opt/koala-desktop/identity-state.py",
+];
+const findScript = 'script=$1; [ -r "$script" ] || script=$2; shift 2;';
 
 export async function installContainerHomeAliases(container: Docker.Container) {
   const former = await runContainerCommand(container, [
     "/bin/sh",
     "-ec",
-    'if [ -r "$1" ] && [ -L /home/.workspace ]; then exec /usr/bin/python3 -I "$1" aliases "$(/usr/bin/readlink -f /home/.workspace)"; fi',
+    `${findScript} if [ -r "$script" ] && [ -L /home/.workspace ]; then exec /usr/bin/python3 -I "$script" aliases "$(/usr/bin/readlink -f /home/.workspace)"; fi`,
     "workspace-home",
-    identityScript,
+    ...identityScripts,
   ]);
   if (former.code !== 0) throw new Error("Could not read the computer's previous home names");
   const names = former.stdout.trim();
   if (!names) return;
   const updated = await runContainerCommand(
     container,
-    ["/usr/bin/python3", "-I", identityScript, "install-aliases", "/home", ...names.split("\n")],
+    [
+      "/bin/sh",
+      "-ec",
+      `${findScript} exec /usr/bin/python3 -I "$script" install-aliases /home "$@"`,
+      "workspace-home",
+      ...identityScripts,
+      ...names.split("\n"),
+    ],
     { user: "0:0", workingDir: "/", env: ["LD_PRELOAD="] },
   );
   if (updated.code !== 0) throw new Error("Could not restore the computer's previous home paths");

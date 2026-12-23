@@ -256,7 +256,7 @@ describe("boxd computers", () => {
     // SECONDFIRE: agent-desktop
     const started = boxd.commands.findLast(({ command }) => command.includes("terminal.py"));
     expect(started?.command).toContain(String(token));
-    expect(started?.command).toContain("/tmp/koala-desktop/sockets/terminal-");
+    expect(started?.command).toContain("/tmp/secondfire-desktop/sockets/terminal-");
     expect(started?.command).toContain("0.0.0.0:6100");
     expect(started?.command).toContain(BOXD_WORKSPACE);
   });

@@ -67,7 +67,7 @@ describe("AppleContainerSandboxProvider", () => {
 
     const helper = calls().find(({ argv }) =>
       // SECONDFIRE: agent-desktop
-      argv.some((arg) => arg.includes("/usr/local/bin/koala-page-browser act")),
+      argv.some((arg) => /\/usr\/local\/bin\/secondfire-page-browser.* act/.test(arg)),
     );
     expect(helper?.argv).toContain("--interactive");
     expect(helper?.argv).not.toContain("--tty");
@@ -114,7 +114,9 @@ describe("AppleContainerSandboxProvider", () => {
       "-u",
       "LD_PRELOAD",
       // SECONDFIRE: agent-desktop
-      "/usr/local/bin/koala-computer",
+      "/bin/sh",
+      "-c",
+      "[ -x /usr/local/bin/secondfire-computer ] && exec /usr/local/bin/secondfire-computer; exec /usr/local/bin/koala-computer",
     ]);
   });
 

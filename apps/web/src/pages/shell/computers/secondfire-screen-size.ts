@@ -8,8 +8,10 @@ export function useScreenSize(load: object) {
     size: { screenWidth: number; screenHeight: number };
   }>();
   function report(data: unknown) {
-    if (!data || typeof data !== "object" || !("koalaScreenSize" in data)) return;
-    const size = data.koalaScreenSize;
+    if (!data || typeof data !== "object") return;
+    const { secondfireScreenSize, koalaScreenSize } = data as Record<string, unknown>;
+    // compat-shim(after v0.40.0): computers on an older image send only the former key.
+    const size = secondfireScreenSize ?? koalaScreenSize;
     if (!Array.isArray(size) || size.length !== 2) return;
     const [screenWidth, screenHeight] = size;
     if (![screenWidth, screenHeight].every((n) => Number.isInteger(n) && n > 0 && n <= 65535))

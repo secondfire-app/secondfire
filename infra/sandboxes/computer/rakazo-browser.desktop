@@ -2,7 +2,7 @@
 Type=Application
 # SECONDFIRE: agent-desktop
 Name=Browser
-Exec=/opt/koala-desktop/launch-browser %U
+Exec=/opt/secondfire-desktop/launch-browser %U
 Terminal=false
 Categories=Network;WebBrowser;
 MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;

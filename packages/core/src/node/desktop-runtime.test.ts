@@ -113,8 +113,8 @@ function fixture() {
           `bash() { return ${failLifecycle ? 1 : 0}; }`,
           script
             // SECONDFIRE: agent-desktop
-            .replaceAll("/tmp/koala-desktop/desktop-assignments", root)
-            .replaceAll("/tmp/koala-desktop", root),
+            .replaceAll("/tmp/secondfire-desktop/desktop-assignments", root)
+            .replaceAll("/tmp/secondfire-desktop", root),
         ].join("\n"),
       ],
       { encoding: "utf8", timeout: 5000, input },
@@ -299,8 +299,8 @@ describe("shared Linux desktop lifecycle", () => {
       const relocate = (command: string) =>
         command
           // SECONDFIRE: agent-desktop
-          .replaceAll("/tmp/koala-desktop/desktop-assignments", f.root)
-          .replaceAll("/tmp/koala-desktop", f.root);
+          .replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root)
+          .replaceAll("/tmp/secondfire-desktop", f.root);
       const ready = path.join(f.root, "helper-ready");
       const releasing = path.join(f.root, "release-ready");
       const helper = spawn("bash", [
@@ -353,7 +353,7 @@ describe("shared Linux desktop lifecycle", () => {
     expect(control).toContain("vnc_options=(-wait 5 -defer 5)");
     expect(view).toContain("vnc_options=()");
     for (const command of [view, control]) {
-      expect(command).toContain("read -r -a vnc_options < /opt/koala-desktop/vnc-options");
+      expect(command).toContain('read -r -a vnc_options < "$desktop_files/vnc-options"');
       expect(command).toMatch(/nohup x11vnc [^\n]* "\$\{vnc_options\[@\]\}"/);
     }
   });
@@ -376,7 +376,7 @@ describe("shared Linux desktop lifecycle", () => {
     const pattern = new RegExp(`${reuse![1]}view${reuse![2]}`);
     const viewer = (flags: string) =>
       // SECONDFIRE: agent-desktop
-      `/usr/bin/x11vnc -display :1 -forever -shared ${flags} -nopw -rfbport 0 -unixsock /tmp/koala-desktop/sockets/view-1-view -xkb -ncache 0`;
+      `/usr/bin/x11vnc -display :1 -forever -shared ${flags} -nopw -rfbport 0 -unixsock /tmp/secondfire-desktop/sockets/view-1-view -xkb -ncache 0`;
     expect(viewer("-viewonly -repeat")).toMatch(pattern);
     expect(viewer("-viewonly")).not.toMatch(pattern);
   });
@@ -389,13 +389,13 @@ describe("shared Linux desktop lifecycle", () => {
       const command = terminalCommand("control", "terminal", "/work", environment);
       // SECONDFIRE: agent-desktop
       expect(command).toContain(
-        `--token-source=/tmp/koala-desktop/desktop-targets ${host}:6100 8>&-`,
+        `--token-source=/tmp/secondfire-desktop/desktop-targets ${host}:6100 8>&-`,
       );
       const pattern = command.match(/if ! pgrep -f '([^']+)'/)?.[1];
       expect(pattern).toBeDefined();
       const process = (address: string, source = "desktop-targets") =>
         // SECONDFIRE: agent-desktop
-        `/usr/bin/python3 /usr/bin/websockify --token-source=/tmp/koala-desktop/${source} ${address}:6100`;
+        `/usr/bin/python3 /usr/bin/websockify --token-source=/tmp/secondfire-desktop/${source} ${address}:6100`;
       expect(process(host)).toMatch(new RegExp(pattern!));
       expect(process("192x0x2x10")).not.toMatch(new RegExp(pattern!));
       expect(process(host, "view-target-1")).not.toMatch(new RegExp(pattern!));
@@ -416,7 +416,9 @@ describe("shared Linux desktop lifecycle", () => {
   it("binds IPv6 computer gateways and probes IPv6 loopback", () => {
     const command = terminalCommand("control", "terminal", "/work", { ...env, bindHost: "::" });
     // SECONDFIRE: agent-desktop
-    expect(command).toContain("--token-source=/tmp/koala-desktop/desktop-targets :::6100 8>&-");
+    expect(command).toContain(
+      "--token-source=/tmp/secondfire-desktop/desktop-targets :::6100 8>&-",
+    );
     expect(command).toContain("/dev/tcp/::1/6100");
   });
 
@@ -450,7 +452,7 @@ describe("shared Linux desktop lifecycle", () => {
       const run = (bot: string, argv: string[]) => {
         const [program, ...args] = screenDisplayArgv(argv, bot, env.displayStart).map((word) =>
           // SECONDFIRE: agent-desktop
-          word.replaceAll("/tmp/koala-desktop/desktop-assignments", f.root),
+          word.replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root),
         );
         return spawnSync(program ?? "", args, {
           encoding: "utf8",
@@ -499,8 +501,8 @@ describe("shared Linux desktop lifecycle", () => {
       expect(readdirSync(f.root).some((name) => name.endsWith(".slot"))).toBe(true);
       const script = releaseDesktopCommand("a", "run:1", env)
         // SECONDFIRE: agent-desktop
-        .replaceAll("/tmp/koala-desktop/desktop-assignments", f.root)
-        .replaceAll("/tmp/koala-desktop", f.root);
+        .replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root)
+        .replaceAll("/tmp/secondfire-desktop", f.root);
       const result = spawnSync(
         "bash",
         [
@@ -533,8 +535,8 @@ describe("shared Linux desktop lifecycle", () => {
       expect(f.ensure("a").status).toBe(0);
       const script = releaseDesktopCommand("a", "run:1", env)
         // SECONDFIRE: agent-desktop
-        .replaceAll("/tmp/koala-desktop/desktop-assignments", f.root)
-        .replaceAll("/tmp/koala-desktop", f.root);
+        .replaceAll("/tmp/secondfire-desktop/desktop-assignments", f.root)
+        .replaceAll("/tmp/secondfire-desktop", f.root);
       const result = spawnSync(
         "bash",
         [
@@ -619,7 +621,7 @@ describe("shared Linux desktop lifecycle", () => {
     expect(command).toContain("unset LD_PRELOAD");
     // SECONDFIRE: agent-desktop
     expect(command).toContain(
-      '[ "$(cat /tmp/koala-desktop/desktop-targets/view-1)" != "$desired" ]',
+      '[ "$(cat /tmp/secondfire-desktop/desktop-targets/view-1)" != "$desired" ]',
     );
     expect(command).toContain(
       "browser=$(command -v rakazo-browser || command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)",
@@ -667,7 +669,7 @@ describe("shared Linux desktop lifecycle", () => {
       const local = { ...env, browserProfilesDir: path.join(root, "profiles") };
       const script = ensureScreenCommand(0, "bot", "token", local)
         // SECONDFIRE: agent-desktop
-        .replaceAll("/tmp/koala-desktop", runtime)
+        .replaceAll("/tmp/secondfire-desktop", runtime)
         .replaceAll("/var/tmp/rakazo-browser-$UID", "optional-browser")
         .replaceAll("/tmp/rakazo", runtime)
         .replaceAll("/usr/share/novnc", root);
@@ -782,7 +784,7 @@ describe("shared Linux desktop lifecycle", () => {
         .replaceAll("/etc/rakazo/fluxbox/menu", path.join(root, "image-menu"))
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"))
         // SECONDFIRE: agent-desktop
-        .replaceAll("/tmp/koala-desktop", root)
+        .replaceAll("/tmp/secondfire-desktop", root)
         .replaceAll("/usr/share/novnc", root);
       const result = spawnSync(
         "bash",
@@ -839,7 +841,7 @@ describe("shared Linux desktop lifecycle", () => {
       .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"))
       .replaceAll("/tmp/.X", path.join(root, ".X"))
       // SECONDFIRE: agent-desktop
-      .replaceAll("/tmp/koala-desktop", root)
+      .replaceAll("/tmp/secondfire-desktop", root)
       .replaceAll("/usr/share/novnc", root)
       .replaceAll(env.homeDir, path.join(root, "home"));
     const result = spawnSync(
@@ -897,7 +899,7 @@ describe("shared Linux desktop lifecycle", () => {
       );
       const script = ensureScreenCommand(0, "bot", "token", env)
         // SECONDFIRE: agent-desktop
-        .replaceAll("/tmp/koala-desktop", root)
+        .replaceAll("/tmp/secondfire-desktop", root)
         .replaceAll("/usr/share/novnc", root)
         .replaceAll(env.homeDir, path.join(root, "home"));
       // Stop once the browser is ready; the viewer after it is covered elsewhere.
@@ -960,7 +962,7 @@ describe("shared Linux desktop lifecycle", () => {
           controlPort: String(address.port),
         })
           // SECONDFIRE: agent-desktop
-          .replaceAll("/tmp/koala-desktop", root)
+          .replaceAll("/tmp/secondfire-desktop", root)
           .replaceAll("/usr/share/novnc", root);
         const result = spawnSync(
           "bash",
@@ -994,7 +996,10 @@ describe("shared Linux desktop lifecycle", () => {
     const root = mkdtempSync("/tmp/rk-control-");
     roots.push(root);
     // SECONDFIRE: agent-desktop
-    const script = interactiveScreenCommand(true, "human").replaceAll("/tmp/koala-desktop", root);
+    const script = interactiveScreenCommand(true, "human").replaceAll(
+      "/tmp/secondfire-desktop",
+      root,
+    );
     const result = spawnSync(
       "bash",
       [
@@ -1072,7 +1077,7 @@ describe("shared Linux desktop lifecycle", () => {
             "pkill() { :; }; sleep() { :; }",
             `bash() { printf '%s\\n' "$5" >>${shellQuote(record)}; }`,
             // SECONDFIRE: agent-desktop
-            resetDesktopRuntimeCommand(env).replaceAll("/tmp/koala-desktop", f.root),
+            resetDesktopRuntimeCommand(env).replaceAll("/tmp/secondfire-desktop", f.root),
           ].join("\n"),
         ],
         { encoding: "utf8", timeout: 5000 },
@@ -1097,7 +1102,7 @@ describe("shared Linux desktop lifecycle", () => {
       patterns.some((pattern) =>
         pattern.test(
           // SECONDFIRE: agent-desktop
-          "/usr/bin/x11vnc -display :21 -rfbport 0 -unixsock /tmp/koala-desktop/sockets/view-21-token -forever",
+          "/usr/bin/x11vnc -display :21 -rfbport 0 -unixsock /tmp/secondfire-desktop/sockets/view-21-token -forever",
         ),
       ),
     ).toBe(true);
@@ -1213,7 +1218,7 @@ describe("shared Linux desktop lifecycle", () => {
           workspaceDir: home,
           browserProfilesDir: profiles,
           // SECONDFIRE: agent-desktop
-        }).replaceAll("/tmp/koala-desktop", path.join(root, "runtime"));
+        }).replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"));
         waitForReady(joinedReady);
         const result = spawnSync("bash", ["-eu", "-c", command], {
           encoding: "utf8",
@@ -1363,7 +1368,7 @@ describe("shared Linux desktop lifecycle", () => {
       chmodSync(path.join(bin, "rakazo-browser"), 0o755);
       const command = ensureScreenCommand(0, "bot", "token", screenEnv)
         // SECONDFIRE: agent-desktop
-        .replaceAll("/tmp/koala-desktop", path.join(root, "runtime"))
+        .replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"))
         .replaceAll("/usr/share/novnc", root);
       const cdpChecked = command.indexOf("\nfi\n", command.indexOf("CDP not ready")) + 4;
       const profile = browserProfilePathForScreen("bot", screenEnv);
@@ -1728,7 +1733,7 @@ describe("shared Linux desktop lifecycle", () => {
       script
         .replaceAll("/usr/libexec", libexec)
         // SECONDFIRE: agent-desktop
-        .replaceAll("/tmp/koala-desktop", runtime)
+        .replaceAll("/tmp/secondfire-desktop", runtime)
         .replaceAll("/usr/share/novnc", root)
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"));
     const run = (script: string, displayUp: boolean) =>
@@ -2474,7 +2479,9 @@ describe("shared Linux desktop lifecycle", () => {
     );
     const termCmd = terminalCommand("ctrl-tok", "term-tok", "/workspace");
     // SECONDFIRE: agent-desktop
-    expect(termCmd).toContain("nohup python3 -I /tmp/koala-desktop/terminal.py");
-    expect(termCmd).toContain("python[0-9.]* (-I )?/tmp/koala-desktop/terminal.py");
+    expect(termCmd).toContain("nohup python3 -I /tmp/secondfire-desktop/terminal.py");
+    expect(termCmd).toContain(
+      "python[0-9.]* (-I )?(/tmp/secondfire-desktop|/tmp/koala-desktop)/terminal.py",
+    );
   });
 });

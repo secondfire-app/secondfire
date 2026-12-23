@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=X-XFCE-Helper
+Name=Browser
+X-XFCE-Category=WebBrowser
+X-XFCE-Commands=/opt/secondfire-desktop/launch-browser;
+X-XFCE-CommandsWithParameter=/opt/secondfire-desktop/launch-browser "%s";

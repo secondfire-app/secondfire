@@ -12,7 +12,11 @@ import type {
   UnreferencedMachineRecords,
 } from "@rakazo/adapter-kit";
 import { SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { COMPUTER_CACHE_ENV } from "@rakazo/core/node/desktop-runtime";
+import {
+  COMPUTER_CACHE_ENV,
+  imageBootCommand,
+  shellQuote,
+} from "@rakazo/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 import { getLogger } from "@rakazo/logging";
 import { Agent, request as httpRequest } from "undici";
 import WebSocket from "ws";
@@ -52,7 +56,7 @@ const IMAGE_USER = 1000;
 // The computer image's own command (its Dockerfile CMD). The instance starts it without privilege
 // escalation, as Docker and Kubernetes computers start, which a restricted project cannot set on
 // the container itself.
-const IMAGE_COMMAND = "/usr/bin/env -u LD_PRELOAD /usr/local/bin/koala-computer"; // SECONDFIRE: agent-desktop
+const IMAGE_COMMAND = `/usr/bin/env -u LD_PRELOAD ${imageBootCommand().map(shellQuote).join(" ")}`; // SECONDFIRE: agent-desktop
 // Names the bot that owns an instance. An instance carrying another bot's value is never
 // reused or replaced.
 const BOT_ID_KEY = "user.rakazo-bot-id";

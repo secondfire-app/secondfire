@@ -13,13 +13,14 @@ proxy). Keep both distinct from `BETTER_AUTH_SECRET`.
 ## Agent computer name
 
 The managed image defaults to the Linux account `agente`, home `/home/agente`, and
-display name “Agente”. Set the Docker build argument `KOALA_AGENT_USER` when
+display name “Agente”. Set the Docker build argument `SECONDFIRE_AGENT_USER` when
 building a custom computer image. Use lowercase ASCII letters, digits and hyphens,
 starting with a letter. The image derives the display name by capitalizing the first
-letter. For example, `--build-arg KOALA_AGENT_USER=provanome` gives “Provanome”.
+letter. For example, `--build-arg SECONDFIRE_AGENT_USER=provanome` gives “Provanome”.
 
 Update the image and supervisor together and recreate existing computers before
-use. A running computer from an earlier release can still use the old paths.
+use. A running computer from an earlier release keeps working until then: the
+supervisor and the image each accept the other's former paths.
 Keep their original home volume or bind mount. Mount it at `/home/.workspace`
 when starting the image directly. The image maps that address to the configured
 home with UID and GID 1000. Use the private mount for scripts that need a stable

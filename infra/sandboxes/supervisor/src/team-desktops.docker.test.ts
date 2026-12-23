@@ -43,7 +43,7 @@ it.skipIf(process.env.VERIFY_DOCKER_TEAM_SCREENS !== "1").each([false, true])(
         reset: resetManagedScreensCommand(),
         seed: managed
           ? // SECONDFIRE: agent-desktop
-            `python3 -c 'from pathlib import Path; d=Path("/tmp/koala-desktop/desktop-assignments"); [(d / ("fixture-%s.slot" % i)).write_text(str(i) + "\\n") for i in range(1, 99)]'`
+            `python3 -c 'from pathlib import Path; d=Path("/tmp/secondfire-desktop/desktop-assignments"); [(d / ("fixture-%s.slot" % i)).write_text(str(i) + "\\n") for i in range(1, 99)]'`
           : "true",
         closeall: stopAllDesktopBrowsersCommand(env),
         viewPort: screenPorts(0, env).viewPort,

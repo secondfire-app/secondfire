@@ -86,7 +86,8 @@ describe("IncusSandboxProvider", () => {
     );
     const imageCommand = JSON.parse(dockerfile.match(/^CMD (\[.*\])$/m)![1]!) as string[];
     expect((create!.body as { config: Record<string, string> }).config["oci.entrypoint"]).toBe(
-      `setpriv --no-new-privs -- ${imageCommand.join(" ")}`,
+      // SECONDFIRE: agent-desktop
+      `setpriv --no-new-privs -- ${imageCommand.slice(0, -1).join(" ")} '/bin/sh' '-c' '[ -x ${imageCommand.at(-1)} ] && exec ${imageCommand.at(-1)}; exec /usr/local/bin/koala-computer'`,
     );
     // The start command's uid and gid are set on the instance, not inherited from
     // the image's `USER`: a custom image without one starts as unprivileged anyway.

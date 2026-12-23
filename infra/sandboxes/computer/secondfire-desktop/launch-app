@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+. /opt/secondfire-desktop/session-home.sh
+. /opt/secondfire-desktop/save-app-environment.sh
+. /opt/secondfire-desktop/desktop-locale.sh
+. /opt/secondfire-desktop/launch-paths.sh
+command=$1
+shift
+for arg do
+  shift
+  secondfire_launch_path "$arg"
+  set -- "$@" "$secondfire_path"
+done
+exec "$command" "$@"
