@@ -2,7 +2,7 @@
 // every reference and turns legacy markers into SECONDFIRE markers. Run it from any branch with a
 // clean worktree, then commit the staged result. A second run changes nothing.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gitEnvironment } from "../git-environment.mjs";
@@ -131,7 +131,10 @@ export async function renameMarkers(cwd = process.cwd()) {
   for (const [from, to] of moves) {
     if (tracked.has(to)) throw new Error(`Both ${from} and ${to} exist. Keep one, then run again.`);
   }
-  for (const [from, to] of moves) git(["mv", "--", from, to]);
+  for (const [from, to] of moves) {
+    mkdirSync(path.dirname(path.join(root, to)), { recursive: true });
+    git(["mv", "--", from, to]);
+  }
 
   const touched = new Set(moves.map(([, to]) => to));
   let markers = 0;
