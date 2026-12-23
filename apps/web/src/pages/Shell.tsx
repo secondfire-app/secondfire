@@ -164,7 +164,6 @@ function SpaceShell({
     refreshBots,
   });
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
-  const search = useSidebarSearch({ rpc, navigate });
   // KOALA: web-alias-access
   const { me, chatPreferences, canCreateSkills, webAliasRestricted } = useShellAccount(
     queries,
@@ -192,15 +191,15 @@ function SpaceShell({
     voiceStatus,
   } = useShellStatus(queries, Boolean(session.data?.user), webAliasRestricted); // KOALA: web-alias-access
   const { mobileSidebarOpen, setMobileSidebarOpen, swipeHandlers } = useMobileSidebar();
+  const search = useSidebarSearch({ rpc, navigate, setMobileSidebarOpen });
   const isMobileSidebar = useIsMobile();
-  const [panelCoversChat, setPanelCoversChat] = useState(false);
-  const [panelOverlays, setPanelOverlays] = useState(false);
   const pages = usePagesForChat();
   const openSpaceChatRef = useRef<(spaceId: string, path: string) => void>(() => {});
   // KOALA: space-inbox-scope
   const scoped = useWebInboxFilter(spaces, openSpaceId, orgScope, userId, openSpaceChatRef);
   const sidebar = useSidebarView({
     filter: scoped.filter, // KOALA: space-inbox-scope
+    roster,
     setFilter: scoped.setFilter, // KOALA: space-inbox-scope
     userId,
     isMobile: isMobileSidebar,
@@ -214,7 +213,7 @@ function SpaceShell({
     openSpaceChat: openSpaceChatRef,
   });
   const { inGroup, routeChat, active, activeGroup, activeBotId, activeGroupId, userBubble } =
-    useActiveChat({ botId, groupId, startChat, bots, groups, now: snoozeNow });
+    useActiveChat({ botId, groupId, startChat, bots, groups, now: snoozeNow, openSpaceId });
   const { call, onCallBack, voiceCall, voice } = useBotCall({
     bot: inGroup ? undefined : active,
     phoneCallsEnabled: Boolean(bootstrapMe?.phoneCallsEnabled),
@@ -375,7 +374,7 @@ function SpaceShell({
     setOverlay,
     panel,
     setPanel,
-    panelOverlays,
+    panelOverlays: rightPanel.panelOverlays,
     computerOpen,
     isMobileSidebar,
     mobileSidebarOpen,
@@ -402,7 +401,7 @@ function SpaceShell({
     setSearchParams,
     spaces,
     currentSpaceId: selectedSpaceId() ?? bootstrapMe?.spaceId ?? null,
-    initialBotsLoaded,
+    rosterRefreshed: roster.rosterRefreshed,
     refreshActiveThread,
   });
   const openSpaceChat = useOpenSpaceChat({
@@ -418,7 +417,6 @@ function SpaceShell({
     openSpaceChatRef.current = openSpaceChat;
   }, [openSpaceChat]);
   useRailSpaceSwitch(openSpaceChat);
-
   const view = useTranscriptView({
     snapshot,
     inGroup,
@@ -432,6 +430,7 @@ function SpaceShell({
   const { activeSnapshot, transcript, composerRunning } = view;
   const sideChats = useSideChats(rpc, userId, view, setPanel);
   const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
+    activeBot: active ?? undefined,
     spaceId: openSpaceId,
     userId,
     rpc,
@@ -606,6 +605,7 @@ function SpaceShell({
     markGroupUnreadFrom: read.markGroupUnreadFrom,
   });
   const { teachBusy, stopTeaching, refreshActiveTeaching } = useTeaching({
+    activeId: active?.id,
     rpc,
     queries,
     thread,
@@ -613,7 +613,6 @@ function SpaceShell({
     refreshThreadRef,
     closeComputer: () => setComputerOpen(false),
   });
-
   const paletteActions = usePaletteActions({
     me: bootstrapMe,
     canCreateSkills, // KOALA: guests
@@ -698,6 +697,7 @@ function SpaceShell({
     openSettings,
     openChatSettings,
     setPanel,
+    onDismissPanel: () => rightPanel.dismissPanel(computerOpen, Boolean(helper.panel)),
     setModelFocusRequest,
   };
   const transcriptProps: React.ComponentProps<typeof Transcript> = {
@@ -863,7 +863,7 @@ function SpaceShell({
         cartThreadId={view.shownThreadId}
         onJumpToMessage={jumpToReplyMessage}
         drawerOpen={mobileSidebarOpen}
-        covered={panelCoversChat}
+        covered={rightPanel.panelCoversChat}
         findOpen={findOpen}
         findInputRef={findInputRef}
         onCloseFind={closeFind}
@@ -897,7 +897,7 @@ function SpaceShell({
           <HelperDetailsContext value={helper.context}>
             {/* SECONDFIRE: data-levels */}
             <OpenChatContent rpc={rpc} spaceId={openSpaceId} chat={activeSnapshot}>
-              <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
+              <Transcript key={activeSnapshot?.threadId} {...transcriptProps} floatingHeader />
             </OpenChatContent>
           </HelperDetailsContext>
         )}
@@ -925,8 +925,8 @@ function SpaceShell({
         refreshBots={refreshBots}
         refreshGroupThread={refreshGroupThread}
         discardChatAttachments={composer.discardThreadAttachments}
-        onCoversChat={setPanelCoversChat}
-        onOverlays={setPanelOverlays}
+        onCoversChat={rightPanel.setPanelCoversChat}
+        onOverlays={rightPanel.setPanelOverlays}
         computerOpen={computerOpen}
         computerPanel={
           active ? (
@@ -981,7 +981,7 @@ function SpaceShell({
           overlay={overlay}
           canCreateSkills={canCreateSkills} // KOALA: guests
           setOverlay={setOverlay}
-          activeBotId={activeBotId.current}
+          activeBotId={active?.id}
           activeBot={active}
           activeGroupId={inGroup ? groupId : undefined}
           activeThreadId={shownBotThreadId(active?.id, activeSnapshot, active?.threadId)}

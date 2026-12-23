@@ -18,6 +18,7 @@ export * from "./artifacts/mail.js";
 export * from "./artifacts/page-abilities.js";
 export * from "./artifacts/page-apps.js";
 export * from "./artifacts/page-collaboration.js";
+export * from "./artifacts/page-collections.js";
 export * from "./artifacts/page-live.js";
 export * from "./artifacts/page-reader-state.js";
 export * from "./artifacts/pages.js";
@@ -54,6 +55,7 @@ export * from "./clients/phone-pairing.js";
 export * from "./clients/server-headers.js";
 export * from "./clients/server-updates.js";
 export * from "./computers/browser-egress.js";
+export * from "./computers/browser-sync.js";
 export * from "./computers/computer.js";
 export * from "./computers/computer-command.js";
 export * from "./computers/koala-computer-defaults.js"; // KOALA: bot-computer-defaults
@@ -63,6 +65,7 @@ export * from "./computers/secondfire-computer-proposal.js"; // SECONDFIRE: comm
 export * from "./computers/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/terminal.js";
 export * from "./content/koala-reply-page.js"; // KOALA: data-levels
+export * from "./content/secondfire-page-lists.js"; // SECONDFIRE: guests
 export * from "./devices/device-actions.js";
 export * from "./devices/devices-rpc.js";
 export * from "./devices/paired-device.js";

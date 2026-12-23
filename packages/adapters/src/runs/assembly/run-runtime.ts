@@ -128,6 +128,7 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues, DigitalOceanE
   mcpOAuthDefaultClients: McpOAuthDefaultClients;
   deploymentLabs: LabFeature[];
   phoneCallsEnabled: boolean;
+  browserSyncEnabled?: boolean;
   phoneCallRingSeconds: number;
   phoneCallCooldownMinutes: number;
   maxUploadSizeBytes: number;
@@ -172,6 +173,7 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     digitaloceanActionGatewayToken: digitalOceanActionGatewayTokenFromEnv(source),
     deploymentLabs: deploymentLabsFromEnv(source),
     ...phoneCallSettings(source),
+    browserSyncEnabled: source.BROWSER_SYNC_ENABLED === "true",
     maxUploadSizeBytes: uploadSizeFromEnv(source),
     maxAttachmentsPerMessage: attachmentCountFromEnv(source),
     workspaceSaveLimits: workspaceSaveLimits(source),
@@ -303,6 +305,7 @@ type SetByRunRuntime =
   | "dataDir"
   | "deploymentLabs"
   | "phoneCallsEnabled"
+  | "browserSyncEnabled"
   | "phoneCallRingSeconds"
   | "phoneCallCooldownMinutes"
   | "inboundEmailDomain"
@@ -431,6 +434,7 @@ export function createRunRuntime(
     dataDir: env.dataDir,
     deploymentLabs: env.deploymentLabs,
     phoneCallsEnabled: env.phoneCallsEnabled,
+    browserSyncEnabled: env.browserSyncEnabled,
     phoneCallRingSeconds: env.phoneCallRingSeconds,
     phoneCallCooldownMinutes: env.phoneCallCooldownMinutes,
     inboundEmailDomain: env.inboundEmailDomain,

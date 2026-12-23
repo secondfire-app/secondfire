@@ -151,11 +151,14 @@ export function wordsFor(tag: string | undefined): Words {
         ? message
         : (message[plurals.select(typeof count === "number" ? count : Number.NaN)] ??
           message.other);
-    return template.replace(/\{(\w+)\}/g, (whole, name: string) => {
-      const value = vars[name];
-      if (value === undefined) return whole;
-      return typeof value === "number" ? number(value) : value;
-    });
+    // SECONDFIRE: brand
+    return template
+      .replaceAll("Rakazo", "Secondfire")
+      .replace(/\{(\w+)\}/g, (whole, name: string) => {
+        const value = vars[name];
+        if (value === undefined) return whole;
+        return typeof value === "number" ? number(value) : value;
+      });
   };
   const relative = new Intl.RelativeTimeFormat(intl, { style: "long", numeric: "always" });
   const ago = (ms: number) => {

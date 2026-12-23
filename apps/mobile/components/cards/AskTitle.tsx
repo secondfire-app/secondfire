@@ -66,7 +66,11 @@ export function AskTitle({
           ...typeScale.cardTitle,
         }}
       >
-        {block.instructionUpdate ? t`Update instructions?` : plainAskTitle(block.text ?? "")}
+        {block.emailEnvelope
+          ? t`Send email?`
+          : block.instructionUpdate
+            ? t`Update instructions?`
+            : plainAskTitle(block.text ?? "")}
       </Text>
       {menu ? <ApprovalMenu block={block} onAnswer={onAnswer} /> : null}
     </View>
@@ -90,7 +94,9 @@ function ApprovalMenu({
       title:
         id === ALLOW_ANY_SITE_ANSWER
           ? allowEverySiteLabel()
-          : (routineApprovalActionLabel(id) ?? ""),
+          : block.emailEnvelope
+            ? t`Allow recipients for this bot`
+            : (routineApprovalActionLabel(id) ?? ""),
     })),
     { id: APPROVAL_SETTINGS, title: t`Approval settings…` },
   ];

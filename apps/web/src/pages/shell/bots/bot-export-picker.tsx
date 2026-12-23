@@ -13,18 +13,18 @@ import {
   newClientId,
   resolveGrokBotGroups,
 } from "@rakazo/core";
+import {
+  agentImportErrorText,
+  grokBotErrorText,
+  rakazoExportErrorText,
+  rakazoImportErrorText,
+} from "@rakazo/i18n/agent-import-errors";
 // KOALA: bot-computer-defaults
 import { computerChoiceErrorText } from "@rakazo/i18n/koala-computer-defaults";
 import { Button, Checkbox, DialogFooter, FieldError, Label, SectionHeading } from "@rakazo/ui-web";
 import { Check, ChevronRight } from "lucide-react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useMemo } from "react";
-import {
-  agentImportErrorText,
-  grokBotErrorText,
-  rakazoExportErrorText,
-  rakazoImportErrorText,
-} from "../../../lib/bots/agent-import-errors";
 import { useSave } from "../../../lib/query/query";
 import type { ExportBatch, ExportedBot } from "./use-agent-import-source";
 

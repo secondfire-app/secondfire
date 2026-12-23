@@ -158,6 +158,7 @@ export const SpaceChangeKind = z.enum([
   "chatQueue", // KOALA: chat-send-queue
   "windowWatch", // KOALA: own-window-watch
   "browserRouting",
+  "browserSync",
   "capabilities",
   "deploymentModel",
   "botTemplates",

@@ -26,7 +26,7 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
-The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, and then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main. Installation and service activation remain separate.
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main, and then to `970c41328162602f72729acc6d7e53fae9ce72d2`, 310 commits after v0.40.0 on main. Installation and service activation remain separate.
 
 ## Features
 
@@ -280,6 +280,8 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/chat-ui/src/koala-command-preview.ts`
 - `packages/chat-ui/src/secondfire-computer-proposal.ts`
 - `packages/chat-ui/src/secondfire-computer-proposal.test.ts`
+- `packages/chat-ui/src/secondfire-command-preview.ts` — The command preview's states, shared by web and phone.
+- `packages/chat-ui/src/secondfire-computer-proposal-state.ts` — The proposal answers, the scroll test and the current standing approvals that web and phone both show, so their screens keep only layout.
 - `packages/adapters/src/providers/computer/fake/koala-command-lab.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-speed.ts` — Deduct only an explicit final wait from default settling. Record gate and execution durations with fixed categories only.
 - `packages/adapters/src/runs/tools/secondfire-freefall-speed.prompt.ts` — Group independent reads and predictable gestures, reusing current observations.
@@ -323,7 +325,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/chat-ui/package.json` — Exposes the shared command preview state machine to web and mobile.
 - `packages/adapters/src/providers/computer/fake/fake-sandbox.ts` and `fake-screen.ts` in the same folder — Mark a manual session inside its sealed target and serve the opted-in fixture.
 - `packages/core/src/index.ts`, `packages/contracts/src/index.ts`, `packages/contracts/src/threads/message-blocks.ts`, `packages/db/src/index.ts`, `packages/db/src/threads/thread-ask.ts`, `packages/adapters/src/computers/screens/computer-control.ts`, `apps/api/src/computers/computer-control.ts`, `apps/api/src/computers/computer-status.ts`, `apps/api/src/threads/thread-snapshot.ts`, `packages/contracts/src/computers/computer.ts`, `packages/contracts/src/computers/computers-rpc.ts`, `packages/contracts/src/threads/events.ts`, `packages/db/src/threads/thread-takeover.ts`, `packages/testkit/src/product/authorization.test.ts` and `apps/api/src/routes/computer.ts` — Export the shared `cmd_` command-claim prefix and Freefall helpers and standing-rule persistence, save per-user per-bot standing rules on Always allow answers, declare `computerProposal` on ask blocks and `pendingProposal` on computer status, exclude `cmd_` claims from user control, status leases, provider screen revoke and `computer.takeover.released`, expose the provider-neutral capability, pending bot proposals and `freefallRules` RPCs on remote computers, declare the `computer.command.confirmed` audit event, and wire the confirmed `confirmCommand` RPC.
-- `packages/core/src/runs/action-approval.ts`, `packages/db/src/bots/approval-settings.ts` and `packages/adapters/src/runs/tools/run-tools-approval-rules.ts` — Enforce the lab’s one-time policy and record the bot and space for eligible account permissions in the approval transaction.
+- `packages/core/src/runs/action-approval.ts`, `packages/db/src/bots/approval-settings.ts` and `packages/adapters/src/runs/tools/run-tools-approval-rules.ts` — Enforce the lab’s one-time policy and record the bot and space for eligible account permissions in the approval transaction. The shared Always allow saver returns each saved rule to a callback, so the answer transaction records where a Pilot rule came from.
 - `packages/db/src/history/history-retrieval.ts`, `packages/db/src/history/history-retrieval.postgres.test.ts` and `packages/adapters/src/runs/tools/run-tools-memory.ts` — Check message authors and chats before disclosing history or copying attachments. Threads with channel posts or external conversations cannot use standing rules.
 - `packages/db/src/database/row-security.ts` and `packages/adapters/src/runs/tools/run-tools.ts` — Identify site-aware clients and pass tool provenance to the common outside-read hook. Only private owner requests, their user-authored follow-ups and verified owner routines can grant or reuse permissions. External reads are diagnostic only. Eligible users can still grant and reuse standing permissions after any read. A cross-origin redirect requires confirmation on the next action. Revocation without an origin removes every site for that action.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts`, `packages/adapters/src/runs/turn/run-model-turn.ts` and `packages/adapter-kit/src/agent-runtime.ts` — Seed reads from watched inputs and meeting transcripts. Include installation tools that bypass ordinary dispatch.
@@ -787,9 +789,13 @@ Web, Electron, and mobile hide the Skills menu entry and the New skill action us
 
 **Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
 
+With the pilot on, a page shared with the whole Space reaches its internal members only. A guest does not find such a page in the shared list, cannot open it, read its live sources, use its lists or follow them, and loses that access as soon as their role becomes guest. A guest invited by name opens the page from the version they were given, never its lists, and sees «Gli ospiti non vedono gli elenchi in questa pagina.» or «Guests can't see lists on this page.» in place of each list. When a member who does not own the Space invites a guest by name, the guest counts as outside the Space, so a page with Space lists is refused as for any outsider. A page reaches its lists with its owner's access, so the server checks the current role of both the owner and a reader from the Space on every read, change and live signal. Once the owner is a guest, the lists close for every reader, as when the owner leaves. A guest's bot cannot save a page that declares lists. Readers outside the Space keep the page's own sharing rules.
+
 **Migrations.** `20270130010000_koala_space_permissions`. Chat and invites use `20270130050000_koala_chat_projects_teams`. Memory and scratchpad row policies use `20270130160000_koala_base_memory`.
 
 **Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/runs/assembly/koala-guest-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. Follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md), then run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.postgres.test.ts` to check the policy for guests and members using the application login.
+
+Run `pnpm exec vitest run packages/adapters/src/pages/secondfire-page-lists.test.ts packages/page-kit/src/kit/secondfire-guest-lists.test.tsx` for the bot refusal and the note on the page. With a migrated database, `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/content/secondfire-page-guests.postgres.test.ts` checks every path to a page shared with the Space for guests, guests invited by name, members who become guests, invitations by a member, and owners who become guests.
 
 **Decision.** Wiki `decisioni.md`, 30 November 2026, the three access circles, and 9 December 2026, replies to guests without access to the space notes.
 
@@ -828,8 +834,21 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `packages/koala-pilot/src/guest-tools.ts`
 - `packages/koala-pilot/src/permissions-routes.ts`
 
+### Secondfire files
+
+- `apps/api/src/content/secondfire-page-guests.ts` — The rules: sharing with the Space reaches internal members only, and a page's lists need an internal owner and reader.
+- `apps/api/src/content/secondfire-page-guests.postgres.test.ts`
+- `apps/api/src/content/secondfire-page-lists.ts` — Applies the list rule to the live signals of a page's lists.
+- `packages/adapters/src/pages/secondfire-page-lists.ts` — Refuses lists on a page saved by a guest's bot.
+- `packages/adapters/src/pages/secondfire-page-lists.test.ts`
+- `packages/contracts/src/content/secondfire-page-lists.ts` — The refusal the server sends and the page recognizes.
+- `packages/page-kit/src/kit/secondfire-guest-lists.ts` — The note shown to a guest in Italian or English.
+- `packages/page-kit/src/kit/secondfire-guest-lists.test.tsx`
+
 ### Upstream hooks
 
+- `apps/api/src/content/page-collaboration.ts` — Leaves guests out of sharing with the whole Space, and counts a guest invited by name as outside the Space.
+- `apps/api/src/content/page-collections.ts` — Checks the guest rule before a page's list is read or changed, and on every live signal.
 - `apps/api/src/computers/computer-stop.postgres.test.ts` — The fixture user belongs to the space, as row security requires.
 - `apps/api/src/auth/watch-call-access.ts` — Rechecks Space visibility when the watch uses an existing call credential.
 - `apps/api/src/account/account-import.ts` — Leaves skills out of a guest's account restore.
@@ -870,6 +889,9 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; gives a guest turn no memory connection through `turnSemanticMemory`; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points.
 - `packages/contracts/src/account/me.ts` — Declares the optional capability in the account contract.
+- `packages/contracts/src/index.ts` — Exports the guest refusal for page lists.
+- `packages/adapters/src/runs/tools/run-tools-page-lists.ts` — Asks the guest rule before checking a page's lists.
+- `packages/page-kit/src/kit/records.tsx` — Shows the guest note in place of a refused list.
 
 Invite doors are in Practices. The move to a computer is in Private or team computer.
 
@@ -1291,7 +1313,10 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Send feedback on the pilot build.
 - `apps/mobile/app/(settings)/account.tsx` — Hides Send feedback on the pilot build so the support alert never opens.
 - `apps/web/e2e/fixtures/marketing-shots.tsx` — Uses the Secondfire name on the catalog billing lines.
-- `packages/i18n/koala/messages.json` — Keeps Secondfire in CLI setup, calendar access and Point and Ask.
+- `packages/i18n/koala/messages.json` — Keeps Secondfire in CLI setup, calendar access, Point and Ask and the browser sync code.
+- `apps/chrome/popup.html`, `apps/chrome/popup.js` and `apps/chrome/worker.js` — Name Secondfire in the browser sync extension's title, messages and code prompt. `apps/chrome/manifest.json` names the extension; it and `popup.html` sit in the exceptions table.
+- `packages/page-kit/src/kit/labels.ts` — Names Secondfire in page words, such as the note on a list a page cannot reach. `packages/page-kit/src/kit/records.test.tsx` checks the note.
+- `packages/db/src/runs/run-diagnostics.ts` — Heads the run diagnosis report with Secondfire. `packages/db/src/runs/run-diagnostics.test.ts` checks it.
 - `packages/i18n/src/meeting.ts` — Links to the Secondfire meeting setup guide.
 - `packages/adapters/src/personal-calendar/mac-app.prompt.ts` — Names Secondfire when macOS denies access.
 - `packages/adapters/src/runs/tools/run-tools-tasks.ts` — Includes current computer capabilities with the built-in Secondfire guide. `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` checks the guide name and capabilities.
@@ -1893,7 +1918,7 @@ People can attach XML, TSV, YAML, OpenDocument text, sheets and presentations, R
 
 Whoever writes while the bot is still answering sees the message wait as a card above the composer, on web and Electron, and every tab and window shows the same cards: the queue lives on the server, per chat thread and per sender. When a turn ends the server sends the first card, and each card waits for the turn before it. Each card can be edited in place, reordered by drag or arrow keys, sent now into the running turn, or deleted; the queue can be sent all at once while the bot is idle, or cleared. The design and the mapping to Orca's queue are in [chat-send-queue.md](chat-send-queue.md). The new English and Italian copy is in our catalog, `packages/i18n/koala/messages.json`.
 
-**Activation.** No switch. A plain send (no reply, quotes, open page, skill, group or routine mention, or file resend) goes through `POST /api/koala-pilot/chat-queue/submit`: the server sends it at once when the bot is idle, when the bot asks the person something, or when a group message names only people and so starts no turn, and queues it otherwise. The setting "While the bot is working" in account settings chooses between Queue (the default) and Send now (into the running turn); where Enter sends, Cmd or Ctrl+Enter does the other one, and where it does not, Cmd or Ctrl+Enter follows the setting. A send or a queue change aimed at a chat the bot has moved away from is refused, so private words never reach a shared chat. Clearing the chat drops its queued cards. Nothing leaves the queue while the bot asks the sender something, and Send now is refused then with a message saying why. After Stop or a failed turn the queue pauses until Resume or a new message the person writes into that chat. A card being edited stops the queue there; a card the server cannot send stays, held, with the reason, and a card whose pictures the model cannot see offers "Send as file". Mobile keeps the original behaviour for now: the routes take its bearer token, but the app has no cards yet.
+**Activation.** No switch. A plain send (no reply, quotes, open page, skill, group or routine mention, or file resend) goes through `POST /api/koala-pilot/chat-queue/submit`: the server sends it at once when the bot is idle, when the bot asks the person something, or when a message names only people and so starts no turn, and queues it otherwise. A message names only people in a group when it names no bot, and in a shared chat with one bot when it picks a teammate and not the bot. Such a card, also one queued by an earlier release, goes even while a turn works, the bot asks the sender something, or the queue pauses, and the bot's open questions never refuse it. Send all sends each such card on its own, first, and joins only the rest, so a request to the bot is never sent inside a message that keeps the bot asleep. The setting "While the bot is working" in account settings chooses between Queue (the default) and Send now (into the running turn); where Enter sends, Cmd or Ctrl+Enter does the other one, and where it does not, Cmd or Ctrl+Enter follows the setting. A send or a queue change aimed at a chat the bot has moved away from is refused, so private words never reach a shared chat. Clearing the chat drops its queued cards. Nothing leaves the queue while the bot asks the sender something, and Send now is refused then with a message saying why. After Stop or a failed turn the queue pauses until Resume or a new message the person writes into that chat. A card being edited stops the queue there; a card the server cannot send stays, held, with the reason, and a card whose pictures the model cannot see offers "Send as file". Mobile keeps the original behaviour for now: the routes take its bearer token, but the app has no cards yet.
 
 **Migrations.** `20270130250000_koala_chat_send_queue` adds `koala_chat_send_queue` (one row per card, words sealed with the space's content key, files as uploaded artifact ids, the token of the send that claimed it) and `koala_chat_send_queue_marks` (the last Resume), both with forced row-level security, and the `chat_send` column of `koala_appearance`.
 
@@ -1930,7 +1955,7 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 - `apps/api/src/auth/request-session.ts` — Mounts the queue's routes with the pilot's routes.
 - `apps/api/src/routes/account.ts` — Lets the queue's signal through to the person's preference stream.
 - `apps/api/src/threads/thread-send.ts` — Hands Johnny's path for followed chats the queue's step, so a message it stores removes its queued cards and clears the pause in the same transaction.
-- `apps/api/src/threads/thread-dispatch.ts` — Refuses a queued message that would answer a question that was not on its sender's screen, or hand back a computer waiting for its sender, removes the server queue's cards in the transaction that stores their message, and there clears the sender's pause when a new message of theirs lands.
+- `apps/api/src/threads/thread-dispatch.ts` — Refuses a queued message that would answer a question that was not on its sender's screen, or hand back a computer waiting for its sender, unless the message wakes no bot, removes the server queue's cards in the transaction that stores their message, and there clears the sender's pause when a new message of theirs lands.
 - `apps/web/e2e/approvals/consequential-approval.spec.ts` — Accepts the chat queue submit route alongside `threads/send` when waiting for a plain send.
 - `apps/web/e2e/chat/peer-messages.spec.ts` — Uses Cmd/Ctrl+Enter to steer directly into the running peer turn.
 - `apps/web/e2e/chat/stop-by-message.spec.ts` — Uses Cmd/Ctrl+Enter to send the stop message directly into the running turn.
@@ -2137,6 +2162,8 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `SETUP_PROMPT.md`                                                                    | `brand`                 | The text blocks are copied verbatim into agent prompts.                                                                                               |
 | `apps/cli/package.json`                                                              | `brand`                 | JSON has no comments. Keep the published package and binary names.                                                                                    |
 | `apps/exact/app.json`                                                                | `brand`                 | JSON has no comments. Only the alpha display names change.                                                                                            |
+| `apps/chrome/manifest.json`                                                          | `brand`                 | JSON has no comments. Names the browser sync extension and its description.                                                                           |
+| `apps/chrome/popup.html`                                                             | `brand`                 | A comment cannot sit inside the code box tag. Names Secondfire in the title, messages and code prompt.                                                |
 | `apps/www/package.json`                                                              | `website`               | JSON has no comments. Link website UI packages and run search only in the guide build.                                                                |
 | `apps/www/public/site.webmanifest`                                                   | `brand`                 | JSON has no comments. Name the installed site and declare the full-bleed icons.                                                                       |
 | `apps/www/vercel.json`                                                               | `brand`                 | JSON has no comments. Use the product domain for published links.                                                                                     |
@@ -2429,7 +2456,7 @@ The lockfile updates es-toolkit within Mermaid's range. Cheerio, CSS selectors, 
 
 ## `claude-5-6` — Claude Opus 5.6 and Sonnet 5.6 defaults
 
-Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low` effort), Anthropic API-key deployment defaults to `claude-sonnet-5-6`, and the internal catalog-translation and PR-screenshot Claude workflows to `claude-sonnet-5-6` (keeping `PR_SCREENSHOT_MODEL` as the override variable and pinning `@anthropic-ai/claude-code@2.1.355` so the CLI natively supports Claude 5.6). Pi 1.11.0 supplies both model cards. Haiku, Fable, saved user choices and other providers stay unchanged.
+Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low` effort), Anthropic API-key deployment defaults to `claude-sonnet-5-6`, and the internal catalog-translation and PR-screenshot Claude workflows to `claude-sonnet-5-6` (keeping `PR_SCREENSHOT_MODEL` as the override variable and pinning `@anthropic-ai/claude-code@2.1.355` so the CLI natively supports Claude 5.6). Pi 1.11.0 supplies both model cards. Upstream v0.40 ships the same defaults and its own stand-in cards, which Pi's native cards now make unused. Haiku, Fable, saved user choices and other providers stay unchanged.
 
 **Activation.** Always on.
 
@@ -2441,11 +2468,9 @@ Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low
 
 ### Upstream hooks
 
-- `packages/adapters/src/models/model-provider-registry.ts` — Sets `anthropic.subscriptionModel.id` to `claude-opus-5-6` and `anthropic.deployment.defaultModel` to `claude-sonnet-5-6`.
 - `.github/scripts/translate-catalogs.sh` — Runs catalog translation with `--model claude-sonnet-5-6`.
 - `.github/workflows/pr-screenshots.yml` — Uses `claude-sonnet-5-6` as the fallback for `PR_SCREENSHOT_MODEL`.
 - `.github/scripts/install-claude-cli.sh` — Pins `@anthropic-ai/claude-code@2.1.355` for native Claude 5.6 support.
-- `packages/adapters/src/models/deployment-model.test.ts` and `packages/adapters/src/models/model-selection.test.ts` — Check the Anthropic defaults.
 
 ## `model-catalog` — Saved models and provider metadata
 
@@ -2467,7 +2492,7 @@ Pi 1.11.0 supplies current chat models. Existing choices keep their model, endpo
 
 ### Upstream hooks
 
-- `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` and `packages/adapters/src/runtime/pi/models/pi-models.ts` — Share corrections between runtime and catalog and hide retired choices.
+- `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` and `packages/adapters/src/runtime/pi/models/pi-models.ts` — Share corrections between runtime and catalog and hide retired choices. `pi-model-compat.ts` also drops upstream's Claude 5.6 stand-in cards, because Pi 1.11.0 ships native ones, along with their test.
 - `packages/adapters/src/models/model-provider-registry.ts` — Recommend the dated DeepSeek Flash card on Baseten.
 - `packages/adapters/src/runtime/pi/pi-runtime.ts`, `packages/core/src/runs/run-error.ts` and `packages/i18n/src/run-error.ts` — Fail an unresolved request and translate its recovery message using the Italian translation overlay.
 - `packages/adapters/src/runtime/pi/pi-runtime-history-wire.test.ts`, `packages/adapters/src/runtime/pi/pi-runtime-transcript.test.ts`, `packages/adapters/src/runtime/pi/tools/pi-runtime-computer-wire.test.ts` and `packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts` — Use current protocol fixtures and check the native catalog.

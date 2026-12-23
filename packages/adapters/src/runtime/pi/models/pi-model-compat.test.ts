@@ -81,10 +81,10 @@ describe("Mistral 5 compatibility models", () => {
   });
 });
 
+// SECONDFIRE: model-catalog
 describe("provider compatibility boundaries", () => {
   it("keeps other providers unchanged", () => {
     const original = builtinModels();
-    // SECONDFIRE: model-catalog
     const xai = original.getProvider("xai");
     expect(xai).toBeDefined();
     expect(applyPiModelCompatibility(original).getProvider("xai")).toBe(xai);

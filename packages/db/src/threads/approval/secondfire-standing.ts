@@ -10,7 +10,6 @@ import {
   isFreefallEnabled,
   isRecord,
 } from "@rakazo/core";
-import { saveStandingApproval } from "../../bots/approval-settings.js";
 import {
   enrollment,
   isPrivateComputer,
@@ -110,11 +109,10 @@ export function forAnswer(
       if (always) actionKind = await answerKind(tx, run, effect, card.site);
       return true;
     },
-    async saveStanding(
-      target: Parameters<typeof saveStandingApproval>[2],
+    async rememberStanding(
+      rule: Parameters<typeof rememberFreefallOrigin>[2],
       batch: Prisma.JsonValue,
     ) {
-      const rule = await saveStandingApproval(tx, owner, target);
       if (!batch) await rememberFreefallOrigin(tx, run, rule);
     },
     // Only the transaction that won the answer and effect claims can grant access.

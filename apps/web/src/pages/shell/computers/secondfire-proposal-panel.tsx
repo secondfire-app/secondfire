@@ -1,10 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { BotProposalSession } from "@rakazo/chat-ui/command-preview";
-import {
-  activeBotProposal,
-  syncBotProposalSession,
-  useEngineCard,
-} from "@rakazo/chat-ui/command-preview";
+import { computerIdFor, useBotProposal, useEngineCard } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
 import {
   freefallAlwaysLabel,
@@ -99,29 +94,25 @@ export function SecondfireProposalPanel({
   computerOpen: boolean;
   onAnswerProposal?: (proposal: ComputerProposal, answer: ComputerProposalAnswer) => Promise<void>;
 }) {
-  const computerId = computer && computer.botId === botId ? (computer.computerId ?? null) : null;
   const engine = useEngineCard(computer, botId, freefallMessages);
   const inControl = engine.blocked;
   const login = loginSummary(engine.proposal);
-  const pendingProposal = engine.proposal && freefallPreview(engine.proposal);
-  const [session, setSession] = useState<BotProposalSession>(() => ({
-    botId,
-    computerId,
-    stoppedProposalId: null,
-    inFlight: null,
-  }));
-  const [error, setError] = useState<string | null>(null);
-  const current = syncBotProposalSession(session, {
-    botId,
-    computerId,
-    inControl,
-    proposalId: pendingProposal?.approvalEffectId ?? null,
-  });
-  if (current !== session) {
-    setSession(current);
-    if (error !== null) setError(null);
-  }
   const allowed = !computerOpen && !inControl;
+  const {
+    session: current,
+    liveProposal,
+    stopped,
+    running,
+    error,
+    answer,
+  } = useBotProposal({
+    botId,
+    computerId: computerIdFor(computer, botId),
+    inControl,
+    proposal: engine.proposal && freefallPreview(engine.proposal),
+    allowed,
+    failure: (err) => errorText(err, t`Could not run command`),
+  });
   if (allowed && engine.text)
     return (
       <div
@@ -132,53 +123,18 @@ export function SecondfireProposalPanel({
         {engine.text}
       </div>
     );
-  const liveProposal = allowed ? activeBotProposal(pendingProposal, current) : undefined;
-  const stopped = !liveProposal && allowed && current.stoppedProposalId !== null;
   if (!liveProposal && !stopped) return null;
 
-  const submit = (answer: ComputerProposalAnswer) => {
+  const submit = (choice: ComputerProposalAnswer) => {
     if (!liveProposal || !onAnswerProposal || current.inFlight !== null) return;
-    if (liveProposal.engineExpiresAt) return void engine.respond(answer, onAnswerProposal);
-    setError(null);
-    setSession({
-      botId,
-      computerId: computerId ?? current.computerId,
-      stoppedProposalId:
-        answer === "deny" ? liveProposal.approvalEffectId : current.stoppedProposalId,
-      inFlight: answer,
-    });
-    void onAnswerProposal(liveProposal, answer).then(
-      () =>
-        setSession((prev) => ({
-          ...prev,
-          inFlight: null,
-        })),
-      (err: unknown) => {
-        setSession((prev) => ({
-          ...prev,
-          inFlight: null,
-          stoppedProposalId:
-            answer === "deny" && prev.stoppedProposalId === liveProposal.approvalEffectId
-              ? null
-              : prev.stoppedProposalId,
-        }));
-        setError(errorText(err, t`Could not run command`));
-      },
-    );
+    if (liveProposal.engineExpiresAt) return void engine.respond(choice, onAnswerProposal);
+    answer(choice, onAnswerProposal);
   };
 
   return (
     <div
       data-testid="computer-panel-proposal"
-      data-command-preview={
-        liveProposal
-          ? current.inFlight === "allow" ||
-            current.inFlight === "always" ||
-            current.inFlight === "ten_minutes"
-            ? "running"
-            : "proposed"
-          : "stopped"
-      }
+      data-command-preview={liveProposal ? (running ? "running" : "proposed") : "stopped"}
       className="mt-2 flex flex-col gap-2 rounded-[14px] border border-sidebar-border px-3 py-2.5"
     >
       <div role="status" className="min-w-0">

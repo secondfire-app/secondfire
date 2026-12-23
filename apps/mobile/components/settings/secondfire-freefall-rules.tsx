@@ -1,6 +1,6 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
-import { useNow } from "@rakazo/chat-ui/hooks";
+import { useCurrentFreefallRules, withoutFreefallRule } from "@rakazo/chat-ui/command-preview";
 import type { SecondfireFreefallAllowRule } from "@rakazo/contracts";
 import { displayName } from "@rakazo/core";
 import {
@@ -24,11 +24,7 @@ export function SecondfireFreefallRules() {
   const colorScheme = useResolvedAppearance();
   const listRead = rpcQuery("freefallRules/list", { includeTemporary: true });
   const rulesQuery = useQuery(listRead, queryClient);
-  const allRules = rulesQuery.data ?? [];
-  const now = useNow(
-    allRules.some((r) => r.expiresAt && Date.parse(r.expiresAt) > Date.now()) ? 1000 : null,
-  );
-  const rules = allRules.filter((r) => !r.expiresAt || Date.parse(r.expiresAt) > now);
+  const { rules, now } = useCurrentFreefallRules(rulesQuery.data ?? []);
   const { refetch } = rulesQuery;
 
   useFocusEffect(
@@ -46,17 +42,7 @@ export function SecondfireFreefallRules() {
         site: rule.site,
         grantId: rule.grantId,
       });
-      queryClient.setQueryData(listRead.queryKey, (current) =>
-        current?.filter(
-          (other) =>
-            !(
-              other.botId === rule.botId &&
-              other.actionKind === rule.actionKind &&
-              other.grantId === rule.grantId &&
-              other.site === rule.site
-            ),
-        ),
-      );
+      queryClient.setQueryData(listRead.queryKey, (current) => withoutFreefallRule(current, rule));
     },
     onFailed: (error) => {
       Alert.alert(t`Could not remove rule`, errorText(error, t`Please try again.`));

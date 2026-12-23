@@ -37,6 +37,7 @@ export function applyPiModelCompatibility(models: MutableModels): MutableModels 
       getAllModels: () => [...(endpoint.getAllModels?.() ?? current), astra],
     });
   }
+  // SECONDFIRE: model-catalog
   // Pi's catalog predates Mistral 5 Nano and Flash; prefer its native entries once it ships them.
   // https://docs.mistral.ai/models/mistral-5-nano
   const mistral = models.getProvider?.("mistral");

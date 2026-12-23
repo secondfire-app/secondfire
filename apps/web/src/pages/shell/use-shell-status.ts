@@ -37,11 +37,13 @@ export function useShellStatus(
     () => chatConnectionsFrom(messagingStatus, installations),
     [messagingStatus, installations],
   );
-  const voiceStatus: (VoiceStatus & { liveChatRequired?: true }) | null = // KOALA: local-voice
-    useQuery({
-      ...queries.voice.status.queryOptions(),
-      enabled: !webAliasRestricted, // KOALA: web-alias-access
-    }).data ?? null;
+  const voice = useQuery({
+    ...queries.voice.status.queryOptions(),
+    enabled: !webAliasRestricted, // KOALA: web-alias-access
+  });
+  /** Undefined while it loads, null when it could not. */
+  const voiceStatus: (VoiceStatus & { liveChatRequired?: true }) | null | undefined = // KOALA: local-voice
+    voice.data ?? (voice.isPending && !webAliasRestricted ? undefined : null); // SECONDFIRE: web-alias-access
   return {
     agentSkills,
     refreshAgentSkills,

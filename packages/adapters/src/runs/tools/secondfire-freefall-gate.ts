@@ -320,7 +320,7 @@ export function buildFreefallProposalAskBlock(
   elementLabels?: ReadonlyMap<string, string>,
   allowAlways = false,
   card?: FreefallCard,
-): MessageBlock {
+): Extract<MessageBlock, { kind: "ask" }> {
   const described = describeFreefallAction(toolName, args, secrets, { elementLabels });
   if (toolName === "browser_act" && card?.engine) {
     const { login } = card.engine;

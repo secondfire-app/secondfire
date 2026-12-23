@@ -1,22 +1,15 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import type {
-  BotProposalSession,
-  PreviewEvent,
-  PreviewSession,
-} from "@rakazo/chat-ui/command-preview";
 import {
-  activeBotProposal,
-  commandPreview,
+  computerIdFor,
   hasEngineCard, // SECONDFIRE: freefall-engine
-  syncBotProposalSession,
-  syncCommandPreview,
+  useBotProposal,
+  useCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
 import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
 import { Button } from "@rakazo/ui-web";
 import { ArrowDown, Check, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { Notice } from "../../../components/Notice";
 import { proxiedScreenCapability } from "../../../lib/computers/computer-screen";
 import { errorText } from "../../../lib/query/user-error";
@@ -44,71 +37,31 @@ export function CommandLab({
   onConfirm?: (signal: AbortSignal) => Promise<void>;
   onAnswerProposal?: (proposal: ComputerProposal, answer: ComputerProposalAnswer) => Promise<void>;
 }) {
-  const computerId = computer && computer.botId === botId ? (computer.computerId ?? null) : null;
+  const failure = (err: unknown) => errorText(err, t`Could not run command`);
+  const screen = proxiedScreenCapability(url)?.policy;
   const inControl =
     hasControl ||
     Boolean(computer && computer.botId === botId && computer.controlHolder !== "none") ||
-    proxiedScreenCapability(url)?.policy === "control";
-  const pendingProposal =
-    computer && computer.botId === botId ? computer.pendingProposal : undefined;
-  const [proposalSession, setProposalSession] = useState<BotProposalSession>(() => ({
+    screen === "control";
+  const proposal = useBotProposal({
     botId,
-    computerId,
-    stoppedProposalId: null,
-    inFlight: null,
-  }));
-  const currentProposalSession = syncBotProposalSession(proposalSession, {
-    botId,
-    computerId,
+    computerId: computerIdFor(computer, botId),
     inControl,
-    proposalId: pendingProposal?.approvalEffectId ?? null,
+    proposal: computer && computer.botId === botId ? computer.pendingProposal : undefined,
+    allowed: !inControl && botProposalAllowed,
+    failure,
   });
-  if (currentProposalSession !== proposalSession) {
-    setProposalSession(currentProposalSession);
-  }
-  const liveProposal =
-    !inControl && botProposalAllowed
-      ? activeBotProposal(pendingProposal, currentProposalSession)
-      : undefined;
-  const proposalStopped =
-    !liveProposal &&
-    !inControl &&
-    botProposalAllowed &&
-    currentProposalSession.stoppedProposalId !== null;
-
-  const visible =
-    active &&
-    Boolean(computer?.commandPreviewLab) &&
-    Boolean(computerId) &&
-    computer?.controlHolder === "none" &&
-    !computer.busyBotName &&
-    !computer.takeoverRequested &&
-    proxiedScreenCapability(url)?.policy === "view";
-  const [session, setSession] = useState<PreviewSession>(() => ({
+  const preview = useCommandPreview({
+    active,
+    computer,
     botId,
-    computerId,
     frameKey,
-    state: "ready",
-  }));
-  const [error, setError] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const current = syncCommandPreview(session, { botId, computerId, frameKey, inControl, visible });
-  if (current !== session) {
-    setSession(current);
-    if (error !== null) setError(null);
-  }
-  useEffect(() => {
-    if (current.state !== "running" && abortRef.current) {
-      abortRef.current.abort();
-      abortRef.current = null;
-    }
-  }, [current.state]);
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-      abortRef.current = null;
-    };
-  }, []);
+    inControl,
+    viewOnly: screen === "view",
+    onConfirm,
+    failure,
+  });
+  const { liveProposal } = proposal;
 
   // SECONDFIRE: freefall-engine
   if (hasEngineCard(computer, botId))
@@ -122,43 +75,11 @@ export function CommandLab({
         onAnswerProposal={onAnswerProposal}
       />
     ) : null;
-  if (liveProposal || proposalStopped) {
+  if (liveProposal || proposal.stopped) {
     const answerProposal = (answer: ComputerProposalAnswer) => {
-      if (!liveProposal || !onAnswerProposal || currentProposalSession.inFlight !== null) return;
-      setError(null);
-      setProposalSession({
-        botId,
-        computerId: computerId ?? currentProposalSession.computerId,
-        stoppedProposalId:
-          answer === "deny"
-            ? liveProposal.approvalEffectId
-            : currentProposalSession.stoppedProposalId,
-        inFlight: answer,
-      });
-      void onAnswerProposal(liveProposal, answer).then(
-        () => {
-          setProposalSession((prev) => ({ ...prev, inFlight: null }));
-        },
-        (err: unknown) => {
-          setProposalSession((prev) => ({
-            ...prev,
-            inFlight: null,
-            stoppedProposalId:
-              answer === "deny" && prev.stoppedProposalId === liveProposal.approvalEffectId
-                ? null
-                : prev.stoppedProposalId,
-          }));
-          setError(errorText(err, t`Could not run command`));
-        },
-      );
+      if (onAnswerProposal) proposal.answer(answer, onAnswerProposal);
     };
-    const barState = liveProposal
-      ? currentProposalSession.inFlight === "allow" ||
-        currentProposalSession.inFlight === "always" ||
-        currentProposalSession.inFlight === "ten_minutes"
-        ? "running"
-        : "proposed"
-      : "stopped";
+    const barState = liveProposal ? (proposal.running ? "running" : "proposed") : "stopped";
     return (
       <div
         data-command-preview={barState}
@@ -185,7 +106,7 @@ export function CommandLab({
           ) : (
             <div className="text-body font-medium text-foreground">{t`Proposal cancelled`}</div>
           )}
-          {error ? <Notice tone="error">{error}</Notice> : null}
+          {proposal.error ? <Notice tone="error">{proposal.error}</Notice> : null}
         </div>
         {liveProposal && onAnswerProposal ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -194,7 +115,7 @@ export function CommandLab({
               size="xl"
               variant="default"
               data-command-action="confirm"
-              disabled={currentProposalSession.inFlight !== null}
+              disabled={proposal.session.inFlight !== null}
               onClick={() => answerProposal("allow")}
             >
               <Check aria-hidden data-icon="inline-start" />
@@ -206,7 +127,7 @@ export function CommandLab({
                 size="xl"
                 variant="secondary"
                 data-command-action="ten_minutes"
-                disabled={currentProposalSession.inFlight !== null}
+                disabled={proposal.session.inFlight !== null}
                 onClick={() => answerProposal("ten_minutes")}
               >
                 {temporaryLabel(liveProposal.temporaryTarget)}
@@ -218,7 +139,7 @@ export function CommandLab({
                 size="xl"
                 variant="secondary"
                 data-command-action="always"
-                disabled={currentProposalSession.inFlight !== null}
+                disabled={proposal.session.inFlight !== null}
                 onClick={() => answerProposal("always")}
               >
                 {freefallAlwaysLabel(liveProposal.site)}
@@ -229,7 +150,7 @@ export function CommandLab({
               size="xl"
               variant="secondary"
               data-command-action="stop"
-              disabled={currentProposalSession.inFlight !== null}
+              disabled={proposal.session.inFlight !== null}
               onClick={() => answerProposal("deny")}
             >
               <Square aria-hidden data-icon="inline-start" />
@@ -241,49 +162,11 @@ export function CommandLab({
     );
   }
 
-  if (!visible) {
+  if (!preview.visible) {
     return null;
   }
 
-  const dispatch = (event: PreviewEvent) => {
-    setSession((prev) => {
-      const synced = syncCommandPreview(prev, { botId, computerId, frameKey, inControl, visible });
-      const nextState = commandPreview(synced.state, event);
-      return nextState === synced.state ? synced : { ...synced, state: nextState };
-    });
-  };
-  const stop = () => {
-    abortRef.current?.abort();
-    abortRef.current = null;
-    setError(null);
-    dispatch("stop");
-  };
-  const confirm = () => {
-    if (!onConfirm || current.state !== "proposed") return;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setError(null);
-    dispatch("confirm");
-    void onConfirm(controller.signal).then(
-      () => {
-        if (abortRef.current === controller) {
-          abortRef.current = null;
-          dispatch("complete");
-        }
-      },
-      (err: unknown) => {
-        if (abortRef.current === controller) {
-          abortRef.current = null;
-          if (!controller.signal.aborted) {
-            setError(errorText(err, t`Could not run command`));
-          }
-          dispatch("complete");
-        }
-      },
-    );
-  };
-  const { state } = current;
+  const { state, error, propose, stop, confirm } = preview;
   return (
     <div
       data-command-preview={state}
@@ -314,10 +197,7 @@ export function CommandLab({
           size="xl"
           variant="secondary"
           data-command-action="propose"
-          onClick={() => {
-            setError(null);
-            dispatch("propose");
-          }}
+          onClick={propose}
         >
           <ArrowDown aria-hidden data-icon="inline-start" />
           <Trans>Scroll down</Trans>

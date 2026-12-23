@@ -51,7 +51,8 @@
     "-VnHuW": "Use your own AI account or API key. You can also try Rakazo with free starter credits, then connect your AI or buy more credits.",
     "bkWiOe": "You can try Rakazo with your credits. When they run out, connect your own AI or buy more credits.",
     "1F-DNi": "Your plan requires your own AI. Rakazo credits are billed immediately and your current plan won’t renew.",
-    "rV6Xf_": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu."
+    "rV6Xf_": "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu.",
+    "CobBBA": "Paste this secret code in the Rakazo Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Rakazo computers."
   },
   "it": {
     "E8fH_i": "Avatar Studio",
@@ -151,7 +152,6 @@
     "V5Q2xv": "Gli aggiornamenti delle attività in tempo reale non sono disponibili.",
     "-jNKDL": "Vista attività",
     "Q3P_4s": "Attività",
-    "ooU9Ri": "Elenco CRM: {0}",
     "1QLbNm": "Tutti nell'organizzazione {organizationName}",
     "Slm3sB": "Formato dei plugin",
     "bVh3TE": "Repository GitHub pubblico o sottocartella con un plugin.json (Agent Plugins, Claude o Cursor) o file SKILL.md.",
@@ -205,7 +205,8 @@
     "-VnHuW": "Usa il tuo account AI o la tua chiave API. Puoi anche provare Rakazo con i crediti iniziali gratuiti, poi collegare la tua AI o acquistare altri crediti.",
     "bkWiOe": "Puoi provare Rakazo con i tuoi crediti. Quando finiscono, collega la tua AI o acquista altri crediti.",
     "1F-DNi": "Il tuo piano richiede la tua AI. I crediti Rakazo vengono fatturati subito e il tuo piano attuale non verrà rinnovato.",
-    "rV6Xf_": "Point and Ask richiede una chat privata. Per il controllo vocale, scegli Controllo Live dal menu di Rakazo."
+    "rV6Xf_": "Point and Ask richiede una chat privata. Per il controllo vocale, scegli Controllo Live dal menu di Rakazo.",
+    "CobBBA": "Incolla questo codice segreto nell'estensione Rakazo Browser Sync in Chrome. Non viene caricato nulla finché non scegli i siti in Chrome. Le sessioni sincronizzate sono disponibili solo sui tuoi computer Rakazo personali."
   },
   "ar": {},
   "de": {},
