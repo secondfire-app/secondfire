@@ -146,7 +146,7 @@
   "apps/api/src/threads/koala-chat-export.test.ts": 2,
   "apps/api/src/threads/koala-chat-send-queue-routes.postgres.test.ts": 4,
   "apps/api/src/threads/koala-chat-send-queue-routes.ts": 4,
-  "apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts": 17,
+  "apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts": 18,
   "apps/api/src/threads/koala-chat-send-queue-service.ts": 19,
   "apps/api/src/threads/koala-chat-send-queue.postgres.test.ts": 1,
   "apps/api/src/threads/koala-chat-send-queue.ts": 6,

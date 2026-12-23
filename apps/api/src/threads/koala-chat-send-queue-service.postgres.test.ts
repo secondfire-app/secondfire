@@ -848,6 +848,94 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     await system.user.delete({ where: { id: colleague.id } });
   });
 
+  /** The person's chat shared with the Space, where picking a teammate keeps the bot asleep. */
+  async function sharedWithTeammate() {
+    botTarget = {
+      ...botTarget,
+      bot: { ...botTarget.bot, access: "space", thread: { memberUserId: null } },
+    } as typeof botTarget;
+    const colleague = await addColleague("Giulia Prova");
+    return [{ kind: "person" as const, id: colleague.id }];
+  }
+  const submitPicked = (text: string, mentions: ChatQueueSubmitInput["mentions"]) =>
+    asPerson(() =>
+      submitToChatQueue(deps, actor, chat, {
+        botId: chat.botId,
+        text,
+        mentions,
+        clientNonce: randomUUID(),
+      }),
+    );
+  /** A card for a teammate as the previous release queued it, behind the turn. */
+  const queuedBefore = (text: string, mentions: ChatQueueSubmitInput["mentions"], position = 0) =>
+    system.$executeRaw`
+      INSERT INTO koala_chat_send_queue
+        (id, space_id, thread_id, user_id, bot_id, client_nonce, position, body)
+      VALUES (${randomUUID()}::uuid, ${actor.spaceId}, ${chat.threadId}, ${actor.userId},
+        ${chat.botId}, ${randomUUID()}, ${position}, ${JSON.stringify({ text, mentions })})`;
+  const turns = () => system.run.count({ where: { threadId: chat.threadId } });
+
+  it("sends a message only for a teammate at once in a shared chat with one bot", async () => {
+    const picked = await sharedWithTeammate();
+    await turn("running");
+
+    expect((await submitPicked("@Giulia Prova guarda qui", picked)).queued).toBe(false);
+    expect(await stored()).toEqual(["@Giulia Prova guarda qui"]);
+    expect(await turns()).toBe(1);
+    expect((await submit("Prepara il riepilogo")).queued).toBe(true);
+  });
+
+  it("lets an earlier card only for a teammate past a working turn, a question and a Stop", async () => {
+    const picked = await sharedWithTeammate();
+    await turn("running");
+    await queuedBefore("@Giulia Prova prima", picked);
+    expect(await drain()).toBe("empty");
+
+    await endTurns();
+    const asking = await turn("waiting_input");
+    await createThreadMessage(system, {
+      threadId: chat.threadId,
+      botId: chat.botId,
+      runId: asking.id,
+      role: "bot",
+      blocks: [{ kind: "ask", text: "Which city?", status: "pending", actions: [] }],
+    });
+    await queuedBefore("@Giulia Prova durante la domanda", picked);
+    expect(await drain()).toBe("empty");
+    await system.run.update({ where: { id: asking.id }, data: { status: "cancelled" } });
+
+    await turn("running");
+    await submit("Dopo lo Stop");
+    await endTurns("cancelled");
+    await queuedBefore("@Giulia Prova dopo lo Stop", picked);
+    expect(await drain()).toBe("person");
+
+    expect(await stored()).toEqual([
+      "@Giulia Prova prima",
+      "@Giulia Prova durante la domanda",
+      "@Giulia Prova dopo lo Stop",
+    ]);
+    expect((await view()).cards.map((card) => card.text)).toEqual(["Dopo lo Stop"]);
+  });
+
+  it("never joins a card for a teammate into the bot's request with Send all", async () => {
+    const picked = await sharedWithTeammate();
+    await turn("running");
+    await submit("Prepara il riepilogo");
+    await queuedBefore("@Giulia Prova controlla questo", picked, 2);
+    expect(await drain()).toBe("busy");
+    await endTurns();
+    const before = await turns();
+
+    const ids = (await view()).cards.map((card) => card.id);
+    await change({ action: "send-all", ids });
+
+    // The card for the teammate goes on its own, first; the bot wakes for the rest.
+    expect(await stored()).toEqual(["@Giulia Prova controlla questo", "Prepara il riepilogo"]);
+    expect(await turns()).toBe(before + 1);
+    expect((await view()).cards).toEqual([]);
+  });
+
   it.each([
     { picked: "Giulia @Beta", now: "Giulia @Beta", placed: true },
     { picked: "Giulia @everyone", now: "Giulia @everyone", placed: true },

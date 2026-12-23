@@ -470,7 +470,9 @@ export async function sendThreadMessage(
             routine: { select: { inChat: true } },
           },
         });
-        await assertQueuedSendSawQuestions(tx, target.threadId, input, activeRuns, actor); // KOALA: chat-send-queue
+        // A message only for people wakes no turn, so the bot's open questions do not hold it.
+        const questioned = wakeBot ? activeRuns : [];
+        await assertQueuedSendSawQuestions(tx, target.threadId, input, questioned, actor); // KOALA: chat-send-queue
         if (wakeBot && input.imageHandling === "confirm") {
           await assertImageRecipients(tx, actor, target, text, attachmentBlocks, {
             botId: target.botId,

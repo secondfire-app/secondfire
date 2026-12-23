@@ -328,18 +328,7 @@ async function deliver(
             hold_message = ${words ? words.slice(0, HOLD_MESSAGE_MAX) : null},
             hold_code = ${code}
           WHERE id = ANY(${ids}::uuid[]) AND claim = ${token}::uuid`;
-      } else
-        await tx.$executeRaw`
-          UPDATE koala_chat_send_queue AS q
-          SET state = was.state, sending_since = NULL, claim = NULL,
-            hold_reason = was.hold_reason, hold_message = was.hold_message, hold_code = was.hold_code
-          FROM unnest(
-            ${ids}::uuid[], ${cards.map((card) => card.state)}::text[],
-            ${cards.map((card) => card.hold_reason)}::text[],
-            ${cards.map((card) => card.hold_message)}::text[],
-            ${cards.map((card) => card.hold_code)}::text[]
-          ) AS was(id, state, hold_reason, hold_message, hold_code)
-          WHERE q.id = was.id AND q.claim = ${token}::uuid`;
+      } else await release(tx, cards, token);
     });
     throw error;
   }
@@ -347,6 +336,21 @@ async function deliver(
   // that removes them, so the cards still under this claim go here.
   await deps.prisma.$executeRaw`
     DELETE FROM koala_chat_send_queue WHERE id = ANY(${ids}::uuid[]) AND claim = ${token}::uuid`;
+}
+
+/** Puts cards claimed under `token` back as they were before the claim. */
+function release(tx: Tx, cards: readonly Card[], token: string) {
+  return tx.$executeRaw`
+    UPDATE koala_chat_send_queue AS q
+    SET state = was.state, sending_since = NULL, claim = NULL,
+      hold_reason = was.hold_reason, hold_message = was.hold_message, hold_code = was.hold_code
+    FROM unnest(
+      ${cards.map((card) => card.id)}::uuid[], ${cards.map((card) => card.state)}::text[],
+      ${cards.map((card) => card.hold_reason)}::text[],
+      ${cards.map((card) => card.hold_message)}::text[],
+      ${cards.map((card) => card.hold_code)}::text[]
+    ) AS was(id, state, hold_reason, hold_message, hold_code)
+    WHERE q.id = was.id AND q.claim = ${token}::uuid`;
 }
 
 /** The refusal for a card's file that is no longer there, if one is gone. */
@@ -395,9 +399,17 @@ export async function drainChatQueue(
       if (list.some((row) => row.state === "sending")) return "busy" as const;
       const head = list[0]!;
       const state = await chatState(tx, actor, target, oldestOf(list));
-      if (state.busy) return "busy" as const;
-      if (state.asking || state.paused || head.state === "held" || head.editing)
-        return "person" as const;
+      // A card that names only people starts no turn, so no turn, question or pause holds it.
+      const free =
+        (state.busy || state.asking || state.paused) &&
+        head.state !== "held" &&
+        !head.editing &&
+        (await namesOnlyPeople(deps.prisma, actor, target, await open(deps.prisma, actor, head)));
+      if (!free) {
+        if (state.busy) return "busy" as const;
+        if (state.asking || state.paused || head.state === "held" || head.editing)
+          return "person" as const;
+      }
       return { head, claim: await claim(tx, [head.id]) };
     });
     if (typeof next === "string") return next;
@@ -490,6 +502,35 @@ async function sendAll(
   });
   if (!claimed.list.length) return;
   const cards = await Promise.all(claimed.list.map((row) => open(deps.prisma, actor, row)));
+  // A card only for people never joins a request to the bot, which would then stay asleep.
+  const forPeople = await Promise.all(
+    cards.map((card) => namesOnlyPeople(deps.prisma, actor, target, card)),
+  );
+  const rest = cards.filter((_, index) => !forPeople[index]);
+  const parts = rest.length
+    ? [...cards.filter((_, index) => forPeople[index]).map((card) => [card]), rest]
+    : [cards];
+  for (const [index, part] of parts.entries()) {
+    try {
+      // Send all clears a pause in the transaction that stores the joined message.
+      await deliver(
+        deps,
+        actor,
+        target,
+        { cards: part, claim: claimed.claim, resume: true },
+        sendInput(target, joinedCards(part), "confirm"),
+      );
+    } catch (error) {
+      const unsent = parts.slice(index + 1).flat();
+      if (unsent.length)
+        await inQueue(deps.prisma, actor, target, (tx) => release(tx, unsent, claimed.claim));
+      throw error;
+    }
+  }
+}
+
+/** Cards as one message, in order, with each picked person where their name moved to. */
+function joinedCards(cards: readonly Card[]) {
   const mentions = new Map<string, NonNullable<Mentions>[number]>();
   let text = "";
   for (const card of cards) {
@@ -500,7 +541,7 @@ async function sendAll(
     for (const mention of selectedPeopleMovedBy(card.mentions ?? [], moved))
       mentions.set(JSON.stringify(mention), mention);
   }
-  const joined = {
+  return {
     text,
     mentions: [...mentions.values()],
     artifact_ids: [...new Set(cards.flatMap((card) => card.artifact_ids))],
@@ -509,24 +550,18 @@ async function sendAll(
       .update(cards.map((card) => card.client_nonce).join("\n"))
       .digest("base64url")}`,
   };
-  // Send all clears a pause in the transaction that stores the joined message.
-  await deliver(
-    deps,
-    actor,
-    target,
-    { cards, claim: claimed.claim, resume: true },
-    sendInput(target, joined, "confirm"),
-  );
 }
 
-/** A group message that names only people starts no turn, so it has no turn to wait for. */
+/** A message that names only people starts no turn, so it has no turn to wait for. */
 async function namesOnlyPeople(
   prisma: PrismaClient,
   actor: Actor,
   target: ChatQueueTarget,
-  input: ChatQueueSubmitInput,
+  input: { text?: string; mentions?: Mentions },
 ) {
-  if (!("groupId" in target)) return false;
+  // With one bot, only a teammate picked from the list keeps the bot asleep.
+  if ("botId" in target)
+    return !sendTargetBotIds({ kind: "bot", botId: target.botId }, input).length;
   const people = await groupMentionPeople(prisma, actor, input);
   if (!people.length) return false;
   const group = await resolveThreadTarget(prisma, actor, { groupId: target.groupId });
