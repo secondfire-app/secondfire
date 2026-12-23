@@ -1,19 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
-import type {
-  BotProposalSession,
-  PreviewEvent,
-  PreviewSession,
-} from "@rakazo/chat-ui/command-preview";
 import {
-  activeBotProposal,
-  commandPreview,
+  computerIdFor,
   hasEngineCard, // SECONDFIRE: freefall-engine
-  syncBotProposalSession,
-  syncCommandPreview,
+  useBotProposal,
+  useCommandPreview,
 } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
 import { freefallAlwaysLabel, temporaryLabel } from "@rakazo/i18n/secondfire-freefall-actions";
-import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import { useMobileTokens } from "../../lib/native/native";
@@ -69,72 +62,30 @@ export function MobileCommandPreview({
 }) {
   const { t } = useLingui();
   const tokens = useMobileTokens();
-  const computerId = computer && computer.botId === botId ? (computer.computerId ?? null) : null;
+  const failure = (err: unknown) => errorText(err, t`Could not run command`);
   const inControl =
     hasControl ||
     Boolean(computer && computer.botId === botId && computer.controlHolder !== "none") ||
     isControlScreenUrl(url);
-  const pendingProposal =
-    computer && computer.botId === botId ? computer.pendingProposal : undefined;
-  const [proposalSession, setProposalSession] = useState<BotProposalSession>(() => ({
+  const proposal = useBotProposal({
     botId,
-    computerId,
-    stoppedProposalId: null,
-    inFlight: null,
-  }));
-  const currentProposalSession = syncBotProposalSession(proposalSession, {
-    botId,
-    computerId,
+    computerId: computerIdFor(computer, botId),
     inControl,
-    proposalId: pendingProposal?.approvalEffectId ?? null,
+    proposal: computer && computer.botId === botId ? computer.pendingProposal : undefined,
+    allowed: !inControl && botProposalAllowed,
+    failure,
   });
-  if (currentProposalSession !== proposalSession) {
-    setProposalSession(currentProposalSession);
-  }
-  const liveProposal =
-    !inControl && botProposalAllowed
-      ? activeBotProposal(pendingProposal, currentProposalSession)
-      : undefined;
-  const proposalStopped =
-    !liveProposal &&
-    !inControl &&
-    botProposalAllowed &&
-    currentProposalSession.stoppedProposalId !== null;
-
-  const visible =
-    active &&
-    Boolean(computer?.commandPreviewLab) &&
-    Boolean(computerId) &&
-    !computer?.runsOnUserMachine &&
-    computer?.controlHolder === "none" &&
-    !computer.busyBotName &&
-    !computer.takeoverRequested &&
-    isReadOnlyScreenUrl(url);
-  const [session, setSession] = useState<PreviewSession>(() => ({
+  const preview = useCommandPreview({
+    active,
+    computer,
     botId,
-    computerId,
     frameKey,
-    state: "ready",
-  }));
-  const [error, setError] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const current = syncCommandPreview(session, { botId, computerId, frameKey, inControl, visible });
-  if (current !== session) {
-    setSession(current);
-    if (error !== null) setError(null);
-  }
-  useEffect(() => {
-    if (current.state !== "running" && abortRef.current) {
-      abortRef.current.abort();
-      abortRef.current = null;
-    }
-  }, [current.state]);
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-      abortRef.current = null;
-    };
-  }, []);
+    inControl,
+    viewOnly: !computer?.runsOnUserMachine && isReadOnlyScreenUrl(url),
+    onConfirm,
+    failure,
+  });
+  const { liveProposal } = proposal;
 
   // SECONDFIRE: freefall-engine
   if (hasEngineCard(computer, botId))
@@ -147,35 +98,9 @@ export function MobileCommandPreview({
         onAnswerProposal={onAnswerProposal}
       />
     ) : null;
-  if (liveProposal || proposalStopped) {
+  if (liveProposal || proposal.stopped) {
     const answerProposal = (answer: ComputerProposalAnswer) => {
-      if (!liveProposal || !onAnswerProposal || currentProposalSession.inFlight !== null) return;
-      setError(null);
-      setProposalSession({
-        botId,
-        computerId: computerId ?? currentProposalSession.computerId,
-        stoppedProposalId:
-          answer === "deny"
-            ? liveProposal.approvalEffectId
-            : currentProposalSession.stoppedProposalId,
-        inFlight: answer,
-      });
-      void onAnswerProposal(liveProposal, answer).then(
-        () => {
-          setProposalSession((prev) => ({ ...prev, inFlight: null }));
-        },
-        (err: unknown) => {
-          setProposalSession((prev) => ({
-            ...prev,
-            inFlight: null,
-            stoppedProposalId:
-              answer === "deny" && prev.stoppedProposalId === liveProposal.approvalEffectId
-                ? null
-                : prev.stoppedProposalId,
-          }));
-          setError(errorText(err, t`Could not run command`));
-        },
-      );
+      if (onAnswerProposal) proposal.answer(answer, onAnswerProposal);
     };
     return (
       <View
@@ -222,8 +147,10 @@ export function MobileCommandPreview({
               {t`Proposal cancelled`}
             </Text>
           )}
-          {error ? (
-            <Text style={{ color: tokens.destructive, fontSize: 12, marginTop: 2 }}>{error}</Text>
+          {proposal.error ? (
+            <Text style={{ color: tokens.destructive, fontSize: 12, marginTop: 2 }}>
+              {proposal.error}
+            </Text>
           ) : null}
         </View>
         {liveProposal && onAnswerProposal ? (
@@ -232,8 +159,8 @@ export function MobileCommandPreview({
               label={t({ message: "Confirm", context: "computer command preview" })}
               prominence="primary"
               fill={false}
-              disabled={currentProposalSession.inFlight !== null}
-              busy={currentProposalSession.inFlight === "allow"}
+              disabled={proposal.session.inFlight !== null}
+              busy={proposal.session.inFlight === "allow"}
               onPress={() => answerProposal("allow")}
             />
             {liveProposal.temporaryTarget ? (
@@ -241,8 +168,8 @@ export function MobileCommandPreview({
                 label={temporaryLabel(liveProposal.temporaryTarget)}
                 prominence="secondary"
                 fill={false}
-                disabled={currentProposalSession.inFlight !== null}
-                busy={currentProposalSession.inFlight === "ten_minutes"}
+                disabled={proposal.session.inFlight !== null}
+                busy={proposal.session.inFlight === "ten_minutes"}
                 onPress={() => answerProposal("ten_minutes")}
               />
             ) : null}
@@ -251,8 +178,8 @@ export function MobileCommandPreview({
                 label={freefallAlwaysLabel(liveProposal.site)}
                 prominence="secondary"
                 fill={false}
-                disabled={currentProposalSession.inFlight !== null}
-                busy={currentProposalSession.inFlight === "always"}
+                disabled={proposal.session.inFlight !== null}
+                busy={proposal.session.inFlight === "always"}
                 onPress={() => answerProposal("always")}
               />
             ) : null}
@@ -260,8 +187,8 @@ export function MobileCommandPreview({
               label={t({ message: "Stop", context: "computer command preview" })}
               prominence="secondary"
               fill={false}
-              disabled={currentProposalSession.inFlight !== null}
-              busy={currentProposalSession.inFlight === "deny"}
+              disabled={proposal.session.inFlight !== null}
+              busy={proposal.session.inFlight === "deny"}
               onPress={() => answerProposal("deny")}
             />
           </View>
@@ -270,49 +197,11 @@ export function MobileCommandPreview({
     );
   }
 
-  if (!visible) {
+  if (!preview.visible) {
     return null;
   }
 
-  const dispatch = (event: PreviewEvent) => {
-    setSession((prev) => {
-      const synced = syncCommandPreview(prev, { botId, computerId, frameKey, inControl, visible });
-      const nextState = commandPreview(synced.state, event);
-      return nextState === synced.state ? synced : { ...synced, state: nextState };
-    });
-  };
-  const stop = () => {
-    abortRef.current?.abort();
-    abortRef.current = null;
-    setError(null);
-    dispatch("stop");
-  };
-  const confirm = () => {
-    if (!onConfirm || current.state !== "proposed") return;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setError(null);
-    dispatch("confirm");
-    void onConfirm(controller.signal).then(
-      () => {
-        if (abortRef.current === controller) {
-          abortRef.current = null;
-          dispatch("complete");
-        }
-      },
-      (err: unknown) => {
-        if (abortRef.current === controller) {
-          abortRef.current = null;
-          if (!controller.signal.aborted) {
-            setError(errorText(err, t`Could not run command`));
-          }
-          dispatch("complete");
-        }
-      },
-    );
-  };
-  const { state } = current;
+  const { state, error, propose, stop, confirm } = preview;
   return (
     <View
       testID="command-preview-bar"
@@ -355,10 +244,7 @@ export function MobileCommandPreview({
           label={t`Scroll down`}
           prominence="secondary"
           fill={false}
-          onPress={() => {
-            setError(null);
-            dispatch("propose");
-          }}
+          onPress={propose}
         />
       ) : state === "proposed" || state === "running" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

@@ -280,6 +280,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/chat-ui/src/koala-command-preview.ts`
 - `packages/chat-ui/src/secondfire-computer-proposal.ts`
 - `packages/chat-ui/src/secondfire-computer-proposal.test.ts`
+- `packages/chat-ui/src/secondfire-computer-proposal-state.ts` — The proposal answers, the scroll test and the current standing approvals that web and phone both show, so their screens keep only layout.
 - `packages/adapters/src/providers/computer/fake/koala-command-lab.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-speed.ts` — Deduct only an explicit final wait from default settling. Record gate and execution durations with fixed categories only.
 - `packages/adapters/src/runs/tools/secondfire-freefall-speed.prompt.ts` — Group independent reads and predictable gestures, reusing current observations.

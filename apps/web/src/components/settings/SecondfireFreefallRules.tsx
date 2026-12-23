@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { useNow } from "@rakazo/chat-ui/hooks";
+import { useCurrentFreefallRules, withoutFreefallRule } from "@rakazo/chat-ui/command-preview";
 import type { SecondfireFreefallAllowRule } from "@rakazo/contracts";
 import { displayName } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
@@ -27,11 +27,7 @@ export function SecondfireFreefallRules() {
       ? listEndpoint.queryOptions({ input: { includeTemporary: true } })
       : { queryKey: ["freefallRules", "list"] as const, queryFn: async () => [], enabled: false },
   );
-  const allRules = rulesQuery.data ?? [];
-  const now = useNow(
-    allRules.some((r) => r.expiresAt && Date.parse(r.expiresAt) > Date.now()) ? 1000 : null,
-  );
-  const rules = allRules.filter((r) => !r.expiresAt || Date.parse(r.expiresAt) > now);
+  const { rules, now } = useCurrentFreefallRules(rulesQuery.data ?? []);
   const remove = useSave({
     onFailed: (error) => toast.error(errorText(error, t`Could not remove rule`)),
     save: async (rule: SecondfireFreefallAllowRule, rpc) => {
@@ -45,16 +41,7 @@ export function SecondfireFreefallRules() {
       await writeSaved(
         queryClient,
         listEndpoint.queryKey({ input: { includeTemporary: true } }),
-        (current) =>
-          (current ?? []).filter(
-            (other) =>
-              !(
-                other.botId === rule.botId &&
-                other.actionKind === rule.actionKind &&
-                other.grantId === rule.grantId &&
-                other.site === rule.site
-              ),
-          ),
+        (current) => withoutFreefallRule(current, rule),
       );
     },
   });
