@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { gitEnvironment } from "../git-environment.mjs";
-import { LEGACY_HEADING, LEGACY_MARKER } from "./rename-markers.mjs";
+import { LEGACY_HEADING, LEGACY_MARKER, MIGRATIONS } from "./rename-markers.mjs";
 
 const mapPath = "docs/secondfire/MAP.md";
 const upstreamPath = "docs/secondfire/UPSTREAM";
@@ -73,7 +73,7 @@ function grepHead(text) {
 function rejectLegacyMarkers() {
   const legacy = [];
   for (const [, path, line, content] of grepHead("KOALA:")) {
-    if (legacyMarker.test(content))
+    if (!MIGRATIONS.test(path) && legacyMarker.test(content))
       legacy.push(`${path}:${line}: rename the KOALA marker to SECONDFIRE.`);
   }
   if (legacy.length) throw new Error([...legacy, renameHint].join("\n"));

@@ -150,6 +150,16 @@ test("refuses a legacy marker and names the rename script", (t) => {
   assert.match(stderr, /Run node scripts\/secondfire\/rename-markers\.mjs/);
 });
 
+test("leaves legacy markers inside migrations, which the rename script never edits", (t) => {
+  const repo = fixture(t);
+  const legacy = ["KO", "ALA"].join("");
+  repo.write("ours/migrations/1_old/migration.sql", `-- ${legacy}: voice\n`);
+  repo.map("ours/");
+  repo.commit();
+  const { status, stderr } = repo.check();
+  assert.equal(status, 0, stderr);
+});
+
 test("refuses the legacy heading for owned files", (t) => {
   const repo = fixture(t);
   repo.write("upstream with spaces.tsx", "// SECONDFIRE: voice\n<p>after</p>\n");

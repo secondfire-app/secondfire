@@ -58,7 +58,7 @@ const SELF_FILES = new Set([
 const RATCHET = "scripts/checks/secondfire-rename-ratchet.mjs";
 const BASELINE = "scripts/checks/secondfire-rename-ratchet.baseline.json";
 // Prisma compares applied migrations by checksum, so they keep their old wording.
-const MIGRATIONS = /(?:^|\/)migrations\//;
+export const MIGRATIONS = /(?:^|\/)migrations\//;
 
 function gitRunner(cwd) {
   return (args, input) => {
