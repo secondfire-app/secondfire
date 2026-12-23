@@ -10,6 +10,7 @@ import {
   validateConnectedModelChoice,
 } from "../../models/model-selection.js";
 import {
+  isDynamicSubscriptionModel,
   resetDynamicCatalogStoreForTests,
   useDynamicCatalogStoreForTests,
 } from "../../runtime/pi/models/secondfire-dynamic-catalog.js";
@@ -22,7 +23,6 @@ import {
 } from "../../runtime/pi/models/secondfire-dynamic-catalog.test-support.js";
 import { turnPilotChoice } from "../assembly/secondfire-turn-choice.js";
 import { resolveModelKey } from "./run-model.js";
-import { requireSubscriptionModelCard } from "./secondfire-subscription-model.js";
 
 const authority = createCryptoAuthority();
 const opus6 = ["anthropic", "claude-opus-6-0"] as const;
@@ -40,6 +40,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   resetDynamicCatalogStoreForTests();
 });
 
@@ -82,6 +83,49 @@ function resolve(
     provider,
     modelId,
   );
+}
+
+/** The model requests one team chat judgement makes. */
+async function judged(modelId: string, connected: boolean) {
+  const run = vi.fn(async function* (_request: unknown) {
+    yield { type: "done", text: '{"act":true}' };
+  });
+  const { prisma, secretStore } = makeFakePrismaAndSecrets({
+    provider: "anthropic",
+    secretKind: "api_key",
+    hasPersonalCredential: connected,
+    creditsMode: "credits",
+  });
+  Object.assign(prisma, {
+    space: {
+      findFirst: async () => ({ organization: { modelCredits: { mode: "credits" } } }),
+      findUnique: async () => ({ organizationId: "org" }),
+    },
+    member: { findUnique: async () => ({ role: "owner" }) },
+    billingAccount: { findUnique: async () => null },
+    modelCreditAccount: { upsert: async () => ({ mode: "credits" }) },
+  });
+  withModelRoles(prisma, [mainRole(actor, "anthropic", modelId)]);
+  await new ModelTeamChatEngagementJudge({
+    prisma,
+    runtime: { run } as never,
+    secrets: secretStore as never,
+    deploymentProvider: "anthropic",
+    deploymentModel: "claude-sonnet-5-6",
+    deploymentModelKey: INSTALLATION_KEY,
+  }).decide({
+    bot: {
+      id: "bot",
+      ...actor,
+      name: "Fixture",
+      modelProvider: null,
+      modelId: null,
+    },
+    channelId: "channel",
+    rules: "",
+    messages: [],
+  });
+  return run.mock.calls.map(([request]) => request);
 }
 
 function saveBot(
@@ -141,51 +185,15 @@ describe("the installation's key", () => {
   });
 
   it("never pays to judge a team chat with a model from the automatic catalog", async () => {
-    const judged = async (modelId: string, connected: boolean) => {
-      const run = vi.fn(async function* (_request: unknown) {
-        yield { type: "done", text: '{"act":true}' };
-      });
-      const { prisma, secretStore } = makeFakePrismaAndSecrets({
-        provider: "anthropic",
-        secretKind: "api_key",
-        hasPersonalCredential: connected,
-        creditsMode: "credits",
-      });
-      Object.assign(prisma, {
-        space: {
-          findFirst: async () => ({ organization: { modelCredits: { mode: "credits" } } }),
-          findUnique: async () => ({ organizationId: "org" }),
-        },
-        member: { findUnique: async () => ({ role: "owner" }) },
-        billingAccount: { findUnique: async () => null },
-        modelCreditAccount: { upsert: async () => ({ mode: "credits" }) },
-      });
-      withModelRoles(prisma, [mainRole(actor, "anthropic", modelId)]);
-      await new ModelTeamChatEngagementJudge({
-        prisma,
-        runtime: { run } as never,
-        secrets: secretStore as never,
-        deploymentProvider: "anthropic",
-        deploymentModel: "claude-sonnet-5-6",
-        deploymentModelKey: INSTALLATION_KEY,
-      }).decide({
-        bot: {
-          id: "bot",
-          ...actor,
-          name: "Fixture",
-          modelProvider: null,
-          modelId: null,
-        },
-        channelId: "channel",
-        rules: "",
-        messages: [],
-      });
-      return run.mock.calls.map(([request]) => request);
-    };
     const paidBy = (apiKey: string) => [{ model: { apiKey } }];
     expect(await judged("claude-opus-5-6", false)).toMatchObject(paidBy(INSTALLATION_KEY));
     expect(await judged(opus6[1], false)).toEqual([]);
     expect(await judged(opus6[1], true)).toMatchObject(paidBy("test-api-key-secret"));
+  });
+
+  it("finds a new model before judging a team chat on a personal connection", async () => {
+    expect(await judged(opus6[1], true)).toHaveLength(1);
+    expect(isDynamicSubscriptionModel(...opus6)).toBe(true);
   });
 });
 
@@ -214,25 +222,23 @@ describe("a saved model that nothing describes any more", () => {
     ).toBe(SAVED_MODEL_UNAVAILABLE);
   });
 
-  it.each([
-    ["offered by the connection's live list", ["grok-live-6"], true],
-    ["on a live list that cannot be read", undefined, true],
-    ["missing from the live list", ["grok-other"], false],
-  ])("treats a Grok API-key model %s as before", async (_case, listed, runs) => {
-    const check = requireSubscriptionModelCard(
-      { load: async () => "fixture-key" },
-      { id: "secret-1", ciphertext: "sealed" },
-      "api_key",
-      "xai",
-      "grok-live-6",
-      { read: async () => listed },
-    );
-    if (runs) await expect(check).resolves.toBeUndefined();
-    else
-      await expect(check).rejects.toThrow(
-        new UnavailableModelForAuthError(SAVED_MODEL_UNAVAILABLE),
-      );
+  it("stops a Claude API-key turn with the same message", async () => {
+    await expect(
+      resolve("anthropic", "claude-gone-6", { connected: true, secretKind: "api_key" }),
+    ).rejects.toThrow(new UnavailableModelForAuthError(SAVED_MODEL_UNAVAILABLE));
   });
+
+  it.each(["grok-4.7-latest", "grok-4.6-20260101", "grok-code-fast-1", "grok-3-mini-latest"])(
+    "runs %s on a Grok API key without asking xAI for its list",
+    async (modelId) => {
+      const fetchList = vi.fn(async () => Response.json({ data: [{ id: "grok-other" }] }));
+      vi.stubGlobal("fetch", fetchList);
+      expect(
+        await resolve("xai", modelId, { connected: true, secretKind: "api_key" }),
+      ).toMatchObject({ ownCredential: true });
+      expect(fetchList).not.toHaveBeenCalled();
+    },
+  );
 });
 
 it("finds a pinned new model before the turn checks its connection", async () => {

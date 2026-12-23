@@ -458,16 +458,12 @@ export class DynamicCatalogStore {
       "read the saved model catalog",
       (async () => {
         const major = parseStableSemver(this.installedVersionValue)?.major;
-        for (const release of await cache.readNew(unusable)) {
+        await cache.readNew(
           // Another major may describe cards this version cannot run.
-          if (this.releases.has(release.version)) continue;
-          if (parseStableSemver(release.version)?.major !== major) continue;
-          try {
-            await this.addRelease(release);
-          } catch (error) {
-            unusable(release.version, error);
-          }
-        }
+          (version) => parseStableSemver(version)?.major === major,
+          (release) => this.addRelease(release),
+          unusable,
+        );
       })(),
     )
       .then(() => undefined)

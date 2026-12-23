@@ -508,9 +508,7 @@ async function resolveModelKeyMaterial(
         });
       }
       assertCompatibleModelEnabled(credential, resolved.secret, modelId);
-      // SECONDFIRE: auto-models
-      const { kind } = resolved.secret;
-      await requireSubscriptionModelCard(deps.secretStore, row, kind, provider, modelId);
+      requireSubscriptionModelCard(resolved.secret.kind, provider, modelId); // SECONDFIRE: auto-models
       const oauth = resolved.secret.kind === "oauth" ? resolved.secret.credential : undefined;
       const fields = storedModelRunFields(deps, resolved.secret, provider, modelId, credential);
       // The live catalog can describe models absent from the bundled catalog.

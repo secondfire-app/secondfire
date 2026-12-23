@@ -2,11 +2,12 @@
 // Builds the API and the worker the way production does and starts them from dist, where a bare
 // package name no longer resolves. Typecheck and unit tests run from source and miss that.
 // Needs `pnpm db:generate` first. Without a database each server must get past loading its modules
-// and stop at the configuration it was not given. With CI_POSTGRES_URL naming an empty database,
-// both then start in full, ask npm for the model catalog only while its switch is on, and stop
-// cleanly. Requests to npm are recorded and refused, so nothing leaves the machine.
+// and stop at the configuration it was not given. With CI_POSTGRES_URL naming an empty database
+// (required on GitHub), both then start in full, ask npm for the model catalog only while its
+// switch is on, and stop cleanly. Requests to npm are recorded and refused, so nothing leaves the machine.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -76,6 +77,14 @@ async function freePort() {
   return port;
 }
 
+const databaseUrl = process.env.CI_POSTGRES_URL;
+assert.ok(
+  databaseUrl || !process.env.GITHUB_ACTIONS,
+  "CI_POSTGRES_URL is missing, so the servers cannot be started in full",
+);
+const createdFolders = SERVERS.map(({ app }) => path.join(repo, "apps", app, "dist")).filter(
+  (folder) => !existsSync(folder),
+);
 const work = await mkdtemp(path.join(tmpdir(), "secondfire-server-boot-"));
 const probes = [];
 const failures = [];
@@ -119,7 +128,7 @@ async function startInFull({ app, ready }, databaseUrl, preload) {
       RAKAZO_LIVE_MODEL_CATALOG: catalog,
       ANALYTICS_PROVIDER: "none",
       SANDBOX_PROVIDER: "fake",
-      AGENT_RUNTIME: "scripted",
+      AGENT_RUNTIME: "pi",
       BETTER_AUTH_SECRET: placeholder("auth-secret"),
       ENCRYPTION_KEY: placeholder("encryption-key"),
       SANDBOX_SUPERVISOR_TOKEN: placeholder("supervisor-token"),
@@ -151,8 +160,9 @@ async function startInFull({ app, ready }, databaseUrl, preload) {
 
 try {
   await Promise.all(SERVERS.map(buildAndLoad));
-  const databaseUrl = process.env.CI_POSTGRES_URL;
-  if (databaseUrl && failures.length === 0) {
+  if (!databaseUrl) {
+    console.log("SKIPPED: the full start of both servers, because CI_POSTGRES_URL is not set");
+  } else if (failures.length === 0) {
     const preload = path.join(work, "offline.mjs");
     await writeFile(preload, OFFLINE_PRELOAD);
     const migrate = path.join(repo, "apps/api/dist/cli/migrate-database.js");
@@ -168,5 +178,6 @@ try {
   await Promise.all([
     rm(work, { recursive: true, force: true }),
     ...probes.map((file) => rm(file, { force: true })),
+    ...createdFolders.map((folder) => rm(folder, { recursive: true, force: true })),
   ]);
 }

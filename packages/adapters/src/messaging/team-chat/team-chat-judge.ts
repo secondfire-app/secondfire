@@ -328,7 +328,8 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
     )
       return null;
     // SECONDFIRE: auto-models
-    if (!credential && (await ensureDynamicCatalogModel(provider, modelId))) return null;
+    const personalOnly = await ensureDynamicCatalogModel(provider, modelId);
+    if (personalOnly && !credential) return null;
     if (!credential || hosted) {
       if (modelCreditOfferings() && !settings?.modelCreditsEnabled) return null;
       const material = await approvedModelCreditMaterial(

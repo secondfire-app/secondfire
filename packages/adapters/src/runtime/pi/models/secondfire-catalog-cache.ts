@@ -10,6 +10,7 @@ import { compareSemver, parseStableSemver } from "./secondfire-npm-verify.js";
 const MEBIBYTE = 1024 * 1024;
 export const DEFAULT_CATALOG_CACHE_LIMITS = {
   maxPackages: 8,
+  maxReads: 32,
   maxTotalBytes: 64 * MEBIBYTE,
   maxFileBytes: 24 * MEBIBYTE,
 };
@@ -44,32 +45,60 @@ interface StoredFile {
  * caller verifies every release again after reading it.
  */
 export class CatalogPackageCache {
-  private readonly seen = new Map<string, string>();
+  /** What this process made of each file, until the file is replaced. */
+  private readonly checked = new Map<string, { stamp: string; valid: boolean }>();
+  /** Whether the last read stopped at its limit, with files left that may be good. */
+  private backlog = false;
 
   constructor(
     private readonly dir: string,
     private readonly limits = DEFAULT_CATALOG_CACHE_LIMITS,
   ) {}
 
-  /** Releases added or replaced since the last call, oldest first. Unreadable files are skipped. */
-  async readNew(onUnreadable: (file: string, error: unknown) => void): Promise<CatalogPackage[]> {
-    const packages: CatalogPackage[] = [];
-    // Only the newest are read, so a folder full of files cannot stretch a start.
-    for (const file of (await this.list()).slice(0, this.limits.maxPackages).reverse()) {
-      if (this.seen.get(file.name) === file.stamp) continue;
-      this.seen.set(file.name, file.stamp);
-      try {
-        packages.push(await this.read(file));
-      } catch (error) {
-        onUnreadable(file.name, error);
+  /**
+   * Hands `accept` the releases added or replaced since the last call, newest first, until enough
+   * have proved valid. It throws for a release that is not. Files that fail take no place from
+   * the others, and one call reads a bounded number of files; the next one goes on from there.
+   */
+  async readNew(
+    wanted: (version: string) => boolean,
+    accept: (release: CatalogPackage) => Promise<unknown>,
+    onUnusable: (file: string, error: unknown) => void,
+  ): Promise<void> {
+    let valid = 0;
+    let reads = 0;
+    this.backlog = false;
+    for (const file of await this.list()) {
+      if (valid >= this.limits.maxPackages) return;
+      if (!wanted(file.version)) continue;
+      let known = this.verdict(file);
+      if (known === undefined) {
+        if (reads >= this.limits.maxReads) {
+          this.backlog = true;
+          return;
+        }
+        reads += 1;
+        try {
+          await accept(await this.read(file));
+          known = true;
+        } catch (error) {
+          onUnusable(file.name, error);
+          known = false;
+        }
+        this.checked.set(file.name, { stamp: file.stamp, valid: known });
       }
+      if (known) valid += 1;
     }
-    return packages;
+  }
+
+  private verdict(file: StoredFile): boolean | undefined {
+    const known = this.checked.get(file.name);
+    return known?.stamp === file.stamp ? known.valid : undefined;
   }
 
   /**
    * Publish a release in one rename, so a reader sees all of it or none, then drop releases that
-   * `isRedundant` names and, past the limits, the oldest ones.
+   * `isRedundant` names, files that failed verification and, past the limits, the oldest ones.
    */
   async save(release: CatalogPackage, isRedundant: (version: string) => boolean): Promise<void> {
     const body = JSON.stringify({
@@ -98,22 +127,28 @@ export class CatalogPackageCache {
       await rm(temporary, { force: true });
       throw error;
     }
-    await this.prune(isRedundant);
+    await this.prune(name, isRedundant);
   }
 
-  private async prune(isRedundant: (version: string) => boolean): Promise<void> {
-    let kept = 0;
+  private async prune(saved: string, isRedundant: (version: string) => boolean): Promise<void> {
+    const files = await this.list();
+    const written = files.find((file) => file.name === saved);
+    if (written) this.checked.set(saved, { stamp: written.stamp, valid: true });
+    // Releases this process verified come first, so no other file can push them out.
+    const verified = files.filter((file) => this.verdict(file) === true);
+    const unread = files.filter((file) => this.verdict(file) === undefined);
+    const kept = new Set<StoredFile>();
     let bytes = 0;
-    for (const file of await this.list()) {
-      const fits =
-        kept < this.limits.maxPackages && bytes + file.bytes <= this.limits.maxTotalBytes;
-      if (fits && !isRedundant(file.version)) {
-        kept += 1;
-        bytes += file.bytes;
-      } else {
-        await rm(path.join(this.dir, file.name), { force: true });
-        this.seen.delete(file.name);
-      }
+    for (const file of [...verified, ...unread]) {
+      if (kept.size >= this.limits.maxPackages) break;
+      if (bytes + file.bytes > this.limits.maxTotalBytes || isRedundant(file.version)) continue;
+      kept.add(file);
+      bytes += file.bytes;
+    }
+    for (const file of files) {
+      if (kept.has(file) || (this.backlog && unread.includes(file))) continue;
+      await rm(path.join(this.dir, file.name), { force: true });
+      this.checked.delete(file.name);
     }
     // A process killed while writing leaves its temporary file behind.
     for (const name of await readdir(this.dir)) {

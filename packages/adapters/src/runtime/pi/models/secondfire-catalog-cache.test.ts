@@ -224,6 +224,48 @@ it("keeps only the newest releases past the space limit", async () => {
   ).toEqual(["pi-ai-1.14.0.json", "pi-ai-1.15.0.json"]);
 });
 
+/** Files that only claim to be releases newer than every real one. */
+async function plantFakes(count: number) {
+  const names = Array.from({ length: count }, (_, index) => `pi-ai-1.${900 + index}.0.json`);
+  await Promise.all(names.map((name) => writeFile(path.join(dir, name), "{}")));
+}
+
+it("finds a real release behind fake newer ones, and keeps it when another arrives", async () => {
+  await onDisk([release]).store.refresh();
+  await plantFakes(DEFAULT_CATALOG_CACHE_LIMITS.maxPackages + 1);
+  const restarted = offline();
+  await restarted.refresh();
+  expect(restarted.isDynamicModel(...opus6)).toBe(true);
+  expect(restarted.activeVersion).toBe("1.12.0");
+  await onDisk([release, { version: "1.13.0", anthropic: sonnet6 }]).store.refresh();
+  expect((await readdir(dir)).sort()).toEqual(["pi-ai-1.12.0.json", "pi-ai-1.13.0.json"]);
+});
+
+it("reads a bounded number of files at a time and never drops one it has not read", async () => {
+  await onDisk([release]).store.refresh();
+  await plantFakes(DEFAULT_CATALOG_CACHE_LIMITS.maxReads + 10);
+  const cache = new CatalogPackageCache(dir);
+  const unusable: string[] = [];
+  const found: string[] = [];
+  const readNew = () =>
+    cache.readNew(
+      () => true,
+      async ({ version }) => found.push(version),
+      (name) => unusable.push(name),
+    );
+  await readNew();
+  expect(unusable).toHaveLength(DEFAULT_CATALOG_CACHE_LIMITS.maxReads);
+  expect(found).toEqual([]);
+  const saved = JSON.parse(await readFile(file("1.12.0"), "utf8"));
+  await cache.save(
+    { ...saved, version: "1.13.0", tarball: Buffer.from(saved.tarball, "base64") },
+    () => false,
+  );
+  expect(await readdir(dir)).toHaveLength(12);
+  await readNew();
+  expect(found).toEqual(["1.12.0"]);
+});
+
 it("clears a temporary file left by a killed process, but not one being written", async () => {
   await mkdir(dir);
   await writeFile(path.join(dir, ".pi-ai-1.12.0-old.tmp"), "");
