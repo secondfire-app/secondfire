@@ -16,6 +16,8 @@ import {
   saveRunTurnCheckpoint,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import type { CallTurnMessage } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
+import { logCallTurn } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import { prepareRoutineScript } from "../../routines/routine-script.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
@@ -123,6 +125,7 @@ export async function runModelTurn(
       await bestEffort("run.save_interrupted_workspace", saveInterruptedWorkspace(ctx));
     return true;
   };
+  const callTurns: CallTurnMessage[] = []; // SECONDFIRE: call-answer
   let versionWrite: Promise<unknown> | undefined;
   let pilotEnd: Awaited<ReturnType<typeof onlyAcceptedModels>>; // SECONDFIRE: freefall-engine
   try {
@@ -139,7 +142,7 @@ export async function runModelTurn(
       .catch((error: unknown) => getLogger().warn("run.prompt_version_failed", { error }))
       .finally(() => timing.mark("prompt_version_ready"));
     const workReserved = await workThreadIsReserved(deps.prisma, turn.records.thread.id); // SECONDFIRE: work-continuity
-    const request = modelTurnRequest(services, hold, turn, workReserved);
+    const request = modelTurnRequest(services, hold, turn, workReserved, callTurns); // SECONDFIRE: call-answer
     pilotEnd = await onlyAcceptedModels(ctx, request); // SECONDFIRE: freefall-engine
     request.routineScript = await prepareRoutineScript(ctx, request, turn.prompt.basePrompt);
     request.recordCodeMode = codeModeRecorder(deps.prisma, ctx.run, workerId, fence);
@@ -183,12 +186,16 @@ export async function runModelTurn(
     });
   } finally {
     await versionWrite;
-    getLogger().info("run.response_timing", {
-      ...identity,
-      ...timing.finish((fields) =>
-        getLogger().info("run.late_checkpoint_timing", { ...identity, ...fields }),
-      ),
-    });
+    // SECONDFIRE: call-answer
+    const stages = timing.finish((fields) =>
+      getLogger().info("run.late_checkpoint_timing", { ...identity, ...fields }),
+    );
+    getLogger().info("run.response_timing", { ...identity, ...stages });
+    const endedAt = Date.now();
+    const startedAt = hold.executionStartedAt.getTime();
+    if (hold.fence === 1)
+      logCallTurn(turn.records.sourceMessage, { startedAt, fields: stages, endedAt });
+    for (const joined of callTurns) logCallTurn(joined, { endedAt });
   }
   // SECONDFIRE: work-continuity
 }
@@ -198,6 +205,7 @@ function modelTurnRequest(
   hold: RunHold,
   turn: AssembledTurn,
   workReserved: boolean, // SECONDFIRE: work-continuity
+  callTurns: CallTurnMessage[], // SECONDFIRE: call-answer
 ): AgentRunRequest {
   const { contextStrategy, resolveConnectedModel } = services;
   const { deps, run, runId, workerId, fence, secrets: runSecrets } = hold;
@@ -576,6 +584,7 @@ function modelTurnRequest(
           hasImages: Boolean(currentTurnImages?.length),
           computerAvailable: turn.computer.computerAvailable,
           resumeAnswerReplyContexts,
+          callTurns, // SECONDFIRE: call-answer
         },
       );
       for (const message of messages) {

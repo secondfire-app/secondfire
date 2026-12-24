@@ -20,7 +20,7 @@ export class HostedSession {
 
   constructor(
     private readonly generation: number,
-    private onPlaybackStart?: () => void,
+    public onPlaybackStart?: () => void, // SECONDFIRE: call-answer
   ) {}
   onStarted() {
     if (this.isStopped || this.paused) return;

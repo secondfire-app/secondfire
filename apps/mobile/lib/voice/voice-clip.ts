@@ -27,7 +27,7 @@ export class ExpectedTurnFailure extends Error {}
 const SPEECH_LEVEL_DB = -35;
 /** A level at or under this shows as silence. */
 const SILENT_LEVEL_DB = -50;
-const SILENCE_HANG_MS = 1_200;
+export const SILENCE_HANG_MS = 1_200; // SECONDFIRE: call-answer
 const METER_POLL_MS = 200;
 /** How long a starting recorder may go without a level (web reports one once it records). */
 const METER_START_MS = 1_000;

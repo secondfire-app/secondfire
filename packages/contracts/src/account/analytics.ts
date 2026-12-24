@@ -83,6 +83,18 @@ export const VoiceTiming = z
     firstAudioReceivedMs: voiceMs.optional(),
     replyReadyMs: voiceMs.optional(),
     playbackStartMs: voiceMs.optional(),
+    // SECONDFIRE: call-answer
+    /** The message that carried the turn, to put these times next to the server's own. */
+    turn: z
+      .object({
+        threadId: z.string().min(1).max(64),
+        clientNonce: z.string().min(1).max(200),
+      })
+      .strict()
+      .optional(),
+    heardMs: voiceMs.optional(),
+    transcribeMs: voiceMs.optional(),
+    cueStartMs: voiceMs.optional(),
   })
   .strict();
 export type VoiceTiming = z.infer<typeof VoiceTiming>;

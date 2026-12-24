@@ -1,16 +1,17 @@
 import { t } from "@lingui/core/macro";
 import type { VoiceTiming } from "@rakazo/contracts";
+import type { CallTurnTiming } from "@rakazo/core"; // SECONDFIRE: call-answer
 import {
   ACTIVE_RUN_STATUSES,
   abortableDelay,
   createCallThreadGuard,
+  createCallTurnTiming, // SECONDFIRE: call-answer
   isRetryableError,
   latestSpokenCallReply,
   recognitionLocaleTag,
   reduceThreadSnapshot,
   retryDelayMs,
   speechFromBlocks,
-  voiceTiming,
 } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
 // SECONDFIRE: local-voice
@@ -29,20 +30,24 @@ import {
   ensureVoiceConsent,
   queueSpeech,
   setCallAudio,
-  speakText,
-  stopSpeaking,
+  stopSpeaking, // SECONDFIRE: call-answer
 } from "../voice/voice";
 import type { VoiceClip } from "../voice/voice-clip";
-import { microphonePermission, recordClip, transcribeClip } from "../voice/voice-clip";
+import {
+  // SECONDFIRE: call-answer
+  microphonePermission,
+  recordClip,
+  SILENCE_HANG_MS,
+  transcribeClip,
+} from "../voice/voice-clip";
 import type { CallCue } from "./call-sounds";
 import {
   loadCallSoundsEnabled,
   playCallCue,
   preloadWaitSound,
   releaseWaitSound,
-  startWaitSound,
-  stopWaitSound,
 } from "./call-sounds";
+import { callWaitCue } from "./call-wait-cue-secondfire"; // SECONDFIRE: call-answer
 import type {
   LiveVoiceClient,
   MobileLiveVoiceHost,
@@ -185,13 +190,25 @@ export function productionDeps({
     );
   };
   let attemptedLive = false;
-  let turn: ReturnType<typeof voiceTiming> | undefined;
+  // SECONDFIRE: call-answer
+  const timing = createCallTurnTiming(reportTiming);
+  let turn: CallTurnTiming | undefined;
   let onPlaybackStart: (() => void) | undefined;
+  let behindLine = false; // SECONDFIRE: call-answer
   // The server rejected this call's session: stop listening instead of opening the
   // microphone for another turn. The next ordinary request handles the sign-out.
-  const sendTurn = async <T>(request: Promise<T>): Promise<T> => {
-    turn?.finish("superseded");
-    const current = voiceTiming(attemptedLive ? "fallback" : "regular", reportTiming);
+  const sendTurn = async <T>(
+    botId: string,
+    clientNonce: string, // SECONDFIRE: call-answer
+    request: Promise<T>,
+  ): Promise<T> => {
+    wait.ask(botId); // SECONDFIRE: call-answer
+    behindLine = false; // SECONDFIRE: call-answer
+    // SECONDFIRE: call-answer
+    const current = timing.sent(attemptedLive ? "fallback" : "regular", () => {
+      const { threadId } = threadGuard;
+      return threadId ? { threadId, clientNonce } : undefined;
+    });
     turn = current;
     onPlaybackStart = () => {
       current.mark("playbackStartMs");
@@ -200,6 +217,7 @@ export function productionDeps({
     try {
       return await request;
     } catch (error) {
+      wait.stop(); // SECONDFIRE: call-answer
       current.finish("error");
       if ((error as { status?: unknown }).status === 401) onUnauthorized(own);
       throw error;
@@ -213,23 +231,50 @@ export function productionDeps({
     async (botId, signal) =>
       rpc("threads/get", { botId }, { requestContext: await callContext(), signal }),
   );
+  const speech = (botId: string) => ({
+    botId,
+    owner: speechOwner,
+    callId: sessionCallId,
+    requestContext,
+    deviceOnly,
+    // SECONDFIRE: local-voice
+    threadId: threadGuard.threadId,
+    localOnly: voice.required,
+  });
+  const wait = callWaitCue(speech, () => turn?.mark("cueStartMs")); // SECONDFIRE: call-answer
   const own: CallDeps = {
-    dictate: dictateTurn,
+    dictate: (handlers, ...turn) => {
+      wait.stop(); // SECONDFIRE: call-answer
+      const onInterim = (text: string) => {
+        timing.heard();
+        handlers.onInterim(text);
+      };
+      return dictateTurn({ ...handlers, onInterim }, ...turn);
+    },
     // SECONDFIRE: local-voice
     localOnly: voice.localOnly,
     record: async (signal) => {
+      wait.stop(); // SECONDFIRE: call-answer
       await ensureVoiceConsent(await callContext());
-      return recordClip(signal);
+      const clip = await recordClip(signal);
+      timing.heard(SILENCE_HANG_MS); // SECONDFIRE: call-answer
+      return clip;
     },
-    transcribe: async (clip, signal) =>
-      transcribeClip(clip, signal, await callContext(), {
+    transcribe: async (clip, signal) => {
+      timing.transcribing(); // SECONDFIRE: call-answer
+      const text = await transcribeClip(clip, signal, await callContext(), {
         callId: sessionCallId,
         // SECONDFIRE: local-voice
         threadId: threadGuard.threadId,
         autoLanguage: autoLanguage(),
-      }),
+      });
+      timing.transcribed(); // SECONDFIRE: call-answer
+      return text;
+    },
     send: (botId, text, clientNonce) =>
       sendTurn(
+        botId,
+        clientNonce, // SECONDFIRE: call-answer
         callContext().then(async (requestContext) => {
           const sent = await threadGuard.run((expectedThreadId) =>
             rpc("threads/send", { botId, clientNonce, text, expectedThreadId }, { requestContext }),
@@ -239,6 +284,8 @@ export function productionDeps({
       ),
     answer: (botId, ask, clientNonce) =>
       sendTurn(
+        botId,
+        clientNonce, // SECONDFIRE: call-answer
         callContext().then(async (requestContext) => {
           await threadGuard.run((expectedThreadId) =>
             rpc(
@@ -251,6 +298,8 @@ export function productionDeps({
       ),
     followUp: (botId, text, clientNonce) =>
       sendTurn(
+        botId,
+        clientNonce, // SECONDFIRE: call-answer
         callContext().then(async (requestContext) => {
           await threadGuard.run((expectedThreadId) =>
             rpc(
@@ -272,31 +321,26 @@ export function productionDeps({
     speak: (botId, text, queue) => {
       const current = turn;
       current?.mark("replyReadyMs");
-      return speakReply(
-        text,
-        {
-          botId,
-          owner: speechOwner,
-          callId: sessionCallId,
-          requestContext,
-          deviceOnly,
-          // SECONDFIRE: local-voice
-          threadId: threadGuard.threadId,
-          localOnly: voice.required,
-          onPlaybackStart,
-        },
-        queue,
-      ).catch((error) => {
+      // SECONDFIRE: call-answer
+      const started = onPlaybackStart;
+      // A wait line being heard ends first, and the reply is prepared meanwhile.
+      const line = wait.beforeSpeech();
+      if (!queue && (!line || behindLine)) stopSpeaking(speechOwner);
+      behindLine = Boolean(line);
+      return speakReply(text, { ...speech(botId), onPlaybackStart: started }).catch((error) => {
         if (!queue) current?.finish("error");
         throw error;
       });
     },
-    stopSpeaking: () => stopSpeaking(speechOwner),
+    stopSpeaking: () => {
+      wait.stop(); // SECONDFIRE: call-answer
+      stopSpeaking(speechOwner);
+    },
     audio: setCallAudio,
     cue: playCallCue,
     waitSound: (action) => {
-      if (action === "start") void bestEffort("start call wait sound", startWaitSound());
-      else if (action === "stop") stopWaitSound();
+      if (action === "start" || action === "stop")
+        wait.waiting(action === "start"); // SECONDFIRE: call-answer
       else if (action === "preload") void bestEffort("preload call wait sound", preloadWaitSound());
       else releaseWaitSound();
     },
@@ -311,6 +355,7 @@ export function productionDeps({
             threadGuard.recordThreadId(thread.threadId);
             // SECONDFIRE: local-voice
             voice.observed(thread);
+            wait.observed(thread); // SECONDFIRE: call-answer
             onThread(thread, reply);
           },
           onFeedLost,
@@ -350,13 +395,8 @@ async function dictateTurn(
   return true;
 }
 
-async function speakReply(
-  text: string,
-  options: Parameters<typeof speakText>[1],
-  queue = false,
-): Promise<void> {
-  const say = queue ? queueSpeech : speakText;
-  if (!(await say(text, options))) {
+async function speakReply(text: string, options: Parameters<typeof queueSpeech>[1]): Promise<void> {
+  if (!(await queueSpeech(text, options))) {
     throw new Error(
       // SECONDFIRE: local-voice
       options?.localOnly ? localReadAloudUnavailable : t`Add a voice provider in Voice settings.`,

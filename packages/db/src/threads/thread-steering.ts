@@ -5,6 +5,7 @@ import {
   blocksToAgentHistoryText,
   CHAT_WAITING_RUN_TRIGGERS,
   HELPER_RESULT_TRIGGER,
+  isCallClientNonce, // SECONDFIRE: call-answer
   isConversationalRun,
   messagingChannelId,
   QUEUE_HOLDING_RUN_STATUSES,
@@ -41,7 +42,21 @@ export interface ClaimedSteeringMessage {
    * chat, someone else in a connected chat, a webhook, or a scheduled task handed over mid-run.
    */
   origin: "user" | "member" | "messaging" | "webhook" | "routine";
+  // SECONDFIRE: call-answer
+  /** How and when it was sent, for a turn of a call. */
+  callTurn?: ClaimedCallTurn;
 }
+
+// SECONDFIRE: call-answer
+export type ClaimedCallTurn = {
+  threadId: string;
+  seq: number;
+  authorUserId: string | null;
+  clientNonce: string | null;
+  createdAt: Date;
+  /** An earlier attempt at the run had already taken it. */
+  claimedBefore: boolean;
+};
 
 export async function claimSteering(
   prisma: PrismaClient,
@@ -171,7 +186,20 @@ async function claimSteeringOnce(
               : {}),
         },
       },
-      include: { message: { select: { id: true, blocks: true, seq: true } } },
+      // SECONDFIRE: call-answer
+      include: {
+        message: {
+          select: {
+            id: true,
+            blocks: true,
+            seq: true,
+            threadId: true,
+            authorUserId: true,
+            clientNonce: true,
+            createdAt: true,
+          },
+        },
+      },
       orderBy: [{ message: { seq: "asc" } }, { id: "asc" }],
     });
     if (steering.length === 0) return [];
@@ -241,6 +269,10 @@ async function claimSteeringOnce(
         messageId: item.messageId,
         text: blocksToAgentHistoryText(blocks),
         blocks,
+        // SECONDFIRE: call-answer
+        ...(isCallClientNonce(item.message.clientNonce)
+          ? { callTurn: claimedCallTurn(item.message, item.claimedAt) }
+          : {}),
         origin:
           item.originTrigger === "webhook"
             ? ("webhook" as const)
@@ -254,6 +286,15 @@ async function claimSteeringOnce(
       };
     });
   }, THREAD_LOCK_TRANSACTION_OPTIONS);
+}
+
+// SECONDFIRE: call-answer
+function claimedCallTurn(
+  message: Omit<ClaimedCallTurn, "claimedBefore">,
+  claimedAt: Date | null,
+): ClaimedCallTurn {
+  const { threadId, seq, authorUserId, clientNonce, createdAt } = message;
+  return { threadId, seq, authorUserId, clientNonce, createdAt, claimedBefore: claimedAt !== null };
 }
 
 export async function discardAnsweredSteering(

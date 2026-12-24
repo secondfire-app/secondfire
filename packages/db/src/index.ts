@@ -140,7 +140,11 @@ export * from "./threads/thread-ask.js";
 export * from "./threads/thread-ask-batch.js";
 export { botRunStatuses, primaryActiveRun } from "./threads/thread-listing.js";
 export * from "./threads/thread-reads.js";
-export type { ClaimedSteeringMessage, ClaimSteeringInput } from "./threads/thread-steering.js";
+export type {
+  ClaimedCallTurn, // SECONDFIRE: call-answer
+  ClaimedSteeringMessage,
+  ClaimSteeringInput,
+} from "./threads/thread-steering.js";
 export {
   claimSteering,
   createPendingSteeringRun,

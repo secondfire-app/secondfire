@@ -38,7 +38,7 @@ import {
   setSpeechRecognizer,
   stop as stopDictation,
 } from "../voice/dictation";
-import { ensureVoiceConsent, setDictationAudio, speakText } from "../voice/voice";
+import { ensureVoiceConsent, queueSpeech, setDictationAudio } from "../voice/voice"; // SECONDFIRE: call-answer
 import type { VoiceClip } from "../voice/voice-clip";
 import { ExpectedTurnFailure, recordClip } from "../voice/voice-clip";
 import type { CallDeps, CallEnded, DictationHandlers } from "./call-deps";
@@ -86,7 +86,7 @@ vi.mock("../voice/voice", () => ({
   ensureVoiceConsent: vi.fn(async () => undefined),
   setCallAudio: vi.fn(async () => undefined),
   setDictationAudio: vi.fn(async () => undefined),
-  speakText: vi.fn(),
+  queueSpeech: vi.fn(), // SECONDFIRE: call-answer
   stopSpeaking: vi.fn(),
 }));
 vi.mock("./call-sounds", () => ({ playCallCue: vi.fn() }));
@@ -3611,7 +3611,7 @@ describe("mobile call on a session change", () => {
       sessionGeneration: currentSessionGeneration(),
     }));
     const fake = fakes();
-    vi.mocked(speakText).mockResolvedValue(true);
+    vi.mocked(queueSpeech).mockResolvedValue(true); // SECONDFIRE: call-answer
     const { send: _send, endCall: _endCall, speak: _speak, ...deps } = fake.deps;
     const startedCallId = startCall(
       {
@@ -3630,11 +3630,12 @@ describe("mobile call on a session change", () => {
     await flush();
     fake.replyWith("reply-1", "Hello back", "run-1");
     await flush();
-    expect(speakText).toHaveBeenCalledWith(
+    expect(queueSpeech).toHaveBeenCalledWith(
+      // SECONDFIRE: call-answer
       "Hello back",
       expect.objectContaining({ callId: startedCallId }),
     );
-    const playback = vi.mocked(speakText).mock.calls.at(-1)?.[1]?.onPlaybackStart;
+    const playback = vi.mocked(queueSpeech).mock.calls.at(-1)?.[1]?.onPlaybackStart; // SECONDFIRE: call-answer
     playback?.();
     playback?.();
     expect(rpc).toHaveBeenCalledWith(

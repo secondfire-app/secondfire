@@ -1,4 +1,5 @@
 import { spokenMemory } from "./echo.js";
+import { ITALIAN_INTERRUPT_WORDS } from "./secondfire-heard-speech.js"; // SECONDFIRE: call-answer
 import { speechWordCount } from "./speech-words.js";
 
 /** Lower echo match while audio plays: most of what the mic hears is the speaker. */
@@ -21,6 +22,7 @@ const INTERRUPT_WORDS = new Set([
   "等等",
   "待って",
   "หยุด",
+  ...ITALIAN_INTERRUPT_WORDS, // SECONDFIRE: call-answer
 ]);
 /** Short acknowledgements in scripts written without spaces; never a reason to cut a reply short. */
 const BACKCHANNELS = new Set([

@@ -2,18 +2,21 @@ import { t } from "@lingui/core/macro";
 import type { SettingsScope } from "@rakazo/contracts";
 import type { SpeechFeed } from "@rakazo/core";
 import {
+  createCallClips, // SECONDFIRE: call-answer
   createSpeechFeed,
   readVoiceAudio,
   readVoiceError,
   requestDeadline,
   toUtterances,
   VOICE_RESPONSE_TIMEOUT_MS,
+  voiceRequestError, // SECONDFIRE: call-answer
   withAbort,
 } from "@rakazo/core";
 // SECONDFIRE: local-voice
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { rpc, selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";
 import { errorText, voiceAccountErrorText } from "../query/user-error.js";
+import { loadCallDeviceVoice } from "./call-device-voice-secondfire.js"; // SECONDFIRE: call-answer
 import { speakOnDevice } from "./device-voice.js";
 import { speechRate } from "./speech-rate-preference.js";
 
@@ -29,7 +32,7 @@ export interface SpeechSnapshot {
   error?: string;
 }
 
-interface SpeakOptions {
+export interface SpeakOptions {
   // SECONDFIRE: local-voice
   threadId?: string;
   callId?: string;
@@ -74,6 +77,9 @@ export class Speaker {
   private messageId: string | undefined;
   // SECONDFIRE: local-voice
   private threadId: string | undefined;
+  // SECONDFIRE: call-answer
+  /** The line a call says while it waits: speech that follows it lets it end. */
+  line: { beforeSpeech(): Promise<unknown> | undefined; stop(): void } | undefined;
 
   subscribe(fn: (s: SpeechSnapshot) => void): () => void {
     this.watchers.add(fn);
@@ -103,6 +109,7 @@ export class Speaker {
   }
 
   stop() {
+    this.line?.stop(); // SECONDFIRE: call-answer
     this.feed?.stop();
     this.feed = null;
     this.queued = 0;
@@ -111,7 +118,16 @@ export class Speaker {
     if (this.snapshot.status !== "idle" || this.snapshot.error) this.set(IDLE);
   }
 
+  // SECONDFIRE: call-answer
+  /** Drops the speech that waits for the line, which is still being heard. */
+  private stopFeed() {
+    this.feed?.stop();
+    this.feed = null;
+    if (this.snapshot.status !== "idle" || this.snapshot.error) this.set(IDLE);
+  }
+
   unlock() {
+    void loadCallDeviceVoice(); // SECONDFIRE: call-answer
     if (this.settlePlayback) return;
     const audio = this.element();
     audio.src = SILENT_CLIP;
@@ -149,7 +165,9 @@ export class Speaker {
 
   /** Resolves with this request's failure text; stopping or superseding it resolves with none. */
   speak(text: string, opts: SpeakOptions = {}): Promise<string | undefined> {
-    this.stop();
+    // SECONDFIRE: call-answer
+    if (this.line?.beforeSpeech()) this.stopFeed();
+    else this.stop();
     this.served = null;
     return this.queue(text, opts);
   }
@@ -203,24 +221,71 @@ export class Speaker {
   private newFeed(opts: SpeakOptions): SpeechFeed {
     const spaceId = opts.spaceId === undefined ? selectedSpaceId() : opts.spaceId;
     const voice = opts.deviceVoice;
+    // SECONDFIRE: call-answer
+    const clips = this.clips(opts, spaceId);
+    const lineEnds = this.line?.beforeSpeech();
     return createSpeechFeed<Blob | SpeechSynthesisVoice>({
       prepare: async (text, signal) =>
-        voice ? toUtterances(text) : withAbort(this.prepare(text, opts, signal, spaceId), signal),
-      render: async (utterance, signal) => voice ?? this.render(utterance, opts, signal, spaceId),
+        voice ? toUtterances(text) : withAbort(clips.prepare(text, signal), signal),
+      render: async (utterance, signal) => voice ?? clips.render(utterance, signal),
       play: async (clip, utterance, signal) => {
+        await lineEnds; // SECONDFIRE: call-answer
+        if (signal.aborted) return;
         this.set({
           status: "speaking",
           botId: opts.botId,
           messageId: this.messageId,
           caption: utterance,
         });
-        const end =
-          clip instanceof Blob
-            ? await this.play(clip, signal)
-            : await speakOnDevice(utterance, clip, signal);
-        if (end === "failed" || end === "blocked") throw new PlaybackError(end === "blocked");
+        await this.playClip(clip, utterance, signal); // SECONDFIRE: call-answer
       },
     });
+  }
+
+  private async playClip(
+    clip: Blob | SpeechSynthesisVoice,
+    utterance: string,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const end =
+      clip instanceof Blob
+        ? await this.play(clip, signal)
+        : await speakOnDevice(utterance, clip, signal);
+    if (end === "failed" || end === "blocked") throw new PlaybackError(end === "blocked");
+  }
+
+  // SECONDFIRE: call-answer
+  /** In a call, the computer's own voice says what the server cannot, instead of silence. */
+  private clips(opts: SpeakOptions, spaceId: string | null) {
+    const prepare = (text: string, signal: AbortSignal) =>
+      this.prepare(text, opts, signal, spaceId);
+    const render = (utterance: string, signal: AbortSignal) =>
+      this.render(utterance, opts, signal, spaceId);
+    if (!opts.callId) return { prepare, render };
+    const clips = createCallClips(loadCallDeviceVoice);
+    return {
+      prepare: (text: string, signal: AbortSignal) =>
+        prepare(text, signal).catch((error: unknown) => {
+          if (signal.aborted) throw error;
+          return clips.unprepared(text, error);
+        }),
+      render: (utterance: string, signal: AbortSignal) =>
+        clips.render(utterance, (limit) => render(utterance, limit), signal),
+    };
+  }
+
+  // SECONDFIRE: call-answer
+  /** Says a short text beside the speech state, for the line of a call that waits. */
+  async aside(text: string, opts: SpeakOptions, signal: AbortSignal, onAudible: () => void) {
+    const spaceId = opts.spaceId === undefined ? selectedSpaceId() : opts.spaceId;
+    const clips = this.clips(opts, spaceId);
+    const voice = opts.deviceVoice;
+    for (const utterance of voice ? [text] : await clips.prepare(text, signal)) {
+      const clip = voice ?? (await clips.render(utterance, signal));
+      signal.throwIfAborted();
+      onAudible();
+      await this.playClip(clip, utterance, signal);
+    }
   }
 
   private async prepare(
@@ -244,7 +309,7 @@ export class Speaker {
       { signal, context: { spaceId } },
     );
     if (!body.ready) {
-      throw new Error(voiceNotReadyText());
+      throw voiceRequestError(voiceNotReadyText(), { status: 409 }, {}); // SECONDFIRE: call-answer
     }
     return body.utterances ?? [];
   }
@@ -284,7 +349,7 @@ export class Speaker {
       if (!res.ok) {
         const body = await readVoiceError(res, deadline.signal);
         if (body.code === "AI_CONSENT_REQUIRED") invalidateVoiceConsent();
-        throw new Error(voiceAccountErrorText(body) ?? body.error ?? "");
+        throw voiceRequestError(voiceAccountErrorText(body) ?? body.error ?? "", res, body); // SECONDFIRE: call-answer
       }
       // A superseded request must not overwrite the voice of the one that replaced it.
       const served = res.headers.get("x-voice-id");

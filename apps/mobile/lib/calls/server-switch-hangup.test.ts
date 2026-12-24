@@ -27,7 +27,7 @@ vi.mock("../voice/voice", () => ({
   createSpeechOwner: () => Symbol("SpeechOwner"),
   setCallAudio: vi.fn(async () => undefined),
   setDictationAudio: vi.fn(async () => undefined),
-  speakText: vi.fn(),
+  queueSpeech: vi.fn(), // SECONDFIRE: call-answer
   stopSpeaking: vi.fn(),
 }));
 

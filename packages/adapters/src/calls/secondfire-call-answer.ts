@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@rakazo/adapter-kit";
+import type { CallLine } from "@rakazo/core";
+import { CALL_CUE_AFTER_MS, callLines } from "@rakazo/core";
 import { getLogger, withoutLogContext } from "@rakazo/logging";
 import { LIVE_VOICE_DELEGATION_REPLIES } from "./live-voice.prompt.js";
 import type { LiveVoiceFloor } from "./live-voice-floor.js";
@@ -7,18 +9,8 @@ import type { LiveVoiceModel } from "./live-voice-model.js";
 import type { LiveVoiceNews } from "./live-voice-news.js";
 import { repeatsLiveModel } from "./live-voice-news.js";
 import { LastWords } from "./secondfire-call-last-words.js";
-import type { CallLine } from "./secondfire-call-lines.js";
-import {
-  callLines,
-  leftToRead,
-  onlyAsks,
-  reads,
-  saysLine,
-  spokenWords,
-} from "./secondfire-call-lines.js";
+import { leftToRead, onlyAsks, reads, saysLine, spokenWords } from "./secondfire-spoken-words.js";
 
-/** An answer this quick needs no "one moment" before it. */
-const CUE_AFTER_MS = 1_500;
 /** The model already said something of its own to these words. */
 const CUE_AFTER_REPLY_MS = 5_000;
 /** The muted voice counts as talking for this long after its last sound. */
@@ -115,7 +107,7 @@ class CallAnswer {
     // Words of an answer already heard say nothing about the new question.
     if (this.given.read) this.given.words = [];
     if (this.modelReplied) this.cued = true;
-    this.cueIn(this.modelReplied ? CUE_AFTER_REPLY_MS : CUE_AFTER_MS);
+    this.cueIn(this.modelReplied ? CUE_AFTER_REPLY_MS : CALL_CUE_AFTER_MS);
   }
 
   get waiting() {
@@ -155,7 +147,7 @@ class CallAnswer {
         if (event.speaker === "agent") return this.judge(event, marks);
         this.callerSpeaks();
         // One already on its way answers these words too.
-        if (this.pending.size && !this.cueTimer) this.cueIn(CUE_AFTER_MS);
+        if (this.pending.size && !this.cueTimer) this.cueIn(CALL_CUE_AFTER_MS);
         return [event];
       default:
         return [event];

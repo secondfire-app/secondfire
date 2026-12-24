@@ -2,12 +2,13 @@ import { t } from "@lingui/core/macro";
 import type { CardAnswer, ProductEvent, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import {
   CALL_ECHO_GUARD_MS,
-  callClientNonce,
   callTurn,
+  callTurnNonce, // SECONDFIRE: call-answer
   createCallEnding,
   createCallReplySpeech,
   createCallSendTracker,
   createCallThreadGuard,
+  createHeardSpeech, // SECONDFIRE: call-answer
   createInterimBargeIn,
   errorStatus,
   failedCallTurn,
@@ -53,6 +54,8 @@ import {
   sameCallApproval,
   thenSay,
 } from "./call-thread.js";
+import { turnTiming } from "./call-turn-timing-secondfire.js"; // SECONDFIRE: call-answer
+import { waitCue } from "./call-wait-cue-secondfire.js"; // SECONDFIRE: call-answer
 import {
   dictation as composerDictation,
   callDictation as dictation,
@@ -105,6 +108,7 @@ let feed: {
 const spokenMessageIds = new Set<string>();
 /** The reply's sentences already said while its run was still writing it. */
 const replySpeech = createCallReplySpeech();
+const heardSpeech = createHeardSpeech(); // SECONDFIRE: call-answer
 /** The run whose reply is being said as it is written; null once that reply is whole. */
 let streamRunId: string | null = null;
 let unsubSpeech: (() => void) | null = null;
@@ -139,11 +143,7 @@ const finishedRunIds = new Set<string>();
 /** Counting down an interim phrase heard over the reply, before it counts as cutting in. */
 const interim = createInterimBargeIn(() => {
   if (state?.phase !== "speaking") return;
-  // Never resume the cut-off message, and keep the idle it emits from reopening the mic.
-  bargedIn = true;
-  speaker.stop();
-  sealStream();
-  set({ phase: "listening", caption: "" });
+  cutIn("listening"); // SECONDFIRE: call-answer
 });
 const watchers = new Set<() => void>();
 
@@ -234,11 +234,14 @@ export function startCall(call: StartCallOptions): void {
     exchanges: [],
   };
   const subscribeLegacyAudio = () => {
+    turnTiming.begin(callSpaceId, call.realtime); // SECONDFIRE: call-answer
     unsubSpeech = speaker.subscribe((speech) => {
       if (!state || state.phase === "ringing" || liveMode) return;
+      turnTiming.speech(speech); // SECONDFIRE: call-answer
       if (openingPending && speech.status === "idle") openingPending = false;
       if (speech.status === "speaking" || (autoLanguage && speech.status === "preparing")) {
         bargedIn = false;
+        if (speech.caption) heardSpeech.starts(state.exchanges, speech.caption); // SECONDFIRE: call-answer
         set({ phase: "speaking", caption: speech.caption ?? "" });
         if (micOpen && (autoLanguage ? dictation.recordingOrStarting : dictation.recording)) {
           dictation.stop("cancel");
@@ -257,6 +260,7 @@ export function startCall(call: StartCallOptions): void {
     });
     unsubDictation = dictation.subscribe((heard) => {
       if (!state || liveMode) return;
+      turnTiming.dictation(heard); // SECONDFIRE: call-answer
       if (state.phase === "speaking" && dictation.recording) {
         dictation.stop("cancel");
         micOpen = false;
@@ -296,19 +300,12 @@ export function startCall(call: StartCallOptions): void {
     });
     spokenMemory.remember(opening);
     openingPending = true;
-    void speaker
-      .speak(opening, {
-        botId: call.botId,
-        callId,
-        spaceId: callSpaceId,
-        deviceVoice,
-        threadId: callThread.threadId, // SECONDFIRE: local-voice
-      })
-      .catch(() => {
-        if (callId !== startedCallId) return;
-        openingPending = false;
-        void listen();
-      });
+    void speaker.speak(opening, speechOptions(call.botId)).catch(() => {
+      // SECONDFIRE: call-answer
+      if (callId !== startedCallId) return;
+      openingPending = false;
+      void listen();
+    });
   };
   watchThread(call.botId);
   emit();
@@ -438,6 +435,9 @@ export function endCall(): void {
 /** Stops the call on this device only. */
 function dropCall(): void {
   settleAnswer = null;
+  // SECONDFIRE: call-answer
+  turnTiming.end();
+  heardSpeech.clear();
   microphone?.abort();
   microphone = undefined;
   deviceVoice = undefined;
@@ -669,15 +669,7 @@ function speakFarewell(payload: Record<string, unknown>) {
   awaitingReply = false;
   set({ exchanges: [...state.exchanges, { role: "bot", text: farewell }], heard: "" });
   spokenMemory.remember(farewell);
-  // SECONDFIRE: local-voice
-  const options = {
-    botId: state.botId,
-    messageId,
-    callId,
-    spaceId: callSpaceId,
-    deviceVoice,
-    threadId: callThread.threadId,
-  };
+  const options = speechOptions(state.botId, messageId); // SECONDFIRE: call-answer
   void (afterReply ? speaker.queue(farewell, options) : speaker.speak(farewell, options));
 }
 
@@ -712,6 +704,7 @@ function commit(next: ThreadSnapshot | null) {
   thread = next;
   const approval = pendingApproval(next, identity);
   if (!sameCallApproval(state?.approval, approval)) set({ approval });
+  if (approval) waitCue.drop(); // SECONDFIRE: call-answer
   reactToThread();
   return next;
 }
@@ -790,6 +783,7 @@ async function handleTranscript(text: string) {
   if (!state) return;
   // Dictation stopped itself to deliver this final.
   micOpen = false;
+  turnTiming.transcribed(); // SECONDFIRE: call-answer
   if (!text.trim()) {
     // Between sentences of a reply still being written the turn stays the bot's.
     if (replyStillWritten()) void openMic();
@@ -807,11 +801,7 @@ async function handleTranscript(text: string) {
       void openMic();
       return;
     }
-    // The caller talked over the reply: cut the audio, and never resume that message.
-    bargedIn = true;
-    speaker.stop();
-    sealStream();
-    set({ phase: "thinking", caption: "" });
+    cutIn("thinking"); // SECONDFIRE: call-answer
   }
   dictation.stop("submit");
   // The microphone caught the reply, not the caller: drop it and keep listening.
@@ -850,10 +840,17 @@ async function handleTranscript(text: string) {
   awaitedRunId = turn.kind === "answer" ? turn.runId : null;
   awaitingReply = true;
   set({ heard: text, phase: "thinking", exchanges: [...exchanges, { role: "user", text }] });
+  waitCue.ask(speechOptions(botId)); // SECONDFIRE: call-answer
   if (closing) ending.callerSaidGoodbye(true);
   let releasePendingSend: () => void = () => undefined;
   try {
-    const clientNonce = callClientNonce(turnCallId);
+    // SECONDFIRE: call-answer
+    const clientNonce = callTurnNonce(turnCallId, heardSpeech.takeCut());
+    const turnThread = callThread;
+    turnTiming.sent(() => {
+      const { threadId } = turnThread;
+      return threadId ? { threadId, clientNonce } : undefined;
+    });
     const sendRequest = callThread.run<CallTurnReceipt>((expectedThreadId) =>
       turn.kind === "answer"
         ? client.threads.answer({
@@ -875,6 +872,7 @@ async function handleTranscript(text: string) {
   } catch (error) {
     // The call guard already ended a call whose chat moved.
     if (!state || state.botId !== botId || callId !== turnCallId || isChatMovedError(error)) return;
+    turnTiming.failed(); // SECONDFIRE: call-answer
     awaitingReply = false;
     set({ caption: errorText(error, t`Could not send that`) });
     void listen();
@@ -942,15 +940,7 @@ function reactToThread() {
             ? t`Say yes or no, or answer in a sentence.`
             : "";
       const said = instruction ? (rest ? thenSay(rest, instruction) : instruction) : rest;
-      // SECONDFIRE: local-voice
-      const options = {
-        botId,
-        messageId: lastBot.id,
-        callId,
-        spaceId: callSpaceId,
-        deviceVoice,
-        threadId: callThread.threadId,
-      };
+      const options = speechOptions(botId, lastBot.id); // SECONDFIRE: call-answer
       // The rest follows the sentences still playing; with nothing left, the turn ends once
       // they have played.
       if (liveMode) return;
@@ -1007,18 +997,28 @@ function speakAsWritten(runId: string | null, messages: readonly ThreadMessage[]
   spokenMemory.remember(sentences);
   // Until the reply lands as a message, the live message on screen is what is being read.
   void speaker
-    .queue(sentences, {
-      botId: state.botId,
-      messageId: progressMessageId({ runId }),
-      callId,
-      spaceId: callSpaceId,
-      deviceVoice,
-      threadId: callThread.threadId, // SECONDFIRE: local-voice
-    })
+    .queue(sentences, speechOptions(state.botId, progressMessageId({ runId }))) // SECONDFIRE: call-answer
     .then(() => {
       // A failed clip may have gone unheard: the finished reply is said whole instead.
       if (speaker.state.error) replySpeech.forget(runId);
     });
+}
+
+function speechOptions(botId: string, messageId?: string) {
+  // SECONDFIRE: local-voice
+  const { threadId } = callThread;
+  return { botId, messageId, callId, spaceId: callSpaceId, deviceVoice, threadId };
+}
+
+/** The caller talked over the reply: silence at once, and what they did not hear is not shown. */
+function cutIn(phase: "listening" | "thinking") {
+  if (!state) return;
+  // Never resume the cut-off message, and keep the idle it emits from reopening the mic.
+  bargedIn = true;
+  const { messageId } = speaker.state;
+  speaker.stop();
+  sealStream();
+  set({ phase, caption: "", exchanges: heardSpeech.cut(state.exchanges, messageId) });
 }
 
 /** The caller cut in: nothing more of the reply being written is said until it is whole. */

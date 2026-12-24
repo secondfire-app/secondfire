@@ -5,6 +5,7 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import type { VoiceDeps } from "../calls/voice.js";
 import type { DeploymentVoice } from "./deployment-config.js";
 import { requireDeploymentVoiceConsent } from "./deployment-consent.js";
+import { noteVoiceSending } from "./secondfire-voice-failure.js"; // SECONDFIRE: call-answer
 
 type SpeechRequest =
   | { operation: "synthesize"; text: string; signal?: AbortSignal }
@@ -19,6 +20,7 @@ export async function withSpeechCost<T extends { usage?: VoiceUsage; providerReq
   request: SpeechRequest,
   work: () => Promise<T>,
 ): Promise<T> {
+  noteVoiceSending(); // SECONDFIRE: call-answer
   const { operation } = request;
   const policy = target.deployment ? deps.env?.deploymentVoice : undefined;
   if (!policy) return work();
