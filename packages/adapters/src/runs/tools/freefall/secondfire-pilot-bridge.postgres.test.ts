@@ -33,6 +33,7 @@ import { LocalAgentHomeStore } from "../../../storage/home.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import { createRunExecutor } from "../../executor/executor.js";
 import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
+import { onlyAcceptedModels } from "./pilot-models.js";
 import { readPilotChat, readPilotSetting } from "./pilot-receivers.js";
 import { switchPilot } from "./pilot-switch.js";
 import { freefallModel } from "./planner.js";
@@ -135,14 +136,33 @@ describePostgres("The models of a Pilot run and Freefall's bridge to them, on Po
     },
   };
 
+  /** The queries whose text matches fail, as on a broken read. */
+  let unreadable: RegExp | undefined;
+  const reads: PrismaClient["$queryRaw"] = (query, ...values) => {
+    const text = "strings" in query ? query.strings.join("?") : query.join("?");
+    if (unreadable?.test(text)) return Promise.reject(new Error("broken read")) as never;
+    return system.$queryRaw(query, ...values);
+  };
+  /** Happens once, after the run started and before its models are checked. */
+  let starting: (() => Promise<unknown>) | undefined;
+
   const deps = () => ({
-    prisma: system,
+    prisma: new Proxy(system, {
+      get: (target, key) => (key === "$queryRaw" ? reads : Reflect.get(target, key)),
+    }),
     sandbox,
     secretStore,
     events: createThreadEvents(system, realtime),
     mcpAllowPrivateEndpoint: true,
   });
   const actor = () => ({ spaceId: identity.spaceId, userId: identity.userId });
+  /** Pilot goes off as another process turns it off, before this one hears that its run ended. */
+  const withdraw = () =>
+    system.$executeRaw`DELETE FROM secondfire_pilot_bots WHERE bot_id = ${identity.botId}`;
+  const role = (value: string) =>
+    runAsSystem("change someone's role", () =>
+      system.member.updateMany({ where: { userId: guest }, data: { role: value } }),
+    );
   const off = () => switchPilot(deps(), actor(), { botId: identity.botId, on: false });
   const on = async () => {
     const { receivers } = await readPilotSetting(deps(), actor(), identity.botId);
@@ -228,7 +248,14 @@ describePostgres("The models of a Pilot run and Freefall's bridge to them, on Po
       runtime: typeof work === "function" ? runtime : work,
       home: new LocalAgentHomeStore(dataDir),
       memory: { read: async () => ({ documents: [] }) },
-      memoryProviders: { resolve: async () => null },
+      memoryProviders: {
+        resolve: async () => {
+          const now = starting;
+          starting = undefined;
+          await now?.();
+          return null;
+        },
+      },
       secrets: [],
       dataDir,
       notifications: { send: async (message: unknown) => void notifications.push(message) },
@@ -362,10 +389,14 @@ describePostgres("The models of a Pilot run and Freefall's bridge to them, on Po
     vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
     vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
     turnError = undefined;
+    starting = undefined;
+    unreadable = undefined;
     notifications.length = 0;
   });
   afterEach(async () => {
     for (const server of servers.splice(0)) server.close();
+    unreadable = undefined;
+    await role("guest");
     await off();
     await runAsSystem("end what is left and disconnect the models", async () => {
       const userId = { in: [identity.userId, guest] };
@@ -575,6 +606,81 @@ describePostgres("The models of a Pilot run and Freefall's bridge to them, on Po
       },
     });
     expect(untouched).toMatchObject({ status: "completed" });
+  });
+
+  const HELD = { status: "failed", error: PILOT_HELD_RUN_ERROR };
+
+  it("sends nothing once the yes is withdrawn between the start and the turn", async () => {
+    const [main, backup] = [await refusing(), await serve()];
+    await choose([main.url, backup.url]);
+    await on();
+    starting = withdraw;
+    expect(await reply(conversation())).toMatchObject(HELD);
+    expect([...main.received, ...backup.received]).toEqual([]);
+  });
+
+  it("sends nothing for a colleague who becomes a guest between the start and the turn", async () => {
+    const [accepted, theirs] = [await serve(), await serve()];
+    await choose([accepted.url]);
+    await on();
+    // Nobody accepted the colleague's own model.
+    await choose([theirs.url], guest);
+    await role("member");
+    starting = () => role("guest");
+    expect(await reply(conversation(), guest)).toMatchObject(HELD);
+    expect(theirs.received).toEqual([]);
+  });
+
+  it("refuses every model of a turn that begins as Pilot goes off", async () => {
+    await choose([(await serve()).url]);
+    await on();
+    const refused: unknown[] = [];
+    await reply(async (request) => {
+      await withdraw();
+      const { runId, model } = request;
+      const next: AgentRunRequest = {
+        ...request,
+        beforeModelCall: undefined,
+        resolveFallbackModel: async () => model,
+      };
+      const run = { ...identity, id: runId };
+      const end = await onlyAcceptedModels({ deps: { ...deps(), runtime }, run } as never, next);
+      const main = Promise.resolve(next.beforeModelCall?.(model));
+      refused.push(await main.catch((error: Error) => error.message));
+      const backup = next.resolveFallbackModel!(model.provider, model.id);
+      refused.push(await backup.catch((error: Error) => error.message));
+      refused.push((await end?.(new Error(PILOT_HELD_RUN_ERROR)))?.error.message);
+    });
+    expect(refused).toEqual([PILOT_HELD_RUN_ERROR, PILOT_HELD_RUN_ERROR, PILOT_HELD_RUN_ERROR]);
+  });
+
+  it("sends nothing when the yes cannot be read, before the turn or during it", async () => {
+    const [main, backup] = [await serve(), await serve()];
+    await choose([main.url, backup.url]);
+    await on();
+    const broken = () => {
+      unreadable = /p\.activation, p\.created_at/;
+    };
+    starting = async () => broken();
+    expect(await reply(conversation())).toMatchObject(HELD);
+    unreadable = undefined;
+    const { run: talk, ...rest } = conversation();
+    const during = await reply({
+      ...rest,
+      run: (request, context) => {
+        broken();
+        return talk(request, context);
+      },
+    });
+    expect(during).toMatchObject(HELD);
+    unreadable = undefined;
+    // Nor when it cannot be read whether the run is Pilot's.
+    starting = async () => {
+      unreadable = /FROM secondfire_pilot_runs r WHERE r\.run_id/;
+    };
+    // It is set up again later, as after any other failure before the turn.
+    await expect(reply(conversation())).rejects.toThrow("retrying");
+    expect([...main.received, ...backup.received]).toEqual([]);
   });
 
   it("tells a routine's person once, however often it stops for a moved backup", async () => {

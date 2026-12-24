@@ -13,6 +13,7 @@ import {
   findModelCredentialById,
   freefallAccess,
   holdPilotRun,
+  isDatabaseUnavailable,
   pilotAskers,
   readChatPilot,
   readPilot,
@@ -99,8 +100,17 @@ async function receiverOf(
  * Whether a run may send to this model: true only while Pilot lasts as it is now, with a yes to
  * the service that receives what the model is sent.
  */
-export const modelSession = async (ctx: Pick<RunContext, "deps" | "run">, model: RunModel) =>
-  pilotSession(ctx, (await receiverOf(ctx.deps, ctx.run, { ...model, modelId: model.id }))?.key);
+export async function modelSession(ctx: Pick<RunContext, "deps" | "run">, model: RunModel) {
+  const receiver = await receiverOf(ctx.deps, ctx.run, { ...model, modelId: model.id });
+  // Nobody can have accepted a service that has no name.
+  return receiver ? pilotSession(ctx, receiver.key) : async () => false;
+}
+
+/** In doubt a Pilot run sends nothing: consent that cannot be read counts as none. */
+export function consentUnreadable(error: unknown) {
+  getLogger().warn("pilot.consent_unreadable", { error });
+  return false as const;
+}
 
 /** The installation's own server, for a model that runs without a connection of the person's. */
 async function installationAddress(deps: ReceiverDeps, { provider, modelId, connectionId }: Model) {
@@ -324,24 +334,32 @@ export async function readPilotChat(
   };
 }
 
-/** The models of these that nobody accepted as receivers of the bot's screen. */
+/**
+ * The models of these that nobody accepted as receivers of the bot's screen: none for a run that
+ * is not Pilot's, all of them for a Pilot run that Pilot no longer holds for.
+ */
 async function untoldModels<T>(
   deps: ReceiverDeps,
   run: RunHold["run"],
   choices: T[],
   modelOf: (choice: T) => Model,
 ) {
-  const activation = await freefallAccess.pilotActivation(deps.prisma, run);
-  if (!activation || !choices.length) return [];
-  const found = await Promise.all(
-    choices.map(async (choice) => ({
-      choice,
-      receiver: await receiverOf(deps, run, modelOf(choice)),
-    })),
+  if (!(await freefallAccess.beganWithPilot(deps.prisma, run))) return [];
+  const activation = await freefallAccess
+    .pilotActivation(deps.prisma, run)
+    .catch((error: unknown) => {
+      // An outage starts nothing either, and the run waits for it to end.
+      if (isDatabaseUnavailable(error)) throw error;
+      return consentUnreadable(error);
+    });
+  if (!activation) return choices;
+  const accepted = await Promise.all(
+    choices.map(async (choice) => {
+      const receiver = await receiverOf(deps, run, modelOf(choice));
+      return receiver !== null && activation.told.includes(receiver.key);
+    }),
   );
-  return found.flatMap(({ choice, receiver }) =>
-    receiver && !activation.told.includes(receiver.key) ? [{ choice, receiver }] : [],
-  );
+  return choices.filter((_choice, index) => !accepted[index]);
 }
 
 /** A Pilot run never moves to a backup that nobody accepted as a receiver of the screen. */
@@ -352,12 +370,13 @@ export async function toldBackups<
     ...choice,
     connectionId: modelRoleConnectionId(choice),
   }));
-  return choices.filter((choice) => !untold.some((item) => item.choice === choice));
+  return choices.filter((choice) => !untold.includes(choice));
 }
 
 /**
  * Before the model of a Pilot run sees anything, the chat's earlier screens included: a run
- * whose models would send the screen to someone nobody accepted ends here.
+ * whose models would send the screen to someone nobody accepted ends here, and so does one that
+ * Pilot no longer holds for.
  */
 export async function holdForReceivers(
   hold: RunHold,
@@ -382,7 +401,7 @@ export async function holdForReceivers(
     { attemptId: attempt.id, workerId, fence },
     PILOT_HELD_RUN_ERROR,
     // It is not a fault: a routine keeps its schedule, and says it once while it waits.
-    { silent: await holdPilotRun(deps.prisma, run.id) },
+    { silent: await holdPilotRun(deps.prisma, run.id).catch(() => false) },
   );
   return true;
 }

@@ -11,7 +11,7 @@ import {
   PRIVATE_REQUIRED,
 } from "./secondfire-engine.prompt.js";
 
-const CLOSED = { guest: PILOT_GUEST, later: PILOT_ON_LATER };
+const CLOSED = { guest: PILOT_GUEST, later: PILOT_ON_LATER, off: PILOT_OFF };
 
 class PilotClosedError extends ClientError {
   constructor(why: keyof typeof CLOSED) {

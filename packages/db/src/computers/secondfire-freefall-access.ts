@@ -89,6 +89,12 @@ const choices = Prisma.sql`secondfire_pilot_bots p
     AND NOT ${guestOf(Prisma.sql`p.space_id`, Prisma.sql`b."userId"`)}`;
 
 /**
+ * The rows written as a run started. A bot in the server lists also leaves a row when it starts
+ * its computer with Pilot off, so that Stop reaches it: that run is not a Pilot run.
+ */
+const writtenAtStart = Prisma.sql`NOT computer ? 'listed'`;
+
+/**
  * Whether a run `r` that starts now is a Pilot run: Pilot is on for its bot and whoever asked is
  * not a guest, or it helps a run that is one. Asked once, as the run starts, and never again:
  * from then on only its row in `secondfire_pilot_runs` says it.
@@ -97,7 +103,21 @@ export const startsWithPilot = () => Prisma.sql`(
   EXISTS (SELECT 1 FROM ${choices}
     WHERE ${isFreefallEnabled()} AND p.space_id = r."spaceId" AND p.bot_id = r."botId"
       AND NOT ${guestOf(Prisma.sql`r."spaceId"`, Prisma.sql`r."userId"`)})
-  OR EXISTS (SELECT 1 FROM secondfire_pilot_runs h WHERE h.run_id = r."delegatedFromRunId"))`;
+  OR EXISTS (SELECT 1 FROM secondfire_pilot_runs h
+    WHERE h.run_id = r."delegatedFromRunId" AND ${writtenAtStart}))`;
+
+/**
+ * Whether a run is a Pilot run, by the row written as it started and nothing else. Never by what
+ * Pilot is now: once Pilot went off, or its person became a guest, the run is one that may do
+ * nothing, not a normal one. When this cannot be read it throws, so the caller starts nothing.
+ */
+export async function beganWithPilot(db: Reader, run: { id: string }) {
+  const [row] = await db.$queryRaw<{ began: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM secondfire_pilot_runs r WHERE r.run_id = ${run.id} AND ${writtenAtStart}
+    ) AS began`;
+  return Boolean(row?.began);
+}
 
 /** Marks these runs, which have not started, as Pilot runs. They have no computer until they use one. */
 export const markPilotRuns = (
@@ -132,18 +152,20 @@ async function pilotRow(db: Reader, { id, spaceId, botId }: Runner) {
 }
 
 /**
- * Why a run may not use its bot's computer, not even to look: Pilot is on and the run did not
- * begin with it, so nobody was asked about who receives the screen.
+ * Why a run may not use its bot's computer, not even to look: it is a Pilot run and Pilot no
+ * longer holds for it, or Pilot is on and the run did not begin with it, so nobody was asked about
+ * who receives the screen.
  */
 export async function pilotClosedTo(
   db: Reader,
   { id, spaceId, userId, botId }: Runner & { id: string },
-): Promise<"guest" | "later" | null> {
+): Promise<"guest" | "later" | "off" | null> {
   if (!isFreefallEnabled()) return null;
+  const run = { id, spaceId, userId, botId };
+  if (await beganWithPilot(db, run)) return (await pilotOn(db, run)) ? null : "off";
   const [row] = await db.$queryRaw<{ guest: boolean }[]>`
     SELECT ${guestOf(Prisma.sql`p.space_id`, Prisma.sql`${userId ?? null}`)} AS guest FROM ${choices}
-    WHERE p.space_id = ${spaceId} AND p.bot_id = ${botId}
-      AND NOT EXISTS (SELECT 1 FROM secondfire_pilot_runs r WHERE r.run_id = ${id})`;
+    WHERE p.space_id = ${spaceId} AND p.bot_id = ${botId}`;
   return row ? (row.guest ? "guest" : "later") : null;
 }
 
@@ -153,10 +175,11 @@ export async function pilotClosedTo(
  */
 export async function beginPilotRun(
   db: Reader & Pick<PrismaClient, "$transaction">,
-  run: Pick<Owner, "spaceId" | "botId"> & { id: string },
+  run: Pick<Owner, "spaceId" | "botId"> & { id: string; delegatedFromRunId?: string | null },
 ) {
   const own = Prisma.sql`r.id = ${run.id}`;
-  if (!isSecondfirePilot()) return;
+  // What helps a Pilot run is one too, even where the installation stopped offering Pilot.
+  if (!isSecondfirePilot() && !run.delegatedFromRunId) return;
   const found = await db.$queryRaw<unknown[]>`
     SELECT 1 FROM runs r WHERE ${own} AND ${startsWithPilot()}`;
   if (!found.length) return;
@@ -183,7 +206,7 @@ export async function pilotActivation(db: Reader, run: Runner) {
     SELECT p.activation, p.created_at FROM ${choices}
     WHERE p.space_id = ${run.spaceId} AND p.bot_id = ${run.botId}
       AND (${id}::text IS NULL OR EXISTS (
-        SELECT 1 FROM secondfire_pilot_runs r WHERE r.run_id = ${id}::text))
+        SELECT 1 FROM secondfire_pilot_runs r WHERE r.run_id = ${id}::text AND ${writtenAtStart}))
       AND (${userId}::text IS NULL OR EXISTS (
         SELECT 1 FROM space_members m WHERE m."spaceId" = p.space_id AND m."userId" = ${userId}::text
       ) AND NOT ${guestOf(Prisma.sql`p.space_id`, Prisma.sql`${userId}::text`)})

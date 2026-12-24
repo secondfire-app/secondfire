@@ -247,7 +247,7 @@ function createHarness(
             ? [{ activation: pilot.activation, created_at: pilot.since }]
             : [];
         }
-        if (sql.includes("secondfire_pilot_runs")) return pilot.began ? [{}] : [];
+        if (sql.includes("secondfire_pilot_runs")) return pilot.began ? [{ began: true }] : [];
         if (sql.includes("secondfire_redirect_pending")) return [{ redirect }];
         if (sql.includes("secondfire_freefall_rule_origins")) {
           const origin = options.accountOrigin;
@@ -2850,6 +2850,7 @@ describe("Freefall real-bot computer action proposals", () => {
         dedicated: false,
         pilotOff: [...pilotOff, "bot-2"],
       });
+      h.pilot.began = !pilotOff.length;
       const bot1 = { spaceId: "space-1", botId: "bot-1" };
       if (list === "SECONDFIRE_FREEFALL_TARGETS") {
         process.env.SECONDFIRE_FREEFALL_BOTS = "[]";

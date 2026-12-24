@@ -244,13 +244,15 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       });
     });
   });
-  beforeEach(() => {
-    vi.stubEnv("SECONDFIRE_PILOT", "1");
-    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+  const listed = () =>
     vi.stubEnv(
       "SECONDFIRE_FREEFALL_BOTS",
       JSON.stringify([{ spaceId: identity.spaceId, botId: identity.botId }]),
     );
+  beforeEach(() => {
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+    listed();
     Object.assign(machine, { boot: undefined, answers: true, full: false, onStop: undefined });
     asked.length = 0;
   });
@@ -396,6 +398,18 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     expect(next.runContext.pilotBoot).toBe(machine.boot);
     expect(next.runContext.pilotBoot).not.toBe(second);
     expect(await stop(first, "stop-c2")).toEqual({ state: "stopped", commandStarted: false });
+  });
+
+  it("takes no run of a listed bot for a Pilot run because it started its computer", async () => {
+    const { runId, run } = await begin(await chat());
+    // Its start is recorded, so that Stop reaches it, and nobody was asked about its models.
+    expect(await recorded(runId)).toBe(machine.boot);
+    expect(await freefallAccess.beganWithPilot(system, run)).toBe(false);
+    const helper = await born(await chat(), {
+      trigger: BACKGROUND_HELPER_TRIGGER,
+      delegatedFromRunId: runId,
+    });
+    expect(await freefallAccess.beganWithPilot(system, { id: helper })).toBe(false);
   });
 
   it("keeps work of a bot taken off the list away from a start a Stop burned", async () => {
@@ -686,10 +700,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     vi.unstubAllEnvs();
     vi.stubEnv("SECONDFIRE_PILOT", "1");
     vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
-    vi.stubEnv(
-      "SECONDFIRE_FREEFALL_BOTS",
-      JSON.stringify([{ spaceId: identity.spaceId, botId: identity.botId }]),
-    );
+    listed();
     const second = await chat();
     await begin(second);
     const running = machine.boot;
@@ -996,6 +1007,20 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       } finally {
         await own(identity.userId);
       }
+    });
+
+    it("starts no computer for someone who became a guest once their run began", async () => {
+      await set(true);
+      const userId = await member();
+      const runId = await born(await chat(), { userId });
+      const run = { ...identity, id: runId, userId };
+      const runContext = { ...context(runId), userId };
+      await system.member.updateMany({ where: { userId }, data: { role: "guest" } });
+      // Its place on the list, for trials, gives it nothing back.
+      listed();
+      const work = pilotComputer(deps(), run, computerId, runContext, provision(runContext));
+      await expect(work).rejects.toThrow("Pilot was turned off");
+      expect(await recorded(runId)).toBe("");
     });
 
     it("never begins a Pilot run unseen while Pilot is being turned off", async () => {

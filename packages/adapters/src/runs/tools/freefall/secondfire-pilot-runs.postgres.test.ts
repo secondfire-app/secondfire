@@ -3,12 +3,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AgentRunRequest, ComputerRef, PageBrowserCommand } from "@rakazo/adapter-kit";
-import { BACKGROUND_HELPER_TRIGGER } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import { BACKGROUND_HELPER_TRIGGER, PILOT_HELD_RUN_ERROR } from "@rakazo/core";
+import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
   createDb,
   createThreadEvents,
+  freefallAccess,
+  Prisma,
   provisionMessagingIdentity,
   revokeOrganizationMember,
   runAsSystem,
@@ -19,6 +21,7 @@ import { FakeSandboxProvider } from "../../../providers/computer/fake/fake-sandb
 import { ScriptedAgentRuntime } from "../../../runtime/scripted-runtime.js";
 import { LocalAgentHomeStore } from "../../../storage/home.js";
 import { createRunExecutor } from "../../executor/executor.js";
+import { openForRun } from "./pilot-choice.js";
 import { readPilotSetting } from "./pilot-receivers.js";
 import { stopGuestPilot, switchPilot } from "./pilot-switch.js";
 import { PILOT_GUEST, PILOT_OFF, PILOT_ON_LATER } from "./secondfire-engine.prompt.js";
@@ -28,6 +31,7 @@ const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe :
 
 const done = async () => undefined;
 const SEEN = "saw the screen";
+const HELD = { status: "failed", error: PILOT_HELD_RUN_ERROR };
 const WHO = ["owner", "colleague", "guest", "routine", "helper", "other bot"] as const;
 type Who = (typeof WHO)[number];
 
@@ -297,6 +301,42 @@ describePostgres("Which runs are Pilot runs, on PostgreSQL", () => {
     expect(await status(runId)).toBe("completed");
   });
 
+  it("keeps the computer from a Pilot run once Pilot went off, whatever in it asks", async () => {
+    await on();
+    const runId = await queue("owner");
+    const opened: unknown[] = [];
+    turn = async (look) => {
+      const run = { ...identity, id: runId };
+      const open = () =>
+        openForRun(deps(), run, { get: async () => SEEN }).catch((error: Error) => error.message);
+      opened.push(await open());
+      await system.$executeRaw`DELETE FROM secondfire_pilot_bots WHERE bot_id = ${identity.botId}`;
+      opened.push(await open());
+      // On a shared computer a bot may otherwise look with Pilot on or off.
+      await system.computer.update({ where: { id: computerId }, data: { scope: "team" } });
+      await look();
+    };
+    try {
+      await work(runId);
+    } finally {
+      await system.computer.update({ where: { id: computerId }, data: { scope: "dedicated" } });
+    }
+    expect(opened).toEqual([SEEN, PILOT_OFF]);
+    expect(looks).toEqual([PILOT_OFF]);
+  });
+
+  it("holds the helper of a Pilot run where the installation stopped offering Pilot", async () => {
+    await on();
+    const helper = await queue("helper");
+    const { delegatedFromRunId } = await system.run.findUniqueOrThrow({ where: { id: helper } });
+    await freefallAccess.markPilotRuns(system, Prisma.sql`r.id = ${delegatedFromRunId}`);
+    vi.stubEnv("SECONDFIRE_PILOT", "0");
+    await work(helper);
+    expect(looks).toEqual([]);
+    expect(await system.run.findUniqueOrThrow({ where: { id: helper } })).toMatchObject(HELD);
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+  });
+
   it("leaves a guest's queued work as it was once Pilot is turned off, and ends the rest", async () => {
     await on();
     const waiting = new Map<Who, string>();
@@ -330,7 +370,8 @@ describePostgres("Which runs are Pilot runs, on PostgreSQL", () => {
       await runAsSystem("become a guest", () => revokeOrganizationMember(system, change));
       // One starts before the rest is stopped.
       await work(first);
-      expect(looks).toEqual([PILOT_OFF]);
+      expect(looks).toEqual([]);
+      expect(await system.run.findUniqueOrThrow({ where: { id: first } })).toMatchObject(HELD);
       await stopGuestPilot(deps(), change);
       expect([await status(theirs), await status(waits)]).toEqual(["cancelled", "cancelled"]);
       expect(await status(normal)).toBe("queued");

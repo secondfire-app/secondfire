@@ -82,11 +82,11 @@ async function recordStart(
   return prisma.$transaction(async (tx) => {
     // In order with turning Pilot off, which stops every run recorded before it.
     if (!(await freefallAccess.lockPilot(tx, run, "start"))) return "stopped" as const;
-    if (
-      !freefallAccess.enabledForBot(run) &&
-      !(await freefallAccess.pilotOn(tx, { spaceId, botId }))
-    )
-      return "off" as const;
+    // Any other run here is of a bot in the server lists, which works with Pilot off too.
+    const allowed = (await freefallAccess.beganWithPilot(tx, run))
+      ? await freefallAccess.pilotOn(tx, { ...run, userId })
+      : freefallAccess.enabledForBot(run);
+    if (!allowed) return "off" as const;
     const live = await tx.$queryRaw<unknown[]>`
       SELECT 1 FROM runs WHERE id = ${id} AND status = 'running' FOR SHARE`;
     if (!live.length) return "stopped" as const;
@@ -98,9 +98,9 @@ async function recordStart(
     await tx.$executeRaw`
       INSERT INTO secondfire_pilot_runs (run_id, space_id, user_id, bot_id, computer_id, computer, boot)
       VALUES (${id}, ${spaceId}, ${userId}, ${botId}, ${computerId},
-        ${JSON.stringify(computer)}::jsonb, ${boot})
+        ${JSON.stringify({ ...computer, listed: true })}::jsonb, ${boot})
       ON CONFLICT (run_id) DO UPDATE SET computer_id = EXCLUDED.computer_id,
-        computer = EXCLUDED.computer, boot = EXCLUDED.boot
+        computer = EXCLUDED.computer - 'listed', boot = EXCLUDED.boot
       WHERE secondfire_pilot_runs.boot = ''`;
     return "recorded" as const;
   });
