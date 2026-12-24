@@ -5,6 +5,7 @@ import type { QueryFilters } from "@tanstack/react-query";
 import { CHAT_QUEUE_QUERY } from "../composer/secondfire-chat-queue"; // SECONDFIRE: chat-send-queue
 import { queryClient } from "./query";
 import type { RpcClient } from "./rpc";
+import { refreshPilotReads } from "./secondfire-pilot-reads"; // SECONDFIRE: freefall-engine
 
 // SECONDFIRE: pages
 type ReadChangeKind = Exclude<SpaceChangeKind, "computerUpdates" | "johnny" | "koalaWorkspace">;
@@ -60,8 +61,6 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   ],
   runs: [
     ["runs", "list"],
-    ["pilot", "get"], // SECONDFIRE: freefall-engine
-    ["pilot", "chat"], // SECONDFIRE: freefall-engine
     ["routines", "history"],
     ["usage", "breakdown"],
     ["mail", "threads"],
@@ -209,9 +208,11 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
   const checklistRefresh = ONBOARDING_CHECKLIST_CHANGE_KINDS.has(kind)
     ? refreshOnboardingChecklist(client)
     : undefined;
+  const pilotRefresh = kind === "runs" ? refreshPilotReads(client) : undefined; // SECONDFIRE: freefall-engine
   // Every open chat reads the Space's limits, so a capabilities change lets a read in flight finish.
   if (kind === "capabilities") await refreshQueriesAfterInFlight(client, filters);
   else await refreshQueriesAfterSignal(client, filters);
   await checklistRefresh;
+  await pilotRefresh; // SECONDFIRE: freefall-engine
   if (kind === "preferences") preferencesChanges.dispatchEvent(new Event("change"));
 }

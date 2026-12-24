@@ -247,6 +247,8 @@ The official engine proposes opening a document in an enrolled test application.
 - `apps/web/src/components/computers/secondfire-pilot.tsx`
 - `apps/web/src/pages/shell/bots/secondfire-pilot-setting.tsx`
 - `apps/web/src/pages/shell/bots/secondfire-pilot-setting.test.tsx`
+- `apps/web/src/lib/query/secondfire-pilot-reads.ts`
+- `apps/web/src/lib/query/secondfire-pilot-reads.test.ts`
 - `apps/mobile/components/settings/secondfire-pilot-setting.tsx`
 - `apps/mobile/components/thread/secondfire-pilot-bar.tsx`
 - `apps/mobile/lib/computers/secondfire-pilot-chat.ts`
@@ -260,7 +262,8 @@ The official engine proposes opening a document in an enrolled test application.
 - `apps/web/src/pages/shell/bots/bot-panel.tsx` and `apps/mobile/app/bot-settings.tsx` — Mount the Pilot switch.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx`, `apps/mobile/components/thread/thread-composer-dock.tsx` and `apps/mobile/components/thread/thread-screen.tsx` — Mount the unconfirmed Stop notice above the composer, with the phone's Stop bar.
 - `apps/web/src/pages/shell/composer/use-composer-actions.ts` and `apps/web/src/components/computers/ComputerRestartButton.tsx` — Show the Stop outcome, and a restart that lost temporary files.
-- `apps/web/src/lib/query/space-changes.ts` — Reads Pilot again on the `runs` signal.
+- `apps/web/src/lib/query/space-changes.ts` — Reads Pilot again on the `runs` signal, after a read in flight.
+- `apps/mobile/lib/voice/bot-settings-voice.test.tsx` — Stubs the live signals the Pilot setting listens to.
 - `packages/i18n/src/user-error.ts` — Words the Pilot refusals.
 
 ## `command-lab` — Computer command preview

@@ -146,6 +146,16 @@ function holdLaunch(matches: (options: unknown) => boolean, sent = false) {
 const holdCreate = (matches: (options: string) => boolean) =>
   hold(Container.prototype, "exec", (_, args) => matches(JSON.stringify(args[0])));
 
+/** Docker cannot launch the shutdown inside the computer, every time it is asked. */
+function refuseShutdown() {
+  const original = Container.prototype.exec as Method;
+  Container.prototype.exec = function (...args) {
+    if (!JSON.stringify(args[0]).includes("kill -TERM 1")) return original.apply(this, args);
+    return Promise.reject(new Error("Docker could not launch the command"));
+  };
+  return { restore: () => (Container.prototype.exec = original) };
+}
+
 /** A supervisor process of its own: a new one knows nothing of what an earlier one saw. */
 async function startSupervisor() {
   vi.resetModules();
@@ -537,8 +547,9 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         expect((await later.sandbox.provision({ botId, homePath }, base)).id).toBe(ref.id);
         expect((await command("test -f /tmp/pilot-second.txt", base, later.sandbox)).code).toBe(0);
 
-        // A computer with no process left cannot run its own shutdown, so Stop stays unconfirmed.
-        // Restart turns it off from outside: the same container, files and network come back.
+        // In a computer with no process left Docker may fail to launch the shutdown, though it
+        // sometimes manages to, so here it never does: Stop stays unconfirmed. Restart turns the
+        // computer off from outside: the same container, files and network come back.
         const full = await bootOf(later.sandbox);
         const networks = Object.keys((await docker.inspect()).NetworkSettings.Networks);
         await later.sandbox.writeFile(
@@ -557,8 +568,12 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
             ).not.toBe(0),
           { timeout: 60_000, interval: 1_000 },
         );
+        const refused = refuseShutdown();
+        holds.push(refused);
         expect(await stop(later.sandbox, full)).toEqual({ ok: false });
+        expect(await bootOf(later.sandbox)).toBe(full);
         expect(await forceStop(later.sandbox, full)).toEqual({ ok: true, stopped: true });
+        refused.restore();
         const emptied = { ...base, pilotKeep: `${ref.id} ${full}` };
         const moved = { ...settings, timezone: "Europe/Rome" };
         expect((await later.sandbox.provision(moved, emptied)).id).toBe(ref.id);
