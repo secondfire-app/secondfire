@@ -26,7 +26,7 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
-The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main, then to `970c41328162602f72729acc6d7e53fae9ce72d2`, 310 commits after v0.40.0 on main, and then to `2c5de938497ca522fbfbd3ccbfb531e0e117304c`, 157 commits later on main, which includes v0.41.0. Installation and service activation remain separate.
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main, then to `970c41328162602f72729acc6d7e53fae9ce72d2`, 310 commits after v0.40.0 on main, then to `2c5de938497ca522fbfbd3ccbfb531e0e117304c`, 157 commits later on main, which includes v0.41.0, and then to `5418a3699a07f7b81b922ad346dd4a614f0b2abe`, 121 commits later on main, which includes v0.42.0. Installation and service activation remain separate.
 
 ## Features
 
@@ -937,7 +937,7 @@ A text sent as the owner from their Mac (`send_mac_message`) needs the owner eve
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/bots/agent-import.ts` — Applies the computer choice on import and keeps the errors; checks secrets inside imported data.
 - `apps/api/src/meetings/meeting-routes.ts` — Checks the level before exporting a meeting transcript.
-- `packages/adapters/src/memory/conversation-memory.ts` — Excludes guests' turns and Reserved data from external memory and filters turn secrets.
+- `packages/adapters/src/memory/conversation-memory.ts` and `packages/adapters/src/memory/conversation-submission.ts` — Excludes guests' turns and Reserved data from external memory and filters turn secrets.
 - `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Blocks automatic search in external memory during a Reserved turn.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/runs/assembly/run-runtime.ts` — Uses the protected runtime and scopes page and turn artifacts.
@@ -1508,6 +1508,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ### Upstream hooks
 
+- `packages/auth/src/passkey.ts` — Names Secondfire in the passkey dialog of the browser or phone.
 - `packages/testkit/src/product/executor-lifecycle.test.ts` — Uses the title the scripted model writes in Secondfire.
 - `apps/desktop/native/point/ControlPanel.swift` — Names Secondfire, in English or Italian, when a bot asks to bring a Mac window to the front.
 - `apps/desktop/native/point/WindowActivity.swift`, `apps/desktop/native/point/WindowControl.swift` and `apps/desktop/native/point/main.swift` — Say in the same language that the bot has no name.
@@ -1692,6 +1693,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/api/src/account/account-deletion.ts` — Erases linked people before local account teardown.
 - `apps/api/src/spaces/space-deletion.ts` — Checks the Arkbrain group deletion outcome before removing local content.
 - `packages/adapters/src/memory/conversation-memory.ts` — Retains private-room turns with the member's room credential.
+- `packages/adapters/src/memory/conversation-submission.ts` — Prepares the same turn for the immediate hand-off, also in a member's private chat.
 - `packages/adapters/src/runs/lifecycle/run-complete.ts` — Schedules retention for private member threads when supported.
 - `packages/adapters/src/runs/tools/run-tools-memory.ts` — Supplies stable call identity and displays semantic event write outcomes. Upstream now refuses hidden values before a provider write.
 - `packages/db/src/threads/events.ts` — Stages the cleared chat generation in the write transaction.
@@ -2917,23 +2919,17 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
 - `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.
 
-## `dependency-audit` — HTML, property lists and diagram dependencies
+## `dependency-audit` — Property list dependencies
 
-The lockfile updates es-toolkit within Mermaid's range. Cheerio, CSS selectors, Mac packaging and iOS tooling still require older major versions. Only the affected dependency ranges are overridden.
+Mac packaging and iOS tooling still require an older major version of plist. Upstream now holds the parse5, domutils and es-toolkit versions, with its own domutils patch, so ours is gone.
 
 **Activation.** Workspace installation. **Migrations.** None.
 
-**Tests.** `pnpm audit --audit-level high`, `pnpm exec vitest run keyless-http-web.test.ts page-browser-controls.test.ts mermaid.security.test.ts` and `node --test apps/*/check-desktop-package.test.mjs`.
-
-**Decision.** Keep domutils 4's feed and subset implementations. Re-export the node predicates that css-select 5 and 6 expect from their default adapter. Remove the patch when those consumers use the new adapter interface.
-
-### Secondfire files
-
-- `patches/domutils@4.1.0.patch`
+**Tests.** `pnpm audit --audit-level high` and `node --test apps/*/check-desktop-package.test.mjs`.
 
 ### Upstream hooks
 
-- `pnpm-workspace.yaml` — Limit the overrides for parse5, plist and domutils and register the compatibility patch.
+- `pnpm-workspace.yaml` — Limit the override for plist.
 - `pnpm-lock.yaml` — Regenerate the workspace dependency graph.
 
 ## `chatgpt-app-access` — ChatGPT plans through OpenAI's access for apps
