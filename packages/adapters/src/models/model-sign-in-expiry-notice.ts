@@ -9,6 +9,7 @@ import { readModelCredential } from "./model-credential-read.js";
 import type { ModelProviderDefinition } from "./model-provider-registry.js";
 import { modelProviders } from "./model-provider-registry.js";
 import { parseModelSecret } from "./model-secret.js";
+import { italianSignInNotice } from "./secondfire-sign-in-notice.js"; // SECONDFIRE: translations
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Only notify accounts that ran something recently or keep an active routine. */
@@ -186,8 +187,11 @@ export function notifyExpiringModelSignIns(
           if (claimed.count === 0) continue;
 
           const days = daysUntilSignInExpiry(expiresAt, now);
-          const title = `${name} sign-in ending soon`;
-          const body = `Your ${name} sign-in ${expiryPhrase(days)}. Sign in again in Settings → Models so your bots and routines keep working.`;
+          const italian = await italianSignInNotice(deps.prisma, row.userId, name, days); // SECONDFIRE: translations
+          const title = italian?.title ?? `${name} sign-in ending soon`;
+          const body =
+            italian?.body ??
+            `Your ${name} sign-in ${expiryPhrase(days)}. Sign in again in Settings → Models so your bots and routines keep working.`;
           const alertPublishedAt = deps.events.publishChatAlert
             ? bestEffort(
                 "publish expiring model sign-in alert",

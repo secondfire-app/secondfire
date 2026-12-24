@@ -1919,6 +1919,8 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `apps/web/secondfire-lingui.ts`
 - `apps/web/src/lib/locale/space-policy-locales.test.ts`
 - `apps/web/src/lib/locale/trial-it-copy.test.ts`
+- `packages/adapters/src/models/secondfire-sign-in-notice.ts`
+- `packages/adapters/src/models/secondfire-sign-in-notice.test.ts`
 - `packages/db/src/spaces/space-memory-copy.ts`
 - `packages/i18n/secondfire/`
 - `packages/i18n/src/secondfire/integration-copy.ts`
@@ -1928,6 +1930,7 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 
 ### Upstream hooks
 
+- `packages/adapters/src/models/model-sign-in-expiry-notice.ts` — Sends the warning that a model sign-in ends in Italian to whoever uses the app in Italian.
 - `apps/desktop/scripts/build.mjs` — Emits the native JSON catalogs with their overlays.
 - `apps/desktop/src/main/i18n.test.ts` — Checks the active native catalog with its overlay.
 - `apps/desktop/src/main/locale-catalogs.ts` — Applies the Koala overlays to the native catalogs.
