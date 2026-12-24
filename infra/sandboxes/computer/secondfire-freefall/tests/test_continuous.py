@@ -142,7 +142,7 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
         dict(n=3, role="AXButton", title="Acquisti", x=20, y=120, w=80, h=20),
     ]
 
-    async def job(self, turns, answers=None):
+    async def job(self, turns, answers=None, complete=False):
         self.packets, self.checked = [], []
         turns, over = list(turns), False
         shade = 0
@@ -173,8 +173,10 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
                 sent = json.loads(body["messages"][-1]["content"][-1]["text"])
                 self.checked.append(sent["text"].split("\n")[0])
                 risk = 4 if any(word in sent["text"] for word in self.risky) else 0
+                # Freefall also asks whether the job is complete while the next turn is being planned.
+                early = "everything the task asks for is complete" in sent["text"]
                 text = json.dumps(dict(answers=[
-                    dict(name=q["name"], probability=int(over), score=risk) for q in sent["questions"]]))
+                    dict(name=q["name"], probability=int(complete if early else over), score=risk) for q in sent["questions"]]))
             else:
                 text = turns.pop(0) if turns else 'done "Fatto"\n'
                 over = not turns
@@ -210,6 +212,11 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
         # Ending on a question is not the same as having done it.
         result = await self.job(['say "Quale scheda devo aprire?"\n'])
         self.assertEqual(result, dict(ending="asked", said="Quale scheda devo aprire?"))
+
+    async def test_a_job_already_complete_runs_nothing_more(self):
+        result = await self.job(['say "Apro la scheda"\nclick 40 20\n', "click 60 80\n"], complete=True)
+        self.assertEqual([p["gestures"] for p in self.packets], [[dict(kind="click", x=40, y=20)]])
+        self.assertEqual(result, dict(ending="done", said="Apro la scheda"))
 
     async def test_a_question_of_freefall_goes_to_the_worker_unanswered(self):
         self.risky = ("click 40 20",)
