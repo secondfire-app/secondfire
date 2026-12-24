@@ -30,17 +30,17 @@ func allowForeground(bot: String, target: String, valid: () -> Bool) -> Bool {
   box.wantsLayer = true
   box.layer?.cornerRadius = 14
   panel.contentView = box
-  let title = NSTextField(wrappingLabelWithString: "Rakazo needs foreground control for a moment")
+  let title = NSTextField(wrappingLabelWithString: SecondfirePanelText.title)  // SECONDFIRE: brand
   title.font = .boldSystemFont(ofSize: 13)
   title.frame = NSRect(x: 16, y: 92, width: 328, height: 34)
   box.addSubview(title)
-  let requester = NSTextField(labelWithString: "Bot: “\u{2068}\(bot)\u{2069}”")
+  let requester = NSTextField(labelWithString: "\(SecondfirePanelText.bot): “\u{2068}\(bot)\u{2069}”")  // SECONDFIRE: brand
   requester.frame = NSRect(x: 16, y: 72, width: 328, height: 20)
   box.addSubview(requester)
   let label = NSTextField(labelWithString: target)
   label.frame = NSRect(x: 16, y: 50, width: 328, height: 20)
   box.addSubview(label)
-  for (index, name) in ["Later", "Allow"].enumerated() {
+  for (index, name) in SecondfirePanelText.answers.enumerated() {  // SECONDFIRE: brand
     let button = NSButton(title: name, target: decision, action: #selector(Decision.choose))
     button.tag = index
     button.frame = NSRect(x: 176 + index * 84, y: 10, width: 82, height: 32)

@@ -20,7 +20,6 @@ import {
   availableSkillsIn,
   lockOwner,
   Prisma,
-  personalOrOrganizationItemIn,
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
@@ -216,8 +215,7 @@ async function listVisibleSkillRecords(
 ): Promise<Array<SkillRecord & { id: string }>> {
   const [rows, hidden] = await Promise.all([
     prisma.agentSkill.findMany({
-      // SECONDFIRE: guests
-      where: { AND: [where ?? {}, await agentSkillListIn(prisma, owner)] },
+      where: where ?? (await agentSkillListIn(prisma, owner)), // SECONDFIRE: guests
       orderBy: VISIBLE_SKILL_ORDER,
       // Reference files are read one at a time through skill_read, never with the catalog.
       omit: { files: true },
@@ -250,7 +248,7 @@ export async function loadRunCatalog(prisma: PrismaClient, owner: SkillOwner) {
         updatedAt: true,
       },
     }),
-    listVisibleSkillRecords(prisma, owner, filters.skills),
+    listVisibleSkillRecords(prisma, owner), // SECONDFIRE: guests
   ]);
   return { storedConnections, agentSkills: uniqueSkills(records) };
 }

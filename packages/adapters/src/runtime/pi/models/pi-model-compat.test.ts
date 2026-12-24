@@ -157,7 +157,8 @@ describe("Gemini Helium compatibility models", () => {
       name: "Native Helium",
       thinkingLevelMap: { ...base.thinkingLevelMap, xhigh: null },
     } as typeof base;
-    const listed = [...google.getModels(), native];
+    // SECONDFIRE: model-catalog
+    const listed = [...google.getModels().filter(({ id }) => id !== native.id), native];
     models.setProvider({ ...google, getModels: () => listed, getAllModels: () => listed });
     const result = applyPiModelCompatibility(models).getProvider("google")!.getModels();
     expect(result.filter((model) => model.id === "gemini-helium")).toEqual([native]);

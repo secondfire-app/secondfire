@@ -2,6 +2,7 @@ import { teamChatRunClientNonce } from "@rakazo/db";
 import { guestRestrictedTools } from "@rakazo/secondfire/guest-tools";
 import { afterEach, expect, it, vi } from "vitest";
 import { selectBuiltinToolsForRun } from "../tools/run-tool-selection.js";
+import { assemblyTiming } from "./assembly-timing.js";
 import { loadRunRecords } from "./run-assembly-records.js";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -89,7 +90,7 @@ it.each([
         },
         secrets: [],
       } as unknown as Input[1],
-      { saved: { pinnedTurnModels: {} } } as Input[2],
+      { saved: { pinnedTurnModels: {} }, timing: assemblyTiming() } as Input[2],
     );
     expect(records).toMatchObject({
       messagingChannelRun: false,
@@ -147,7 +148,7 @@ it("disables ticket board and marks spaceInsider false for guest Ivo in Studio A
         },
         secrets: [],
       } as unknown as Input[1],
-      { saved: { pinnedTurnModels: {} } } as Input[2],
+      { saved: { pinnedTurnModels: {} }, timing: assemblyTiming() } as Input[2],
     );
     expect(records).toMatchObject({
       spaceInsider: false,

@@ -426,10 +426,13 @@ describe("ensureComputerRecord", () => {
     await prisma.bot.update({ where: { id: "bot-1" }, data: { computerId: dedicated.id } });
     expect(state.inUse).toBe(1);
     expect(refs.get("team:space-1:user-1")?.size).toBe(0);
-    // A second bot would bring the idle team computer back into use.
+    // SECONDFIRE: bot-computer-defaults
+    // A second bot may use the idle team computer: only private computers have a limit.
     await expect(
-      ensureComputerRecord(prisma, { ...baseInput, mode: "team", botId: undefined }),
-    ).rejects.toThrow(ComputerLimitError);
+      prisma.$transaction((tx) =>
+        ensureComputerRecord(tx, { ...baseInput, mode: "team", botId: undefined }),
+      ),
+    ).resolves.toMatchObject({ id: team.id });
   });
 });
 

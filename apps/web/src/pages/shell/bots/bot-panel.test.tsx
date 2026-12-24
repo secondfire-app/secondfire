@@ -683,6 +683,10 @@ describe("BotSettings description saves", () => {
     await act(async () =>
       container.querySelector<HTMLButtonElement>('button[id$="-own-computer"]')!.click(),
     );
+    // SECONDFIRE: bot-computer-defaults
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[data-slot="alert-dialog-action"]')!.click(),
+    );
     expect(onSave.mock.calls[0]?.[0]).toMatchObject({ description: "Invoices" });
     expect(onSave.mock.calls[0]?.[0]).not.toHaveProperty("notifyOnFinish");
     await act(async () =>
@@ -699,6 +703,10 @@ describe("BotSettings description saves", () => {
     // A save of another setting, held open like a slow network.
     await act(async () =>
       container.querySelector<HTMLButtonElement>('button[id$="-own-computer"]')!.click(),
+    );
+    // SECONDFIRE: bot-computer-defaults
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[data-slot="alert-dialog-action"]')!.click(),
     );
     // The chat menu mutes it while this panel's save is still running.
     await render("Billing", { muted: true });

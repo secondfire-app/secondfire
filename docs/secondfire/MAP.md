@@ -821,7 +821,7 @@ Only internal members can use the `sandbox` tool for temporary Linux environment
 
 Web, Electron, and mobile hide the Skills menu entry and the New skill action using the active Space's `me.canCreateSkills` value. The server reads it from the same internal-membership check used for skill writes. Built-in and shared skills remain readable where the existing policy permits them.
 
-**Activation.** `SECONDFIRE_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
+**Activation.** `SECONDFIRE_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. A guest's turn cannot publish Space events, because they start routines of the owner's other bots. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
 
 With the pilot on, a page shared with the whole Space reaches its internal members only. A guest does not find such a page in the shared list, cannot open it, read its live sources, use its lists or follow them, and loses that access as soon as their role becomes guest. A guest invited by name opens the page from the version they were given, never its lists, and sees «Gli ospiti non vedono gli elenchi in questa pagina.» or «Guests can't see lists on this page.» in place of each list. When a member who does not own the Space invites a guest by name, the guest counts as outside the Space, so a page with Space lists is refused as for any outsider. A page reaches its lists with its owner's access, so the server checks the current role of both the owner and a reader from the Space on every read, change and live signal. Once the owner is a guest, the lists close for every reader, as when the owner leaves. A guest's bot cannot save a page that declares lists. Readers outside the Space keep the page's own sharing rules.
 
@@ -1289,6 +1289,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/secondfire/assets/`
 - `apps/secondfire/theme.json`
 - `apps/web/src/components/integrations/secondfire-plugin-format-link.tsx`
+- `apps/desktop/native/point/SecondfirePanelText.swift`
 - `apps/mobile/components/bots/secondfire-avatar.tsx`
 - `apps/mobile/components/secondfire/appearance.tsx`
 - `apps/mobile/components/secondfire/preferences.tsx`
@@ -1302,6 +1303,8 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ### Upstream hooks
 
+- `apps/desktop/native/point/ControlPanel.swift` — Names Secondfire, in English or Italian, when a bot asks to bring a Mac window to the front.
+- `apps/mobile/lib/api/server-menu.ts` and `apps/mobile/lib/api/server-menu.test.ts` — Names the default server in the inbox of several accounts.
 - `packages/auth/src/welcome-email.tsx` — Selects the Secondfire greeting, introduction, closing and publisher signature. Only the original email contains app, community and repository steps.
 - `apps/www/src/components/Footer.astro` and `apps/www/src/structured-data.ts` — Share the publisher and omit third-party listings, affiliations and repository metadata in Secondfire.
 - `apps/www/src/components/Header.astro`, `apps/www/src/components/HomePage.astro`, `apps/www/src/components/GetStartedActions.astro` and `apps/www/src/github.ts` — Skip upstream promotions, testimonials, client logos, installer buttons and the stars lookup. The platforms section links to the desktop and mobile guides.
@@ -1423,6 +1426,8 @@ The consent request belongs to a member’s external agent credential for a spac
 - `docs/secondfire/arkbrain-socket.md`
 - `packages/secondfire/migrations/20270131010000_koala_arkbrain_external_consent/migration.sql`
 - `packages/i18n/src/secondfire/memory-errors.ts`
+- `packages/i18n/src/secondfire/memory-fields.ts`
+- `apps/web/src/components/models/secondfire-memory-fields.test.tsx`
 - `apps/secondfire/memory-host.tsx`
 - `apps/secondfire/memory-page.tsx`
 - `apps/web/src/pages/settings/memory-document-label.test.ts`
@@ -1481,6 +1486,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `packages/adapters/src/runs/tools/run-tools-memory.ts` — Supplies stable call identity and displays semantic event write outcomes. Upstream now refuses hidden values before a provider write.
 - `packages/db/src/threads/events.ts` — Stages the cleared chat generation in the write transaction.
 
+- `apps/web/src/components/models/ProviderSettingsForm.tsx` — Translates the note search setting that the server describes in English, and shows under the switch that the provider keeps its copies.
 - `apps/mobile/app/(settings)/memory.tsx` — Displays a localized recovery action if a personal key needs reissuing.
 - `apps/api/src/cli/space-transfer/transfer-export.ts` — Refuses transfers with connected organization memory.
 - `apps/api/src/cli/space-transfer/transfer-tables.ts` — Names the optional organization memory tables.

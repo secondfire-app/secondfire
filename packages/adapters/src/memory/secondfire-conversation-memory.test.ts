@@ -61,6 +61,7 @@ function harness({
     },
     bot: { findUnique: async () => ({ name: "Ada", memoryScope: null }) },
     user: { findMany: async () => [] },
+    spaceMember: { count: async () => 1 },
   };
   const provider = {
     connectionIdentity: "connection-1",

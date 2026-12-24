@@ -25,6 +25,8 @@ const GUEST_DISABLED_TOOLS: readonly (BuiltinToolName | "read_memory_archive")[]
   "sandbox",
   "update_bot",
   "set_child_instructions",
+  // It starts routines of the other bots of the same owner.
+  "emit_event",
 ];
 
 export function guestRestrictedTools(

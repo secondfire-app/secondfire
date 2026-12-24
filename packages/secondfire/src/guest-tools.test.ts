@@ -30,6 +30,7 @@ describe("guestRestrictedTools", () => {
       "sandbox",
       "update_bot",
       "set_child_instructions",
+      "emit_event",
     ]);
     expect(disabled).toEqual(["web_search"]);
   });
