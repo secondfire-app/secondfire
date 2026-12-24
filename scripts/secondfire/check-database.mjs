@@ -8,12 +8,17 @@ const migration = "20270309000000_secondfire_database";
 const previous = "koala";
 const current = "secondfire";
 const folders = new Map();
+// Migrations dated from the rename on. A host can apply them before or after it, and the return
+// window needs the previous release to start with them in place.
+const windowed = [];
 for (const root of ["packages/db/prisma/migrations", "packages/secondfire/migrations"]) {
   for (const dir of readdirSync(root, { withFileTypes: true })) {
-    if (dir.isDirectory() && dir.name <= migration)
-      folders.set(dir.name, `${root}/${dir.name}/migration.sql`);
+    if (!dir.isDirectory()) continue;
+    folders.set(dir.name, `${root}/${dir.name}/migration.sql`);
+    if (dir.name >= migration.slice(0, 14) && dir.name !== migration) windowed.push(dir.name);
   }
 }
+windowed.sort();
 const forward = readFileSync(folders.get(migration), "utf8");
 const inverse = execFileSync(process.execPath, ["scripts/secondfire/database-rollback.mjs"], {
   encoding: "utf8",
@@ -25,17 +30,19 @@ const fingerprint = createHash("sha256")
   .digest("hex");
 assert.equal(fingerprint, release.sha256, "release-migrations.json was edited");
 const released = new Set(release.migrations);
-const names = [...folders.keys()].sort().filter((name) => name !== migration);
+const names = [...folders.keys()].sort().filter((name) => name < migration);
 const history = (name) => `INSERT INTO _prisma_migrations VALUES ('${name}',null,now());`;
-const install = (order) =>
-  `CREATE TABLE _prisma_migrations(migration_name text, rolled_back_at timestamptz, finished_at timestamptz);\n${order
+const apply = (order) =>
+  order
     .map((name) => {
       const path = folders.get(name);
       const sql = readFileSync(path, "utf8");
       // One simple-query message per migration, including CREATE INDEX CONCURRENTLY.
       return `SELECT $rehearsal$${sql}$rehearsal$\n\\gexec\n${history(name)}`;
     })
-    .join("\n")}`;
+    .join("\n");
+const install = (order) =>
+  `CREATE TABLE _prisma_migrations(migration_name text, rolled_back_at timestamptz, finished_at timestamptz);\n${apply(order)}`;
 
 const container = execFileSync(
   "docker",
@@ -73,12 +80,12 @@ function schema(db) {
     { encoding: "utf8", maxBuffer: 32 << 20 },
   ).replace(/^\\(?:un)?restrict .*$/gm, "");
 }
-function privacy(prefix) {
+function privacy(prefix, db = "fresh") {
   const check = `SELECT ${prefix}_pilot_space_visible('private'), (SELECT count(*) FROM ${prefix}_pilot_memory_entries), (SELECT count(*) FROM ${prefix}_pilot_chats);`;
   assert.equal(
     query(
       `SET app.space_id='private'; SET app.user_id='ada'; ${check} SET app.user_id='ivo'; ${check} SET app.user_id='guest'; ${check}`,
-      "fresh",
+      db,
       "rakazo_app",
     ),
     "t|1|1\nf|0|0\nf|0|0",
@@ -102,7 +109,7 @@ try {
     { timeout: 30000 },
   );
   query(
-    `CREATE ROLE rakazo_app LOGIN; CREATE ROLE migrator LOGIN; CREATE DATABASE fresh OWNER migrator; CREATE DATABASE upgrade OWNER migrator;`,
+    `CREATE ROLE rakazo_app LOGIN; CREATE ROLE migrator LOGIN; CREATE DATABASE fresh OWNER migrator; CREATE DATABASE upgrade OWNER migrator; CREATE DATABASE late OWNER migrator;`,
     "postgres",
     "postgres",
   );
@@ -184,8 +191,58 @@ try {
       columns.split(",\n").sort().join(",\n"),
     );
   assert.ok(logical("fresh") === logical("upgrade"), "fresh and upgraded schemas differ");
+
+  // Name order: the ones sorting before the rename are already in "fresh" and "upgrade".
+  for (const db of ["fresh", "upgrade"])
+    query(apply(windowed.filter((name) => name > migration)), db);
+  // The other order: the host is on the rename already and gets every windowed migration after it.
+  query(install(names.filter((name) => !windowed.includes(name))), "late");
+  query(
+    readFileSync("scripts/secondfire/database-fixture.sql", "utf8").replaceAll(
+      "secondfire_",
+      `${previous}_`,
+    ),
+    "late",
+  );
+  const columns = (db) =>
+    query(
+      `SELECT table_name, column_name, data_type, is_nullable, column_default IS NOT NULL FROM information_schema.columns
+      WHERE table_schema='public' AND table_name NOT LIKE '${current}_%' ORDER BY 1,2`,
+      db,
+    ).split("\n");
+  query(`${forward}\n${history(migration)}`, "late");
+  const beforeWindow = columns("late");
+  query(apply(windowed), "late");
+  assert.ok(logical("late") === logical("fresh"), "the order around the rename changes the schema");
+
+  // The previous release knows none of them: it must still find its columns and may omit new ones.
+  const afterWindow = columns("late");
+  const kept = new Set(afterWindow);
+  assert.deepEqual(
+    beforeWindow.filter((column) => !kept.has(column)),
+    [],
+    "a windowed migration changes a column of the previous release",
+  );
+  const known = new Set(beforeWindow);
+  const knownTables = new Set(beforeWindow.map((column) => column.split("|")[0]));
+  assert.deepEqual(
+    afterWindow.filter(
+      (column) =>
+        !known.has(column) && knownTables.has(column.split("|")[0]) && column.endsWith("|NO|f"),
+    ),
+    [],
+    "a windowed migration adds a required column that the previous release does not write",
+  );
+
+  // Go back with every windowed migration in place, then install again.
+  const installed = schema("late");
+  query(inverse, "late");
+  privacy(previous, "late");
+  query(`${forward}\n${history(migration)}`, "late");
+  assert.ok(installed === schema("late"), "rollback and reinstall changed definitions");
+  privacy(current, "late");
   console.log(
-    `Verified ${names.length + 1} migrations, including ${released.size} from ${release.release}`,
+    `Verified ${names.length + 1} migrations, including ${released.size} from ${release.release}, and ${windowed.length} around the rename in both orders`,
   );
 } finally {
   execFileSync("docker", ["rm", "-f", "-v", container]);

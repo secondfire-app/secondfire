@@ -9,6 +9,7 @@ Rules that always apply:
 - Between steps 11 and 18, start and stop the new project only with the commands written here.
 - Keep the database name, roles and passwords as they are.
 - Add no new `secondfire_` database object until the owner ends the return window. A migration of an open branch needs a date after `20270309000000`. The stage 5 rollback refuses objects it does not know.
+- Migrations of the original product dated from `20270309000000` on may be in place before or after the rename, and stay in place when you go back: the previous version ignores them. `scripts/secondfire/check-database.mjs` rehearses both orders, the way back and the new install, and fails when one of them changes a column that the previous version uses.
 - `scripts/secondfire/cutover-*.mjs` only check until you add `--apply`. They remember their progress in the Docker volume `secondfire-cutover`, so they refuse a step that comes too early or too late.
 
 ## Checks on the server, before the day
