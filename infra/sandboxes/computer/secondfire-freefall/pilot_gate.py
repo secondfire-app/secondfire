@@ -20,6 +20,8 @@ QUIET_S, MOST_S = 0.3, 1.5
 # How long an address may wait for the page to say how it was asked for, and all tabs to be watched.
 TELL_S, WATCHED_S = 0.15, 4
 WATCH = {"autoAttach": True, "waitForDebuggerOnStart": True, "flatten": True}
+# Chromium's answer for a tab that is closed already.
+CLOSED = "'code': -32001"
 PAGES, SHARED = ("page", "iframe"), ("service_worker", "shared_worker")
 HOLD = [("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}), ("Network.enable", {"maxPostDataSize": 0})]
 HOLD_PAGE = [("Page.enable", {}), ("Network.setBypassServiceWorker", {"bypass": True}), *HOLD]
@@ -253,9 +255,15 @@ class Gate:
     def close_opened(self):
         """What the gesture opened goes with it when it is held: asked again, it opens once."""
         for target, session in self.opened.items():
+            # What a page sends while it is closed can no longer be held, so its scripts end first. A tab
+            # whose scripts cannot be ended is closed all the same: left open, it would go on sending.
+            # What it sends then nobody sees, so the outcome is not known.
+            try:
+                self.client.call("Emulation.setScriptExecutionDisabled", {"value": True}, session_id=session,
+                                 timeout_s=WATCHED_S)
+            except (RuntimeError, TimeoutError) as error:
+                self.sent = self.sent or CLOSED not in str(error)
             with contextlib.suppress(RuntimeError):
-                # What a page sends while it is closed can no longer be held.
-                self.client.call("Emulation.setScriptExecutionDisabled", {"value": True}, session_id=session)
                 self.client.call("Target.closeTarget", {"targetId": target})
 
     def __exit__(self, *_):

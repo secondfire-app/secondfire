@@ -1,4 +1,4 @@
-import type { ComputerRef } from "@rakazo/adapter-kit";
+import type { BrowserActRequest, BrowserActResult, ComputerRef } from "@rakazo/adapter-kit";
 import type { FreefallPlan, MessageBlock } from "@rakazo/contracts";
 import { freefallPlanDetail, freefallPlanTitle } from "@rakazo/contracts";
 import type { ActionApprovalResolved } from "@rakazo/core";
@@ -14,6 +14,7 @@ import {
   isFreefallEnabled,
   isFreefallProposedAction,
   isRecord,
+  redactSecrets,
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
@@ -35,6 +36,7 @@ import { refusal } from "../turn/tool-refusal.js";
 import { navigationSnapshot } from "./freefall/computer-access.js";
 import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { executeEngine, stopped, trustedPlan } from "./freefall/secondfire-engine.js";
+import { CLICK_RENAMED } from "./freefall/secondfire-engine.prompt.js";
 import type { ToolCall } from "./run-tool-gate.js";
 import {
   freefallRedirectPending,
@@ -244,6 +246,108 @@ async function permanentGate(
     : { active: true, allowAlways: true, site };
 }
 
+type ClickNames = Record<string, string>;
+
+// What only Python takes for space, beside all that JavaScript does.
+const PYTHON_SPACE = "\u001c\u001d\u001e\u001f\u0085";
+
+/** A control's name without the space around it, exactly as `without_edges` in the page helper. */
+function controlName(name: string): string {
+  const edge = (at: number) => !name[at]!.trim() || PYTHON_SPACE.includes(name[at]!);
+  let start = 0;
+  let end = name.length;
+  while (start < end && edge(start)) start += 1;
+  while (end > start && edge(end - 1)) end -= 1;
+  return name.slice(start, end);
+}
+
+/** The name of each button this call clicks, as the card shows it: empty when the card has none. */
+function seenClickNames(ctx: RunContext, args: Record<string, unknown>): ClickNames {
+  const names: ClickNames = {};
+  for (const step of Array.isArray(args.actions) ? args.actions : []) {
+    if (!isRecord(step) || step.kind !== "click" || typeof step.ref !== "string") continue;
+    names[step.ref] = redactSecrets(ctx.state.pageElementLabels?.get(step.ref) ?? "", ctx.secrets);
+  }
+  return names;
+}
+
+/** What the effect records beside the call: the site and the button names the person is shown. */
+export function freefallEffectRequest(
+  ctx: RunContext,
+  name: string,
+  args: Record<string, unknown>,
+  state: Exclude<FreefallGateResolution, { refusal: unknown }>,
+  effectRequest: unknown,
+) {
+  const judged = name === "browser_act" && (state.active || state.matched) && !state.engine;
+  const names = judged ? seenClickNames(ctx, args) : {};
+  const click = Object.keys(names).length > 0;
+  if (!click && !(state.site && (name === "browser_act" || !state.active))) return effectRequest;
+  return {
+    ...args,
+    ...(state.site && { freefallSite: state.site }),
+    ...(click && { freefallNames: names }),
+  };
+}
+
+function approvedNames(call: ToolCall): ClickNames | undefined {
+  const request = call.applied?.effect.request;
+  return isRecord(request) && isRecord(request.freefallNames)
+    ? (request.freefallNames as ClickNames)
+    : undefined;
+}
+
+/** Sends each approved name with its click: the computer compares it again as it presses. */
+function withApprovedNames(
+  ctx: RunContext,
+  call: ToolCall,
+  request: BrowserActRequest,
+): BrowserActRequest {
+  const names = approvedNames(call);
+  if (!names) return request;
+  return {
+    ...request,
+    actions: request.actions.map((step) => {
+      if (step.kind !== "click") return step;
+      const approved = names[step.ref] ?? "";
+      // The saved copy hides secrets, which the page does not.
+      const shown = ctx.state.pageElementLabels?.get(step.ref) ?? "";
+      const same = redactSecrets(shown, ctx.secrets) === approved;
+      return { ...step, named: same ? shown : approved };
+    }),
+  };
+}
+
+/** Runs the call with its approved names, and keeps the name of a click the computer refused. */
+export async function actWithApprovedNames(
+  ctx: RunContext,
+  call: ToolCall,
+  request: BrowserActRequest,
+  act: (request: BrowserActRequest) => Promise<BrowserActResult>,
+): Promise<BrowserActResult> {
+  const sent = withApprovedNames(ctx, call, request);
+  const result = await act(sent);
+  const step = sent.actions[result.completed];
+  if (result.ok || result.uncertain !== false || step?.kind !== "click") return result;
+  const name = controlName(result.elements?.find((node) => node.ref === step.ref)?.name ?? "");
+  if (!name) return result;
+  // A long page may not list this button at all, and the next card needs its name.
+  ctx.state.freefallRefusedClicks ??= new Map();
+  ctx.state.freefallRefusedClicks.set(step.ref, { name, url: result.url || ctx.state.pageUrl });
+  // The approved name differs only by the secret the saved copy hides: that is the same button.
+  const same = step.named !== name && step.named === redactSecrets(name, ctx.secrets);
+  if (!same || result.completed > 0) return result;
+  const [, ...rest] = sent.actions;
+  return act({ ...sent, actions: [{ ...step, named: name }, ...rest] });
+}
+
+function clicks(args: Record<string, unknown>, ref: string): boolean {
+  return (
+    Array.isArray(args.actions) &&
+    args.actions.some((step) => step?.kind === "click" && step.ref === ref)
+  );
+}
+
 function clickRef(args: Record<string, unknown>): string {
   const first = Array.isArray(args.actions) ? args.actions[0] : undefined;
   return typeof first?.ref === "string" ? first.ref : "";
@@ -259,39 +363,68 @@ export async function checkFreefallDestination(ctx: RunContext, call: ToolCall, 
 
 export { setFreefallRedirect };
 
-// An approval pause can outlive the page. Bind the click to the origin recorded by the
-// server on the effect, even when resuming on a worker with no cached page URL.
+// An approval pause can outlive the page. Bind the click to the origin and the button names
+// recorded by the server on the effect, even when resuming on a worker with no cached page.
 export async function freefallClickRefusal(ctx: RunContext, call: ToolCall, computer: ComputerRef) {
   const request = call.applied?.effect.request;
-  if (
-    call.name !== "browser_act" ||
-    !isFreefallEnabled() ||
-    !isRecord(request) ||
-    !request.freefallSite
-  )
-    return;
+  if (call.name !== "browser_act" || !isFreefallEnabled() || !isRecord(request)) return;
+  const names = approvedNames(call);
+  const { freefallSite: site, freefallEngine: engine } = request;
+  if (!site && !names) return;
   // The login host owns the form check, including a site not yet open.
-  if (isRecord(request.freefallEngine) && request.freefallEngine.login) return;
+  if (isRecord(engine) && engine.login) return;
   try {
-    const page = await navigationSnapshot(ctx, () =>
-      ctx.providers.browser.snapshot(computer, { signal: ctx.context.signal }, ctx.context),
-    );
+    const read = (query?: string) =>
+      navigationSnapshot(ctx, () =>
+        ctx.providers.browser.snapshot(
+          computer,
+          { signal: ctx.context.signal, ...(query && { query }) },
+          ctx.context,
+        ),
+      );
     const ref = clickRef(call.args);
+    let page = await read();
+    // A long page lists only some of its controls: this one is then looked for by its name.
     if (
+      site &&
+      names?.[ref] &&
+      !page.error &&
+      freefallOrigin(page.url) === site &&
+      !page.elements.some((node) => node.ref === ref)
+    )
+      page = await read(names[ref]);
+    const known =
       !page.error &&
       !page.loading &&
-      freefallOrigin(page.url) === request.freefallSite &&
+      freefallOrigin(page.url) === site &&
       page.elements.some(
         (node) =>
           node.ref === ref &&
           node.topLevel === true &&
           // The name on the page now must be the one the server judged.
-          (!isRecord(request.freefallEngine) || node.name.trim() === request.freefallEngine.label),
-      )
-    )
-      return;
+          (!isRecord(engine) || controlName(node.name) === engine.label),
+      );
+    if (names && !page.error && (known || !site)) {
+      const renamed = page.elements.some(
+        (node) =>
+          clicks(call.args, node.ref) &&
+          redactSecrets(controlName(node.name), ctx.secrets) !== (names[node.ref] ?? ""),
+      );
+      // The next card shows the names of this page, even on a worker that never read it.
+      rememberBrowserElementLabels(ctx, page);
+      if (renamed) {
+        if (known) {
+          ctx.state.pageUrl = page.url;
+          ctx.state.pageUrlUncertain = false;
+        }
+        return { ok: false, completed: 0, uncertain: false, error: CLICK_RENAMED };
+      }
+    }
+    // Without a site to hold, the computer itself still compares the name as it presses.
+    if (known || !site) return;
   } catch {
     ctx.context.signal.throwIfAborted();
+    if (!site) return;
   }
   ctx.state.pageUrlUncertain = true;
   if ("freefallEngine" in request) return stopped();
@@ -318,9 +451,14 @@ export function rememberBrowserElementLabels(
     if (!item || typeof item !== "object") continue;
     const node = item as { ref?: unknown; name?: unknown; topLevel?: boolean };
     if (typeof node.ref === "string" && node.topLevel === true) topLevel.add(node.ref);
-    if (typeof node.ref === "string" && typeof node.name === "string" && node.name.trim()) {
-      labels.set(node.ref.trim(), node.name.trim());
+    if (typeof node.ref === "string" && typeof node.name === "string" && controlName(node.name)) {
+      labels.set(node.ref.trim(), controlName(node.name));
     }
+  }
+  const url = (result as { url?: unknown }).url || ctx.state.pageUrl;
+  for (const [ref, refused] of ctx.state.freefallRefusedClicks ?? []) {
+    if (refused.url === url && !elements.some((node) => node?.ref === ref))
+      labels.set(ref, refused.name);
   }
   ctx.state.pageElementLabels = labels;
 }

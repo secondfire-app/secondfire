@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -50,6 +51,7 @@ import { runScreen } from "./freefall/screen.js";
 import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { navigationStep } from "./freefall/secondfire-engine.js";
 import {
+  CLICK_RENAMED,
   ENGINE_STOPPED,
   EXTERNAL_PROGRAM,
   PILOT_GUEST,
@@ -3587,6 +3589,248 @@ describe("Freefall real-bot computer action proposals", () => {
       expect(h.mocks.browserAct).not.toHaveBeenCalled();
     },
   );
+
+  describe("a button renamed after the yes", () => {
+    // The page helper's tests read the same table.
+    const names = JSON.parse(
+      readFileSync(
+        new URL(
+          "../../../../../infra/sandboxes/computer/secondfire-control-names.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    ) as { page: string; name: string }[];
+    const first = { ref: "e12", role: "button", name: "Apri scheda", topLevel: true };
+    const second = { ref: "e13", role: "button", name: "Avanti", topLevel: true };
+    const clicks = (...refs: string[]) => ({
+      actions: refs.map((ref) => ({ kind: "click", ref })),
+    });
+
+    /** Asks on one page, gets the yes, and goes on in a new worker on the page as it is then. */
+    async function approved(
+      args: Record<string, unknown>,
+      asked: { elements: object[]; url?: string },
+      now: { elements: object[]; url?: string; error?: string },
+      look = true,
+    ) {
+      const h = createHarness();
+      const show = (page: object) =>
+        h.mocks.browserSnapshot.mockImplementation(
+          async () => ({ url: "https://example.com", title: "", tree: "", ...page }) as never,
+        );
+      show(asked);
+      const ctx = h.makeCtx();
+      if (look) await applyTool(ctx, "browser_snapshot", {}, "look");
+      await applyTool(ctx, "browser_act", args, "click");
+      const effect = [...h.effects.values()].find((row) => row.kind === "browser_act")!;
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+      show(now);
+      const resumed = h.makeCtx([effect]);
+      const result = await applyTool(resumed, "browser_act", args, "click");
+      return { h, effect, resumed, result };
+    }
+
+    it.each([
+      { cause: "one click", args: clicks("e12"), page: [first] },
+      {
+        cause: "a later click of the same card",
+        args: clicks("e13", "e12"),
+        page: [second, first],
+      },
+      {
+        cause: "a click inside a frame",
+        args: clicks("e12"),
+        page: [{ ...first, topLevel: false }],
+      },
+    ])("does not press it and asks again with the new name: $cause", async ({ args, page }) => {
+      const now = page.map((node) => (node.ref === "e12" ? { ...node, name: "Invia" } : node));
+      const { h, resumed, result } = await approved(args, { elements: page }, { elements: now });
+      expect(result).toEqual({
+        ok: false,
+        completed: 0,
+        uncertain: false,
+        error: CLICK_RENAMED,
+      });
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+      // The bot asks again on a worker that never read the page itself.
+      await applyTool(resumed, "browser_act", clicks("e12"), "again");
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+      expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({ text: "Clicca su “Invia”" });
+    });
+
+    it("does not press a button whose name the card could not show", async () => {
+      const { h, result } = await approved(
+        clicks("e12"),
+        { elements: [first] },
+        { elements: [first] },
+        false,
+      );
+      expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({ text: "Clicca nella pagina" });
+      expect(result).toMatchObject({ error: CLICK_RENAMED });
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    });
+
+    it("sends the approved names for the computer to compare as it presses", async () => {
+      const icon = { ...second, name: "" };
+      const { h } = await approved(
+        { ...clicks("e12", "e13"), freefallNames: { e12: "Invia" } },
+        { elements: [first, icon] },
+        { elements: [first, icon] },
+      );
+      expect(h.mocks.browserAct).toHaveBeenCalledOnce();
+      const [, request] = h.mocks.browserAct.mock.calls[0] as unknown as [unknown, object];
+      expect(request).toMatchObject({
+        actions: [
+          { kind: "click", ref: "e12", named: "Apri scheda" },
+          { kind: "click", ref: "e13", named: "" },
+        ],
+      });
+    });
+
+    it.each([
+      {
+        cause: "an icon inside a frame, after another click",
+        args: clicks("e13", "e12"),
+        asked: { elements: [second, { ...first, name: "", topLevel: false }] },
+        now: { elements: [second, { ...first, name: "", topLevel: false }] },
+        named: ["Avanti", ""],
+      },
+      {
+        cause: "a button nobody read, on a page that cannot be read",
+        args: clicks("e12"),
+        asked: { elements: [] },
+        now: { elements: [], error: "page unavailable" },
+        named: [""],
+      },
+      {
+        cause: "a button nobody read, on a page too long to list it",
+        args: clicks("e12"),
+        asked: { elements: [second] },
+        now: { elements: [second] },
+        named: [""],
+      },
+    ])("always sends a name to compare: $cause", async ({ args, asked, now, named }) => {
+      const { h } = await approved(args, asked, now);
+      const [, request] = h.mocks.browserAct.mock.calls[0] as unknown as [
+        unknown,
+        { actions: { named?: string }[] },
+      ];
+      expect(request.actions.map((step) => step.named)).toEqual(named);
+    });
+
+    it("asks only once more, with its name, for a button the page is too long to list", async () => {
+      const h = createHarness();
+      const page = { url: "https://example.com", title: "", tree: "", elements: [second] };
+      h.mocks.browserSnapshot.mockImplementation(async () => page as never);
+      // As the page helper does: it compares the name, and tells the one it found.
+      h.mocks.browserAct.mockImplementation((async (
+        _computer: unknown,
+        request: { actions: { ref: string; named?: string }[] },
+      ) =>
+        request.actions[0]!.named === "Invia"
+          ? { ...page, ok: true, completed: 1 }
+          : {
+              ...page,
+              ok: false,
+              completed: 0,
+              uncertain: false,
+              error: "renamed",
+              elements: [second, { ref: "e90", role: "button", name: "Invia" }],
+            }) as never);
+      const effects = () => [...h.effects.values()].filter((row) => row.kind === "browser_act");
+
+      const ctx = h.makeCtx();
+      await applyTool(ctx, "browser_snapshot", {}, "look");
+      await applyTool(ctx, "browser_act", clicks("e90"), "click");
+      expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({ text: "Clicca nella pagina" });
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+      const resumed = h.makeCtx([effects()[0]!]);
+      expect(await applyTool(resumed, "browser_act", clicks("e90"), "click")).toMatchObject({
+        details: { ok: false },
+      });
+      // The bot reads the page again, which still does not list the button.
+      await applyTool(resumed, "browser_snapshot", {}, "look-again");
+      await applyTool(resumed, "browser_act", clicks("e90"), "again");
+      expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({ text: "Clicca su “Invia”" });
+      await h.events.answerRunInput({ messageId: h.pausedMessages[1]!.id, answer: "allow" });
+      const last = h.makeCtx([effects()[1]!]);
+      expect(await applyTool(last, "browser_act", clicks("e90"), "again")).toMatchObject({
+        details: { ok: true },
+      });
+      expect(h.pausedMessages).toHaveLength(2);
+    });
+
+    it("presses an unlisted button whose saved name hides a secret", async () => {
+      const h = createHarness();
+      const node = { ref: "e90", role: "button", name: "Apri codice-finto-4821" };
+      const page = { url: "https://example.com", title: "", tree: "" };
+      const secrets = ["codice-finto-4821"];
+      h.mocks.browserSnapshot.mockImplementation(
+        async () => ({ ...page, elements: [node] }) as never,
+      );
+      const act = vi.fn(async (_computer: unknown, request: { actions: { named?: string }[] }) => ({
+        ...page,
+        elements: [node],
+        ...(request.actions[0]!.named === node.name
+          ? { ok: true, completed: 1 }
+          : { ok: false, completed: 0, uncertain: false, error: "renamed" }),
+      }));
+      h.mocks.browserAct.mockImplementation(act as never);
+      const ctx = Object.assign(h.makeCtx(), { secrets });
+      await applyTool(ctx, "browser_snapshot", {}, "look");
+      await applyTool(ctx, "browser_act", clicks("e90"), "click");
+      const effect = [...h.effects.values()].find((row) => row.kind === "browser_act")!;
+      expect(JSON.stringify(effect.request)).not.toContain(secrets[0]);
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+      h.mocks.browserSnapshot.mockImplementation(
+        async () => ({ ...page, elements: [second] }) as never,
+      );
+      const resumed = Object.assign(h.makeCtx([effect]), { secrets });
+      expect(await applyTool(resumed, "browser_act", clicks("e90"), "click")).toMatchObject({
+        details: { ok: true },
+      });
+      expect(act).toHaveBeenCalledTimes(2);
+    });
+
+    it("presses a button found by its words on a page too long to list it", async () => {
+      const h = createHarness();
+      h.mocks.browserSnapshot.mockImplementation((async (
+        _computer: unknown,
+        request: { query?: string },
+      ) => ({
+        url: "https://example.com",
+        title: "",
+        tree: "",
+        elements: request.query ? [first] : [second],
+      })) as never);
+      const ctx = h.makeCtx();
+      await applyTool(ctx, "browser_snapshot", { query: "apri" }, "look");
+      await applyTool(ctx, "browser_act", clicks("e12"), "click");
+      const effect = [...h.effects.values()].find((row) => row.kind === "browser_act")!;
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+      await applyTool(h.makeCtx([effect]), "browser_act", clicks("e12"), "click");
+      expect(h.mocks.browserAct).toHaveBeenCalledOnce();
+    });
+
+    it("does not read the page again for a call without clicks", async () => {
+      const { h } = await approved(
+        { actions: [{ kind: "fill", ref: "e12", text: "Luna" }] },
+        { elements: [] },
+        { elements: [] },
+        false,
+      );
+      expect(h.mocks.browserAct).toHaveBeenCalledOnce();
+      expect(h.mocks.browserSnapshot).not.toHaveBeenCalled();
+    });
+
+    it.each(names)("cleans the name $page as the computer does", async ({ page, name }) => {
+      const node = { ...first, name: page };
+      const { h } = await approved(clicks("e12"), { elements: [node] }, { elements: [node] });
+      const [, request] = h.mocks.browserAct.mock.calls[0] as unknown as [unknown, object];
+      expect(request).toMatchObject({ actions: [{ named: name }] });
+    });
+  });
 
   it("requires a fresh confirmation for payments, protected fills, and email", async () => {
     const h = createHarness({ freefall: true, approvalMode: "never" });

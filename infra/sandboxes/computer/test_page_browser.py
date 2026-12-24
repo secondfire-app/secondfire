@@ -1114,6 +1114,69 @@ class ActTest(unittest.TestCase):
         self.assertIn("tree", result)
         self.assertEqual(browser.actions(), [["click", "@e8"]])
 
+    # SECONDFIRE: command-lab
+    def test_a_control_renamed_since_the_yes_is_not_clicked(self):
+        name = 'button "Apri" [ref=e8]'
+        tree = f"- {name}\n- button [ref=e9]"
+        named = {"kind": "click", "ref": "e8", "named": "Apri"}
+        result, browser = self.act([named, {"kind": "click", "ref": "e9", "named": ""}], FakeAgentBrowser(tree))
+        self.assertEqual((result["ok"], result["completed"]), (True, 2))
+
+        def rename(session, _command):
+            session.tree = tree.replace("Apri", "Invia")
+
+        # Renamed by the click before it.
+        browser = FakeAgentBrowser(tree, fail={"click": rename})
+        result, _ = self.act([{"kind": "click", "ref": "e9", "named": ""}, named], browser)
+        self.assertEqual((result["ok"], result["uncertain"], result["completed"], result["error"]),
+                         (False, False, 1, helper.RENAMED))
+        self.assertEqual(browser.actions(), [["click", "@e9"]])
+        self.assertEqual(result["elements"][0]["name"], "Invia")
+
+        # Renamed while the helper gets ready to press.
+        browser = FakeAgentBrowser(tree)
+        with patch.object(helper.PageBrowser, "click_purchase", side_effect=lambda *_: rename(browser, None) or ("", None)):
+            result, _ = self.act([named], browser)
+        self.assertEqual((result["error"], browser.actions()), (helper.RENAMED, []))
+
+    def acting_with_downloads(self, step, browser):
+        opened = page(browser)
+        opened.downloads = Mock()
+        with patch.object(helper.time, "sleep"), patch.object(helper, "QUIET_SECONDS", 0.0):
+            return opened.act([step])
+
+    def test_a_renamed_control_does_not_even_get_the_focus(self):
+        tree = '- button "Invia" [ref=e8]'
+        step = {"kind": "click", "ref": "e8", "named": "Apri"}
+        browser = FakeAgentBrowser(tree)
+        self.assertEqual(self.acting_with_downloads(step, browser)["error"], helper.RENAMED)
+        self.assertEqual(browser.actions(), [])
+
+        # Renamed by the focus itself.
+        def rename(session, _command):
+            session.tree = tree
+
+        browser = FakeAgentBrowser(tree.replace("Invia", "Apri"), fail={"focus": rename})
+        self.assertEqual(self.acting_with_downloads(step, browser)["error"], helper.RENAMED)
+        self.assertEqual(browser.actions(), [["focus", "@e8"]])
+
+    def test_a_refused_click_tells_the_name_of_a_control_the_page_is_too_long_to_list(self):
+        tree = "\n".join(f'- button "Riga {at} {"x" * 80}" [ref=e{at}]' for at in range(1, 400))
+        result, browser = self.act([{"kind": "click", "ref": "e399", "named": ""}], FakeAgentBrowser(tree))
+        self.assertEqual((result["error"], browser.actions()), (helper.RENAMED, []))
+        self.assertLess(len(result["elements"]), 399)
+        told = [item for item in result["elements"] if item["ref"] == "e399"]
+        self.assertEqual(told, [{"ref": "e399", "role": "button", "name": f"Riga 399 {'x' * 80}"}])
+
+    def test_names_are_cleaned_as_the_server_does(self):
+        # The server's tests read the same table.
+        for row in json.loads((HERE / "secondfire-control-names.json").read_text("utf-8")):
+            with self.subTest(row["page"]):
+                browser = FakeAgentBrowser(f"- button {json.dumps(row['page'])} [ref=e8]")
+                result, _ = self.act([{"kind": "click", "ref": "e8", "named": row["name"]}], browser)
+                self.assertTrue(result["ok"], result)
+                self.assertEqual(result["elements"][0]["name"], row["name"])
+
     def test_a_step_agent_browser_declines_before_acting_is_settled_with_the_page(self):
         for message in ("Element '@e8' is covered by <div> at its click point, so the input would land there.",
                         'No option matched ["Spain"]. Available options: Choose, France'):

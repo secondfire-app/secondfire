@@ -283,6 +283,7 @@ export interface RunState {
   pageUrl?: string;
   freefallTopLevelRefs?: Set<string>; // SECONDFIRE: command-lab
   pageElementLabels?: Map<string, string>; // SECONDFIRE: command-lab
+  freefallRefusedClicks?: Map<string, { name: string; url?: string }>; // SECONDFIRE: command-lab
   /**
    * A desktop action ran since the page browser last reported `pageUrl`, so the page may have
    * changed: Auto Review treats what a page action types as going to a site the run was not given.

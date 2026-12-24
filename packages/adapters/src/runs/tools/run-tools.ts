@@ -187,10 +187,10 @@ export async function applyTool(
   observer?: AgentToolExecutionObserver,
 ) {
   ctx.state.toolStarted = true;
-  if ((name === "browser_act" || name === "browser_navigate") && "freefallSite" in args) {
+  if (name === "browser_act" || name === "browser_navigate") {
     // SECONDFIRE: command-lab
-    args = { ...args };
-    delete args.freefallSite;
+    const { freefallSite: _site, freefallNames: _names, ...given } = args;
+    args = given;
   }
   // Resolve before approval and effect recording. A remote server is a write even
   // though asking to sign in to a catalog app only posts a card.

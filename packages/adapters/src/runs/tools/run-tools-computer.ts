@@ -92,6 +92,7 @@ import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { screenOpeningTool } from "./run-tool-selection.js";
 import { shellCwdMissingError, shellNoDisplayNotice } from "./run-tools-computer.prompt.js";
 import {
+  actWithApprovedNames,
   checkFreefallDestination,
   freefallClickRefusal,
   rememberBrowserElementLabels,
@@ -302,7 +303,13 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
       return result;
     },
     snapshot: async (...args) => seen(await navigationSnapshot(ctx, () => raw.snapshot(...args))), // SECONDFIRE: freefall-engine
-    act: async (...args) => seen(await raw.act(...args)),
+    // SECONDFIRE: command-lab
+    act: async (computer, request, context) =>
+      seen(
+        await actWithApprovedNames(ctx, call, request, (named) =>
+          raw.act(computer, named, context),
+        ),
+      ),
     ...(raw.purchaseCheck && { purchaseCheck: (...args) => raw.purchaseCheck!(...args) }),
   };
   return computerScreenToolResult(async () => {
