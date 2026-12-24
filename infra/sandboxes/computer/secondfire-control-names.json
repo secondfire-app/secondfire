@@ -1,0 +1,11 @@
+[
+  { "page": "Apri", "name": "Apri" },
+  { "page": "\ufeffApri", "name": "Apri" },
+  { "page": "Apri\ufeff", "name": "Apri" },
+  { "page": " \ufeff Apri scheda \ufeff\u00a0", "name": "Apri scheda" },
+  { "page": "\u0085Apri\u001f", "name": "Apri" },
+  { "page": "\u2003Apri\u3000", "name": "Apri" },
+  { "page": "Apri\ufeffscheda", "name": "Apri\ufeffscheda" },
+  { "page": "\u200bApri", "name": "\u200bApri" },
+  { "page": "\ufeff", "name": "" }
+]

@@ -103,6 +103,16 @@ class Settled(RuntimeError):
     """
 
 
+# SECONDFIRE: command-lab
+class Renamed(Settled):
+    """A click on a control that has another name than the user approved."""
+
+    def __init__(self, ref: str, node: "Node") -> None:
+        super().__init__(RENAMED)
+        # Not said to be top level: only a snapshot confirms that.
+        self.entry = {"ref": ref, "role": node.role, "name": control_name(node)}
+
+
 class TypingStopped(RuntimeError):
     """Typing ended before the last key. The message never repeats any of the text."""
 
@@ -574,6 +584,18 @@ def walk(nodes: list[Node]):  # type: ignore[no-untyped-def]
         yield from walk(node.children)
 
 
+# SECONDFIRE: command-lab
+def without_edges(name: str) -> str:
+    """A name without the space around it, exactly as `controlName` on the server: JavaScript takes
+    U+FEFF for a space, Python does not."""
+    return re.sub(r"\A[\s\ufeff]+|[\s\ufeff]+\Z", "", name)
+
+
+# SECONDFIRE: command-lab
+def control_name(node: Node) -> str:
+    return without_edges(node.name[:200])
+
+
 def find_ref(nodes: list[Node], ref: str) -> Node | None:
     return next((node for node in walk(nodes) if node.ref == ref), None)
 
@@ -904,7 +926,7 @@ class PageBrowser:
                 hide_choice = hides_choice(node, frame_choices if node.frame else choices)
                 if value is not None and (hide_choice or value in masked or set(value) <= {"•"}):
                     value = None
-                entry: dict[str, Any] = {"ref": ref, "role": node.role, "name": node.name[:200]}
+                entry: dict[str, Any] = {"ref": ref, "role": node.role, "name": control_name(node)}
                 # SECONDFIRE: command-lab
                 # Even a frame without a ref can contain controls.
                 ancestor = node
@@ -1012,6 +1034,13 @@ class PageBrowser:
         if check_disabled and (state[0].get("enabled") is False or str(state[1].get("value")).lower() == "true"):
             raise Settled(DISABLED)
         return node
+
+    # SECONDFIRE: command-lab
+    def still_named(self, ref: str, step: dict[str, Any]) -> None:
+        """Refuses a click whose control no longer has the name the user approved."""
+        node = self.control(ref) if "named" in step else None
+        if node and control_name(node) != without_edges(step["named"]):
+            raise Renamed(ref, node)
 
     def purchases(self) -> Purchases:
         if self._purchases is None:
@@ -1303,6 +1332,8 @@ class PageBrowser:
                     # agent-browser scrolls an element into view inside its frame, not the frame into view
                     # on the page, so a click on a frame below the fold would land on whatever is there.
                     frame = node.frame  # type: ignore[union-attr]
+                    # SECONDFIRE: command-lab
+                    self.still_named(ref, step)
                     # A native dropdown takes its option from fill; a click would open a list the page cannot see.
                     if self.downloads:
                         with contextlib.suppress(Exception):
@@ -1311,8 +1342,9 @@ class PageBrowser:
                             if link.get("result"):
                                 self.downloads.client.download_links.append(time.monotonic())
                     # SECONDFIRE: command-lab
-                    if "named" in step and self.control(ref).name[:200].strip() != step["named"].strip():
-                        raise Settled(RENAMED)
+                    # The focus above can rename it too.
+                    if self.downloads:
+                        self.still_named(ref, step)
                     self.step([*([["scrollintoview", f"@{frame.ref}"]] if frame else []),
                                ["focus" if native_options(node) else "click", f"@{ref}"]])  # type: ignore[arg-type]
                 elif kind == "upload":
@@ -1345,6 +1377,10 @@ class PageBrowser:
                 snap = self.snapshot(ACTION_WAIT_SECONDS if isinstance(exc, PageLeft) else 0.0)
             except Exception:  # noqa: BLE001
                 snap = {}
+            # SECONDFIRE: command-lab
+            # A long page may not list the control, and the next card needs its name.
+            if isinstance(exc, Renamed) and all(item["ref"] != exc.entry["ref"] for item in snap.get("elements", [])):
+                snap["elements"] = [*snap.get("elements", []), exc.entry]
             error = NOT_KEPT if isinstance(exc, KeysNotKept) else str(exc)
             return {"uncertain": False, **snap, "ok": False, "completed": completed, "error": error}
         except Refused as exc:

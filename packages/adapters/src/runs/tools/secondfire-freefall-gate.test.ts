@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -3590,6 +3591,16 @@ describe("Freefall real-bot computer action proposals", () => {
   );
 
   describe("a button renamed after the yes", () => {
+    // The page helper's tests read the same table.
+    const names = JSON.parse(
+      readFileSync(
+        new URL(
+          "../../../../../infra/sandboxes/computer/secondfire-control-names.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    ) as { page: string; name: string }[];
     const first = { ref: "e12", role: "button", name: "Apri scheda", topLevel: true };
     const second = { ref: "e13", role: "button", name: "Avanti", topLevel: true };
     const clicks = (...refs: string[]) => ({
@@ -3675,6 +3686,117 @@ describe("Freefall real-bot computer action proposals", () => {
           { kind: "click", ref: "e13", named: "" },
         ],
       });
+    });
+
+    it.each([
+      {
+        cause: "an icon inside a frame, after another click",
+        args: clicks("e13", "e12"),
+        asked: { elements: [second, { ...first, name: "", topLevel: false }] },
+        now: { elements: [second, { ...first, name: "", topLevel: false }] },
+        named: ["Avanti", ""],
+      },
+      {
+        cause: "a button nobody read, on a page that cannot be read",
+        args: clicks("e12"),
+        asked: { elements: [] },
+        now: { elements: [], error: "page unavailable" },
+        named: [""],
+      },
+      {
+        cause: "a button nobody read, on a page too long to list it",
+        args: clicks("e12"),
+        asked: { elements: [second] },
+        now: { elements: [second] },
+        named: [""],
+      },
+    ])("always sends a name to compare: $cause", async ({ args, asked, now, named }) => {
+      const { h } = await approved(args, asked, now);
+      const [, request] = h.mocks.browserAct.mock.calls[0] as unknown as [
+        unknown,
+        { actions: { named?: string }[] },
+      ];
+      expect(request.actions.map((step) => step.named)).toEqual(named);
+    });
+
+    it("asks only once more, with its name, for a button the page is too long to list", async () => {
+      const h = createHarness();
+      const page = { url: "https://example.com", title: "", tree: "", elements: [second] };
+      h.mocks.browserSnapshot.mockImplementation(async () => page as never);
+      // As the page helper does: it compares the name, and tells the one it found.
+      h.mocks.browserAct.mockImplementation((async (
+        _computer: unknown,
+        request: { actions: { ref: string; named?: string }[] },
+      ) =>
+        request.actions[0]!.named === "Invia"
+          ? { ...page, ok: true, completed: 1 }
+          : {
+              ...page,
+              ok: false,
+              completed: 0,
+              uncertain: false,
+              error: "renamed",
+              elements: [second, { ref: "e90", role: "button", name: "Invia" }],
+            }) as never);
+      const effects = () => [...h.effects.values()].filter((row) => row.kind === "browser_act");
+
+      const ctx = h.makeCtx();
+      await applyTool(ctx, "browser_snapshot", {}, "look");
+      await applyTool(ctx, "browser_act", clicks("e90"), "click");
+      expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({ text: "Clicca nella pagina" });
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+      const resumed = h.makeCtx([effects()[0]!]);
+      expect(await applyTool(resumed, "browser_act", clicks("e90"), "click")).toMatchObject({
+        details: { ok: false },
+      });
+      // The bot reads the page again, which still does not list the button.
+      await applyTool(resumed, "browser_snapshot", {}, "look-again");
+      await applyTool(resumed, "browser_act", clicks("e90"), "again");
+      expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({ text: "Clicca su “Invia”" });
+      await h.events.answerRunInput({ messageId: h.pausedMessages[1]!.id, answer: "allow" });
+      const last = h.makeCtx([effects()[1]!]);
+      expect(await applyTool(last, "browser_act", clicks("e90"), "again")).toMatchObject({
+        details: { ok: true },
+      });
+      expect(h.pausedMessages).toHaveLength(2);
+    });
+
+    it("presses a button found by its words on a page too long to list it", async () => {
+      const h = createHarness();
+      h.mocks.browserSnapshot.mockImplementation((async (
+        _computer: unknown,
+        request: { query?: string },
+      ) => ({
+        url: "https://example.com",
+        title: "",
+        tree: "",
+        elements: request.query ? [first] : [second],
+      })) as never);
+      const ctx = h.makeCtx();
+      await applyTool(ctx, "browser_snapshot", { query: "apri" }, "look");
+      await applyTool(ctx, "browser_act", clicks("e12"), "click");
+      const effect = [...h.effects.values()].find((row) => row.kind === "browser_act")!;
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+      await applyTool(h.makeCtx([effect]), "browser_act", clicks("e12"), "click");
+      expect(h.mocks.browserAct).toHaveBeenCalledOnce();
+    });
+
+    it("does not read the page again for a call without clicks", async () => {
+      const { h } = await approved(
+        { actions: [{ kind: "fill", ref: "e12", text: "Luna" }] },
+        { elements: [] },
+        { elements: [] },
+        false,
+      );
+      expect(h.mocks.browserAct).toHaveBeenCalledOnce();
+      expect(h.mocks.browserSnapshot).not.toHaveBeenCalled();
+    });
+
+    it.each(names)("cleans the name $page as the computer does", async ({ page, name }) => {
+      const node = { ...first, name: page };
+      const { h } = await approved(clicks("e12"), { elements: [node] }, { elements: [node] });
+      const [, request] = h.mocks.browserAct.mock.calls[0] as unknown as [unknown, object];
+      expect(request).toMatchObject({ actions: [{ named: name }] });
     });
   });
 

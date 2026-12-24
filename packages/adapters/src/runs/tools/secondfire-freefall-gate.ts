@@ -1,4 +1,4 @@
-import type { BrowserActRequest, ComputerRef } from "@rakazo/adapter-kit";
+import type { BrowserActRequest, BrowserActResult, ComputerRef } from "@rakazo/adapter-kit";
 import type { FreefallPlan, MessageBlock } from "@rakazo/contracts";
 import { freefallPlanDetail, freefallPlanTitle } from "@rakazo/contracts";
 import type { ActionApprovalResolved } from "@rakazo/core";
@@ -248,15 +248,25 @@ async function permanentGate(
 
 type ClickNames = Record<string, string>;
 
-/** The name of each button this call clicks, as the card shows it. A name nobody saw is left out. */
+// What only Python takes for space, beside all that JavaScript does.
+const PYTHON_SPACE = "\u001c\u001d\u001e\u001f\u0085";
+
+/** A control's name without the space around it, exactly as `without_edges` in the page helper. */
+export function controlName(name: string): string {
+  const edge = (at: number) => !name[at]!.trim() || PYTHON_SPACE.includes(name[at]!);
+  let start = 0;
+  let end = name.length;
+  while (start < end && edge(start)) start += 1;
+  while (end > start && edge(end - 1)) end -= 1;
+  return name.slice(start, end);
+}
+
+/** The name of each button this call clicks, as the card shows it: empty when the card has none. */
 function seenClickNames(ctx: RunContext, args: Record<string, unknown>): ClickNames {
   const names: ClickNames = {};
   for (const step of Array.isArray(args.actions) ? args.actions : []) {
     if (!isRecord(step) || step.kind !== "click" || typeof step.ref !== "string") continue;
-    const name =
-      ctx.state.pageElementLabels?.get(step.ref) ??
-      (ctx.state.freefallTopLevelRefs?.has(step.ref) ? "" : undefined);
-    if (name !== undefined) names[step.ref] = redactSecrets(name, ctx.secrets);
+    names[step.ref] = redactSecrets(ctx.state.pageElementLabels?.get(step.ref) ?? "", ctx.secrets);
   }
   return names;
 }
@@ -269,12 +279,14 @@ export function freefallEffectRequest(
   state: Exclude<FreefallGateResolution, { refusal: unknown }>,
   effectRequest: unknown,
 ) {
-  const click = name === "browser_act" && (state.active || state.matched) && !state.engine;
+  const judged = name === "browser_act" && (state.active || state.matched) && !state.engine;
+  const names = judged ? seenClickNames(ctx, args) : {};
+  const click = Object.keys(names).length > 0;
   if (!click && !(state.site && (name === "browser_act" || !state.active))) return effectRequest;
   return {
     ...args,
     ...(state.site && { freefallSite: state.site }),
-    ...(click && { freefallNames: seenClickNames(ctx, args) }),
+    ...(click && { freefallNames: names }),
   };
 }
 
@@ -296,14 +308,30 @@ export function withApprovedNames(
   return {
     ...request,
     actions: request.actions.map((step) => {
-      const approved = step.kind === "click" ? names[step.ref] : undefined;
-      if (step.kind !== "click" || approved === undefined) return step;
+      if (step.kind !== "click") return step;
+      const approved = names[step.ref] ?? "";
       // The saved copy hides secrets, which the page does not.
       const shown = ctx.state.pageElementLabels?.get(step.ref) ?? "";
       const same = redactSecrets(shown, ctx.secrets) === approved;
       return { ...step, named: same ? shown : approved };
     }),
   };
+}
+
+/** Keeps the name of a click the computer refused: a long page may not list that button at all. */
+export function rememberRefusedClick(
+  ctx: RunContext,
+  request: BrowserActRequest,
+  result: BrowserActResult,
+): BrowserActResult {
+  const step = request.actions[result.completed];
+  if (result.ok || result.uncertain !== false || step?.kind !== "click") return result;
+  const name = controlName(result.elements?.find((node) => node.ref === step.ref)?.name ?? "");
+  if (name) {
+    ctx.state.freefallRefusedClicks ??= new Map();
+    ctx.state.freefallRefusedClicks.set(step.ref, { name, url: result.url || ctx.state.pageUrl });
+  }
+  return result;
 }
 
 function clicks(args: Record<string, unknown>, ref: string): boolean {
@@ -339,10 +367,25 @@ export async function freefallClickRefusal(ctx: RunContext, call: ToolCall, comp
   // The login host owns the form check, including a site not yet open.
   if (isRecord(engine) && engine.login) return;
   try {
-    const page = await navigationSnapshot(ctx, () =>
-      ctx.providers.browser.snapshot(computer, { signal: ctx.context.signal }, ctx.context),
-    );
+    const read = (query?: string) =>
+      navigationSnapshot(ctx, () =>
+        ctx.providers.browser.snapshot(
+          computer,
+          { signal: ctx.context.signal, ...(query && { query }) },
+          ctx.context,
+        ),
+      );
     const ref = clickRef(call.args);
+    let page = await read();
+    // A long page lists only some of its controls: this one is then looked for by its name.
+    if (
+      site &&
+      names?.[ref] &&
+      !page.error &&
+      freefallOrigin(page.url) === site &&
+      !page.elements.some((node) => node.ref === ref)
+    )
+      page = await read(names[ref]);
     const known =
       !page.error &&
       !page.loading &&
@@ -352,13 +395,13 @@ export async function freefallClickRefusal(ctx: RunContext, call: ToolCall, comp
           node.ref === ref &&
           node.topLevel === true &&
           // The name on the page now must be the one the server judged.
-          (!isRecord(engine) || node.name.trim() === engine.label),
+          (!isRecord(engine) || controlName(node.name) === engine.label),
       );
     if (names && !page.error && (known || !site)) {
       const renamed = page.elements.some(
         (node) =>
           clicks(call.args, node.ref) &&
-          redactSecrets(node.name.trim(), ctx.secrets) !== (names[node.ref] ?? ""),
+          redactSecrets(controlName(node.name), ctx.secrets) !== (names[node.ref] ?? ""),
       );
       // The next card shows the names of this page, even on a worker that never read it.
       rememberBrowserElementLabels(ctx, page);
@@ -401,9 +444,14 @@ export function rememberBrowserElementLabels(
     if (!item || typeof item !== "object") continue;
     const node = item as { ref?: unknown; name?: unknown; topLevel?: boolean };
     if (typeof node.ref === "string" && node.topLevel === true) topLevel.add(node.ref);
-    if (typeof node.ref === "string" && typeof node.name === "string" && node.name.trim()) {
-      labels.set(node.ref.trim(), node.name.trim());
+    if (typeof node.ref === "string" && typeof node.name === "string" && controlName(node.name)) {
+      labels.set(node.ref.trim(), controlName(node.name));
     }
+  }
+  const url = (result as { url?: unknown }).url || ctx.state.pageUrl;
+  for (const [ref, refused] of ctx.state.freefallRefusedClicks ?? []) {
+    if (refused.url === url && !elements.some((node) => node?.ref === ref))
+      labels.set(ref, refused.name);
   }
   ctx.state.pageElementLabels = labels;
 }

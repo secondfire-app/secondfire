@@ -95,6 +95,7 @@ import {
   checkFreefallDestination,
   freefallClickRefusal,
   rememberBrowserElementLabels,
+  rememberRefusedClick,
   runManagedClick, // SECONDFIRE: freefall-engine
   withApprovedNames,
 } from "./secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
@@ -303,8 +304,11 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
       return result;
     },
     snapshot: async (...args) => seen(await navigationSnapshot(ctx, () => raw.snapshot(...args))), // SECONDFIRE: freefall-engine
-    act: async (computer, request, context) =>
-      seen(await raw.act(computer, withApprovedNames(ctx, call, request), context)), // SECONDFIRE: command-lab
+    // SECONDFIRE: command-lab
+    act: async (computer, request, context) => {
+      const result = await raw.act(computer, withApprovedNames(ctx, call, request), context);
+      return seen(rememberRefusedClick(ctx, request, result));
+    },
     ...(raw.purchaseCheck && { purchaseCheck: (...args) => raw.purchaseCheck!(...args) }),
   };
   return computerScreenToolResult(async () => {

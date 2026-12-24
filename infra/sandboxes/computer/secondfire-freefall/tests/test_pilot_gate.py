@@ -174,21 +174,44 @@ class GateTest(PageTest):
         self.assertEqual((self.lab.js("pressed"), self.sent()), (0, []))
         self.lab.close_other_tabs()
 
-    def test_a_tab_whose_scripts_cannot_be_ended_is_closed_all_the_same(self):
+    def press_and_close(self, way, ending):
+        """Presses what opens a tab, with `ending` in place of the end of that tab's scripts."""
         call = PilotClient.call
 
-        def refusing(client, method, *args, **more):
+        def changed(client, method, *args, **more):
             if method == "Emulation.setScriptExecutionDisabled":
-                raise RuntimeError(f"{method} failed")
+                ending(client)
             return call(client, method, *args, **more)
 
         self.look("/ways")
-        self.lab.js("void (window.way = 'popup')")
+        self.lab.js(f"void (window.way = '{way}')")
         tabs = len(self.lab.browser.page_tabs(self.lab.port))
-        with patch.object(PilotClient, "call", refusing):
+        with patch.object(PilotClient, "call", changed):
             found = self.press("#go")
-        self.assertEqual((found["ok"], found.get("done")), (True, "held"), found)
         self.assertEqual(len(self.lab.browser.page_tabs(self.lab.port)), tabs)
+        return found
+
+    def test_a_tab_whose_scripts_cannot_be_ended_is_closed_and_told_as_uncertain(self):
+        def refused(_client):
+            raise RuntimeError("Emulation.setScriptExecutionDisabled failed: {'code': -32000}")
+
+        def silent(_client):
+            raise TimeoutError("CDP call timed out: Emulation.setScriptExecutionDisabled")
+
+        for way, ending in (("closes", refused), ("popup", refused), ("closes", silent)):
+            with self.subTest(way, ending=ending.__name__):
+                found = self.press_and_close(way, ending)
+                self.assertEqual((found["ok"], found.get("done")), (True, "part"), found)
+
+    def test_a_tab_that_closed_by_itself_leaves_nothing_uncertain(self):
+        def closed(client):
+            for target in client.gate.opened:
+                client.call("Target.closeTarget", {"targetId": target})
+            while client.gate.sessions & set(client.gate.opened.values()):
+                client.call("Browser.getVersion")
+
+        found = self.press_and_close("popup", closed)
+        self.assertEqual((found["ok"], found.get("done")), (True, "held"), found)
         self.assertEqual(self.sent(), [])
 
 
