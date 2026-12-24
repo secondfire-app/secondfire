@@ -241,7 +241,7 @@ describe.skipIf(!enabled)("a picture for a model nothing describes yet (PostgreS
     });
 
     it("the picture became reserved: the message is kept, and no outside model reads it", async () => {
-      vi.stubEnv("KOALA_PILOT", "1");
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
       const sent = await sendWhile(() =>
         runAsTenant(sender, () => setDocumentLevel(db.prisma, artifactId, "riservato")),
       );
