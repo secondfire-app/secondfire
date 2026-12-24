@@ -57,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
+  vi.mocked(stopSpeaking).mockReset();
 });
 
 const call = () =>
@@ -116,6 +117,42 @@ it("replaces a reply still waiting behind the line, line included", async () => 
   expect(stopSpeaking).not.toHaveBeenCalled();
   void deps.speak("bot", "Friday is taken.");
   expect(stopSpeaking).toHaveBeenCalledOnce();
+});
+
+it("lets every line end before its reply, over slow questions in a row", async () => {
+  // One voice says the queue in order; stopping it cuts what is heard and drops the rest.
+  const heard: string[] = [];
+  let voice = { stopped: false, last: Promise.resolve() };
+  vi.mocked(stopSpeaking).mockImplementation(() => {
+    voice.stopped = true;
+    voice = { stopped: false, last: Promise.resolve() };
+  });
+  vi.mocked(queueSpeech).mockImplementation(async (text, options) => {
+    const mine = voice;
+    const before = mine.last;
+    const say = async () => {
+      await before;
+      if (mine.stopped) return;
+      options?.onPlaybackStart?.();
+      await new Promise((resolve) => setTimeout(resolve, SAY_MS));
+      heard.push(mine.stopped ? `${text} (cut)` : text);
+    };
+    mine.last = say();
+    await mine.last;
+    return true;
+  });
+  const deps = call();
+  for (const day of ["Friday", "Saturday", "Sunday"]) {
+    await deps.send("bot", `What is on ${day}?`, day);
+    await tick(CALL_CUE_AFTER_MS + SAY_MS / 2);
+    void deps.speak("bot", `${day} is free.`);
+    await tick(2 * SAY_MS);
+  }
+  expect(heard).toEqual([
+    ...[LINE, "Friday is free."],
+    ...[LINE, "Saturday is free."],
+    ...[LINE, "Sunday is free."],
+  ]);
 });
 
 it.each<[string, (deps: ReturnType<typeof call>) => unknown]>([

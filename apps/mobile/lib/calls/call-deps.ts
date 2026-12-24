@@ -203,6 +203,7 @@ export function productionDeps({
     request: Promise<T>,
   ): Promise<T> => {
     wait.ask(botId); // SECONDFIRE: call-answer
+    behindLine = false; // SECONDFIRE: call-answer
     // SECONDFIRE: call-answer
     const current = timing.sent(attemptedLive ? "fallback" : "regular", () => {
       const { threadId } = threadGuard;
