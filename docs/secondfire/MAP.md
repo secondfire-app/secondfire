@@ -26,7 +26,7 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
-The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main, and then to `970c41328162602f72729acc6d7e53fae9ce72d2`, 310 commits after v0.40.0 on main. Installation and service activation remain separate.
+The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main, then to `970c41328162602f72729acc6d7e53fae9ce72d2`, 310 commits after v0.40.0 on main, and then to `2c5de938497ca522fbfbd3ccbfb531e0e117304c`, 157 commits later on main, which includes v0.41.0. Installation and service activation remain separate.
 
 ## Features
 
@@ -100,6 +100,7 @@ Only a personal connection owned by the run user can send. Replies show the supp
 - `packages/adapters/src/mcp/mcp-connector.ts` checks the server revision before dispatch.
 - `packages/adapters/src/mcp/mcp-transport.ts` and `packages/adapters/src/mcp/remote-mcp.ts` require a single-use approval at dispatch.
 - `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` shares its run fixture with Gmail tests.
+- `packages/core/src/runs/action-approval.ts` — Keeps the flag that asks for a confirmation even in Never ask. Upstream removed it with its last use.
 
 ## `gmail-screen` — Gmail safety screening
 
@@ -601,11 +602,11 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 Whoever installs Secondfire can limit sign-up, workspace apps and upstream services from the preset.
 
-**Activation.** `SECONDFIRE_PILOT=1` mounts routes and menus. The preset closes sign-up with `SIGNUPS_ENABLED=false`, turns off messaging, Bot Access and marketing mail with `MESSAGING_ENABLED=false`, `BOT_ACCESS_ENABLED=false` and `MARKETING_EMAIL_ROUTES_ENABLED=false`, and hides mail, calendar and collections with `SECONDFIRE_DISABLED_WORKSPACE_APPS`.
+**Activation.** `SECONDFIRE_PILOT=1` mounts routes and menus. The preset closes sign-up with `SIGNUPS_ENABLED=false`, turns off messaging, Bot Access and marketing mail with `MESSAGING_ENABLED=false`, `BOT_ACCESS_ENABLED=false` and `MARKETING_EMAIL_ROUTES_ENABLED=false`, and hides mail, calendar and collections with `SECONDFIRE_DISABLED_WORKSPACE_APPS`. The release check and the public plugin registries start off; `RELEASE_CHECK_ENABLED=true` and `PLUGIN_REGISTRIES_ENABLED=true` in the environment file turn them on. `node --test scripts/checks/secondfire-preset.test.mjs` checks these defaults.
 
 **Migrations.** The pilot package includes the migrations listed under the other features. The install places them beside the upstream migrations through `RAKAZO_DB_PACKAGE_DIR`. See [CUTOVER.md](CUTOVER.md), [install-and-rollback.md](install-and-rollback.md), and [LOCAL-DATABASE.md](LOCAL-DATABASE.md).
 
-**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/secondfire/src/runtime.test.ts`, `node scripts/secondfire/check-compose-env.mjs`, and `node scripts/secondfire/check-cutover.mjs`, which `.github/workflows/secondfire-cutover.yml` runs when the cutover scripts change, together with `check-cutover-interruptions.mjs` (kills each script at every change it makes to Docker) and `check-front-door.mjs`. They start containers, so name the Docker they may use in `EXPECT_DOCKER`, and never run them on a server that runs the real site: `install-and-rollback.md` says what each one needs. `.github/workflows/secondfire-full-rehearsal.yml` follows the guide on an invented install with the real images of both versions: `scripts/secondfire/rehearsal/run.mjs` runs the named command blocks of `install-and-rollback.md` as they are written, so rename a block only together with it. It refuses to start where an install already exists. `node --test scripts/checks/secondfire-docker-host.test.mjs` checks these refusals without Docker.
+**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/secondfire/src/runtime.test.ts`, `node scripts/secondfire/check-compose-env.mjs`, and `node scripts/secondfire/check-cutover.mjs`, which `.github/workflows/secondfire-cutover.yml` runs when the cutover scripts change, together with `check-cutover-interruptions.mjs` (kills each script at every change it makes to Docker) and `check-front-door.mjs`. They start containers, so name the Docker they may use in `EXPECT_DOCKER`, and never run them on a server that runs the real site: `install-and-rollback.md` says what each one needs. `.github/workflows/secondfire-full-rehearsal.yml` follows the guide on an invented install with the real images of both versions: `scripts/secondfire/rehearsal/run.mjs` runs the named command blocks of `install-and-rollback.md` as they are written, so rename a block only together with it. Its comparison of rows fails on any changed value: a migration of the original product that turns a choice on for everybody is named in `TURNED_ON` of `scripts/secondfire/rehearsal/client.mjs`. It refuses to start where an install already exists. `node --test scripts/checks/secondfire-docker-host.test.mjs` checks these refusals without Docker.
 
 **Moving to the new project name.** `cutover-stop.mjs` stops the previous project, sets a front door that was started by hand aside without removing it, and frees the fixed network addresses. `cutover-copy-volumes.mjs`, `cutover-switch.mjs` and `cutover-open.mjs` copy the volumes, start the new project closed, and open the site. `cutover-rollback.mjs` goes back without copying: before reopening on the previous volumes, after reopening on the new ones. Progress is recorded in the Docker volume `<project>-cutover`: each script writes that it began before its first change and that it finished only at its end, and the site opens only on what was started closed and finished. Every script prints which Docker it reaches; with `--apply` it needs `--expect-docker <name>` and stops on another one. After a closed start the scripts clear the container of every computer that Pilot's Stop turned off, because the app waits for that same container and the move removed it. Services that are off before the move stay off (`--keep-off`), and the preflight lists them. No script deletes a volume.
 
@@ -633,6 +634,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `infra/secondfire-app/docker-compose.yml`
 - `scripts/checks/secondfire-docker-host.test.mjs`
 - `scripts/checks/secondfire-front-door.test.mjs`
+- `scripts/checks/secondfire-preset.test.mjs`
 - `scripts/checks/secondfire-oauth-callbacks.test.mjs` — Run `node --test scripts/checks/secondfire-oauth-callbacks.test.mjs` to check public OAuth routing.
 - `scripts/secondfire/check-cutover.mjs`
 - `scripts/secondfire/check-cutover-interruptions.mjs`
@@ -709,6 +711,8 @@ A reply from a Reserved chat cannot become a page, because a page cannot carry a
 
 Decision-model approval checkers share the model authorization and audit policy at the HTTP call. Run `pnpm exec vitest run packages/adapters/src/runs/turn/secondfire-decision-review.test.ts`.
 
+A text sent as the owner from their Mac (`send_mac_message`) needs the owner every time, in every approval mode and with or without the computer lab. No saved rule and no automatic review replaces the owner, and the card shows the whole text. The original product lets the usual rules decide. Run `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-approval.test.ts -t "from their Mac"`.
+
 **Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
 
 ### Secondfire files
@@ -727,6 +731,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/lifecycle/secondfire-work-activity.ts`
 - `packages/adapters/src/runs/lifecycle/secondfire-work-activity.test.ts`
 - `packages/adapters/src/runs/tools/secondfire-tool-search.test.ts`
+- `packages/adapters/src/runs/executor/secondfire-mac-message.test-support.ts`
 - `packages/adapters/src/runs/turn/secondfire-decision-review.test.ts`
 - `packages/db/src/threads/secondfire-call-text.ts`
 - `packages/db/src/threads/secondfire-thread-previews.ts`
@@ -768,6 +773,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 
 ### Upstream hooks
 
+- `packages/core/src/runs/action-approval.ts`, `packages/adapters/src/runs/tools/run-tool-gate.ts`, `packages/adapters/src/approvals/approval-ask.ts`, `packages/adapters/src/mac-messages/mac-messages.tool-definition.ts` and `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` — Ask the owner for every text sent from their Mac and show it whole.
 - `packages/db/src/account/audit-events.ts` — Match both historical and current action names before pagination and present one name in lists, exports and forwarding.
 - `packages/db/src/account/audit-events.test.ts` — Include the required action in the metadata fixture.
 - `apps/api/src/content/reply-page.ts` — Refuses a page from a Reserved chat's reply before the page is written.
@@ -792,7 +798,6 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/tools/run-tools-email.ts` — Refuses bot email from a Reserved chat.
 - `packages/adapters/src/runs/tools/run-tools-email.test.ts` — Checks that a chat with a Reserved document sends no email and an ordinary chat still does.
 - `packages/adapters/src/runs/lifecycle/run-notifications.ts` — Protects notices before publishing to open apps and push providers.
-- `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` — Keeps the database exports the notice guard uses.
 - `packages/adapters/src/runs/lifecycle/work-activity.ts` — Checks the thread marker after reading progress and before starting or updating the Live Activity.
 - `packages/adapters/src/tasks/public-task.ts` — Hides protected replies in the shared task reader used by the public API and webhook callbacks.
 - `packages/db/src/account/account-export.ts` — Skips protected threads and checks each message page again before export.
@@ -804,7 +809,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/bots/agent-import.ts` — Applies the computer choice on import and keeps the errors; checks secrets inside imported data.
 - `apps/api/src/meetings/meeting-routes.ts` — Checks the level before exporting a meeting transcript.
-- `packages/adapters/src/memory/conversation-memory.ts` — Excludes guests and Reserved data from external memory and filters turn secrets.
+- `packages/adapters/src/memory/conversation-memory.ts` — Excludes guests' turns and Reserved data from external memory and filters turn secrets.
 - `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Blocks automatic search in external memory during a Reserved turn.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/runs/assembly/run-runtime.ts` — Uses the protected runtime and scopes page and turn artifacts.
@@ -832,13 +837,13 @@ For calls and synthesis, see also Voice and dictation.
 
 ## `guests` — Guests and internal members
 
-A guest uses the assigned chat, with limited tools and limited space access. A guest never reads or writes memory: memory recall tools are off and the turn gets no memory connection, even when organization memory is connected and the model location would allow it.
+A guest uses the assigned chat, with limited tools and limited space access. A guest never starts a turn that reads or writes memory: memory recall tools are off and the turn gets no memory connection, even when organization memory is connected and the model location would allow it. When a member's turn keeps a shared chat, a guest's words go to the memory service as those of "another person". Their name stays in the Space. Run `pnpm exec vitest run packages/adapters/src/memory/secondfire-conversation-memory.test.ts`.
 
 Only internal members can use the `sandbox` tool for temporary Linux environments and their templates, even when the space provides the connection. The app chat test checks both roles with sandbox support enabled.
 
 Web, Electron, and mobile hide the Skills menu entry and the New skill action using the active Space's `me.canCreateSkills` value. The server reads it from the same internal-membership check used for skill writes. Built-in and shared skills remain readable where the existing policy permits them.
 
-**Activation.** `SECONDFIRE_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
+**Activation.** `SECONDFIRE_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. A guest's turn cannot publish Space events, because they start routines of the owner's other bots. Neither can a member's private chat with a shared bot, because an event would carry its words to those bots. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
 
 With the pilot on, a page shared with the whole Space reaches its internal members only. A guest does not find such a page in the shared list, cannot open it, read its live sources, use its lists or follow them, and loses that access as soon as their role becomes guest. A guest invited by name opens the page from the version they were given, never its lists, and sees «Gli ospiti non vedono gli elenchi in questa pagina.» or «Guests can't see lists on this page.» in place of each list. When a member who does not own the Space invites a guest by name, the guest counts as outside the Space, so a page with Space lists is refused as for any outsider. A page reaches its lists with its owner's access, so the server checks the current role of both the owner and a reader from the Space on every read, change and live signal. Once the owner is a guest, the lists close for every reader, as when the owner leaves. A guest's bot cannot save a page that declares lists. Readers outside the Space keep the page's own sharing rules.
 
@@ -873,6 +878,8 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `apps/web/src/pages/shell/skill-palette-action-secondfire.ts`
 - `apps/web/src/pages/shell/use-shell-account-secondfire.ts`
 - `packages/adapters/src/memory/secondfire-conversation-memory.test.ts`
+- `packages/adapters/src/memory/secondfire-guest-names.ts`
+- `packages/adapters/src/runs/tools/secondfire-private-chat-events.test.ts`
 - `packages/adapters/src/runs/assembly/secondfire-guest-memory.test.ts`
 - `packages/adapters/src/runs/assembly/secondfire-guest-memory.ts`
 - `packages/adapters/src/runs/assembly/secondfire-run-assembly-records.test.ts`
@@ -910,7 +917,9 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `apps/api/src/integrations/memory-provider-config.ts` — Hides Space provider settings and labels from guests.
 - `apps/api/src/integrations/plugin-installs.ts` — Guards adding and removing plugin skills.
 - `apps/api/src/routes/bot-templates.ts` — Lets only internal members send a bot for listing as a server-wide template.
-- `apps/api/src/routes/bots.ts` — Imports its Koala checks from `bots/koala-checks.ts`. Uses the shared bot editor check to require an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
+- `apps/api/src/routes/bots.ts` — Imports its Koala checks from `bots/koala-checks.ts`. Uses the shared bot editor check to require an internal member to restore someone else's instructions. Protects taught skills when a guest deletes an agent.
+- `apps/api/src/bots/bot-update-access.ts` — Requires an internal member to edit someone else's agent. A guest can still mute that agent for themselves.
+- `packages/adapters/src/runs/assembly/run-device-access.ts` — Applies the guest restrictions before a turn reads the paired computers and phones.
 - `apps/api/src/routes/capabilities.ts` — Guards installation and removal of skill capabilities.
 - `apps/api/src/routes/context.ts` — Excludes guests from Tasks, Calendar and Collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/memory.ts` — Mounts the Koala check on scratchpad creation and on taught and reusable skill writes. The private-memory list returns an empty list to guests.
@@ -938,7 +947,9 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `packages/adapters/src/runs/tools/secondfire-history-grant.test.ts` — Checks that a guest cannot use my_chats.
 - `packages/db/src/history/history-retrieval.ts` — Requires an insider before my_chats search reads other chats.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; gives a guest turn no memory connection through `turnSemanticMemory`; filters apps that are off and loads secrets to redact.
-- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points.
+- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points, `skill_manage` included, before any action. `packages/adapters/src/tools/skill-tools.test.ts` covers it.
+- `packages/adapters/src/runs/tools/run-tool-selection.ts` and `packages/adapters/src/runs/tools/run-tools-messaging.ts` — Hide and refuse `emit_event` in a member's private chat.
+- `packages/adapters/src/memory/conversation-memory.ts` — Sends a guest's words to the memory service without their name.
 - `packages/contracts/src/account/me.ts` — Declares the optional capability in the account contract.
 - `packages/contracts/src/index.ts` — Exports the guest refusal for page lists.
 - `packages/adapters/src/runs/tools/run-tools-page-lists.ts` — Asks the guest rule before checking a page's lists.
@@ -1250,7 +1261,7 @@ Every bot in the preset uses a soft shape with two short eyes in the picker, ros
 
 - `packages/core/src/index.ts` exports the catalog, look, creation and notification helpers. The brand package owns the clock, shared symbol and web drawing.
 - `packages/ui-web/src/bot-avatar.tsx` and `packages/ui-web/src/logo-avatar.tsx` select the preset artwork. Sender names, mentions and bubble tints resolve the displayed color. Labels and message bubbles retain the avatar hue with at least 4.5:1 text contrast.
-- `apps/mobile/components/messages/message-text-card.tsx` — Applies the shared sender tint after the upstream message card split.
+- `apps/web/src/pages/shell/chat/message-cards.tsx` — Draws the linked bot mention with its Secondfire label.
 - `apps/mobile/plugins/with-app-intents.js` and `apps/mobile/plugins/with-apple-watch.js` — Include the avatar drawing alongside Page widgets and use the preset icons for watch complications. The native brand helper updates copied Page and watch call labels.
 - `apps/mobile/lib/models/chat-model-picker.test.tsx` and `apps/mobile/lib/voice/bot-settings-voice.test.tsx` stub the native shape picker alongside the bot avatar.
 - Web avatar studio, creation and account settings, mobile creation, settings and avatar components select the same picker. Both platforms use the reserved bot id while creating a bot.
@@ -1304,6 +1315,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/secondfire/assets/`
 - `apps/secondfire/theme.json`
 - `apps/web/src/components/integrations/secondfire-plugin-format-link.tsx`
+- `apps/desktop/native/point/SecondfirePanelText.swift`
 - `apps/mobile/components/bots/secondfire-avatar.tsx`
 - `apps/mobile/components/secondfire/appearance.tsx`
 - `apps/mobile/components/secondfire/preferences.tsx`
@@ -1317,6 +1329,9 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ### Upstream hooks
 
+- `apps/desktop/native/point/ControlPanel.swift` — Names Secondfire, in English or Italian, when a bot asks to bring a Mac window to the front.
+- `apps/desktop/native/point/WindowActivity.swift`, `apps/desktop/native/point/WindowControl.swift` and `apps/desktop/native/point/main.swift` — Say in the same language that the bot has no name.
+- `apps/mobile/lib/api/server-menu.ts` and `apps/mobile/lib/api/server-menu.test.ts` — Names the default server in the inbox of several accounts.
 - `packages/auth/src/welcome-email.tsx` — Selects the Secondfire greeting, introduction, closing and publisher signature. Only the original email contains app, community and repository steps.
 - `apps/www/src/components/Footer.astro` and `apps/www/src/structured-data.ts` — Share the publisher and omit third-party listings, affiliations and repository metadata in Secondfire.
 - `apps/www/src/components/Header.astro`, `apps/www/src/components/HomePage.astro`, `apps/www/src/components/GetStartedActions.astro` and `apps/www/src/github.ts` — Skip upstream promotions, testimonials, client logos, installer buttons and the stars lookup. The platforms section links to the desktop and mobile guides.
@@ -1338,6 +1353,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/app/sign-in.tsx` — Uses one mark for the loading and sign-in views. The mobile heading names Secondfire below the symbol.
 - `apps/web/e2e/account/first-account-setup.spec.ts` — Expects the Secondfire setup and sign-in headings.
 - `apps/web/e2e/account/onboarding-model-required.spec.ts` — Expects the Secondfire starter credits button label.
+- `apps/web/e2e/account/desktop-checkout.spec.ts` — Expects the Secondfire link on the page shown after checkout.
 - `apps/web/e2e/settings/integration-setup.spec.ts` — Expects the Secondfire troubleshooting link.
 - `apps/mobile/app/(settings)/signup-survey.tsx` — Selects the walkthrough artwork once, with the original slide graphic as a fallback.
 - `apps/mobile/components/bots/bot-avatar.tsx` — Uses the Koala avatar for agents on the phone.
@@ -1438,6 +1454,8 @@ The consent request belongs to a member’s external agent credential for a spac
 - `docs/secondfire/arkbrain-socket.md`
 - `packages/secondfire/migrations/20270131010000_koala_arkbrain_external_consent/migration.sql`
 - `packages/i18n/src/secondfire/memory-errors.ts`
+- `packages/i18n/src/secondfire/memory-fields.ts`
+- `apps/web/src/components/models/secondfire-memory-fields.test.tsx`
 - `apps/secondfire/memory-host.tsx`
 - `apps/secondfire/memory-page.tsx`
 - `apps/web/src/pages/settings/memory-document-label.test.ts`
@@ -1485,6 +1503,7 @@ The consent request belongs to a member’s external agent credential for a spac
 
 ### Upstream hooks
 
+- `packages/adapters/src/memory/memory-provider-descriptor.ts` — Names Secondfire in the notice about the copies that the memory service keeps.
 - `apps/web/src/pages/Shell.tsx` — Opens General settings from the memory consent request.
 - `apps/web/src/pages/shell/chat/chat-column.tsx` — Surfaces the request above the composer.
 - `apps/web/src/pages/settings/SettingsOverlay.tsx` — Mounts memory privacy settings with the parent bound space.
@@ -1496,6 +1515,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `packages/adapters/src/runs/tools/run-tools-memory.ts` — Supplies stable call identity and displays semantic event write outcomes. Upstream now refuses hidden values before a provider write.
 - `packages/db/src/threads/events.ts` — Stages the cleared chat generation in the write transaction.
 
+- `apps/web/src/components/models/ProviderSettingsForm.tsx` — Translates the note search setting that the server describes in English, and shows under the switch that the provider keeps its copies.
 - `apps/mobile/app/(settings)/memory.tsx` — Displays a localized recovery action if a personal key needs reissuing.
 - `apps/api/src/cli/space-transfer/transfer-export.ts` — Refuses transfers with connected organization memory.
 - `apps/api/src/cli/space-transfer/transfer-tables.ts` — Names the optional organization memory tables.
@@ -1531,7 +1551,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/worker/src/index.ts` — Routes notes and starts the memory directory listener.
 - `packages/adapter-kit/src/background-jobs.ts` — Registers the directory recovery task.
 - `packages/adapter-kit/src/background-jobs.test.ts` — Provides the new handler in the test fixture.
-- `packages/adapter-kit/src/memory.ts` — Declares room-scoped recall and read-only provider capabilities.
+- `packages/adapter-kit/src/memory/memory.ts` — Declares room-scoped recall and read-only provider capabilities.
 - `packages/adapter-kit/src/types.ts` — Carries the verified model location and private member context.
 - `packages/adapters/src/index.ts` — Exports organization memory wiring.
 - `packages/adapters/src/memory/memory-http.ts` — Allows the directory HTTP verbs and bounded document error codes; raises the response cap for admin exports.
@@ -1592,7 +1612,7 @@ Measurements use fresh random keys, separate from account analytics, with the pr
 
 ### Upstream hooks
 
-- `apps/api/src/routes/threads.ts` and `apps/api/src/bots/hidden-turns.prompt.ts` retire the generated wrap-up. `apps/api/src/threads/router-threads.test.ts` checks the legacy request.
+- `apps/api/src/routes/threads.ts` closes the voice card of a call whose client ended without reporting it. Upstream retired the generated wrap-up.
 - `apps/api/src/analytics/analytics-routes.ts`, `apps/api/src/router.test.ts`, `packages/logging/src/context.ts` and `packages/logging/src/index.ts` keep request identifiers out of call measurements.
 - `packages/adapters/src/index.ts`, `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` share the marker, fence live playback during a lookup and pass on the last words.
 - `packages/adapters/src/calls/live-voice-floor.ts`, `packages/adapters/src/calls/live-voice-run.ts` and `packages/adapters/src/calls/live-voice-delegations.ts` wait for a voice nobody hears, say which news ends a question, and give back unanswered words.
@@ -1705,6 +1725,7 @@ The upstream live voice bridge now calls the same thread resolver before deliver
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
 - `apps/mobile/lib/calls/call-deps.ts` — Prepares call transcription and reading with the thread constraint.
 - `apps/mobile/lib/calls/call-state.ts` — Carries the local microphone and playback requirement on the shared call start type.
+- `apps/mobile/lib/calls/call-deps.ts` — Passes the local requirement to dictation and the speech queue.
 - `apps/mobile/lib/calls/call-session.ts` — Applies the local requirement and reports when the call microphone is unavailable.
 - `apps/mobile/lib/calls/incoming-calls.ts` — Classifies the thread before answering from the system screen. Reserved and unclassified calls skip provider setup and live audio.
 - `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan.
@@ -1927,6 +1948,8 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `apps/web/secondfire-lingui.ts`
 - `apps/web/src/lib/locale/space-policy-locales.test.ts`
 - `apps/web/src/lib/locale/trial-it-copy.test.ts`
+- `packages/adapters/src/models/secondfire-sign-in-notice.ts`
+- `packages/adapters/src/models/secondfire-sign-in-notice.test.ts`
 - `packages/db/src/spaces/space-memory-copy.ts`
 - `packages/i18n/secondfire/`
 - `packages/i18n/src/secondfire/integration-copy.ts`
@@ -1936,6 +1959,7 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 
 ### Upstream hooks
 
+- `packages/adapters/src/models/model-sign-in-expiry-notice.ts` — Sends the warning that a model sign-in ends in Italian to whoever uses the app in Italian.
 - `apps/desktop/scripts/build.mjs` — Emits the native JSON catalogs with their overlays.
 - `apps/desktop/src/main/i18n.test.ts` — Checks the active native catalog with its overlay.
 - `apps/desktop/src/main/locale-catalogs.ts` — Applies the Koala overlays to the native catalogs.

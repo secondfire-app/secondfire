@@ -989,6 +989,14 @@
     "CobBBA": {
       "message": "Paste this secret code in the Rakazo Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Rakazo computers.",
       "translation": "Paste this secret code in the Secondfire Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Secondfire computers."
+    },
+    "9YAbvf": {
+      "message": "Send new durable notes for search",
+      "translation": "Send new durable notes for search"
+    },
+    "rbTXJo": {
+      "message": "The provider keeps copies even after you edit or delete notes in Secondfire.",
+      "translation": "The provider keeps copies even after you edit or delete notes in Secondfire."
     }
   },
   "es": {
@@ -3427,6 +3435,14 @@
     "This model is unavailable. Choose another model.": {
       "message": "This model is unavailable. Choose another model.",
       "translation": "Questo modello non è disponibile. Scegli un altro modello."
+    },
+    "9YAbvf": {
+      "message": "Send new durable notes for search",
+      "translation": "Invia per la ricerca le nuove note durature"
+    },
+    "rbTXJo": {
+      "message": "The provider keeps copies even after you edit or delete notes in Secondfire.",
+      "translation": "Il servizio conserva le copie anche dopo che modifichi o elimini le note in Secondfire."
     }
   },
   "ja": {

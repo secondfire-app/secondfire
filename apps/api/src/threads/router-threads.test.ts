@@ -744,8 +744,7 @@ describe("threads.endCall", () => {
     };
   }
 
-  // SECONDFIRE: call-answer
-  it("closes the card without running another turn", async () => {
+  it("closes the card without starting the bot", async () => {
     const { call, created, events, tx, enqueue } = fixture();
     const response = await call();
     expect(response.status).toBe(200);
@@ -764,7 +763,6 @@ describe("threads.endCall", () => {
       messageId: "message-1",
     });
     expect(events[0]?.payload).toMatchObject({ callId: "call-1", messageId: "message-1" });
-    // SECONDFIRE: call-answer
     expect(tx.task.create).not.toHaveBeenCalled();
     expect(tx.run.create).not.toHaveBeenCalled();
     expect(enqueue).not.toHaveBeenCalled();

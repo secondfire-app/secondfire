@@ -9,6 +9,7 @@ import {
   settingsSubmission,
   visibleSettingsFields,
 } from "@rakazo/core";
+import { secondfireMemoryFieldText } from "@rakazo/i18n/secondfire-memory-fields"; // SECONDFIRE: memory
 import {
   Button,
   Collapsible,
@@ -67,7 +68,7 @@ function useFieldText() {
     "What to recall": t`What to recall`,
     Workspace: t`Workspace`,
   };
-  return (text: string) => known[text] ?? text;
+  return (text: string) => known[text] ?? secondfireMemoryFieldText(text) ?? text; // SECONDFIRE: memory
 }
 
 function Segmented({
@@ -112,23 +113,41 @@ function Segmented({
 
 function SwitchRow({
   label,
+  description, // SECONDFIRE: memory
   checked,
   busy,
   onChange,
 }: {
   label: string;
+  description?: string; // SECONDFIRE: memory
   checked: boolean;
   busy: boolean;
   onChange: (checked: boolean) => void;
 }) {
   const id = useId();
+  // SECONDFIRE: memory
+  const describedBy = description ? `${id}-description` : undefined;
   return (
-    <div className="mt-4 flex items-center gap-2">
-      <Switch id={id} size="sm" checked={checked} disabled={busy} onCheckedChange={onChange} />
-      <Label htmlFor={id} className="text-body-sm font-normal">
-        {label}
-      </Label>
-    </div>
+    <>
+      <div className="mt-4 flex items-center gap-2">
+        <Switch
+          id={id}
+          size="sm"
+          checked={checked}
+          disabled={busy}
+          aria-describedby={describedBy}
+          onCheckedChange={onChange}
+        />
+        <Label htmlFor={id} className="text-body-sm font-normal">
+          {label}
+        </Label>
+      </div>
+      {description ? (
+        <p id={describedBy} className="mt-2 text-body-sm text-muted-foreground">
+          {description}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -238,6 +257,7 @@ export function ProviderSettingsForm({
         <SwitchRow
           key={field.key}
           label={text(field.label)}
+          description={field.description && text(field.description)} // SECONDFIRE: memory
           checked={value === "true"}
           busy={busy}
           onChange={(checked) => change(field, String(checked))}

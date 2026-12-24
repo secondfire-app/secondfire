@@ -1,7 +1,8 @@
 import {
   APP_CONNECTION_FOLLOW_UP_NONCE_PREFIX,
   CHAT_WAITING_RUN_TRIGGERS,
-  isAppConnectionFollowUp,
+  GROUP_HANDOFF_NONCE_PREFIX,
+  groupHandoffStage,
   PERSON_RUN_TRIGGERS,
   QUEUE_HOLDING_RUN_STATUSES,
 } from "@rakazo/core";
@@ -42,8 +43,15 @@ interface ChatWaitingRun {
   routine: { name: string; inChat: boolean } | null;
 }
 
+const waitingFollowUps = [APP_CONNECTION_FOLLOW_UP_NONCE_PREFIX, GROUP_HANDOFF_NONCE_PREFIX];
+const waitingNonces = waitingFollowUps.map((startsWith) => ({ clientNonce: { startsWith } }));
+
 function waitsForChat(run: Pick<ChatWaitingRun, "trigger" | "clientNonce">) {
-  return CHAT_WAITING_TRIGGERS.includes(run.trigger) || isAppConnectionFollowUp(run);
+  return (
+    CHAT_WAITING_TRIGGERS.includes(run.trigger) ||
+    (run.trigger === "follow_up" &&
+      waitingFollowUps.some((prefix) => run.clientNonce?.startsWith(prefix)))
+  );
 }
 
 export function isWaitingForFirstChatTurn(
@@ -53,7 +61,7 @@ export function isWaitingForFirstChatTurn(
 }
 
 /**
- * A scheduled task, a message from another bot or an app connection follow-up waits for its chat, so
+ * A scheduled task, a bot message, a group handoff or an app follow-up waits for its chat, so
  * their messages never mix and it reads what that run did instead of doing the same work at the
  * same time: its claim waits for that run to end. Holds until then; after a while a scheduled task
  * hands itself to that run instead, so a run that goes on for hours does not hold it back. A
@@ -61,7 +69,8 @@ export function isWaitingForFirstChatTurn(
  * in the chat.
  */
 export function claimWaitsForChat(
-  run: Pick<ChatWaitingRun, "id" | "botId" | "trigger" | "createdAt" | "userId">, // SECONDFIRE: single-turn-chat
+  // SECONDFIRE: single-turn-chat
+  run: Pick<ChatWaitingRun, "id" | "botId" | "trigger" | "createdAt" | "clientNonce" | "userId">,
   now: Date,
 ): Prisma.RunWhereInput {
   const chatFree: Prisma.RunWhereInput = { thread: { runs: { none: busyRunWhere(run, now) } } };
@@ -72,11 +81,7 @@ export function claimWaitsForChat(
 /** A person's turn that never waits for its chat, so a chat-waiting run must not start first. */
 const PERSON_TURN: Prisma.RunWhereInput = {
   trigger: { in: [...PERSON_RUN_TRIGGERS] },
-  OR: [
-    { trigger: { not: "follow_up" } },
-    { clientNonce: null },
-    { NOT: { clientNonce: { startsWith: APP_CONNECTION_FOLLOW_UP_NONCE_PREFIX } } },
-  ],
+  OR: [{ trigger: { not: "follow_up" } }, { clientNonce: null }, { NOT: waitingNonces }],
 };
 
 /**
@@ -84,12 +89,11 @@ const PERSON_TURN: Prisma.RunWhereInput = {
  * person's turn, since someone waiting for an answer goes before work queued for the bot.
  */
 function busyRunWhere(
-  run: Pick<ChatWaitingRun, "id" | "botId" | "createdAt" | "userId">, // SECONDFIRE: single-turn-chat
+  // SECONDFIRE: single-turn-chat
+  run: Pick<ChatWaitingRun, "id" | "botId" | "createdAt" | "clientNonce" | "userId">,
   now: Date,
 ): Prisma.RunWhereInput {
   const busy: Prisma.RunWhereInput = {
-    id: { not: run.id },
-    botId: run.botId,
     status: { in: [...QUEUE_HOLDING_RUN_STATUSES] },
     ...HOLDS_CHAT,
     OR: [
@@ -105,7 +109,27 @@ function busyRunWhere(
       },
     ],
   };
-  return withPrivateChatWaitingInput(run, now, busy, CHAT_WAIT_MS); // SECONDFIRE: single-turn-chat
+  // An unanswered question holds only the next stage of that same request.
+  const requestId = groupHandoffStage(run.clientNonce)?.requestId;
+  const target = { id: { not: run.id }, botId: run.botId };
+  // SECONDFIRE: single-turn-chat
+  const waiting = withPrivateChatWaitingInput(run, now, busy, CHAT_WAIT_MS);
+  if (!requestId) return { ...target, AND: [waiting] };
+  return {
+    ...target,
+    OR: [
+      waiting, // SECONDFIRE: single-turn-chat
+      {
+        status: "waiting_input",
+        OR: [
+          { sourceMessageId: requestId },
+          // A previous stage points to the handoff message, not the original request.
+          { clientNonce: { startsWith: `${GROUP_HANDOFF_NONCE_PREFIX}${requestId}:` } },
+          { steeringMessages: { some: { messageId: requestId } } },
+        ],
+      },
+    ],
+  };
 }
 
 /**
@@ -122,8 +146,9 @@ export async function holdRunForChat(deps: ExecutorDeps, run: ChatWaitingRun): P
   // run was loaded.
   const current = await deps.prisma.run.findUnique({
     where: { id: run.id },
-    select: { routine: { select: { inChat: true } } },
+    select: { status: true, routine: { select: { inChat: true } } },
   });
+  if (current?.status === "cancelled") return passCancelledChatTurn(deps, run);
   if (current?.routine && !current.routine.inChat) return;
   const now = new Date();
   // Not due yet: its wake comes back here.
@@ -167,19 +192,28 @@ export async function holdRunForChat(deps: ExecutorDeps, run: ChatWaitingRun): P
       return;
     }
   }
-  // The run ending first starts this one sooner; see startRunsWaitingOnChat.
+  // The run ending first starts this one sooner; see startNextRunWaitingOnChat.
   const wakeAt = await privateChatWaitDeadline(deps.prisma, run, now, waitEnds, CHAT_WAIT_MS); // SECONDFIRE: single-turn-chat
   await wakeRun(deps.jobs, run.id, { at: wakeAt }); // SECONDFIRE: single-turn-chat
   // A run that ended before the wake time was saved found nothing to start.
   if (!(await chatBusy())) await wakeRun(deps.jobs, run.id);
 }
 
-/** A run stopped working on its chat: runs waiting on it may start now. */
-export async function startRunsWaitingOnChat(
+/** A waiter cancelled before claim never reaches finishRunAttempt to wake its successor. */
+export async function passCancelledChatTurn(deps: ExecutorDeps, run: ChatWaitingRun) {
+  if (!isWaitingForFirstChatTurn(run)) return;
+  await bestEffort("start next run after cancellation", startNextRunWaitingOnChat(deps, run));
+}
+
+/**
+ * A run stopped working on its chat: the oldest run waiting on it may start now. Waiting runs start
+ * one at a time, so the rest stay asleep until that one ends or their own wait is over.
+ */
+export async function startNextRunWaitingOnChat(
   deps: Pick<ExecutorDeps, "prisma" | "jobs">, // SECONDFIRE: single-turn-chat
   run: { id: string; botId: string; threadId: string },
 ): Promise<void> {
-  const waiting = await deps.prisma.run.findMany({
+  const next = await deps.prisma.run.findFirst({
     where: {
       id: { not: run.id },
       threadId: run.threadId,
@@ -195,7 +229,7 @@ export async function startRunsWaitingOnChat(
         {
           // The active turn can finish before the follow-up has recorded its wait.
           trigger: "follow_up",
-          clientNonce: { startsWith: APP_CONNECTION_FOLLOW_UP_NONCE_PREFIX },
+          OR: waitingNonces,
         },
       ],
       // A retry, or a run backing off after a failed attempt, keeps its own delay.
@@ -205,7 +239,8 @@ export async function startRunsWaitingOnChat(
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: { id: true },
   });
-  const heldPrivate = await findHeldPrivateChatRunIds(deps.prisma, run); // SECONDFIRE: single-turn-chat
-  for (const id of new Set([...waiting.map((row) => row.id), ...heldPrivate]))
-    if (id !== run.id) await wakeRun(deps.jobs, id); // SECONDFIRE: single-turn-chat
+  if (next) await wakeRun(deps.jobs, next.id);
+  // SECONDFIRE: single-turn-chat
+  for (const id of await findHeldPrivateChatRunIds(deps.prisma, run, isWaitingForFirstChatTurn))
+    await wakeRun(deps.jobs, id);
 }

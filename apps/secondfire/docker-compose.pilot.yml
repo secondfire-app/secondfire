@@ -70,6 +70,8 @@ services:
       <<: *secondfire-runtime
       BOT_ACCESS_ENABLED: ${BOT_ACCESS_ENABLED:-false}
       MARKETING_EMAIL_ROUTES_ENABLED: ${MARKETING_EMAIL_ROUTES_ENABLED:-false}
+      RELEASE_CHECK_ENABLED: ${RELEASE_CHECK_ENABLED:-false}
+      PLUGIN_REGISTRIES_ENABLED: ${PLUGIN_REGISTRIES_ENABLED:-false}
       # The upstream updater replaces the running images with Rakazo ones.
       RAKAZO_UPDATER_URL: ""
       RAKAZO_UPDATER_TOKEN: ""
