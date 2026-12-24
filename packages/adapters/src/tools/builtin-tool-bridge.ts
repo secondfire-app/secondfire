@@ -48,6 +48,7 @@ export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   "browser_navigate",
   "browser_snapshot",
   "browser_act",
+  "pilot_work", // SECONDFIRE: freefall-engine
   "ask_user",
   "message_user",
   "request_takeover",

@@ -1,6 +1,7 @@
 import { ph, t } from "@lingui/core/macro";
 import type { SecondfireFreefallActionKind } from "@rakazo/contracts";
 import { freefallLoginTitles } from "@rakazo/contracts";
+import { pilotCardView } from "./secondfire/pilot-card.js";
 
 /** Human-readable label for each Freefall standing-approval action kind. */
 export function freefallActionLabel(actionKind: SecondfireFreefallActionKind): string {
@@ -141,6 +142,8 @@ export type LoginSummary = NonNullable<ReturnType<typeof loginSummary>>;
 
 // Localize the view only. Keep the approved wire data unchanged.
 export function freefallPreview<T extends Preview>(block: T): T {
+  const pilot = pilotCardView(block);
+  if (pilot) return { ...block, ...pilot };
   if (!block.engineExpiresAt || !block.detail) return block;
   const summary = loginSummary({ ...block, loginUsername: undefined });
   if (summary)

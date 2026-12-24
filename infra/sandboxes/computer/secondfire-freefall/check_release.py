@@ -57,7 +57,7 @@ def check(reviewed_digest):
         work.mkdir()
         (work / "VERSION").write_text(tag[1:], encoding="ascii")
         shutil.copytree(source / "src/freefall", work / "vendor/freefall")
-        for path in ("continuous.py", "bridge.py", "tests/test_bridge.py", "tests/test_continuous.py"):
+        for path in ("continuous.py", "pilot_work.py", "bridge.py", "tests/test_bridge.py", "tests/test_continuous.py"):
             shutil.copyfile(HERE / path, work / Path(path).name)
         subprocess.run([sys.executable, "-I", "-B", "-c",
                         "import sys,unittest;sys.path.insert(0,'.');unittest.main(module=None)",

@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import type { PilotGesture } from "@rakazo/contracts";
 import { pilotTurn } from "@rakazo/secondfire/runtime";
 import type { RunContext } from "../../assembly/run-context.js";
 
@@ -14,7 +15,13 @@ type Connection = {
   model: string;
   token: string;
   approved: (action: string) => boolean;
+  calls?: () => number;
 };
+/** What Freefall works on: named sections, one remote screen, or a whole Pilot job. */
+type Work =
+  | { order: number[]; labels: string[] }
+  | { screen: true }
+  | { pilot: true; seconds: number };
 
 /**
  * The model driving this turn, local ones included, always through the bridge: called directly,
@@ -26,6 +33,7 @@ export async function freefallModel(
   ctx: RunContext,
   signal: AbortSignal,
   fail: () => void,
+  budget?: number,
 ): Promise<Connection | undefined> {
   const turn = pilotTurn();
   if (!turn) return;
@@ -37,15 +45,42 @@ export async function freefallModel(
   ]);
   const allowed = await modelSession(ctx, turn.model());
   if (!(await allowed())) return;
-  const bridge = await openModelBridge(turn, allowed, signal, fail);
+  const bridge = await openModelBridge(turn, allowed, signal, fail, budget);
   if (bridge) addRunSecrets(ctx, [bridge.token]);
   return bridge;
 }
 
-/** The click a line asks for. Moving with the keyboard needs no check, nor does a capture. */
-function click(line: string) {
-  const { status, index, gesture } = JSON.parse(line);
+/** Keys Freefall lets through without asking the model: they only move around the page. */
+const UNCHECKED: ReadonlySet<string> = new Set([
+  "up",
+  "down",
+  "left",
+  "right",
+  "home",
+  "end",
+  "pageup",
+  "pagedown",
+  "tab",
+  "shift+tab",
+  "escape",
+  "control+a",
+]);
+const unchecked = (gesture: PilotGesture) =>
+  gesture.kind === "scroll" || (gesture.kind === "press" && UNCHECKED.has(gesture.key));
+
+/**
+ * The action a line needs the model's yes for. Moving with the keyboard needs none, nor does a
+ * capture. A gesture handed to the person waits for theirs instead.
+ */
+function click(packet: string) {
+  const { status, index, gesture, gestures, line } = JSON.parse(packet);
   if (status === "press") return `press #${index + 1}`;
+  if (status === "gesture" && gestures) {
+    const action = String(line).trim();
+    // Giving a field the keyboard is a move to Freefall too.
+    if (gestures.every(unchecked) || /^focus #\d+$/.test(action)) return;
+    return action.replace(/^(click .*) left$/, "$1");
+  }
   if (gesture?.kind === "click") return `click ${gesture.x} ${gesture.y}`;
 }
 
@@ -60,10 +95,7 @@ async function* approvedLines(lines: AsyncIterable<string>, approved: Connection
 
 export function planner(
   signal: AbortSignal,
-  {
-    approved,
-    ...config
-  }: ({ order: number[]; labels: string[] } | { screen: true }) & Connection & { task: string },
+  { approved, calls: _calls, ...config }: Work & Connection & { task: string },
   worker = "/opt/secondfire-freefall",
 ): Planner {
   signal.throwIfAborted();
@@ -73,7 +105,7 @@ export function planner(
     {
       env: { PATH: "/usr/bin:/bin" },
       stdio: ["pipe", "pipe", "ignore"],
-      timeout: 95000,
+      timeout: "pilot" in config ? (config.seconds + 10) * 1000 : 95000,
       killSignal: "SIGKILL",
     },
   );

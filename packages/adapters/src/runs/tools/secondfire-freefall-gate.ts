@@ -88,7 +88,13 @@ function checkFreefallAction(
   return true;
 }
 
-export type FreefallCard = { site?: string; temporaryTarget?: string; engine?: FreefallPlan };
+export type FreefallCard = {
+  site?: string;
+  temporaryTarget?: string;
+  engine?: FreefallPlan;
+  /** When a card of a Pilot job stops being worth an answer. */
+  expiresAt?: number;
+};
 type FreefallGateResolution =
   | { active: false; matched?: true; site?: string; engine?: FreefallPlan; deadline?: number }
   | ({ active: true; allowAlways: boolean } & FreefallCard)
@@ -109,6 +115,8 @@ export async function forRequest(
     mandatory || heldForApproval || ignoresAllowRules || engine?.verdict === "confirm",
   );
   if ("refusal" in result) return result;
+  if (result.active && name === "pilot_work" && isRecord(args.pilot))
+    return { ...result, expiresAt: Number(args.pilot.expiresAt) };
   // A tool-wide rule cannot express the exact site or company on a browser card.
   if (
     !engine &&
@@ -383,7 +391,11 @@ export function freefallCardOptions(
 ) {
   return state.active
     ? {
-        freefallProposal: state.engine ? { expiresAt: state.engine.expiresAt } : true,
+        freefallProposal: state.engine
+          ? { expiresAt: state.engine.expiresAt }
+          : state.expiresAt
+            ? { expiresAt: state.expiresAt }
+            : true,
         freefallAllowAlways: state.allowAlways,
         freefallCard: {
           site: state.engine?.site ?? state.site,

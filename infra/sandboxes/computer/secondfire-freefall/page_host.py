@@ -541,10 +541,25 @@ def run_session(browser, port, args):
         ))
 
 
+def pilot_session(browser, args):
+    import pilot_page
+    from input_guard import input_guard
+
+    try:
+        with input_guard() as check_input:
+            return pilot_page.step(browser, browser.cdp_port(), args, check_input)
+    except Exception:
+        # Before the first event reached the page nothing happened, and that can be said.
+        return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_stopped")
+
+
 def run(browser, raw):
     preview = False
     try:
         args = json.loads(raw)
+        if args.get("command") == "freefall_pilot":
+            print(json.dumps(pilot_session(browser, args)))
+            return 0
         preview = args["permission"] == "preview"
         result = run_session(browser, browser.cdp_port(), args)
     except LoginChanged:

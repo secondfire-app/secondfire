@@ -21,6 +21,7 @@ export const COMPUTER_MODE_TOOLS = new Set([
   "browser_navigate",
   "browser_snapshot",
   "browser_act",
+  "pilot_work", // SECONDFIRE: freefall-engine
   "open_path",
   "launch_app",
   "request_takeover",

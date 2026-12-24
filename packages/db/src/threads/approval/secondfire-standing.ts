@@ -23,6 +23,7 @@ import {
   validEngineAnswer,
 } from "../../computers/secondfire-freefall-rules.js";
 import { saveTemporaryGrant } from "../../computers/secondfire-freefall-temporary.js";
+import { answerPilotWork } from "../../computers/secondfire-pilot-work.js";
 import type { Prisma } from "../../database/client.js";
 import { accountPreferencesChangesScope, publishSpaceChange } from "../../spaces/space-changes.js";
 import type { AnswerRunInput, PauseRunForInput } from "../thread-ask.js";
@@ -74,6 +75,9 @@ export function forAnswer(
           return false;
       }
       if (sensitive && answer !== "allow") return false;
+      // Pilot works for the person who asked, so nobody else gives it the bot's screen.
+      if (effect.kind === "pilot_work" && (answer !== "allow" || run.userId !== userId))
+        return false;
       const { request } = effect;
       if (temporary && (!isRecord(request) || !("freefallEngine" in request))) return false;
       if (
@@ -117,6 +121,8 @@ export function forAnswer(
     },
     // Only the transaction that won the answer and effect claims can grant access.
     async save(effect: Effect) {
+      if (effect.kind === "pilot_work")
+        await answerPilotWork(tx, { ...run, spaceId }, effect, answer === "allow");
       if (temporary && !(await saveTemporaryGrant(tx, input, run, effect, card)))
         throw new ClientError("CONFLICT", "This temporary permission is no longer available.");
       if (actionKind)

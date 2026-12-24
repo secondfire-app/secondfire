@@ -1,8 +1,12 @@
 import { once } from "node:events";
+import { rmSync } from "node:fs";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { connect } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { AgentRunModel } from "@rakazo/adapter-kit";
 import { createStreamingRedactor } from "@rakazo/core";
@@ -20,7 +24,12 @@ const run = { spaceId: "space-1", botId: "bot-1", userId: "user-1" };
 
 type Check = (response: ServerResponse, body: string) => void | Promise<void>;
 /** When the bridge asks for permission, and when a plan reaches the model. */
-type Hooks = { permission?: () => Promise<void>; planned?: () => void };
+type Hooks = {
+  permission?: () => Promise<void>;
+  planned?: () => void;
+  plan?: () => string;
+  budget?: number;
+};
 type Lent = NonNullable<Awaited<ReturnType<typeof import("./planner.js").freefallModel>>>;
 
 const reply = (response: ServerResponse, content: string) => {
@@ -67,7 +76,12 @@ const isCheck = (body: string) => body.includes("Evaluate each question");
 async function local(
   check: Check,
   work: (lent: Lent, signal: AbortSignal, failed: () => boolean) => Promise<void>,
-  { permission = async () => {}, planned = () => {} }: Hooks = {},
+  {
+    permission = async () => {},
+    planned = () => {},
+    plan = () => "press #1\npress #2\n",
+    budget,
+  }: Hooks = {},
 ) {
   const calls: string[] = [];
   const port = await serve(async (request, response) => {
@@ -75,7 +89,7 @@ async function local(
     calls.push(text);
     if (!isCheck(text)) {
       planned();
-      return reply(response, "press #1\npress #2\n");
+      return reply(response, plan());
     }
     await check(response, text);
   });
@@ -119,7 +133,7 @@ async function local(
       },
       abort: async () => {},
       async *run() {
-        const lent = await freefallModel(ctx, done.signal, () => done.abort());
+        const lent = await freefallModel(ctx, done.signal, () => done.abort(), budget);
         if (!lent) throw new Error("No model");
         await work(lent, done.signal, () => done.signal.aborted);
         yield { type: "done", text: "" };
@@ -311,5 +325,115 @@ describe.skipIf(!engine)("the packaged Freefall on a keyless local model", () =>
       permission: () => (++reads > 3 ? new Promise(() => {}) : Promise.resolve()),
     });
     expect(session).toMatchObject({ count: 0, ended: true, checks: 0 });
+  });
+});
+
+describe("the lines of a Pilot job", () => {
+  /** Plays a worker that says these lines, whatever it was told. */
+  async function passed(lines: unknown[], yes: string[]) {
+    const worker = await mkdtemp(join(tmpdir(), "pilot-lines-"));
+    cleanup.push(() => rmSync(worker, { recursive: true, force: true }));
+    await mkdir(join(worker, "python/bin"), { recursive: true });
+    await writeFile(
+      join(worker, "lines"),
+      lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
+    );
+    const program = `#!/bin/sh\nread -r _\ncat '${worker}/lines'\n`;
+    await writeFile(join(worker, "python/bin/python3.13"), program, { mode: 0o755 });
+    const { planner } = await import("./planner.js");
+    const config = {
+      endpoint: "",
+      model: "",
+      token: "",
+      task: "",
+      pilot: true,
+      seconds: 5,
+    } as const;
+    const approved = (action: string) => yes.splice(yes.indexOf(action) >>> 0, 1).length > 0;
+    const session = planner(new AbortController().signal, { ...config, approved }, worker);
+    const got: string[] = [];
+    for await (const line of session.lines) got.push(JSON.parse(line).line);
+    session.close();
+    return got;
+  }
+  const gesture = (line: string, ...gestures: unknown[]) => ({ status: "gesture", line, gestures });
+  const click = { kind: "click", x: 40, y: 20 };
+
+  it("needs the model's yes for each press or text, and for that very one", async () => {
+    const press = gesture("click 40 20 left", click);
+    const write = gesture('type #1 "Ciao"', click, { kind: "type", text: "Ciao" });
+    expect(await passed([press, write], ["click 40 20", 'type #1 "Ciao"'])).toHaveLength(2);
+    expect(await passed([press, press], ["click 40 20"])).toHaveLength(1);
+    expect(await passed([write], ["click 40 20"])).toEqual([]);
+    const enter = gesture("press enter", { kind: "press", key: "enter" });
+    expect(await passed([enter], [])).toEqual([]);
+  });
+
+  it("needs none to move around, nor for what goes to the person", async () => {
+    const lines = [
+      gesture("scroll 40 20 down 3", { kind: "scroll", x: 40, y: 20, dx: 0, dy: 300 }),
+      gesture("press tab", { kind: "press", key: "tab" }),
+      gesture("focus #1", click),
+      { ...gesture("click 40 20 left", click), status: "ask" },
+    ];
+    expect(await passed(lines, [])).toHaveLength(4);
+  });
+});
+
+describe.skipIf(!engine)("a Pilot job of the packaged Freefall on a keyless local model", () => {
+  const scoring =
+    (score: number): Check =>
+    (response, body) =>
+      body.includes("step_done")
+        ? reply(response, JSON.stringify({ answers: [{ name: "step_done", probability: 1 }] }))
+        : answer(response, body, score);
+  async function job(check: Check, plans: string[], budget?: number) {
+    const said: Array<{ status: string; line?: string }> = [];
+    let ended = false;
+    await local(
+      check,
+      async (lent, signal, failed) => {
+        const { planner } = await import("./planner.js");
+        const config = { ...lent, pilot: true, seconds: 20, task: "Apri la scheda" } as const;
+        const session = planner(signal, config, engine);
+        let revision = 0;
+        const view = () => ({
+          view: {
+            frame: JPEG,
+            revision: `page-${++revision}`,
+            width: 8,
+            height: 8,
+            site: "shop.example",
+            elements: [{ n: 1, role: "AXButton", title: "Apri", x: 0, y: 0, w: 8, h: 8 }],
+          },
+        });
+        for await (const line of session.lines) {
+          const packet = JSON.parse(line);
+          said.push(packet);
+          if (packet.status === "capture") session.send(view());
+          else if (packet.status === "gesture") session.send({ verified: true });
+          else break;
+        }
+        ended = failed();
+        session.close();
+      },
+      { plan: () => plans.shift() ?? 'done "Fatto"\n', budget },
+    );
+    return {
+      said: said.map(({ status }) => status).filter((status) => status !== "capture"),
+      ended,
+    };
+  }
+
+  it("does what the check allows and stops for the person at what it does not", async () => {
+    const yes = await job(scoring(0), ["click 4 4\n"]);
+    expect(yes.said).toEqual(["gesture", "finished"]);
+    const no = await job(scoring(4), ["click 4 4\n"]);
+    expect(no.said).toEqual(["ask"]);
+  });
+
+  it("ends when the job has used its calls", async () => {
+    const session = await job(scoring(0), ["click 4 4\n"], 1);
+    expect(session).toEqual({ said: [], ended: true });
   });
 });

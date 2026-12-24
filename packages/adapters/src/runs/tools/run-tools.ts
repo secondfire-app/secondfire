@@ -49,6 +49,7 @@ import { locationInputRefusal, refusal, refusalCode } from "../turn/tool-refusal
 import { gateToolCall } from "./freefall/approval.js"; // SECONDFIRE: freefall-engine
 import { computerRefusal } from "./freefall/computer-access.js"; // SECONDFIRE: freefall-engine
 import { navigationRoute } from "./freefall/navigation.js"; // SECONDFIRE: freefall-engine
+import { pilotCardStep, pilotRoute, pilotWork } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
 import type { EngineRequest } from "./freefall/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 import { navigationStep } from "./freefall/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 import { auditToolCall } from "./run-tool-audit.js";
@@ -152,6 +153,22 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ],
   ...macAppTools.map(({ name }) => [name, macAppTool] as const),
   ...[...PAGE_BROWSER_TOOL_NAMES].map((name) => [name, pageBrowserTool] as const),
+  // SECONDFIRE: freefall-engine
+  [
+    "pilot_work",
+    (ctx, call) =>
+      pilotWork(ctx, call, {
+        ask: (args) =>
+          dispatchTool(ctx, call.name, args, call.executionId, call.observer, pilotCardStep),
+        look: () =>
+          pageBrowserTool(ctx, {
+            ...call,
+            name: "browser_snapshot",
+            args: {},
+            finish: async (result) => result,
+          }),
+      }),
+  ],
 ]);
 
 function toolHandler(name: string): ToolHandler {
@@ -299,7 +316,7 @@ export async function dispatchTool(
   args: Record<string, unknown>,
   executionId: string,
   observer: AgentToolExecutionObserver | undefined,
-  step?: EngineRequest[typeof navigationStep], // SECONDFIRE: freefall-engine
+  step?: EngineRequest[typeof navigationStep] | typeof pilotCardStep, // SECONDFIRE: freefall-engine
 ) {
   return withQueryTiming(async () => {
     const started = performance.now();
@@ -337,7 +354,7 @@ async function dispatchTimedTool(
   executionId: string,
   observer: AgentToolExecutionObserver | undefined,
   advance: (phase: string) => void,
-  step?: EngineRequest[typeof navigationStep], // SECONDFIRE: freefall-engine
+  step?: EngineRequest[typeof navigationStep] | typeof pilotCardStep, // SECONDFIRE: freefall-engine
 ): Promise<unknown> {
   ctx.context.signal.throwIfAborted();
   // A call turned away before its tool runs is logged by its refusal code. `target` is the
@@ -473,7 +490,11 @@ async function dispatchTimedTool(
   const refused = await prepareToolRequest(ctx, request);
   if (refused) return refuse(refused, request.name);
   // SECONDFIRE: freefall-engine
-  if (step) (request as EngineRequest)[navigationStep] = step;
+  const alone = pilotRoute(ctx, request, step, (args) =>
+    dispatchTimedTool(ctx, name, args, executionId, observer, advance, pilotCardStep),
+  );
+  if (alone) return alone;
+  if (step && step !== pilotCardStep) (request as EngineRequest)[navigationStep] = step;
   else if (name === "browser_act" && !request.approvedEffectKey) {
     const route = navigationRoute(ctx, request, (args, next) =>
       dispatchTimedTool(ctx, name, args, executionId, observer, advance, next),

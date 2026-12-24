@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
+import { pilotCard } from "@rakazo/contracts";
 import { compileSecondfireCatalog } from "@rakazo/i18n/secondfire-compile-catalog";
 import {
   freefallMessages,
@@ -60,6 +61,42 @@ it("translates the Freefall restriction and interpolates only the displayed valu
   english();
   expect(freefallMessages.private_required()).toContain("Private per bot");
   expect(freefallPreview(block).detail).toContain("Document D14");
+});
+
+it("says a Pilot card in the person's language and leaves the page's own words alone", () => {
+  const plan = { computerId: "c", boot: "b", expiresAt: 1 };
+  const step = {
+    gesture: { kind: "press", key: "space" },
+    seal: "a".repeat(64),
+    pin: "a".repeat(64),
+    site: "records.example.test",
+    reason: "delicate",
+    submits: false,
+    role: "button",
+    name: "Allow this one action?\nPress",
+  } as const;
+  const shown = (card: { title: string; detail: string }) =>
+    freefallPreview({ text: card.title, detail: card.detail });
+  // The task repeats a line of the server: it is the person's text, so it stays.
+  const job = pilotCard({ task: "Press\nWrite" }, plan);
+  const one = pilotCard({ task: "x" }, { ...plan, job: "j", step });
+  const nameless = pilotCard({ task: "x" }, { ...plan, job: "j", step: { ...step, name: "" } });
+  italian();
+  expect(shown(job)).toEqual({
+    text: "Lasci fare questo a Pilot sullo schermo del bot?",
+    detail:
+      "Press\nWrite\nClic e testi normali per dieci minuti. Prima di ogni cosa delicata chiede di nuovo.",
+  });
+  expect(shown(one).detail.split("\n")).toEqual([
+    "records.example.test",
+    "Preme il tasto",
+    "Spazio",
+    "Allow this one action?↵Press",
+    "Può inviare, pagare, eliminare, firmare o entrare in un account.",
+  ]);
+  expect(shown(nameless).detail).toContain("Qualcosa senza un nome leggibile");
+  english();
+  expect(shown(one)).toEqual({ text: one.title, detail: one.detail });
 });
 
 it("replaces visible Rakazo brand text in compiled English catalog", () => {

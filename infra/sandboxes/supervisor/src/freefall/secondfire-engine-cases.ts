@@ -98,4 +98,32 @@ export async function verifyEngineRoute(
   });
   expect(mock.exec).toHaveBeenCalledTimes(1);
   expect(mock.exec.mock.calls[0]?.[0].Cmd).toContain("freefall");
+
+  // A Pilot job reads through the same door, and a gesture cut off halfway may have landed.
+  const point = { kind: "click", x: 4, y: 4 };
+  const check = { command: "freefall_pilot", op: "check", gesture: point };
+  const act = {
+    ...check,
+    op: "act",
+    seal: "a".repeat(64),
+    pin: "b".repeat(64),
+    submits: false,
+    expiresAt: Date.now() + 10000,
+  };
+  mock.exec.mockClear();
+  for (const bad of [
+    { ...check, x: 1 },
+    { ...act, pin: undefined },
+    { ...act, seal: "a" },
+  ])
+    expect((await send(bad, "run:2")).status).toBe(400);
+  expect(mock.exec).not.toHaveBeenCalled();
+  for (const [body, uncertain] of [
+    [check, false],
+    [act, true],
+  ] as const) {
+    mock.exec.mockRejectedValueOnce(new Error("interrupted"));
+    expect(await (await send(body, "run:2")).json()).toMatchObject({ stopped: true, uncertain });
+  }
+  expect(mock.exec).toHaveBeenCalledTimes(2);
 }

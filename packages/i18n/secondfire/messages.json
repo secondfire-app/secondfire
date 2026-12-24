@@ -1264,6 +1264,91 @@
       "message": "The work restarted after an interruption. A similar action may already have gone through: check before you allow this one.",
       "context": "Interrupted action",
       "translation": "The work restarted after an interruption. A similar action may already have gone through: check before you allow this one."
+    },
+    "YXJY2o": {
+      "message": "Let Pilot do this on the bot's screen?",
+      "context": "computer command preview",
+      "translation": "Let Pilot do this on the bot's screen?"
+    },
+    "YHeoim": {
+      "message": "Allow this one action?",
+      "context": "computer command preview",
+      "translation": "Allow this one action?"
+    },
+    "InrFD4": {
+      "message": "Normal clicks and typing for ten minutes. It asks again before anything delicate.",
+      "context": "computer command preview",
+      "translation": "Normal clicks and typing for ten minutes. It asks again before anything delicate."
+    },
+    "z4II8c": {
+      "message": "Press",
+      "context": "computer command preview",
+      "translation": "Press"
+    },
+    "s3xQTT": {
+      "message": "Press the Enter key",
+      "context": "computer command preview",
+      "translation": "Press the Enter key"
+    },
+    "xY4A5E": {
+      "message": "Press the key",
+      "context": "computer command preview",
+      "translation": "Press the key"
+    },
+    "V2dEQn": {
+      "message": "Write",
+      "context": "computer command preview",
+      "translation": "Write"
+    },
+    "1sBjh9": {
+      "message": "Something without a readable name",
+      "context": "computer command preview",
+      "translation": "Something without a readable name"
+    },
+    "nWiu1E": {
+      "message": "It may send, pay, delete, sign or sign in.",
+      "context": "computer command preview",
+      "translation": "It may send, pay, delete, sign or sign in."
+    },
+    "mU_8Pu": {
+      "message": "It sends the form.",
+      "context": "computer command preview",
+      "translation": "It sends the form."
+    },
+    "0JYd7j": {
+      "message": "Pilot cannot tell what this does.",
+      "context": "computer command preview",
+      "translation": "Pilot cannot tell what this does."
+    },
+    "5YzBkT": {
+      "message": "Freefall asks before this one.",
+      "context": "computer command preview",
+      "translation": "Freefall asks before this one."
+    },
+    "rAziAv": {
+      "message": "Space",
+      "context": "keyboard key",
+      "translation": "Space"
+    },
+    "OouX-a": {
+      "message": "Up arrow",
+      "context": "keyboard key",
+      "translation": "Up arrow"
+    },
+    "zA3yAg": {
+      "message": "Down arrow",
+      "context": "keyboard key",
+      "translation": "Down arrow"
+    },
+    "BxMixg": {
+      "message": "Left arrow",
+      "context": "keyboard key",
+      "translation": "Left arrow"
+    },
+    "B_r3hE": {
+      "message": "Right arrow",
+      "context": "keyboard key",
+      "translation": "Right arrow"
     }
   },
   "es": {
@@ -3977,6 +4062,91 @@
       "message": "The work restarted after an interruption. A similar action may already have gone through: check before you allow this one.",
       "context": "Interrupted action",
       "translation": "Il lavoro è ripartito dopo un’interruzione. Un’azione simile potrebbe essere già riuscita: controlla prima di consentire questa."
+    },
+    "YXJY2o": {
+      "message": "Let Pilot do this on the bot's screen?",
+      "context": "computer command preview",
+      "translation": "Lasci fare questo a Pilot sullo schermo del bot?"
+    },
+    "YHeoim": {
+      "message": "Allow this one action?",
+      "context": "computer command preview",
+      "translation": "Permetti questa sola azione?"
+    },
+    "InrFD4": {
+      "message": "Normal clicks and typing for ten minutes. It asks again before anything delicate.",
+      "context": "computer command preview",
+      "translation": "Clic e testi normali per dieci minuti. Prima di ogni cosa delicata chiede di nuovo."
+    },
+    "z4II8c": {
+      "message": "Press",
+      "context": "computer command preview",
+      "translation": "Preme"
+    },
+    "s3xQTT": {
+      "message": "Press the Enter key",
+      "context": "computer command preview",
+      "translation": "Preme il tasto Invio"
+    },
+    "xY4A5E": {
+      "message": "Press the key",
+      "context": "computer command preview",
+      "translation": "Preme il tasto"
+    },
+    "V2dEQn": {
+      "message": "Write",
+      "context": "computer command preview",
+      "translation": "Scrive"
+    },
+    "1sBjh9": {
+      "message": "Something without a readable name",
+      "context": "computer command preview",
+      "translation": "Qualcosa senza un nome leggibile"
+    },
+    "nWiu1E": {
+      "message": "It may send, pay, delete, sign or sign in.",
+      "context": "computer command preview",
+      "translation": "Può inviare, pagare, eliminare, firmare o entrare in un account."
+    },
+    "mU_8Pu": {
+      "message": "It sends the form.",
+      "context": "computer command preview",
+      "translation": "Invia il modulo."
+    },
+    "0JYd7j": {
+      "message": "Pilot cannot tell what this does.",
+      "context": "computer command preview",
+      "translation": "Pilot non sa che cosa fa."
+    },
+    "5YzBkT": {
+      "message": "Freefall asks before this one.",
+      "context": "computer command preview",
+      "translation": "Freefall chiede prima di farlo."
+    },
+    "rAziAv": {
+      "message": "Space",
+      "context": "keyboard key",
+      "translation": "Spazio"
+    },
+    "OouX-a": {
+      "message": "Up arrow",
+      "context": "keyboard key",
+      "translation": "Freccia su"
+    },
+    "zA3yAg": {
+      "message": "Down arrow",
+      "context": "keyboard key",
+      "translation": "Freccia giù"
+    },
+    "BxMixg": {
+      "message": "Left arrow",
+      "context": "keyboard key",
+      "translation": "Freccia sinistra"
+    },
+    "B_r3hE": {
+      "message": "Right arrow",
+      "context": "keyboard key",
+      "translation": "Freccia destra"
     }
   },
   "ja": {

@@ -72,6 +72,8 @@ jobs:
             'import sys,unittest; sys.path[:0]=[sys.argv.pop(1),"infra/sandboxes/computer/secondfire-freefall/tests"]; unittest.main(module=None)' \
             "$worker" test_bridge test_continuous
           pnpm --dir packages/testkit exec playwright install chromium
+          SECONDFIRE_PILOT_CHROMIUM="$(cd packages/testkit && node -p 'require("@playwright/test").chromium.executablePath()')" \
+            python3 -B -m unittest discover -s infra/sandboxes/computer/secondfire-freefall/tests -p test_pilot.py
           node packages/testkit/secondfire-navigation.mjs "$worker"
           node packages/testkit/secondfire-login.mjs "$worker"
       - run: pnpm db:generate

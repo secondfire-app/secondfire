@@ -2,6 +2,7 @@ import {
   FreefallBootCommandSchema,
   FreefallBrowserCommandSchema,
   FreefallStopCommandSchema,
+  PilotPageCommandSchema,
 } from "@rakazo/core";
 import { runContainerCommand } from "../exec.js";
 import type { supervisorApp } from "../routes.js";
@@ -28,7 +29,8 @@ export function registerFreefall(app: typeof supervisorApp) {
     }
     if (bot && space && FreefallBootCommandSchema.safeParse(request).success)
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
-    const parsed = FreefallBrowserCommandSchema.safeParse(request);
+    const pilot = PilotPageCommandSchema.safeParse(request);
+    const parsed = pilot.success ? pilot : FreefallBrowserCommandSchema.safeParse(request);
     if (!bot || !space || !screen || !lease || !parsed.success)
       return c.json({ ok: false, code: "invalid_browser_request" }, 400);
 
@@ -36,7 +38,10 @@ export function registerFreefall(app: typeof supervisorApp) {
     const failure = {
       ok: false,
       stopped: true,
-      uncertain: body.permission !== "preview",
+      uncertain:
+        body.command === "freefall_pilot"
+          ? body.op === "act" || body.op === "open"
+          : body.permission !== "preview",
       error: "freefall_stopped",
     };
     try {
