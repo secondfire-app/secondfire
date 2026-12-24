@@ -429,10 +429,12 @@ export default function ModelConnection() {
     clearFeedback();
     setPending("disconnect");
     try {
-      await rpc("models/disconnect", {
-        provider: selected?.provider ?? credential.provider,
-        credentialId: credential.id,
-      }).then(alertSignInLeftOpen); // SECONDFIRE: chatgpt-app-access
+      // SECONDFIRE: chatgpt-app-access
+      await rpc(
+        "models/disconnect",
+        { provider: selected?.provider ?? credential.provider, credentialId: credential.id },
+        { timeoutMs: MODEL_CONNECT_TIMEOUT_MS },
+      ).then(alertSignInLeftOpen);
       publishFeedback("connection", {
         notice: t`Disconnected ${ph({ provider: selectedProviderLabel })}.`,
       });

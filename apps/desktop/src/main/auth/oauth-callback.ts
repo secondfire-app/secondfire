@@ -81,7 +81,9 @@ export function oauthCallbackFrom(
   const code = target.searchParams.get("code")?.trim();
   if (!code) return undefined;
   const state = target.searchParams.get("state")?.trim();
-  const clientId = target.searchParams.get("client_id")?.trim(); // SECONDFIRE: chatgpt-app-access
+  // SECONDFIRE: chatgpt-app-access
+  if (target.searchParams.getAll("client_id").length > 1) return undefined;
+  const clientId = target.searchParams.get("client_id")?.trim();
   if (state && clientId) return { code, state, clientId }; // SECONDFIRE: chatgpt-app-access
   return state ? { code, state } : { code };
 }

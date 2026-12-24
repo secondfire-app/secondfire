@@ -43,6 +43,7 @@ import { useSideInsets } from "../../lib/layout/side-insets";
 import type { ModelConnectionRequest } from "../../lib/models/model-connection-request";
 import {
   closeModelConnection,
+  MODEL_CONNECT_TIMEOUT_MS, // SECONDFIRE: chatgpt-app-access
   openModelConnection,
 } from "../../lib/models/model-connection-request";
 import type { ModelPickerRequest } from "../../lib/models/model-picker-selection";
@@ -500,11 +501,13 @@ export default function Models() {
                 }
                 onDisconnect={(credential) =>
                   changeConnection(
+                    // SECONDFIRE: chatgpt-app-access
                     (send) =>
-                      send("models/disconnect", {
-                        provider: credential.provider,
-                        credentialId: credential.id,
-                      }).then(alertSignInLeftOpen), // SECONDFIRE: chatgpt-app-access
+                      send(
+                        "models/disconnect",
+                        { provider: credential.provider, credentialId: credential.id },
+                        { timeoutMs: MODEL_CONNECT_TIMEOUT_MS },
+                      ).then(alertSignInLeftOpen),
                     t`Could not disconnect this provider`,
                   )
                 }

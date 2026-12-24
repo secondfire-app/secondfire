@@ -88,7 +88,7 @@ import {
   throwIfAborted,
 } from "../models/model-credentials.js";
 // SECONDFIRE: chatgpt-app-access
-import { endSignIns, savedSignIns, signInAgain } from "../models/secondfire-model-sign-in.js";
+import { endingSignIns, signInAgain } from "../models/secondfire-model-sign-in.js";
 import type { RouterContext } from "./context.js";
 import { organizationModelConnectionRoutes } from "./organization-model-connections.js";
 
@@ -809,8 +809,9 @@ export function modelsRoutes(ctx: RouterContext) {
           provider: input.provider,
           credentialId: input.credentialId,
         });
-        let ended: Awaited<ReturnType<typeof savedSignIns>> = []; // SECONDFIRE: chatgpt-app-access
-        await withTransactionRetry(() =>
+        // SECONDFIRE: chatgpt-app-access
+        const signIns = endingSignIns(deps, context.actor.userId, input.provider);
+        await signIns.remove(() =>
           deps.prisma.$transaction(
             async (tx) => {
               const provider = modelCredentialProviderFilter(input.provider);
@@ -822,6 +823,7 @@ export function modelsRoutes(ctx: RouterContext) {
                 ? connections.filter((row) => row.id === input.credentialId)
                 : connections;
               if (input.credentialId && existing.length === 0) return;
+              await signIns.read(tx, existing); // SECONDFIRE: chatgpt-app-access
               const ids = existing.map((row) => row.id);
               const lastConnection = existing.length === connections.length;
               const roleRows = disconnectedModelChoices(
@@ -842,7 +844,6 @@ export function modelsRoutes(ctx: RouterContext) {
                 },
               );
               if (existing.length === 0) return;
-              ended = await savedSignIns(tx, context.actor.userId, existing); // SECONDFIRE: chatgpt-app-access
               await tx.userModelCredential.deleteMany({
                 where: { userId: context.actor.userId, id: { in: ids } },
               });
@@ -854,7 +855,10 @@ export function modelsRoutes(ctx: RouterContext) {
                 });
               }
             },
-            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+            {
+              isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+              ...signIns.transaction, // SECONDFIRE: chatgpt-app-access
+            },
           ),
         );
         (deps.providerCatalog ?? providerCatalogCache).invalidate(
@@ -864,8 +868,7 @@ export function modelsRoutes(ctx: RouterContext) {
           accountPreferencesChangesScope(context.actor.userId),
           "preferences",
         );
-        if (await endSignIns(deps, ended))
-          return { ok: true as const, signInLeftOpen: true as const }; // SECONDFIRE: chatgpt-app-access
+        if (await signIns.finish()) return { ok: true as const, signInLeftOpen: true as const }; // SECONDFIRE: chatgpt-app-access
         return { ok: true as const };
       }),
       deployment: {

@@ -110,15 +110,52 @@ describe("signing in", () => {
 });
 
 describe("signing in again", () => {
-  it("reuses the registration, also when the address leaves it out", async () => {
-    const first = await signIn();
-    const again = await signIn((link) => {
+  const compact = ({ searchParams }: URL) =>
+    `${searchParams.get("code")}#${searchParams.get("state")}`;
+  /** What each app sends when OpenAI leaves out the registration it already knows. */
+  const withoutRegistration: [string, (address: URL) => string][] = [
+    ["the desktop app", compact],
+    ["the web app, where the address is pasted", (address) => address.toString()],
+    ["the phone, where the copy brings a line break", (address) => `${address}\n`],
+  ];
+  const omitting =
+    (send: (address: URL) => string): Finish =>
+    (link) => {
       const url = new URL(service.approve(link));
       url.searchParams.delete("client_id");
-      return url.toString();
-    }, first);
+      return send(url);
+    };
+
+  it.each(withoutRegistration)("reuses the registration from %s", async (_name, send) => {
+    const first = await signIn();
+    const again = await signIn(omitting(send), first);
     expect(again.clientId).toBe(first.clientId);
     expect(again.refresh).not.toBe(first.refresh);
+  });
+
+  it.each(withoutRegistration)(
+    "still needs the attempt's own state from %s",
+    async (_name, send) => {
+      const first = await signIn();
+      const other = omitting((address) => {
+        address.searchParams.set("state", "someone-else");
+        return send(address);
+      });
+      await expect(signIn(other, first)).rejects.toThrow("state mismatch");
+      expect(service.to(TOKEN)).toHaveLength(1);
+    },
+  );
+
+  it("asks for the full address when a first sign-in has no registration to fall back on", async () => {
+    await expect(signIn(omitting(compact))).rejects.toThrow(SIGN_IN_ADDRESS_ERROR);
+    expect(service.to(TOKEN)).toHaveLength(0);
+  });
+
+  it("refuses an address that names the registration twice", async () => {
+    const first = await signIn();
+    const doubled: Finish = (link) => `${service.approve(link)}&client_id=app_other`;
+    await expect(signIn(doubled, first)).rejects.toThrow(SIGN_IN_ADDRESS_ERROR);
+    expect(service.to(TOKEN)).toHaveLength(1);
   });
 
   it("does not move the connection to another account", async () => {

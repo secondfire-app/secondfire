@@ -168,7 +168,9 @@ vi.mock("../api/api", () => ({
             routingFields: ["accountId"],
           }
         : undefined;
-    const result = mocks.rpc(procedure, input);
+    // SECONDFIRE: chatgpt-app-access
+    const timed = procedure === "models/disconnect" ? [options] : [];
+    const result = mocks.rpc(procedure, input, ...timed);
     if (procedure === "analytics/starterCreditRecovery") return result;
     if (procedure === "models/connect") {
       await result;
@@ -2062,10 +2064,12 @@ describe("several connections for one provider", () => {
     expect(title).toBe("Disconnect OpenRouter (Work)?");
     expect(message).toBe("This removes the connection from every space.");
     await act(async () => choices[1].onPress());
-    expect(mocks.rpc).toHaveBeenCalledWith("models/disconnect", {
-      provider: "openrouter",
-      credentialId: WORK_CREDENTIAL_ID,
-    });
+    // SECONDFIRE: chatgpt-app-access
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "models/disconnect",
+      { provider: "openrouter", credentialId: WORK_CREDENTIAL_ID },
+      expect.objectContaining({ timeoutMs: 60_000 }),
+    );
 
     await act(async () =>
       mocks.menus.get("OpenRouter")!.onPressAction({ nativeEvent: { event: "manage" } }),
@@ -2146,9 +2150,11 @@ describe("connection screen targets", () => {
       "This removes the connection from every space.\n\nReconnecting will not restore the main model choice that uses this connection. Inbox may stop until you reconnect.",
     );
     await act(async () => choices[1].onPress());
-    expect(mocks.rpc).toHaveBeenCalledWith("models/disconnect", {
-      provider: "openrouter",
-      credentialId: CREDENTIAL_ID,
-    });
+    // SECONDFIRE: chatgpt-app-access
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "models/disconnect",
+      { provider: "openrouter", credentialId: CREDENTIAL_ID },
+      expect.objectContaining({ timeoutMs: 60_000 }),
+    );
   });
 });

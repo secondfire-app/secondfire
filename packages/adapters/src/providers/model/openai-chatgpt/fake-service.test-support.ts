@@ -8,7 +8,7 @@ const PLAN = "chatgpt.tokens.use.direct";
 
 export const HOST_ID = "11111111-2222-4333-8444-555555555555";
 
-/** Fields and items the documentation lists as refused. */
+/** Fields the documentation lists as refused, and the overrides it says to remove. */
 const REFUSED_FIELDS = [
   "background",
   "conversation",
@@ -19,14 +19,25 @@ const REFUSED_FIELDS = [
   "multi_agent",
   "previous_response_id",
   "prompt",
+  "prompt_cache_options",
   "prompt_cache_retention",
   "safety_identifier",
+  "service_tier",
   "temperature",
   "top_logprobs",
   "top_p",
   "truncation",
   "user",
 ];
+
+/** Function and custom tools, alone or in a namespace. OpenAI's own tools are all refused. */
+const ACCEPTED_TOOLS = new Set(["function", "custom", "namespace", "web_search"]);
+const REFUSED_ITEMS = new Set([
+  "configuration_update",
+  "item_reference",
+  "tool_search_call",
+  "tool_search_output",
+]);
 
 type Person = { sub: string; email: string };
 type Grant = { clientId: string; person: Person; scope: string; refresh: string; dead?: string };
@@ -72,6 +83,12 @@ export class FakeChatGpt {
     { slug: "gpt-6-luna", visibility: "list" },
     { slug: "gpt-6-astra", visibility: "hide" },
   ];
+  /** What the model writes. */
+  text = "Done.";
+  /** An error the service reports once the answer has begun. */
+  failure?: string;
+  /** Refresh tokens it was asked to end. */
+  readonly revoked: string[] = [];
   /** Answers served before the service's own, by path. */
   readonly outages = new Map<string, (() => Response)[]>();
   private readonly codes = new Map<string, Code>();
@@ -238,6 +255,7 @@ export class FakeChatGpt {
   private revoke(body: Record<string, string>): Response {
     const grant = this.grants.find((item) => item.clientId === body.client_id);
     if (body.token_type_hint !== "refresh_token") return json(400, { error: "invalid_request" });
+    this.revoked.push(body.token ?? "");
     if (grant && grant.refresh === body.token) grant.dead = "refresh_token_invalidated";
     return new Response(null, { status: 200 });
   }
@@ -257,8 +275,14 @@ export class FakeChatGpt {
     if (!Array.isArray(body.input)) return unsupported("input");
     if (body.input.some((item) => item.role === "system")) return unsupported("system item");
     if (Array.isArray(body.tools) && body.tools.length > 0) return unsupported("tools");
+    for (const item of body.input) {
+      if (REFUSED_ITEMS.has(item.type)) return unsupported(item.type);
+      if (item.type !== "additional_tools") continue;
+      const hosted = item.tools.find((tool: { type: string }) => !ACCEPTED_TOOLS.has(tool.type));
+      if (hosted) return unsupported(hosted.type);
+    }
     const id = `resp_${randomUUID()}`;
-    const text = "Done.";
+    const { text, failure } = this;
     const item = { id: "msg_1", type: "message", role: "assistant", status: "completed" };
     const content = [{ type: "output_text", text, annotations: [] }];
     const events = [
@@ -278,16 +302,29 @@ export class FakeChatGpt {
         content_index: 0,
         delta: text,
       },
-      { type: "response.output_item.done", output_index: 0, item: { ...item, content } },
-      {
-        type: "response.completed",
-        response: {
-          id,
-          status: "completed",
-          output: [{ ...item, content }],
-          usage: { input_tokens: 10, output_tokens: 2, total_tokens: 12 },
-        },
-      },
+      ...(failure
+        ? [
+            {
+              type: "response.failed",
+              response: {
+                id,
+                status: "failed",
+                error: { code: failure, message: "The usage limit has been reached" },
+              },
+            },
+          ]
+        : [
+            { type: "response.output_item.done", output_index: 0, item: { ...item, content } },
+            {
+              type: "response.completed",
+              response: {
+                id,
+                status: "completed",
+                output: [{ ...item, content }],
+                usage: { input_tokens: 10, output_tokens: 2, total_tokens: 12 },
+              },
+            },
+          ]),
     ];
     return new Response(
       events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(""),

@@ -44,7 +44,10 @@ afterEach(() => {
 });
 
 /** One saved connection. `shared` keeps its secret in use by a copy after the disconnect. */
-async function api(credential: typeof signedIn, options: { shared?: boolean } = {}) {
+async function api(
+  credential: typeof signedIn,
+  options: { shared?: boolean; unreadable?: string } = {},
+) {
   const { ciphertext } = await secrets.put(
     serializeModelSecret({ kind: "oauth", credential }),
     {
@@ -57,7 +60,7 @@ async function api(credential: typeof signedIn, options: { shared?: boolean } = 
   );
   const provider = "clientId" in credential ? "openai-chatgpt" : "openai-codex";
   const connection = { id: "cred-1", provider, secretId: "secret-1", userId: actor.userId };
-  const row = { id: "secret-1", ciphertext };
+  const row = { id: "secret-1", ciphertext: options.unreadable ?? ciphertext };
   const deleteMany = async () => ({ count: 1 });
   const tx = {
     userModelCredential: {
@@ -112,6 +115,24 @@ it("still disconnects, and says so, when the provider does not confirm", async (
     ok: true,
     signInLeftOpen: true,
   });
+});
+
+it("says so when the saved sign-in cannot be read", async () => {
+  const other = new EncryptedSecretStore("another-test-only-key");
+  const context = { ...actor, operationId: "test", traceId: "test", signal: AbortSignal.any([]) };
+  const sealed = await other.put(
+    serializeModelSecret({ kind: "oauth", credential: planSignIn }),
+    context,
+    { recordId: "secret-1" },
+  );
+  for (const unreadable of ["not-a-secret", sealed.ciphertext]) {
+    const { client } = await api(planSignIn, { unreadable });
+    await expect(client.models.disconnect({ provider: "openai-chatgpt" })).resolves.toEqual({
+      ok: true,
+      signInLeftOpen: true,
+    });
+  }
+  expect(revocations).toEqual([]);
 });
 
 it("leaves the current ChatGPT sign-in and one still in use alone", async () => {

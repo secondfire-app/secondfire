@@ -148,14 +148,22 @@ async function verifiedCredential(
   };
 }
 
+/** The desktop app sends `code#state` when the address names no registration. */
+const COMPACT_CALLBACK = /^(\S+)#([^#\s]+)$/;
+
+function callbackParams(value: string): URLSearchParams {
+  if (/^https?:/i.test(value) && URL.canParse(value)) return new URL(value).searchParams;
+  const params = new URLSearchParams(value);
+  const [, code, state] = COMPACT_CALLBACK.exec(value) ?? [];
+  return code && state && !params.has("state") ? new URLSearchParams({ code, state }) : params;
+}
+
 function readCallback(
   pasted: string,
   state: string,
   knownClientId: string | undefined,
 ): { code: string; clientId: string } {
-  const value = pasted.trim();
-  const query = URL.canParse(value) ? new URL(value).search : value;
-  const params = new URLSearchParams(query);
+  const params = callbackParams(pasted.trim());
   const one = (name: string) => {
     const values = params.getAll(name);
     return values.length === 1 ? values[0]?.trim() || undefined : undefined;
@@ -166,8 +174,9 @@ function readCallback(
   if (params.has("error"))
     throw new Error(one("error") === "access_denied" ? "access_denied" : "Sign-in was refused.");
   const code = one("code");
-  const returnedClientId = one("client_id");
-  const clientId = returnedClientId ?? knownClientId;
+  if (params.getAll("client_id").length > 1) throw new Error(SIGN_IN_ADDRESS_ERROR);
+  // OpenAI may leave out the registration of an app it already knows.
+  const clientId = one("client_id") ?? knownClientId;
   if (!code || !clientId || clientId === NEW_CLIENT_ID) throw new Error(SIGN_IN_ADDRESS_ERROR);
   if (knownClientId && clientId !== knownClientId) throw new Error(SIGN_IN_OTHER_ACCOUNT_ERROR);
   return { code, clientId };

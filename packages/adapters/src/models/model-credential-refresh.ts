@@ -169,7 +169,11 @@ function oauthRefreshDue(plaintext: string, now: number): boolean {
   }
 }
 
-function lockModelCredential(tx: Prisma.TransactionClient, secretId: string): Promise<unknown> {
+// SECONDFIRE: chatgpt-app-access
+export function lockModelCredential(
+  tx: Prisma.TransactionClient,
+  secretId: string,
+): Promise<unknown> {
   return advisoryLock(tx, "model-credential", secretId);
 }
 

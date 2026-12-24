@@ -1,6 +1,7 @@
 import type { KeptModelSettings } from "@rakazo/adapters";
 import {
   isChatGptPlanCredential,
+  lockModelCredential,
   OPENAI_CHATGPT_PROVIDER_ID,
   parseModelSecret,
   readModelCredential,
@@ -8,6 +9,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { Prisma } from "@rakazo/db";
+import { isLockTimeout, withTransactionRetry } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { RouterDeps } from "../router.js";
 import { prepareModelReconnectSettings } from "./model-credentials.js";
@@ -26,39 +28,90 @@ export async function signInAgain(
   return settings.signInAgain;
 }
 
-/** Read inside the transaction that deletes them, so a refresh cannot leave a newer one behind. */
-export async function savedSignIns(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  credentials: { provider: string; secretId: string }[],
-): Promise<SavedSignIn[]> {
-  const ids = credentials
-    .filter((row) => row.provider === OPENAI_CHATGPT_PROVIDER_ID)
-    .map((row) => row.secretId);
-  if (ids.length === 0) return [];
-  return tx.secret.findMany({
-    where: { id: { in: ids }, userId, spaceId: null },
-    select: { id: true, ciphertext: true },
-  });
-}
+/**
+ * How long a disconnect waits for a refresh in progress, which holds its lock for one provider
+ * request and the write after it.
+ */
+const REFRESH_WAIT_MS = 25_000;
 
 /**
- * Ends deleted sign-ins at the provider, where it offers that. True when one was not confirmed,
- * so the person knows to remove it in their account too.
+ * Ends a provider's sign-ins as their connections are deleted. A refresh replaces the token the
+ * provider knows, so `read` first waits for one in progress, under the same lock, and the newest
+ * token is the one ended. Locks come before any row, the order refreshes and settings saves use.
  */
-export async function endSignIns(deps: RouterDeps, deleted: SavedSignIn[]): Promise<boolean> {
-  const confirmed = await Promise.all(
-    deleted.map(async ({ id, ciphertext }) => {
-      const secret = await bestEffort(
-        "read a disconnected sign-in",
-        readModelCredential(deps.secrets, ciphertext, id, "connection").then(parseModelSecret),
-      );
-      if (secret?.kind !== "oauth" || secret.reconnectRequired) return true;
-      if (!isChatGptPlanCredential(secret.credential)) return true;
-      // Another copy of the connection still uses it.
-      if (await deps.prisma.secret.findUnique({ where: { id }, select: { id: true } })) return true;
-      return revokeChatGptPlanCredential(secret.credential);
-    }),
+export function endingSignIns(
+  deps: Pick<RouterDeps, "prisma" | "secrets">,
+  userId: string,
+  provider: string,
+  waitMs = REFRESH_WAIT_MS,
+) {
+  let saved: SavedSignIn[] = [];
+  let waits = true;
+  return {
+    transaction: provider === OPENAI_CHATGPT_PROVIDER_ID ? { timeout: waitMs + 5_000 } : {},
+
+    /** Runs the deleting transaction. A refresh that never ends must not keep anyone connected. */
+    async remove(operation: () => Promise<void>): Promise<void> {
+      const attempt = () =>
+        withTransactionRetry(() => {
+          saved = [];
+          return operation();
+        });
+      try {
+        await attempt();
+      } catch (error) {
+        if (!waits || !isLockTimeout(error)) throw error;
+        waits = false;
+        await attempt();
+      }
+    },
+
+    /** Called in that transaction before it deletes anything. */
+    async read(
+      tx: Prisma.TransactionClient,
+      credentials: { provider: string; secretId: string }[],
+    ): Promise<void> {
+      const ids = credentials
+        .filter((row) => row.provider === OPENAI_CHATGPT_PROVIDER_ID)
+        .map((row) => row.secretId)
+        .sort();
+      if (ids.length === 0) return;
+      const deadline = Date.now() + waitMs;
+      for (const id of waits ? ids : []) {
+        const left = `${Math.max(1, deadline - Date.now())}ms`;
+        await tx.$executeRaw`SELECT set_config('lock_timeout', ${left}, true)`;
+        await lockModelCredential(tx, id);
+      }
+      // A refresh saved during the wait makes the delete conflict, and the retry reads its token.
+      saved = await tx.secret.findMany({
+        where: { id: { in: ids }, userId, spaceId: null },
+        select: { id: true, ciphertext: true },
+      });
+    },
+
+    /**
+     * Once they are deleted, ends them at the provider. True when one was not confirmed, so the
+     * person knows to remove it in their account too.
+     */
+    async finish(): Promise<boolean> {
+      const confirmed = await Promise.all(saved.map((secret) => endSignIn(deps, secret)));
+      return confirmed.some((outcome) => outcome === false || (outcome === true && !waits));
+    },
+  };
+}
+
+/** Whether the provider confirmed it, or undefined when there was nothing to end. */
+async function endSignIn(
+  deps: Pick<RouterDeps, "prisma" | "secrets">,
+  { id, ciphertext }: SavedSignIn,
+): Promise<boolean | undefined> {
+  // Another copy of the connection still uses it.
+  if (await deps.prisma.secret.findUnique({ where: { id }, select: { id: true } })) return;
+  const secret = await bestEffort(
+    "read a disconnected sign-in",
+    readModelCredential(deps.secrets, ciphertext, id, "connection").then(parseModelSecret),
   );
-  return confirmed.includes(false);
+  if (secret?.kind === "oauth" && secret.reconnectRequired) return;
+  if (secret?.kind !== "oauth" || !isChatGptPlanCredential(secret.credential)) return false;
+  return revokeChatGptPlanCredential(secret.credential);
 }

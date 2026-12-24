@@ -94,6 +94,36 @@ it("has no access of its own while signed out", async () => {
   expect(await models.getAuth(model)).toBeUndefined();
 });
 
+it("stops an answer already under way when the plan runs out, and pays no other way", async () => {
+  const { credential, models, model } = await signedInModels();
+  service.failure = "subscription_sharing_usage_limit_exceeded";
+  const answer = await models.streamSimple(model, context).result();
+  expect(answer.stopReason).toBe("error");
+  expect(answer.errorMessage).toContain("usage limit");
+  expect(service.to(RESPONSES).map((call) => call.authorization)).toEqual([
+    `Bearer ${credential.access}`,
+  ]);
+});
+
+it.each([
+  ["a field", { service_tier: "priority" }],
+  ["a cache option", { prompt_cache_options: { mode: "explicit" } }],
+  ["one of OpenAI's own tools", { tools: [{ type: "image_generation" }] }],
+  [
+    "one of OpenAI's own tools among the input",
+    { input: [{ type: "additional_tools", role: "developer", tools: [{ type: "mcp" }] }] },
+  ],
+  ["an item kept at OpenAI", { input: [{ type: "item_reference", id: "msg_1" }] }],
+])("never sends %s the service refuses, whoever adds it", async (_name, added) => {
+  const { models, model } = await signedInModels();
+  const answer = await models
+    .streamSimple(model, context, {
+      onPayload: (payload) => ({ ...(payload as object), ...added }),
+    })
+    .result();
+  expect(answer).toMatchObject({ stopReason: "stop" });
+});
+
 it("reports a used-up plan instead of trying another way to pay", async () => {
   const { models, model } = await signedInModels();
   const usedUp = () =>

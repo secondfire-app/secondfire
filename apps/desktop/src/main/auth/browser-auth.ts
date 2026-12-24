@@ -94,6 +94,7 @@ export async function openBrowserAuth(
           if (
             !ours ||
             target.searchParams.getAll("code").length !== 1 ||
+            target.searchParams.getAll("client_id").length > 1 || // SECONDFIRE: chatgpt-app-access
             !code ||
             target.searchParams.has("error")
           ) {

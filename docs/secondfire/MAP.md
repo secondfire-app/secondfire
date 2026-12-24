@@ -2737,16 +2737,17 @@ People with ChatGPT Plus or Pro can connect it through OpenAI's documented sign-
 
 **Activation.** Off until `SECONDFIRE_MODEL_SIGN_IN_HOST_ID` holds a random UUIDv4, the same on the API and the worker. It names the install to OpenAI and is not a secret. `RAKAZO_MODEL_PROVIDER_ALLOWLIST` still applies, so the pilot stack must also list `openai-chatgpt`. The live model list follows `RAKAZO_LIVE_MODEL_CATALOG`; when it is off the bundled models are offered. Outbound hosts are `auth.openai.com` and `api.openai.com`.
 
-**Storage.** No migration. Access token, refresh token, expiry, granted scopes and the registration OpenAI gave this connection stay in one encrypted secret. The API and the worker refresh through the existing database lock. A connection that must sign in again keeps only its registration and account, never its tokens, so the next sign-in reuses them. The ID token is checked and not stored.
+**Storage.** No migration. Access token, refresh token, expiry, granted scopes and the registration OpenAI gave this connection stay in one encrypted secret. The API and the worker refresh through the existing database lock. A connection that must sign in again keeps only its registration and account, never its tokens, so the next sign-in reuses them, also when OpenAI's answer leaves the registration out. An address that names it twice is refused. The ID token is checked and not stored.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/providers/model/openai-chatgpt apps/api/src/models/secondfire-model-sign-in.test.ts apps/desktop/src/main/auth/secondfire-client-id.test.ts apps/web/src/lib/platform/secondfire-desktop-client-id.test.ts apps/web/src/components/models/SubscriptionSignInSteps.test.tsx`. With `VERIFY_DATABASE=1` and a disposable `DATABASE_URL`, the first path also checks the shared refresh. The service is a local fake built from the documentation. No test calls OpenAI.
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/model/openai-chatgpt apps/api/src/models/secondfire-model-sign-in.test.ts apps/desktop/src/main/auth/secondfire-client-id.test.ts apps/web/src/lib/platform/secondfire-desktop-client-id.test.ts apps/web/src/components/models/SubscriptionSignInSteps.test.tsx packages/adapters/src/runs/tools/freefall/model-bridge.test.ts`. `pnpm test:integration --spec=secondfire-` checks the shared refresh, a disconnect during a refresh and Pilot's consent on PostgreSQL, as CI does. The service is a local fake built from the documentation. No test calls OpenAI.
 
-**Decision.** Follow [OpenAI's guide for open source apps](https://developers.openai.com/siwc/token-sharing-open-source): each connection registers itself, so an install needs no registration by its owner. A paid or hosted offering needs OpenAI's approval first. The granted permission is read from the token answer, and a sign-in without plan use is refused and revoked. Requests send only fields on an allow-list. A withdrawn sign-in stops the turn and never falls back to the installation's key or credits. Disconnecting revokes the sign-in at OpenAI, deletes it here in any case, and tells the person when OpenAI did not confirm.
+**Decision.** Follow [OpenAI's guide for open source apps](https://developers.openai.com/siwc/token-sharing-open-source): each connection registers itself, so an install needs no registration by its owner. A paid or hosted offering needs OpenAI's approval first. The granted permission is read from the token answer, and a sign-in without plan use is refused and revoked. Requests send only fields on an allow-list. A withdrawn sign-in stops the turn and never falls back to the installation's key or credits. Disconnecting deletes the sign-in here in any case, then revokes it at OpenAI outside the transaction, and tells the person when OpenAI did not confirm or the saved sign-in could not be read. It first takes the refresh's lock, before any row, so the newest token is the one revoked. The button stays busy meanwhile. After 25 seconds it disconnects without the lock and says the access may still be open; the phone waits up to a minute for the answer.
 
-**Limits.** OpenAI returns the browser to `127.0.0.1` on the computer that opened it. The desktop app receives that by itself. In a browser or on a phone the person pastes the last page's address into the connection screen, which OpenAI does not document for servers and which still has to be proven with a real account. Older desktop apps do not pass `client_id` on and must update. No image generation, hosted file search, code interpreter or hosted MCP. Secondfire does not read the plan's remaining usage. Deleting an account, or replacing a sign-in, does not revoke the old one at OpenAI. Exact (the Rust app) is unchanged.
+**Limits.** OpenAI returns the browser to `127.0.0.1` on the computer that opened it. The desktop app receives that by itself. In a browser or on a phone the person pastes the last page's address into the connection screen, which OpenAI does not document for servers and which still has to be proven with a real account. Older desktop apps do not pass `client_id` on and must update to connect an account for the first time. No image generation, hosted file search, code interpreter or hosted MCP. Secondfire does not read the plan's remaining usage. Deleting an account, or replacing a sign-in, does not revoke the old one at OpenAI. Exact (the Rust app) is unchanged.
 
 ### Secondfire files
 
+- `apps/api/src/models/secondfire-model-sign-in.postgres.test.ts`
 - `apps/api/src/models/secondfire-model-sign-in.test.ts`
 - `apps/api/src/models/secondfire-model-sign-in.ts`
 - `apps/desktop/src/main/auth/secondfire-client-id.test.ts`
@@ -2762,7 +2763,7 @@ People with ChatGPT Plus or Pro can connect it through OpenAI's documented sign-
 - `packages/adapters/src/providers/model/openai-chatgpt/provider-id.ts`
 - `packages/adapters/src/providers/model/openai-chatgpt/request.test.ts`
 - `packages/adapters/src/providers/model/openai-chatgpt/request.ts`
-- `packages/adapters/src/providers/model/openai-chatgpt/sign-in.postgres.test.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/secondfire-sign-in.postgres.test.ts`
 - `packages/adapters/src/providers/model/openai-chatgpt/sign-in.test.ts`
 - `packages/adapters/src/providers/model/openai-chatgpt/sign-in.ts`
 - `packages/contracts/src/models/secondfire-model-sign-in.ts`
@@ -2774,15 +2775,18 @@ People with ChatGPT Plus or Pro can connect it through OpenAI's documented sign-
 - `packages/adapters/src/models/model-provider-allowlist.ts` and `packages/adapters/src/runtime/pi/models/pi-models.ts` — Keep it off, and out of the catalog, until the install is configured.
 - `packages/adapters/src/runtime/pi/models/pi-oauth.ts` and `packages/adapters/src/runtime/pi/models/model-auth-resolution.ts` — Start and refresh its sign-in through the existing sessions and lock.
 - `packages/adapters/src/models/model-secret.ts` — Keeps the registration for the next sign-in.
+- `packages/adapters/src/models/model-credential-refresh.ts` — Exports the refresh's lock for the disconnect.
 - `packages/adapters/src/runtime/pi/models/pi-codex-catalog.ts` — Reads each ChatGPT account's models with that account's own sign-in.
 - `packages/adapters/src/models/model-connect.ts`, `packages/adapters/src/models/model-selection.ts`, `packages/adapters/src/models/model-vision.ts`, `packages/adapters/src/runtime/pi/pi-runtime-models.ts`, `packages/adapters/src/runs/turn/run-model.ts`, `apps/api/src/models/model-credentials.ts`, `apps/api/src/routes/context.ts` and `apps/api/src/threads/thread-image-admission.ts` — Treat both ChatGPT sign-ins alike.
 - `packages/adapters/src/runs/turn/secondfire-subscription-model.ts` (`auto-models`) — Refuses the installation's funding.
 - `apps/api/src/routes/models.ts` and `packages/contracts/src/models/models-rpc.ts` — Reuse the registration, revoke on disconnect and report an unconfirmed one.
-- `apps/desktop/src/main/auth/browser-auth.ts`, `apps/desktop/src/main/auth/oauth-callback.ts`, `packages/contracts/src/clients/desktop.ts` and `apps/web/src/lib/platform/desktop.ts` — Carry the registration's client id back to the server.
-- `apps/web/src/components/models/SubscriptionSignInSteps.tsx`, `apps/web/src/pages/model-settings/use-model-settings.ts`, `apps/mobile/app/(settings)/model-connection.tsx`, `apps/mobile/app/(settings)/models.tsx` and `apps/mobile/lib/auth/use-subscription-sign-in.ts` — Ask for the last page's address and warn about an unconfirmed disconnect.
+- `apps/desktop/src/main/auth/browser-auth.ts`, `apps/desktop/src/main/auth/oauth-callback.ts`, `packages/contracts/src/clients/desktop.ts` and `apps/web/src/lib/platform/desktop.ts` — Carry the registration's client id back to the server, and refuse a repeated one.
+- `apps/web/src/components/models/SubscriptionSignInSteps.tsx`, `apps/web/src/pages/model-settings/use-model-settings.ts`, `apps/mobile/app/(settings)/model-connection.tsx`, `apps/mobile/app/(settings)/models.tsx` and `apps/mobile/lib/auth/use-subscription-sign-in.ts` — Ask for the last page's address, warn about an unconfirmed disconnect and give it time to finish.
 - `packages/i18n/src/user-error.ts` and `packages/i18n/package.json` — Show the sign-in errors in the person's language.
 - `apps/web/src/components/models/SubscriptionSignInSteps.test.tsx` — Covers the address step.
 - `apps/web/src/pages/model-settings/ModelSettingsOverlay.test.tsx` — Covers the unconfirmed disconnect.
+- `apps/mobile/lib/models/chat-model-picker.test.tsx` — Covers the time a disconnect may take.
+- `packages/adapters/src/runtime/context/history-compaction.test.ts` — Covers chat summaries on a ChatGPT plan.
 - `packages/adapters/src/models/model-provider-conformance.test.ts` and `packages/adapters/src/runtime/pi/models/pi-codex-catalog.test.ts` — Turn the provider on for the shared checks, and name the provider to refresh.
 - `packages/adapters/src/index.ts`, `packages/adapters/package.json` and `packages/contracts/src/index.ts` — Exports, and `jose` for the ID token check.
 - `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.images.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.standalone.yml`, `infra/compose/.env.images.example` and `.env.example` — Pass the setting to the API and the worker.
