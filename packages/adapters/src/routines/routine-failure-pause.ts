@@ -1,4 +1,4 @@
-import { isServerRunError, normalizeRunError } from "@rakazo/core";
+import { isServerRunError, normalizeRunError, PILOT_HELD_RUN_ERROR } from "@rakazo/core"; // SECONDFIRE: freefall-engine
 import type { Prisma, PrismaClient, Routine, ThreadEvents } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { RoutineRunRef } from "./routine-backoff.js";
@@ -51,6 +51,7 @@ async function failingStreak(
       userId: routine.userId,
       trigger: "routine",
       status: { in: ["completed", "failed"] },
+      OR: [{ error: null }, { error: { not: PILOT_HELD_RUN_ERROR } }], // SECONDFIRE: freefall-engine
       ...(routine.failurePausedAt ? { createdAt: { gt: routine.failurePausedAt } } : {}),
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],

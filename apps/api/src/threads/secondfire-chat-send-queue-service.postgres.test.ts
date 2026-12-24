@@ -848,6 +848,34 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     await system.user.delete({ where: { id: colleague.id } });
   });
 
+  it("pauses everyone's queue when a colleague's Pilot turn is stopped", async () => {
+    const colleague = await addColleague("Giulia Prova");
+    const working = async (pilot: boolean) => {
+      const { id } = await turn("running");
+      await system.run.update({ where: { id }, data: { userId: colleague.id } });
+      if (pilot)
+        await system.$executeRaw`
+          INSERT INTO secondfire_pilot_runs (run_id, space_id, user_id, bot_id, computer_id, computer, boot)
+          VALUES (${id}, ${actor.spaceId}, ${colleague.id}, ${chat.botId}, '', '{}', '')`;
+    };
+    await working(true);
+    await submit("After Pilot");
+    await endTurns("cancelled");
+    expect(await drain()).toBe("person");
+    expect((await view()).paused).toBe("stopped");
+    expect(await stored()).toEqual([]);
+    await change({ action: "resume" });
+    expect(await stored()).toEqual(["After Pilot"]);
+    await endTurns();
+    // Any other turn a colleague stops leaves the person's own queue alone, as before.
+    await working(false);
+    await submit("After an ordinary turn");
+    await endTurns("cancelled");
+    await drain();
+    expect(await stored()).toEqual(["After Pilot", "After an ordinary turn"]);
+    await system.user.delete({ where: { id: colleague.id } });
+  });
+
   /** The person's chat shared with the Space, where picking a teammate keeps the bot asleep. */
   async function sharedWithTeammate() {
     botTarget = {

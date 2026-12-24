@@ -41,6 +41,7 @@ export function ThreadComposerDock({
   hasFooter, // SECONDFIRE: work-continuity
   keyboardProgress,
   columnPadding,
+  pilot, // SECONDFIRE: freefall-engine
   notice,
   onHeight,
   replyTarget,
@@ -61,6 +62,7 @@ export function ThreadComposerDock({
   /** Frame by frame, including a swipe that drags the keyboard down. */
   keyboardProgress: SharedValue<number>;
   columnPadding: ThreadColumnPadding;
+  pilot?: ReactNode; // SECONDFIRE: freefall-engine
   /** Shown above the reply, as part of the dock. */
   notice: ReactNode;
   /** The space the list must keep clear: the dock at rest, not following the keyboard. */
@@ -137,6 +139,8 @@ export function ThreadComposerDock({
         }}
       >
         {notice}
+        {/* SECONDFIRE: freefall-engine */}
+        {pilot}
       </View>
       <Animated.View
         pointerEvents="box-none"

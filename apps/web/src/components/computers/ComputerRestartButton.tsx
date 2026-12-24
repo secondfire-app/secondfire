@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { useSave } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { showComputerRestarted } from "./secondfire-pilot"; // SECONDFIRE: freefall-engine
 
 type RestartRequest = { botId: string; expectedComputerId: string };
 
@@ -57,7 +58,8 @@ export function ComputerRestartButton({
   // Keep the pending request locked even if the control temporarily disappears.
   const restart = useSave<RestartRequest>({
     save: async (request, rpc) => {
-      await rpc.computer.restart(request);
+      const restarted = await rpc.computer.restart(request);
+      if (restarted.temporaryFilesLost) showComputerRestarted(restarted); // SECONDFIRE: freefall-engine
       setTarget((current) => (current === request ? null : current));
       try {
         await onChanged();

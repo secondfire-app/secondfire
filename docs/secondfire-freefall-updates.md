@@ -20,6 +20,7 @@ Freefall has no other way to reach a model, and `continuous.py` refuses to start
 - Leaving an answer early, for example when it is too long, also stops the request at the provider.
 - Logs hold only the outcome and duration of a call. Prompts, images, answers and the token stay out of logs and telemetry.
 - When a backup or computer model takes over, the running session ends. The next one uses the new model.
+- A session opens only for a run that began with Pilot, never for a guest, and only when the person who turned Pilot on accepted the service that receives this model's requests. The service is read again as each session opens, so a connection moved to another server gets no image until it is accepted. The bot's own conversation follows the same rule before each call to its main model or a backup. If Pilot is off for a run that began with it, or the consent cannot be read, the run stops there and calls no model. Turning Pilot off ends the session, even if it is turned on again at once.
 
 A local model goes through the bridge too, and the images stay on the machine that serves it: the bridge runs inside the worker and calls only the bot's own endpoint. A local model that needs more than 30 seconds for one answer stops the route. Use a dedicated endpoint without prompt logging or cross-user history.
 

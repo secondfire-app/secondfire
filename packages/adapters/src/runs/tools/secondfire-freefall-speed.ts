@@ -9,7 +9,8 @@ export function freefallSettleMs(
   delay: number,
 ) {
   const last = actions.at(-1);
-  if (explicit != null || last?.kind !== "wait" || !freefallAccess.enabledForBot(run)) return delay;
+  if (explicit != null || last?.kind !== "wait" || !freefallAccess.knownUnderPilot(run))
+    return delay;
   return Math.max(0, delay - (last.ms ?? 0));
 }
 
@@ -33,7 +34,7 @@ export async function timedFreefall<T>(
   work: () => Promise<T>,
 ): Promise<T> {
   const category = categories.get(name);
-  if (!category || !freefallAccess.enabledForBot(run)) return work();
+  if (!category || !freefallAccess.knownUnderPilot(run)) return work();
   const start = performance.now();
   try {
     return await work();

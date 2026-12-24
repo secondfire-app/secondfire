@@ -23,6 +23,7 @@ import { Button, toast } from "@rakazo/ui-web";
 import type { ComponentProps } from "react";
 // SECONDFIRE: johnny
 import { lazy, Suspense, useEffect, useState } from "react";
+import { SecondfirePilotNotice } from "../../../components/computers/secondfire-pilot"; // SECONDFIRE: freefall-engine
 import { ErrorBoundary } from "../../../components/ErrorBoundary";
 import { forwardComposerOffers } from "../../../lib/composer/composer-draft";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
@@ -234,6 +235,16 @@ export function ChatComposerArea({
           <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
         </div>
       ) : null}
+      {/* SECONDFIRE: freefall-engine */}
+      {!point && !queueDisabled && (
+        <SecondfirePilotNotice
+          chat={
+            inGroup
+              ? { groupId }
+              : { botId: active?.id, sideThreadId: composer.sideThreadId ?? undefined }
+          }
+        />
+      )}
       {/* SECONDFIRE: chat-send-queue */}
       {/* SECONDFIRE: web-alias-access */}
       {!queueDisabled && <SecondfireChatQueue queue={queue} disabled={recordingSkill} />}

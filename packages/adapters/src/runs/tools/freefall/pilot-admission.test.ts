@@ -20,6 +20,7 @@ describe("starting a computer while a Stop waits for its proof", () => {
       $queryRaw: vi.fn(async (strings: TemplateStringsArray) =>
         strings.join("").includes("count(*)") ? [{ count: 1 }] : [burned],
       ),
+      bot: { findFirst: vi.fn(async () => ({ userId: "user-1" })) },
       computer: { findUnique: vi.fn(async () => null), findUniqueOrThrow: vi.fn() },
     };
     const sandbox = { provision: vi.fn(), pageBrowser: vi.fn(async () => ({ ok: false })) };

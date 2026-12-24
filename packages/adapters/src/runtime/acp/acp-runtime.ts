@@ -56,7 +56,7 @@ import {
 } from "./acp-sessions.js";
 import { contentHash, prepareTurn } from "./acp-turn.js";
 import { unknownToolText } from "./acp-turn.prompt.js";
-import { acpSessionReads } from "./secondfire-freefall-acp.js"; // SECONDFIRE: command-lab
+import { acpSessionReads, nextBackup } from "./secondfire-freefall-acp.js"; // SECONDFIRE: command-lab
 
 /** The MCP server name the CLI sees Rakazo's tools under. */
 export const ACP_TOOL_SERVER = "rakazo";
@@ -144,7 +144,7 @@ export function acpAgentRuntime(
       // A turn the CLI failed before it produced anything moves to the person's backup model,
       // as a failed model call does in the runtime this one wraps. Using its own tools is not a
       // model failure.
-      const [backup, ...rest] = request.fallbackModels ?? [];
+      const [backup] = request.fallbackModels ?? []; // SECONDFIRE: freefall-engine
       if (
         request.compactSession ||
         started ||
@@ -159,11 +159,7 @@ export function acpAgentRuntime(
         agent: descriptor.id,
         error: failure instanceof Error ? failure.message : String(failure),
       });
-      const model = await request.resolveFallbackModel(
-        backup.provider,
-        backup.id,
-        backup.connectionId,
-      );
+      const { model, rest } = await nextBackup(request); // SECONDFIRE: freefall-engine
       await request.onModelChange?.(model.provider, model.id);
       yield* runtime.run({ ...request, model, fallbackModels: rest }, context);
     },

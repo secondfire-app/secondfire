@@ -94,6 +94,8 @@ async function local(
   vi.resetModules();
   const { guardedPilotRuntime } = await import("@rakazo/secondfire/runtime");
   const { freefallModel } = await import("./planner.js");
+  const { aiRecipient } = await import("../../../models/ai-consent.js");
+  const accepted = aiRecipient({ provider: LOCAL.provider, use: "model" })?.key;
   const secrets: string[] = [];
   const ctx = {
     run,
@@ -103,7 +105,7 @@ async function local(
       prisma: {
         $queryRaw: async () => {
           await permission();
-          return [{ activation: "on-1", created_at: new Date(0) }];
+          return [{ activation: `on-1 ${accepted}`, created_at: new Date(0) }];
         },
       },
     },
@@ -304,9 +306,9 @@ describe.skipIf(!engine)("the packaged Freefall on a keyless local model", () =>
     const timeout = AbortSignal.timeout.bind(AbortSignal);
     vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => timeout(ms === 30_000 ? 500 : ms));
     let reads = 0;
-    // The session and its plan are read at once, the checks never.
+    // The session, its opening and its plan are read at once, the checks never.
     const session = await clicks(risky, undefined, {
-      permission: () => (++reads > 2 ? new Promise(() => {}) : Promise.resolve()),
+      permission: () => (++reads > 3 ? new Promise(() => {}) : Promise.resolve()),
     });
     expect(session).toMatchObject({ count: 0, ended: true, checks: 0 });
   });

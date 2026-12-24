@@ -8,7 +8,7 @@ import {
 } from "../computers/screens/secondfire-workspace-home.js";
 import { RoutineWatchError } from "./routine-watch-errors.js";
 
-/** The computer's mode. Refuses one kept for Freefall, and a bot whose Pilot is off. */
+/** The computer's mode. Refuses one kept for Freefall, and a check Pilot does not allow. */
 export async function allowedMode(
   prisma: PrismaClient,
   routine: { spaceId: string; userId: string; botId: string },
@@ -17,7 +17,7 @@ export async function allowedMode(
   if (!(await freefallAccess.unassignedComputer(prisma, routine.spaceId, computer.id)))
     throw new RoutineWatchError("This computer is reserved for Freefall.");
   if (!(await freefallAccess.pilotWatchAllowed(prisma, routine)))
-    throw new RoutineWatchError("Pilot is off for this bot.");
+    throw new RoutineWatchError("Pilot does not allow this check on the bot's computer.");
   return parseComputerMode(computer.scope);
 }
 

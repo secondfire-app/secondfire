@@ -138,6 +138,7 @@ vi.mock("../api/api", () => ({
 // Cache updates reach the screen inside act instead of on a later timer.
 notifyManager.setScheduler((callback) => callback());
 vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
+vi.mock("../api/roster-signals", () => ({ useSpaceChanges: () => undefined })); // SECONDFIRE: freefall-engine
 vi.mock("../api/session", () => ({
   loadSessionToken: async () => "token",
   currentSessionGeneration: () => 1,

@@ -1,4 +1,5 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import type { AgentRunModel, AgentRunRequest } from "@rakazo/adapter-kit";
+import { PILOT_HELD_RUN_ERROR } from "@rakazo/core";
 import type { FreefallSource } from "../../runs/tools/secondfire-freefall-source.js";
 import { resultSource } from "../../runs/tools/secondfire-freefall-source.js";
 import type { AgentSession } from "./acp-sessions.js";
@@ -7,6 +8,24 @@ import type { AgentSession } from "./acp-sessions.js";
 // survives resume/load, but never a failed resume, a new chat or a parallel turn.
 const remembered = new WeakMap<AgentSession, FreefallSource>();
 const unknown: FreefallSource = { kind: "other", tool: "none" };
+
+/**
+ * The next backup and those left after it. One whose service nobody accepted for a Pilot run is
+ * passed over; any other failure ends the turn.
+ */
+export async function nextBackup(
+  request: AgentRunRequest,
+): Promise<{ model: AgentRunModel; rest: AgentRunRequest["fallbackModels"] }> {
+  const [backup, ...rest] = request.fallbackModels!;
+  try {
+    const { provider, id, connectionId } = backup!;
+    return { model: await request.resolveFallbackModel!(provider, id, connectionId), rest };
+  } catch (error) {
+    const passedOver = error instanceof Error && error.message === PILOT_HELD_RUN_ERROR;
+    if (!passedOver || !rest.length) throw error;
+    return nextBackup({ ...request, fallbackModels: rest });
+  }
+}
 
 export function acpSessionReads(request: AgentRunRequest) {
   const enabled = Boolean(request.onSecondfireHistoryRead);

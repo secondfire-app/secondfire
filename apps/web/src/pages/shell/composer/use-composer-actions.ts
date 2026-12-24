@@ -39,6 +39,7 @@ import {
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { stopPilotChat } from "../../../components/computers/secondfire-pilot"; // SECONDFIRE: freefall-engine
 import { readSeenRunErrorIds, rememberSeenRunErrorId } from "../../../lib/chat/run-error-storage";
 import {
   chatWasDeleted,
@@ -885,7 +886,7 @@ export function useComposerActions({
       if (groupTarget) {
         setSendError(null);
         try {
-          await rpc.threads.stop({ groupId: groupTarget });
+          await stopPilotChat(rpc, { groupId: groupTarget }); // SECONDFIRE: freefall-engine
         } catch (error) {
           if (activeGroupId.current === groupTarget) {
             setSendError(errorText(error, t`Failed to stop`));
@@ -904,7 +905,7 @@ export function useComposerActions({
       if (!botTarget) return;
       setSendError(null);
       try {
-        await rpc.threads.stop({ botId: botTarget, sideThreadId });
+        await stopPilotChat(rpc, { botId: botTarget, sideThreadId }); // SECONDFIRE: freefall-engine
       } catch (error) {
         if (activeBotId.current === botTarget) {
           setSendError(errorText(error, t`Failed to stop`));

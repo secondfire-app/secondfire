@@ -154,7 +154,7 @@ export async function failRunBeforeTurn(
   botName: string,
   lease: { attemptId: string; workerId: string; fence: number },
   message: string,
-  options?: { pauseRoutineOnRepeat?: boolean },
+  options?: { pauseRoutineOnRepeat?: boolean; silent?: boolean }, // SECONDFIRE: freefall-engine
 ): Promise<boolean> {
   const failed = await deps.events.finalizeRun({
     spaceId: run.spaceId,
@@ -196,7 +196,8 @@ export async function failRunBeforeTurn(
     await returnHelperOutcome(deps, run, { status: "failed", text: message }).catch((error) =>
       getLogger().error("background helper failure return", error),
     );
-  } else if (!failed.continuationRunId) {
+  } else if (!failed.continuationRunId && !options?.silent) {
+    // SECONDFIRE: freefall-engine
     await notifyRun(deps, run, {
       kind: "failure",
       title: `${displayName(botName, "Bot")} failed`,
