@@ -1223,6 +1223,10 @@
     "X3_Pik": {
       "message": "Asks only before purchases and the first use of your computer. Only Block rules apply.",
       "translation": "Asks only before purchases, the first use of your computer and reading Messages or Mail on your Mac. Only Block rules apply, plus Always ask for those reads."
+    },
+    "3kjBd7": {
+      "message": "We could not check whether this model reads images. Try again in a few minutes or choose another model.",
+      "translation": "We could not check whether this model reads images. Try again in a few minutes or choose another model."
     }
   },
   "es": {
@@ -3895,6 +3899,10 @@
     "X3_Pik": {
       "message": "Asks only before purchases and the first use of your computer. Only Block rules apply.",
       "translation": "Chiede solo prima degli acquisti, del primo utilizzo del tuo computer e della lettura di Messaggi o Mail sul Mac. Valgono solo le regole di blocco e, per quelle letture, anche “Chiedi sempre”."
+    },
+    "3kjBd7": {
+      "message": "We could not check whether this model reads images. Try again in a few minutes or choose another model.",
+      "translation": "Non siamo riusciti a controllare se questo modello legge le immagini. Riprova tra qualche minuto o scegli un altro modello."
     }
   },
   "ja": {

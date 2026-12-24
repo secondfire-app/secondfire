@@ -88,6 +88,10 @@ export function isImageInputConfirmation(error: unknown): boolean {
 
 export const MODEL_IMAGE_INPUT_UNKNOWN = "Image input is not configured for this model.";
 
+// SECONDFIRE: auto-models
+export const MODEL_IMAGE_INPUT_UNVERIFIED =
+  "We could not check whether this model reads images. Try again in a few minutes or choose another model.";
+
 export const MODEL_IMAGE_INPUT_ERROR =
   "This model cannot read images. Choose a model that supports images.";
 

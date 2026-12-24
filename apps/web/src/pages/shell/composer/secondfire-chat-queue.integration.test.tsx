@@ -10,6 +10,7 @@ import type {
   ThreadMessage,
   ThreadSnapshot,
 } from "@rakazo/contracts";
+import { MODEL_IMAGE_INPUT_UNVERIFIED } from "@rakazo/core";
 import { deferred, flush as flushTimer } from "@rakazo/core/test-async";
 import { SecondfirePreferencesContext } from "@rakazo/secondfire-brand/preferences";
 import { toast } from "@rakazo/ui-web";
@@ -521,6 +522,26 @@ it("marks a card the server holds, with its reason, and offers Send as file for 
   await click(button("Send as file", rows()[0]));
   expect(posted("/action")).toEqual([
     { botId: bot.id, expectedThreadId: "t1", action: "send-as-file", id: "c1" },
+  ]);
+});
+
+it("says why a picture could not be checked, and offers to try again or send it as a file", async () => {
+  await serve(
+    queueView([
+      card("c1", "what is this?", {
+        state: "held",
+        hold: { reason: "picture", message: MODEL_IMAGE_INPUT_UNVERIFIED },
+        files: [{ id: "a1", name: "photo.png" }],
+      }),
+    ]),
+  );
+
+  expect(rows()[0]?.textContent).toContain(MODEL_IMAGE_INPUT_UNVERIFIED);
+  expect(rows()[0]?.textContent).not.toContain("The model can't see pictures");
+  expect(button("Send as file", rows()[0])).toBeDefined();
+  await click(button("Send now", rows()[0]));
+  expect(posted("/action")).toEqual([
+    { botId: bot.id, expectedThreadId: "t1", action: "send-now", id: "c1" },
   ]);
 });
 
