@@ -1,4 +1,4 @@
-"""Offline boundary tests against the staged v0.3.0 server and hostile v1 transcripts."""
+"""Offline boundary tests against the staged official server and hostile v1 transcripts."""
 import base64
 import importlib.metadata
 import json
@@ -59,7 +59,9 @@ class NoticeTest(unittest.TestCase):
 class SessionTest(unittest.IsolatedAsyncioTestCase):
     async def test_real_private_session_does_not_listen_or_post_during_preview(self):
         with tempfile.TemporaryDirectory() as home:
-            for label, decision in (("Apri scheda D14", "allow"), ("Apri pagamento", "confirm")):
+            for label, decision in (("Apri scheda D14", "allow"), ("Apri pagamento", "confirm"),
+                                    ("Delete record", "confirm"), ("Sign document", "confirm"),
+                                    ("Log in", "confirm")):
                 image = Image.new("RGB", (240, 48), "white")
                 ImageDraw.Draw(image).text((40, 10), label, fill="black")
                 buffer = BytesIO()
@@ -109,6 +111,8 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
     async def test_no_summary_only_approval_grant_or_downgrade(self):
         for ask in (dict(self.ask, summary="press #1"), dict(self.ask, countdown_s=0),
                     dict(self.ask, countdown_s=10), dict(self.ask, countdown_s=61),
+                    dict(self.ask, summary=self.ask["summary"] + " (always asks: other: button \"Apri pagamento\")"),
+                    dict(self.ask, summary=self.ask["summary"] + " (always asks: payment: button \"Pay\")"),
                     dict(self.ask, cmd_id="other"), dict(self.ask, summary=self.ask["summary"][:20])):
             self.assertEqual(await self.rejected([self.confirm, ("confirm.request", ask)],
                                                  decision="confirm"), [])
@@ -118,6 +122,16 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         await self.rejected([self.allowed], decision="confirm")
         await self.rejected([self.confirm])
         await self.rejected([("computer.safety.finished", dict(cmd_id="step", outcome="block"))])
+
+    async def test_approval_mark_must_match_the_reply(self):
+        ask = ("confirm.request", self.ask)
+        marked = dict(self.command, confirmed=True)
+        await self.rejected([self.allowed, ("computer.commands", dict(cmds=[marked]))])
+        sent = await self.rejected([self.confirm, ask, ("computer.commands", dict(cmds=[self.command]))],
+                                   decision="confirm")
+        self.assertEqual([event["type"] for event in sent], ["confirm.reply"])
+        await self.rejected([self.confirm, ask, ("computer.commands", dict(cmds=[marked]))],
+                            decision="confirm", calls=1, ok=False)
 
     async def test_one_ack_only_for_a_verified_effect(self):
         event = ("computer.commands", dict(cmds=[self.command]))

@@ -6,7 +6,7 @@ Per provare la navigazione con il modello locale e verificare gli aggiornamenti,
 
 ## Ambiente di prova
 
-Il motore ufficiale [Freefall 0.3.0](https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0) lavora sul computer che esegue il gesto. La prova copre l'apertura reversibile della scheda di un documento inventato. Usare soltanto l'applicazione di prova e computer dedicati. Non usare dati, siti o credenziali aziendali. Un'applicazione che dichiara di aprire una scheda potrebbe eseguire altro codice. La verifica del risultato non annulla un'azione.
+Il motore ufficiale [Freefall 0.3.1](https://github.com/walidboulanouar/freefall/releases/tag/v0.3.1) lavora sul computer che esegue il gesto. La prova copre l'apertura reversibile della scheda di un documento inventato. Usare soltanto l'applicazione di prova e computer dedicati. Non usare dati, siti o credenziali aziendali. Un'applicazione che dichiara di aprire una scheda potrebbe eseguire altro codice. La verifica del risultato non annulla un'azione.
 
 La build scarica il sorgente alla revisione fissata, controlla SHA-256 e installa solo pacchetti binari con le impronte del progetto. Ogni sessione avvia il gestore WebSocket di `freefall serve` su una coppia di socket già collegati. Non ci sono porta di servizio, MCP, accesso dal telefono o modello remoto. Il programma usa Demo, regole locali e una routine ufficiale di un passo. Voce, note e registrazione della sessione sono spente. La prova verifica il protocollo e il risultato visibile, senza misurare la capacità di un modello di interpretare richieste libere.
 
@@ -161,7 +161,7 @@ La finestra **Secondfire Demo** è un documento locale del pacchetto. Il sito ri
 Aprire **Computer** in Secondfire con la persona e il bot della prova. Il telefono usa il normale collegamento a Secondfire. Non si installano programmi sul telefono e non si apre una porta per Freefall.
 
 1. Verificare che compaiano ditta, documento, sito e pulsante anche a schermo intero. Se manca un dato o la finestra è cambiata, scegliere **Stop**. L'azione in attesa non parte.
-2. **Conferma** vale per il gesto mostrato. Quando Freefall richiede una conferma esplicita, le autorizzazioni temporanee e **Consenti sempre** non sono disponibili. Le azioni sul computer personale richiedono comunque il consenso locale.
+2. **Conferma** vale per il gesto mostrato. Freefall 0.3.1 chiede sempre conferma quando il nome del pulsante indica un accesso, una firma o un pagamento, per esempio «Accedi» o «Apri pagamento». Quando Freefall richiede una conferma esplicita, le autorizzazioni temporanee e **Consenti sempre** non sono disponibili. Le azioni sul computer personale richiedono comunque il consenso locale.
 3. Dopo la risposta, attendere la verifica di Secondfire. La conferma inviata non dimostra l'apertura della scheda. Se manca la risposta, controllare la chat. Se l'esito resta incerto, controllare il documento sul computer prima di avviare un nuovo lavoro.
 
 ## Prove ripetibili

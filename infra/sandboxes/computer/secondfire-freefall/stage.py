@@ -12,7 +12,7 @@ import tomllib
 import urllib.request
 from pathlib import Path
 
-VERSION, REVISION, DIGEST = "0.3.0", "8fc22dd0255aebf05d1aa777dd2920ebdcdd472a", "5d19fe200c88838aa18325b6a6969c311d799bee8b71dfe540a7461db8e1339b"
+VERSION, REVISION, DIGEST = "0.3.1", "88520b21c6afdb85ad616d3486ca6cf988a40eeb", "a6cef7956ccdcfc0ed286781cef1a9b51362200e3605627431f6635720c0886d"
 SOURCE = f"https://codeload.github.com/walidboulanouar/freefall/tar.gz/{REVISION}"
 PLATFORMS = {
     "linux-x64": ("linux", "x86_64-unknown-linux-gnu"),

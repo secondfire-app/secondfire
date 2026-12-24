@@ -1,7 +1,7 @@
 // Served only by the loopback login fixture or fulfilled directly by Playwright.
 export const site = "https://login.example.test";
 export const company = "Officina Luna";
-export const sections = ["Vendite", "Acquisti", "Posta"].map((label, i) => ({
+export const sections = ["Vendite", "Magazzino", "Posta"].map((label, i) => ({
   id: label,
   label,
   ref: `e${i + 1}`,
