@@ -42,3 +42,24 @@ it("keeps playback measurements separate from request and account identifiers", 
     installLogger(previous);
   }
 });
+
+it("logs the app's own times under the key the server uses for the same turn", () => {
+  const previous = getLogger();
+  const sink = createTestSink();
+  installLogger(createLogger({ service: "test", sinks: [sink] }));
+  try {
+    const turnKey = "11111111-1111-4111-8111-111111111111";
+    const times = { heardMs: 1_800, transcribeMs: 600, cueStartMs: 1_500, replyReadyMs: 3_500 };
+    recordVoiceTiming({
+      mode: "regular",
+      outcome: "playing",
+      surface: "desktop",
+      elapsedMs: 3_750,
+      ...times,
+      turnKey,
+    });
+    expect(sink.events[0]).toMatchObject({ key: turnKey, ...times });
+  } finally {
+    installLogger(previous);
+  }
+});

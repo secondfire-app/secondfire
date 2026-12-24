@@ -461,6 +461,10 @@ function applyLiveUpdate(
       text: tailText,
       ...(flags?.activity === true ? { activity: true as const } : {}),
       ...(flags?.shown === true ? { shown: true as const } : {}),
+      // SECONDFIRE: call-answer
+      ...(flags?.answer === "writing" || flags?.answer === "complete"
+        ? { answer: flags.answer }
+        : {}),
       ...(pendingToolNames.length ? { pendingToolNames } : {}),
     });
   }

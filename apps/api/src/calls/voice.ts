@@ -59,6 +59,12 @@ import {
 } from "../voice/http-audio-input.js";
 import { throwIfVoiceRateLimited, voiceHttpError } from "../voice/http-errors.js";
 import { TRANSCRIBE, withSpeechCost } from "../voice/operator-cost.js";
+// SECONDFIRE: call-answer
+import {
+  noteVoiceProvider,
+  noteVoiceRequest,
+  unreachableProvider,
+} from "../voice/secondfire-voice-failure.js";
 import { includedBotVoice, loadBotVoiceId } from "./bot-voice.js";
 import type { SpeechSummarizer } from "./speech-summary.js";
 import { voiceLinkOf } from "./voice-model-connection.js";
@@ -314,6 +320,7 @@ export async function withVoiceConnection<T>(
   run: () => Promise<T>,
   signal?: AbortSignal,
 ): Promise<T> {
+  noteVoiceProvider(provider); // SECONDFIRE: call-answer
   try {
     return await run();
   } catch (error) {
@@ -354,7 +361,7 @@ export async function withVoiceConnection<T>(
 function voiceOutage(error: unknown): VoiceProviderUnavailableError | undefined {
   if (error instanceof VoiceProviderUnavailableError) return error;
   if (isTimeoutError(error)) return new VoiceProviderUnavailableError(undefined, { cause: error });
-  return undefined;
+  return unreachableProvider(error); // SECONDFIRE: call-answer
 }
 
 /** The connection and the bearer its provider takes, read from a model connection if linked. */
@@ -904,6 +911,7 @@ export function mountVoiceHttpRoutes(
     const raw = await readBoundedBody(c.req.raw, MAX_SPEAK_REQUEST_BYTES);
     if (raw === null) return c.json({ error: "Request body is too large." }, 413);
     const body = parseVoiceRequestBody(raw);
+    noteVoiceRequest(body); // SECONDFIRE: call-answer
     try {
       const clip = await runAsTenant(actor, () =>
         synthesizeVoice(deps, actor, {
@@ -941,6 +949,7 @@ export function mountVoiceHttpRoutes(
     const raw = await readBoundedBody(c.req.raw, MAX_TRANSCRIBE_REQUEST_BYTES);
     if (raw === null) return c.json({ error: "Request body is too large." }, 413);
     const body = parseVoiceRequestBody(raw);
+    noteVoiceRequest(body); // SECONDFIRE: call-answer
     const audioBase64 = String((body as { audioBase64?: unknown }).audioBase64 ?? "");
     const language = optionalString((body as { language?: unknown }).language);
     try {

@@ -10,7 +10,10 @@ import {
   partialReplyClientNonce,
   RunHistoryWriteError,
 } from "@rakazo/db";
+// SECONDFIRE: call-answer
+import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
+import { noteCallTurn } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import { PARTIAL_REPLY_NOTE } from "../../messaging/automated-messages.prompt.js";
 import {
   loadBotMessageContext,
@@ -3304,6 +3307,73 @@ describe("text written before a step on a live voice call", () => {
     expect(heard).toBe(answer);
   });
 
+  // SECONDFIRE: call-answer
+  const released = async (runtimeEvents: AgentRuntimeEvent[], sourceClientNonce?: string) => {
+    const { append } = await runTurn("", false, undefined, [], "fyi", {
+      runtimeEvents: [...runtimeEvents, { type: "done", text: "" }],
+      sourceClientNonce,
+    });
+    return append.mock.calls
+      .map(([event]) => event)
+      .filter((event) => event.type === "thread.progress")
+      .map((event) => event.payload);
+  };
+  const final = (text: string): AgentRuntimeEvent => ({ type: "text", text, final: true });
+  const first = "Two leads came in this morning.";
+  // The end of it waits, in case the next chunk completes a secret.
+  const written = "Two leads came i";
+
+  it("releases the answer whole as soon as the turn ends, before the reply lands", async () => {
+    expect(
+      await released(
+        [say("I see nothing."), use("read_file"), say("Two leads came in today.")],
+        "call:call-1:abc",
+      ),
+    ).toEqual([
+      { text: "Two leads came in today.", streaming: true, shown: true, answer: "complete" },
+    ]);
+  });
+
+  it("releases text the model declares final while it is still being written", async () => {
+    expect(
+      await released(
+        [say("I see nothing."), use("read_file"), final(`${first} `), final("Both new.")],
+        "call:call-1:abc",
+      ),
+    ).toEqual([
+      { text: written, streaming: true, shown: true, answer: "writing" },
+      {
+        delta: `${first} Both new.`.slice(written.length),
+        streaming: true,
+        shown: true,
+        answer: "complete",
+      },
+    ]);
+  });
+
+  it("takes released text back when a check follows it, and holds what comes next", async () => {
+    expect(
+      await released(
+        [final(`${first} `), use("web_search"), say("Three leads."), say(" All new.")],
+        "call:call-1:abc",
+      ),
+    ).toEqual([
+      { text: written, streaming: true, shown: true, answer: "writing" },
+      { reset: true, text: "" },
+      { text: "Three leads. All new.", streaming: true, shown: true, answer: "complete" },
+    ]);
+  });
+
+  it("never releases a reply that turns out to be silence", async () => {
+    expect(await released([say("NO_RESPONSE")], "call:call-1:abc")).toEqual([]);
+  });
+
+  it("leaves a chat turn's stream without the call's mark", async () => {
+    expect(await released([final("Two leads.")])).toEqual([
+      { text: "Two leads.", streaming: true, shown: true },
+    ]);
+  });
+
   it("keeps an answer written before a step that checks nothing", async () => {
     const { heard } = await onCall([
       say("Let me look."),
@@ -3313,6 +3383,25 @@ describe("text written before a step on a live voice call", () => {
       say("Talk to you soon."),
     ]);
     expect(heard).toBe("Two leads came in today. Talk to you soon.");
+  });
+
+  // SECONDFIRE: call-answer
+  it("tells the model where the caller cut it off, and times the turn under the app's key", async () => {
+    const previous = getLogger();
+    const sink = createTestSink();
+    installLogger(createLogger({ service: "test", sinks: [sink] }));
+    try {
+      const key = "11111111-1111-4111-8111-111111111111";
+      noteCallTurn("user-1", "call:call-1:cut", { key, heard: "Friday is…" });
+      const { runtimeRun } = await runTurn("Monday is free.", false, [], [], "fyi", {
+        sourceClientNonce: "call:call-1:cut",
+      });
+      expect(runtimeRun.mock.calls[0]?.[0].prompt).toContain('only up to: "Friday is…"');
+      const timed = sink.events.filter(({ message }) => message === "voice.turn");
+      expect(timed).toEqual([expect.objectContaining({ key, answerMs: expect.any(Number) })]);
+    } finally {
+      installLogger(previous);
+    }
   });
 
   it("hides a secret split across a step in the reply and in the speech", async () => {
@@ -3368,7 +3457,7 @@ describe("text written before a step on a live voice call", () => {
       .map(([name]) => name);
     expect(where).toEqual([]);
     // SECONDFIRE: call-answer
-    expect(progressDeltas).toBe("");
+    expect(progressDeltas).toBe("Done.");
     expect(speechFromBlocks(blocks)).toBe("Done.");
   });
 

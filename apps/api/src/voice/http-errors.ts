@@ -9,6 +9,7 @@ import { getLogContext, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context } from "hono";
 import { clientErrorStatus } from "../client-error-status.js";
+import { noteVoiceFailure } from "./secondfire-voice-failure.js"; // SECONDFIRE: call-answer
 
 /** Spent credit is 402; any other refusal is 403, never 401, which clients read as a lost session. */
 export function voiceAccountErrorStatus(code: VoiceAccountErrorCode | undefined) {
@@ -31,6 +32,7 @@ export function throwIfVoiceRateLimited(provider: string, error: unknown) {
 }
 
 export function voiceHttpError(c: Context, error: unknown) {
+  noteVoiceFailure(error, c.req.raw.signal.aborted); // SECONDFIRE: call-answer
   if (error instanceof IsolationError) {
     return c.json({ error: "Resource not found" }, 404);
   }

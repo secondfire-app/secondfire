@@ -5,8 +5,8 @@ import {
   callClientNonce,
   callRunStatus,
   callTurn,
+  createCallAnswerSpeech, // SECONDFIRE: call-answer
   createCallEnding,
-  createCallReplySpeech,
   createCallSendTracker,
   failedCallTurn,
   isFarewell,
@@ -77,7 +77,7 @@ let mic: Mic = CLOSED;
 let turn: AbortController | null = null;
 let spokenMessageId: string | null = null;
 /** The reply's sentences already said while its run was still writing it. */
-const replySpeech = createCallReplySpeech();
+const replySpeech = createCallAnswerSpeech(); // SECONDFIRE: call-answer
 /** The run whose reply this turn says as it is written; null once that reply is whole. */
 let streamRunId: string | null = null;
 /** The call's thread as the live feed last reported it. */
@@ -519,11 +519,7 @@ async function openMic(): Promise<void> {
         onDevice = true;
         return;
       }
-      // SECONDFIRE: local-voice
-      if (localOnly) {
-        blockLocalMic();
-        return;
-      }
+      if (localOnly) return blockLocalMic(); // SECONDFIRE: local-voice
       onDevice = false;
       recognitionFailures = 0;
     }
@@ -558,11 +554,7 @@ async function openMic(): Promise<void> {
     await handleTranscript(text);
   } catch (error) {
     if (!mine()) return;
-    // SECONDFIRE: local-voice
-    if (localOnly) {
-      blockLocalMic();
-      return;
-    }
+    if (localOnly) return blockLocalMic(); // SECONDFIRE: local-voice
     closeTurn(controller);
     if (autoLanguage && botOwnsTurn()) {
       if (!(error instanceof ExpectedTurnFailure || error instanceof AiConsentBlocked))
@@ -745,12 +737,14 @@ function onReply(messageId: string, text: string, runId?: string): void {
   // What was already said while the run wrote it is not said again; the rest follows it.
   const streamed = Boolean(runId && runId === streamRunId);
   if (streamed) streamRunId = null;
+  const whole = Boolean(runId && replySpeech.whole(runId)); // SECONDFIRE: call-answer
   const rest = runId ? replySpeech.finish(runId, text, messageId) : text;
   if (rest) speakAndListen(rest, { queue: streamed, continues: streamed });
   // Nothing left to say: the turn ends now, or once the sentences still playing end.
-  else if (state.phase !== "speaking") {
+  // A reply said before it was saved has ended its turn already: the call may be in the next. // SECONDFIRE: call-answer
+  else if (state.phase === "thinking") {
     if (streamed) endTurn();
-    else if (state.phase === "thinking") void listen();
+    else if (!whole) void listen(); // SECONDFIRE: call-answer
   }
 }
 
@@ -781,6 +775,15 @@ function speakAsWritten(nextReply: MobileMessage | undefined): void {
     }
     return;
   }
+  // SECONDFIRE: call-answer
+  // The bot took back what is being said: stop it, and wait for what it writes instead.
+  if (replySpeech.withdrawn(thread.messages, runId) && streamRunId) {
+    streamRunId = null;
+    ++speechSeq;
+    deps.stopSpeaking();
+    set({ phase: "thinking", exchanges: state.exchanges.slice(0, -1) });
+    deps.waitSound("start");
+  }
   const sentences = replySpeech.take(thread.messages, runId);
   if (!sentences) return;
   const continues = streamRunId === runId;
@@ -796,7 +799,8 @@ function sealStream(): void {
 
 /** A reply is being said as it is written, and its run is still writing it. */
 function replyStillWritten(): boolean {
-  return streamRunId !== null && isRunWorking(callRunStatus(thread, streamRunId));
+  if (!streamRunId || replySpeech.whole(streamRunId)) return false; // SECONDFIRE: call-answer
+  return isRunWorking(callRunStatus(thread, streamRunId));
 }
 
 function botOwnsTurn(): boolean {

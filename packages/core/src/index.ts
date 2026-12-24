@@ -72,7 +72,13 @@ export * from "./calls/echo.js";
 export * from "./calls/farewell.js";
 export * from "./calls/live-voice-link.js";
 export * from "./calls/pcm-wav.js";
+export * from "./calls/secondfire-answer-speech.js"; // SECONDFIRE: call-answer
+export * from "./calls/secondfire-call-lines.js"; // SECONDFIRE: call-answer
+export * from "./calls/secondfire-call-voice.js"; // SECONDFIRE: call-answer
 export * from "./calls/secondfire-hang-up.js"; // SECONDFIRE: continuous-voice
+export * from "./calls/secondfire-heard-speech.js"; // SECONDFIRE: call-answer
+export * from "./calls/secondfire-turn-timing.js"; // SECONDFIRE: call-answer
+export * from "./calls/secondfire-wait-cue.js"; // SECONDFIRE: call-answer
 export * from "./calls/speech-feed.js";
 export * from "./calls/speech-locale.js";
 export * from "./calls/speech-rate.js";

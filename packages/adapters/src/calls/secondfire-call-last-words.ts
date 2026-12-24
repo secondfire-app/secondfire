@@ -1,7 +1,7 @@
 import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
 import { isFarewell } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
-import { spokenWords } from "./secondfire-call-lines.js";
+import { spokenWords } from "./secondfire-spoken-words.js";
 
 /**
  * The caller's newest lines, held back from the chat until the model answers or hands them over.

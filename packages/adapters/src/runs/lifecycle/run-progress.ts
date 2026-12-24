@@ -30,7 +30,15 @@ import {
 } from "../assembly/silent-reply.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { PAGE_BROWSER_TOOL_NAMES } from "../tools/run-tool-selection.js";
-import { holdsCallNarration, keepsCallAnswer } from "./secondfire-call-narration.js"; // SECONDFIRE: call-answer
+// SECONDFIRE: call-answer
+import {
+  callAnswerMark,
+  endsCallAnswer,
+  holdsCallNarration,
+  holdsCallText,
+  keepsCallAnswer,
+  withdrawsCallAnswer,
+} from "./secondfire-call-narration.js";
 import {
   clampUserProgressMessage,
   extractNarrationText,
@@ -276,9 +284,9 @@ export async function flushProgress(ctx: RunContext) {
   // partial silence sentinel before the final outcome is known.
   if (
     ctx.scripted ||
-    !reply.pendingProgress ||
+    (!reply.pendingProgress && !endsCallAnswer(ctx)) || // SECONDFIRE: call-answer
     holdsTransientProgress(ctx) ||
-    holdsCallNarration(ctx) || // SECONDFIRE: call-answer
+    holdsCallText(ctx) || // SECONDFIRE: call-answer
     progressHeldForSilence(ctx)
   )
     return;
@@ -293,8 +301,8 @@ export async function flushProgress(ctx: RunContext) {
     // The first flush replaces the "working…" placeholder outright — a delta here
     // would otherwise get appended straight onto it with no separator.
     payload: reply.hasStreamedText
-      ? { delta: reply.pendingProgress, streaming: true, ...shown }
-      : { text: reply.pendingProgress, streaming: true, ...shown },
+      ? { delta: reply.pendingProgress, streaming: true, ...shown, ...callAnswerMark(ctx) }
+      : { text: reply.pendingProgress, streaming: true, ...shown, ...callAnswerMark(ctx) }, // SECONDFIRE: call-answer
   });
   reply.hasStreamedText = true;
   reply.pendingProgress = "";
@@ -329,6 +337,7 @@ export async function publishMidTurnNarration(
   const text = redactSecretsAfter(reply.narrationSoFar, extracted.text, ctx.secrets).trim();
   reply.narrationSoFar += extracted.text;
   if (!text) return undefined;
+  if (withdrawsCallAnswer(ctx)) await clearLiveText(ctx); // SECONDFIRE: call-answer
   reply.assembled = "";
   reply.hasStreamedText = false;
   reply.pendingProgress = "";
@@ -362,6 +371,18 @@ export async function publishMidTurnNarration(
     reply.messageSegments = noteLastToolStep(reply.messageSegments, text);
   }
   return text;
+}
+
+// SECONDFIRE: call-answer
+async function clearLiveText({ deps, run, runId, bot, thread }: RunContext) {
+  await deps.events.append({
+    spaceId: run.spaceId,
+    threadId: thread.id,
+    botId: bot.id,
+    type: "thread.progress",
+    runId,
+    payload: { reset: true, text: "" },
+  });
 }
 
 /**

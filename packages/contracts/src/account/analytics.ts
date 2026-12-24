@@ -83,6 +83,12 @@ export const VoiceTiming = z
     firstAudioReceivedMs: voiceMs.optional(),
     replyReadyMs: voiceMs.optional(),
     playbackStartMs: voiceMs.optional(),
+    // SECONDFIRE: call-answer
+    /** Random, new for every turn: links these times to the server's own for the same turn. */
+    turnKey: z.uuid().optional(),
+    heardMs: voiceMs.optional(),
+    transcribeMs: voiceMs.optional(),
+    cueStartMs: voiceMs.optional(),
   })
   .strict();
 export type VoiceTiming = z.infer<typeof VoiceTiming>;

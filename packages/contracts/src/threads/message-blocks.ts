@@ -354,6 +354,9 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     quotaRetryAt: z.number().int().positive().optional(),
     /** The person sees this text as the reply while it is written, so a call can say it then. */
     shown: z.literal(true).optional(),
+    // SECONDFIRE: call-answer
+    /** On a live call: no check can follow this text; `complete` once nothing else follows it. */
+    answer: z.enum(["writing", "complete"]).optional(),
     pendingToolNames: z.array(z.string()).optional(),
   }),
   z.object({

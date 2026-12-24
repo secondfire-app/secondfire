@@ -1,5 +1,5 @@
 import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@rakazo/adapter-kit";
-import { createCallReplySpeech, reduceLiveMessageBlocks } from "@rakazo/core";
+import { callLines, createCallReplySpeech, reduceLiveMessageBlocks } from "@rakazo/core";
 import type { AppendEventInput } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LiveConversation } from "../providers/voice/openai/live-conversation.js";
@@ -7,7 +7,7 @@ import type { RunContext } from "../runs/assembly/run-context.js";
 import { flushProgress } from "../runs/lifecycle/run-progress.js";
 import { LiveVoiceFloor } from "./live-voice-floor.js";
 import { callAnswer, deviceKind, endsQuestion } from "./secondfire-call-answer.js";
-import { callLines, onlyAsks } from "./secondfire-call-lines.js";
+import { onlyAsks } from "./secondfire-spoken-words.js";
 
 const loud = Buffer.from(
   Int16Array.from({ length: 2_400 }, (_, i) => 8_000 * Math.sin(i / 5)).buffer,

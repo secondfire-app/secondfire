@@ -6,6 +6,7 @@ import {
   closeVoiceCard, // SECONDFIRE: call-answer
   finishNativeCalendar,
   nativeCalendarDeviceDigest,
+  noteCallTurn, // SECONDFIRE: call-answer
   pendingNativeCalendar,
   settleCallRequest,
   stopThreadRuns,
@@ -133,6 +134,7 @@ export function threadsRoutes(ctx: RouterContext) {
     return sendAsUser({ ...deps, codexCatalog }, actor, input, startRoutines, nativeSessionId);
   };
   const answerCard = async (actor: Actor, threadId: string, input: CardAnswer) => {
+    noteCallTurn(actor.userId, input.runId, input.callTurn); // SECONDFIRE: call-answer
     const firstBotIntroMethod = deps.analytics
       ? await bestEffort(
           "classify first-bot intro card answer",
@@ -399,14 +401,15 @@ export function threadsRoutes(ctx: RouterContext) {
           yield await secondfireThreadNoticeEvent(deps.prisma, event); // SECONDFIRE: data-levels
         }
       }),
-      send: authed.threads.send.handler(({ context, input }) =>
-        send(
+      send: authed.threads.send.handler(({ context, input }) => {
+        noteCallTurn(context.actor.userId, input.clientNonce, input.callTurn); // SECONDFIRE: call-answer
+        return send(
           context.actor,
           input,
           undefined,
           originatingSession(context, input.nativeCalendarDeviceKey),
-        ),
-      ),
+        ); // SECONDFIRE: call-answer
+      }),
       nativeCalendarPending: authed.threads.nativeCalendarPending.handler(({ context, input }) => {
         const device = calendarDevice(context, input.deviceKey);
         return device ? pendingNativeCalendar(deps.prisma, device, input.botId) : [];
@@ -590,6 +593,7 @@ export function threadsRoutes(ctx: RouterContext) {
       followUp: authed.threads.followUp.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
         assertShownThread(target, input.expectedThreadId);
+        noteCallTurn(context.actor.userId, input.clientNonce, input.callTurn); // SECONDFIRE: call-answer
         if (target.kind === "bot") {
           await assertTeachingSendAllowed(deps.prisma, context.actor, target.botId);
           const sent = await deps.events.sendUserMessage({

@@ -51,7 +51,7 @@ const IDLE: DictationSnapshot = { status: "idle", transcript: "" };
  * fires on any pause, which cuts a caller off mid-sentence; a natural breath is well
  * under this, a finished turn is well over it.
  */
-const ENDPOINT_SILENCE_MS = 1200;
+export const ENDPOINT_SILENCE_MS = 1200; // SECONDFIRE: call-answer
 const ENDPOINT_TICK_MS = 80;
 const SILENCE_RMS = 0.035;
 export const MAX_ENDPOINT_RECORDING_MS = 30_000;

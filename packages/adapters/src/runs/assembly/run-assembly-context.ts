@@ -14,6 +14,9 @@ import { readRoutineItems } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { loadBotGroupDirectory } from "../../bots/group-handoff.js";
 import { parsePlaybook } from "../../bots/teaching-session.js";
+// SECONDFIRE: call-answer
+import { callTurnOf } from "../../calls/secondfire-call-turns.js";
+import { interruptedReplyNote } from "../../calls/secondfire-call-turns.prompt.js";
 import type { RunMediaSources } from "../../media/media-sources.js";
 import { shownRecalledMemory } from "../../memory/recalled-memory.js";
 import { firstRoutineOfferOpen } from "../../routines/first-routine-offer.js";
@@ -621,6 +624,7 @@ export async function buildTurnPrompt(
           isLiveCallClientNonce(callClientNonceForRun) && backgroundHelpersAllowed(run),
         )
       : undefined,
+    interruptedReplyNote(callTurnOf(run, callClientNonceForRun)?.heard), // SECONDFIRE: call-answer
     run.trigger === HELPER_RESULT_TRIGGER &&
     isLiveCallClientNonce(parts.records.origin?.sourceMessage?.clientNonce)
       ? VOICE_CALL_RESULT_INSTRUCTION

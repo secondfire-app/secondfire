@@ -3,7 +3,7 @@ import { flush } from "@rakazo/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { rpc } from "../api/api";
 import { setSpeechRecognizer, stop } from "../voice/dictation";
-import { speakText } from "../voice/voice";
+import { queueSpeech } from "../voice/voice";
 import { recordClip, transcribeClip } from "../voice/voice-clip";
 import { productionDeps } from "./call-deps";
 import { endCall, getSnapshot, startCall, toggleMute } from "./call-session";
@@ -36,7 +36,7 @@ vi.mock("../voice/voice", () => ({
   createSpeechOwner: () => Symbol(),
   setCallAudio: async () => undefined,
   ensureVoiceConsent: async () => undefined,
-  speakText: vi.fn(async () => false),
+  queueSpeech: vi.fn(async () => false),
   stopSpeaking: vi.fn(),
 }));
 vi.mock("../voice/voice-clip", () => ({
@@ -135,7 +135,7 @@ it.each([
 
 it("keeps call read-aloud on-device when started in localOnly mode", async () => {
   vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
-  vi.mocked(speakText).mockResolvedValueOnce(true);
+  vi.mocked(queueSpeech).mockResolvedValueOnce(true);
   vi.mocked(rpc).mockImplementation((async (path: string) => {
     if (path === "threads/get") {
       return { threadId: "thread", voiceLocalOnly: true, messages: [], cursor: 0 };
@@ -154,7 +154,7 @@ it("keeps call read-aloud on-device when started in localOnly mode", async () =>
   });
   await flush();
 
-  expect(speakText).toHaveBeenCalledWith(
+  expect(queueSpeech).toHaveBeenCalledWith(
     "Ciao",
     expect.objectContaining({ botId: "bot", threadId: "thread", localOnly: true }),
   );
@@ -208,7 +208,7 @@ it("keeps mic on-device without querying threads/get on each turn when started w
 
 it("switches both mic and read-aloud to on-device when thread becomes Restricted mid-call", async () => {
   vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
-  vi.mocked(speakText).mockResolvedValue(true);
+  vi.mocked(queueSpeech).mockResolvedValue(true);
   vi.mocked(rpc).mockResolvedValue({
     threadId: "thread",
     voiceLocalOnly: true,
@@ -234,7 +234,7 @@ it("switches both mic and read-aloud to on-device when thread becomes Restricted
   expect(rpc).not.toHaveBeenCalledWith("threads/get", expect.anything(), expect.anything());
 
   await deps.speak("bot", "Risposta riservata", false);
-  expect(speakText).toHaveBeenCalledWith(
+  expect(queueSpeech).toHaveBeenCalledWith(
     "Risposta riservata",
     expect.objectContaining({ botId: "bot", threadId: "thread", localOnly: true }),
   );

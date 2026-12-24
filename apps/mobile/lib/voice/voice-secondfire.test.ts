@@ -1,5 +1,7 @@
+import { AiConsentBlocked } from "@rakazo/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { rpc } from "../api/api";
+import { fetchServer } from "../api/server-headers";
 import { queueSpeech, speakText, stopVoicePlayback } from "./voice";
 
 const speech = vi.hoisted(() => ({
@@ -62,4 +64,33 @@ it("speaks on-device when localOnly is true even if device voice setting is off"
   );
   expect(speech.speak).toHaveBeenCalledOnce();
   expect(rpc).not.toHaveBeenCalled();
+});
+
+it("says a call's reply with the phone's own voice when the server has no audio", async () => {
+  vi.mocked(rpc).mockResolvedValue({ ready: true, utterances: ["Venerdì è libero."] } as never);
+  vi.mocked(fetchServer).mockImplementation(async () => new Response("{}", { status: 502 }));
+  const reply = { botId: "bot-1", callId: "call-1" };
+  await expect(queueSpeech("Venerdì è libero.", reply)).resolves.toBe(true);
+  expect(fetchServer).toHaveBeenCalledTimes(2);
+  expect(speech.speak).toHaveBeenCalledExactlyOnceWith("Venerdì è libero.", expect.anything());
+  stopVoicePlayback();
+
+  // Reading a message aloud outside a call still reports the failure on screen.
+  await expect(queueSpeech("Venerdì è libero.", { botId: "bot-1" })).rejects.toThrow();
+  expect(speech.speak).toHaveBeenCalledOnce();
+});
+
+it("says a call's reply even when the network drops before the text is prepared", async () => {
+  vi.mocked(rpc).mockRejectedValue(new TypeError("Network request failed"));
+  vi.mocked(fetchServer).mockRejectedValue(new TypeError("Network request failed"));
+  await expect(queueSpeech("Va bene.", { botId: "bot-1", callId: "call-1" })).resolves.toBe(true);
+  expect(speech.speak).toHaveBeenCalledExactlyOnceWith("Va bene.", expect.anything());
+});
+
+it("does not go around a refused question about voice data", async () => {
+  vi.mocked(rpc).mockRejectedValue(new AiConsentBlocked());
+  await expect(
+    queueSpeech("Va bene.", { botId: "bot-1", callId: "call-1" }),
+  ).rejects.toBeInstanceOf(AiConsentBlocked);
+  expect(speech.speak).not.toHaveBeenCalled();
 });

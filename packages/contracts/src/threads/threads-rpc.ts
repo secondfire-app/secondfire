@@ -22,6 +22,7 @@ import {
 } from "./external-conversations.js";
 import { MessageReactionSchema } from "./reactions.js";
 import { SEARCH_QUERY_MAX_LENGTH, SearchQueryOutputSchema } from "./search.js";
+import { callTurnFields } from "./secondfire-call-turn.js"; // SECONDFIRE: call-answer
 import { ChatAlertSchema, ThreadMessagePageSchema, ThreadSnapshotSchema } from "./thread.js";
 import { CartItemSchema, PinnedMessageSchema } from "./thread-message.js";
 import {
@@ -52,6 +53,7 @@ const answerFields = {
   remember: z.literal(false).optional(),
   /** Turns down a pending secret request; `answer` is then empty. */
   dismiss: z.literal(true).optional(),
+  ...callTurnFields, // SECONDFIRE: call-answer
 };
 /** What every waiting-card answer carries, whichever conversation it is in. */
 export type CardAnswer = z.infer<z.ZodObject<typeof answerFields>>;
@@ -204,6 +206,7 @@ export const threadsRpc = {
           clientNonce: z.string().min(1).max(200).optional(),
           /** The chat the call is in; refused when the bot's chat for this person moved. */
           expectedThreadId: Id.optional(),
+          ...callTurnFields, // SECONDFIRE: call-answer
         }),
       )
       .output(z.object({ ok: z.literal(true) })),

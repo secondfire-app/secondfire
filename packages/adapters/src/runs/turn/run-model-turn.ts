@@ -16,10 +16,12 @@ import {
   saveRunTurnCheckpoint,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { logCallTurn, takeCallTurn } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import { prepareRoutineScript } from "../../routines/routine-script.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
+import { createRunOpenWorkCheck } from "../../runtime/pi/secondfire-final-answer.js"; // SECONDFIRE: call-answer
 import { createRunWorkContinuation } from "../../runtime/pi/secondfire-work-continuation.js"; // SECONDFIRE: work-continuity
 import { offersChecklist } from "../../runtime/pi/tools/checklist.js";
 import { turnMediaLoader } from "../../storage/thread-artifacts.js";
@@ -183,11 +185,16 @@ export async function runModelTurn(
     });
   } finally {
     await versionWrite;
-    getLogger().info("run.response_timing", {
-      ...identity,
-      ...timing.finish((fields) =>
-        getLogger().info("run.late_checkpoint_timing", { ...identity, ...fields }),
-      ),
+    const fields = timing.finish((late) =>
+      getLogger().info("run.late_checkpoint_timing", { ...identity, ...late }),
+    );
+    getLogger().info("run.response_timing", { ...identity, ...fields });
+    // SECONDFIRE: call-answer
+    logCallTurn(takeCallTurn(hold.run, turn.records.sourceMessage?.clientNonce), {
+      startedAt: hold.executionStartedAt.getTime(),
+      fields,
+      answeredAt: state.reply.callAnswerAt,
+      endedAt: Date.now(),
     });
   }
   // SECONDFIRE: work-continuity
@@ -282,6 +289,22 @@ function modelTurnRequest(
   const turnData = currentTurnDataInPrompt
     ? currentTurnDataPrompt(redactedMemoryContext, redactedScratchpadContext, redactedTicketContext)
     : undefined;
+  // SECONDFIRE: work-continuity
+  const openWork = {
+    prisma: deps.prisma,
+    events: deps.events,
+    spaceId: run.spaceId,
+    botId: bot.id,
+    runId,
+    threadId: thread.id,
+    memberUserId: turn.records.privateMemberUserId ?? null,
+    trigger: run.trigger,
+    guest: turn.records.spaceInsider === false,
+    group: Boolean(thread.groupId),
+    reserved: workReserved,
+    quiet: allowSilentEmptyRun || groupReplyOptional,
+    scratchpadOffered: tools.some((tool) => tool.name.startsWith("scratchpad_")),
+  };
   return {
     botId: bot.id,
     verbatimMcpServers,
@@ -541,21 +564,9 @@ function modelTurnRequest(
       return audited;
     },
     // SECONDFIRE: work-continuity
-    continueOpenWork: createRunWorkContinuation({
-      prisma: deps.prisma,
-      events: deps.events,
-      spaceId: run.spaceId,
-      botId: bot.id,
-      runId,
-      threadId: thread.id,
-      memberUserId: turn.records.privateMemberUserId ?? null,
-      trigger: run.trigger,
-      guest: turn.records.spaceInsider === false,
-      group: Boolean(thread.groupId),
-      reserved: workReserved,
-      quiet: allowSilentEmptyRun || groupReplyOptional,
-      scratchpadOffered: tools.some((tool) => tool.name.startsWith("scratchpad_")),
-    }),
+    continueOpenWork: createRunWorkContinuation(openWork),
+    // SECONDFIRE: call-answer
+    ...(turn.ctx.source.voiceCall ? { mayReopenAnswer: createRunOpenWorkCheck(openWork) } : {}),
     claimSteering: async (seenIds) => {
       // A handed-off turn suppresses its reply. Leave new messages for a continuation.
       if (state.handedOff) return [];
