@@ -298,7 +298,7 @@ function approvedNames(call: ToolCall): ClickNames | undefined {
 }
 
 /** Sends each approved name with its click: the computer compares it again as it presses. */
-export function withApprovedNames(
+function withApprovedNames(
   ctx: RunContext,
   call: ToolCall,
   request: BrowserActRequest,
@@ -318,20 +318,27 @@ export function withApprovedNames(
   };
 }
 
-/** Keeps the name of a click the computer refused: a long page may not list that button at all. */
-export function rememberRefusedClick(
+/** Runs the call with its approved names, and keeps the name of a click the computer refused. */
+export async function actWithApprovedNames(
   ctx: RunContext,
+  call: ToolCall,
   request: BrowserActRequest,
-  result: BrowserActResult,
-): BrowserActResult {
-  const step = request.actions[result.completed];
+  act: (request: BrowserActRequest) => Promise<BrowserActResult>,
+): Promise<BrowserActResult> {
+  const sent = withApprovedNames(ctx, call, request);
+  const result = await act(sent);
+  const step = sent.actions[result.completed];
   if (result.ok || result.uncertain !== false || step?.kind !== "click") return result;
   const name = controlName(result.elements?.find((node) => node.ref === step.ref)?.name ?? "");
-  if (name) {
-    ctx.state.freefallRefusedClicks ??= new Map();
-    ctx.state.freefallRefusedClicks.set(step.ref, { name, url: result.url || ctx.state.pageUrl });
-  }
-  return result;
+  if (!name) return result;
+  // A long page may not list this button at all, and the next card needs its name.
+  ctx.state.freefallRefusedClicks ??= new Map();
+  ctx.state.freefallRefusedClicks.set(step.ref, { name, url: result.url || ctx.state.pageUrl });
+  // The approved name differs only by the secret the saved copy hides: that is the same button.
+  const same = step.named !== name && step.named === redactSecrets(name, ctx.secrets);
+  if (!same || result.completed > 0) return result;
+  const [, ...rest] = sent.actions;
+  return act({ ...sent, actions: [{ ...step, named: name }, ...rest] });
 }
 
 function clicks(args: Record<string, unknown>, ref: string): boolean {

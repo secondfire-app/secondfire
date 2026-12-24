@@ -3761,6 +3761,38 @@ describe("Freefall real-bot computer action proposals", () => {
       expect(h.pausedMessages).toHaveLength(2);
     });
 
+    it("presses an unlisted button whose saved name hides a secret", async () => {
+      const h = createHarness();
+      const node = { ref: "e90", role: "button", name: "Apri codice-finto-4821" };
+      const page = { url: "https://example.com", title: "", tree: "" };
+      const secrets = ["codice-finto-4821"];
+      h.mocks.browserSnapshot.mockImplementation(
+        async () => ({ ...page, elements: [node] }) as never,
+      );
+      const act = vi.fn(async (_computer: unknown, request: { actions: { named?: string }[] }) => ({
+        ...page,
+        elements: [node],
+        ...(request.actions[0]!.named === node.name
+          ? { ok: true, completed: 1 }
+          : { ok: false, completed: 0, uncertain: false, error: "renamed" }),
+      }));
+      h.mocks.browserAct.mockImplementation(act as never);
+      const ctx = Object.assign(h.makeCtx(), { secrets });
+      await applyTool(ctx, "browser_snapshot", {}, "look");
+      await applyTool(ctx, "browser_act", clicks("e90"), "click");
+      const effect = [...h.effects.values()].find((row) => row.kind === "browser_act")!;
+      expect(JSON.stringify(effect.request)).not.toContain(secrets[0]);
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+      h.mocks.browserSnapshot.mockImplementation(
+        async () => ({ ...page, elements: [second] }) as never,
+      );
+      const resumed = Object.assign(h.makeCtx([effect]), { secrets });
+      expect(await applyTool(resumed, "browser_act", clicks("e90"), "click")).toMatchObject({
+        details: { ok: true },
+      });
+      expect(act).toHaveBeenCalledTimes(2);
+    });
+
     it("presses a button found by its words on a page too long to list it", async () => {
       const h = createHarness();
       h.mocks.browserSnapshot.mockImplementation((async (
