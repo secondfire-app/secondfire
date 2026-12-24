@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useModelSignIn } from "@rakazo/chat-ui/model-sign-in";
 import type { ModelOAuthBegin, ThinkingLevel } from "@rakazo/contracts";
+import { signInReturnsToBrowserHost } from "@rakazo/contracts"; // SECONDFIRE: chatgpt-app-access
 import { clampCatalogThinkingLevel } from "@rakazo/core";
 import * as Clipboard from "expo-clipboard";
 import type { RefObject } from "react";
@@ -11,7 +12,7 @@ import type { MobileModel, MobileModelCredential } from "../api/mobile-types";
 import { errorText } from "../api/user-error";
 import { waitForModelOAuth } from "../models/model-auth";
 import { analyticsClient } from "../native/analytics-surface";
-import { openProviderPage } from "../platform/open-url";
+import { openExternalUrl, openProviderPage } from "../platform/open-url"; // SECONDFIRE: chatgpt-app-access
 import type { SettingsTarget } from "../query/settings-target";
 
 type SubscriptionSignInOptions = {
@@ -116,6 +117,13 @@ export function useSubscriptionSignIn({
         if (sheetLoginIdRef.current === loginId) return;
       }
       error = t`Could not open the sign-in page. Try again.`;
+      // SECONDFIRE: chatgpt-app-access
+      if (signInReturnsToBrowserHost(login.verificationUri)) {
+        // The person copies the last page's address, which only the full browser shows.
+        await openExternalUrl(login.verificationUri);
+        reportSignInStep("page_opened", loginId);
+        return;
+      }
       // Marked open before the sheet appears; the app may not re-render underneath it.
       if (Platform.OS === "android") showSheet(loginId);
       const sheet = await openProviderPage(login.verificationUri, () => {

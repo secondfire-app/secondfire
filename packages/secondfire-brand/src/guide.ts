@@ -310,6 +310,18 @@ Se il server ammette il tuo fornitore, puoi collegare un abbonamento o una chiav
 ## Leggere i consumi
 In **Impostazioni → Utilizzo**, un **+** dopo il costo indica che il totale è parziale. Comprende solo le richieste per cui il fornitore ha comunicato il costo.
 
+## Collegare ChatGPT con l’accesso per app
+Se l’operatore lo ha acceso, in **Modelli** trovi **Abbonamento ChatGPT (accesso per app)**. È l’accesso di OpenAI per le app, ancora in anteprima, e usa il tuo piano Plus o Pro. Non crea immagini. Il collegamento ChatGPT che hai già continua a funzionare: scegli tu quale usare.
+
+Dall’app desktop l’accesso si completa da solo. Dal browser o dal telefono, con Secondfire su un server, fai così:
+1. Premi **Sign in with ChatGPT**, apri la pagina di OpenAI, accedi e dai il permesso.
+2. Alla fine il browser mostra una pagina che non si apre: è normale. Copia tutto l’indirizzo dalla barra in alto.
+3. Torna in **Modelli**, incolla l’indirizzo e premi **Invia**. Non incollarlo mai in una chat: vale come una chiave usa e getta.
+
+Per ritirare l’accesso premi **Disconnetti**. Se Secondfire avvisa che OpenAI non ha confermato, togli Secondfire anche dalle impostazioni del tuo account ChatGPT. Dopo il ritiro il tuo agente non passa mai alla chiave dell’installazione: ti chiede di collegare di nuovo il modello.
+
+**Per l’operatore.** Imposta \`SECONDFIRE_MODEL_SIGN_IN_HOST_ID\` con un codice casuale creato da \`uuidgen\`, uguale per API e worker, e aggiungi \`openai-chatgpt\` ai fornitori di modelli ammessi. Se l’uscita verso Internet è limitata, ammetti \`auth.openai.com\` e \`api.openai.com\`. Se offri Secondfire a pagamento, chiedi prima il permesso a OpenAI.
+
 ## Dare e ritirare una concessione
 Apri **Nuova concessione**, scegli modello, persona e agente e premi **Concedi modello**. Per ritirare il diritto a una persona o a un agente, apri **Gestisci revoche**. La revoca ha effetto sui turni successivi. Se il modello è assegnato a una pratica, controlla l’assegnazione prima di cambiare il collegamento.
 

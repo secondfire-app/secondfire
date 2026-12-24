@@ -108,6 +108,7 @@ export * from "./models/model-provider.js";
 export * from "./models/model-roles.js";
 export * from "./models/openai-compatible-ui.js";
 export * from "./models/provider-settings.js";
+export * from "./models/secondfire-model-sign-in.js"; // SECONDFIRE: chatgpt-app-access
 export * from "./models/voice.js";
 export * from "./models/voice-connection-ui.js";
 export * from "./models/voice-errors.js";

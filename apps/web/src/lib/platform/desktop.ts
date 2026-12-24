@@ -19,6 +19,13 @@ export function analyticsSurface(): "desktop" | "web" {
 
 /** The compact `code#state` form the manual paste flow already accepts. */
 export function desktopOAuthCode(callback: RakazoDesktopOAuthCallback) {
+  // SECONDFIRE: chatgpt-app-access
+  if (callback.state && callback.clientId)
+    return new URLSearchParams({
+      code: callback.code,
+      state: callback.state,
+      client_id: callback.clientId,
+    }).toString();
   return callback.state === undefined ? callback.code : `${callback.code}#${callback.state}`;
 }
 

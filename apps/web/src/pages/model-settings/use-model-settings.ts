@@ -20,6 +20,7 @@ import {
 import { fetchFresh } from "@rakazo/core/query";
 import { modelDisconnectWarning } from "@rakazo/i18n/model-disconnect";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
+import { signInLeftOpenText } from "@rakazo/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
 import { toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -442,7 +443,8 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     setError(null);
     setPending("disconnect");
     try {
-      await rpc.models.disconnect({
+      const { signInLeftOpen } = await rpc.models.disconnect({
+        // SECONDFIRE: chatgpt-app-access
         provider: selected?.provider ?? credential.provider,
         credentialId: credential.id,
       });
@@ -450,7 +452,9 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
       setApiKey("");
       setThinkingLevel(null);
       await refresh();
-      toast.success(t`Disconnected ${disconnectName}`);
+      if (signInLeftOpen)
+        toast.warning(signInLeftOpenText()); // SECONDFIRE: chatgpt-app-access
+      else toast.success(t`Disconnected ${disconnectName}`);
     } catch (err) {
       setError(errorText(err, t`Could not disconnect this provider`));
     } finally {

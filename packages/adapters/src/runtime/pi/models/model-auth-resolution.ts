@@ -10,6 +10,9 @@ import {
   parseModelSecret,
   serializeModelSecret,
 } from "../../../models/model-secret.js";
+// SECONDFIRE: chatgpt-app-access
+import { OPENAI_CHATGPT_PROVIDER_ID } from "../../../providers/model/openai-chatgpt/provider-id.js";
+import { chatGptPlanOAuth } from "../../../providers/model/openai-chatgpt/sign-in.js";
 
 export const MIN_OAUTH_VALIDITY_MS = 5 * 60 * 1000;
 
@@ -239,6 +242,7 @@ export async function tryRetireModelCredential(
  * apart. Read from the stored token only; never logged.
  */
 export function oauthCredentialEmail(credential: OAuthCredential): string | undefined {
+  if (typeof credential.email === "string") return credential.email; // SECONDFIRE: chatgpt-app-access
   const payload = decodeJwtPayload(credential.access);
   if (!payload) return undefined;
   const profile = payload["https://api.openai.com/profile"];
@@ -312,6 +316,7 @@ export function codexComputeResidency(accessToken: string | undefined): string |
 export function loadProviderOAuth(providerId: string): OAuthAuth | undefined {
   // pi 1.3 adds ChatGPT OAuth to OpenAI; keep subscription sign-in on Codex.
   if (providerId === "openai") return undefined;
+  if (providerId === OPENAI_CHATGPT_PROVIDER_ID) return chatGptPlanOAuth(); // SECONDFIRE: chatgpt-app-access
   return providerCatalog().getProvider(canonicalPiProviderId(providerId))?.auth.oauth;
 }
 

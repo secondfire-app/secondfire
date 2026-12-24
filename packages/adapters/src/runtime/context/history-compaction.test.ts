@@ -10,6 +10,14 @@ import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger, wrapJobPayload } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
+// SECONDFIRE: chatgpt-app-access
+import {
+  answering,
+  FakeChatGpt,
+  HOST_ID,
+} from "../../providers/model/openai-chatgpt/fake-service.test-support.js";
+import { createChatGptPlanLogin } from "../../providers/model/openai-chatgpt/sign-in.js";
+import { PiAgentRuntime } from "../pi/pi-runtime.js";
 import {
   COMPACTION_BATCH_SIZE,
   compactHistory,
@@ -720,6 +728,36 @@ describe("compactHistory", () => {
       id: "claude-sonnet",
       apiKey: "user-model-key",
     });
+  });
+
+  // SECONDFIRE: chatgpt-app-access
+  it("summarizes with a ChatGPT plan's own sign-in, never the deployment's key", async () => {
+    vi.stubEnv("SECONDFIRE_MODEL_SIGN_IN_HOST_ID", HOST_ID);
+    vi.stubEnv("OPENAI_API_KEY", "sk-installation-fake");
+    const service = await FakeChatGpt.create();
+    vi.stubGlobal("fetch", service.fetch);
+    const credential = await createChatGptPlanLogin()(answering((link) => service.approve(link)));
+    service.text = "They planned a trip.";
+    const harness = compactionHarness({
+      deploymentModelKey: "deployment-key",
+      resolveModel: async () => ({
+        provider: "openai-chatgpt",
+        id: "gpt-6.2-sol",
+        billing: "subscription",
+        oauth: { credential },
+      }),
+    });
+
+    const usage = vi.fn(async () => undefined);
+    const prisma = { ...harness.prisma, $transaction: usage } as unknown as PrismaClient;
+    await compactHistory({ ...harness.deps, prisma, runtime: new PiAgentRuntime() }, "thread-1");
+
+    expect(harness.thread.historyCompactionSummary).toBe("They planned a trip.");
+    const sent = service.to("/v1/responses");
+    expect(sent.map((call) => call.authorization)).toEqual([`Bearer ${credential.access}`]);
+    expect(usage).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it("bills the member whose turn asked for the summary, and skips one who has left", async () => {

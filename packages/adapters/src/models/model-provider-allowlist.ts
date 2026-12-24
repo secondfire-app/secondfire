@@ -1,5 +1,6 @@
 import { canonicalPiProviderId } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
+import { modelProviderConfigured } from "../providers/model/openai-chatgpt/provider-id.js"; // SECONDFIRE: chatgpt-app-access
 
 /**
  * Catalog provider ids a deployment lets its users connect, read from the environment the
@@ -24,6 +25,7 @@ export function modelProviderAllowed(
   allowlist: ReadonlySet<string> | null,
   provider: string,
 ): boolean {
+  if (!modelProviderConfigured(provider)) return false; // SECONDFIRE: chatgpt-app-access
   return allowlist === null || allowlist.has(canonicalPiProviderId(provider));
 }
 

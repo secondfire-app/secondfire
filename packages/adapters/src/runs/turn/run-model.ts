@@ -73,10 +73,10 @@ import {
   validateModelAuthAvailability,
 } from "../../models/model-selection.js";
 import { connectionModelSettings } from "../../models/model-settings.js";
+import { isChatGptSignInProvider } from "../../providers/model/openai-chatgpt/provider-id.js"; // SECONDFIRE: chatgpt-app-access
 import { codexLiveModel } from "../../runtime/pi/models/pi-codex-catalog.js";
 import { LOCAL_PROVIDER_ID } from "../../runtime/pi/models/pi-local-provider.js";
 import {
-  CHATGPT_OAUTH_PROVIDER,
   isRetiredModelCredentialError,
   RetiredModelCredentialError,
 } from "../../runtime/pi/models/pi-oauth.js";
@@ -500,7 +500,7 @@ async function resolveModelKeyMaterial(
       if (
         !liveCodex &&
         deps.codexCatalog &&
-        provider === CHATGPT_OAUTH_PROVIDER &&
+        isChatGptSignInProvider(provider) && // SECONDFIRE: chatgpt-app-access
         resolved.secret.kind === "oauth"
       ) {
         liveCodex = await codexLiveModel(deps.codexCatalog, userId, resolved.secret, modelId, {

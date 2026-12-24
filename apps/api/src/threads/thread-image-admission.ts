@@ -2,10 +2,10 @@ import { ORPCError } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { CodexLiveCatalog } from "@rakazo/adapters";
 import {
-  CHATGPT_OAUTH_PROVIDER,
   codexLiveModel,
   connectionModelSettings,
   findConnectedModelCredential,
+  isChatGptSignInProvider, // SECONDFIRE: chatgpt-app-access
   knownModelImageInput,
   memberOrganizationMainModel,
   modelAcceptsImageInput,
@@ -171,7 +171,8 @@ export async function assertThreadImageInput(
           : settings.images;
     }
   }
-  if (provider === CHATGPT_OAUTH_PROVIDER && configuration?.codexCatalog && credential) {
+  if (isChatGptSignInProvider(provider) && configuration?.codexCatalog && credential) {
+    // SECONDFIRE: chatgpt-app-access
     const secret = await loadModelSecret(prisma, configuration.secrets, actor, credential);
     const live = secret
       ? await codexLiveModel(configuration.codexCatalog, actor.userId, secret, id, {

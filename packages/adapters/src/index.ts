@@ -308,6 +308,15 @@ export { SerenityMemoryProvider } from "./providers/memory/serenity/serenity-mem
 export { SupermemoryMemoryProvider } from "./providers/memory/supermemory/supermemory-memory-provider.js";
 export * from "./providers/messaging/sendblue/sendblue-emulator.js";
 export * from "./providers/messaging/slack/slack-install-provider.js";
+// SECONDFIRE: chatgpt-app-access
+export {
+  isChatGptSignInProvider,
+  OPENAI_CHATGPT_PROVIDER_ID,
+} from "./providers/model/openai-chatgpt/provider-id.js";
+export {
+  isChatGptPlanCredential,
+  revokeChatGptPlanCredential,
+} from "./providers/model/openai-chatgpt/sign-in.js"; // SECONDFIRE: chatgpt-app-access
 export * from "./providers/partner-program/dub/dub-partner-program.js";
 export * from "./providers/secret-store/infisical/infisical-secret-store.js";
 export * from "./providers/voice/cartesia/cartesia-voice.js";

@@ -11,6 +11,12 @@ import type { PilotTurn } from "@rakazo/secondfire/runtime";
 import { guardedPilotRuntime, pilotTurn } from "@rakazo/secondfire/runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerClaudeCodeProvider } from "../../../providers/cli-model/claude-code/provider.js";
+import {
+  answering,
+  FakeChatGpt,
+  HOST_ID,
+} from "../../../providers/model/openai-chatgpt/fake-service.test-support.js";
+import { createChatGptPlanLogin } from "../../../providers/model/openai-chatgpt/sign-in.js";
 import { createRuntimeModels } from "../../../runtime/pi/pi-runtime-models.js";
 import { withRuntimeModels } from "../../../runtime/pi/pi-runtime-scope.js";
 import { shutdownPiTelemetry, withPiTelemetry } from "../../../runtime/pi/usage/pi-telemetry.js";
@@ -681,6 +687,45 @@ describe("Freefall model bridge", () => {
     const everything = [events, ...written, ...spans].join("\n");
     for (const secret of [KEY, token, PIXELS, PROMPT, "press #1"])
       expect(everything).not.toContain(secret);
+  });
+
+  it("works with a ChatGPT plan, and cuts the reply its service cannot limit", async () => {
+    vi.stubEnv("SECONDFIRE_MODEL_SIGN_IN_HOST_ID", HOST_ID);
+    vi.stubEnv("OPENAI_API_KEY", KEY);
+    const service = await FakeChatGpt.create();
+    const local = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) =>
+      new URL(input instanceof Request ? input.url : input).hostname === "127.0.0.1"
+        ? local(input, init)
+        : service.fetch(input, init),
+    );
+    cleanup.push(() => vi.unstubAllGlobals());
+    const credential = await createChatGptPlanLogin()(answering((link) => service.approve(link)));
+    service.text = REPLY;
+    const model: Partial<AgentRunModel> = {
+      provider: "openai-chatgpt",
+      id: "gpt-6.2-sol",
+      apiKey: undefined,
+      baseUrl: undefined,
+      billing: "subscription",
+      oauth: { credential },
+    };
+    const calls = await turn(
+      () => {},
+      async (current) => {
+        const { bridge, failed } = await open(current);
+        expect(said(await (await ask(bridge)).text())).toBe(REPLY);
+        service.text = "press #1 ".repeat(400);
+        await lost(bridge, failed);
+      },
+      { model },
+    );
+    expect(calls).toHaveLength(0);
+    const sent = service.to("/v1/responses");
+    expect(sent.map((call) => call.authorization)).toEqual(
+      Array(2).fill(`Bearer ${credential.access}`),
+    );
+    expect(JSON.stringify(sent[0]?.body.input)).toContain(PIXELS);
   });
 
   it("asks for the least reasoning a model accepts, and says so", async () => {

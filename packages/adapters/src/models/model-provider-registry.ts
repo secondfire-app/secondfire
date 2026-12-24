@@ -45,6 +45,8 @@ import {
   DIGITALOCEAN_TOKEN_ENV,
 } from "../providers/model/digitalocean/digitalocean-model-provider.js";
 import { groqRequestContextWindow } from "../providers/model/groq/request-budget.js";
+import { openAiChatGptDefinition } from "../providers/model/openai-chatgpt/definition.js"; // SECONDFIRE: chatgpt-app-access
+import { OPENAI_CHATGPT_PROVIDER_ID } from "../providers/model/openai-chatgpt/provider-id.js"; // SECONDFIRE: chatgpt-app-access
 import { OpenRouterUsageLookup } from "./endpoints/openrouter-usage.js";
 
 /**
@@ -197,6 +199,7 @@ export const modelProviders = {
         }),
     },
   },
+  [OPENAI_CHATGPT_PROVIDER_ID]: openAiChatGptDefinition, // SECONDFIRE: chatgpt-app-access
   openai: {
     inlineMedia: (id, api) =>
       api === "openai-responses" && id === "gpt-6.3-astra"

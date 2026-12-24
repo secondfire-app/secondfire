@@ -94,6 +94,7 @@ export async function openBrowserAuth(
           if (
             !ours ||
             target.searchParams.getAll("code").length !== 1 ||
+            target.searchParams.getAll("client_id").length > 1 || // SECONDFIRE: chatgpt-app-access
             !code ||
             target.searchParams.has("error")
           ) {
@@ -102,7 +103,8 @@ export async function openBrowserAuth(
           }
           consumed = true;
           response.end(t("You can close this tab and return to Rakazo."), close);
-          options.onCallback({ code, state });
+          const clientId = target.searchParams.get("client_id"); // SECONDFIRE: chatgpt-app-access
+          options.onCallback({ code, state, ...(clientId ? { clientId } : {}) });
         });
         server.requestTimeout = 10_000;
         server.headersTimeout = 10_000;

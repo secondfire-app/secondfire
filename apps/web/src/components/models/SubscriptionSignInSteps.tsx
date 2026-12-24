@@ -1,5 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ModelCatalogEntry, ModelOAuthBegin } from "@rakazo/contracts";
+import { pasteAddressCopy } from "@rakazo/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
 import type { StepperStep } from "@rakazo/ui-web";
 import { Button, buttonVariants, FormActions, Input, Stepper } from "@rakazo/ui-web";
 import { ArrowUpRight, Check } from "lucide-react";
@@ -132,6 +133,7 @@ export function SubscriptionSignInSteps({
     ];
   } else {
     const host = new URL(oauth.verificationUri).hostname;
+    const address = pasteAddressCopy(oauth.verificationUri); // SECONDFIRE: chatgpt-app-access
     steps = [
       ...setupStep,
       {
@@ -154,15 +156,15 @@ export function SubscriptionSignInSteps({
       {
         id: "paste",
         status: "upcoming",
-        title: t`Paste the code it shows you`,
+        title: address?.title ?? t`Paste the code it shows you`, // SECONDFIRE: chatgpt-app-access
         description: (
           <>
             <span className="mt-2 flex items-center gap-2">
               <Input
                 value={pasteCode}
                 onChange={(e) => onPasteCodeChange(e.target.value)}
-                aria-label={t`Code from ${host}`}
-                placeholder={t`Paste code`}
+                aria-label={address?.label ?? t`Code from ${host}`} // SECONDFIRE: chatgpt-app-access
+                placeholder={address?.label ?? t`Paste code`} // SECONDFIRE: chatgpt-app-access
                 autoComplete="off"
                 spellCheck={false}
               />

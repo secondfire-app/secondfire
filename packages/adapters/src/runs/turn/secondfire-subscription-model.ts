@@ -1,13 +1,19 @@
 import { MODEL_UNPRICED_FOR_CREDITS_ERROR, SAVED_MODEL_UNAVAILABLE } from "@rakazo/core";
 import type { StoredModelSecret } from "../../models/model-secret.js";
 import { UnavailableModelForAuthError } from "../../models/model-selection.js";
+import { OPENAI_CHATGPT_PROVIDER_ID } from "../../providers/model/openai-chatgpt/provider-id.js";
 import {
   hasSubscriptionModelCard,
   isDynamicSubscriptionModel,
 } from "../../runtime/pi/models/secondfire-dynamic-catalog.js";
 
-/** A model added by the automatic catalog runs only on a person's own connection. */
+/**
+ * ChatGPT app access and models added by the automatic catalog run only on a person's own
+ * connection: no installation key or credit stands in for it.
+ */
 export function refuseInstallationFunding(provider: string, modelId: string): void {
+  if (provider === OPENAI_CHATGPT_PROVIDER_ID)
+    throw new UnavailableModelForAuthError("Connect that model provider again.");
   if (isDynamicSubscriptionModel(provider, modelId))
     throw new UnavailableModelForAuthError(MODEL_UNPRICED_FOR_CREDITS_ERROR);
 }

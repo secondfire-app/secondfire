@@ -28,6 +28,11 @@ import {
   modelProviderAllowlist,
 } from "../../../models/model-provider-allowlist.js";
 import { modelProviderDefinition } from "../../../models/model-provider-registry.js";
+// SECONDFIRE: chatgpt-app-access
+import {
+  modelProviderConfigured,
+  OPENAI_CHATGPT_PROVIDER_ID,
+} from "../../../providers/model/openai-chatgpt/provider-id.js";
 import { MODEL_CONNECT_TIMEOUT_MS } from "../pi-runtime-limits.js";
 import { maximumModelCallCost } from "../usage/pi-usage.js";
 import { piBuiltinModels } from "./pi-builtin-models.js";
@@ -244,9 +249,10 @@ export function listPiCatalog(): PiCatalogEntry[] {
   }
   cachedCatalog ??= buildPiCatalog();
   const allowlist = modelProviderAllowlist();
-  if (allowlist === null) return cachedCatalog;
+  const configured = modelProviderConfigured(OPENAI_CHATGPT_PROVIDER_ID); // SECONDFIRE: chatgpt-app-access
+  if (allowlist === null && configured) return cachedCatalog;
   // Built once per distinct list, not once per call: the catalog filters run per entry.
-  const key = process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST?.trim() ?? "";
+  const key = `${configured} ${process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST?.trim() ?? ""}`; // SECONDFIRE: chatgpt-app-access
   if (filteredCatalogKey === key) return filteredCatalogEntries ?? cachedCatalog;
   const entries = cachedCatalog.flatMap((entry) => {
     if (!modelProviderAllowed(allowlist, entry.provider)) return [];
