@@ -49,8 +49,6 @@ describe.skipIf(
   let turns: Turns | undefined;
   let dir = "";
   afterEach(async () => {
-    // A signed-in CLI serves one person, and every test signs up its own.
-    await turns?.db.user.updateMany({ data: { deactivatedAt: new Date() } });
     await turns?.stop();
     turns = undefined;
     if (dir) rmSync(dir, { recursive: true, force: true });
@@ -75,6 +73,8 @@ describe.skipIf(
     vi.stubEnv("PI_DEFAULT_MODEL", cli.model ?? "fake/large");
     vi.stubEnv("PI_DEFAULT_CREDENTIALS", "host");
     turns = await startInterruptedTurns();
+    // A signed-in CLI serves one person, and every test signs up its own.
+    await turns.db.user.updateMany({ data: { deactivatedAt: new Date() } });
     return {
       turns,
       /** What the model behind the CLI was asked, one entry per request. */

@@ -87,6 +87,8 @@ export async function talkDuringLookup(call: TestCall) {
   utter(call, lines.still, "still");
   session.hear("E quello?");
   utter(call, "What do you mean?", "question");
+  // The words before the answer are saved on their own, so let them land first.
+  await vi.waitFor(async () => expect(await call.chat()).toContain(`bot: ${lines.still}`));
   await call.finish(run.id, "Due.");
   const result = LIVE_VOICE_DELEGATION_REPLIES.resultFor("Nuovi lead?", "Due.");
   await vi.waitFor(
@@ -112,9 +114,9 @@ export async function talkDuringLookup(call: TestCall) {
   await vi.waitFor(async () =>
     expect(await call.chat()).toEqual([
       "user: Nuovi lead?",
-      "bot: Due.",
       "user: Ci sei?",
       `bot: ${lines.still}`,
+      "bot: Due.",
       "user: E quello?",
       "bot: What do you mean?",
     ]),
