@@ -34,6 +34,7 @@ export function formatApprovalAnswer(
     return t({ message: "Always allowed", context: "computer command preview" });
   if (approval && computerProposal && answer === "deny") return t`Proposal cancelled`;
   if (approval && answer === "allow" && selectedAction?.label === "Apply now") return t`Approved`;
+  if (approval && answer === "allow" && selectedAction?.lasts) return t`Approved`; // SECONDFIRE: mac-reads
   if (approval && answer === "allow")
     return allowsSpace(actions) ? t`Allowed in this space` : t`Allowed once`;
   if (approval && answer === "always") return t`Always allowed`;

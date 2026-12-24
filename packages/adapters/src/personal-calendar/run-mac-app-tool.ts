@@ -3,6 +3,7 @@ import { isCalendarOperation, LocationResults, NativeDeviceOperation } from "@ra
 import { locationSecrets } from "@rakazo/core";
 import { uncertainEffectResult } from "../approvals/approval-effect.js";
 import { redactConnectorPayload } from "../integrations/connector-safety.js";
+import { macReadRefusal } from "../mac-messages/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { addRunSecrets } from "../runs/assembly/run-context.js";
 import type { ToolHandler } from "../runs/tools/run-tool-gate.js";
@@ -14,6 +15,8 @@ export const macAppTool: ToolHandler = async (ctx, call) => {
   if (!parsed.success || isCalendarOperation(parsed.data))
     return call.finish({ error: "Invalid Mac request." });
   const operation = parsed.data;
+  const refused = await macReadRefusal(ctx, operation.action); // SECONDFIRE: mac-reads
+  if (refused) return call.finish(refused); // SECONDFIRE: mac-reads
   const result = (await ctx.trust.receivedOutsideMessage())
     ? { status: "unavailable" as const }
     : await requestNativeCalendar(

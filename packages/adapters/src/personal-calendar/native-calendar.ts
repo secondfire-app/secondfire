@@ -34,9 +34,11 @@ import {
   runAsSystem,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { deliverableMacReads, ownerAsked } from "../mac-messages/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 import { calendarWriteKey } from "./calendar-write-key.js";
 
 type Store = Pick<PrismaClient, "run" | "nativeCalendarRequest">;
+type DeliveryStore = Store & Pick<PrismaClient, "externalEffect">; // SECONDFIRE: mac-reads
 type Session = Pick<Actor, "spaceId" | "userId"> & { sessionId: string };
 type Device = Session & { deviceDigest: string };
 
@@ -171,6 +173,7 @@ function requestWhere(
 
 function requestDto(row: NativeCalendarRequest, threadId: string): Request {
   return {
+    ...ownerAsked(row), // SECONDFIRE: mac-reads
     id: row.id,
     runId: row.runId,
     threadId,
@@ -191,8 +194,9 @@ function requestDto(row: NativeCalendarRequest, threadId: string): Request {
   };
 }
 
-export async function pendingNativeCalendar(store: Store, session: Device, botId: string) {
-  const rows = await store.nativeCalendarRequest.findMany({
+// SECONDFIRE: mac-reads
+export async function pendingNativeCalendar(store: DeliveryStore, session: Device, botId: string) {
+  const found = await store.nativeCalendarRequest.findMany({
     where: {
       ...session,
       status: "pending",
@@ -203,6 +207,7 @@ export async function pendingNativeCalendar(store: Store, session: Device, botId
     orderBy: { expiresAt: "asc" },
     take: 8,
   });
+  const rows = await deliverableMacReads(store, found); // SECONDFIRE: mac-reads
   return rows.flatMap((row) => {
     try {
       return [requestDto(row, row.run.threadId)];
@@ -214,9 +219,15 @@ export async function pendingNativeCalendar(store: Store, session: Device, botId
   });
 }
 
-export async function claimNativeCalendar(store: Store, session: Device, request: RequestId) {
+// SECONDFIRE: mac-reads
+export async function claimNativeCalendar(
+  store: DeliveryStore,
+  session: Device,
+  request: RequestId,
+) {
   const pending = { ...requestWhere(session, request), status: "pending" };
   const row = await store.nativeCalendarRequest.findFirst({ where: pending });
+  if (row && !(await deliverableMacReads(store, [row])).length) return null; // SECONDFIRE: mac-reads
   const { attemptId } = request;
   if (row) {
     const payload = requestDto(row, request.threadId);

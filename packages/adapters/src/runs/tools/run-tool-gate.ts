@@ -47,6 +47,7 @@ import {
 import { pagePaymentPrecheck, paysWithWallet } from "../../billing/spending-gate.js";
 import { resumeDeviceInvocation } from "../../devices/execution/device-invocations.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
+import { macReadGate, macReadKinds } from "../../mac-messages/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 import { confirmSend, gmailReview, needsGmailReview } from "../../mcp/secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
@@ -412,6 +413,8 @@ export async function gateToolCall(
       : ignoresAllowRules && resolvedRules.source === "always_allow"
         ? { ...resolvedRules, source: "default" as const }
         : resolvedRules;
+  const macRead = await macReadGate(ctx, name, args, approvalResolved); // SECONDFIRE: mac-reads
+  if (macRead) ({ args, effectRequest } = macRead); // SECONDFIRE: mac-reads
   // SECONDFIRE: command-lab
   const freefallOnce = freefallOnceOnly(name);
   const freefallState = await freefallGate.forRequest(
@@ -471,7 +474,12 @@ export async function gateToolCall(
         mode: name === SUGGEST_APPROVAL_RULE && mode === "never" ? "ask" : mode,
         mandatory: mandatoryInAnyRun,
         // SECONDFIRE: gmail-send
-        everyMode: Boolean(gmail) || name === "send_mac_message" || freefall || freefallOnce, // SECONDFIRE: command-lab
+        everyMode:
+          Boolean(gmail) ||
+          Boolean(macRead?.card) || // SECONDFIRE: mac-reads
+          name === "send_mac_message" ||
+          freefall ||
+          freefallOnce, // SECONDFIRE: command-lab
         steerable:
           mode === "never" &&
           (outsideScreenshot ||
@@ -645,7 +653,7 @@ export async function gateToolCall(
   const deniedEarlier = repeatChecked
     ? (
         await deps.prisma.externalEffect.findMany({
-          where: { runId, status: "denied", kind: replayEffectToolName },
+          where: { runId, status: "denied", kind: macReadKinds(replayEffectToolName) }, // SECONDFIRE: mac-reads
           select: { request: true, result: true },
         })
       ).flatMap((effect) =>
@@ -756,7 +764,7 @@ export async function gateToolCall(
     ...(emailPreview ? { emailPreview } : {}),
     reviewReason,
     summary: request.fleetSummary,
-    gmailCard: gmail?.card, // SECONDFIRE: gmail-send
+    ownCard: gmail?.card ?? macRead?.card, // SECONDFIRE: gmail-send
     batch: connectorTool?.batch,
     // A standing rule from this card would allow attachments without changing screen permissions.
     onceOnly: asksEveryTime || explicitApproval || attachesScreenshot || freefall || freefallOnce, // SECONDFIRE: command-lab

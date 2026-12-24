@@ -13,6 +13,7 @@ import { readJsonColumn } from "../database/json-column.js";
 import { storedText } from "../database/text-sanitization.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
 import { lockSpaceSettings, settingsTarget } from "../spaces/space-settings.js";
+import { endMacReadsForRule } from "./secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 
 type Scope = { userId: string; spaceId: string };
 /** A write runs in a transaction: it locks the member's settings before picking a copy. */
@@ -213,6 +214,7 @@ export async function saveApprovalRule(
   const account = target === "account";
   const value = approvalRuleTargetKey(rule.matchKind, rule.matchValue);
   await lockApprovalRule(tx, scope, target, rule);
+  await endMacReadsForRule(tx, scope, account, rule); // SECONDFIRE: mac-reads
   // One rule per match, whatever its effect or spelling. Compared here, not with Prisma's
   // insensitive mode: that is ILIKE, where "_" is a wildcard.
   const replaced = (rows: Array<{ id: string; effect: string; matchValue: string }>) => {

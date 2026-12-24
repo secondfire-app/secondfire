@@ -231,6 +231,8 @@ export const MessageBlock = z.discriminatedUnion("kind", [
           id: z.string(),
           label: z.string(),
           outcome: z.enum(["created", "cancelled"]).optional(),
+          /** This yes lasts for the chat, so the answered card must not say "once". */
+          lasts: z.literal(true).optional(), // SECONDFIRE: mac-reads
         }),
       )
       .optional(),

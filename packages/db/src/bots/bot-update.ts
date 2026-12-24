@@ -13,6 +13,7 @@ import {
   assertCanChangeLockedBot,
   ensureMemberThread,
 } from "./member-threads.js";
+import { endMacReadsForBot } from "./secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 
 type AppendEvent = typeof appendEventInTransaction;
 
@@ -74,6 +75,7 @@ export async function commitBotUpdate(
   dailyCheckIns: boolean;
   conversationMode: string;
 } | null> {
+  await endMacReadsForBot(options.prisma, options.botId, options.data.disabledBuiltinTools); // SECONDFIRE: mac-reads
   const setsModel = options.data.modelProvider != null || options.data.modelId != null;
   const refuseLockedModel = (tx: Prisma.TransactionClient) =>
     setsModel

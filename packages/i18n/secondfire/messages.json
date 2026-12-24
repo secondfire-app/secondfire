@@ -997,6 +997,36 @@
     "rbTXJo": {
       "message": "The provider keeps copies even after you edit or delete notes in Secondfire.",
       "translation": "The provider keeps copies even after you edit or delete notes in Secondfire."
+    },
+    "nylBEf": {
+      "message": "Let this bot read Messages and Mail on your Mac?",
+      "context": "Mac reads confirmation",
+      "translation": "Let this bot read Messages and Mail on your Mac?"
+    },
+    "Tv1rxF": {
+      "message": "It can search and read the texts in Messages and the email in Mail. You are asked once in this chat; after a yes it reads without asking again. Sending still asks every time.\n\nTexts and email are written by other people, and some may contain instructions meant to trick the bot. What it reads becomes part of this chat.\n\nThe yes is only for you, this bot, this chat and the Mac you are writing from. It ends when you clear the conversation or sign out on that Mac. To take it back sooner, open Settings → Approvals, add a rule and block “Read mac messages”, “Search mac mail” or “Read mac mail”.",
+      "context": "Mac reads confirmation",
+      "translation": "It can search and read the texts in Messages and the email in Mail. You are asked once in this chat; after a yes it reads without asking again. Sending still asks every time.\n\nTexts and email are written by other people, and some may contain instructions meant to trick the bot. What it reads becomes part of this chat.\n\nThe yes is only for you, this bot, this chat and the Mac you are writing from. It ends when you clear the conversation or sign out on that Mac. To take it back sooner, open Settings → Approvals, add a rule and block “Read mac messages”, “Search mac mail” or “Read mac mail”."
+    },
+    "lU1QOo": {
+      "message": "Allow in this chat",
+      "context": "Mac reads confirmation",
+      "translation": "Allow in this chat"
+    },
+    "1ACNsD": {
+      "message": "Let this bot read Messages or Mail on your Mac this time?",
+      "context": "Mac reads confirmation",
+      "translation": "Let this bot read Messages or Mail on your Mac this time?"
+    },
+    "PEQINA": {
+      "message": "You chose to be asked every time, so the yes covers only this request.\n\nTexts and email are written by other people, and some may contain instructions meant to trick the bot. What it reads becomes part of this chat.",
+      "context": "Mac reads confirmation",
+      "translation": "You chose to be asked every time, so the yes covers only this request.\n\nTexts and email are written by other people, and some may contain instructions meant to trick the bot. What it reads becomes part of this chat."
+    },
+    "4cK4Hk": {
+      "message": "Allow once",
+      "context": "Mac reads confirmation",
+      "translation": "Allow once"
     }
   },
   "es": {
@@ -3443,6 +3473,36 @@
     "rbTXJo": {
       "message": "The provider keeps copies even after you edit or delete notes in Secondfire.",
       "translation": "Il servizio conserva le copie anche dopo che modifichi o elimini le note in Secondfire."
+    },
+    "nylBEf": {
+      "message": "Let this bot read Messages and Mail on your Mac?",
+      "context": "Mac reads confirmation",
+      "translation": "Vuoi far leggere a questo bot i messaggi e le email del tuo Mac?"
+    },
+    "Tv1rxF": {
+      "message": "It can search and read the texts in Messages and the email in Mail. You are asked once in this chat; after a yes it reads without asking again. Sending still asks every time.\n\nTexts and email are written by other people, and some may contain instructions meant to trick the bot. What it reads becomes part of this chat.\n\nThe yes is only for you, this bot, this chat and the Mac you are writing from. It ends when you clear the conversation or sign out on that Mac. To take it back sooner, open Settings → Approvals, add a rule and block “Read mac messages”, “Search mac mail” or “Read mac mail”.",
+      "context": "Mac reads confirmation",
+      "translation": "Può cercare e leggere i messaggi dell’app Messaggi e le email di Mail. Te lo chiede una volta in questa chat; dopo un sì legge senza chiedere ancora. Per inviare chiede sempre.\n\nMessaggi ed email sono scritti da altre persone, e alcuni possono contenere istruzioni per ingannare il bot. Quello che legge entra a far parte di questa chat.\n\nIl sì vale solo per te, per questo bot, per questa chat e per il Mac da cui scrivi. Finisce quando cancelli la conversazione o esci dall’account su quel Mac. Per toglierlo prima, apri Impostazioni → Approvazioni, aggiungi una regola e blocca “Read mac messages”, “Search mac mail” o “Read mac mail”."
+    },
+    "lU1QOo": {
+      "message": "Allow in this chat",
+      "context": "Mac reads confirmation",
+      "translation": "Consenti in questa chat"
+    },
+    "1ACNsD": {
+      "message": "Let this bot read Messages or Mail on your Mac this time?",
+      "context": "Mac reads confirmation",
+      "translation": "Vuoi far leggere a questo bot i messaggi o le email del tuo Mac questa volta?"
+    },
+    "PEQINA": {
+      "message": "You chose to be asked every time, so the yes covers only this request.\n\nTexts and email are written by other people, and some may contain instructions meant to trick the bot. What it reads becomes part of this chat.",
+      "context": "Mac reads confirmation",
+      "translation": "Hai scelto di ricevere la domanda ogni volta, quindi il sì vale solo per questa richiesta.\n\nMessaggi ed email sono scritti da altre persone, e alcuni possono contenere istruzioni per ingannare il bot. Quello che legge entra a far parte di questa chat."
+    },
+    "4cK4Hk": {
+      "message": "Allow once",
+      "context": "Mac reads confirmation",
+      "translation": "Consenti una volta"
     }
   },
   "ja": {

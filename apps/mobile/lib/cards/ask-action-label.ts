@@ -3,7 +3,12 @@ import { ALLOW_ANY_SITE_ANSWER } from "@rakazo/contracts";
 import { allowEverySiteLabel, alwaysAllowActionLabel } from "@rakazo/i18n/approval-action";
 import { freefallAlwaysLabel } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: command-lab
 
-export type AskAction = { id: string; label: string; outcome?: "created" | "cancelled" };
+export type AskAction = {
+  id: string;
+  label: string;
+  outcome?: "created" | "cancelled";
+  lasts?: true; // SECONDFIRE: mac-reads
+};
 
 /**
  * The server's labels on the user's-computer approval, whose "allow" covers the whole space. Cards
@@ -24,6 +29,7 @@ export function askActionLabel(
   }: { approval: boolean; site?: string; computerProposal?: boolean }, // SECONDFIRE: command-lab
 ): string {
   if (!approval) return action.label;
+  if (action.lasts) return action.label; // SECONDFIRE: mac-reads
   // SECONDFIRE: command-lab
   if (computerProposal && action.id === "allow")
     return t({ message: "Confirm", context: "computer command preview" });
