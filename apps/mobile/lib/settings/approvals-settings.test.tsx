@@ -321,6 +321,21 @@ it("dims every rule but blocks in Never ask, where only blocks apply", async () 
   expect(dimmed).toEqual(["Send email", "Write file"]);
 });
 
+// SECONDFIRE: mac-reads
+it("shows Always ask on a Mac read as active in Never ask, under its own name", async () => {
+  state.settings = { ...state.settings, mode: "never" };
+  state.rules = [
+    rule({ id: "read", effect: "require_approval", matchValue: "search_mac_mail" }),
+    rule({ id: "ask", effect: "require_approval", matchValue: "write_file" }),
+  ];
+  await render();
+  expect(rows()).toEqual(["Always ask: Search Mac mail", "Always ask: Write file"]);
+  const dimmed = [...container.querySelectorAll("span[data-dimmed]")].map((n) => n.textContent);
+  expect(dimmed).toEqual(["Write file"]);
+  await renderPicker();
+  expect(tool("Read Mac messages")).toBeDefined();
+});
+
 it("edits a Space's own copy when opened with one", async () => {
   state.spaceId = "space-1";
   await render();

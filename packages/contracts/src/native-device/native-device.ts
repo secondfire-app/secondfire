@@ -67,5 +67,7 @@ export const NativeCalendarRequest = z.object({
   threadId: z.string().min(1).max(512),
   remainingMs: z.number().int().min(0).max(NATIVE_CALENDAR_WINDOW_MS),
   operation: NativeDeviceOperation,
+  /** The server asked the owner in the chat before this read of their texts or email. */
+  ownerAsked: z.literal(true).optional(), // SECONDFIRE: mac-reads
 });
 export type NativeCalendarRequest = z.infer<typeof NativeCalendarRequest>;

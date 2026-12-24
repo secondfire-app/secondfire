@@ -7,6 +7,7 @@ import type {
 import {
   APPROVAL_RULES_CHANGED,
   BUILTIN_TOOL_NAMES,
+  isMacReadRule, // SECONDFIRE: mac-reads
   parseConnectionToolRuleValue,
 } from "@rakazo/contracts";
 import { humanizeToolName } from "../../messages/events.js";
@@ -21,7 +22,9 @@ export const APPROVAL_RULE_EFFECTS = ["always_allow", "require_approval", "deny"
 export function approvalRuleApplies(
   mode: ApprovalMode | null | undefined,
   effect: ActionApprovalRule["effect"],
+  rule?: Pick<ActionApprovalRule, "matchKind" | "matchValue">, // SECONDFIRE: mac-reads
 ): boolean {
+  if (rule && effect === "require_approval" && isMacReadRule(rule)) return true; // SECONDFIRE: mac-reads
   return mode !== "never" || effect === "deny";
 }
 

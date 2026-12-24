@@ -70,7 +70,7 @@ function redactReceipt(receipt: AskReceipt, secrets: string[]): AskReceipt {
 }
 
 export type ApprovalCardOptions = {
-  gmailCard?: (effectId: string) => Extract<MessageBlock, { kind: "ask" }>; // SECONDFIRE: gmail-send
+  ownCard?: (effectId: string) => Extract<MessageBlock, { kind: "ask" }>; // SECONDFIRE: gmail-send
   emailPreview?: { blocked: string[]; to: string[]; cc: string[]; subject: string; text: string };
   reviewReason?: string;
   summary?: FleetCardSummary;
@@ -106,7 +106,7 @@ function approvalAskBlock(
   secrets: string[],
   options?: ApprovalCardOptions,
 ): Extract<MessageBlock, { kind: "ask" }> {
-  if (options?.gmailCard) return options.gmailCard(effectId); // SECONDFIRE: gmail-send
+  if (options?.ownCard) return options.ownCard(effectId); // SECONDFIRE: gmail-send
   const onceOnly = !toolAllowsStandingApproval(toolName) || Boolean(options?.onceOnly);
   if (toolName === "send_email" && options?.emailPreview) {
     const { blocked, to, cc, subject, text } = options.emailPreview;

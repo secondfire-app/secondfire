@@ -13,6 +13,7 @@ import {
   assertCanChangeLockedBot,
   ensureMemberThread,
 } from "./member-threads.js";
+import { endMacReadsForBot } from "./secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 
 type AppendEvent = typeof appendEventInTransaction;
 
@@ -129,10 +130,12 @@ export async function commitBotUpdate(
         },
       });
     const { actor } = options;
-    if (!actor && !setsModel) return write(options.prisma);
+    const setsTools = options.data.disabledBuiltinTools !== undefined; // SECONDFIRE: mac-reads
+    if (!actor && !setsModel && !setsTools) return write(options.prisma);
     return options.prisma.$transaction(async (tx) => {
       if (actor) await assertCanChangeLockedBot(tx, actor, options.botId);
       if (setsModel) await refuseLockedModel(tx);
+      await endMacReadsForBot(tx, options.botId, options.data.disabledBuiltinTools); // SECONDFIRE: mac-reads
       return write(tx);
     });
   }
@@ -184,6 +187,7 @@ export async function commitBotUpdate(
       afterModeSwitch = await options.onModeSwitch?.(tx);
     }
     await refuseLockedModel(tx);
+    await endMacReadsForBot(tx, options.botId, data.disabledBuiltinTools); // SECONDFIRE: mac-reads
     if (typeof instructions === "string" || options.instructionRestore) {
       await writeBotInstructions(tx, {
         botId: options.botId,

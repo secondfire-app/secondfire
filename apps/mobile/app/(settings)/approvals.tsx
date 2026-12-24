@@ -168,7 +168,7 @@ export default function ApprovalRules() {
                   <SettingsRow
                     accessible
                     accessibilityRole="button"
-                    dimmed={pending || !approvalRuleApplies(mode, effect)}
+                    dimmed={pending || !approvalRuleApplies(mode, effect, rule)} // SECONDFIRE: mac-reads
                     title={title}
                     detail={approvalRulePath(rule)}
                   />

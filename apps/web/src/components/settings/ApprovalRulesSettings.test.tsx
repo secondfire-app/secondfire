@@ -250,6 +250,41 @@ it("grays out allow and ask rules in Never ask, where only blocks apply", async 
   }
 });
 
+// SECONDFIRE: mac-reads
+it("shows Always ask on a Mac read as active in Never ask, under its own name", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const read = {
+    id: "a",
+    effect: "require_approval",
+    matchKind: "tool",
+    matchValue: "search_mac_mail",
+  };
+  const other = { ...read, id: "b", matchValue: "write_file" };
+  rpcMock.autoReview.get.mockResolvedValue({ ...settings, mode: "never", skipApprovals: true });
+  try {
+    for (const rules of [[read], [read, other]]) {
+      rpcMock.approvalRules.list.mockResolvedValue(rules);
+      const { container, root } = await render();
+      await vi.waitFor(() =>
+        expect(container.querySelector(group("require_approval"))?.textContent).toContain(
+          "Search Mac mail",
+        ),
+      );
+      const unused = [...container.querySelectorAll("[data-unused]")].map((n) => n.textContent);
+      expect(unused).toHaveLength(rules.length - 1);
+      expect(unused.join()).not.toContain("Search Mac mail");
+      const offered = [...container.querySelectorAll("[data-picker-item]")].map(
+        (n) => n.textContent,
+      );
+      expect(offered).toContain("Read Mac messages");
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("offers Ask and Block, not Allow, for a tool a person approves every time", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   rpcMock.approvalRules.list.mockResolvedValue([

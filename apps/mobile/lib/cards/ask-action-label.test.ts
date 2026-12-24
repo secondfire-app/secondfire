@@ -36,6 +36,12 @@ describe("askActionLabel", () => {
     },
   );
 
+  // SECONDFIRE: mac-reads
+  it("keeps the server label of a yes that lasts for the chat", () => {
+    const action = { id: "allow", label: "Allow in this chat", lasts: true } as const;
+    expect(askActionLabel(action, { approval: true })).toBe("Allow in this chat");
+  });
+
   it("labels the allow that applies the change itself as Apply now", () => {
     expect(askActionLabel({ id: "allow", label: "Apply now" }, { approval: true })).toBe(
       "Apply now",

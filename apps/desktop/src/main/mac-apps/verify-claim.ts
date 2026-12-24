@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { MAC_DEVICE_PREFIX, NativeCalendarRequest } from "@rakazo/contracts";
+import { isMacRead, MAC_DEVICE_PREFIX, NativeCalendarRequest } from "@rakazo/contracts"; // SECONDFIRE: mac-reads
 
 import { secureHttpOrigin } from "@rakazo/contracts/network-host";
 
@@ -9,6 +9,7 @@ export async function verifyMacClaim(
   attemptId: string | undefined,
   signal: AbortSignal,
   fetchClaim: (url: string, init: RequestInit) => Promise<Response>,
+  refuseUnasked: (runId: string) => void, // SECONDFIRE: mac-reads
 ) {
   const { id, runId, threadId, operation } = NativeCalendarRequest.parse(request);
   const { deviceKey, spaceId, botId } = request as {
@@ -41,7 +42,8 @@ export async function verifyMacClaim(
   if (!envelope || typeof envelope !== "object" || !("json" in envelope)) return false;
   const rows = attemptId ? [envelope.json] : envelope.json;
   if (!Array.isArray(rows)) return false;
-  return rows.some((row: unknown) => {
+  // SECONDFIRE: mac-reads
+  const confirmed = rows.find((row: unknown) => {
     const claim = NativeCalendarRequest.safeParse(row);
     return (
       claim.success &&
@@ -52,4 +54,10 @@ export async function verifyMacClaim(
       isDeepStrictEqual(claim.data.operation, operation)
     );
   });
+  if (!confirmed) return false;
+  // SECONDFIRE: mac-reads
+  if (!isMacRead(operation.action) || NativeCalendarRequest.parse(confirmed).ownerAsked)
+    return true;
+  refuseUnasked(runId);
+  return false;
 }

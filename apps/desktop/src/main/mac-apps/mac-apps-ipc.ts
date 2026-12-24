@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
-import { app } from "electron";
+import { app, dialog } from "electron"; // SECONDFIRE: mac-reads
 import { desktop } from "../desktop-state.js";
 import { handleIpc, sentFrom } from "../ipc/ipc.js";
 import { serverHeadersFor } from "../setup/setup-config.js";
@@ -8,6 +8,7 @@ import { reportDesktopError } from "../system/monitoring.js";
 import { macAppHandlers } from "./mac-app-handlers.js";
 import { createMacApps } from "./mac-apps.js";
 import { MAC_HELPER_TIMEOUT_MS, runMacHelper } from "./mac-helper.js";
+import { unaskedReadNotice } from "./secondfire-unasked-read.js"; // SECONDFIRE: mac-reads
 import { verifyMacClaim } from "./verify-claim.js";
 
 /** macOS only: installed builds ship the helper as an extra resource; `pnpm build` compiles it. */
@@ -21,18 +22,25 @@ export function registerMacApps() {
   const helper = macAppsHelperPath();
   const report = (error: unknown) =>
     reportDesktopError(error, "desktop.ipc", { "ipc.channel": "macApps" });
+  const refuseUnasked = unaskedReadNotice((options) => dialog.showMessageBox(options)); // SECONDFIRE: mac-reads
   const macApps = createMacApps({
     handlers: macAppHandlers,
     // The renderer can invoke both IPC methods. Confirm its claim directly with the
     // configured server using the main process's unique ticket as the attempt ID.
     verifyClaim: async (page, request, attemptId, signal) => {
       if (!page.senderFrame) return false;
-      return verifyMacClaim(page.senderFrame.url, request, attemptId, signal, (url, init) =>
-        page.sender.session.fetch(url, {
-          ...init,
-          bypassCustomProtocolHandlers: true,
-          headers: { ...serverHeadersFor(url, desktop.currentSetup), ...init.headers },
-        }),
+      return verifyMacClaim(
+        page.senderFrame.url,
+        request,
+        attemptId,
+        signal,
+        (url, init) =>
+          page.sender.session.fetch(url, {
+            ...init,
+            bypassCustomProtocolHandlers: true,
+            headers: { ...serverHeadersFor(url, desktop.currentSetup), ...init.headers },
+          }),
+        refuseUnasked, // SECONDFIRE: mac-reads
       );
     },
     helper: (kind, command, input, signal) =>

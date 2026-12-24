@@ -1,5 +1,6 @@
 import type { SettingsScope, SpaceSetting } from "@rakazo/contracts";
 import { SpaceSettingSchema } from "@rakazo/contracts";
+import { endMacReadsForSpace } from "../bots/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
@@ -88,6 +89,7 @@ export async function setSpaceSettingOverride(
         const existing = await tx.spaceSettingOverride.findUnique({ where: key });
         if (enabled === Boolean(existing)) return spaceSettingOverrides(tx, scope);
         await clearSpaceCopy(tx, scope, setting);
+        await endMacReadsForSpace(tx, scope, setting); // SECONDFIRE: mac-reads
         if (enabled) {
           await copyAccountIntoSpace(tx, scope, setting);
           await tx.spaceSettingOverride.create({

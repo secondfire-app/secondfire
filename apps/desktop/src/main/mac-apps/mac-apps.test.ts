@@ -161,6 +161,7 @@ it("requires the server to return the exact operation requested on the Mac", asy
       pending ? undefined : "attempt",
       new AbortController().signal,
       async () => Response.json({ json }),
+      vi.fn(), // SECONDFIRE: mac-reads
     );
   expect(await verify([request], true)).toBe(true);
   expect(await verify([request], true, "http://192.168.1.2/chat")).toBe(false);
