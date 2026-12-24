@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import page_secrets
-from pilot_gate import Dialog, Gate, PilotClient, approved, origin
+from pilot_gate import Dialog, Gate, PilotClient, Unwatched, approved, origin
 
 PAGE = (Path(__file__).resolve().parent / "pilot.js").read_text(encoding="utf-8")
 
@@ -320,20 +320,24 @@ def act(page, args, check_input):
             raise Changed()
     elif not page.ask("same", gesture=gesture, revision=args["revision"], data=page.shot()):
         raise Changed()
-    with Gate(page, yes=bool(args.get("pin")), submits=args["submits"]) as gate:
+    with Gate(page, yes=bool(args.get("pin")), submits=args["submits"], leads=args.get("leads"),
+              link=found["opens"]) as gate:
         done = perform(page, args, check_input, facts, found, gate)
         gate.settle()
         # Nothing of a page that moved on to another site is asked here: the next look tells.
         aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
+        if gate.slipped():
+            done = "part"
         if not gate.held or done == "part":
             return dict(ok=True, done=done, **aside)
         if gesture["kind"] == "scroll" or gesture.get("key") in MOVES and facts["role"] not in ("select", "radio"):
             # A person cannot tell what a page wants to send because it moved. It goes without.
             return dict(ok=True, done=done, aside=sorted(set(gate.aside + gate.held))[:5])
+        gate.close_opened()
         undone = page.undo(gate.before)
         # Taking it back is one more change the page may want to save.
         gate.settle()
-        if gate.sent or not undone:
+        if gate.sent or gate.slipped() or not undone:
             return dict(ok=True, done="part", **aside)
         return dict(ok=True, done="held", site=gate.held[0][:200], **aside)
 
@@ -422,5 +426,7 @@ def step(browser, port, args, check_input):
         return dict(ok=False, error="freefall_elsewhere", site=str(found)[:200], clock=int(time.time() * 1000))
     except NoPage:
         return dict(ok=False, error="freefall_no_page", clock=int(time.time() * 1000))
+    except Unwatched:
+        return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_unwatched")
     except Dialog:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_page_asks")

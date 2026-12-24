@@ -61,11 +61,28 @@ it("asks before a form is sent, by its button or with Enter", () => {
   expect(on("Apri", {}, press("enter"))).toBe("go");
 });
 
-it("follows a link that only opens a page of the same site", () => {
-  expect(on("Magazzino", page("/magazzino"))).toBe("go");
+it("follows a link of the same site only when its name surely shows something", () => {
   expect(on("Ordini", page("/orders/12"))).toBe("go");
-  expect(on("Magazzino", page("/orders/12?action=delete"))).toBe("unsure");
-  expect(on("Magazzino", page("/account/log-out"))).toBe("unsure");
+  expect(on("Magazzino", page("/magazzino"))).toBe("go");
+  expect(on("Apri scheda D14", page("/azione?id=14"))).toBe("go");
+  // Opening an address can do these as well, and no list of words can hold them all.
+  for (const name of [
+    "Chiudi conto",
+    "Rimborsa",
+    "Bonifico",
+    "Pagamento",
+    "Addebita",
+    "Carrello svuotato",
+    "Bar Aurora",
+  ])
+    for (const more of [
+      page("/x"),
+      page("/azione-link?id=1"),
+      { role: "checkbox", deferred: true },
+    ])
+      expect(on(name, more), name).not.toBe("go");
+  expect(on("Ordini", page("/orders/12?action=delete"))).toBe("unsure");
+  expect(on("Ordini", page("/account/log-out"))).toBe("unsure");
   expect(on("Esci", page("/"))).toBe("delicate");
   expect(on("Avanti", page("/2"))).toBe("unsure");
   expect(on("Оplata", page("/x"))).toBe("unsure");
@@ -125,15 +142,14 @@ it("reads an address as many times as a server could", () => {
     "/deleteOrder/12",
     "/delete12",
     "/orders/%64%65lete",
-    "/orders?do=12",
     "/ordini/el%C4%B1mina",
     "/x?q=%",
     "/orders#/delete",
   ])
-    expect(on("Magazzino", page(path)), path).not.toBe("go");
-  expect(on("Magazzino", page("/orders?page=2&sort=date"))).toBe("go");
+    expect(on("Dettagli", page(path)), path).not.toBe("go");
+  expect(on("Dettagli", page("/orders?page=2&sort=date"))).toBe("go");
   // An address only the page's own script reads is a button: its whole name must be known.
-  expect(on("Magazzino", hash("section", "#magazzino"))).toBe("go");
+  expect(on("Bar Aurora", hash("section", "#aurora"))).toBe("unsure");
   expect(on("Ordine 12", hash("route", "#/orders/12"))).toBe("unsure");
   expect(on("Dettagli", hash("route", "#/orders/12"))).toBe("go");
   expect(on("Dettagli", hash("route", "#/account/delete"))).toBe("unsure");
@@ -175,8 +191,10 @@ it("writes only in a field, and asks when the field has no name", () => {
 });
 
 it("changes a choice alone only where a button still has to send it", () => {
-  const tick = { role: "checkbox", words: ["Urgente"] };
+  const tick = { role: "checkbox", words: ["Archiviati"] };
   expect(on("", { ...tick, deferred: true })).toBe("go");
+  // The card of the button that sends the form does not say what was ticked before.
+  expect(on("", { ...tick, deferred: true, words: ["Urgente"] })).toBe("unsure");
   expect(on("", tick)).toBe("unsure");
   expect(on("", { ...tick, deferred: true, words: ["Accetto le condizioni"] })).toBe("delicate");
   expect(on("", { role: "select", deferred: true }, press("down"))).toBe("go");

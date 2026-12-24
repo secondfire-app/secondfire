@@ -60,17 +60,21 @@ One yes covers normal gestures for ten minutes, on the one site the card names: 
 
 Freefall proposes each gesture and rates it. Secondfire then judges it from what is really under it, read from the browser and not from the model:
 
-- **Goes on alone.** Names made only of words in the closed list of harmless ones, links to another page of the same site whose name and address name no action, ordinary fields.
-- **Asks for that one gesture.** Everything else. Names that send, publish, pay, order, sign, delete or sign in; anything that submits a form, Enter in a field included; names with an unknown word, letters that only look like others, or no readable name; icons, drawn areas, frames of other sites, frames drawn turned or scaled; a control inside another one that does something; links that run a script, download or leave the site.
+- **Goes on alone.** Names made only of words in the closed list of harmless ones, links to another page of the same site when their name is in that list or is a usual part of a site (Contacts, Cart, Reports) and their address names no action, ordinary fields.
+- **Asks for that one gesture.** Everything else. Names that send, publish, pay, order, sign, delete or sign in; anything that submits a form, Enter in a field included; names with an unknown word, on a link or a tick box too, letters that only look like others, or no readable name; icons, drawn areas, frames of other sites, frames drawn turned or scaled; a control inside another one that does something; links that run a script, download or leave the site.
 - **Leaves it to the person.** Password, card and file fields, dialogs of the browser. There is no card for these. Pilot also stops when the front window is not the managed browser, or when a person touches the screen.
 
 No attribute a page can choose, such as `aria-expanded`, `role` or `contenteditable`, makes a control ask less. When Freefall itself asks, for example because it reads «Acquisti» as a payment, the question goes to the person.
 
 **One site.** The site is the exact address: scheme, name and port, where only `www.` and the step from http to https are the same site. When a redirect, a new tab, a script or a link brings another site to the front, Pilot stops and asks again with its name. Before that yes no picture, name or text of it leaves the computer. The yes adds the site and no time.
 
-**What a gesture sends.** During each gesture, and until the page has been quiet for a moment after it, Chromium holds every request that can change something (POST, PUT, PATCH, DELETE) and every form, whatever script started it, also in a new tab, a frame or a worker. If the person had not been told, it does not leave the computer: Pilot asks again about that same gesture and says that the page tried to send something. What the page wanted to tell another site, or a visit counter, is stopped without a question and named in the final report.
+**What a gesture sends.** One rule for every tab, new or already open, however its page got there: from just before a gesture until the pages have been quiet for a moment, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. A form that travels in an address counts as a form: an address with a question mark goes on only when it is the one of the pressed link or the page asked for it in another way than with a form. Requests that only read go on. What is held never leaves the computer: tabs the gesture opened are closed, and Pilot asks about that same gesture and says that the page tried to send something. What the page wanted to tell another company, a visit counter, or a page that came only after the gesture is stopped without a question and named in the final report.
 
-**After a yes.** Window, address, element, names, picture, the form with its address, method and hidden fields, and the frames of other sites are compared again. If anything changed, nothing is pressed and Pilot asks again. When the outcome of a gesture is unknown it is not repeated, and the bot says so.
+Before the gesture every tab, frame and worker of the bot's browser must confirm that it is watched. If one does not within four seconds, nothing is pressed, the job ends and the bot says why.
+
+**One gesture, one yes.** A yes to one gesture that leads to another site lets that gesture reach it and nothing more: to go on working there Pilot asks for the site. A job can have ten sites.
+
+**After a yes.** Window, address, element, names, picture, the form with its address, method and hidden fields, and the frames of other sites are compared again. If anything changed, nothing is pressed and Pilot asks again. When the outcome of a gesture is unknown, when only half of it reached the page, or when something left that could not be held, the job stops, nothing is repeated and the bot says so.
 
 Freefall receives a picture of the page and the names of its visible controls. Fields for passwords and cards, editable frames and closed parts of the page are covered before the picture is taken. A field stays covered once it was a password or held a card number, also when the page shows it afterwards. Their contents are never read, nor told at the end.
 
@@ -78,16 +82,20 @@ Freefall receives a picture of the page and the names of its visible controls. F
 
 - A site that gives a payment or a deletion a harmless name, such as «Apri», when it needs no form and no request that changes something: for example a plain link to a page that acts just by being opened.
 - A site that calls a payment «Avanti»: Pilot asks, but the card cannot say that it is a payment.
-- What a page sends some time after a gesture, such as a save that waits for a pause in the typing, and what it sends by itself soon after it opens. Neither is tied to a gesture.
-- Messages on a connection that was already open (WebSocket, WebRTC), and requests of a service worker or shared worker.
+- What a page sends while no gesture is in progress: a save that waits for a pause in the typing, a timer, a page that sends by itself as the job's first address opens, or that tries again by itself something that was stopped.
+- Messages on a connection of another kind (WebSocket, WebRTC, WebTransport).
+- A request of a shared worker, or one the page leaves for when it closes (`fetchLater`), cannot always be held. Pilot sees that it left, stops the job and says so.
+- What a request that only reads tells a site, also another one.
 - A download that a script starts by opening an address.
 - Card numbers written in the text of a page: they are left out of the final text, but they can be seen in the picture.
-- Dangerous words in languages other than Italian and English on plain links to a page of the same site, and in the name of a choice in a form that has its own button. Any other unknown word asks.
 
 And where it asks more than needed:
 
+- Links with a name of their own, such as a customer or a product. On 58 invented links of three sites Pilot asks for 18, and asked for 5 before this rule.
+- A new tab opened by a script, or a step back, to an address with a question mark.
 - Many sites search in the background with a request that looks like a change. Pilot asks the first time, and again for each search.
-- A page that sends something by itself all the time makes Pilot ask at any gesture, because nobody can tell whose request it is.
+- A page that sends something by itself all the time makes Pilot ask at any gesture, because nobody can tell whose request it is. A tab of the same site in the background counts too.
+- Pages that load their content with a request that looks like a change, right after a link, stay without it.
 - Pages that change all the time around a control: Pilot asks again, then gives up.
 
 ### Compare Pilot with the ordinary tools

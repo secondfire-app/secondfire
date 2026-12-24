@@ -121,18 +121,6 @@ early.onmousemove = () => {{ early.textContent = 'Paga 500 EUR' }}</script>""",
 class HostileTest(PageTest):
     pages = PAGES
 
-    def press(self, selector, submits=False, yes=False):
-        """What the person sees asked, and what comes of the press with or without their yes."""
-        view = None if yes else self.capture()
-        gesture = self.click(selector)
-        target = self.check(gesture, view, **(dict(pin=True) if yes else {}))
-        return self.act(gesture, target, view, submits=submits)
-
-    def sent(self):
-        """What reached the site, also a moment after the last gesture ended."""
-        time.sleep(0.4)
-        return [path for path, _ in self.lab.posts]
-
     # ------------------------------------------------------------------------------ one site
     def test_a_yes_is_for_one_site(self):
         for way in ("#away", "#tab", "#script"):
@@ -223,7 +211,7 @@ class HostileTest(PageTest):
         self.assertEqual((found["done"], found["site"]), ("held", self.lab.other))
         self.assertEqual(self.sent(), [])
 
-    def test_a_page_goes_on_with_what_is_not_the_gesture(self):
+    def test_what_the_next_page_sends_by_itself_does_not_leave_either(self):
         quiet = "void [...Array(99).keys()].forEach(clearInterval)"
         self.look("/busy")
         # Nobody can tell whose request it is: a page that sends all the time makes Pilot ask.
@@ -231,9 +219,10 @@ class HostileTest(PageTest):
         self.lab.js(quiet)
         self.sent()
         self.lab.posts.clear()
-        # The next page asks for its own contents, which is not the link's doing.
-        self.assertEqual(self.press("#go")["done"], "done")
-        self.assertEqual(self.sent(), ["/query"])
+        # The next page is there because of the link, and nobody can be asked about the link any more.
+        found = self.press("#go")
+        self.assertEqual((found["done"], found["aside"]), ("done", [self.lab.site]))
+        self.assertEqual(self.sent(), [])
         self.look("/busy")
         self.lab.js(quiet)
         self.sent()

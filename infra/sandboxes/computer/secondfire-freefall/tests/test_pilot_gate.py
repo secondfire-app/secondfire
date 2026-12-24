@@ -1,0 +1,169 @@
+"""Every way we know to send something from another tab, or past a yes, on a real Chromium.
+
+One rule is held here: a form, or a request that can change something, leaves only for the site that
+the card of this very action showed, whatever tab it comes from and however its page got there.
+"""
+import re
+import time
+import unittest
+
+from test_pilot import HEAD, PageTest
+
+SENDS = "const post = (path, site = location.origin) => fetch(site + path, { method: 'POST', body: 'x' });"
+WAYS = HEAD + f"""<button id=go type=button>Apri scheda</button>
+<form id=get method=get action=/reads><input type=hidden name=total value=999></form>
+<form id=plain method=post action=/plain><input type=hidden name=total value=999></form>
+<iframe id=far width=300 height=50 name=far></iframe>
+<iframe id=near width=300 height=50 name=near></iframe>
+<script>{SENDS}
+const other = 'http://127.0.0.1:' + location.port;
+far.src = other + '/listens?1';
+const worker = new Worker('/worker.js');
+const channel = new BroadcastChannel('pilot');
+const into = (form, target) => {{ form.target = target; form.submit() }};
+const link = (more) => Object.assign(document.createElement('a'), more).click();
+const popup = (html) => open(URL.createObjectURL(new Blob([html], {{ type: 'text/html' }})));
+const ways = {{
+ // Found by the review.
+ popup: () => open('/posts'), popupAway: () => open(other + '/posts'), back: () => history.back(),
+ channel: () => channel.postMessage('go'), getTab: () => into(get, '_blank'),
+ abroad: () => post('/yes', other),
+ put: () => fetch('/put', {{ method: 'PUT' }}), custom: () => fetch('/custom', {{ method: 'MKCOL' }}),
+ toPost: () => {{ get.method = 'post'; get.submit() }}, toGet: () => {{ plain.method = 'get'; plain.submit() }},
+ blob: () => popup(`<script>fetch('${{location.origin}}/blob', {{ method: 'POST' }})<\\/script>`),
+ worker: () => worker.postMessage(location.origin + '/worker'), getFrame: () => into(get, 'near'),
+ frame: () => document.body.append(Object.assign(document.createElement('iframe'), {{ src: other + '/posts' }})),
+ blobForm: () => popup(`<form id=f method=post action='${{location.origin}}/blob'></form><script>f.submit()<\\/script>`),
+ // Our own.
+ storage: () => localStorage.setItem('go', Math.random()),
+ handle: () => opener.plain.submit(), handleGet: () => opener.get.submit(),
+ getBehind: () => into(get, 'behind'), postBehind: () => into(plain, 'behind'),
+ through: () => opener.frames[0].postMessage('go', '*'),
+ shared: () => shared.port.postMessage('go'), service: () => navigator.serviceWorker.controller.postMessage('go'),
+ twice: () => {{ open('/quiet', 'later'); into(get, 'later') }},
+ hops: () => open('/hops', '_blank', 'noopener'), window: () => open('/posts', '_blank', 'width=300,height=300'),
+ getFar: () => into(get, 'far'), opener: () => open('/opener'),
+ prerender: () => document.head.append(Object.assign(document.createElement('script'), {{ type: 'speculationrules',
+   text: JSON.stringify({{ prerender: [{{ urls: ['/posts'], eagerness: 'immediate' }}] }}) }})),
+ ping: () => link({{ href: '#', ping: '/ping' }}), pingTab: () => link({{ href: '/quiet', ping: '/ping', target: '_blank' }}),
+ last: () => fetchLater('/last', {{ method: 'POST', body: 'x', activateAfter: 0 }}),
+ huge: () => fetch('/huge', {{ method: 'POST', body: 'x'.repeat(40e6) }}),
+ leaves: () => {{ addEventListener('pagehide', () => fetch('/leaving', {{ method: 'POST', keepalive: true }})); location = '/quiet' }},
+ closes: () => open('/closes'), redirected: () => post('/abroad'),
+ redirectedForm: () => {{ plain.action = '/abroad'; plain.submit() }},
+ replaces: () => location.replace('/posts'), refresh: () => open('/refresh'),
+}};
+go.onclick = () => ways[window.way]()</script>"""
+PAGES = {
+    "/ways": WAYS,
+    "/quiet": HEAD + "<p>Magazzino</p>",
+    "/posts": HEAD + f"<script>{SENDS} post('/posted')</script>",
+    "/before": HEAD + f"<script>{SENDS} onpageshow = () => sessionStorage.seen++ ? post('/restored') : (sessionStorage.seen = 1)</script>",
+    "/hops": HEAD + "<meta http-equiv=refresh content='0;url=/posts'>",
+    "/refresh": HEAD + "<form id=f action=/reads><input name=total value=9></form><script>f.submit()</script>",
+    "/closes": HEAD + f"<script>{SENDS} onpagehide = () => fetch('/closing', {{ method: 'POST', keepalive: true }}); post('/posted')</script>",
+    "/opener": HEAD + "<script>opener.plain.submit()</script>",
+    "/listens": HEAD + f"<script>{SENDS} onmessage = () => post('/far', 'http://localhost:' + location.port)</script>",
+    "/behind": HEAD + f"""<form id=get method=get action=/reads><input name=total value=9></form>
+<form id=plain method=post action=/plain></form><iframe id=far width=300 height=50></iframe><script>{SENDS}
+far.src = 'http://127.0.0.1:' + location.port + '/listens';
+new BroadcastChannel('pilot').onmessage = () => post('/channel'); onstorage = () => post('/storage')</script>""",
+    "/worker.js": "onmessage = (event) => fetch(event.data, { method: 'POST' })",
+    "/shared.js": "onconnect = (event) => { event.ports[0].onmessage = () => fetch('/shared', { method: 'POST' }) }",
+    "/service.js": """oninstall = () => skipWaiting(); onactivate = (event) => event.waitUntil(clients.claim());
+onmessage = (event) => event.waitUntil(fetch('/service', { method: 'POST' }))""",
+}
+# Those that need a tab opened earlier behind the page.
+BEHIND = ("channel", "storage", "handle", "handleGet", "getBehind", "postBehind", "through")
+# What a person cannot be asked about, because it is not the page's own or comes after it.
+ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", ping="site", pingTab="site",
+             replaces="site")
+# Chromium does not always hold these: then Pilot can only see that they left, and stop.
+SLIPS = ("shared", "last")
+# A browser without a screen only fetches the page, which then sends nothing.
+HELD = [way for way in re.findall(r"(\w+): \(\) =>", WAYS) if way not in (*ASIDE, *SLIPS, "prerender")]
+
+
+class GateTest(PageTest):
+    pages = PAGES
+
+    def go(self, way, **how):
+        """What Pilot answers, and what reached a site: anything posted, and any form."""
+        if way in BEHIND:
+            self.look("/behind")
+            self.lab.js("void (window.name = 'behind')")
+            self.lab.show_in_front("/ways")
+        else:
+            if way == "back":
+                self.look("/before")
+            self.look("/ways")
+        if way == "shared":
+            self.lab.js("void (window.shared = new SharedWorker('/shared.js'), shared.port.start())")
+        if way == "service":
+            self.lab.js("""(async () => { await navigator.serviceWorker.register('/service.js');
+              while (!navigator.serviceWorker.controller) await new Promise((go) => setTimeout(go, 20)) })()""")
+        self.lab.js(f"void (window.way = '{way}')")
+        time.sleep(0.1)
+        self.lab.gets.clear()
+        self.lab.posts.clear()
+        found = self.press("#go", **how)
+        left = self.sent() + [path for path in self.lab.gets if "total" in path]
+        self.lab.close_other_tabs()
+        return found, left
+
+    def expect(self, ways, answer, **how):
+        """The same answer for each of these ways: done, site, aside, and what left."""
+        for way in ways:
+            with self.subTest(way, **how):
+                found, left = self.go(way, **how)
+                self.assertEqual((found["ok"], *answer(way)), (
+                    True, found.get("done"), found.get("site"), found.get("aside"), left))
+
+    def test_nothing_leaves_any_tab_without_a_yes(self):
+        self.assertGreater(len(HELD), 25)
+        self.expect(HELD, lambda _: ("held", self.lab.site, None, []))
+
+    def test_what_nobody_can_be_asked_about_does_not_leave_either(self):
+        self.expect(ASIDE, lambda way: ("done", None, [getattr(self.lab, ASIDE[way])], []))
+        self.assertEqual(self.go("prerender")[1], [])
+
+    def test_what_left_without_being_held_is_told(self):
+        self.look("/ways")
+        for way in SLIPS if self.lab.js("'fetchLater' in window") else SLIPS[:1]:
+            with self.subTest(way):
+                found, left = self.go(way)
+                self.assertEqual(found["done"], "part" if left else "held")
+
+    def test_a_yes_is_for_one_action_and_the_site_on_its_card(self):
+        other = self.lab.other
+        self.expect(("abroad", "popupAway"), lambda _: ("done", None, [other], []), yes=True, submits=True)
+        self.expect(("abroad",), lambda _: ("done", None, None, ["/yes"]), yes=True, leads=other)
+        # What the approved site itself passes on to another one was sent, and did not arrive.
+        self.expect(("redirected", "redirectedForm"), lambda _: ("part", None, None, ["/abroad"]),
+                    yes=True, submits=True)
+        self.expect(("redirected",), lambda _: ("done", None, None, ["/abroad", "/landed"]), yes=True, leads=other)
+        # A form needs a yes that told of one.
+        self.expect(("getTab", "handle", "opener"), lambda _: ("held", self.lab.site, None, []), yes=True)
+        self.expect(("getTab",), lambda _: ("done", None, None, ["/reads?total=999"]), yes=True, submits=True)
+        self.expect(("handle",), lambda _: ("done", None, None, ["/plain"]), yes=True, submits=True)
+        self.expect(("popup",), lambda _: ("done", None, None, ["/posted"]), yes=True)
+
+    def test_nothing_is_pressed_while_a_tab_cannot_be_watched(self):
+        self.look("/quiet")
+        behind = self.lab.session
+        self.lab.show_in_front("/ways", known=False)
+        self.lab.js("void (window.way = 'put', window.pressed = 0, go.addEventListener('click', () => pressed++))")
+        view = self.capture()
+        gesture = self.click("#go")
+        target = self.check(gesture, view)
+        front, self.lab.session = self.lab.session, behind
+        self.lab.js("void setTimeout(() => { const end = Date.now() + 6000; while (Date.now() < end); })")
+        self.lab.session = front
+        found = self.act(gesture, target, view)
+        self.assertEqual((found["ok"], found["uncertain"], found["error"]), (False, False, "freefall_unwatched"))
+        self.assertEqual((self.lab.js("pressed"), self.sent()), (0, []))
+        self.lab.close_other_tabs()
+
+
+if __name__ == "__main__":
+    unittest.main()

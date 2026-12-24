@@ -84,6 +84,18 @@ class PageTest(unittest.TestCase):
     def facts(self, selector):
         return self.check(self.click(selector))["facts"]
 
+    def press(self, selector, submits=False, yes=False, **more):
+        """What the person sees asked, and what comes of the press with or without their yes."""
+        view = None if yes else self.capture()
+        gesture = self.click(selector)
+        target = self.check(gesture, view, **(dict(pin=True) if yes else {}))
+        return self.act(gesture, target, view, submits=submits, **more)
+
+    def sent(self):
+        """What reached the site, also a moment after the last gesture ended."""
+        time.sleep(0.4)
+        return [path for path, _ in self.lab.posts]
+
 
 class PilotTest(PageTest):
     pages = PAGES

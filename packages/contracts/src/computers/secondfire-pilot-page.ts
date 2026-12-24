@@ -123,11 +123,14 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       revision: revision.optional(),
       pin: digest.optional(),
       submits: z.boolean(),
+      /** The other site the card showed. The yes covers what this one gesture sends there. */
+      leads: origin.optional(),
       expiresAt: z.number().int().positive(),
       sites,
       since,
     })
-    .refine((act) => Boolean(act.pin) !== Boolean(act.revision)),
+    .refine((act) => Boolean(act.pin) !== Boolean(act.revision))
+    .refine((act) => !act.leads || act.pin),
 ]);
 export type PilotPageCommand = z.infer<typeof PilotPageCommandSchema>;
 
@@ -200,7 +203,12 @@ export const PilotPageReplySchema = z.union([
     ok: z.literal(false),
     stopped: z.literal(true),
     uncertain: z.boolean(),
-    error: z.enum(["freefall_stopped", "freefall_page_asks", "freefall_window"]),
+    error: z.enum([
+      "freefall_stopped",
+      "freefall_page_asks",
+      "freefall_window",
+      "freefall_unwatched",
+    ]),
   }),
 ]);
 export type PilotPageReply = z.infer<typeof PilotPageReplySchema>;
@@ -234,7 +242,8 @@ export const PilotPlanSchema = z
     /** The site this yes opens to the job: its first one, or one more. */
     site: origin.optional(),
   })
-  .refine((plan) => (plan.step ? Boolean(plan.job) : Boolean(plan.site)));
+  // A yes to one gesture never opens a site: going on there is another question.
+  .refine((plan) => (plan.step ? plan.job && !plan.site : plan.site));
 export type PilotPlan = z.infer<typeof PilotPlanSchema>;
 
 export const PILOT_TASK_MAX = 1500;

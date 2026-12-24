@@ -1,4 +1,4 @@
-import { PilotPlanSchema } from "@rakazo/contracts";
+import { PILOT_SITES_MAX, PilotPlanSchema } from "@rakazo/contracts";
 import { ClientError, isRecord } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
@@ -38,7 +38,8 @@ export async function answerPilotWork(
     if (plan.site)
       await tx.$executeRaw`
         UPDATE pilot_work SET sites = array_append(sites, ${plan.site})
-        WHERE run_id = ${run.id} AND effect_id = ${plan.job} AND NOT ${plan.site} = ANY(sites)`;
+        WHERE run_id = ${run.id} AND effect_id = ${plan.job} AND NOT ${plan.site} = ANY(sites)
+          AND cardinality(sites) < ${PILOT_SITES_MAX}`;
     return;
   }
   const saved = await tx.$executeRaw`

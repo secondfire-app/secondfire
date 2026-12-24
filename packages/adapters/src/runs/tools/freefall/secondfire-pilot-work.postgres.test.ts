@@ -11,6 +11,7 @@ import type {
   SandboxProvider,
 } from "@rakazo/adapter-kit";
 import type { MessageBlock, PilotFacts, PilotGesture, PilotPageCommand } from "@rakazo/contracts";
+import { PILOT_SITES_MAX } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
@@ -126,6 +127,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     /** Every site something was read from: a picture, a control or the words at the end. */
     read: new Set<string>(),
     onAct: undefined as (() => unknown) | undefined,
+    /** The other site each press was allowed to send to. */
+    leads: [] as Array<string | undefined>,
     clock: 1,
   };
   const targetOf = (gesture: PilotGesture) =>
@@ -177,6 +180,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     }
     if (command.seal !== seal(facts) || (command.pin && command.pin !== pageSeal())) return changed;
     page.did.push(command.gesture);
+    page.leads.push(command.leads);
     if (command.gesture.kind === "click") page.focus = command.gesture.x;
     const then = page.onAct;
     page.onAct = undefined;
@@ -304,6 +308,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       FROM pilot_work WHERE run_id = ${runId}`;
     return row;
   };
+  const sitesOf = async (runId: string) => {
+    const [row] = await system.$queryRaw<Array<{ sites: string[] }>>`
+      SELECT sites FROM pilot_work WHERE run_id = ${runId}`;
+    return row?.sites;
+  };
   const click = (x: number) => ({ kind: "click", x, y: 5 });
   const act = (...gestures: unknown[]) => ({
     status: "gesture",
@@ -379,6 +388,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       revision: 1,
       words: "Ordine 12",
       did: [],
+      leads: [],
       opened: [],
       site: SHOP,
       lands: undefined,
@@ -639,7 +649,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(last()).toMatchObject({ error: PILOT_NEEDS_URL });
   });
 
-  it("shows where a gesture leads, and opens that site with the same yes", async () => {
+  it("lets one gesture reach the site on its card, and asks before going on there", async () => {
     page.controls = [
       {
         role: "link",
@@ -652,6 +662,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     engine.session = async (say) => {
       await say({ status: "capture" });
       if (!page.did.length) await say(act(click(0)));
+      await say({ status: "capture" });
       await say(finished);
     };
     page.onAct = () => {
@@ -666,8 +677,49 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       "It downloads a file.",
       "Pilot cannot tell what this does.",
     ]);
+    expect(await answer(runId, "allow")).toMatchObject({ status: "waiting_input" });
+    expect(page.leads).toEqual([OTHER]);
+    expect([...page.read]).toEqual([SHOP]);
+    expect((await pending(runId)).card.text).toBe("Let Pilot continue on another site?");
+    expect(await sitesOf(runId)).toEqual([SHOP]);
     expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
     expect(last()).toMatchObject({ page: { url: `${OTHER}/orders` } });
+  });
+
+  it("opens no site past the most one job may have, and says so", async () => {
+    engine.session = async (say) => {
+      await say({ status: "capture" });
+      await say(finished);
+    };
+    page.lands = OTHER;
+    const runId = await ask();
+    await answer(runId, "allow");
+    // The card for one more site is waiting while the job gets its last ones.
+    const full = Array.from({ length: PILOT_SITES_MAX }, (_, at) => `https://s${at}.example`);
+    await system.$executeRaw`UPDATE pilot_work SET sites = ${full} WHERE run_id = ${runId}`;
+    await answer(runId, "allow");
+    expect(await cards(runId)).toHaveLength(2);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.sites });
+  });
+
+  it.each([
+    ["half of it reached the page", { ok: true, done: "part" }, PILOT_ENDINGS.uncertain],
+    [
+      "another tab could not be watched",
+      { ok: false, stopped: true, uncertain: false, error: "freefall_unwatched" },
+      PILOT_ENDINGS.tabs,
+    ],
+  ])("stops at a normal press when %s", async (_name, reply, ended) => {
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      await say(act(click(1)));
+      await say(finished);
+    };
+    page.onAct = () => ({ ...reply, ...(reply.ok && { clock: page.clock }) });
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(page.did).toEqual([click(0)]);
+    expect(last()).toMatchObject({ ok: false, ended, done: [expect.stringContaining("opened")] });
   });
 
   /** What the computer answers when it stopped something the gesture made the page send. */

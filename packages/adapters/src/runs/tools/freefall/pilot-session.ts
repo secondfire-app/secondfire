@@ -46,6 +46,7 @@ const STOPPED = {
   freefall_stopped: "closed",
   freefall_page_asks: "site_asks",
   freefall_window: "window",
+  freefall_unwatched: "tabs",
 } as const;
 /** How Freefall says a job ended. Any other word of its own means that it gave up. */
 const ENDED = new Map<string, PilotEnding>([
@@ -107,9 +108,11 @@ function said(gesture: PilotGesture, { facts, site }: Target) {
   }[gesture.kind];
   return `${what} on ${pilotSite(site)}`;
 }
-/** What the page wanted to tell others about it, which the person may want to know. */
+/** What was not let out and nobody was asked about, which the person may want to know. */
 const besides = (aside: string[] = []) =>
-  aside.length ? `, and the page was stopped from telling ${aside.map(pilotSite).join(", ")}` : "";
+  aside.length
+    ? `, and what the page then tried to send to ${aside.map(pilotSite).join(", ")} was stopped`
+    : "";
 
 /** A gesture as the person will be asked about it. */
 function stepOf(
@@ -254,8 +257,9 @@ export async function pressApproved(
   signal: AbortSignal,
 ) {
   const { gesture, seal, pin, submits } = step;
+  const leads = step.leads && step.leads !== "null" ? { leads: step.leads } : {};
   const reply = await page.send(
-    { command, op: "act", gesture, seal, pin, submits, expiresAt },
+    { command, op: "act", gesture, seal, pin, submits, ...leads, expiresAt },
     signal,
   );
   if (!reply) return false;
@@ -381,6 +385,8 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
         await page.note({ what: `${what}. What it then tried to send was stopped` });
         return { ask: await askHeld(page, gesture, seal, pressed.site, signal), expiresAt };
       }
+      // Half a gesture may have done anything. Going on would hide it from the person.
+      if (pressed.done !== "done") throw new PilotStopped("uncertain");
       if (gesture.kind !== "scroll" || pressed.aside) await page.note({ what });
       await page.live();
     }

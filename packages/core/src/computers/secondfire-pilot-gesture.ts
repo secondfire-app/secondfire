@@ -28,11 +28,6 @@ const DELICATE = words(`
   upload import export edit add create generate connect disconnect block unblock invite follow like book
   reserve renew upgrade withdraw claim redeem verify
 `);
-// What these do depends on the page around them.
-const AMBIGUOUS = words(`
-  ok okay s[iì] yes no avanti continua continue prosegui procedi proceed prossimo next fatto done fine finish
-  termina completa complete conclusione go vai invio enter tutto
-`);
 const PATH = words(`
   (?:log|sign)\\s?(?:out|off) esci disconnetti delete remove destroy erase elimina cancella rimuovi unsubscribe
   disiscrivi subscribe cancel annulla confirm conferma approve approva accept accetta reject rifiuta decline pay
@@ -75,21 +70,6 @@ function listed(name: string) {
   return !isDelicateName(name, code);
 }
 
-/** A name that can stand on a link that only opens a page of the same site, or on a choice in a form. */
-function harmless(name: string) {
-  if (listed(name)) return true;
-  const text = plain(name);
-  return (
-    /[a-z0-9]/.test(text) &&
-    // The lists above know only Italian and English, and other letters can imitate these.
-    !/[^\P{L}a-z]/u.test(text) &&
-    !says(DELICATE, name) &&
-    // "Inviate" is an order to send too, as in the closed list.
-    !/^\w+ate\b/.test(text) &&
-    !says(AMBIGUOUS, name)
-  );
-}
-
 const names = ({ text, words: more }: PilotFacts) => [...(text ? [text] : []), ...more];
 
 /** Decoded as many times as a server could. Undefined when it never ends. */
@@ -113,22 +93,26 @@ function harmlessPath(path = "") {
   return read !== undefined && !/[^\P{L}a-z]/u.test(plain(read)) && !says(PATH, read);
 }
 
-/** What an address may ask of a site besides a page: which one, and in what order. */
-const READS = words(`
-  p page pagina q query search s sort order dir filter view tab lang locale year month day date from to limit
-  offset start end id category categoria type tipo status stato
-`);
-const plainQuery = (path = "") =>
-  [...new URLSearchParams(path.split("#")[0]!.split("?")[1] ?? "").keys()].every(
-    (key) => READS.exec(key)?.[0] === key,
-  );
+/** The usual parts of a site, that a link with exactly this name only shows. */
+const SECTIONS = new Set(
+  `home|homepage|pagina iniziale|menu|catalogo|listino|offerte|novità|magazzino|carrello|profilo|il mio profilo|
+  impostazioni|rapporti|report|calendario|agenda|contatti|chi siamo|assistenza|aiuto|domande frequenti|faq|guida|
+  notizie|orari|uffici|sedi|servizi|bandi|eventi|archivio|privacy|cookie|note legali|condizioni|mappa del sito|
+  catalog|price list|offers|news|warehouse|inventory|cart|profile|my profile|settings|reports|calendar|contact|
+  contacts|about|about us|help|support|guide|opening hours|offices|services|events|archive list|terms|legal notice|
+  site map|dashboard|overview`
+    .split("|")
+    .map((name) => name.trim()),
+);
 
-/** What a press on a link would do. Only one that plainly opens a page is more than a button. */
+/**
+ * What a press on a link would do. Opening an address can close an account as well as show a page,
+ * and no list of words tells which: only a name that surely shows something goes on alone.
+ */
 function follow({ link }: PilotFacts, all: string[], ask: PilotVerdict): PilotVerdict {
-  if (!link?.path || !harmlessPath(link.path)) return ask;
-  const name =
-    link.to === "section" || (link.to === "page" && plainQuery(link.path)) ? harmless : listed;
-  return ["page", "section", "route"].includes(link.to) && all.every(name) ? "go" : ask;
+  const shows = (name: string) => listed(name) || SECTIONS.has(name.toLowerCase());
+  const opens = ["page", "section", "route"].includes(link?.to ?? "");
+  return opens && link?.path && harmlessPath(link.path) && all.every(shows) ? "go" : ask;
 }
 
 /** What a press on this control would do. */
@@ -146,7 +130,7 @@ function press(facts: PilotFacts): PilotVerdict {
     case "checkbox":
     case "radio":
     case "option":
-      return facts.deferred && !facts.script && all.every(harmless) ? "go" : ask;
+      return facts.deferred && !facts.script && all.every(listed) ? "go" : ask;
     case "button":
     case "menuitem":
     case "combobox":

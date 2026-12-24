@@ -214,9 +214,6 @@ export async function pilotWork(
   }
   if (!("ending" in outcome)) {
     const { expiresAt } = outcome;
-    const step = "ask" in outcome ? outcome.ask : undefined;
-    // The yes to a step also opens the site it leads to. Any other site has a card of its own.
-    const site = "site" in outcome ? outcome.site : step?.leads;
     // Closed before the card exists: once asked, only the answer to it can press anything.
     if (!(await call.persistEffectResult({ ok: true, completed: steps.length, note: PILOT_WAITS })))
       return call.finish(report("uncertain", steps));
@@ -225,8 +222,7 @@ export async function pilotWork(
       boot: plan.boot,
       expiresAt,
       job,
-      ...(step && { step }),
-      ...(site && site !== "null" && { site }),
+      ...("ask" in outcome ? { step: outcome.ask } : { site: outcome.site }),
     };
     const answer = await ask({ ...work, pilot });
     // No card went out, so nobody can allow what this job still needs.

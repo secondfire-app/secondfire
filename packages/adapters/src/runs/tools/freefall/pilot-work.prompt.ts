@@ -17,6 +17,7 @@ export const PILOT_ENDINGS = {
     "The page keeps leading to other sites, more than one job may open. Tell the person where it stands.",
   window:
     "Another window is in front of the bot's browser. Pilot works only on the page the person can see. Bring the browser back, then start a new job.",
+  tabs: "Another tab of the bot's browser did not answer, so Pilot could not make sure that nothing leaves from there. Nothing was pressed. Close the other tabs, then start a new job.",
   closed:
     "The permission ended, or the screen is not this task's any more: Pilot was turned off, a person took the screen, or the computer restarted. Do not use another tool to go on.",
   uncertain:

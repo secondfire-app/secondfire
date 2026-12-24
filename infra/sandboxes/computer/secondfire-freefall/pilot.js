@@ -655,7 +655,15 @@ async function _pilot(operation, spec) {
 
   if (operation === "read") {
     const { facts, node, box: area, behind } = read(spec.gesture);
-    return { facts, box: area ?? null, node: id(node), behind: behind ?? null };
+    const link = facts.link && node.closest("a[href],area[href]");
+    return {
+      facts,
+      box: area ?? null,
+      node: id(node),
+      behind: behind ?? null,
+      // The whole address, for the one tab this press may open with it.
+      opens: (link && web(link.getAttribute("href"), link)?.href.split("#")[0]) ?? null,
+    };
   }
 
   // Everything the person could read on the page when they were asked, secret fields left out.

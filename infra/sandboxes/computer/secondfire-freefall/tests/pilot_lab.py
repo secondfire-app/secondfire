@@ -41,7 +41,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def reply(self, body, status=200):
         data = body.encode()
         self.send_response(status)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        kind = "javascript" if self.path.endswith(".js") else "html"
+        self.send_header("Content-Type", f"text/{kind}; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -60,9 +61,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
         self.posts.append((self.path, body))
-        if self.path == "/moved":
+        if self.path in ("/moved", "/abroad"):
+            port = self.server.server_address[1]
             self.send_response(307)
-            self.send_header("Location", "/landed")
+            self.send_header("Location", "/landed" if self.path == "/moved" else f"http://127.0.0.1:{port}/landed")
             return self.end_headers()
         self.reply("<!doctype html><title>Sent</title><p>Received")
 
@@ -127,13 +129,31 @@ class Lab:
             raise ValueError("Screen interrupted")
 
     def show(self, path):
+        self.join()
+        self.client.call("Page.navigate", {"url": self.site + path}, session_id=self.session)
+        self.shown(path)
+
+    def join(self):
         target, _ = self.browser.front_tab(self.port)
         self.session = self.client.call("Target.attachToTarget", {"targetId": target, "flatten": True})["sessionId"]
-        self.client.call("Page.navigate", {"url": self.site + path}, session_id=self.session)
+
+    def shown(self, path):
         end = time.monotonic() + 10
         while self.js("document.readyState") != "complete" or self.js("location.href") != self.site + path:
             assert time.monotonic() < end
             time.sleep(0.02)
+
+    def show_in_front(self, path, known=True):
+        """In a tab of its own: the page shown before stays open behind it. They may know each other."""
+        tabs = len(self.browser.page_tabs(self.port))
+        self.client.call("Runtime.evaluate", {
+            "expression": f"void open({json.dumps(path)}, '_blank', '{'' if known else 'noopener'}')", "userGesture": True}, session_id=self.session)
+        end = time.monotonic() + 10
+        while len(self.browser.page_tabs(self.port)) == tabs:
+            assert time.monotonic() < end
+            time.sleep(0.02)
+        self.join()
+        self.shown(path)
 
     def close_other_tabs(self):
         """Back to one tab, whatever a page opened."""
