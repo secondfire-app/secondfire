@@ -62,6 +62,7 @@ import {
   SpaceMemoryProviderResolver,
   sandboxProviderOptionsFromEnv,
   shutdownPiTelemetry,
+  startSecondfireDynamicCatalogRefresh, // SECONDFIRE: auto-models
   startServerFoundation,
   UserDevices,
   userDeviceForwardSecret,
@@ -145,6 +146,7 @@ async function main() {
   });
   const artifacts = createArtifactStore(env.dataDir, prisma);
   const shutdown = new AbortController();
+  startSecondfireDynamicCatalogRefresh(shutdown.signal); // SECONDFIRE: auto-models
   const inMemoryJobs = process.env.WAKEUP_DRIVER === "memory" ? new InMemoryJobQueue() : undefined;
   // A stop lets the runs this worker is executing end their turn before they are handed back.
   // Only where the deployment says a stopping worker is left alone that long: one killed
