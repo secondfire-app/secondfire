@@ -252,7 +252,7 @@ type ClickNames = Record<string, string>;
 const PYTHON_SPACE = "\u001c\u001d\u001e\u001f\u0085";
 
 /** A control's name without the space around it, exactly as `without_edges` in the page helper. */
-export function controlName(name: string): string {
+function controlName(name: string): string {
   const edge = (at: number) => !name[at]!.trim() || PYTHON_SPACE.includes(name[at]!);
   let start = 0;
   let end = name.length;
