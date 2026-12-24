@@ -1,0 +1,10 @@
+name: Secondfire nightly database
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  suites:
+    uses: secondfire-app/secondfire/.github/workflows/secondfire-nightly-database.yml@secondfire/linea-attiva
