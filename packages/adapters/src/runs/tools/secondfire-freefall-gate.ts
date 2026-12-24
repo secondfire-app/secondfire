@@ -7,6 +7,7 @@ import {
   describeFreefallAction,
   freefallBrowserAction,
   freefallCompany,
+  freefallDelicateClick,
   freefallOrigin,
   freefallSingleUseInput,
   freefallStandingActionKind,
@@ -152,8 +153,9 @@ export async function resolveFreefallGate(
 ): Promise<FreefallGateResolution> {
   const result = await permanentGate(ctx, toolName, args, onceOnly, env);
   if ("refusal" in result || !result.active || !result.allowAlways) return result;
+  const allowAlways = !freefallDelicateClick(args);
   const target = temporaryTarget(toolName, args, result.site);
-  if (!target) return result;
+  if (!target) return { ...result, allowAlways };
   const { spaceId, userId, botId } = ctx.run;
   const deadline = await temporaryGrantDeadline(
     ctx.deps.prisma,
@@ -167,7 +169,7 @@ export async function resolveFreefallGate(
       site: result.site,
       deadline,
     };
-  return { ...result, temporaryTarget: result.site };
+  return { ...result, allowAlways, temporaryTarget: result.site };
 }
 
 async function permanentGate(
@@ -231,7 +233,7 @@ async function permanentGate(
     company: freefallCompany(args),
   });
   if (decision === "disabled") return once;
-  return decision === "allow"
+  return decision === "allow" && !freefallDelicateClick(args)
     ? { active: false, matched: true, site }
     : { active: true, allowAlways: true, site };
 }
@@ -273,7 +275,13 @@ export async function freefallClickRefusal(ctx: RunContext, call: ToolCall, comp
       !page.error &&
       !page.loading &&
       freefallOrigin(page.url) === request.freefallSite &&
-      page.elements.some((node) => node.ref === ref && node.topLevel === true)
+      page.elements.some(
+        (node) =>
+          node.ref === ref &&
+          node.topLevel === true &&
+          // The name on the page now must be the one the server judged.
+          (!isRecord(request.freefallEngine) || node.name.trim() === request.freefallEngine.label),
+      )
     )
       return;
   } catch {
@@ -337,7 +345,7 @@ export function buildFreefallProposalAskBlock(
     approvalEffectId: effectId,
     computerProposal: true,
     ...(card?.engine ? { engineExpiresAt: card.engine.expiresAt } : {}),
-    ...(allowAlways && card?.temporaryTarget ? { temporaryTarget: card.temporaryTarget } : {}),
+    ...(card?.temporaryTarget ? { temporaryTarget: card.temporaryTarget } : {}),
     ...(card?.site ? { site: card.site } : {}),
     text: described.title,
     ...(described.detail

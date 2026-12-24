@@ -447,7 +447,10 @@ describe("Secondfire Freefall proposal UI on web", () => {
     expect(toggle?.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("adds a scoped ten-minute choice locally without changing the server actions", async () => {
+  it.each([
+    ["with", [{ id: "always", label: "Always allow" }], 4],
+    ["without", [], 3],
+  ])("adds a scoped ten-minute choice locally %s Always allow", async (_, standing, count) => {
     const onAnswer = vi.fn(async () => undefined);
     await act(async () =>
       root.render(
@@ -463,7 +466,7 @@ describe("Secondfire Freefall proposal UI on web", () => {
               status: "pending",
               actions: [
                 { id: "allow", label: "Confirm" },
-                { id: "always", label: "Always allow" },
+                ...standing,
                 { id: "deny", label: "Stop" },
               ],
             }}
@@ -476,7 +479,7 @@ describe("Secondfire Freefall proposal UI on web", () => {
       ),
     );
     const buttons = container.querySelectorAll("button");
-    expect(buttons).toHaveLength(4);
+    expect(buttons).toHaveLength(count);
     await act(async () => buttons[1]!.click());
     expect(onAnswer).toHaveBeenCalledWith("ten_minutes");
   });

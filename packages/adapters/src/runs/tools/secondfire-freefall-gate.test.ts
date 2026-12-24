@@ -998,12 +998,21 @@ describe("Managed Freefall browser sessions", () => {
   function managed(verdict: "confirm" | "allow" = "allow", verified = true) {
     process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([target]);
     const h = createHarness({ freefall: true, approvalMode: "never", dedicated: true });
+    // `next`: the name the page gives the button once the card has been prepared.
+    const button: { name: string; next?: string } = { name: "Apri scheda" };
+    h.mocks.browserSnapshot.mockImplementation(async () => ({
+      url: `${target.site}/`,
+      title: "Example Domain",
+      tree: "",
+      elements: [{ ref: "e12", role: "button", name: button.name, topLevel: true }],
+    }));
     const actions: FreefallBrowserCommand[] = [];
     const context = (effects: StoredEffect[] = []) => {
       const ctx = h.makeCtx(effects);
       ctx.deps.sandbox.pageBrowser = async (_computer, command) => {
         if (command.command !== "freefall") throw new Error("Unmanaged command");
         actions.push(command);
+        if (button.next) button.name = button.next;
         if (command.permission === "preview")
           return { ok: true, proposal: { verdict, record: "D14", fingerprint: "a".repeat(64) } };
         return { ok: true, completed: 1, verified };
@@ -1020,7 +1029,7 @@ describe("Managed Freefall browser sessions", () => {
       await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
       return applyTool(context([effect]), "browser_act", click, "open");
     };
-    return { ...h, ctx, context, open, resume, actions };
+    return { ...h, ctx, context, open, resume, actions, button };
   }
 
   it.each(["bot-1", "bot-2"])(
@@ -1885,13 +1894,77 @@ describe("Managed Freefall browser sessions", () => {
       computerProposal: true,
       site: target.site,
       temporaryTarget: target.site,
-      detail: expect.stringContaining("Officina Luna\nD14\nhttps://example.com\nInvia"),
+      detail: expect.stringContaining("Officina Luna\nD14\nhttps://example.com\nApri scheda"),
       actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
     });
     expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
     expect(await h.resume()).toMatchObject({ ok: true, verified: true, completed: 1 });
     expect(h.actions.map((a) => a.permission)).toEqual(["preview", "once"]);
     expect(h.mocks.browserAct).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "Invia",
+    "Firma D14",
+    "Approva",
+    "Autorizza",
+    "Bonifico",
+    "Conferma e paga",
+    "Ordina",
+    "Elimina",
+    "Accedi",
+    "Send invoice",
+  ])("asks every time before «%s», even with a rule already saved", async (name) => {
+    const h = managed();
+    h.button.name = name;
+    h.freefallRules.add(rule);
+    expect(isApprovalPausedResult(await h.open())).toBe(true);
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      site: target.site,
+      temporaryTarget: target.site,
+      actions: [{ id: "allow" }, { id: "deny" }],
+    });
+    expect(await h.resume()).toMatchObject({ verified: true });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview", "once"]);
+  });
+
+  it("offers no reusable permission for a delicate button once the organization forbids them", async () => {
+    const h = managed();
+    h.button.name = "Invia";
+    const remember = h.prisma.$executeRaw.getMockImplementation()!;
+    // The policy changes after the server decided what to ask and before it writes the card.
+    h.prisma.$executeRaw.mockImplementation(async (strings, ...values) => {
+      if (strings.join("").includes("secondfire_pilot_confirmations"))
+        h.setAllowPermanentApprovals(false);
+      return remember(strings, ...values);
+    });
+    await h.open();
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      site: target.site,
+      actions: [{ id: "allow" }, { id: "deny" }],
+    });
+    expect(h.pausedMessages[0]?.blocks[0]).not.toHaveProperty("temporaryTarget");
+  });
+
+  it("does not press a button renamed after a saved rule let it through", async () => {
+    const h = managed();
+    h.freefallRules.add(rule);
+    h.button.next = "Paga";
+    expect(await h.open()).toMatchObject({ stopped: true, uncertain: false });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
+    expect(h.pausedMessages).toEqual([]);
+  });
+
+  it("does not press a button renamed between the card and the click", async () => {
+    const h = managed();
+    h.button.next = "Paga";
+    await h.open();
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
+    });
+    expect(await h.resume()).toMatchObject({ stopped: true, uncertain: false });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
   });
 
   it("cuts the deadline and asks once when Freefall requires confirmation despite a grant", async () => {
@@ -2108,7 +2181,7 @@ describe("Managed Freefall browser sessions", () => {
         url: target.site,
         title: "Example",
         tree: "",
-        elements: [{ ref: "e12", name: "Invia", topLevel: true, role: "button" }],
+        elements: [{ ref: "e12", name: "Apri scheda", topLevel: true, role: "button" }],
       };
     });
     expect(await h.open()).toMatchObject({ stopped: true });

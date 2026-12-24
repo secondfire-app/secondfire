@@ -13,6 +13,7 @@ import { isSecondfirePilot, readSecondfireEnv } from "../deployment/secondfire-e
 import { redactSecrets } from "../messages/events.js";
 import { isRecord } from "../primitives/records.js";
 import { sliceWellFormed } from "../primitives/slice-well-formed.js";
+import { isDelicateName } from "./secondfire-delicate-names.js";
 import {
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
@@ -96,6 +97,13 @@ export function freefallSingleUseInput(name: string, request: unknown) {
     !actions.length ||
     actions.some((action) => action?.kind !== "scroll")
   );
+}
+
+// Freefall's own words miss most Italian ones. A standing rule never presses such a button,
+// even one saved before this check. The ten-minute permission for one document still can.
+export function freefallDelicateClick(request: unknown): boolean {
+  const plan = isRecord(request) && request.freefallEngine;
+  return isRecord(plan) && isDelicateName(typeof plan.label === "string" ? plan.label : "");
 }
 
 function parseWatchInput(value: unknown): RoutineWatch | undefined {

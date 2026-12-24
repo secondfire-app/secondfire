@@ -4,6 +4,7 @@ import type { ActionApprovalRule } from "@rakazo/core";
 import {
   ClientError,
   freefallBrowserAction,
+  freefallDelicateClick,
   freefallOrigin,
   freefallRuleSite,
   freefallStandingActionKind,
@@ -228,6 +229,7 @@ export function validEngineAnswer(
   now = Date.now(),
 ) {
   if (!isRecord(request) || !("freefallEngine" in request) || answer === "deny") return true;
+  if (answer === "always" && freefallDelicateClick(request)) return false;
   const plan = request.freefallEngine;
   return (
     owner &&
