@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import type { ActionApprovalRule, ToolApprovalValue } from "@rakazo/contracts";
-import { ALWAYS_ALLOW_BATCH_LABEL, ANY_SITE_RULE_VALUE, isMacReadRule } from "@rakazo/contracts";
+import { ALWAYS_ALLOW_BATCH_LABEL, ANY_SITE_RULE_VALUE, isMacReadRule } from "@rakazo/contracts"; // SECONDFIRE: mac-reads
 import type { AppPermissionTool } from "@rakazo/core";
 import {
   approvalRuleLabel,
