@@ -4,7 +4,7 @@ import { isStopMessage, nativeCalendarDeviceDigest } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { AttachmentValidationError, ClientError, MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { finishQueryTiming, loadMessageAuthor, withQueryTiming } from "@rakazo/db";
+import { finishQueryTiming, loadMessageAuthor } from "@rakazo/db"; // SECONDFIRE: auto-models
 import { getLogger } from "@rakazo/logging";
 // SECONDFIRE: johnny
 import {
@@ -19,6 +19,8 @@ import { botsRunOwnModels, sendModelAccess } from "../routes/shared.js";
 import { assertShownThread } from "./chat-moved.js";
 // SECONDFIRE: chat-send-queue
 import { settleQueuedSend } from "./secondfire-chat-send-queue.js";
+// SECONDFIRE: auto-models
+import { withImageModelLookup } from "./secondfire-image-model-lookup.js";
 import { sendThreadMessage } from "./thread-dispatch.js";
 import { takeoverReleaser } from "./thread-takeover.js";
 import {
@@ -46,7 +48,8 @@ export async function sendAsUser(
   startRoutines?: Parameters<typeof sendThreadMessage>[5],
   nativeSessionId?: string,
 ) {
-  return withQueryTiming(async () => {
+  // SECONDFIRE: auto-models
+  return withImageModelLookup(async () => {
     const receivedAt = Date.now();
     const started = performance.now();
     const confirmingImages =

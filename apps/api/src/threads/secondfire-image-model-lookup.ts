@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { ensureDynamicCatalogModel, subscriptionModelNeedsLookup } from "@rakazo/adapters";
+import { withQueryTiming } from "@rakazo/db";
 
 /** Leaves the send's transaction, so the lookup never holds its locks or its connection. */
 class ImageModelLookupNeeded extends Error {
@@ -26,15 +27,16 @@ export async function lookUpImageModel(provider: string, modelId: string): Promi
 }
 
 /**
- * Runs a send that opens its own transaction. Which model must read the picture is known only
- * inside it, so a send that meets an unknown one rolls back and starts again after the lookup.
- * Each model is looked up once, found or not.
+ * Runs a person's whole send, timed. Which model must read the picture is known only inside its
+ * transaction, so a send that meets an unknown one rolls back, and starts again from its first
+ * check after the lookup: while npm answered, the person may have lost the bot, or the bot its
+ * model. Each model is looked up once, found or not.
  */
 export async function withImageModelLookup<T>(send: () => Promise<T>): Promise<T> {
   const lookedUp = new Set<string>();
   for (;;) {
     try {
-      return await sending.run(lookedUp, send);
+      return await sending.run(lookedUp, () => withQueryTiming(send));
     } catch (error) {
       if (!(error instanceof ImageModelLookupNeeded)) throw error;
       lookedUp.add(keyOf(error.provider, error.modelId));

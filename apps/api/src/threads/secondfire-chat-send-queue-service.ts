@@ -20,6 +20,7 @@ import {
   ClientError,
   errorCode,
   isImageInputConfirmation,
+  MODEL_IMAGE_INPUT_ERROR,
   selectedPeopleAfterEdit,
   selectedPeopleMovedBy,
 } from "@rakazo/core";
@@ -319,7 +320,9 @@ async function deliver(
         ? refused
         : ((await fileGone(deps, actor, target, cards)) ?? refused);
     const picture = isImageInputConfirmation(error);
-    const words = picture ? undefined : refusal(error);
+    // The picture hold itself says that the model cannot see; any other reason needs its words.
+    const said = refusal(error);
+    const words = picture && said === MODEL_IMAGE_INPUT_ERROR ? undefined : said;
     const held = errorCode(error) !== QUESTION_WAITING_ERROR_CODE && (picture || words);
     await inQueue(deps.prisma, actor, target, async (tx) => {
       if (held && cards.length === 1) {

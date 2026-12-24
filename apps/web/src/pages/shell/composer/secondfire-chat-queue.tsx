@@ -412,7 +412,7 @@ export function SecondfireChatQueue({ queue, disabled }: { queue: Queue; disable
             const sending = card.state === "sending";
             const count = card.files.length;
             const note =
-              card.hold?.reason === "picture"
+              card.hold?.reason === "picture" && !card.hold.message
                 ? t`The model can't see pictures`
                 : card.hold
                   ? // The server's refusal, in the person's language where the app has the words.
@@ -562,7 +562,9 @@ export function SecondfireChatQueue({ queue, disabled }: { queue: Queue; disable
                         <FileIcon size={14} strokeWidth={1.75} />
                         <span className="hidden sm:inline">{t`Send as file`}</span>
                       </Button>
-                    ) : (
+                    ) : null}
+                    {/* Sending the same picture again helps only when the model may see it. */}
+                    {card.hold?.reason === "picture" && !card.hold.message ? null : (
                       <Button
                         variant="ghost"
                         size="sm"
