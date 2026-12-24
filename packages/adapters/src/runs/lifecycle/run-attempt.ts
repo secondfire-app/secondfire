@@ -45,6 +45,7 @@ import { takeoverContinuePlan } from "../turn/takeover-resume.js";
 import { wakeRun } from "../wakeups/wake-run.js";
 import { passCancelledChatTurn } from "./chat-wait.js";
 import { claimRun, finishRunAttempt, renewRunLease, requeueComputerRun } from "./run-lifecycle.js";
+import { recheckHiddenRun } from "./secondfire-hidden-run.js"; // SECONDFIRE: guests
 
 const RUN_HEARTBEAT_MS = 60_000;
 
@@ -68,7 +69,9 @@ export async function findContinuableRun(
   // A stopping process must not claim work it cannot finish. The row stays
   // queued or expired for a worker that is still running.
   if (deps.stoppingSignal?.aborted || deps.shutdownSignal?.aborted) return;
-  const row = await deps.prisma.run.findUnique({ where: { id: runId } });
+  const row =
+    (await deps.prisma.run.findUnique({ where: { id: runId } })) ??
+    (await recheckHiddenRun(deps, runId, cancelRunOfFormerMember)); // SECONDFIRE: guests
   if (!row) return;
   // Prisma loads included relations serially, even for a null routine id.
   // The timestamp and routine are independent of the initial admission check.

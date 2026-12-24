@@ -327,10 +327,8 @@ function fixture({
           idempotencyKey?: string;
           status?: string | { in: string[] };
           kind?: string | { in: string[] };
-          run?: { attempts?: unknown }; // SECONDFIRE: interrupted-actions
         };
       } = {}) => {
-        if (where?.run?.attempts) return []; // SECONDFIRE: interrupted-actions
         if (where?.kind === "runtime_checkpoint")
           return turnCheckpoints.map((row) => ({
             ...row,

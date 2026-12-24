@@ -3,8 +3,15 @@ import { REQUIRED_CONTENT } from "./secondfire-transfer-tables.js";
 import type { TransferScope } from "./transfer-selection.js";
 import { TransferError } from "./transfer-selection.js";
 
-/** Refuses Spaces that hold what a transfer would leave behind, saying what in plain words. */
-export async function requireOnlyMovableContent(client: PoolClient, scope: TransferScope) {
+/**
+ * Refuses Spaces that hold what a transfer would leave behind, saying what in plain words. The
+ * export asks before it writes, and `delete-source` again for what was added since.
+ */
+export async function requireOnlyMovableContent(
+  client: PoolClient,
+  scope: TransferScope,
+  step: "exported" | "deleted",
+) {
   const found: string[] = [];
   for (const [label, tables] of Object.entries(REQUIRED_CONTENT)) {
     const { rows } = await client.query<{ found: boolean }>(
@@ -19,7 +26,7 @@ export async function requireOnlyMovableContent(client: PoolClient, scope: Trans
   if (found.length)
     throw new TransferError(
       `These Spaces use Secondfire features a transfer cannot copy yet: ${found.join("; ")}. ` +
-        "Nothing was exported and nothing changed. " +
+        `Nothing was ${step} and nothing changed. ` +
         "To move the whole install, restore a database backup instead.",
     );
 }

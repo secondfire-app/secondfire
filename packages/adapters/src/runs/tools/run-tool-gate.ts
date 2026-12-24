@@ -82,7 +82,7 @@ import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-ste
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads } from "./connector-reads.js";
 import { approvalBlock, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
-import { reportEarlierCalls } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
+import { refuseUnreadCall } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolRequest } from "./run-tool-request.js";
 import { prepareScheduleUpdateApproval } from "./run-tool-request.js";
@@ -594,10 +594,12 @@ export async function gateToolCall(
     nextApprovedTool !== name &&
     !approvedEffectKey;
   // SECONDFIRE: interrupted-actions
-  if (standardApproval && nextApprovedTool !== name && !approvedEffectKey) {
-    const earlier = await reportEarlierCalls(ctx, replayEffectToolName, effectKey);
-    if (earlier) return { result: earlier };
-  }
+  const unread = await refuseUnreadCall(ctx, {
+    kind: replayEffectToolName,
+    effectKey,
+    executionId,
+  });
+  if (unread) return { result: unread };
   const applied = transient
     ? undefined
     : await recordEffect(

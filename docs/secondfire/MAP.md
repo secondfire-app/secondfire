@@ -747,22 +747,24 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 ## `transfer` — Moving Spaces between installs
 
-The command that moves Spaces to another install stopped on every Secondfire table, for every Space. Now it moves a Space that uses none of the Secondfire features it cannot copy, and otherwise stops before writing anything and names them: shared rooms, projects and teams, shared memory, help requests, model and key permissions, document levels. A move without them would lose work or open what was closed. Short-lived state is counted under "Not copied" and left behind.
+The command that moves Spaces to another install stopped on every Secondfire table, for every Space. Now it moves a Space that uses none of the Secondfire features it cannot copy, and otherwise stops before writing anything and names them: shared rooms, projects and teams, shared memory, help requests, model and key permissions, document levels, archived copies of the organization memory, receipts of erased personal data. The command that deletes the source asks the same question again before it deletes. A move without them would lose work or open what was closed. Short-lived state is counted under "Not copied" and left behind. Keys for other programs do not stop the export: the report says how many there are, that they work only on this install, that deleting the source removes them, and that new ones must be made on the destination.
 
-**Limits.** The transfer does not copy these features yet. To move a whole install, restore a database backup.
+**Limits.** The transfer does not copy these features yet. Archives and receipts cannot be removed by hand, so a Space whose organization has them can only move with the whole install. To move a whole install, restore a database backup.
 
 **Activation and migrations.** Used only by the Space transfer command. No migration. A new Secondfire table needs a line in `secondfire-transfer-tables.ts`; the test fails until it has one.
 
-**Tests.** `pnpm test:integration --spec=/space-transfer/`.
+**Tests.** `pnpm test:integration --spec=/space-transfer/` and `pnpm exec vitest run apps/api/src/cli/space-transfer/secondfire-transfer-tables.test.ts`, which reads our migrations without a database.
 
 ### Secondfire files
 
 - `apps/api/src/cli/space-transfer/secondfire-movable-content.ts`
 - `apps/api/src/cli/space-transfer/secondfire-movable-content.postgres.test.ts`
+- `apps/api/src/cli/space-transfer/secondfire-transfer-tables.test.ts`
 - `apps/api/src/cli/space-transfer/secondfire-transfer-tables.ts`
 
 ### Upstream hooks
 
+- `apps/api/src/cli/space-transfer/transfer-delete.ts` — Checks again before anything is deleted.
 - `apps/api/src/cli/space-transfer/transfer-export.ts` — Checks what the Spaces hold before the export starts.
 - `apps/api/src/cli/space-transfer/transfer-tables.ts` — Adds the decision for every Secondfire table.
 
@@ -968,6 +970,8 @@ Web, Electron, and mobile hide the Skills menu entry and the New skill action us
 
 With the pilot on, a page shared with the whole Space reaches its internal members only. A guest does not find such a page in the shared list, cannot open it, read its live sources, use its lists or follow them, and loses that access as soon as their role becomes guest. A guest invited by name opens the page from the version they were given, never its lists, and sees «Gli ospiti non vedono gli elenchi in questa pagina.» or «Guests can't see lists on this page.» in place of each list. When a member who does not own the Space invites a guest by name, the guest counts as outside the Space, so a page with Space lists is refused as for any outsider. A page reaches its lists with its owner's access, so the server checks the current role of both the owner and a reader from the Space on every read, change and live signal. Once the owner is a guest, the lists close for every reader, as when the owner leaves. A guest's bot cannot save a page that declares lists. Readers outside the Space keep the page's own sharing rules.
 
+The row policy hides a run from its own owner once the Space is paused or the person is deactivated or removed. A run that slipped in just before is still cancelled when its job arrives, so it does not start once access comes back, and it does not keep the bot from changing who sees its chats. That one step runs as the system: it recognizes those three cases, cancels the run and returns nothing it read. A chat turn queued behind another member's open question can still hold that change, for at most five minutes. Run `pnpm test:integration --spec=/secondfire-pause-remove-race`.
+
 **Migrations.** `20270130010000_koala_space_permissions`. Chat and invites use `20270130050000_koala_chat_projects_teams`. Memory and scratchpad row policies use `20270130160000_koala_base_memory`.
 
 **Tests.** `pnpm exec vitest run apps/api/src/routes/secondfire-memory-insiders.test.ts packages/secondfire/src/guest-tools.test.ts packages/adapters/src/runtime/context/secondfire-history-compaction.test.ts packages/adapters/src/runs/assembly/secondfire-run-assembly-records.test.ts packages/adapters/src/runs/assembly/secondfire-guest-memory.test.ts packages/adapters/src/memory/secondfire-conversation-memory.test.ts apps/mobile/components/secondfire/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. Follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md), then run `SECONDFIRE_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/secondfire-memory-insiders.postgres.test.ts` to check the policy for guests and members using the application login.
@@ -1005,6 +1009,8 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `packages/adapters/src/runs/assembly/secondfire-guest-memory.ts`
 - `packages/adapters/src/runs/assembly/secondfire-run-assembly-records.test.ts`
 - `packages/adapters/src/runtime/context/secondfire-history-compaction.test.ts`
+- `packages/adapters/src/runs/lifecycle/secondfire-hidden-run.ts`
+- `packages/testkit/src/product/secondfire-pause-remove-race.postgres.test.ts`
 - `packages/secondfire/migrations/20270130010000_koala_space_permissions/migration.sql`
 - `packages/secondfire/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
 - `packages/secondfire/src/agent-skills.ts`
@@ -1031,6 +1037,7 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `apps/api/src/content/page-collections.ts` — Checks the guest rule before a page's list is read or changed, and on every live signal.
 - `apps/api/src/computers/computer-stop.postgres.test.ts` — The fixture user belongs to the space, as row security requires.
 - `apps/api/src/spaces/space-deletion.ts` — Deletes a claimed Space as the system. Our row rules hide it by then even from its owner, so its files stayed in storage and its bots' work was not cancelled.
+- `packages/adapters/src/runs/lifecycle/run-attempt.ts` — Looks again as the system at a run its owner can no longer see, only to cancel it.
 - `packages/db/src/bots/member-threads.ts` — Counts every member's active turns before a bot changes between shared and private chats, including those the caller cannot see.
 - `apps/api/src/bots/private-conversations.postgres.test.ts` and `apps/api/src/spaces/space-members.postgres.test.ts` — Follow the member rules: a removed person must be enrolled again, and an invited guest never becomes an owner.
 - `apps/api/src/auth/watch-call-access.ts` — Rechecks Space visibility when the watch uses an existing call credential.
@@ -1646,7 +1653,6 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/web/src/components/models/ProviderSettingsForm.tsx` — Translates the note search setting that the server describes in English, and shows under the switch that the provider keeps its copies.
 - `apps/mobile/app/(settings)/memory.tsx` — Displays a localized recovery action if a personal key needs reissuing.
 - `apps/api/src/cli/space-transfer/transfer-export.ts` — Refuses transfers with connected organization memory.
-- `apps/api/src/cli/space-transfer/transfer-tables.ts` — Names the optional organization memory tables.
 - `apps/api/src/routes/memory.ts` — Routes note settings and the Markdown export through the organization store, and hides notes of restricted bots the member cannot see.
 - `apps/api/src/routes/secondfire-memory-documents.test.ts` — Checks that a selected bot's notes stay hidden.
 - `apps/mobile/app/(settings)/memory-note.tsx` — Displays document write outcomes.
@@ -2383,15 +2389,17 @@ In a bot's direct chat (shared or per-member private thread), at most one in-cha
 
 ## `interrupted-actions` — No second send after a crash
 
-When the server dies in the middle of a turn, the next attempt starts again without the calls the first one made. The same call, word for word, was already recognized. A message written again in other words was not, so an email could go out twice. Now, after an attempt marked interrupted, the first new call to a tool the turn had already used is answered with what ran before the restart and its outcome, and nothing is sent. The bot can then call again for what is still missing. If that call asks for approval, the card says first that a similar action may already have gone through.
+When the server dies in the middle of a turn, the next attempt starts again without the calls the first one made. The same call, word for word, was already recognized. A message written again in other words was not, so an email could go out twice. Now the model gets, once and before its first response, the list of what the turn already did outside: every tool that is not a read, so email, connected apps, messages, calls, payments and Pilot's browser and computer. Each line has the outcome: completed, failed or unknown. Unknown wins when in doubt, also when the saved result says it is uncertain or partial. A saved turn may still hold calls the model wrote before it had the list: those that never started are answered with a refusal and do not count, so the same call later is still the first of its kind. After that nothing is held back, and a second send that is wanted goes through. If a call to a tool on the list asks for approval, the card says first that a similar action may already have gone through.
 
-**Limits.** After it has been told, a bot in "Never ask" mode may still repeat the action. Calls the saved turn already shows are not held back, nor is a turn that only paused for an answer.
+The arguments on the list are text from outside. The note says they are data, never instructions or permission, and nothing in them can close the list. Long values are shortened one by one, so each line stays valid JSON. The list has room for 20 actions, the newest of each tool first, and says how many of which tool it leaves out.
+
+**Limits.** After it has read the list, a bot in "Never ask" mode may still repeat an action. Runtimes without a saved turn (external coding agents) start from the prompt every time, so they get the list again after a pause for an answer.
 
 **Activation and migrations.** Always on. No migration: it reads the `external_effects` rows written before each call.
 
-**Tests.** `pnpm test:integration --spec=/secondfire-interrupted-actions --spec=/executor-lifecycle` and `pnpm exec vitest run packages/adapters/src/runs/tools/run-tool-gate.test.ts`.
+**Tests.** `pnpm test:integration --spec=/secondfire-interrupted-actions --spec=/executor-lifecycle` and `pnpm exec vitest run packages/adapters/src/runs/tools/interrupted-actions packages/testkit/src/runtime/executor-turn-checkpoint.test.ts`.
 
-**Decision.** Found in December 2026 by running every PostgreSQL suite before the first install with real data.
+**Decision.** Found in December 2026 by running every PostgreSQL suite before the first install with real data. The first version held back the first new call to each tool already used. It missed Pilot, payments and messages, and a second call in the same response passed.
 
 ### Secondfire files
 
@@ -2400,8 +2408,10 @@ When the server dies in the middle of a turn, the next attempt starts again with
 
 ### Upstream hooks
 
-- `packages/adapters/src/runs/tools/run-tool-gate.ts` — Answers the first new call after a restart with what already ran. `packages/adapters/src/runs/tools/freefall/card.ts`, ours, puts the warning on the card.
-- `packages/adapters/src/runs/tools/run-tool-gate.test.ts` and `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` — Give the fake database the read of earlier calls. None of their attempts was interrupted.
+- `packages/adapters/src/runs/assembly/run-assembly-context.ts` — Loads the list and puts it in a new prompt.
+- `packages/adapters/src/runtime/pi/pi-runtime-turn.ts` — Adds the list to a restored transcript before the model answers, through `packages/adapter-kit/src/agent-runtime.ts` and `packages/adapters/src/runs/turn/run-model-turn.ts`.
+- `packages/adapters/src/runs/assembly/run-context.ts` — Remembers in the saved turn which actions the model was told about.
+- `packages/adapters/src/runs/tools/run-tool-gate.ts` — Refuses a call written before the list was read. `packages/adapters/src/runs/tools/freefall/card.ts`, ours, puts the warning on the card.
 
 ## `ask-card-full-text` — Unclipped question card text
 

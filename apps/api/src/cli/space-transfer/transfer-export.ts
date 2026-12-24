@@ -73,7 +73,7 @@ export async function exportSpaces(input: {
     const catalog = await readCatalog(client);
     const scope = await resolveScope(client, input.spaceIds);
     await requireLocalSpaceMemory(client, scope.spaceIds); // SECONDFIRE: memory
-    await requireOnlyMovableContent(client, scope); // SECONDFIRE: transfer
+    await requireOnlyMovableContent(client, scope, "exported"); // SECONDFIRE: transfer
     if (!input.rehearsal) await assertNoWorkInFlight(client, scope);
     await assertSeparateStorage(input.storage, input.seals.destination.storageMarker);
     const { leaving, kept } = await organizationsLeaving(client, catalog, scope);

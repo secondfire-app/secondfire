@@ -318,6 +318,8 @@ export interface AgentRunRequest {
   emptyResponseText?: string;
   onSecondfireHistoryRead?: (kind: "web" | "other", tool: string) => Promise<void>; // SECONDFIRE: command-lab
   onSecondfireToolRead?: (name: string, kind?: "other" | "web") => Promise<void>; // SECONDFIRE: command-lab
+  /** What the run did that a restored turn does not show, once, for the model's next request. */
+  takeSecondfireEarlierActions?: () => string | undefined; // SECONDFIRE: interrupted-actions
   executeTool?: (
     name: string,
     args: Record<string, unknown>,

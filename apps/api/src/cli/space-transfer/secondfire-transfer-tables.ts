@@ -66,11 +66,20 @@ export const REQUIRED_CONTENT: Readonly<Record<string, Readonly<Record<string, s
     secondfire_freefall_rule_origins: SPACE,
   },
   "messages waiting to be sent": { secondfire_chat_send_queue: SPACE },
+  // Encrypted copies that exist nowhere else, kept even after the organization memory is off.
+  "archived copies of the organization memory": {
+    secondfire_organization_memory_archives: ORGANIZATION,
+  },
+  // A receipt without a Space is about one deleted earlier; it belongs to the organization.
+  "receipts of erased personal data": {
+    secondfire_pilot_erasure_receipts: `${SPACE} OR (space_id IS NULL AND ${ORGANIZATION})`,
+  },
 };
 
 const AGAIN = "people set it again on the destination";
 const ENDED = "state of work that ended on the source";
 const HISTORY = "history stays with the install that recorded it";
+const MEMORY_OFF = "left over from an organization memory that is now off";
 
 export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
   ...Object.fromEntries(
@@ -79,7 +88,10 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
     ),
   ),
   secondfire_appearance: { skip: AGAIN, count: "user_id = ANY($2)" },
-  secondfire_program_keys: { skip: AGAIN, ...leftWith(SPACE) },
+  secondfire_program_keys: {
+    skip: "these keys work only on this install, and delete-source removes them: make new ones on the destination and give them to each program",
+    ...leftWith(SPACE),
+  },
   secondfire_johnny_connections: { skip: AGAIN, ...leftWith(SPACE) },
   secondfire_chat_send_queue_marks: { skip: ENDED, leaves: SPACE },
   secondfire_freefall_temporary: { skip: ENDED, leaves: SPACE },
@@ -89,8 +101,21 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
   secondfire_pilot_stop_runs: { skip: ENDED, leaves: SPACE },
   secondfire_pilot_burned_starts: { skip: ENDED, leaves: SPACE },
   secondfire_johnny_review_receipts: { skip: HISTORY, leaves: SPACE },
-  secondfire_pilot_erasure_receipts: { skip: HISTORY, ...leftWith(`${SPACE} OR ${ORGANIZATION}`) },
-  // Memory in use stops the export in `requireLocalSpaceMemory`; these are what a past use left.
-  secondfire_organization_memory_archives: { skip: HISTORY, ...leftWith(ORGANIZATION) },
-  secondfire_organization_memory_migrations: { skip: HISTORY, leaves: ORGANIZATION },
+  // Memory in use stops the export in `requireLocalSpaceMemory`. A connection turned on again after
+  // it is not named here, so the organization it belongs to cannot be deleted.
+  secondfire_organization_memory_connections: {
+    skip: MEMORY_OFF,
+    leaves: `${ORGANIZATION} AND status = 'off'`,
+  },
+  secondfire_organization_memory_links: { skip: MEMORY_OFF, leaves: ORGANIZATION },
+  secondfire_organization_memory_migrations: { skip: MEMORY_OFF, leaves: ORGANIZATION },
+  secondfire_arkbrain_space_seeds: { skip: MEMORY_OFF, leaves: `${SPACE} OR ${ORGANIZATION}` },
+  secondfire_arkbrain_bot_seeds: {
+    skip: MEMORY_OFF,
+    leaves: `${ORGANIZATION} OR bot_id IN (SELECT b.id FROM bots b WHERE b."spaceId" = ANY($1))`,
+  },
+  // Still owed to the outside memory, so any row stops delete-source instead of leaving with it.
+  secondfire_arkbrain_event_purges: { skip: MEMORY_OFF },
+  // A marked thread stops the export in `requireLocalSpaceMemory`.
+  secondfire_restricted_memory_threads: { skip: MEMORY_OFF },
 };

@@ -487,6 +487,10 @@ export async function preparePiTurn(
         }
       }
     }
+    // SECONDFIRE: interrupted-actions
+    const earlierActions = request.takeSecondfireEarlierActions?.();
+    if (earlierActions)
+      agent.state.messages.push({ role: "user", content: earlierActions, timestamp: Date.now() });
     output.expectFinalReply();
     await agent.continue();
   }
