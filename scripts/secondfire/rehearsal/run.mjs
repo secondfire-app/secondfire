@@ -20,7 +20,15 @@ import {
   stopLikePilot,
   write,
 } from "./data.mjs";
-import { DOOR_PORT, PREVIOUS, STACK_PORT, startFrontDoor, writeHost } from "./previous-install.mjs";
+import {
+  DATABASE,
+  DOOR_PORT,
+  LEFTOVER,
+  PREVIOUS,
+  STACK_PORT,
+  startFrontDoor,
+  writeHost,
+} from "./previous-install.mjs";
 
 const { env } = process;
 if (!env.CI) throw new Error("This takes over ports, names and volumes. Run it in CI.");
@@ -183,7 +191,17 @@ async function startPrevious() {
   const assignments = Object.entries(values).map(([key, value]) => `${key}='${value}'\n`);
   const script = `set -euo pipefail\n${assignments.join("")}OLD_FILES=(\n${nine.join("\n")})
 old() { docker compose -p "$PREVIOUS" --env-file "$OLD_ENV" "\${OLD_FILES[@]}" "$@"; }
-old up -d --no-build --pull never --wait migrate api worker web caddy supervisor
+up() { old up --no-deps --no-build --pull never "$@"; }
+# The shell wins over the environment file: without a name, the container gets the default one.
+POSTGRES_DB= up -d --wait postgres
+old exec -T postgres createdb -U rakazo ${DATABASE}
+for once in migrate data-init computer; do up --exit-code-from "$once" "$once"; done
+old exec -T postgres dropdb -U rakazo ${LEFTOVER}
+old exec -T postgres createdb -U rakazo -T ${DATABASE} ${LEFTOVER}
+# Never with PostgreSQL among them: Compose would make its container again, with the new name.
+up -d --wait supervisor
+up -d --wait api
+up -d --wait worker web caddy
 # One service of the model was stopped by a person, the other was never started.
 old up -d --no-build --pull never --no-deps model-api
 old stop -t 1 model-api`;
