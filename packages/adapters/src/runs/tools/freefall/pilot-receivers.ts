@@ -30,9 +30,10 @@ import {
   effectiveModelRole,
   memberHoldsUnspentCreditGrant,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
-  resolveMemberMainModel,
+  resolveMainModelSettings,
   selectConfiguredModel,
   selectedOrganizationModelConnection,
+  withModelDefaults,
 } from "../../../models/model-roles.js";
 import { parseModelSecret } from "../../../models/model-secret.js";
 import type { ModelChoice } from "../../../models/model-selection.js";
@@ -139,9 +140,9 @@ function unique(receivers: FoundReceiver[]) {
 async function savedModels(deps: ReceiverDeps, scope: Scope & { botId: string }, own: ModelChoice) {
   const { prisma, secretStore } = deps;
   const deployment = deps.deploymentModelConfigured ? resolveDeploymentModel() : null;
-  const [policy, main, settings, billing, computer] = await Promise.all([
+  const [policy, { main, mainRole }, settings, billing, computer] = await Promise.all([
     readSpacePolicy(prisma, scope.spaceId),
-    resolveMemberMainModel(deps, scope),
+    resolveMainModelSettings(deps, scope),
     prisma.deploymentSettings.findUnique({ where: { id: "default" } }),
     modelCreditBillingEnabled(deps),
     appliedModelRole(prisma, scope, "computer"),
@@ -189,7 +190,10 @@ async function savedModels(deps: ReceiverDeps, scope: Scope & { botId: string },
     : await withoutDeclinedModels(
         deps,
         scope,
-        (await effectiveModelRole(prisma, scope, "main", defaults)).backups,
+        (mainRole
+          ? withModelDefaults(mainRole, "main", defaults)
+          : await effectiveModelRole(prisma, scope, "main", defaults)
+        ).backups,
       );
   const saved = (
     choice: Parameters<typeof modelRoleConnectionId>[0] & Omit<Model, "connectionId">,

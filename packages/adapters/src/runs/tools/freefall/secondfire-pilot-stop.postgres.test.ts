@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
 import type {
   AdapterContext,
   ComputerRef,
+  JobPublisher,
   PageBrowserCommand,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
@@ -21,13 +23,15 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { stopRunningComputers } from "../../../computers/computer-shutdown.js";
 import { USER_COMPUTER_ACT_TOOL } from "../../../computers/host/user-computer-tools.js";
+import { LocalAgentHomeStore } from "../../../storage/home.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import type { ExecutorDeps } from "../../executor/executor-deps.js";
 import { claimRunAttempt, findContinuableRun } from "../../lifecycle/run-attempt.js";
 import { cancelThreadRuns, finishThreadStop, stopThreadRuns } from "../../lifecycle/thread-stop.js";
 import { privateRun } from "./computer-access.js";
-import { admitPilotWork, turnOffBurnedStarts } from "./pilot-admission.js";
+import { admitPilotWork, pilotStopTouched, turnOffBurnedStarts } from "./pilot-admission.js";
 import { findPilotStop, pilotComputer } from "./pilot-stop.js";
 import { pilotStopNote } from "./pilot-stop-note.js";
 import { stopGuestPilot, switchPilot } from "./pilot-switch.js";
@@ -1091,6 +1095,88 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       await providerRef(null);
     }
   });
+
+  it.each([
+    ["confirmed", true],
+    ["not confirmed", false],
+  ] as const)(
+    "leaves a Stop that was %s as it is when the worker shuts down, and starts the same container after",
+    async (_name, confirmed) => {
+      const update = (data: Prisma.ComputerUncheckedUpdateInput) =>
+        runAsSystem("pilot stop container", () =>
+          system.computer.update({ where: { id: computerId }, data }),
+        );
+      const running = { state: "running", runningSince: new Date(Date.now() - 60_000) };
+      await update({ providerRef: "container-1", ...running });
+      try {
+        const first = await chat();
+        await begin(first);
+        const boot = machine.boot;
+        machine.answers = confirmed;
+        await stop(first);
+        const proof = async () =>
+          (
+            await system.$queryRaw<Array<{ proved: boolean }>>`
+              SELECT proved_at IS NOT NULL AS proved FROM secondfire_pilot_burned_starts
+              WHERE computer_id = ${computerId} AND boot = ${boot}`
+          )[0]?.proved;
+        expect(await proof()).toBe(confirmed);
+        // The row still says running after a Pilot Stop, so the shutdown takes this computer too.
+        const container = {
+          pageBrowser,
+          provision: vi.fn(),
+          execute: vi.fn(),
+          isRunning: async () => machine.boot !== undefined,
+          stop: vi.fn(async () => {
+            machine.boot = undefined;
+          }),
+        };
+        // Only this test's computer: other tests share the database.
+        const computers = new Proxy(system.computer, {
+          get: (target, key) =>
+            key === "findMany"
+              ? (args: Prisma.ComputerFindManyArgs) =>
+                  target.findMany({ ...args, where: { AND: [args.where!, { id: computerId }] } })
+              : Reflect.get(target, key),
+        });
+        const prisma = new Proxy(system, {
+          get: (target, key) => (key === "computer" ? computers : Reflect.get(target, key)),
+        });
+        asked.length = 0;
+        await runAsSystem("worker shutdown", () =>
+          stopRunningComputers({
+            prisma,
+            sandbox: container as unknown as SandboxProvider,
+            home: new LocalAgentHomeStore(tmpdir()),
+            jobs: { enqueue: vi.fn(), cancel: vi.fn() } as unknown as JobPublisher,
+            events: { ...events, append: vi.fn() } as unknown as ThreadEvents,
+          }),
+        );
+        const row = { state: "suspended", providerRef: "container-1", runningSince: null };
+        expect(
+          await runAsSystem("read the computer", () =>
+            system.computer.findUniqueOrThrow({ where: { id: computerId } }),
+          ),
+        ).toMatchObject(row);
+        expect(container.stop).toHaveBeenCalledOnce();
+        // Nothing started or proved it, and no quick reuse may skip that start.
+        expect(container.provision).not.toHaveBeenCalled();
+        expect(asked).toEqual([]);
+        expect(await proof()).toBe(confirmed);
+        expect(await pilotStopTouched(system, computerId)).toBe(true);
+        // The next worker settles the Stop first, then starts that container as it is.
+        machine.answers = true;
+        await provision(context("wake"))();
+        expect(asked).toEqual([
+          ...(confirmed ? [] : [{ command: "freefall_stop", boot, pilotBoot: undefined }]),
+          { command: "provision", pilotBoot: undefined, keep: `container-1 ${boot}` },
+        ]);
+        expect(await proof()).toBe(true);
+      } finally {
+        await update({ providerRef: null, state: "stopped", runningSince: null });
+      }
+    },
+  );
 
   it("decides again when the container is no longer on the stopped start, and never blocks for good", async () => {
     const providerRef = (value: string | null) =>

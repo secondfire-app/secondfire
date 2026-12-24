@@ -153,6 +153,8 @@ it("asks a manager, while Pilot is on, before a new provider receives anything",
 
 it("turns Pilot off at once and says what the computer answered", async () => {
   const success = vi.spyOn(toast, "success");
+  // The panel is still storing something else: turning off never waits for it.
+  saved = () => deferred().promise;
   answers["pilot/get"] = { ...idle, on: true, working: true };
   await shown();
   expect(host.textContent).toContain("Turning it off stops the work.");

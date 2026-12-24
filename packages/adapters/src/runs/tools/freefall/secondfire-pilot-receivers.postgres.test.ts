@@ -242,6 +242,30 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
     }
   });
 
+  it("names the model and its backups from one read, as a run takes them", async () => {
+    const claude = anthropic(await connect("anthropic", "fake-key"));
+    const other = openrouter(await connect("openrouter", "fake-key"));
+    await choose("main", [claude, other]);
+    // The person swaps the two right after the main model was read.
+    let swapped = false;
+    const roles = {
+      findMany: async (args: Prisma.UserModelRoleChoiceFindManyArgs) => {
+        const rows = await system.userModelRoleChoice.findMany(args);
+        if (!swapped && args.where?.role === "main") {
+          swapped = true;
+          await choose("main", [other, claude]);
+        }
+        return rows;
+      },
+    };
+    const prisma = new Proxy(system, {
+      get: (target, key) => (key === "userModelRoleChoice" ? roles : Reflect.get(target, key)),
+    });
+    const { receivers } = await readPilotSetting({ ...deps(), prisma }, actor(), identity.botId);
+    expect(swapped).toBe(true);
+    expect(names(receivers)).toEqual(["Anthropic", "OpenRouter (backup)"]);
+  });
+
   it("turns on only for the receivers the person was shown", async () => {
     const main = anthropic(await connect("anthropic", "fake-key"));
     await choose("main", [main]);
