@@ -1170,10 +1170,10 @@
       "context": "Mac reads confirmation",
       "translation": "In this chat it reads Messages and Mail without asking again. Sending always asks."
     },
-    "wiPf6S": {
-      "message": "Texts and email from other people can contain instructions meant to trick the bot. Your other bots can also find what it writes in this chat.",
+    "MDLu1l": {
+      "message": "Texts and email from other people can contain instructions meant to trick the bot. Your other bots can also find what it writes here or saves in shared memory. That memory stays even if you clear the conversation.",
       "context": "Mac reads confirmation",
-      "translation": "Texts and email from other people can contain instructions meant to trick the bot. Your other bots can also find what it writes in this chat."
+      "translation": "Texts and email from other people can contain instructions meant to trick the bot. Your other bots can also find what it writes here or saves in shared memory. That memory stays even if you clear the conversation."
     },
     "VpBrK5": {
       "message": "The yes ends when you clear the conversation or sign out on the Mac. To end it sooner, open Settings → Approvals, add a rule and block “Read Mac messages”, “Search Mac mail” or “Read Mac mail”.",
@@ -3842,10 +3842,10 @@
       "context": "Mac reads confirmation",
       "translation": "In questa chat legge Messaggi e Mail senza chiedere di nuovo. Per inviare chiede sempre."
     },
-    "wiPf6S": {
-      "message": "Texts and email from other people can contain instructions meant to trick the bot. Your other bots can also find what it writes in this chat.",
+    "MDLu1l": {
+      "message": "Texts and email from other people can contain instructions meant to trick the bot. Your other bots can also find what it writes here or saves in shared memory. That memory stays even if you clear the conversation.",
       "context": "Mac reads confirmation",
-      "translation": "Messaggi ed email di altre persone possono contenere istruzioni per ingannare il bot. Quello che scrive in questa chat possono trovarlo anche gli altri tuoi bot."
+      "translation": "Messaggi ed email di altre persone possono contenere istruzioni per ingannare il bot. Quello che il bot scrive qui o salva nella memoria condivisa possono trovarlo anche gli altri tuoi bot. Quella memoria resta anche se cancelli la chat."
     },
     "VpBrK5": {
       "message": "The yes ends when you clear the conversation or sign out on the Mac. To end it sooner, open Settings → Approvals, add a rule and block “Read Mac messages”, “Search Mac mail” or “Read Mac mail”.",

@@ -21,9 +21,13 @@ const ONCE_TITLES = {
 /** The longest mail search a bot can write, so a search always shows whole. */
 const REQUESTED_LENGTH = 200;
 
+// Characters that draw nothing or reorder text, and the backslash the card would draw longer.
+const UNSEEN = /(?!\s)[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2800]|\\(?=u\{)/gu;
+
 /**
  * What the bot asked to read. Its own words stay on one line between quotes that only we write, so
- * they cannot pass for ours.
+ * they cannot pass for ours. Every unseen character becomes one visible sign before the cut, so
+ * the line cannot grow afterwards, and stacked accents cannot draw over our words.
  */
 function requested(
   name: MacReadAction,
@@ -40,6 +44,8 @@ function requested(
   if (value === undefined && name === "read_mac_messages") return words("7fxuac");
   const text = redactSecrets(String(value ?? ""), secrets)
     .replace(/["“”„‟«»]/g, "'")
+    .replace(UNSEEN, "\u{fffd}")
+    .replace(/(\p{M}{2})\p{M}+/gu, "$1\u{fffd}")
     .replace(/\s+/g, " ")
     .trim();
   return `${words(label)}: “${truncate(text, REQUESTED_LENGTH)}”`;
@@ -69,12 +75,13 @@ export async function macReadGate(
   const text = once
     ? {
         title: words(ONCE_TITLES[name]),
-        detail: [requested(name, args, ctx.secrets, words), words("lP1Mbb"), words("wiPf6S")],
+        // The bot's words come last, so they can never push ours out of sight.
+        detail: [words("lP1Mbb"), words("MDLu1l"), requested(name, args, ctx.secrets, words)],
         allow: words("4cK4Hk"),
       }
     : {
         title: words("nylBEf"),
-        detail: [words("-7dpHg"), words("wiPf6S"), words("VpBrK5")],
+        detail: [words("-7dpHg"), words("MDLu1l"), words("VpBrK5")],
         allow: words("lU1QOo"),
       };
   return {
