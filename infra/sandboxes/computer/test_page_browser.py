@@ -1114,6 +1114,31 @@ class ActTest(unittest.TestCase):
         self.assertIn("tree", result)
         self.assertEqual(browser.actions(), [["click", "@e8"]])
 
+    # SECONDFIRE: command-lab
+    def test_a_control_renamed_since_the_yes_is_not_clicked(self):
+        name = 'button "Apri" [ref=e8]'
+        tree = f"- {name}\n- button [ref=e9]"
+        named = {"kind": "click", "ref": "e8", "named": "Apri"}
+        result, browser = self.act([named, {"kind": "click", "ref": "e9", "named": ""}], FakeAgentBrowser(tree))
+        self.assertEqual((result["ok"], result["completed"]), (True, 2))
+
+        def rename(session, _command):
+            session.tree = tree.replace("Apri", "Invia")
+
+        # Renamed by the click before it.
+        browser = FakeAgentBrowser(tree, fail={"click": rename})
+        result, _ = self.act([{"kind": "click", "ref": "e9", "named": ""}, named], browser)
+        self.assertEqual((result["ok"], result["uncertain"], result["completed"], result["error"]),
+                         (False, False, 1, helper.RENAMED))
+        self.assertEqual(browser.actions(), [["click", "@e9"]])
+        self.assertEqual(result["elements"][0]["name"], "Invia")
+
+        # Renamed while the helper gets ready to press.
+        browser = FakeAgentBrowser(tree)
+        with patch.object(helper.PageBrowser, "click_purchase", side_effect=lambda *_: rename(browser, None) or ("", None)):
+            result, _ = self.act([named], browser)
+        self.assertEqual((result["error"], browser.actions()), (helper.RENAMED, []))
+
     def test_a_step_agent_browser_declines_before_acting_is_settled_with_the_page(self):
         for message in ("Element '@e8' is covered by <div> at its click point, so the input would land there.",
                         'No option matched ["Spain"]. Available options: Choose, France'):

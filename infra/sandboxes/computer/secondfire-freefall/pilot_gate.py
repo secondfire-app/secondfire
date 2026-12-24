@@ -253,9 +253,11 @@ class Gate:
     def close_opened(self):
         """What the gesture opened goes with it when it is held: asked again, it opens once."""
         for target, session in self.opened.items():
+            # What a page sends while it is closed can no longer be held, so its scripts end first. A tab
+            # whose scripts cannot be ended is closed all the same: left open, it would go on sending.
             with contextlib.suppress(RuntimeError):
-                # What a page sends while it is closed can no longer be held.
                 self.client.call("Emulation.setScriptExecutionDisabled", {"value": True}, session_id=session)
+            with contextlib.suppress(RuntimeError):
                 self.client.call("Target.closeTarget", {"targetId": target})
 
     def __exit__(self, *_):

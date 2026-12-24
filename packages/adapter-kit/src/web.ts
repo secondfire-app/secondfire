@@ -142,6 +142,8 @@ export type BrowserActStep =
   | {
       kind: "click";
       ref: string;
+      /** The name the person said yes to. The click is refused once the control has another. */
+      named?: string; // SECONDFIRE: command-lab
       approved?: boolean;
       site?: string;
       label?: string;

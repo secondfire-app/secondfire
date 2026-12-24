@@ -6,8 +6,11 @@ the card of this very action showed, whatever tab it comes from and however its 
 import re
 import time
 import unittest
+from unittest.mock import patch
 
 from test_pilot import HEAD, PageTest
+
+from pilot_gate import PilotClient
 
 SENDS = "const post = (path, site = location.origin) => fetch(site + path, { method: 'POST', body: 'x' });"
 WAYS = HEAD + f"""<button id=go type=button>Apri scheda</button>
@@ -170,6 +173,23 @@ class GateTest(PageTest):
         self.assertEqual((found["ok"], found["uncertain"], found["error"]), (False, False, "freefall_unwatched"))
         self.assertEqual((self.lab.js("pressed"), self.sent()), (0, []))
         self.lab.close_other_tabs()
+
+    def test_a_tab_whose_scripts_cannot_be_ended_is_closed_all_the_same(self):
+        call = PilotClient.call
+
+        def refusing(client, method, *args, **more):
+            if method == "Emulation.setScriptExecutionDisabled":
+                raise RuntimeError(f"{method} failed")
+            return call(client, method, *args, **more)
+
+        self.look("/ways")
+        self.lab.js("void (window.way = 'popup')")
+        tabs = len(self.lab.browser.page_tabs(self.lab.port))
+        with patch.object(PilotClient, "call", refusing):
+            found = self.press("#go")
+        self.assertEqual((found["ok"], found.get("done")), (True, "held"), found)
+        self.assertEqual(len(self.lab.browser.page_tabs(self.lab.port)), tabs)
+        self.assertEqual(self.sent(), [])
 
 
 if __name__ == "__main__":

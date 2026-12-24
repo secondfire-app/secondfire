@@ -426,8 +426,8 @@ export async function gateToolCall(
   );
   if ("refusal" in freefallState) return { result: freefallState.refusal }; // SECONDFIRE: command-lab
   const freefall = freefallState.active; // SECONDFIRE: command-lab
-  if (freefallState.site && (name === "browser_act" || !freefall))
-    effectRequest = { ...args, freefallSite: freefallState.site }; // SECONDFIRE: command-lab
+  // SECONDFIRE: command-lab
+  effectRequest = freefallGate.freefallEffectRequest(ctx, name, args, freefallState, effectRequest);
   const requiresApprovalByDefault = freefall || freefallOnce || standardApproval; // SECONDFIRE: command-lab
   // A reviewed call still fails closed when its review errors, and keeps its approval key.
   const gated = requiresApprovalByDefault || reviewOnly;

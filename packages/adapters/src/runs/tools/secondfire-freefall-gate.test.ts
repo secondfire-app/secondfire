@@ -50,6 +50,7 @@ import { runScreen } from "./freefall/screen.js";
 import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { navigationStep } from "./freefall/secondfire-engine.js";
 import {
+  CLICK_RENAMED,
   ENGINE_STOPPED,
   EXTERNAL_PROGRAM,
   PILOT_GUEST,
@@ -3587,6 +3588,95 @@ describe("Freefall real-bot computer action proposals", () => {
       expect(h.mocks.browserAct).not.toHaveBeenCalled();
     },
   );
+
+  describe("a button renamed after the yes", () => {
+    const first = { ref: "e12", role: "button", name: "Apri scheda", topLevel: true };
+    const second = { ref: "e13", role: "button", name: "Avanti", topLevel: true };
+    const clicks = (...refs: string[]) => ({
+      actions: refs.map((ref) => ({ kind: "click", ref })),
+    });
+
+    /** Asks on one page, gets the yes, and goes on in a new worker on the page as it is then. */
+    async function approved(
+      args: Record<string, unknown>,
+      asked: { elements: object[]; url?: string },
+      now: { elements: object[]; url?: string; error?: string },
+      look = true,
+    ) {
+      const h = createHarness();
+      const show = (page: object) =>
+        h.mocks.browserSnapshot.mockImplementation(
+          async () => ({ url: "https://example.com", title: "", tree: "", ...page }) as never,
+        );
+      show(asked);
+      const ctx = h.makeCtx();
+      if (look) await applyTool(ctx, "browser_snapshot", {}, "look");
+      await applyTool(ctx, "browser_act", args, "click");
+      const effect = [...h.effects.values()].find((row) => row.kind === "browser_act")!;
+      await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
+      show(now);
+      const resumed = h.makeCtx([effect]);
+      const result = await applyTool(resumed, "browser_act", args, "click");
+      return { h, effect, resumed, result };
+    }
+
+    it.each([
+      { cause: "one click", args: clicks("e12"), page: [first] },
+      {
+        cause: "a later click of the same card",
+        args: clicks("e13", "e12"),
+        page: [second, first],
+      },
+      {
+        cause: "a click inside a frame",
+        args: clicks("e12"),
+        page: [{ ...first, topLevel: false }],
+      },
+    ])("does not press it and asks again with the new name: $cause", async ({ args, page }) => {
+      const now = page.map((node) => (node.ref === "e12" ? { ...node, name: "Invia" } : node));
+      const { h, resumed, result } = await approved(args, { elements: page }, { elements: now });
+      expect(result).toEqual({
+        ok: false,
+        completed: 0,
+        uncertain: false,
+        error: CLICK_RENAMED,
+      });
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+      // The bot asks again on a worker that never read the page itself.
+      await applyTool(resumed, "browser_act", clicks("e12"), "again");
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+      expect(h.pausedMessages[1]?.blocks[0]).toMatchObject({ text: "Clicca su “Invia”" });
+    });
+
+    it("does not press a button whose name the card could not show", async () => {
+      const { h, result } = await approved(
+        clicks("e12"),
+        { elements: [first] },
+        { elements: [first] },
+        false,
+      );
+      expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({ text: "Clicca nella pagina" });
+      expect(result).toMatchObject({ error: CLICK_RENAMED });
+      expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    });
+
+    it("sends the approved names for the computer to compare as it presses", async () => {
+      const icon = { ...second, name: "" };
+      const { h } = await approved(
+        { ...clicks("e12", "e13"), freefallNames: { e12: "Invia" } },
+        { elements: [first, icon] },
+        { elements: [first, icon] },
+      );
+      expect(h.mocks.browserAct).toHaveBeenCalledOnce();
+      const [, request] = h.mocks.browserAct.mock.calls[0] as unknown as [unknown, object];
+      expect(request).toMatchObject({
+        actions: [
+          { kind: "click", ref: "e12", named: "Apri scheda" },
+          { kind: "click", ref: "e13", named: "" },
+        ],
+      });
+    });
+  });
 
   it("requires a fresh confirmation for payments, protected fills, and email", async () => {
     const h = createHarness({ freefall: true, approvalMode: "never" });

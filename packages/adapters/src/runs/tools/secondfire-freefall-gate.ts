@@ -1,4 +1,4 @@
-import type { ComputerRef } from "@rakazo/adapter-kit";
+import type { BrowserActRequest, ComputerRef } from "@rakazo/adapter-kit";
 import type { FreefallPlan, MessageBlock } from "@rakazo/contracts";
 import { freefallPlanDetail, freefallPlanTitle } from "@rakazo/contracts";
 import type { ActionApprovalResolved } from "@rakazo/core";
@@ -14,6 +14,7 @@ import {
   isFreefallEnabled,
   isFreefallProposedAction,
   isRecord,
+  redactSecrets,
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
@@ -35,6 +36,7 @@ import { refusal } from "../turn/tool-refusal.js";
 import { navigationSnapshot } from "./freefall/computer-access.js";
 import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { executeEngine, stopped, trustedPlan } from "./freefall/secondfire-engine.js";
+import { CLICK_RENAMED } from "./freefall/secondfire-engine.prompt.js";
 import type { ToolCall } from "./run-tool-gate.js";
 import {
   freefallRedirectPending,
@@ -244,6 +246,73 @@ async function permanentGate(
     : { active: true, allowAlways: true, site };
 }
 
+type ClickNames = Record<string, string>;
+
+/** The name of each button this call clicks, as the card shows it. A name nobody saw is left out. */
+function seenClickNames(ctx: RunContext, args: Record<string, unknown>): ClickNames {
+  const names: ClickNames = {};
+  for (const step of Array.isArray(args.actions) ? args.actions : []) {
+    if (!isRecord(step) || step.kind !== "click" || typeof step.ref !== "string") continue;
+    const name =
+      ctx.state.pageElementLabels?.get(step.ref) ??
+      (ctx.state.freefallTopLevelRefs?.has(step.ref) ? "" : undefined);
+    if (name !== undefined) names[step.ref] = redactSecrets(name, ctx.secrets);
+  }
+  return names;
+}
+
+/** What the effect records beside the call: the site and the button names the person is shown. */
+export function freefallEffectRequest(
+  ctx: RunContext,
+  name: string,
+  args: Record<string, unknown>,
+  state: Exclude<FreefallGateResolution, { refusal: unknown }>,
+  effectRequest: unknown,
+) {
+  const click = name === "browser_act" && (state.active || state.matched) && !state.engine;
+  if (!click && !(state.site && (name === "browser_act" || !state.active))) return effectRequest;
+  return {
+    ...args,
+    ...(state.site && { freefallSite: state.site }),
+    ...(click && { freefallNames: seenClickNames(ctx, args) }),
+  };
+}
+
+function approvedNames(call: ToolCall): ClickNames | undefined {
+  const request = call.applied?.effect.request;
+  return isRecord(request) && isRecord(request.freefallNames)
+    ? (request.freefallNames as ClickNames)
+    : undefined;
+}
+
+/** Sends each approved name with its click: the computer compares it again as it presses. */
+export function withApprovedNames(
+  ctx: RunContext,
+  call: ToolCall,
+  request: BrowserActRequest,
+): BrowserActRequest {
+  const names = approvedNames(call);
+  if (!names) return request;
+  return {
+    ...request,
+    actions: request.actions.map((step) => {
+      const approved = step.kind === "click" ? names[step.ref] : undefined;
+      if (step.kind !== "click" || approved === undefined) return step;
+      // The saved copy hides secrets, which the page does not.
+      const shown = ctx.state.pageElementLabels?.get(step.ref) ?? "";
+      const same = redactSecrets(shown, ctx.secrets) === approved;
+      return { ...step, named: same ? shown : approved };
+    }),
+  };
+}
+
+function clicks(args: Record<string, unknown>, ref: string): boolean {
+  return (
+    Array.isArray(args.actions) &&
+    args.actions.some((step) => step?.kind === "click" && step.ref === ref)
+  );
+}
+
 function clickRef(args: Record<string, unknown>): string {
   const first = Array.isArray(args.actions) ? args.actions[0] : undefined;
   return typeof first?.ref === "string" ? first.ref : "";
@@ -259,39 +328,53 @@ export async function checkFreefallDestination(ctx: RunContext, call: ToolCall, 
 
 export { setFreefallRedirect };
 
-// An approval pause can outlive the page. Bind the click to the origin recorded by the
-// server on the effect, even when resuming on a worker with no cached page URL.
+// An approval pause can outlive the page. Bind the click to the origin and the button names
+// recorded by the server on the effect, even when resuming on a worker with no cached page.
 export async function freefallClickRefusal(ctx: RunContext, call: ToolCall, computer: ComputerRef) {
   const request = call.applied?.effect.request;
-  if (
-    call.name !== "browser_act" ||
-    !isFreefallEnabled() ||
-    !isRecord(request) ||
-    !request.freefallSite
-  )
-    return;
+  if (call.name !== "browser_act" || !isFreefallEnabled() || !isRecord(request)) return;
+  const names = approvedNames(call);
+  const { freefallSite: site, freefallEngine: engine } = request;
+  if (!site && !names) return;
   // The login host owns the form check, including a site not yet open.
-  if (isRecord(request.freefallEngine) && request.freefallEngine.login) return;
+  if (isRecord(engine) && engine.login) return;
   try {
     const page = await navigationSnapshot(ctx, () =>
       ctx.providers.browser.snapshot(computer, { signal: ctx.context.signal }, ctx.context),
     );
     const ref = clickRef(call.args);
-    if (
+    const known =
       !page.error &&
       !page.loading &&
-      freefallOrigin(page.url) === request.freefallSite &&
+      freefallOrigin(page.url) === site &&
       page.elements.some(
         (node) =>
           node.ref === ref &&
           node.topLevel === true &&
           // The name on the page now must be the one the server judged.
-          (!isRecord(request.freefallEngine) || node.name.trim() === request.freefallEngine.label),
-      )
-    )
-      return;
+          (!isRecord(engine) || node.name.trim() === engine.label),
+      );
+    if (names && !page.error && (known || !site)) {
+      const renamed = page.elements.some(
+        (node) =>
+          clicks(call.args, node.ref) &&
+          redactSecrets(node.name.trim(), ctx.secrets) !== (names[node.ref] ?? ""),
+      );
+      // The next card shows the names of this page, even on a worker that never read it.
+      rememberBrowserElementLabels(ctx, page);
+      if (renamed) {
+        if (known) {
+          ctx.state.pageUrl = page.url;
+          ctx.state.pageUrlUncertain = false;
+        }
+        return { ok: false, completed: 0, uncertain: false, error: CLICK_RENAMED };
+      }
+    }
+    // Without a site to hold, the computer itself still compares the name as it presses.
+    if (known || !site) return;
   } catch {
     ctx.context.signal.throwIfAborted();
+    if (!site) return;
   }
   ctx.state.pageUrlUncertain = true;
   if ("freefallEngine" in request) return stopped();

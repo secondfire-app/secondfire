@@ -21,3 +21,5 @@ export const INVALID_ASSIGNMENT =
 
 export const LOGIN_CHANGED =
   "The login page changed before input. No credentials were submitted. Request a fresh saved login confirmation. Never reuse the previous approval.";
+export const CLICK_RENAMED =
+  "A button this call clicks has a new name since the person was asked, so nothing was clicked. Read the page. If the click still serves the request, call browser_act again: the person is asked with the new name.";
