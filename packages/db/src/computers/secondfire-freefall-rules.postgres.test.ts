@@ -12,14 +12,18 @@ import {
 import { createDb } from "../database/client.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
 import { IsolationError } from "../database/scope.js";
+import { Prisma } from "../generated/prisma/client.js";
 import { answerRunInput } from "../threads/thread-ask.js";
 import {
   isPrivateComputer,
   lockPilot,
+  markPilotRuns,
   pilotConfirmationValid,
   pilotOn,
+  pilotWatchAllowed,
   rememberPilotConfirmation,
   unassignedComputer,
+  underPilot,
 } from "./secondfire-freefall-access.js";
 import {
   answerKind,
@@ -35,7 +39,18 @@ import {
   temporaryGrants,
   temporaryTarget,
 } from "./secondfire-freefall-temporary.js";
-import { readPilot, setPilot } from "./secondfire-pilot-choice.js";
+import { readPilot, turnPilotOff, turnPilotOn } from "./secondfire-pilot-choice.js";
+
+async function setPilot(
+  db: Parameters<typeof readPilot>[0],
+  actor: Parameters<typeof readPilot>[1],
+  botId: string,
+  on: boolean,
+) {
+  if (on) await turnPilotOn(db, actor, botId, async () => [], []);
+  else await turnPilotOff(db, actor, botId, async () => undefined);
+  return readPilot(db, actor, botId);
+}
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
 
@@ -197,6 +212,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       const run = await db.prisma.run.create({
         data: { ...data, taskId: task.id, trigger: "user", sourceMessageId: source.id },
       });
+      await markPilotRuns(db.prisma, Prisma.sql`r.id = ${run.id}`);
       const expiresAt = Date.now() + 60_000;
       const effect = await db.prisma.externalEffect.create({
         data: {
@@ -272,7 +288,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     });
     if (variant === "current")
       await runAsTenant(scope, () =>
-        rememberPilotConfirmation(db.prisma, scope, card.approvalEffectId),
+        rememberPilotConfirmation(db.prisma, { ...scope, id: card.runId }, card.approvalEffectId),
       );
     const readKey = async () => {
       const effect = await db.prisma.externalEffect.findUniqueOrThrow({
@@ -448,12 +464,23 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     const { scope, card, answer } = await ordinaryCard("send_email");
     selectBot(scope);
     await runAsTenant(scope, () =>
-      rememberPilotConfirmation(db.prisma, scope, card.approvalEffectId),
+      rememberPilotConfirmation(db.prisma, { ...scope, id: card.runId }, card.approvalEffectId),
     );
     await setPilot(db.prisma, scope, scope.botId, false);
     await setPilot(db.prisma, scope, scope.botId, true);
     expect(await answer("allow")).toBe(false);
     expect(await answer("deny")).toBe(true);
+  });
+
+  it("still takes the answers of a normal run once Pilot is turned on while it works", async () => {
+    const { scope, card, answer } = await ordinaryCard("send_email");
+    await runAsSystem(
+      "make it a normal run",
+      () => db.prisma.$executeRaw`DELETE FROM secondfire_pilot_runs WHERE run_id = ${card.runId}`,
+    );
+    await setPilot(db.prisma, scope, scope.botId, false);
+    await setPilot(db.prisma, scope, scope.botId, true);
+    expect(await answer("allow")).toBe(true);
   });
 
   it("rejects a stale permanent payment answer and sensitive tool settings across the installation", async () => {
@@ -649,6 +676,9 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         },
         include: { thread: true, sourceMessage: true },
       });
+      await runAsSystem("begin it with Pilot", () =>
+        markPilotRuns(db.prisma, Prisma.sql`r.id = ${privateRun.id}`),
+      );
       expect(await answerKind(db.prisma, privateRun, effect)).toBe("shell");
       await db.prisma.bot.update({
         where: { id: scope.botId },
@@ -716,6 +746,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         const row = await tx.run.create({
           data: { ...data, trigger: "user", taskId: task.id, sourceMessageId: sourceMessage.id },
         });
+        await markPilotRuns(tx, Prisma.sql`r.id = ${row.id}`);
         const run = { ...row, sourceMessage, thread };
         const shell = { kind: "shell", request: { command: "ls" } };
         expect(await answerKind(tx, run, shell)).toBe("shell");
@@ -1004,7 +1035,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       expect(afterLeave).toEqual([]);
     });
   });
-  it("saves Pilot per bot for its manager, inside the server list and the space", async () => {
+  it("saves Pilot per bot for its manager, on any bot of the space, without a server list", async () => {
     const botId = randomUUID();
     const bot = { spaceId: space1, botId };
     await runAsSystem("create a bot for the Pilot choice", () =>
@@ -1012,9 +1043,18 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         data: { id: botId, spaceId: space1, userId: userA, name: "Elsa", color: "#4F5BD5" },
       }),
     );
-    selectBot(bot);
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
     const owner = { spaceId: space1, userId: userA };
-    expect(await readPilot(db.prisma, owner, botId)).toEqual({ botId, admitted: true, on: false });
+    const off = { botId, on: false, working: false, unconfirmedComputerId: null };
+    expect(await readPilot(db.prisma, owner, botId)).toEqual({
+      ...off,
+      admitted: true,
+      ownComputer: false,
+    });
+    // A bot nobody turned on is not under Pilot's rules: it keeps its normal tools.
+    const ruled = () => runAsTenant(owner, () => underPilot(db.prisma, bot));
+    expect(await ruled()).toBe(false);
     await expect(
       setPilot(db.prisma, { spaceId: space1, userId: userB }, botId, true),
     ).rejects.toThrow("Only the bot's owner");
@@ -1036,6 +1076,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       await db.prisma.bot.update({ where: { id: botId }, data: { computerId } });
     });
     expect(await setPilot(db.prisma, owner, botId, true)).toMatchObject({ on: true });
+    expect(await ruled()).toBe(true);
     const read = (scope: { spaceId: string; userId: string }) =>
       runAsTenant(scope, () => pilotOn(db.prisma, { ...bot, userId: scope.userId }));
     expect(await read({ spaceId: space1, userId: userA })).toBe(true);
@@ -1048,18 +1089,44 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     await runAsSystem("restore the Pilot bot", () =>
       db.prisma.bot.update({ where: { id: botId }, data: { archivedAt: null } }),
     );
-    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
-    await expect(setPilot(db.prisma, owner, botId, true)).rejects.toThrow("not part of the Pilot");
+    // The installation stopped offering Pilot: nobody turns it on, and off still works.
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "0");
+    expect(await read({ spaceId: space1, userId: userA })).toBe(false);
+    await expect(setPilot(db.prisma, owner, botId, true)).rejects.toThrow("does not offer Pilot");
     expect(await setPilot(db.prisma, owner, botId, false)).toEqual({
-      botId,
+      ...off,
       admitted: false,
-      on: false,
+      ownComputer: true,
     });
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+    expect(await ruled()).toBe(false);
+  });
+  it("checks a bot's computer for a guest only while Pilot is off", async () => {
+    const { scope } = await proposal("allow");
+    vi.stubEnv("SECONDFIRE_FREEFALL_TARGETS", "");
+    const allowed = () => runAsTenant(scope, () => pilotWatchAllowed(db.prisma, scope));
+    expect(await allowed()).toBe(true);
+    const role = (value: string) =>
+      runAsSystem("change the person's role", () =>
+        db.prisma.member.update({ where: { id: userA }, data: { role: value } }),
+      );
+    // Someone else owns the bot, so Pilot stays on for it.
+    await runAsSystem("give the bot to someone else", () =>
+      db.prisma.bot.update({ where: { id: scope.botId }, data: { userId: userB } }),
+    );
+    await role("guest");
+    try {
+      expect(await allowed()).toBe(false);
+      await setPilot(db.prisma, { spaceId: space1, userId: userB }, scope.botId, false);
+      expect(await allowed()).toBe(true);
+    } finally {
+      await role("member");
+    }
   });
   it("refuses every positive answer to a card asked before Pilot was turned on again", async () => {
     const { answer, scope, card } = await proposal("allow");
     await runAsTenant(scope, () =>
-      rememberPilotConfirmation(db.prisma, scope, card.approvalEffectId),
+      rememberPilotConfirmation(db.prisma, { ...scope, id: card.runId }, card.approvalEffectId),
     );
     const owner = { spaceId: space1, userId: userA };
     await setPilot(db.prisma, owner, scope.botId, false);
@@ -1089,7 +1156,9 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     });
     vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", JSON.stringify([{ spaceId: space1, botId: otherBot }]));
     const remember = (run: typeof scope) =>
-      runAsTenant(run, () => rememberPilotConfirmation(db.prisma, run, effectId));
+      runAsTenant(run, () =>
+        rememberPilotConfirmation(db.prisma, { ...run, id: card.runId }, effectId),
+      );
     const refused = /row-level security/;
     await expect(remember({ ...scope, botId: otherBot })).rejects.toThrow(refused);
     await expect(remember({ ...scope, userId: userB })).rejects.toThrow(refused);
@@ -1209,6 +1278,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
   });
   it("ties each confirmation to one Pilot activation", async () => {
     const { scope, card } = await proposal("allow");
+    const run = { ...scope, id: card.runId };
     const owner = { spaceId: space1, userId: userA };
     const effect = await runAsSystem("read the proposed effect", () =>
       db.prisma.externalEffect.findUniqueOrThrow({
@@ -1217,9 +1287,9 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       }),
     );
     const valid = () =>
-      runAsSystem("check the confirmation", () => pilotConfirmationValid(db.prisma, scope, effect));
+      runAsSystem("check the confirmation", () => pilotConfirmationValid(db.prisma, run, effect));
     // The worker records it while it runs for the space, not as the system.
-    await runAsTenant(scope, () => rememberPilotConfirmation(db.prisma, scope, effect.id));
+    await runAsTenant(scope, () => rememberPilotConfirmation(db.prisma, run, effect.id));
     const recorded = await runAsTenant(
       scope,
       () =>

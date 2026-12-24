@@ -57,7 +57,7 @@ function isFreefallComputerAction(
   args?: Record<string, unknown>,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  if (!isFreefallProposedAction(toolName, args) || !freefallAccess.enabledForBot(ctx.run, env))
+  if (!isFreefallProposedAction(toolName, args) || !freefallAccess.knownUnderPilot(ctx.run, env))
     return false;
   if (!ctx.computer || ctx.computer.available === false) return false;
   const kind = ctx.computer.kind ?? ctx.computer.stored?.kind;
@@ -296,7 +296,7 @@ export function rememberBrowserElementLabels(
   result: unknown,
   env: NodeJS.ProcessEnv = process.env,
 ): void {
-  if (!freefallAccess.enabledForBot(ctx.run, env)) return;
+  if (!freefallAccess.knownUnderPilot(ctx.run, env)) return;
   if (!result || typeof result !== "object") return;
   // A frame's src can change or redirect. Only a provider-confirmed top-level
   // control is covered by the page origin, including on older computer images.

@@ -1,4 +1,5 @@
 import { ORPCError } from "@orpc/server";
+import { stopGuestPilot } from "@rakazo/adapters"; // SECONDFIRE: freefall-engine
 import { organizationInvitationEmail } from "@rakazo/auth";
 import { ClientError } from "@rakazo/core";
 import {
@@ -261,6 +262,7 @@ export function organizationsRoutes(ctx: RouterContext) {
             // The members changed once the revocation committed, so they hear it even if a later
             // step fails; the removed person's own list loses the organization too.
             try {
+              await bestEffort("stop a guest's Pilot work", stopGuestPilot(deps, ref)); // SECONDFIRE: freefall-engine
               // A busy billing provider must never delay revoking access to Spaces.
               void bestEffort(
                 "seat count after a removal",

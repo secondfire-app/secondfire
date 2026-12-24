@@ -16,6 +16,10 @@ import { stuckWorkStatusMessages } from "./stuck-work.js";
 
 export const SAVED_MODEL_UNAVAILABLE = "This model is unavailable. Choose another model."; // SECONDFIRE: model-catalog
 
+/** Nobody accepted yet who would receive the screen of a bot with Pilot on. */
+export const PILOT_HELD_RUN_ERROR = // SECONDFIRE: freefall-engine
+  "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.";
+
 export const MISSING_TOOL_FINAL_RESPONSE_ERROR =
   "The tools finished, but the model did not write a final answer. Rephrase the request and try again.";
 
@@ -388,6 +392,7 @@ export function normalizeRunError(
       kind: "model",
     };
   }
+  if (trimmed === PILOT_HELD_RUN_ERROR) return { summary: translate(trimmed), details }; // SECONDFIRE: freefall-engine
   const imageLimit = MODEL_IMAGE_LIMIT.exec(trimmed)?.[1];
   if (imageLimit !== undefined) {
     return {

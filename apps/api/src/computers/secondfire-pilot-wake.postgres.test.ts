@@ -7,7 +7,7 @@ import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, createThreadEvents } from "@rakazo/db";
 import { MarkdownMemoryStore } from "@rakazo/memory";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 
@@ -160,5 +160,79 @@ describe.skipIf(!enabled)("waking a computer a Pilot Stop turned off (PostgreSQL
     await client().computer.boot({ botId });
     expect(provision).toHaveBeenCalled();
     provision.mockRestore();
+  });
+
+  describe("restarting it", () => {
+    const boot = randomBytes(4).toString("hex");
+    const restart = () => client().computer.restart({ botId, expectedComputerId: computerId });
+    /** The supervisor's side: which start still runs, and whether the container is there. */
+    const machine = { runs: false, there: true };
+    const provisioned: Array<string | undefined> = [];
+    let ordinaryStop: ReturnType<typeof vi.spyOn>;
+    beforeEach(async () => {
+      Object.assign(machine, { runs: false, there: true });
+      provisioned.length = 0;
+      await system.$executeRaw`
+        DELETE FROM secondfire_pilot_burned_starts WHERE computer_id = ${computerId}`;
+      await system.$executeRaw`
+        INSERT INTO secondfire_pilot_burned_starts
+          (computer_id, boot, space_id, bot_id, user_id, computer)
+        VALUES (${computerId}, ${boot}, ${spaceId}, ${botId}, ${userId},
+          ${JSON.stringify({ id: `fake-${botId}`, botId, kind: "fake" })}::jsonb)`;
+      await sandbox.stop(
+        { id: `fake-${botId}`, botId, kind: "fake", providerRef: `fake-${botId}` },
+        seed,
+      );
+      await running();
+      const provision = sandbox.provision.bind(sandbox);
+      vi.spyOn(sandbox, "provision").mockImplementation(async (request, context) => {
+        provisioned.push(context.pilotKeep);
+        if (context.pilotKeep && !machine.there)
+          throw new Error(
+            'sandbox provision failed: 409 {"ok":false,"error":"pilot_computer_gone"}',
+          );
+        return provision(request, context);
+      });
+      ordinaryStop = vi.spyOn(sandbox, "stop");
+      Object.assign(sandbox, {
+        pageBrowser: async (_computer: unknown, command: { command: string }) => {
+          if (command.command === "freefall_boot") return { ok: false };
+          return machine.runs ? { ok: false } : { ok: true, stopped: true };
+        },
+      });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(sandbox, "pageBrowser");
+    });
+
+    it("starts the same computer again as it is, without the stop that takes its network away", async () => {
+      const status = await restart();
+      expect(status).toMatchObject({ state: "running" });
+      expect(status).not.toHaveProperty("temporaryFilesLost");
+      expect(provisioned).toEqual([`fake-${botId} ${boot}`]);
+      expect(ordinaryStop).not.toHaveBeenCalled();
+    });
+
+    it("starts nothing while the computer has not proved it stopped", async () => {
+      machine.runs = true;
+      await expect(restart()).rejects.toThrow("has not confirmed an earlier Stop");
+      expect(provisioned).toEqual([]);
+    });
+
+    it("starts a new computer only on restart once the old one is gone, and says its temporary files are lost", async () => {
+      machine.there = false;
+      // A Docker computer's personal folder lives outside it; this one's was saved.
+      await system.computer.update({
+        where: { id: computerId },
+        data: { homeRevision: "saved", homeRevisionAt: new Date() },
+      });
+      await expect(client().computer.boot({ botId })).rejects.toThrow("is no longer there");
+      expect(provisioned).toEqual([`fake-${botId} ${boot}`]);
+      expect(await restart()).toMatchObject({ state: "running", temporaryFilesLost: true });
+      expect(provisioned.at(-1)).toBeUndefined();
+      // It is a computer like any other from here on.
+      await client().computer.boot({ botId });
+    });
   });
 });

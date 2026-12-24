@@ -62,6 +62,11 @@ export * from "./computers/computer-command.js";
 export * from "./computers/secondfire-computer-defaults.js"; // SECONDFIRE: bot-computer-defaults
 export * from "./computers/secondfire-computer-proposal.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-engine.js"; // SECONDFIRE: freefall-engine
+export type {
+  PilotReceiver,
+  SecondfireChatPilot,
+  SecondfirePilot,
+} from "./computers/secondfire-pilot.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input
 export * from "./computers/secondfire-window-watch.js"; // SECONDFIRE: own-window-watch
 export * from "./computers/terminal.js";

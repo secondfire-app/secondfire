@@ -92,7 +92,8 @@ async function compatibleModelPricing(
   }
 }
 
-async function loadCreditConnection(
+// SECONDFIRE: freefall-engine
+export async function loadCreditConnection(
   prisma: PrismaClient,
   secrets: Pick<SecretStore, "load">,
   offering: ModelCreditOffering,

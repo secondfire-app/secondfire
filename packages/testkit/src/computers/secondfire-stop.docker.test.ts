@@ -56,6 +56,17 @@ class Handler(BaseHTTPRequestHandler):
 ThreadingHTTPServer(("127.0.0.1", ${PORT}), Handler).serve_forever()
 `;
 
+// Takes every process the computer allows, and every one that frees up.
+const filler = `import os, time
+while True:
+    try:
+        if os.fork() == 0:
+            time.sleep(600)
+            os._exit(0)
+    except OSError:
+        time.sleep(0.01)
+`;
+
 type Method = (this: unknown, ...args: unknown[]) => Promise<unknown>;
 // The supervisor's own Docker client, so a test can hold one of its calls.
 const Dockerode = createRequire(
@@ -66,7 +77,11 @@ const Dockerode = createRequire(
       restart(options: { t: number }): Promise<unknown>;
       start(): Promise<unknown>;
       stop(options: { t: number }): Promise<unknown>;
-      inspect(): Promise<{ Id: string; State: { Running: boolean } }>;
+      inspect(): Promise<{
+        Id: string;
+        State: { Running: boolean };
+        NetworkSettings: { Networks: Record<string, unknown> };
+      }>;
     };
   };
   prototype: Record<string, Method>;
@@ -130,6 +145,16 @@ function holdLaunch(matches: (options: unknown) => boolean, sent = false) {
 /** Holds Docker's creation of the supervisor's next command whose options match. */
 const holdCreate = (matches: (options: string) => boolean) =>
   hold(Container.prototype, "exec", (_, args) => matches(JSON.stringify(args[0])));
+
+/** Docker cannot launch the shutdown inside the computer, every time it is asked. */
+function refuseShutdown() {
+  const original = Container.prototype.exec as Method;
+  Container.prototype.exec = function (...args) {
+    if (!JSON.stringify(args[0]).includes("kill -TERM 1")) return original.apply(this, args);
+    return Promise.reject(new Error("Docker could not launch the command"));
+  };
+  return { restore: () => (Container.prototype.exec = original) };
+}
 
 /** A supervisor process of its own: a new one knows nothing of what an earlier one saw. */
 async function startSupervisor() {
@@ -214,6 +239,8 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           (await browse(sandbox, { command: "freefall_boot" }, base)).boot as string;
         const stop = (sandbox: DockerSandboxProvider, start: string, target = ref) =>
           browse(sandbox, { command: "freefall_stop", boot: start }, base, target);
+        const forceStop = (sandbox: DockerSandboxProvider, start: string) =>
+          browse(sandbox, { command: "freefall_stop", boot: start, force: true }, base);
 
         await first.sandbox.writeFile(
           ref,
@@ -519,6 +546,42 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
         );
         expect((await later.sandbox.provision({ botId, homePath }, base)).id).toBe(ref.id);
         expect((await command("test -f /tmp/pilot-second.txt", base, later.sandbox)).code).toBe(0);
+
+        // In a computer with no process left Docker may fail to launch the shutdown, though it
+        // sometimes manages to, so here it never does: Stop stays unconfirmed. Restart turns the
+        // computer off from outside: the same container, files and network come back.
+        const full = await bootOf(later.sandbox);
+        const networks = Object.keys((await docker.inspect()).NetworkSettings.Networks);
+        await later.sandbox.writeFile(
+          ref,
+          { path: "fill.py", content: new TextEncoder().encode(filler) },
+          base,
+        );
+        await run("setsid -f python3 fill.py > /dev/null 2>&1 < /dev/null");
+        await vi.waitFor(
+          async () =>
+            expect(
+              await command("true", base, later.sandbox).then(
+                ({ code }) => code,
+                () => "refused",
+              ),
+            ).not.toBe(0),
+          { timeout: 60_000, interval: 1_000 },
+        );
+        const refused = refuseShutdown();
+        holds.push(refused);
+        expect(await stop(later.sandbox, full)).toEqual({ ok: false });
+        expect(await bootOf(later.sandbox)).toBe(full);
+        expect(await forceStop(later.sandbox, full)).toEqual({ ok: true, stopped: true });
+        refused.restore();
+        const emptied = { ...base, pilotKeep: `${ref.id} ${full}` };
+        const moved = { ...settings, timezone: "Europe/Rome" };
+        expect((await later.sandbox.provision(moved, emptied)).id).toBe(ref.id);
+        expect((await command("test -f /tmp/pilot-second.txt", base, later.sandbox)).code).toBe(0);
+        expect(new TextDecoder().decode(await later.sandbox.readFile(ref, "kept.txt", base))).toBe(
+          "kept",
+        );
+        expect(Object.keys((await docker.inspect()).NetworkSettings.Networks)).toEqual(networks);
       } finally {
         for (const held of holds) held.restore();
         try {

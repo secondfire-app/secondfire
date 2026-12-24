@@ -95,13 +95,13 @@ import {
   waitingTakeoverRun,
   withViewOnly,
 } from "../computers/computer-control.js";
-import { restartComputer } from "../computers/computer-force-restart.js";
 import { scrollPoint } from "../computers/computer-input.js";
 import { resolveComputerWork } from "../computers/computer-status.js"; // SECONDFIRE: command-lab
 // SECONDFIRE: command-lab
 import { executeConfirmedComputerCommand } from "../computers/secondfire-command-preview.js";
 // SECONDFIRE: bot-computer-defaults
 import { secondfireComputerDefaultRoutes } from "../computers/secondfire-computer-default-routes.js";
+import { restartPilotComputer } from "../computers/secondfire-pilot-restart.js"; // SECONDFIRE: freefall-engine
 import { secondfireComputerRoutes } from "../computers/secondfire-pilot-routes.js"; // SECONDFIRE: command-lab
 import { recordTeachingInputBatch } from "../computers/secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input
 import { secondfireWindowWatchRoutes } from "../computers/secondfire-window-watch-routes.js"; // SECONDFIRE: own-window-watch
@@ -411,7 +411,8 @@ export function computerRoutes(ctx: RouterContext) {
       }),
       restart: authed.computer.restart.handler(async ({ context, input }) => {
         const bot = await getComputerBot(deps, context.actor, input.botId);
-        return restartComputer(deps, context.actor, bot, input.expectedComputerId, () =>
+        // SECONDFIRE: freefall-engine
+        return restartPilotComputer(deps, context.actor, bot, input.expectedComputerId, () =>
           bootNow(context.actor, bot, "restart"),
         );
       }),

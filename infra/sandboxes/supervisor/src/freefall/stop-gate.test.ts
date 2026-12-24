@@ -23,9 +23,17 @@ const machine = vi.hoisted(() => ({
   /** Runs when Docker creates the next command, before it is launched. */
   onCreate: undefined as (() => void) | undefined,
   startFails: false,
+  /** No process can start in the computer any more. */
+  full: false,
+  /** Holds Docker's own stop of the container until it resolves. */
+  stopHeld: undefined as Promise<void> | undefined,
   /** Shut down, but Docker reports it only once no command's output waits for a reader. */
   stopping: false,
   outputs: new Set<unknown>(),
+  networkMode: "computers",
+  /** The bot's network Docker has now, and the one the container is attached to. */
+  network: undefined as string | undefined,
+  attached: undefined as string | undefined,
 }));
 
 /** Runs a command in the computer as the shell inside would, with its exit status. */
@@ -58,8 +66,15 @@ const docker = vi.hoisted(() => ({
     }
     return {
       State: { Running: machine.running, StartedAt: machine.startedAt },
-      HostConfig: { NetworkMode: "computers" },
-      NetworkSettings: { Networks: { computers: { IPAddress: "10.0.0.2" } } },
+      HostConfig: { NetworkMode: machine.networkMode },
+      NetworkSettings: {
+        Networks:
+          machine.networkMode === "computers"
+            ? { computers: { IPAddress: "10.0.0.2" } }
+            : machine.attached
+              ? { [machine.networkMode]: { NetworkID: machine.attached } }
+              : {},
+      },
       Config: {
         Labels: {
           "rakazo.managed": "true",
@@ -69,17 +84,23 @@ const docker = vi.hoisted(() => ({
       },
     };
   },
-  stop: async () => machine.outside("stop"),
+  stop: async (options: unknown) => {
+    machine.outside("stop", options);
+    if (!machine.answers) throw new Error("Docker is not answering");
+    await machine.stopHeld;
+    machine.running = false;
+  },
   kill: async () => machine.outside("kill"),
   remove: async () => machine.outside("remove"),
   restart: async () => machine.outside("restart"),
   start: async () => {
-    if (machine.startFails) throw new Error("Docker could not start the computer");
+    if (machine.startFails || machine.attached !== machine.network)
+      throw new Error("Docker could not start the computer");
     machine.running = true;
     machine.startedAt = "start-kept";
   },
   exec: async (options: { Cmd: string[] }) => {
-    if (!machine.answers) throw new Error("Docker is not answering");
+    if (!machine.answers || machine.full) throw new Error("Docker is not answering");
     const created = machine.onCreate;
     machine.onCreate = undefined;
     created?.();
@@ -110,6 +131,24 @@ vi.mock("dockerode", () => ({
     getContainer() {
       return docker;
     }
+    getNetwork() {
+      return {
+        inspect: async () => {
+          if (!machine.network) throw Object.assign(new Error("no network"), { statusCode: 404 });
+          return { Id: machine.network };
+        },
+        disconnect: async () => {
+          machine.attached = undefined;
+        },
+        connect: async () => {
+          machine.attached = machine.network;
+        },
+      };
+    }
+    async createNetwork() {
+      if (machine.network) throw new Error("network already exists");
+      machine.network = "network-new";
+    }
   },
 }));
 
@@ -119,6 +158,7 @@ const { pilotBootGate, pilotKeep, pilotStartCheck, stopPilotComputer } = await i
 const { closeOnPilotEnd, dockerRead, pilotContainer, pilotRequest, pilotSetup, startIdentity } =
   await import("./pilot-work.js");
 const { computerControlEndpoint } = await import("../computer-control.js");
+const { computerNetworkNameFor } = await import("../computer-spec.js");
 const { withBotLifecycleLock } = await import("../locks.js");
 
 beforeEach(() => {
@@ -134,6 +174,11 @@ beforeEach(() => {
     stopping: false,
     outputs: new Set(),
     startFails: false,
+    full: false,
+    stopHeld: undefined,
+    networkMode: "computers",
+    network: undefined,
+    attached: undefined,
   });
   vi.useRealTimers();
   machine.ran.mockReset();
@@ -300,6 +345,44 @@ describe("Pilot Stop on the bot's computer", () => {
     expect(machine.outside).not.toHaveBeenCalled();
   });
 
+  it("turns a full computer off from outside when forced, and only the start it was asked for", async () => {
+    const force = (boot = "start-1", bot = "bot-1") =>
+      stopPilotComputer(ID, bot, "space-1", boot, false, true);
+    machine.full = true;
+    expect(await stop()).toEqual({ ok: false });
+    expect(machine.running).toBe(true);
+    expect(await force("start-1", "bot-2")).toEqual({ ok: false });
+    expect(machine.outside).not.toHaveBeenCalled();
+    expect(await force()).toEqual({ ok: true, stopped: true });
+    expect(machine.running).toBe(false);
+    // The container, its files and its network stay: Docker was only asked to stop it.
+    expect(machine.outside.mock.calls).toEqual([["stop", { t: 2 }]]);
+    startAgain();
+    expect(await force()).toEqual({ ok: true, stopped: true });
+    expect(machine.running).toBe(true);
+    expect(machine.outside).toHaveBeenCalledOnce();
+  });
+
+  it("holds the bot until a forced stop settles, so a late one never reaches the next start", async () => {
+    vi.useFakeTimers();
+    machine.botId = "bot-forced";
+    const settle = deferred();
+    machine.stopHeld = settle.promise;
+    const forced = stopPilotComputer(ID, "bot-forced", "space-1", "start-1", false, true);
+    let started = false;
+    const next = withBotLifecycleLock("bot-forced", async () => {
+      startAgain();
+      started = true;
+    });
+    await vi.advanceTimersByTimeAsync(13_000);
+    expect(await forced).toEqual({ ok: false });
+    expect(started).toBe(false);
+    vi.useRealTimers();
+    settle.resolve();
+    await next;
+    expect(machine).toMatchObject({ running: true, startedAt: "start-2" });
+  });
+
   it("only reads, when asked to check, and proves a removed computer by its full id", async () => {
     expect(await stop("start-1", true)).toEqual({ ok: false });
     expect(machine.running).toBe(true);
@@ -375,7 +458,12 @@ describe("Pilot Stop on the bot's computer", () => {
     const setup = vi.fn(async () => undefined);
     const app = new Hono();
     app.post("/computers", async (c) => {
-      const kept = await pilotKeep(c, machine.removed ? undefined : (docker as never), setup);
+      const kept = await pilotKeep(
+        c,
+        machine.removed ? undefined : (docker as never),
+        "owner",
+        setup,
+      );
       return kept ?? c.json({ usual: true });
     });
     const start = async (keep?: string) => {
@@ -416,6 +504,30 @@ describe("Pilot Stop on the bot's computer", () => {
     machine.startFails = true;
     expect((await start(`${ID} start-1`)).status).toBe(500);
     expect(setup).toHaveBeenCalledTimes(1);
+    expect(machine.outside).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["given back by a usual stop", undefined, undefined],
+    ["removed under the container", undefined, "network-old"],
+    ["created again under the container", "network-now", "network-old"],
+  ])("joins the bot's network %s before starting the same container", async (_, now, attached) => {
+    Object.assign(machine, {
+      running: false,
+      networkMode: computerNetworkNameFor("bot-1"),
+      network: now,
+      attached,
+    });
+    const app = new Hono();
+    app.post("/computers", async (c) => {
+      const kept = await pilotKeep(c, docker as never, "owner", async () => undefined);
+      return kept ?? c.json({ usual: true });
+    });
+    const headers = { "x-rakazo-pilot-keep": `${ID} start-1` };
+    const response = await app.request("/computers", { method: "POST", headers });
+    expect(response.status).toBe(200);
+    expect(machine.attached).toBe(now ?? "network-new");
+    expect(machine.running).toBe(true);
     expect(machine.outside).not.toHaveBeenCalled();
   });
 });

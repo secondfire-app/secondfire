@@ -43,6 +43,7 @@ const bot = { id: "bot-1", name: "Ada", threadId: "t1" } as Bot;
 const group = { id: "group-1", name: "Sales", threadId: "tg" } as Group;
 const earlier = { id: "m-1", seq: 1, role: "assistant", blocks: [] } as unknown as ThreadMessage;
 let rpc: {
+  pilot: Record<"chat", ReturnType<typeof vi.fn>>;
   threads: Record<"get" | "send" | "stop", ReturnType<typeof vi.fn>>;
   notifications: { subscribe: ReturnType<typeof vi.fn> };
   spacePolicy: { get: ReturnType<typeof vi.fn> };
@@ -244,6 +245,7 @@ beforeEach(async () => {
     ({ matches: true, addEventListener() {}, removeEventListener() {} }) as never;
   server = { view: queueView([]), requests: [] };
   rpc = {
+    pilot: { chat: vi.fn(async () => ({ working: false, unconfirmed: [], untold: [] })) },
     threads: {
       get: vi.fn(async () => snapshot),
       send: vi.fn(async () => ({ seq: 2 })),

@@ -46,7 +46,7 @@ class PilotStoppedMeanwhileError extends ClientError {
   }
 }
 
-class PilotComputerGoneError extends ClientError {
+export class PilotComputerGoneError extends ClientError {
   constructor() {
     super(
       "CONFLICT",
@@ -60,9 +60,10 @@ class PilotComputerGoneError extends ClientError {
  * Turns off a burned start of a computer, if it still runs, and records the computer's proof
  * that it ended. Only the bot's own computer is turned off: for one that is gone, shared, or
  * whose bot or owner changed, the computer is only asked whether that start already ended.
- * Nothing but that proof settles the start.
+ * Nothing but that proof settles the start. With `force`, Docker turns it off from outside,
+ * so a computer with no room left for another process stops too.
  */
-async function turnOffStart(deps: StopDeps, start: BurnedStart) {
+async function turnOffStart(deps: StopDeps, start: BurnedStart, force?: true) {
   const { computerId, boot, spaceId, botId, userId, computer } = start;
   if (!deps.sandbox.pageBrowser) return false;
   const context = {
@@ -75,10 +76,10 @@ async function turnOffStart(deps: StopDeps, start: BurnedStart) {
   };
   try {
     // Checked again right before turning it off.
-    const owner = { spaceId, userId, botId };
-    const own = await freefallAccess.isPrivateComputer(deps.prisma, owner, computerId, "docker");
+    const bot = { spaceId, botId };
+    const own = await freefallAccess.isBotOwnComputer(deps.prisma, bot, computerId, "docker");
     const request = own
-      ? ({ command: "freefall_stop", boot } as const)
+      ? ({ command: "freefall_stop", boot, ...(force && { force }) } as const)
       : ({ command: "freefall_stop", boot, check: true } as const);
     const reply = await deps.sandbox.pageBrowser(computer, request, context);
     if (!FreefallStopReplySchema.safeParse(reply).success) return false;
@@ -92,8 +93,8 @@ async function turnOffStart(deps: StopDeps, start: BurnedStart) {
 }
 
 /** Whether the computer proved that every one of these starts ended. */
-export async function turnOffStarts(deps: StopDeps, starts: BurnedStart[]) {
-  const proofs = await Promise.all(starts.map((start) => turnOffStart(deps, start)));
+export async function turnOffStarts(deps: StopDeps, starts: BurnedStart[], force?: true) {
+  const proofs = await Promise.all(starts.map((start) => turnOffStart(deps, start, force)));
   return proofs.every(Boolean);
 }
 
@@ -102,11 +103,12 @@ export async function turnOffStarts(deps: StopDeps, starts: BurnedStart[]) {
  * off again, which is safe because no work can use that start. Without the proof the work is
  * refused, and the next try asks again. One indexed read when nothing waits for proof.
  */
-async function turnOffBurnedStarts(deps: StopDeps, computerId: string) {
+export async function turnOffBurnedStarts(deps: StopDeps, computerId: string, force?: true) {
   const starts = await deps.prisma.$queryRaw<BurnedStart[]>`
     SELECT ${burnedColumns} FROM secondfire_pilot_burned_starts b
     WHERE b.computer_id = ${computerId} AND b.proved_at IS NULL`;
-  if (starts.length && !(await turnOffStarts(deps, starts))) throw new PilotStopUnconfirmedError();
+  if (starts.length && !(await turnOffStarts(deps, starts, force)))
+    throw new PilotStopUnconfirmedError();
 }
 
 /** The supervisor's answer when the container a Pilot Stop turned off is no longer there. */

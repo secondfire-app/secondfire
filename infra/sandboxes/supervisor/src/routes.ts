@@ -213,7 +213,7 @@ app.post("/computers", async (c) => {
       const existing = await dockerRead(findBotContainer(body.botId, body.spaceId)); // SECONDFIRE: freefall-engine
       const pilot = await pilotStartCheck(c, existing); // SECONDFIRE: freefall-engine
       if (pilot.refused) return pilot.refused; // SECONDFIRE: freefall-engine
-      const kept = await pilotKeep(c, existing, installContainerHomeAliases); // SECONDFIRE: freefall-engine
+      const kept = await pilotKeep(c, existing, networkOwner, installContainerHomeAliases); // SECONDFIRE: freefall-engine
       if (kept) return kept; // SECONDFIRE: freefall-engine
       if (existing) {
         const info = pilot.info ?? (await dockerRead(existing.inspect())); // SECONDFIRE: freefall-engine

@@ -14,6 +14,7 @@ import {
 } from "../account/bootstrap-user.js";
 import { GUEST_ROLE, isOwnerRole, LIVE_ORGANIZATION } from "../billing/billing.js";
 import { MemberBudgetPermissionError, monthlyMemberUsage } from "../billing/member-budget.js";
+import { removeGuestPilot } from "../computers/secondfire-pilot-guest.js"; // SECONDFIRE: freefall-engine
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { IsolationError } from "../database/scope.js";
@@ -913,6 +914,7 @@ export async function revokeOrganizationMember(
       });
       if (!target) throw new OrganizationMemberNotFoundError();
       if (isOwnerRole(target.role)) throw new OrganizationOwnerUnchangeableError();
+      await removeGuestPilot(tx, input); // SECONDFIRE: freefall-engine
       if (target.role !== GUEST_ROLE)
         await tx.member.update({
           where: {

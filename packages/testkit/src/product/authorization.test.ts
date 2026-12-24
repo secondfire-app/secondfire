@@ -761,7 +761,9 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ], // SECONDFIRE: own-window-watch
       ["windowWatch/stop", { deviceId: "missing-device" }], // SECONDFIRE: own-window-watch
       ["pilot/get", { botId: "missing-bot" }], // SECONDFIRE: freefall-engine
-      ["pilot/set", { botId: "missing-bot", enabled: true }], // SECONDFIRE: freefall-engine
+      ["pilot/chat", { botId: "missing-bot" }], // SECONDFIRE: freefall-engine
+      ["pilot/stopped", { botId: "missing-bot", stopId: "7d4c3b9e-0a51-4b8e-9a52-3f3f7f1f2a10" }], // SECONDFIRE: freefall-engine
+      ["pilot/set", { botId: "missing-bot", on: true }], // SECONDFIRE: freefall-engine
       ["memory/list", {}],
       ["memory/budget", { botId: "missing-bot" }],
       ["memory/update", { documentId: "missing-memory", content: "Nope" }],

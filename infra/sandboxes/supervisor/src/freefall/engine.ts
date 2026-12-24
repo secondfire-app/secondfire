@@ -22,8 +22,10 @@ export function registerFreefall(app: typeof supervisorApp) {
     const id = c.req.param("id");
     // Neither needs a screen: Stop must work while the screen is busy or already gone.
     const stop = FreefallStopCommandSchema.safeParse(request);
-    if (bot && space && stop.success)
-      return c.json(await stopPilotComputer(id, bot, space, stop.data.boot, stop.data.check));
+    if (bot && space && stop.success) {
+      const { boot, check, force } = stop.data;
+      return c.json(await stopPilotComputer(id, bot, space, boot, check, force));
+    }
     if (bot && space && FreefallBootCommandSchema.safeParse(request).success)
       return c.json(await pilotBoot(id, bot, space).catch(() => ({ ok: false })));
     const parsed = FreefallBrowserCommandSchema.safeParse(request);

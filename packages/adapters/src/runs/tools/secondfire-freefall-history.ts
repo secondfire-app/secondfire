@@ -42,6 +42,8 @@ export async function seedFreefallReads(
   prompt: string,
   watchedInput: boolean,
 ) {
+  // Read once here for the turn's prompt and its read recorders, then before each tool.
+  await freefallAccess.underPilot(run.deps.prisma, run.run);
   // Auto Review still uses these as evidence. Freefall sees historical messages
   // only after the runtime has selected the context for a real model call.
   const recordedHistory = history.flatMap((entry) =>
@@ -53,7 +55,7 @@ export async function seedFreefallReads(
 }
 
 export function historyReadRecorder(run: Run): AgentRunRequest["onSecondfireHistoryRead"] {
-  if (!freefallAccess.enabledForBot(run.run)) return;
+  if (!freefallAccess.knownUnderPilot(run.run)) return;
   let previous: "web" | "other" | undefined;
   return async (kind, tool) => {
     if (previous === "other" || previous === kind) return;

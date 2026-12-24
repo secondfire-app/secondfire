@@ -192,8 +192,11 @@ async function chatState(
     FROM (SELECT 1) AS one
     LEFT JOIN LATERAL (
       SELECT status, COALESCE("completedAt", "updatedAt") AS at FROM runs
-      WHERE "threadId" = ${target.threadId} AND "userId" = ${actor.userId}
+      WHERE "threadId" = ${target.threadId}
         AND status IN ('completed', 'failed', 'cancelled')
+        -- A stopped Pilot turn pauses everyone's queue, whoever started it.
+        AND ("userId" = ${actor.userId} OR status = 'cancelled' AND EXISTS (
+          SELECT 1 FROM secondfire_pilot_runs p WHERE p.run_id = runs.id))
       ORDER BY COALESCE("completedAt", "updatedAt") DESC, "createdAt" DESC LIMIT 1
     ) AS last ON true`;
   const endedAt = state?.ended_at;
