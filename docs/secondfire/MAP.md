@@ -1326,6 +1326,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/app/sign-in.tsx` — Uses one mark for the loading and sign-in views. The mobile heading names Secondfire below the symbol.
 - `apps/web/e2e/account/first-account-setup.spec.ts` — Expects the Secondfire setup and sign-in headings.
 - `apps/web/e2e/account/onboarding-model-required.spec.ts` — Expects the Secondfire starter credits button label.
+- `apps/web/e2e/account/desktop-checkout.spec.ts` — Expects the Secondfire link on the page shown after checkout.
 - `apps/web/e2e/settings/integration-setup.spec.ts` — Expects the Secondfire troubleshooting link.
 - `apps/mobile/app/(settings)/signup-survey.tsx` — Selects the walkthrough artwork once, with the original slide graphic as a fallback.
 - `apps/mobile/components/bots/bot-avatar.tsx` — Uses the Koala avatar for agents on the phone.

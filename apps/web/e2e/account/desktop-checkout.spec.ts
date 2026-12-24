@@ -43,7 +43,8 @@ test("desktop can reopen checkout and return from a signed-out browser", async (
   const tab = await browser.newPage();
   try {
     await tab.goto(new URL("/integrations/callback?checkout=success", page.url()).href);
-    await expect(tab.getByRole("link", { name: "Open Rakazo" })).toHaveAttribute(
+    // SECONDFIRE: brand
+    await expect(tab.getByRole("link", { name: "Open Secondfire" })).toHaveAttribute(
       "href",
       "rakazo://billing",
     );
