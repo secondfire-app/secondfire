@@ -186,6 +186,7 @@ describe("PiRuntimeCredentialStore", () => {
         error instanceof RetiredModelCredentialError &&
         error.message === OAUTH_RECONNECT_REQUIRED_ERROR,
     );
+    // SECONDFIRE: freefall-engine
     await expect(store.read("openai-codex")).rejects.toThrow(RetiredModelCredentialError);
     expect(store.accessToken).toBeUndefined();
   });
@@ -239,6 +240,7 @@ describe("PiRuntimeCredentialStore", () => {
     );
     // Neither the other account's token nor the rejected one stays readable.
     expect(persist).not.toHaveBeenCalled();
+    // SECONDFIRE: freefall-engine
     await expect(store.read("openai-codex")).rejects.toThrow(RetiredModelCredentialError);
   });
 
