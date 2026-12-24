@@ -602,11 +602,11 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 **Migrations.** The pilot package includes the migrations listed under the other features. The install places them beside the upstream migrations through `RAKAZO_DB_PACKAGE_DIR`. See [CUTOVER.md](CUTOVER.md), [install-and-rollback.md](install-and-rollback.md), and [LOCAL-DATABASE.md](LOCAL-DATABASE.md).
 
-**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/secondfire/src/runtime.test.ts`, `node scripts/secondfire/check-compose-env.mjs`, and `node scripts/secondfire/check-cutover.mjs`, which `.github/workflows/secondfire-cutover.yml` runs when the cutover scripts change.
+**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/secondfire/src/runtime.test.ts`, `node scripts/secondfire/check-compose-env.mjs`, and `node scripts/secondfire/check-cutover.mjs`, which `.github/workflows/secondfire-cutover.yml` runs when the cutover scripts change, together with `check-cutover-interruptions.mjs` (kills each script at every change it makes to Docker) and `check-front-door.mjs`. They start containers, so name the Docker they may use in `EXPECT_DOCKER`, and never run them on a server that runs the real site: `install-and-rollback.md` says what each one needs. `.github/workflows/secondfire-full-rehearsal.yml` follows the guide on an invented install with the real images of both versions: `scripts/secondfire/rehearsal/run.mjs` runs the named command blocks of `install-and-rollback.md` as they are written, so rename a block only together with it. Its comparison of rows fails on any changed value: a migration of the original product that turns a choice on for everybody is named in `TURNED_ON` of `scripts/secondfire/rehearsal/client.mjs`. It refuses to start where an install already exists. `node --test scripts/checks/secondfire-docker-host.test.mjs` checks these refusals without Docker.
 
-**Moving to the new project name.** `cutover-copy-volumes.mjs`, `cutover-switch.mjs` and `cutover-open.mjs` copy the volumes, start the new project closed, and open the site. `cutover-rollback.mjs` goes back without copying: before reopening on the previous volumes, after reopening on the new ones. Progress is recorded in the Docker volume `<project>-cutover`. No script deletes a volume.
+**Moving to the new project name.** `cutover-stop.mjs` stops the previous project, sets a front door that was started by hand aside without removing it, and frees the fixed network addresses. `cutover-copy-volumes.mjs`, `cutover-switch.mjs` and `cutover-open.mjs` copy the volumes, start the new project closed, and open the site. `cutover-rollback.mjs` goes back without copying: before reopening on the previous volumes, after reopening on the new ones. Progress is recorded in the Docker volume `<project>-cutover`: each script writes that it began before its first change and that it finished only at its end, and the site opens only on what was started closed and finished. Every script prints which Docker it reaches; with `--apply` it needs `--expect-docker <name>` and stops on another one. After a closed start the scripts clear the container of every computer that Pilot's Stop turned off, because the app waits for that same container and the move removed it. Services that are off before the move stay off (`--keep-off`), and the preflight lists them. No script deletes a volume.
 
-**Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including exact OAuth return paths, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. It joins `secondfire_edge` and reaches the stack's Caddy as `stack-caddy`, a network alias that `apps/secondfire/docker-compose.stack-caddy.yml` adds, so recreate the stack's Caddy with that overlay before the front door. On the server, recreate it from that folder with `docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate`, where the environment file sets `SECONDFIRE_SITE_DIR` to the public site folder. The cutover scripts read the folder from there too, and stop when it is missing or empty. `apps/secondfire/docker-compose.pilot.yml` sets the default Compose project name to `secondfire`; it does not change the optional `updater` sidecar.
+**Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including the one OAuth return the owner approved, `/mcp/oauth/callback`, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. It joins `secondfire_edge` and reaches the stack's Caddy as `stack-caddy`, a network alias that `apps/secondfire/docker-compose.stack-caddy.yml` adds, so recreate the stack's Caddy with that overlay before the front door. On the server, recreate it from that folder with `docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate`, where the environment file sets `SECONDFIRE_SITE_DIR` to the public site folder. The cutover scripts read the folder from there too, and stop when it is missing or empty. `apps/secondfire/docker-compose.pilot.yml` sets the default Compose project name to `secondfire`; it does not change the optional `updater` sidecar.
 
 **Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Keep the upstream code and turn off from configuration what the pilot does not use.
 
@@ -628,14 +628,27 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `docs/secondfire/install-and-rollback.md`
 - `infra/secondfire-app/Caddyfile`
 - `infra/secondfire-app/docker-compose.yml`
+- `scripts/checks/secondfire-docker-host.test.mjs`
+- `scripts/checks/secondfire-front-door.test.mjs`
 - `scripts/checks/secondfire-oauth-callbacks.test.mjs` — Run `node --test scripts/checks/secondfire-oauth-callbacks.test.mjs` to check public OAuth routing.
 - `scripts/secondfire/check-cutover.mjs`
+- `scripts/secondfire/check-cutover-interruptions.mjs`
+- `scripts/secondfire/check-front-door.mjs`
+- `scripts/secondfire/check-memory-labels.mjs`
+- `.github/workflows/secondfire-full-rehearsal.yml`
+- `scripts/secondfire/rehearsal/client.mjs`
+- `scripts/secondfire/rehearsal/data.mjs`
+- `scripts/secondfire/rehearsal/previous-install.mjs`
+- `scripts/secondfire/rehearsal/run.mjs`
+- `scripts/secondfire/rehearsal/small-install.mjs`
 - `.github/workflows/secondfire-cutover.yml`
 - `scripts/secondfire/cutover-copy-volumes.mjs`
 - `scripts/secondfire/cutover-lib.mjs`
+- `scripts/secondfire/cutover-lib-door.mjs`
 - `scripts/secondfire/cutover-open.mjs`
 - `scripts/secondfire/cutover-preflight.mjs`
 - `scripts/secondfire/cutover-rollback.mjs`
+- `scripts/secondfire/cutover-stop.mjs`
 - `scripts/secondfire/cutover-switch.mjs`
 - `packages/adapters/src/server/messaging-startup.test.ts`
 - `packages/core/src/deployment/secondfire-env.test.ts`
@@ -1374,7 +1387,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 **Rollback.** Stop all writers again. Run `node scripts/secondfire/database-rollback.mjs > rollback.sql`, inspect it, then `psql -X -v ON_ERROR_STOP=1 -f rollback.sql` as the migration owner on the intended database before starting the previous build. That transaction also marks the completed migration rolled back. Keep the durable task identifier, job key, encryption context and import inputs unchanged. Both signal topics feed one in-flight attempt and one cross-process lease.
 
-**Test.** `node scripts/secondfire/check-database.mjs` (local PostgreSQL 18 image, also executed in `.github/workflows/secondfire-checks.yml`). The migrations of upstream v0.40.0 are listed in `release-migrations.json`, with their fingerprint, so no upstream tag or branch is needed. The migration and rehearsal still name the old prefix explicitly and are counted, not exempted.
+**Test.** `EXPECT_DOCKER=<name> node scripts/secondfire/check-database.mjs` (local PostgreSQL 18 image, never on a server that runs the real site, also executed in `.github/workflows/secondfire-checks.yml`). The migrations of upstream v0.40.0 are listed in `release-migrations.json`, with their fingerprint, so no upstream tag or branch is needed. The migration and rehearsal still name the old prefix explicitly and are counted, not exempted.
 
 ### Secondfire files
 

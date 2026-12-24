@@ -1,8 +1,12 @@
-// Offline rehearsal. Run at the repository root with a cached PostgreSQL 18 image.
+// Offline rehearsal. Run at the repository root with a cached PostgreSQL 18 image, and the name of
+// the Docker to use in EXPECT_DOCKER.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
+import { expectDocker } from "./cutover-lib.mjs";
+
+expectDocker(process.env.EXPECT_DOCKER);
 
 const migration = "20270309000000_secondfire_database";
 const previous = "koala";

@@ -23,7 +23,7 @@
             Referrer-Policy "no-referrer"
         }
 
-        @public path / /en/ /_astro/* /secondfire/* /robots.txt /sitemap-index.xml /sitemap-0.xml
+        @public path / /en /en/ /prezzi /prezzi/ /download /download/ /guida /guida/ /en/pricing /en/pricing/ /en/download /en/download/ /en/guide /en/guide/ /_astro/* /fonts/* /secondfire/* /robots.txt /sitemap-index.xml /sitemap-0.xml
         handle @public {
             @write not method GET HEAD
             respond @write 405
@@ -31,7 +31,7 @@
             file_server
         }
 
-        @app path /app /app/* /sign-in /sign-in/email /forgot-password /reset-password /join/* /invite/* /mcp/oauth/callback /integrations/callback /computers/sign-in/callback /messaging/slack/callback /sso/callback /assets/* /api/* /rpc/* /computer-screen/* /novnc/* /downloads/desktop/* /downloads/mobile/*
+        @app path /app /app/* /sign-in /sign-in/email /forgot-password /reset-password /join/* /invite/* /mcp/oauth/callback /assets/* /api/* /rpc/* /computer-screen/* /novnc/* /downloads/desktop/* /downloads/mobile/*
         handle @app {
             reverse_proxy stack-caddy:5173 {
                 header_up Host secondfire.app
