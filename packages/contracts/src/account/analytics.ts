@@ -84,8 +84,14 @@ export const VoiceTiming = z
     replyReadyMs: voiceMs.optional(),
     playbackStartMs: voiceMs.optional(),
     // SECONDFIRE: call-answer
-    /** Random, new for every turn: links these times to the server's own for the same turn. */
-    turnKey: z.uuid().optional(),
+    /** The message that carried the turn, to put these times next to the server's own. */
+    turn: z
+      .object({
+        threadId: z.string().min(1).max(64),
+        clientNonce: z.string().min(1).max(200),
+      })
+      .strict()
+      .optional(),
     heardMs: voiceMs.optional(),
     transcribeMs: voiceMs.optional(),
     cueStartMs: voiceMs.optional(),

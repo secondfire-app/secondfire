@@ -216,23 +216,6 @@ async function updateScopedWorkNotes(
   return { attempted: pending.length, updated };
 }
 
-export function loadRunWorkItems(input: {
-  prisma: ScratchpadStore;
-  spaceId: string;
-  botId: string;
-  memberUserId: string | null;
-}) {
-  return input.prisma.scratchpadItem.findMany({
-    where: {
-      spaceId: input.spaceId,
-      botId: input.botId,
-      memberUserId: input.memberUserId,
-      status: { in: ["open", "parked"] },
-    },
-    select: { id: true, status: true, notes: true, updatedAt: true },
-  });
-}
-
 /** Wire open-work continuation and cap-stop state updates for a model turn. */
 export function createRunWorkContinuation(input: {
   prisma: ScratchpadStore;
@@ -259,7 +242,16 @@ export function createRunWorkContinuation(input: {
     reserved: input.reserved,
     quiet: input.quiet,
     scratchpadOffered: input.scratchpadOffered,
-    loadItems: () => loadRunWorkItems(input),
+    loadItems: () =>
+      input.prisma.scratchpadItem.findMany({
+        where: {
+          spaceId: input.spaceId,
+          botId: input.botId,
+          memberUserId: input.memberUserId,
+          status: { in: ["open", "parked"] },
+        },
+        select: { id: true, status: true, notes: true, updatedAt: true },
+      }),
     noteSpent: (rows) =>
       updateScopedWorkNotes(input, rows, (item) =>
         bumpWorkSpent(item.notes ?? "", input.threadId, MAX_WORK_CONTINUATIONS_PER_ITEM),

@@ -1,5 +1,6 @@
 import type { SettingsScope } from "@rakazo/contracts";
-import { createCallClips, unpreparedCallSpeech } from "@rakazo/core";
+import type { SpeechFeed, SpeechFeedVoice } from "@rakazo/core";
+import { createCallClips, createSpeechFeed } from "@rakazo/core";
 import { getActiveUiLocale } from "../i18n/i18n";
 import { loadDeviceVoiceEnabled } from "./device-voice";
 
@@ -32,21 +33,55 @@ export function speechTarget(opts: CallSpeech & { scope?: SettingsScope }) {
   return { voiceId, botId, scope, threadId };
 }
 
-/** Renders one speech's clips. In a call the phone says a clip the server cannot give. */
+/** Voices one speech's clips. In a call the phone says what the server cannot. */
 export function speechClips(
   { callId }: CallSpeech,
   render: (utterance: string, signal: AbortSignal) => Promise<Uint8Array>,
 ) {
-  if (!callId) return render;
-  const clips = createCallClips((utterance) => utterance);
-  return (utterance: string, signal: AbortSignal) =>
-    clips(utterance, (limit) => render(utterance, limit), signal);
+  const clips = callId ? createCallClips((utterance) => utterance) : undefined;
+  return {
+    render: (utterance: string, signal: AbortSignal): Promise<string | Uint8Array> =>
+      clips
+        ? clips.render(utterance, (limit) => render(utterance, limit), signal)
+        : render(utterance, signal),
+    unprepared: (text: string, signal: AbortSignal) => (error: unknown) => {
+      if (!clips || signal.aborted) throw error;
+      return { ready: true, utterances: clips.unprepared(text, error) };
+    },
+  };
 }
 
-/** A call still says a text the server could not prepare. */
-export function unpreparedSpeech(text: string, { callId }: CallSpeech, signal: AbortSignal) {
-  return (error: unknown) => {
-    if (!callId || signal.aborted) throw error;
-    return unpreparedCallSpeech(text, error);
+/**
+ * A feed that tells each queued text when its own audio starts, so a reply that joins the line before it is
+ * not timed by that line. `expect` comes before each push, `started` with every audio start.
+ */
+export function speechStarts() {
+  const texts: { clips?: number; onStart?: () => void }[] = [];
+  let next: (() => void) | undefined;
+  return {
+    expect(onStart: (() => void) | undefined) {
+      next = onStart;
+    },
+    started() {
+      const [text] = texts;
+      text?.onStart?.();
+      if (text) text.onStart = undefined;
+    },
+    feed: <Clip>(voice: SpeechFeedVoice<Clip>): SpeechFeed =>
+      createSpeechFeed({
+        ...voice,
+        async prepare(...text) {
+          const entry: (typeof texts)[number] = { onStart: next };
+          texts.push(entry);
+          const utterances = await voice.prepare(...text);
+          entry.clips = utterances.length;
+          return utterances;
+        },
+        async play(...clip) {
+          while (texts[0]?.clips === 0) texts.shift();
+          await voice.play(...clip);
+          if (texts[0]?.clips) texts[0].clips -= 1;
+        },
+      }),
   };
 }

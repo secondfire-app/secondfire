@@ -66,7 +66,6 @@ import {
   recordExplicitNoResponse,
   withReplyToolOutcomes,
 } from "./run-progress.js";
-import { completeCallAnswer } from "./secondfire-call-narration.js"; // SECONDFIRE: call-answer
 import {
   assistantTurnSeparator,
   botMessageOutcomeFromMidTurn,
@@ -141,7 +140,6 @@ export async function completeRun(
   if (ctx.state.approval.pausePending || !ctx.state.lease.valid) return;
   ctx.tools.approvedReplays.assertDrained();
   reply.pendingProgress += reply.redactor.finish();
-  completeCallAnswer(ctx); // SECONDFIRE: call-answer
   await flushProgress(ctx);
 
   await applyScriptedTurns(ctx);

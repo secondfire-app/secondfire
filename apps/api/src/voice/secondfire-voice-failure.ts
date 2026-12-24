@@ -1,13 +1,23 @@
 import { VoiceProviderUnavailableError } from "@rakazo/adapters";
-import { isNetworkFailure } from "@rakazo/core";
-import { enrichLogContext } from "@rakazo/logging";
+import { isNetworkFailure, VOICE_NOT_SENT } from "@rakazo/core";
+import { enrichLogContext, getLogContext } from "@rakazo/logging";
 
 /** Node and undici name a failed connection with codes like these; anything else could be text. */
 const CAUSE_CODE = /^[A-Z][A-Z0-9_]{2,40}$/;
 
 /** A request to the voice service in a call is one a person is waiting on, in silence. */
 export function noteVoiceRequest(body: { callId?: unknown }): void {
-  enrichLogContext({ "voice.in_call": typeof body.callId === "string" });
+  enrichLogContext({ "voice.in_call": typeof body.callId === "string", "voice.sent": false });
+}
+
+/** From here on the request may cost money, whatever becomes of it. */
+export function noteVoiceSending(): void {
+  enrichLogContext({ "voice.sent": true });
+}
+
+/** The code of a failure the app may ask again about: the paid service was never asked. */
+export function notSentCode(): { code?: string } {
+  return getLogContext()["voice.sent"] === false ? { code: VOICE_NOT_SENT } : {};
 }
 
 export function noteVoiceProvider(provider: string): void {

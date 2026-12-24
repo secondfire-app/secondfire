@@ -2,14 +2,14 @@ import { t } from "@lingui/core/macro";
 import type { SettingsScope } from "@rakazo/contracts";
 import type { SpeechFeed } from "@rakazo/core";
 import {
-  bytesToBase64,
-  createSpeechFeed,
+  bytesToBase64, // SECONDFIRE: call-answer
   ensureAiDataConsent,
   readVoiceAudio,
   readVoiceError,
   requestDeadline,
   toUtterances,
   VOICE_RESPONSE_TIMEOUT_MS,
+  voiceRequestError, // SECONDFIRE: call-answer
   withAbort,
 } from "@rakazo/core";
 import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync } from "expo-audio";
@@ -30,6 +30,7 @@ import { errorText, voiceAccountErrorText } from "../api/user-error";
 import { loadSpeechRate, speechRate, subscribeSpeechRate } from "../calls/speech-rate-preference";
 import { promptAiConsent } from "../settings/ai-consent";
 import { botVoiceChoices, voiceForBot } from "./bot-voices";
+import { callDeviceVoice } from "./call-device-voice-secondfire"; // SECONDFIRE: call-answer
 import { loadExpoSpeech, speakOneUtterance } from "./device-speech";
 import { loadDeviceVoiceEnabled, subscribeDeviceVoiceChoice } from "./device-voice";
 import {
@@ -37,13 +38,12 @@ import {
   isCurrentHostedSpeechSession,
   startHostedSpeechSession,
 } from "./hosted-session";
-// SECONDFIRE: call-answer
 import type { ThreadSpeech } from "./voice-secondfire"; // SECONDFIRE: local-voice
 import {
   sameVoiceThread,
   speechClips,
+  speechStarts,
   speechTarget,
-  unpreparedSpeech,
   usesMobileDeviceVoice,
   voiceRequestContext,
   voiceThreadContext,
@@ -473,6 +473,7 @@ type QueuedSpeech = ThreadSpeech & {
   control: VoiceControl;
   /** Texts pushed and not yet said. */
   pending: number;
+  starts: ReturnType<typeof speechStarts>; // SECONDFIRE: call-answer
 };
 
 let queuedSpeech: QueuedSpeech | null = null;
@@ -510,6 +511,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
     setPlayback(playbackState("playing", opts, false), control);
   }
   try {
+    queued.starts.expect(opts.onPlaybackStart); // SECONDFIRE: call-answer
     await feed.push(text);
     return true;
   } catch (error) {
@@ -533,8 +535,9 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
   const context = opts.requestContext
     ? Promise.resolve(opts.requestContext)
     : captureApiRequestContext();
-  const session = new HostedSession(startHostedSpeechSession(), opts.onPlaybackStart);
-  let engine: Promise<{ Speech: typeof ExpoSpeech; voice?: string }> | undefined;
+  const starts = speechStarts(); // SECONDFIRE: call-answer
+  const session = new HostedSession(startHostedSpeechSession());
+  let engine: Promise<{ Speech: typeof ExpoSpeech; voice?: string; language?: string }> | undefined;
   let engineChoices = botVoiceChoices();
   // A voice picked for the bot mid-call speaks from the next utterance on.
   const deviceEngine = () => {
@@ -544,6 +547,7 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
     }
     engine ??= loadExpoSpeech().then(async (Speech) => {
       void loadSpeechRate();
+      if (!(await onDevice)) return { Speech, ...(await callDeviceVoice(opts.botId)) }; // SECONDFIRE: call-answer
       return {
         Speech,
         voice: opts.botId ? await voiceForBot(opts.botId).catch(() => undefined) : undefined,
@@ -552,26 +556,29 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
     return engine;
   };
   // SECONDFIRE: call-answer
-  const render = speechClips(opts, async (utterance, signal) =>
+  const clips = speechClips(opts, async (utterance, signal) =>
     renderUtterance(utterance, opts, await context, signal),
   );
   // The device voice plays an utterance itself; a hosted voice plays the audio rendered for it.
-  const feed = createSpeechFeed<string | Uint8Array>({
+  // SECONDFIRE: call-answer
+  const feed = starts.feed<string | Uint8Array>({
     prepare: async (text, signal) => {
       if (await onDevice) return toUtterances(text);
       const prepared = await rpc(
         "voice/prepare",
         { text, ...speechTarget(opts) }, // SECONDFIRE: local-voice
         { requestContext: await context, signal },
-      ).catch(unpreparedSpeech(text, opts, signal)); // SECONDFIRE: call-answer
+      ).catch(clips.unprepared(text, signal)); // SECONDFIRE: call-answer
       if (!prepared.ready) throw new NoVoice();
       return prepared.utterances;
     },
-    render: async (utterance, signal) => ((await onDevice) ? utterance : render(utterance, signal)), // SECONDFIRE: call-answer
+    render: async (utterance, signal) =>
+      (await onDevice) ? utterance : clips.render(utterance, signal), // SECONDFIRE: call-answer
     play: async (clip, _utterance, signal) => {
       const device = typeof clip === "string" ? await deviceEngine() : undefined;
       if (signal.aborted) return;
       const stop = () => (device ? void device.Speech.stop() : session.stop());
+      session.onPlaybackStart = starts.started; // SECONDFIRE: call-answer
       signal.addEventListener("abort", stop, { once: true });
       try {
         if (typeof clip !== "string") await playSpeechClip(clip, session);
@@ -582,7 +589,8 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
             device.voice,
             () => !signal.aborted,
             undefined,
-            opts.onPlaybackStart,
+            starts.started, // SECONDFIRE: call-answer
+            device.language,
           );
       } finally {
         signal.removeEventListener("abort", stop);
@@ -603,6 +611,7 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
     owner: opts.owner,
     control,
     pending: 0,
+    starts, // SECONDFIRE: call-answer
     ...voiceThreadContext(opts), // SECONDFIRE: local-voice
     onPlaybackStart: opts.onPlaybackStart,
   };
@@ -797,7 +806,7 @@ async function renderUtterance(
       const body = await readVoiceError(res, deadline.signal);
       const message =
         voiceAccountErrorText(body) ?? errorText(body.error ?? "", t`Could not speak that.`);
-      throw Object.assign(new Error(message), { status: res.status }); // SECONDFIRE: call-answer
+      throw voiceRequestError(message, res, body); // SECONDFIRE: call-answer
     }
     return await readVoiceAudio(res, deadline.signal);
   } finally {

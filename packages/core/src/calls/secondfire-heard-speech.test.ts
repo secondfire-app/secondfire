@@ -44,19 +44,41 @@ it.each(["sì", "ok", "certo", "mh"])("does not take %s for the caller cutting i
   expect(isCallBargeIn(words)).toBe(false);
 });
 
-it("hands over once what was heard of a reply that was cut off", () => {
+it("hands over once which reply was cut off and how far it was heard", () => {
   const heard = createHeardSpeech();
   const exchanges = [{ role: "bot" as const, text: "Friday is free. Monday is full." }];
   expect(heard.takeCut()).toBeUndefined();
-  heard.starts(exchanges, "Friday is free.");
+  heard.starts(exchanges, "Friday is free. Monday is full.");
   vi.advanceTimersByTime(600);
-  heard.cut(exchanges);
-  expect(heard.takeCut()).toBe("Friday…");
+  heard.cut(exchanges, "reply-1");
+  expect(heard.takeCut()).toEqual({ messageId: "reply-1", chars: 7 });
   expect(heard.takeCut()).toBeUndefined();
 
   // Cut before a word was heard.
   heard.clear();
   heard.starts(exchanges, "Friday is free.");
+  heard.cut(exchanges, "reply-1");
+  expect(heard.takeCut()).toEqual({ messageId: "reply-1", chars: 0 });
+});
+
+it("points at nothing when the voice said other words than the reply's, or no saved reply", () => {
+  const heard = createHeardSpeech();
+  const exchanges = [{ role: "bot" as const, text: "A long report, line after line." }];
+  heard.starts(exchanges, "In short, all is well.");
+  vi.advanceTimersByTime(1_000);
+  heard.cut(exchanges, "reply-1");
+  expect(heard.takeCut()).toBeUndefined();
+  heard.clear();
+  heard.starts(exchanges, "A long report, line after line.");
   heard.cut(exchanges);
-  expect(heard.takeCut()).toBe("");
+  expect(heard.takeCut()).toBeUndefined();
+});
+
+it("keeps nothing of a cut once the call is over", () => {
+  const heard = createHeardSpeech();
+  const exchanges = [{ role: "bot" as const, text: "Friday is free." }];
+  heard.starts(exchanges, "Friday is free.");
+  heard.cut(exchanges, "reply-1");
+  heard.clear();
+  expect(heard.takeCut()).toBeUndefined();
 });

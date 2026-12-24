@@ -13,7 +13,7 @@ import {
 // SECONDFIRE: call-answer
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
-import { noteCallTurn } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
+import { callTurnKey } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import { PARTIAL_REPLY_NOTE } from "../../messaging/automated-messages.prompt.js";
 import {
   loadBotMessageContext,
@@ -67,6 +67,8 @@ vi.mock("../../messaging/bot-messages.js", () => ({
   peerUpdateEndsQuietly: vi.fn(async () => true),
 }));
 
+type MessageWhere = { id?: string; runId?: string; role?: string }; // SECONDFIRE: call-answer
+
 async function runTurn(
   finalText: string,
   silent = true,
@@ -106,6 +108,11 @@ async function runTurn(
     directChat?: boolean;
     /** The clientNonce of the user message this run answers, such as a live-call nonce. */
     sourceClientNonce?: string;
+    // SECONDFIRE: call-answer
+    /** The saved reply the caller cut off. */
+    cutReply?: string;
+    /** Which attempt at the run this is. */
+    attempt?: number;
     /** The peer message answers a request this bot sent, so the user reads the reply. */
     repliesToRequest?: boolean;
     /** Whether a request match is confirmed rather than an inconclusive receipt lookup. */
@@ -144,7 +151,7 @@ async function runTurn(
     status: "queued",
     trigger: options.trigger ?? (silent ? "bot_message" : "user"),
     sourceMessageId: "source-1",
-    leaseFence: 0,
+    leaseFence: (options.attempt ?? 1) - 1, // SECONDFIRE: call-answer
     groupReplyOptional: options.group?.optional ?? false,
     ...(options.startedAt ? { startedAt: options.startedAt } : {}),
   };
@@ -216,6 +223,7 @@ async function runTurn(
     run: {
       findUnique: vi.fn(async () => run),
       findUniqueOrThrow: vi.fn(async () => run),
+      findFirst: vi.fn(async () => ({ id: "run-0" })), // SECONDFIRE: call-answer
       updateMany: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         Object.assign(run, data);
         return { count: 1 };
@@ -328,13 +336,21 @@ async function runTurn(
                 role: "user",
                 blocks: [{ kind: "text", text: "Okay, say something long." }],
                 threadId: run.threadId,
+                // SECONDFIRE: call-answer
+                authorUserId: run.userId,
+                seq: 9,
+                createdAt: new Date(),
               }
             : null,
       ),
-      findFirst: vi.fn(async ({ where }: { where?: { runId?: string; role?: string } } = {}) =>
-        options.priorBotMessage && where?.runId === run.id && where.role === "bot"
-          ? { id: "ask-1" }
-          : null,
+      findFirst: vi.fn(async ({ where }: { where?: MessageWhere } = {}) =>
+        // SECONDFIRE: call-answer
+        options.cutReply &&
+        (where?.id === "reply-1" || JSON.stringify(where).includes("startsWith"))
+          ? { seq: 1, runId: "run-0", blocks: [{ kind: "text", text: options.cutReply }] }
+          : options.priorBotMessage && where?.runId === run.id && where.role === "bot"
+            ? { id: "ask-1" }
+            : null,
       ),
     },
     task: {
@@ -3296,6 +3312,19 @@ describe("text written before a step on a live voice call", () => {
     expect(chat).not.toMatch(/no access|Nothing yet/);
   });
 
+  // SECONDFIRE: call-answer
+  it("shows a call nothing of its reply until the reply is saved", async () => {
+    const reply = "Two leads came in today.";
+    const { append } = await runTurn("", false, undefined, [], "fyi", {
+      runtimeEvents: [say("Looking."), use("read_file"), say(reply), { type: "done", text: "" }],
+      sourceClientNonce: "call:call-1:abc",
+    });
+    const shown = append.mock.calls
+      .map(([event]) => event)
+      .filter((event) => event.type === "thread.progress");
+    expect(JSON.stringify(shown)).not.toMatch(/leads|Looking/);
+  });
+
   it("falls back to the last thing it wrote when nothing follows the check", async () => {
     const answer = [long, long, long].join(" ");
     const { heard } = await onCall([
@@ -3307,73 +3336,6 @@ describe("text written before a step on a live voice call", () => {
     expect(heard).toBe(answer);
   });
 
-  // SECONDFIRE: call-answer
-  const released = async (runtimeEvents: AgentRuntimeEvent[], sourceClientNonce?: string) => {
-    const { append } = await runTurn("", false, undefined, [], "fyi", {
-      runtimeEvents: [...runtimeEvents, { type: "done", text: "" }],
-      sourceClientNonce,
-    });
-    return append.mock.calls
-      .map(([event]) => event)
-      .filter((event) => event.type === "thread.progress")
-      .map((event) => event.payload);
-  };
-  const final = (text: string): AgentRuntimeEvent => ({ type: "text", text, final: true });
-  const first = "Two leads came in this morning.";
-  // The end of it waits, in case the next chunk completes a secret.
-  const written = "Two leads came i";
-
-  it("releases the answer whole as soon as the turn ends, before the reply lands", async () => {
-    expect(
-      await released(
-        [say("I see nothing."), use("read_file"), say("Two leads came in today.")],
-        "call:call-1:abc",
-      ),
-    ).toEqual([
-      { text: "Two leads came in today.", streaming: true, shown: true, answer: "complete" },
-    ]);
-  });
-
-  it("releases text the model declares final while it is still being written", async () => {
-    expect(
-      await released(
-        [say("I see nothing."), use("read_file"), final(`${first} `), final("Both new.")],
-        "call:call-1:abc",
-      ),
-    ).toEqual([
-      { text: written, streaming: true, shown: true, answer: "writing" },
-      {
-        delta: `${first} Both new.`.slice(written.length),
-        streaming: true,
-        shown: true,
-        answer: "complete",
-      },
-    ]);
-  });
-
-  it("takes released text back when a check follows it, and holds what comes next", async () => {
-    expect(
-      await released(
-        [final(`${first} `), use("web_search"), say("Three leads."), say(" All new.")],
-        "call:call-1:abc",
-      ),
-    ).toEqual([
-      { text: written, streaming: true, shown: true, answer: "writing" },
-      { reset: true, text: "" },
-      { text: "Three leads. All new.", streaming: true, shown: true, answer: "complete" },
-    ]);
-  });
-
-  it("never releases a reply that turns out to be silence", async () => {
-    expect(await released([say("NO_RESPONSE")], "call:call-1:abc")).toEqual([]);
-  });
-
-  it("leaves a chat turn's stream without the call's mark", async () => {
-    expect(await released([final("Two leads.")])).toEqual([
-      { text: "Two leads.", streaming: true, shown: true },
-    ]);
-  });
-
   it("keeps an answer written before a step that checks nothing", async () => {
     const { heard } = await onCall([
       say("Let me look."),
@@ -3383,25 +3345,6 @@ describe("text written before a step on a live voice call", () => {
       say("Talk to you soon."),
     ]);
     expect(heard).toBe("Two leads came in today. Talk to you soon.");
-  });
-
-  // SECONDFIRE: call-answer
-  it("tells the model where the caller cut it off, and times the turn under the app's key", async () => {
-    const previous = getLogger();
-    const sink = createTestSink();
-    installLogger(createLogger({ service: "test", sinks: [sink] }));
-    try {
-      const key = "11111111-1111-4111-8111-111111111111";
-      noteCallTurn("user-1", "call:call-1:cut", { key, heard: "Friday is…" });
-      const { runtimeRun } = await runTurn("Monday is free.", false, [], [], "fyi", {
-        sourceClientNonce: "call:call-1:cut",
-      });
-      expect(runtimeRun.mock.calls[0]?.[0].prompt).toContain('only up to: "Friday is…"');
-      const timed = sink.events.filter(({ message }) => message === "voice.turn");
-      expect(timed).toEqual([expect.objectContaining({ key, answerMs: expect.any(Number) })]);
-    } finally {
-      installLogger(previous);
-    }
   });
 
   it("hides a secret split across a step in the reply and in the speech", async () => {
@@ -3457,8 +3400,37 @@ describe("text written before a step on a live voice call", () => {
       .map(([name]) => name);
     expect(where).toEqual([]);
     // SECONDFIRE: call-answer
-    expect(progressDeltas).toBe("Done.");
+    expect(progressDeltas).toBe("");
     expect(speechFromBlocks(blocks)).toBe("Done.");
+  });
+
+  // SECONDFIRE: call-answer
+  it("tells the model where the caller cut it off, from its own saved reply", async () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const { runtimeRun } = await runTurn("Monday is free.", false, [], [], "fyi", {
+      sourceClientNonce: `call:${id}:cut-reply-1-10-${id}`,
+      cutReply: "Friday is free all day.",
+    });
+    expect(runtimeRun.mock.calls[0]?.[0].prompt).toContain('only up to: "Friday is…"');
+  });
+
+  // SECONDFIRE: call-answer
+  it.each([
+    ["once", 1, 1],
+    ["not again when its work starts over", 2, 0],
+  ])("measures a call's turn %s", async (_when, attempt, times) => {
+    const previous = getLogger();
+    const sink = createTestSink();
+    installLogger(createLogger({ service: "test", sinks: [sink] }));
+    try {
+      const clientNonce = "call:call-1:abc";
+      await runTurn("Done.", false, [], [], "fyi", { sourceClientNonce: clientNonce, attempt });
+      const timed = sink.events.filter(({ message }) => message === "voice.turn");
+      expect(timed).toHaveLength(times);
+      for (const event of timed) expect(event).toMatchObject({ key: callTurnKey(clientNonce) });
+    } finally {
+      installLogger(previous);
+    }
   });
 
   it("leaves the call-end wrap-up run unchanged", async () => {

@@ -2,10 +2,10 @@ import { t } from "@lingui/core/macro";
 import type { CardAnswer, ProductEvent, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import {
   CALL_ECHO_GUARD_MS,
-  callClientNonce,
   callTurn,
-  createCallAnswerSpeech, // SECONDFIRE: call-answer
+  callTurnNonce, // SECONDFIRE: call-answer
   createCallEnding,
+  createCallReplySpeech,
   createCallSendTracker,
   createCallThreadGuard,
   createHeardSpeech, // SECONDFIRE: call-answer
@@ -107,8 +107,8 @@ let feed: {
 /** Every bot message already spoken this call: a streaming message updates many times. */
 const spokenMessageIds = new Set<string>();
 /** The reply's sentences already said while its run was still writing it. */
-const replySpeech = createCallAnswerSpeech(); // SECONDFIRE: call-answer
-const heardSpeech = createHeardSpeech();
+const replySpeech = createCallReplySpeech();
+const heardSpeech = createHeardSpeech(); // SECONDFIRE: call-answer
 /** The run whose reply is being said as it is written; null once that reply is whole. */
 let streamRunId: string | null = null;
 let unsubSpeech: (() => void) | null = null;
@@ -212,7 +212,6 @@ export function startCall(call: StartCallOptions): void {
   spokenMemory.clear();
   replySpeech.clear();
   streamRunId = null;
-  heardSpeech.clear(); // SECONDFIRE: call-answer
   interim.clear();
   micOpen = false;
   bargedIn = false;
@@ -436,7 +435,9 @@ export function endCall(): void {
 /** Stops the call on this device only. */
 function dropCall(): void {
   settleAnswer = null;
-  turnTiming.finish("ended"); // SECONDFIRE: call-answer
+  // SECONDFIRE: call-answer
+  turnTiming.end();
+  heardSpeech.clear();
   microphone?.abort();
   microphone = undefined;
   deviceVoice = undefined;
@@ -811,7 +812,6 @@ async function handleTranscript(text: string) {
   }
   // The caller's turn: a reply said as it was written ended with it.
   streamRunId = null;
-  replySpeech.callerSpoke(); // SECONDFIRE: call-answer
   const turn = callTurn(thread, text);
   if (turn.kind === "enter_code") {
     set({ heard: "", caption: t`Hang up, then enter the code on screen.` });
@@ -844,9 +844,13 @@ async function handleTranscript(text: string) {
   if (closing) ending.callerSaidGoodbye(true);
   let releasePendingSend: () => void = () => undefined;
   try {
-    const clientNonce = callClientNonce(turnCallId);
     // SECONDFIRE: call-answer
-    const callTurn = turnTiming.sent(heardSpeech.takeCut());
+    const clientNonce = callTurnNonce(turnCallId, heardSpeech.takeCut());
+    const turnThread = callThread;
+    turnTiming.sent(() => {
+      const { threadId } = turnThread;
+      return threadId ? { threadId, clientNonce } : undefined;
+    });
     const sendRequest = callThread.run<CallTurnReceipt>((expectedThreadId) =>
       turn.kind === "answer"
         ? client.threads.answer({
@@ -855,12 +859,11 @@ async function handleTranscript(text: string) {
             messageId: turn.messageId,
             answer: turn.answer,
             clientNonce,
-            callTurn, // SECONDFIRE: call-answer
             expectedThreadId,
           })
         : turn.kind === "follow_up"
-          ? client.threads.followUp({ botId, text, clientNonce, callTurn, expectedThreadId }) // SECONDFIRE: call-answer
-          : client.threads.send({ botId, clientNonce, callTurn, text, expectedThreadId }),
+          ? client.threads.followUp({ botId, text, clientNonce, expectedThreadId })
+          : client.threads.send({ botId, clientNonce, text, expectedThreadId }),
     );
     releasePendingSend = callSends.track(turnCallId, sendRequest);
     const receipt = await sendRequest;
@@ -869,7 +872,7 @@ async function handleTranscript(text: string) {
   } catch (error) {
     // The call guard already ended a call whose chat moved.
     if (!state || state.botId !== botId || callId !== turnCallId || isChatMovedError(error)) return;
-    turnTiming.finish("error"); // SECONDFIRE: call-answer
+    turnTiming.failed(); // SECONDFIRE: call-answer
     awaitingReply = false;
     set({ caption: errorText(error, t`Could not send that`) });
     void listen();
@@ -911,15 +914,6 @@ function reactToThread() {
     const ask = lastBot.blocks.find((block) => block.kind === "ask" && block.status !== "answered");
     const secretAsk = ask && isSecretAskBlock(ask);
     const approvalAsk = ask && isApprovalAskBlock(ask);
-    // SECONDFIRE: call-answer
-    if (!ask && lastBot.runId && replySpeech.settled(lastBot.runId, text)) {
-      spokenMessageIds.add(lastBot.id);
-      if (lastBot.runId !== streamRunId) return;
-      streamRunId = null;
-      awaitingReply = false;
-      speaker.relabel(lastBot.id);
-      return;
-    }
     if (text) {
       // Never spoken again, interrupted or not.
       spokenMessageIds.add(lastBot.id);
@@ -995,14 +989,6 @@ function finishTurnWithoutReply() {
  */
 function speakAsWritten(runId: string | null, messages: readonly ThreadMessage[]) {
   if (!state || !runId || !awaitingReply || !runStillWorking(thread, runId, finishedRunIds)) return;
-  // SECONDFIRE: call-answer
-  if (replySpeech.withdrawn(messages, runId) && streamRunId) {
-    streamRunId = null;
-    bargedIn = true;
-    speaker.stop();
-    heardSpeech.clear();
-    set({ phase: "thinking", caption: "", exchanges: state.exchanges.slice(0, -1) });
-  }
   const sentences = replySpeech.take(messages, runId);
   if (!sentences) return;
   const continues = streamRunId === runId;
@@ -1029,9 +1015,10 @@ function cutIn(phase: "listening" | "thinking") {
   if (!state) return;
   // Never resume the cut-off message, and keep the idle it emits from reopening the mic.
   bargedIn = true;
+  const { messageId } = speaker.state;
   speaker.stop();
   sealStream();
-  set({ phase, caption: "", exchanges: heardSpeech.cut(state.exchanges) });
+  set({ phase, caption: "", exchanges: heardSpeech.cut(state.exchanges, messageId) });
 }
 
 /** The caller cut in: nothing more of the reply being written is said until it is whole. */
@@ -1042,6 +1029,5 @@ function sealStream() {
 
 /** A reply is being said as it is written, and its run is still writing it. */
 function replyStillWritten() {
-  if (!streamRunId || replySpeech.whole(streamRunId)) return false; // SECONDFIRE: call-answer
-  return runStillWorking(thread, streamRunId, finishedRunIds);
+  return streamRunId !== null && runStillWorking(thread, streamRunId, finishedRunIds);
 }

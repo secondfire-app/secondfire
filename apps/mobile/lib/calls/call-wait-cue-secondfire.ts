@@ -26,7 +26,7 @@ export function callWaitCue(speech: (botId: string) => Speech, onHeard: () => vo
     },
     say: async (botId, signal, onAudible) => {
       const options = speech(botId);
-      if (!(await speaksUnasked(options))) return;
+      if (!(await speaksUnasked(options, signal))) return;
       const locale = getActiveUiLocale();
       const line = callLines(recognitionLocaleTag(locale, await deviceLanguage()), locale).wait;
       signal.throwIfAborted();
@@ -58,10 +58,10 @@ export function callWaitCue(speech: (botId: string) => Speech, onHeard: () => vo
 }
 
 /** The line is not worth a question about sharing voice data: the reply asks it if needed. */
-async function speaksUnasked(options: Speech): Promise<boolean> {
+async function speaksUnasked(options: Speech, signal: AbortSignal): Promise<boolean> {
   if (options.deviceOnly || (await usesMobileDeviceVoice(options))) return true;
   const { requestContext } = options;
   return voiceNeedsNoConsent(
-    await rpc("aiConsent/status", { uses: ["voice"] }, { requestContext }),
+    await rpc("aiConsent/status", { uses: ["voice"] }, { requestContext, signal }),
   );
 }

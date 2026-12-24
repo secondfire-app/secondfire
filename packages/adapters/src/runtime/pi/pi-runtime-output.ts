@@ -37,7 +37,6 @@ import {
 import { isHistoryReply } from "./pi-runtime-history.js";
 import { modelTargetKey, sameModelTarget } from "./pi-runtime-models.js";
 import type { PiSessionHandle } from "./pi-session.js";
-import { createFinalAnswerMark } from "./secondfire-final-answer.js"; // SECONDFIRE: call-answer
 import { notedWorkTool } from "./secondfire-work-continuation.js"; // SECONDFIRE: work-continuity
 import type { agentToolDefinitions, ToolHost } from "./tools/pi-runtime-tools.js";
 import {
@@ -54,7 +53,6 @@ const MAX_SILENT_TOOL_CONTINUATIONS = 3;
 
 export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: string }) {
   const { request, queue, signal } = host;
-  const finalMark = createFinalAnswerMark(request.mayReopenAnswer); // SECONDFIRE: call-answer
   let streamed = quotaContinuation?.text ?? "";
   // A tool result that ended the turn carries the reply the user must still see.
   let terminatedReply: string | undefined;
@@ -240,9 +238,7 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
             if (appendContinuation(joinCutReply, delta)) releaseJoin();
           } else {
             streamed += delta;
-            // SECONDFIRE: call-answer
-            const final = await finalMark(event.assistantMessageEvent.partial, host.modelResponses);
-            queue.push({ type: "text", text: delta, ...final });
+            queue.push({ type: "text", text: delta });
           }
         }
       }

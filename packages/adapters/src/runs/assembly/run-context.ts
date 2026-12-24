@@ -66,7 +66,6 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { createRunWorkspaceCheckpoint } from "../lifecycle/run-lifecycle.js";
 import { PausedTurnToolsUnavailableError } from "../lifecycle/run-lifecycle.js";
 import { subagentMarksUnread } from "../lifecycle/run-notifications.js";
-import type { CallAnswer } from "../lifecycle/secondfire-call-narration.js"; // SECONDFIRE: call-answer
 import { freefallReadKind, recordFreefallRead } from "../tools/secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 import type { ScreenTurn } from "../turn/screen-turn.js";
 import { providerToolCallId, runToolCallIds } from "../turn/tool-call-ids.js";
@@ -154,9 +153,6 @@ export interface ReplyState {
   workingNotes: string[];
   /** Text taken out before steps so far, joined as written, so a secret split across two is hidden. */
   narrationSoFar: string;
-  /** Set while the caller may hear the text being streamed; see secondfire-call-narration. */
-  callAnswer?: CallAnswer; // SECONDFIRE: call-answer
-  callAnswerAt?: number; // SECONDFIRE: call-answer
   /** What the bot wrote since its last step: empty means nothing follows the last step. */
   textSinceLastStep: string;
   /** The working line shows a note; tool status lines wait until the bot writes again. */

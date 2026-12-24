@@ -4,7 +4,6 @@ import { meetingTranscriptMessage } from "../meetings/meeting-transcript.prompt.
 import { NativeCalendarDeviceKey } from "../native-device/device-key.js";
 import { ATTACHMENT_COUNT_CEILING } from "./attachments.js";
 import { MAX_POINT_SOURCES, PointSourceInputSchema } from "./point-sources.js";
-import { callTurnFields } from "./secondfire-call-turn.js"; // SECONDFIRE: call-answer
 import { queuedSendFields } from "./secondfire-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
 import {
   messageTextFits,
@@ -91,7 +90,6 @@ const sendFields = chatTarget.safeExtend({
   /** The chat the client shows; the send is refused when the bot's chat for this person moved. */
   expectedThreadId: Id.optional(),
   ...queuedSendFields, // SECONDFIRE: chat-send-queue
-  ...callTurnFields, // SECONDFIRE: call-answer
 });
 
 const threadSendFields = sendFields.superRefine((input, ctx) => {

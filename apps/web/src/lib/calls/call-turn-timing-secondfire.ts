@@ -1,3 +1,4 @@
+import type { VoiceTiming } from "@rakazo/contracts";
 import type { CallTurnTiming } from "@rakazo/core";
 import { createCallTurnTiming } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
@@ -31,10 +32,8 @@ export const turnTiming = {
     timing.transcribing();
   },
   transcribed: timing.transcribed,
-  /** What the request for a turn carries besides its words. */
-  sent(heard: string | undefined) {
-    turn = timing.sent(mode);
-    return { key: turn.key, heard };
+  sent(message: () => VoiceTiming["turn"]): void {
+    turn = timing.sent(mode, message);
   },
   cue(): void {
     turn?.mark("cueStartMs");
@@ -47,7 +46,14 @@ export const turnTiming = {
     turn?.mark("playbackStartMs");
     turn?.finish("playing");
   },
-  finish(outcome: "ended" | "error"): void {
-    turn?.finish(outcome);
+  /** The turn could not be sent. */
+  failed(): void {
+    turn?.finish("error");
+  },
+  /** The call is over: nothing of it stays for the next one. */
+  end(): void {
+    turn?.finish("ended");
+    turn = undefined;
+    timing.clear();
   },
 };

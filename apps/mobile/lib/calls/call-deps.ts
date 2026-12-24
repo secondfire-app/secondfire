@@ -193,13 +193,21 @@ export function productionDeps({
   // SECONDFIRE: call-answer
   const timing = createCallTurnTiming(reportTiming);
   let turn: CallTurnTiming | undefined;
-  const callTurn = () => turn && { key: turn.key };
   let onPlaybackStart: (() => void) | undefined;
+  let behindLine = false; // SECONDFIRE: call-answer
   // The server rejected this call's session: stop listening instead of opening the
   // microphone for another turn. The next ordinary request handles the sign-out.
-  const sendTurn = async <T>(botId: string, request: Promise<T>): Promise<T> => {
+  const sendTurn = async <T>(
+    botId: string,
+    clientNonce: string, // SECONDFIRE: call-answer
+    request: Promise<T>,
+  ): Promise<T> => {
     wait.ask(botId); // SECONDFIRE: call-answer
-    const current = timing.sent(attemptedLive ? "fallback" : "regular"); // SECONDFIRE: call-answer
+    // SECONDFIRE: call-answer
+    const current = timing.sent(attemptedLive ? "fallback" : "regular", () => {
+      const { threadId } = threadGuard;
+      return threadId ? { threadId, clientNonce } : undefined;
+    });
     turn = current;
     onPlaybackStart = () => {
       current.mark("playbackStartMs");
@@ -264,27 +272,24 @@ export function productionDeps({
     },
     send: (botId, text, clientNonce) =>
       sendTurn(
-        botId, // SECONDFIRE: call-answer
+        botId,
+        clientNonce, // SECONDFIRE: call-answer
         callContext().then(async (requestContext) => {
           const sent = await threadGuard.run((expectedThreadId) =>
-            rpc(
-              // SECONDFIRE: call-answer
-              "threads/send",
-              { botId, clientNonce, text, expectedThreadId, callTurn: callTurn() },
-              { requestContext },
-            ),
+            rpc("threads/send", { botId, clientNonce, text, expectedThreadId }, { requestContext }),
           );
           return sent.runId;
         }),
       ),
     answer: (botId, ask, clientNonce) =>
       sendTurn(
-        botId, // SECONDFIRE: call-answer
+        botId,
+        clientNonce, // SECONDFIRE: call-answer
         callContext().then(async (requestContext) => {
           await threadGuard.run((expectedThreadId) =>
             rpc(
               "threads/answer",
-              { botId, ...ask, clientNonce, expectedThreadId, callTurn: callTurn() }, // SECONDFIRE: call-answer
+              { botId, ...ask, clientNonce, expectedThreadId },
               { requestContext },
             ),
           );
@@ -292,12 +297,13 @@ export function productionDeps({
       ),
     followUp: (botId, text, clientNonce) =>
       sendTurn(
-        botId, // SECONDFIRE: call-answer
+        botId,
+        clientNonce, // SECONDFIRE: call-answer
         callContext().then(async (requestContext) => {
           await threadGuard.run((expectedThreadId) =>
             rpc(
               "threads/followUp",
-              { botId, text, clientNonce, expectedThreadId, callTurn: callTurn() }, // SECONDFIRE: call-answer
+              { botId, text, clientNonce, expectedThreadId },
               { requestContext },
             ),
           );
@@ -317,9 +323,9 @@ export function productionDeps({
       // SECONDFIRE: call-answer
       const started = onPlaybackStart;
       // A wait line being heard ends first, and the reply is prepared meanwhile.
-      const lineEnds = wait.beforeSpeech();
-      void lineEnds?.then((said) => said && started?.());
-      if (!queue && !lineEnds) stopSpeaking(speechOwner);
+      const line = wait.beforeSpeech();
+      if (!queue && (!line || behindLine)) stopSpeaking(speechOwner);
+      behindLine = Boolean(line);
       return speakReply(text, { ...speech(botId), onPlaybackStart: started }).catch((error) => {
         if (!queue) current?.finish("error");
         throw error;

@@ -17,10 +17,13 @@ vi.mock("./voice-consent.js", () => ({
 /** The clips and device sentences under way, oldest first; `end` lets one play out. */
 let playing: { what: string; end: () => void }[];
 let audioStatus: number;
+let voices: object[];
+let engine: EventTarget;
 
 beforeEach(() => {
   playing = [];
   audioStatus = 200;
+  voices = [{ lang: "it-IT", localService: true, name: "Alice" }];
   vi.mocked(rpc.voice.prepare).mockImplementation((async ({ text }: { text: string }) => ({
     ready: true,
     utterances: [text],
@@ -47,12 +50,13 @@ beforeEach(() => {
       load() {}
     },
   );
-  const speechSynthesis = {
-    getVoices: () => [{ lang: "it-IT", localService: true, name: "Alice" }],
+  const speechSynthesis = Object.assign(new EventTarget(), {
+    getVoices: () => voices,
     speak: (speech: { text: string; onend: () => void }) =>
       playing.push({ what: `device: ${speech.text}`, end: () => speech.onend?.() }),
     cancel: vi.fn(),
-  };
+  });
+  engine = speechSynthesis;
   vi.stubGlobal("speechSynthesis", speechSynthesis);
   vi.stubGlobal("window", { speechSynthesis });
   vi.stubGlobal("navigator", { language: "it-IT", languages: ["it-IT"] });
@@ -70,12 +74,12 @@ afterEach(() => {
 
 const heard = () => playing.map(({ what }) => what);
 
-it("says a call's reply with the computer's own voice when the server has no audio", async () => {
+it("says a call's reply with the computer's own voice, without paying for it twice", async () => {
   audioStatus = 502;
   const speaker = new Speaker();
   const said = speaker.speak("Venerdì è libero.", { callId: "call-1", spaceId: null });
   await vi.waitFor(() => expect(heard()).toEqual(["device: Venerdì è libero."]));
-  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(fetch).toHaveBeenCalledOnce();
   playing[0]?.end();
   await expect(said).resolves.toBeUndefined();
   expect(speaker.state.error).toBeUndefined();
@@ -128,4 +132,60 @@ it("cuts the line off with everything else", async () => {
   speaker.stop();
   await line;
   expect(stop.signal.aborted).toBe(true);
+});
+
+it.each([401, 402, 403])("shows a %i refusal instead of speaking over it", async (status) => {
+  audioStatus = status;
+  const speaker = new Speaker();
+  await expect(
+    speaker.speak("Va bene.", { callId: "call-1", spaceId: null }),
+  ).resolves.toBeTruthy();
+  expect(speaker.state.error).toBeTruthy();
+  expect(playing).toEqual([]);
+});
+
+it("shows that no voice is set up instead of hiding it", async () => {
+  vi.mocked(rpc.voice.prepare).mockResolvedValue({ ready: false } as never);
+  const speaker = new Speaker();
+  await expect(speaker.speak("Va bene.", { callId: "call-1", spaceId: null })).resolves.toContain(
+    "voice provider",
+  );
+  expect(playing).toEqual([]);
+});
+
+it("replaces a reply that waits for the line, instead of saying both", async () => {
+  const speaker = new Speaker();
+  let lineEnds: Promise<boolean> | undefined;
+  speaker.line = { beforeSpeech: () => lineEnds, stop: vi.fn() };
+  const options = { callId: "call-1", spaceId: null };
+  lineEnds = speaker
+    .aside("Un attimo.", options, new AbortController().signal, () => undefined)
+    .then(() => true);
+  await vi.waitFor(() => expect(playing).toHaveLength(1));
+  void speaker.queue("Venerdì è libero.", options);
+  void speaker.speak("Venerdì è occupato.", options);
+  expect(playing).toHaveLength(1);
+  playing[0]?.end();
+  await vi.waitFor(() => expect(playing).toHaveLength(2));
+  expect(speaker.state.caption).toBe("Venerdì è occupato.");
+  playing[1]?.end();
+  await vi.waitFor(() => expect(speaker.state.status).toBe("idle"));
+  expect(playing).toHaveLength(2);
+});
+
+it("has the computer's voices at hand before the first failure of a call", async () => {
+  const alice = voices;
+  voices = [];
+  const getVoices = vi.spyOn(speechSynthesis, "getVoices");
+  const speaker = new Speaker();
+  speaker.unlock();
+  expect(getVoices).toHaveBeenCalled();
+
+  // A failure that comes sooner than the browser's list waits for it.
+  audioStatus = 502;
+  void speaker.speak("Va bene.", { callId: "call-1", spaceId: null });
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+  voices = alice;
+  engine.dispatchEvent(new Event("voiceschanged"));
+  await vi.waitFor(() => expect(heard()).toContain("device: Va bene."));
 });

@@ -8,16 +8,16 @@ import {
   readVoiceError,
   requestDeadline,
   toUtterances,
-  unpreparedCallSpeech, // SECONDFIRE: call-answer
   VOICE_RESPONSE_TIMEOUT_MS,
+  voiceRequestError, // SECONDFIRE: call-answer
   withAbort,
 } from "@rakazo/core";
 // SECONDFIRE: local-voice
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { rpc, selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";
 import { errorText, voiceAccountErrorText } from "../query/user-error.js";
-import { localVoice, speakOnDevice } from "./device-voice.js";
-import { recognitionLanguage } from "./dictation.js"; // SECONDFIRE: call-answer
+import { loadCallDeviceVoice } from "./call-device-voice-secondfire.js"; // SECONDFIRE: call-answer
+import { speakOnDevice } from "./device-voice.js";
 import { speechRate } from "./speech-rate-preference.js";
 
 import { ensureVoiceConsent, invalidateVoiceConsent } from "./voice-consent.js";
@@ -118,7 +118,16 @@ export class Speaker {
     if (this.snapshot.status !== "idle" || this.snapshot.error) this.set(IDLE);
   }
 
+  // SECONDFIRE: call-answer
+  /** Drops the speech that waits for the line, which is still being heard. */
+  private stopFeed() {
+    this.feed?.stop();
+    this.feed = null;
+    if (this.snapshot.status !== "idle" || this.snapshot.error) this.set(IDLE);
+  }
+
   unlock() {
+    void loadCallDeviceVoice(); // SECONDFIRE: call-answer
     if (this.settlePlayback) return;
     const audio = this.element();
     audio.src = SILENT_CLIP;
@@ -156,7 +165,9 @@ export class Speaker {
 
   /** Resolves with this request's failure text; stopping or superseding it resolves with none. */
   speak(text: string, opts: SpeakOptions = {}): Promise<string | undefined> {
-    if (!this.line?.beforeSpeech()) this.stop(); // SECONDFIRE: call-answer
+    // SECONDFIRE: call-answer
+    if (this.line?.beforeSpeech()) this.stopFeed();
+    else this.stop();
     this.served = null;
     return this.queue(text, opts);
   }
@@ -251,19 +262,15 @@ export class Speaker {
     const render = (utterance: string, signal: AbortSignal) =>
       this.render(utterance, opts, signal, spaceId);
     if (!opts.callId) return { prepare, render };
-    const clip = createCallClips(() =>
-      typeof speechSynthesis === "undefined"
-        ? undefined
-        : localVoice(speechSynthesis.getVoices(), recognitionLanguage()),
-    );
+    const clips = createCallClips(loadCallDeviceVoice);
     return {
       prepare: (text: string, signal: AbortSignal) =>
         prepare(text, signal).catch((error: unknown) => {
           if (signal.aborted) throw error;
-          return unpreparedCallSpeech(text, error).utterances;
+          return clips.unprepared(text, error);
         }),
       render: (utterance: string, signal: AbortSignal) =>
-        clip(utterance, (limit) => render(utterance, limit), signal),
+        clips.render(utterance, (limit) => render(utterance, limit), signal),
     };
   }
 
@@ -302,7 +309,7 @@ export class Speaker {
       { signal, context: { spaceId } },
     );
     if (!body.ready) {
-      throw new Error(voiceNotReadyText());
+      throw voiceRequestError(voiceNotReadyText(), { status: 409 }, {}); // SECONDFIRE: call-answer
     }
     return body.utterances ?? [];
   }
@@ -342,8 +349,7 @@ export class Speaker {
       if (!res.ok) {
         const body = await readVoiceError(res, deadline.signal);
         if (body.code === "AI_CONSENT_REQUIRED") invalidateVoiceConsent();
-        const failure = new Error(voiceAccountErrorText(body) ?? body.error ?? "");
-        throw Object.assign(failure, { status: res.status }); // SECONDFIRE: call-answer
+        throw voiceRequestError(voiceAccountErrorText(body) ?? body.error ?? "", res, body); // SECONDFIRE: call-answer
       }
       // A superseded request must not overwrite the voice of the one that replaced it.
       const served = res.headers.get("x-voice-id");

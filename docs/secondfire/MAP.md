@@ -1681,13 +1681,13 @@ Guest and Reserved limits are in the Guests and Data levels hooks.
 
 A call's original work owns the answer, including after a hang-up. Closing writes a neutral marker and duration, never another model turn. The marker has no title, so the card shows the first sentence of the bot's first answer. The same marker protects against duplicate closes after connection loss. Stop, approvals, unfinished work and the original chat's data level keep their existing owners. No new service or database migration is required.
 
-**Turn-based calls.** Text the bot writes before a step that checks something is held: neither spoken nor shown. Only what follows the last check is the answer. If nothing follows, the last held text is. The bot is told to repeat in that answer what it had already written. Steps that look nothing up, such as saving a memory or hanging up, do not hold it.
+**Turn-based calls.** Text the bot writes before a step that checks something is held: neither spoken nor shown, not even while it types. Only what follows the last check is the answer. If nothing follows, the last held text is. The bot is told to repeat in that answer what it had already written. Steps that look nothing up, such as saving a memory or hanging up, do not hold it.
 
-The answer is released before it is saved, marked `answer: "complete"` on its progress event. A model that declares its text final (OpenAI Responses, phase `final_answer`) has it released sentence by sentence as `answer: "writing"`, unless open work may reopen the turn. If a check follows after all, an event with `reset: true` withdraws the text, and the app falls silent and forgets it. Without the mark the app waits for the saved reply, so an old server works as before; an old app reads the same shown text with its original rules.
+The app reads only a saved reply. Until the run commits, a check, a cancel, a lost lease or a silent ending can still take the text back, so nothing of it leaves the server early and no app, old or new, has to withdraw words. The wait line covers that time.
 
-**What the app says.** The web, desktop and phone share the rules in `packages/core/src/calls`. After 1.5 seconds without an answer the caller hears “One moment, let me check.” once per question, in the language of the call and the voice of the bot. A reply that comes first cancels it; a reply that comes while it is heard follows it. It is skipped if hearing it would need a question about sharing voice data. When a caller cuts in on the web or desktop, the voice stops, the transcript keeps only what was heard, and the next turn tells the bot where it was cut off. What was heard is estimated from time. On the phone the microphone stays closed while a turn-based reply is read, as before; only live calls can be interrupted by voice there.
+**What the app says.** The web, desktop and phone share the rules in `packages/core/src/calls`. After 1.5 seconds without an answer the caller hears “One moment, let me check.” once per question, in the language of the call and the voice of the bot. A reply that comes first cancels it; a reply that comes while it is heard follows it. It is skipped if hearing it would need a question about sharing voice data. When a caller cuts in on the web or desktop, the voice stops, the transcript keeps only what was heard, and the next turn tells the bot where it was cut off. What was heard is estimated from time. The app sends no words for this: the turn's `clientNonce`, `call:<call>:cut-<reply>-<characters>-<uuid>`, names the saved reply and how far it was heard. The nonce is stored with the message, so any process that answers can read it, also when the turn joins work under way. The server quotes its own reply, and only if it was written in the same chat, for the same person, since the call began. A long reply read as a spoken summary (`VOICE_SUMMARY_MIN_CHARS`) has no such place, so the bot is told nothing. On the phone the microphone stays closed while a turn-based reply is read, as before; only live calls can be interrupted by voice there.
 
-**When the voice service fails.** In a call a clip is tried twice within ten seconds, then the device's own voice reads the rest of the reply. A reply the server cannot prepare is also read by the device, except after a refusal the person must settle.
+**When the voice service fails.** In a call a clip that does not arrive within ten seconds is read by the device's own voice, and so is the rest of the reply. The clip is asked for again only when the server answers `VOICE_NOT_SENT`: it failed before the voice provider was asked, so nobody pays twice for one sentence. A refusal the person must settle, such as a missing consent, a wrong key or no credit, is shown and not covered. Every text that may reach a provider passes `voice/prepare` first, which asks for the consent on the phone. The device voice speaks the language of the call.
 
 **Live calls.** While a question waits for the bot, the voice's sound is held until its words are known. Three things are heard: a line the server asked for, one short question to the caller, and the reading of what the bot wrote. The server asks for “One moment” about 1.5 seconds after the hand-over, once, only if no answer is ready, and again only when the caller speaks. The lines exist in every app language and must be said word for word. A question opens with its own answer, not with a notice, another answer or the end of an earlier sentence. The comparison uses only what the bot wrote and is still to be read, never the instructions around it. The lines use the language chosen for the call, then the one the voice is set to, then the app’s. The check on words can still pass a denial phrased as a short question.
 
@@ -1695,11 +1695,11 @@ The answer is released before it is saved, marked `answer: "complete"` on its pr
 
 **Hang-up.** The caller's last words that nobody answered or handed over go to the bot once, as a normal request. A goodbye or a Stop sends nothing, and neither do words the voice let go during a lookup, such as “are you there?”. A refused request is not written in the chat either. GPT Live can transcribe the last words after the call closed, and those are lost. If GPT Live acknowledged a request without handing it over, the words are only recorded.
 
-Measurements use fresh random keys, separate from account analytics, with the provider family and the kind of device. A turn-based app makes a random `callTurn.key` for each turn and sends it with the words. The app's `voice.playback` line and the server's `voice.turn` line carry that key and nothing that names the call, the chat or the person. App times start when the turn leaves: `heardMs` and `transcribeMs` before it, `cueStartMs`, `replyReadyMs` and `playbackStartMs` after it. Server times start when the turn arrives: `startMs`, `modelRequestMs`, `firstTextMs`, `answerMs`, `endMs`. The key lives in the memory of the process that took the turn, so a turn that another process continues has no server line. An old server refuses the new times, and only the measure is lost. Server live reports share one key per call.
+Measurements use fresh random keys, separate from account analytics, with the provider family and the kind of device. The app's `voice.playback` line and the server's `voice.turn` line for one turn share a key, a digest of the message's `clientNonce`, so it needs no memory shared by processes and names no call, chat or person. The app sends the chat and the nonce with its times; the server uses them only if this person sent that message, and otherwise logs under a random key. It keeps at most 60 samples a minute per person. Someone who can read the message table can compute the digest again. App times start when the turn leaves: `heardMs` and `transcribeMs` before it, `cueStartMs`, `replyReadyMs` and `playbackStartMs` after it. Server times start when the message was saved: `startMs`, `modelRequestMs`, `firstTextMs`, `endMs`. A turn that joins work under way has only `endMs`, and work that starts over is not measured again. An old server refuses the new times, and only the measure is lost. Server live reports share one key per call.
 
 A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.failure` (`client_gone` when the app gave up) and `voice.cause`, the network's error code, on its completion line. No provider message is logged. A provider that cannot be reached answers 503 like any other outage.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-answer.test.ts packages/adapters/src/voice/secondfire-held-reply.test.ts packages/adapters/src/providers/voice packages/adapters/src/runs/executor/executor-user-progress.test.ts apps/api/src/voice/deployment-config.test.ts apps/api/src/calls/secondfire-voice-timing.test.ts apps/api/src/threads/router-threads.test.ts apps/api/src/voice/secondfire-voice-failure.test.ts packages/adapters/src/calls/secondfire-call-turns.test.ts packages/adapters/src/runtime/pi/secondfire-final-answer.test.ts packages/core/src/calls apps/web/src/lib/calls apps/mobile/lib/calls apps/mobile/lib/voice`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/testkit/src/product/secondfire-call-answer.postgres.test.ts packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`.
+**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-answer.test.ts packages/adapters/src/voice/secondfire-held-reply.test.ts packages/adapters/src/providers/voice packages/adapters/src/runs/executor/executor-user-progress.test.ts apps/api/src/voice/deployment-config.test.ts apps/api/src/calls/secondfire-voice-timing.test.ts apps/api/src/threads/router-threads.test.ts apps/api/src/voice/secondfire-voice-failure.test.ts packages/adapters/src/calls/secondfire-call-turns.test.ts packages/adapters/src/runs/turn/run-turn-images.test.ts packages/core/src/calls apps/web/src/lib/calls apps/mobile/lib/calls apps/mobile/lib/voice`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/testkit/src/product/secondfire-call-answer.postgres.test.ts packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`.
 
 ### Secondfire files
 
@@ -1707,32 +1707,31 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 - `apps/api/src/calls/secondfire-voice-timing.test.ts`
 - `packages/adapters/src/calls/secondfire-call-answer.ts` — What is heard while a question waits.
 - `packages/adapters/src/calls/secondfire-spoken-words.ts` — How words are compared.
-- `packages/adapters/src/calls/secondfire-call-turns.ts` — What the app says about a turn, and the server's times for it.
+- `packages/adapters/src/calls/secondfire-call-turns.ts` — Which saved words were heard before a cut, and the server's times for a turn.
 - `packages/adapters/src/calls/secondfire-call-turns.prompt.ts` — Where the caller cut the bot off.
 - `packages/adapters/src/calls/secondfire-call-turns.test.ts`
-- `packages/adapters/src/runtime/pi/secondfire-final-answer.ts` — Text the model declares final.
-- `packages/adapters/src/runtime/pi/secondfire-final-answer.test.ts`
-- `packages/contracts/src/threads/secondfire-call-turn.ts` — The optional fields an app sends with a turn.
 - `packages/core/src/calls/secondfire-call-lines.ts` — The lines of a call, shared by server and apps.
 - `packages/core/src/calls/secondfire-wait-cue.ts` — When the wait line is said.
 - `packages/core/src/calls/secondfire-wait-cue.test.ts`
-- `packages/core/src/calls/secondfire-answer-speech.ts` — Released sentences, each said once.
-- `packages/core/src/calls/secondfire-answer-speech.test.ts`
+- `packages/core/src/calls/secondfire-cut-nonce.ts` — The nonce that names a reply cut short.
+- `packages/core/src/calls/secondfire-cut-nonce.test.ts`
 - `packages/core/src/calls/secondfire-heard-speech.ts` — What was heard of a reply cut short.
 - `packages/core/src/calls/secondfire-heard-speech.test.ts`
-- `packages/core/src/calls/secondfire-call-voice.ts` — Retry, then the device's own voice.
+- `packages/core/src/calls/secondfire-call-voice.ts` — When a clip is asked for again, and when the device speaks.
 - `packages/core/src/calls/secondfire-call-voice.test.ts`
 - `packages/core/src/calls/secondfire-turn-timing.ts` — The app's times for one turn.
 - `packages/core/src/calls/secondfire-turn-timing.test.ts`
 - `apps/api/src/voice/secondfire-voice-failure.ts` — Why a voice request failed.
 - `apps/api/src/voice/secondfire-voice-failure.test.ts`
+- `apps/web/src/lib/calls/call-device-voice-secondfire.ts` — The browser's voice for a call.
 - `apps/web/src/lib/calls/call-wait-cue-secondfire.ts`
 - `apps/web/src/lib/calls/call-turn-timing-secondfire.ts`
 - `apps/web/src/lib/calls/call-answer-secondfire.test.ts`
 - `apps/web/src/lib/calls/tts-secondfire.test.ts`
+- `apps/mobile/lib/voice/call-device-voice-secondfire.ts` — The phone's voice for a call.
+- `apps/mobile/lib/voice/voice-consent-secondfire.test.ts` — No text leaves without consent.
 - `apps/mobile/lib/calls/call-wait-cue-secondfire.ts`
 - `apps/mobile/lib/calls/call-wait-cue-secondfire.test.ts`
-- `apps/mobile/lib/calls/call-answer-secondfire.test.ts`
 - `packages/adapters/src/calls/secondfire-call-last-words.ts` — Unanswered words at hang-up.
 - `packages/adapters/src/calls/secondfire-call-answer.prompt.ts`
 - `packages/adapters/src/calls/secondfire-call-answer.test.ts`
@@ -1747,7 +1746,7 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 
 ### Upstream hooks
 
-- `apps/api/src/routes/threads.ts` notes the turn key of a request, and closes the voice card of a call whose client ended without reporting it. Upstream retired the generated wrap-up.
+- `apps/api/src/routes/threads.ts` closes the voice card of a call whose client ended without reporting it. Upstream retired the generated wrap-up.
 - `apps/api/src/analytics/analytics-routes.ts`, `apps/api/src/router.test.ts`, `packages/logging/src/context.ts` and `packages/logging/src/index.ts` keep request identifiers out of call measurements.
 - `packages/adapters/src/index.ts`, `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` share the marker, fence live playback during a lookup and pass on the last words.
 - `packages/adapters/src/calls/live-voice-floor.ts`, `packages/adapters/src/calls/live-voice-run.ts` and `packages/adapters/src/calls/live-voice-delegations.ts` wait for a voice nobody hears, say which news ends a question, and give back unanswered words.
@@ -1755,12 +1754,12 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 - `packages/adapters/src/voice/realtime-ws.ts` holds whole replies. `packages/adapters/src/providers/voice/xai/xai-realtime.test.ts` ends a reply before expecting its sound.
 - `packages/adapters/src/calls/live-voice.prompt.ts`, `packages/adapters/src/calls/call-request.ts`, `packages/adapters/src/tools/builtin-work.tool-definition.ts`, `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` and `packages/adapters/src/runs/executor/executor.test.ts` align verification, correction and hang-up guidance.
 - `packages/adapters/src/runs/lifecycle/run-progress.ts`, `packages/adapters/src/runs/turn/run-turn-tools.ts`, `packages/adapters/src/runs/executor/executor-user-progress.test.ts` and `packages/adapters/src/runs/assembly/reply-snapshot.test.ts` hold text written before a check.
-- `packages/adapter-kit/src/agent-runtime.ts`, `packages/adapters/src/runtime/pi/pi-runtime-output.ts`, `packages/adapters/src/runtime/pi/secondfire-work-continuation.ts`, `packages/adapters/src/runs/turn/run-model-turn.ts`, `packages/adapters/src/runs/turn/run-turn.ts`, `packages/adapters/src/runs/lifecycle/run-complete.ts` and `packages/adapters/src/runs/assembly/run-context.ts` release the answer as soon as it is final. `packages/adapters/src/runs/assembly/run-assembly-context.ts` adds where the caller cut in.
-- `packages/contracts/src/threads/message-blocks.ts` and `packages/core/src/messages/events.ts` carry the `answer` mark. `packages/contracts/src/threads/thread-send.ts`, `packages/contracts/src/threads/threads-rpc.ts`, `packages/contracts/src/account/analytics.ts` and `packages/contracts/src/index.ts` carry the turn key and times.
+- `packages/db/src/threads/thread-steering.ts`, `packages/db/src/index.ts`, `packages/adapters/src/runs/turn/run-turn-images.ts`, `packages/adapters/src/runs/turn/run-turn-images.test.ts`, `packages/adapters/src/runs/turn/run-model-turn.ts`, `packages/adapters/src/runs/assembly/run-assembly-records.ts` and `packages/adapters/src/runs/assembly/run-assembly-context.ts` read a turn's nonce to say where the caller cut in and to measure the turn, also when it joins work under way.
+- `packages/contracts/src/account/analytics.ts` carries the message and times of a turn.
 - `packages/core/src/calls/barge-in.ts` knows Italian words that interrupt. `packages/core/src/calls/voice-timing.ts` and `packages/core/src/index.ts` expose the shared parts.
-- `apps/api/src/calls/voice.ts` and `apps/api/src/voice/http-errors.ts` log why the voice failed.
-- `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/lib/calls/tts.ts` and `apps/web/src/lib/calls/dictation.ts` say the line, the released sentences and the device voice on web and desktop.
-- `apps/mobile/lib/calls/call-session.ts`, `apps/mobile/lib/calls/call-deps.ts`, `apps/mobile/lib/voice/voice.ts`, `apps/mobile/lib/voice/voice-secondfire.ts` and `apps/mobile/lib/voice/voice-clip.ts` do the same on the phone. `apps/mobile/lib/calls/call-session.test.ts`, `apps/mobile/lib/calls/call-session-secondfire.test.ts` and `apps/mobile/lib/calls/server-switch-hangup.test.ts` expect replies in the speech queue.
+- `apps/api/src/calls/voice.ts`, `apps/api/src/voice/operator-cost.ts` and `apps/api/src/voice/http-errors.ts` log why the voice failed and say when its provider was never asked.
+- `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/lib/calls/tts.ts` and `apps/web/src/lib/calls/dictation.ts` say the line and the device voice on web and desktop.
+- `apps/mobile/lib/calls/call-deps.ts`, `apps/mobile/lib/voice/voice.ts`, `apps/mobile/lib/voice/hosted-session.ts`, `apps/mobile/lib/voice/device-speech.ts`, `apps/mobile/lib/voice/voice-secondfire.ts` and `apps/mobile/lib/voice/voice-clip.ts` do the same on the phone. `apps/mobile/lib/calls/call-session.test.ts`, `apps/mobile/lib/calls/call-session-secondfire.test.ts` and `apps/mobile/lib/calls/server-switch-hangup.test.ts` expect replies in the speech queue.
 
 ## `continuous-voice` — Live calls with a bot
 

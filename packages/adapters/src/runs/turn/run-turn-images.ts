@@ -7,6 +7,9 @@ import {
   storedImageMimeType,
 } from "@rakazo/contracts";
 import { blocksToAgentHistoryText, textWithoutQuoteComments } from "@rakazo/core";
+// SECONDFIRE: call-answer
+import type { CallTurnMessage } from "../../calls/secondfire-call-turns.js";
+import { interruptedReply } from "../../calls/secondfire-call-turns.js";
 import { MODEL_IMAGE_MAX_RAW_BYTES, prepareImageForModel } from "../../media/tool-result-image.js";
 import { listCurrentTurnFiles } from "../../storage/thread-artifacts.js";
 import { currentTurnFilesInstruction } from "../../storage/thread-artifacts.prompt.js";
@@ -375,6 +378,7 @@ export async function claimRunSteering(
     hasImages: boolean;
     computerAvailable?: boolean;
     resumeAnswerReplyContexts?: ReadonlyMap<string, string>;
+    callTurns?: CallTurnMessage[]; // SECONDFIRE: call-answer
   },
 ): Promise<AgentSteeringMessage[]> {
   const steering = await deps.events.claimSteering({ ...lease, seenIds });
@@ -395,6 +399,9 @@ export async function claimRunSteering(
         answerReplyContext === undefined
           ? await loadReplyContext(deps.prisma, lease.threadId, item.messageId)
           : undefined;
+      // SECONDFIRE: call-answer
+      if (item.callTurn && !item.callTurn.claimedBefore) currentTurn.callTurns?.push(item.callTurn);
+      const interrupted = await interruptedReply(deps.prisma, item.callTurn);
       return {
         id: item.id,
         messageId: item.messageId,
@@ -407,6 +414,7 @@ export async function claimRunSteering(
             : undefined,
           filesInstruction,
           unavailableInstruction,
+          interrupted, // SECONDFIRE: call-answer
         ]
           .filter(Boolean)
           .join("\n\n"),

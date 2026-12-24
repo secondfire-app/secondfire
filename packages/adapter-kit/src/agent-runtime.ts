@@ -272,12 +272,6 @@ export interface AgentRunRequest {
     aborted: boolean;
     pausePending: boolean;
   }) => Promise<string | null>;
-  // SECONDFIRE: call-answer
-  /**
-   * Set on a live call, where the final answer is said while it is written: whether open work
-   * could still add a step after it.
-   */
-  mayReopenAnswer?: () => Promise<boolean>;
   model: AgentRunModel;
   /** Optional explicitly authenticated vision target for same-run computer mode. */
   computerModel?: AgentRunModel;
@@ -449,13 +443,7 @@ export interface ModelCallObserver {
 }
 
 export type AgentRuntimeEvent =
-  | {
-      type: "text";
-      text: string;
-      // SECONDFIRE: call-answer
-      /** The model declared this text its final answer while still writing it. */
-      final?: true;
-    }
+  | { type: "text"; text: string }
   /** Explicit provider reasoning lifecycle only; never contains reasoning text. */
   | { type: "thinking"; active: boolean }
   /** Streamed provider reasoning text for live display; never persisted. */

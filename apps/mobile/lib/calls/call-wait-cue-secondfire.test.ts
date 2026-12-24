@@ -107,6 +107,17 @@ it("stays quiet when the reply comes first, and lets a line already heard end be
   expect(stopSpeaking).not.toHaveBeenCalled();
 });
 
+it("replaces a reply still waiting behind the line, line included", async () => {
+  const deps = call();
+  await deps.send("bot", "What is on Friday?", "nonce");
+  await tick(CALL_CUE_AFTER_MS + PREPARE_MS);
+  void deps.speak("bot", "Friday is free.", true);
+  void deps.speak("bot", "And so is Monday.", true);
+  expect(stopSpeaking).not.toHaveBeenCalled();
+  void deps.speak("bot", "Friday is taken.");
+  expect(stopSpeaking).toHaveBeenCalledOnce();
+});
+
 it.each<[string, (deps: ReturnType<typeof call>) => unknown]>([
   ["the caller hangs up", (deps) => deps.stopSpeaking()],
   ["the microphone opens again", (deps) => deps.record(new AbortController().signal)],
@@ -135,7 +146,42 @@ it("never brings up a question about voice data just to say one moment", async (
   expect(said()).toEqual([]);
 });
 
-it("sends each turn with a random key and reports its times under the same key", async () => {
+it("gives up the question about voice data when the caller hangs up", async () => {
+  const deps = call();
+  await deps.send("bot", "What is on Friday?", "nonce");
+  let asked: AbortSignal | undefined;
+  vi.mocked(rpc).mockImplementation(((_path: string, _input: unknown, options: object) => {
+    asked = (options as { signal?: AbortSignal }).signal;
+    return new Promise(() => undefined);
+  }) as typeof rpc);
+  await tick(CALL_CUE_AFTER_MS);
+  expect(asked?.aborted).toBe(false);
+  deps.stopSpeaking();
+  expect(asked?.aborted).toBe(true);
+});
+
+it("times the reply by its own audio, not by the end of the line before it", async () => {
+  const deps = call();
+  await deps.send("bot", "What is on Friday?", "nonce");
+  await tick(CALL_CUE_AFTER_MS + PREPARE_MS);
+  let replyStarts: (() => void) | undefined;
+  vi.mocked(queueSpeech).mockImplementation((_text, options) => {
+    replyStarts = options?.onPlaybackStart;
+    return new Promise(() => undefined);
+  });
+  void deps.speak("bot", "Friday is free.");
+  await tick(SAY_MS);
+  const reported = () =>
+    vi.mocked(rpc).mock.calls.filter(([path]) => path === "analytics/voiceTiming");
+  expect(reported()).toEqual([]);
+  await tick(500);
+  replyStarts?.();
+  expect(reported()[0]?.[1]).toMatchObject({
+    playbackStartMs: CALL_CUE_AFTER_MS + PREPARE_MS + SAY_MS + 500,
+  });
+});
+
+it("reports the times of a turn with the message that carried it", async () => {
   const signal = new AbortController().signal;
   vi.mocked(transcribeClip).mockImplementation(async () => {
     await new Promise((resolve) => setTimeout(resolve, 700));
@@ -146,14 +192,6 @@ it("sends each turn with a random key and reports its times under the same key",
   const heard = deps.transcribe({} as never, signal);
   await tick(700);
   await deps.send("bot", await heard, "nonce");
-  const keySent = (path: string) =>
-    vi
-      .mocked(rpc)
-      .mock.calls.flatMap(([sent, input]) =>
-        sent === path ? [(input as { callTurn: { key: string } }).callTurn.key] : [],
-      )[0];
-  const key = keySent("threads/send");
-  expect(key).toEqual(expect.any(String));
   await tick(CALL_CUE_AFTER_MS + PREPARE_MS + SAY_MS);
   void deps.speak("bot", "Friday is free.");
   await tick(PREPARE_MS);
@@ -162,7 +200,7 @@ it("sends each turn with a random key and reports its times under the same key",
     mode: "regular",
     outcome: "playing",
     surface: "ios",
-    turnKey: key,
+    turn: { threadId: "thread", clientNonce: "nonce" },
     // The recorder stops 1.2 s after the last word.
     heardMs: 1_900,
     transcribeMs: 700,
@@ -171,8 +209,4 @@ it("sends each turn with a random key and reports its times under the same key",
     playbackStartMs: CALL_CUE_AFTER_MS + 2 * PREPARE_MS + SAY_MS,
     elapsedMs: CALL_CUE_AFTER_MS + 2 * PREPARE_MS + SAY_MS,
   });
-
-  await deps.followUp("bot", "And Monday?", "nonce-2");
-  expect(keySent("threads/followUp")).toEqual(expect.any(String));
-  expect(keySent("threads/followUp")).not.toBe(key);
 });

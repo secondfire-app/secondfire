@@ -147,7 +147,6 @@ export * from "./threads/message-blocks.js";
 export * from "./threads/point-sources.js";
 export * from "./threads/reactions.js";
 export * from "./threads/search.js";
-export { CallTurnInput } from "./threads/secondfire-call-turn.js"; // SECONDFIRE: call-answer
 export { QUESTION_WAITING_ERROR_CODE } from "./threads/secondfire-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
 export * from "./threads/secondfire-chat-send-queue-api.js"; // SECONDFIRE: chat-send-queue
 export * from "./threads/thread.js";

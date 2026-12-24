@@ -9,7 +9,7 @@ import { getLogContext, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context } from "hono";
 import { clientErrorStatus } from "../client-error-status.js";
-import { noteVoiceFailure } from "./secondfire-voice-failure.js"; // SECONDFIRE: call-answer
+import { noteVoiceFailure, notSentCode } from "./secondfire-voice-failure.js"; // SECONDFIRE: call-answer
 
 /** Spent credit is 402; any other refusal is 403, never 401, which clients read as a lost session. */
 export function voiceAccountErrorStatus(code: VoiceAccountErrorCode | undefined) {
@@ -49,8 +49,9 @@ export function voiceHttpError(c: Context, error: unknown) {
         reason: error.cause instanceof Error ? error.cause.name : error.kind,
       });
     }
+    const code = error.code !== error.kind ? { code: error.code } : {};
     return c.json(
-      { error: error.message, ...(error.code !== error.kind ? { code: error.code } : {}) },
+      { error: error.message, ...code, ...(status >= 500 && notSentCode()) }, // SECONDFIRE: call-answer
       status,
     );
   }
@@ -79,7 +80,7 @@ export function voiceHttpError(c: Context, error: unknown) {
       : {}),
   });
   if (isVoiceProviderFailure(error)) markExpectedFailure();
-  return c.json({ error: message }, 502);
+  return c.json({ error: message, ...notSentCode() }, 502); // SECONDFIRE: call-answer
 }
 
 /** Voice adapters raise plain errors for provider refusals and setup problems; anything else is a bug. */

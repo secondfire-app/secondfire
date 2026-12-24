@@ -16,12 +16,12 @@ import {
   saveRunTurnCheckpoint,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import { logCallTurn, takeCallTurn } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
+import type { CallTurnMessage } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
+import { logCallTurn } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import { prepareRoutineScript } from "../../routines/routine-script.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
-import { createRunOpenWorkCheck } from "../../runtime/pi/secondfire-final-answer.js"; // SECONDFIRE: call-answer
 import { createRunWorkContinuation } from "../../runtime/pi/secondfire-work-continuation.js"; // SECONDFIRE: work-continuity
 import { offersChecklist } from "../../runtime/pi/tools/checklist.js";
 import { turnMediaLoader } from "../../storage/thread-artifacts.js";
@@ -125,6 +125,7 @@ export async function runModelTurn(
       await bestEffort("run.save_interrupted_workspace", saveInterruptedWorkspace(ctx));
     return true;
   };
+  const callTurns: CallTurnMessage[] = []; // SECONDFIRE: call-answer
   let versionWrite: Promise<unknown> | undefined;
   let pilotEnd: Awaited<ReturnType<typeof onlyAcceptedModels>>; // SECONDFIRE: freefall-engine
   try {
@@ -141,7 +142,7 @@ export async function runModelTurn(
       .catch((error: unknown) => getLogger().warn("run.prompt_version_failed", { error }))
       .finally(() => timing.mark("prompt_version_ready"));
     const workReserved = await workThreadIsReserved(deps.prisma, turn.records.thread.id); // SECONDFIRE: work-continuity
-    const request = modelTurnRequest(services, hold, turn, workReserved);
+    const request = modelTurnRequest(services, hold, turn, workReserved, callTurns); // SECONDFIRE: call-answer
     pilotEnd = await onlyAcceptedModels(ctx, request); // SECONDFIRE: freefall-engine
     request.routineScript = await prepareRoutineScript(ctx, request, turn.prompt.basePrompt);
     request.recordCodeMode = codeModeRecorder(deps.prisma, ctx.run, workerId, fence);
@@ -185,17 +186,16 @@ export async function runModelTurn(
     });
   } finally {
     await versionWrite;
-    const fields = timing.finish((late) =>
-      getLogger().info("run.late_checkpoint_timing", { ...identity, ...late }),
-    );
-    getLogger().info("run.response_timing", { ...identity, ...fields });
     // SECONDFIRE: call-answer
-    logCallTurn(takeCallTurn(hold.run, turn.records.sourceMessage?.clientNonce), {
-      startedAt: hold.executionStartedAt.getTime(),
-      fields,
-      answeredAt: state.reply.callAnswerAt,
-      endedAt: Date.now(),
-    });
+    const stages = timing.finish((fields) =>
+      getLogger().info("run.late_checkpoint_timing", { ...identity, ...fields }),
+    );
+    getLogger().info("run.response_timing", { ...identity, ...stages });
+    const endedAt = Date.now();
+    const startedAt = hold.executionStartedAt.getTime();
+    if (hold.fence === 1)
+      logCallTurn(turn.records.sourceMessage, { startedAt, fields: stages, endedAt });
+    for (const joined of callTurns) logCallTurn(joined, { endedAt });
   }
   // SECONDFIRE: work-continuity
 }
@@ -205,6 +205,7 @@ function modelTurnRequest(
   hold: RunHold,
   turn: AssembledTurn,
   workReserved: boolean, // SECONDFIRE: work-continuity
+  callTurns: CallTurnMessage[], // SECONDFIRE: call-answer
 ): AgentRunRequest {
   const { contextStrategy, resolveConnectedModel } = services;
   const { deps, run, runId, workerId, fence, secrets: runSecrets } = hold;
@@ -289,22 +290,6 @@ function modelTurnRequest(
   const turnData = currentTurnDataInPrompt
     ? currentTurnDataPrompt(redactedMemoryContext, redactedScratchpadContext, redactedTicketContext)
     : undefined;
-  // SECONDFIRE: work-continuity
-  const openWork = {
-    prisma: deps.prisma,
-    events: deps.events,
-    spaceId: run.spaceId,
-    botId: bot.id,
-    runId,
-    threadId: thread.id,
-    memberUserId: turn.records.privateMemberUserId ?? null,
-    trigger: run.trigger,
-    guest: turn.records.spaceInsider === false,
-    group: Boolean(thread.groupId),
-    reserved: workReserved,
-    quiet: allowSilentEmptyRun || groupReplyOptional,
-    scratchpadOffered: tools.some((tool) => tool.name.startsWith("scratchpad_")),
-  };
   return {
     botId: bot.id,
     verbatimMcpServers,
@@ -564,9 +549,21 @@ function modelTurnRequest(
       return audited;
     },
     // SECONDFIRE: work-continuity
-    continueOpenWork: createRunWorkContinuation(openWork),
-    // SECONDFIRE: call-answer
-    ...(turn.ctx.source.voiceCall ? { mayReopenAnswer: createRunOpenWorkCheck(openWork) } : {}),
+    continueOpenWork: createRunWorkContinuation({
+      prisma: deps.prisma,
+      events: deps.events,
+      spaceId: run.spaceId,
+      botId: bot.id,
+      runId,
+      threadId: thread.id,
+      memberUserId: turn.records.privateMemberUserId ?? null,
+      trigger: run.trigger,
+      guest: turn.records.spaceInsider === false,
+      group: Boolean(thread.groupId),
+      reserved: workReserved,
+      quiet: allowSilentEmptyRun || groupReplyOptional,
+      scratchpadOffered: tools.some((tool) => tool.name.startsWith("scratchpad_")),
+    }),
     claimSteering: async (seenIds) => {
       // A handed-off turn suppresses its reply. Leave new messages for a continuation.
       if (state.handedOff) return [];
@@ -587,6 +584,7 @@ function modelTurnRequest(
           hasImages: Boolean(currentTurnImages?.length),
           computerAvailable: turn.computer.computerAvailable,
           resumeAnswerReplyContexts,
+          callTurns, // SECONDFIRE: call-answer
         },
       );
       for (const message of messages) {

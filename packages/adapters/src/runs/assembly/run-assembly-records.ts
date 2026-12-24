@@ -667,6 +667,10 @@ async function loadRunSourceMessage({ deps, run }: RunHold) {
             role: true,
             blocks: true,
             threadId: true,
+            // SECONDFIRE: call-answer
+            authorUserId: true,
+            seq: true,
+            createdAt: true,
           },
         })
       : null;

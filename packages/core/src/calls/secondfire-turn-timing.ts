@@ -1,10 +1,9 @@
 import type { VoiceTiming } from "@rakazo/contracts";
-import { newClientId } from "../primitives/client-id.js";
 import { voiceTiming } from "./voice-timing.js";
 
 /**
  * Times one call by turns, turn by turn, from the caller's last word to the first audio. Offsets
- * start when the turn leaves for the server, which logs its own times under the same random key.
+ * start when the turn leaves for the server, which finds the turn again by the nonce it was sent with.
  */
 export function createCallTurnTiming(report: (event: VoiceTiming) => void) {
   let heardAt: number | undefined;
@@ -25,20 +24,27 @@ export function createCallTurnTiming(report: (event: VoiceTiming) => void) {
       if (transcribingAt !== undefined) transcribeMs = since(transcribingAt);
       transcribingAt = undefined;
     },
-    /** The caller's turn leaves for the server, and its `key` goes with it. */
-    sent(mode: "regular" | "fallback") {
+    /** The call is over: the next one starts with nothing measured. */
+    clear(): void {
+      heardAt = undefined;
+      transcribingAt = undefined;
+      transcribeMs = undefined;
+      previous = undefined;
+    },
+    /** The caller's turn leaves for the server. Its chat may be known only once it answers. */
+    sent(mode: "regular" | "fallback", turn: () => VoiceTiming["turn"]) {
       previous?.finish("superseded");
-      const key = newClientId();
       const before = {
-        turnKey: key,
         ...(heardAt === undefined ? {} : { heardMs: since(heardAt) }),
         ...(transcribeMs === undefined ? {} : { transcribeMs }),
       };
       heardAt = undefined;
       transcribeMs = undefined;
-      const turn = { key, ...voiceTiming(mode, (event) => report({ ...event, ...before })) };
-      previous = turn;
-      return turn;
+      previous = voiceTiming(mode, (event) => {
+        const sent = turn();
+        report({ ...event, ...before, ...(sent ? { turn: sent } : {}) });
+      });
+      return previous;
     },
   };
 }

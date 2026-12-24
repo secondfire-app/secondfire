@@ -2,7 +2,7 @@ import type { VoiceTiming } from "@rakazo/contracts";
 
 type Milestone = Exclude<
   keyof VoiceTiming,
-  "mode" | "provider" | "outcome" | "elapsedMs" | "turnKey" // SECONDFIRE: call-answer
+  "mode" | "provider" | "outcome" | "elapsedMs" | "turn" // SECONDFIRE: call-answer
 >;
 
 /** One summary per live connection or regular voice turn. All offsets share the same clock. */

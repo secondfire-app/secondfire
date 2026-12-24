@@ -30,7 +30,6 @@ import {
   showNarrationStatus,
   tryFlushPendingTools,
 } from "../lifecycle/run-progress.js";
-import { noteCallText } from "../lifecycle/secondfire-call-narration.js"; // SECONDFIRE: call-answer
 import {
   assistantTurnSeparator,
   extractNarrationText,
@@ -397,7 +396,6 @@ async function streamText(ctx: RunContext, event: RuntimeEvent<"text">, held: He
   } else {
     reply.pendingProgress += reply.redactor.push(event.text, separator);
   }
-  noteCallText(ctx, event.final); // SECONDFIRE: call-answer
   const now = Date.now();
   if (!ctx.scripted && reply.pendingProgress && now - reply.lastProgressAt >= 250) {
     await flushProgress(ctx);

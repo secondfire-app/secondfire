@@ -21,8 +21,8 @@ export function analyticsRoutes({ deps, authed }: RouterContext) {
       deps.analytics?.capture(context.actor.userId, { name: "desktop_checkout", ...input });
       return { ok: true as const };
     }),
-    voiceTiming: authed.analytics.voiceTiming.handler(async ({ input }) => {
-      recordVoiceTiming(input); // SECONDFIRE: call-answer
+    voiceTiming: authed.analytics.voiceTiming.handler(async ({ context, input }) => {
+      await recordVoiceTiming(deps.prisma, context.actor.userId, input); // SECONDFIRE: call-answer
       return { ok: true as const };
     }),
     screen: authed.analytics.screen.handler(async ({ context, input }) => {

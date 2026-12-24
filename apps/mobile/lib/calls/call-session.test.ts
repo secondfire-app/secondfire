@@ -3598,7 +3598,6 @@ describe("mobile call on a session change", () => {
       outcome: "ended",
       elapsedMs: expect.any(Number),
       surface: device.os,
-      turnKey: expect.any(String), // SECONDFIRE: call-answer
     });
   });
 

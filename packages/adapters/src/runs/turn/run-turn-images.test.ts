@@ -2,6 +2,7 @@ import type { MessageBlock } from "@rakazo/contracts";
 import { blocksToAgentHistoryText } from "@rakazo/core";
 import sharp from "sharp";
 import { expect, it, vi } from "vitest";
+import type { CallTurnMessage } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import {
   MODEL_IMAGE_MAX_BASE64_BYTES,
   MODEL_IMAGE_MAX_RAW_BYTES,
@@ -320,6 +321,54 @@ it("skips workspace file queueing and instructions in claimRunSteering when no c
   expect(claimed[0]?.text).toBe("See attached");
   expect(claimed[0]?.images).toEqual([{ name: "shot.png", mimeType: "image/png", data: png }]);
   expect(claimed[0]?.imageFileFallback).toBe(false);
+});
+
+// SECONDFIRE: call-answer
+it("tells work under way where the caller cut the bot off, and hands over the turn once", async () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const callTurn = (claimedBefore: boolean) => ({
+    threadId: "thread-1",
+    seq: 5,
+    authorUserId: "user-1",
+    clientNonce: `call:${id}:cut-reply-1-10-${id}`,
+    createdAt: new Date(),
+    claimedBefore,
+  });
+  const message = (messageId: string, claimedBefore: boolean) => ({
+    id: messageId,
+    messageId,
+    origin: "user",
+    text: "And Monday?",
+    blocks: [],
+    callTurn: callTurn(claimedBefore),
+  });
+  const deps = {
+    events: { claimSteering: async () => [message("new", false), message("again", true)] },
+    prisma: {
+      message: {
+        findFirst: async ({ where }: { where: { id?: string; clientNonce?: object } }) => {
+          if (where.clientNonce) return { seq: 1 };
+          const blocks = [{ kind: "text", text: "Friday is free all day." }];
+          return where.id === "reply-1" ? { blocks, runId: "run-0" } : null;
+        },
+      },
+      run: { findFirst: async () => ({ id: "run-0" }) },
+    },
+  } as unknown as ExecutorDeps;
+  const callTurns: CallTurnMessage[] = [];
+  const claimed = await claimRunSteering(
+    deps,
+    { threadId: "thread-1", botId: "bot-1", runId: "run-1", leaseOwner: "w-1", leaseFence: 1 },
+    [],
+    imageContext,
+    [],
+    { hasImages: false, computerAvailable: false, callTurns },
+  );
+  for (const { text, historyText } of claimed) {
+    expect(text).toMatch(/^And Monday\?\n\n<interrupted_reply>.*only up to: "Friday is…"/s);
+    expect(historyText).toBe("And Monday?");
+  }
+  expect(callTurns).toHaveLength(1);
 });
 
 it("starts history image and step screenshot reads together and keeps both on their own turns", async () => {

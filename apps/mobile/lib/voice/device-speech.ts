@@ -22,6 +22,7 @@ export async function speakOneUtterance(
   current: () => boolean,
   paused?: () => boolean,
   onPlaybackStart?: () => void,
+  language?: string, // SECONDFIRE: call-answer
 ): Promise<void> {
   let remaining = text;
   while (remaining && current()) {
@@ -30,6 +31,7 @@ export async function speakOneUtterance(
       let restart: number | undefined;
       Speech.speak(remaining, {
         ...(voice ? { voice } : {}),
+        ...(language ? { language } : {}), // SECONDFIRE: call-answer
         rate,
         onStart: () => {
           if (!current()) return;
