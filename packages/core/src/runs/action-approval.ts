@@ -3,6 +3,7 @@ import {
   ALLOW_ANY_SITE_ANSWER,
   ANY_SITE_RULE_VALUE,
   canonicalBuiltinToolName,
+  isMacRead, // SECONDFIRE: mac-reads
   NATIVE_DEVICE_WRITES,
   parseConnectionToolRuleValue,
 } from "@rakazo/contracts";
@@ -270,6 +271,7 @@ const MCP_CONTINUATION_RULE_NAME =
 export function toolAllowsStandingApproval(toolName: string): boolean {
   const name = toolName.trim().toLowerCase();
   if (freefallOnceOnly(name)) return false; // SECONDFIRE: command-lab
+  if (isMacRead(name)) return false; // SECONDFIRE: mac-reads
   return !toolRequiresExplicitApproval(name) && !MCP_CONTINUATION_RULE_NAME.test(name);
 }
 

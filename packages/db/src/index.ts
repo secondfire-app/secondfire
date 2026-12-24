@@ -38,6 +38,7 @@ export * from "./bots/member-threads.js";
 export * from "./bots/memory-config.js";
 export * from "./bots/memory-suggestions.js";
 export * from "./bots/roster-changes.js";
+export * from "./bots/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 export * from "./bots/teaching-recordings.js";
 export * from "./computers/computer-runs.js";
 export * from "./computers/computers.js";

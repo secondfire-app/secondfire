@@ -20,8 +20,8 @@
     <key>NSContactsUsageDescription</key>
     <string>Allow Secondfire to look up people in your contacts for your bots.</string>
     <key>NSLocationUsageDescription</key>
-    <string>Allow Secondfire to share your location with your bots when you approve it.</string>
+    <string>Allow Secondfire to share your location with your bots when they need it for a message you send. Secondfire does not ask you again each time.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Allow Secondfire to share your location with your bots when you approve it.</string>
+    <string>Allow Secondfire to share your location with your bots when they need it for a message you send. Secondfire does not ask you again each time.</string>
   </dict>
 </plist>

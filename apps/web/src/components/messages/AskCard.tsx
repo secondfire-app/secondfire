@@ -142,6 +142,7 @@ function formatAnsweredState(
     return t({ message: "Always allowed", context: "computer command preview" });
   if (computerProposal && answer === "deny") return t`Proposal cancelled`;
   if (answer === "allow" && appliesNow(actions)) return t`Approved`;
+  if (answer === "allow" && actions?.some(({ lasts }) => lasts)) return t`Approved`; // SECONDFIRE: mac-reads
   if (answer === "allow") return allowsSpace(actions) ? t`Allowed in this space` : t`Allowed once`;
   if (answer === "always" || answer === ALLOW_ANY_SITE_ANSWER) return t`Always allowed`;
   if (answer === "deny") return t`Denied`;
@@ -872,6 +873,7 @@ function PromptAskCard({
               ) : (
                 (login && action.id === "allow" && login.confirm) || // SECONDFIRE: freefall-engine
                 (routineUpdate && routineApprovalActionLabel(action.id)) ||
+                (action.lasts && action.label) || // SECONDFIRE: mac-reads
                 approvalActionLabel(
                   action.id,
                   action.label,

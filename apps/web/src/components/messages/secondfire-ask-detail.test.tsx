@@ -229,3 +229,21 @@ it("never collapses a computer proposal detail or splits a Markdown fenced code 
   expect(preview).toContain("Intro line");
   expect(preview).not.toContain("```");
 });
+
+it("never says once on a card whose yes lasts for the chat", async () => {
+  const card: AskBlock = {
+    kind: "ask",
+    approvalEffectId: "effect-1",
+    text: "Let this bot read Messages and Mail on your Mac?",
+    status: "pending",
+    actions: [
+      { id: "allow", label: "Allow in this chat", lasts: true },
+      { id: "deny", label: "Deny" },
+    ],
+  };
+  await renderCard(card);
+  expect(buttonByText("Allow in this chat")).toBeDefined();
+  await renderCard({ ...card, status: "answered", answer: "allow" });
+  expect(container.textContent).toContain("Approved");
+  expect(container.textContent).not.toContain("once");
+});

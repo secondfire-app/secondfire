@@ -38,7 +38,9 @@ export function temporaryLabel(target: string) {
 
 // Keep the wire list compatible with clients that only know allow/always/deny.
 export function temporaryActions(
-  actions: { id: string; label: string; outcome?: "created" | "cancelled" }[] | undefined,
+  actions:
+    | { id: string; label: string; outcome?: "created" | "cancelled"; lasts?: true }[]
+    | undefined,
   target?: string,
 ) {
   if (!target || !actions) return actions;

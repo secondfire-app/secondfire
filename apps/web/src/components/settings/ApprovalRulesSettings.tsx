@@ -17,6 +17,7 @@ import {
 } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
 import { approvalRuleTitle } from "@rakazo/i18n/approval-action";
+import { nameMacReadChoices } from "@rakazo/i18n/secondfire-mac-reads"; // SECONDFIRE: mac-reads
 import {
   Button,
   Command,
@@ -167,7 +168,7 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
             <Trans>Rules</Trans>
           </SectionHeading>
           <AddRulePicker
-            choices={approvalRuleChoices(rules)}
+            choices={nameMacReadChoices(approvalRuleChoices(rules))} // SECONDFIRE: mac-reads
             disabled={loading || Boolean(loadFailed) || saving}
             // An app or tool that already has a rule is not offered, so a pick always adds one.
             onPick={({ matchKind, matchValue }) =>
@@ -183,7 +184,10 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
             const matching = rules.filter((rule) => rule.effect === effect);
             if (matching.length === 0) return null;
             // Never ask runs everything a block does not stop, so these rules wait for another mode.
-            const unused = !approvalRuleApplies(autoReview?.mode, effect);
+            // SECONDFIRE: mac-reads
+            const waits = (rule: ActionApprovalRule) =>
+              !approvalRuleApplies(autoReview?.mode, effect, rule);
+            const unused = matching.every(waits);
             return (
               <div
                 key={effect}
@@ -196,6 +200,7 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
                     return (
                       <SettingsRow
                         key={rule.id}
+                        dimmed={!unused && waits(rule)} // SECONDFIRE: mac-reads
                         label={approvalRuleTitle(rule)}
                         control={
                           <RuleControls

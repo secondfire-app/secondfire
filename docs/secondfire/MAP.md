@@ -30,7 +30,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 ## Features
 
-- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
+- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
@@ -894,6 +894,46 @@ A text sent as the owner from their Mac (`send_mac_message`) needs the owner eve
 - `packages/adapters/src/mcp/mcp-connector.ts` and `packages/adapters/src/mcp/mcp-connector.test.ts` — Check the bot's server again on every attempt to read an interactive card.
 
 For calls and synthesis, see also Voice and dictation.
+
+## `mac-reads` — One question before reading Messages and Mail
+
+The first time a bot wants to read the owner's texts or email on their Mac, in each chat, it asks with the normal approval card. One yes covers Messages and Mail in that chat. Sending a text or an email still asks every time. Calendar, reminders, notes, contacts and location get no question of ours.
+
+**Activation and migrations.** Always active. No migration: the yes is a marker on the approved request, the same row that already records the approval.
+
+**Decisions.** The yes counts only for the same person, bot, chat and Mac app sign-in. The sign-in stands for the Mac, because the device key changes every time the app opens; signing in again asks again. It ends when the chat is cleared, on sign-out, when the owner saves a Block or Always ask rule for one of the three reads, when the Space moves between its own approval rules and the account's, or when one of the three is newly turned off for the bot. Removing that rule later does not bring it back. A bot save that is refused, or that turns off another tool, leaves the yes alone: the change runs in the save's transaction, after the permission checks. A saved Block refuses the read. A saved Always ask asks each time, in Never ask too, and that yes covers one read. Its card names the read and shows the search, chat or email code the bot wrote. Our words come first, so the bot's cannot push them behind "Show all". The bot's words are one line, at most 200 characters, secrets hidden, between quotes the bot cannot write; each unseen character becomes one visible sign before the cut. Always allow cannot be saved, offered or suggested for the three reads, and an older Always allow, automatic review and Never ask cannot give the first yes. The settings show Always ask as active for them in Never ask, and a bot may suggest it there. A no covers all three reads for the rest of the turn. The server also withholds an unanswered read from the Mac, whichever way it was requested, and checks again when the app confirms a request it already took. The three reads have one name each in the catalog, used by the approval settings, the bot's tool list and the card. A new app refuses to read for an older server that does not say it asked, and explains why. An older app works with a new server. An older app that has not learned the lasting label shows "Allow once" on the button; the card text still says how long the yes lasts.
+
+**Limits.** "Let bots use this computer" is a separate permission and can reach the same data through the screen or a command. Text already read stays in the chat, and the person's other bots can find what the bot wrote there or saved in shared memory, as in every chat. Shared memory outlives a cleared chat. The card says both. A chat or email is shown by its code, because the server does not know its name. The card a bot uses to suggest a rule keeps the original English names.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-approval.test.ts -t "texts and email on their Mac"`, `pnpm exec vitest run apps/desktop/src/main/mac-apps apps/web/src/components/messages/secondfire-ask-detail.test.tsx apps/web/src/components/settings/ApprovalRulesSettings.test.tsx apps/web/src/pages/shell/bots/bot-settings.test.tsx apps/mobile/lib/cards apps/mobile/lib/settings/approvals-settings.test.tsx packages/core/src/runs/action-approval.test.ts` and, with `VERIFY_DATABASE=1` and a local database, `pnpm exec vitest run packages/adapters/src/mac-messages`.
+
+### Secondfire files
+
+- `packages/contracts/src/native-device/secondfire-mac-reads.ts`
+- `packages/db/src/bots/secondfire-mac-reads.ts`
+- `packages/adapters/src/mac-messages/secondfire-mac-reads.ts`
+- `packages/adapters/src/mac-messages/secondfire-mac-reads.prompt.ts`
+- `packages/adapters/src/mac-messages/secondfire-mac-reads.postgres.test.ts`
+- `packages/adapters/src/runs/executor/secondfire-mac-reads.test-support.ts`
+- `packages/i18n/src/secondfire/mac-reads.ts`
+- `apps/mobile/lib/cards/secondfire-lasting-answer.test.tsx`
+- `apps/desktop/src/main/mac-apps/secondfire-unasked-read.ts`
+- `apps/desktop/src/main/mac-apps/secondfire-unasked-read.test.ts`
+- `apps/desktop/src/main/locales/secondfire-unasked-read.ts`
+
+The card copy, the three names and the Never ask description that mentions these reads are in `packages/i18n/secondfire/messages.json`. The location prompt in `apps/desktop/native/mac-apps/secondfire-Info.plist` says that Secondfire does not ask each time.
+
+### Upstream hooks
+
+- `packages/adapters/src/runs/tools/run-tool-gate.ts` asks before the first read and stops repeats after a no; `packages/adapters/src/approvals/approval-ask.ts` shows the card.
+- `packages/adapters/src/personal-calendar/run-mac-app-tool.ts` refuses a read without a yes; `packages/adapters/src/personal-calendar/native-calendar.ts` withholds it from the Mac and tells the app the owner was asked.
+- `packages/contracts/src/native-device/native-device.ts`, `packages/contracts/src/threads/message-blocks.ts`, `packages/contracts/src/index.ts` and `packages/db/src/index.ts` carry the two optional fields and the exports.
+- `packages/db/src/bots/approval-settings.ts`, `packages/db/src/bots/bot-update.ts` and `packages/db/src/spaces/space-settings.ts` end the yes.
+- `packages/core/src/runs/action-approval.ts` refuses Always allow; `packages/core/src/runs/approval/approval-rule-settings.ts` and `packages/adapters/src/runs/tools/run-tools-approval-rules.ts` keep Always ask active in Never ask; `packages/core/src/runs/action-approval.test.ts` covers both.
+- `apps/web/src/components/settings/ApprovalRulesSettings.tsx`, `apps/web/src/components/settings/SettingsRows.tsx`, `apps/web/src/pages/shell/bots/bot-settings-sections.tsx`, `apps/mobile/app/(settings)/approvals.tsx`, `apps/mobile/app/(settings)/approval-rule-add.tsx`, `packages/i18n/src/approval-action.ts` and `packages/i18n/package.json` show the names and the active rule; `apps/web/src/components/settings/ApprovalRulesSettings.test.tsx`, `apps/web/src/pages/shell/bots/bot-settings.test.tsx` and `apps/mobile/lib/settings/approvals-settings.test.tsx` cover them.
+- `apps/desktop/src/main/mac-apps/verify-claim.ts` and `apps/desktop/src/main/mac-apps/mac-apps-ipc.ts` refuse an older server's read; `apps/desktop/src/main/mac-apps/mac-apps.test.ts` passes the new argument.
+- `apps/web/src/components/messages/AskCard.tsx`, `apps/mobile/lib/cards/ask-action-label.ts` and `apps/mobile/components/cards/SettledApprovalRow.tsx` show a yes that lasts as such; `apps/mobile/lib/cards/ask-action-label.test.ts` covers the label.
+- `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` shares its run fixture.
 
 ## `guests` — Guests and internal members
 
