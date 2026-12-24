@@ -1,11 +1,8 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import {
-  LOCAL_PROVIDER_ID,
-  localModelIds,
-  localModelsApiKey,
-} from "../../../runtime/pi/models/pi-local-provider-id.js";
+import { pilotTurn } from "@rakazo/secondfire/runtime";
 import type { RunContext } from "../../assembly/run-context.js";
+import { pilotSession } from "./pilot-choice.js";
 
 export type Planner = {
   lines: AsyncIterable<string>;
@@ -13,42 +10,63 @@ export type Planner = {
   close: () => void;
 };
 
-export async function visionConnection(ctx: RunContext) {
-  if (!ctx.computer.modelSeesImages || localModelsApiKey()) return;
-  const { localBaseUrl, localVisionModelIds } = await import(
-    "../../../runtime/pi/models/pi-local-provider.js"
-  );
-  // The run record in memory can predate model selection or a fallback.
-  const active = await ctx.deps.prisma.run.findFirst({
-    where: {
-      id: ctx.runId,
-      spaceId: ctx.run.spaceId,
-      userId: ctx.run.userId,
-      botId: ctx.run.botId,
-      status: "running",
-      leaseOwner: ctx.workerId,
-      leaseFence: ctx.fence,
-      modelProvider: LOCAL_PROVIDER_ID,
-    },
-    select: { modelId: true },
-  });
-  const modelId = active?.modelId;
-  if (!modelId || !localModelIds().includes(modelId) || !localVisionModelIds().has(modelId)) return;
-  return { endpoint: localBaseUrl(), model: modelId };
+type Connection = {
+  endpoint: string;
+  model: string;
+  token: string;
+  approved: (action: string) => boolean;
+};
+
+/**
+ * The model driving this turn, local ones included, always through the bridge: called directly,
+ * Freefall would answer a safety check that failed by itself. The connection closes with `signal`,
+ * and `fail` runs before Freefall can act on a call that went wrong.
+ */
+export async function freefallModel(
+  ctx: RunContext,
+  signal: AbortSignal,
+  fail: () => void,
+): Promise<Connection | undefined> {
+  const turn = pilotTurn();
+  if (!turn) return;
+  // Imported here: the run context reaches this file through the approval gate.
+  const [{ openModelBridge }, { addRunSecrets }] = await Promise.all([
+    import("./model-bridge.js"),
+    import("../../assembly/run-context.js"),
+  ]);
+  const bridge = await openModelBridge(turn, await pilotSession(ctx), signal, fail);
+  if (bridge) addRunSecrets(ctx, [bridge.token]);
+  return bridge;
+}
+
+/** The click a line asks for. Moving with the keyboard needs no check, nor does a capture. */
+function click(line: string) {
+  const { status, index, gesture } = JSON.parse(line);
+  if (status === "press") return `press #${index + 1}`;
+  if (gesture?.kind === "click") return `click ${gesture.x} ${gesture.y}`;
+}
+
+/** Ends at the first click the model did not approve, whatever Freefall decided without it. */
+async function* approvedLines(lines: AsyncIterable<string>, approved: Connection["approved"]) {
+  for await (const line of lines) {
+    const action = click(line);
+    if (action && !approved(action)) return;
+    yield line;
+  }
 }
 
 export function planner(
   signal: AbortSignal,
-  config: ({ order: number[]; labels: string[] } | { screen: true }) & {
-    task: string;
-    endpoint: string;
-    model: string;
-  },
+  {
+    approved,
+    ...config
+  }: ({ order: number[]; labels: string[] } | { screen: true }) & Connection & { task: string },
+  worker = "/opt/secondfire-freefall",
 ): Planner {
   signal.throwIfAborted();
   const child = spawn(
-    "/opt/secondfire-freefall/python/bin/python3.13",
-    ["-I", "-B", "-S", "/opt/secondfire-freefall/continuous.py"],
+    `${worker}/python/bin/python3.13`,
+    ["-I", "-B", "-S", `${worker}/continuous.py`],
     {
       env: { PATH: "/usr/bin:/bin" },
       stdio: ["pipe", "pipe", "ignore"],
@@ -64,7 +82,7 @@ export function planner(
   const send = (value: unknown) => child.stdin.write(`${JSON.stringify(value)}\n`);
   send(config);
   return {
-    lines: output,
+    lines: approvedLines(output, approved),
     send,
     close() {
       signal.removeEventListener("abort", stop);

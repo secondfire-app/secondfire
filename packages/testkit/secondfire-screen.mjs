@@ -59,6 +59,7 @@ export async function screenTrials(t, worker, begin, host) {
       send({
         endpoint: `http://localhost:${server.address().port}/v1`,
         model: "fixture",
+        token: "fixture-token",
         task: "Navigate the remote desktop to Index. Use only a single left click or a navigation key.",
         screen: true,
       });

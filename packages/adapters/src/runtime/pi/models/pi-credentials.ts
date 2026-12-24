@@ -31,6 +31,7 @@ export function toOAuthCredential(value: AgentModelOAuthCredential): OAuthCreden
 export class PiRuntimeCredentialStore implements CredentialStore {
   private credential?: Credential;
   private chain: Promise<unknown> = Promise.resolve();
+  private readonly signIn: boolean; // SECONDFIRE: freefall-engine
 
   constructor(
     private readonly providerId: string,
@@ -42,7 +43,16 @@ export class PiRuntimeCredentialStore implements CredentialStore {
     >,
   ) {
     this.credential = credential;
+    this.signIn = credential?.type === "oauth"; // SECONDFIRE: freefall-engine
     this.providerId = canonicalPiProviderId(providerId);
+  }
+
+  // SECONDFIRE: freefall-engine
+  /** With nothing stored Pi takes the installation's key, so a withdrawn sign-in must throw. */
+  private stored(): Credential | undefined {
+    if (this.signIn && !this.credential)
+      throw new RetiredModelCredentialError(OAUTH_RECONNECT_REQUIRED_ERROR);
+    return this.credential;
   }
 
   /**
@@ -56,7 +66,7 @@ export class PiRuntimeCredentialStore implements CredentialStore {
 
   async read(providerId: string, options?: AuthOperationOptions): Promise<Credential | undefined> {
     options?.signal?.throwIfAborted();
-    return canonicalPiProviderId(providerId) === this.providerId ? this.credential : undefined;
+    return canonicalPiProviderId(providerId) === this.providerId ? this.stored() : undefined; // SECONDFIRE: freefall-engine
   }
 
   async list(options?: AuthOperationOptions): Promise<readonly CredentialInfo[]> {
@@ -73,7 +83,7 @@ export class PiRuntimeCredentialStore implements CredentialStore {
     const previous = this.chain;
     const operation = previous.then(async () => {
       options?.signal?.throwIfAborted();
-      const current = this.credential;
+      const current = this.stored(); // SECONDFIRE: freefall-engine
       if (this.refreshOAuth && current?.type === "oauth") {
         // The stored-credential refresh owns the lock, re-read, write and retirement.
         try {

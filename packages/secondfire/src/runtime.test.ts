@@ -5,6 +5,7 @@ import {
   pilotModelFetch,
   pilotNavLinks,
   pilotSecondfireMemoryEnabled,
+  pilotTurn,
 } from "./runtime.js";
 
 const scope = { userId: "ada", spaceId: "acero", botId: "cedro" };
@@ -115,6 +116,75 @@ describe("Koala pilot model egress", () => {
     const allowed = guardedPilotRuntime(runtime, async () => false, settings);
     await Array.fromAsync(allowed.run(request, scope));
     expect(dispatches).toEqual(["codex"]);
+  });
+
+  it("lends a turn's active model for extra calls under the same checks", async () => {
+    const checks: Array<[string, Array<string | undefined>]> = [];
+    const sent: string[] = [];
+    let banned = false;
+    const backup = { provider: "codex", id: "backup" };
+    const runtime: AgentRuntime = {
+      describe: () => {
+        throw new Error("unexpected describe");
+      },
+      abort: async () => {},
+      async *run(request) {
+        const turn = pilotTurn()!;
+        expect(turn.model()).toMatchObject({ id: "sample" });
+        await request.claimSteering?.([]);
+        await request.beforeModelCall?.(backup);
+        expect(turn.model()).toBe(backup);
+        const extra = () =>
+          Array.fromAsync(
+            turn.run(
+              async function* (call, context) {
+                expect(context).toMatchObject({ ...scope, signal: expect.any(AbortSignal) });
+                await call.beforeModelCall?.(call.model);
+                sent.push(call.model.id);
+                yield { type: "text", text: "ok" };
+              },
+              turn.model(),
+              new AbortController().signal,
+            ),
+          );
+        await Promise.all([extra(), extra()]);
+        banned = true;
+        await expect(extra()).rejects.toThrow("Riservato");
+        yield { type: "text", text: "ok" };
+      },
+    };
+    const guarded = guardedPilotRuntime(
+      runtime,
+      async () => false,
+      { enabled: true, endpoint },
+      async (use, request) => {
+        if (banned) throw new Error("Riservato");
+        checks.push([use.modelId, request.history.map(({ id }) => id)]);
+        return undefined;
+      },
+    );
+    expect(pilotTurn()).toBeUndefined();
+    await Array.fromAsync(
+      guarded.run(
+        {
+          botId: scope.botId,
+          runId: "run",
+          threadId: "thread",
+          prompt: "",
+          instructions: "",
+          history: [{ id: "first", role: "user", content: "" }],
+          tools: [],
+          model: { provider: "codex", id: "sample" },
+          claimSteering: async () => [{ messageId: "steered", content: "" }] as never,
+        },
+        scope,
+      ),
+    );
+    expect(sent).toEqual(["backup", "backup"]);
+    // Messages sent while the bot worked count toward the data level of every later call.
+    expect(checks.slice(-4)).toEqual(
+      Array.from({ length: 4 }, () => ["backup", ["first", "steered"]]),
+    );
   });
 
   it("hides koala-memoria from navLinks without an active organization memory connection (D2)", async () => {
