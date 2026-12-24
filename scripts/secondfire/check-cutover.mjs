@@ -59,6 +59,7 @@ import {
   oldDatabase,
   oldDoor,
   oldDoorState,
+  previous,
   print,
   projects,
   record,
