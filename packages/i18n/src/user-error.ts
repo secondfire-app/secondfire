@@ -13,6 +13,7 @@ import {
   MAX_PASSWORD_LENGTH,
   MODEL_IMAGE_INPUT_ERROR,
   MODEL_IMAGE_INPUT_UNKNOWN,
+  MODEL_IMAGE_INPUT_UNVERIFIED, // SECONDFIRE: auto-models
   userErrorMessage,
 } from "@rakazo/core";
 // SECONDFIRE: chat-send-queue
@@ -34,6 +35,9 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
     return t`This model cannot read images. Choose a model that supports images.`;
   if (typeof message === "string" && message.trim() === MODEL_IMAGE_INPUT_UNKNOWN)
     return t`Image input is not configured for this model.`;
+  // SECONDFIRE: auto-models
+  if (typeof message === "string" && message.trim() === MODEL_IMAGE_INPUT_UNVERIFIED)
+    return t`We could not check whether this model reads images. Try again in a few minutes or choose another model.`;
   if (typeof message === "string" && message.trim() === CALL_NOT_RINGING_ERROR)
     return t`This call is no longer ringing.`;
   if (errorCode(error) === CONNECTOR_AUTH_UNAVAILABLE)

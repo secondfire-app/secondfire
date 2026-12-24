@@ -72,6 +72,7 @@ import { sendHelperReply } from "./helper-reply.js";
 import { assertPointChat, PointSourcesNeedPrivateChatError } from "./point-chat.js";
 import { pickReplyQuotes, verifiedQuote } from "./reply-quotes.js";
 import { assertQueuedSendSawQuestions } from "./secondfire-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
+import { withImageModelLookup } from "./secondfire-image-model-lookup.js"; // SECONDFIRE: auto-models
 import { keepPersonCall, personCallResult } from "./secondfire-person-call.js"; // SECONDFIRE: johnny
 import {
   cancelSupersededQueuedRuns,
@@ -941,7 +942,8 @@ export async function sendThreadMessage(
       };
     }, THREAD_LOCK_TRANSACTION_OPTIONS);
 
-  const committed = await withTransactionRetry(commit).catch(async (error) => {
+  const save = () => withImageModelLookup(() => withTransactionRetry(commit)); // SECONDFIRE: auto-models
+  const committed = await save().catch(async (error) => {
     const winner = await replay();
     if (winner) return { replay: winner } as const;
     throw error;

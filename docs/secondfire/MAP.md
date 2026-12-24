@@ -1044,6 +1044,7 @@ The company grants models to people and to agents and can block personal connect
 
 ### Upstream hooks
 
+- `apps/api/src/spaces/caller-scoping.postgres.test.ts` — Makes its people members of their Spaces, because only members see a Space's bots and chats. `.github/workflows/secondfire-checks.yml` runs it on every pull request.
 - `apps/api/src/calls/voice-model-connection.ts` and `apps/api/src/calls/voice-models.ts` — Apply the company switch to the voice catalog and to saving a call model.
 - `packages/adapters/src/voice/voice-model-connection.ts` — Rechecks the switch before using a personal model connection for voice, including an existing subscription.
 - `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
@@ -2737,11 +2738,13 @@ Pi 1.11.0 supplies current chat models. Existing choices keep their model, endpo
 
 Users with a personal Claude (Anthropic) or Grok (xAI) subscription automatically see newly published compatible models in pickers, save them on bots, routines, and roles, and run them without reinstalling Secondfire. The server fetches only public `@earendil-works/pi-ai` data from the fixed `https://registry.npmjs.org` origin with redirects disabled every 6 hours, never sends credentials, account info, or saved model IDs, and never imports or executes downloaded code. When a process receives an unknown Anthropic or xAI model ID it looks on disk, then asks npm once: every caller shares one wait of at most 6 seconds, and the next unknown ID may ask again after 15 minutes, or after 2 minutes if npm did not answer.
 
+**Pictures.** Which model must read a picture is known only inside the transaction that saves the message. A send that meets an unknown model there rolls back, looks the model up with no transaction open, and starts again, once per model. If nothing describes the model afterwards and its capability cannot be told, the send is refused with "We could not check whether this model reads images. Try again in a few minutes or choose another model.", nothing is saved, and the clients keep the draft and offer to send the picture as a file.
+
 **Activation.** Follows the existing `RAKAZO_LIVE_MODEL_CATALOG` switch (`off` makes zero network calls and reads nothing from disk). Google remains excluded until its tool-calling and `compat` requirements are verified.
 
 **Storage.** No migrations or database objects. API and worker share the folder `secondfire-model-catalog` on the data volume (`DATA_DIR`), beside the bot homes. Bot computers mount only their own home, so they cannot write there; a desktop install runs commands as its owner, and there the verification below is the protection. Each release is one file holding the archive, npm signatures, and provenance exactly as served, written atomically and readable only by the server. A file is never trusted on its own: every process repeats the full verification before using it, and ignores a damaged, linked, or oversized one and asks npm again. At most 8 releases and 64 MB are kept, dropping first those that failed verification and those whose models a newer release also describes. A file that fails never hides a valid one or takes its place, whatever version it claims; one pass reads at most 32 new files, and the next goes on from there. A restart without npm therefore keeps its models, and so does a model that a later release dropped.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/runtime/pi/models/secondfire- packages/adapters/src/runs/turn/secondfire-subscription-model.test.ts apps/api/src/models/secondfire-auto-models.test.ts`. `node scripts/secondfire/check-server-boot.mjs` builds the API and worker as production does and loads them and the verification keys from `dist`, with the switch on and off; with `CI_POSTGRES_URL` it also starts and stops both in full with the `pi` runtime. Without it that part is reported as skipped, and on GitHub the check fails.
+**Tests.** `pnpm exec vitest run packages/adapters/src/runtime/pi/models/secondfire- packages/adapters/src/runs/turn/secondfire-subscription-model.test.ts apps/api/src/models/secondfire-auto-models.test.ts`, and on PostgreSQL `pnpm test:integration --spec=/secondfire-image-model-lookup`. `node scripts/secondfire/check-server-boot.mjs` builds the API and worker as production does and loads them and the verification keys from `dist`, with the switch on and off; with `CI_POSTGRES_URL` it also starts and stops both in full with the `pi` runtime. Without it that part is reported as skipped, and on GitHub the check fails.
 
 **Decision.** Accept only stable, non-deprecated versions within the installed major release, at or above the active version and at most `dist-tags.latest`, published at least 24 hours ago (checked against both npm `time[version]` and signed Rekor `integratedTime`). Before reading the tarball, verify SHA-512 integrity, SLSA v1 provenance via `@sigstore/verify` against pinned Sigstore Public Good trust roots from `@sigstore/tuf/seeds.json`, and the npm registry ECDSA signature against pinned TUF keys valid at the signed log time. Extract only `anthropic.json` and `xai.json` in memory under compressed/decompressed byte and entry caps, rejecting links, traversal, anomalous paths, and duplicates. Build new cards field by field from a closed schema anchored to the installed provider's host, protocol, and auth, discarding cards with unknown fields or requirements, non-ASCII IDs, or invisible characters in names. `allowedFallbackModels` is the one field accepted and left out: such a model answers or refuses itself, and no other model takes its place. Additions never alter existing cards, defaults, saved choices, company grants, organization connections, or deployment models; in-flight turns keep their resolved snapshot.
 
@@ -2766,10 +2769,14 @@ Users with a personal Claude (Anthropic) or Grok (xAI) subscription automaticall
 - `packages/adapters/src/runs/turn/secondfire-subscription-model.ts`
 - `packages/adapters/src/runs/turn/secondfire-subscription-model.test.ts`
 - `apps/api/src/models/secondfire-auto-models.test.ts`
+- `apps/api/src/threads/secondfire-image-model-lookup.ts`
+- `apps/api/src/threads/secondfire-image-model-lookup.postgres.test.ts`
 - `scripts/secondfire/check-server-boot.mjs`
 
 ### Upstream hooks
 
+- `apps/api/src/threads/thread-dispatch.ts` — Runs the send so that a model lookup happens with no transaction open.
+- `packages/core/src/runs/run-error.ts` and `packages/i18n/src/user-error.ts` — Word the refusal of a picture whose model could not be checked.
 - `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` — Appends validated dynamic Anthropic and xAI cards after existing compatibility rules.
 - `packages/adapters/src/runtime/pi/models/pi-models.ts` — Invalidates cached catalogs on dynamic catalog updates and never prices dynamic cards for credits.
 - `packages/adapters/src/runtime/pi/pi-runtime-models.ts` and `packages/adapters/src/models/model-vision.ts` — Invalidate process-local model caches on dynamic catalog updates while preserving in-flight turn snapshots.

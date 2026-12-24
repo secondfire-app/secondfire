@@ -1,0 +1,44 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { ensureDynamicCatalogModel, subscriptionModelNeedsLookup } from "@rakazo/adapters";
+
+/** Leaves the send's transaction, so the lookup never holds its locks or its connection. */
+class ImageModelLookupNeeded extends Error {
+  constructor(
+    readonly provider: string,
+    readonly modelId: string,
+  ) {
+    super("This model must be looked up before its image is admitted.");
+  }
+}
+
+const sending = new AsyncLocalStorage<Set<string>>();
+const keyOf = (provider: string, modelId: string) => JSON.stringify([provider, modelId]);
+
+/** Looks an unknown model up now, or once the send around it has left its transaction. */
+export async function lookUpImageModel(provider: string, modelId: string): Promise<void> {
+  const lookedUp = sending.getStore();
+  if (!lookedUp) {
+    await ensureDynamicCatalogModel(provider, modelId);
+    return;
+  }
+  if (!lookedUp.has(keyOf(provider, modelId)) && subscriptionModelNeedsLookup(provider, modelId))
+    throw new ImageModelLookupNeeded(provider, modelId);
+}
+
+/**
+ * Runs a send that opens its own transaction. Which model must read the picture is known only
+ * inside it, so a send that meets an unknown one rolls back and starts again after the lookup.
+ * Each model is looked up once, found or not.
+ */
+export async function withImageModelLookup<T>(send: () => Promise<T>): Promise<T> {
+  const lookedUp = new Set<string>();
+  for (;;) {
+    try {
+      return await sending.run(lookedUp, send);
+    } catch (error) {
+      if (!(error instanceof ImageModelLookupNeeded)) throw error;
+      lookedUp.add(keyOf(error.provider, error.modelId));
+      await ensureDynamicCatalogModel(error.provider, error.modelId);
+    }
+  }
+}

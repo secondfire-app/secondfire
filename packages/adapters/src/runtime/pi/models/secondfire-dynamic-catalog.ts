@@ -272,6 +272,12 @@ export class DynamicCatalogStore {
     );
   }
 
+  /** Whether only the disk or npm can tell what this Claude or Grok model is. */
+  needsLookup(provider: string, modelId: string): boolean {
+    const id = usableModelId(modelId);
+    return Boolean(id) && this.enabled() && !this.hasKnownModel(provider, id!);
+  }
+
   applyToModels(models: MutableModels): void {
     for (const providerId of DYNAMIC_CATALOG_PROVIDERS) {
       const additions = [...this.cards.values()].filter((card) => card.provider === providerId);
@@ -547,6 +553,10 @@ export function isDynamicSubscriptionModel(provider: string, id: string): boolea
 /** Whether a Claude or Grok model has an installed, saved or published card. */
 export function hasSubscriptionModelCard(provider: string, id: string): boolean {
   return store().hasKnownModel(provider, id);
+}
+
+export function subscriptionModelNeedsLookup(provider: string, modelId: string): boolean {
+  return store().needsLookup(provider, modelId);
 }
 
 export function applyDynamicCatalogModels(models: MutableModels): void {

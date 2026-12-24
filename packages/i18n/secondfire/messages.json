@@ -1134,6 +1134,10 @@
     "rbTXJo": {
       "message": "The provider keeps copies even after you edit or delete notes in Secondfire.",
       "translation": "The provider keeps copies even after you edit or delete notes in Secondfire."
+    },
+    "3kjBd7": {
+      "message": "We could not check whether this model reads images. Try again in a few minutes or choose another model.",
+      "translation": "We could not check whether this model reads images. Try again in a few minutes or choose another model."
     }
   },
   "es": {
@@ -3717,6 +3721,10 @@
     "rbTXJo": {
       "message": "The provider keeps copies even after you edit or delete notes in Secondfire.",
       "translation": "Il servizio conserva le copie anche dopo che modifichi o elimini le note in Secondfire."
+    },
+    "3kjBd7": {
+      "message": "We could not check whether this model reads images. Try again in a few minutes or choose another model.",
+      "translation": "Non siamo riusciti a controllare se questo modello legge le immagini. Riprova tra qualche minuto o scegli un altro modello."
     }
   },
   "ja": {
