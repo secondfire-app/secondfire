@@ -41,6 +41,7 @@ import { navigationStep } from "./freefall/secondfire-engine.js";
 import {
   ENGINE_STOPPED,
   PILOT_OFF,
+  PILOT_ON_LATER,
   PRIVATE_REQUIRED,
 } from "./freefall/secondfire-engine.prompt.js";
 import { freefallSnapshot, readFreefallStatus } from "./freefall/status.js";
@@ -2634,7 +2635,7 @@ describe("Freefall real-bot computer action proposals", () => {
         freefall: true,
         approvalMode: "never",
         dedicated: false,
-        pilotOff,
+        pilotOff: [...pilotOff, "bot-2"],
       });
       const bot1 = { spaceId: "space-1", botId: "bot-1" };
       if (list === "SECONDFIRE_FREEFALL_TARGETS") {
@@ -2674,7 +2675,12 @@ describe("Freefall real-bot computer action proposals", () => {
   );
 
   it("leaves unselected bots on normal approval policy even with the lab available", async () => {
-    const h = createHarness({ freefall: true, approvalMode: "never", dedicated: false });
+    const h = createHarness({
+      freefall: true,
+      approvalMode: "never",
+      dedicated: false,
+      pilotOff: ["bot-2"],
+    });
     const selected = h.makeCtx();
     const peer = h.makeCtx([], { botId: "bot-2" });
     process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([{ spaceId: "space-1", botId: "bot-1" }]);
@@ -3476,8 +3482,9 @@ describe("Pilot choice per bot", () => {
     const h = createHarness({ freefall: true, approvalMode: "never", dedicated: true });
     const sales = h.makeCtx([], { botId: "bot-2" });
     expect(await applyTool(sales, "shell", shell, "in")).toEqual({ error: PRIVATE_REQUIRED });
-    // Outside the trial list Commerciale still cannot reach a Pilot bot's computer.
-    process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([{ spaceId: "space-1", botId: "bot-1" }]);
+    // With its own Pilot off Commerciale still cannot reach a Pilot bot's computer.
+    process.env.SECONDFIRE_FREEFALL_BOTS = "[]";
+    h.pilot.off.push("bot-2");
     expect(await applyTool(sales, "read_file", { path: "notes.txt" }, "out")).toEqual({
       error: PRIVATE_REQUIRED,
     });
@@ -3516,7 +3523,7 @@ describe("Pilot choice per bot", () => {
     expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
   });
 
-  it.each(["turned off and on", "removed from the list"])(
+  it.each(["turned off and on", "turned off"])(
     "drops a pending confirmation once the bot is %s",
     async (change) => {
       const h = createHarness({ freefall: true });
@@ -3524,10 +3531,10 @@ describe("Pilot choice per bot", () => {
         true,
       );
       if (change === "turned off and on") h.pilot.activation = "activation-2";
-      else
-        process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([
-          { spaceId: "space-1", botId: "bot-2" },
-        ]);
+      else {
+        process.env.SECONDFIRE_FREEFALL_BOTS = "[]";
+        h.pilot.off.push("bot-1");
+      }
       const effect = [...h.effects.values()][0]!;
       await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
       const replay = h.makeCtx([
@@ -3538,13 +3545,27 @@ describe("Pilot choice per bot", () => {
     },
   );
 
-  it("lets the server list cap the trial", async () => {
+  it("puts a bot under Pilot's rules once it is turned on, and leaves one nobody turned on as it was", async () => {
+    const h = createHarness({ freefall: true, approvalMode: "never", pilotOff: ["bot-2"] });
+    process.env.SECONDFIRE_FREEFALL_BOTS = "[]";
+    const on = h.makeCtx();
+    // Read for the turn before its prompt is written.
+    await seedFreefallReads(on, [], "", false);
+    expect(freefallWorkInstruction([{ name: "shell" }], on.run)).not.toBe("");
+    // The task already works on a computer Stop could not turn off for it.
+    expect(await applyTool(on, "shell", shell, "early")).toEqual({ error: PILOT_ON_LATER });
+    on.context.pilotBoot = "start-1";
+    expect(isApprovalPausedResult(await applyTool(on, "shell", shell, "ask"))).toBe(true);
+    expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
+    h.pilot.off.push("bot-1");
+    const never = h.makeCtx();
+    expect(await applyTool(never, "shell", shell, "plain")).not.toHaveProperty("error");
+    expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
+    expect(freefallWorkInstruction([{ name: "shell" }], never.run)).toBe("");
+  });
+
+  it("gives nothing once the installation stops offering Pilot", async () => {
     const h = createHarness({ freefall: true, approvalMode: "never" });
-    process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([{ spaceId: "space-1", botId: "bot-1" }]);
-    // A choice saved earlier gives nothing once the bot leaves the list.
-    expect(
-      await freefallAccess.pilotOn(h.prisma as never, { spaceId: "space-1", botId: "bot-2" }),
-    ).toBe(false);
     process.env.SECONDFIRE_COMPUTER_LAB = "0";
     expect(
       await freefallAccess.pilotOn(h.prisma as never, { spaceId: "space-1", botId: "bot-1" }),

@@ -50,8 +50,9 @@ export function assignments(setting = process.env.SECONDFIRE_FREEFALL_TARGETS) {
   }
 }
 
-// A managed target is already an explicit opt-in. Proposal-only bots do not
-// reserve a computer, device or site. Selection covers every caller of the bot.
+// Bots named in the server lists, kept for trials with a fixed site or screens. They are
+// always under Pilot's rules. Any other bot comes under them only once someone turns
+// Pilot on: ask `underPilot`. Selection covers every caller of the bot.
 export function enabledForBot(
   bot: Pick<Owner, "spaceId" | "botId">,
   env: NodeJS.ProcessEnv = process.env,
@@ -65,14 +66,43 @@ export function enabledForBot(
   );
 }
 
-type Runner = Pick<Owner, "spaceId" | "botId"> & { userId?: string };
+type Runner = Pick<Owner, "spaceId" | "botId"> & { id?: string; userId?: string | null };
 type Reader = Pick<Prisma.TransactionClient, "$queryRaw">;
 
-// The server list caps the trial. Within it, a bot runs Pilot only once someone
-// turned it on, the bot is still active and the run's person still belongs here.
-// Each time Pilot is turned on it gets a new activation.
+/** Runs last found under Pilot's rules, for the callers that cannot wait for the answer. */
+const ruled = new WeakSet<object>();
+
+/**
+ * Whether Pilot's rules hold for this bot or run: Pilot is on for the bot, the run began as a
+ * Pilot run, or the server lists name the bot. A bot nobody turned on keeps its normal tools.
+ * It says nothing on whether Pilot may act: that is `pilotOn`.
+ */
+export async function underPilot(db: Reader, run: Runner) {
+  const found = enabledForBot(run) || (isFreefallEnabled() && (await pilotRow(db, run)));
+  if (found) ruled.add(run);
+  else ruled.delete(run);
+  return found;
+}
+
+async function pilotRow(db: Reader, { id, spaceId, botId }: Runner) {
+  const rows = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM secondfire_pilot_bots WHERE space_id = ${spaceId} AND bot_id = ${botId}
+    UNION ALL
+    SELECT 1 FROM secondfire_pilot_runs WHERE run_id = ${id ?? null}
+    LIMIT 1`;
+  return rows.length > 0;
+}
+
+/** What `underPilot` last answered for this run, read again before each of its tools. */
+export function knownUnderPilot(run: Runner, env: NodeJS.ProcessEnv = process.env) {
+  return enabledForBot(run, env) || (isFreefallEnabled(env) && ruled.has(run));
+}
+
+// A bot runs Pilot only while the installation offers it, someone turned it on, the bot is
+// still active and the run's person still belongs here. Each time Pilot is turned on it
+// gets a new activation.
 export async function pilotActivation(db: Reader, run: Runner) {
-  if (!enabledForBot(run)) return null;
+  if (!isFreefallEnabled()) return null;
   const userId = run.userId ?? null;
   const [row] = await db.$queryRaw<{ activation: string; created_at: Date }[]>`
     SELECT p.activation, p.created_at FROM secondfire_pilot_bots p
@@ -99,15 +129,16 @@ export async function pilotWatchAllowed(db: Reader, routine: Runner) {
 // Every path takes the bot row before Pilot, and nobody waits for the bot row while
 // holding Pilot. An answer already holds its chat, which removing the bot waits for,
 // so it never waits for the bot row: during a removal it gets no lock and grants nothing.
+// A run starting on its computer holds nothing yet, so it waits for both.
 export async function lockPilot(
   tx: Pick<Prisma.TransactionClient, "$queryRaw">,
   bot: Pick<Owner, "spaceId" | "botId">,
-  mode: "switch" | "answer",
+  mode: "switch" | "answer" | "start",
 ) {
   const { spaceId, botId } = bot;
   const key = `${spaceId}/${botId}`;
   const held =
-    mode === "switch"
+    mode !== "answer"
       ? await tx.$queryRaw<unknown[]>`
           SELECT id FROM bots WHERE id = ${botId} AND "spaceId" = ${spaceId} FOR KEY SHARE
         `
@@ -128,7 +159,7 @@ export async function rememberPilotConfirmation(
   run: Runner,
   effectId: string,
 ) {
-  if (!enabledForBot(run)) return;
+  if (!isFreefallEnabled()) return;
   await db.$executeRaw`
     INSERT INTO secondfire_pilot_confirmations (effect_id, space_id, bot_id, activation)
     SELECT ${effectId}, p.space_id, p.bot_id, p.activation FROM secondfire_pilot_bots p
@@ -138,8 +169,8 @@ export async function rememberPilotConfirmation(
 }
 
 // A Pilot confirmation runs only under the activation it was asked in. Turning
-// Pilot off and on, or leaving the list, invalidates it. A listed bot's older
-// confirmation from before this activation is refused too.
+// Pilot off, or off and on, invalidates it. A confirmation from before this
+// activation is refused too.
 export async function pilotConfirmationValid(
   db: Reader,
   run: Runner,
@@ -148,7 +179,7 @@ export async function pilotConfirmationValid(
   const [record] = await db.$queryRaw<{ activation: string }[]>`
     SELECT activation FROM secondfire_pilot_confirmations WHERE effect_id = ${effect.id}
   `;
-  if (!record && !enabledForBot(run)) return true;
+  if (!record && !(await underPilot(db, run))) return true;
   const current = await pilotActivation(db, run);
   if (record) return current?.id === record.activation;
   return Boolean(current && effect.createdAt && effect.createdAt >= current.since);

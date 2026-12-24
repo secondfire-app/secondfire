@@ -36,7 +36,7 @@ type PilotTarget = {
   device: boolean;
   effectIds: string[];
 };
-type Deps = StopDeps & { events: Pick<ThreadEvents, "notify"> };
+type Deps = StopDeps & { events: Pick<ThreadEvents, "notify" | "publishSpaceChange"> };
 
 const commands = { in: [...SECONDFIRE_FREEFALL_PROPOSED_TOOLS, USER_COMPUTER_ACT_TOOL] };
 const NOTHING: PilotStop = { state: "nothing", commandStarted: false };
@@ -68,6 +68,16 @@ class PilotComputerStoppedError extends ClientError {
   }
 }
 
+class PilotTurnedOffError extends ClientError {
+  constructor() {
+    super(
+      "CONFLICT",
+      "Pilot was turned off while this task was starting its computer. Start a new task to use the computer again.",
+      "secondfire_pilot_off",
+    );
+  }
+}
+
 /**
  * Records the computer start a Pilot run begins on, unless Stop already asked for that start
  * or the run was stopped. Stop flips the run and marks the start in one transaction, under the
@@ -83,6 +93,13 @@ async function recordStart(
 ) {
   const { id, spaceId, botId } = run;
   return prisma.$transaction(async (tx) => {
+    // In order with turning Pilot off, which stops every run recorded before it.
+    if (!(await freefallAccess.lockPilot(tx, run, "start"))) return "stopped" as const;
+    if (
+      !freefallAccess.enabledForBot(run) &&
+      !(await freefallAccess.pilotOn(tx, { spaceId, botId }))
+    )
+      return "off" as const;
     const live = await tx.$queryRaw<unknown[]>`
       SELECT 1 FROM runs WHERE id = ${id} AND status = 'running' FOR SHARE`;
     if (!live.length) return "stopped" as const;
@@ -108,7 +125,7 @@ async function recordStart(
  * burned is never used again: `provision` lets work on only in order with Stop.
  */
 export async function pilotComputer(
-  deps: StopDeps,
+  deps: StopDeps & { events?: Pick<ThreadEvents, "publishSpaceChange"> },
   run: { id: string; spaceId: string; userId: string | null; botId: string },
   computerId: string,
   context: AdapterContext,
@@ -125,7 +142,7 @@ export async function pilotComputer(
         : error;
     });
   }
-  if (!isFreefallEnabled() || !freefallAccess.enabledForBot(run) || !userId) return provision();
+  if (!userId || !(await freefallAccess.underPilot(deps.prisma, run))) return provision();
   const owner = { spaceId, userId, botId };
   if (!(await freefallAccess.isPrivateComputer(deps.prisma, owner, computerId, "docker")))
     return provision();
@@ -137,7 +154,9 @@ export async function pilotComputer(
     if (!boot) continue;
     const recorded = await recordStart(deps.prisma, run, userId, computerId, computer, boot);
     if (recorded === "stopped") throw new Error("This run was stopped.");
+    if (recorded === "off") throw new PilotTurnedOffError();
     if (recorded === "recorded") {
+      await deps.events?.publishSpaceChange?.(spaceId, "runs");
       context.pilotBoot = boot;
       return computer;
     }
@@ -236,11 +255,18 @@ export async function revokePilotWork(
           computer_id AS "computerId", computer, boot
         FROM secondfire_pilot_runs WHERE run_id = ANY(${ids})`
     : [];
+  const on =
+    ids.length && isFreefallEnabled()
+      ? await tx.$queryRaw<Array<{ botId: string }>>`
+          SELECT bot_id AS "botId" FROM secondfire_pilot_bots
+          WHERE space_id = ${spaceId} AND bot_id = ANY(${runs.map((run) => run.botId)}::text[])`
+      : [];
   // A run that started as a Pilot run stays one, even after the list or the switch changed.
   const pilot = runs.filter(
     (run) =>
       registered.some((row) => row.runId === run.id) ||
-      (isFreefallEnabled() && freefallAccess.enabledForBot(run)),
+      on.some((row) => row.botId === run.botId) ||
+      freefallAccess.enabledForBot(run),
   );
   const retried =
     request.stopId || !isSecondfirePilot() ? [] : await unconfirmedTargets(tx, request);
@@ -384,6 +410,7 @@ export async function finishPilotStop(
   if (!pilot.length) return isFreefallEnabled() ? NOTHING : undefined;
   const requests = new Map(pilot.map((target) => [`${target.threadId} ${target.stopId}`, target]));
   for (const target of requests.values()) await settle(deps, target);
+  await deps.events.publishSpaceChange?.(actor.spaceId, "runs");
   const rows = await deps.prisma.$queryRaw<
     Array<Outcome & { stopId: string; runId: string; computerId: string }>
   >`

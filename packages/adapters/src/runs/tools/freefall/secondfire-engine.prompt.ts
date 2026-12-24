@@ -10,6 +10,8 @@ export const PRIVATE_REQUIRED =
   "Freefall is off on this computer. Ask the person to choose “Private per bot” for this bot. Do not use another tool to reach the computer.";
 export const PILOT_OFF =
   "Pilot is off for this bot. Do not retry or use another tool to reach the computer. Tell the person that the bot's owner can turn Pilot on.";
+export const PILOT_ON_LATER =
+  "Pilot was turned on after this task started using the computer. Do not retry or use another tool to reach it. Ask the person to send the request again as a new task.";
 export const INVALID_ASSIGNMENT =
   "Freefall cannot verify the assignment. Ask the administrator to check the bot, user and company. Do not use another tool to reach the computer.";
 

@@ -50,7 +50,7 @@ export function stoppedRoutineNote(routineName: string) {
 }
 
 /** A helper card's message, or the specific run selected in the routines list. */
-type StopScope = string | { routineId: string; runId: string };
+type StopScope = string | { routineId?: string; runId: string }; // SECONDFIRE: freefall-engine
 
 const stopRunSelect = {
   id: true,

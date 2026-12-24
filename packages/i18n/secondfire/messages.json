@@ -989,6 +989,79 @@
     "CobBBA": {
       "message": "Paste this secret code in the Rakazo Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Rakazo computers.",
       "translation": "Paste this secret code in the Secondfire Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Secondfire computers."
+    },
+    "94nhqe": {
+      "message": "Turn on Pilot?",
+      "translation": "Turn on Pilot?"
+    },
+    "Epw2Xu": {
+      "message": "Could not change Pilot",
+      "translation": "Could not change Pilot"
+    },
+    "FLoqn9": {
+      "message": "Pilot is working",
+      "translation": "Pilot is working"
+    },
+    "B8Nz3C": {
+      "message": "Pilot sends images of the bot's screen to {provider}. If you use a subscription, its rules apply.",
+      "translation": "Pilot sends images of the bot's screen to {provider}. If you use a subscription, its rules apply."
+    },
+    "l-XdX2": {
+      "message": "Pilot sends images of the bot's screen to the provider of its model. If you use a subscription, its rules apply.",
+      "translation": "Pilot sends images of the bot's screen to the provider of its model. If you use a subscription, its rules apply."
+    },
+    "C25NiH": {
+      "message": "Working now. Turning it off stops the work.",
+      "translation": "Working now. Turning it off stops the work."
+    },
+    "PgvSEo": {
+      "message": "Clicks, types and scrolls on this bot's own computer.",
+      "translation": "Clicks, types and scrolls on this bot's own computer."
+    },
+    "g7Rg5o": {
+      "message": "Not available on this type of computer.",
+      "translation": "Not available on this type of computer."
+    },
+    "lFm2qM": {
+      "message": "Turn on “Own computer” first.",
+      "translation": "Turn on “Own computer” first."
+    },
+    "Nbj18z": {
+      "message": "Stop sent, but not confirmed yet. Check the computer before going on.",
+      "translation": "Stop sent, but not confirmed yet. Check the computer before going on."
+    },
+    "cYsZvE": {
+      "message": "Pilot stopped. One action had already started: check its result.",
+      "translation": "Pilot stopped. One action had already started: check its result."
+    },
+    "gX6Jx2": {
+      "message": "Pilot stopped. Its computer is off.",
+      "translation": "Pilot stopped. Its computer is off."
+    },
+    "uaNYGV": {
+      "message": "The computer of {name} did not confirm the Stop. Restart it to make sure Pilot has stopped. Open programs close without saving.",
+      "translation": "The computer of {name} did not confirm the Stop. Restart it to make sure Pilot has stopped. Open programs close without saving."
+    },
+    "HgyTG_": {
+      "message": "A new computer started. The previous one no longer exists, so its temporary files are gone. The personal folder is still there.",
+      "translation": "A new computer started. The previous one no longer exists, so its temporary files are gone. The personal folder is still there."
+    },
+    "l0vIEU": {
+      "message": "Computer restarted.",
+      "translation": "Computer restarted."
+    },
+    "eTmXeL": {
+      "message": "This installation does not offer Pilot. Whoever manages it can turn it on.",
+      "translation": "This installation does not offer Pilot. Whoever manages it can turn it on."
+    },
+    "Gzrmd9": {
+      "message": "The computer still does not confirm the Stop. Try again in a moment.",
+      "translation": "The computer still does not confirm the Stop. Try again in a moment."
+    },
+    "IeAyDm": {
+      "message": "Pilot",
+      "context": "computer automation",
+      "translation": "Pilot"
     }
   },
   "es": {
@@ -3427,6 +3500,79 @@
     "This model is unavailable. Choose another model.": {
       "message": "This model is unavailable. Choose another model.",
       "translation": "Questo modello non è disponibile. Scegli un altro modello."
+    },
+    "94nhqe": {
+      "message": "Turn on Pilot?",
+      "translation": "Vuoi attivare Pilot?"
+    },
+    "Epw2Xu": {
+      "message": "Could not change Pilot",
+      "translation": "Non è stato possibile cambiare Pilot"
+    },
+    "FLoqn9": {
+      "message": "Pilot is working",
+      "translation": "Pilot sta lavorando"
+    },
+    "B8Nz3C": {
+      "message": "Pilot sends images of the bot's screen to {provider}. If you use a subscription, its rules apply.",
+      "translation": "Pilot invia le immagini dello schermo del bot a {provider}. Se usi un abbonamento, valgono le sue regole."
+    },
+    "l-XdX2": {
+      "message": "Pilot sends images of the bot's screen to the provider of its model. If you use a subscription, its rules apply.",
+      "translation": "Pilot invia le immagini dello schermo del bot al fornitore del suo modello. Se usi un abbonamento, valgono le sue regole."
+    },
+    "C25NiH": {
+      "message": "Working now. Turning it off stops the work.",
+      "translation": "Sta lavorando adesso. Se lo disattivi, si ferma."
+    },
+    "PgvSEo": {
+      "message": "Clicks, types and scrolls on this bot's own computer.",
+      "translation": "Fa clic, scrive e scorre sul computer di questo bot."
+    },
+    "g7Rg5o": {
+      "message": "Not available on this type of computer.",
+      "translation": "Non disponibile su questo tipo di computer."
+    },
+    "lFm2qM": {
+      "message": "Turn on “Own computer” first.",
+      "translation": "Prima attiva «Proprio computer»."
+    },
+    "Nbj18z": {
+      "message": "Stop sent, but not confirmed yet. Check the computer before going on.",
+      "translation": "Stop inviato, ma non ancora confermato. Controlla il computer prima di continuare."
+    },
+    "cYsZvE": {
+      "message": "Pilot stopped. One action had already started: check its result.",
+      "translation": "Pilot si è fermato. Un’azione era già partita: controlla il risultato."
+    },
+    "gX6Jx2": {
+      "message": "Pilot stopped. Its computer is off.",
+      "translation": "Pilot si è fermato. Il suo computer è spento."
+    },
+    "uaNYGV": {
+      "message": "The computer of {name} did not confirm the Stop. Restart it to make sure Pilot has stopped. Open programs close without saving.",
+      "translation": "Il computer di {name} non ha confermato lo Stop. Riavvialo per avere la certezza che Pilot sia fermo. I programmi aperti si chiudono senza salvare."
+    },
+    "HgyTG_": {
+      "message": "A new computer started. The previous one no longer exists, so its temporary files are gone. The personal folder is still there.",
+      "translation": "È partito un computer nuovo. Quello di prima non esiste più, quindi i file temporanei non ci sono più. La cartella personale c’è ancora."
+    },
+    "l0vIEU": {
+      "message": "Computer restarted.",
+      "translation": "Computer riavviato."
+    },
+    "eTmXeL": {
+      "message": "This installation does not offer Pilot. Whoever manages it can turn it on.",
+      "translation": "Questa installazione non offre Pilot. Può attivarlo chi la gestisce."
+    },
+    "Gzrmd9": {
+      "message": "The computer still does not confirm the Stop. Try again in a moment.",
+      "translation": "Il computer non conferma ancora lo Stop. Riprova tra poco."
+    },
+    "IeAyDm": {
+      "message": "Pilot",
+      "context": "computer automation",
+      "translation": "Pilot"
     }
   },
   "ja": {

@@ -29,6 +29,7 @@
     "./secondfire-compile-catalog": "./secondfire/compile-catalog.ts",
     "./secondfire-memory-errors": "./src/secondfire/memory-errors.ts",
     "./secondfire-computer-defaults": "./src/secondfire/computer-defaults.ts",
+    "./secondfire-pilot": "./src/secondfire/pilot.ts",
     "./secondfire-freefall-actions": "./src/secondfire-freefall-actions.ts",
     "./member-usage": "./src/account/member-usage.ts",
     "./meeting": "./src/meeting.ts",

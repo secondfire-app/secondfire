@@ -74,7 +74,7 @@ export async function recordFreefallRead(
   tool?: string,
   source: "live" | "history" | "meeting" | "watched" | "incoming" = "live",
 ) {
-  if (!freefallAccess.enabledForBot(ctx.run)) return;
+  if (!freefallAccess.knownUnderPilot(ctx.run)) return;
   const activeTool = source === "live" ? captureFreefallRead(kind) : undefined;
   if (kind === "local") return;
   const previous = recorded.get(ctx);

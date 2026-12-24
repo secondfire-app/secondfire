@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ComputerStatus } from "@rakazo/contracts";
+import { computerRestartedText } from "@rakazo/i18n/secondfire-pilot"; // SECONDFIRE: freefall-engine
 import {
   Button,
   DropdownMenu,
@@ -57,7 +58,8 @@ export function ComputerRestartButton({
   // Keep the pending request locked even if the control temporarily disappears.
   const restart = useSave<RestartRequest>({
     save: async (request, rpc) => {
-      await rpc.computer.restart(request);
+      const restarted = await rpc.computer.restart(request);
+      if (restarted.temporaryFilesLost) toast.warning(computerRestartedText(restarted)); // SECONDFIRE: freefall-engine
       setTarget((current) => (current === request ? null : current));
       try {
         await onChanged();

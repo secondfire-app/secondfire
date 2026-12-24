@@ -42,6 +42,7 @@ import { useComputerMaintenanceRows } from "../components/computers/computer-mai
 import { glassHeaderOptions } from "../components/native/glass-title";
 import { NativeActionButton } from "../components/native/native-action-button";
 import { NativeSymbol } from "../components/native/native-symbol";
+import { SecondfirePilotSetting } from "../components/settings/secondfire-pilot-setting"; // SECONDFIRE: freefall-engine
 import {
   SettingsGroup,
   SettingsLabel,
@@ -714,6 +715,8 @@ function BotSettings() {
               {computerMaintenanceRows}
               {computerHomeVersionRows}
             </SettingsGroup>
+            {/* SECONDFIRE: freefall-engine */}
+            {bot?.canManageAccess ? <SecondfirePilotSetting bot={bot} /> : null}
             {/* Only someone who can switch it sees a shared bot's choice; a private bot always says so. */}
             {bot?.canChangeConversationMode || conversationMode.value === "private" ? (
               <SettingsGroup>

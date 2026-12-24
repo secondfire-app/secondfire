@@ -20,6 +20,7 @@ import {
   pilotOn,
   rememberPilotConfirmation,
   unassignedComputer,
+  underPilot,
 } from "./secondfire-freefall-access.js";
 import {
   answerKind,
@@ -35,7 +36,18 @@ import {
   temporaryGrants,
   temporaryTarget,
 } from "./secondfire-freefall-temporary.js";
-import { readPilot, setPilot } from "./secondfire-pilot-choice.js";
+import { readPilot, turnPilotOff, turnPilotOn } from "./secondfire-pilot-choice.js";
+
+async function setPilot(
+  db: Parameters<typeof readPilot>[0],
+  actor: Parameters<typeof readPilot>[1],
+  botId: string,
+  on: boolean,
+) {
+  if (on) await turnPilotOn(db, actor, botId);
+  else await turnPilotOff(db, actor, botId, async () => undefined);
+  return readPilot(db, actor, botId);
+}
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
 
@@ -984,7 +996,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       expect(afterLeave).toEqual([]);
     });
   });
-  it("saves Pilot per bot for its manager, inside the server list and the space", async () => {
+  it("saves Pilot per bot for its manager, on any bot of the space, without a server list", async () => {
     const botId = randomUUID();
     const bot = { spaceId: space1, botId };
     await runAsSystem("create a bot for the Pilot choice", () =>
@@ -992,9 +1004,18 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         data: { id: botId, spaceId: space1, userId: userA, name: "Elsa", color: "#4F5BD5" },
       }),
     );
-    selectBot(bot);
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
     const owner = { spaceId: space1, userId: userA };
-    expect(await readPilot(db.prisma, owner, botId)).toEqual({ botId, admitted: true, on: false });
+    const off = { botId, on: false, working: false, unconfirmedComputerId: null };
+    expect(await readPilot(db.prisma, owner, botId)).toEqual({
+      ...off,
+      admitted: true,
+      ownComputer: false,
+    });
+    // A bot nobody turned on is not under Pilot's rules: it keeps its normal tools.
+    const ruled = () => runAsTenant(owner, () => underPilot(db.prisma, bot));
+    expect(await ruled()).toBe(false);
     await expect(
       setPilot(db.prisma, { spaceId: space1, userId: userB }, botId, true),
     ).rejects.toThrow("Only the bot's owner");
@@ -1016,6 +1037,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       await db.prisma.bot.update({ where: { id: botId }, data: { computerId } });
     });
     expect(await setPilot(db.prisma, owner, botId, true)).toMatchObject({ on: true });
+    expect(await ruled()).toBe(true);
     const read = (scope: { spaceId: string; userId: string }) =>
       runAsTenant(scope, () => pilotOn(db.prisma, { ...bot, userId: scope.userId }));
     expect(await read({ spaceId: space1, userId: userA })).toBe(true);
@@ -1028,13 +1050,17 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     await runAsSystem("restore the Pilot bot", () =>
       db.prisma.bot.update({ where: { id: botId }, data: { archivedAt: null } }),
     );
-    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
-    await expect(setPilot(db.prisma, owner, botId, true)).rejects.toThrow("not part of the Pilot");
+    // The installation stopped offering Pilot: nobody turns it on, and off still works.
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "0");
+    expect(await read({ spaceId: space1, userId: userA })).toBe(false);
+    await expect(setPilot(db.prisma, owner, botId, true)).rejects.toThrow("does not offer Pilot");
     expect(await setPilot(db.prisma, owner, botId, false)).toEqual({
-      botId,
+      ...off,
       admitted: false,
-      on: false,
+      ownComputer: true,
     });
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+    expect(await ruled()).toBe(false);
   });
   it("refuses every positive answer to a card asked before Pilot was turned on again", async () => {
     const { answer, scope, card } = await proposal("allow");

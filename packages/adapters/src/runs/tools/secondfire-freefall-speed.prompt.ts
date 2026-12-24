@@ -4,7 +4,7 @@ export function freefallWorkInstruction(
   tools: readonly { name: string }[],
   run: freefallAccess.Owner,
 ) {
-  if (!freefallAccess.enabledForBot(run)) return "";
+  if (!freefallAccess.knownUnderPilot(run)) return "";
   const names = new Set(tools.map((tool) => tool.name));
   const target = freefallAccess.enrollment(run);
   if (target !== false && target?.navigation && names.has("browser_act"))

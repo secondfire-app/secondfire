@@ -2,7 +2,12 @@ import { freefallOnceOnly, isFreefallProposedAction } from "@rakazo/core";
 import { freefallAccess } from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
-import { ENGINE_STOPPED, PILOT_OFF, PRIVATE_REQUIRED } from "./secondfire-engine.prompt.js";
+import {
+  ENGINE_STOPPED,
+  PILOT_OFF,
+  PILOT_ON_LATER,
+  PRIVATE_REQUIRED,
+} from "./secondfire-engine.prompt.js";
 
 // Recheck person, space, bot and computer before every computer action, so
 // turning Pilot off or moving a bot takes effect on the next step.
@@ -17,16 +22,16 @@ export async function pilotRefusal(
   if (!sensitive && !computerTools.has(name) && !isFreefallProposedAction(name, args)) return;
   const owner = ctx.run;
   const db = ctx.deps.prisma;
-  const admitted = freefallAccess.enabledForBot(owner);
+  const ruled = await freefallAccess.underPilot(db, owner);
   const stored = ctx.computer?.stored;
   const home = stored?.scope === "dedicated" && stored.homeKey;
-  // A listed bot's private computer stays closed to other bots, and a listed bot
+  // A Pilot bot's private computer stays closed to other bots, and a Pilot bot
   // stays off the private computers of others.
   if (
     !sensitive &&
     home &&
     home !== owner.botId &&
-    (admitted || freefallAccess.enabledForBot({ spaceId: owner.spaceId, botId: home }))
+    (ruled || (await freefallAccess.underPilot(db, { spaceId: owner.spaceId, botId: home })))
   )
     return refusal("freefall_private_required", PRIVATE_REQUIRED);
   const replays = ctx.tools.approvedReplays;
@@ -39,13 +44,13 @@ export async function pilotRefusal(
     : null;
   if (
     key &&
-    (sensitive || (admitted && (name === "browser_act" || name === "computer_act"))) &&
+    (sensitive || (ruled && (name === "browser_act" || name === "computer_act"))) &&
     (approved?.status !== "approved" || approved.kind !== name || approved.runId !== ctx.runId)
   )
     return refusal("freefall_stopped", ENGINE_STOPPED);
   if (approved && !(await freefallAccess.pilotConfirmationValid(db, owner, approved)))
     return refusal("secondfire_pilot_off", PILOT_OFF);
-  if (sensitive || !admitted) return;
+  if (sensitive || !ruled) return;
   if (
     ctx.bot.id !== owner.botId ||
     ctx.context.botId !== owner.botId ||
@@ -54,8 +59,12 @@ export async function pilotRefusal(
     ctx.context.runId !== ctx.runId
   )
     return refusal("freefall_stopped", ENGINE_STOPPED);
-  if (pilotNeeded && !(await freefallAccess.pilotOn(db, owner)))
-    return refusal("secondfire_pilot_off", PILOT_OFF);
+  if (!pilotNeeded) return;
+  if (!(await freefallAccess.pilotOn(db, owner))) return refusal("secondfire_pilot_off", PILOT_OFF);
+  // It already works on a computer it did not start as a Pilot run, so Stop could not turn off
+  // what it leaves running there: Pilot begins with the next task.
+  if (ctx.computer.lazy?.ready && !ctx.context.pilotBoot && !freefallAccess.enabledForBot(owner))
+    return refusal("secondfire_pilot_on_later", PILOT_ON_LATER);
 }
 
 // A started session keeps going only while the activation it began under lasts.

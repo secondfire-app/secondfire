@@ -12,14 +12,17 @@ import {
   asSystem,
   createDb,
   provisionMessagingIdentity,
+  readChatPilot,
+  readPilot,
   runAsSystem,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { USER_COMPUTER_ACT_TOOL } from "../../../computers/host/user-computer-tools.js";
 import { cancelThreadRuns, finishThreadStop, stopThreadRuns } from "../../lifecycle/thread-stop.js";
-import { admitPilotWork } from "./pilot-admission.js";
+import { admitPilotWork, turnOffBurnedStarts } from "./pilot-admission.js";
 import { pilotComputer } from "./pilot-stop.js";
+import { switchPilot } from "./pilot-switch.js";
 
 const url = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe : describe.skip;
@@ -46,6 +49,8 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
   const machine = {
     boot: undefined as string | undefined,
     answers: true,
+    /** Too full to run its own shutdown, but Docker can still turn it off from outside. */
+    full: false,
     onStop: undefined as (() => Promise<unknown>) | undefined,
   };
   const asked: Array<{
@@ -53,6 +58,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     boot?: string;
     pilotBoot?: string;
     check?: true;
+    force?: true;
     keep?: string;
   }> = [];
   const events = { notify: vi.fn(), publishSpaceChange: vi.fn() };
@@ -64,16 +70,18 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
   ) => {
     const boot = "boot" in command ? String(command.boot) : undefined;
     const check = command.command === "freefall_stop" ? command.check : undefined;
+    const force = command.command === "freefall_stop" ? command.force : undefined;
     asked.push({
       command: command.command,
       boot,
       pilotBoot: context.pilotBoot,
       ...(check && { check }),
+      ...(force && { force }),
     });
     if (command.command === "freefall_boot")
       return machine.boot ? { ok: true, boot: machine.boot } : { ok: false };
     if (command.command !== "freefall_stop") throw new Error("Unexpected command");
-    if (!machine.answers) throw new Error("Docker is not answering");
+    if (!machine.answers && !(machine.full && force)) throw new Error("Docker is not answering");
     // Another Stop lands while this one is being answered.
     const landed = machine.onStop;
     machine.onStop = undefined;
@@ -211,7 +219,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       "SECONDFIRE_FREEFALL_BOTS",
       JSON.stringify([{ spaceId: identity.spaceId, botId: identity.botId }]),
     );
-    Object.assign(machine, { boot: undefined, answers: true, onStop: undefined });
+    Object.assign(machine, { boot: undefined, answers: true, full: false, onStop: undefined });
     asked.length = 0;
   });
   afterEach(() => {
@@ -329,7 +337,10 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     expect(await recorded(turned.runId)).toBeUndefined();
     // Docker answers again: Stop pressed again without an id finds that start and turns it off.
     machine.answers = true;
+    events.publishSpaceChange.mockClear();
     expect(await stop(first)).toEqual({ state: "stopped", commandStarted: false });
+    // Every open app reads the outcome again.
+    expect(events.publishSpaceChange).toHaveBeenCalledWith(identity.spaceId, "runs");
     expect(machine.boot).toBeUndefined();
     // The id it was asked with reads the same, even when Docker goes quiet again.
     machine.answers = false;
@@ -733,6 +744,103 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       commandStarted: false,
     });
     expect(stopsAsked()).toEqual([boot]);
+  });
+
+  describe("turned on by its manager, without a server list", () => {
+    const manager = () => ({ spaceId: identity.spaceId, userId: identity.userId });
+    const set = (on: boolean) => switchPilot(deps(), manager(), identity.botId, on);
+    const status = async (runId: string) =>
+      (await system.run.findUniqueOrThrow({ where: { id: runId } })).status;
+    const notes = async (threadId: string) =>
+      (await system.message.findMany({ where: { threadId, role: "system" } })).map((message) =>
+        JSON.stringify(message.blocks),
+      );
+    const inChat = (threadId: string) =>
+      readChatPilot(system, { spaceId: identity.spaceId, threadId, botIds: [identity.botId] });
+    beforeEach(async () => {
+      vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
+      // Ends what earlier tests left running as Pilot work.
+      await set(false);
+      asked.length = 0;
+    });
+    afterEach(async () => {
+      Object.assign(machine, { answers: true, full: false });
+      await set(false);
+    });
+
+    it("stops every Pilot run of the bot as it is turned off, and says so in each chat", async () => {
+      expect(await set(true)).toMatchObject({ on: true, working: false });
+      const [first, second, other] = [await chat(), await chat(), await chat()];
+      const a = await begin(first);
+      const member = randomUUID();
+      await system.user.create({
+        data: { id: member, name: "Prova", email: `${member}@rakazo.test`, emailVerified: true },
+      });
+      // Another member's work of the same bot counts too.
+      const b = await begin(second);
+      await system.run.update({ where: { id: b.runId }, data: { userId: member } });
+      const waiting = await startRun(other);
+      const boot = machine.boot;
+      expect(await readPilot(system, manager(), identity.botId)).toMatchObject({ working: true });
+      expect(await inChat(first)).toEqual({ working: true, unconfirmed: [] });
+      expect(await inChat(other)).toEqual({ working: false, unconfirmed: [] });
+      expect(await set(false)).toMatchObject({
+        on: false,
+        working: false,
+        unconfirmedComputerId: null,
+        stop: { state: "stopped", commandStarted: false },
+      });
+      expect(new Set(stopsAsked())).toEqual(new Set([boot]));
+      expect(machine.boot).toBeUndefined();
+      expect([await status(a.runId), await status(b.runId)]).toEqual(["cancelled", "cancelled"]);
+      for (const thread of [first, second])
+        expect(await notes(thread)).toEqual([expect.stringContaining("was turned off")]);
+      // A run that never began as a Pilot run goes on with the bot's normal tools.
+      expect(await status(waiting)).toBe("running");
+      const plain = context(waiting);
+      const run = { ...identity, id: waiting, threadId: other };
+      await pilotComputer(deps(), run, computerId, plain, provision(plain));
+      expect(plain.pilotBoot).toBeUndefined();
+      await system.user.delete({ where: { id: member } }).catch(() => undefined);
+    });
+
+    it("never begins a Pilot run unseen while Pilot is being turned off", async () => {
+      await set(true);
+      const runId = await startRun(await chat());
+      const runContext = context(runId);
+      const run = { ...identity, id: runId };
+      const starting = pilotComputer(deps(), run, computerId, runContext, async () => {
+        const computer = await provision(runContext)();
+        expect((await set(false)).stop).toBeUndefined();
+        return computer;
+      });
+      await expect(starting).rejects.toThrow("Pilot was turned off while this task was starting");
+      expect(await recorded(runId)).toBeUndefined();
+    });
+
+    it("says when the computer did not confirm, and turns a full one off from outside on restart", async () => {
+      await set(true);
+      const a = await begin(await chat());
+      const boot = machine.boot;
+      Object.assign(machine, { answers: false, full: true });
+      expect(await set(false)).toMatchObject({
+        unconfirmedComputerId: computerId,
+        stop: { state: "unconfirmed" },
+      });
+      expect((await inChat(await chat())).unconfirmed).toMatchObject([
+        { botId: identity.botId, computerId },
+      ]);
+      expect(await status(a.runId)).toBe("cancelled");
+      expect(machine.boot).toBe(boot);
+      asked.length = 0;
+      await turnOffBurnedStarts(deps(), computerId, true);
+      expect(asked).toEqual([
+        { command: "freefall_stop", boot, pilotBoot: undefined, force: true },
+      ]);
+      expect(await readPilot(system, manager(), identity.botId)).toMatchObject({
+        unconfirmedComputerId: null,
+      });
+    });
   });
 
   it("with Pilot off still stops a run born with Pilot, and changes nothing for any other Stop", async () => {

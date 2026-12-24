@@ -111,6 +111,7 @@ import { SelectTextSheet } from "../messages/select-text-sheet";
 import { FailedSendBubble } from "./failed-send-bubble";
 import { createThreadHeaderStyles } from "./header/thread-header-styles";
 import { QuoteSheet } from "./quote-sheet";
+import { SecondfirePilotBar } from "./secondfire-pilot-bar"; // SECONDFIRE: freefall-engine
 import { SelectionBar } from "./selection-bar";
 import { useSideChats } from "./side-chats";
 import { useThreadCart } from "./thread-cart";
@@ -841,6 +842,16 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             hasFooter={Boolean(workStatus)} // SECONDFIRE: work-continuity
             keyboardProgress={keyboard.progress}
             columnPadding={columnPadding}
+            // SECONDFIRE: freefall-engine
+            pilot={
+              readOnly ? null : (
+                <SecondfirePilotBar
+                  key={threadKey}
+                  chat={inGroup ? { groupId } : { botId, sideThreadId }}
+                  focused={focused}
+                />
+              )
+            }
             notice={
               <ThreadFetchErrorNotice
                 error={error}

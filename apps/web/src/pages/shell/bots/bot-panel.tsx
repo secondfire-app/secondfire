@@ -55,6 +55,7 @@ import { MeetingSpeechSettings } from "./meeting-speech-settings";
 import { MemorySuggestionsSection } from "./memory-suggestions-section";
 // SECONDFIRE: bot-computer-defaults
 import { SecondfireComputerModeSwitch } from "./secondfire-computer-mode-switch";
+import { SecondfirePilotSetting } from "./secondfire-pilot-setting"; // SECONDFIRE: freefall-engine
 
 const ScratchpadSection = lazyComponent(() =>
   import("../../space/ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -781,6 +782,8 @@ export function BotSettings({
                 disabled={saving || !canEdit || bot.access === "selected"}
                 onChange={(checked) => setComputerMode(checked ? "dedicated" : "team")}
               />
+              {/* SECONDFIRE: freefall-engine */}
+              {settingsOpen && canManageAccess ? <SecondfirePilotSetting bot={bot} /> : null}
               {/* Read only once the settings are open: listing versions reads object storage. */}
               {settingsOpen && canEdit ? <ComputerAwake botId={bot.id} /> : null}
               {settingsOpen ? <ComputerHomeVersions botId={bot.id} /> : null}

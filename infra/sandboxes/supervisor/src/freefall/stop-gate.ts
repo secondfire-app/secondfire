@@ -2,9 +2,11 @@ import { pollUntil, requestDeadline, withAbort } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import type Docker from "dockerode";
 import type { Context, MiddlewareHandler } from "hono";
+import { computerNetworkNameFor, containerNetworkName } from "../computer-spec.js";
 import { docker } from "../context.js";
 import { isRakazoContainer } from "../identity.js";
 import { withBotLifecycleLock } from "../locks.js";
+import { inspectNetworkIfPresent, reconnectBotComputer } from "../networks.js";
 import { computerScreenBoots, computerScreens } from "../screens.js";
 import { clearComputerScreenRegistry } from "../supervisor-logic.js";
 import {
@@ -70,11 +72,13 @@ export const pilotStopped = (c: Context) => c.json(pilotRefusal, 409);
  * again as it is, with its files and the settings it already has, and is never replaced for a
  * changed setting; a later start applies those. A container that is no longer there is not
  * replaced either. When the container is no longer on that start, running or not, nothing is
- * touched: the answer names the start it is on, and the caller decides again.
+ * touched: the answer names the start it is on, and the caller decides again. A usual stop
+ * that came after Pilot's gave the bot's network back, so the container joins it again first.
  */
 export async function pilotKeep(
   c: Context,
   container: Docker.Container | undefined,
+  networkOwner: string,
   setup: (container: Docker.Container) => Promise<void>,
 ) {
   const keep = c.req.header(KEEP_HEADER);
@@ -86,9 +90,26 @@ export async function pilotKeep(
   if (!info) return gone();
   if (info.State.Running || info.State.StartedAt !== boot)
     return c.json({ ok: false, error: "pilot_keep_stale", boot: info.State.StartedAt }, 409);
+  await rejoinBotNetwork(container, info, networkOwner);
   await container.start();
   await setup(container);
   return c.json({ id: container.id, image: info.Config.Image, resumed: true, started: true });
+}
+
+/** Docker starts a container whose network was removed with no network, or not at all. */
+async function rejoinBotNetwork(
+  container: Docker.Container,
+  info: Docker.ContainerInspectInfo,
+  owner: string,
+) {
+  const botId = info.Config.Labels["rakazo.botId"];
+  const name = containerNetworkName(info);
+  if (!botId || name !== computerNetworkNameFor(botId)) return;
+  const endpoint = info.NetworkSettings.Networks[name];
+  const network = await inspectNetworkIfPresent(name);
+  if (endpoint && network?.Id === endpoint.NetworkID) return;
+  if (await reconnectBotComputer(container, botId, owner, Boolean(endpoint))) return;
+  throw new Error("The computer could not join its network again.");
 }
 
 /** The current start of the bot's running computer. */
@@ -103,7 +124,9 @@ export async function pilotBoot(id: string, bot: string, space: string) {
  * The container stays, with its files, and starts again later as it is. "Stopped" is
  * Docker's proof that the start no longer runs. Without that proof in time, or for a
  * computer that is not this bot's, the answer is not ok and Stop can be asked again. With
- * `check`, nothing is turned off: the answer only says whether the start already ended.
+ * `check`, nothing is turned off: the answer only says whether the start already ended. With
+ * `force`, Docker turns it off from outside, which needs no process in the computer; its
+ * network stays connected.
  */
 export async function stopPilotComputer(
   id: string,
@@ -111,6 +134,7 @@ export async function stopPilotComputer(
   space: string,
   boot: string,
   check = false,
+  force = false,
 ) {
   const container = docker.getContainer(id);
   let turnedOff = false;
@@ -121,6 +145,15 @@ export async function stopPilotComputer(
     if (before && !isRakazoContainer(before, bot, space)) return false;
     if (ended(before)) return true;
     if (check || !before) return false;
+    if (force) {
+      // Not given up at the time limit: under the bot's lock, so a stop Docker is late to
+      // carry out never reaches a later start.
+      turnedOff = true;
+      endPilotRequests(id, boot);
+      const outside = container.stop({ t: 2 }).catch(() => container.kill());
+      await bestEffort("turn the Pilot computer off from outside", outside);
+      return ended(await inspect(container, AbortSignal.timeout(CHECK_ANSWER_MS)));
+    }
     const identity = await startIdentity(container, boot, signal);
     const exec = await withAbort(
       // No library the bot's files can change is loaded into the shutdown.

@@ -75,7 +75,10 @@ export const computersRpc = {
     recover: oc.input(repairTarget).output(ComputerUpdateSchema),
     reset: oc.input(repairTarget).output(ComputerStatusSchema),
     /** Force-stops the computer without saving, then boots it again; recovers a wedged one. */
-    restart: oc.input(restartTarget).output(ComputerStatusSchema),
+    // SECONDFIRE: freefall-engine
+    restart: oc
+      .input(restartTarget)
+      .output(ComputerStatusSchema.extend({ temporaryFilesLost: z.literal(true).optional() })),
     update: oc.input(botId).output(ComputerUpdateSchema),
     updates: oc.output(z.array(ComputerUpdateSchema)),
     releaseInterrupted: oc

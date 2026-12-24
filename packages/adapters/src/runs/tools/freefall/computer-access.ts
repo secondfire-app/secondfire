@@ -118,12 +118,12 @@ export async function computerRefusal(
   const rows = assignments();
   if (!rows || (isFreefallEnabled() && !assignments(process.env.SECONDFIRE_FREEFALL_BOTS ?? "")))
     return refusal("freefall_invalid_assignment", INVALID_ASSIGNMENT);
-  // Stop turns a Pilot computer off, so a listed bot changes only a Docker computer of its own.
+  // Stop turns a Pilot computer off, so a bot under its rules changes only a Docker computer of its own.
   // Elsewhere it reads, with Pilot on or off; reading comes before the Pilot check.
   const sharedRead =
-    freefallAccess.enabledForBot(ctx.run) &&
     !freefallOnceOnly(name) &&
     (computerTools.has(name) || isFreefallProposedAction(name, args)) &&
+    (await freefallAccess.underPilot(ctx.deps.prisma, ctx.run)) &&
     !(ctx.computer.kind === "docker" && (await privateRun(ctx)));
   if (sharedRead && !SECONDFIRE_FREEFALL_READ_ONLY_TOOLS.has(name))
     return refusal("freefall_private_required", PRIVATE_REQUIRED);

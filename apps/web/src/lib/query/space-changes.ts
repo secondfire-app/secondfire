@@ -60,6 +60,8 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   ],
   runs: [
     ["runs", "list"],
+    ["pilot", "get"], // SECONDFIRE: freefall-engine
+    ["pilot", "chat"], // SECONDFIRE: freefall-engine
     ["routines", "history"],
     ["usage", "breakdown"],
     ["mail", "threads"],

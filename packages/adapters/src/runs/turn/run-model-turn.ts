@@ -467,7 +467,7 @@ function modelTurnRequest(
     emptyResponseText,
     // SECONDFIRE: command-lab
     onSecondfireHistoryRead: historyReadRecorder(ctx),
-    onSecondfireToolRead: freefallAccess.enabledForBot(run)
+    onSecondfireToolRead: freefallAccess.knownUnderPilot(run)
       ? (tool, kind) =>
           kind === "web" // SECONDFIRE: command-lab
             ? recordFreefallRead(ctx, kind, tool)
