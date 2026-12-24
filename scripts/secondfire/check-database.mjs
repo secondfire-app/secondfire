@@ -15,14 +15,20 @@ const folders = new Map();
 // Migrations dated from the rename on. A host can apply them before or after it, and the return
 // window needs the previous release to start with them in place.
 const windowed = [];
+// Those among them that remove what the previous release reads. The install holds them back until
+// that release can no longer start again, so they come after the return window.
+const deferred = [];
 for (const root of ["packages/db/prisma/migrations", "packages/secondfire/migrations"]) {
   for (const dir of readdirSync(root, { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
     folders.set(dir.name, `${root}/${dir.name}/migration.sql`);
-    if (dir.name >= migration.slice(0, 14) && dir.name !== migration) windowed.push(dir.name);
+    if (dir.name < migration.slice(0, 14) || dir.name === migration) continue;
+    const held = readFileSync(folders.get(dir.name), "utf8").startsWith("-- deferred");
+    (held ? deferred : windowed).push(dir.name);
   }
 }
 windowed.sort();
+deferred.sort();
 const forward = readFileSync(folders.get(migration), "utf8");
 const inverse = execFileSync(process.execPath, ["scripts/secondfire/database-rollback.mjs"], {
   encoding: "utf8",
@@ -245,8 +251,15 @@ try {
   query(`${forward}\n${history(migration)}`, "late");
   assert.ok(installed === schema("late"), "rollback and reinstall changed definitions");
   privacy(current, "late");
+
+  // The install after the window: the deferred ones must still apply, in either order.
+  if (deferred.length) {
+    for (const db of ["fresh", "late"]) query(apply(deferred), db);
+    assert.ok(installed !== schema("late"), "a deferred migration changes nothing");
+    assert.ok(logical("late") === logical("fresh"), "the deferred migrations differ by order");
+  }
   console.log(
-    `Verified ${names.length + 1} migrations, including ${released.size} from ${release.release}, and ${windowed.length} around the rename in both orders`,
+    `Verified ${names.length + 1} migrations, including ${released.size} from ${release.release}, and ${windowed.length} around the rename in both orders, with ${deferred.length} deferred past the return`,
   );
 } finally {
   execFileSync("docker", ["rm", "-f", "-v", container]);
