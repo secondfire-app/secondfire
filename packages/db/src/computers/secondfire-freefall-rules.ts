@@ -6,6 +6,7 @@ import {
   freefallBrowserAction,
   freefallOrigin,
   freefallRuleSite,
+  freefallSingleUseInput,
   freefallStandingActionKind,
   freefallUserRun,
   isRecord,
@@ -235,8 +236,9 @@ export function validEngineAnswer(
     typeof plan.expiresAt === "number" &&
     plan.expiresAt > now &&
     plan.site === request.freefallSite &&
-    ((plan.verdict === "allow" && ["allow", "always", "ten_minutes"].includes(answer)) ||
-      (plan.verdict === "confirm" && answer === "allow"))
+    (answer === "allow" ||
+      (["always", "ten_minutes"].includes(answer) &&
+        !freefallSingleUseInput("browser_act", request)))
   );
 }
 

@@ -13,7 +13,7 @@ from PIL import Image
 
 
 class SessionTest(unittest.IsolatedAsyncioTestCase):
-    async def session(self, lines, verify=True, screen=False):
+    async def session(self, lines, verify=True, screen=False, labels=("Alpha", "Beta")):
         self.presses = []
         self.captures = 0
         self.plans = self.decisions = 0
@@ -60,7 +60,7 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
             port = server.sockets[0].getsockname()[1]
             with tempfile.TemporaryDirectory() as home, patch.object(continuous.Controls, "request", staticmethod(request)):
                 config = dict(endpoint=f"http://localhost:{port}/v1", model="fixture",
-                              labels=["Alpha", "Beta"], order=[1, 2], task="Visit Alpha then Beta")
+                              labels=list(labels), order=[1, 2], task="Visit Alpha then Beta")
                 config["screen"] = screen
                 await asyncio.wait_for(continuous.run(config, home), 8)
 
@@ -82,3 +82,13 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await self.session(["press #1\npress #2\n"], verify=False)
         self.assertEqual(self.presses, [0])
+
+    async def test_refused_lines_stop_after_three_turns(self):
+        with self.assertRaises(ValueError):
+            await self.session(["press cmd+space\n"], screen=True)
+        self.assertEqual((self.presses, self.plans), ([], 3))
+
+    async def test_a_purchase_section_never_runs_without_a_fresh_yes(self):
+        with self.assertRaises(ValueError):
+            await self.session(["press #1\npress #2\n"], labels=("Acquisti", "Beta"))
+        self.assertEqual(self.presses, [])
