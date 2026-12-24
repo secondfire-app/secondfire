@@ -34,6 +34,7 @@ import {
 } from "../../approvals/approval-effect.js";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
 import type { HostComputerRequest } from "../../computers/host/host-computer-protocol.js";
+import { aiRecipient } from "../../models/ai-consent.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "../../models/model-vision.prompt.js";
 import { checkRoutineWatch } from "../../routines/routine-watch.js";
 import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
@@ -1604,6 +1605,7 @@ describe("Managed Freefall browser sessions", () => {
       baseUrl: "https://models.invalid/v1",
       acceptsImages: true,
     };
+    h.pilot.activation += ` ${aiRecipient({ provider: model.provider, use: "model" })?.key}`;
     let lent: Awaited<ReturnType<typeof freefallModel>>;
     await drivenBy(model, h.ctx.run, async () => {
       lent = await freefallModel(h.ctx, done.signal, () => {});

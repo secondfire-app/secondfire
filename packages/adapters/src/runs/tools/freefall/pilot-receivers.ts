@@ -84,6 +84,10 @@ async function receiverOf(
   return { key, name, ...(nameId && { nameId }) };
 }
 
+/** The key of the service that receives what this model is sent. */
+export const receiverKey = async (deps: ReceiverDeps, scope: Scope, model: RunModel) =>
+  (await receiverOf(deps, scope, { ...model, modelId: model.id }))?.key;
+
 async function connectionSecret(deps: ReceiverDeps, scope: Scope, model: Model) {
   const { provider, modelId, connectionId } = model;
   if (connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) {

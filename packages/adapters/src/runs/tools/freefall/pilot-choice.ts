@@ -95,10 +95,13 @@ export async function pilotRefusal(
   if (!(await freefallAccess.pilotOn(db, owner))) return refusal("secondfire_pilot_off", PILOT_OFF);
 }
 
-// A started session keeps going only while the activation it began under lasts.
-export async function pilotSession(ctx: Pick<RunContext, "deps" | "run">) {
-  const read = async () =>
-    (await freefallAccess.pilotActivation(ctx.deps.prisma, ctx.run))?.id ?? null;
+// A started session keeps going only while the activation it began under lasts. With `receiver`,
+// only an activation that accepted this service counts.
+export async function pilotSession(ctx: Pick<RunContext, "deps" | "run">, receiver?: string) {
+  const read = async () => {
+    const activation = await freefallAccess.pilotActivation(ctx.deps.prisma, ctx.run);
+    return activation && (!receiver || activation.told.includes(receiver)) ? activation.id : null;
+  };
   const start = await read();
   return async () => start !== null && start === (await read());
 }

@@ -20,7 +20,8 @@ type Connection = {
 /**
  * The model driving this turn, local ones included, always through the bridge: called directly,
  * Freefall would answer a safety check that failed by itself. The connection closes with `signal`,
- * and `fail` runs before Freefall can act on a call that went wrong.
+ * and `fail` runs before Freefall can act on a call that went wrong. No bridge opens for a run that
+ * is not Pilot's, or towards a service nobody accepted as a receiver of the screen.
  */
 export async function freefallModel(
   ctx: RunContext,
@@ -30,11 +31,15 @@ export async function freefallModel(
   const turn = pilotTurn();
   if (!turn) return;
   // Imported here: the run context reaches this file through the approval gate.
-  const [{ openModelBridge }, { addRunSecrets }] = await Promise.all([
+  const [{ openModelBridge }, { addRunSecrets }, { receiverKey }] = await Promise.all([
     import("./model-bridge.js"),
     import("../../assembly/run-context.js"),
+    import("./pilot-receivers.js"),
   ]);
-  const bridge = await openModelBridge(turn, await pilotSession(ctx), signal, fail);
+  const receiver = await receiverKey(ctx.deps, ctx.run, turn.model());
+  const allowed = await pilotSession(ctx, receiver);
+  if (!(await allowed())) return;
+  const bridge = await openModelBridge(turn, allowed, signal, fail);
   if (bridge) addRunSecrets(ctx, [bridge.token]);
   return bridge;
 }

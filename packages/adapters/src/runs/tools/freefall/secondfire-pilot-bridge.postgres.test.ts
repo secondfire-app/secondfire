@@ -1,0 +1,469 @@
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import type { ServerResponse } from "node:http";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type {
+  AdapterContext,
+  AgentRunModel,
+  AgentRunRequest,
+  SandboxProvider,
+} from "@rakazo/adapter-kit";
+import { createStreamingRedactor } from "@rakazo/core";
+import { deferred } from "@rakazo/core/test-async";
+import type { PrismaClient } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  createThreadEvents,
+  provisionMessagingIdentity,
+  runAsSystem,
+} from "@rakazo/db";
+import { guardedPilotRuntime } from "@rakazo/secondfire/runtime";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
+import { FakeSandboxProvider } from "../../../providers/computer/fake/fake-sandbox.js";
+import { ScriptedAgentRuntime } from "../../../runtime/scripted-runtime.js";
+import { LocalAgentHomeStore } from "../../../storage/home.js";
+import type { RunContext } from "../../assembly/run-context.js";
+import { createRunExecutor } from "../../executor/executor.js";
+import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
+import { readPilotSetting } from "./pilot-receivers.js";
+import { switchPilot } from "./pilot-switch.js";
+import { freefallModel } from "./planner.js";
+import { runScreen } from "./screen.js";
+
+const url = process.env.DATABASE_URL;
+const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe : describe.skip;
+
+const PIXELS = Buffer.from("invented screen pixels").toString("base64");
+const MODEL = "studio-1";
+type Lent = NonNullable<Awaited<ReturnType<typeof freefallModel>>>;
+
+/** A model server that keeps what it was sent. */
+async function modelServer(
+  answer: (response: ServerResponse) => void = (response) => {
+    const content = JSON.stringify({ answers: [{ name: "risk", score: 0 }] });
+    response.writeHead(200, { "content-type": "text/event-stream" });
+    for (const choice of [
+      { delta: { content }, finish_reason: null },
+      { delta: {}, finish_reason: "stop" },
+    ])
+      response.write(
+        `data: ${JSON.stringify({ id: "1", choices: [{ index: 0, ...choice }] })}\n\n`,
+      );
+    response.end("data: [DONE]\n\n");
+  },
+) {
+  const received: string[] = [];
+  const server = createServer(async (request, response) => {
+    let text = "";
+    for await (const part of request) text += part;
+    received.push(text);
+    answer(response);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const close = () => {
+    server.closeAllConnections();
+    server.close();
+  };
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`, received, close };
+}
+
+/** The check Freefall sends before a click, with the picture it is about. */
+const check = async (lent: Lent) => {
+  const response = await fetch(`${lent.endpoint}/chat/completions`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${lent.token}` },
+    body: JSON.stringify({
+      model: lent.model,
+      stream: true,
+      max_tokens: 600,
+      messages: [
+        { role: "system", content: "Evaluate each question" },
+        {
+          role: "user",
+          content: [
+            { type: "image_url", image_url: { url: `data:image/jpeg;base64,${PIXELS}` } },
+            {
+              type: "text",
+              text: JSON.stringify({
+                text: "Proposed action: click 40 20",
+                questions: [{ name: "risk", type: "score", levels: 5 }],
+              }),
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  return response.text();
+};
+
+describePostgres("Freefall's model bridge in a Pilot run, on PostgreSQL", () => {
+  let db: ReturnType<typeof createDb>;
+  let system: PrismaClient;
+  let dataDir: string;
+  let identity: { userId: string; spaceId: string; botId: string; threadId: string };
+  let guest: string;
+  const servers: Array<Awaited<ReturnType<typeof modelServer>>> = [];
+  const address = `pilot-bridge-${randomUUID()}@rakazo.test`;
+  const sandbox = new FakeSandboxProvider() as unknown as SandboxProvider;
+  const secretStore = { load: async (value: string) => value, store: async () => "" };
+  const realtime = new InMemoryRealtimeFanout();
+  /** What the bot's model does in its turn. */
+  let turn: (request: AgentRunRequest, context: AdapterContext) => Promise<void>;
+  let turnError: unknown;
+  const runtime = {
+    describe: () => ({
+      ...new ScriptedAgentRuntime().describe(),
+      capabilities: { streaming: true, compaction: false, tools: true, scripted: false },
+    }),
+    abort: async () => undefined,
+    async *run(request: AgentRunRequest, context: AdapterContext) {
+      await turn(request, context).catch((error: unknown) => {
+        turnError = error;
+      });
+      yield { type: "done" as const, text: "Fatto." };
+    },
+  };
+
+  const deps = () => ({
+    prisma: system,
+    sandbox,
+    secretStore,
+    events: createThreadEvents(system, realtime),
+    mcpAllowPrivateEndpoint: true,
+  });
+  const actor = () => ({ spaceId: identity.spaceId, userId: identity.userId });
+  const off = () => switchPilot(deps(), actor(), { botId: identity.botId, on: false });
+  const on = async () => {
+    const { receivers } = await readPilotSetting(deps(), actor(), identity.botId);
+    const keys = receivers.map(({ key }) => key);
+    await switchPilot(deps(), actor(), { botId: identity.botId, on: true, receivers: keys });
+  };
+  const serve = async (answer?: (response: ServerResponse) => void) => {
+    const server = await modelServer(answer);
+    servers.push(server);
+    return server;
+  };
+  const secretFor = (baseUrl: string) =>
+    JSON.stringify({
+      kind: "openai_compatible",
+      baseUrl,
+      apiKey: "fake",
+      enabledModelIds: [MODEL],
+      visionModelIds: [MODEL],
+    });
+  /** Connects these servers in order: the main model, then its backups. */
+  const choose = (urls: string[], userId = identity.userId) =>
+    runAsSystem("choose models", async () => {
+      const connections = [];
+      for (const [position, baseUrl] of urls.entries()) {
+        const { id: secretId } = await system.secret.create({
+          data: { userId, kind: "model", ciphertext: secretFor(baseUrl) },
+        });
+        const provider = "openai-compatible";
+        const { id: credentialId } = await system.userModelCredential.create({
+          data: { userId, provider, label: `server ${position}`, secretId },
+        });
+        await system.userModelRoleChoice.create({
+          data: { userId, role: "main", position, provider, modelId: MODEL, credentialId },
+        });
+        connections.push({ credentialId, secretId });
+      }
+      return connections;
+    });
+  /** The bot works on a request while `during` happens; the run as it ended. */
+  const reply = async (
+    work: typeof turn,
+    userId = identity.userId,
+    during?: () => Promise<void>,
+  ) => {
+    turn = work;
+    const { spaceId, botId, threadId } = identity;
+    const scope = { spaceId, userId, botId, threadId };
+    const task = await system.task.create({
+      data: { ...scope, prompt: "Apri il sito", status: "queued" },
+    });
+    const run = await system.run.create({
+      data: { ...scope, taskId: task.id, trigger: "user", status: "queued" },
+    });
+    const executor = createRunExecutor({
+      ...deps(),
+      realtime,
+      jobs: { enqueue: vi.fn(), enqueueIn: vi.fn(), cancel: vi.fn(), cancelIn: vi.fn() },
+      runtime,
+      home: new LocalAgentHomeStore(dataDir),
+      memory: { read: async () => ({ documents: [] }) },
+      memoryProviders: { resolve: async () => null },
+      secrets: [],
+      dataDir,
+      notifications: { send: async () => undefined },
+    } as unknown as Parameters<typeof createRunExecutor>[0]);
+    const running = runAsSystem("run the reply", () => executor.continueRun(run.id, "worker"));
+    await Promise.all([running, during?.()]);
+    if (turnError) throw turnError;
+    return system.run.findUniqueOrThrow({ where: { id: run.id } });
+  };
+
+  /** Runs `work` where a tool call would, in a turn driven by `model`. */
+  async function drivenBy(
+    model: AgentRunModel,
+    request: AgentRunRequest,
+    context: AdapterContext,
+    work: (ctx: RunContext) => Promise<void>,
+  ) {
+    const secrets: string[] = [];
+    const ctx = {
+      deps: deps(),
+      runId: request.runId,
+      run: {
+        id: request.runId,
+        spaceId: context.spaceId,
+        userId: context.userId,
+        botId: request.botId,
+      },
+      context,
+      secrets,
+      state: { reply: { pendingProgress: "", redactor: createStreamingRedactor(secrets) } },
+    } as unknown as RunContext;
+    const guarded = guardedPilotRuntime(
+      {
+        ...runtime,
+        async *run() {
+          await work(ctx);
+          yield { type: "done", text: "" };
+        },
+      },
+      async () => false,
+      { enabled: true },
+    );
+    for await (const _ of guarded.run({ ...request, model }, context));
+  }
+
+  /**
+   * One screen session: Freefall looks, then before each click asks for a check with the picture.
+   * It clicks even when a check fails, as the original engine may. `between` comes before the
+   * second check. The clicks that reached the computer.
+   */
+  async function session(ctx: RunContext, between?: () => Promise<void>) {
+    const clicks: unknown[] = [];
+    ctx.deps.sandbox = {
+      pageBrowser: async (_computer: unknown, command: { screen: { gesture?: unknown } }) => {
+        const { gesture } = command.screen;
+        if (gesture) clicks.push(gesture);
+        return {
+          ok: true,
+          verified: true,
+          completed: 0,
+          ...(!gesture && { navigationFrames: ["image", "0"] }),
+        };
+      },
+    } as unknown as SandboxProvider;
+    async function* lines(lent: Lent) {
+      const click = { status: "gesture", revision: 0, gesture: { kind: "click", x: 40, y: 20 } };
+      yield JSON.stringify({ status: "capture" });
+      await check(lent).catch(() => {});
+      yield JSON.stringify(click);
+      await between?.();
+      await check(lent).catch(() => {});
+      yield JSON.stringify(click);
+    }
+    const run = runScreen(
+      ctx,
+      {} as never,
+      { expiresAt: Date.now() + 30_000, label: "Vendite" } as never,
+      { maxSeconds: 30, forbiddenKeys: [] } as never,
+      async () => true,
+      async (ctx, signal, _title, fail) => {
+        const lent = await freefallModel(ctx, signal, fail);
+        if (!lent) throw new Error("No bridge");
+        return { lines: lines(lent), send: () => {}, close: () => {} };
+      },
+    );
+    // It never reaches the destination, so it always ends by refusing.
+    await expect(run).rejects.toThrow();
+    return clicks;
+  }
+
+  beforeAll(async () => {
+    dataDir = await mkdtemp(join(tmpdir(), "pilot-bridge-"));
+    db = createDb(url!);
+    system = asSystem(db.prisma);
+    const { userId, spaceId, botId, threadId } = await runAsSystem("pilot bridge fixture", () =>
+      provisionMessagingIdentity(db.prisma, { provider: "email", address }),
+    );
+    identity = { userId, spaceId, botId, threadId };
+    guest = randomUUID();
+    const computerId = randomUUID();
+    await runAsSystem("pilot bridge computer and guest", async () => {
+      await system.computer.create({
+        data: {
+          id: computerId,
+          spaceId,
+          userId,
+          kind: "docker",
+          scope: "dedicated",
+          scopeKey: `bot:${botId}`,
+          homeKey: botId,
+        },
+      });
+      await system.bot.update({ where: { id: botId }, data: { computerId } });
+      const { organizationId } = await system.space.findUniqueOrThrow({ where: { id: spaceId } });
+      await system.user.create({
+        data: { id: guest, name: "Ospite", email: `${guest}@rakazo.test`, emailVerified: true },
+      });
+      await system.member.create({
+        data: {
+          id: randomUUID(),
+          organizationId,
+          userId: guest,
+          role: "guest",
+          createdAt: new Date(),
+        },
+      });
+    });
+  });
+  beforeEach(() => {
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
+    vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
+    turnError = undefined;
+  });
+  afterEach(async () => {
+    for (const server of servers.splice(0)) server.close();
+    await off();
+    await runAsSystem("end what is left and disconnect the models", async () => {
+      const userId = { in: [identity.userId, guest] };
+      await system.run.deleteMany({ where: { botId: identity.botId } });
+      await system.userModelRoleChoice.deleteMany({ where: { userId } });
+      await system.userModelCredential.deleteMany({ where: { userId } });
+    });
+    vi.unstubAllEnvs();
+  });
+  afterAll(async () => {
+    if (identity) {
+      await system.messagingIdentity.deleteMany({ where: { address } });
+      await system.organization.deleteMany({ where: { id: identity.spaceId } });
+      await system.user.deleteMany({ where: { id: { in: [identity.userId, guest] } } });
+    }
+    if (db) {
+      await db.prisma.$disconnect();
+      await db.pool.end();
+    }
+    await rm(dataDir, { recursive: true, force: true });
+  });
+
+  it("sends no picture to a backup that moved to a service nobody accepted", async () => {
+    const [main, backup, elsewhere] = [await serve(), await serve(), await serve()];
+    const [, saved] = await choose([main.url, backup.url]);
+    await on();
+    const clicks: unknown[][] = [];
+    await reply(async (request, context) => {
+      const takeOver = async () => {
+        const model = await request.resolveFallbackModel!(
+          "openai-compatible",
+          MODEL,
+          saved!.credentialId,
+        );
+        await drivenBy(model, request, context, async (ctx) => {
+          clicks.push(await session(ctx).catch(() => []));
+        });
+      };
+      await takeOver();
+      // The person points the same connection at another server while the task works.
+      await runAsSystem("move the backup", () =>
+        system.secret.update({
+          where: { id: saved!.secretId },
+          data: { ciphertext: secretFor(elsewhere.url) },
+        }),
+      );
+      await takeOver();
+    });
+    expect(clicks.map(({ length }) => length)).toEqual([2, 0]);
+    // The accepted backup got both checks, each with its picture.
+    expect(backup.received).toHaveLength(2);
+    for (const text of backup.received) expect(text).toContain(PIXELS);
+    expect(elsewhere.received).toEqual([]);
+    expect(main.received).toEqual([]);
+  });
+
+  it("ends a check in progress on Stop, without waiting for the model and with no click after", async () => {
+    const asked = deferred();
+    let dropped = false;
+    // The model never answers.
+    const silent = await serve((response) => {
+      response.once("close", () => {
+        dropped = true;
+      });
+      asked.resolve();
+    });
+    await choose([silent.url]);
+    await on();
+    let clicks: unknown[] | undefined;
+    let answered = false;
+    const run = await reply(
+      (request, context) =>
+        drivenBy(request.model, request, context, async (ctx) => {
+          clicks = await session(ctx);
+          answered = true;
+        }),
+      identity.userId,
+      async () => {
+        await asked.promise;
+        const { botId, threadId } = identity;
+        await stopThreadRuns(deps(), actor() as never, { kind: "bot", botId, threadId });
+        // Stop is over while the model still holds the check open.
+        expect(answered).toBe(false);
+        // Long before the limits of a call or of a session would end it.
+        await expect.poll(() => dropped, { timeout: 5000 }).toBe(true);
+      },
+    );
+    expect(run.status).toBe("cancelled");
+    expect(clicks).toEqual([]);
+    expect(silent.received).toHaveLength(1);
+  });
+
+  it("stops at once when the yes is withdrawn, even if it is given again", async () => {
+    const server = await serve();
+    await choose([server.url]);
+    await on();
+    let clicks: unknown[] | undefined;
+    await reply((request, context) =>
+      drivenBy(request.model, request, context, async (ctx) => {
+        clicks = await session(ctx, async () => {
+          await off();
+          await on();
+        });
+      }),
+    );
+    expect(clicks).toHaveLength(1);
+    expect(server.received).toHaveLength(1);
+  });
+
+  it("opens only for a run that began with Pilot, never for a guest", async () => {
+    const { url: server } = await serve();
+    await choose([server]);
+    await choose([server], guest);
+    const opened: Record<string, boolean> = {};
+    const attempt =
+      (name: string, before?: () => Promise<void>): typeof turn =>
+      (request, context) =>
+        drivenBy(request.model, request, context, async (ctx) => {
+          await before?.();
+          const done = new AbortController();
+          opened[name] = Boolean(await freefallModel(ctx, done.signal, () => {}));
+          done.abort();
+        });
+    await reply(attempt("off"));
+    await reply(attempt("turned on later", on));
+    await reply(attempt("guest"), guest);
+    await reply(attempt("pilot"));
+    expect(opened).toEqual({ off: false, "turned on later": false, guest: false, pilot: true });
+  });
+});
