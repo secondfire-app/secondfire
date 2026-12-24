@@ -173,6 +173,7 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
     const runId = await startRun(threadId, { userId });
     const runContext = { ...context(runId), userId };
     const run = { ...identity, id: runId, threadId, userId };
+    await freefallAccess.beginPilotRun(system, run);
     await pilotComputer(deps(), run, computerId, runContext, provision(runContext));
     return { runId, run, runContext };
   };
@@ -998,13 +999,16 @@ describePostgres("Pilot Stop on PostgreSQL", () => {
       const runId = await startRun(await chat());
       const runContext = context(runId);
       const run = { ...identity, id: runId };
+      await freefallAccess.beginPilotRun(system, run);
       const starting = pilotComputer(deps(), run, computerId, runContext, async () => {
         const computer = await provision(runContext)();
         expect((await set(false)).stop).toBeUndefined();
         return computer;
       });
       await expect(starting).rejects.toThrow("Pilot was turned off while this task was starting");
-      expect(await recorded(runId)).toBeUndefined();
+      // It was stopped before it had a computer.
+      expect(await recorded(runId)).toBe("");
+      expect(await status(runId)).toBe("cancelled");
     });
 
     it("says when the computer did not confirm, and turns a full one off from outside on restart", async () => {

@@ -69,7 +69,7 @@ export function forAnswer(
       if (computer || sensitive) {
         if (
           !(await lockPilot(tx, owner, "answer")) ||
-          !(await pilotConfirmationValid(tx, { ...owner, userId: run.userId }, effect))
+          !(await pilotConfirmationValid(tx, { ...owner, id: run.id, userId: run.userId }, effect))
         )
           return false;
       }

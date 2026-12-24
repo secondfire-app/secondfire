@@ -914,6 +914,7 @@ export async function revokeOrganizationMember(
       });
       if (!target) throw new OrganizationMemberNotFoundError();
       if (isOwnerRole(target.role)) throw new OrganizationOwnerUnchangeableError();
+      await removeGuestPilot(tx, input); // SECONDFIRE: freefall-engine
       if (target.role !== GUEST_ROLE)
         await tx.member.update({
           where: {
@@ -924,7 +925,6 @@ export async function revokeOrganizationMember(
           },
           data: { role: GUEST_ROLE },
         });
-      await removeGuestPilot(tx, input); // SECONDFIRE: freefall-engine
       await cancelInvitationsBy(tx, input);
       // Nor can an invitation sent to them before bring them back.
       const removed = await tx.user.findUnique({

@@ -84,6 +84,7 @@ import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { APPROVED_EFFECT_REPLAY_ORDER } from "../lifecycle/run-effects.js";
 import { createRunWorkspaceCheckpoint, failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
 import * as personal from "../tools/freefall/personal.js"; // SECONDFIRE: freefall-engine
+import { openForRun } from "../tools/freefall/pilot-choice.js"; // SECONDFIRE: freefall-engine
 import { pilotComputer } from "../tools/freefall/pilot-stop.js"; // SECONDFIRE: freefall-engine
 import {
   BUILTIN_AGENT_TOOL_NAMES,
@@ -381,7 +382,7 @@ export async function prepareRunComputer(
         "computer.id": storedComputer.id,
       },
       async () => {
-        const computer = await runComputer.get();
+        const computer = await openForRun(deps, run, runComputer); // SECONDFIRE: freefall-engine
         copyingTurnFiles = copyingTurnFiles
           .catch(() => undefined)
           .then(async () => {

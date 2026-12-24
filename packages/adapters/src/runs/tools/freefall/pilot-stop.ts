@@ -249,18 +249,9 @@ export async function revokePilotWork(
         FROM secondfire_pilot_runs WHERE run_id = ANY(${ids})`
     : [];
   const registered = began.filter((row) => row.boot);
-  const on =
-    ids.length && isFreefallEnabled()
-      ? await tx.$queryRaw<Array<{ botId: string }>>`
-          SELECT bot_id AS "botId" FROM secondfire_pilot_bots
-          WHERE space_id = ${spaceId} AND bot_id = ANY(${runs.map((run) => run.botId)}::text[])`
-      : [];
   // A run that started as a Pilot run stays one, even after the list or the switch changed.
   const pilot = runs.filter(
-    (run) =>
-      began.some((row) => row.runId === run.id) ||
-      on.some((row) => row.botId === run.botId) ||
-      freefallAccess.enabledForBot(run),
+    (run) => began.some((row) => row.runId === run.id) || freefallAccess.enabledForBot(run),
   );
   const retried =
     request.stopId || !isSecondfirePilot() ? [] : await unconfirmedTargets(tx, request);

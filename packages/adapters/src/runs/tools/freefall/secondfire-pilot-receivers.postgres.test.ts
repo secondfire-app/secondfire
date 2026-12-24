@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AgentRunRequest, SandboxProvider } from "@rakazo/adapter-kit";
 import { PILOT_HELD_RUN_ERROR } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   asSystem,
   createDb,
@@ -15,6 +15,10 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
 import { FakeSandboxProvider } from "../../../providers/computer/fake/fake-sandbox.js";
+import {
+  pauseRoutineAfterRepeatedFailures,
+  ROUTINE_FAILURE_PAUSE_AFTER,
+} from "../../../routines/routine-failure-pause.js";
 import { ScriptedAgentRuntime } from "../../../runtime/scripted-runtime.js";
 import { LocalAgentHomeStore } from "../../../storage/home.js";
 import { createRunExecutor } from "../../executor/executor.js";
@@ -48,6 +52,8 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
       yield { type: "done" as const, text: "Fatto." };
     },
   };
+
+  const notifications: unknown[] = [];
 
   const deps = () => ({
     prisma: system,
@@ -91,14 +97,17 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
         data: choices.map((choice, position) => ({ userId, role, position, ...choice })),
       });
     });
-  const reply = async (userId = identity.userId) => {
-    const { spaceId, botId, threadId } = identity;
+  const reply = async (
+    userId = identity.userId,
+    { threadId = identity.threadId, ...fields }: Partial<Prisma.RunUncheckedCreateInput> = {},
+  ) => {
+    const { spaceId, botId } = identity;
     const scope = { spaceId, userId, botId, threadId };
     const task = await system.task.create({
       data: { ...scope, prompt: "Apri il sito", status: "queued" },
     });
     const run = await system.run.create({
-      data: { ...scope, taskId: task.id, trigger: "user", status: "queued" },
+      data: { ...scope, taskId: task.id, trigger: "user", status: "queued", ...fields },
     });
     const executor = createRunExecutor({
       ...deps(),
@@ -110,6 +119,7 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
       memoryProviders: { resolve: async () => null },
       secrets: [],
       dataDir,
+      notifications: { send: async (message: unknown) => void notifications.push(message) },
     } as unknown as Parameters<typeof createRunExecutor>[0]);
     await runAsSystem("run the reply", () => executor.continueRun(run.id, "worker"));
     return system.run.findUniqueOrThrow({ where: { id: run.id } });
@@ -168,10 +178,13 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
     vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
     vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
     calls.length = 0;
+    notifications.length = 0;
   });
   afterEach(async () => {
     await set(false);
-    await runAsSystem("disconnect the models", async () => {
+    await runAsSystem("end what is left and disconnect the models", async () => {
+      await system.run.deleteMany({ where: { botId: identity.botId } });
+      await system.routine.deleteMany({ where: { botId: identity.botId } });
       await system.userModelRoleChoice.deleteMany({ where: { userId: identity.userId } });
       await system.userModelCredential.deleteMany({ where: { userId: identity.userId } });
     });
@@ -284,27 +297,41 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
     ]);
   });
 
-  it("holds a colleague's own model until whoever manages the bot accepts it", async () => {
-    await choose("main", [anthropic(await connect("anthropic", "fake-key"))]);
-    await accept();
+  /** A colleague whose own model is a provider nobody accepted yet. */
+  const addColleague = async (role = "member") => {
     const { organizationId } = await system.space.findUniqueOrThrow({
       where: { id: identity.spaceId },
     });
-    const colleague = randomUUID();
+    const id = randomUUID();
     await runAsSystem("add a colleague", async () => {
       await system.user.create({
-        data: {
-          id: colleague,
-          name: "Prova",
-          email: `${colleague}@rakazo.test`,
-          emailVerified: true,
-        },
+        data: { id, name: "Prova", email: `${id}@rakazo.test`, emailVerified: true },
       });
-      const at = { id: randomUUID(), organizationId, userId: colleague, createdAt: new Date() };
-      await system.member.create({ data: { ...at, role: "member" } });
+      const at = { id: randomUUID(), organizationId, userId: id, createdAt: new Date() };
+      await system.member.create({ data: { ...at, role } });
     });
-    const id = await connect("openrouter", "fake-key", colleague);
-    await choose("main", [openrouter(id)], colleague);
+    await choose("main", [openrouter(await connect("openrouter", "fake-key", id))], id);
+    return id;
+  };
+  const newcomers = async () =>
+    (await setting()).receivers.filter(({ told }) => !told).map(({ name }) => name);
+  const addRoutine = (userId: string, fields: Partial<Prisma.RoutineUncheckedCreateInput> = {}) =>
+    system.routine.create({
+      data: {
+        ...identity,
+        userId,
+        name: "Controllo",
+        prompt: "Guarda",
+        crons: ["0 9 * * *"],
+        active: true,
+        ...fields,
+      },
+    });
+
+  it("holds a colleague's own model until whoever manages the bot accepts it", async () => {
+    await choose("main", [anthropic(await connect("anthropic", "fake-key"))]);
+    await accept();
+    const colleague = await addColleague();
     expect((await chat({ spaceId: identity.spaceId, userId: colleague })).untold).toMatchObject([
       { manager: false, receivers: [{ name: "OpenRouter", told: false }] },
     ]);
@@ -321,5 +348,93 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
     await accept();
     expect(await reply(colleague)).toMatchObject({ status: "completed" });
     expect(calls).toEqual([{ provider: "openrouter", backups: [] }]);
+  });
+
+  it("keeps asking for everyone still waiting, until a yes or until nobody uses the provider", async () => {
+    const main = anthropic(await connect("anthropic", "fake-key"));
+    await choose("main", [main]);
+    await accept();
+    const colleague = await addColleague();
+    expect(await newcomers()).toEqual([]);
+    expect(await reply(colleague)).toMatchObject({ error: PILOT_HELD_RUN_ERROR });
+    // Someone else's task goes through meanwhile.
+    expect(await reply()).toMatchObject({ status: "completed" });
+    expect(await newcomers()).toEqual(["OpenRouter"]);
+    expect((await chat()).untold).toMatchObject([{ manager: true }]);
+    // The colleague moves to an accepted provider, and nothing waits any more.
+    await choose("main", [anthropic(await connect("anthropic", "fake-key", colleague))], colleague);
+    expect(await newcomers()).toEqual([]);
+    expect((await chat()).untold).toEqual([]);
+  });
+
+  it("keeps asking for a helper held on the model it was given until its chat goes on without it", async () => {
+    await choose("main", [anthropic(await connect("anthropic", "fake-key"))]);
+    await accept();
+    await connect("openrouter", "fake-key");
+    const given = { modelProvider: "openrouter", modelId: "openai/gpt-4o", modelPinned: true };
+    const room = await system.thread.create({
+      data: { ...actor(), helperBotId: identity.botId, nextMessageSeq: 1 },
+    });
+    expect(await reply(identity.userId, { ...given, threadId: room.id })).toMatchObject({
+      error: PILOT_HELD_RUN_ERROR,
+    });
+    expect(await reply()).toMatchObject({ status: "completed" });
+    expect(await newcomers()).toEqual(["OpenRouter"]);
+    expect(await reply(identity.userId, { threadId: room.id })).toMatchObject({
+      status: "completed",
+    });
+    expect(await newcomers()).toEqual([]);
+  });
+
+  it("counts routines that follow the bot's model and those on pause, before any runs", async () => {
+    await choose("main", [anthropic(await connect("anthropic", "fake-key"))]);
+    await accept();
+    const colleague = await addColleague();
+    const follows = await addRoutine(colleague);
+    expect(await newcomers()).toEqual(["OpenRouter"]);
+    await system.routine.update({ where: { id: follows.id }, data: { active: false } });
+    expect(await newcomers()).toEqual(["OpenRouter"]);
+    await system.routine.delete({ where: { id: follows.id } });
+    expect(await newcomers()).toEqual([]);
+    await connect("openrouter", "fake-key");
+    const own = { active: false, modelProvider: "openrouter", modelId: "openai/gpt-4o" };
+    await addRoutine(identity.userId, own);
+    expect(await newcomers()).toEqual(["OpenRouter"]);
+  });
+
+  it("says nothing of others' providers to a colleague, and nothing to a guest", async () => {
+    await choose("main", [anthropic(await connect("anthropic", "fake-key"))]);
+    await accept();
+    const guest = await addColleague("guest");
+    const colleague = await addColleague();
+    await choose("main", [anthropic(await connect("anthropic", "fake-key", colleague))], colleague);
+    await addRoutine(await addColleague());
+    const as = (userId: string) => chat({ spaceId: identity.spaceId, userId });
+    expect((await chat()).untold).toMatchObject([{ manager: true }]);
+    expect((await as(colleague)).untold).toEqual([]);
+    expect((await as(guest)).untold).toEqual([]);
+  });
+
+  it("never pauses a routine for waiting on a yes, and goes on at its next time after it", async () => {
+    await choose("main", [anthropic(await connect("anthropic", "fake-key"))]);
+    await accept();
+    const nextRunAt = new Date(Date.now() + 60 * 60_000);
+    const { id } = await addRoutine(identity.userId, { nextRunAt });
+    const tick = () => reply(identity.userId, { trigger: "routine", routineId: id });
+    const routine = () => system.routine.findUniqueOrThrow({ where: { id } });
+    await choose("main", [openrouter(await connect("openrouter", "fake-key"))]);
+    for (let time = 0; time <= ROUTINE_FAILURE_PAUSE_AFTER; time += 1)
+      expect(await tick()).toMatchObject({ status: "failed", error: PILOT_HELD_RUN_ERROR });
+    // Nor when a real failure makes it look at its last runs.
+    const { spaceId, userId, botId } = identity;
+    await pauseRoutineAfterRepeatedFailures(deps(), { spaceId, userId, botId, routineId: id });
+    expect(await routine()).toMatchObject({ active: true, failurePaused: false, nextRunAt });
+    // Said once, not at every tick.
+    expect(notifications).toHaveLength(1);
+    const before = await system.run.count({ where: { routineId: id } });
+    await accept();
+    expect(await system.run.count({ where: { routineId: id } })).toBe(before);
+    expect(await routine()).toMatchObject({ active: true, nextRunAt });
+    expect(await tick()).toMatchObject({ status: "completed" });
   });
 });

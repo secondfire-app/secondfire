@@ -1,13 +1,43 @@
-import { freefallOnceOnly, isFreefallProposedAction } from "@rakazo/core";
+import { ClientError, freefallOnceOnly, isFreefallProposedAction } from "@rakazo/core";
+import type { PrismaClient } from "@rakazo/db";
 import { freefallAccess } from "@rakazo/db";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import {
   ENGINE_STOPPED,
+  PILOT_GUEST,
   PILOT_OFF,
   PILOT_ON_LATER,
   PRIVATE_REQUIRED,
 } from "./secondfire-engine.prompt.js";
+
+const CLOSED = { guest: PILOT_GUEST, later: PILOT_ON_LATER };
+
+class PilotClosedError extends ClientError {
+  constructor(why: keyof typeof CLOSED) {
+    super("CONFLICT", CLOSED[why], `secondfire_pilot_${why}`);
+  }
+}
+
+/**
+ * The bot's computer, for whatever in a run uses it. Asked again once a slow start ends, as Pilot
+ * may have been turned on meanwhile.
+ */
+export async function openForRun<T>(
+  deps: { prisma: PrismaClient },
+  run: { id: string; spaceId: string; userId: string; botId: string },
+  computer: { ready?: T; get(): Promise<T> },
+): Promise<T> {
+  const check = async () => {
+    const closed = await freefallAccess.pilotClosedTo(deps.prisma, run);
+    if (closed) throw new PilotClosedError(closed);
+  };
+  await check();
+  if (computer.ready) return computer.ready;
+  const started = await computer.get();
+  await check();
+  return started;
+}
 
 // Recheck person, space, bot and computer before every computer action, so
 // turning Pilot off or moving a bot takes effect on the next step.
@@ -34,6 +64,8 @@ export async function pilotRefusal(
     (ruled || (await freefallAccess.underPilot(db, { spaceId: owner.spaceId, botId: home })))
   )
     return refusal("freefall_private_required", PRIVATE_REQUIRED);
+  const closed = sensitive ? null : await freefallAccess.pilotClosedTo(db, owner);
+  if (closed) return refusal(`secondfire_pilot_${closed}`, CLOSED[closed]);
   const replays = ctx.tools.approvedReplays;
   const key = replays.nextToolName() === name ? replays.nextIdempotencyKey() : undefined;
   const approved = key
@@ -61,10 +93,6 @@ export async function pilotRefusal(
     return refusal("freefall_stopped", ENGINE_STOPPED);
   if (!pilotNeeded) return;
   if (!(await freefallAccess.pilotOn(db, owner))) return refusal("secondfire_pilot_off", PILOT_OFF);
-  // It already works on a computer it did not start as a Pilot run, so Stop could not turn off
-  // what it leaves running there: Pilot begins with the next task.
-  if (ctx.computer.lazy?.ready && !ctx.context.pilotBoot && !freefallAccess.enabledForBot(owner))
-    return refusal("secondfire_pilot_on_later", PILOT_ON_LATER);
 }
 
 // A started session keeps going only while the activation it began under lasts.

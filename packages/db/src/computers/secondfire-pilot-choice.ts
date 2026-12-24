@@ -24,6 +24,7 @@ import {
   lockPilot,
   pilotActivation,
   pilotOn,
+  startsWithPilot,
 } from "./secondfire-freefall-access.js";
 
 type Actor = { spaceId: string; userId: string };
@@ -122,14 +123,15 @@ const activeRuns = (
     ORDER BY 2, r.id`;
 
 /**
- * What ends as Pilot is turned off: every run that began as a Pilot run and, while it was on,
- * whatever has not started, which would otherwise start by itself with the normal tools.
+ * What ends as Pilot is turned off: every run that began as a Pilot run and every one waiting to
+ * begin as one, which would otherwise start by itself with the normal tools.
  */
-const runsToStop = (tx: Prisma.TransactionClient, { spaceId, botId }: PilotBot, on: boolean) =>
+const runsToStop = (tx: Prisma.TransactionClient, { spaceId, botId }: PilotBot) =>
   activeRuns(
     tx,
     spaceId,
-    Prisma.sql`r."botId" = ${botId} AND ((${on} AND r."startedAt" IS NULL) OR ${beganWithPilot})`,
+    Prisma.sql`r."botId" = ${botId}
+      AND ((r."startedAt" IS NULL AND ${startsWithPilot()}) OR ${beganWithPilot})`,
   );
 
 /**
@@ -234,24 +236,66 @@ export async function turnPilotOn(
   await recordChange(actor, botId, true);
 }
 
-/** The run ends before its model sees anything, and leaves whom nobody accepted yet. */
-export const holdPilotRun = (
-  db: Pick<PrismaClient, "$executeRaw">,
-  runId: string,
-  untold: FoundReceiver[],
-) =>
-  db.$executeRaw`
-    UPDATE secondfire_pilot_runs SET computer = computer || ${JSON.stringify({ untold })}::jsonb
-    WHERE run_id = ${runId}`;
-
-/** Whom the bot's last Pilot run would have reached: a member's own model or a task's. */
-export async function heldPilotReceivers(db: Pick<PrismaClient, "$queryRaw">, bot: PilotBot) {
-  const [last] = await db.$queryRaw<Array<{ untold: FoundReceiver[] | null }>>`
-    SELECT computer->'untold' AS untold FROM secondfire_pilot_runs
-    WHERE space_id = ${bot.spaceId} AND bot_id = ${bot.botId}
-    ORDER BY created_at DESC, run_id LIMIT 1`;
-  return last?.untold ?? [];
+/**
+ * The run ends before its model sees anything: nobody accepted yet who would receive the screen.
+ * Whether the same routine waited for that already.
+ */
+export async function holdPilotRun(db: Pick<PrismaClient, "$queryRaw">, runId: string) {
+  const [held] = await db.$queryRaw<Array<{ again: boolean }>>`
+    UPDATE secondfire_pilot_runs p SET computer = p.computer || '{"held": true}'::jsonb
+    FROM runs r WHERE p.run_id = ${runId} AND r.id = p.run_id
+    RETURNING COALESCE((
+      SELECT e.computer ? 'held' FROM runs o LEFT JOIN secondfire_pilot_runs e ON e.run_id = o.id
+      WHERE o."routineId" = r."routineId" AND o.id <> r.id
+      ORDER BY o."createdAt" DESC, o.id DESC LIMIT 1), false) AS again`;
+  return Boolean(held?.again);
 }
+
+/** Someone whose tasks use the bot, with the model chosen for them; null follows the bot. */
+type PilotAsker = {
+  userId: string;
+  modelProvider: string | null;
+  modelId: string | null;
+  thinkingLevel: string | null;
+};
+
+/**
+ * Everyone whose tasks would be Pilot runs of this bot: its owner, whoever asks here, the authors
+ * of its routines, on pause or not, and whoever had a task held. A model given to a single task
+ * counts until a later one goes through in the same chat. With `only`, that person alone.
+ */
+export const pilotAskers = (
+  db: Pick<PrismaClient, "$queryRaw">,
+  { spaceId, userId, botId }: PilotBot & Actor,
+  only: boolean,
+) =>
+  db.$queryRaw<PilotAsker[]>`
+    SELECT a."userId", a."modelProvider", a."modelId", a."thinkingLevel" FROM (
+      SELECT 1 AS place, b."userId", NULL::text AS "modelProvider", NULL::text AS "modelId",
+        NULL::text AS "thinkingLevel"
+      FROM bots b WHERE b.id = ${botId} AND b."spaceId" = ${spaceId}
+      UNION ALL
+      SELECT 2, ${userId}::text, NULL, NULL, NULL
+      UNION ALL
+      SELECT 3, t."userId", t."modelProvider", t."modelId", t."thinkingLevel" FROM routines t
+      WHERE t."botId" = ${botId} AND t."spaceId" = ${spaceId}
+      UNION ALL
+      SELECT 4, r."userId",
+        CASE WHEN r."modelPinned" THEN r."modelProvider" END,
+        CASE WHEN r."modelPinned" THEN r."modelId" END,
+        CASE WHEN r."modelPinned" THEN r."thinkingLevel" END
+      FROM secondfire_pilot_runs p JOIN runs r ON r.id = p.run_id
+      WHERE p.space_id = ${spaceId} AND p.bot_id = ${botId} AND p.computer ? 'held'
+        AND r."routineId" IS NULL
+        AND NOT (r."modelPinned" AND EXISTS (
+          SELECT 1 FROM secondfire_pilot_runs l JOIN runs n ON n.id = l.run_id
+          WHERE n."threadId" = r."threadId" AND n."userId" = r."userId" AND n."botId" = r."botId"
+            AND n."createdAt" > r."createdAt" AND NOT l.computer ? 'held'))
+    ) a
+    JOIN space_members m ON m."spaceId" = ${spaceId} AND m."userId" = a."userId"
+    JOIN member o ON o."organizationId" = m."organizationId" AND o."userId" = m."userId"
+    WHERE o.role <> ${GUEST_ROLE} AND (NOT ${only} OR a."userId" = ${userId})
+    GROUP BY 1, 2, 3, 4 ORDER BY min(a.place), 1, 2, 3, 4`;
 
 /** The bots of a chat with Pilot on, and whether the caller manages each. */
 export async function chatPilotBots(db: PrismaClient, actor: Actor, botIds: string[]) {
@@ -279,7 +323,7 @@ export async function chatPilotBots(db: PrismaClient, actor: Actor, botIds: stri
 
 /**
  * Turns Pilot off and, in the same transaction, hands `stop` the bot's work: every active run
- * that began as a Pilot run, its helpers and whatever has not started yet. Always allowed to a
+ * that began as a Pilot run or waits to begin as one, helpers included. Always allowed to a
  * manager, a guest included, even once the installation stopped offering Pilot.
  * The chats are locked before Pilot, as an answer holds its chat first; a run starts as a Pilot
  * run only under the Pilot lock, so none begins unseen.
@@ -309,13 +353,13 @@ export function endPilot<T>(
     db.$transaction(async (tx) => {
       await tx.$queryRaw`
           SELECT id FROM bots WHERE id = ${botId} AND "spaceId" = ${spaceId} FOR KEY SHARE`;
-      const seen = (await runsToStop(tx, bot, true)).map((run) => run.threadId);
+      const seen = (await runsToStop(tx, bot)).map((run) => run.threadId);
       const chats = await tx.$queryRaw<Array<{ id: string }>>`
           SELECT id FROM threads WHERE id = ANY(${seen}::text[]) ORDER BY id FOR UPDATE`;
       if (!(await lockPilot(tx, bot, "switch"))) throw new IsolationError();
-      const removed = await tx.$executeRaw`
+      const runs = await runsToStop(tx, bot);
+      await tx.$executeRaw`
         DELETE FROM secondfire_pilot_bots WHERE space_id = ${spaceId} AND bot_id = ${botId}`;
-      const runs = await runsToStop(tx, bot, removed > 0 && isFreefallEnabled());
       if (runs.some((run) => !chats.some((chat) => chat.id === run.threadId)))
         throw new TransactionConflictError("The bot just started new work. Turn Pilot off again.");
       return stop(tx, runs);

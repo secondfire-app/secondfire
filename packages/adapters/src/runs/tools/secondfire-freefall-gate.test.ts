@@ -45,6 +45,7 @@ import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { navigationStep } from "./freefall/secondfire-engine.js";
 import {
   ENGINE_STOPPED,
+  PILOT_GUEST,
   PILOT_OFF,
   PILOT_ON_LATER,
   PRIVATE_REQUIRED,
@@ -126,7 +127,14 @@ function createHarness(
   // A Pilot bot changes only its own private computer, so that is the default here.
   const dedicated = options.dedicated ?? true;
   const homeKey = dedicated ? "bot-1" : "team-home";
-  const pilot = { off: options.pilotOff ?? [], activation: "activation-1", since: new Date(0) };
+  const pilot = {
+    off: options.pilotOff ?? [],
+    activation: "activation-1",
+    since: new Date(0),
+    /** Whether the run began as a Pilot run, and whether a guest asked for it. */
+    began: true,
+    guest: false,
+  };
   const confirmations = new Map<string, string>();
   const effects = new Map<string, StoredEffect>();
   let effectSeq = 0;
@@ -225,10 +233,14 @@ function createHarness(
           const activation = confirmations.get(String(values[0]));
           return activation ? [{ activation }] : [];
         }
-        if (sql.includes("secondfire_pilot_bots"))
-          return values.some((value) => value === false || pilot.off.includes(String(value)))
-            ? []
-            : [{ activation: pilot.activation, created_at: pilot.since }];
+        if (sql.includes("secondfire_pilot_bots")) {
+          const on = !values.some((value) => value === false || pilot.off.includes(String(value)));
+          if (sql.includes("AS guest")) return on && !pilot.began ? [{ guest: pilot.guest }] : [];
+          return on && (pilot.began || !values.includes("run-1"))
+            ? [{ activation: pilot.activation, created_at: pilot.since }]
+            : [];
+        }
+        if (sql.includes("secondfire_pilot_runs")) return pilot.began ? [{}] : [];
         if (sql.includes("secondfire_redirect_pending")) return [{ redirect }];
         if (sql.includes("secondfire_freefall_rule_origins")) {
           const origin = options.accountOrigin;
@@ -2670,6 +2682,7 @@ describe("Freefall real-bot computer action proposals", () => {
       ).not.toHaveProperty("error");
       expect(h.mocks.sandboxReadFile).toHaveBeenCalledOnce();
       if (list === "SECONDFIRE_FREEFALL_BOTS") {
+        h.pilot.began = false;
         await applyTool(
           h.makeCtx([], { botId: "bot-2" }),
           "shell",
@@ -2689,6 +2702,7 @@ describe("Freefall real-bot computer action proposals", () => {
       dedicated: false,
       pilotOff: ["bot-2"],
     });
+    h.pilot.began = false;
     const selected = h.makeCtx();
     const peer = h.makeCtx([], { botId: "bot-2" });
     process.env.SECONDFIRE_FREEFALL_BOTS = JSON.stringify([{ spaceId: "space-1", botId: "bot-1" }]);
@@ -3527,7 +3541,7 @@ describe("Pilot choice per bot", () => {
     };
     await expect(
       checkRoutineWatch({ ...ctx.deps, prisma: prisma as never }, routine),
-    ).rejects.toThrow("Pilot is off");
+    ).rejects.toThrow("Pilot does not allow");
     expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
   });
 
@@ -3553,23 +3567,27 @@ describe("Pilot choice per bot", () => {
     },
   );
 
-  it("puts a bot under Pilot's rules once it is turned on, and leaves one nobody turned on as it was", async () => {
-    const h = createHarness({ freefall: true, approvalMode: "never", pilotOff: ["bot-2"] });
+  it("keeps a run as it began, whether or not Pilot is on for its bot", async () => {
+    const h = createHarness({ freefall: true, approvalMode: "never" });
     process.env.SECONDFIRE_FREEFALL_BOTS = "[]";
-    const on = h.makeCtx();
+    const pilotRun = h.makeCtx();
     // Read for the turn before its prompt is written.
-    await seedFreefallReads(on, [], "", false);
-    expect(freefallWorkInstruction([{ name: "shell" }], on.run)).not.toBe("");
-    // The task already works on a computer Stop could not turn off for it.
-    expect(await applyTool(on, "shell", shell, "early")).toEqual({ error: PILOT_ON_LATER });
-    on.context.pilotBoot = "start-1";
-    expect(isApprovalPausedResult(await applyTool(on, "shell", shell, "ask"))).toBe(true);
+    await seedFreefallReads(pilotRun, [], "", false);
+    expect(freefallWorkInstruction([{ name: "shell" }], pilotRun.run)).not.toBe("");
+    expect(isApprovalPausedResult(await applyTool(pilotRun, "shell", shell, "ask"))).toBe(true);
+    h.pilot.began = false;
+    const normal = h.makeCtx();
+    await seedFreefallReads(normal, [], "", false);
+    expect(freefallWorkInstruction([{ name: "shell" }], normal.run)).toBe("");
+    expect(await applyTool(normal, "shell", shell, "act")).toEqual({ error: PILOT_ON_LATER });
+    // Not even to look, for a guest's run too.
+    h.pilot.guest = true;
+    expect(await applyTool(normal, "browser_snapshot", {}, "look")).toEqual({ error: PILOT_GUEST });
+    expect(h.mocks.browserSnapshot).not.toHaveBeenCalled();
     expect(h.mocks.sandboxExecute).not.toHaveBeenCalled();
     h.pilot.off.push("bot-1");
-    const never = h.makeCtx();
-    expect(await applyTool(never, "shell", shell, "plain")).not.toHaveProperty("error");
+    expect(await applyTool(normal, "shell", shell, "plain")).not.toHaveProperty("error");
     expect(h.mocks.sandboxExecute).toHaveBeenCalledOnce();
-    expect(freefallWorkInstruction([{ name: "shell" }], never.run)).toBe("");
   });
 
   it("gives nothing once the installation stops offering Pilot", async () => {

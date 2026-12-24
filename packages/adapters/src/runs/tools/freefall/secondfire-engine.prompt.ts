@@ -11,7 +11,9 @@ export const PRIVATE_REQUIRED =
 export const PILOT_OFF =
   "Pilot is off for this bot. Do not retry or use another tool to reach the computer. Tell the person that the bot's owner can turn Pilot on.";
 export const PILOT_ON_LATER =
-  "Pilot was turned on after this task started using the computer. Do not retry or use another tool to reach it. Ask the person to send the request again as a new task.";
+  "Pilot was turned on after this task started, so this task cannot use the computer, not even to look. Do not retry or use another tool to reach it. Go on without it. If the task needs it, ask the person to send the request again as a new task.";
+export const PILOT_GUEST =
+  "Pilot is on for this bot, so a guest's task cannot use the computer, not even to look. Do not retry or use another tool to reach it. Go on without it. If the task needs it, tell the person that a member of the space has to ask.";
 export const INVALID_ASSIGNMENT =
   "Freefall cannot verify the assignment. Ask the administrator to check the bot, user and company. Do not use another tool to reach the computer.";
 

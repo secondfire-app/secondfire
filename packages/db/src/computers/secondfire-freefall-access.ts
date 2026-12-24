@@ -74,23 +74,46 @@ type Reader = Pick<Prisma.TransactionClient, "$queryRaw">;
 /** Runs last found under Pilot's rules, for the callers that cannot wait for the answer. */
 const ruled = new WeakSet<object>();
 
+/** Whether someone is a guest of a space. */
+const guestOf = (spaceId: Prisma.Sql, userId: Prisma.Sql) => Prisma.sql`EXISTS (
+  SELECT 1 FROM space_members s
+  JOIN member o ON o."organizationId" = s."organizationId" AND o."userId" = s."userId"
+  WHERE s."spaceId" = ${spaceId} AND s."userId" = ${userId} AND o.role = ${GUEST_ROLE})`;
+
 /**
  * The saved choices that hold: the bot is active and its owner is not a guest, who may not have
  * Pilot on.
  */
 const choices = Prisma.sql`secondfire_pilot_bots p
   JOIN bots b ON b.id = p.bot_id AND b."spaceId" = p.space_id AND b."archivedAt" IS NULL
-    AND NOT EXISTS (
-      SELECT 1 FROM space_members s
-      JOIN member o ON o."organizationId" = s."organizationId" AND o."userId" = s."userId"
-      WHERE s."spaceId" = p.space_id AND s."userId" = b."userId" AND o.role = ${GUEST_ROLE})`;
+    AND NOT ${guestOf(Prisma.sql`p.space_id`, Prisma.sql`b."userId"`)}`;
 
 /**
- * Whether Pilot's rules hold for this bot or run: Pilot is on for the bot, the run began as a
- * Pilot run, or the server lists name the bot. A bot nobody turned on keeps its normal tools.
- * A run that began as a Pilot run stays one until it ends, even once Pilot is off or no longer
- * offered: it never goes on with the normal tools. It says nothing on whether Pilot may act:
- * that is `pilotOn`.
+ * Whether a run `r` that starts now is a Pilot run: Pilot is on for its bot and whoever asked is
+ * not a guest, or it helps a run that is one. Asked once, as the run starts, and never again:
+ * from then on only its row in `secondfire_pilot_runs` says it.
+ */
+export const startsWithPilot = () => Prisma.sql`(
+  EXISTS (SELECT 1 FROM ${choices}
+    WHERE ${isFreefallEnabled()} AND p.space_id = r."spaceId" AND p.bot_id = r."botId"
+      AND NOT ${guestOf(Prisma.sql`r."spaceId"`, Prisma.sql`r."userId"`)})
+  OR EXISTS (SELECT 1 FROM secondfire_pilot_runs h WHERE h.run_id = r."delegatedFromRunId"))`;
+
+/** Marks these runs, which have not started, as Pilot runs. They have no computer until they use one. */
+export const markPilotRuns = (
+  db: Pick<Prisma.TransactionClient, "$executeRaw">,
+  which: Prisma.Sql,
+) =>
+  db.$executeRaw`
+    INSERT INTO secondfire_pilot_runs (run_id, space_id, user_id, bot_id, computer_id, computer, boot)
+    SELECT r.id, r."spaceId", r."userId", r."botId", '', '{}'::jsonb, '' FROM runs r
+    WHERE ${which} AND r."startedAt" IS NULL AND ${startsWithPilot()}
+    ON CONFLICT (run_id) DO NOTHING`;
+
+/**
+ * Whether Pilot's rules hold: for a run, it began as a Pilot run; for a bot, Pilot is on. Either
+ * way when the server lists name the bot. A run stays what it began as until it ends, whatever
+ * happens to Pilot meanwhile. It says nothing on whether Pilot may act: that is `pilotOn`.
  */
 export async function underPilot(db: Reader, run: Runner) {
   const found = enabledForBot(run) || (isSecondfirePilot() && (await pilotRow(db, run)));
@@ -100,36 +123,45 @@ export async function underPilot(db: Reader, run: Runner) {
 }
 
 async function pilotRow(db: Reader, { id, spaceId, botId }: Runner) {
-  const rows = await db.$queryRaw<unknown[]>`
-    SELECT 1 FROM secondfire_pilot_runs WHERE run_id = ${id ?? null}
-    UNION ALL
-    SELECT 1 FROM ${choices}
-    WHERE ${isFreefallEnabled()} AND p.space_id = ${spaceId} AND p.bot_id = ${botId}
-    LIMIT 1`;
+  const rows = id
+    ? await db.$queryRaw<unknown[]>`SELECT 1 FROM secondfire_pilot_runs WHERE run_id = ${id}`
+    : await db.$queryRaw<unknown[]>`
+        SELECT 1 FROM ${choices}
+        WHERE ${isFreefallEnabled()} AND p.space_id = ${spaceId} AND p.bot_id = ${botId}`;
   return rows.length > 0;
 }
 
 /**
- * Marks a run as a Pilot run as it starts, before it can use any tool: Pilot is on for its bot,
- * or it helps a run that began as one. In order with turning Pilot off, which stops every run
- * marked before it and every run that has not started. It has no computer until it uses one.
+ * Why a run may not use its bot's computer, not even to look: Pilot is on and the run did not
+ * begin with it, so nobody was asked about who receives the screen.
+ */
+export async function pilotClosedTo(
+  db: Reader,
+  { id, spaceId, userId, botId }: Runner & { id: string },
+): Promise<"guest" | "later" | null> {
+  if (!isFreefallEnabled()) return null;
+  const [row] = await db.$queryRaw<{ guest: boolean }[]>`
+    SELECT ${guestOf(Prisma.sql`p.space_id`, Prisma.sql`${userId ?? null}`)} AS guest FROM ${choices}
+    WHERE p.space_id = ${spaceId} AND p.bot_id = ${botId}
+      AND NOT EXISTS (SELECT 1 FROM secondfire_pilot_runs r WHERE r.run_id = ${id})`;
+  return row ? (row.guest ? "guest" : "later") : null;
+}
+
+/**
+ * Decides whether a run is a Pilot run as it starts, before it can use any tool. In order with
+ * turning Pilot off, which stops every run marked before it and those that would be next.
  */
 export async function beginPilotRun(
   db: Reader & Pick<PrismaClient, "$transaction">,
-  run: Owner & { id: string; delegatedFromRunId?: string | null },
+  run: Pick<Owner, "spaceId" | "botId"> & { id: string },
 ) {
-  const parent = run.delegatedFromRunId ?? null;
-  const { id, spaceId, userId, botId } = run;
-  if (!isSecondfirePilot() || !(await pilotRow(db, { ...run, id: parent ?? undefined }))) return;
+  const own = Prisma.sql`r.id = ${run.id}`;
+  if (!isSecondfirePilot()) return;
+  const found = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM runs r WHERE ${own} AND ${startsWithPilot()}`;
+  if (!found.length) return;
   await db.$transaction(async (tx) => {
-    if (!(await lockPilot(tx, run, "start"))) return;
-    await tx.$executeRaw`
-      INSERT INTO secondfire_pilot_runs (run_id, space_id, user_id, bot_id, computer_id, computer, boot)
-      SELECT ${id}, ${spaceId}, ${userId}, ${botId}, '', '{}'::jsonb, ''
-      WHERE EXISTS (SELECT 1 FROM ${choices}
-          WHERE ${isFreefallEnabled()} AND p.space_id = ${spaceId} AND p.bot_id = ${botId})
-        OR EXISTS (SELECT 1 FROM secondfire_pilot_runs WHERE run_id = ${parent})
-      ON CONFLICT (run_id) DO NOTHING`;
+    if (await lockPilot(tx, run, "start")) await markPilotRuns(tx, own);
   });
 }
 
@@ -139,18 +171,22 @@ export function knownUnderPilot(run: Runner, env: NodeJS.ProcessEnv = process.en
 }
 
 // A bot runs Pilot only while the installation offers it, someone turned it on, the bot is
-// still active, its owner is not a guest and the run's person still belongs here. Each time
+// still active, its owner is not a guest and the run's person still belongs here and is not one.
+// A run runs it only if it also began with it. Each time
 // Pilot is turned on, or someone new receives the screen, it gets a new activation: a unique
 // id, then the keys of the receivers accepted with it.
 export async function pilotActivation(db: Reader, run: Runner) {
   if (!isFreefallEnabled()) return null;
   const userId = run.userId ?? null;
+  const id = run.id ?? null;
   const [row] = await db.$queryRaw<{ activation: string; created_at: Date }[]>`
     SELECT p.activation, p.created_at FROM ${choices}
     WHERE p.space_id = ${run.spaceId} AND p.bot_id = ${run.botId}
+      AND (${id}::text IS NULL OR EXISTS (
+        SELECT 1 FROM secondfire_pilot_runs r WHERE r.run_id = ${id}::text))
       AND (${userId}::text IS NULL OR EXISTS (
         SELECT 1 FROM space_members m WHERE m."spaceId" = p.space_id AND m."userId" = ${userId}::text
-      ))
+      ) AND NOT ${guestOf(Prisma.sql`p.space_id`, Prisma.sql`${userId}::text`)})
   `;
   return row
     ? { id: row.activation, since: row.created_at, told: row.activation.split(" ").slice(1) }
@@ -161,9 +197,12 @@ export async function pilotOn(db: Reader, run: Runner) {
   return Boolean(await pilotActivation(db, run));
 }
 
-// Scheduled checks of a listed bot read its computer only while Pilot is on.
-export async function pilotWatchAllowed(db: Reader, routine: Runner) {
-  return !enabledForBot(routine) || pilotOn(db, routine);
+// Scheduled checks of a listed bot read its computer only while Pilot is on, and a guest's
+// checks of any bot only while it is off.
+export async function pilotWatchAllowed(db: Reader, { spaceId, userId, botId }: Owner) {
+  const bot = { spaceId, botId };
+  if (await pilotOn(db, { ...bot, userId })) return true;
+  return !enabledForBot(bot) && !(await pilotOn(db, bot));
 }
 
 // Turning Pilot on or off waits for answers in progress, and an answer waits for a
@@ -195,10 +234,10 @@ export async function lockPilot(
   return true;
 }
 
-// Ties a confirmation card to the activation it was asked under.
+// Ties a Pilot run's confirmation card to the activation it was asked under.
 export async function rememberPilotConfirmation(
   db: Pick<Prisma.TransactionClient, "$executeRaw">,
-  run: Runner,
+  run: Runner & { id: string },
   effectId: string,
 ) {
   if (!isFreefallEnabled()) return;
@@ -206,6 +245,7 @@ export async function rememberPilotConfirmation(
     INSERT INTO secondfire_pilot_confirmations (effect_id, space_id, bot_id, activation)
     SELECT ${effectId}, p.space_id, p.bot_id, p.activation FROM secondfire_pilot_bots p
     WHERE p.space_id = ${run.spaceId} AND p.bot_id = ${run.botId}
+      AND EXISTS (SELECT 1 FROM secondfire_pilot_runs r WHERE r.run_id = ${run.id})
     ON CONFLICT (effect_id) DO NOTHING
   `;
 }

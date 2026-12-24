@@ -12,8 +12,8 @@ import {
   chatPilotBots,
   findModelCredentialById,
   freefallAccess,
-  heldPilotReceivers,
   holdPilotRun,
+  pilotAskers,
   readChatPilot,
   readPilot,
   readSpacePolicy,
@@ -209,53 +209,42 @@ async function savedModels(deps: ReceiverDeps, scope: Scope & { botId: string },
   ].map((found) => ({ backup: false, ...found, scope }));
 }
 
-/** Whom these members' runs of the bot would send its screen, and whom its last run was held for. */
-async function findReceivers(
-  deps: ReceiverDeps,
-  bot: Scope & { botId: string },
-  userIds: string[],
-) {
-  if (deps.scripted) return [];
-  const { spaceId, botId } = bot;
-  const { prisma } = deps;
-  const choice = {
-    modelProvider: true,
-    modelId: true,
-    thinkingLevel: true,
-    modelCredentialId: true,
-  } as const;
-  const [stored, routines, held] = await Promise.all([
-    prisma.bot.findFirstOrThrow({ where: { id: botId, spaceId }, select: choice }),
-    prisma.routine.findMany({
-      where: { botId, spaceId, active: true, modelProvider: { not: null }, modelId: { not: null } },
-      select: { userId: true, modelProvider: true, modelId: true, thinkingLevel: true },
-    }),
-    heldPilotReceivers(prisma, bot),
-  ]);
-  const members = [...new Set(userIds)].map((userId) => ({
-    userId,
-    choice: stored as ModelChoice,
-  }));
-  const models = await Promise.all(
-    [...members, ...routines.map(({ userId, ...own }) => ({ userId, choice: own }))].map(
-      ({ userId, choice: own }) => savedModels(deps, { spaceId, userId, botId }, own),
-    ),
-  );
-  return unique([...(await receiversOf(deps, models.flat())), ...held]);
-}
-
-/** Whom Pilot sends a bot's screen, for its owner's tasks and those of whoever asks. */
+/**
+ * Whom Pilot sends a bot's screen, for the tasks of everyone who uses it: a manager accepts for
+ * all of them. With `only`, for the caller's own tasks.
+ */
 export const pilotReceivers = (
   deps: ReceiverDeps,
   actor: Scope,
   botId: string,
+  only = false,
 ): Promise<FoundReceiver[]> =>
   runAsSystem("find who receives a bot's screen", async () => {
-    const bot = await deps.prisma.bot.findFirstOrThrow({
-      where: { id: botId, spaceId: actor.spaceId },
-      select: { userId: true },
-    });
-    return findReceivers(deps, { ...actor, botId }, [bot.userId, actor.userId]);
+    if (deps.scripted) return [];
+    const { prisma } = deps;
+    const { spaceId } = actor;
+    const [bot, askers] = await Promise.all([
+      prisma.bot.findFirstOrThrow({
+        where: { id: botId, spaceId },
+        select: {
+          modelProvider: true,
+          modelId: true,
+          thinkingLevel: true,
+          modelCredentialId: true,
+        },
+      }),
+      pilotAskers(prisma, { ...actor, botId }, only),
+    ]);
+    const models = await Promise.all(
+      askers.map(({ userId, ...own }) =>
+        savedModels(
+          deps,
+          { spaceId, userId, botId },
+          (own.modelProvider && own.modelId ? own : bot) as ModelChoice,
+        ),
+      ),
+    );
+    return receiversOf(deps, models.flat());
   });
 
 const withTold = (receivers: FoundReceiver[], told: string[]): PilotReceiver[] =>
@@ -287,11 +276,8 @@ export async function readPilotChat(
     chatPilotBots(deps.prisma, actor, chat.botIds),
   ]);
   const untold = await Promise.all(
-    bots.map(async ({ botId, name, userId, manager, told }) => {
-      const receivers = await runAsSystem("find who receives a bot's screen", () =>
-        // A manager accepts for the owner's tasks too, as in the bot's settings.
-        findReceivers(deps, { ...actor, botId }, manager ? [userId, actor.userId] : [actor.userId]),
-      );
+    bots.map(async ({ botId, name, manager, told }) => {
+      const receivers = await pilotReceivers(deps, actor, botId, !manager);
       return { botId, name, manager, receivers: withTold(receivers, told) };
     }),
   );
@@ -347,23 +333,19 @@ export async function holdForReceivers(
   if (deps.runtime.describe().capabilities.scripted) return false;
   const { mainRunModel, computerModel } = parts.capabilities;
   const models = [mainRunModel, ...(computerModel ? [computerModel] : [])];
-  const untold = unique(
-    (await untoldModels(deps, run, models, (model) => ({ ...model, modelId: model.id }))).map(
-      ({ receiver }) => ({
-        ...receiver,
-        backup: false,
-      }),
-    ),
-  );
+  const untold = await untoldModels(deps, run, models, (model) => ({
+    ...model,
+    modelId: model.id,
+  }));
   if (!untold.length) return false;
-  await holdPilotRun(deps.prisma, run.id, untold);
   await failRunBeforeTurn(
     deps,
     run,
     parts.records.bot.name,
     { attemptId: attempt.id, workerId, fence },
     PILOT_HELD_RUN_ERROR,
-    { pauseRoutineOnRepeat: true },
+    // It is not a fault: a routine keeps its schedule, and says it once while it waits.
+    { silent: await holdPilotRun(deps.prisma, run.id) },
   );
   return true;
 }
