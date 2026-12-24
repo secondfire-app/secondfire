@@ -186,7 +186,7 @@ describe("PiRuntimeCredentialStore", () => {
         error instanceof RetiredModelCredentialError &&
         error.message === OAUTH_RECONNECT_REQUIRED_ERROR,
     );
-    expect(await store.read("openai-codex")).toBeUndefined();
+    await expect(store.read("openai-codex")).rejects.toThrow(RetiredModelCredentialError);
     expect(store.accessToken).toBeUndefined();
   });
 
@@ -239,7 +239,7 @@ describe("PiRuntimeCredentialStore", () => {
     );
     // Neither the other account's token nor the rejected one stays readable.
     expect(persist).not.toHaveBeenCalled();
-    expect(await store.read("openai-codex")).toBeUndefined();
+    await expect(store.read("openai-codex")).rejects.toThrow(RetiredModelCredentialError);
   });
 
   it("settles account-change retirement before the error surfaces", async () => {

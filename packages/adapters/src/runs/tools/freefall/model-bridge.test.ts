@@ -3,17 +3,19 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { connect } from "node:net";
-import type { AgentRunModel, AgentRuntimeEvent } from "@rakazo/adapter-kit";
+import type { AgentRunModel, AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import type { PilotTurn } from "@rakazo/secondfire/runtime";
 import { guardedPilotRuntime, pilotTurn } from "@rakazo/secondfire/runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { registerClaudeCodeProvider } from "../../../providers/cli-model/claude-code/provider.js";
 import { createRuntimeModels } from "../../../runtime/pi/pi-runtime-models.js";
+import { withRuntimeModels } from "../../../runtime/pi/pi-runtime-scope.js";
 import { shutdownPiTelemetry, withPiTelemetry } from "../../../runtime/pi/usage/pi-telemetry.js";
 import { openModelBridge } from "./model-bridge.js";
-import { lowestThinkingLevel } from "./model-call.js";
+import { lowestThinkingLevel, modelCall, visionTarget } from "./model-call.js";
 
 const KEY = "sk-example-only-key";
 const PIXELS = Buffer.from("invented screen pixels").toString("base64");
@@ -127,9 +129,15 @@ async function open(current: PilotTurn, allowed = async () => true) {
   return { bridge, stop, failed };
 }
 
-function ask(bridge: Bridge, change: Record<string, unknown> = {}, token = bridge.token) {
+function ask(
+  bridge: Bridge,
+  change: Record<string, unknown> = {},
+  token = bridge.token,
+  signal?: AbortSignal,
+) {
   return fetch(`${bridge.endpoint}/chat/completions`, {
     method: "POST",
+    signal,
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({
       model: bridge.model,
@@ -150,6 +158,15 @@ function ask(bridge: Bridge, change: Record<string, unknown> = {}, token = bridg
       ...change,
     }),
   });
+}
+
+/** A connection from any local program. */
+function knock(bridge: Bridge) {
+  const socket = connect(Number(new URL(bridge.endpoint).port), "127.0.0.1");
+  socket.on("error", () => {});
+  socket.resume();
+  cleanup.push(() => socket.destroy());
+  return socket;
 }
 
 /** What Freefall gets when a call goes wrong: the connection drops, after the session was told. */
@@ -257,37 +274,45 @@ describe("Freefall model bridge", () => {
     const calls = await turn(
       (response) => finish(response, REPLY),
       async (current) => {
-        const { bridge } = await open(current);
+        const { bridge, failed } = await open(current);
         for (let i = 0; i < 140; i++) {
           const wrong = await ask(bridge, {}, "wrong");
           expect(wrong.status).toBe(401);
           expect(wrong.headers.get("connection")).toBe("close");
           await wrong.body?.cancel();
         }
-        const { port } = new URL(bridge.endpoint);
         // Refused on the headers alone: the promised body never arrives.
-        const unfinished = connect(Number(port), "127.0.0.1");
+        const unfinished = knock(bridge);
         unfinished.write(
           "POST /v1/chat/completions HTTP/1.1\r\nHost: x\r\nContent-Length: 999\r\n\r\n",
         );
         expect(String((await once(unfinished, "data"))[0])).toContain(" 401 ");
-        // With the clock held, only being pushed out can close an idle connection.
-        vi.useFakeTimers({ toFake: ["setTimeout"] });
-        cleanup.push(() => vi.useRealTimers());
-        const idle = Array.from({ length: 40 }, () => connect(Number(port), "127.0.0.1"));
-        const closed = idle.map((socket) => {
-          socket.on("error", () => {});
-          socket.resume();
-          return once(socket, "close");
-        });
-        await Promise.race(closed);
+        await Promise.all(Array.from({ length: 20 }, () => once(knock(bridge), "connect")));
         const response = await ask(bridge);
         expect(said(await response.text())).toBe(REPLY);
-        vi.advanceTimersByTime(2000);
-        await Promise.all(closed);
+        // Closing an idle connection could meet Freefall's next check on its way in.
+        expect(response.headers.get("keep-alive")).toBeNull();
+        expect(failed).not.toHaveBeenCalled();
       },
     );
     expect(calls).toHaveLength(1);
+  });
+
+  it("ends the session rather than turn away a connection that could be Freefall's", async () => {
+    await turn(
+      () => {},
+      async (current) => {
+        const { bridge, failed } = await open(current);
+        const crowd = Array.from(
+          { length: 40 },
+          () => new Promise((resolve) => knock(bridge).once("close", resolve)),
+        );
+        await Promise.race(crowd);
+        expect(failed).toHaveBeenCalled();
+        await Promise.all(crowd);
+        await expect(ask(bridge)).rejects.toThrow();
+      },
+    );
   });
 
   it("stops a session that keeps asking", async () => {
@@ -367,7 +392,10 @@ describe("Freefall model bridge", () => {
       { role: "system", content: "Evaluate each question" },
       {
         role: "user",
-        content: JSON.stringify({ questions: [{ name: "risk", type: "score", levels: 5 }] }),
+        content: JSON.stringify({
+          text: `Proposed action: press #1\nTarget element: ${PROMPT}`,
+          questions: [{ name: "risk", type: "score", levels: 5 }],
+        }),
       },
     ],
   };
@@ -383,6 +411,108 @@ describe("Freefall model bridge", () => {
         expect(JSON.parse(said(await (await ask(bridge, check)).text()))).toEqual({
           answers: [{ name: "risk", type: "score", score: 3 }],
         });
+      },
+    );
+  });
+
+  it("approves only the command the model said yes to, once", async () => {
+    let score = 4;
+    await turn(
+      (response) => finish(response, JSON.stringify({ answers: [{ name: "risk", score }] })),
+      async (current) => {
+        const { bridge } = await open(current);
+        await (await ask(bridge, check)).text();
+        expect(bridge.approved("press #1")).toBe(false);
+        score = 1;
+        await (await ask(bridge, check)).text();
+        expect(bridge.approved("press #2")).toBe(false);
+        expect(bridge.approved("press #1")).toBe(true);
+        expect(bridge.approved("press #1")).toBe(false);
+      },
+    );
+  });
+
+  it.each<[string, Answer, () => Promise<boolean>]>([
+    ["the permission is being read", () => {}, () => new Promise(() => {})],
+    ["the model is answering", () => {}, async () => true],
+  ])(
+    "ends the session when Freefall gives up on a check while %s",
+    async (_when, answer, allowed) => {
+      await turn(answer, async (current) => {
+        const { bridge, failed } = await open(current, allowed);
+        const asked = ask(bridge, check, bridge.token, AbortSignal.timeout(100));
+        await expect(asked).rejects.toThrow();
+        await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+        await expect(ask(bridge)).rejects.toThrow();
+      });
+    },
+  );
+
+  it("goes on when Freefall drops a plan it no longer needs", async () => {
+    const dropped = deferred();
+    let first = true;
+    await turn(
+      (response) => {
+        if (!first) return finish(response, REPLY);
+        first = false;
+        response.once("close", () => dropped.resolve());
+      },
+      async (current) => {
+        const { bridge, failed } = await open(current);
+        const asked = ask(bridge, {}, bridge.token, AbortSignal.timeout(100));
+        await expect(asked).rejects.toThrow();
+        await dropped.promise;
+        expect(said(await (await ask(bridge)).text())).toBe(REPLY);
+        expect(failed).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  it("counts the time from the request, its body and the permission included", async () => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    const spy = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockImplementation((ms) => timeout(ms === 30_000 ? 200 : ms));
+    cleanup.push(() => spy.mockRestore());
+    await turn(
+      () => {},
+      async (current) => {
+        const asking = await open(current, () => new Promise(() => {}));
+        await lost(asking.bridge, asking.failed, check);
+        const { bridge, failed } = await open(current);
+        const slow = knock(bridge);
+        slow.write(
+          `POST /v1/chat/completions HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${bridge.token}\r\nContent-Length: 999\r\n\r\n{`,
+        );
+        await once(slow, "close");
+        expect(failed).toHaveBeenCalledOnce();
+      },
+    );
+  });
+
+  it.each([
+    ["the reply is too long", 20, Number.POSITIVE_INFINITY],
+    ["nobody reads on", 600, 1],
+  ])("stops the provider when %s", async (_why, maxTokens, reads) => {
+    const stopped = deferred();
+    let writing: NodeJS.Timeout;
+    cleanup.push(() => clearInterval(writing));
+    await turn(
+      (response) => {
+        response.once("close", () => stopped.resolve());
+        writing = setInterval(() => sse(response, "press #1 press #2 press #3 "), 5);
+      },
+      async (current) => {
+        const config = current.model();
+        const context = { messages: [{ role: "user" as const, content: PROMPT, timestamp: 0 }] };
+        const call = modelCall(visionTarget(config)!, { context, maxTokens });
+        const read = async () => {
+          let left = reads;
+          for await (const _ of current.run(call, config, new AbortController().signal))
+            if (!--left) return;
+        };
+        await read().catch(() => {});
+        await stopped.promise;
       },
     );
   });
@@ -420,6 +550,42 @@ describe("Freefall model bridge", () => {
         expect(none).toBeUndefined();
       },
       { model: { acceptsImages: false } },
+    );
+  });
+
+  it("has nothing to offer when the bot runs in Claude Code", async () => {
+    const model = { provider: "claude-code", id: "claude-sonnet-5-6" };
+    const models = registerClaudeCodeProvider(createRuntimeModels(), { modelId: model.id });
+    expect(models.getModel(model.provider, model.id)?.input).toContain("image");
+    await turn(
+      () => {},
+      async (current) => {
+        const bridges: unknown[] = [];
+        const runtime = withRuntimeModels(
+          {
+            describe: () => {
+              throw new Error("unexpected describe");
+            },
+            abort: async () => {},
+            async *run() {
+              const { signal } = new AbortController();
+              bridges.push(
+                await openModelBridge(
+                  current,
+                  async () => true,
+                  signal,
+                  () => {},
+                ),
+              );
+              yield { type: "done", text: "" };
+            },
+          },
+          models,
+        );
+        for await (const _ of runtime.run({} as AgentRunRequest));
+        expect(bridges).toEqual([undefined]);
+      },
+      { model },
     );
   });
 

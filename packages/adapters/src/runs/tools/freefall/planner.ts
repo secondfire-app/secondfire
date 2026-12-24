@@ -10,7 +10,12 @@ export type Planner = {
   close: () => void;
 };
 
-type Connection = { endpoint: string; model: string; token: string };
+type Connection = {
+  endpoint: string;
+  model: string;
+  token: string;
+  approved: (action: string) => boolean;
+};
 
 /**
  * The model driving this turn, local ones included, always through the bridge: called directly,
@@ -34,10 +39,28 @@ export async function freefallModel(
   return bridge;
 }
 
+/** The click a line asks for. Moving with the keyboard needs no check, nor does a capture. */
+function click(line: string) {
+  const { status, index, gesture } = JSON.parse(line);
+  if (status === "press") return `press #${index + 1}`;
+  if (gesture?.kind === "click") return `click ${gesture.x} ${gesture.y}`;
+}
+
+/** Ends at the first click the model did not approve, whatever Freefall decided without it. */
+async function* approvedLines(lines: AsyncIterable<string>, approved: Connection["approved"]) {
+  for await (const line of lines) {
+    const action = click(line);
+    if (action && !approved(action)) return;
+    yield line;
+  }
+}
+
 export function planner(
   signal: AbortSignal,
-  config: ({ order: number[]; labels: string[] } | { screen: true }) &
-    Connection & { task: string },
+  {
+    approved,
+    ...config
+  }: ({ order: number[]; labels: string[] } | { screen: true }) & Connection & { task: string },
   worker = "/opt/secondfire-freefall",
 ): Planner {
   signal.throwIfAborted();
@@ -59,7 +82,7 @@ export function planner(
   const send = (value: unknown) => child.stdin.write(`${JSON.stringify(value)}\n`);
   send(config);
   return {
-    lines: output,
+    lines: approvedLines(output, approved),
     send,
     close() {
       signal.removeEventListener("abort", stop);

@@ -13,6 +13,7 @@ import {
 import { reliableModelStream } from "../../../runtime/pi/stream/pi-runtime-stream.js";
 import { withoutPiTelemetryContent } from "../../../runtime/pi/usage/pi-telemetry.js";
 import { observedPiStream } from "../../../runtime/pi/usage/pi-usage.js";
+import { externalProgram } from "./lent-model.js";
 
 type ModelCallInput = { context: Context; maxTokens: number; temperature?: number };
 type VisionTarget = NonNullable<ReturnType<typeof visionTarget>>;
@@ -22,6 +23,7 @@ const REASONING_TOKENS = 2048;
 
 /** One resolved target per session, so parallel calls share a single credential refresh. */
 export function visionTarget(config: AgentRunModel) {
+  if (externalProgram(config.provider)) return;
   const { models, model, apiKey, credentials } = resolveRuntimeModel(config);
   if (!model?.input.includes("image")) return;
   return {
@@ -102,9 +104,16 @@ export function modelCall(target: VisionTarget, input: ModelCallInput): AgentRun
       for await (const event of stream) {
         if (event.type === "text_delta") {
           text += event.delta;
-          // Not every provider takes an output limit.
-          if (lowTextTokens(text) > input.maxTokens) break;
-          yield { type: "text" as const, text: event.delta };
+          let read = false;
+          try {
+            // Not every provider takes an output limit.
+            if (lowTextTokens(text) > input.maxTokens) return {};
+            yield { type: "text" as const, text: event.delta };
+            read = true;
+          } finally {
+            // Leaving the loop makes the stream deaf, so the provider has to hear it before.
+            if (!read) stop.abort();
+          }
         } else if (event.type === "error") {
           return text ? {} : { rejected: event.error.errorMessage };
         } else if (event.type === "done") {

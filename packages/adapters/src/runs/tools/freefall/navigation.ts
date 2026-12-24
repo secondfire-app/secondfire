@@ -2,12 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { FreefallNavigation } from "@rakazo/contracts";
 import { containsSecret, isRecord } from "@rakazo/core";
 import { freefallAccess } from "@rakazo/db";
-import { MODEL_CANNOT_SEE_MESSAGE } from "../../../models/model-vision.prompt.js";
 import type { RunContext } from "../../assembly/run-context.js";
-import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolRequest } from "../run-tool-request.js";
 import { rememberBrowserElementLabels } from "../secondfire-freefall-gate.js";
 import { navigationClicks, navigationSnapshot } from "./computer-access.js";
+import { modelRefusal } from "./lent-model.js";
 import { navigationTask } from "./navigation.prompt.js";
 import type { Planner } from "./planner.js";
 import { freefallModel, planner } from "./planner.js";
@@ -51,8 +50,8 @@ async function navigate(
     containsSecret([site, company, settings, request.args.actions], ctx.secrets)
   )
     return stopped();
-  if (!ctx.computer.modelSeesImages)
-    return refusal("model_cannot_see_images", MODEL_CANNOT_SEE_MESSAGE);
+  const refused = modelRefusal(ctx);
+  if (refused) return refused;
   const sections: FreefallNavigation["sections"] = [];
   for (const action of request.args.actions) {
     if (!ctx.state.freefallTopLevelRefs?.has(action.ref)) return stopped();

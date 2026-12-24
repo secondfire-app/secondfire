@@ -20,11 +20,11 @@ import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
 import { freefallAccess, freefallChannelThread, freefallStandingRun } from "@rakazo/db";
 import type { z } from "zod";
 import { getActiveTeachingSession } from "../../../bots/teaching-session.js";
-import { MODEL_CANNOT_SEE_MESSAGE } from "../../../models/model-vision.prompt.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
+import { modelRefusal } from "./lent-model.js";
 import { loginExecution, loginFill, loginRefusal, planLogin } from "./login.js";
 import { runScreen, screenPolicy } from "./screen.js";
 import { ENGINE_STOPPED, ENGINE_UNCERTAIN, LOGIN_CHANGED } from "./secondfire-engine.prompt.js";
@@ -256,8 +256,8 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
   )
     return refused();
   // Say so before asking anyone to approve work this model cannot do.
-  if (enrolled.screen && !fill && !ctx.computer.modelSeesImages)
-    return { refusal: refusal("model_cannot_see_images", MODEL_CANNOT_SEE_MESSAGE) };
+  const unusable = enrolled.screen && !fill && modelRefusal(ctx);
+  if (unusable) return { refusal: unusable };
   const parsed = FreefallTargetSchema.safeParse({
     site: enrolled.site,
     company: enrolled.company,

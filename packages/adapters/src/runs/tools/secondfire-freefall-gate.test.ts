@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type {
   ActionApprovalRule,
   ComputerStatus,
@@ -35,6 +36,7 @@ import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
 import { gateToolCall } from "./freefall/approval.js";
+import { modelRefusal } from "./freefall/lent-model.js";
 import { navigationRoute } from "./freefall/navigation.js";
 import { pairedScreen, pairings } from "./freefall/personal.js";
 import { freefallModel } from "./freefall/planner.js";
@@ -43,6 +45,7 @@ import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { navigationStep } from "./freefall/secondfire-engine.js";
 import {
   ENGINE_STOPPED,
+  EXTERNAL_PROGRAM,
   PILOT_OFF,
   PRIVATE_REQUIRED,
 } from "./freefall/secondfire-engine.prompt.js";
@@ -1526,6 +1529,39 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.pausedMessages).toHaveLength(asked);
   });
 
+  /** Runs `work` where a tool call would, in a turn driven by `model`. */
+  async function drivenBy(
+    model: AgentRunRequest["model"],
+    { botId, spaceId, userId }: RunContext["run"],
+    work: () => Promise<void>,
+  ) {
+    const runtime = guardedPilotRuntime(
+      {
+        describe: () => {
+          throw new Error("unexpected describe");
+        },
+        abort: async () => {},
+        async *run() {
+          await work();
+          yield { type: "done", text: "" };
+        },
+      },
+      async () => false,
+      { enabled: true },
+    );
+    const request = {
+      botId,
+      threadId: "thread-1",
+      runId: "run-1",
+      prompt: "",
+      instructions: "",
+      history: [],
+      tools: [],
+      model,
+    };
+    for await (const _ of runtime.run(request, { spaceId, userId }));
+  }
+
   it("lends Freefall the model driving the turn and redacts its token", async () => {
     const h = managed();
     const { signal } = new AbortController();
@@ -1539,39 +1575,50 @@ describe("Managed Freefall browser sessions", () => {
       acceptsImages: true,
     };
     let lent: Awaited<ReturnType<typeof freefallModel>>;
-    const runtime = guardedPilotRuntime(
-      {
-        describe: () => {
-          throw new Error("unexpected describe");
-        },
-        abort: async () => {},
-        async *run() {
-          lent = await freefallModel(h.ctx, done.signal, () => {});
-          yield { type: "done", text: "" };
-        },
-      },
-      async () => false,
-      { enabled: true },
-    );
-    const { botId, spaceId, userId } = h.ctx.run;
-    const request = {
-      botId,
-      threadId: "thread-1",
-      runId: "run-1",
-      prompt: "",
-      instructions: "",
-      history: [],
-      tools: [],
-      model,
-    };
-    for await (const _ of runtime.run(request, { spaceId, userId }));
+    await drivenBy(model, h.ctx.run, async () => {
+      lent = await freefallModel(h.ctx, done.signal, () => {});
+    });
     done.abort();
     expect(lent).toEqual({
       endpoint: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/v1$/),
       model: "vision-fixture",
       token: expect.stringMatching(/^[\w-]{43}$/),
+      approved: expect.any(Function),
     });
     expect(h.ctx.secrets).toContain(lent?.token);
+  });
+
+  it.each([
+    ["claude-code", "claude-sonnet-5-6"],
+    ["kimi-code-cli", "default"],
+  ])("names the reason before approval when the bot runs in %s", async (provider, id) => {
+    const h = desktop();
+    await h.propose();
+    await h.respond();
+    const args = { actions: [{ kind: "click", ref: "e2" }] };
+    const screen = h.context();
+    await applyTool(screen, "browser_snapshot", {}, "look");
+    const asked = h.pausedMessages.length;
+    const answers: unknown[] = [];
+    await drivenBy({ provider, id }, h.ctx.run, async () => {
+      answers.push(await applyTool(screen, "browser_act", args, "screen"));
+      process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([{ ...target, navigation }]);
+      h.mocks.browserSnapshot.mockResolvedValue(page);
+      const route = h.context();
+      await applyTool(route, "browser_snapshot", {}, "look");
+      answers.push(await applyTool(route, "browser_act", args, "route"));
+    });
+    expect(answers).toEqual([{ error: EXTERNAL_PROGRAM }, { error: EXTERNAL_PROGRAM }]);
+    expect(h.pausedMessages).toHaveLength(asked);
+  });
+
+  it("goes by the model driving the turn, not the bot's text-only one", async () => {
+    const h = managed();
+    h.ctx.computer.modelSeesImages = false;
+    const computer = { provider: "openai-compatible", id: "vision-fixture", acceptsImages: true };
+    await drivenBy(computer, h.ctx.run, async () => {
+      expect(modelRefusal(h.ctx)).toBeUndefined();
+    });
   });
 
   it("keeps screen destinations out of scheduled runs even for the owner", async () => {
