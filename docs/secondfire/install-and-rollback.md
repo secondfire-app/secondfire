@@ -8,6 +8,8 @@ Rules that always apply:
 - Never use `docker compose down -v`, `docker volume rm`, `docker volume prune` or `docker rm -v`, and never remove the previous front door, until the owner ends the return window. The previous volumes and the `secondfire-aside-*` volumes are the safety copies.
 - Between steps 11 and 18, start and stop the new project only with the commands written here.
 - Keep the database name, roles and passwords as they are.
+- The database is the one that api and worker use now. Take its name only from step [Find the database](#find-the-database), never from `POSTGRES_DB` inside the PostgreSQL container: that value stays as it was when the container was made, and can name an old database that is still there. When api, worker and the files do not all name the same database, the scripts stop.
+- An `up` that includes PostgreSQL, even only as something that another service needs, makes its container again when its settings changed, and stops the database for everybody. The data stays in the volume. Pass `--no-deps` and name the services, except where a step here starts PostgreSQL on purpose with the site closed.
 - Add no new `secondfire_` database object until the owner ends the return window. A migration of an open branch needs a date after `20270309000000`. The stage 5 rollback refuses objects it does not know.
 - Migrations of the original product dated from `20270309000000` on may be in place before or after the rename, and stay in place when you go back: the previous version ignores them. `scripts/secondfire/check-database.mjs` rehearses both orders, the way back and the new install, and fails when one of them changes a column that the previous version uses. Two of them turn on notification sounds for everybody, and the confirmation of recipients for agent email except where an administrator turned it off: both stay on when you go back.
 - Do not connect Caura as the memory service until the owner ends the return window. The previous version does not know it, so after going back every reply in a space connected to it would fail.
@@ -41,7 +43,7 @@ These facts are only on the host. Reading them changes nothing. Write the answer
 1. **Project, files, profiles.** `docker compose ls -a` gives the project name. For the API container, `docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' <container>` gives the Compose files and their order. Note every file, including those outside the checkout, and any `COMPOSE_PROFILES`. Order matters: a later file wins.
 2. **Versions and name.** `docker version --format '{{.Server.Version}}'` must print 28 or later, for the bridge mode `isolated`. `docker compose version --short` must print 2.24.4 or later, for `!reset` and `!override`. `docker info --format '{{.Name}}'` prints the name for `DOCKER_NAME`.
 3. **What stands in front.** Find what sends visitors to the front door and to ports 80 and 443: host proxy, tunnel, firewall or DNS. If the front door is the only way in, closing it closes the site, and the tunnel or proxy needs no change: from outside you then see its error page. Find out how the front door was started. `docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' secondfire-app` prints nothing when it was started by hand with `docker run`: Compose can then neither stop it nor make it again. The scripts set such a container aside and put it back, and never remove it.
-4. **Scheduled jobs.** List the timers and cron jobs that name the project, its volumes, its network or its images: backups, monitoring (`RAKAZO_MONITOR_COMPOSE_PROJECT`), image cleanup, restarts. Write the new line for each. A backup that keeps the old name would save the old volume and look healthy.
+4. **Scheduled jobs.** List the timers and cron jobs that name the project, its volumes, its network or its images: backups, monitoring (`RAKAZO_MONITOR_COMPOSE_PROJECT`), image cleanup, restarts. Write the new line for each. A backup that keeps the old name would save the old volume and look healthy. Check which database each backup holds, too: `infra/compose/backup-prod.sh` saves the one that `POSTGRES_DB` names inside the PostgreSQL container. When [Find the database](#find-the-database) prints a note about another name, that is the wrong one until the container is made again. `pitr.sh` saves the whole cluster, so every database, but its commands `enable` and `disable` connect to that same name and fail when it no longer exists.
 5. **Space.** Every volume is copied once. The preflight measures it.
 6. **Installed stages.** Note the running commit, the image tags, and which of stages 4 and 5 are already installed. Stage 4 decides step 10, stage 5 decides step 6. Keep the checkout of the running commit in its own folder.
 7. **Host folders.** Every folder named in the environment file (downloads, phone updates, Arkbrain socket) must exist. Find the folder of the public site: `docker inspect -f '{{range .Mounts}}{{.Source}} {{.Destination}}{{println}}{{end}}' secondfire-app` prints it next to `/srv/static`. Add `SECONDFIRE_SITE_DIR=<that folder>` to the environment file in use today, because the scripts read it only from there. They stop before they open the site when the folder is missing or empty.
@@ -87,14 +89,15 @@ NEW_HOST=<folder with the new copies of the files outside the checkout>
 OLD_HOST=<folder of the files outside the checkout in use today>
 NEW_ENV=<new environment file>
 OLD_ENV=<environment file in use today>
-DB_OWNER=<POSTGRES_USER, or rakazo when it is not set>
-DB_NAME=<POSTGRES_DB>
 BACKUP=<empty folder for the backups, mode 0700>
 ```
 
 Then the names built from them. List **every** file from check 1, in the same order: this is the list of a host with nine files. `docker-compose.stack-caddy.yml` is the tenth, in both lists. The front door needs it, and it changes nothing else.
 
 ```bash shell
+# A command that fails inside a pipe counts as failed, and only you can read the files made here.
+set -o pipefail
+umask 077
 NEW_FILES=(
   -f "$NEW/infra/compose/docker-compose.prod.yml"
   -f "$NEW/apps/secondfire/docker-compose.pilot.yml"
@@ -130,7 +133,18 @@ new() { docker compose -p secondfire --env-file "$NEW_ENV" "${NEW_FILES[@]}" "$@
 old() { docker compose -p "$PREVIOUS" --env-file "$OLD_ENV" "${OLD_FILES[@]}" "$@"; }
 # The containers that can still write to the files of the new project.
 writers() { docker ps -q --filter volume=secondfire_appdata "$@"; }
-SQL=(exec -T postgres psql -X -v ON_ERROR_STOP=1 -U "$DB_OWNER" -d "$DB_NAME")
+# Fills DB_OWNER and DB_NAME. Everything below uses them, and stops while they are empty.
+find_database() {
+  local found
+  unset DB_OWNER DB_NAME
+  found=$(node "$NEW/scripts/secondfire/cutover-database.mjs" "$@") || return 1
+  printf '%s\n' "$found"
+  DB_OWNER=$(sed -n 's/^DB_OWNER=//p' <<< "$found")
+  DB_NAME=$(sed -n 's/^DB_NAME=//p' <<< "$found")
+}
+# sql old, sql new: runs the SQL it reads. dump old, dump new: writes a backup.
+sql() { "$1" exec -T postgres psql -X -v ON_ERROR_STOP=1 -U "${DB_OWNER:?run find_database}" -d "${DB_NAME:?run find_database}"; }
+dump() { "$1" exec -T postgres pg_dump -U "${DB_OWNER:?run find_database}" -d "${DB_NAME:?run find_database}" -Fc; }
 cd "$NEW"
 # From here on, a switch of the Docker context in another terminal does not reach this one.
 [ -n "${DOCKER_HOST:-}" ] || export DOCKER_CONTEXT="$(docker context show)"
@@ -138,9 +152,19 @@ cd "$NEW"
 [ "$(docker info --format '{{.Name}}')" = "$DOCKER_NAME" ] && echo OK
 ```
 
-Never start the previous project with `old up`: it would also start the services that are off. The scripts do it.
+Never start the previous project with `old up`: it would also start the services that are off, and can make PostgreSQL again. The scripts do it.
 
-PostgreSQL publishes no port, so every query goes through `old "${SQL[@]}"` or `new "${SQL[@]}"`.
+PostgreSQL publishes no port, so every query goes through `sql old` or `sql new`.
+
+### Find the database
+
+While the site is up, read the database from the containers of api and worker:
+
+```bash database
+find_database --of previous "${BACK[@]}"
+```
+
+It must end with `DB_OWNER=` and `DB_NAME=`. It also checks that the files in use today would start migrate, api and worker on that same database, and that the owner has all its tables. Write both values down. If the shell is lost while the site is closed, open a new `bash`, run both blocks of [Prepare the shell](#prepare-the-shell) again with the same values, then set `DB_OWNER` and `DB_NAME` by hand to what you wrote. When it stops, do not go on: find out first which database holds the data of today.
 
 ## Install
 
@@ -158,13 +182,13 @@ Before the window, with the site open:
    docker pull debian:trixie-slim
    ```
 4. **Arkbrain.** Check its version, its schema, the `memory_owner` role, and the exact tenant UUID of every linked organization. A space or organization id is not a tenant UUID.
-5. Write the new environment file, mode `0600`, outside the checkout: the current values, `SECONDFIRE_*` names, `RAKAZO_IMAGE=secondfire/app`, `RAKAZO_COMPUTER_IMAGE=secondfire/computer`, both tags equal to the commit, the same `SECONDFIRE_SITE_DIR`, and `COMPOSE_PROJECT_NAME=secondfire`. When a setting already had both spellings, keep one line: the preflight refuses a name written twice. Make the copies of the files outside the checkout. Then run the preflight while the site is up:
+5. Write the new environment file, mode `0600`, outside the checkout: the current values, `SECONDFIRE_*` names, `RAKAZO_IMAGE=secondfire/app`, `RAKAZO_COMPUTER_IMAGE=secondfire/computer`, both tags equal to the commit, the same `SECONDFIRE_SITE_DIR`, `COMPOSE_PROJECT_NAME=secondfire`, and `POSTGRES_DB` equal to `DB_NAME`. When a Compose file of this host writes `DATABASE_URL` instead, it must write it for `api`, `worker` and `migrate`, with `DATABASE_MIGRATION_URL` for `migrate`. When a setting already had both spellings, keep one line: the preflight refuses a name written twice. Make the copies of the files outside the checkout. Then run the preflight while the site is up:
 
    ```bash preflight
    node scripts/secondfire/cutover-preflight.mjs "${FORWARD[@]}"
    ```
 
-   It must end with `Pre-flight checks passed`. Read every list: the services that will run and those that stay off, the networks to free, the front door to set aside, the volumes. Fix the names it calls old.
+   It must end with `Pre-flight checks passed`. It stops when migrate, api and worker of the new project would not use the database in use today, and prints its name. It also looks for the attached files. When it says that some are in an external object store, plan now how to save that store: no script here does it. When it says that they are missing, find them first. Read every list: the services that will run and those that stay off, the networks to free, the front door to set aside, the volumes. Fix the names it calls old.
 
 In the window:
 
@@ -172,10 +196,10 @@ In the window:
 
    ```bash memory-before
    # Stage 5 not installed yet, so the tables still have their previous names:
-   git show 614346b99d:scripts/secondfire/memory-preflight.sql | old "${SQL[@]}"
+   git show 614346b99d:scripts/secondfire/memory-preflight.sql | sql old
    ```
 
-   It reads an earlier commit, so `$NEW` needs the full Git history, not a shallow clone. When stage 5 is installed, use the command of step 14 with `old`.
+   It reads an earlier commit, so `$NEW` needs the full Git history, not a shallow clone. When stage 5 is installed, use the command of step 14 with `sql old`.
 
    On Arkbrain, `GET /v1/admin/imports` must list nothing.
 7. **Close the site** and check from outside that it is closed. Stopping the front door is enough when check 3 says that it is the only way in. It stays closed until step 18. Pause the jobs from check 4. Wait for running work, then stop everything that writes, and repeat both checks of step 6. The worker waits up to 50 minutes for work it has begun.
@@ -185,16 +209,15 @@ In the window:
    old stop caddy web api worker
    ```
 8. **Arkbrain.** Stop the service. Leave its database running.
-9. Back up both databases and restore each backup into a new empty database. For this one:
+9. Back up both databases and restore each backup into a new empty database. For this one, with the attached files:
 
    ```bash backup
-   old exec -T postgres pg_dump -U "$DB_OWNER" -d "$DB_NAME" -Fc > "$BACKUP/before.dump"
-   old exec -T postgres createdb -U "$DB_OWNER" -T template0 restore_trial
-   old exec -T postgres pg_restore -U "$DB_OWNER" -d restore_trial --exit-on-error < "$BACKUP/before.dump"
-   old exec -T postgres dropdb -U "$DB_OWNER" restore_trial
+   dump old > "$BACKUP/before.dump"
+   node scripts/secondfire/cutover-check-backup.mjs --of previous "${BACK[@]}" --backup "$BACKUP/before.dump"
+   node scripts/secondfire/cutover-save-files.mjs --of previous "${BACK[@]}" --backup "$BACKUP"
    ```
 
-   Go on only when both restores work. Files are safe without a backup here: the previous volumes are never changed.
+   The second command restores the backup into `restore_trial`, counts the rows of every table there and in the database that api and worker use, and removes `restore_trial`. It must end with `The backup holds the database in use`. The third must end with `The copy of the attached files is identical`, or with `nothing to copy` when the database knows no attached file. When it stops because of the external object store, save that store, then repeat only the third command with `--external-store-saved` at its end: it copies what the volume holds and says what is not in the copy. Go on only with all of this, and when the restore of the Arkbrain backup works. The other files, such as those of the bot computers, stay in the previous volumes, which are never changed.
 10. **Arkbrain, only when stage 4 is not installed yet.** As `memory_owner` on the Arkbrain database, for each tenant UUID, first as a trial and then for real:
 
     ```bash
@@ -219,7 +242,7 @@ In the window:
     ```
 
     It must end with `All volumes copied and verified`. When it stops halfway, fix the cause and repeat it.
-13. Start PostgreSQL and migrate.
+13. Start PostgreSQL, on purpose and with the site closed, and migrate.
 
     ```bash migrate
     new up -d --no-build --pull never --wait postgres
@@ -228,7 +251,7 @@ In the window:
 14. Run the memory check of the new version. Every number must be `0`.
 
     ```bash memory-after
-    new "${SQL[@]}" < scripts/secondfire/memory-preflight.sql
+    sql new < scripts/secondfire/memory-preflight.sql
     ```
 15. **Arkbrain.** Start the service. Then start the new project, still closed:
 
@@ -271,7 +294,7 @@ Use this when step 18 has not run, at whatever step you stopped. The previous vo
    node scripts/secondfire/cutover-rollback.mjs --mode before-reopen "${BACK[@]}" --apply
    ```
 
-   This works also when you stopped before step 11. It takes the new project and its front door away first, which frees the addresses. Then it starts the services that ran before, without those of `KEEP_OFF`, and puts the previous front door back on its network under its own name, still stopped.
+   This works also when you stopped before step 11: it then stops every service of the previous project first, because PostgreSQL may have to be made again. It stops when `BACK` names another database than the one in use before. It takes the new project and its front door away first, which frees the addresses. Then it starts the services that ran before, without those of `KEEP_OFF`, and puts the previous front door back on its network under its own name, still stopped.
 4. Start Arkbrain. Test as in step 17, on the port of the stack's Caddy. The previous front door is still stopped, so the public pages can be tested only after step 5.
 5. Open the site. This starts the previous front door. Start the jobs of check 4 with their previous names.
 
@@ -285,7 +308,13 @@ To try again later, start from step 5. The copy of the first attempt is set asid
 
 Use this when step 18 has run. People have written on the new project, so the previous version starts **on the same `secondfire` volumes**. Nothing is copied back, and the project keeps its new name. The volumes of the previous project are older: do not start it.
 
-1. Close the site as in step 7, with the commands of the next step. Pause the jobs. Wait for running work.
+1. Read the database again while the site is up. It must print the same `DB_NAME` as before the move, and checks that the files of the previous version name it too.
+
+   ```bash database-new
+   find_database --of new "${BACK[@]}"
+   ```
+
+   Then close the site as in step 7, with the commands of the next step. Pause the jobs. Wait for running work.
 2. The memory check of step 14 and `GET /v1/admin/imports` must be zero. Then stop what writes, the bot computers of this installation too, and check again. Step 3 copies the files, and a computer that still writes would spoil the copy.
 
    ```bash close-new
@@ -293,30 +322,24 @@ Use this when step 18 has run. People have written on the new project, so the pr
    new stop caddy web api worker supervisor
    writers --filter label=rakazo.botId | xargs -r docker stop
    ```
-3. Stop the Arkbrain service. Back up both databases and prove both restores, as in step 9 but with `new` in place of `old`. Save the files too, because this volume is the only one with the latest ones:
+3. Stop the Arkbrain service. Back up both databases and prove both restores, as in step 9 but of the new project. Save all the files, because this volume is the only one with the latest ones:
 
    ```bash backup-new
-   new exec -T postgres pg_dump -U "$DB_OWNER" -d "$DB_NAME" -Fc > "$BACKUP/after.dump"
-   new exec -T postgres createdb -U "$DB_OWNER" -T template0 restore_trial
-   new exec -T postgres pg_restore -U "$DB_OWNER" -d restore_trial --exit-on-error < "$BACKUP/after.dump"
-   new exec -T postgres dropdb -U "$DB_OWNER" restore_trial
-   if [ -n "$(writers)" ]; then
-     echo "STOPPED: a container still uses the files. Repeat step 2."
-     false
-   else
-     docker run --rm -v secondfire_appdata:/files:ro -v "$BACKUP":/backup debian:trixie-slim bash -euc '
-       tar -C /files --format=posix --sparse --numeric-owner -cpf /backup/appdata.tar .
-       tar -C /files --numeric-owner --compare -f /backup/appdata.tar
-       echo "The copy of the files is identical."'
-   fi
+   dump new > "$BACKUP/after.dump"
+   node scripts/secondfire/cutover-check-backup.mjs --of new "${FORWARD[@]}" --backup "$BACKUP/after.dump"
+   node scripts/secondfire/cutover-save-files.mjs --of new "${FORWARD[@]}" --backup "$BACKUP"
    ```
 
-   It must end with `The copy of the files is identical`.
+   It must print `The backup holds the database in use`, and end with `The copy of the files is identical`. For an external object store, do as in step 9. When it says that a container still uses the volume, repeat step 2.
 4. Give the database its previous names. It is one transaction: it changes everything or nothing.
 
    ```bash database-back
-   node scripts/secondfire/database-rollback.mjs > "$BACKUP/rollback.sql"
-   new "${SQL[@]}" < "$BACKUP/rollback.sql"
+   if node scripts/secondfire/database-rollback.mjs > "$BACKUP/rollback.sql"; then
+     sql new < "$BACKUP/rollback.sql"
+   else
+     echo "STOPPED: rollback.sql is not complete. The database was not changed."
+     false
+   fi
    ```
 
    When it fails, do not start the previous version: read the error. The new version can start again with step 6 of [Go forward again](#go-forward-again-after-that). Never use `prisma migrate resolve` here.
@@ -347,11 +370,15 @@ Use this when step 18 has run. People have written on the new project, so the pr
 
 No copy is needed: it is an ordinary update of the project `secondfire`. Do not repeat steps 6 to 12 of [Install](#install), because their commands name the previous project. Use these.
 
-1. Tell people, have computer control sessions released, and start no new work. Run the memory check. Every number must be `0`, and `GET /v1/admin/imports` on Arkbrain must list nothing.
+1. Tell people, have computer control sessions released, and start no new work. Read the database again, now with the files of the new version. Run the memory check. Every number must be `0`, and `GET /v1/admin/imports` on Arkbrain must list nothing.
+
+   ```bash database-forward
+   find_database --of new "${FORWARD[@]}"
+   ```
 
    ```bash memory-forward
    # Only if the version that is running is older than stage 5. Otherwise the command of step 14:
-   git show 614346b99d:scripts/secondfire/memory-preflight.sql | new "${SQL[@]}"
+   git show 614346b99d:scripts/secondfire/memory-preflight.sql | sql new
    ```
 2. Close the site as in step 7 of Install, and check from outside. Pause the jobs. Wait for running work, stop what writes, the bot computers too, and repeat both checks.
 
@@ -368,7 +395,7 @@ No copy is needed: it is an ordinary update of the project `secondfire`. Do not 
    new --profile '*' down
    new up -d --no-build --pull never --wait postgres
    new up --no-deps --no-build --pull never --exit-code-from migrate migrate
-   new "${SQL[@]}" < scripts/secondfire/memory-preflight.sql
+   sql new < scripts/secondfire/memory-preflight.sql
    ```
 6. Start Arkbrain. Start the new version, still closed. The mode is `after-reopen` here too: it starts the version you pass on the `secondfire` volumes.
 
@@ -400,6 +427,14 @@ From here on there is no way back, so a person removes what was kept for it. No 
 - **`are of another version`**: you passed the files of the version that was not tested. On the way back use `BACK`, going forward use `FORWARD`.
 - **`not back in its place`**: repeat step 3 of [Roll back before reopening](#roll-back-before-reopening).
 - **`so it is not its front door`**: `--previous-door` names a container of something else. Correct `DOORS`.
+- **`Different databases`**, **`they would use`** or **`Missing or not as expected`**: api, worker, or the files you passed do not all name one database on the PostgreSQL of this project, or do not use the login `rakazo_app`. The message says which. Before the day, look at `POSTGRES_DB` in the environment file and at every Compose file that writes `DATABASE_URL`, and find the database that holds the data of today. Never guess.
+- **`do not belong to POSTGRES_USER`**: ask for help before the day. The migration and the way back were tried only with one owner.
+- **`not a backup of the database in use`**: the backup is of another database, is incomplete, or something still writes. Check `DB_NAME`, repeat step 7 and make the backup again.
+- **`restore_trial" already exists`**: a check of the backup was interrupted. Remove it with `old exec -T postgres dropdb -U "$DB_OWNER" restore_trial`, or `new` in place of `old`.
+- **`attached files that should be in the volume`**: the files are not where the app looks for them. Before the day, find out whether they were lost or are in another volume. With the site closed, start the previous version again with [Roll back before reopening](#roll-back-before-reopening), and look for them calmly.
+- **`do not all use the same store`**: the app would look for the attached files in another place. Give the new environment file the same `OBJECT_STORAGE_*` settings as today.
+- **`Attached files are in the external object store`**: save that store, then repeat the command with `--external-store-saved`.
+- **`did not forget the removed computers`**: the database is not the one of the app, or a table is missing. Do not open the site. Read the message, and ask for help.
 - **`Written twice in the environment file`**: delete one of the two lines.
 - **`An earlier helper is still running`**: a script was killed, but its copy goes on. Wait, or run the `docker rm -f` it prints, then repeat.
 - **`changed after the copy`**, **`is not the one that was copied`** or **`record of the copy is incomplete`**: before step 18, repeat step 12, then 13 and 14. When PostgreSQL of the new project already runs, first take it down with `new --profile '*' down`, never with `-v`. After step 18, change nothing and ask for help.

@@ -36,6 +36,9 @@ export function docker(args, input) {
 
 for (const tag of ["previous", "next"]) docker(["tag", helperImage, `${id}-app:${tag}`]);
 
+/** The database of api and worker, and an old one that only the PostgreSQL container still names. */
+export const database = "invented";
+export const leftover = "invented_leftover";
 // The previous and the next version differ in the image and in the table name, as stage 5 does.
 export const rename = (from, to) =>
   `DO $$$$ BEGIN IF to_regclass('${from}_notes') IS NOT NULL THEN ALTER TABLE ${from}_notes RENAME TO ${to}_notes; END IF; END $$$$`;
@@ -49,17 +52,26 @@ services:
     image: postgres:18
     environment:
       POSTGRES_PASSWORD: \${POSTGRES_PASSWORD}
+      POSTGRES_DB: \${POSTGRES_DB:-${leftover}}
     volumes: [postgres:/var/lib/postgresql]
     healthcheck: { test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres], interval: 1s, retries: 60 }
   migrate:
     image: postgres:18
-    environment: { PGPASSWORD: "\${POSTGRES_PASSWORD}" }
-    command: [psql, -h, postgres, -U, postgres, -v, ON_ERROR_STOP=1, -c, "${migration}"]
+    environment:
+      PGPASSWORD: \${POSTGRES_PASSWORD}
+      DATABASE_URL: &url postgres://rakazo_app:\${POSTGRES_APP_PASSWORD}@postgres:5432/\${POSTGRES_DB:-${leftover}}
+      DATABASE_MIGRATION_URL: postgres://postgres:\${POSTGRES_PASSWORD}@postgres:5432/\${POSTGRES_DB:-${leftover}}
+    command: [psql, -h, postgres, -U, postgres, -d, "\${POSTGRES_DB:-${leftover}}", -v, ON_ERROR_STOP=1, -c, "${migration}"]
     depends_on: { postgres: { condition: service_healthy } }
   api:
     <<: *sleep
+    environment: { DATABASE_URL: *url }
     volumes: ["appdata:/data", "${dir}/key.json:/key.json:ro"]
     depends_on: { migrate: { condition: service_completed_successfully } }
+  worker:
+    <<: *sleep
+    environment: { DATABASE_URL: *url }
+    depends_on: { api: { condition: service_started } }
   caddy:
     <<: *sleep
     ports: ["127.0.0.1:${port}:80"]
@@ -109,6 +121,7 @@ export const envText = [
   // The front door must read the site folder from here, but not take this name.
   `COMPOSE_PROJECT_NAME=${after}`,
   "RAKAZO_IMAGE=secondfire/app",
+  `POSTGRES_DB=${database}`,
   "RAKAZO_IMAGE_TAG=rehearsal",
   "COMPOSE_PROFILES=tunnel",
   ...["POSTGRES_PASSWORD", "POSTGRES_APP_PASSWORD"].map((key) => `${key}=${secret}`),
@@ -177,7 +190,22 @@ export const compose = (project, version, ...args) =>
   docker([...["compose", "-p", project, "--env-file", env, ...files(version), ...args]]);
 export const down = (project) => compose(project, next, "--profile", "*", "down");
 export const sql = (project, query) =>
-  compose(...[project, next, "exec", "-T", "postgres", "psql", "-U", "postgres", "-XAtqc", query]);
+  compose(
+    ...[
+      project,
+      next,
+      "exec",
+      "-T",
+      "postgres",
+      "psql",
+      "-U",
+      "postgres",
+      "-d",
+      database,
+      "-XAtqc",
+      query,
+    ],
+  );
 export const names = (project, table) =>
   sql(project, `SELECT string_agg(name, ',' ORDER BY id) FROM ${table}_notes`);
 /** Which containers the app still expects. */
@@ -263,7 +291,18 @@ export function cleanUp() {
 
 /** The previous version, open, with the front door that somebody started by hand. */
 export function startPrevious() {
-  compose(before, previous, "--profile", "tunnel", "up", "-d", "--wait", "--scale", "model=0");
+  // The container is made while the settings name no database, so it keeps the old name for good.
+  const unnamed = file("env-unnamed", envText.replace(`POSTGRES_DB=${database}\n`, ""));
+  const up = ["up", "-d", "--wait", "--no-deps"];
+  docker([
+    ...["compose", "-p", before, "--env-file", unnamed, ...files(previous)],
+    ...[...up, "postgres"],
+  ]);
+  const psql = ["exec", "-T", "postgres", "psql", "-U", "postgres", "-c"];
+  compose(before, previous, ...psql, `CREATE DATABASE ${database}`);
+  compose(before, previous, "up", "--no-deps", "--exit-code-from", "migrate", "migrate");
+  const rest = ["api", "worker", "caddy", "tunnel", "supervisor"];
+  compose(before, previous, "--profile", "tunnel", ...up, ...rest);
   docker([
     ...["run", "-d", "--init", "--name", `${id}-door`, "-p", `127.0.0.1:${port + 1}:8080`],
     ...[helperImage, "sleep", "infinity"],
@@ -285,9 +324,23 @@ export function fillPrevious() {
   sql(before, "CREATE TABLE secondfire_pilot_burned_starts (computer_id text, computer jsonb)");
   sql(
     before,
+    `CREATE TABLE _prisma_migrations (migration_name text, finished_at date, rolled_back_at date);
+     INSERT INTO _prisma_migrations VALUES ('20270305000000_secondfire_pilot_stops', now(), NULL)`,
+  );
+  // One attached file in the volume, used twice, and a transcript, which has no file.
+  sql(before, `CREATE TABLE artifacts ("spaceId" text, "storageKey" text)`);
+  sql(before, "CREATE TABLE page_images (LIKE artifacts)");
+  // The old database has every table and nothing to lose, so a check on it finds no problem.
+  sql(before, `DROP DATABASE ${leftover}`);
+  sql(before, `CREATE DATABASE ${leftover} TEMPLATE ${database}`);
+  sql(
+    before,
     `INSERT INTO computers VALUES ('stopped', 'running', 'c1'), ('other', 'running', 'c2')`,
   );
   sql(before, `INSERT INTO secondfire_pilot_burned_starts VALUES ('stopped', '{"id": "c1"}')`);
+  sql(before, "INSERT INTO artifacts VALUES ('s1', 'f1'), ('s1', 'meeting-transcript:m1')");
+  sql(before, "INSERT INTO page_images VALUES ('s1', 'f1')");
+  inVolume(oldData, "mkdir -p artifacts/s1; echo attached > artifacts/s1/f1");
   inVolume(
     oldData,
     "mkdir -p homes/bot; echo hello > homes/bot/$'two\\nlines'; ln homes/bot/* hard; ln -s hard soft; mkfifo pipe; echo x > run; chmod 4750 run; chown -R 1000:1000 homes; chmod 700 homes; head -c 3M /dev/urandom > big",

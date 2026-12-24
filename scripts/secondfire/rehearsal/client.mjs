@@ -1,7 +1,7 @@
 // What the rehearsal uses to talk to the invented install: Docker, SQL, and people with a browser.
 import { spawnSync } from "node:child_process";
 import http from "node:http";
-import { HOST, NEW_SPELLING, newSpelling } from "./previous-install.mjs";
+import { DATABASE, HOST, NEW_SPELLING, newSpelling } from "./previous-install.mjs";
 
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -23,7 +23,7 @@ export const sql = (project, text) =>
   docker(
     [
       ...["exec", "-i", `${project}-postgres-1`, "psql", "-XqAt", "-F", "\t"],
-      ...["-v", "ON_ERROR_STOP=1", "-U", "rakazo", "-d", "invented"],
+      ...["-v", "ON_ERROR_STOP=1", "-U", "rakazo", "-d", DATABASE],
     ],
     { input: text },
   )

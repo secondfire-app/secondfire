@@ -104,8 +104,7 @@ test("an empty DOCKER_HOST counts as none", () => {
 test("the shell of the guide keeps its Docker context", () => {
   const guide = readFileSync(`${root}docs/secondfire/install-and-rollback.md`, "utf8");
   const block = /^```bash shell\n([\s\S]*?)^```$/m.exec(guide)[1];
-  const values = "DOCKER_NAME PREVIOUS OLD OLD_PRESET NEW_HOST OLD_HOST NEW_ENV OLD_ENV DB_OWNER"
-    .concat(" DB_NAME BACKUP")
+  const values = "DOCKER_NAME PREVIOUS OLD OLD_PRESET NEW_HOST OLD_HOST NEW_ENV OLD_ENV BACKUP"
     .split(" ")
     .map((name) => `${name}=invented-host\n`)
     .join("");

@@ -13,6 +13,7 @@ import {
   stopProject,
   writeRecord,
 } from "./cutover-lib.mjs";
+import { databaseBefore, requireDatabase } from "./cutover-lib-database.mjs";
 import {
   checkAddresses,
   describeDoor,
@@ -45,6 +46,9 @@ Without --apply it only checks and shows the plan.`,
     const computers = botComputers(volumes.filter((name) => existing.includes(name)));
     const leaving = [...computers.map(({ id }) => id), ...(oldDoor ? [oldDoor.Id] : [])];
     const freed = checkAddresses(target, { stopping: opts.sourceProject, leaving });
+    // The settings may have changed since the preflight, and the migration comes next.
+    const database = databaseBefore(opts, record);
+    requireDatabase(target, database);
 
     if (!opts.apply) {
       if (oldDoor) console.log(`Would set the front door ${opts.previousDoor} aside`);
@@ -57,7 +61,7 @@ Without --apply it only checks and shows the plan.`,
     const door = oldDoor && describeDoor(opts, record, oldDoor);
     // Repeated after the copy, it finds nothing to stop but a bot computer: the copy stays valid.
     const copied = ["copied", "starting", "started"].includes(record?.phase);
-    const next = { ...(record ?? newRecord(opts)), door, keepOff: opts.keepOff };
+    const next = { ...(record ?? newRecord(opts)), database, door, keepOff: opts.keepOff };
     // Written first: it is what puts the front door back.
     const phase = copied ? record.phase : "stopping";
     writeRecord(opts, { ...next, phase }, "cutover-stop.mjs --apply");

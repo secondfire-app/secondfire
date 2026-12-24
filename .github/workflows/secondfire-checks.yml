@@ -27,8 +27,6 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Run rename ratchet, rename script and map tests
-        run: node --test scripts/checks/secondfire-rename-ratchet.test.mjs scripts/checks/secondfire-rename-markers.test.mjs scripts/checks/secondfire-map.test.mjs scripts/checks/secondfire-docker-host.test.mjs
       - name: Check Secondfire map
         run: node scripts/secondfire/check-map.mjs
       - name: Check Compose dual-read overlays with docker compose config
@@ -39,16 +37,18 @@ jobs:
         run: EXPECT_DOCKER=$(hostname) node scripts/secondfire/check-database.mjs
 
   rename-code:
-    name: Rename script
+    name: Secondfire script tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      # The script reads code with the TypeScript compiler API, which comes with the workspace.
+          fetch-depth: 0
+      # Some of the tests read code with packages that come with the workspace.
       - uses: ./.github/actions/setup-workspace
-      - run: node --test scripts/checks/secondfire-rename-code.test.mjs
+      # By pattern, never by name: the general suite skips a change that touches only scripts.
+      - run: node --test scripts/checks/secondfire-*.test.mjs
 
   navigation:
     name: Freefall navigation

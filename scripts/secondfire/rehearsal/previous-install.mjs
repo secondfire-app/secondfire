@@ -13,6 +13,13 @@ export const PREVIOUS = {
   api: "/api/koala-pilot",
   tables: "koala",
 };
+/** The database of api and worker, named in the environment file. */
+export const DATABASE = "invented";
+/**
+ * The PostgreSQL container was made before the environment file named a database. It still has the
+ * default name in POSTGRES_DB, and that database is still there, with every table and no row.
+ */
+export const LEFTOVER = "rakazo";
 export const HOST = "secondfire.app";
 /** The installer keeps the address that people already have. */
 export const INSTALLER = "Koala-Team.dmg";
@@ -136,7 +143,7 @@ function settings(dir, image, tag, computerTag) {
     ...{ RAKAZO_IMAGE: image, RAKAZO_IMAGE_TAG: tag },
     ...{ RAKAZO_COMPUTER_IMAGE: "secondfire/computer", RAKAZO_COMPUTER_IMAGE_TAG: computerTag },
     ...{ RAKAZO_COMPUTER_MEMORY: "2g", CADDYFILE_PATH: `${dir}/stack.Caddyfile` },
-    ...{ POSTGRES_DB: "invented", POSTGRES_PASSWORD: secret(), POSTGRES_APP_PASSWORD: secret() },
+    ...{ POSTGRES_DB: DATABASE, POSTGRES_PASSWORD: secret(), POSTGRES_APP_PASSWORD: secret() },
     ...{ POSTGRES_SHARED_BUFFERS: "256MB", POSTGRES_EFFECTIVE_CACHE_SIZE: "512MB" },
     ...{ POSTGRES_MEMORY_LIMIT: "1g", SCREEN_PROXY_SECRET: secret() },
     ...{ SANDBOX_PROVIDER: "docker", SANDBOX_SUPERVISOR_TOKEN: secret() },
@@ -217,8 +224,6 @@ export function writeHost({ dir, checkout, previousCheckout, image, tags, docker
     OLD_HOST: `${dir}/host-old`,
     NEW_ENV: `${dir}/new.env`,
     OLD_ENV: `${dir}/old.env`,
-    DB_OWNER: "rakazo",
-    DB_NAME: previous.POSTGRES_DB,
     BACKUP: `${dir}/backup`,
   };
 }

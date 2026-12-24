@@ -105,23 +105,66 @@ What the preset leaves on or off is in [PRESET.md](PRESET.md).
 
 Only for an install whose project is already called `secondfire`. For any other name, see the warning in [Close egress](#close-egress-on-an-install-that-already-exists).
 
-1. While the service is still running, build and record the next tag. Keep the current tag and a copy of the configuration. Before you migrate, close traffic and stop the API and the worker after in-flight jobs finish.
-2. Dump with the migration role. Keep PostgreSQL passwords and roles, encryption keys, application volume data and any object store together with the dump reference. Restore into an empty, separate database. Check access, the migration count, contents and attachments. Keep the current database intact until the trial ends.
+Use one `bash` session, in the checkout of the version that runs, with `SECONDFIRE_ENV_FILE` set and the function `secondfire` of step 3 of [Install](#install). When the host uses more Compose files, add them there and in `IN_USE`.
 
-   ```sh
+1. While the service is still running, build and record the next tag. Keep the current tag and a copy of the configuration. Then read which database api and worker use. The name is in their `DATABASE_URL`. Do not take it from `POSTGRES_DB` inside the PostgreSQL container: that value stays as it was when the container was made, and can name an old database that is still there.
+
+   ```bash
+   set -o pipefail
+   umask 077
+   BACKUP_FILE=<new file for the backup, in a folder with mode 0700>
+   RESTORE_DB=<name of a new database>
+   # The scripts ask for two project names. Here only the first one is used.
+   IN_USE=(--of previous --source-project secondfire --target-project secondfire-candidate
+     --env-file "$SECONDFIRE_ENV_FILE"
+     -f infra/compose/docker-compose.prod.yml
+     -f apps/secondfire/docker-compose.pilot.yml
+     -f apps/secondfire/docker-compose.stack-caddy.yml)
+   node scripts/secondfire/cutover-database.mjs "${IN_USE[@]}"
+   ```
+
+   It stops when api, worker and the files do not all name the same database: find out why before you go on. Put what it prints in these two:
+
+   ```bash
+   MIGRATION_USER=<what it printed as DB_OWNER>
+   SOURCE_DB=<what it printed as DB_NAME>
+   ```
+
+   Only now close traffic, wait for the jobs in flight, and stop api and worker:
+
+   ```bash
+   secondfire stop caddy web api worker
+   ```
+2. Dump with the migration role and check the backup. The second command restores it on trial, compares the rows of every table with the database in use, and removes the trial. It must end with `The backup holds the database in use`.
+
+   ```bash
    secondfire exec -T postgres pg_dump -U "$MIGRATION_USER" -d "$SOURCE_DB" -Fc > "$BACKUP_FILE"
+   node scripts/secondfire/cutover-check-backup.mjs "${IN_USE[@]}" --backup "$BACKUP_FILE"
+   ```
+
+   Keep PostgreSQL passwords and roles, encryption keys, application volume data and any object store together with the dump reference. Then restore it into the new database that the next version will use. Keep the current database intact until the trial ends.
+
+   ```bash
    secondfire exec -T postgres createdb -U "$MIGRATION_USER" -T template0 "$RESTORE_DB"
    secondfire exec -T postgres pg_restore -U "$MIGRATION_USER" -d "$RESTORE_DB" --exit-on-error < "$BACKUP_FILE"
    ```
 
-3. Set `POSTGRES_DB` to the restored database and `RAKAZO_IMAGE_TAG` to the new tag. With PostgreSQL already running, apply migrations on the copy and start the candidate services. Repeat the acceptance scenario. Record timings, schema and digests. Open access only when the result is good.
+3. In the environment file, set `POSTGRES_DB` to the value of `RESTORE_DB` and `RAKAZO_IMAGE_TAG` to the new tag. When a Compose file of the host writes `DATABASE_URL`, change it there for `api`, `worker` and `migrate`. Go to the checkout of the new version. With the site still closed, start PostgreSQL first: its settings changed, so Compose makes its container again. This is on purpose, so that no later `up` does it with the site open. Then apply migrations on the copy, start api and worker, and read the database again: it must print the value of `RESTORE_DB`.
 
-   ```sh
+   ```bash
+   secondfire up -d --no-deps --no-build --pull never --wait postgres
    secondfire up --no-deps --no-build --pull never --exit-code-from migrate migrate
-   secondfire up -d --no-deps --no-build --pull never --wait api worker web caddy
+   secondfire up -d --no-deps --no-build --pull never --wait api worker
+   node scripts/secondfire/cutover-database.mjs "${IN_USE[@]}"
    ```
 
-4. If the update fails, close writes, stop the candidate and return the tag, database, application data and keys to the previous verified pair. If needed, restore into an empty database from the same backup. If people have already written in the new environment, save that new state first and let the owner decide how to recover those writes. To return to the previous installation, turn its deployment back on and point the proxy or DNS at its address. Check access and reading again before you reopen.
+   Check access, the migration count, contents and attachments. Start the rest, with the proxy or the DNS still closed to people, and repeat the acceptance scenario. Record timings, schema and digests. Open access only when the result is good.
+
+   ```bash
+   secondfire up -d --no-deps --no-build --pull never --wait web caddy
+   ```
+
+4. If the update fails, close writes, stop the candidate and return the tag, database, application data and keys to the previous verified pair, then start PostgreSQL first and the other services after it, as in step 3. If needed, restore into an empty database from the same backup. If people have already written in the new environment, save that new state first and let the owner decide how to recover those writes. To return to the previous installation, turn its deployment back on and point the proxy or DNS at its address. Check access and reading again before you reopen.
 
 ## After the cutover
 

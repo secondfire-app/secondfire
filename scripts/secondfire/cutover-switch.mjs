@@ -5,7 +5,6 @@ import {
   assertUnused,
   closedState,
   fingerprint,
-  forgetComputers,
   listVolumes,
   loadStack,
   readRecord,
@@ -15,6 +14,7 @@ import {
   startClosed,
   writeRecord,
 } from "./cutover-lib.mjs";
+import { databaseInUse, forgetComputers, requireDatabase } from "./cutover-lib-database.mjs";
 import { checkAddresses, loadFrontDoor } from "./cutover-lib-door.mjs";
 
 runScript({
@@ -32,6 +32,7 @@ Without --apply it only checks.`,
     const services = servicesToStart(opts, target, record);
     assertStopped(opts.sourceProject);
     checkAddresses(target);
+    requireDatabase(target, record.database);
     assertUnused(record.volumes.map((volume) => volume.source));
     if (!opts.apply) {
       console.log("Would check that the previous volumes did not change since the copy.");
@@ -47,7 +48,7 @@ Without --apply it only checks.`,
         );
     writeRecord(opts, { ...record, phase: "starting" });
     startClosed(target, services);
-    forgetComputers(target);
+    forgetComputers(databaseInUse(opts.targetProject));
     if (door) startClosed(door);
     const tested = closedState(target, services, door);
     writeRecord(opts, { ...record, phase: "started", tested });

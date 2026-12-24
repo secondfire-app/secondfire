@@ -6,12 +6,12 @@ import {
   botComputers,
   closedState,
   containers,
-  forgetComputers,
   hasDatabase,
   listVolumes,
   loadStack,
   newRecord,
   PROJECT_LABEL,
+  pauseProject,
   readRecord,
   removeComputers,
   requireCopied,
@@ -22,6 +22,12 @@ import {
   stopProject,
   writeRecord,
 } from "./cutover-lib.mjs";
+import {
+  databaseBefore,
+  databaseInUse,
+  forgetComputers,
+  requireDatabase,
+} from "./cutover-lib-database.mjs";
 import {
   checkAddresses,
   describeDoor,
@@ -84,6 +90,8 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
       ...(door ? containers([`label=${PROJECT_LABEL}=${door.project}`], true) : []),
     ].map(({ id }) => id);
     checkAddresses(stack, { stopping: opts.targetProject, leaving });
+    const database = after ? record.database : databaseBefore(opts, record);
+    requireDatabase(stack, database);
 
     if (!opts.apply) {
       for (const { name } of computers) console.log(`Would remove bot computer ${name}`);
@@ -94,7 +102,7 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
     // Without a record the previous front door may still be running, with the site open.
     const previous = oldDoor && (record?.door ?? describeDoor(opts, record, oldDoor));
     // Written first: from here on the last thing that was tested does not run any more.
-    const next = { ...(record ?? newRecord(opts)), ...(previous && { door: previous }) };
+    const next = { ...(record ?? newRecord(opts)), database, ...(previous && { door: previous }) };
     writeRecord(opts, { ...next, phase: after ? "restarting" : "returning" });
     if (oldDoor) runDocker(["stop", oldDoor.Id]);
     if (door) stopProject(door);
@@ -103,8 +111,9 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
     removeComputers(computers);
     assertUnused(names(target));
     checkAddresses(stack);
+    if (!after) pauseProject(stack);
     startClosed(stack, services);
-    forgetComputers(stack);
+    forgetComputers(databaseInUse(project));
     if (after && door) startClosed(door);
     if (oldDoor) putDoorBack(previous);
     const tested = closedState(stack, services, after ? door : undefined);

@@ -7,7 +7,14 @@
 //
 // Needs EXPECT_DOCKER, PREVIOUS_CHECKOUT, REHEARSAL_DIR, IMAGE, PREVIOUS_TAG and NEXT_TAG, and the images.
 import { spawn } from "node:child_process";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { expectDocker, PROJECT_LABEL } from "../cutover-lib.mjs";
 import { differences, docker, snapshot } from "./client.mjs";
@@ -20,7 +27,15 @@ import {
   stopLikePilot,
   write,
 } from "./data.mjs";
-import { DOOR_PORT, PREVIOUS, STACK_PORT, startFrontDoor, writeHost } from "./previous-install.mjs";
+import {
+  DATABASE,
+  DOOR_PORT,
+  LEFTOVER,
+  PREVIOUS,
+  STACK_PORT,
+  startFrontDoor,
+  writeHost,
+} from "./previous-install.mjs";
 
 const { env } = process;
 if (!env.CI) throw new Error("This takes over ports, names and volumes. Run it in CI.");
@@ -62,6 +77,8 @@ const blocks = new Map(
 const used = new Set(["shell"]);
 const timings = [];
 let values;
+/** What the person's shell remembers from one block to the next: the database that was found. */
+let found = "";
 
 /** Runs one named command block of the guide, in the shell that the guide prepares. */
 async function guide(name) {
@@ -69,7 +86,8 @@ async function guide(name) {
   if (!block) throw new Error(`The guide has no command block "${name}".`);
   used.add(name);
   const assignments = Object.entries(values).map(([key, value]) => `${key}='${value}'\n`);
-  const script = `set -euo pipefail\n${assignments.join("")}${blocks.get("shell")}\n${block}`;
+  const script = `set -euo pipefail\n${assignments.join("")}${blocks.get("shell")}\n${found}\n${block}
+echo "$(declare -p DB_OWNER DB_NAME 2>/dev/null)" > '${dir}/found'`;
   console.log(`\n=== ${name}\n${block}`);
   const started = Date.now();
   const output = await new Promise((resolve, reject) => {
@@ -85,6 +103,7 @@ async function guide(name) {
       code === 0 ? resolve(text) : reject(new Error(`"${name}" of the guide failed (${code})`)),
     );
   });
+  found = readFileSync(`${dir}/found`, "utf8");
   timings.push({ step: name, seconds: (Date.now() - started) / 1000, ...space() });
   if (block.includes("memory-preflight.sql") && !/^\s*0(\s*\|\s*0){4}\s*$/m.test(output))
     throw new Error("The memory check is not all zero.");
@@ -183,7 +202,17 @@ async function startPrevious() {
   const assignments = Object.entries(values).map(([key, value]) => `${key}='${value}'\n`);
   const script = `set -euo pipefail\n${assignments.join("")}OLD_FILES=(\n${nine.join("\n")})
 old() { docker compose -p "$PREVIOUS" --env-file "$OLD_ENV" "\${OLD_FILES[@]}" "$@"; }
-old up -d --no-build --pull never --wait migrate api worker web caddy supervisor
+up() { old up --no-deps --no-build --pull never "$@"; }
+# The shell wins over the environment file: without a name, the container gets the default one.
+POSTGRES_DB= up -d --wait postgres
+old exec -T postgres createdb -U rakazo ${DATABASE}
+for once in migrate data-init computer; do up --exit-code-from "$once" "$once"; done
+old exec -T postgres dropdb -U rakazo ${LEFTOVER}
+old exec -T postgres createdb -U rakazo -T ${DATABASE} ${LEFTOVER}
+# Never with PostgreSQL among them: Compose would make its container again, with the new name.
+up -d --wait supervisor
+up -d --wait api
+up -d --wait worker web caddy
 # One service of the model was stopped by a person, the other was never started.
 old up -d --no-build --pull never --no-deps model-api
 old stop -t 1 model-api`;
@@ -197,8 +226,50 @@ old stop -t 1 model-api`;
 
 const door = (name) => docker(["inspect", "-f", "{{.Id}}", name], { allowFailure: true });
 
+/** The guide must find the database of the people, whatever the PostgreSQL container names. */
+async function findDatabase(block) {
+  found = "";
+  const output = await guide(block);
+  if (!output.endsWith(`\nDB_OWNER=rakazo\nDB_NAME=${DATABASE}\n`))
+    throw new Error(`"${block}" found another database.`);
+  return output;
+}
+
+const postgresOf = (project) => docker(["inspect", "-f", "{{.Id}}", `${project}-postgres-1`]);
+
+/** Makes the backups of the guide. They hold everybody's data, so only their owner may read them. */
+async function backUp(block, message) {
+  const output = await guide(block);
+  if (!output.includes(message)) throw new Error(`"${block}" did not say: ${message}`);
+  if (!/Attached files in the volume: [1-9]/.test(output))
+    throw new Error(`"${block}" found no attached file`);
+  const open = readdirSync(values.BACKUP).filter(
+    (name) => statSync(`${values.BACKUP}/${name}`).mode & 0o077,
+  );
+  if (open.length) throw new Error(`Others can read these backups: ${open.join(", ")}`);
+}
+
+/** A good backup of the old database: it restores, and must be refused all the same. */
+const refuseLeftover = () =>
+  stage("A backup of the old database does not pass", async () => {
+    blocks.set(
+      "backup-of-leftover",
+      `DB_NAME=${LEFTOVER}
+dump old > "$BACKUP/leftover.dump"
+if node scripts/secondfire/cutover-check-backup.mjs --of previous "\${BACK[@]}" --backup "$BACKUP/leftover.dump"; then
+  echo "The backup of the old database passed"; false
+fi
+DB_NAME=${DATABASE}\n`,
+    );
+    const output = await guide("backup-of-leftover");
+    if (!output.includes(`not a backup of the database in use, "${DATABASE}"`))
+      throw new Error("It was refused for another reason");
+  });
+
 /** Steps 5 to 18 of the guide, up to the closed site that waits for its test. */
 async function installClosed() {
+  const postgres = postgresOf(PREVIOUS.project);
+  await findDatabase("database");
   await guide("preflight");
   await guide("memory-before");
   await prepareClosing(install(PREVIOUS.project, "previous", true));
@@ -207,7 +278,10 @@ async function installClosed() {
   await guide("memory-before");
   await checkClosed();
   before = snapshot(PREVIOUS.project);
-  await guide("backup");
+  await backUp("backup", "The copy of the attached files is identical: ");
+  await refuseLeftover();
+  if (postgresOf(PREVIOUS.project) !== postgres)
+    throw new Error("Something made the PostgreSQL container again");
   await guide("stop");
   const copied = [...(await guide("copy")).matchAll(/Identical: \d+ files, (\d+) bytes/g)];
   if (Math.max(...copied.map(([, bytes]) => Number(bytes))) <= LARGE)
@@ -264,13 +338,14 @@ const scenarios = {
     await openNew();
     await write(install("secondfire", "next", true), data, "on the new version");
     await guide("memory-after");
+    await findDatabase("database-new");
     await prepareClosing(install("secondfire", "next", true));
     closing();
     await guide("close-new");
     await guide("memory-after");
     await checkClosed();
     before = snapshot("secondfire");
-    await guide("backup-new");
+    await backUp("backup-new", "The copy of the files is identical.");
     await guide("database-back");
     await compare("The way back kept every row and value", before, "secondfire");
     await guide("rollback-after");
@@ -292,6 +367,7 @@ const scenarios = {
     await verify("The previous version, open", "secondfire", "previous", { open: true });
     await write(install("secondfire", "previous", true), data, "after the second return");
 
+    await findDatabase("database-forward");
     await guide("memory-forward");
     await prepareClosing(install("secondfire", "previous", true));
     closing();
@@ -301,7 +377,7 @@ const scenarios = {
     before = snapshot("secondfire");
     values.BACKUP = `${dir}/backup-2`;
     mkdirSync(values.BACKUP, { mode: 0o700 });
-    await guide("backup-new");
+    await backUp("backup-new", "The copy of the files is identical.");
     await guide("forward-migrate");
     await compare("Going forward kept every row and value", before, "secondfire");
     await guide("forward-start");
@@ -356,6 +432,8 @@ try {
   handMade = door("secondfire-app");
   expected = services(PREVIOUS.project);
   const old = install(PREVIOUS.project, "previous", true);
+  const named = docker(["exec", `${PREVIOUS.project}-postgres-1`, "printenv", "POSTGRES_DB"]);
+  if (named !== LEFTOVER) throw new Error(`The PostgreSQL container names "${named}"`);
   data = await stage("Invented people and data", () => seed(old));
   addLargeFile(PREVIOUS.project);
   await verify("The previous version before the cutover", PREVIOUS.project, "previous", {
