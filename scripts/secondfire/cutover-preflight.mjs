@@ -13,8 +13,14 @@ import {
   runDocker,
   runScript,
 } from "./cutover-lib.mjs";
-import { databaseInUse, requireDatabase, requireOwner } from "./cutover-lib-database.mjs";
+import {
+  databaseInUse,
+  environmentsInUse,
+  requireDatabase,
+  requireOwner,
+} from "./cutover-lib-database.mjs";
 import { checkAddresses, findPreviousDoor, loadFrontDoor } from "./cutover-lib-door.mjs";
+import { attachedFiles, requireStore } from "./cutover-lib-files.mjs";
 
 const REQUIRED_KEYS = [
   "RAKAZO_IMAGE",
@@ -68,6 +74,8 @@ runScript({
     requireDatabase(target, database);
     requireOwner(database);
     console.log(`Database of api and worker, today and with the new files: ${database.name}`);
+    requireStore(target, environmentsInUse(opts.sourceProject));
+    console.log(attachedFiles(opts, opts.sourceProject, database).text);
     const door = loadFrontDoor(opts, target);
     const record = readRecord(opts);
     const oldDoor = findPreviousDoor(opts, record, door);

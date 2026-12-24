@@ -45,7 +45,7 @@ function onlyName(found, where) {
     .map(([service, key]) => `${key} of ${service}`);
   if (strange.length)
     throw new Error(
-      `Missing or not as expected in ${where}: ${listed(strange)}. It must be the login of the app, or the owner for the migration, on the PostgreSQL of the same project. The value is hidden because it holds a password.`,
+      `Missing or not as expected in ${where}: ${listed(strange)}. It must use the login ${LOGIN}, or POSTGRES_USER for DATABASE_MIGRATION_URL, on the PostgreSQL of the same project. The value is hidden because it holds a password.`,
     );
   const names = [...new Set(found.map(([, , name]) => name))];
   if (names.length > 1)
@@ -68,6 +68,12 @@ const servicesOf = (project, stopped) =>
     [`label=${PROJECT_LABEL}=${project}`, "label=com.docker.compose.oneoff=False"],
     stopped,
   );
+
+/** The settings of api and worker. They hold secrets, so never print one. */
+export const environmentsInUse = (project, { stopped = false } = {}) =>
+  servicesOf(project, stopped)
+    .filter(({ service }) => APP.includes(service))
+    .map(({ id }) => environmentOf(id));
 
 /**
  * The database that api and worker of a project use, with its owner and PostgreSQL container. They

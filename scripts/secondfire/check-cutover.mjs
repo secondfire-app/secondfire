@@ -5,7 +5,7 @@
 // debian:bookworm-slim, which stands for an older --helper-image.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync } from "node:fs";
 import path from "node:path";
 import { fingerprint } from "./cutover-lib.mjs";
 import { forgetComputers } from "./cutover-lib-database.mjs";
@@ -271,13 +271,59 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   compose(before, previous, "stop", "-t", "0", "api", "worker");
   assert.match(
     checkBackup(backups.right),
-    new RegExp(`database in use, "${database}": 4 tables, 6 rows`),
+    new RegExp(`database in use, "${database}": 6 tables, 9 rows`),
   );
   checkBackup(backups.wrong, /not a backup of the database in use.*public\.computers 2\/0/);
   assert.equal(
     sql(before, "SELECT count(*) FROM pg_database WHERE datname = 'restore_trial'"),
     "0",
   );
+  compose(before, previous, "start", "api", "worker");
+
+  step("Attached files that are missing or in an external store are found with the site open");
+  assert.match(plan, /Attached files in the volume: 1\.\n/);
+  assert.doesNotMatch(plan, /external object store/);
+  const lostFiles = /knows 1 attached files .* folder "artifacts" is missing/;
+  const saved = path.join(dir, "saved");
+  mkdirSync(saved, { mode: 0o755 });
+  const saveFiles = (refusal, ...extra) =>
+    run("save-files", [...owner(backward), "--backup", saved, ...extra], refusal);
+  const external = "INSERT INTO artifacts VALUES ('s1', 'object:invented')";
+  const local = `DELETE FROM artifacts WHERE "storageKey" = 'object:invented'`;
+  inVolume(oldData, "mv artifacts away");
+  run("preflight", forward, lostFiles);
+  inVolume(oldData, "mv away artifacts");
+  const bucket = file(
+    "bucket.yml",
+    "services: { api: { environment: { OBJECT_STORAGE_BUCKET: invented } } }",
+  );
+  run("preflight", [...forward, "-f", bucket], /do not all use the same store/);
+  run("database", [...owner(backward), "-f", bucket], /do not all use the same store/);
+  sql(before, external);
+  assert.match(run("preflight", forward), /external object store: 1\. No script here saves them/);
+  saveFiles(/Still running: .*api/);
+  compose(before, previous, "stop", "-t", "0", "api", "worker");
+  saveFiles(/Save that store, then repeat .* --external-store-saved/);
+  assert.deepEqual(readdirSync(saved), []);
+  const partial = saveFiles(undefined, "--external-store-saved");
+  assert.match(partial, /1 files\. The attached files in the external object store are not in it/);
+  assert.doesNotMatch(partial, /identical/);
+  sql(before, local);
+  assert.match(saveFiles(), /The copy of the attached files is identical: 1 files\./);
+  assert.deepEqual(
+    readdirSync(saved).map((name) => [name, statSync(path.join(saved, name)).mode & 0o777]),
+    ["before-artifacts.sha256", "before-artifacts.tar"].map((name) => [name, 0o600]),
+  );
+  inVolume(oldData, "mv artifacts away");
+  saveFiles(lostFiles);
+  sql(before, "CREATE TABLE kept AS TABLE artifacts; DELETE FROM artifacts");
+  sql(before, "CREATE TABLE kept_images AS TABLE page_images; DELETE FROM page_images");
+  const nothing = saveFiles();
+  assert.match(nothing, /nothing to copy/);
+  assert.doesNotMatch(nothing, /identical/);
+  sql(before, "INSERT INTO artifacts TABLE kept; INSERT INTO page_images TABLE kept_images");
+  sql(before, "DROP TABLE kept, kept_images");
+  inVolume(oldData, "mv away artifacts");
   compose(before, previous, "start", "api", "worker");
 
   step("A change of mind before step 11: closed, then open again with the same front door");

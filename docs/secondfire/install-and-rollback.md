@@ -43,7 +43,7 @@ These facts are only on the host. Reading them changes nothing. Write the answer
 1. **Project, files, profiles.** `docker compose ls -a` gives the project name. For the API container, `docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' <container>` gives the Compose files and their order. Note every file, including those outside the checkout, and any `COMPOSE_PROFILES`. Order matters: a later file wins.
 2. **Versions and name.** `docker version --format '{{.Server.Version}}'` must print 28 or later, for the bridge mode `isolated`. `docker compose version --short` must print 2.24.4 or later, for `!reset` and `!override`. `docker info --format '{{.Name}}'` prints the name for `DOCKER_NAME`.
 3. **What stands in front.** Find what sends visitors to the front door and to ports 80 and 443: host proxy, tunnel, firewall or DNS. If the front door is the only way in, closing it closes the site, and the tunnel or proxy needs no change: from outside you then see its error page. Find out how the front door was started. `docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' secondfire-app` prints nothing when it was started by hand with `docker run`: Compose can then neither stop it nor make it again. The scripts set such a container aside and put it back, and never remove it.
-4. **Scheduled jobs.** List the timers and cron jobs that name the project, its volumes, its network or its images: backups, monitoring (`RAKAZO_MONITOR_COMPOSE_PROJECT`), image cleanup, restarts. Write the new line for each. A backup that keeps the old name would save the old volume and look healthy. Check which database each backup holds, too: `infra/compose/backup-prod.sh` and `pitr.sh` read `POSTGRES_DB` inside the PostgreSQL container. When [Find the database](#find-the-database) prints a note about another name, they save the wrong database until the container is made again.
+4. **Scheduled jobs.** List the timers and cron jobs that name the project, its volumes, its network or its images: backups, monitoring (`RAKAZO_MONITOR_COMPOSE_PROJECT`), image cleanup, restarts. Write the new line for each. A backup that keeps the old name would save the old volume and look healthy. Check which database each backup holds, too: `infra/compose/backup-prod.sh` saves the one that `POSTGRES_DB` names inside the PostgreSQL container. When [Find the database](#find-the-database) prints a note about another name, that is the wrong one until the container is made again. `pitr.sh` saves the whole cluster, so every database, but its commands `enable` and `disable` connect to that same name and fail when it no longer exists.
 5. **Space.** Every volume is copied once. The preflight measures it.
 6. **Installed stages.** Note the running commit, the image tags, and which of stages 4 and 5 are already installed. Stage 4 decides step 10, stage 5 decides step 6. Keep the checkout of the running commit in its own folder.
 7. **Host folders.** Every folder named in the environment file (downloads, phone updates, Arkbrain socket) must exist. Find the folder of the public site: `docker inspect -f '{{range .Mounts}}{{.Source}} {{.Destination}}{{println}}{{end}}' secondfire-app` prints it next to `/srv/static`. Add `SECONDFIRE_SITE_DIR=<that folder>` to the environment file in use today, because the scripts read it only from there. They stop before they open the site when the folder is missing or empty.
@@ -95,6 +95,9 @@ BACKUP=<empty folder for the backups, mode 0700>
 Then the names built from them. List **every** file from check 1, in the same order: this is the list of a host with nine files. `docker-compose.stack-caddy.yml` is the tenth, in both lists. The front door needs it, and it changes nothing else.
 
 ```bash shell
+# A command that fails inside a pipe counts as failed, and only you can read the files made here.
+set -o pipefail
+umask 077
 NEW_FILES=(
   -f "$NEW/infra/compose/docker-compose.prod.yml"
   -f "$NEW/apps/secondfire/docker-compose.pilot.yml"
@@ -161,7 +164,7 @@ While the site is up, read the database from the containers of api and worker:
 find_database --of previous "${BACK[@]}"
 ```
 
-It must end with `DB_OWNER=` and `DB_NAME=`. It also checks that the files in use today would start migrate, api and worker on that same database, and that the owner has all its tables. Write both values down. If the shell is lost while the site is closed, set `DB_OWNER` and `DB_NAME` by hand to what you wrote. When it stops, do not go on: find out first which database holds the data of today.
+It must end with `DB_OWNER=` and `DB_NAME=`. It also checks that the files in use today would start migrate, api and worker on that same database, and that the owner has all its tables. Write both values down. If the shell is lost while the site is closed, open a new `bash`, run both blocks of [Prepare the shell](#prepare-the-shell) again with the same values, then set `DB_OWNER` and `DB_NAME` by hand to what you wrote. When it stops, do not go on: find out first which database holds the data of today.
 
 ## Install
 
@@ -185,7 +188,7 @@ Before the window, with the site open:
    node scripts/secondfire/cutover-preflight.mjs "${FORWARD[@]}"
    ```
 
-   It must end with `Pre-flight checks passed`. It stops when migrate, api and worker of the new project would not use the database in use today, and prints its name. Read every list: the services that will run and those that stay off, the networks to free, the front door to set aside, the volumes. Fix the names it calls old.
+   It must end with `Pre-flight checks passed`. It stops when migrate, api and worker of the new project would not use the database in use today, and prints its name. It also looks for the attached files. When it says that some are in an external object store, plan now how to save that store: no script here does it. When it says that they are missing, find them first. Read every list: the services that will run and those that stay off, the networks to free, the front door to set aside, the volumes. Fix the names it calls old.
 
 In the window:
 
@@ -211,18 +214,10 @@ In the window:
    ```bash backup
    dump old > "$BACKUP/before.dump"
    node scripts/secondfire/cutover-check-backup.mjs --of previous "${BACK[@]}" --backup "$BACKUP/before.dump"
-   docker run --rm --network none -v "${PREVIOUS}_appdata":/files:ro -v "$BACKUP":/backup debian:trixie-slim bash -euo pipefail -c '
-     cd /files/artifacts
-     umask 077
-     find . -type f -exec sha256sum {} + | LC_ALL=C sort > /backup/before-artifacts.sha256
-     tar --format=posix --numeric-owner -cpf /backup/before-artifacts.tar .
-     # Reads every file back from the archive, not from the volume.
-     tar -xf /backup/before-artifacts.tar --to-command="printf \"%s  %s\\n\" \"\$(sha256sum | cut -c1-64)\" \"\$TAR_FILENAME\"" |
-       LC_ALL=C sort | cmp - /backup/before-artifacts.sha256
-     echo "The copy of the attached files is identical: $(wc -l < /backup/before-artifacts.sha256) files."'
+   node scripts/secondfire/cutover-save-files.mjs --of previous "${BACK[@]}" --backup "$BACKUP"
    ```
 
-   The second command restores the backup into `restore_trial`, counts the rows of every table there and in the database that api and worker use, and removes `restore_trial`. It must end with `The backup holds the database in use`. The third must end with `The copy of the attached files is identical`. Go on only with both, and when the restore of the Arkbrain backup works. When `OBJECT_STORAGE_BUCKET` is set, the attached files are in that store instead: save them there. The other files, such as those of the bot computers, stay in the previous volumes, which are never changed.
+   The second command restores the backup into `restore_trial`, counts the rows of every table there and in the database that api and worker use, and removes `restore_trial`. It must end with `The backup holds the database in use`. The third must end with `The copy of the attached files is identical`, or with `nothing to copy` when the database knows no attached file. When it stops because of the external object store, save that store, then repeat only the third command with `--external-store-saved` at its end: it copies what the volume holds and says what is not in the copy. Go on only with all of this, and when the restore of the Arkbrain backup works. The other files, such as those of the bot computers, stay in the previous volumes, which are never changed.
 10. **Arkbrain, only when stage 4 is not installed yet.** As `memory_owner` on the Arkbrain database, for each tenant UUID, first as a trial and then for real:
 
     ```bash
@@ -332,23 +327,19 @@ Use this when step 18 has run. People have written on the new project, so the pr
    ```bash backup-new
    dump new > "$BACKUP/after.dump"
    node scripts/secondfire/cutover-check-backup.mjs --of new "${FORWARD[@]}" --backup "$BACKUP/after.dump"
-   if [ -n "$(writers)" ]; then
-     echo "STOPPED: a container still uses the files. Repeat step 2."
-     false
-   else
-     docker run --rm -v secondfire_appdata:/files:ro -v "$BACKUP":/backup debian:trixie-slim bash -euc '
-       tar -C /files --format=posix --sparse --numeric-owner -cpf /backup/appdata.tar .
-       tar -C /files --numeric-owner --compare -f /backup/appdata.tar
-       echo "The copy of the files is identical."'
-   fi
+   node scripts/secondfire/cutover-save-files.mjs --of new "${FORWARD[@]}" --backup "$BACKUP"
    ```
 
-   It must print `The backup holds the database in use`, and end with `The copy of the files is identical`.
+   It must print `The backup holds the database in use`, and end with `The copy of the files is identical`. For an external object store, do as in step 9. When it says that a container still uses the volume, repeat step 2.
 4. Give the database its previous names. It is one transaction: it changes everything or nothing.
 
    ```bash database-back
-   node scripts/secondfire/database-rollback.mjs > "$BACKUP/rollback.sql"
-   sql new < "$BACKUP/rollback.sql"
+   if node scripts/secondfire/database-rollback.mjs > "$BACKUP/rollback.sql"; then
+     sql new < "$BACKUP/rollback.sql"
+   else
+     echo "STOPPED: rollback.sql is not complete. The database was not changed."
+     false
+   fi
    ```
 
    When it fails, do not start the previous version: read the error. The new version can start again with step 6 of [Go forward again](#go-forward-again-after-that). Never use `prisma migrate resolve` here.
@@ -436,10 +427,13 @@ From here on there is no way back, so a person removes what was kept for it. No 
 - **`are of another version`**: you passed the files of the version that was not tested. On the way back use `BACK`, going forward use `FORWARD`.
 - **`not back in its place`**: repeat step 3 of [Roll back before reopening](#roll-back-before-reopening).
 - **`so it is not its front door`**: `--previous-door` names a container of something else. Correct `DOORS`.
-- **`Different databases`**, **`they would use`** or **`Missing or not as expected`**: api, worker, or the files you passed do not all name one database on the PostgreSQL of this project. The message says which. Before the day, look at `POSTGRES_DB` in the environment file and at every Compose file that writes `DATABASE_URL`, and find the database that holds the data of today. Never guess.
+- **`Different databases`**, **`they would use`** or **`Missing or not as expected`**: api, worker, or the files you passed do not all name one database on the PostgreSQL of this project, or do not use the login `rakazo_app`. The message says which. Before the day, look at `POSTGRES_DB` in the environment file and at every Compose file that writes `DATABASE_URL`, and find the database that holds the data of today. Never guess.
 - **`do not belong to POSTGRES_USER`**: ask for help before the day. The migration and the way back were tried only with one owner.
 - **`not a backup of the database in use`**: the backup is of another database, is incomplete, or something still writes. Check `DB_NAME`, repeat step 7 and make the backup again.
-- **`restore_trial" already exists`**: a check of the backup was interrupted. Remove it with `old exec postgres dropdb -U "$DB_OWNER" restore_trial`, or `new` in place of `old`.
+- **`restore_trial" already exists`**: a check of the backup was interrupted. Remove it with `old exec -T postgres dropdb -U "$DB_OWNER" restore_trial`, or `new` in place of `old`.
+- **`attached files that should be in the volume`**: the files are not where the app looks for them. Before the day, find out whether they were lost or are in another volume. With the site closed, start the previous version again with [Roll back before reopening](#roll-back-before-reopening), and look for them calmly.
+- **`do not all use the same store`**: the app would look for the attached files in another place. Give the new environment file the same `OBJECT_STORAGE_*` settings as today.
+- **`Attached files are in the external object store`**: save that store, then repeat the command with `--external-store-saved`.
 - **`did not forget the removed computers`**: the database is not the one of the app, or a table is missing. Do not open the site. Read the message, and ask for help.
 - **`Written twice in the environment file`**: delete one of the two lines.
 - **`An earlier helper is still running`**: a script was killed, but its copy goes on. Wait, or run the `docker rm -f` it prints, then repeat.

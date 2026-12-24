@@ -78,8 +78,9 @@ function parseArgs(argv, options) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "-h" || arg === "--help") return { ...opts, help: true };
-    if (arg === "--apply" && "apply" in opts) {
-      opts.apply = true;
+    const flag = { "--apply": "apply", "--external-store-saved": "externalStoreSaved" }[arg];
+    if (flag && flag in opts) {
+      opts[flag] = true;
       continue;
     }
     const name = names[arg];
@@ -146,12 +147,13 @@ export const lines = (text) => text.split("\n").filter(Boolean);
 export const listed = (names) => names.join(", ") || "none";
 
 export const imageExists = (image) => docker(["image", "inspect", image]).status === 0;
+export const volumeExists = (volume) => docker(["volume", "inspect", volume]).status === 0;
 
 /**
  * Runs a bash script with volumes mounted. The fixed name allows one helper at a time: a copy
  * whose script was killed keeps running, and must not overlap a second one.
  */
-function helper(opts, mounts, script, input) {
+export function helper(opts, mounts, script, input) {
   const name = `${opts.targetProject}-cutover-helper`;
   const result = docker(
     [

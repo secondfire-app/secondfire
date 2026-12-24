@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 import { loadStack, projectOf, runScript } from "./cutover-lib.mjs";
 // Prints the owner and the name of the database that api and worker use now.
-import { databaseInUse, requireDatabase, requireOwner } from "./cutover-lib-database.mjs";
+import {
+  databaseInUse,
+  environmentsInUse,
+  requireDatabase,
+  requireOwner,
+} from "./cutover-lib-database.mjs";
+import { requireStore } from "./cutover-lib-files.mjs";
 
 runScript({
   about: `Reads the database in use from the running api and worker, and checks that the files you
@@ -12,7 +18,9 @@ pass name the same one. Changes nothing, and prints only names.`,
   main(opts) {
     const project = projectOf(opts);
     const inUse = databaseInUse(project);
-    requireDatabase(loadStack(opts.composeFiles, opts.envFile, project), inUse);
+    const stack = loadStack(opts.composeFiles, opts.envFile, project);
+    requireDatabase(stack, inUse);
+    requireStore(stack, environmentsInUse(project));
     requireOwner(inUse);
     if (inUse.madeWith !== inUse.name)
       console.log(

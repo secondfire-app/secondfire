@@ -327,6 +327,9 @@ export function fillPrevious() {
     `CREATE TABLE _prisma_migrations (migration_name text, finished_at date, rolled_back_at date);
      INSERT INTO _prisma_migrations VALUES ('20270305000000_secondfire_pilot_stops', now(), NULL)`,
   );
+  // One attached file in the volume, used twice, and a transcript, which has no file.
+  sql(before, `CREATE TABLE artifacts ("spaceId" text, "storageKey" text)`);
+  sql(before, "CREATE TABLE page_images (LIKE artifacts)");
   // The old database has every table and nothing to lose, so a check on it finds no problem.
   sql(before, `DROP DATABASE ${leftover}`);
   sql(before, `CREATE DATABASE ${leftover} TEMPLATE ${database}`);
@@ -335,6 +338,9 @@ export function fillPrevious() {
     `INSERT INTO computers VALUES ('stopped', 'running', 'c1'), ('other', 'running', 'c2')`,
   );
   sql(before, `INSERT INTO secondfire_pilot_burned_starts VALUES ('stopped', '{"id": "c1"}')`);
+  sql(before, "INSERT INTO artifacts VALUES ('s1', 'f1'), ('s1', 'meeting-transcript:m1')");
+  sql(before, "INSERT INTO page_images VALUES ('s1', 'f1')");
+  inVolume(oldData, "mkdir -p artifacts/s1; echo attached > artifacts/s1/f1");
   inVolume(
     oldData,
     "mkdir -p homes/bot; echo hello > homes/bot/$'two\\nlines'; ln homes/bot/* hard; ln -s hard soft; mkfifo pipe; echo x > run; chmod 4750 run; chown -R 1000:1000 homes; chmod 700 homes; head -c 3M /dev/urandom > big",

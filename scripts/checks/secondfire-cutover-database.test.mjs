@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -8,6 +10,7 @@ import {
   databaseOfFiles,
   requireDatabase,
 } from "../secondfire/cutover-lib-database.mjs";
+import { judgeFiles, requireStore } from "../secondfire/cutover-lib-files.mjs";
 
 const PASSWORD = "invented-password";
 const address = (name, login = "rakazo_app") =>
@@ -65,14 +68,85 @@ test("files that would move the app or its migration to another database are ref
   refused(realtime, /old in REALTIME_DATABASE_URL of api/);
   const missing = stack({ settings: "in_use" });
   delete missing.services.worker.environment.DATABASE_URL;
-  assert.throws(() => databaseOfFiles(missing), /not as expected .*: DATABASE_URL of worker\./);
+  assert.throws(
+    () => databaseOfFiles(missing),
+    /not as expected .*: DATABASE_URL of worker\. .*rakazo_app/,
+  );
+});
+
+test("attached files count as saved here only when they are all in the volume", () => {
+  const judge = (known) =>
+    judgeFiles({ external: 0, storeOn: false, local: 0, found: 0, folder: true, ...known });
+  assert.equal(judge({ folder: false }).external, false);
+  assert.throws(() => judge({ local: 2, folder: false }), /folder "artifacts" is missing/);
+  assert.throws(() => judge({ local: 2 }), /none of them is there/);
+  assert.match(judge({ local: 3, found: 2 }).text, /1 more should be there but are missing/);
+  // The store is on but still empty, or it is off while rows point to it.
+  for (const known of [{ storeOn: true }, { external: 1, local: 2, found: 2 }]) {
+    assert.equal(judge(known).external, true);
+    assert.match(judge(known).text, /No script here saves them/);
+  }
+});
+
+test("files that would move the app to another store are refused", () => {
+  const files = (bucket) => {
+    const found = stack({ settings: "in_use" });
+    for (const service of ["api", "worker"])
+      found.services[service].environment.OBJECT_STORAGE_BUCKET = bucket;
+    return found;
+  };
+  const running = (bucket) => [
+    { OBJECT_STORAGE_BUCKET: bucket },
+    { OBJECT_STORAGE_BUCKET: bucket },
+  ];
+  requireStore(files(null), running(" "));
+  requireStore(files("invented"), running("invented "));
+  for (const [next, now] of [
+    [null, "invented"],
+    ["invented", ""],
+    ["other", "invented"],
+  ])
+    assert.throws(
+      () => requireStore(files(next), running(now)),
+      (error) => /same store/.test(error.message) && !error.message.includes("invented"),
+    );
+});
+
+const guide = readFileSync(
+  fileURLToPath(new URL("../../docs/secondfire/install-and-rollback.md", import.meta.url)),
+  "utf8",
+);
+
+test("the shell of the guide keeps the backups private and sees a failure inside a pipe", () => {
+  const [, shell] = /^```bash shell\n([\s\S]*?)^```$/m.exec(guide);
+  const folder = mkdtempSync(path.join(tmpdir(), "secondfire-guide-"));
+  try {
+    const { status, stdout, stderr } = spawnSync(
+      "bash",
+      [
+        "-c",
+        `umask 022
+NEW=.
+docker() { echo invented; }
+DOCKER_NAME=invented
+${shell}
+DB_OWNER=o DB_NAME=in_use
+dump old > "$1/before.dump"
+false | sql old || echo "seen"`,
+        "bash",
+        folder,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(status, 0, stderr);
+    assert.match(stdout, /^OK$[\s\S]*^seen$/m);
+    assert.equal(statSync(path.join(folder, "before.dump")).mode & 0o777, 0o600);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
 });
 
 test("the commands of the guide stop until the database was found", () => {
-  const guide = readFileSync(
-    fileURLToPath(new URL("../../docs/secondfire/install-and-rollback.md", import.meta.url)),
-    "utf8",
-  );
   const [functions] = /^find_database\(\)[\s\S]*?^dump\(\).*$/m.exec(guide);
   const run = (script) =>
     spawnSync("bash", ["-c", `NEW=.\nold() { echo "old $*"; }\n${functions}\n${script}`], {

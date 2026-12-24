@@ -7,7 +7,14 @@
 //
 // Needs EXPECT_DOCKER, PREVIOUS_CHECKOUT, REHEARSAL_DIR, IMAGE, PREVIOUS_TAG and NEXT_TAG, and the images.
 import { spawn } from "node:child_process";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { expectDocker, PROJECT_LABEL } from "../cutover-lib.mjs";
 import { differences, docker, snapshot } from "./client.mjs";
@@ -230,6 +237,18 @@ async function findDatabase(block) {
 
 const postgresOf = (project) => docker(["inspect", "-f", "{{.Id}}", `${project}-postgres-1`]);
 
+/** Makes the backups of the guide. They hold everybody's data, so only their owner may read them. */
+async function backUp(block, message) {
+  const output = await guide(block);
+  if (!output.includes(message)) throw new Error(`"${block}" did not say: ${message}`);
+  if (!/Attached files in the volume: [1-9]/.test(output))
+    throw new Error(`"${block}" found no attached file`);
+  const open = readdirSync(values.BACKUP).filter(
+    (name) => statSync(`${values.BACKUP}/${name}`).mode & 0o077,
+  );
+  if (open.length) throw new Error(`Others can read these backups: ${open.join(", ")}`);
+}
+
 /** A good backup of the old database: it restores, and must be refused all the same. */
 const refuseLeftover = () =>
   stage("A backup of the old database does not pass", async () => {
@@ -259,7 +278,7 @@ async function installClosed() {
   await guide("memory-before");
   await checkClosed();
   before = snapshot(PREVIOUS.project);
-  await guide("backup");
+  await backUp("backup", "The copy of the attached files is identical: ");
   await refuseLeftover();
   if (postgresOf(PREVIOUS.project) !== postgres)
     throw new Error("Something made the PostgreSQL container again");
@@ -326,7 +345,7 @@ const scenarios = {
     await guide("memory-after");
     await checkClosed();
     before = snapshot("secondfire");
-    await guide("backup-new");
+    await backUp("backup-new", "The copy of the files is identical.");
     await guide("database-back");
     await compare("The way back kept every row and value", before, "secondfire");
     await guide("rollback-after");
@@ -358,7 +377,7 @@ const scenarios = {
     before = snapshot("secondfire");
     values.BACKUP = `${dir}/backup-2`;
     mkdirSync(values.BACKUP, { mode: 0o700 });
-    await guide("backup-new");
+    await backUp("backup-new", "The copy of the files is identical.");
     await guide("forward-migrate");
     await compare("Going forward kept every row and value", before, "secondfire");
     await guide("forward-start");
