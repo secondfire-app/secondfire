@@ -857,11 +857,17 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     const owner = await person("owner");
     const coOwner = await person("co-owner");
     const home = await sharedSpace(owner, "Home");
-    await call(coOwner.actor, "spaces/invites/accept", { token: await invite(owner, home) });
     // An owner of the organization, but only a member of this Space.
-    await system.member.updateMany({
-      where: { organizationId: owner.organizationId, userId: coOwner.id },
-      data: { role: "owner" },
+    // SECONDFIRE: guests
+    // An invited guest never becomes an owner, so this one starts as one.
+    const membership = {
+      organizationId: owner.organizationId,
+      userId: coOwner.id,
+      createdAt: new Date(),
+    };
+    await system.member.create({ data: { id: randomUUID(), ...membership, role: "owner" } });
+    await system.spaceMember.create({
+      data: { id: randomUUID(), ...membership, spaceId: home, role: "member" },
     });
     const bot = await system.bot.create({
       data: { spaceId: home, userId: coOwner.id, name: "Planner", color: "test" },

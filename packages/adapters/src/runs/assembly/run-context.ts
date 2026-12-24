@@ -66,6 +66,10 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { createRunWorkspaceCheckpoint } from "../lifecycle/run-lifecycle.js";
 import { PausedTurnToolsUnavailableError } from "../lifecycle/run-lifecycle.js";
 import { subagentMarksUnread } from "../lifecycle/run-notifications.js";
+import {
+  rememberToldActions,
+  toldActions,
+} from "../tools/interrupted-actions/secondfire-told-actions.js"; // SECONDFIRE: interrupted-actions
 import { freefallReadKind, recordFreefallRead } from "../tools/secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 import type { ScreenTurn } from "../turn/screen-turn.js";
 import { providerToolCallId, runToolCallIds } from "../turn/tool-call-ids.js";
@@ -645,6 +649,7 @@ export async function saveTurnCheckpoint(
   // An intermediate pause can replace the transcript before the inherited save runs.
   saved.pendingWorkspaceSave = pendingWorkspaceSave ?? ctx.computer.checkpoint.pendingTarget();
   saved.effectOccurrences = effects.occurrences;
+  saved.earlierActions = toldActions(effects); // SECONDFIRE: interrupted-actions
   saved.ownInstructionsBaseline = ctx.state.ownInstructionsBaseline;
   if (reply) saved.reply = reply;
   if (ctx.tools.routineItems) saved.routineItemsEnabled = true;
@@ -759,6 +764,7 @@ export function restoreTurnCheckpointEffects(
       if (computerMode && !transition) throw new PausedTurnToolsUnavailableError();
       return undefined;
     }
+    rememberToldActions(effects, (saved as { earlierActions?: unknown }).earlierActions); // SECONDFIRE: interrupted-actions
     if (saved.effectOccurrences) {
       effects.occurrences.push(...saved.effectOccurrences);
       const pendingExecutionId = JSON.stringify([

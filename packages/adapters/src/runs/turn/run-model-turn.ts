@@ -52,6 +52,7 @@ import { bindRunShutdown } from "../lifecycle/run-attempt.js";
 import { completeRun } from "../lifecycle/run-complete.js";
 import { failRun, handoffEndedTurn, requeueRunAfterDatabaseOutage } from "../lifecycle/run-fail.js";
 import { onlyAcceptedModels } from "../tools/freefall/pilot-models.js"; // SECONDFIRE: freefall-engine
+import * as interrupted from "../tools/interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
 import { searchRunTools } from "../tools/run-tool-search.js";
 import {
   COMPUTER_TOOL_NAMES,
@@ -152,7 +153,7 @@ export async function runModelTurn(
       ...context,
       signal: AbortSignal.any([context.signal, ctx.runtimeAbortController.signal]),
     });
-    const consumed = await consumeRunEvents(ctx, runtimeEvents);
+    const consumed = await interrupted.failUndelivered(ctx, consumeRunEvents(ctx, runtimeEvents)); // SECONDFIRE: interrupted-actions
     timing.mark("runtime_done");
     if (consumed) return;
     if (await interruptedByShutdown()) return;
@@ -501,6 +502,7 @@ function modelTurnRequest(
     emptyResponseText,
     // SECONDFIRE: command-lab
     onSecondfireHistoryRead: historyReadRecorder(ctx),
+    secondfireEarlierActions: interrupted.earlierActionsFor(ctx), // SECONDFIRE: interrupted-actions
     onSecondfireToolRead: freefallAccess.knownUnderPilot(run)
       ? (tool, kind) =>
           kind === "web" // SECONDFIRE: command-lab

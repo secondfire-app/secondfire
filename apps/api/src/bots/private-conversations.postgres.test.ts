@@ -1076,6 +1076,11 @@ describe.skipIf(!enabled)("private chats per member (API, PostgreSQL)", () => {
   });
 
   it("attaches a member's private file only in their own private chat", async () => {
+    // SECONDFIRE: guests
+    // The test above removed them, and a bot shows only to its Space's members.
+    await system.spaceMember.create({
+      data: { id: `${bob}-returned`, spaceId, organizationId, userId: bob, createdAt: new Date() },
+    });
     await setMode(alice, "private");
     const file = await fileRow("bob-attach.pdf", bob, bob);
     const attach = () =>

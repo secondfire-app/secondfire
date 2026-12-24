@@ -45,6 +45,7 @@ import { takeoverContinuePlan } from "../turn/takeover-resume.js";
 import { wakeRun } from "../wakeups/wake-run.js";
 import { passCancelledChatTurn } from "./chat-wait.js";
 import { claimRun, finishRunAttempt, renewRunLease, requeueComputerRun } from "./run-lifecycle.js";
+import { isBackInSpace, recheckHiddenRun } from "./secondfire-hidden-run.js"; // SECONDFIRE: guests
 
 const RUN_HEARTBEAT_MS = 60_000;
 
@@ -68,7 +69,9 @@ export async function findContinuableRun(
   // A stopping process must not claim work it cannot finish. The row stays
   // queued or expired for a worker that is still running.
   if (deps.stoppingSignal?.aborted || deps.shutdownSignal?.aborted) return;
-  const row = await deps.prisma.run.findUnique({ where: { id: runId } });
+  const row =
+    (await deps.prisma.run.findUnique({ where: { id: runId } })) ??
+    (await recheckHiddenRun(deps, runId, cancelRunOfFormerMember)); // SECONDFIRE: guests
   if (!row) return;
   // Prisma loads included relations serially, even for a null routine id.
   // The timestamp and routine are independent of the initial admission check.
@@ -141,9 +144,11 @@ export async function findContinuableRun(
   }
   // Recheck after racing a reactivation or unpause.
   if (!(deactivated || paused ? await membership() : member)) {
-    await cancelRunOfFormerMember(deps, run);
-    await passCancelledChatTurn(deps, run);
-    return;
+    // SECONDFIRE: guests
+    if (await cancelRunOfFormerMember(deps, run)) {
+      await passCancelledChatTurn(deps, run);
+      return;
+    }
   }
   return run;
 }
@@ -539,7 +544,8 @@ async function cancelRunOfFormerMember(
     threadId: string;
     botId: string;
   },
-): Promise<void> {
+): Promise<boolean> {
+  // SECONDFIRE: guests
   const cancelled = await deps.prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR NO KEY UPDATE`;
     const current = await tx.run.findUnique({
@@ -553,6 +559,7 @@ async function cancelRunOfFormerMember(
       },
     });
     if (!current || isTerminal(current.status as RunStatus)) return null;
+    if (await isBackInSpace(tx, current)) return null; // SECONDFIRE: guests
     const [stopped] = await cancelRunsInTransaction(tx, [current], new Date());
     if (!stopped) return null;
     const event = await appendEventInTransaction(tx, {
@@ -567,7 +574,8 @@ async function cancelRunOfFormerMember(
     const continuationId = await createPendingSteeringRun(tx, run);
     return { seq: event.seq, continuationId };
   }, THREAD_LOCK_TRANSACTION_OPTIONS);
-  if (!cancelled) return;
+  if (!cancelled) return false; // SECONDFIRE: guests
   await deps.events.notify(run.threadId, cancelled.seq);
   if (cancelled.continuationId) await wakeRun(deps.jobs, cancelled.continuationId);
+  return true; // SECONDFIRE: guests
 }

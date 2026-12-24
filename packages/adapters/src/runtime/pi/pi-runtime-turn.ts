@@ -323,6 +323,7 @@ export async function preparePiTurn(
       }
     }
     restoringCalls = true;
+    request.secondfireEarlierActions?.hold(); // SECONDFIRE: interrupted-actions
     for (const message of [...history]) {
       if (message.role !== "assistant") continue;
       for (const call of message.content) {
@@ -487,6 +488,10 @@ export async function preparePiTurn(
         }
       }
     }
+    // SECONDFIRE: interrupted-actions
+    const earlierActions = request.secondfireEarlierActions?.take();
+    if (earlierActions)
+      agent.state.messages.push({ role: "user", content: earlierActions, timestamp: Date.now() });
     output.expectFinalReply();
     await agent.continue();
   }

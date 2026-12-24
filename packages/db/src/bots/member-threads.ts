@@ -316,7 +316,13 @@ export async function assertBotIdleForModeSwitch(
   );
   if (teaching)
     throw new ClientError("CONFLICT", "Stop teaching this bot before changing who sees its chats.");
-  const [active] = await tx.$queryRaw<Array<{ count: number }>>`
+  // SECONDFIRE: guests
+  // Our row policy hides the runs of a chat the caller cannot see, so count them as the system.
+  const [active] = await runAsSystemInTransaction(
+    tx,
+    "find any run before a mode switch",
+    () =>
+      tx.$queryRaw<Array<{ count: number }>>`
     SELECT count(*)::int AS count FROM runs r
     WHERE r."botId" = ${botId}
       AND ((r.status = ANY(${[...WORKING_RUN_STATUSES]})
@@ -324,7 +330,8 @@ export async function assertBotIdleForModeSwitch(
             SELECT 1 FROM threads t WHERE t.id = r."threadId" AND t."groupId" IS NOT NULL
           ))
         OR (r.status = ANY(${[...WAITING_ON_USER_RUN_STATUSES]})
-          AND EXISTS (SELECT 1 FROM threads t WHERE t.id = r."threadId" AND t."botId" = ${botId})))`;
+          AND EXISTS (SELECT 1 FROM threads t WHERE t.id = r."threadId" AND t."botId" = ${botId})))`,
+  ); // SECONDFIRE: guests
   if (active?.count)
     throw new ClientError(
       "CONFLICT",

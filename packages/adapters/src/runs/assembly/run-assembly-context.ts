@@ -38,6 +38,11 @@ import { builtinAgentSkillRecords } from "../../tools/skill-tools.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { buildApprovalContinuation } from "../lifecycle/run-effects.js";
 import { createReplyState } from "../lifecycle/run-progress.js";
+// SECONDFIRE: interrupted-actions
+import {
+  loadEarlierActions,
+  savedTurnFor,
+} from "../tools/interrupted-actions/secondfire-interrupted-actions.js";
 import { approvalRuleCallArgs, SUGGEST_APPROVAL_RULE } from "../tools/run-tools-approval-rules.js";
 import { offlineUserComputerCalls } from "../tools/run-tools-user-computer.js";
 import { withPromptImages } from "../turn/run-turn-images.js";
@@ -413,6 +418,7 @@ export async function buildTurnPrompt(
         parsePlaybook(invokedSkill.playbook),
       )}\n\n${taskPrompt}`
     : taskPrompt;
+  turnCheckpoint = savedTurnFor(ctx, runModelProvider, turnCheckpoint); // SECONDFIRE: interrupted-actions
   if (turnCheckpoint) {
     const model = { provider: runModelProvider, id: runModelId };
     // Computer tools are offered by what is paired, so a paused call checks its computer is up.
@@ -434,6 +440,7 @@ export async function buildTurnPrompt(
     if (checkpointModelResolver && !turnCheckpoint)
       throw new Error("Pinned computer mode checkpoint cannot be restored");
   }
+  const earlierActions = await loadEarlierActions(ctx, Boolean(turnCheckpoint)); // SECONDFIRE: interrupted-actions
   const listedTools = partitionTools(tools).listed;
   const approvalContinuation = turnCheckpoint
     ? undefined
@@ -614,6 +621,7 @@ export async function buildTurnPrompt(
         ? conversationReplyPrompt(previous.content, basePrompt)
         : basePrompt,
     takeoverResume?.promptNote,
+    earlierActions, // SECONDFIRE: interrupted-actions
     approvalContinuation,
     // A hang-up turn is read, not heard: no spoken-reply constraint.
     voiceCall && !callEndRun

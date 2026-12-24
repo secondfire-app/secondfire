@@ -1,6 +1,7 @@
 import type { ObjectStorage } from "@rakazo/adapter-kit";
 import type { Pool, PoolClient } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { requireOnlyMovableContent } from "./secondfire-movable-content.js"; // SECONDFIRE: transfer
 import { assertNoWorkInFlight, holdOpen } from "./transfer-export.js";
 import { TransferFiles } from "./transfer-files.js";
 import { leavingRows, organizationsLeaving, receiptDigest } from "./transfer-receipt.js";
@@ -87,6 +88,7 @@ export async function deleteSource(input: {
     await client.query(`SELECT id FROM spaces WHERE id = ANY($1) FOR UPDATE`, [input.spaceIds]);
     const catalog = await readCatalog(client);
     const scope = await resolveScope(client, input.spaceIds);
+    await requireOnlyMovableContent(client, scope, "deleted"); // SECONDFIRE: transfer
     await assertNoWorkInFlight(client, scope);
     const { leaving } = await organizationsLeaving(client, catalog, scope);
     const scanned = await receiptDigest(

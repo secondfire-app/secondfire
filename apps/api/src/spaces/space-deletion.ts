@@ -245,7 +245,10 @@ export async function deleteSpaceWithContent(
       deps.prisma,
       `space-deletion:${spaceId}`,
       { ttlMs: SPACE_DELETION_CLAIM_TIMEOUT_MS, signal: timedOut.signal, onRenew: keepClaim },
-      work,
+      // SECONDFIRE: guests
+      // Our row rules hide a Space being deleted even from its owner, whose
+      // right to delete it `assertSpaceDeletable` checks here and again under the claim.
+      (lease) => runAsSystem("delete a claimed Space with its content", () => work(lease)),
     );
   } catch (error) {
     // Work cut off by a timeout or a lost lease may still be running, so its claim is left to
