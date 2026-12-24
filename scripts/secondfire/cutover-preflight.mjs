@@ -13,6 +13,7 @@ import {
   runDocker,
   runScript,
 } from "./cutover-lib.mjs";
+import { databaseInUse, requireDatabase, requireOwner } from "./cutover-lib-database.mjs";
 import { checkAddresses, findPreviousDoor, loadFrontDoor } from "./cutover-lib-door.mjs";
 
 const REQUIRED_KEYS = [
@@ -63,6 +64,10 @@ runScript({
     const source = loadStack(opts.composeFiles, opts.envFile, opts.sourceProject);
     const target = loadStack(opts.composeFiles, opts.envFile, opts.targetProject);
     const services = checkServices(opts, target);
+    const database = databaseInUse(opts.sourceProject);
+    requireDatabase(target, database);
+    requireOwner(database);
+    console.log(`Database of api and worker, today and with the new files: ${database.name}`);
     const door = loadFrontDoor(opts, target);
     const record = readRecord(opts);
     const oldDoor = findPreviousDoor(opts, record, door);

@@ -71,6 +71,8 @@ function parseArgs(argv, options) {
     "--helper-image": "helperImage",
     "--expect-docker": "expectDocker",
     "--mode": "mode",
+    "--of": "of",
+    "--backup": "backup",
     "--min-free-gb": "minFreeGb",
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -94,6 +96,13 @@ function parseArgs(argv, options) {
   if (!opts.envFile) throw new Error("Pass --env-file <path>.");
   if (!opts.composeFiles.length) throw new Error("Pass the Compose files with -f <path>.");
   return opts;
+}
+
+/** The project that --of names. */
+export function projectOf({ of, sourceProject, targetProject }) {
+  const project = { previous: sourceProject, new: targetProject }[of];
+  if (!project) throw new Error("Pass --of previous or --of new.");
+  return project;
 }
 
 // Docker
@@ -346,6 +355,14 @@ export function requireTested({ tested, phase }, stack, door, repeat) {
     throw new Error(`Not running any more: ${listed(down)}. Run ${repeat}, then test again.`);
 }
 
+/**
+ * Stops the containers of a project and keeps them. PostgreSQL stops after the services that need
+ * it: when its settings changed, the next start makes its container again, with nobody on it.
+ */
+export function pauseProject(stack) {
+  runDocker([...stack.base, "--profile", "*", "stop"]);
+}
+
 /** Stops and removes the containers of a project. Volumes stay. */
 export function stopProject(stack) {
   runDocker([...stack.base, "--profile", "*", "down", "--remove-orphans"]);
@@ -396,32 +413,6 @@ export function removeComputers(computers) {
     runDocker(["rm", "-f", id]);
     console.log(`Removed the container of bot computer ${name}. Its files stay in the volume.`);
   }
-}
-
-// What the app writes when it loses a container. Without it, a computer that Pilot's Stop ever
-// turned off could never start again: the app waits for that same container, even after Restart.
-// Row security is off so that a role it applies to gets an error, not an update that skips rows.
-const FORGET = `DO $$ BEGIN
-  SET LOCAL row_security = off;
-  IF to_regclass('public.secondfire_pilot_burned_starts') IS NOT NULL THEN
-    UPDATE public.computers c SET
-      state = CASE WHEN c.state = 'quarantined' THEN c.state ELSE 'stopped' END,
-      "providerRef" = NULL, "runningSince" = NULL, "awakeUntil" = NULL, "lastForegroundAt" = NULL,
-      "controlHolder" = 'none', "controlLeaseId" = NULL, "controlLeaseExpiresAt" = NULL,
-      "controlBotId" = NULL, "controlUserId" = NULL
-    FROM public.secondfire_pilot_burned_starts b
-    WHERE b.computer_id = c.id AND b.computer->>'id' = c."providerRef";
-  END IF;
-END $$;`;
-
-/** Lets the app create again the containers that were removed. The project must be running. */
-export function forgetComputers(stack) {
-  const { POSTGRES_USER: user = "postgres", POSTGRES_DB: db = user } =
-    stack.services.postgres.environment;
-  const psql = ["psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-U", user, "-d", db];
-  const result = docker([...stack.base, "exec", "-T", "postgres", ...psql], FORGET);
-  if (result.status !== 0)
-    throw new Error(`The database did not forget the removed computers: ${result.stderr.trim()}`);
 }
 
 export function assertUnused(volumes, except = []) {
@@ -510,7 +501,7 @@ function createVolume(name, labels) {
   runDocker(["volume", "create", ...labels.flatMap((label) => ["--label", label]), name]);
 }
 
-// Record: { source, phase, unfinished, opened, volumes, setAside, door, keepOff, tested }
+// Record: { source, database, phase, unfinished, opened, volumes, setAside, door, keepOff, tested }
 
 /** Phases of a script that began and did not finish, with the command that finishes the work. */
 const UNFINISHED = {

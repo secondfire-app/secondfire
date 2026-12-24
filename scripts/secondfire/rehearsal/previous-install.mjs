@@ -224,8 +224,6 @@ export function writeHost({ dir, checkout, previousCheckout, image, tags, docker
     OLD_HOST: `${dir}/host-old`,
     NEW_ENV: `${dir}/new.env`,
     OLD_ENV: `${dir}/old.env`,
-    DB_OWNER: "rakazo",
-    DB_NAME: LEFTOVER,
     BACKUP: `${dir}/backup`,
   };
 }

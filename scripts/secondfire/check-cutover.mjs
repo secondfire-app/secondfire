@@ -5,9 +5,10 @@
 // debian:bookworm-slim, which stands for an older --helper-image.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, renameSync } from "node:fs";
+import { existsSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
-import { fingerprint, forgetComputers } from "./cutover-lib.mjs";
+import { fingerprint } from "./cutover-lib.mjs";
+import { forgetComputers } from "./cutover-lib-database.mjs";
 import {
   after,
   afterReopen,
@@ -23,6 +24,7 @@ import {
   compose,
   computer,
   createVolume,
+  database,
   dir,
   docker,
   dockerName,
@@ -45,6 +47,7 @@ import {
   inVolume,
   isOpen,
   key,
+  leftover,
   migrate,
   names,
   newData,
@@ -194,8 +197,98 @@ try {
   run("preflight", [...forward, "--env-file", broken], /see line \d+/);
   run("copy-volumes", [...forward, apply], /still has running containers/);
 
+  step("Every step uses the database of api and worker, not the one the container names");
+  const owner = (args) => [...args, "--of", "previous"];
+  const address = (name, user = "rakazo_app") =>
+    `postgres://${user}:${secret}@postgres:5432/${name}`;
+  const writes = (name, ...services) =>
+    file(
+      `writes-${name}-${services.join("-")}.yml`,
+      `services:\n${services
+        .map(
+          (service) => `  ${service}:\n    environment:\n      DATABASE_URL: ${address(name)}
+${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgres")}\n` : ""}`,
+        )
+        .join("")}`,
+    );
+  assert.match(plan, new RegExp(`today and with the new files: ${database}\n`));
+  assert.match(
+    run("database", owner(backward)),
+    new RegExp(`another database name, "${leftover}".*\nDB_OWNER=postgres\nDB_NAME=${database}\n$`),
+  );
+  const envOld = file(
+    "env-old-name",
+    readFileSync(env, "utf8").replace(`=${database}\n`, `=${leftover}\n`),
+  );
+  const envOldArgs = ["--env-file", envOld];
+  const elsewhere = new RegExp(`use the database "${database}", but .* would use "${leftover}"`);
+  run("preflight", [...forward, ...envOldArgs], elsewhere);
+  run("database", owner([...backward, ...envOldArgs]), elsewhere);
+  run("stop", [...forward, ...envOldArgs, apply], elsewhere);
+  run("rollback", [...beforeReopen, ...envOldArgs, apply], elsewhere);
+  // A Compose file of the host may write the address instead: then it must do so for migrate too.
+  const all = writes(database, "migrate", "api", "worker");
+  assert.match(run("preflight", [...forward, ...envOldArgs, "-f", all]), /checks passed/);
+  run(
+    "preflight",
+    [...forward, ...envOldArgs, "-f", writes(database, "api", "worker")],
+    new RegExp(`Different databases .*${leftover} in DATABASE_URL of migrate`),
+  );
+  const strange = file(
+    "strange.yml",
+    `services: { api: { environment: { DATABASE_URL: "${address(database)}?host=elsewhere" } } }`,
+  );
+  run("preflight", [...forward, "-f", strange], /not as expected in .*: DATABASE_URL of api\./);
+  const restartWorker = (...extra) =>
+    docker([
+      ...["compose", "-p", before, "--env-file", env, ...files(previous), ...extra],
+      ...["up", "-d", "--no-deps", "--wait", "worker"],
+    ]);
+  restartWorker("-f", writes(leftover, "worker"));
+  const disagree = new RegExp(
+    `Different databases in the containers .*${leftover} in DATABASE_URL`,
+  );
+  run("preflight", forward, disagree);
+  run("database", owner(backward), disagree);
+  run("stop", [...forward, apply], disagree);
+  restartWorker();
+  assert.equal(isOpen(), true);
+
+  step("A backup passes only when it holds the database in use");
+  const inPostgres = (script) =>
+    compose(before, previous, "exec", "-T", "postgres", "bash", "-euc", script);
+  const dump = (name) => {
+    inPostgres(`pg_dump -U postgres -d ${name} -Fc > /tmp/${name}.dump`);
+    const to = path.join(dir, `${name}.dump`);
+    docker(["cp", `${before}-postgres-1:/tmp/${name}.dump`, to]);
+    return ["--backup", to];
+  };
+  const backups = { right: dump(database), wrong: dump(leftover) };
+  const checkBackup = (backup, refusal) =>
+    run("check-backup", [...owner(backward), ...backup], refusal);
+  checkBackup(backups.right, /Still running: .*api.*Close the site first/);
+  compose(before, previous, "stop", "-t", "0", "api", "worker");
+  assert.match(
+    checkBackup(backups.right),
+    new RegExp(`database in use, "${database}": 4 tables, 6 rows`),
+  );
+  checkBackup(backups.wrong, /not a backup of the database in use.*public\.computers 2\/0/);
+  assert.equal(
+    sql(before, "SELECT count(*) FROM pg_database WHERE datname = 'restore_trial'"),
+    "0",
+  );
+  compose(before, previous, "start", "api", "worker");
+
   step("A change of mind before step 11: closed, then open again with the same front door");
+  const started = (service) =>
+    docker(["inspect", "-f", "{{.State.StartedAt}}", `${before}-${service}-1`]);
+  const postgresId = () => docker(["inspect", "-f", "{{.Id}}", `${before}-postgres-1`]);
+  const firstPostgres = postgresId();
   run("rollback", [...beforeReopen, apply]);
+  // Its settings changed, so Compose makes PostgreSQL again: only with api and worker stopped.
+  assert.notEqual(postgresId(), firstPostgres);
+  assert.ok(started("api") > started("postgres") && started("worker") > started("postgres"));
+  assert.equal(names(before, "before"), "ada,nora");
   assert.equal(isOpen(), false);
   assert.deepEqual(oldDoorState(), handMade);
   run("open", [...without(backward, ...oldDoor), apply], /Pass --previous-door \S+-door\./);
@@ -349,19 +442,29 @@ try {
   sql(after, "CREATE DATABASE plain OWNER plain");
   const plain = (script) =>
     compose(...[after, next, "exec", "-T", "postgres", "bash", "-euo", "pipefail", "-c", script]);
-  plain(`pg_dump -U postgres --no-owner -t computers -t secondfire_pilot_burned_starts postgres |
+  plain(`pg_dump -U postgres --no-owner -t computers -t secondfire_pilot_burned_starts -t _prisma_migrations ${database} |
     psql -Xq -v ON_ERROR_STOP=1 -U plain plain
     psql -Xq -v ON_ERROR_STOP=1 -U plain plain -c "ALTER TABLE secondfire_pilot_burned_starts
       ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY"`);
-  const base = ["compose", "-p", after, "--env-file", env, ...files(next)];
-  const environment = { POSTGRES_USER: "plain", POSTGRES_DB: "plain" };
+  const newPostgres = `${after}-postgres-1`;
   assert.throws(
-    () => forgetComputers({ base, services: { postgres: { environment } } }),
+    () => forgetComputers({ postgres: newPostgres, owner: "plain", name: "plain" }),
     /affected by row-level security/,
   );
+  // A missing table is an error, unless the version is older than the migration that makes it.
+  const forget = (name) => () =>
+    forgetComputers({ postgres: newPostgres, owner: "postgres", name });
+  assert.throws(forget("postgres"), /"postgres" did not .* holds no computers of the app/);
+  plain(
+    "psql -Xq -v ON_ERROR_STOP=1 -U plain plain -c 'DROP TABLE secondfire_pilot_burned_starts'",
+  );
+  assert.throws(forget("plain"), /burned_starts is missing, but its migration ran/);
+  plain("psql -Xq -v ON_ERROR_STOP=1 -U plain plain -c 'DELETE FROM _prisma_migrations'");
+  assert.doesNotThrow(forget("plain"));
   sql(after, "DROP DATABASE plain");
   sql(after, "DROP ROLE plain");
   run("switch", [...forward, "--env-file", envEmptySite, apply], /missing or empty/);
+  run("switch", [...forward, ...envOldArgs, apply], elsewhere);
   assert.equal(exists(`${id}-door`), false);
   run("switch", [...forward, apply]);
   checkDoor();
@@ -417,6 +520,7 @@ try {
   for (const file of [envNoSite, envEmptySite])
     run("open", [...forward, "--env-file", file, apply], /missing or empty/);
   run("open", [...backward, apply], /another version than the one that was started closed/);
+  run("open", [...forward, ...envOldArgs, apply], elsewhere);
   const api = docker(["ps", "-q", "--filter", `name=${after}-api`]);
   docker(["stop", "-t", "0", api]);
   run("open", [...forward, apply], /Not running any more: api\. Run cutover-switch/);
@@ -445,6 +549,7 @@ try {
   for (const files of [backward, forward])
     run("open", [...files, apply], /[Rr]un cutover-rollback\.mjs --mode after-reopen/);
   assert.equal(isOpen(), false);
+  run("rollback", [...afterReopen, ...envOldArgs, apply], elsewhere);
   run("rollback", [...afterReopen, apply]);
   assert.ok(!exists(`${id}-bot-new`) && exists(`${id}-bot-other`));
   assert.equal(isOpen(), false);

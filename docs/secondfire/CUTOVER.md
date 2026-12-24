@@ -106,22 +106,39 @@ What the preset leaves on or off is in [PRESET.md](PRESET.md).
 Only for an install whose project is already called `secondfire`. For any other name, see the warning in [Close egress](#close-egress-on-an-install-that-already-exists).
 
 1. While the service is still running, build and record the next tag. Keep the current tag and a copy of the configuration. Before you migrate, close traffic and stop the API and the worker after in-flight jobs finish.
+
+   Before you stop them, read which database they use. The name is in their `DATABASE_URL`. Do not take it from `POSTGRES_DB` inside the PostgreSQL container: that value stays as it was when the container was made, and can name an old database that is still there.
+
+   ```sh
+   IN_USE=(--of previous --source-project secondfire --target-project secondfire-candidate
+     --env-file "$SECONDFIRE_ENV_FILE"
+     -f infra/compose/docker-compose.prod.yml
+     -f apps/secondfire/docker-compose.pilot.yml
+     -f apps/secondfire/docker-compose.stack-caddy.yml)
+   node scripts/secondfire/cutover-database.mjs "${IN_USE[@]}"
+   ```
+
+   Put what it prints as `DB_NAME` in `SOURCE_DB`, and as `DB_OWNER` in `MIGRATION_USER`. It stops when api, worker and the files do not all name the same database: find out why before you go on. List every Compose file the host uses.
 2. Dump with the migration role. Keep PostgreSQL passwords and roles, encryption keys, application volume data and any object store together with the dump reference. Restore into an empty, separate database. Check access, the migration count, contents and attachments. Keep the current database intact until the trial ends.
 
    ```sh
    secondfire exec -T postgres pg_dump -U "$MIGRATION_USER" -d "$SOURCE_DB" -Fc > "$BACKUP_FILE"
    secondfire exec -T postgres createdb -U "$MIGRATION_USER" -T template0 "$RESTORE_DB"
    secondfire exec -T postgres pg_restore -U "$MIGRATION_USER" -d "$RESTORE_DB" --exit-on-error < "$BACKUP_FILE"
+   node scripts/secondfire/cutover-check-backup.mjs "${IN_USE[@]}" --backup "$BACKUP_FILE"
    ```
 
-3. Set `POSTGRES_DB` to the restored database and `RAKAZO_IMAGE_TAG` to the new tag. With PostgreSQL already running, apply migrations on the copy and start the candidate services. Repeat the acceptance scenario. Record timings, schema and digests. Open access only when the result is good.
+   The last command restores the backup once more, on trial, and compares the rows of every table with the database in use. It must end with `The backup holds the database in use`.
+
+3. Set `POSTGRES_DB` to the restored database and `RAKAZO_IMAGE_TAG` to the new tag. When a Compose file of the host writes `DATABASE_URL`, change it there for `api`, `worker` and `migrate`. With the site still closed, start PostgreSQL first: its settings changed, so Compose makes its container again. This is on purpose, so that no later `up` does it with the site open. Then apply migrations on the copy and start the candidate services. Run `cutover-database.mjs` again: it must print the restored database. Repeat the acceptance scenario. Record timings, schema and digests. Open access only when the result is good.
 
    ```sh
+   secondfire up -d --no-deps --no-build --pull never --wait postgres
    secondfire up --no-deps --no-build --pull never --exit-code-from migrate migrate
    secondfire up -d --no-deps --no-build --pull never --wait api worker web caddy
    ```
 
-4. If the update fails, close writes, stop the candidate and return the tag, database, application data and keys to the previous verified pair. If needed, restore into an empty database from the same backup. If people have already written in the new environment, save that new state first and let the owner decide how to recover those writes. To return to the previous installation, turn its deployment back on and point the proxy or DNS at its address. Check access and reading again before you reopen.
+4. If the update fails, close writes, stop the candidate and return the tag, database, application data and keys to the previous verified pair, then start PostgreSQL first and the other services after it, as in step 3. If needed, restore into an empty database from the same backup. If people have already written in the new environment, save that new state first and let the owner decide how to recover those writes. To return to the previous installation, turn its deployment back on and point the proxy or DNS at its address. Check access and reading again before you reopen.
 
 ## After the cutover
 

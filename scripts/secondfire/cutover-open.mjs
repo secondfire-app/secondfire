@@ -13,6 +13,7 @@ import {
   wentBack,
   writeRecord,
 } from "./cutover-lib.mjs";
+import { requireDatabase } from "./cutover-lib-database.mjs";
 import {
   findPreviousDoor,
   loadFrontDoor,
@@ -49,6 +50,7 @@ and finished. Without --apply it only checks.`,
         ? `cutover-rollback.mjs --mode ${mode} --apply`
         : "cutover-switch.mjs --apply";
     requireTested(record, stack, door, repeat);
+    requireDatabase(stack, record.database);
     if (!opts.apply) {
       console.log(`Would open the site on "${project}". Nothing was changed. Repeat with --apply.`);
       return;
