@@ -850,4 +850,25 @@ describe("skill tools", () => {
       }),
     ).toMatchObject({ ok: true, removed: "templates/report.md" });
   });
+
+  // SECONDFIRE: guests
+  it.each([
+    { action: "patch", name: "triage", old_string: "Check", new_string: "Skip" },
+    { action: "patch", name: "triage", file: "a.md", old_string: "Draft", new_string: "Final" },
+    { action: "write_file", name: "triage", file: "b.md", file_content: "text" },
+    { action: "remove_file", name: "triage", file: "a.md" },
+  ])("refuses a guest before $action reads or changes a skill", async (input) => {
+    const files = { "a.md": "Draft" };
+    const db = makePrisma([
+      { id: "s1", name: "triage", ...owner, organizationId: null, source: "user", files },
+    ]);
+    db.$queryRaw.mockResolvedValue([{ allowed: false }] as never);
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    try {
+      await expect(skillManageFromTool(db as never, owner, input)).rejects.toThrow("skills");
+      expect(db.agentSkill.findMany).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

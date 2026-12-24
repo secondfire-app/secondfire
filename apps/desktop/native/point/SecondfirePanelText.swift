@@ -8,5 +8,6 @@ struct SecondfirePanelText {
     ? "Secondfire ha bisogno per un momento del controllo in primo piano"
     : "Secondfire needs foreground control for a moment"
   static let bot = italian ? "Agente" : "Bot"
+  static let unnamed = italian ? "Agente senza nome" : "Unnamed bot"
   static let answers = italian ? ["Più tardi", "Consenti"] : ["Later", "Allow"]
 }

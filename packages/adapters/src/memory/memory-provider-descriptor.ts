@@ -103,7 +103,9 @@ export function withNoteIndex(definition: MemoryProviderDefinition): MemoryProvi
           default: "false",
           advanced: true,
           label: "Send new durable notes for search",
-          description: "The provider keeps copies even after you edit or delete notes in Rakazo.",
+          // SECONDFIRE: memory
+          description:
+            "The provider keeps copies even after you edit or delete notes in Secondfire.",
         },
       ],
     },

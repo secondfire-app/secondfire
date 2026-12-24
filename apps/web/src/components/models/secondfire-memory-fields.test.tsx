@@ -28,7 +28,7 @@ it("explains the note search setting in Italian and names Secondfire", async () 
               default: "false",
               label: "Send new durable notes for search",
               description:
-                "The provider keeps copies even after you edit or delete notes in Rakazo.",
+                "The provider keeps copies even after you edit or delete notes in Secondfire.",
             },
           ]}
           busy={false}

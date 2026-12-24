@@ -118,6 +118,7 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   // Calls a stranger in the user's name: the owner sees who, why and what it may say, every time.
   "place_call",
   "respond_agent_connection",
+  "send_mac_message", // SECONDFIRE: data-levels
   "set_child_instructions",
   "suggest_approval_rule",
 ]);

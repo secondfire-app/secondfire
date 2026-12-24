@@ -602,7 +602,7 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 Whoever installs Secondfire can limit sign-up, workspace apps and upstream services from the preset.
 
-**Activation.** `SECONDFIRE_PILOT=1` mounts routes and menus. The preset closes sign-up with `SIGNUPS_ENABLED=false`, turns off messaging, Bot Access and marketing mail with `MESSAGING_ENABLED=false`, `BOT_ACCESS_ENABLED=false` and `MARKETING_EMAIL_ROUTES_ENABLED=false`, and hides mail, calendar and collections with `SECONDFIRE_DISABLED_WORKSPACE_APPS`.
+**Activation.** `SECONDFIRE_PILOT=1` mounts routes and menus. The preset closes sign-up with `SIGNUPS_ENABLED=false`, turns off messaging, Bot Access and marketing mail with `MESSAGING_ENABLED=false`, `BOT_ACCESS_ENABLED=false` and `MARKETING_EMAIL_ROUTES_ENABLED=false`, and hides mail, calendar and collections with `SECONDFIRE_DISABLED_WORKSPACE_APPS`. The release check and the public plugin registries start off; `RELEASE_CHECK_ENABLED=true` and `PLUGIN_REGISTRIES_ENABLED=true` in the environment file turn them on. `node --test scripts/checks/secondfire-preset.test.mjs` checks these defaults.
 
 **Migrations.** The pilot package includes the migrations listed under the other features. The install places them beside the upstream migrations through `RAKAZO_DB_PACKAGE_DIR`. See [CUTOVER.md](CUTOVER.md), [install-and-rollback.md](install-and-rollback.md), and [LOCAL-DATABASE.md](LOCAL-DATABASE.md).
 
@@ -634,6 +634,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `infra/secondfire-app/docker-compose.yml`
 - `scripts/checks/secondfire-docker-host.test.mjs`
 - `scripts/checks/secondfire-front-door.test.mjs`
+- `scripts/checks/secondfire-preset.test.mjs`
 - `scripts/checks/secondfire-oauth-callbacks.test.mjs` — Run `node --test scripts/checks/secondfire-oauth-callbacks.test.mjs` to check public OAuth routing.
 - `scripts/secondfire/check-cutover.mjs`
 - `scripts/secondfire/check-cutover-interruptions.mjs`
@@ -710,6 +711,8 @@ A reply from a Reserved chat cannot become a page, because a page cannot carry a
 
 Decision-model approval checkers share the model authorization and audit policy at the HTTP call. Run `pnpm exec vitest run packages/adapters/src/runs/turn/secondfire-decision-review.test.ts`.
 
+A text sent as the owner from their Mac (`send_mac_message`) needs the owner every time, in every approval mode and with or without the computer lab. No saved rule and no automatic review replaces the owner, and the card shows the whole text. The original product lets the usual rules decide. Run `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-approval.test.ts -t "from their Mac"`.
+
 **Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
 
 ### Secondfire files
@@ -728,6 +731,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/lifecycle/secondfire-work-activity.ts`
 - `packages/adapters/src/runs/lifecycle/secondfire-work-activity.test.ts`
 - `packages/adapters/src/runs/tools/secondfire-tool-search.test.ts`
+- `packages/adapters/src/runs/executor/secondfire-mac-message.test-support.ts`
 - `packages/adapters/src/runs/turn/secondfire-decision-review.test.ts`
 - `packages/db/src/threads/secondfire-call-text.ts`
 - `packages/db/src/threads/secondfire-thread-previews.ts`
@@ -769,6 +773,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 
 ### Upstream hooks
 
+- `packages/core/src/runs/action-approval.ts`, `packages/adapters/src/runs/tools/run-tool-gate.ts`, `packages/adapters/src/approvals/approval-ask.ts`, `packages/adapters/src/mac-messages/mac-messages.tool-definition.ts` and `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` — Ask the owner for every text sent from their Mac and show it whole.
 - `packages/db/src/account/audit-events.ts` — Match both historical and current action names before pagination and present one name in lists, exports and forwarding.
 - `packages/db/src/account/audit-events.test.ts` — Include the required action in the metadata fixture.
 - `apps/api/src/content/reply-page.ts` — Refuses a page from a Reserved chat's reply before the page is written.
@@ -804,7 +809,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/bots/agent-import.ts` — Applies the computer choice on import and keeps the errors; checks secrets inside imported data.
 - `apps/api/src/meetings/meeting-routes.ts` — Checks the level before exporting a meeting transcript.
-- `packages/adapters/src/memory/conversation-memory.ts` — Excludes guests and Reserved data from external memory and filters turn secrets.
+- `packages/adapters/src/memory/conversation-memory.ts` — Excludes guests' turns and Reserved data from external memory and filters turn secrets.
 - `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Blocks automatic search in external memory during a Reserved turn.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/runs/assembly/run-runtime.ts` — Uses the protected runtime and scopes page and turn artifacts.
@@ -832,13 +837,13 @@ For calls and synthesis, see also Voice and dictation.
 
 ## `guests` — Guests and internal members
 
-A guest uses the assigned chat, with limited tools and limited space access. A guest never reads or writes memory: memory recall tools are off and the turn gets no memory connection, even when organization memory is connected and the model location would allow it.
+A guest uses the assigned chat, with limited tools and limited space access. A guest never starts a turn that reads or writes memory: memory recall tools are off and the turn gets no memory connection, even when organization memory is connected and the model location would allow it. When a member's turn keeps a shared chat, a guest's words go to the memory service as those of "another person". Their name stays in the Space. Run `pnpm exec vitest run packages/adapters/src/memory/secondfire-conversation-memory.test.ts`.
 
 Only internal members can use the `sandbox` tool for temporary Linux environments and their templates, even when the space provides the connection. The app chat test checks both roles with sandbox support enabled.
 
 Web, Electron, and mobile hide the Skills menu entry and the New skill action using the active Space's `me.canCreateSkills` value. The server reads it from the same internal-membership check used for skill writes. Built-in and shared skills remain readable where the existing policy permits them.
 
-**Activation.** `SECONDFIRE_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. A guest's turn cannot publish Space events, because they start routines of the owner's other bots. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
+**Activation.** `SECONDFIRE_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. A guest's turn cannot publish Space events, because they start routines of the owner's other bots. Neither can a member's private chat with a shared bot, because an event would carry its words to those bots. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
 
 With the pilot on, a page shared with the whole Space reaches its internal members only. A guest does not find such a page in the shared list, cannot open it, read its live sources, use its lists or follow them, and loses that access as soon as their role becomes guest. A guest invited by name opens the page from the version they were given, never its lists, and sees «Gli ospiti non vedono gli elenchi in questa pagina.» or «Guests can't see lists on this page.» in place of each list. When a member who does not own the Space invites a guest by name, the guest counts as outside the Space, so a page with Space lists is refused as for any outsider. A page reaches its lists with its owner's access, so the server checks the current role of both the owner and a reader from the Space on every read, change and live signal. Once the owner is a guest, the lists close for every reader, as when the owner leaves. A guest's bot cannot save a page that declares lists. Readers outside the Space keep the page's own sharing rules.
 
@@ -873,6 +878,8 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `apps/web/src/pages/shell/skill-palette-action-secondfire.ts`
 - `apps/web/src/pages/shell/use-shell-account-secondfire.ts`
 - `packages/adapters/src/memory/secondfire-conversation-memory.test.ts`
+- `packages/adapters/src/memory/secondfire-guest-names.ts`
+- `packages/adapters/src/runs/tools/secondfire-private-chat-events.test.ts`
 - `packages/adapters/src/runs/assembly/secondfire-guest-memory.test.ts`
 - `packages/adapters/src/runs/assembly/secondfire-guest-memory.ts`
 - `packages/adapters/src/runs/assembly/secondfire-run-assembly-records.test.ts`
@@ -940,7 +947,9 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `packages/adapters/src/runs/tools/secondfire-history-grant.test.ts` — Checks that a guest cannot use my_chats.
 - `packages/db/src/history/history-retrieval.ts` — Requires an insider before my_chats search reads other chats.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; gives a guest turn no memory connection through `turnSemanticMemory`; filters apps that are off and loads secrets to redact.
-- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points.
+- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points, `skill_manage` included, before any action. `packages/adapters/src/tools/skill-tools.test.ts` covers it.
+- `packages/adapters/src/runs/tools/run-tool-selection.ts` and `packages/adapters/src/runs/tools/run-tools-messaging.ts` — Hide and refuse `emit_event` in a member's private chat.
+- `packages/adapters/src/memory/conversation-memory.ts` — Sends a guest's words to the memory service without their name.
 - `packages/contracts/src/account/me.ts` — Declares the optional capability in the account contract.
 - `packages/contracts/src/index.ts` — Exports the guest refusal for page lists.
 - `packages/adapters/src/runs/tools/run-tools-page-lists.ts` — Asks the guest rule before checking a page's lists.
@@ -1321,6 +1330,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 ### Upstream hooks
 
 - `apps/desktop/native/point/ControlPanel.swift` — Names Secondfire, in English or Italian, when a bot asks to bring a Mac window to the front.
+- `apps/desktop/native/point/WindowActivity.swift`, `apps/desktop/native/point/WindowControl.swift` and `apps/desktop/native/point/main.swift` — Say in the same language that the bot has no name.
 - `apps/mobile/lib/api/server-menu.ts` and `apps/mobile/lib/api/server-menu.test.ts` — Names the default server in the inbox of several accounts.
 - `packages/auth/src/welcome-email.tsx` — Selects the Secondfire greeting, introduction, closing and publisher signature. Only the original email contains app, community and repository steps.
 - `apps/www/src/components/Footer.astro` and `apps/www/src/structured-data.ts` — Share the publisher and omit third-party listings, affiliations and repository metadata in Secondfire.
@@ -1493,6 +1503,7 @@ The consent request belongs to a member’s external agent credential for a spac
 
 ### Upstream hooks
 
+- `packages/adapters/src/memory/memory-provider-descriptor.ts` — Names Secondfire in the notice about the copies that the memory service keeps.
 - `apps/web/src/pages/Shell.tsx` — Opens General settings from the memory consent request.
 - `apps/web/src/pages/shell/chat/chat-column.tsx` — Surfaces the request above the composer.
 - `apps/web/src/pages/settings/SettingsOverlay.tsx` — Mounts memory privacy settings with the parent bound space.

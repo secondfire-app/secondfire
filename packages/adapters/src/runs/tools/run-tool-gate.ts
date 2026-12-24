@@ -471,7 +471,7 @@ export async function gateToolCall(
         mode: name === SUGGEST_APPROVAL_RULE && mode === "never" ? "ask" : mode,
         mandatory: mandatoryInAnyRun,
         // SECONDFIRE: gmail-send
-        everyMode: Boolean(gmail) || freefall || freefallOnce, // SECONDFIRE: command-lab
+        everyMode: Boolean(gmail) || name === "send_mac_message" || freefall || freefallOnce, // SECONDFIRE: command-lab
         steerable:
           mode === "never" &&
           (outsideScreenshot ||

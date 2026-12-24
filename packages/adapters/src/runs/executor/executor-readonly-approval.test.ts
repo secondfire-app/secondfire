@@ -69,6 +69,7 @@ import { serializeTurnCheckpoint } from "../turn/turn-checkpoint.js";
 import { createRunExecutor } from "./executor.js";
 import { executorDeps, fakeCheckpointWrite, fakeRuntime } from "./executor.test-support.js";
 import { gmailSendTests } from "./secondfire-gmail-send.test-support.js"; // SECONDFIRE: gmail-send
+import { macMessageTests } from "./secondfire-mac-message.test-support.js"; // SECONDFIRE: data-levels
 
 vi.mock("../../computers/computer-lifecycle.js", async (importOriginal) =>
   (await import("./executor.test-support.js")).fakeComputerLifecycle(importOriginal, {
@@ -1099,6 +1100,7 @@ const pausedActionIds = (f: ReturnType<typeof fixture>) =>
 
 // SECONDFIRE: gmail-send
 gmailSendTests(fixture);
+macMessageTests(fixture); // SECONDFIRE: data-levels
 
 describe("disabled builtins", () => {
   it("refuses a direct call before any effect or memory write", async () => {

@@ -82,7 +82,7 @@ func runControl(_ pid: pid_t, _ number: CGWindowID) -> Never {
       drain() else { return "stale" }
     if step == "begin", nonce == nil {
       nonce = key
-      bot = controlBotLabel(request["bot"] as? String)
+      bot = controlBotLabel(request["bot"] as? String, unnamed: SecondfirePanelText.unnamed)  // SECONDFIRE: brand
       original = controls(root)
       focused = attribute(application, kAXFocusedUIElementAttribute)
       return drain() ? "ok" : "stale"

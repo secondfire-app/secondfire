@@ -604,7 +604,9 @@ while let line = readLine(strippingNewline: true) {
   switch op {
   case "switchApp", "openMaps":
     let selected = op == "openMaps" ? openMaps(request) : (request["name"] as? String).flatMap {
-      switchApp($0, bot: controlBotLabel(request["bot"] as? String))
+      // SECONDFIRE: brand
+      switchApp(
+        $0, bot: controlBotLabel(request["bot"] as? String, unnamed: SecondfirePanelText.unnamed))
     }
     guard let app = selected, !screenLocked(),
       app.processIdentifier != ownPid, !app.isTerminated,

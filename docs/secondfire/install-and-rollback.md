@@ -10,6 +10,12 @@ Rules that always apply:
 - Keep the database name, roles and passwords as they are.
 - Add no new `secondfire_` database object until the owner ends the return window. A migration of an open branch needs a date after `20270309000000`. The stage 5 rollback refuses objects it does not know.
 - Migrations of the original product dated from `20270309000000` on may be in place before or after the rename, and stay in place when you go back: the previous version ignores them. `scripts/secondfire/check-database.mjs` rehearses both orders, the way back and the new install, and fails when one of them changes a column that the previous version uses. Two of them turn on notification sounds for everybody, and the confirmation of recipients for agent email except where an administrator turned it off: both stay on when you go back.
+- Do not connect Caura as the memory service until the owner ends the return window. The previous version does not know it, so after going back every reply in a space connected to it would fail.
+- Going back also changes what people see until the new version returns. Tell them before you start:
+  - Routines that start only from a space event stay still, because the previous version does not send events.
+  - Muted chats ring again.
+  - Questions that accept more than one answer accept only one.
+  - Rules saved for tools with a new name do not work. `message_group` replaces `post_to_group` and `handoff_to_bot`, and `skill_manage` replaces `skill_create` and `skill_update`. A tool that somebody blocked under the new name works again under the old ones until it is blocked there too.
 - `scripts/secondfire/cutover-*.mjs` only check until you add `--apply`. They print which Docker they reach and stop when it is not the one named in `DOCKER_NAME`. They remember their progress in the Docker volume `secondfire-cutover`, so they refuse a step that comes too early or too late.
 - A script that was interrupted can be repeated, and says which command to repeat. Until that command ends well, the site does not open.
 

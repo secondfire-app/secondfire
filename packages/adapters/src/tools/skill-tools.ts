@@ -340,8 +340,8 @@ export async function skillReadFromTool(
 ): Promise<Record<string, unknown>> {
   const [keys, hidden] = await Promise.all([
     prisma.agentSkill.findMany({
-      ...(await visibleSkillListQuery(prisma, owner)),
       where: await agentSkillListIn(prisma, owner), // SECONDFIRE: guests
+      orderBy: VISIBLE_SKILL_ORDER,
       select: { id: true, name: true },
     }),
     hiddenBuiltinSkillNames(prisma, owner.userId),
@@ -729,6 +729,7 @@ export async function skillManageFromTool(
   },
   events?: Pick<ThreadEvents, "publishSpaceChange">,
 ): Promise<Record<string, unknown>> {
+  await requireSkillEditor(prisma, owner); // SECONDFIRE: guests
   switch (input.action) {
     case "create":
       return skillCreateFromTool(prisma, owner, {
