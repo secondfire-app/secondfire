@@ -10,6 +10,7 @@ import {
   reportJsonColumnOnce,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { personalConnectionsEnabled } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
 import { z } from "zod";
 import { aiRecipient } from "../models/ai-consent.js";
 import { declinedAiRecipientKeys } from "../models/model-ai-recipient.js";
@@ -83,6 +84,7 @@ export interface RunMediaSources {
 export interface MediaSourceDeps {
   prisma: Pick<
     PrismaClient,
+    | "$queryRaw" // SECONDFIRE: model-grants
     | "userModelCredential"
     | "secret"
     | "spaceSettingOverride"
@@ -158,9 +160,10 @@ export const ROLE_KIND = { image: "images", video: "video" } as const satisfies 
 
 /** The owner's connections whose provider makes some media, newest first. */
 export async function mediaConnections(
-  prisma: Pick<PrismaClient, "userModelCredential">,
+  prisma: Pick<PrismaClient, "userModelCredential" | "$queryRaw">, // SECONDFIRE: model-grants
   scope: MediaScope,
 ) {
+  if (!(await personalConnectionsEnabled(prisma, scope))) return []; // SECONDFIRE: model-grants
   const connections = await prisma.userModelCredential.findMany({
     where: {
       ...personalModelIn(scope),

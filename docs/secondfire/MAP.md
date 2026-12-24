@@ -1166,6 +1166,7 @@ The company grants models to people and to agents and can block personal connect
 
 - `apps/api/src/spaces/caller-scoping.postgres.test.ts` — Makes its people members of their Spaces, because only members see a Space's bots and chats. `.github/workflows/secondfire-checks.yml` runs it on every pull request.
 - `apps/api/src/calls/voice-model-connection.ts` and `apps/api/src/calls/voice-models.ts` — Apply the company switch to the voice catalog and to saving a call model.
+- `packages/adapters/src/media/media-sources.ts`, `packages/adapters/src/media/media-model-choices.ts` and `packages/adapters/src/media/media-sources.test.ts` — Leave personal connections out of image and video generation when the company turned them off.
 - `packages/adapters/src/voice/voice-model-connection.ts` — Rechecks the switch before using a personal model connection for voice, including an existing subscription.
 - `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
 - `apps/api/src/bots/model-pins.ts` — Checks a routine model with the same grant, level and effort rules as an agent.

@@ -54,6 +54,23 @@ const settle = async (source: MediaSource | undefined) => {
 };
 
 describe("run media sources", () => {
+  // SECONDFIRE: model-grants
+  it("sends no picture to a personal connection once the company turned those off", async () => {
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    const own = deps({ id: "server", provider: "openai" });
+    const answer = (enabled: boolean) =>
+      Object.assign(own.prisma, { $queryRaw: vi.fn().mockResolvedValue([{ enabled }]) });
+    answer(true);
+    expect((await (await resolveRunMediaSources(own, scope)).image?.())?.record).toMatchObject({
+      connectionId: "server",
+    });
+    answer(false);
+    expect((await (await resolveRunMediaSources(own, scope)).image?.())?.record.kind).toBe(
+      "hosted",
+    );
+    vi.unstubAllEnvs();
+  });
+
   it("only sends pictures to a compatible server when its image model was chosen", async () => {
     const server = { id: "server", provider: "openai-compatible" };
     const keys = [server, { id: "older", provider: "openai" }];

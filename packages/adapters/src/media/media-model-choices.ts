@@ -22,9 +22,10 @@ import {
   ROLE_KIND,
 } from "./media-sources.js";
 
+// SECONDFIRE: model-grants
 type ChoiceClient = Pick<
   PrismaClient,
-  "userModelCredential" | "userModelRoleChoice" | "spaceModelRoleChoice"
+  "$queryRaw" | "userModelCredential" | "userModelRoleChoice" | "spaceModelRoleChoice"
 > &
   Partial<Pick<PrismaClient, "spaceMember">>;
 
