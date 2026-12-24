@@ -12,6 +12,8 @@
  * that do not move but go from the source with the Spaces, because they only make sense there.
  */
 
+import { SECONDFIRE_TABLE_PLANS } from "./secondfire-transfer-tables.js"; // SECONDFIRE: transfer
+
 /** A column sealed with `ENCRYPTION_KEY`, and the record id its seal is bound to. */
 export type SecretColumn = {
   column: string;
@@ -372,6 +374,7 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
     ...leftWith(`"botId" IN (${SPACE_BOTS})`),
   },
   _prisma_migrations: { skip: INSTALL },
+  ...SECONDFIRE_TABLE_PLANS, // SECONDFIRE: transfer
   secondfire_organization_memory_connections: { skip: INSTALL, optional: true }, // SECONDFIRE: memory
   secondfire_organization_memory_links: { skip: INSTALL, optional: true },
   secondfire_arkbrain_bot_seeds: { skip: INSTALL, optional: true },

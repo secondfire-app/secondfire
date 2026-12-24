@@ -5,6 +5,7 @@ import { approvalActionName, buildApprovalAskBlock } from "../../../approvals/ap
 import type { RunContext } from "../../assembly/run-context.js";
 import { notifyRun } from "../../lifecycle/run-notifications.js";
 import { proposalNotice } from "../../lifecycle/secondfire-proposal-notice.js";
+import { warnOfEarlierCalls } from "../interrupted-actions/secondfire-interrupted-actions.js";
 import type { ToolCall } from "../run-tool-gate.js";
 
 export async function approvalBlock(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
@@ -13,7 +14,7 @@ export async function approvalBlock(ctx: RunContext, call: ToolCall, card: Appro
   const allowPermanentApprovals =
     (!card.onceOnly || card.freefallAllowAlways) &&
     (await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId)).allowPermanentApprovals;
-  return buildApprovalAskBlock(
+  const block = buildApprovalAskBlock(
     applied!.effect.id,
     name,
     name === "update_bot" && "previousInstructions" in args ? { ...args, botId: ctx.bot.id } : args,
@@ -24,6 +25,7 @@ export async function approvalBlock(ctx: RunContext, call: ToolCall, card: Appro
       onceOnly: card.onceOnly || !allowPermanentApprovals,
     },
   );
+  return warnOfEarlierCalls(ctx, applied!.effect.kind, block);
 }
 
 export async function notifyApproval(

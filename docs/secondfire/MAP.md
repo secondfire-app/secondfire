@@ -31,9 +31,9 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 ## Features
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
-- Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
+- Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `mcp-refusal` — MCP refusals
 
@@ -745,6 +745,27 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `packages/adapters/src/server/server-foundation.ts` — Honors the messaging switch when the server is built.
 - `packages/core/src/index.ts` — Exports the `SECONDFIRE_*` / `KOALA_*` dual-read environment helpers.
 
+## `transfer` — Moving Spaces between installs
+
+The command that moves Spaces to another install stopped on every Secondfire table, for every Space. Now it moves a Space that uses none of the Secondfire features it cannot copy, and otherwise stops before writing anything and names them: shared rooms, projects and teams, shared memory, help requests, model and key permissions, document levels. A move without them would lose work or open what was closed. Short-lived state is counted under "Not copied" and left behind.
+
+**Limits.** The transfer does not copy these features yet. To move a whole install, restore a database backup.
+
+**Activation and migrations.** Used only by the Space transfer command. No migration. A new Secondfire table needs a line in `secondfire-transfer-tables.ts`; the test fails until it has one.
+
+**Tests.** `pnpm test:integration --spec=/space-transfer/`.
+
+### Secondfire files
+
+- `apps/api/src/cli/space-transfer/secondfire-movable-content.ts`
+- `apps/api/src/cli/space-transfer/secondfire-movable-content.postgres.test.ts`
+- `apps/api/src/cli/space-transfer/secondfire-transfer-tables.ts`
+
+### Upstream hooks
+
+- `apps/api/src/cli/space-transfer/transfer-export.ts` — Checks what the Spaces hold before the export starts.
+- `apps/api/src/cli/space-transfer/transfer-tables.ts` — Adds the decision for every Secondfire table.
+
 ## `data-levels` — Data levels and approvals
 
 Members classify documents and can approve allowed deliveries, while Reserved material stays inside the company. An Arkbrain level 3 result protects its thread across later turns. Chat notices, Live Activities and browser or desktop notifications use generic copy. Lists, group edits and run history omit snippets. Search omits message hits and external task results omit replies. Calls still ring and can be answered, with the reason and opening kept in the chat. Markdown and bot exports refuse Reserved histories. Account archives leave protected threads out.
@@ -996,6 +1017,7 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 
 - `apps/api/src/content/secondfire-page-guests.ts` — The rules: sharing with the Space reaches internal members only, and a page's lists need an internal owner and reader.
 - `apps/api/src/content/secondfire-page-guests.postgres.test.ts`
+- `apps/api/src/spaces/secondfire-space-deletion.postgres.test.ts`
 - `apps/api/src/content/secondfire-page-lists.ts` — Applies the list rule to the live signals of a page's lists.
 - `packages/adapters/src/pages/secondfire-page-lists.ts` — Refuses lists on a page saved by a guest's bot.
 - `packages/adapters/src/pages/secondfire-page-lists.test.ts`
@@ -1008,6 +1030,9 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `apps/api/src/content/page-collaboration.ts` — Leaves guests out of sharing with the whole Space, and counts a guest invited by name as outside the Space.
 - `apps/api/src/content/page-collections.ts` — Checks the guest rule before a page's list is read or changed, and on every live signal.
 - `apps/api/src/computers/computer-stop.postgres.test.ts` — The fixture user belongs to the space, as row security requires.
+- `apps/api/src/spaces/space-deletion.ts` — Deletes a claimed Space as the system. Our row rules hide it by then even from its owner, so its files stayed in storage and its bots' work was not cancelled.
+- `packages/db/src/bots/member-threads.ts` — Counts every member's active turns before a bot changes between shared and private chats, including those the caller cannot see.
+- `apps/api/src/bots/private-conversations.postgres.test.ts` and `apps/api/src/spaces/space-members.postgres.test.ts` — Follow the member rules: a removed person must be enrolled again, and an invited guest never becomes an owner.
 - `apps/api/src/auth/watch-call-access.ts` — Rechecks Space visibility when the watch uses an existing call credential.
 - `apps/api/src/account/account-import.ts` — Leaves skills out of a guest's account restore.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
@@ -1430,6 +1455,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ### Upstream hooks
 
+- `packages/testkit/src/product/executor-lifecycle.test.ts` — Uses the title the scripted model writes in Secondfire.
 - `apps/desktop/native/point/ControlPanel.swift` — Names Secondfire, in English or Italian, when a bot asks to bring a Mac window to the front.
 - `apps/desktop/native/point/WindowActivity.swift`, `apps/desktop/native/point/WindowControl.swift` and `apps/desktop/native/point/main.swift` — Say in the same language that the bot has no name.
 - `apps/mobile/lib/api/server-menu.ts` and `apps/mobile/lib/api/server-menu.test.ts` — Names the default server in the inbox of several accounts.
@@ -1604,6 +1630,7 @@ The consent request belongs to a member’s external agent credential for a spac
 
 ### Upstream hooks
 
+- `packages/adapters/src/secrets/secret-cleanup.postgres.test.ts` — Expects the sealed bytes of the memory archives, whose key is a row of `secrets`.
 - `packages/adapters/src/memory/memory-provider-descriptor.ts` — Names Secondfire in the notice about the copies that the memory service keeps.
 - `apps/web/src/pages/Shell.tsx` — Opens General settings from the memory consent request.
 - `apps/web/src/pages/shell/chat/chat-column.tsx` — Surfaces the request above the composer.
@@ -2353,6 +2380,28 @@ In a bot's direct chat (shared or per-member private thread), at most one in-cha
 - `packages/db/src/threads/events.ts` — Calls `settlePrivateWaitingRunInSendUserMessage` in `sendUserMessage` so direct-line messaging (answering only 1:1 `messaging` questions and retiring others into a new `messaging` run) and live voice follow private-chat waiting-question rules.
 - `packages/db/src/threads/thread-ask.ts` — Skips queued hidden `bot_message_received` entries when checking whether a typed reply targets the open question card.
 - `packages/db/src/threads/thread-steering.ts` — Holds pending steering behind a fresh same-user `waiting_input` run in a private bot chat.
+
+## `interrupted-actions` — No second send after a crash
+
+When the server dies in the middle of a turn, the next attempt starts again without the calls the first one made. The same call, word for word, was already recognized. A message written again in other words was not, so an email could go out twice. Now, after an attempt marked interrupted, the first new call to a tool the turn had already used is answered with what ran before the restart and its outcome, and nothing is sent. The bot can then call again for what is still missing. If that call asks for approval, the card says first that a similar action may already have gone through.
+
+**Limits.** After it has been told, a bot in "Never ask" mode may still repeat the action. Calls the saved turn already shows are not held back, nor is a turn that only paused for an answer.
+
+**Activation and migrations.** Always on. No migration: it reads the `external_effects` rows written before each call.
+
+**Tests.** `pnpm test:integration --spec=/secondfire-interrupted-actions --spec=/executor-lifecycle` and `pnpm exec vitest run packages/adapters/src/runs/tools/run-tool-gate.test.ts`.
+
+**Decision.** Found in December 2026 by running every PostgreSQL suite before the first install with real data.
+
+### Secondfire files
+
+- `packages/adapters/src/runs/tools/interrupted-actions/`
+- `packages/testkit/src/product/secondfire-interrupted-actions.postgres.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/runs/tools/run-tool-gate.ts` — Answers the first new call after a restart with what already ran. `packages/adapters/src/runs/tools/freefall/card.ts`, ours, puts the warning on the card.
+- `packages/adapters/src/runs/tools/run-tool-gate.test.ts` and `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` — Give the fake database the read of earlier calls. None of their attempts was interrupted.
 
 ## `ask-card-full-text` — Unclipped question card text
 

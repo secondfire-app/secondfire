@@ -4,6 +4,7 @@ import { WORKING_RUN_STATUSES } from "@rakazo/core";
 import type { Pool, PoolClient } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { requireLocalSpaceMemory } from "./secondfire-memory-transfer.js"; // SECONDFIRE: memory
+import { requireOnlyMovableContent } from "./secondfire-movable-content.js"; // SECONDFIRE: transfer
 import { BundleWriter } from "./transfer-bundle.js";
 import { TransferFiles } from "./transfer-files.js";
 import { FollowUpCollector } from "./transfer-follow-ups.js";
@@ -72,6 +73,7 @@ export async function exportSpaces(input: {
     const catalog = await readCatalog(client);
     const scope = await resolveScope(client, input.spaceIds);
     await requireLocalSpaceMemory(client, scope.spaceIds); // SECONDFIRE: memory
+    await requireOnlyMovableContent(client, scope); // SECONDFIRE: transfer
     if (!input.rehearsal) await assertNoWorkInFlight(client, scope);
     await assertSeparateStorage(input.storage, input.seals.destination.storageMarker);
     const { leaving, kept } = await organizationsLeaving(client, catalog, scope);

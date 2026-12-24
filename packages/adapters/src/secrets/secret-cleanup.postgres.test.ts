@@ -149,8 +149,12 @@ describePostgres("secret cleanup (PostgreSQL)", () => {
     const columns = await owner.prisma.$queryRaw<Array<{ name: string }>>`
       SELECT table_name || '.' || column_name AS name FROM information_schema.columns
       WHERE table_schema = current_schema() AND column_name ILIKE '%cipher%'`;
+    // Sealed bytes of an archive, not a store entry: its key is a row of `secrets`, which is
+    // checked above. Not in the list, which mirrors schema.prisma.
+    // SECONDFIRE: memory
+    const archives = "secondfire_organization_memory_archives.ciphertext";
     expect(columns.map(({ name }) => name).sort()).toEqual(
-      [...holderColumns.checked, ...holderColumns.neverRemote].sort(),
+      [...holderColumns.checked, ...holderColumns.neverRemote, archives].sort(),
     );
   });
 });

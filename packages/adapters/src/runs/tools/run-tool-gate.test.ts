@@ -6,6 +6,9 @@ import { approvalPausedToolResult } from "../../approvals/approval-effect.js";
 import { gateToolCall } from "./run-tool-gate.js";
 import type { ToolRequest } from "./run-tool-request.js";
 
+// SECONDFIRE: interrupted-actions
+const noEarlierCalls = { externalEffect: { findMany: async () => [] } };
+
 const plans = vi.hoisted(() => [] as string[]);
 const reviewOnly = vi.hoisted(() => [] as (boolean | undefined)[]);
 vi.mock("@rakazo/core", async (importOriginal) => {
@@ -70,7 +73,7 @@ function gate(options: {
     loginUse: options.asks === false ? undefined : loginUse,
   };
   const ctx = {
-    deps: { prisma: {} },
+    deps: { prisma: noEarlierCalls }, // SECONDFIRE: interrupted-actions
     run: { id: "run-1", userId: "user-1", spaceId: "space-1", trigger: options.trigger ?? "user" },
     runId: "run-1",
     bot: { id: "bot-1", name: "Helper" },
@@ -157,7 +160,7 @@ describe("gateToolCall: typing into a page after outside content, in Auto", () =
       ignoresAllowRules: false,
     } as unknown as ToolRequest;
     const ctx = {
-      deps: { prisma: {}, autoReview: {} },
+      deps: { prisma: noEarlierCalls, autoReview: {} }, // SECONDFIRE: interrupted-actions
       run: { id: "run-1", userId: "user-1", spaceId: "space-1", trigger: "user" },
       runId: "run-1",
       bot: { id: "bot-1", name: "Helper" },
@@ -246,7 +249,7 @@ describe("MCP resume explicit approval", () => {
         loginUse: undefined,
       };
       const ctx = {
-        deps: { prisma: {}, autoReview: autoEnabled ? {} : undefined },
+        deps: { prisma: noEarlierCalls, autoReview: autoEnabled ? {} : undefined }, // SECONDFIRE: interrupted-actions
         run: { id: "run-1", userId: "user-1", spaceId: "space-1", trigger: "user" },
         runId: "run-1",
         bot: { id: "bot-1", name: "Helper" },

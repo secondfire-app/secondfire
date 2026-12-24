@@ -1255,6 +1255,11 @@
     "3kjBd7": {
       "message": "We could not check whether this model reads images. Try again in a few minutes or choose another model.",
       "translation": "We could not check whether this model reads images. Try again in a few minutes or choose another model."
+    },
+    "iNtAc1": {
+      "message": "The work restarted after an interruption. A similar action may already have gone through: check before you allow this one.",
+      "context": "Interrupted action",
+      "translation": "The work restarted after an interruption. A similar action may already have gone through: check before you allow this one."
     }
   },
   "es": {
@@ -3959,6 +3964,11 @@
     "3kjBd7": {
       "message": "We could not check whether this model reads images. Try again in a few minutes or choose another model.",
       "translation": "Non siamo riusciti a controllare se questo modello legge le immagini. Riprova tra qualche minuto o scegli un altro modello."
+    },
+    "iNtAc1": {
+      "message": "The work restarted after an interruption. A similar action may already have gone through: check before you allow this one.",
+      "context": "Interrupted action",
+      "translation": "Il lavoro è ripartito dopo un’interruzione. Un’azione simile potrebbe essere già riuscita: controlla prima di consentire questa."
     }
   },
   "ja": {
