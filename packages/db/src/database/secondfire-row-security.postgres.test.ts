@@ -4,12 +4,40 @@ import { createDb } from "./client.js";
 const migrationUrl = process.env.DATABASE_MIGRATION_URL;
 const describePostgres = process.env.VERIFY_DATABASE && migrationUrl ? describe : describe.skip;
 
-/** The key check alone, or the key check and something more. An OR would open another way in. */
-const needsTheKey = (condition: string) =>
-  /^\(?(\( SELECT app_rls_bypass\(\) AS app_rls_bypass\)|app_rls_bypass\(\))( AND .*)?$/s.test(
-    condition,
-  ) && !/ OR /.test(condition);
+/** One line, with the check of the system's key as one word. */
+const plain = (condition: string) =>
+  condition
+    .replaceAll("( SELECT app_rls_bypass() AS app_rls_bypass)", "app_rls_bypass")
+    .replaceAll("app_rls_bypass()", "app_rls_bypass")
+    .replace(/\s+/g, " ");
 
+/** The key check alone, or the key check and something more. An OR would open another way in. */
+function needsTheKey(condition: string) {
+  let outer = plain(condition).replace(/^\((.*)\)$/, "$1");
+  for (let nested = ""; nested !== outer; ) {
+    nested = outer;
+    outer = nested.replace(/\([^()]*\)/g, "");
+  }
+  return /^app_rls_bypass( AND |$)/.test(outer) && !/ OR /.test(outer);
+}
+
+/**
+ * Asks who is acting: through one of our functions, the actor's own settings, or a row of another
+ * table, which has policies of its own.
+ */
+const asksWhoActs = (condition: string) =>
+  /\bsecondfire_\w+\(|current_setting\('app\.(space|user)_id'|EXISTS \( SELECT/.test(condition) &&
+  !/\btrue\b/.test(condition.replace(/current_setting\([^)]*\)/g, ""));
+
+/** One policy may let both the system and a person in. Each is read by hand, so a new one fails. */
+const KEY_OR_PERSON: Readonly<Record<string, RegExp>> = {
+  // The attempts of a run are for whoever sees the run.
+  "attempts.secondfire_pilot_attempts":
+    /^\(app_rls_bypass OR \(EXISTS \( SELECT 1 FROM runs WHERE \(runs\.id = attempts\."runId"\)\)\)\)$/,
+  // Receipts of erased data are for who manages the Space or, once it is gone, its organization.
+  "secondfire_pilot_erasure_receipts.secondfire_erasure_receipts_read":
+    /^\(app_rls_bypass OR \(\(space_id IS NOT NULL\) AND secondfire_pilot_manages\(space_id\)\) OR \(\(space_id IS NULL\) AND \(organization_id IS NOT NULL\) AND \(EXISTS \( SELECT 1 FROM \(spaces s JOIN member m ON .* AND secondfire_pilot_manages\(s\.id\) AND \(m\."userId" = secondfire_pilot_actor_user\(\)\) AND .*\)\)\)\)$/,
+};
 /**
  * The upstream row-level security suite compares the database with the upstream lists. These are
  * the same promises for the tables, policies and functions Secondfire adds, stated as rules so a
@@ -26,47 +54,51 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
     await owner?.pool.end();
   });
 
-  it("protects every Secondfire table", async () => {
+  it("protects every Secondfire table, and every table a policy of ours is written for", async () => {
     const tables = await owner.prisma.$queryRaw<Array<{ name: string; protected: boolean }>>`
-      SELECT relname AS name, relrowsecurity AS protected FROM pg_class
+      SELECT relname AS name, relrowsecurity AS protected FROM pg_class c
       WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')
-        AND relname LIKE 'secondfire\\_%'`;
+        AND (relname LIKE 'secondfire\\_%' OR EXISTS (
+          SELECT 1 FROM pg_policy WHERE polrelid = c.oid AND polname ~ '^(secondfire|johnny)_'))`;
     expect(tables.length).toBeGreaterThan(30);
+    expect(tables.map(({ name }) => name)).toContain("attempts");
     expect(tables.filter((table) => !table.protected)).toEqual([]);
   });
 
-  it("opens the system policies of its tables only with the key", async () => {
+  it("lets a row through only for the system's key or for whoever is acting", async () => {
+    // Exactly the policies the upstream suite leaves out. A restrictive one can only take away.
     const policies = await owner.prisma.$queryRaw<
       Array<{ name: string; qual: string | null; withCheck: string | null }>
     >`
-      SELECT policyname AS name, qual, with_check AS "withCheck" FROM pg_policies
-      WHERE schemaname = 'public' AND tablename LIKE 'secondfire\\_%'
-        AND policyname LIKE '%\\_system'`;
-    expect(policies.length).toBeGreaterThan(30);
-    const conditions = (policy: (typeof policies)[number]) =>
-      [policy.qual, policy.withCheck].filter((condition) => condition !== null);
-    expect(
-      policies.filter(
-        (policy) =>
-          conditions(policy).length === 0 ||
-          conditions(policy).some((condition) => !needsTheKey(condition)),
-      ),
-    ).toEqual([]);
+      SELECT tablename || '.' || policyname AS name, qual, with_check AS "withCheck"
+      FROM pg_policies
+      WHERE schemaname = 'public' AND permissive = 'PERMISSIVE'
+        AND (tablename LIKE 'secondfire\\_%' OR policyname LIKE 'secondfire\\_%')`;
+    expect(policies.length).toBeGreaterThan(100);
+    const opens = ({ name, qual, withCheck }: (typeof policies)[number]) => {
+      const conditions = [qual, withCheck].filter((condition) => condition !== null);
+      return (
+        !conditions.length ||
+        conditions.some((condition) => {
+          if (!/rls_/.test(condition)) return name.endsWith("_system") || !asksWhoActs(condition);
+          return !needsTheKey(condition) && !KEY_OR_PERSON[name]?.test(plain(condition));
+        })
+      );
+    };
+    expect(policies.filter(opens)).toEqual([]);
   });
 
   it("only narrows what the upstream policies already let through", async () => {
     // PostgreSQL lets a row through when any permissive policy does, so a permissive policy of ours
-    // beside an upstream one would widen it.
-    const widened = await owner.prisma.$queryRaw<Array<{ table: string; name: string }>>`
-      SELECT ours.tablename AS table, ours.policyname AS name FROM pg_policies ours
-      WHERE ours.schemaname = 'public' AND ours.permissive = 'PERMISSIVE'
-        AND ours.policyname ~ '^secondfire_' AND ours.tablename NOT LIKE 'secondfire\\_%'
-        AND EXISTS (
-          SELECT 1 FROM pg_policies theirs
-          WHERE theirs.schemaname = 'public' AND theirs.tablename = ours.tablename
-            AND theirs.policyname !~ '^secondfire_'
-        )`;
-    expect(widened).toEqual([]);
+    // on an upstream table would widen it. `attempts` has no policy but ours, checked above.
+    const added = await owner.prisma.$queryRaw<Array<{ name: string }>>`
+      SELECT tablename || '.' || policyname AS name FROM pg_policies
+      WHERE schemaname = 'public' AND permissive = 'PERMISSIVE'
+        AND policyname ~ '^(secondfire|johnny)_' AND tablename NOT LIKE 'secondfire\\_%'`;
+    expect(added).toEqual([{ name: "attempts.secondfire_pilot_attempts" }]);
+    const beside = await owner.prisma.$queryRaw<Array<{ name: string }>>`
+      SELECT policyname AS name FROM pg_policies WHERE tablename = 'attempts'`;
+    expect(beside).toHaveLength(1);
   });
 
   it("lets nobody call an owner-rights function without a grant", async () => {

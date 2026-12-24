@@ -72,3 +72,5 @@ jobs:
           --spec=/base-memory-guard
         env:
           SECONDFIRE_PILOT_VERIFY: "1"
+          # Nothing may be skipped here: the shards above skip these files because this job runs them.
+          SECONDFIRE_KNOWN_SUITES: none

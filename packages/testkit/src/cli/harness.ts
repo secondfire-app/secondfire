@@ -175,7 +175,7 @@ async function main() {
           NODE_ENV: "test",
         },
       );
-      await reportSuites(reportDir, vitest); // SECONDFIRE: nightly-database
+      await reportSuites(reportDir, suites, vitest); // SECONDFIRE: nightly-database
       await writeSummary(reportDir, {
         ok: true,
         mode,

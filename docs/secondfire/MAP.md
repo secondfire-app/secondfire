@@ -2512,7 +2512,7 @@ Whoever prepares an update can repeat locally the cases for permissions, models,
 
 A pull request runs only the PostgreSQL suites whose name contains `secondfire-`. The upstream suites were never run on our rules, so a change of ours that broke them stayed unseen. This run takes all of them, on a database made as in production, and is separate from the pull request checks.
 
-The run is red for a new failure, for a file that fails outside its tests and for a skipped suite without a reason. The accepted cases are in `packages/testkit/src/cli/secondfire-known-suites.json`, each with why; one that passes again must leave the list, or it would hide the next failure. Every PostgreSQL run, also on pull requests, now lists the skipped suites as warnings. Before, `secondfire-pilot`, `secondfire-johnny`, `secondfire-memory-insiders` and `secondfire-restricted-previews` read as passed there without running. At night they run in a job of their own, with `SECONDFIRE_PILOT_VERIFY=1` and a database owner that is not a superuser, as they require.
+The run is red for a new failure, for a file that fails outside its tests, for a skipped suite without a reason and for a list entry whose file is gone. An error of Vitest itself, such as one while the run closes, is red even next to a known failure. The accepted cases are in `packages/testkit/src/cli/secondfire-known-suites.json`, each with why; one that passes again must leave the list, or it would hide the next failure. Every PostgreSQL run, also on pull requests, now lists the skipped suites as warnings. Before, `secondfire-pilot`, `secondfire-johnny`, `secondfire-memory-insiders` and `secondfire-restricted-previews` read as passed there without running. At night they run in a job of their own, with `SECONDFIRE_PILOT_VERIFY=1` and a database owner that is not a superuser, as they require. That job accepts no known case (`SECONDFIRE_KNOWN_SUITES=none`), so a skipped test there is red.
 
 **Activation.** GitHub starts scheduled workflows only from the default branch, which holds only the project page. The schedule is this file on `main`, added once by the owner:
 
@@ -2533,16 +2533,17 @@ Until then the suites run only on pull requests that change the run itself. Loca
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/testkit/src/cli/secondfire-suite-report.test.ts`.
+**Tests.** `pnpm exec vitest run packages/testkit/src/cli/secondfire-suite`.
 
 ### Secondfire files
 
 - `.github/workflows/secondfire-nightly-database.yml`
-- `packages/db/src/database/secondfire-row-security.postgres.test.ts` — The upstream promises about row security, for our tables, policies and functions.
+- `packages/db/src/database/secondfire-row-security.postgres.test.ts` — The upstream promises about row security, for our tables, policies and functions, and for our policies on upstream tables.
 - `packages/testkit/src/cli/secondfire-known-suites.json`
 - `packages/testkit/src/cli/secondfire-suite-report.ts`
 - `packages/testkit/src/cli/secondfire-suite-report.test.ts`
 - `packages/testkit/src/cli/secondfire-suite-reporter.ts`
+- `packages/testkit/src/cli/secondfire-suite-reporter.test.ts` — Runs a real Vitest and reads its exit code.
 
 ### Upstream hooks
 
