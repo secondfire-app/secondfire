@@ -29,6 +29,16 @@ postgres("call isolation and cooldown (PostgreSQL)", () => {
           data: { id: organizationId, name: "Call tests", slug: id, createdAt: new Date() },
         });
         await prisma.space.create({ data: { id: spaceId, organizationId, name: "Call tests" } });
+        // SECONDFIRE: guests
+        // Our row rules show a Space only to its members.
+        const membership = {
+          id: `member-${userId}`,
+          organizationId,
+          userId,
+          createdAt: new Date(),
+        };
+        await prisma.member.create({ data: { ...membership, role: "member" } });
+        await prisma.spaceMember.create({ data: { ...membership, spaceId } });
         await prisma.userVoiceCredential.create({
           data: { userId, provider: "scripted", secretId: "fake-secret" },
         });

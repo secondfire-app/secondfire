@@ -45,6 +45,11 @@ describePostgres("private member chats (PostgreSQL)", () => {
       await system.user.create({
         data: { id: userId, name: userId, email: `${userId}@rakazo.test`, emailVerified: true },
       });
+      // SECONDFIRE: guests
+      // Our row rules show a Space only to its members.
+      const membership = { id: `member-${userId}`, organizationId, userId, createdAt: new Date() };
+      await system.member.create({ data: { ...membership, role: "member" } });
+      await system.spaceMember.create({ data: { ...membership, spaceId } });
     }
     await system.bot.create({
       data: {
@@ -176,8 +181,11 @@ describePostgres("private member chats (PostgreSQL)", () => {
       [alice, "owner", "member"],
       [bob, "member", "owner"],
     ] as const) {
-      await system.member.create({
-        data: { id: `${userId}-org`, organizationId, userId, role: orgRole, createdAt },
+      // SECONDFIRE: guests
+      // The fixture enrolled them already.
+      await system.member.update({
+        where: { organizationId_userId: { organizationId, userId } },
+        data: { role: orgRole },
       });
       await system.spaceMember.upsert({
         where: { spaceId_userId: { spaceId, userId } },
@@ -194,8 +202,13 @@ describePostgres("private member chats (PostgreSQL)", () => {
     }
     await expect(isSpaceOwner(system, { spaceId, userId: alice })).resolves.toBe(false);
     await expect(isSpaceOwner(system, { spaceId, userId: bob })).resolves.toBe(true);
-    await system.spaceMember.deleteMany({ where: { spaceId } });
-    await system.member.deleteMany({ where: { organizationId } });
+    // SECONDFIRE: guests
+    // They stay enrolled, or the tests below would read nothing.
+    for (const [userId, role] of [
+      [alice, "owner"],
+      [bob, "member"],
+    ] as const)
+      await system.spaceMember.updateMany({ where: { spaceId, userId }, data: { role } });
   });
 
   it("takes no member's message into a private bot's shared chat, only the bot's own", async () => {

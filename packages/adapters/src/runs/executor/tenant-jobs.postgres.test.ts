@@ -53,6 +53,16 @@ describePostgres("tenant-scoped background jobs (PostgreSQL)", () => {
         data: { id: t.userId, name: t.name, email: `${t.userId}@rakazo.test`, emailVerified: true },
       });
       await o.space.create({ data: { id: t.spaceId, organizationId, name: t.name } });
+      // SECONDFIRE: guests
+      // Our row rules show a Space only to its members.
+      const membership = {
+        id: `member-${t.userId}`,
+        organizationId,
+        userId: t.userId,
+        createdAt: new Date(),
+      };
+      await o.member.create({ data: { ...membership, role: "member" } });
+      await o.spaceMember.create({ data: { ...membership, spaceId: t.spaceId } });
       await o.bot.create({
         data: { id: t.botId, spaceId: t.spaceId, userId: t.userId, name: t.name, color: "#000" },
       });

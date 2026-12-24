@@ -11,6 +11,7 @@ import { PluginMarketplaceFixture } from "../plugin-marketplace-fixture.js";
 import { selectBalancedE2eShard } from "./e2e-shards.js";
 import { startPostgres } from "./postgres.js";
 import { runProcess } from "./process.js";
+import { reportSuites, suiteReporterArgs } from "./secondfire-suite-report.js"; // SECONDFIRE: nightly-database
 
 loadRootEnv();
 
@@ -156,9 +157,15 @@ async function main() {
         for (const suite of matches) selected.add(suite);
       }
       // Files run in parallel, each on its own copy of the migrated database (pin-test-env.ts).
-      await runProcess(
+      // SECONDFIRE: nightly-database
+      // Shows skipped suites; the nightly run accepts known failures.
+      const vitest = runProcess(
         "pnpm",
-        ["exec", "vitest", "run", ...(shard ? ["--shard", shard] : []), ...selected],
+        [
+          ...["exec", "vitest", "run", ...suiteReporterArgs(reportDir)], // SECONDFIRE: nightly-database
+          ...(shard ? ["--shard", shard] : []),
+          ...selected,
+        ],
         {
           ...process.env,
           COPY_TEST_DATABASE: "1",
@@ -168,6 +175,7 @@ async function main() {
           NODE_ENV: "test",
         },
       );
+      await reportSuites(reportDir, vitest); // SECONDFIRE: nightly-database
       await writeSummary(reportDir, {
         ok: true,
         mode,

@@ -15,7 +15,7 @@ import {
   runAsSystem,
   withQueryTiming,
 } from "@rakazo/db";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"; // SECONDFIRE: single-turn-chat
 import { handoffToGroupBot } from "../../bots/group-handoff.js";
 import { ROUTINE_WATCH_NOTE_START } from "../../routines/routine-watch.prompt.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
@@ -540,6 +540,18 @@ describePostgres("queued turns share a chat one at a time (PostgreSQL)", () => {
   });
 
   it("waits for a question from an earlier handoff of this request only", async () => {
+    // SECONDFIRE: single-turn-chat
+    // Handoffs happen in group chats; in a private chat any open
+    // question holds the next turn, so the other request's question would hold this one too.
+    const { userId, spaceId, botId, threadId } = identity;
+    const group = await system.chatGroup.create({ data: { spaceId, userId, name: "Handoffs" } });
+    await system.thread.update({
+      where: { id: threadId },
+      data: { botId: null, groupId: group.id },
+    });
+    onTestFinished(async () => {
+      await system.thread.update({ where: { id: threadId }, data: { botId, groupId: null } });
+    });
     const stage = (request: string, hop: number, status: string) =>
       createRun({
         trigger: "follow_up",

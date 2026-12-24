@@ -74,6 +74,17 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
           createdByUserId: askerId,
         },
       });
+      // SECONDFIRE: guests
+      // Our row rules show a Space only to its members.
+      await prisma.spaceMember.createMany({
+        data: [askerId, otherId].map((userId) => ({
+          id: `space-${userId}`,
+          spaceId,
+          organizationId,
+          userId,
+          createdAt: new Date(),
+        })),
+      });
     }),
   );
   afterAll(() =>

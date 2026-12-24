@@ -42,6 +42,18 @@ describePostgres("board creation (PostgreSQL)", () => {
     await fixtures.space.create({
       data: { id: spaceId, organizationId, name: "General", isDefault: true },
     });
+    // SECONDFIRE: guests
+    // Our row rules show a Space only to its members; joining the organization
+    // enrolls them in its default Space.
+    await fixtures.member.create({
+      data: {
+        id: `member-${userId}`,
+        organizationId,
+        userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
   });
   afterAll(async () => {
     if (!prisma) return;

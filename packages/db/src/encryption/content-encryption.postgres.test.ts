@@ -174,7 +174,9 @@ describePostgres("content encryption (PostgreSQL)", () => {
         const memory = await client().prisma.memoryDocument.findFirstOrThrow({
           where: { spaceId },
         });
-        expect(memory.content).toContain("Space memory");
+        // SECONDFIRE: memory
+        // Our starter text.
+        expect(memory.content).toContain("Memoria dello spazio");
         expect(await prisma.spaceKey.count({ where: { spaceId } })).toBe(1);
       } finally {
         await prisma.organization.delete({ where: { id: spaceId } });
