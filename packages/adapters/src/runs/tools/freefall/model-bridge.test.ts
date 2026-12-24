@@ -271,6 +271,9 @@ describe("Freefall model bridge", () => {
           "POST /v1/chat/completions HTTP/1.1\r\nHost: x\r\nContent-Length: 999\r\n\r\n",
         );
         expect(String((await once(unfinished, "data"))[0])).toContain(" 401 ");
+        // With the clock held, only being pushed out can close an idle connection.
+        vi.useFakeTimers({ toFake: ["setTimeout"] });
+        cleanup.push(() => vi.useRealTimers());
         const idle = Array.from({ length: 40 }, () => connect(Number(port), "127.0.0.1"));
         const closed = idle.map((socket) => {
           socket.on("error", () => {});
@@ -280,6 +283,7 @@ describe("Freefall model bridge", () => {
         await Promise.race(closed);
         const response = await ask(bridge);
         expect(said(await response.text())).toBe(REPLY);
+        vi.advanceTimersByTime(2000);
         await Promise.all(closed);
       },
     );

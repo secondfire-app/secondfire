@@ -14,6 +14,7 @@ from PIL import Image
 
 class SessionTest(unittest.IsolatedAsyncioTestCase):
     token = None
+    check_delay = risk = 0
 
     async def session(self, lines, verify=True, screen=False):
         self.presses = []
@@ -48,8 +49,9 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n")
             if body["messages"][0]["content"].startswith("Evaluate each question"):
                 self.decisions += 1
+                await asyncio.sleep(self.check_delay)
                 questions = json.loads(prompt[-1]["text"])["questions"]
-                chunks = [json.dumps({"answers":[dict(name=q["name"], probability=0, score=0) for q in questions]})]
+                chunks = [json.dumps({"answers":[dict(name=q["name"], probability=0, score=self.risk) for q in questions]})]
             else:
                 self.plans += 1
                 chunks = lines
@@ -79,6 +81,13 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         with patch.dict(continuous.os.environ):
             await self.session(["press #1\npress #2\n"])
         self.assertEqual(self.presses, [0, 1])
+
+    async def test_a_slow_check_through_the_bridge_still_decides(self):
+        self.token = "fixture-token"
+        self.check_delay, self.risk = 2.7, 4
+        with patch.dict(continuous.os.environ), self.assertRaises(ValueError):
+            await self.session(["press #1\n"])
+        self.assertEqual(self.presses, [])
 
     async def test_real_planner_and_structured_safety(self):
         await self.session(["press #", "1\npress #2\n"])
