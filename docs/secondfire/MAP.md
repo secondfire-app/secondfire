@@ -120,6 +120,7 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/secondfire-mail-screen-text.ts`
 - `packages/adapters/src/mcp/secondfire-mail-screen.test.ts`
 - `packages/adapters/src/mcp/secondfire-model-armor.ts`
+- `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts`
 
 ### Upstream hooks
 
@@ -128,6 +129,7 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/remote-mcp.ts` screens Gmail outgoing arguments, incoming results and elicitation errors on `callRemoteMcpTool`.
 - `packages/adapters/src/integrations/installed-connectors.ts` passes the user actor for localized Gmail screening messages.
 - `packages/adapters/src/mcp/events/event-client.ts` screens Gmail MCP event poll arguments and event batches.
+- `packages/adapters/src/triggers/app-triggers.ts` screens an email before it starts a routine, from Gmail or Composio.
 - `packages/adapters/src/index.ts` exports startup config validation for API and worker.
 - `apps/api/src/env.ts` and `apps/worker/src/index.ts` validate Model Armor configuration at startup.
 - `.env.example`, `infra/compose/.env.images.example`, `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.images.yml`, `infra/compose/docker-compose.standalone.yml`, and the pilot Compose overlay declare and forward the installation variables.

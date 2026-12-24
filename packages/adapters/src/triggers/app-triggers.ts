@@ -12,6 +12,7 @@ import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { AppTriggerRegistry } from "../providers/triggers/configured.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
+import { screenAppTriggerEvent } from "./secondfire-app-trigger-screen.js"; // SECONDFIRE: gmail-screen
 
 const OAUTH_STATE_TTL_MS = 15 * 60 * 1000;
 const RENEW_BEFORE_MS = 24 * 60 * 60 * 1000;
@@ -520,7 +521,8 @@ export class AppTriggerService {
     if (outcome.kind === "ignored") return "ignored";
 
     for (const event of outcome.events) {
-      await deliver(event);
+      const screened = await screenAppTriggerEvent(event); // SECONDFIRE: gmail-screen
+      if (screened) await deliver(screened); // SECONDFIRE: gmail-screen
     }
 
     if (outcome.cursorUpdates?.length) {
