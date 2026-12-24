@@ -10,6 +10,16 @@ updated_at: 2026-12-19T03:05:00Z
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
+## 24/12/2026 — Pilot: il modello lo sceglie chi lo usa
+
+L'owner: «è l'utente a decidere quale modello usare». Secondfire è un programma open source che ognuno installa e a cui collega i propri abbonamenti; Pilot è solo la funzione che fa usare il computer in modo più veloce. Supera la scelta del 21/12 di un modello fisso.
+
+Ha poi approvato il piano per finire Pilot, in sei parti, con «Sì, parti con le tre scelte consigliate» (voce 647). Un sì vale dieci minuti per i clic normali. Pilot chiede di nuovo quando riconosce un invio, un pagamento, una cancellazione o un accesso. Poiché qualche pulsante può sfuggirgli, all'inizio si usa solo con dati inventati. Per i clic normali supera la scelta del 21/12 di mostrare ogni clic prima. Il nuovo accesso ufficiale di ChatGPT è un lavoro separato. L'installazione si chiede a parte.
+
+## 23/12/2026 — Ogni versione nuova comprende server, app per Mac e app per iPhone
+
+L'owner: «devi sempre aggiornare le app non solo il server». Si preparano insieme e si chiede un sì solo che le nomina tutte; una versione non si dice installata finché ne manca una. Lo stesso giorno la v0.40.0 è andata sul server di prova, sul Mac e sull'iPhone (voci 222 e 610). A ogni installazione si tolgono le versioni vecchie: restano quella in uso e le due precedenti (voce 607).
+
 ## 23/12/2026 — Modelli nuovi sul server di prova
 
 L'owner ha detto «Sì, installa adesso» (voce 571). Server ha installato `2cc33cd3f4`: catalogo dei modelli aggiornato, con Claude Opus 5.6 e Sonnet 5.6 (PR 65), e cinque avvisi di sicurezza corretti nelle dipendenze (PR 66). Il 22/12 aveva già scelto Claude 5.6 come partenza per chi collega Claude, e per due strumenti interni (voce 567, PR 53). Le scelte già salvate non cambiano.
@@ -30,7 +40,7 @@ Fra computer nuovo e computer di prima l'owner ha scelto «No, tieni lo stesso c
 
 Pilot è l'agente che usa il computer: diventa una funzione di ogni bot, accesa bot per bot dentro l'app Secondfire, senza un'app Freefall separata (voce 554). Dopo verrà un agente vocale di ingresso. L'owner ha scelto le funzioni una per una. Ha detto no a due: autorizzazione permanente per le azioni delicate e microfono sempre in ascolto. «Consenti sempre» per l'accesso salvato resta permesso, come eccezione voluta.
 
-Modello che legge lo schermo: «Mistral 5 Nano, con Qwen4 di riserva». La scelta viene da 67 prove su tre schermate finte, quindi va ricontrollata con più schermate prima dell'uso vero. Al servizio esterno vanno solo dati inventati; per i dati veri serve un suo sì a parte. L'owner ha approvato il piano della tappa 1, in 14 PR (voce 562).
+Superato il 24/12: il modello lo sceglie chi usa il bot. Allora la scelta era «Mistral 5 Nano, con Qwen4 di riserva». La scelta viene da 67 prove su tre schermate finte, quindi va ricontrollata con più schermate prima dell'uso vero. Al servizio esterno vanno solo dati inventati; per i dati veri serve un suo sì a parte. L'owner ha approvato il piano della tappa 1, in 14 PR (voce 562).
 
 ## 21/12/2026 — Freefall originale al 100%, controllato ogni notte
 

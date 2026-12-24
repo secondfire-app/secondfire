@@ -12,16 +12,16 @@ Dal 7/12/2026 Koala Team in prova è una copia pulita dell'originale, non un'alt
 
 ## Come è fatto
 
-L'originale resta intero nel codice. Sopra ci sono le regole nostre: livelli dei documenti, modelli concessi alla persona e all'agente, ospite nello spazio assegnato, commercialista nella sola pratica invitata. Le funzioni che parlano con l'esterno non sono tolte dal codice: si accendono o si spengono dalla configurazione dell'installazione (`apps/koala-pilot/deployment.sh` sul ramo). È la strada A dell'8/12. Dal 10/12 sul server di prova modelli e computer sono accesi come nell'originale (vedi sotto); posta, messaggistica, voce dei fornitori e Johnny restano spenti.
+L'originale resta intero nel codice. Sopra ci sono le regole nostre: livelli dei documenti, modelli concessi alla persona e all'agente, ospite nello spazio assegnato, commercialista nella sola pratica invitata. Le funzioni che parlano con l'esterno non sono tolte dal codice: si accendono o si spengono dalla configurazione dell'installazione (`apps/secondfire/deployment.sh` sul ramo). È la strada A dell'8/12. Dal 10/12 sul server di prova modelli e computer sono accesi come nell'originale (vedi sotto); posta, messaggistica, voce dei fornitori e Johnny restano spenti.
 
 Dal 10/12 valgono due regole dell'owner per il codice ([decisioni](./decisioni.md)):
 
 - ogni funzione nostra sta in file e moduli nostri; nei file dell'originale solo agganci di poche righe, perché gli aggiornamenti restino facili;
 - nel codice tutto è in inglese (documenti, mappa, commenti, identificativi); l'italiano resta solo nei testi che legge l'utente (catalogo italiano, Guida).
 
-La mappa `docs/koala/MAP.md` elenca ogni funzione nostra, i file dell'originale che tocca e le prove. Il controllo `pnpm koala:check-map` (o `node scripts/koala/check-map.mjs`) verifica che ogni modifica nei file dell'originale sia segnata. Il 12/12 dice: 346 file dell'originale toccati, 1.519 segni, 14 eccezioni. Le traduzioni italiane nostre stanno in cataloghi nostri, uniti a quelli dell'originale al momento della costruzione: i cataloghi dell'originale restano identici a monte.
+La mappa `docs/secondfire/MAP.md` elenca ogni funzione nostra, i file dell'originale che tocca e le prove. Il controllo `pnpm secondfire:check-map` (o `node scripts/secondfire/check-map.mjs`) verifica che ogni modifica nei file dell'originale sia segnata. Il 24/12 dice: 923 file dell'originale toccati, 3.993 segni, 27 eccezioni. Le traduzioni italiane nostre stanno in cataloghi nostri, uniti a quelli dell'originale al momento della costruzione: i cataloghi dell'originale restano identici a monte.
 
-Dal 16/12 il nome definitivo del prodotto è Secondfire (decisione dell'owner in [decisioni](./decisioni.md); dal 15/12 era il provvisorio Pixel). Cambia solo ciò che vede l'utente: logo «Tagli netti» (fiamma a lati diritti con la S, bianco su blu #4F5BD5), avatar a fiamma in colori tenui al posto delle forme Morbide, Koala Manager come editore nelle email e nel sito, scrivania del computer del bot minimal con la selezione blu. Identificativi, tabelle, cartella dei dati e chiave del portachiavi dell'app per Mac restano come prima: la sostituzione di «koala» nel codice è un giro a parte, dopo. Il 19/12 l'owner ha approvato avatar nuovi (dodici forme originali, due occhi semplici, colori vivi). Non sono sul server: oggi resta l'avatar a fiamma. Entrano con la prossima installazione, dopo il controllo completo.
+Dal 16/12 il nome definitivo del prodotto è Secondfire (decisione dell'owner in [decisioni](./decisioni.md); dal 15/12 era il provvisorio Pixel). Cambia solo ciò che vede l'utente: logo «Tagli netti» (fiamma a lati diritti con la S, bianco su blu #4F5BD5), avatar a fiamma in colori tenui al posto delle forme Morbide, Koala Manager come editore nelle email e nel sito, scrivania del computer del bot minimal con la selezione blu. Identificativi, tabelle, cartella dei dati e chiave del portachiavi dell'app per Mac erano rimasti come prima: sono cambiati nel codice il 23/12, con la [rinomina](#rinomina-in-secondfire). Il 19/12 l'owner ha approvato avatar nuovi (dodici forme originali, due occhi semplici, colori vivi). Non sono sul server: oggi resta l'avatar a fiamma. Entrano con la prossima installazione, dopo il controllo completo.
 
 Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. Il ramo `main` di questo repository resta impianto, wiki, design e piano. Il codice del Koala nuovo non è su `main`.
 
@@ -32,9 +32,9 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
 | `koala-nuovo/unione-2` | Unioni fino alla v0.33.0 e Guida; fermo dal 18/12 | `96a771ef35` (18/12, solo sul Mac) |
-| `secondfire/linea-attiva` | Dal 19/12 il ramo che va avanti, su GitHub: ogni lavoro entra con una PR riletta e con i controlli verdi | `2cc33cd3f4` (23/12, PR fino alla 66: originale v0.39.0 e i 54 commit successivi, Freefall, voce continua, Stop di Pilot, Gmail con conferma e filtro, modelli Claude 5.6). Sul server di prova l'app è alla stessa versione. La PR 67 (originale v0.40.0) è aperta, non unita |
+| `secondfire/linea-attiva` | Dal 19/12 il ramo che va avanti, su GitHub: ogni lavoro entra con una PR riletta e con i controlli verdi | `6b4d20f054` (24/12: originale v0.40.0, rinomina, modelli personali automatici, Freefall 0.3.1). Sul server di prova c'è la versione della PR 67; il resto è solo nel codice. Aperte: PR 80 (originale v0.41.0), 82 e 83 (Pilot) |
 
-I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/koala/`:
+I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/secondfire/`:
 
 - `MAP.md` — mappa delle funzioni nostre, agganci, prove.
 - `CUTOVER.md` — installare, accendere una funzione, tornare indietro.
@@ -43,6 +43,7 @@ I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida
 - `PRESET.md` — che cosa è acceso e che cosa è spento nel preset.
 - `LOCAL-DATABASE.md` — database di prova locale per le prove PostgreSQL.
 - `UPSTREAM` — l'ultima versione dell'originale unita.
+- `install-and-rollback.md` — portare un'installazione esistente al nome nuovo e tornare indietro.
 
 Dal 10/12 i vecchi rapporti in italiano di `docs/koala-nuovo/` (rapporti dei giri, strada A, misura, agganci) non sono più nel repository: stanno negli artefatti, cartella `docs-koala-nuovo-archivio`. Le lezioni che li citano come fonte si leggono lì. L'indagine del 7/12 sulla separazione sta in `artifacts/koala-manager/separazione-modifiche/`; i rapporti della separazione del 10/12 in `artifacts/koala-manager/differenze-originale/`.
 
@@ -68,19 +69,58 @@ Dal 19/12 le unioni entrano con le PR sulla linea attiva:
 - v0.39.0 e 50 commit successivi il 22/12 (PR 50, 112 commit in tutto, 11 conflitti), solo nel codice. Nei gruppi si possono nominare anche le persone, e un messaggio che nomina solo persone non avvia un bot. Caso ancora aperto: un nome con la chiocciola nel titolo automatico della pagina può far partire un bot; succedeva già prima;
 - altri 4 commit il 22/12 (PR 51, `e273f0ab10`), solo nel codice. Da sapere per le installazioni: se il database è occupato durante un aggiornamento con più istruzioni, l'aggiornamento non riprova da solo e va ripreso a mano.
 
-Per contare le novità si parte dal commit scritto in `docs/koala/UPSTREAM`, non dal confronto fra i rami: ogni PR entra in un commit unico, git perde la parentela e conta anche il lavoro già unito.
+- v0.40.0 e 310 commit successivi il 23/12 (PR 67), sul server di prova dallo stesso giorno. Novità: elenchi dentro le pagine, risposte brevi per i bot nuovi, menzioni nelle chat condivise. Le nostre regole sopra: un ospite apre una pagina condivisa ma non vede i suoi elenchi; ogni invio Gmail chiede ancora una persona. Gli accessi di Chrome portati sul computer del bot restano spenti.
+
+Dal 22/12 v0.39.0 e i 54 commit successivi erano già sul server di prova. La v0.41.0, con 157 novità, è nella PR 80, aperta e non installata: avvii di chat più veloci, elenco dei passi nei lavori lunghi, avviso prima che scada l'accesso a un modello. Quando si installa, i suoni di notifica si accendono per tutti e i telefoni vogliono un'app nuova.
+
+Per contare le novità si parte dal commit scritto in `docs/secondfire/UPSTREAM`, non dal confronto fra i rami: ogni PR entra in un commit unico, git perde la parentela e conta anche il lavoro già unito.
+
+## Rinomina in Secondfire
+
+Il 23/12 il codice è passato al nome Secondfire, in tappe: segni e mappa (PR 68), pacchetti, cartelle e file (PR 69), indirizzi delle pagine (PR 70), file dei computer dei bot (PR 71), nomi salvati nei dati (PR 72), database (PR 73), contenitori, rete e volumi (PR 75), app per Mac e telefoni (PR 76). È solo nel codice, non installata. Gli indirizzi e i nomi vecchi nei dati si leggono ancora, così ciò che esiste non si rompe.
+
+Per un'installazione che c'è già il passaggio si fa a sito chiuso, con gli script e la guida `docs/secondfire/install-and-rollback.md`. La prova generale (PR 79) gira su GitHub con dati inventati: installazione, due modi per tornare indietro e ripartenza, anche con uno script interrotto a metà. Ogni comando che cambia qualcosa controlla prima di parlare con il Docker giusto. Non sono ancora provati Arkbrain vero e i tempi su un server vero.
+
+L'app per Mac cambia nome interno e ha un canale di aggiornamento suo: va reinstallata a mano una volta. L'app iPhone tiene il suo nome interno.
 
 ## Freefall e Pilot
 
 Freefall è il programma che fa usare il computer a un bot. Si usa quello ufficiale, senza modifiche; le nostre protezioni stanno intorno ([decisioni](./decisioni.md)).
 
-Sul server di prova (`95e8ed6051`):
+Sul server di prova (dal 21/12, ancora valido con la v0.40.0):
 
 - Freefall vale solo per i bot scelti, su un computer dedicato al bot;
 - accesso salvato: Secondfire inserisce i dati della Cassaforte con una sola scheda di conferma. Il modello non vede la password. La voce della Cassaforte deve essere assegnata a quello spazio e a quel bot;
 - modo continuo, anche su uno schermo remoto disegnato: installato e spento per tutti.
 
-Solo nel codice, non installato: la scelta di Pilot bot per bot, spenta all'inizio per tutti e ancora senza schermata nell'app (PR 47); una conferma nuova ogni volta per inviare, pagare o cancellare (PR 48); il banco di prova con dati inventati (PR 45). La PR 49 è aperta: lo Stop spegne il computer privato del bot e dice «fermato» solo quando lo spegnimento è provato.
+Pilot è installato ma spento per tutti: la scelta bot per bot, ancora senza schermata nell'app (PR 47); una conferma nuova ogni volta per inviare, pagare o cancellare (PR 48); il banco di prova con dati inventati (PR 45); lo Stop (PR 49). Lo Stop spegne il computer privato del bot e dice «fermato» solo quando lo spegnimento è provato; poi si riaccende lo stesso computer, con gli stessi file temporanei. Vince sempre lo Stop più recente. Prima di accendere Pilot va risolto un limite: se il computer è pieno di processi, lo Stop può restare «non confermato». L'elenco completo è in `docs/secondfire-freefall.md`.
+
+Solo nel codice dal 24/12:
+
+- Freefall 0.3.1 (PR 81): chiede sempre prima di accedere, firmare o pagare. Un percorso che passa da una sezione con un nome da acquisto, come «Acquisti», si ferma lì;
+- «Consenti sempre» e il permesso di dieci minuti valgono solo per i pulsanti di un elenco chiuso di nomi che mostrano, cercano, filtrano o ordinano (PR 84). Tutti gli altri chiedono ogni volta, anche se il permesso era già dato.
+
+Il modello di Pilot lo sceglie chi usa il bot, abbonamenti compresi ([decisioni](./decisioni.md)). Il lavoro è in due PR aperte: il ponte che fa usare a Freefall il modello del bot senza dargli chiavi o accessi (PR 82) e l'interruttore con lo Stop su web, computer e telefono (PR 83). Un ospite non può accendere Pilot.
+
+## Gmail e Google
+
+Dal 22/12 un bot usa Gmail solo per leggere conversazioni, preparare bozze e inviare, nei limiti dei permessi configurati (PR 58). Sul server di prova:
+
+- ogni invio chiede una conferma alla persona, con destinatari, copie, testo e allegati; vale una volta sola e non si può rendere permanente (PR 60);
+- se Google rifiuta un connettore, Secondfire dice che cosa controllare e non mostra l'elenco degli strumenti (PR 61);
+- il filtro controlla con un servizio di Google, in Europa, ciò che il bot legge o prepara con Gmail (PR 62 e 64). Le email sospette, troppo grandi o non controllate vengono trattenute; se il servizio non risponde la posta non si legge. Il server si collega a Google senza una chiave statica. Il filtro aiuta ma non basta: la conferma prima dell'invio resta la protezione principale.
+
+Restano da fare i ritocchi al filtro, compreso un nuovo tentativo automatico quando il collegamento resta appeso, e la verifica dell'app da parte di Google.
+
+## Chat e modelli
+
+In una chat privata il bot fa un solo giro di lavoro alla volta e il testo delle schede si legge intero (PR 63). Restano da decidere i casi con una conferma aperta e le chat di gruppo.
+
+Il catalogo dei modelli è aggiornato (PR 65). Chi collega un abbonamento Claude parte da Opus 5.6, chi usa una chiave Anthropic da Sonnet 5.6 (PR 53). Le scelte salvate di Claude, OpenAI e OpenRouter restano anche se il modello esce dal catalogo; se un modello non è disponibile il turno si ferma con un messaggio chiaro. 
+
+Dal 24/12, solo nel codice (PR 78), i modelli nuovi di Claude e Grok compaiono da soli per chi usa un abbonamento personale. Secondfire legge ogni 6 ore un elenco pubblico, aspetta 24 ore da quando esce e ne verifica firma e provenienza; non esegue codice scaricato e non usa mai la chiave dell'installazione. ChatGPT leggeva già da solo i modelli nuovi. Gemini non è ancora compreso.
+
+Nelle chiamate il bot dà una risposta sola, dopo aver controllato (PR 74, solo nel codice). Se ci mette tempo dice «Un attimo» e risponde a «ci sei?». Limite noto: con alcune voci dirette può ancora scappare una frase prima del controllo.
 
 ## Separazione dall'originale
 
@@ -113,6 +153,8 @@ L'app per Mac di Koala Team segue l'originale (Electron). Dall'11/12 si aggiorna
 Dal 14/12 l'app contiene solo l'italiano e l'inglese: con un'altra lingua del sistema si apre in inglese. Nessun testo visibile dice «Rakazo» (finestra Informazioni con «Koala Manager», configurazione del server, menu, barra in alto, accesso, messaggi di Docker, etichette per l'accessibilità), e la costruzione si ferma se ricompare. «Cambia server» ricorda il server salvato.
 
 Il 15/12 nel canale degli aggiornamenti sono entrate, ognuna con il sì dell'owner e le copie della precedente salvate sul server: la 0.30.0; la 0.30.1, che corregge «Riavvia» (l'app ricordava pronto un aggiornamento il cui file non c'era più e restava aperta senza errore; ora ricontrolla e riscarica); la 0.30.2, firmata con un certificato Apple Development gratuito al posto di quello nostro senza Team ID, così il portachiavi del Mac non chiede più la password a ogni aggiornamento (va installata a mano una volta dal file di installazione; il certificato è personale dell'owner e scade a dicembre 2027); la 0.30.3 e la 0.30.4 con il nome Pixel, anche nel Dock, nel menu in grassetto e nei permessi del Mac. L'owner ha provato la 0.30.4 dal pulsante sul suo Mac: nessuna richiesta del portachiavi, chat e progetti ritrovati. Il Dock può mostrare ancora il vecchio nome salvato: si sistema togliendo e rimettendo l'app nel Dock.
+
+Il 23/12 è uscita la 0.40.0, con il nome Secondfire: installata sul Mac dell'owner e pubblicata nel canale. In una copia separata il tasto «Aggiorna» ha trovato, scaricato e riavviato la versione nuova. L'app iPhone 0.40.0 è stata installata con il cavo. La PR 77, solo nel codice, corregge la preparazione degli aggiornamenti per iPhone e si ferma prima se serve il cavo; non è ancora provata su un telefono vero.
 
 ## Memoria
 
@@ -150,11 +192,13 @@ Dal passo 4a (sul server dall'11/12) nessun testo di una chat Riservata esce dal
 
 I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Le prove girano sul server di prova. Solo dati inventati. L'azienda di prova si chiama Studio Acero.
 
-Dal 21/12 sul server di prova gira `95e8ed6051`: originale fino a v0.38.0, accesso salvato di Freefall con una sola scheda, voce continua con ElevenLabs, modo continuo spento. La voce continua c'è anche nell'app per Mac 0.38.0 e nell'aggiornamento dell'app iPhone; la prova dal vivo non è conclusa. L'originale v0.39.0 e le parti di Pilot non sono installati.
+Dalla mattina del 23/12 sul server di prova gira l'originale v0.40.0 (PR 67), installato con il sì dell'owner; nella notte c'era `2cc33cd3f4`. Il 22/12 c'erano già state altre installazioni: collegamento del Mac ai bot, voce continua corretta, ritorno all'app dopo l'accesso a Google, chat con un solo giro alla volta (`27f345ab2e`) e filtro delle email (`78cbb9094d`). La voce continua funziona su iPhone, provata dall'owner. Il vecchio indirizzo di prova è spento.
+
+Il 21/12 girava `95e8ed6051`: originale fino a v0.38.0, accesso salvato di Freefall con una sola scheda, voce continua con ElevenLabs, modo continuo spento.
 
 Il 20/12, ogni volta con il sì dell'owner, Server ha installato sul server di prova: le migliorie di Freefall (`a6e93b37e3`: letture raggruppate, permesso per un lavoro o per 10 minuti, notifica che apre la scheda giusta, letture di sola consultazione dei registri), il logo morbido sull'app e sul sito (15:52), il motore ufficiale di Freefall in modalità Demo (19:21, `d950a1508e`, solo sui computer dedicati a un bot; prove automatiche passate, prova dal vivo con un bot vero ancora da fare) e il sito nuovo in italiano e inglese (22:08). Per fare spazio ha tolto tre versioni vecchie non usate.
 
-Dal 19/12 sera sul server girava `c83f9c70b1` della linea attiva, installato con il sì dell'owner dopo una copia di sicurezza: originale v0.36.0, proposte Freefall con Conferma e Stop per le azioni vere dei bot sul computer, pulsante «Consenti sempre» per bot e strumento, aggiornamento dell'app iPhone senza cavo con il tasto «Aggiorna» (serve ancora una prima installazione con il cavo), in ogni spazio solo i suoi bot, Doctorbed su un suo sottodominio e l'app per Mac 0.32.2 che si apre su secondfire.app/app. Sul server restano la versione che gira e quella per tornare indietro; le immagini vecchie sono tolte. Prima, dal 16/12 sera, la base era `1b623ad249`: originale fino a `304fcc1544` (dopo v0.30.0), nome Secondfire con logo e avatar a fiamma, scelta dell'icona dell'app nascosta, bot che non si fermano a metà lavoro con la riga di stato sopra la chat, scrivania minimal del computer del bot con la selezione blu, menu laterale riordinato, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, computer privato dei bot, scrivania XFCE, insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale. Il 19/12, con il sì dell'owner, sopra questa base è stato installato solo l'ingresso completo su secondfire.app per il suo account e la correzione dello schermo del computer. Il vecchio ingresso non cambia. Lo schermo non si apre ancora: mancano due percorsi e la domanda è aperta. Il candidato con la v0.35.0 (`5a5db7e29e`) è superato dalla linea attiva con la v0.36.0.
+Dal 19/12 sera sul server girava `c83f9c70b1` della linea attiva, installato con il sì dell'owner dopo una copia di sicurezza: originale v0.36.0, proposte Freefall con Conferma e Stop per le azioni vere dei bot sul computer, pulsante «Consenti sempre» per bot e strumento, aggiornamento dell'app iPhone senza cavo con il tasto «Aggiorna» (serve ancora una prima installazione con il cavo), in ogni spazio solo i suoi bot, una delle aziende su un suo sottodominio e l'app per Mac 0.32.2 che si apre su secondfire.app/app. Sul server restano la versione che gira e quella per tornare indietro; le immagini vecchie sono tolte. Prima, dal 16/12 sera, la base era `1b623ad249`: originale fino a `304fcc1544` (dopo v0.30.0), nome Secondfire con logo e avatar a fiamma, scelta dell'icona dell'app nascosta, bot che non si fermano a metà lavoro con la riga di stato sopra la chat, scrivania minimal del computer del bot con la selezione blu, menu laterale riordinato, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, computer privato dei bot, scrivania XFCE, insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale. Il 19/12, con il sì dell'owner, sopra questa base è stato installato solo l'ingresso completo su secondfire.app per il suo account e la correzione dello schermo del computer. Il vecchio ingresso non cambia. Lo schermo non si apre ancora: mancano due percorsi e la domanda è aperta. Il candidato con la v0.35.0 (`5a5db7e29e`) è superato dalla linea attiva con la v0.36.0.
 
 La voce, in tre punti da non mescolare:
 

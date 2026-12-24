@@ -8,13 +8,15 @@ updated_at: 2026-12-19T03:05:00Z
 ---
 # Come si prova
 
-Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi stanno sul ramo `koala-nuovo/unione-2`, in inglese, nei file `docs/koala/PRODUCT-CHECK.md` (prova a mano), `CUTOVER.md` (installare e tornare indietro), `PHONES.md` (telefoni) e `LOCAL-DATABASE.md` (database di prova sul Mac). Fino al 10/12 erano in `docs/koala-nuovo/`, in italiano; quei file ora stanno negli artefatti. Qui c'è che cosa deve riuscire. Solo dati inventati. Le password non vanno nel repository. Le iscrizioni restano chiuse.
+Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi stanno sul ramo `secondfire/linea-attiva`, in inglese, nei file `docs/secondfire/PRODUCT-CHECK.md` (prova a mano), `CUTOVER.md` (installare e tornare indietro), `PHONES.md` (telefoni) e `LOCAL-DATABASE.md` (database di prova sul Mac). Fino al 10/12 erano in `docs/koala-nuovo/`, in italiano; quei file ora stanno negli artefatti. Qui c'è che cosa deve riuscire. Solo dati inventati. Le password non vanno nel repository. Le iscrizioni restano chiuse.
 
 Come è fatto il prodotto: [Koala nuovo](./koala-nuovo.md). Decisioni: [decisioni](./decisioni.md). Che cosa manca: lo stato aggiornato è nella wiki locale (Open Knowledge).
 
 Dal 19/12, sul Mac, `koala-nuovo/unione-2` è a `96a771ef35`: sopra l'unione v0.33.0 (`5049178e1c`) c'è solo la Guida, con citazioni, più competenze, scorrimento ai più recenti, chiamata dal vivo e routine da un evento. La mappa non è cambiata (663 file, 2.438 segni, 21 eccezioni) e non è stata ricontrollata, perché sul Mac gira già il controllo completo del candidato. La rilettura della Guida è chiusa. Il candidato con la v0.35.0 (`5a5db7e29e`) è superato dalla linea attiva.
 
-Dal 23/12 sul server di prova gira `2cc33cd3f4`, la stessa versione della linea attiva. Si entra da secondfire.app; il vecchio indirizzo di prova è spento dal 22/12. Provati dall'owner il 22/12: collegamento del Mac ai bot, lettura di Gmail anche con il filtro acceso, voce continua su iPhone, una sola domanda per volta in Mexal. Per Gmail, nel progetto Google del collegamento devono essere attive sia Gmail API sia Gmail MCP API. Il filtro si prova solo con email inventate: una normale deve passare, una con istruzioni ingannevoli deve essere trattenuta. Se il controllo di Google non risponde, l'email viene trattenuta e il bot deve rileggerla. Su iPhone la versione dell'aggiornamento si legge in Impostazioni → Account, sotto il numero dell'app, che non cambia.
+Dal 23/12 mattina sul server di prova c'è l'originale v0.40.0 (PR 67); ciò che è entrato dopo si prova solo dal codice. Le prove generali del passaggio al nome nuovo si fanno su GitHub con dati inventati, mai accanto al sito vero ([lezioni](./lezioni.md)).
+
+Nella notte del 23/12 girava `2cc33cd3f4`. Si entra da secondfire.app; il vecchio indirizzo di prova è spento dal 22/12. Provati dall'owner il 22/12: collegamento del Mac ai bot, lettura di Gmail anche con il filtro acceso, voce continua su iPhone, una sola domanda per volta in Mexal. Per Gmail, nel progetto Google del collegamento devono essere attive sia Gmail API sia Gmail MCP API. Il filtro si prova solo con email inventate: una normale deve passare, una con istruzioni ingannevoli deve essere trattenuta. Se il controllo di Google non risponde, l'email viene trattenuta e il bot deve rileggerla. Su iPhone la versione dell'aggiornamento si legge in Impostazioni → Account, sotto il numero dell'app, che non cambia.
 
 Il 21/12 sul server girava `95e8ed6051` (originale fino a v0.38.0). Prove del 21/12: l'accesso salvato di Freefall è riuscito su un sito di prova con un account inventato, con un solo invio e senza traccia della password nei registri; allegare e riscaricare un file XML in chat funziona, provato dall'owner. Prima di provare un accesso salvato, assegna la voce della Cassaforte allo spazio e al bot in «Disponibile per», altrimenti Freefall si ferma al primo passo. La voce continua è ancora da provare: serve un'app aggiornata, perché quella vecchia usa la voce a turni senza avvisare. Se l'app iPhone ha scaricato un aggiornamento e non lo applica, chiudila del tutto e riaprila.
 
@@ -30,7 +32,7 @@ Le prove nel browser le fa il bot da solo, sulla pagina che l'owner apre su Brav
 
 ## Prima
 
-Serve il via dell'owner per l'host e per la finestra. Si annota il commit. Si parte da un checkout pulito del ramo. Il preset è `apps/koala-pilot/deployment.sh`. Il file di ambiente sta fuori dal repository. Le funzioni esterne restano spente finché l'owner non sceglie fornitore e costo. Il modello di prova è finto e resta sul computer del server.
+Serve il via dell'owner per l'host e per la finestra. Si annota il commit. Si parte da un checkout pulito del ramo. Il preset è `apps/secondfire/deployment.sh`. Il file di ambiente sta fuori dal repository. Le funzioni esterne restano spente finché l'owner non sceglie fornitore e costo. Il modello di prova è finto e resta sul computer del server.
 
 Prima di ogni build servono almeno 15 GB liberi. Una build alla volta.
 
@@ -102,7 +104,7 @@ iPhone. Nella copia preparata negli artefatti, `koala-team-xcode`, si apre `apps
 
 Android. Il pacchetto da provare è `koala-team-arm64.apk` negli artefatti della separazione, cartella `telefoni`, costruito da `d5c12daf2a`, pacchetto `com.koalamanager.team`, firma di debug. Accanto resta quello precedente, con `-c9426cd5f1` nel nome. Un altro file con lo stesso nome sta nella cartella artefatti `strada-a` ed è più vecchio: non va scambiato. Si controlla il riassunto SHA-256, si copia sul telefono e si installa. Un'app vecchia con lo stesso nome e un'altra firma va tolta prima.
 
-Prima di consegnare un pacchetto si lancia `python3 apps/koala-pilot/check-mobile-package.py` sul file APK o sulla cartella `KoalaTeam.app`.
+Prima di consegnare un pacchetto si lancia `python3 apps/secondfire/check-mobile-package.py` sul file APK o sulla cartella `KoalaTeam.app`.
 
 Sui due telefoni l'owner controlla accesso, cambio di spazio, ruoli, pratica condivisa con una risposta, Memoria, Aspetto, dettatura, lettura e chiamata al bot, anche in una chat Riservata (solo riconoscimento del dispositivo). Fuori dalle chat Riservate, su iPhone il riconoscimento può passare da Apple: non è una prova offline. La voce dei fornitori resta spenta. Annota modello del telefono, versione del sistema, commit e esito di ogni passo.
 

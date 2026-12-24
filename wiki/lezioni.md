@@ -11,6 +11,16 @@ Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Ko
 
 ## Koala nuovo
 
+- 23/12/2026 — Preparando una prova generale accanto al sito vero, un secondo Docker avviato nella rete del server ha tolto il collegamento di rete che serviva al sito: circa 5 minuti e mezzo di fermo, nessun dato toccato. Regola: le prove si fanno su GitHub o su una macchina a parte, mai accanto al sito vero; prima di dare il via si legge il piano di separazione.
+
+- 23/12/2026 — Era stata detta «installata» una versione con il server aggiornato e le app ancora a quella di prima. Regola: server, app per Mac e app per iPhone si preparano insieme, e «installata» si dice solo quando ci sono tutte e tre.
+
+- 23/12/2026 — Il tasto «Aggiorna» su iPhone non trovava gli aggiornamenti: prima di installare con il cavo si modificava a mano un file, e l'app risultava di una versione diversa da quella degli aggiornamenti. Regola: l'app si costruisce dal codice così com'è, senza ritocchi a mano.
+
+- 22/12/2026 — Il filtro delle email passava le prove con un server finto, ma la prova con Google vero ha trovato due ostacoli: le email molto grandi venivano trattenute e l'organizzazione vieta le chiavi statiche. Regola: prima di accendere un servizio esterno si prova quello vero, con dati inventati e il sì dell'owner.
+
+- 22/12/2026 — Il disco del server si riempiva perché la pulizia automatica non riconosceva i nomi delle copie di sicurezza nuove. Regola: quando cambia il nome delle copie, si controlla che la pulizia le trovi ancora.
+
 - 19/12/2026 — L'owner ha chiesto che tutto ciò che vede sia in italiano semplice: risposte, titoli, voci, commenti e messaggi ai bot. In inglese restano codice, comandi e nomi tecnici. Regola: prima di scrivere all'owner, controllare che non resti una frase in inglese.
 
 - 18/12/2026 — Il laboratorio Freefall ha verificato anteprima e Stop in Chromium con schermo da iPhone 15. Per dichiarare riuscita una prova su iPhone, aprire Safari sul dispositivo fisico e ripetere i passaggi. [Come si prova](./come-si-prova.md)
