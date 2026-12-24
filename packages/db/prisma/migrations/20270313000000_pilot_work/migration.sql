@@ -1,9 +1,10 @@
 -- One yes for the normal gestures of one Pilot job, for ten minutes. A kind of its own: no other
 -- path reads it, and it opens nothing but that job. Purely additive: the previous release never
--- reads this table.
+-- reads this table. The names leave the brand out: going back past 20270309000000 refuses objects
+-- of the brand that it does not know.
 BEGIN;
 
-CREATE TABLE secondfire_pilot_work (
+CREATE TABLE pilot_work (
   -- A run has one job at a time, and the job goes with its run.
   run_id text PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE,
   -- The confirmation it was given with.
@@ -23,18 +24,18 @@ CREATE TABLE secondfire_pilot_work (
   expires_at timestamptz NOT NULL
 );
 
-CREATE INDEX secondfire_pilot_work_effect ON secondfire_pilot_work (effect_id);
+CREATE INDEX pilot_work_effect ON pilot_work (effect_id);
 
-ALTER TABLE secondfire_pilot_work ENABLE ROW LEVEL SECURITY;
-ALTER TABLE secondfire_pilot_work FORCE ROW LEVEL SECURITY;
+ALTER TABLE pilot_work ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pilot_work FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY secondfire_pilot_work_tenant ON secondfire_pilot_work
+CREATE POLICY pilot_work_tenant ON pilot_work
   USING (space_id = NULLIF(current_setting('app.space_id', true), ''))
   WITH CHECK (space_id = NULLIF(current_setting('app.space_id', true), ''));
-CREATE POLICY secondfire_pilot_work_system ON secondfire_pilot_work
+CREATE POLICY pilot_work_system ON pilot_work
   USING ((SELECT app_rls_bypass()))
   WITH CHECK ((SELECT app_rls_bypass()));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON secondfire_pilot_work TO rakazo_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON pilot_work TO rakazo_app;
 
 COMMIT;

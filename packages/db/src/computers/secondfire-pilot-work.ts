@@ -22,14 +22,14 @@ export async function answerPilotWork(
   allowed: boolean,
 ) {
   if (!allowed) {
-    await tx.$executeRaw`DELETE FROM secondfire_pilot_work WHERE run_id = ${run.id}`;
+    await tx.$executeRaw`DELETE FROM pilot_work WHERE run_id = ${run.id}`;
     return;
   }
   const { request } = effect;
   const plan = PilotPlanSchema.parse(isRecord(request) ? request.pilot : undefined);
   if (plan.step) return;
   const saved = await tx.$executeRaw`
-    INSERT INTO secondfire_pilot_work
+    INSERT INTO pilot_work
       (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot, activation, expires_at)
     SELECT r.run_id, c.effect_id, r.space_id, r.user_id, r.bot_id, r.computer_id, r.boot,
       p.activation, clock_timestamp() + interval '10 minutes'
@@ -62,7 +62,7 @@ export async function pilotWorkGrant(
   >`
     SELECT w.activation, w.calls, w.steps,
       (EXTRACT(EPOCH FROM w.expires_at - clock_timestamp()) * 1000)::float8 AS left
-    FROM secondfire_pilot_work w
+    FROM pilot_work w
     JOIN runs r ON r.id = w.run_id AND r."spaceId" = w.space_id AND r."userId" = w.user_id
       AND r."botId" = w.bot_id AND r.status = 'running'
     JOIN secondfire_pilot_runs s ON s.run_id = w.run_id AND s.computer_id = w.computer_id
@@ -79,7 +79,7 @@ export async function pilotWorkGrant(
 /** What a job did so far, for its report, even once its permission no longer holds. */
 export async function pilotWorkSteps(db: Tx, runId: string, job: string) {
   const [row] = await db.$queryRaw<Array<{ steps: PilotWorkStep[] }>>`
-    SELECT steps FROM secondfire_pilot_work WHERE run_id = ${runId} AND effect_id = ${job}`;
+    SELECT steps FROM pilot_work WHERE run_id = ${runId} AND effect_id = ${job}`;
   return row?.steps ?? [];
 }
 
@@ -90,12 +90,12 @@ export async function notePilotWork(
   { calls = 0, step }: { calls?: number; step?: PilotWorkStep },
 ) {
   await db.$executeRaw`
-    UPDATE secondfire_pilot_work SET calls = calls + ${calls},
+    UPDATE pilot_work SET calls = calls + ${calls},
       steps = steps || ${JSON.stringify(step ? [step] : [])}::jsonb
     WHERE run_id = ${runId} AND effect_id = ${job}`;
 }
 
 /** One yes is for one job: once it is over, however it went, the next one asks again. */
 export async function endPilotWork(db: Tx, runIds: string[]) {
-  await db.$executeRaw`DELETE FROM secondfire_pilot_work WHERE run_id = ANY(${runIds})`;
+  await db.$executeRaw`DELETE FROM pilot_work WHERE run_id = ANY(${runIds})`;
 }

@@ -285,7 +285,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   };
   const permits = () =>
     system.$queryRaw<Array<{ run_id: string; effect_id: string; steps: unknown[] }>>`
-      SELECT run_id, effect_id, steps FROM secondfire_pilot_work
+      SELECT run_id, effect_id, steps FROM pilot_work
       WHERE bot_id = ${identity.botId}`;
   const click = (x: number) => ({ kind: "click", x, y: 5 });
   const act = (...gestures: unknown[]) => ({
@@ -522,7 +522,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       await say(finished);
     };
     page.onAct = () =>
-      system.$executeRaw`UPDATE secondfire_pilot_work SET expires_at = now() - interval '1 second'`.then(
+      system.$executeRaw`UPDATE pilot_work SET expires_at = now() - interval '1 second'`.then(
         () => undefined,
       );
     const runId = await ask();
@@ -533,7 +533,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
   it("gives a delicate press no time beyond the ten minutes of the job", async () => {
     const runId = await upToSend();
-    await system.$executeRaw`UPDATE secondfire_pilot_work SET expires_at = now()`;
+    await system.$executeRaw`UPDATE pilot_work SET expires_at = now()`;
     await answer(runId, "allow");
     expect(page.did).toEqual([click(0)]);
     expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.time });
@@ -541,7 +541,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
   it("spends one budget of model calls over the whole job", async () => {
     const runId = await upToSend();
-    await system.$executeRaw`UPDATE secondfire_pilot_work SET calls = 200`;
+    await system.$executeRaw`UPDATE pilot_work SET calls = 200`;
     const sessions = engine.tasks.length;
     await answer(runId, "allow");
     // The press the person allowed needs no model. Going on would.
