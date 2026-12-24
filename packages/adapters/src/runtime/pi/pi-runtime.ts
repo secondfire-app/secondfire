@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Agent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Context } from "@earendil-works/pi-ai";
 import type {
@@ -9,6 +10,7 @@ import type {
   ModelCallObserver,
 } from "@rakazo/adapter-kit";
 import { ModelAccountError, ModelOutputError, TransientModelError } from "@rakazo/adapter-kit";
+import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
 // SECONDFIRE: model-catalog
 import { MODEL_IMAGE_INPUT_ERROR, normalizeRunError, SAVED_MODEL_UNAVAILABLE } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
@@ -74,6 +76,7 @@ import {
 import { turnBudget } from "./tools/turn-budget.js";
 import type { Upstream } from "./usage/pi-cache-observation.js";
 import { cacheObservation } from "./usage/pi-cache-observation.js";
+import { effectivePiCacheRetention } from "./usage/pi-cache-retention.js";
 import { withPiTelemetry } from "./usage/pi-telemetry.js";
 import { observedPiStream } from "./usage/pi-usage.js";
 
@@ -348,6 +351,9 @@ export class PiAgentRuntime implements AgentRuntime {
         const usageHooks = {
           imageTokens: estimatePiImageTokens,
           recordUsage: request.onUsage,
+          staticInstructionsLength: request.turnCheckpoint
+            ? undefined
+            : request.staticInstructionsLength,
           onUsage: (usage: AgentUsage, upstream?: Upstream) => {
             contextPolicy.onUsage(usage, upstream);
             const decision = contextPolicy.getDecision();
@@ -404,6 +410,30 @@ export class PiAgentRuntime implements AgentRuntime {
             let accepted = false;
             if (prepared.hasCurrentImages && !target.model.input.includes("image")) {
               throw new Error(MODEL_IMAGE_INPUT_ERROR);
+            }
+            // Scope the session after fallback selects the connection, independently of history.
+            const config = target.config;
+            if (
+              config.provider === OPENAI_COMPATIBLE_PROVIDER_ID &&
+              config.cacheCapabilities?.sessionAffinity
+            ) {
+              const sessionId = createHash("sha256")
+                .update(
+                  JSON.stringify([
+                    context?.spaceId,
+                    context?.userId,
+                    request.threadId,
+                    request.botId,
+                    config.connectionId,
+                    config.baseUrl,
+                  ]),
+                )
+                .digest("hex");
+              options = {
+                ...options,
+                sessionId,
+                headers: { "x-session-id": sessionId, ...options?.headers },
+              };
             }
             return withPiThinkingActivity(
               reliableModelStream(
@@ -463,7 +493,11 @@ export class PiAgentRuntime implements AgentRuntime {
                     },
                   );
                 },
-                target.config.cacheCapabilities?.retentionMode,
+                effectivePiCacheRetention(
+                  target.model,
+                  target.config.cacheCapabilities?.retentionMode,
+                  request.preferLongAnthropicCache,
+                ),
                 () => request.onResponseStage?.("model_fetch"),
               ),
               setThinking,

@@ -102,6 +102,7 @@ export {
   selectedPeopleAfterEdit,
   selectedPeopleMovedBy,
 } from "./composer/secondfire-selected-people.js";
+export * from "./composer/outbox-coordinator.js";
 export * from "./composer/send-reply.js";
 export * from "./composer/send-state.js";
 export * from "./composer/user-mentions.js";

@@ -2,7 +2,7 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit"; // SECONDFIRE: memory
 import type { ModelRoleChoice } from "@rakazo/contracts";
 import { modelRoleConnectionId } from "@rakazo/contracts";
-import { usableMcpServerIn } from "@rakazo/db";
+import { hasReadCache, loadUsableBotMcpServers, usableMcpServerIn } from "@rakazo/db";
 // SECONDFIRE: model-grants
 import { pilotBackupModel, pilotEnabled } from "@rakazo/secondfire/runtime";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
@@ -18,16 +18,23 @@ async function verbatimMcpServersForRun(
   policy: RunRecords["policy"],
 ) {
   if (!prisma.mcpServer?.findMany) return undefined;
-  const servers = await prisma.mcpServer.findMany({
-    where: {
-      verbatimResults: true,
-      AND: [
-        await usableMcpServerIn(prisma, scope, policy),
-        { OR: [{ allBots: true }, { assignments: { some: { botId: scope.botId } } }] },
-      ],
-    },
-    select: { id: true, slug: true },
-  });
+  const servers =
+    hasReadCache() &&
+    typeof prisma.$connect === "function" &&
+    typeof loadUsableBotMcpServers === "function"
+      ? (await loadUsableBotMcpServers(prisma, scope, policy)).servers
+          .filter((server) => server.verbatimResults)
+          .map((server) => ({ id: server.id, slug: server.slug }))
+      : await prisma.mcpServer.findMany({
+          where: {
+            verbatimResults: true,
+            AND: [
+              await usableMcpServerIn(prisma, scope, policy),
+              { OR: [{ allBots: true }, { assignments: { some: { botId: scope.botId } } }] },
+            ],
+          },
+          select: { id: true, slug: true },
+        });
   if (!servers?.length) return undefined;
   return { ids: servers.map((server) => server.id), slugs: servers.map((server) => server.slug) };
 }

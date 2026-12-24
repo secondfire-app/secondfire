@@ -6,7 +6,7 @@ import type { DesktopCatalogTag, DesktopMessages } from "./locale-catalogs.js";
 import { desktopCatalogTags, loadDesktopCatalog } from "./locale-catalogs.js";
 import { englishSecondfireUpdateMessages } from "./updates/secondfire-update-messages.js"; // SECONDFIRE: distribution
 
-export type DesktopLocale = "en" | DesktopCatalogTag;
+type DesktopLocale = "en" | DesktopCatalogTag;
 const ENGLISH_MESSAGES: DesktopMessages =
   (process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) === "1"
     ? englishSecondfireUpdateMessages

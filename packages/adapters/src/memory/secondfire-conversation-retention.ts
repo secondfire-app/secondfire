@@ -21,3 +21,12 @@ export function conversationRetentionRoom(
   )
     return { privateMemberUserId };
 }
+
+/** The bot a chat teaches: its own, or the one a member talks to in private when memory keeps that apart. */
+export function retentionBotId(
+  thread: { botId: string | null; memberBotId: string | null },
+  provider: SemanticMemoryProvider,
+) {
+  if (thread.botId) return thread.botId;
+  return provider.describe?.()?.capabilities.privateMemberScope ? thread.memberBotId : null;
+}

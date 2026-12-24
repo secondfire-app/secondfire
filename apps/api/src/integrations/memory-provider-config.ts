@@ -25,7 +25,7 @@ import { findSpaceMemoryConfig, Prisma, requireSpaceOwner, withTransactionRetry 
 import { getLogger } from "@rakazo/logging";
 import { hideSpaceProviderFromGuest } from "./secondfire-memory-provider-config.js"; // SECONDFIRE: guests
 
-export interface MemoryProviderConfigDeps {
+interface MemoryProviderConfigDeps {
   prisma: PrismaClient;
   env?: { mcpAllowPrivateEndpoint?: boolean };
   secrets: Pick<SecretStore, "put" | "load" | "delete">;

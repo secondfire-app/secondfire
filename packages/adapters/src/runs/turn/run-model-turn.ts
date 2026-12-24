@@ -39,7 +39,7 @@ import {
   organizationMemoryConsentPrompt, // SECONDFIRE: memory
   organizationMemoryUnavailablePrompt,
   runIdentityInstruction,
-  userTurnInstructions,
+  splitUserTurnInstructions,
 } from "../assembly/run-instructions.prompt.js";
 import {
   GROUP_UNADDRESSED_REPLY_GUIDANCE,
@@ -253,6 +253,7 @@ function modelTurnRequest(
     hasHistoricalContext,
     pluginLine,
     prompt,
+    routineNextRunAt,
     runtimeHistory,
     resumeHistoryMessageIds,
     resumeAnswerReplyContexts,
@@ -340,6 +341,9 @@ function modelTurnRequest(
     contextStrategy: deps.contextStrategy,
     ...(run.trigger === BACKGROUND_HELPER_TRIGGER ? HELPER_RUN_LIMITS : {}),
     recentRoutineHistory: turn.records.historyReach === "recent",
+    ...(shouldUseLongRoutineCache(run.trigger, routineNextRunAt, hold.executionStartedAt)
+      ? { preferLongAnthropicCache: true }
+      : {}),
     ...turnInstructions({
       // SECONDFIRE: work-continuity
       leading: [
@@ -631,11 +635,25 @@ async function saveInterruptedWorkspace(ctx: RunContext) {
   );
 }
 
+const LONG_ROUTINE_CACHE_MIN_GAP_MS = 5 * 60_000;
+const LONG_ROUTINE_CACHE_MAX_GAP_MS = 55 * 60_000;
+
+/** Routines with a 6–55 minute gap miss Anthropic's 5m TTL every time and reliably hit 1h. */
+export function shouldUseLongRoutineCache(
+  trigger: string,
+  nextRunAt: Date | null | undefined,
+  now: Date,
+): boolean {
+  if (trigger !== "routine" || !nextRunAt) return false;
+  const gapMs = nextRunAt.getTime() - now.getTime();
+  return gapMs > LONG_ROUTINE_CACHE_MIN_GAP_MS && gapMs <= LONG_ROUTINE_CACHE_MAX_GAP_MS;
+}
+
 // Keep only fingerprints of the inputs to the changing parts of the system prompt.
 function turnInstructions({
   leading, // SECONDFIRE: work-continuity
   ...parts
-}: Parameters<typeof userTurnInstructions>[0] & { leading: (string | undefined)[] }) {
+}: Parameters<typeof splitUserTurnInstructions>[0] & { leading: (string | undefined)[] }) {
   const sections = {
     identity: parts.botInstructions,
     group: parts.groupContext,
@@ -652,8 +670,13 @@ function turnInstructions({
     history: [parts.hasHistoricalContext, parts.historyRetrievalEnabled, parts.historyMyChats],
     leading, // SECONDFIRE: work-continuity
   };
+  const { shared, scoped } = splitUserTurnInstructions(parts);
+  const sharedText = shared.filter(Boolean).join("\n\n");
+  // These name the chat, so they stay out of the prefix every conversation shares.
+  const scopedText = [...leading, ...scoped].filter(Boolean).join("\n\n"); // SECONDFIRE: work-continuity
   return {
-    instructions: [...leading, ...userTurnInstructions(parts)].filter(Boolean).join("\n\n"), // SECONDFIRE: work-continuity
+    instructions: [sharedText, scopedText].filter(Boolean).join("\n\n"),
+    ...(sharedText && scopedText ? { staticInstructionsLength: sharedText.length } : {}),
     instructionDigests: Object.fromEntries(
       Object.entries(sections).map(([name, value]) => [
         name,

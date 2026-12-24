@@ -165,7 +165,8 @@ settings:
 overrides:
   plist@>=3 <5.0.1: 5.0.1
   parse5@>=7 <8.1.1: 8.1.1
-  domutils@>=1.3.0 <=4.0.2: 4.1.0
+  domutils@<4.1.0: 4.1.2
+  es-toolkit@>=1 <1.53.1: 1.54.0
   set-cookie-parser@>=2 <2.7.3: 2.7.3
   set-cookie-parser@>=3 <3.2.3: 3.2.3
   mysql2@>=3 <3.26.7: 3.26.7
@@ -227,7 +228,7 @@ patchedDependencies:
   '@electron/asar@3.4.1': 396ca9094103421a2eaf7acac112400624168df3baf9ffaf2d98d3cbc6fd00bd
   '@expo/ui@58.1.1': fc26372aa5caa22e1c2d62c302cb62f39ad6093924396ae49d911b925f210541
   dockerode@5.0.1: 403e430f65af44de0d8ed7b581ae29cdd3430136633fc357769a9d8a0ce50810
-  domutils@4.1.0: dc92fc6d042b9e420354f79fc6e64c8181b7c006f43c2232aa8887dfdc5c58e8
+  domutils@4.1.2: 3178c25524213821e69e27dff5e5a7dae098e1bcf8df20e0afdc3c5b55dc4f8b
   eas-cli@27.5.0: da482a1922acfa0a0a0c6dfba1ceae3ced2a6dbe6149bcf578adb2a9e1de7f20
   expo-audio@58.0.12: 6aade52fa226eeca66cad118fcecc5495e40d2fccb2e36f2c655a1b0b7028ab0
   expo-sharing@58.0.24: 4d559596bca9b5e9e62d8144a26bdf6e6f2e2e17c341969313dcd419fdacda37
@@ -271,6 +272,9 @@ importers:
       jscpd:
         specifier: 5.4.4
         version: 5.4.4
+      tla-ts:
+        specifier: 0.0.24
+        version: 0.0.24
       tsrs:
         specifier: 7.1.0-beta.tsrs4
         version: 7.1.0-beta.tsrs4
@@ -316,9 +320,6 @@ importers:
       '@rakazo/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@rakazo/secondfire':
-        specifier: workspace:*
-        version: link:../../packages/secondfire
       '@rakazo/logging':
         specifier: workspace:*
         version: link:../../packages/logging
@@ -328,6 +329,9 @@ importers:
       '@rakazo/page-kit':
         specifier: workspace:*
         version: link:../../packages/page-kit
+      '@rakazo/secondfire':
+        specifier: workspace:*
+        version: link:../../packages/secondfire
       '@rakazo/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
@@ -459,34 +463,6 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
-  apps/secondfire:
-    dependencies:
-      '@rakazo/chat-ui':
-        specifier: workspace:*
-        version: link:../../packages/chat-ui
-      '@rakazo/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@rakazo/secondfire-brand':
-        specifier: workspace:*
-        version: link:../../packages/secondfire-brand
-      '@rakazo/ui-web':
-        specifier: workspace:*
-        version: link:../../packages/ui-web
-      '@tanstack/react-query':
-        specifier: 5.108.7
-        version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-    devDependencies:
-      '@electron/osx-sign':
-        specifier: 1.3.3
-        version: 1.3.3(supports-color@8.1.1)
-      '@types/react':
-        specifier: 19.3.4
-        version: 19.3.4
-
   apps/mobile:
     dependencies:
       '@expo/metro-runtime':
@@ -513,12 +489,12 @@ importers:
       '@rakazo/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@rakazo/secondfire-brand':
-        specifier: workspace:*
-        version: link:../../packages/secondfire-brand
       '@rakazo/logging':
         specifier: workspace:*
         version: link:../../packages/logging
+      '@rakazo/secondfire-brand':
+        specifier: workspace:*
+        version: link:../../packages/secondfire-brand
       '@rakazo/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
@@ -722,6 +698,34 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.9.1))
 
+  apps/secondfire:
+    dependencies:
+      '@rakazo/chat-ui':
+        specifier: workspace:*
+        version: link:../../packages/chat-ui
+      '@rakazo/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@rakazo/secondfire-brand':
+        specifier: workspace:*
+        version: link:../../packages/secondfire-brand
+      '@rakazo/ui-web':
+        specifier: workspace:*
+        version: link:../../packages/ui-web
+      '@tanstack/react-query':
+        specifier: 5.108.7
+        version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+    devDependencies:
+      '@electron/osx-sign':
+        specifier: 1.3.3
+        version: 1.3.3(supports-color@8.1.1)
+      '@types/react':
+        specifier: 19.3.4
+        version: 19.3.4
+
   apps/web:
     dependencies:
       '@babel/core':
@@ -775,18 +779,18 @@ importers:
       '@rakazo/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@rakazo/secondfire-brand':
-        specifier: workspace:*
-        version: link:../../packages/secondfire-brand
-      '@rakazo/secondfire-guide':
-        specifier: workspace:*
-        version: link:../secondfire
       '@rakazo/logging':
         specifier: workspace:*
         version: link:../../packages/logging
       '@rakazo/page-kit':
         specifier: workspace:*
         version: link:../../packages/page-kit
+      '@rakazo/secondfire-brand':
+        specifier: workspace:*
+        version: link:../../packages/secondfire-brand
+      '@rakazo/secondfire-guide':
+        specifier: workspace:*
+        version: link:../secondfire
       '@rakazo/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
@@ -1075,6 +1079,9 @@ importers:
 
   packages/adapters:
     dependencies:
+      '@1password/sdk':
+        specifier: 0.6.0
+        version: 0.6.0
       '@alicloud/appstream-center20210218':
         specifier: 1.2.1
         version: 1.2.1(supports-color@8.1.1)
@@ -1090,6 +1097,9 @@ importers:
       '@aws-sdk/client-s3':
         specifier: 3.1191.0
         version: 3.1191.0
+      '@aws-sdk/credential-provider-web-identity':
+        specifier: 3.973.0
+        version: 3.973.0
       '@azure/identity':
         specifier: 4.14.1
         version: 4.14.1(supports-color@8.1.1)
@@ -1201,15 +1211,15 @@ importers:
       '@rakazo/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@rakazo/secondfire':
-        specifier: workspace:*
-        version: link:../secondfire
       '@rakazo/logging':
         specifier: workspace:*
         version: link:../logging
       '@rakazo/page-kit':
         specifier: workspace:*
         version: link:../page-kit
+      '@rakazo/secondfire':
+        specifier: workspace:*
+        version: link:../secondfire
       '@sigstore/bundle':
         specifier: 5.0.1
         version: 5.0.1
@@ -1647,52 +1657,6 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.9.1))
 
-  packages/secondfire-brand:
-    dependencies:
-      '@rakazo/core':
-        specifier: workspace:*
-        version: link:../core
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7(patch_hash=289c9c22eb38400a627c1552516c94baad0a7df2bf272de26e772e32de4856fd)
-    devDependencies:
-      '@types/react':
-        specifier: 19.3.4
-        version: 19.3.4
-
-  packages/secondfire:
-    dependencies:
-      '@hono/node-server':
-        specifier: 2.1.13
-        version: 2.1.13(hono@4.13.27)
-      '@modelcontextprotocol/sdk':
-        specifier: 1.32.2
-        version: 1.32.2(@cfworker/json-schema@4.1.8)(supports-color@8.1.1)(zod@4.6.7(patch_hash=289c9c22eb38400a627c1552516c94baad0a7df2bf272de26e772e32de4856fd))
-      '@rakazo/adapter-kit':
-        specifier: workspace:*
-        version: link:../adapter-kit
-      '@rakazo/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@rakazo/core':
-        specifier: workspace:*
-        version: link:../core
-      '@rakazo/db':
-        specifier: workspace:*
-        version: link:../db
-      '@rakazo/secondfire-brand':
-        specifier: workspace:*
-        version: link:../secondfire-brand
-      hono:
-        specifier: 4.13.27
-        version: 4.13.27
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7(patch_hash=289c9c22eb38400a627c1552516c94baad0a7df2bf272de26e772e32de4856fd)
-
   packages/logging:
     dependencies:
       '@axiomhq/js':
@@ -1777,6 +1741,52 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.9.1))
 
+  packages/secondfire:
+    dependencies:
+      '@hono/node-server':
+        specifier: 2.1.13
+        version: 2.1.13(hono@4.13.27)
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.2
+        version: 1.32.2(@cfworker/json-schema@4.1.8)(supports-color@8.1.1)(zod@4.6.7(patch_hash=289c9c22eb38400a627c1552516c94baad0a7df2bf272de26e772e32de4856fd))
+      '@rakazo/adapter-kit':
+        specifier: workspace:*
+        version: link:../adapter-kit
+      '@rakazo/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@rakazo/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rakazo/db':
+        specifier: workspace:*
+        version: link:../db
+      '@rakazo/secondfire-brand':
+        specifier: workspace:*
+        version: link:../secondfire-brand
+      hono:
+        specifier: 4.13.27
+        version: 4.13.27
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7(patch_hash=289c9c22eb38400a627c1552516c94baad0a7df2bf272de26e772e32de4856fd)
+
+  packages/secondfire-brand:
+    dependencies:
+      '@rakazo/core':
+        specifier: workspace:*
+        version: link:../core
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7(patch_hash=289c9c22eb38400a627c1552516c94baad0a7df2bf272de26e772e32de4856fd)
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.4
+        version: 19.3.4
+
   packages/testkit:
     dependencies:
       '@hono/node-server':
@@ -1834,12 +1844,12 @@ importers:
       '@rakazo/api':
         specifier: workspace:*
         version: link:../../apps/api
-      '@rakazo/secondfire':
-        specifier: workspace:*
-        version: link:../secondfire
       '@rakazo/sandbox-supervisor':
         specifier: workspace:*
         version: link:../../infra/sandboxes/supervisor
+      '@rakazo/secondfire':
+        specifier: workspace:*
+        version: link:../secondfire
       '@types/pngjs':
         specifier: 6.0.5
         version: 6.0.5
@@ -1941,6 +1951,12 @@ packages:
     peerDependenciesMeta:
       graphql:
         optional: true
+
+  '@1password/sdk-core@0.6.0':
+    resolution: {integrity: sha512-2I+0iM+J3vbYeFMWnErO6nNImDt5lf+4vzpSIzmvYNb6zMgW+PcKUoUgqy5aDkM905aHgDKEp0DWG3kSBnGJ6g==}
+
+  '@1password/sdk@0.6.0':
+    resolution: {integrity: sha512-DepkV5h/qW0WtZIDrLJkBvbHnu+Fow80k0Ap3OJil+8C72EF7nRtHDmTgv8+HtQgohUf81k7D6MTw7mx9bR8qA==}
 
   '@adraffy/ens-normalize@1.11.1':
     resolution: {integrity: sha512-nhCBV3quEgesuf7c7KYfperqSS14T8bYuvJ8PcLJp6znkZpFc0AuW4qBtr8eKVyPPe/8RSr7sglCWPU5eaxwKQ==}
@@ -7332,6 +7348,10 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@typescript/typescript6@6.0.2':
+    resolution: {integrity: sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==}
+    hasBin: true
+
   '@typespec/ts-http-runtime@0.3.10':
     resolution: {integrity: sha512-vddvvtZ7sejSlCv+OIkn2ztjB1O31Fc2JsxI/YK725r3elXXlF/J3o3lbXJFRhoeWRWK1tjdZ+GTi6Fdtrp+EA==}
     engines: {node: '>=22.0.0'}
@@ -9037,8 +9057,8 @@ packages:
   dompurify@3.5.0:
     resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
 
-  domutils@4.1.0:
-    resolution: {integrity: sha512-2j2Mg7u7z5tx9Ib2er82239ScSssxVTk5xcRpjXUoohgWuroi7azJ7w7DmBaFlEUmKRX1OGHFei2aym+EO5l6g==}
+  domutils@4.1.2:
+    resolution: {integrity: sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==}
     engines: {node: '>=20.19.0'}
 
   dot-prop@10.2.0:
@@ -9242,8 +9262,8 @@ packages:
     resolution: {integrity: sha512-j6vWzfrGVfyXxge+O0x5sh6cvxAog0a/4Rdd2K36zCMV5eJ+/+tOAngRO8cODMNWbVRdVlmGZQL2YS3yR8bIUA==}
     engines: {node: '>= 0.4'}
 
-  es-toolkit@1.53.1:
-    resolution: {integrity: sha512-VhMc6IXmexu8iYFfL2aaAww6IvJTdHlqBLruLoEUs33YD4IcP5DdZcLOybMsMmmLsiy1c8PsiLsrM0DdIuuRUA==}
+  es-toolkit@1.54.0:
+    resolution: {integrity: sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==}
 
   es6-error@4.1.1:
     resolution: {integrity: sha512-Um/+FxMr9CISWh0bi5Zv0iOD+4cFh5qLeks1qhAopKVAJw3drgKbKySikp7wGhDL0HPeaja0P5ULZrxLkniUVg==}
@@ -13396,6 +13416,10 @@ packages:
   tinyps@0.5.2:
     resolution: {integrity: sha512-sYhvdbpuo2rGE7u/jPUMiZz4H2LCaOodUtRD9ot4DLNFQbr884g9zozoJnxLI+1r4hXqWkmdHUl8Yig2Rllxxw==}
 
+  tla-ts@0.0.24:
+    resolution: {integrity: sha512-+HKusuyk1ginOnB+dOIcslUBzGiH8uRiVSsf3KBGLLhtVQDFr0ckNOKxIpAp7Z8dgt8DU2KhRy1yc43rH8gAOQ==}
+    hasBin: true
+
   tldts-core@7.6.9:
     resolution: {integrity: sha512-Zg/E+Ea4gdr/IyTKRb6oZIR5e5DmtHZxwaYZTd1reO0zF68TgmFBbBlVmmewzmT+qpFZ9U9jKKR/eLlThcBhjQ==}
 
@@ -14341,6 +14365,12 @@ snapshots:
   '@0no-co/graphql.web@1.3.4(graphql@16.8.1)':
     optionalDependencies:
       graphql: 16.8.1
+
+  '@1password/sdk-core@0.6.0': {}
+
+  '@1password/sdk@0.6.0':
+    dependencies:
+      '@1password/sdk-core': 0.6.0
 
   '@adraffy/ens-normalize@1.11.1': {}
 
@@ -20761,6 +20791,10 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
+  '@typescript/typescript6@6.0.2':
+    dependencies:
+      '@typescript/old': typescript@6.0.3
+
   '@typespec/ts-http-runtime@0.3.10(supports-color@8.1.1)':
     dependencies:
       http-proxy-agent: 9.1.0(supports-color@8.1.1)
@@ -21776,14 +21810,14 @@ snapshots:
       css-what: 8.1.0
       domelementtype: 2.3.0
       domhandler: 5.0.3
-      domutils: 4.1.0(patch_hash=dc92fc6d042b9e420354f79fc6e64c8181b7c006f43c2232aa8887dfdc5c58e8)
+      domutils: 4.1.2(patch_hash=3178c25524213821e69e27dff5e5a7dae098e1bcf8df20e0afdc3c5b55dc4f8b)
 
   cheerio@1.2.0:
     dependencies:
       cheerio-select: 2.1.0
       dom-serializer: 2.0.0
       domhandler: 5.0.3
-      domutils: 4.1.0(patch_hash=dc92fc6d042b9e420354f79fc6e64c8181b7c006f43c2232aa8887dfdc5c58e8)
+      domutils: 4.1.2(patch_hash=3178c25524213821e69e27dff5e5a7dae098e1bcf8df20e0afdc3c5b55dc4f8b)
       encoding-sniffer: 0.2.1
       htmlparser2: 10.1.0
       parse5: 8.1.1
@@ -22078,7 +22112,7 @@ snapshots:
       boolbase: 1.0.0
       css-what: 8.1.0
       domhandler: 5.0.3
-      domutils: 4.1.0(patch_hash=dc92fc6d042b9e420354f79fc6e64c8181b7c006f43c2232aa8887dfdc5c58e8)
+      domutils: 4.1.2(patch_hash=3178c25524213821e69e27dff5e5a7dae098e1bcf8df20e0afdc3c5b55dc4f8b)
       nth-check: 2.1.1
 
   css-select@6.0.0:
@@ -22086,7 +22120,7 @@ snapshots:
       boolbase: 1.0.0
       css-what: 8.1.0
       domhandler: 5.0.3
-      domutils: 4.1.0(patch_hash=dc92fc6d042b9e420354f79fc6e64c8181b7c006f43c2232aa8887dfdc5c58e8)
+      domutils: 4.1.2(patch_hash=3178c25524213821e69e27dff5e5a7dae098e1bcf8df20e0afdc3c5b55dc4f8b)
       nth-check: 2.1.1
 
   css-to-react-native@3.2.0:
@@ -22660,7 +22694,7 @@ snapshots:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
-  domutils@4.1.0(patch_hash=dc92fc6d042b9e420354f79fc6e64c8181b7c006f43c2232aa8887dfdc5c58e8):
+  domutils@4.1.2(patch_hash=3178c25524213821e69e27dff5e5a7dae098e1bcf8df20e0afdc3c5b55dc4f8b):
     dependencies:
       dom-serializer: 3.2.0
       domelementtype: 3.0.0
@@ -23016,7 +23050,7 @@ snapshots:
       has-tostringtag: 1.0.2
       hasown: 2.0.4
 
-  es-toolkit@1.53.1: {}
+  es-toolkit@1.54.0: {}
 
   es6-error@4.1.1:
     optional: true
@@ -24123,7 +24157,7 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
       domhandler: 5.0.3
-      domutils: 4.1.0(patch_hash=dc92fc6d042b9e420354f79fc6e64c8181b7c006f43c2232aa8887dfdc5c58e8)
+      domutils: 4.1.2(patch_hash=3178c25524213821e69e27dff5e5a7dae098e1bcf8df20e0afdc3c5b55dc4f8b)
       entities: 7.0.1
 
   http-cache-semantics@4.3.0: {}
@@ -25105,7 +25139,7 @@ snapshots:
       dagre-d3-es: 7.0.14
       dayjs: 1.11.23
       dompurify: 3.5.0
-      es-toolkit: 1.53.1
+      es-toolkit: 1.54.0
       fastdom: 1.0.12
       katex: 0.19.1
       khroma: 2.1.0
@@ -27937,6 +27971,10 @@ snapshots:
   tinypool@2.1.2: {}
 
   tinyps@0.5.2: {}
+
+  tla-ts@0.0.24:
+    dependencies:
+      '@typescript/typescript6': 6.0.2
 
   tldts-core@7.6.9: {}
 
