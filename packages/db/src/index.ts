@@ -53,6 +53,11 @@ export * from "./database/deferred-migrations.js";
 export * from "./database/json-column.js";
 export * from "./database/leases.js";
 export * from "./database/prisma-errors.js";
+export {
+  finishQueryTiming,
+  queryTimingSnapshot,
+  withQueryTiming,
+} from "./database/query-timing.js";
 export * from "./database/row-id.js";
 export * from "./database/row-security.js";
 export * from "./database/scope.js";
@@ -120,6 +125,7 @@ export {
 export * from "./threads/events.js";
 export * from "./threads/message-blocks.js";
 export * from "./threads/messages.js";
+export * from "./threads/queue-chat.js";
 export { callAnswerText, ringingCallForThread } from "./threads/secondfire-call-text.js"; // SECONDFIRE: data-levels
 export { settlePrivateWaitingQuestionsInTransaction } from "./threads/secondfire-single-turn-send.js"; // SECONDFIRE: single-turn-chat
 export {

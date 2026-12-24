@@ -19,8 +19,7 @@ describe("guestRestrictedTools", () => {
       "scratchpad_add",
       "scratchpad_update",
       "scratchpad_remove",
-      "skill_create",
-      "skill_update",
+      "skill_manage",
       "skill_delete",
       "task_catalog",
       "board_tickets",
@@ -31,6 +30,7 @@ describe("guestRestrictedTools", () => {
       "sandbox",
       "update_bot",
       "set_child_instructions",
+      "emit_event",
     ]);
     expect(disabled).toEqual(["web_search"]);
   });

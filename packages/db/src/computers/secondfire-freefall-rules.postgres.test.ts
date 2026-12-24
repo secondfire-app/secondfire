@@ -168,6 +168,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
   async function proposal(
     verdict: "allow" | "confirm",
     variant: "current" | "legacy" | "mismatch" | "fetch" = "current",
+    label = "Apri scheda D14",
   ) {
     const scope = { spaceId: space1, userId: userA, botId: randomUUID() };
     const site = "https://records.example.test";
@@ -230,7 +231,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
                     freefallEngine: {
                       site,
                       company: "Officina Luna",
-                      label: "Apri scheda D14",
+                      label,
                       record: "D14",
                       ref: "e1",
                       computerId,
@@ -261,7 +262,7 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
                 variant === "mismatch" ? "Officina Sole" : "Officina Luna",
                 "D14",
                 site,
-                "Apri scheda D14",
+                label,
               ].join("\n"),
               ...(verdict === "allow" && { site, temporaryTarget: site }),
               text: "Aprire la scheda?",
@@ -345,6 +346,25 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     const { answer } = await proposal("allow", "legacy");
     expect(await answer("always")).toBe(false);
     expect(await answer("ten_minutes")).toBe(false);
+    expect(await answer("allow")).toBe(true);
+  });
+
+  it("saves no reusable permission from an old card for a button that sends", async () => {
+    const { answer, scope, card, site, readKey } = await proposal(
+      "allow",
+      "current",
+      "Invia fattura",
+    );
+    expect(await answer("always")).toBe(false);
+    expect(await answer("ten_minutes")).toBe(false);
+    await runAsTenant(scope, async () => {
+      const run = { ...scope, runId: card.runId };
+      expect(await temporaryGrantApplies(db.prisma, run, await readKey())).toBe(false);
+      const rule = { ...scope, site, company: "Officina Luna" };
+      expect(await hasFreefallAllowRule(db.prisma, { ...rule, actionKind: "browser_act" })).toBe(
+        false,
+      );
+    });
     expect(await answer("allow")).toBe(true);
   });
 

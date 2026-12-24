@@ -39,6 +39,8 @@ ROUTINE = "show record"
 MODE = "background"
 PLATFORM = {"linux": "linux", "win32": "windows", "darwin": "macos"}
 MAX_FRAME = 512 * 1024
+# The engine names these in the question. Any other wording stops the session.
+ALWAYS_ASKS = ("credentials", "signature", "payment")
 
 
 def require(condition):
@@ -142,7 +144,9 @@ async def exchange(ws, session, target, label, permission, expected, execute):
             require(permission == "preview" or verdict == expected)
         elif kind == "confirm.request":
             require(verdict == "confirm" and not confirmed and cmd_id == data["cmd_id"])
-            require(data["summary"] == f'press #1 (button "{label}")')
+            button = f'button "{label}"'
+            require(data["summary"] in [f"press #1 ({button})", *(
+                f"press #1 ({button}) (always asks: {kind}: {button})" for kind in ALWAYS_ASKS)])
             # The card uses the pinned release's 60 s ceiling, starting before capture.
             require(data["confirm_id"] and data["countdown_s"] == 60)
             if permission == "preview":
@@ -156,6 +160,8 @@ async def exchange(ws, session, target, label, permission, expected, execute):
             require(verdict == "allow" or (verdict == "confirm" and confirmed))
             command = dict(cmd_id=cmd_id, line="press #1", seq=1, frame_seq=1, mode=MODE,
                            target=target, element=dict(table="focus", n=1))
+            if confirmed:
+                command["confirmed"] = True
             require(data == {"cmds": [command]})
             if permission == "preview":
                 stopping = True

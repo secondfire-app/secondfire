@@ -1,4 +1,5 @@
 import type { MessageBlock } from "@rakazo/contracts";
+import { currentDbContext } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import { encodeRunCode } from "../secrets/bot-secrets.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
@@ -61,6 +62,7 @@ function harness({
     },
     bot: { findUnique: async () => ({ name: "Ada", memoryScope: null }) },
     user: { findMany: async () => [] },
+    spaceMember: { count: async () => 1 },
   };
   const provider = {
     connectionIdentity: "connection-1",
@@ -145,6 +147,61 @@ describe("retainRunConversation with Koala permissions", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it.each([
+    ["a member's turn", "user-ada", "user-ivo", "Ada Demo"],
+    ["a guest's message that started the turn", "user-ivo", "user-ada", "the user"],
+  ])("sends guests' words without their name in %s", async (_case, first, second, userName) => {
+    const { deps, prisma, provider } = harness({
+      sourceMessageId: "m-1",
+      messages: [
+        message({ id: "m-1", seq: 1, role: "user", authorUserId: first }, `Words of ${first}`),
+        message({ id: "r-3", seq: 3, role: "bot", botId: "bot-1", runId: "run-1" }, "Done."),
+      ],
+    });
+    const added = message(
+      { id: "m-2", seq: 2, role: "user", authorUserId: second },
+      `Words of ${second}`,
+    );
+    const findMany = prisma.message.findMany;
+    const people = [
+      { id: "user-ada", name: "Ada Demo" },
+      { id: "user-ivo", name: "Ivo Ospite" },
+    ];
+    Object.assign(prisma, {
+      message: {
+        ...prisma.message,
+        findMany: async (query: { where: { id?: unknown; runId?: string } }) =>
+          query.where.id ? [added] : findMany(query),
+      },
+      user: {
+        findMany: async ({ where }: { where: { id: { in: string[] } } }) =>
+          people.filter((person) => where.id.in.includes(person.id)),
+      },
+      $queryRaw: async (strings: TemplateStringsArray) => {
+        if (!strings.join(" ").includes("secondfire_pilot_insider")) return [];
+        const context = currentDbContext();
+        return [{ allowed: context?.kind === "tenant" && context.userId !== "user-ivo" }];
+      },
+    });
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    try {
+      await retainRunConversation(deps, "run-1", ["m-2"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(provider.retainConversation).toHaveBeenCalledOnce();
+    const [sent] = provider.retainConversation.mock.calls[0] as unknown as [
+      { userName: string; turns: { content: string; speaker?: string }[] },
+    ];
+    expect(sent.userName).toBe(userName);
+    const speakers = Object.fromEntries(sent.turns.map((turn) => [turn.content, turn.speaker]));
+    expect(speakers).toMatchObject({
+      "Words of user-ada": "Ada Demo",
+      "Words of user-ivo": "another person",
+    });
+    expect(JSON.stringify(sent)).not.toContain("Ivo Ospite");
   });
 
   it("redacts protected secrets from retained conversation turns through secretStore", async () => {

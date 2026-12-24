@@ -48,6 +48,7 @@ import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
 import { notifyMemorySuggestion } from "../lifecycle/run-notifications.js";
 import { argsError } from "../turn/tool-args.js";
+import { indexSavedNotes, noteMatches } from "./note-index.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import {
   ALREADY_SAVED_NOTE,
@@ -403,6 +404,7 @@ export const memoryTools: ToolHandlers = {
           },
           context,
         );
+        await indexSavedNotes(ctx, existing?.content ?? "", content, operations);
         return call.finish({ ...result, ...memorySaveStatus(saved) }); // SECONDFIRE: memory
       } catch (error) {
         const refusal = memoryWriteRefusal(error); // SECONDFIRE: memory
@@ -498,6 +500,8 @@ export const memoryTools: ToolHandlers = {
           redactSecrets(query, ctx.secrets),
           (content) => redactSecrets(content, ctx.secrets),
           context,
+          undefined,
+          await noteMatches(ctx, redactSecrets(query, ctx.secrets)),
         )
       : [];
     if (local.length) await markReadOutsideContent(ctx, local);

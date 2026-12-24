@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type {
   Bot,
+  CardAnswer,
   ComputerStatus,
   LoginFieldInput,
   Me,
@@ -400,7 +401,7 @@ export function useComposerActions({
   const answerMessage = useCallback(
     async (
       message: ThreadMessage,
-      text: string,
+      text: CardAnswer["answer"],
       fields?: LoginFieldInput[],
       dismiss?: boolean,
       remember?: false,

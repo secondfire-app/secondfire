@@ -18,6 +18,7 @@ import {
   loadMessageAuthor,
   loadMessageAuthors,
   partialReplyClientNonce,
+  spaceIsShared,
   storedMessageBlocks,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -33,6 +34,7 @@ import { loadRunSecretRedactions } from "../secrets/run-secret-redactions.js";
 import { warnMemoryAccountRefused } from "./memory-failures.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 import { conversationRetentionRoom } from "./secondfire-conversation-retention.js"; // SECONDFIRE: memory
+import { dropGuestNames, insiderName } from "./secondfire-guest-names.js"; // SECONDFIRE: guests
 
 /** A person or another bot talking to the bot; routines, webhooks and channels are not. */
 export const CONVERSATION_MEMORY_TRIGGERS: ReadonlySet<string> = new Set([
@@ -316,7 +318,8 @@ export async function retainRunConversation(
     );
   }
   const selected = capConversationWindow(said);
-  // Keep different people's words separate instead of attributing the whole turn to its starter.
+  // Name people whenever others share the Space: later turns join the same document, so a bare
+  // "User" would be credited to whoever spoke last.
   const humans = selected.filter(
     (message) =>
       message.role === "user" &&
@@ -329,8 +332,9 @@ export async function retainRunConversation(
       ...humans.flatMap((message) => (message.authorUserId ? [message.authorUserId] : [])),
     ]),
   ];
-  if (authorIds.length > 1) {
+  if (authorIds.length > 1 || (await spaceIsShared(deps.prisma, run.spaceId))) {
     const authors = await loadMessageAuthors(deps.prisma, authorIds);
+    await dropGuestNames(deps.prisma, run.spaceId, authors); // SECONDFIRE: guests
     for (const message of humans) {
       message.speaker = message.authorUserId
         ? authors.get(message.authorUserId)?.name || "another person"
@@ -388,6 +392,7 @@ export async function retainRunConversation(
   )
     return done;
   if (!(await pilotWorkspaceInsider(deps.prisma, run))) return done;
+  const userName = await insiderName(deps.prisma, run.spaceId, author); // SECONDFIRE: guests
   const secrets = await loadRetainSecrets(deps, run);
   const redactedTurns = secrets.length
     ? turns.map((turn) => ({ ...turn, content: redactSecrets(turn.content, secrets) }))
@@ -411,7 +416,7 @@ export async function retainRunConversation(
     {
       botId: run.botId,
       botName: bot.name || "the assistant",
-      userName: author?.name || "the user",
+      userName: userName || "the user", // SECONDFIRE: guests
       scope: effectiveMemoryScope(bot.memoryScope, configured.defaultScope),
       threadId: run.threadId,
       conversation: thread.groupId ? "group" : "direct",

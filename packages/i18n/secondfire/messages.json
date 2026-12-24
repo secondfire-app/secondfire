@@ -1126,6 +1126,14 @@
     "XsMasO": {
       "message": "Who receives the images has changed. Read the notice again.",
       "translation": "Who receives the images has changed. Read the notice again."
+    },
+    "9YAbvf": {
+      "message": "Send new durable notes for search",
+      "translation": "Send new durable notes for search"
+    },
+    "rbTXJo": {
+      "message": "The provider keeps copies even after you edit or delete notes in Secondfire.",
+      "translation": "The provider keeps copies even after you edit or delete notes in Secondfire."
     }
   },
   "es": {
@@ -3701,6 +3709,14 @@
     "XsMasO": {
       "message": "Who receives the images has changed. Read the notice again.",
       "translation": "È cambiato chi riceve le immagini. Rileggi l’avviso."
+    },
+    "9YAbvf": {
+      "message": "Send new durable notes for search",
+      "translation": "Invia per la ricerca le nuove note durature"
+    },
+    "rbTXJo": {
+      "message": "The provider keeps copies even after you edit or delete notes in Secondfire.",
+      "translation": "Il servizio conserva le copie anche dopo che modifichi o elimini le note in Secondfire."
     }
   },
   "ja": {

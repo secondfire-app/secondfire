@@ -24,6 +24,7 @@
     "./reply-swipe": "./src/reply-swipe.ts",
     "./reserved-images": "./src/secondfire-reserved-images.tsx",
     "./text-direction": "./src/text-direction.ts",
+    "./user-markdown": "./src/user-markdown.ts",
     "./web": "./src/markdown.web.tsx"
   },
   "scripts": {
@@ -37,7 +38,6 @@
     "@rakazo/ui-tokens": "workspace:*",
     "@rakazo/ui-web": "workspace:*",
     "katex": "0.19.1",
-    "linkify-it": "5.0.2",
     "mermaid": "11.17.2",
     "prism-react-renderer": "2.4.1",
     "react-markdown": "10.1.0",

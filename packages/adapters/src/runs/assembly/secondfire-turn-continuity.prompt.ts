@@ -16,9 +16,17 @@ function continuityInstruction(threadId: string): string {
   ].join(" ");
 }
 
-const RELAY_SENTENCE = "Relay it to the user now, and include the actual substance";
-const CONTINUE_SENTENCE =
-  "Use this result to continue the open work, and include the actual substance";
+/** Upstream wording that ends the turn with a report, and what it becomes while work is open. */
+const CONTINUED_SENTENCES = [
+  [
+    "Tell them what they need from it, with",
+    "Use this result to continue the open work. When you write to them, include",
+  ],
+  [
+    "If they do not need anything else from you here",
+    "Use this result to continue the open work. If none is open and they do not need anything else from you here",
+  ],
+] as const;
 
 export function workContinuityInstruction(input: {
   trigger: string;
@@ -51,12 +59,12 @@ export function continueOwnRequestWake(
   intent: string,
   inReplyTo: string | undefined,
 ): string {
-  if (intent !== "result" || inReplyTo !== "request" || !prompt.includes(RELAY_SENTENCE)) {
-    return prompt;
-  }
+  if (intent !== "result" || inReplyTo !== "request") return prompt;
+  const sentence = CONTINUED_SENTENCES.find(([report]) => prompt.includes(report));
+  if (!sentence) return prompt;
   return [
-    prompt.replace(RELAY_SENTENCE, CONTINUE_SENTENCE),
-    "Use the result to continue the open work. Write to the user only when the work is finished, you are blocked, or you send a short message_user. If you are waiting on another bot, say what you are waiting for.",
+    prompt.replace(sentence[0], () => sentence[1]),
+    "Write to the user only when the work is finished, you are blocked, or you send a short message_user. If you are waiting on another bot, say what you are waiting for.",
   ].join("\n\n");
 }
 

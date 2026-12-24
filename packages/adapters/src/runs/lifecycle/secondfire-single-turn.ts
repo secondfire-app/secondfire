@@ -1,5 +1,5 @@
 import { BACKGROUND_HELPER_TRIGGER, QUEUE_HOLDING_RUN_STATUSES } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient, Run } from "@rakazo/db";
 import { HOLDS_CHAT, privateBotThreadFor, privateWaitingInputBlocker } from "@rakazo/db";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { wakeRun } from "../wakeups/wake-run.js";
@@ -211,10 +211,12 @@ export async function holdPrivateChatRun(
  * Finds runs held for a private bot chat: queued runs waiting on the active turn (resumed
  * waiting_input runs, follow_ups, user turns, helper_results) and crash-recovered expired-lease
  * runs waiting for the live peer to finish, while excluding quota waits and setup-failure backoffs.
+ * Work queued for the bot is excluded too: the caller starts it one run at a time.
  */
 export async function findHeldPrivateChatRunIds(
   prisma: PrismaClient,
   run: { id: string; botId: string; threadId: string },
+  waitsItsTurn: (run: Pick<Run, "trigger" | "clientNonce" | "startedAt">) => boolean,
 ): Promise<string[]> {
   const now = new Date();
   const candidates = await prisma.run.findMany({
@@ -243,6 +245,9 @@ export async function findHeldPrivateChatRunIds(
     select: {
       id: true,
       status: true,
+      trigger: true,
+      clientNonce: true,
+      startedAt: true,
       attempts: { orderBy: { fence: "desc" }, take: 1, select: { status: true } },
     },
   });
@@ -250,6 +255,7 @@ export async function findHeldPrivateChatRunIds(
     .filter(
       (candidate) =>
         candidate.id !== run.id &&
+        !waitsItsTurn(candidate) &&
         (candidate.status !== "queued" || candidate.attempts?.[0]?.status !== "setup_failed"),
     )
     .map((candidate) => candidate.id);

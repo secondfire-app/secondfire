@@ -9,7 +9,10 @@ const { withSecondfireMobileConfig } = require(
 ) as {
   withSecondfireMobileConfig: (
     root: string,
-    configure: (context: { config: Record<string, unknown> }) => Record<string, unknown>,
+    configure: (
+      context: { config: Record<string, unknown> },
+      defaultBundleId?: string,
+    ) => Record<string, unknown>,
   ) => (context: { config: Record<string, unknown> }) => Record<string, unknown>;
 };
 

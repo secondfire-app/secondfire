@@ -7,7 +7,7 @@ import {
 } from "@rakazo/secondfire-brand/voice";
 import type { MobileSnapshot } from "../api/mobile-types";
 import type { listen } from "../voice/dictation";
-import type { CallDeps } from "./call-session";
+import type { CallDeps } from "./call-deps";
 
 type LocalCallThread = { localOnly: boolean; threadId?: string };
 

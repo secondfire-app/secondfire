@@ -20,7 +20,7 @@ import { LiveVoiceRuns } from "../../calls/live-voice-run.js";
 import { loadOpenWaitingQuestionsNote } from "../assembly/secondfire-open-question-context.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { createJobReconciler } from "../wakeups/job-reconciler.js";
-import { CHAT_WAIT_MS, holdRunForChat, startRunsWaitingOnChat } from "./chat-wait.js";
+import { CHAT_WAIT_MS, holdRunForChat, startNextRunWaitingOnChat } from "./chat-wait.js";
 import { claimRun } from "./run-lifecycle.js";
 import {
   releaseDuePendingSteering,
@@ -277,13 +277,13 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
     expect(jobs[0]?.availableAt?.getTime()).toBe(runA.updatedAt.getTime() + CHAT_WAIT_MS);
     await system.run.update({ where: { id: peerMsg.id }, data: { wakeAt: jobs[0]!.availableAt } });
 
-    // Once run A finishes, startRunsWaitingOnChat wakes the queued bot_message so it is never lost.
+    // Once run A finishes, startNextRunWaitingOnChat wakes the queued bot_message so it is never lost.
     jobs = [];
     await system.run.update({
       where: { id: runA.id },
       data: { status: "completed", completedAt: new Date() },
     });
-    await startRunsWaitingOnChat(deps, runA);
+    await startNextRunWaitingOnChat(deps, runA);
     expect(jobs.map((job) => job.payload)).toEqual([
       expect.objectContaining({ runId: peerMsg.id }),
     ]);
@@ -330,7 +330,7 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
         leaseExpiresAt: null,
       },
     });
-    await startRunsWaitingOnChat(deps, winner);
+    await startNextRunWaitingOnChat(deps, winner);
     expect(jobs.map((job) => job.payload)).toEqual([expect.objectContaining({ runId: loser.id })]);
     await system.run.update({ where: { id: loser.id }, data: { wakeAt: null } });
     expect(await claimRun(deps, loser, "worker-c")).toBeDefined();
@@ -366,7 +366,7 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
         leaseExpiresAt: null,
       },
     });
-    await startRunsWaitingOnChat(deps, runningB);
+    await startNextRunWaitingOnChat(deps, runningB);
     expect(jobs.map((job) => job.payload)).toEqual([
       expect.objectContaining({ runId: resumedA.id }),
     ]);
@@ -418,7 +418,7 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
         leaseExpiresAt: null,
       },
     });
-    await startRunsWaitingOnChat(deps, winner!);
+    await startNextRunWaitingOnChat(deps, winner!);
     expect(jobs.map((job) => job.payload)).toContainEqual(
       expect.objectContaining({ runId: loser.id }),
     );

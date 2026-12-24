@@ -1,6 +1,6 @@
 # Freefall e dipendenze
 
-Secondfire distribuisce il [motore di Freefall 0.3.0](https://github.com/walidboulanouar/freefall/tree/8fc22dd0255aebf05d1aa777dd2920ebdcdd472a) senza modificare il suo codice. I moduli di collegamento di Secondfire restano separati. La licenza qui sotto si riferisce a Freefall.
+Secondfire distribuisce il [motore di Freefall 0.3.1](https://github.com/walidboulanouar/freefall/tree/88520b21c6afdb85ad616d3486ca6cf988a40eeb) senza modificare il suo codice. I moduli di collegamento di Secondfire restano separati. La licenza qui sotto si riferisce a Freefall.
 
 Nell'app per computer scegliere **Aiuto**, poi **Mostra le licenze di Freefall**. Il file `THIRD-PARTY-NOTICES.txt` raccoglie i testi originali. Accanto si trova `Freefall-LICENSE.txt`. Sul computer del bot entrambi sono in `/opt/secondfire-freefall/`. Telefono e browser non distribuiscono il motore.
 

@@ -39,6 +39,7 @@ import {
 } from "../../models/model-selection.js";
 import { connectionModelSettings } from "../../models/model-settings.js";
 import { resolvedModelRunFields, resolveOrganizationModelKey } from "../../runs/turn/run-model.js";
+import { ensureDynamicCatalogModel } from "../../runtime/pi/models/secondfire-dynamic-catalog.js"; // SECONDFIRE: auto-models
 import {
   cleanLine,
   renderTeamChatEngagementPrompt,
@@ -326,6 +327,9 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
         )))
     )
       return null;
+    // SECONDFIRE: auto-models
+    const personalOnly = await ensureDynamicCatalogModel(provider, modelId);
+    if (personalOnly && !credential) return null;
     if (!credential || hosted) {
       if (modelCreditOfferings() && !settings?.modelCreditsEnabled) return null;
       const material = await approvedModelCreditMaterial(
@@ -446,9 +450,9 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
           billing,
           apiKey: parsed.apiKey,
           baseUrl: parsed.baseUrl,
+          apiProtocol: parsed.apiProtocol,
           headers: parsed.headers,
           allowPrivateEndpoint: this.deps.allowPrivateEndpoint === true,
-
           ...limit,
           ...context,
         },

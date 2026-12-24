@@ -15,6 +15,10 @@ export async function loadRunSecretRedactions(
     paymentWallet?: PaymentWalletProvider | null;
   },
   run: { id: string; spaceId: string; userId: string; botId: string },
+  /** The vault the turn already resolved for this run, so it is read once. */
+  scope: Parameters<typeof loadCommandVariables>[2] = run,
+  /** A first turn has filled no login or code yet, so there is nothing to look up. */
+  fresh = false,
 ): Promise<{ commandEnvironment: Record<string, string>; redactions: string[] }> {
   const [
     { env: commandEnvironment, redactions: commandRedactions },
@@ -23,13 +27,13 @@ export async function loadRunSecretRedactions(
     runLogins,
     runCodes,
   ] = await Promise.all([
-    loadCommandVariables(deps.prisma, deps.secretStore, run),
-    loadLoginPasswordRedactions(deps.prisma, deps.secretStore, run),
+    loadCommandVariables(deps.prisma, deps.secretStore, scope),
+    loadLoginPasswordRedactions(deps.prisma, deps.secretStore, scope),
     deps.paymentWallet
       ? loadPurchaseRedactions({ prisma: deps.prisma, secretStore: deps.secretStore }, run)
       : [],
-    loadRunLoginRedactions(deps.prisma, deps.secretStore, run, run.id),
-    loadRunCodeRedactions(deps.prisma, deps.secretStore, run, run.id),
+    fresh ? [] : loadRunLoginRedactions(deps.prisma, deps.secretStore, run, run.id),
+    fresh ? [] : loadRunCodeRedactions(deps.prisma, deps.secretStore, run, run.id),
   ]);
   return {
     commandEnvironment,

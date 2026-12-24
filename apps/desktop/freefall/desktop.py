@@ -16,7 +16,7 @@ sys.path.insert(0, str(ENGINE))
 
 from stage import PLATFORMS, download, stage
 
-# Same CPython release as the official Freefall 0.3.0 Mac package.
+# Same CPython release as the official Freefall 0.3.1 Mac package.
 PYTHON = "3.13.18"
 RELEASE = "20261124"
 # License paths from PYTHON.json in the six matching full distributions. The

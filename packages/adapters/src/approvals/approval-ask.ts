@@ -53,6 +53,7 @@ export type FleetCardSummary = {
 export function approvalDetailLength(toolName: string): number {
   if (toolName === "set_child_instructions")
     return BOT_INSTRUCTIONS_MAX_LENGTH + MAX_APPROVAL_SUMMARY_LENGTH;
+  if (toolName === "send_mac_message") return 2 * MAX_APPROVAL_DETAIL_LENGTH; // SECONDFIRE: data-levels
   if (toolName === "update_bot") return TEAM_CHAT_RULES_MAX_LENGTH + MAX_APPROVAL_DETAIL_LENGTH;
   return MAX_APPROVAL_DETAIL_LENGTH;
 }
@@ -317,7 +318,7 @@ function approvalAskBlock(
     scopePreview,
   );
   const safeDetail = detail
-    ? truncate(redactSecrets(detail, secrets), MAX_APPROVAL_DETAIL_LENGTH)
+    ? truncate(redactSecrets(detail, secrets), approvalDetailLength(toolName)) // SECONDFIRE: data-levels
     : undefined;
   const fullScopeShown = !scopePreview || safeDetail?.startsWith(scopePreview);
   return {

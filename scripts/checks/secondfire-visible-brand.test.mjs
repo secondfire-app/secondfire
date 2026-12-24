@@ -34,6 +34,24 @@ test("all compiled web and phone catalogs use Secondfire", async () => {
   }
 });
 
+test("memory settings sent by the server have a translation that names Secondfire", async () => {
+  const translated =
+    (await read("apps/web/src/components/models/ProviderSettingsForm.tsx")) +
+    (await read("packages/i18n/src/secondfire/memory-fields.ts"));
+  const providers = "packages/adapters/src/providers/memory/";
+  const files = (await readdir(new URL(providers, root), { recursive: true }))
+    .filter((file) => file.endsWith("-memory.ts"))
+    .map((file) => providers + file);
+  for (const file of ["packages/adapters/src/memory/memory-provider-descriptor.ts", ...files]) {
+    for (const [, text] of (await read(file)).matchAll(
+      /(?:label|description|message):\s*"([^"]+)"/g,
+    )) {
+      if (oldName.test(text))
+        assert.ok(translated.includes(JSON.stringify(text)), `${file} shows untranslated: ${text}`);
+    }
+  }
+});
+
 test("Secondfire copy stays clear of old names outside Lingui", async () => {
   for (const file of [
     "packages/secondfire-brand/src/guide.ts",
@@ -57,7 +75,10 @@ test("Secondfire copy stays clear of old names outside Lingui", async () => {
         !/^(import |} from "@rakazo\/)/.test(line) &&
         !line.includes('value.replaceAll("Rakazo",')
       ) {
-        const text = line.replaceAll("x-rakazo-task-id", "");
+        const text = line
+          .replaceAll("x-rakazo-task-id", "")
+          // An update host the phone app refuses, never copy.
+          .replace('"u.expo.dev", "rakazo.com"', "");
         check(file + (i + 1), text);
       }
     }

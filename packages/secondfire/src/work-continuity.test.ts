@@ -105,6 +105,9 @@ it("follows a promise only, and leaves a saved correction and a finished line al
   ).toBeNull();
   expect(decideWorkContinuation({ ...base, toolNames: ["remember"], text: "Done." })).toBeNull();
   expect(workToolName("use_tool", { name: "remember" })).toBe("remember");
+  const post = workToolName("message_group", { group_id: "team", message: "Done." });
+  expect(decideWorkContinuation({ ...base, items: [open], toolNames: [post] })).toBe("continue");
+  expect(workToolName("message_group", { group_id: "team", bot_id: "ada" })).toBe("message_group");
 });
 
 it("waits for a bot instead of sending the same request again", () => {
@@ -114,7 +117,7 @@ it("waits for a bot instead of sending the same request again", () => {
   expect(decideWorkContinuation({ ...base, items: [open], toolNames: ["run_subagent"] })).toBe(
     "mark-waiting",
   );
-  expect(decideWorkContinuation({ ...base, items: [open], toolNames: ["handoff_to_bot"] })).toBe(
+  expect(decideWorkContinuation({ ...base, items: [open], toolNames: ["message_group"] })).toBe(
     "mark-waiting",
   );
   expect(decideWorkContinuation({ ...base, items: [waitingBot], text: "Proseguo." })).toBeNull();

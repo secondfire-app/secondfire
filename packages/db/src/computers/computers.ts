@@ -460,19 +460,12 @@ async function ensureComputerRecordWithQuota(
   scopeKey: string,
 ) {
   await lockUserForComputerQuota(tx, input.userId);
-  // SECONDFIRE: bot-computer-defaults
-  // A row still used by a live bot already counts. An idle row (such as a bot's
-  // previous private computer) consumes quota again when the next bot links to it.
+  // Reusing an idle team or dedicated row brings it back into the live set.
   const existing = await tx.computer.findUnique({
-    // SECONDFIRE: bot-computer-defaults
-    where: {
-      scopeKey,
-      // SECONDFIRE: bot-computer-defaults
-      ...(input.mode === "dedicated" ? { bots: { some: { archivedAt: null } } } : {}),
-    },
-    select: { id: true },
+    where: { scopeKey },
+    select: { _count: { select: { bots: { where: { archivedAt: null } } } } },
   });
-  if (!existing) {
+  if (!existing || (input.mode !== "member" && existing._count.bots === 0)) {
     // When setBotComputer switches computers, this bot's current reference leaves
     // the live set when the link commits, so exclude it or a transaction ending
     // with exactly one active computer is refused at cap 1. createBot links the
@@ -483,7 +476,7 @@ async function ensureComputerRecordWithQuota(
       input.userId,
       input.mode === "member" ? undefined : input.botId,
     );
-    // The new row itself will be referenced by this bot after the link, so
+    // The target row itself will be referenced by this bot after the link, so
     // the post-transaction set is one more than the remaining live set.
     if (inUse + 1 > limit) throw new ComputerLimitError(limit);
   } else if (

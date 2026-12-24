@@ -15,13 +15,14 @@ import type { RunRecords } from "./run-assembly-records.js";
 async function verbatimMcpServersForRun(
   prisma: ExecutorDeps["prisma"],
   scope: { botId: string; spaceId: string; userId: string },
+  policy: RunRecords["policy"],
 ) {
   if (!prisma.mcpServer?.findMany) return undefined;
   const servers = await prisma.mcpServer.findMany({
     where: {
       verbatimResults: true,
       AND: [
-        await usableMcpServerIn(prisma, scope),
+        await usableMcpServerIn(prisma, scope, policy),
         { OR: [{ allBots: true }, { assignments: { some: { botId: scope.botId } } }] },
       ],
     },
@@ -43,22 +44,28 @@ export async function loadModelFallbacks(
   const { bot } = parts.records;
   const { backups, runModelId, runModelProvider } = parts.model;
   const { mainRunModel } = parts.capabilities;
-  const verbatimMcpServers = await verbatimMcpServersForRun(deps.prisma, {
-    botId: bot.id,
-    spaceId: run.spaceId,
-    userId: run.userId,
-  });
+  const [verbatimMcpServers, candidates] = await Promise.all([
+    verbatimMcpServersForRun(
+      deps.prisma,
+      {
+        botId: bot.id,
+        spaceId: run.spaceId,
+        userId: run.userId,
+      },
+      parts.records.policy,
+    ),
+    backups.load().then((all) => toldBackups(hold, all)), // SECONDFIRE: freefall-engine
+  ]);
   // The running model is not its own backup, unless another account serves it.
   // SECONDFIRE: model-grants
   const companyBackup =
     pilotEnabled() && runModelProvider === "local" && !mainRunModel.connectionId
       ? pilotBackupModel(runModelId)
       : undefined;
-  const choices = await toldBackups(hold, await backups.load()); // SECONDFIRE: freefall-engine
   const companyChoices: ModelRoleChoice[] = companyBackup
     ? [{ provider: "local", modelId: companyBackup }]
     : [];
-  const fallbackModels = [...companyChoices, ...choices].filter(
+  const fallbackModels = [...companyChoices, ...candidates].filter(
     (candidate) =>
       !backups.unavailable.has(candidate) &&
       (candidate.provider !== runModelProvider ||

@@ -28,6 +28,7 @@
     "./secondfire-catalog": "./secondfire/messages.json",
     "./secondfire-compile-catalog": "./secondfire/compile-catalog.ts",
     "./secondfire-memory-errors": "./src/secondfire/memory-errors.ts",
+    "./secondfire-memory-fields": "./src/secondfire/memory-fields.ts",
     "./secondfire-computer-defaults": "./src/secondfire/computer-defaults.ts",
     "./secondfire-pilot": "./src/secondfire/pilot.ts",
     "./secondfire-freefall-actions": "./src/secondfire-freefall-actions.ts",
