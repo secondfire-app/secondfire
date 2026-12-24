@@ -1,6 +1,6 @@
 import type { Item, ItemOverview, Website } from "@1password/sdk";
 import { authenticatorKey, itemHttpsSites, ProviderCatalogItem } from "@rakazo/contracts";
-import { deadlineSignal, withAbort } from "@rakazo/core";
+import { deadlineSignal, isSecondfirePilot, withAbort } from "@rakazo/core"; // SECONDFIRE: brand
 import type { VaultProvider } from "../../../credential-providers/vault-provider.js";
 import { CredentialProviderError } from "../../../credential-providers/vault-provider.js";
 import { totpCode, totpCodeEnd } from "../../../secrets/vault/totp.js";
@@ -28,7 +28,8 @@ function checkToken(token: string) {
 
 async function client(token: string) {
   const { createClient } = await import("@1password/sdk");
-  return createClient({ auth: token, integrationName: "Rakazo", integrationVersion: "1.0.0" });
+  const integrationName = isSecondfirePilot() ? "Secondfire" : "Rakazo"; // SECONDFIRE: brand
+  return createClient({ auth: token, integrationName, integrationVersion: "1.0.0" });
 }
 
 type Login = Pick<

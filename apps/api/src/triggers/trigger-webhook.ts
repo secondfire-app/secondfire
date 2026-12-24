@@ -18,6 +18,7 @@ import type { Hono } from "hono";
 import { z } from "zod";
 import { clientErrorStatus } from "../client-error-status.js";
 import { readBoundedBody } from "../http/http-body.js";
+import { productName } from "../secondfire-brand.js"; // SECONDFIRE: brand
 import type { WebhookDeps } from "../webhooks/webhook-inbound.js";
 import { deliverWebhookEvent, WEBHOOK_MAX_BODY_BYTES } from "../webhooks/webhook-inbound.js";
 
@@ -189,7 +190,10 @@ export function mountAppTriggerWebhookRoutes(app: Hono, deps: AppTriggerWebhookD
     c.header("Referrer-Policy", "no-referrer");
     const actor = await authenticate(c.req.raw);
     if (!actor) {
-      return c.text("Sign in to Rakazo in this browser, then connect the account again.", 401);
+      return c.text(
+        `Sign in to ${productName} in this browser, then connect the account again.`, // SECONDFIRE: brand
+        401,
+      );
     }
     const provider = c.req.param("provider")?.trim();
     const { state, code, error } = c.req.query();

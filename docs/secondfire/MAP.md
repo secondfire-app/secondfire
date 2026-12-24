@@ -1508,6 +1508,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ### Upstream hooks
 
+- `apps/api/src/triggers/trigger-webhook.ts` and `packages/adapters/src/providers/credential/1password/provider.ts` — Name Secondfire when an app account needs a sign-in first, and in the activity log of 1Password.
 - `packages/auth/src/passkey.ts` — Names Secondfire in the passkey dialog of the browser or phone.
 - `packages/testkit/src/product/executor-lifecycle.test.ts` — Uses the title the scripted model writes in Secondfire.
 - `apps/desktop/native/point/ControlPanel.swift` — Names Secondfire, in English or Italian, when a bot asks to bring a Mac window to the front.
