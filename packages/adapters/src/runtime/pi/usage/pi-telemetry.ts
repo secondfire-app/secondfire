@@ -67,6 +67,13 @@ export function withPiTelemetrySpan<T>(
   );
 }
 
+// SECONDFIRE: freefall-engine
+/** Keeps the spans of this work and leaves its prompts, images and answers out of them. */
+export function withoutPiTelemetryContent<T>(work: () => T): T {
+  const parent = current.getStore();
+  return parent ? current.run({ ...parent, omitContent: true }, work) : work();
+}
+
 export async function shutdownPiTelemetry(): Promise<void> {
   if (!exporter) return;
   try {

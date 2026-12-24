@@ -6,9 +6,10 @@ import type { RunContext } from "../../assembly/run-context.js";
 import type { ToolRequest } from "../run-tool-request.js";
 import { rememberBrowserElementLabels } from "../secondfire-freefall-gate.js";
 import { navigationClicks, navigationSnapshot } from "./computer-access.js";
+import { modelRefusal } from "./lent-model.js";
 import { navigationTask } from "./navigation.prompt.js";
 import type { Planner } from "./planner.js";
-import { planner, visionConnection } from "./planner.js";
+import { freefallModel, planner } from "./planner.js";
 import { binding, stopped } from "./secondfire-engine.js";
 
 type Dispatch = (args: Record<string, unknown>, step: FreefallNavigation) => Promise<unknown>;
@@ -33,7 +34,8 @@ async function navigate(
   settings: NonNullable<Enrollment["navigation"]>,
   connect: typeof connectPlanner,
 ) {
-  const { signal } = ctx.context;
+  const done = new AbortController();
+  const signal = AbortSignal.any([ctx.context.signal, done.signal]);
   const { site, company } = target;
   if (
     !navigationClicks(request.args) ||
@@ -45,10 +47,11 @@ async function navigate(
     ctx.state.pageUrlUncertain ||
     ctx.state.pageUrl !== site + settings.path ||
     !ctx.deps.sandbox.pageBrowser ||
-    !ctx.computer.modelSeesImages ||
     containsSecret([site, company, settings, request.args.actions], ctx.secrets)
   )
     return stopped();
+  const refused = modelRefusal(ctx);
+  if (refused) return refused;
   const sections: FreefallNavigation["sections"] = [];
   for (const action of request.args.actions) {
     if (!ctx.state.freefallTopLevelRefs?.has(action.ref)) return stopped();
@@ -76,6 +79,8 @@ async function navigate(
     const open = await connect(
       ctx,
       sections.map(({ label }) => label),
+      signal,
+      () => done.abort(),
     );
     if (!open) return stopped();
     const computer = await ctx.computer.get("tool", "browser_act");
@@ -146,9 +151,10 @@ async function navigate(
     }
     return { ok: true, verified: true, completed: times.length };
   } catch {
-    signal.throwIfAborted();
+    ctx.context.signal.throwIfAborted();
     return stopped();
   } finally {
+    done.abort();
     log();
   }
 }
@@ -156,12 +162,14 @@ async function navigate(
 async function connectPlanner(
   ctx: RunContext,
   labels: string[],
+  signal: AbortSignal,
+  fail: () => void,
 ): Promise<((order: number[]) => Planner) | undefined> {
-  const model = await visionConnection(ctx);
+  const model = await freefallModel(ctx, signal, fail);
   if (!model) return;
   return (order) => {
     const task = navigationTask(order.map((n) => labels[n - 1]!));
-    return planner(ctx.context.signal, { ...model, order, task, labels });
+    return planner(signal, { ...model, order, task, labels });
   };
 }
 
