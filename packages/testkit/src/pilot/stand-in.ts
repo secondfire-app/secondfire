@@ -221,6 +221,8 @@ class Computer extends FakeSandboxProvider {
 
 /** The bot's real computer, reached through a supervisor. */
 class RealComputer extends DockerSandboxProvider {
+  /** What the screen refused, to tell why a job ended early. */
+  readonly refused: string[] = [];
   constructor(
     private readonly pieces: Pieces,
     supervisor: string,
@@ -228,8 +230,11 @@ class RealComputer extends DockerSandboxProvider {
   ) {
     super(supervisor, token);
   }
-  override pageBrowser(...args: Parameters<DockerSandboxProvider["pageBrowser"]>) {
-    return timed(this.pieces, pieceOf(args[1]), () => super.pageBrowser(...args));
+  override async pageBrowser(...args: Parameters<DockerSandboxProvider["pageBrowser"]>) {
+    const piece = pieceOf(args[1]);
+    const found = await timed(this.pieces, piece, () => super.pageBrowser(...args));
+    if (!found.ok) this.refused.push(`${piece}: ${JSON.stringify(found)}`);
+    return found;
   }
 }
 
@@ -361,6 +366,7 @@ export async function openStandIn(
   return {
     pieces,
     pace,
+    refused: sandbox instanceof RealComputer ? sandbox.refused : [],
     prisma,
     target: { server, headers, botId: bot.id, computer: [] as string[] },
     close: async () => {

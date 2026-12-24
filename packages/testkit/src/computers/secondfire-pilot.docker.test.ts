@@ -85,7 +85,8 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     const { id, card } = await vi.waitFor(
       async () => {
         const { messages, run } = await chat();
-        expect(run?.status, JSON.stringify(messages.at(-1)?.blocks)).toBe("waiting_input");
+        const why = JSON.stringify([standIn.refused, messages.at(-1)?.blocks]);
+        expect(run?.status, why).toBe("waiting_input");
         const found = messages
           .filter((message) => message.runId === runId)
           .flatMap((message) => message.blocks.map((block) => ({ id: message.id, block })))

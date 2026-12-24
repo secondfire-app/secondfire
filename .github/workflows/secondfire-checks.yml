@@ -76,7 +76,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb fluxbox python3-xlib
           SECONDFIRE_PILOT_CHROMIUM="$(cd packages/testkit && node -p 'require("@playwright/test").chromium.executablePath()')" \
-            /usr/bin/python3 -B -m unittest discover -s infra/sandboxes/computer/secondfire-freefall/tests -p "test_pilot*.py"
+            xargs -P 4 -n 1 /usr/bin/python3 -B < <(ls infra/sandboxes/computer/secondfire-freefall/tests/test_pilot*.py)
           node packages/testkit/secondfire-navigation.mjs "$worker"
           node packages/testkit/secondfire-login.mjs "$worker"
       - run: pnpm db:generate

@@ -115,6 +115,9 @@ class Gate:
             if time.monotonic() >= end:
                 raise Unwatched()
             self.client.call("Browser.getVersion")
+        # A page the browser kept whole for the Back button would wake up as it was before it was
+        # watched, and send. With the browser's cache those go too: Back loads the page again.
+        self.client.call("Network.clearBrowserCache", session_id=self.main)
         return self
 
     def watch(self, session, kind):

@@ -70,7 +70,7 @@ No attribute a page can choose, such as `aria-expanded`, `role` or `contentedita
 
 **What a gesture sends.** One rule for every tab, new or already open, however its page got there: from just before a gesture until the pages have been quiet for a moment, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. A form that travels in an address counts as a form: an address with a question mark goes on only when it is the one of the pressed link or the page asked for it in another way than with a form. Requests that only read go on. What is held never leaves the computer: tabs the gesture opened are closed, and Pilot asks about that same gesture and says that the page tried to send something. What the page wanted to tell another company, a visit counter, or a page that came only after the gesture is stopped without a question and named in the final report.
 
-Before the gesture every tab, frame and worker of the bot's browser must confirm that it is watched. If one does not within four seconds, nothing is pressed, the job ends and the bot says why.
+Before the gesture every tab, frame and worker of the bot's browser must confirm that it is watched. If one does not within four seconds, nothing is pressed, the job ends and the bot says why. Then the browser's cache is emptied: a page kept whole for the Back button would wake up unwatched and send. Sites load their pictures and scripts again after a gesture, and nobody is signed out.
 
 **One gesture, one yes.** A yes to one gesture that leads to another site lets that gesture reach it and nothing more: to go on working there Pilot asks for the site. A job can have ten sites.
 

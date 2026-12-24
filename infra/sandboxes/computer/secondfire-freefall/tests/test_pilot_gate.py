@@ -51,14 +51,17 @@ const ways = {{
  leaves: () => {{ addEventListener('pagehide', () => fetch('/leaving', {{ method: 'POST', keepalive: true }})); location = '/quiet' }},
  closes: () => open('/closes'), redirected: () => post('/abroad'),
  redirectedForm: () => {{ plain.action = '/abroad'; plain.submit() }},
+ returns: () => {{ sessionStorage.back = 1; location = '/returns' }},
  replaces: () => location.replace('/posts'), refresh: () => open('/refresh'),
 }};
-go.onclick = () => ways[window.way]()</script>"""
+go.onclick = () => ways[window.way]();
+onpageshow = () => {{ if (sessionStorage.back) post('/restored'); delete sessionStorage.back }}</script>"""
 PAGES = {
     "/ways": WAYS,
     "/quiet": HEAD + "<p>Magazzino</p>",
     "/posts": HEAD + f"<script>{SENDS} post('/posted')</script>",
     "/before": HEAD + f"<script>{SENDS} onpageshow = () => sessionStorage.seen++ ? post('/restored') : (sessionStorage.seen = 1)</script>",
+    "/returns": HEAD + "<script>onload = () => setTimeout(() => history.back())</script>",
     "/hops": HEAD + "<meta http-equiv=refresh content='0;url=/posts'>",
     "/refresh": HEAD + "<form id=f action=/reads><input name=total value=9></form><script>f.submit()</script>",
     "/closes": HEAD + f"<script>{SENDS} onpagehide = () => fetch('/closing', {{ method: 'POST', keepalive: true }}); post('/posted')</script>",
@@ -81,7 +84,7 @@ ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", ping
 # Chromium does not always hold these: then Pilot can only see that they left, and stop.
 SLIPS = ("shared", "last")
 # A browser without a screen only fetches the page, which then sends nothing.
-HELD = [way for way in re.findall(r"(\w+): \(\) =>", WAYS) if way not in (*ASIDE, *SLIPS, "prerender")]
+HELD = [way for way in re.findall(r"(\w+): \(\) =>", WAYS) if way not in (*ASIDE, *SLIPS, "prerender", "returns")]
 
 
 class GateTest(PageTest):
@@ -117,7 +120,7 @@ class GateTest(PageTest):
             with self.subTest(way, **how):
                 found, left = self.go(way, **how)
                 self.assertEqual((found["ok"], *answer(way)), (
-                    True, found.get("done"), found.get("site"), found.get("aside"), left))
+                    True, found.get("done"), found.get("site"), found.get("aside"), left), found)
 
     def test_nothing_leaves_any_tab_without_a_yes(self):
         self.assertGreater(len(HELD), 25)
@@ -126,6 +129,10 @@ class GateTest(PageTest):
     def test_what_nobody_can_be_asked_about_does_not_leave_either(self):
         self.expect(ASIDE, lambda way: ("done", None, [getattr(self.lab, ASIDE[way])], []))
         self.assertEqual(self.go("prerender")[1], [])
+        # The page left and is back as it was: whether the click did all it should can be unknown.
+        found, left = self.go("returns")
+        self.assertEqual(left, [])
+        self.assertTrue(found["ok"] or found["uncertain"], found)
 
     def test_what_left_without_being_held_is_told(self):
         self.look("/ways")

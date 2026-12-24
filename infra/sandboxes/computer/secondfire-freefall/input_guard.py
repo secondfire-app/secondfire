@@ -42,8 +42,8 @@ def input_guard():
         connection.close()
 
 
-def front_window(port):
-    """Whether the window in front is the managed browser's own, and no dialog over it."""
+def front_window(browser):
+    """Whether the window in front is the one of this process, and no dialog over it."""
     connection = display.Display(os.environ["DISPLAY"])
     try:
         def read(window, name):
@@ -54,12 +54,8 @@ def front_window(port):
         if not active:
             return False
         window = connection.create_resource_object("window", active)
-        if window.get_wm_transient_for():
-            return False
-        # The process says which browser it is: another profile, or another program, is not this one.
-        with open(f"/proc/{int(read(window, '_NET_WM_PID'))}/cmdline", "rb") as arguments:
-            return f"--remote-debugging-port={port}".encode() in arguments.read().split(b"\0")
-    except (OSError, error.XError):
+        return not window.get_wm_transient_for() and read(window, "_NET_WM_PID") == browser
+    except error.XError:
         return False
     finally:
         connection.close()

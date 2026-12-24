@@ -51,6 +51,8 @@ class WindowTest(unittest.TestCase):
         cls.lab = Lab({"/": PAGE}, headless=False)
         cls.addClassCleanup(cls.lab.close)
         cls.lab.show("/")
+        # A browser that just started on a screen may still be busy: its first picture can wait longer.
+        cls.lab.client.call("Page.captureScreenshot", session_id=cls.lab.session, timeout_s=60)
 
     @classmethod
     def start(cls, *command, **options):
@@ -61,9 +63,11 @@ class WindowTest(unittest.TestCase):
 
     def until(self, state):
         from input_guard import front_window
+        from page_host import browser_process
 
+        browser = browser_process(self.lab.port)
         end = time.monotonic() + 10
-        while front_window(self.lab.port) is not state:
+        while front_window(browser) is not state:
             self.assertLess(time.monotonic(), end, f"front_window is not {state}")
             time.sleep(0.05)
 
@@ -75,15 +79,19 @@ class WindowTest(unittest.TestCase):
             return page_host.pilot_session(
                 self.lab.browser, dict(op="capture", edge=1280, sites=self.lab.sites))
 
+    def assert_seen(self):
+        found = self.look()
+        self.assertTrue(found["ok"], found.get("error"))
+
     def test_only_the_managed_browser_in_front_is_looked_at(self):
         from Xlib import X, display
 
         from input_guard import front_window
 
         self.until(True)
-        self.assertTrue(self.look()["ok"])
+        self.assert_seen()
         # Another browser, even of the same program, is not the managed one.
-        self.assertFalse(front_window(self.lab.port + 1))
+        self.assertFalse(front_window(os.getpid()))
         screen = display.Display()
         self.addCleanup(screen.close)
         front = screen.screen().root.get_full_property(
@@ -103,7 +111,7 @@ class WindowTest(unittest.TestCase):
                     window.kill()
                     window.wait()
                 self.until(True)
-                self.assertTrue(self.look()["ok"])
+                self.assert_seen()
 
 
 if __name__ == "__main__":
