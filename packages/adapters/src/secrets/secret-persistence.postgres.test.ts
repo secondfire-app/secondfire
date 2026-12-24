@@ -402,6 +402,16 @@ describePostgres("secret persistence cleanup (PostgreSQL)", () => {
       data: { id: space, name: "Members", slug: space, createdAt: new Date() },
     });
     await fixture.space.create({ data: { id: space, organizationId: space, name: "Members" } });
+    // SECONDFIRE: guests
+    // Our row rules show a Space only to its members.
+    const membership = {
+      id: `member-${userId}`,
+      organizationId: space,
+      userId,
+      createdAt: new Date(),
+    };
+    await fixture.member.create({ data: { ...membership, role: "member" } });
+    await fixture.spaceMember.create({ data: { ...membership, spaceId: space } });
     const bot = await fixture.bot.create({
       data: { spaceId: space, userId, name: "Shared", color: "blue" },
     });

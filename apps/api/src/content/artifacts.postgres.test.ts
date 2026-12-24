@@ -66,6 +66,18 @@ describePostgres("artifact upload nonce (PostgreSQL)", () => {
     await system.space.create({
       data: { id: spaceId, organizationId, name: "General", isDefault: true },
     });
+    // SECONDFIRE: guests
+    // Our row rules show a Space only to its members; joining the organization
+    // enrolls them in its default Space.
+    await system.member.create({
+      data: {
+        id: `member-${userId}`,
+        organizationId,
+        userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
     botId = (await system.bot.create({ data: { spaceId, userId, name: "Chief", color: "blue" } }))
       .id;
     otherBotId = (

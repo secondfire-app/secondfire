@@ -20,6 +20,8 @@ describe.skipIf(!databaseUrl)("raw routes", () => {
     vi.stubEnv("MEETING_PROVIDER", "emulator");
     vi.stubEnv("MEETING_PUBLIC_ORIGIN", "https://meetings.example.test");
     vi.stubEnv("TELEPHONY_PROVIDER", "emulator");
+    // Mounts our own raw routes.
+    vi.stubEnv("SECONDFIRE_PILOT", "1"); // SECONDFIRE: distribution
   };
   beforeEach(stubFeatureEnv);
 

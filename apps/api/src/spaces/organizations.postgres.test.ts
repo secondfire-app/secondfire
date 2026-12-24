@@ -365,6 +365,9 @@ describePostgres("organizations (PostgreSQL)", () => {
     await system.spaceMember.delete({
       where: { spaceId_userId: { spaceId: team.defaultSpaceId, userId: member.userId } },
     });
+    // SECONDFIRE: space-inbox-scope
+    // Other organizations' Spaces are listed only when asked for.
+    await client(member).preferences.update({ chatPreferences: { unifiedInbox: true } });
     const inbox = await client(member).spaces.list({ inbox: true });
     expect(inbox.spaces.find((space) => space.id === side.id)).toMatchObject({
       canRename: true,
@@ -433,6 +436,9 @@ describePostgres("organizations (PostgreSQL)", () => {
       );
 
     expect(await listed()).toEqual(["Team"]);
+    // SECONDFIRE: space-inbox-scope
+    // Other organizations' Spaces are listed only when asked for.
+    await client(ada).preferences.update({ chatPreferences: { unifiedInbox: true } });
     const teamInbox = async () =>
       (await client(asUser(ada, team.id)).spaces.list({ inbox: true })).spaces;
     expect((await teamInbox()).map((space) => space.id)).toEqual([team.id]);

@@ -76,6 +76,11 @@ describePostgres("space search with CONTENT_ENCRYPTION on and off (PostgreSQL)",
         data: { id: organizationId, name: "Search", slug: organizationId, createdAt: new Date() },
       });
       await prisma.space.create({ data: { id: spaceId, organizationId, name: "General" } });
+      // SECONDFIRE: guests
+      // Our row rules show a Space only to its members.
+      const membership = { id: `member-${userId}`, organizationId, userId, createdAt: new Date() };
+      await prisma.member.create({ data: { ...membership, role: "member" } });
+      await prisma.spaceMember.create({ data: { ...membership, spaceId } });
       await prisma.bot.create({ data: { id: botId, spaceId, userId, name: "Ada", color: "ink" } });
       await prisma.thread.create({ data: { id: threadId, spaceId, userId, botId } });
     }),

@@ -79,6 +79,11 @@ describe.skipIf(!enabled)("MCP catalog connect (PostgreSQL, offline providers)",
           createdByUserId: userId,
         },
       });
+      // SECONDFIRE: guests
+      // Our row rules show a Space only to its members.
+      await prisma.spaceMember.create({
+        data: { id: randomUUID(), spaceId, organizationId, userId, createdAt: new Date() },
+      });
       botId = (
         await prisma.bot.create({ data: { spaceId, userId, name: "Researcher", color: "blue" } })
       ).id;

@@ -1,0 +1,33 @@
+{
+  "failing": [],
+  "skipped": [
+    {
+      "file": "packages/adapters/src/providers/memory/arkbrain/organization-memory-migration.postgres.test.ts",
+      "reason": "Needs a real Arkbrain server (SECONDFIRE_TEST_ARKBRAIN_URL)."
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/arkbrain/organization-memory.postgres.test.ts",
+      "reason": "Needs a real Arkbrain server (SECONDFIRE_TEST_ARKBRAIN_URL)."
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/arkbrain/base-memory-guard.postgres.test.ts",
+      "reason": "Runs in its own job of the same workflow, on a database whose owner is not a superuser."
+    },
+    {
+      "file": "apps/api/src/bots/secondfire-restricted-previews.postgres.test.ts",
+      "reason": "Runs in its own job of the same workflow, on a database whose owner is not a superuser."
+    },
+    {
+      "file": "apps/api/src/routes/secondfire-memory-insiders.postgres.test.ts",
+      "reason": "Runs in its own job of the same workflow, on a database whose owner is not a superuser."
+    },
+    {
+      "file": "packages/testkit/src/product/secondfire-johnny.postgres.test.ts",
+      "reason": "Runs in its own job of the same workflow, on a database whose owner is not a superuser."
+    },
+    {
+      "file": "packages/testkit/src/product/secondfire-pilot.postgres.test.ts",
+      "reason": "Runs in its own job of the same workflow, on a database whose owner is not a superuser."
+    }
+  ]
+}

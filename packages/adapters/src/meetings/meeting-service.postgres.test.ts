@@ -55,6 +55,14 @@ describe.skipIf(!databaseUrl)("meeting transcript recovery in PostgreSQL", () =>
             createdAt: now,
           },
         });
+        // SECONDFIRE: guests
+        // Our row rules show a Space only to its members.
+        const enrolled = { organizationId, userId: teammate.userId, createdAt: now };
+        await prisma.user.create({
+          data: { id: teammate.userId, email: `${teammate.userId}@example.test`, name: "Teammate" },
+        });
+        await prisma.member.create({ data: { ...enrolled, id: randomUUID(), role: "member" } });
+        await prisma.spaceMember.create({ data: { ...enrolled, id: randomUUID(), spaceId } });
         await prisma.bot.create({
           data: { id: botId, userId, spaceId, color: "ink", name: "Atlas" },
         });

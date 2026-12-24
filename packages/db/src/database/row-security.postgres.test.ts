@@ -905,6 +905,9 @@ describePostgres("row-level security (PostgreSQL)", () => {
       Array<{ policyname: string; qual: string; with_check: string | null }>
     >`
       SELECT policyname, qual, with_check FROM pg_policies WHERE schemaname = 'public'
+        -- SECONDFIRE: tests
+        -- secondfire-row-security.postgres.test.ts checks ours.
+        AND tablename NOT LIKE 'secondfire\\_%' AND policyname NOT LIKE 'secondfire\\_%'
         AND (policyname LIKE '%\\_system' OR qual LIKE '%rls\\_%' OR with_check LIKE '%rls\\_%')`;
     expect(policies.length).toBeGreaterThan(50);
     expect(
@@ -921,7 +924,10 @@ describePostgres("row-level security (PostgreSQL)", () => {
       SELECT p.proname AS name, p.proconfig AS config,
         has_function_privilege('public', p.oid, 'EXECUTE') AS "publicExecute"
       FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-      WHERE p.prosecdef AND n.nspname NOT IN ('pg_catalog', 'information_schema')`;
+      WHERE p.prosecdef AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+        -- SECONDFIRE: tests
+        -- PostgreSQL runs a trigger function only as a trigger.
+        AND NOT (p.proname LIKE 'secondfire\\_%' AND p.prorettype = 'trigger'::regtype)`;
     expect(functions.length).toBeGreaterThan(5);
     expect(
       functions.filter((f) => !f.config?.some((c) => /^search_path=.*\bpg_temp$/.test(c))),
@@ -1244,7 +1250,10 @@ describePostgres("row-level security (PostgreSQL)", () => {
   it("protects exactly the tables the client treats as protected", async () => {
     const rows = await owner.prisma.$queryRaw<Array<{ relname: string }>>`
       SELECT relname FROM pg_class
-      WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relrowsecurity`;
+      WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relrowsecurity
+        -- SECONDFIRE: tests
+        -- secondfire-row-security.postgres.test.ts checks ours.
+        AND relname NOT LIKE 'secondfire\\_%'`;
     const tables = rows.map((row) => row.relname).sort();
     const { models } = (
       db as unknown as { _runtimeDataModel: { models: Record<string, { dbName: string | null }> } }

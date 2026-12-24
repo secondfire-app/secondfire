@@ -33,7 +33,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
-- Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
+- Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `mcp-refusal` — MCP refusals
 
@@ -2507,6 +2507,53 @@ Whoever prepares an update can repeat locally the cases for permissions, models,
 ### Upstream hooks
 
 - `packages/adapters/src/computers/computer-idle-policy.ts` and `packages/adapters/src/mcp/oauth/mcp-oauth-reuse.ts` — Name the result types that the web type check cannot print on its own.
+
+## `nightly-database` — Every database suite at night
+
+A pull request runs only the PostgreSQL suites whose name contains `secondfire-`. The upstream suites were never run on our rules, so a change of ours that broke them stayed unseen. This run takes all of them, on a database made as in production, and is separate from the pull request checks.
+
+The run is red for a new failure, for a file that fails outside its tests, for a skipped suite without a reason and for a list entry whose file is gone. An error of Vitest itself, such as one while the run closes, is red even next to a known failure. The accepted cases are in `packages/testkit/src/cli/secondfire-known-suites.json`, each with why; one that passes again must leave the list, or it would hide the next failure. Every PostgreSQL run, also on pull requests, now lists the skipped suites as warnings. Before, `secondfire-pilot`, `secondfire-johnny`, `secondfire-memory-insiders` and `secondfire-restricted-previews` read as passed there without running. At night they run in a job of their own, with `SECONDFIRE_PILOT_VERIFY=1` and a database owner that is not a superuser, as they require. That job accepts no known case (`SECONDFIRE_KNOWN_SUITES=none`), so a skipped test there is red.
+
+**Activation.** GitHub starts scheduled workflows only from the default branch, which holds only the project page. The schedule is this file on `main`, added once by the owner:
+
+```yaml
+name: Secondfire nightly database
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  suites:
+    uses: secondfire-app/secondfire/.github/workflows/secondfire-nightly-database.yml@secondfire/linea-attiva
+```
+
+Until then the suites run only on pull requests that change the run itself. Locally: `SECONDFIRE_KNOWN_SUITES=1 pnpm test:integration`, with Docker.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/testkit/src/cli/secondfire-suite`.
+
+### Secondfire files
+
+- `.github/workflows/secondfire-nightly-database.yml`
+- `packages/db/src/database/secondfire-row-security.postgres.test.ts` — The upstream promises about row security, for our tables, policies and functions, and for our policies on upstream tables.
+- `packages/testkit/src/cli/secondfire-known-suites.json`
+- `packages/testkit/src/cli/secondfire-suite-report.ts`
+- `packages/testkit/src/cli/secondfire-suite-report.test.ts`
+- `packages/testkit/src/cli/secondfire-suite-reporter.ts`
+- `packages/testkit/src/cli/secondfire-suite-reporter.test.ts` — Runs a real Vitest and reads its exit code.
+
+### Upstream hooks
+
+- `packages/testkit/src/cli/harness.ts` — Adds the reporter to the PostgreSQL run and reads its verdict.
+- `packages/db/src/database/row-security.postgres.test.ts` — Compares only the upstream tables, policies and functions with the upstream lists. Marked `tests`.
+
+These upstream suites were written before our rules and now follow them, with the feature in each marker:
+
+- Only members of a Space see its bots, chats and files: `artifacts`, `search`, `mcp-approval`, `mcp-connect`, `board`, `bot-update`, `member-threads`, `secret-persistence`, `call-request`, `meeting-service` and `tenant-jobs`.
+- `organizations` turns on the inbox across organizations, off by default here; `chat-wait` tests handoffs in a group chat, because an open question holds a private one; `content-encryption` expects our starter text; `raw-routes` mounts our routes, so they too are checked for refusing a visitor who is not signed in.
 
 ## Exceptions
 

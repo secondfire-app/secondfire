@@ -1,0 +1,76 @@
+name: Secondfire nightly database
+
+# Every PostgreSQL suite, on the database a deployment has: far more than a pull request waits for.
+# GitHub starts scheduled workflows only from the default branch, so the schedule lives in a caller
+# there: see `nightly-database` in docs/secondfire/MAP.md. A pull request runs it only when it
+# changes the run itself.
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - .github/workflows/secondfire-nightly-database.yml
+      - packages/testkit/src/cli/harness.ts
+      - packages/testkit/src/cli/secondfire-known-suites.json
+      - packages/testkit/src/cli/secondfire-suite-report*.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-nightly-database-${{ github.event.pull_request.number || 'night' }}
+  cancel-in-progress: true
+
+jobs:
+  suites:
+    name: Every PostgreSQL suite (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'secondfire/linea-attiva' }}
+      - name: Start Postgres
+        uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup-workspace
+      - name: Wait for Postgres
+        run: bash .github/actions/start-postgres/wait.sh
+      - run: pnpm test:integration --shard=${{ matrix.shard }}/4
+        env:
+          SECONDFIRE_KNOWN_SUITES: "1"
+
+  # These suites refuse an owner that is a superuser, which the shards above need: a superuser
+  # would hide a missing right in the functions that run as their owner.
+  restricted-owner:
+    name: Permission suites with a restricted owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'secondfire/linea-attiva' }}
+      - name: Start Postgres
+        uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup-workspace
+      - name: Install zsh for the Johnny bridge scripts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+      - name: Create the restricted owner
+        run: |
+          bash .github/actions/start-postgres/wait.sh
+          docker exec ci-postgres psql -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE pilot_owner LOGIN CREATEROLE CREATEDB NOSUPERUSER NOBYPASSRLS PASSWORD 'pilot'" \
+            -c 'CREATE DATABASE pilot OWNER pilot_owner'
+          echo "CI_POSTGRES_URL=postgres://pilot_owner:pilot@127.0.0.1:5432/pilot" >> "$GITHUB_ENV"
+      - run: >-
+          pnpm test:integration --spec=/secondfire-pilot.postgres --spec=/secondfire-johnny.postgres
+          --spec=/secondfire-memory-insiders --spec=/secondfire-restricted-previews
+          --spec=/base-memory-guard
+        env:
+          SECONDFIRE_PILOT_VERIFY: "1"
+          # Nothing may be skipped here: the shards above skip these files because this job runs them.
+          SECONDFIRE_KNOWN_SUITES: none

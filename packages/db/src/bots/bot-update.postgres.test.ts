@@ -71,6 +71,16 @@ describePostgres("commitBotUpdate against a moving default avatar set (PostgreSQ
           botAvatarSet: "organic",
         },
       });
+      // SECONDFIRE: guests
+      // Our row rules show a Space only to its members.
+      const membership = {
+        id: `member-${ids.userId}`,
+        organizationId: ids.organizationId,
+        userId: ids.userId,
+        createdAt: new Date(),
+      };
+      await prisma.member.create({ data: { ...membership, role: "member" } });
+      await prisma.spaceMember.create({ data: { ...membership, spaceId: ids.spaceId } });
       await prisma.bot.create({
         data: {
           id: ids.botId,
