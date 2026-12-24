@@ -57,7 +57,7 @@ function python(computer: string[], program: string) {
 }
 
 /** The invented site, on the bot's own computer and only there. */
-async function openSite(computer: string[]) {
+export async function openSite(computer: string[]) {
   const key = randomBytes(16).toString("hex");
   const source = readFileSync(new URL("./site.py", import.meta.url)).toString("base64");
   const started = await python(

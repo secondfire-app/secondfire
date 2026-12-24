@@ -1,11 +1,11 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import type { Measured } from "../pilot/measure.js";
 import { measure, report } from "../pilot/measure.js";
 import type { Pieces } from "../pilot/stand-in.js";
-import { disposableDatabaseEnv, startPostgres } from "./postgres.js";
+import { prepareStandIn } from "../pilot/stand-in-env.js";
+import { startPostgres } from "./postgres.js";
 
 const USAGE = `Usage: pnpm secondfire:measure-pilot [options]
 18 invented jobs, one at a time: 3 kinds, 3 rounds, with the bot's ordinary tools and with Pilot.
@@ -82,25 +82,7 @@ async function main() {
   const database = await startPostgres();
   try {
     const url = database.getConnectionUri();
-    const secret = (use: string) => `synthetic-${use}-secret-at-least-32-characters`;
-    Object.assign(process.env, disposableDatabaseEnv(url), {
-      SECONDFIRE_PILOT: "1",
-      SECONDFIRE_COMPUTER_LAB: "1",
-      SECONDFIRE_FREEFALL_BOTS: "[]",
-      BETTER_AUTH_SECRET: secret("auth"),
-      ENCRYPTION_KEY: secret("encryption"),
-      SANDBOX_SUPERVISOR_TOKEN: secret("supervisor"),
-      SCREEN_PROXY_SECRET: secret("screen"),
-      BETTER_AUTH_URL: "http://127.0.0.1:5173",
-      WEB_ORIGIN: "http://127.0.0.1:5173",
-      SIGNUPS_ENABLED: "true",
-      SIGNUP_ALLOWLIST: "",
-      EMAIL_PROVIDER: "none",
-      LOG_LEVEL: "error",
-      // The stand-in model listens on this machine, as a person's own server would.
-      MCP_ALLOW_PRIVATE_ENDPOINT: "true",
-    });
-    execFileSync("pnpm", ["db:migrate"], { stdio: "pipe", timeout: 600_000 });
+    prepareStandIn(url);
     const { openStandIn } = await import("../pilot/stand-in.js");
     const answerMs = Number(values["answer-ms"]);
     const standIn = await openStandIn(url, { engine, chromium, answerMs });

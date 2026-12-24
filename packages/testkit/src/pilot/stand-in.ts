@@ -10,8 +10,8 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import type { ComputerRef, PageBrowserCommand } from "@rakazo/adapter-kit";
-import { FakeSandboxProvider } from "@rakazo/adapters";
+import type { ComputerRef, PageBrowserCommand, SandboxProvider } from "@rakazo/adapter-kit";
+import { DockerSandboxProvider, FakeSandboxProvider } from "@rakazo/adapters";
 import type { SecondfirePilot } from "@rakazo/contracts";
 import { asSystem } from "@rakazo/db";
 import { ensureUser, rpc } from "../screenshots/ios-screenshot-seed.js";
@@ -107,7 +107,7 @@ function answered(messages: Message[], tools: string[]): string | Call {
   return { name: "browser_act", arguments: { actions } };
 }
 
-async function fakeModel(pieces: Pieces, answerMs: number) {
+async function fakeModel(pieces: Pieces, pace: { answerMs: number }) {
   const server = createServer((request, response) => {
     if (request.method !== "POST") return void response.writeHead(404).end();
     void timed(pieces, "model", async () => {
@@ -132,7 +132,7 @@ async function fakeModel(pieces: Pieces, answerMs: number) {
           body.tools.map((tool) => tool.function.name),
         );
       else reply = prompt.includes("on the screen, and nothing else") ? planned(prompt) : "Prova";
-      await sleep(answerMs);
+      await sleep(pace.answerMs);
       const delta =
         typeof reply === "string"
           ? { content: reply }
@@ -177,7 +177,10 @@ async function read(request: IncomingMessage) {
   return Buffer.concat(chunks).toString();
 }
 
-/** The bot's screen: a Chromium of this machine, and one new process for each command. */
+const pieceOf = (command: PageBrowserCommand) =>
+  command.command === "freefall_pilot" ? `pilot ${command.op}` : "classic page";
+
+/** The bot's screen, played by a Chromium of this machine: one new process for each command. */
 class Computer extends FakeSandboxProvider {
   private readonly boot = randomUUID();
   constructor(
@@ -194,10 +197,9 @@ class Computer extends FakeSandboxProvider {
     if (command.command === "freefall_stop") return { ok: true, stopped: true };
     if (command.command === "purchase_check")
       return { ok: true, url: "http://127.0.0.1/", title: "" };
-    const name = command.command === "freefall_pilot" ? `pilot ${command.op}` : "classic page";
     return timed(
       this.pieces,
-      name,
+      pieceOf(command),
       () =>
         new Promise<never>((resolve, reject) => {
           const child = childProcess.spawn("python3", ["-B", PAGE, String(this.port)], {
@@ -214,6 +216,20 @@ class Computer extends FakeSandboxProvider {
           child.stdin.end(JSON.stringify(command));
         }),
     );
+  }
+}
+
+/** The bot's real computer, reached through a supervisor. */
+class RealComputer extends DockerSandboxProvider {
+  constructor(
+    private readonly pieces: Pieces,
+    supervisor: string,
+    token: string,
+  ) {
+    super(supervisor, token);
+  }
+  override pageBrowser(...args: Parameters<DockerSandboxProvider["pageBrowser"]>) {
+    return timed(this.pieces, pieceOf(args[1]), () => super.pageBrowser(...args));
   }
 }
 
@@ -273,22 +289,32 @@ async function openChromium(binary: string) {
   };
 }
 
+type Screen =
+  | { chromium: string }
+  /** A supervisor that runs the computer's image, with the folder it keeps the homes in. */
+  | { supervisor: string; token: string; dataDir: string };
+
 /** A whole Secondfire on this machine, with a model that plays a part: nothing leaves it. */
 export async function openStandIn(
   database: string,
-  { engine, chromium, answerMs }: { engine: string; chromium: string; answerMs: number },
+  { engine, answerMs, ...screen }: { engine: string; answerMs: number } & Screen,
 ) {
   const pieces: Pieces = {};
-  const dataDir = mkdtempSync(path.join(tmpdir(), "pilot-measure-data-"));
-  const model = await fakeModel(pieces, answerMs);
-  const browser = await openChromium(chromium);
+  const pace = { answerMs };
+  const model = await fakeModel(pieces, pace);
+  const real = "supervisor" in screen;
+  const dataDir = real ? screen.dataDir : mkdtempSync(path.join(tmpdir(), "pilot-measure-data-"));
+  const browser = real ? undefined : await openChromium(screen.chromium);
+  const sandbox: SandboxProvider = real
+    ? new RealComputer(pieces, screen.supervisor, screen.token)
+    : new Computer(pieces, browser!.port);
   useEngine(pieces, engine);
   const { createApp } = await import("@rakazo/api/app");
   const handles = await createApp({
     databaseUrl: database,
     dataDir,
-    sandboxProvider: "fake",
-    sandbox: new Computer(pieces, browser.port),
+    sandboxProvider: real ? "docker" : "fake",
+    sandbox,
     agentRuntime: "pi",
     wakeupDriver: "memory",
   });
@@ -334,13 +360,15 @@ export async function openStandIn(
   await rpc(server, headers, "pilot/set", { botId: bot.id, on: true, receivers: told });
   return {
     pieces,
+    pace,
+    prisma,
     target: { server, headers, botId: bot.id, computer: [] as string[] },
     close: async () => {
       await handles.stop().catch(() => undefined);
       await new Promise((resolve) => listener.close(resolve));
-      await browser.close();
+      await browser?.close();
       model.close();
-      rmSync(dataDir, { recursive: true, force: true });
+      if (!real) rmSync(dataDir, { recursive: true, force: true });
     },
   };
 }

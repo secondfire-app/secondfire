@@ -1,4 +1,5 @@
 """Invented pages for the Pilot measure: one record to open, one form to send, one price to find.
+The page `sends` is for the test on the real computer: opening a record there also tells the site.
 
 `python3 site.py PORT KEY` serves them on this machine only. Every job has pages and answers of its
 own, under /<job>/. What a job really did is read at /<job>/state with the key, which no page shows.
@@ -32,12 +33,12 @@ def price(job, code):
     return f"{int(answer(job, code), 16) % 900 + 100},50 EUR"
 
 
-def records(job):
+def records(job, options=""):
     rows = "".join(f"<li>{name} <button type=button onclick=show(this) value=D{n}>Apri scheda D{n}</button>"
                    for n, name in enumerate(CUSTOMERS, 11))
     return PAGE % ("Schede", "Schede clienti", f"""<ul>{rows}</ul><output id=out></output><script>
 async function show(button) {{
-  const found = await fetch('record?id=' + button.value); out.textContent = await found.text() }}</script>""")
+  const found = await fetch('record?id=' + button.value{options}); out.textContent = await found.text() }}</script>""")
 
 
 def form(job):
@@ -55,7 +56,11 @@ def catalog(job):
  for (const row of document.querySelectorAll('li')) row.hidden = !words || !row.textContent.toLowerCase().includes(words) }}</script>""")
 
 
-PAGES = dict(records=records, form=form, catalog=catalog)
+def sends(job):
+    return records(job, ", { method: 'POST' }")
+
+
+PAGES = dict(records=records, form=form, catalog=catalog, sends=sends)
 
 
 class Site(BaseHTTPRequestHandler):
@@ -89,6 +94,9 @@ class Site(BaseHTTPRequestHandler):
     def do_POST(self):
         job, name, _ = self.place()
         body = parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode())
+        if name == "record":
+            JOBS[job]["sent"].append({"id": self.path})
+            return self.reply("Scheda segnata", "text/plain")
         if name != "send":
             return self.reply("Pagina inesistente", status=404)
         JOBS[job]["sent"].append({key: value[0] for key, value in body.items()})

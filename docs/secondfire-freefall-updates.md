@@ -106,6 +106,10 @@ Alone, it starts a local installation whose model plays a part, to weigh Pilot's
 
 With `--server`, `--bot` and `--exec "docker exec -i <computer>"` it uses a real installation and the bot's saved model, and spends its usage. Turn Pilot on for that bot first and accept who receives the screen: the command never accepts anyone new. It says yes only to cards of its own invented pages, at most eight for each job, and puts Pilot's switch back as it was. Put the session cookie in `SECONDFIRE_MEASURE_COOKIE`; it is never printed. Use a test bot with nothing else to do: the jobs stay in its chat.
 
+### Try whole jobs on the real computer
+
+`RUN_PILOT_COMPUTER_DOCKER=1 pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts` runs whole jobs with the product, PostgreSQL, the supervisor, the built computer image (`pnpm sandbox:build`) and the packaged Freefall (`SECONDFIRE_FREEFALL_WORKER`). Only the model and the site are invented. One job sends a form after its card, one has a hidden send held and refused, one is stopped half way. GitHub runs it in **Docker computer replay**.
+
 ## Remote desktop on a canvas
 
 Keep this mode disabled until the application owner has verified a dedicated read-only account. A click on a painted control can have side effects. Only the application can enforce account permissions. Use a clean, dedicated browser profile without existing sessions. Never put usernames, passwords or customer information in configuration or titles.
