@@ -67,7 +67,8 @@ export const pageBrowserRequestSchema = z.discriminatedUnion("command", [
           z.object({
             kind: z.literal("click"),
             ref: z.string().min(1).max(200),
-            // SECONDFIRE: command-lab — 200 characters as Python counts them.
+            // SECONDFIRE: command-lab
+            // 200 characters as Python counts them.
             named: z.string().max(400).optional(),
             // The user approved a purchase click on this site (see rakazo-page-browser).
             approved: z.boolean().optional(),
