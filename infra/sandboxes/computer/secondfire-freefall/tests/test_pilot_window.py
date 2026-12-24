@@ -1,0 +1,110 @@
+"""Which window is in front, on a real X11 screen with the window manager of a bot's computer.
+
+It needs Xvfb, fluxbox and python3-xlib, as the computer image has, and is skipped without them.
+"""
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+from pilot_lab import Lab
+
+READY = all(map(shutil.which, ("Xvfb", "fluxbox"))) and importlib.util.find_spec("Xlib")
+PAGE = "<!doctype html><title>Prova</title><button>Cerca</button>"
+#: Another program: a window of its own, or one that belongs to the window in front.
+WINDOW = """
+import os, sys
+from Xlib import X, Xatom, display
+screen = display.Display()
+root = screen.screen().root
+window = root.create_window(40, 40, 300, 200, 0, screen.screen().root_depth, X.InputOutput)
+window.set_wm_name("Altro")
+pid = int(sys.argv[2]) if len(sys.argv) > 2 else os.getpid()
+window.change_property(screen.intern_atom("_NET_WM_PID"), Xatom.CARDINAL, 32, [pid])
+if sys.argv[1] != "0":
+    window.set_wm_transient_for(screen.create_resource_object("window", int(sys.argv[1])))
+window.map()
+while True:
+    screen.next_event()
+"""
+
+
+@unittest.skipUnless(READY, "needs Xvfb, fluxbox and python3-xlib")
+class WindowTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        home = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(home.cleanup)
+        shown, told = os.pipe()
+        cls.start("Xvfb", "-displayfd", str(told), "-screen", "0", "1280x800x24", pass_fds=[told])
+        os.close(told)
+        with os.fdopen(shown) as number:
+            screen = mock.patch.dict(os.environ, DISPLAY=f":{number.readline().strip()}", HOME=home.name)
+        screen.start()
+        cls.addClassCleanup(screen.stop)
+        cls.start("fluxbox")
+        cls.lab = Lab({"/": PAGE}, headless=False)
+        cls.addClassCleanup(cls.lab.close)
+        cls.lab.show("/")
+
+    @classmethod
+    def start(cls, *command, **options):
+        process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **options)
+        cls.addClassCleanup(process.wait)
+        cls.addClassCleanup(process.kill)
+        return process
+
+    def until(self, state):
+        from input_guard import front_window
+
+        end = time.monotonic() + 10
+        while front_window(self.lab.port) is not state:
+            self.assertLess(time.monotonic(), end, f"front_window is not {state}")
+            time.sleep(0.05)
+
+    def look(self):
+        """The whole way in, as the supervisor asks for it."""
+        import page_host
+
+        with mock.patch.dict(os.environ, RAKAZO_CDP_PORT=str(self.lab.port)):
+            return page_host.pilot_session(
+                self.lab.browser, dict(op="capture", edge=1280, sites=self.lab.sites))
+
+    def test_only_the_managed_browser_in_front_is_looked_at(self):
+        from Xlib import X, display
+
+        from input_guard import front_window
+
+        self.until(True)
+        self.assertTrue(self.look()["ok"])
+        # Another browser, even of the same program, is not the managed one.
+        self.assertFalse(front_window(self.lab.port + 1))
+        screen = display.Display()
+        self.addCleanup(screen.close)
+        front = screen.screen().root.get_full_property(
+            screen.intern_atom("_NET_ACTIVE_WINDOW"), X.AnyPropertyType).value[0]
+        for title, what in (
+            ("another program", ["0"]),
+            ("a dialog of the browser itself", [str(front), str(self.lab.process.pid)]),
+        ):
+            with self.subTest(title):
+                window = subprocess.Popen([sys.executable, "-c", WINDOW, *what])
+                try:
+                    self.until(False)
+                    refused = self.look()
+                    self.assertEqual((refused["ok"], refused["error"]), (False, "freefall_window"))
+                    self.assertNotIn("view", refused)
+                finally:
+                    window.kill()
+                    window.wait()
+                self.until(True)
+                self.assertTrue(self.look()["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -5,7 +5,7 @@
 async function _pilot(operation, spec) {
   globalThis.__secondfirePilot ??= {
     ids: new WeakMap(),
-    secrets: new WeakSet(),
+    secrets: new WeakMap(),
     closed: new WeakSet(),
     guarded: new WeakSet(),
     views: new Map(),
@@ -23,15 +23,18 @@ async function _pilot(operation, spec) {
     if (!state.ids.has(node)) state.ids.set(node, state.next++);
     return state.ids.get(node);
   };
+  // Letters nobody can see would let one word be read as another.
   const tidy = (text) =>
     String(text ?? "")
-      .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD]/g, "")
+      .replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "")
       .replace(/\s+/g, " ")
       .trim();
   // Elements can come from another same-origin frame, whose classes are not this window's.
   const is = (node, ...tags) => tags.includes(node?.localName);
   // Read past the page's own names: a field called "parentElement" would answer for its form.
-  const up = Object.getOwnPropertyDescriptor(Node.prototype, "parentElement").get;
+  const getter = (type, name) => Object.getOwnPropertyDescriptor(type.prototype, name).get;
+  const up = getter(Node, "parentElement");
+  const inputsOf = getter(HTMLFormElement, "elements");
   const top = Node.prototype.getRootNode;
   const parent = (node) => up.call(node) ?? top.call(node).host ?? null;
   const box = (node, at) => {
@@ -39,10 +42,25 @@ async function _pilot(operation, spec) {
     return [r.left + at.x, r.top + at.y, r.width, r.height].map((n) => Math.round(n));
   };
 
+  /** Whether this element, or one around it, is turned, mirrored, scaled or bent. */
+  const bent = (node) => {
+    for (let at = node; at; at = parent(at)) {
+      const css = getComputedStyle(at);
+      if (
+        !/^(?:none|matrix\(1, 0, 0, 1, [^,]+, [^,]+\))$/.test(css.transform) ||
+        !["none", "0deg"].includes(css.rotate) ||
+        !["none", "1"].includes(css.scale) ||
+        !["none", undefined].includes(css.offsetPath) ||
+        ![undefined, "normal", "1"].includes(css.zoom)
+      )
+        return true;
+    }
+    return false;
+  };
   // A frame is read only from the same site and drawn without a transform: anywhere else neither
   // its fields nor the place of a point in it are known.
   const inside = (frame) => {
-    if (!is(frame, "iframe", "frame")) return null;
+    if (!is(frame, "iframe", "frame") || bent(frame)) return null;
     let doc;
     try {
       doc = frame.contentDocument;
@@ -89,19 +107,69 @@ async function _pilot(operation, spec) {
     /\bcvv2?\b|\bcvc2?\b|\bcsc\b|\bcvn\b|\bpan\b|cc[\s_-]?(?:num|number|exp|csc|cvc|cvv)|card[\s_-]*(?:number|no\b|num\b|holder|expir)|(?:credit|debit)[\s_-]*card|carta di (?:credito|debito)|(?:numero|scadenza|intestatario|titolare)(?: \w+)? carta|carta prepagata|\bmm\s*\/\s*(?:yy|aa)/i;
   const FIELD =
     "input:not([type=button]):not([type=submit]):not([type=reset]):not([type=image]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]):not([type=hidden]), textarea";
+  /** The part of the page a person can write in as a whole: the words in it are not controls. */
+  const host = (node) => node?.isContentEditable === true && !up.call(node)?.isContentEditable;
   const editable = (node) => Boolean(node?.matches?.(FIELD)) || node?.isContentEditable === true;
-  /** Why the content of a field must never be read, shown or typed by the bot. */
-  const secret = (node) => {
+  const held = (node) => String(node.value ?? node.innerText ?? "");
+  const card = (text) => {
+    for (const [found] of text.matchAll(/\d(?:[\s.-]?\d){12,18}/g)) {
+      const sum = [...found.replace(/\D/g, "")].reverse().reduce((total, digit, at) => {
+        const n = at % 2 ? digit * 2 : +digit;
+        return total + (n > 9 ? n - 9 : n);
+      }, 0);
+      if (sum % 10 === 0) return true;
+    }
+    return false;
+  };
+  /** The words written next to a field that no label names. */
+  const beside = (node) => {
+    let words = "";
+    for (let at = node, depth = 0; at && depth < 3 && !words; at = parent(at), depth++)
+      for (let near = at.previousSibling; near && !words; near = near.previousSibling) {
+        if (near.nodeType === 1 && (editable(near) || near.querySelector("input,textarea"))) break;
+        if (near.nodeType === 3 || !is(near, "script", "style")) words = tidy(near.textContent);
+      }
+    return words.slice(-80);
+  };
+  /** A number written over several small fields, as some sites ask for a card. */
+  const split = (node) => {
+    if (!/^\d{1,6}$/.test(tidy(node.value))) return false;
+    const all = [
+      ...(node.form ? inputsOf.call(node.form) : top.call(node).querySelectorAll("input")),
+    ].filter((other) => other.matches(FIELD));
+    const at = all.indexOf(node);
+    for (let from = Math.max(0, at - 5); from <= at; from++)
+      for (let to = at + 1; to <= Math.min(all.length, from + 6); to++) {
+        const digits = all.slice(from, to).map((other) => tidy(other.value));
+        if (digits.every((part) => /^\d{1,6}$/.test(part)) && card(digits.join(""))) return true;
+      }
+    return false;
+  };
+  const why = (node) => {
+    if (node.type === "password") return "password";
+    if (!["none", "", undefined].includes(getComputedStyle(node).webkitTextSecurity))
+      return "password";
     if (!editable(node)) return null;
-    // A "show password" button turns the field into an ordinary one.
-    if (node.type === "password") state.secrets.add(node);
-    if (state.secrets.has(node)) return "password";
     const auto = (node.getAttribute("autocomplete") ?? "").toLowerCase();
     if (/password|one-time-code/.test(auto)) return "password";
-    if (/(?:^|\s)cc-/.test(auto)) return "card";
-    const names = [node.name, node.id, ...naming(node)].join(" ").replace(/[_-]/g, " ");
+    if (/(?:^|\s)cc-/.test(auto) || card(held(node)) || split(node)) return "card";
+    const said = naming(node);
+    const names = [node.name, node.id, ...(said.length ? said : [beside(node)])]
+      .join(" ")
+      .replace(/[_-]/g, " ");
     if (CARD.test(names)) return "card";
     return SECRET.test(names) ? "password" : null;
+  };
+  /**
+   * Why the content of a field must never be read, shown or typed by the bot. It stays so: a "show
+   * password" button turns the field into an ordinary one.
+   */
+  const secret = (node) => {
+    if (!node?.matches) return null;
+    if (state.secrets.has(node)) return state.secrets.get(node);
+    const found = why(node);
+    if (found) state.secrets.set(node, found);
+    return found;
   };
 
   /** Every element of the page, its open shadow trees and its readable frames, with their place. */
@@ -191,11 +259,16 @@ async function _pilot(operation, spec) {
     "slider",
     "spinbutton",
   ];
+  /** What a page writes on an element to hear a press on it, or to make a link do more than open. */
+  const SCRIPT =
+    /^(?:on(?:(?:dbl|aux)?click|(?:pointer|mouse)(?:down|up)|touch(?:start|end))|ping|formaction|data-(?:turbo-)?(?:method|confirm|remote|stream)|hx-(?:get|post|put|patch|delete|trigger|confirm|on.*))$/;
+  const scripted = (node) =>
+    node.getAttributeNames().some((name) => SCRIPT.test(name) && node.getAttribute(name).trim());
   const control = (node) =>
     is(node, "a", "area", "button", "input", "select", "textarea", "summary", "option") ||
-    node.isContentEditable ||
+    host(node) ||
     ROLES.includes(node.getAttribute("role")) ||
-    node.hasAttribute("onclick");
+    scripted(node);
   const pointer = (node) =>
     getComputedStyle(node).cursor === "pointer" &&
     (!parent(node) || getComputedStyle(parent(node)).cursor !== "pointer");
@@ -215,53 +288,104 @@ async function _pilot(operation, spec) {
 
   // The words on an input button are its value.
   const pressed = (node) => is(node, "input") && !node.matches(FIELD);
-  const shown = (node) =>
-    tidy(pressed(node) ? node.value : (node.innerText ?? node.textContent)).slice(0, 400);
+  const shown = (node) => tidy(pressed(node) ? node.value : (node.innerText ?? node.textContent));
+  /** Words that only a style adds, before or after an element or one inside it. */
+  const styled = (node) => {
+    const found = [];
+    for (const el of [node, ...Array.from(node.querySelectorAll("*")).slice(0, 200)])
+      for (const part of ["::before", "::after"]) {
+        const { content } = getComputedStyle(el, part);
+        if (content && !["none", "normal"].includes(content))
+          found.push(content.replace(/^"(.*)"$/s, "$1"));
+      }
+    return found;
+  };
   const wordsOf = (node) => {
     const pictures = Array.from(node.querySelectorAll?.("img[alt],svg title") ?? [], (el) =>
       el.localName === "title" ? el.textContent : el.getAttribute("alt"),
     );
     const own = pressed(node) ? [node.alt] : [];
-    return [...new Set([...own, ...naming(node), ...pictures].map(tidy).filter(Boolean))]
-      .map((word) => word.slice(0, 400))
-      .slice(0, 12);
+    return [
+      ...new Set([...own, ...naming(node), ...pictures, ...styled(node)].map(tidy).filter(Boolean)),
+    ];
   };
   const submitter = (node) =>
     (is(node, "button") && node.type === "submit") ||
     (is(node, "input") && ["submit", "image"].includes(node.type));
+  const web = (address, node) => {
+    const url = URL.parse(address, node.baseURI);
+    return url && ["http:", "https:"].includes(url.protocol) ? url : null;
+  };
+  /** Where a link leads. Only one that plainly opens a page of this site is not a script. */
   const linkOf = (node) => {
     if (!is(node, "a", "area") || !node.hasAttribute("href")) return null;
-    const url = URL.parse(node.href);
-    if (!url || !["http:", "https:"].includes(url.protocol)) return { to: "script" };
-    if (node.hasAttribute("download")) return { to: "download" };
-    // Common ways to make a link send something, or ask first, instead of only opening a page.
-    const extra =
-      /^(?:onclick|ping|data-(?:turbo-)?(?:method|confirm|remote|stream)|hx-.+|formaction)$/;
-    if (node.getAttributeNames().some((name) => extra.test(name))) return { to: "script" };
-    if (url.origin !== location.origin) return { to: "site", site: url.host.slice(0, 200) };
+    const url = web(node.getAttribute("href"), node);
+    if (!url) return { to: "script" };
+    const other = url.origin !== location.origin && { site: url.origin.slice(0, 200) };
+    if (node.hasAttribute("download")) return { to: "download", ...other };
+    if (scripted(node)) return { to: "script", ...other };
+    if (other) return { to: "site", ...other };
     const here = new URL(location.href);
-    if (url.pathname === here.pathname && url.search === here.search)
-      // "#" is how pages mark a link that only runs a script.
-      return url.hash.length > 1 ? { to: "section" } : { to: "script" };
-    return { to: "page", path: (url.pathname + url.search).slice(0, 2000) };
+    const path = (url.pathname + url.search + url.hash).slice(0, 2000);
+    if (url.pathname !== here.pathname || url.search !== here.search) return { to: "page", path };
+    // "#" is how pages mark a link that only runs a script, and "#/orders" one that a script reads.
+    if (url.hash.length < 2) return { to: "script" };
+    const key = url.hash.slice(1);
+    let known = node.ownerDocument.getElementById(key);
+    try {
+      known ??= node.ownerDocument.getElementById(decodeURIComponent(key));
+    } catch {}
+    return { to: known ? "section" : "route", path: url.hash.slice(0, 2000) };
   };
+  /** Where this control's form goes and what it carries without showing it. */
+  const formOf = (node, enter) => {
+    const form = node.form ?? node.closest?.("form") ?? null;
+    if (!form) return null;
+    const inputs = Array.from(inputsOf.call(form));
+    // Enter in a field presses the form's first button.
+    const by = submitter(node) ? node : enter ? inputs.find(submitter) : null;
+    const say = (name) =>
+      by?.getAttribute(`form${name}`) ?? Element.prototype.getAttribute.call(form, name) ?? "";
+    const url = URL.parse(say("action") || node.baseURI, node.baseURI);
+    return {
+      button: inputs.some(submitter),
+      site: url?.origin ?? "null",
+      // Only compared, on this computer: some of it may be private.
+      sends: [
+        url?.href ?? "",
+        say("method"),
+        say("enctype"),
+        say("target"),
+        ...inputs
+          .filter((input) => input.type === "hidden")
+          .map((input) => [input.name, input.value, input.disabled]),
+      ],
+    };
+  };
+  const WRITTEN = ["body", "div", "p", "span", "section", "article", "td", "pre", "blockquote"];
   const roleOf = (node) => {
-    if (editable(node)) return "field";
+    const role = node.getAttribute("role");
+    // What a page lets people write in stays the button, the link or the picture that it is.
+    if (node.matches(FIELD) || (host(node) && WRITTEN.includes(node.localName))) {
+      if (!role || ["textbox", "searchbox", "combobox"].includes(role)) return "field";
+      return ROLES.includes(role) ? role : "other";
+    }
     if (is(node, "select")) return "select";
     if (is(node, "input"))
       return (
         { checkbox: "checkbox", radio: "radio", file: "file", range: "slider" }[node.type] ??
         (submitter(node) || ["button", "reset"].includes(node.type) ? "button" : "other")
       );
-    const role = node.getAttribute("role");
     if (ROLES.includes(role)) return role;
     if (is(node, "a", "area")) return "link";
     if (is(node, "button", "summary")) return "button";
     return "other";
   };
+  const MAX_NAME = 1000;
+  const MAX_NAMES = 16;
 
   /** What a press, or a key, on this place would act on. */
-  const factsOf = (place, keys) => {
+  const factsOf = (place, keys, enter) => {
     if (!place) return { facts: { role: "none", words: [], text: "" }, node: null };
     if (place.closed)
       return {
@@ -269,43 +393,72 @@ async function _pilot(operation, spec) {
         node: place.node,
         box: box(place.node, place.at),
       };
-    const page = is(place.node, "body", "html");
     const { found, drawn } = reached(place.node);
+    const page = is(place.node, "body", "html") && !found.length;
     const node = keys ? place.node : (found[0] ?? place.node);
     const role = page ? "page" : is(node, "canvas") ? "drawn" : roleOf(node);
-    const text = page ? "" : shown(node);
-    const words = page ? [] : wordsOf(node);
-    const form = node.form ?? node.closest?.("form") ?? null;
-    const facts = { role, text, words };
+    const form = page ? null : formOf(node, enter);
+    const facts = { role, text: page ? "" : shown(node), words: page ? [] : wordsOf(node) };
     if (!found.length && drawn) facts.role = "drawn";
     else if (!found.length && !keys && !page) facts.role = "none";
-    const outer = found.slice(found.indexOf(node) + 1);
-    // An outer control that says something else would hear the same press.
-    if (!page && outer.some((other) => shown(other) !== text)) facts.nested = true;
     // What someone wrote in a field is not its name, and may be private.
     if (role === "field" || role === "select") facts.text = "";
+    // Any part of a page can be made writable, a drawn button included: the person sees what it says.
+    if (role === "field" && host(node)) {
+      facts.input = "part";
+      if (shown(node).length <= 80 && !secret(node)) facts.text = shown(node);
+    }
+    // A control around it hears the same press: what that one says counts, and is shown, as well.
+    const outer = found.slice(found.indexOf(node) + 1);
+    if (outer.length) {
+      facts.nested = true;
+      for (const other of outer) {
+        const said = editable(other) || is(other, "select") ? "" : shown(other);
+        // A whole part of the page is not a name.
+        facts.words.push(...wordsOf(other), said.length > 400 ? `${said.slice(0, 399)}…` : said);
+      }
+      facts.words = [...new Set(facts.words.filter(Boolean))];
+    }
+    // More than a card can show whole: nobody could say yes to it knowingly.
+    const all = [facts.text, ...facts.words];
+    if (all.length > MAX_NAMES || all.some((name) => name.length > MAX_NAME)) {
+      facts.long = true;
+      facts.text = facts.text.slice(0, MAX_NAME);
+      facts.words = facts.words.slice(0, MAX_NAMES).map((name) => name.slice(0, MAX_NAME));
+    }
     if (role === "field") {
       facts.editable = !node.readOnly && !node.disabled;
       facts.lines = is(node, "textarea") || node.isContentEditable;
-      facts.input = is(node, "input") ? node.type : node.localName;
+      facts.input ??= is(node, "input") ? node.type : node.localName;
     }
-    const why = secret(node);
-    if (why) facts.secret = why;
+    const hidden = page ? null : secret(node);
+    if (hidden) facts.secret = hidden;
     if (submitter(node) && form) facts.submits = true;
     if (is(node, "button", "input") && node.type === "reset") facts.resets = true;
-    if (form && Array.from(form.elements).some(submitter)) facts.deferred = true;
+    if (form?.button) facts.deferred = true;
+    if (!page && scripted(node)) facts.script = true;
     if (node.matches?.(":disabled,[aria-disabled=true]")) facts.disabled = true;
     const link = linkOf(node.closest?.("a[href],area[href]") ?? node);
     if (link) facts.link = link;
-    const popup = node.getAttribute?.("aria-haspopup");
-    if (
-      role === "tab" ||
-      is(node, "summary") ||
-      (popup && popup !== "false") ||
-      node.hasAttribute?.("aria-expanded")
-    )
-      facts.shows = true;
-    return { facts, node, box: page ? [0, 0, innerWidth, innerHeight] : box(node, place.at) };
+    // Another site this leads to, or sends to: the person must read its name.
+    const leads = link?.site ?? ((facts.submits || enter) && form ? form.site : location.origin);
+    if (leads !== location.origin) facts.leads = leads;
+    return {
+      facts,
+      // What the card does not say, and the page may not change behind it.
+      behind: page
+        ? []
+        : [
+            form?.sends ?? null,
+            node.checked ?? null,
+            is(node, "select") ? node.value : null,
+            ...["aria-expanded", "aria-pressed", "aria-checked", "aria-selected"].map((name) =>
+              node.getAttribute(name),
+            ),
+          ],
+      node,
+      box: page ? [0, 0, innerWidth, innerHeight] : box(node, place.at),
+    };
   };
 
   const place = (gesture) =>
@@ -313,7 +466,7 @@ async function _pilot(operation, spec) {
   const read = (gesture) => {
     const keys = gesture.kind === "press" || gesture.kind === "type";
     const at = place(gesture);
-    const seen = factsOf(at, keys);
+    const seen = factsOf(at, keys, gesture.key === "enter");
     return { ...seen, at };
   };
 
@@ -351,7 +504,7 @@ async function _pilot(operation, spec) {
       if (!top || !reached(top).found.includes(node)) continue;
       const hidden = secret(node);
       const role = roleOf(node);
-      const field = is(node, "textarea") || node.isContentEditable ? "AXTextArea" : "AXTextField";
+      const field = is(node, "textarea") || host(node) ? "AXTextArea" : "AXTextField";
       const [title, label] = [...new Set([role === "field" ? "" : shown(node), ...wordsOf(node)])]
         .filter(Boolean)
         .map((word) => word.slice(0, 120));
@@ -501,8 +654,8 @@ async function _pilot(operation, spec) {
   if (operation === "node") return read(spec.gesture).node;
 
   if (operation === "read") {
-    const { facts, node, box: area } = read(spec.gesture);
-    return { facts, box: area ?? null, node: id(node) };
+    const { facts, node, box: area, behind } = read(spec.gesture);
+    return { facts, box: area ?? null, node: id(node), behind: behind ?? null };
   }
 
   // Everything the person could read on the page when they were asked, secret fields left out.
@@ -510,6 +663,11 @@ async function _pilot(operation, spec) {
     const parts = [];
     for (const { node } of everything()) {
       if (is(node, "body")) parts.push(node.innerText);
+      // What the page would send, and where, without showing any of it.
+      else if (is(node, "form"))
+        for (const name of ["action", "method", "enctype", "target"])
+          parts.push(Element.prototype.getAttribute.call(node, name));
+      else if (is(node, "input") && node.type === "hidden") parts.push(node.name, node.value);
       else if (editable(node) && !secret(node)) parts.push(node.value ?? node.innerText);
       else if (is(node, "select")) parts.push(node.value);
       else if (is(node, "input") && ["checkbox", "radio"].includes(node.type))
@@ -520,31 +678,74 @@ async function _pilot(operation, spec) {
     return JSON.stringify(parts);
   }
 
+  // What the page says at the end, for the bot to tell the person: nothing secret, no picture.
+  if (operation === "report") {
+    let text = "";
+    const fields = [];
+    const hide = [];
+    for (const { node } of everything()) {
+      if (is(node, "body")) text += `${node.innerText}\n`;
+      if (node.shadowRoot)
+        for (const el of node.shadowRoot.children) text += `${el.innerText ?? ""}\n`;
+      if (secret(node)) hide.push(node.innerText, node.value);
+      else if (is(node, "select") || (editable(node) && !node.isContentEditable)) {
+        const value = is(node, "select") ? node.selectedOptions[0]?.label : node.value;
+        if (value) fields.push(`${naming(node)[0] ?? beside(node)}: ${value}`);
+      }
+    }
+    text = [text, ...fields]
+      .join("\n")
+      .replace(/\n\s*\n+/g, "\n")
+      .trim();
+    for (const words of hide) if (words?.trim()) text = text.replaceAll(words, "•••");
+    // A card written on the page itself, outside any field.
+    text = text.replace(/\d(?:[\s.-]?\d){12,18}/g, (digits) => (card(digits) ? "•••" : digits));
+    return {
+      url: location.href.slice(0, 2000),
+      title: tidy(document.title).slice(0, 200),
+      text: text.slice(0, 12000),
+    };
+  }
+
+  // What a field holds, before and after a gesture that was held back.
+  if (operation === "holds") {
+    const node = focused()?.node;
+    return node && editable(node) ? [id(node), held(node)] : null;
+  }
+
   // From here to `disarm` a trusted event reaches the page only on the element that was read, while
   // it still says what it said. This runs inside the event itself, so nothing can slip in between.
   if (operation === "arm") {
     const { gesture, submits } = spec;
     const seen = read(gesture);
-    if (!seen.node || JSON.stringify([seen.facts, seen.box ?? null]) !== JSON.stringify(spec.seen))
+    const core = ({ facts, behind }) => JSON.stringify([facts, behind?.[0]]);
+    if (
+      !seen.node ||
+      JSON.stringify([seen.facts, seen.box ?? null, seen.behind ?? null]) !==
+        JSON.stringify(spec.seen)
+    )
       return false;
     const keys = gesture.kind === "press" || gesture.kind === "type";
-    const core = ({ words, text, submits: sends, link, secret: hidden }) =>
-      JSON.stringify([words, text, sends, link, hidden]);
     state.expect = {
       node: seen.node,
       passed: [],
       blocked: null,
+      sends: null,
+      now: () => {
+        const now = read(gesture);
+        return now.node === seen.node && core(now) === core(seen);
+      },
       submits,
       still: (event) => {
         const target = event.composedPath()[0];
         if (event.type === "submit") return submits;
         const now = keys
-          ? factsOf(focused(), true)
+          ? read(gesture)
           : factsOf(target?.nodeType === 1 ? { node: target, at: seen.at.at ?? seen.at } : null);
         // Enter in a form presses its button, which is the very sending the person said yes to.
         if (keys && event.type === "click")
           return submits || reached(target).found[0] === seen.node;
-        return now.node === seen.node && core(now.facts) === core(seen.facts);
+        return now.node === seen.node && core(now) === core(seen);
       },
     };
     const windows = new Set([window, seen.node.ownerDocument.defaultView]);
@@ -579,6 +780,13 @@ async function _pilot(operation, spec) {
             }
             if (still) return void expect.passed.push(type);
             expect.blocked ??= type;
+            if (type === "submit" && expect.blocked === type) {
+              const by = event.submitter ?? event.target;
+              const to =
+                by.getAttribute("formaction") ??
+                Element.prototype.getAttribute.call(event.target, "action");
+              expect.sends = URL.parse(to || by.baseURI, by.baseURI)?.origin ?? "null";
+            }
             event.preventDefault();
             event.stopImmediatePropagation();
           },
@@ -587,12 +795,14 @@ async function _pilot(operation, spec) {
     }
     return true;
   }
+  // The pointer is there and nothing is pressed yet: a page can change what it shows for that alone.
+  if (operation === "still") return state.expect?.now() === true && !state.expect.blocked;
   if (operation === "disarm") {
     const { expect } = state;
     state.expect = null;
     if (!expect) return null;
     state.touched = id(focused()?.node);
-    return { passed: expect.passed, blocked: expect.blocked };
+    return { passed: expect.passed, blocked: expect.blocked, sends: expect.sends };
   }
   // The list of a native menu opens in a window of its own, which no picture shows.
   if (operation === "focus") {

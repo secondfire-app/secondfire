@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import type { PilotFacts, PilotGesture } from "@rakazo/contracts";
+import { PilotPageReplySchema } from "@rakazo/contracts";
 import { expect, it } from "vitest";
 import { hasCardNumber, pilotTargetName, pilotVerdict } from "./secondfire-pilot-gesture.js";
 
@@ -30,6 +32,10 @@ it("presses a button only when everything it says is in the closed list", () => 
     expect(on(name), name).toBe("unsure");
   for (const name of ["Invia", "Paga ora", "Elimina", "Accedi", "Firma", "Pubblica", "Place order"])
     expect(on(name), name).toBe("delicate");
+  // Only the number of a record may follow, never a word that looks like one.
+  for (const name of ["Apri FT-2026/12", "Apri 14"]) expect(on(name), name).toBe("go");
+  for (const name of ["Apri PAGA1", "Apri DEL1", "Apri P-A-G-A1"])
+    expect(on(name), name).not.toBe("go");
   // A harmless face on something that says otherwise elsewhere.
   expect(on("Apri", { words: ["Apri", "Elimina la scheda"] })).toBe("delicate");
   expect(on("Apri", { nested: true })).toBe("unsure");
@@ -64,10 +70,86 @@ it("follows a link that only opens a page of the same site", () => {
   expect(on("Avanti", page("/2"))).toBe("unsure");
   expect(on("Оplata", page("/x"))).toBe("unsure");
   for (const to of ["site", "download", "script"] as const)
-    expect(on("Magazzino", { role: "link", link: { to } }), to).toBe("unsure");
-  expect(on("Magazzino", { role: "tab" })).toBe("go");
-  expect(on("Azioni", { shows: true })).toBe("go");
-  expect(on("Elimina", { shows: true })).toBe("delicate");
+    for (const role of ["link", "button", "tab"])
+      expect(on("Apri", { role, link: { to } }), to).toBe("unsure");
+  // Without an address only a script knows what it does.
+  expect(on("Apri", { role: "link" })).toBe("unsure");
+  expect(on("Apri", { ...page("/ordini"), leads: "https://evil.example" })).toBe("unsure");
+});
+
+it("hears a word through everything that can hide it", () => {
+  const hidden = `
+    P\u034faga ora|El\ufe00imina|El\u0131mina|P\u0251\u0261\u0251|Pága|Ｐａｇａ|PayNow|PAYNow|P a g a|p.a.g.a|in-via|
+    Inv\u034fia|pay2win|Αpri|c a n c e l l a r e|d.i.s.c.o.n.n.e.t.t.i.t.i|${"cancellare".split("").join("\u0301")}`;
+  for (const name of hidden.split("|").map((text) => text.trim())) {
+    expect(on(name, page("/x")), name).not.toBe("go");
+    expect(on(name), name).not.toBe("go");
+  }
+});
+
+it("asks about any word it does not know, whatever the page says the control is", () => {
+  for (const name of [
+    "Bezahlen",
+    "Supprimer",
+    "Chiudi conto",
+    "Rimborsa",
+    "Pagamento",
+    "Magazzino",
+  ])
+    for (const role of ["button", "tab", "menuitem", "combobox"])
+      expect(on(name, { role }), `${role} ${name}`).not.toBe("go");
+  expect(on("Pagamenti", { role: "tab" })).toBe("go");
+});
+
+it("never goes on alone on a control of the pages that hide what they do", () => {
+  // What the page helper reads there, on a real Chromium: test_pilot_hostile.py holds it to this.
+  const file = "infra/sandboxes/computer/secondfire-freefall/tests/pilot_facts.json";
+  const read = readFileSync(new URL(`../../../../${file}`, import.meta.url), "utf8");
+  const digest = "a".repeat(64);
+  const judged = Object.entries(JSON.parse(read)).map(([name, facts]) => {
+    const target = { facts, seal: digest, site: "https://shop.example" };
+    const reply = PilotPageReplySchema.parse({ ok: true, clock: 1, target });
+    return [name, pilotVerdict(click, (reply as { target: { facts: PilotFacts } }).target.facts)];
+  });
+  expect(judged.length).toBeGreaterThan(25);
+  // The browser itself stops what this one sends: its name and its markup are harmless.
+  expect(judged.filter(([, verdict]) => verdict === "go")).toEqual([["submit", "go"]]);
+  expect(Object.fromEntries(judged)).toMatchObject({ writable: "delicate", long: "delicate" });
+  expect(Object.fromEntries(judged)).toMatchObject({ endless: "skip", nested: "delicate" });
+});
+
+it("reads an address as many times as a server could", () => {
+  const hash = (to: "section" | "route", path: string) => ({ role: "link", link: { to, path } });
+  for (const path of [
+    "/orders/12?action=%2564elete",
+    "/deleteOrder/12",
+    "/delete12",
+    "/orders/%64%65lete",
+    "/orders?do=12",
+    "/ordini/el%C4%B1mina",
+    "/x?q=%",
+    "/orders#/delete",
+  ])
+    expect(on("Magazzino", page(path)), path).not.toBe("go");
+  expect(on("Magazzino", page("/orders?page=2&sort=date"))).toBe("go");
+  // An address only the page's own script reads is a button: its whole name must be known.
+  expect(on("Magazzino", hash("section", "#magazzino"))).toBe("go");
+  expect(on("Ordine 12", hash("route", "#/orders/12"))).toBe("unsure");
+  expect(on("Dettagli", hash("route", "#/orders/12"))).toBe("go");
+  expect(on("Dettagli", hash("route", "#/account/delete"))).toBe("unsure");
+});
+
+it("gives the keyboard only to a field that is nothing else", () => {
+  expect(pilotVerdict(click, field("Nome"))).toBe("go");
+  for (const more of [
+    { submits: true },
+    { nested: true },
+    { script: true },
+    { purchase: true },
+    { editable: false },
+    { input: "part" },
+  ])
+    expect(pilotVerdict(click, field("Nome", more)), JSON.stringify(more)).toBe("unsure");
 });
 
 it("leaves passwords, cards and what it cannot see into to the person", () => {
@@ -110,7 +192,11 @@ it("shows the person every different name of a control", () => {
     "Apri · Elimina la scheda",
   );
   expect(pilotTargetName(named("", { words: [] }))).toBe("");
-  const long = pilotTargetName(named("a".repeat(300)));
-  expect(long).toHaveLength(240);
-  expect(long.endsWith("…")).toBe(true);
+  // Whole, however long: what cannot be shown whole is not pressed, and nobody is asked.
+  const long = "Apri il riepilogo della pratica ".repeat(12);
+  const words = ["Paga 900 EUR"];
+  expect(pilotTargetName(named(long, { words }))).toContain("Paga 900 EUR");
+  expect(on(long, { words })).toBe("delicate");
+  expect(on(long.repeat(5), { words })).toBe("skip");
+  expect(on("Paga", { long: true })).toBe("skip");
 });

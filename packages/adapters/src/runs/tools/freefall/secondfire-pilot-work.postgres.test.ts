@@ -31,7 +31,7 @@ import { createRunExecutor } from "../../executor/executor.js";
 import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
 import { readPilotSetting } from "./pilot-receivers.js";
 import { switchPilot } from "./pilot-switch.js";
-import { PILOT_ARGUMENTS, PILOT_ENDINGS } from "./pilot-work.prompt.js";
+import { PILOT_ARGUMENTS, PILOT_ENDINGS, PILOT_NEEDS_URL } from "./pilot-work.prompt.js";
 
 const url = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe : describe.skip;
@@ -99,6 +99,9 @@ const field = (name: string, more: Partial<PilotFacts> = {}): PilotFacts => ({
   ...more,
 });
 
+const SHOP = "https://shop.example";
+const OTHER = "https://other.example";
+
 describePostgres("A Pilot job on PostgreSQL", () => {
   let db: ReturnType<typeof createDb>;
   let system: PrismaClient;
@@ -117,6 +120,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     words: "Ordine 12",
     did: [] as PilotGesture[],
     opened: [] as string[],
+    /** The site in front, and where an address that is opened really ends. */
+    site: SHOP,
+    lands: undefined as string | undefined,
+    /** Every site something was read from: a picture, a control or the words at the end. */
+    read: new Set<string>(),
     onAct: undefined as (() => unknown) | undefined,
     clock: 1,
   };
@@ -134,11 +142,22 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     const changed = { ok: false, error: "freefall_page_changed", clock };
     if (command.op === "open") {
       page.opened.push(command.url);
+      page.site = page.lands ?? new URL(command.url).origin;
       return { ok: true, clock };
     }
+    const { site } = page;
+    if (command.op === "where") return { ok: true, clock, site };
+    if (!command.sites.includes(site))
+      return { ok: false, error: "freefall_elsewhere", site, clock };
+    page.read.add(site);
+    if (command.op === "report")
+      return {
+        ok: true,
+        clock,
+        page: { url: `${site}/orders`, title: "Ordini", text: page.words },
+      };
     if (command.op === "capture") {
       const frame = Buffer.from("picture").toString("base64");
-      const site = "shop.example";
       return {
         ok: true,
         clock,
@@ -151,7 +170,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       const target = {
         facts,
         seal: seal(facts),
-        site: "shop.example",
+        site,
         ...(command.pin && { pin: pageSeal() }),
       };
       return { ok: true, clock, target };
@@ -177,14 +196,6 @@ describePostgres("A Pilot job on PostgreSQL", () => {
           return { ok: true, stopped: true };
         case "freefall_pilot":
           return pilotPage(command);
-        case "snapshot":
-          return {
-            ok: true,
-            url: "https://shop.example/orders",
-            title: "Ordini",
-            tree: `text "${page.words}"`,
-            elements: [],
-          };
         default:
           throw new Error(`Unexpected ${command.command}`);
       }
@@ -287,6 +298,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     system.$queryRaw<Array<{ run_id: string; effect_id: string; steps: unknown[] }>>`
       SELECT run_id, effect_id, steps FROM pilot_work
       WHERE bot_id = ${identity.botId}`;
+  const grantOf = async (runId: string) => {
+    const [row] = await system.$queryRaw<Array<{ left: number }>>`
+      SELECT (EXTRACT(EPOCH FROM expires_at - now()) * 1000)::float8 AS left
+      FROM pilot_work WHERE run_id = ${runId}`;
+    return row;
+  };
   const click = (x: number) => ({ kind: "click", x, y: 5 });
   const act = (...gestures: unknown[]) => ({
     status: "gesture",
@@ -363,6 +380,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       words: "Ordine 12",
       did: [],
       opened: [],
+      site: SHOP,
+      lands: undefined,
+      read: new Set(),
       onAct: undefined,
     });
     machine.boot = `start-${randomUUID()}`;
@@ -470,7 +490,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(last()).toMatchObject({
       ok: false,
       ended: PILOT_ENDINGS.changing,
-      page: { tree: 'text "Ordine 14"' },
+      page: { text: "Ordine 14" },
     });
   });
 
@@ -548,6 +568,164 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.did).toEqual([click(0), click(2)]);
     expect(engine.tasks).toHaveLength(sessions);
     expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.calls });
+  });
+
+  it("asks again, with the new name, before anything of another site is read", async () => {
+    engine.session = async (say) => {
+      await say({ status: "capture" });
+      if (!page.did.length) await say(act(click(0)));
+      await say({ status: "capture" });
+      await say(act(click(0)));
+      await say(finished);
+    };
+    page.onAct = () => {
+      page.site = OTHER;
+    };
+    const runId = await ask();
+    expect(await answer(runId, "allow")).toMatchObject({ status: "waiting_input" });
+    expect(page.did).toEqual([click(0)]);
+    expect([...page.read]).toEqual([SHOP]);
+    const { left } = (await grantOf(runId))!;
+    expect((await pending(runId)).card).toMatchObject({
+      text: "Let Pilot continue on another site?",
+      detail: "other.example\nSame task and same ten minutes. The page led there.",
+    });
+    // The yes opens that site and no more time.
+    expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
+    expect(page.opened).toHaveLength(1);
+    expect(page.did).toEqual([click(0), click(0)]);
+    expect([...page.read]).toEqual([SHOP, OTHER]);
+    expect(left).toBeLessThan(600_000);
+    expect(last()).toMatchObject({ ok: true, page: { url: `${OTHER}/orders` } });
+  });
+
+  it("asks at once when the page the person approved sends the browser elsewhere", async () => {
+    page.lands = OTHER;
+    engine.session = async (say) => {
+      await say({ status: "capture" });
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect((await pending(runId)).card.detail).toContain("other.example");
+    expect([...page.read]).toEqual([]);
+    await answer(runId, "deny");
+    expect([...page.read]).toEqual([]);
+    expect(await permits()).toEqual([]);
+  });
+
+  it("tells nothing of another site at the end of the job", async () => {
+    engine.session = async (say) => {
+      page.site = OTHER;
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(last()).toMatchObject({ page: { elsewhere: "other.example" } });
+    expect(JSON.stringify(last())).not.toContain(page.words);
+  });
+
+  it("names the site in front when the job starts there, and refuses one without a site", async () => {
+    calls = [{ task: "Prepara l'ordine 12" }];
+    engine.session = async (say) => {
+      await say(finished);
+    };
+    const runId = await ask();
+    expect((await pending(runId)).card.detail).toContain("Prepara l'ordine 12\nshop.example\n");
+    await answer(runId, "allow");
+    expect(page.opened).toEqual([]);
+    page.site = "";
+    await ask();
+    expect(last()).toMatchObject({ error: PILOT_NEEDS_URL });
+  });
+
+  it("shows where a gesture leads, and opens that site with the same yes", async () => {
+    page.controls = [
+      {
+        role: "link",
+        text: "Vedi fattura",
+        words: [],
+        link: { to: "download", site: OTHER },
+        leads: OTHER,
+      },
+    ];
+    engine.session = async (say) => {
+      await say({ status: "capture" });
+      if (!page.did.length) await say(act(click(0)));
+      await say(finished);
+    };
+    page.onAct = () => {
+      page.site = OTHER;
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect((await pending(runId)).card.detail?.split("\n").slice(2)).toEqual([
+      "Vedi fattura",
+      "It leads to this site:",
+      "other.example",
+      "It downloads a file.",
+      "Pilot cannot tell what this does.",
+    ]);
+    expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
+    expect(last()).toMatchObject({ page: { url: `${OTHER}/orders` } });
+  });
+
+  /** What the computer answers when it stopped something the gesture made the page send. */
+  const held = () => {
+    page.clock += 1;
+    return { ok: true, clock: page.clock, done: "held", site: SHOP };
+  };
+
+  it("asks about the same press when what it sent was stopped", async () => {
+    engine.session = async (say) => {
+      if (!page.did.length) await say(act(click(0)));
+      await say(finished);
+    };
+    page.onAct = held;
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect((await pending(runId)).card.detail).toBe(
+      "shop.example\nPress\nApri ordine\nThe page tried to send something. It was stopped.",
+    );
+    expect(await answer(runId, "allow")).toMatchObject({ status: "completed" });
+    expect(page.did).toEqual([click(0), click(0)]);
+    expect(last()).toMatchObject({
+      done: [
+        expect.any(String),
+        'pressed "Apri ordine" on shop.example. What it then tried to send was stopped',
+        'pressed "Apri ordine" on shop.example, allowed by the person',
+      ],
+    });
+  });
+
+  it("asks nothing about a press the page no longer shows, and says what was stopped", async () => {
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      await say(finished);
+    };
+    page.onAct = () => {
+      page.controls = [button("Riprova")];
+      return held();
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(await cards(runId)).toHaveLength(1);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.held });
+  });
+
+  it("takes no yes to a card older than its ten minutes", async () => {
+    engine.session = async (say) => {
+      await say(finished);
+    };
+    const runId = await ask();
+    const { card } = await pending(runId);
+    // Nobody closed the card in time: the answer itself must notice.
+    await system.$executeRaw`
+      UPDATE external_effects SET request = jsonb_set(request, '{pilot,expiresAt}', '1')
+      WHERE id = ${card.approvalEffectId}`;
+    await answer(runId, "allow").catch(() => {});
+    expect(await permits()).toEqual([]);
+    expect([page.opened, engine.tasks]).toEqual([[], []]);
   });
 
   it.each([

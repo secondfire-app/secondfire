@@ -64,12 +64,13 @@ it("translates the Freefall restriction and interpolates only the displayed valu
 });
 
 it("says a Pilot card in the person's language and leaves the page's own words alone", () => {
-  const plan = { computerId: "c", boot: "b", expiresAt: 1 };
+  const site = "https://records.example.test";
+  const plan = { computerId: "c", boot: "b", expiresAt: 1, site };
   const step = {
     gesture: { kind: "press", key: "space" },
     seal: "a".repeat(64),
     pin: "a".repeat(64),
-    site: "records.example.test",
+    site,
     reason: "delicate",
     submits: false,
     role: "button",
@@ -80,12 +81,15 @@ it("says a Pilot card in the person's language and leaves the page's own words a
   // The task repeats a line of the server: it is the person's text, so it stays.
   const job = pilotCard({ task: "Press\nWrite" }, plan);
   const one = pilotCard({ task: "x" }, { ...plan, job: "j", step });
+  const away = pilotCard({ task: "x" }, { ...plan, job: "j" });
+  const leads = "https://pay.example.test";
+  const abroad = { ...step, leads, downloads: true, reason: "sends" } as const;
   const nameless = pilotCard({ task: "x" }, { ...plan, job: "j", step: { ...step, name: "" } });
   italian();
   expect(shown(job)).toEqual({
     text: "Lasci fare questo a Pilot sullo schermo del bot?",
     detail:
-      "Press\nWrite\nClic e testi normali per dieci minuti. Prima di ogni cosa delicata chiede di nuovo.",
+      "Press\nWrite\nrecords.example.test\nClic e testi normali per dieci minuti. Prima di ogni cosa delicata chiede di nuovo.",
   });
   expect(shown(one).detail.split("\n")).toEqual([
     "records.example.test",
@@ -93,6 +97,18 @@ it("says a Pilot card in the person's language and leaves the page's own words a
     "Spazio",
     "Allow this one action?↵Press",
     "Può inviare, pagare, eliminare, firmare o entrare in un account.",
+  ]);
+  expect(shown(away)).toEqual({
+    text: "Lasci che Pilot continui su un altro sito?",
+    detail: "records.example.test\nStesso lavoro e stessi dieci minuti. La pagina ha portato lì.",
+  });
+  // Where it leads and what it downloads are always there, whatever the control is called.
+  const lines = shown(pilotCard({ task: "x" }, { ...plan, job: "j", step: abroad })).detail;
+  expect(lines.split("\n").slice(4)).toEqual([
+    "Porta a questo sito:",
+    "pay.example.test",
+    "Scarica un file.",
+    "La pagina ha provato a inviare qualcosa. L'invio è stato fermato.",
   ]);
   expect(shown(nameless).detail).toContain("Qualcosa senza un nome leggibile");
   english();

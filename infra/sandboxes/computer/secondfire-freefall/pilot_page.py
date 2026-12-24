@@ -12,12 +12,17 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import page_secrets
+from pilot_gate import Dialog, Gate, PilotClient, approved, origin
 
 PAGE = (Path(__file__).resolve().parent / "pilot.js").read_text(encoding="utf-8")
 
 # Room for the tree of a large page. Past it the step stops instead of guessing.
 page_secrets.MAX_FRAME_BYTES = 32 * 1024 * 1024
 MAX_CLOSED = 200
+MAX_LOOKS = 12
+# What another site's frame says, for a comparison that never leaves this computer.
+WORDS = """[document.documentElement?.innerText,
+ ...Array.from(document.querySelectorAll('input,textarea,select'), (field) => field.value)]"""
 
 KEYS = {
     "enter": ("Enter", 13, "\r"),
@@ -37,6 +42,8 @@ KEYS = {
     "shift+tab": ("Tab", 9, None),
     "control+a": ("a", 65, None),
 }
+# Keys that only move over the page.
+MOVES = ("tab", "shift+tab", "escape", "up", "down", "left", "right", "home", "end", "pageup", "pagedown")
 
 
 class Changed(Exception):
@@ -47,24 +54,29 @@ class NoPage(Exception):
     """The person's browser shows no web page Pilot can work on. Nothing was done."""
 
 
-class Dialog(Exception):
-    """The page opened a question of its own. It is left for the person."""
+class OtherWindow(Exception):
+    """Something else than the bot's browser is in front on the screen."""
 
 
-class PilotClient(page_secrets.CdpClient):
-    def _handle_event(self, message):
-        if message.get("method") == "Page.javascriptDialogOpening":
-            raise Dialog()
-        super()._handle_event(message)
+class Elsewhere(Exception):
+    """The browser shows a site nobody said yes to. Nothing of it was read."""
+
+
+def front_site(browser, port):
+    """The tab in front, its address and its site, which is all that is known of it before a yes."""
+    target, url = browser.front_tab(port)
+    address = urlsplit(url)
+    if address.scheme not in ("http", "https") or not address.hostname or "@" in address.netloc:
+        raise NoPage()
+    return target, url, origin(url)
 
 
 class PilotPage:
-    def __init__(self, browser, port):
-        self.browser, self.port = browser, port
-        self.target, self.url = browser.front_tab(port)
-        address = urlsplit(self.url)
-        if address.scheme not in ("http", "https") or not address.hostname or "@" in address.netloc:
-            raise NoPage()
+    def __init__(self, browser, port, sites):
+        self.browser, self.port, self.sites, self.armed = browser, port, sites, False
+        self.target, self.url, self.site = front_site(browser, port)
+        if not approved(self.site, sites):
+            raise Elsewhere(self.site)
         self.client = PilotClient(page_secrets.discover_ws_url(port))
         self.client.connect()
         try:
@@ -75,6 +87,9 @@ class PilotPage:
                 "Browser.getWindowForTarget", {"targetId": self.target})["windowId"]
             if frame["url"] + frame.get("urlFragment", "") != self.url:
                 raise Changed()
+            # A page the browser gives no site, whatever its address says, is nobody's to approve.
+            if frame.get("securityOrigin") != self.site:
+                raise NoPage()
             self.mark_closed()
         except BaseException:
             self.client.close()
@@ -153,8 +168,11 @@ class PilotPage:
         """Whether Chromium's own look under the point finds another element than the reader did."""
         if gesture["kind"] not in ("click", "scroll"):
             return False
+        # Chromium counts from the top of the page, a gesture from the top of what is shown.
+        shown = self.cdp("Page.getLayoutMetrics")["cssLayoutViewport"]
         try:
-            hit = self.cdp("DOM.getNodeForLocation", {"x": gesture["x"], "y": gesture["y"]})
+            hit = self.cdp("DOM.getNodeForLocation", {
+                "x": gesture["x"] + shown["pageX"], "y": gesture["y"] + shown["pageY"]})
         except RuntimeError:
             return True
         node = self.cdp("DOM.describeNode", {"backendNodeId": hit["backendNodeId"]})["node"]
@@ -188,16 +206,32 @@ class PilotPage:
             sort_keys=True).encode()).hexdigest()
         return facts, found, seal
 
-    def pin(self, found):
-        """The look and the words of the page the person is asked about."""
-        framed = found["facts"]["role"] in ("frame", "drawn", "none", "other") or not found["facts"]["words"]
-        crop = self.picture("crop", box=None if framed else found["box"])
-        return hashlib.sha256(json.dumps([crop, self.ask("text")]).encode()).hexdigest()
+    def pin(self, facts, found):
+        """The look and the words of the page the person is asked about, other sites' parts included."""
+        framed = facts["role"] in ("frame", "drawn", "none", "other") or not facts["words"]
+        # What no script can read into is compared as it looks, wherever it is in view.
+        places = [None] if framed else [found["box"], *self.ask("covers")["boxes"]]
+        looks = [self.picture("crop", box=box) for box in (places if len(places) <= MAX_LOOKS else [None])]
+        return hashlib.sha256(json.dumps([looks, self.ask("text"), self.others()]).encode()).hexdigest()
+
+    def others(self):
+        """The words in the frames of other sites, those below the edge of the picture included."""
+        said = []
+        for session, frame, _ in sorted(page_secrets.all_frames(self.client, self.session), key=lambda one: one[1]):
+            with contextlib.suppress(RuntimeError):
+                world = self.client.call("Page.createIsolatedWorld", dict(
+                    frameId=frame, worldName="secondfire-pilot-words"), session_id=session)["executionContextId"]
+                said.append([frame, page_secrets.eval_json(self.client, session, WORDS, context_id=world)])
+        return said
 
     # ---------------------------------------------------------------------------- the gestures
     def click(self, gesture):
         point = dict(x=gesture["x"], y=gesture["y"])
         self.cdp("Input.dispatchMouseEvent", dict(point, type="mouseMoved"))
+        # A page may show something else as soon as the pointer is there. The next event is the press.
+        if self.armed and not self.ask("still"):
+            self.ask("disarm")
+            raise Changed()
         for kind, buttons in (("mousePressed", 1), ("mouseReleased", 0)):
             self.cdp("Input.dispatchMouseEvent",
                      dict(point, type=kind, button="left", buttons=buttons, clickCount=1))
@@ -221,7 +255,7 @@ class PilotPage:
     def type(self, gesture):
         self.cdp("Input.insertText", {"text": gesture["text"]})
 
-    def outcome(self, kind):
+    def outcome(self, kind, gate):
         """What of the gesture reached the page: all, part or nothing of it."""
         try:
             seen = self.ask("disarm")
@@ -236,6 +270,9 @@ class PilotPage:
         if seen is None:
             return "part"
         passed, blocked = seen["passed"], seen["blocked"]
+        if blocked == "submit":
+            gate.held.append(seen["sends"])
+            return "done"
         last = {"click": "click", "press": "keydown", "type": "beforeinput"}[kind]
         if last in passed and (not blocked or kind == "press" and blocked == "keyup"):
             return "done"
@@ -243,12 +280,20 @@ class PilotPage:
             return "none"
         return "part"
 
+    def undo(self, before):
+        """Take back what was written, when saving it is what was held back. False when it stays."""
+        if before is None or self.ask("holds") == before:
+            return True
+        page_secrets.press_key(self.client, self.session, dict(
+            key="z", code="KeyZ", windowsVirtualKeyCode=90, modifiers=2, commands=["undo"]))
+        return self.ask("holds") == before
+
 
 def capture(page, args, check_input):
     page.same_place()
     view = page.picture("view", edge=args["edge"])
     page.same_place()
-    return dict(ok=True, view=dict(view, site=urlsplit(page.url).netloc[:200]))
+    return dict(ok=True, view=dict(view, site=page.site[:200]))
 
 
 def check(page, args, check_input):
@@ -258,8 +303,8 @@ def check(page, args, check_input):
         raise Changed()
     facts, found, seal = page.read(gesture)
     return dict(ok=True, target=dict(
-        facts=facts, seal=seal, site=urlsplit(page.url).netloc[:200],
-        **(dict(pin=page.pin(found)) if args.get("pin") else {})))
+        facts=facts, seal=seal, site=page.site[:200],
+        **(dict(pin=page.pin(facts, found)) if args.get("pin") else {})))
 
 
 def act(page, args, check_input):
@@ -271,32 +316,68 @@ def act(page, args, check_input):
         # The server never asks for this. It is refused here as well.
         raise ValueError("Secret field")
     if args.get("pin"):
-        if page.pin(found) != args["pin"]:
+        if page.pin(facts, found) != args["pin"]:
             raise Changed()
     elif not page.ask("same", gesture=gesture, revision=args["revision"], data=page.shot()):
         raise Changed()
-    kind = gesture["kind"]
+    with Gate(page, yes=bool(args.get("pin")), submits=args["submits"]) as gate:
+        done = perform(page, args, check_input, facts, found, gate)
+        gate.settle()
+        # Nothing of a page that moved on to another site is asked here: the next look tells.
+        aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
+        if not gate.held or done == "part":
+            return dict(ok=True, done=done, **aside)
+        if gesture["kind"] == "scroll" or gesture.get("key") in MOVES and facts["role"] not in ("select", "radio"):
+            # A person cannot tell what a page wants to send because it moved. It goes without.
+            return dict(ok=True, done=done, aside=sorted(set(gate.aside + gate.held))[:5])
+        undone = page.undo(gate.before)
+        # Taking it back is one more change the page may want to save.
+        gate.settle()
+        if gate.sent or not undone:
+            return dict(ok=True, done="part", **aside)
+        return dict(ok=True, done="held", site=gate.held[0][:200], **aside)
+
+
+def perform(page, args, check_input, facts, found, gate):
+    """The gesture itself: how much of it reached the page."""
+    gesture, kind = args["gesture"], args["gesture"]["kind"]
+    gate.before = page.ask("holds") if kind in ("type", "press") else None
+
+    def start():
+        page.same_place()
+        check_input(0)
+        if time.time() * 1000 >= args["expiresAt"]:
+            raise ValueError("Too late")
+        args["started"] = gate.started = True
+
     if kind == "click" and facts["role"] == "select":
         # The list itself would open in a window no picture shows: the arrows choose instead.
-        check_input(0)
-        return dict(ok=True, done="done" if page.ask("focus", gesture=gesture) else "part")
-    framed = facts["role"] == "frame"
-    if not framed and not page.ask(
+        start()
+        return "done" if page.ask("focus", gesture=gesture) else "part"
+    page.armed = facts["role"] != "frame"
+    if page.armed and not page.ask(
             "arm", gesture=gesture, submits=args["submits"],
-            seen=[found["facts"], found["box"]]):
+            seen=[found["facts"], found["box"], found["behind"]]):
         raise Changed()
-    page.same_place()
-    check_input(0)
-    if time.time() * 1000 >= args["expiresAt"]:
-        raise ValueError("Too late")
-    args["started"] = True
-    getattr(page, kind)(gesture)
-    # Another site's frame hears the press by itself: nothing can be read back from it.
-    done = "done" if framed else page.outcome(kind)
+    start()
+    try:
+        getattr(page, kind)(gesture)
+        # Another site's frame hears the press by itself: nothing can be read back from it.
+        done = page.outcome(kind, gate) if page.armed else "done"
+    except Changed:
+        done = "none"
     if done == "none":
         args["started"] = False
         raise Changed()
-    return dict(ok=True, done=done)
+    return done
+
+
+def report(page, args, check_input):
+    """What the page says at the end, for the bot to check the result: the words of an approved site."""
+    page.same_place()
+    found = page.ask("report")
+    page.same_place()
+    return dict(ok=True, page=found)
 
 
 def open_page(browser, port, args, check_input):
@@ -316,7 +397,7 @@ def open_page(browser, port, args, check_input):
     return dict(ok=True)
 
 
-OPERATIONS = dict(capture=capture, check=check, act=act)
+OPERATIONS = dict(capture=capture, check=check, act=act, report=report)
 
 
 def step(browser, port, args, check_input):
@@ -326,13 +407,19 @@ def step(browser, port, args, check_input):
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
         if args["op"] == "open":
             result = open_page(browser, port, args, check_input)
+        elif args["op"] == "where":
+            result = dict(ok=True, site=front_site(browser, port)[2][:200])
         else:
-            with contextlib.closing(PilotPage(browser, port)) as page:
+            with contextlib.closing(PilotPage(browser, port, args["sites"])) as page:
                 result = OPERATIONS[args["op"]](page, args, check_input)
         check_input(0)
         return dict(result, clock=int(time.time() * 1000))
     except Changed:
         return dict(ok=False, error="freefall_page_changed", clock=int(time.time() * 1000))
+    except OtherWindow:
+        return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_window")
+    except Elsewhere as found:
+        return dict(ok=False, error="freefall_elsewhere", site=str(found)[:200], clock=int(time.time() * 1000))
     except NoPage:
         return dict(ok=False, error="freefall_no_page", clock=int(time.time() * 1000))
     except Dialog:

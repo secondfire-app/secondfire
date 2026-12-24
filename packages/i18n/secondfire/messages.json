@@ -1349,6 +1349,36 @@
       "message": "Right arrow",
       "context": "keyboard key",
       "translation": "Right arrow"
+    },
+    "1QKLSZ": {
+      "message": "Let Pilot continue on another site?",
+      "context": "computer command preview",
+      "translation": "Let Pilot continue on another site?"
+    },
+    "V5leP3": {
+      "message": "Same task and same ten minutes. The page led there.",
+      "context": "computer command preview",
+      "translation": "Same task and same ten minutes. The page led there."
+    },
+    "JtmrO_": {
+      "message": "The page tried to send something. It was stopped.",
+      "context": "computer command preview",
+      "translation": "The page tried to send something. It was stopped."
+    },
+    "_4uruI": {
+      "message": "It leads to this site:",
+      "context": "computer command preview",
+      "translation": "It leads to this site:"
+    },
+    "am2fbn": {
+      "message": "The page hides which site it leads to.",
+      "context": "computer command preview",
+      "translation": "The page hides which site it leads to."
+    },
+    "Gxllec": {
+      "message": "It downloads a file.",
+      "context": "computer command preview",
+      "translation": "It downloads a file."
     }
   },
   "es": {
@@ -4147,6 +4177,36 @@
       "message": "Right arrow",
       "context": "keyboard key",
       "translation": "Freccia destra"
+    },
+    "1QKLSZ": {
+      "message": "Let Pilot continue on another site?",
+      "context": "computer command preview",
+      "translation": "Lasci che Pilot continui su un altro sito?"
+    },
+    "V5leP3": {
+      "message": "Same task and same ten minutes. The page led there.",
+      "context": "computer command preview",
+      "translation": "Stesso lavoro e stessi dieci minuti. La pagina ha portato lì."
+    },
+    "JtmrO_": {
+      "message": "The page tried to send something. It was stopped.",
+      "context": "computer command preview",
+      "translation": "La pagina ha provato a inviare qualcosa. L'invio è stato fermato."
+    },
+    "_4uruI": {
+      "message": "It leads to this site:",
+      "context": "computer command preview",
+      "translation": "Porta a questo sito:"
+    },
+    "am2fbn": {
+      "message": "The page hides which site it leads to.",
+      "context": "computer command preview",
+      "translation": "La pagina nasconde a quale sito porta."
+    },
+    "Gxllec": {
+      "message": "It downloads a file.",
+      "context": "computer command preview",
+      "translation": "Scarica un file."
     }
   },
   "ja": {

@@ -9,11 +9,18 @@ type Run = { id: string; spaceId: string; userId: string; botId: string };
 /** Something the job did, for the person to read. Never what was typed. */
 export type PilotWorkStep = { what: string; changed?: true };
 /** A job's permission as it is now. `left` is zero or less once its ten minutes are over. */
-type PilotWorkGrant = { left: number; calls: number; steps: PilotWorkStep[] };
+type PilotWorkGrant = { left: number; calls: number; sites: string[]; steps: PilotWorkStep[] };
+
+/** Whether a card is still worth a yes. One answered after its ten minutes allows nothing. */
+export function pilotCardOpen(request: Prisma.JsonValue) {
+  const plan = PilotPlanSchema.safeParse(isRecord(request) ? request.pilot : undefined);
+  return plan.success && plan.data.expiresAt > Date.now();
+}
 
 /**
  * In the transaction that wins the answer. The first card of a job gives ten minutes from this
- * moment. A later card allows its one gesture and never adds time. A no ends the whole job.
+ * moment. A later card allows its one gesture, or one more site, and never adds time. A no ends the
+ * whole job.
  */
 export async function answerPilotWork(
   tx: Tx,
@@ -27,12 +34,19 @@ export async function answerPilotWork(
   }
   const { request } = effect;
   const plan = PilotPlanSchema.parse(isRecord(request) ? request.pilot : undefined);
-  if (plan.step) return;
+  if (plan.job) {
+    if (plan.site)
+      await tx.$executeRaw`
+        UPDATE pilot_work SET sites = array_append(sites, ${plan.site})
+        WHERE run_id = ${run.id} AND effect_id = ${plan.job} AND NOT ${plan.site} = ANY(sites)`;
+    return;
+  }
   const saved = await tx.$executeRaw`
     INSERT INTO pilot_work
-      (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot, activation, expires_at)
+      (run_id, effect_id, space_id, user_id, bot_id, computer_id, boot, activation, sites,
+        expires_at)
     SELECT r.run_id, c.effect_id, r.space_id, r.user_id, r.bot_id, r.computer_id, r.boot,
-      p.activation, clock_timestamp() + interval '10 minutes'
+      p.activation, ARRAY[${plan.site}], clock_timestamp() + interval '10 minutes'
     FROM secondfire_pilot_runs r
     JOIN secondfire_pilot_confirmations c ON c.effect_id = ${effect.id}
     JOIN secondfire_pilot_bots p ON p.space_id = r.space_id AND p.bot_id = r.bot_id
@@ -42,7 +56,7 @@ export async function answerPilotWork(
       AND NOT r.computer ? 'listed'
     ON CONFLICT (run_id) DO UPDATE SET effect_id = EXCLUDED.effect_id,
       computer_id = EXCLUDED.computer_id, boot = EXCLUDED.boot, activation = EXCLUDED.activation,
-      calls = 0, steps = '[]', expires_at = EXCLUDED.expires_at`;
+      sites = EXCLUDED.sites, calls = 0, steps = '[]', expires_at = EXCLUDED.expires_at`;
   if (saved !== 1)
     throw new ClientError("CONFLICT", "This permission for Pilot is no longer available.");
 }
@@ -57,10 +71,8 @@ export async function pilotWorkGrant(
   job: string,
   boot: string | undefined,
 ): Promise<PilotWorkGrant | undefined> {
-  const [row] = await db.$queryRaw<
-    Array<{ activation: string; left: number; calls: number; steps: PilotWorkStep[] }>
-  >`
-    SELECT w.activation, w.calls, w.steps,
+  const [row] = await db.$queryRaw<Array<PilotWorkGrant & { activation: string }>>`
+    SELECT w.activation, w.calls, w.sites, w.steps,
       (EXTRACT(EPOCH FROM w.expires_at - clock_timestamp()) * 1000)::float8 AS left
     FROM pilot_work w
     JOIN runs r ON r.id = w.run_id AND r."spaceId" = w.space_id AND r."userId" = w.user_id
@@ -72,8 +84,8 @@ export async function pilotWorkGrant(
       AND NOT EXISTS (SELECT 1 FROM secondfire_pilot_burned_starts b
         WHERE b.computer_id = w.computer_id AND b.boot = w.boot)`;
   if (!row || (await pilotActivation(db, run))?.id !== row.activation) return;
-  const { left, calls, steps } = row;
-  return { left: Math.floor(left), calls, steps };
+  const { left, calls, sites, steps } = row;
+  return { left: Math.floor(left), calls, sites, steps };
 }
 
 /** What a job did so far, for its report, even once its permission no longer holds. */

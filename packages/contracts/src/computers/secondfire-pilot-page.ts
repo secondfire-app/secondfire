@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+/** Sites one job may reach, each with a yes of its own. */
+export const PILOT_SITES_MAX = 10;
 // Private server-to-computer contract for a Pilot job, and the plan a person says yes to.
 const point = { x: z.number().int().min(0).max(4095), y: z.number().int().min(0).max(4095) };
 const turn = z.number().int().min(-4000).max(4000);
@@ -30,14 +32,22 @@ export const PilotGestureSchema = z.discriminatedUnion("kind", [
 ]);
 export type PilotGesture = z.infer<typeof PilotGestureSchema>;
 
-const words = z.string().max(400);
+/** A site as browsers tell one from another: scheme, host and port, without a path. */
+const origin = z
+  .string()
+  .max(200)
+  .regex(/^https?:\/\/[^\s/?#@\\]+$/);
+/** What a card can show whole. A name that is longer is never pressed. */
+const words = z.string().max(1000);
 /** What the page helper found under a gesture. Page text is data: it is judged, never obeyed. */
 const PilotFactsSchema = z.strictObject({
   role: z.string().max(24),
   /** What the control shows, and every other name it has. */
   text: words,
   words: z.array(words).max(16),
-  /** Another control around it says something else and hears the same press. */
+  /** More names, or longer ones, than a card can show. */
+  long: z.boolean().optional(),
+  /** Another control around it hears the same press. */
   nested: z.boolean().optional(),
   editable: z.boolean().optional(),
   /** A field of more than one line. */
@@ -49,22 +59,26 @@ const PilotFactsSchema = z.strictObject({
   /** In a form that has its own button, so a choice alone sends nothing. */
   deferred: z.boolean().optional(),
   disabled: z.boolean().optional(),
-  /** Declared by the page as something that only shows a part of it. */
-  shows: z.boolean().optional(),
+  /** Its own markup runs a script when it is pressed. */
+  script: z.boolean().optional(),
   purchase: z.boolean().optional(),
   link: z
     .strictObject({
-      to: z.enum(["page", "section", "site", "download", "script"]),
+      /** `section`: a part of this page that exists. `route`: an address only a script reads. */
+      to: z.enum(["page", "section", "route", "site", "download", "script"]),
       path: z.string().max(2000).optional(),
       site: z.string().max(200).optional(),
     })
     .optional(),
+  /** Another site it opens, or sends its form to. "null" when the page hides which. */
+  leads: z.string().max(200).optional(),
 });
 export type PilotFacts = z.infer<typeof PilotFactsSchema>;
 
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
 const revision = z.string().regex(/^[a-z0-9]{1,16}-\d{1,9}$/);
-const site = z.string().max(200);
+/** The sites a person said yes to for this job. Nothing of any other one is read or touched. */
+const sites = z.array(origin).min(1).max(PILOT_SITES_MAX);
 /** The computer's own time at the end of the step before: nobody may have touched it since. */
 const since = z.number().int().positive().optional();
 const command = z.literal("freefall_pilot");
@@ -75,13 +89,21 @@ const PilotStart = z
   .refine((value) => {
     const url = URL.parse(value);
     return Boolean(
-      url && ["http:", "https:"].includes(url.protocol) && !url.username && !url.password,
+      url &&
+        ["http:", "https:"].includes(url.protocol) &&
+        !url.username &&
+        !url.password &&
+        origin.safeParse(url.origin).success,
     );
   });
 
 export const PilotPageCommandSchema = z.discriminatedUnion("op", [
   z.strictObject({ command, op: z.literal("open"), url: PilotStart, since }),
-  z.strictObject({ command, op: z.literal("capture"), edge: z.literal(1280), since }),
+  /** Which site the page in front belongs to, and nothing else of it. */
+  z.strictObject({ command, op: z.literal("where"), since }),
+  z.strictObject({ command, op: z.literal("capture"), edge: z.literal(1280), sites, since }),
+  /** The words of the page at the end of the job, for the bot to check the result. */
+  z.strictObject({ command, op: z.literal("report"), sites, since }),
   z.strictObject({
     command,
     op: z.literal("check"),
@@ -89,6 +111,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     revision: revision.optional(),
     /** Also seal how the whole page looks and reads, for a gesture a person will be asked about. */
     pin: z.literal(true).optional(),
+    sites,
     since,
   }),
   z
@@ -101,6 +124,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       pin: digest.optional(),
       submits: z.boolean(),
       expiresAt: z.number().int().positive(),
+      sites,
       since,
     })
     .refine((act) => Boolean(act.pin) !== Boolean(act.revision)),
@@ -123,7 +147,7 @@ const PilotElementSchema = z.strictObject({
 const PilotTargetSchema = z.strictObject({
   facts: PilotFactsSchema,
   seal: digest,
-  site,
+  site: origin,
   pin: digest.optional(),
 });
 export type PilotTarget = z.infer<typeof PilotTargetSchema>;
@@ -141,11 +165,30 @@ export const PilotPageReplySchema = z.union([
         elements: z.array(PilotElementSchema).max(150),
         /** The control that has the keyboard. */
         focus: z.number().int().positive().optional(),
-        site,
+        site: origin,
       })
       .optional(),
     target: PilotTargetSchema.optional(),
-    done: z.enum(["done", "part"]).optional(),
+    /** `held`: it reached the page, and what it then tried to send did not leave the computer. */
+    done: z.enum(["done", "part", "held"]).optional(),
+    /** Where what was held back was going, or the site in front. */
+    site: z.string().max(200).optional(),
+    /** Sites the page tried to tell something in passing: it was stopped, and nobody is asked. */
+    aside: z.array(z.string().max(200)).max(5).optional(),
+    page: z
+      .strictObject({
+        url: z.string().max(2000),
+        title: z.string().max(200),
+        text: z.string().max(12_000),
+      })
+      .optional(),
+  }),
+  z.strictObject({
+    ok: z.literal(false),
+    /** The browser shows a site nobody said yes to. Nothing of it was read. */
+    error: z.literal("freefall_elsewhere"),
+    site: origin,
+    clock,
   }),
   z.strictObject({
     ok: z.literal(false),
@@ -157,24 +200,29 @@ export const PilotPageReplySchema = z.union([
     ok: z.literal(false),
     stopped: z.literal(true),
     uncertain: z.boolean(),
-    error: z.enum(["freefall_stopped", "freefall_page_asks"]),
+    error: z.enum(["freefall_stopped", "freefall_page_asks", "freefall_window"]),
   }),
 ]);
 export type PilotPageReply = z.infer<typeof PilotPageReplySchema>;
 
+/** Every name of a control together, as a card shows them. Past it the control is never pressed. */
+export const PILOT_NAME_MAX = 1500;
 /** One gesture that waits for its own yes, with everything the page must still be. */
 const PilotStepSchema = z.strictObject({
   gesture: PilotGestureSchema,
   seal: digest,
   pin: digest,
-  site,
-  reason: z.enum(["delicate", "unsure", "engine"]),
+  site: origin,
+  reason: z.enum(["delicate", "unsure", "engine", "sends"]),
   submits: z.boolean(),
   role: z.string().max(24),
-  name: words,
+  name: z.string().max(PILOT_NAME_MAX),
+  /** Another site it leads to or sends to. "null" when the page hides which. */
+  leads: z.union([origin, z.literal("null")]).optional(),
+  downloads: z.literal(true).optional(),
 });
 export type PilotStep = z.infer<typeof PilotStepSchema>;
-/** What a card of a Pilot job stands for: the job itself, or one gesture of it. */
+/** What a card of a Pilot job stands for: the job itself, one gesture of it, or one more site. */
 export const PilotPlanSchema = z
   .strictObject({
     computerId: z.string().min(1),
@@ -183,8 +231,10 @@ export const PilotPlanSchema = z
     step: PilotStepSchema.optional(),
     /** The confirmation that started the job a gesture belongs to. */
     job: z.string().min(1).optional(),
+    /** The site this yes opens to the job: its first one, or one more. */
+    site: origin.optional(),
   })
-  .refine((plan) => Boolean(plan.step) === Boolean(plan.job));
+  .refine((plan) => (plan.step ? Boolean(plan.job) : Boolean(plan.site)));
 export type PilotPlan = z.infer<typeof PilotPlanSchema>;
 
 export const PILOT_TASK_MAX = 1500;
@@ -198,6 +248,8 @@ export type PilotWork = z.infer<typeof PilotWorkSchema>;
 export const pilotCardTexts = {
   job: "Let Pilot do this on the bot's screen?",
   step: "Allow this one action?",
+  site: "Let Pilot continue on another site?",
+  same: "Same task and same ten minutes. The page led there.",
   minutes: "Normal clicks and typing for ten minutes. It asks again before anything delicate.",
   click: "Press",
   enter: "Press the Enter key",
@@ -208,6 +260,10 @@ export const pilotCardTexts = {
   submits: "It sends the form.",
   unsure: "Pilot cannot tell what this does.",
   engine: "Freefall asks before this one.",
+  sends: "The page tried to send something. It was stopped.",
+  leads: "It leads to this site:",
+  hidden: "The page hides which site it leads to.",
+  downloads: "It downloads a file.",
 } as const;
 
 /** The keys Pilot may have to ask about, other than Enter. */
@@ -233,16 +289,24 @@ const line = (value: string) =>
     .replace(/\r\n|[\r\n\u2028\u2029]/g, "↵")
     .replace(/\t/g, "⇥");
 
+/** A site as a person reads it. Only one without a lock shows how it is reached. */
+export const pilotSite = (site: string) => site.replace(/^https:\/\//, "");
+
 /**
  * What the person reads. For one gesture: the site, what it does, what it writes or the key, the
- * control, and why it is asked.
+ * control, where it leads and why it is asked.
  */
 export function pilotCard(work: PilotWork, plan: PilotPlan) {
   const { step } = plan;
+  if (!step && plan.job)
+    return {
+      title: pilotCardTexts.site,
+      detail: [pilotSite(plan.site!), pilotCardTexts.same].join("\n"),
+    };
   if (!step)
     return {
       title: pilotCardTexts.job,
-      detail: [work.task, ...(work.url ? [work.url] : []), pilotCardTexts.minutes].join("\n"),
+      detail: [work.task, work.url ?? pilotSite(plan.site!), pilotCardTexts.minutes].join("\n"),
     };
   const { gesture } = step;
   const what =
@@ -256,10 +320,20 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
   return {
     title: pilotCardTexts.step,
     detail: [
-      line(step.site),
+      line(pilotSite(step.site)),
       ...what,
       line(step.name) || pilotCardTexts.nameless,
-      pilotCardTexts[step.reason !== "delicate" && step.submits ? "submits" : step.reason],
+      ...(step.leads === "null"
+        ? [pilotCardTexts.hidden]
+        : step.leads
+          ? [pilotCardTexts.leads, line(pilotSite(step.leads))]
+          : []),
+      ...(step.downloads ? [pilotCardTexts.downloads] : []),
+      pilotCardTexts[
+        step.submits && (step.reason === "unsure" || step.reason === "engine")
+          ? "submits"
+          : step.reason
+      ],
     ].join("\n"),
   };
 }

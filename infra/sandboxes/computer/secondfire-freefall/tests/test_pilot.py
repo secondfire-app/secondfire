@@ -41,10 +41,14 @@ customElements.define('x-box', class extends HTMLElement { constructor() { super
 }
 
 
-class PilotTest(unittest.TestCase):
+class PageTest(unittest.TestCase):
+    """The steps of a gesture, as the server asks for them."""
+
+    pages = {}
+
     @classmethod
     def setUpClass(cls):
-        cls.lab = Lab(PAGES)
+        cls.lab = Lab(cls.pages)
 
     @classmethod
     def tearDownClass(cls):
@@ -52,6 +56,7 @@ class PilotTest(unittest.TestCase):
 
     def setUp(self):
         self.lab.interrupted = False
+        self.lab.posts.clear()
 
     def look(self, path="/"):
         self.lab.show(path)
@@ -78,6 +83,10 @@ class PilotTest(unittest.TestCase):
 
     def facts(self, selector):
         return self.check(self.click(selector))["facts"]
+
+
+class PilotTest(PageTest):
+    pages = PAGES
 
     def test_a_gesture_lands_once_on_what_was_read(self):
         view = self.look()

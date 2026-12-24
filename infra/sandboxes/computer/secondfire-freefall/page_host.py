@@ -543,11 +543,17 @@ def run_session(browser, port, args):
 
 def pilot_session(browser, args):
     import pilot_page
-    from input_guard import input_guard
+    from input_guard import front_window, input_guard
 
     try:
-        with input_guard() as check_input:
-            return pilot_page.step(browser, browser.cdp_port(), args, check_input)
+        port = browser.cdp_port()
+        with input_guard() as idle:
+            def check_input(age_ms):
+                idle(age_ms)
+                if not front_window(port):
+                    raise pilot_page.OtherWindow()
+
+            return pilot_page.step(browser, port, args, check_input)
     except Exception:
         # Before the first event reached the page nothing happened, and that can be said.
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_stopped")

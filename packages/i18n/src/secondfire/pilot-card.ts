@@ -7,6 +7,14 @@ const says = (): Record<string, string> => ({
     context: "computer command preview",
   }),
   [wire.step]: t({ message: "Allow this one action?", context: "computer command preview" }),
+  [wire.site]: t({
+    message: "Let Pilot continue on another site?",
+    context: "computer command preview",
+  }),
+  [wire.same]: t({
+    message: "Same task and same ten minutes. The page led there.",
+    context: "computer command preview",
+  }),
   [wire.minutes]: t({
     message: "Normal clicks and typing for ten minutes. It asks again before anything delicate.",
     context: "computer command preview",
@@ -32,6 +40,16 @@ const says = (): Record<string, string> => ({
     message: "Freefall asks before this one.",
     context: "computer command preview",
   }),
+  [wire.sends]: t({
+    message: "The page tried to send something. It was stopped.",
+    context: "computer command preview",
+  }),
+  [wire.leads]: t({ message: "It leads to this site:", context: "computer command preview" }),
+  [wire.hidden]: t({
+    message: "The page hides which site it leads to.",
+    context: "computer command preview",
+  }),
+  [wire.downloads]: t({ message: "It downloads a file.", context: "computer command preview" }),
 });
 
 const keys = (): Record<string, string> => ({
@@ -47,18 +65,21 @@ const keys = (): Record<string, string> => ({
  * its own place: a page or a task that says the same words stays as it is.
  */
 export function pilotCardView({ text, detail }: { text: string; detail?: string }) {
-  if (!detail || (text !== wire.job && text !== wire.step)) return;
+  if (!detail || ![wire.job, wire.step, wire.site].some((title) => title === text)) return;
   const said = says();
   const lines = detail.split("\n");
   const change = (at: number, words: Record<string, string>) => {
-    const line = lines.at(at);
-    if (line !== undefined && Object.hasOwn(words, line)) lines.splice(at, 1, words[line]!);
+    const line = lines[at];
+    if (line !== undefined && Object.hasOwn(words, line)) lines[at] = words[line]!;
   };
-  change(-1, said);
   if (text === wire.step) {
-    if (lines[1] === wire.key) change(2, keys());
+    const [, what] = lines;
+    // The control comes after what is written or the key. All that follows it is the server's.
+    const name = what === wire.type || what === wire.key ? 3 : 2;
+    if (what === wire.key) change(2, keys());
     change(1, said);
-    if (lines.at(-2) === wire.nameless) change(-2, said);
-  }
+    if (lines[name] === wire.nameless) change(name, said);
+    for (let at = name + 1; at < lines.length; at += 1) change(at, said);
+  } else change(lines.length - 1, said);
   return { text: said[text]!, detail: lines.join("\n") };
 }

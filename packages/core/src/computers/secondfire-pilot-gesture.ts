@@ -1,5 +1,5 @@
 import type { PilotFacts, PilotGesture } from "@rakazo/contracts";
-import { luhnValid } from "@rakazo/contracts";
+import { luhnValid, PILOT_NAME_MAX } from "@rakazo/contracts";
 import { isDelicateName } from "./secondfire-delicate-names.js";
 
 /**
@@ -41,88 +41,133 @@ const PATH = words(`
   sign firma verify transfer revoke grant invite
 `);
 
+/**
+ * The words as they sound to a reader: invisible characters, accents, look-alike forms, capitals
+ * and signs inside a word can hide one from the lists above.
+ */
 const plain = (text: string) =>
   text
-    .normalize("NFKC")
+    .normalize("NFKD")
+    .replace(/[\p{M}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "")
+    // "PayNow", "deleteOrder12".
+    .replace(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/gu, " ")
+    .replace(/(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/gu, " ")
     .toLowerCase()
     .replace(/['’_-]/g, " ");
 
-/** A name that can stand on something the page only shows: a link, a tab, a menu that opens. */
-function harmless(name: string) {
-  if (!isDelicateName(name)) return true;
-  const text = plain(name);
-  return (
-    /\p{L}|\p{N}/u.test(text) &&
-    // The lists above know only Italian and English, and letters of other scripts can imitate ours.
-    /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u.test(text) &&
-    !DELICATE.test(text) &&
-    // "Inviate" is an order to send too, as in the closed list.
-    !/^\w+ate\b/.test(text) &&
-    !AMBIGUOUS.test(text)
+/** As long as the longest word above, for one written a letter at a time. */
+const LETTERS = 16;
+/** Whether the words say it, also when they are cut in pieces: "p a g a", "in-via". */
+function says(list: RegExp, text: string) {
+  const read = plain(text);
+  if (list.test(read)) return true;
+  const parts = read.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return parts.some((_, from) =>
+    Array.from({ length: LETTERS }, (_, more) => parts.slice(from, from + more + 2)).some(
+      (run) => run.length > 1 && list.exec(run.join(""))?.[0] === run.join(""),
+    ),
   );
 }
 
-/** In the closed list of harmless names. The code of the record it opens may follow. */
+/** In the closed list of harmless names. The number of the record it opens may follow. */
 function listed(name: string) {
-  const code = /^.+ ([A-Z0-9./-]*\d[A-Z0-9./-]*)$/.exec(name)?.[1];
+  const code = /^.+ ([A-Z]{0,2}[-.]?\d+(?:[./-]\d+)*)$/.exec(name)?.[1];
   return !isDelicateName(name, code);
+}
+
+/** A name that can stand on a link that only opens a page of the same site, or on a choice in a form. */
+function harmless(name: string) {
+  if (listed(name)) return true;
+  const text = plain(name);
+  return (
+    /[a-z0-9]/.test(text) &&
+    // The lists above know only Italian and English, and other letters can imitate these.
+    !/[^\P{L}a-z]/u.test(text) &&
+    !says(DELICATE, name) &&
+    // "Inviate" is an order to send too, as in the closed list.
+    !/^\w+ate\b/.test(text) &&
+    !says(AMBIGUOUS, name)
+  );
 }
 
 const names = ({ text, words: more }: PilotFacts) => [...(text ? [text] : []), ...more];
 
-function harmlessPath(path = "") {
-  let read: string;
-  try {
-    read = decodeURIComponent(path);
-  } catch {
-    return false;
+/** Decoded as many times as a server could. Undefined when it never ends. */
+function decoded(path: string) {
+  let read = path.replaceAll("+", " ");
+  for (let turn = 0; turn < 5; turn += 1) {
+    let next: string;
+    try {
+      next = decodeURIComponent(read);
+    } catch {
+      return;
+    }
+    if (next === read) return read;
+    read = next;
   }
-  return !PATH.test(plain(read).replace(/[^\p{L}\p{N}]+/gu, " "));
+  return;
+}
+
+function harmlessPath(path = "") {
+  const read = decoded(path);
+  return read !== undefined && !/[^\P{L}a-z]/u.test(plain(read)) && !says(PATH, read);
+}
+
+/** What an address may ask of a site besides a page: which one, and in what order. */
+const READS = words(`
+  p page pagina q query search s sort order dir filter view tab lang locale year month day date from to limit
+  offset start end id category categoria type tipo status stato
+`);
+const plainQuery = (path = "") =>
+  [...new URLSearchParams(path.split("#")[0]!.split("?")[1] ?? "").keys()].every(
+    (key) => READS.exec(key)?.[0] === key,
+  );
+
+/** What a press on a link would do. Only one that plainly opens a page is more than a button. */
+function follow({ link }: PilotFacts, all: string[], ask: PilotVerdict): PilotVerdict {
+  if (!link?.path || !harmlessPath(link.path)) return ask;
+  const name =
+    link.to === "section" || (link.to === "page" && plainQuery(link.path)) ? harmless : listed;
+  return ["page", "section", "route"].includes(link.to) && all.every(name) ? "go" : ask;
 }
 
 /** What a press on this control would do. */
 function press(facts: PilotFacts): PilotVerdict {
   const all = names(facts);
-  const ask =
-    facts.purchase || all.some((name) => DELICATE.test(plain(name))) ? "delicate" : "unsure";
+  const ask = facts.purchase || all.some((name) => says(DELICATE, name)) ? "delicate" : "unsure";
   if (facts.disabled) return "skip";
   if (facts.role === "file") return "person";
-  if (facts.purchase || facts.submits || facts.resets || facts.nested || !all.length) return ask;
-  const shown = all.every(harmless);
-  const { link } = facts;
+  if (facts.role === "page") return "go";
+  if (facts.purchase || facts.submits || facts.resets || facts.nested || facts.leads) return ask;
+  if (!all.length) return ask;
+  // Whatever the page calls it, a link does what its address says.
+  if (facts.link) return follow(facts, all, ask);
   switch (facts.role) {
-    case "page":
-      return "go";
-    case "field":
-    case "select":
-      return "go";
     case "checkbox":
     case "radio":
     case "option":
-      return facts.deferred && shown ? "go" : ask;
-    case "link":
-      // A link can only ask the site for a page. One that runs a script is a button.
-      if (link?.to === "page") return shown && harmlessPath(link.path) ? "go" : ask;
-      if (link?.to === "section") return shown ? "go" : ask;
-      if (link && link.to !== "script") return ask;
-      break;
-    case "tab":
-      if (!link) return shown && facts.text ? "go" : ask;
-      break;
+      return facts.deferred && !facts.script && all.every(harmless) ? "go" : ask;
     case "button":
     case "menuitem":
     case "combobox":
     case "treeitem":
-      break;
+    case "tab":
+      // An icon says nothing to the person who reads the card, whatever name it was given.
+      return facts.text && all.every(listed) ? "go" : ask;
     default:
+      // A link without an address runs a script, and nothing says which.
       return ask;
   }
-  if (link?.to === "site" || link?.to === "download") return ask;
-  if (link?.to === "page" && !harmlessPath(link.path)) return ask;
-  // An icon says nothing to the person who reads the card, whatever name it was given.
-  if (!facts.text) return ask;
-  if (all.every(listed)) return "go";
-  return facts.shows && shown ? "go" : ask;
+}
+
+/** A click that only gives the keyboard to a field, or a place to the caret. */
+function enterField(facts: PilotFacts): PilotVerdict {
+  if (facts.disabled) return "skip";
+  const { purchase, nested, submits, script, link, leads, input } = facts;
+  const more = purchase || nested || submits || script || link || leads;
+  // A field nobody can write in, or a part of the page made writable, may be a button in disguise.
+  const writable = facts.role === "select" || (facts.editable && input !== "part");
+  return more || !writable ? "unsure" : "go";
 }
 
 /** Fields where an arrow changes the value instead of moving the caret. */
@@ -131,6 +176,13 @@ const MOVES = ["up", "down", "left", "right", "home", "end", "pageup", "pagedown
 
 /** Our own word on a gesture, from what is really under it. Freefall's own check comes on top. */
 export function pilotVerdict(gesture: PilotGesture, facts: PilotFacts): PilotVerdict {
+  const verdict = judge(gesture, facts);
+  // Nobody can say yes to what a card cannot show whole.
+  const long = facts.long || pilotTargetName(facts).length > PILOT_NAME_MAX;
+  return long && (verdict === "delicate" || verdict === "unsure") ? "skip" : verdict;
+}
+
+function judge(gesture: PilotGesture, facts: PilotFacts): PilotVerdict {
   const { role } = facts;
   const text = role === "field";
   if (gesture.kind === "scroll")
@@ -141,9 +193,7 @@ export function pilotVerdict(gesture: PilotGesture, facts: PilotFacts): PilotVer
   if (gesture.kind === "press" && ["tab", "shift+tab", "escape"].includes(gesture.key)) return "go";
   if (facts.secret) return "person";
   if (gesture.kind === "click") {
-    if (role === "page" || text || role === "select")
-      return facts.disabled ? "skip" : facts.purchase || facts.nested ? "unsure" : "go";
-    return press(facts);
+    return text || role === "select" ? enterField(facts) : press(facts);
   }
   if (role === "frame") return "person";
   if (gesture.kind === "type") {
@@ -180,8 +230,7 @@ export function hasCardNumber(text: string): boolean {
   return false;
 }
 
-/** What to show a person for what is under a gesture: what it says, then its other names. */
+/** What to show a person for what is under a gesture: what it says, then its other names, whole. */
 export function pilotTargetName(facts: PilotFacts): string {
-  const all = [...new Set(names(facts).filter(Boolean))].join(" · ");
-  return all.length > 240 ? `${all.slice(0, 239)}…` : all;
+  return [...new Set(names(facts).filter(Boolean))].join(" · ");
 }

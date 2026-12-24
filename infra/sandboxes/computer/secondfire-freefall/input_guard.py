@@ -3,7 +3,7 @@ import os
 import re
 from contextlib import contextmanager
 
-from Xlib import display
+from Xlib import X, display, error
 from Xlib.ext import xinput
 
 
@@ -38,5 +38,28 @@ def input_guard():
 
         check(0)
         yield check
+    finally:
+        connection.close()
+
+
+def front_window(port):
+    """Whether the window in front is the managed browser's own, and no dialog over it."""
+    connection = display.Display(os.environ["DISPLAY"])
+    try:
+        def read(window, name):
+            found = window.get_full_property(connection.intern_atom(name), X.AnyPropertyType)
+            return found.value[0] if found and len(found.value) else 0
+
+        active = read(connection.screen().root, "_NET_ACTIVE_WINDOW")
+        if not active:
+            return False
+        window = connection.create_resource_object("window", active)
+        if window.get_wm_transient_for():
+            return False
+        # The process says which browser it is: another profile, or another program, is not this one.
+        with open(f"/proc/{int(read(window, '_NET_WM_PID'))}/cmdline", "rb") as arguments:
+            return f"--remote-debugging-port={port}".encode() in arguments.read().split(b"\0")
+    except (OSError, error.XError):
+        return False
     finally:
         connection.close()

@@ -61,7 +61,7 @@ def check(reviewed_digest):
             shutil.copyfile(HERE / path, work / Path(path).name)
         subprocess.run([sys.executable, "-I", "-B", "-c",
                         "import sys,unittest;sys.path.insert(0,'.');unittest.main(module=None)",
-                        "test_bridge.SessionTest", "test_continuous.SessionTest"], cwd=work,
+                        "test_bridge.SessionTest", "test_continuous.SessionTest", "test_continuous.PilotTest"], cwd=work,
                        env={"HOME": temp, "USERPROFILE": temp}, check=True)
     if not current:
         raise SystemExit("Hooks passed. Update the reviewed pin and rebuild before enabling.")

@@ -56,26 +56,38 @@ This is a test of a controlled document. An arbitrary application can run its ow
 
 In a private chat, a bot with Pilot on can do a whole job by itself in the browser of its own computer. The person says yes once to the job, then once more to each delicate action.
 
-One yes covers normal gestures for ten minutes: clicking harmless controls, writing in ordinary fields, scrolling, moving. It covers that job only. Time spent waiting for an answer counts. It also ends with Stop, when Pilot is turned off, when an accepted receiver changes or when the computer restarts. It does not loosen the approvals of any other tool. A job makes at most 200 model calls. At the end the bot reads the page again and says what was done and what was not. Freefall may end a job on its own check of the screen, before its closing sentence, so the bot answers from the gestures that ran and from the page, never from that sentence alone.
+One yes covers normal gestures for ten minutes, on the one site the card names: clicking harmless controls, writing in ordinary fields, scrolling, moving. It covers that job only. Time spent waiting for an answer counts, and a card nobody answered in ten minutes gives nothing. It also ends with Stop, when Pilot is turned off, when an accepted receiver changes or when the computer restarts. It does not loosen the approvals of any other tool. A job makes at most 200 model calls. At the end the bot reads the page again and says what was done and what was not. Freefall may end a job on its own check of the screen, before its closing sentence, so the bot answers from the gestures that ran and from the page, never from that sentence alone.
 
 Freefall proposes each gesture and rates it. Secondfire then judges it from what is really under it, read from the browser and not from the model:
 
-- **Goes on alone.** Names in the closed list of harmless ones, links to a page of the same site that names no action, ordinary fields.
-- **Asks for that one gesture.** Names that send, publish, pay, order, sign, delete or sign in; anything that submits a form, Enter in a field included; buttons with an unknown or no readable name, icons, drawn areas, frames of other sites, downloads, links that leave the site.
+- **Goes on alone.** Names made only of words in the closed list of harmless ones, links to another page of the same site whose name and address name no action, ordinary fields.
+- **Asks for that one gesture.** Everything else. Names that send, publish, pay, order, sign, delete or sign in; anything that submits a form, Enter in a field included; names with an unknown word, letters that only look like others, or no readable name; icons, drawn areas, frames of other sites, frames drawn turned or scaled; a control inside another one that does something; links that run a script, download or leave the site.
 - **Leaves it to the person.** Password, card and file fields, dialogs of the browser. There is no card for these. Pilot also stops when the front window is not the managed browser, or when a person touches the screen.
 
-When Freefall itself asks, for example because it reads «Acquisti» as a payment, the question goes to the person. After a yes, window, address, element, names and picture are compared again. If anything changed, nothing is pressed and Pilot asks again. When the outcome of a gesture is unknown it is not repeated, and the bot says so.
+No attribute a page can choose, such as `aria-expanded`, `role` or `contenteditable`, makes a control ask less. When Freefall itself asks, for example because it reads «Acquisti» as a payment, the question goes to the person.
 
-Freefall receives a picture of the page and the names of its visible controls. Fields for passwords and cards, editable frames and closed parts of the page are covered before the picture is taken. Their contents are never read.
+**One site.** The site is the exact address: scheme, name and port, where only `www.` and the step from http to https are the same site. When a redirect, a new tab, a script or a link brings another site to the front, Pilot stops and asks again with its name. Before that yes no picture, name or text of it leaves the computer. The yes adds the site and no time.
+
+**What a gesture sends.** During each gesture, and until the page has been quiet for a moment after it, Chromium holds every request that can change something (POST, PUT, PATCH, DELETE) and every form, whatever script started it, also in a new tab, a frame or a worker. If the person had not been told, it does not leave the computer: Pilot asks again about that same gesture and says that the page tried to send something. What the page wanted to tell another site, or a visit counter, is stopped without a question and named in the final report.
+
+**After a yes.** Window, address, element, names, picture, the form with its address, method and hidden fields, and the frames of other sites are compared again. If anything changed, nothing is pressed and Pilot asks again. When the outcome of a gesture is unknown it is not repeated, and the bot says so.
+
+Freefall receives a picture of the page and the names of its visible controls. Fields for passwords and cards, editable frames and closed parts of the page are covered before the picture is taken. A field stays covered once it was a password or held a card number, also when the page shows it afterwards. Their contents are never read, nor told at the end.
 
 ### What Pilot does not recognize
 
-- A site that gives a payment or a deletion a harmless name, such as «Apri».
+- A site that gives a payment or a deletion a harmless name, such as «Apri», when it needs no form and no request that changes something: for example a plain link to a page that acts just by being opened.
 - A site that calls a payment «Avanti»: Pilot asks, but the card cannot say that it is a payment.
-- A link that changes something just by being opened, when its address and name do not say so.
-- Pages that save while the person types, on hover, or on a choice, and scripts that send something some time after a harmless click.
-- Dangerous words in languages other than Italian and English on links and tabs. Buttons are safe here, because any unknown word asks.
-- A page that lies about what a control is, for example a button presented as a tab with a harmless name.
+- What a page sends some time after a gesture, such as a save that waits for a pause in the typing, and what it sends by itself soon after it opens. Neither is tied to a gesture.
+- Messages on a connection that was already open (WebSocket, WebRTC), and requests of a service worker or shared worker.
+- A download that a script starts by opening an address.
+- Card numbers written in the text of a page: they are left out of the final text, but they can be seen in the picture.
+- Dangerous words in languages other than Italian and English on plain links to a page of the same site, and in the name of a choice in a form that has its own button. Any other unknown word asks.
+
+And where it asks more than needed:
+
+- Many sites search in the background with a request that looks like a change. Pilot asks the first time, and again for each search.
+- A page that sends something by itself all the time makes Pilot ask at any gesture, because nobody can tell whose request it is.
 - Pages that change all the time around a control: Pilot asks again, then gives up.
 
 ### Compare Pilot with the ordinary tools

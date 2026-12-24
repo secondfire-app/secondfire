@@ -17,6 +17,8 @@ CREATE TABLE pilot_work (
   boot text NOT NULL,
   -- Turning Pilot off, or off and on, ends it.
   activation text NOT NULL,
+  -- The sites a person said yes to, each on a card of its own. No other site is read or touched.
+  sites text[] NOT NULL CHECK (cardinality(sites) > 0),
   -- Model calls spent so far, in every session of the job.
   calls integer NOT NULL DEFAULT 0,
   -- What was done, by the name of each control. Never what was typed.

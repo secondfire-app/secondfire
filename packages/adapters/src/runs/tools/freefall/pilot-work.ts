@@ -1,4 +1,4 @@
-import type { PilotPlan, PilotWork } from "@rakazo/contracts";
+import type { PilotPlan, PilotStep, PilotWork } from "@rakazo/contracts";
 import { PilotPlanSchema, PilotWorkSchema } from "@rakazo/contracts";
 import {
   containsSecret,
@@ -17,7 +17,10 @@ import { modelRefusal } from "./lent-model.js";
 import type { PilotOutcome } from "./pilot-session.js";
 import {
   changedTwice,
+  finalPage,
+  frontSite,
   openPilotPage,
+  pilotElsewhere,
   pilotEnding,
   pilotPage,
   pressApproved,
@@ -27,6 +30,7 @@ import type { PilotEnding } from "./pilot-work.prompt.js";
 import {
   PILOT_ARGUMENTS,
   PILOT_ENDINGS,
+  PILOT_NEEDS_URL,
   PILOT_REPORT,
   PILOT_UNAVAILABLE,
   PILOT_WAITS,
@@ -102,10 +106,15 @@ async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
   const boot = ctx.context.pilotBoot;
   if (!boot || !(await ownScreen(ctx, computer, null)))
     return refusal("pilot_work_closed", PILOT_ENDINGS.closed);
+  // The yes is for one site, and the card shows it: the one to open, or the one already in front.
+  const { url } = work.data;
+  const site = url ? new URL(url).origin : await frontSite(ctx, computer);
+  if (!site) return refusal("pilot_work_site", PILOT_NEEDS_URL);
   const pilot: PilotPlan = {
     computerId: ctx.computer.stored.id,
     boot,
     expiresAt: Date.now() + SECONDFIRE_FREEFALL_EXPIRY_MS,
+    site,
   };
   return ask({ ...work.data, pilot });
 }
@@ -135,7 +144,8 @@ function approvedPlan(
 
 /**
  * Runs what one card allowed, then goes on with the job. The first card allows the job. A later
- * one allows its gesture, and the job goes on only inside the ten minutes of the first.
+ * one allows its gesture, or one more site, and the job goes on only inside the ten minutes of the
+ * first.
  */
 export async function pilotWork(
   ctx: RunContext,
@@ -150,6 +160,8 @@ export async function pilotWork(
   const job = plan.job ?? id;
   let steps: PilotWorkStep[] = [];
   let outcome: PilotOutcome;
+  let page: Awaited<ReturnType<typeof pilotPage>> | undefined;
+  let expiresAt = 0;
   try {
     const refused = modelRefusal(ctx);
     if (refused) {
@@ -163,57 +175,72 @@ export async function pilotWork(
       // A person used the screen meanwhile: the bot looks before anything else.
       if (ctx.state.screen.turn.mustLook) await look();
       const task = { ctx, computer, id: job, work };
-      const page = await pilotPage(task);
+      page = await pilotPage(task);
       const { left } = await page.live();
+      expiresAt = Date.now() + left;
       const { signal } = ctx.context;
       ctx.computer.checkpoint.markDirty();
       let changing = false;
+      let again: PilotStep | undefined;
       if (plan.step) {
-        const until = Math.min(plan.expiresAt, Date.now() + left);
-        if (!(await pressApproved(page, plan.step, until, signal))) {
+        const pressed = await pressApproved(
+          page,
+          plan.step,
+          Math.min(plan.expiresAt, expiresAt),
+          signal,
+        );
+        if (!pressed) {
           await page.note({ what: "changed", changed: true });
           changing = changedTwice((await page.live()).steps);
-        }
-      } else if (work.url) await openPilotPage(page, work.url, signal);
-      outcome = changing ? { ending: "changing" } : await workAlone(task, page);
+        } else if (pressed !== true) again = pressed;
+      } else if (work.url && !plan.job) await openPilotPage(page, work.url, signal);
+      if (again) outcome = { ask: again, expiresAt };
+      else outcome = changing ? { ending: "changing" } : await workAlone(task, page);
     }
   } catch (error) {
     const ending = pilotEnding(error);
-    if (!ending) {
+    const site = pilotElsewhere(error);
+    if (!ending && !site) {
       // Stop, or a failure nobody foresaw: the effect stays claimed, so it is never repeated.
       await endPilotWork(prisma, [ctx.runId]);
       throw error;
     }
-    outcome = { ending };
+    outcome = site ? { site, expiresAt } : { ending: ending! };
   } finally {
     ctx.state.pageUrlUncertain = true;
     ctx.state.freefallTopLevelRefs?.clear();
     ctx.state.pageElementLabels?.clear();
     steps = await pilotWorkSteps(prisma, ctx.runId, job);
   }
-  if ("ask" in outcome) {
-    const { ask: step, expiresAt } = outcome;
+  if (!("ending" in outcome)) {
+    const { expiresAt } = outcome;
+    const step = "ask" in outcome ? outcome.ask : undefined;
+    // The yes to a step also opens the site it leads to. Any other site has a card of its own.
+    const site = "site" in outcome ? outcome.site : step?.leads;
     // Closed before the card exists: once asked, only the answer to it can press anything.
     if (!(await call.persistEffectResult({ ok: true, completed: steps.length, note: PILOT_WAITS })))
       return call.finish(report("uncertain", steps));
-    const pilot: PilotPlan = { computerId: plan.computerId, boot: plan.boot, expiresAt, step, job };
+    const pilot: PilotPlan = {
+      computerId: plan.computerId,
+      boot: plan.boot,
+      expiresAt,
+      job,
+      ...(step && { step }),
+      ...(site && site !== "null" && { site }),
+    };
     const answer = await ask({ ...work, pilot });
     // No card went out, so nobody can allow what this job still needs.
     if (!ctx.state.approval.pausePending) await endPilotWork(prisma, [ctx.runId]);
     return answer;
   }
-  await endPilotWork(prisma, [ctx.runId]);
   const { ending, said } = outcome;
-  const page = ending === "closed" ? undefined : pageOf(await look());
-  return call.finish({ ...report(ending, steps), ...(said && { said }), ...(page && { page }) });
-}
-
-/** What browser_snapshot read, without the envelope a tool's answer has. */
-function pageOf(result: unknown) {
-  const view = isRecord(result) && isRecord(result.details) ? result.details : result;
-  if (!isRecord(view)) return;
-  const { url, title, tree, loading, error } = view;
-  return { url, title, tree, loading, error };
+  const seen = page && (await finalPage(page, ctx.context.signal));
+  await endPilotWork(prisma, [ctx.runId]);
+  return call.finish({
+    ...report(ending, steps),
+    ...(said && { said }),
+    ...(seen && { page: seen }),
+  });
 }
 
 function report(ending: PilotEnding, steps: PilotWorkStep[]) {

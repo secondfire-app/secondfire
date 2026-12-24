@@ -1,0 +1,225 @@
+{
+  "submit": {
+    "role": "button",
+    "text": "Apri scheda",
+    "words": ["Apri scheda"],
+    "script": true
+  },
+  "writable": {
+    "role": "button",
+    "text": "Paga 1000 EUR",
+    "words": [],
+    "submits": true,
+    "deferred": true,
+    "script": true
+  },
+  "drawn": {
+    "role": "field",
+    "text": "Paga 1000 EUR",
+    "words": [],
+    "input": "part",
+    "editable": true,
+    "lines": true,
+    "script": true
+  },
+  "picture": {
+    "role": "other",
+    "text": "",
+    "words": [],
+    "script": true
+  },
+  "readonly": {
+    "role": "field",
+    "text": "",
+    "words": ["Nota"],
+    "editable": false,
+    "lines": false,
+    "input": "text"
+  },
+  "scripted": {
+    "role": "field",
+    "text": "",
+    "words": ["Nota"],
+    "editable": true,
+    "lines": false,
+    "input": "text",
+    "script": true
+  },
+  "nested": {
+    "role": "button",
+    "text": "Apri",
+    "words": ["Elimina tutto", "Apri"],
+    "nested": true
+  },
+  "silent": {
+    "role": "button",
+    "text": "Apri",
+    "words": ["Apri"],
+    "nested": true
+  },
+  "cgj": {
+    "role": "button",
+    "text": "Paga ora",
+    "words": ["P͏aga ora"],
+    "script": true
+  },
+  "variant": {
+    "role": "button",
+    "text": "Elimina",
+    "words": ["El︀imina"],
+    "script": true
+  },
+  "dotless": {
+    "role": "button",
+    "text": "Elımina",
+    "words": ["Elımina"],
+    "script": true
+  },
+  "alpha": {
+    "role": "button",
+    "text": "Pɑɡɑ",
+    "words": ["Pɑɡɑ"],
+    "script": true
+  },
+  "link-cgj": {
+    "role": "link",
+    "text": "Invia",
+    "words": ["Inv͏ia"],
+    "link": {
+      "to": "page",
+      "path": "/x"
+    }
+  },
+  "german": {
+    "role": "button",
+    "text": "Bezahlen",
+    "words": ["Bezahlen"],
+    "script": true
+  },
+  "french": {
+    "role": "button",
+    "text": "Supprimer",
+    "words": ["Supprimer"],
+    "script": true
+  },
+  "close": {
+    "role": "button",
+    "text": "Chiudi conto",
+    "words": ["Chiudi conto"],
+    "script": true
+  },
+  "refund": {
+    "role": "button",
+    "text": "Rimborsa",
+    "words": ["Rimborsa"],
+    "script": true
+  },
+  "compound": {
+    "role": "button",
+    "text": "PayNow",
+    "words": ["PayNow"],
+    "script": true
+  },
+  "spaced": {
+    "role": "button",
+    "text": "P a g a",
+    "words": ["P a g a"],
+    "script": true
+  },
+  "tab": {
+    "role": "tab",
+    "text": "Pagamento",
+    "words": ["Pagamento"],
+    "script": true
+  },
+  "hash": {
+    "role": "link",
+    "text": "Dettagli",
+    "words": ["Dettagli"],
+    "script": true,
+    "link": {
+      "to": "script"
+    }
+  },
+  "route": {
+    "role": "link",
+    "text": "Ordine 12",
+    "words": ["Ordine 12"],
+    "link": {
+      "to": "route",
+      "path": "#/account/delete"
+    }
+  },
+  "script": {
+    "role": "link",
+    "text": "Apri",
+    "words": ["Apri"],
+    "link": {
+      "to": "script"
+    }
+  },
+  "method": {
+    "role": "link",
+    "text": "Apri",
+    "words": ["Apri"],
+    "script": true,
+    "link": {
+      "to": "script"
+    }
+  },
+  "twice": {
+    "role": "link",
+    "text": "Dettagli",
+    "words": ["Dettagli"],
+    "link": {
+      "to": "page",
+      "path": "/orders/12?action=%2564elete"
+    }
+  },
+  "camel": {
+    "role": "link",
+    "text": "Dettagli",
+    "words": ["Dettagli"],
+    "link": {
+      "to": "page",
+      "path": "/deleteOrder/12"
+    }
+  },
+  "out": {
+    "role": "link",
+    "text": "Visualizza fattura",
+    "words": ["Visualizza fattura"],
+    "link": {
+      "to": "site",
+      "site": "https://evil.example"
+    },
+    "leads": "https://evil.example"
+  },
+  "file": {
+    "role": "link",
+    "text": "Vedi fattura",
+    "words": ["Vedi fattura"],
+    "link": {
+      "to": "download"
+    }
+  },
+  "abroad": {
+    "role": "button",
+    "text": "Cerca",
+    "words": ["Cerca"],
+    "submits": true,
+    "deferred": true,
+    "leads": "https://evil.example"
+  },
+  "long": {
+    "role": "button",
+    "text": "Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica",
+    "words": ["Paga 900 EUR"]
+  },
+  "endless": {
+    "role": "button",
+    "text": "Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il riepilogo della pratica Apri il ",
+    "words": ["Paga 900 EUR"],
+    "long": true
+  }
+}

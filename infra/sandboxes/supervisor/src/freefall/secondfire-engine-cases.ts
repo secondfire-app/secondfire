@@ -101,7 +101,8 @@ export async function verifyEngineRoute(
 
   // A Pilot job reads through the same door, and a gesture cut off halfway may have landed.
   const point = { kind: "click", x: 4, y: 4 };
-  const check = { command: "freefall_pilot", op: "check", gesture: point };
+  const sites = ["https://shop.example"];
+  const check = { command: "freefall_pilot", op: "check", gesture: point, sites };
   const act = {
     ...check,
     op: "act",
@@ -115,6 +116,8 @@ export async function verifyEngineRoute(
     { ...check, x: 1 },
     { ...act, pin: undefined },
     { ...act, seal: "a" },
+    { ...check, sites: [] },
+    { ...check, sites: ["https://shop.example/orders"] },
   ])
     expect((await send(bad, "run:2")).status).toBe(400);
   expect(mock.exec).not.toHaveBeenCalled();
