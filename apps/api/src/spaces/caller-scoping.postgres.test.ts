@@ -73,6 +73,19 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
         createdAt: new Date(),
       })),
     });
+    // SECONDFIRE: model-grants
+    // Our rules show a Space's bots and chats only to its members.
+    await system.spaceMember.createMany({
+      data: [shared, other].flatMap((spaceId) =>
+        [userA, userB].map((userId) => ({
+          id: randomUUID(),
+          spaceId,
+          organizationId,
+          userId,
+          createdAt: new Date(),
+        })),
+      ),
+    });
   });
 
   afterAll(async () => {

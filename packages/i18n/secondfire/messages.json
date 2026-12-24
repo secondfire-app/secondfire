@@ -1251,6 +1251,10 @@
     "sfCg1N": {
       "message": "ChatGPT subscription (app access)",
       "translation": "ChatGPT subscription (app access)"
+    },
+    "3kjBd7": {
+      "message": "We could not check whether this model reads images. Try again in a few minutes or choose another model.",
+      "translation": "We could not check whether this model reads images. Try again in a few minutes or choose another model."
     }
   },
   "es": {
@@ -3951,6 +3955,10 @@
     "sfCg1N": {
       "message": "ChatGPT subscription (app access)",
       "translation": "Abbonamento ChatGPT (accesso per app)"
+    },
+    "3kjBd7": {
+      "message": "We could not check whether this model reads images. Try again in a few minutes or choose another model.",
+      "translation": "Non siamo riusciti a controllare se questo modello legge le immagini. Riprova tra qualche minuto o scegli un altro modello."
     }
   },
   "ja": {

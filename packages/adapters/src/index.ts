@@ -400,6 +400,7 @@ export * from "./runtime/pi/models/pi-openai-compatible-provider.js";
 export {
   ensureDynamicCatalogModel,
   startSecondfireDynamicCatalogRefresh,
+  subscriptionModelNeedsLookup,
 } from "./runtime/pi/models/secondfire-dynamic-catalog.js";
 export * from "./runtime/pi/pi-runtime.js";
 export { TOOL_RESULT_TEXT_LIMIT } from "./runtime/pi/pi-runtime-limits.js";

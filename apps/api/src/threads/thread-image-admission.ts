@@ -4,7 +4,6 @@ import type { CodexLiveCatalog } from "@rakazo/adapters";
 import {
   codexLiveModel,
   connectionModelSettings,
-  ensureDynamicCatalogModel, // SECONDFIRE: auto-models
   findConnectedModelCredential,
   isChatGptSignInProvider, // SECONDFIRE: chatgpt-app-access
   knownModelImageInput,
@@ -20,15 +19,22 @@ import {
   runtimeModelAcceptsImages,
   selectConfiguredModel,
   selectedOrganizationModelConnection,
+  subscriptionModelNeedsLookup, // SECONDFIRE: auto-models
 } from "@rakazo/adapters";
 import type { Actor, MessageBlock } from "@rakazo/contracts";
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
 // SECONDFIRE: model-grants
-import { ClientError, MODEL_IMAGE_INPUT_ERROR, MODEL_IMAGE_INPUT_UNKNOWN } from "@rakazo/core";
+import {
+  ClientError,
+  MODEL_IMAGE_INPUT_ERROR,
+  MODEL_IMAGE_INPUT_UNKNOWN,
+  MODEL_IMAGE_INPUT_UNVERIFIED, // SECONDFIRE: auto-models
+} from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, findModelCredential, findModelCredentialById } from "@rakazo/db";
 // SECONDFIRE: model-grants
 import { pilotRunChoice } from "@rakazo/secondfire/turn-choice";
+import { lookUpImageModel } from "./secondfire-image-model-lookup.js"; // SECONDFIRE: auto-models
 
 type ModelChoice = {
   modelProvider: string | null;
@@ -117,7 +123,7 @@ export async function assertThreadImageInput(
   if (!provider || !id) return;
   // A refused provider's run fails with the allowlist's own refusal, so it is not probed here.
   if (!modelProviderAllowed(modelProviderAllowlist(), provider)) return;
-  await ensureDynamicCatalogModel(provider, id); // SECONDFIRE: auto-models
+  await lookUpImageModel(provider, id); // SECONDFIRE: auto-models
   let supportsImages = knownModelImageInput(provider, id);
   const organizationConnection =
     selected.provider === provider &&
@@ -178,9 +184,13 @@ export async function assertThreadImageInput(
   const unknownInput =
     organizationConnection === null ||
     (supportsImages === undefined && !runtimeModelAcceptsImages(provider, id));
+  // SECONDFIRE: auto-models
+  const unknownMessage = subscriptionModelNeedsLookup(provider, id)
+    ? MODEL_IMAGE_INPUT_UNVERIFIED
+    : MODEL_IMAGE_INPUT_UNKNOWN;
   if (supportsImages === false || unknownInput)
     throw new ORPCError("CONFLICT", {
-      message: unknownInput ? MODEL_IMAGE_INPUT_UNKNOWN : MODEL_IMAGE_INPUT_ERROR,
+      message: unknownInput ? unknownMessage : MODEL_IMAGE_INPUT_ERROR, // SECONDFIRE: auto-models
       data: { reason: "model_image_input_unsupported" },
     });
 }

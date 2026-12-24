@@ -75,7 +75,7 @@ export const ChatQueueCard = z.object({
   mentions: send.mentions,
   files: z.array(z.object({ id: Id, name: z.string() })),
   state: z.enum(["waiting", "sending", "held"]),
-  /** Why a held card did not go: `picture`, the model cannot see its pictures; `refused`, with the server's words. */
+  /** Why a held card did not go: `picture`, the model cannot see its pictures or, with the server's words, could not be checked; `refused`, with the server's words. */
   hold: z
     .object({
       reason: z.enum(["picture", "refused"]),

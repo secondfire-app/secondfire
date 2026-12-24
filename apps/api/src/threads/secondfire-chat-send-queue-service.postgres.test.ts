@@ -9,7 +9,13 @@ import {
   QUESTION_WAITING_ERROR_CODE,
   THREAD_MESSAGE_TEXT_MAX_LENGTH,
 } from "@rakazo/contracts";
-import { ClientError, finalSend, pageReply } from "@rakazo/core";
+import {
+  ClientError,
+  finalSend,
+  MODEL_IMAGE_INPUT_ERROR,
+  MODEL_IMAGE_INPUT_UNVERIFIED,
+  pageReply,
+} from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -375,6 +381,35 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     deps.send = real;
     await change({ action: "send-as-file", id: held.id });
     expect(sends.at(-1)).toMatchObject({ imageHandling: "file", text: "Refused" });
+    expect((await view()).cards).toEqual([]);
+  });
+
+  it("says why a picture was held, and keeps its words to send again", async () => {
+    await turn("running");
+    await submit("What is this?");
+    await endTurns();
+    const real = deps.send;
+    const refuse = (message: string) => async () => {
+      throw Object.assign(new Error(message), {
+        status: 409,
+        data: { reason: "model_image_input_unsupported" },
+      });
+    };
+
+    deps.send = refuse(MODEL_IMAGE_INPUT_UNVERIFIED);
+    expect(await drain()).toBe("person");
+    const held = (await view()).cards[0]!;
+    expect(held).toMatchObject({ state: "held", text: "What is this?" });
+    expect(held.hold).toEqual({ reason: "picture", message: MODEL_IMAGE_INPUT_UNVERIFIED });
+
+    // A model known not to see needs no words of its own: the hold says it.
+    deps.send = refuse(MODEL_IMAGE_INPUT_ERROR);
+    await change({ action: "send-now", id: held.id });
+    expect((await view()).cards[0]!.hold).toEqual({ reason: "picture" });
+
+    deps.send = real;
+    await change({ action: "send-now", id: held.id });
+    expect(await stored()).toEqual(["What is this?"]);
     expect((await view()).cards).toEqual([]);
   });
 
