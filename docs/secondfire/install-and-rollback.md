@@ -149,11 +149,12 @@ cd "$NEW"
 # What the version in use today already applied. A migration that removes something this version
 # still reads waits for a later install, however many times migrate runs: going back needs it.
 RAKAZO_DEPLOYED_MIGRATIONS=$(ls "$OLD"/packages/db/prisma/migrations "$OLD"/packages/*/migrations | grep -E '^[0-9]{14}_' | paste -sd, -)
-export RAKAZO_DEPLOYED_MIGRATIONS="${RAKAZO_DEPLOYED_MIGRATIONS:?no migrations found in $OLD}"
+export RAKAZO_DEPLOYED_MIGRATIONS
 # From here on, a switch of the Docker context in another terminal does not reach this one.
 [ -n "${DOCKER_HOST:-}" ] || export DOCKER_CONTEXT="$(docker context show)"
-# This must print OK. Anything else means that this shell reaches another Docker: go no further.
-[ "$(docker info --format '{{.Name}}')" = "$DOCKER_NAME" ] && echo OK
+# This must print OK. Anything else means that this shell reaches another Docker, or that $OLD is
+# not the checkout in use today: go no further.
+[ "$(docker info --format '{{.Name}}')" = "$DOCKER_NAME" ] && [ -n "$RAKAZO_DEPLOYED_MIGRATIONS" ] && echo OK
 ```
 
 Never start the previous project with `old up`: it would also start the services that are off, and can make PostgreSQL again. The scripts do it.

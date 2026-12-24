@@ -104,11 +104,11 @@ test("an empty DOCKER_HOST counts as none", () => {
 test("the shell of the guide keeps its Docker context", () => {
   const guide = readFileSync(`${root}docs/secondfire/install-and-rollback.md`, "utf8");
   const block = /^```bash shell\n([\s\S]*?)^```$/m.exec(guide)[1];
-  const values = "DOCKER_NAME PREVIOUS OLD OLD_PRESET NEW_HOST OLD_HOST NEW_ENV OLD_ENV BACKUP"
+  const values = "DOCKER_NAME PREVIOUS OLD_PRESET NEW_HOST OLD_HOST NEW_ENV OLD_ENV BACKUP"
     .split(" ")
     .map((name) => `${name}=invented-host\n`)
     .join("");
-  const script = `set -euo pipefail\nNEW=.\n${values}${block}\nsh -c 'echo "context: \${DOCKER_CONTEXT-none}"'`;
+  const script = `set -euo pipefail\nNEW=.\nOLD=.\n${values}${block}\nsh -c 'echo "context: \${DOCKER_CONTEXT-none}"'`;
   const context = (extra) => run("bash", ["-c", script], extra).stdout;
   assert.match(context({}), /OK\ncontext: chosen\n/);
   assert.match(context({ DOCKER_HOST: "" }), /OK\ncontext: chosen\n/);

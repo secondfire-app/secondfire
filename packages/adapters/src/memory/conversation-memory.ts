@@ -194,10 +194,11 @@ type RetainDeps = {
   jobs: JobPublisher;
   prisma: PrismaClient;
   memoryProviders: MemoryProviderResolver;
-  secretStore?: SecretStore;
+  secretStore?: SecretStore; // SECONDFIRE: data-levels
   paymentWallet?: PaymentWalletProvider | null;
 };
 
+// SECONDFIRE: data-levels
 async function loadRetainSecrets(
   deps: RetainDeps,
   run: { id: string; spaceId: string; userId: string; botId: string },

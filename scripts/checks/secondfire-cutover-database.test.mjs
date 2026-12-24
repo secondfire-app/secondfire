@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -127,6 +127,7 @@ test("the shell of the guide keeps the backups private and sees a failure inside
         "-c",
         `umask 022
 NEW=.
+OLD=.
 docker() { echo invented; }
 DOCKER_NAME=invented
 ${shell}
@@ -141,6 +142,33 @@ false | sql old || echo "seen"`,
     assert.equal(status, 0, stderr);
     assert.match(stdout, /^OK$[\s\S]*^seen$/m);
     assert.equal(statSync(path.join(folder, "before.dump")).mode & 0o777, 0o600);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+test("migrate is told what the version in use applied, so nothing it reads is dropped", () => {
+  const [, shell] = /^```bash shell\n([\s\S]*?)^```$/m.exec(guide);
+  const run = (old) =>
+    spawnSync(
+      "bash",
+      [
+        "-c",
+        `NEW=. OLD=${old} DOCKER_NAME=invented
+docker() { echo invented; }
+${shell}
+sh -c 'echo "applied: $RAKAZO_DEPLOYED_MIGRATIONS"'`,
+      ],
+      { encoding: "utf8" },
+    ).stdout;
+  const folder = mkdtempSync(path.join(tmpdir(), "secondfire-guide-"));
+  try {
+    mkdirSync(path.join(folder, "packages/db/prisma/migrations/20260101000000_one"), {
+      recursive: true,
+    });
+    mkdirSync(path.join(folder, "packages/own/migrations/20260102000000_two"), { recursive: true });
+    assert.match(run(folder), /^OK\napplied: 20260101000000_one,20260102000000_two$/m);
+    assert.doesNotMatch(run("/nowhere"), /^OK$/m);
   } finally {
     rmSync(folder, { recursive: true });
   }
