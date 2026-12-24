@@ -365,5 +365,6 @@
   "scripts/secondfire/check-compose-env.mjs": 25,
   "scripts/secondfire/check-database.mjs": 1,
   "scripts/secondfire/check-map.mjs": 3,
-  "scripts/secondfire/memory-labels.sql": 2
+  "scripts/secondfire/memory-labels.sql": 2,
+  "scripts/secondfire/rehearsal/previous-install.mjs": 17
 }
