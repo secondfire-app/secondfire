@@ -26,6 +26,21 @@ it("rejects late, delegated or standing answers to a mandatory engine confirmati
   expect(validEngineAnswer(request, ALLOW_ANY_SITE_ANSWER, true, 1)).toBe(false);
 });
 
+it("refuses reusable answers for a delicate button, even on an old card", () => {
+  const site = "https://records.example.test";
+  const valid = (label: unknown, answer: string) => {
+    const plan = { site, label, record: "D14", expiresAt: 60_000, verdict: "allow" };
+    return validEngineAnswer({ freefallSite: site, freefallEngine: plan }, answer, true, 1);
+  };
+  for (const label of ["Invia", "Firma D14", "Salva", "Apri scheda D15", "", undefined]) {
+    expect(valid(label, "always")).toBe(false);
+    expect(valid(label, "ten_minutes")).toBe(false);
+    expect(valid(label, "allow")).toBe(true);
+  }
+  expect(valid("Apri scheda D14", "always")).toBe(true);
+  expect(valid("Apri scheda D14", "ten_minutes")).toBe(true);
+});
+
 function createFakeDb(allowPermanentApprovals = true) {
   const rows = new Map<
     string,

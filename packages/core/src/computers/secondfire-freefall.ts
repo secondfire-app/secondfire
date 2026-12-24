@@ -13,6 +13,7 @@ import { isSecondfirePilot, readSecondfireEnv } from "../deployment/secondfire-e
 import { redactSecrets } from "../messages/events.js";
 import { isRecord } from "../primitives/records.js";
 import { sliceWellFormed } from "../primitives/slice-well-formed.js";
+import { isDelicateName } from "./secondfire-delicate-names.js";
 import {
   SECONDFIRE_FREEFALL_EXPIRED_ERROR,
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
@@ -81,14 +82,15 @@ export function freefallOnceOnly(name: string): boolean {
 }
 
 // A button label or a key cannot prove that the gesture only reads data.
-// Only the server's managed document or section plan can make a click reusable.
+// Only the server's managed document or section plan can make a click reusable, because only
+// there the visible text is compared with the accessible name, and only for a harmless name.
 export function freefallSingleUseInput(name: string, request: unknown) {
   if (name !== "browser_act" && name !== "computer_act") return false;
   if (!isRecord(request)) return true;
   if (request.purchaseApproval || request.cardApproval) return true;
   if (name === "browser_act") {
     const plan = request.freefallEngine;
-    return !isRecord(plan) || plan.verdict !== "allow";
+    return !isRecord(plan) || plan.verdict !== "allow" || isDelicateName(plan.label, plan.record);
   }
   const actions = request.actions;
   return (
