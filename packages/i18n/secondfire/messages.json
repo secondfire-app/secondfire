@@ -1224,6 +1224,34 @@
       "message": "Asks only before purchases and the first use of your computer. Only Block rules apply.",
       "translation": "Asks only before purchases, the first use of your computer and reading Messages or Mail on your Mac. Only Block rules apply, plus Always ask for those reads."
     },
+    "0fUTg8": {
+      "message": "The browser ends on a page that does not open. Copy its full address and paste it here.",
+      "translation": "The browser ends on a page that does not open. Copy its full address and paste it here."
+    },
+    "okg1Jn": {
+      "message": "Paste address",
+      "translation": "Paste address"
+    },
+    "fVXBw3": {
+      "message": "Copy the full address of the page that did not open, then start again.",
+      "translation": "Copy the full address of the page that did not open, then start again."
+    },
+    "HwhFmm": {
+      "message": "ChatGPT did not let Secondfire use this plan. Start again and allow it.",
+      "translation": "ChatGPT did not let Secondfire use this plan. Start again and allow it."
+    },
+    "ysUTzg": {
+      "message": "This is a different ChatGPT account. Use the connected one, or add this one as a new connection.",
+      "translation": "This is a different ChatGPT account. Use the connected one, or add this one as a new connection."
+    },
+    "97H5Qb": {
+      "message": "Disconnected here, but the provider did not confirm. Remove Secondfire in your account’s settings there too.",
+      "translation": "Disconnected here, but the provider did not confirm. Remove Secondfire in your account’s settings there too."
+    },
+    "sfCg1N": {
+      "message": "ChatGPT subscription (app access)",
+      "translation": "ChatGPT subscription (app access)"
+    },
     "3kjBd7": {
       "message": "We could not check whether this model reads images. Try again in a few minutes or choose another model.",
       "translation": "We could not check whether this model reads images. Try again in a few minutes or choose another model."
@@ -3899,6 +3927,34 @@
     "X3_Pik": {
       "message": "Asks only before purchases and the first use of your computer. Only Block rules apply.",
       "translation": "Chiede solo prima degli acquisti, del primo utilizzo del tuo computer e della lettura di Messaggi o Mail sul Mac. Valgono solo le regole di blocco e, per quelle letture, anche “Chiedi sempre”."
+    },
+    "0fUTg8": {
+      "message": "The browser ends on a page that does not open. Copy its full address and paste it here.",
+      "translation": "Il browser finisce su una pagina che non si apre. Copia tutto il suo indirizzo e incollalo qui."
+    },
+    "okg1Jn": {
+      "message": "Paste address",
+      "translation": "Incolla l’indirizzo"
+    },
+    "fVXBw3": {
+      "message": "Copy the full address of the page that did not open, then start again.",
+      "translation": "Copia tutto l’indirizzo della pagina che non si è aperta, poi ricomincia."
+    },
+    "HwhFmm": {
+      "message": "ChatGPT did not let Secondfire use this plan. Start again and allow it.",
+      "translation": "ChatGPT non ha permesso a Secondfire di usare questo piano. Ricomincia e dai il permesso."
+    },
+    "ysUTzg": {
+      "message": "This is a different ChatGPT account. Use the connected one, or add this one as a new connection.",
+      "translation": "Questo è un altro account ChatGPT. Usa quello collegato, oppure aggiungi questo come nuovo collegamento."
+    },
+    "97H5Qb": {
+      "message": "Disconnected here, but the provider did not confirm. Remove Secondfire in your account’s settings there too.",
+      "translation": "Qui è scollegato, ma il fornitore non ha confermato. Togli Secondfire anche dalle impostazioni del tuo account presso il fornitore."
+    },
+    "sfCg1N": {
+      "message": "ChatGPT subscription (app access)",
+      "translation": "Abbonamento ChatGPT (accesso per app)"
     },
     "3kjBd7": {
       "message": "We could not check whether this model reads images. Try again in a few minutes or choose another model.",

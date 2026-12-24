@@ -227,7 +227,12 @@ export const modelsRpc = {
     /** Removes one connection, or every connection of the provider when older apps omit it. */
     disconnect: oc
       .input(z.object({ provider: z.string().trim().min(1), credentialId: Id.optional() }))
-      .output(z.object({ ok: z.literal(true) })),
+      .output(
+        z.object({
+          ok: z.literal(true),
+          signInLeftOpen: z.literal(true).optional(), // SECONDFIRE: chatgpt-app-access
+        }),
+      ),
     /** Admin choice of the model members without their own run on, over the environment's. */
     deployment: {
       get: oc.output(DeploymentModelSettingsSchema),

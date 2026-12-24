@@ -31,6 +31,7 @@ import {
   savedCompatibleModelIds,
 } from "@rakazo/core";
 import { localizeModelEntry, modelApiKeyAdvice } from "@rakazo/i18n/model-provider";
+import { pasteAddressCopy } from "@rakazo/i18n/secondfire-model-sign-in"; // SECONDFIRE: chatgpt-app-access
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -67,6 +68,7 @@ import {
   modelConnectionRequest,
 } from "../../lib/models/model-connection-request";
 import { useConfirmModelDisconnect } from "../../lib/models/model-disconnect";
+import { alertSignInLeftOpen } from "../../lib/models/secondfire-sign-in-left-open"; // SECONDFIRE: chatgpt-app-access
 import { analyticsClient, reportStarterCreditRecovery } from "../../lib/native/analytics-surface";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
@@ -427,10 +429,12 @@ export default function ModelConnection() {
     clearFeedback();
     setPending("disconnect");
     try {
-      await rpc("models/disconnect", {
-        provider: selected?.provider ?? credential.provider,
-        credentialId: credential.id,
-      });
+      // SECONDFIRE: chatgpt-app-access
+      await rpc(
+        "models/disconnect",
+        { provider: selected?.provider ?? credential.provider, credentialId: credential.id },
+        { timeoutMs: MODEL_CONNECT_TIMEOUT_MS },
+      ).then(alertSignInLeftOpen);
       publishFeedback("connection", {
         notice: t`Disconnected ${ph({ provider: selectedProviderLabel })}.`,
       });
@@ -643,6 +647,7 @@ export default function ModelConnection() {
   ) : null;
 
   const signInHost = oauth?.mode === "auth-url" ? new URL(oauth.verificationUri).hostname : "";
+  const address = oauth ? pasteAddressCopy(oauth.verificationUri) : undefined; // SECONDFIRE: chatgpt-app-access
   const needsSignInControl =
     credential?.authKind !== "oauth" ||
     credential.reconnectRequired ||
@@ -675,7 +680,8 @@ export default function ModelConnection() {
               {oauth.mode === "auth-url" ? (
                 <>
                   <Text style={styles.secondary}>
-                    {t`Sign in at ${ph({ host: signInHost })}, then paste the code it shows you here.`}
+                    {address?.title ?? // SECONDFIRE: chatgpt-app-access
+                      t`Sign in at ${ph({ host: signInHost })}, then paste the code it shows you here.`}
                   </Text>
                   <NativeActionButton
                     fill
@@ -684,8 +690,8 @@ export default function ModelConnection() {
                     style={{ marginTop: 12 }}
                   />
                   <TextInput
-                    accessibilityLabel={t`Code from ${ph({ host: signInHost })}`}
-                    placeholder={t`Paste code`}
+                    accessibilityLabel={address?.label ?? t`Code from ${ph({ host: signInHost })}`} // SECONDFIRE: chatgpt-app-access
+                    placeholder={address?.label ?? t`Paste code`} // SECONDFIRE: chatgpt-app-access
                     placeholderTextColor={native.tertiaryLabel}
                     value={pasteCode}
                     onChangeText={setPasteCode}

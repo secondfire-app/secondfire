@@ -4,8 +4,7 @@ import type { CodexLiveCatalog } from "@rakazo/adapters";
 import {
   assertModelProviderAllowed,
   buildModelConnectPlaintext,
-  CHATGPT_OAUTH_PROVIDER,
-  cliThinkingLevels,
+  cliThinkingLevels, // SECONDFIRE: chatgpt-app-access
   codexLiveListsModel,
   compatibleEndpointPreset,
   compatibleThinkingLevels,
@@ -13,6 +12,7 @@ import {
   dataRetentionForConnect,
   defaultCatalogModelId,
   enabledOpenAiCompatibleModelIds,
+  isChatGptSignInProvider, // SECONDFIRE: chatgpt-app-access
   keptModelSettings,
   listPiCatalog,
   liveCatalogEntry,
@@ -170,8 +170,7 @@ export async function prepareModelCredential(
   const parsedSecret = parseModelSecret(input.plaintext);
   const requestedModelId = usableModelId(input.modelId);
   const resolvedCodexModelId =
-    canonicalPiProviderId(input.provider) === CHATGPT_OAUTH_PROVIDER &&
-    parsedSecret.kind === "oauth"
+    isChatGptSignInProvider(input.provider) && parsedSecret.kind === "oauth" // SECONDFIRE: chatgpt-app-access
       ? await resolveCodexOAuthDefaultModel(
           codexCatalog,
           actor.userId,

@@ -10,8 +10,7 @@ import {
   assertModelProviderAllowed,
   assertPersonalCliAvailable,
   availableModelCreditOfferings,
-  CHATGPT_OAUTH_PROVIDER,
-  CodexCatalogCache,
+  CodexCatalogCache, // SECONDFIRE: chatgpt-app-access
   codexLiveCatalogsForSpace,
   connectablePersonalCli,
   connectedModelSeesImages,
@@ -26,6 +25,7 @@ import {
   hasReadyModelCredential,
   hiddenCatalogModel,
   isAutoReviewCheckerConfigured,
+  isChatGptSignInProvider, // SECONDFIRE: chatgpt-app-access
   kickModelCredentialRefresh,
   listAvailablePiCatalog,
   McpOAuthBroker,
@@ -257,8 +257,7 @@ export function createRouterContext(deps: RouterDeps) {
       codexLiveCatalogsForSpace(deps.prisma, deps.secrets, actor, auth, codexCatalog, {
         // An expired bearer yields no catalog this round; kick the runtime's
         // locked refresh so the next read can see the account's real list.
-        onExpiredToken: (secretId) =>
-          refreshExpiredCredential(actor, secretId, CHATGPT_OAUTH_PROVIDER),
+        onExpiredToken: (secretId, provider) => refreshExpiredCredential(actor, secretId, provider), // SECONDFIRE: chatgpt-app-access
       }),
       providerLiveCatalogsForSpace(
         deps.prisma,
@@ -501,9 +500,7 @@ export function createRouterContext(deps: RouterDeps) {
             )
           : null,
         // Only an account-listed model needs the live catalog; the rest are known offline.
-        canonicalPiProviderId(choice.provider) === CHATGPT_OAUTH_PROVIDER
-          ? chatCatalog(actor, "display", role, reads)
-          : [],
+        isChatGptSignInProvider(choice.provider) ? chatCatalog(actor, "display", role, reads) : [], // SECONDFIRE: chatgpt-app-access
       ]);
       const entry = catalog.find(
         (entry) =>

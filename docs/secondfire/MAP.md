@@ -31,7 +31,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 ## Features
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
@@ -2730,6 +2730,66 @@ The lockfile updates es-toolkit within Mermaid's range. Cheerio, CSS selectors, 
 
 - `pnpm-workspace.yaml` — Limit the overrides for parse5, plist and domutils and register the compatibility patch.
 - `pnpm-lock.yaml` — Regenerate the workspace dependency graph.
+
+## `chatgpt-app-access` — ChatGPT plans through OpenAI's access for apps
+
+People with ChatGPT Plus or Pro can connect it through OpenAI's documented sign-in for other apps (preview). It is a second provider, `openai-chatgpt`, beside the current ChatGPT sign-in (`openai-codex`), which does not change. Nobody is moved: the person chooses which connection to use.
+
+**Activation.** Off until `SECONDFIRE_MODEL_SIGN_IN_HOST_ID` holds a random UUIDv4, the same on the API and the worker. It names the install to OpenAI and is not a secret. `RAKAZO_MODEL_PROVIDER_ALLOWLIST` still applies, so the pilot stack must also list `openai-chatgpt`. The live model list follows `RAKAZO_LIVE_MODEL_CATALOG`; when it is off the bundled models are offered. Outbound hosts are `auth.openai.com` and `api.openai.com`.
+
+**Storage.** No migration. Access token, refresh token, expiry, granted scopes and the registration OpenAI gave this connection stay in one encrypted secret. The API and the worker refresh through the existing database lock. A connection that must sign in again keeps only its registration and account, never its tokens, so the next sign-in reuses them, also when OpenAI's answer leaves the registration out. An address that names it twice is refused. The ID token is checked and not stored.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/model/openai-chatgpt apps/api/src/models/secondfire-model-sign-in.test.ts apps/desktop/src/main/auth/secondfire-client-id.test.ts apps/web/src/lib/platform/secondfire-desktop-client-id.test.ts apps/web/src/components/models/SubscriptionSignInSteps.test.tsx packages/adapters/src/runs/tools/freefall/model-bridge.test.ts`. `pnpm test:integration --spec=secondfire-` checks the shared refresh, a disconnect during a refresh and Pilot's consent on PostgreSQL, as CI does. The service is a local fake built from the documentation. No test calls OpenAI.
+
+**Decision.** Follow [OpenAI's guide for open source apps](https://developers.openai.com/siwc/token-sharing-open-source): each connection registers itself, so an install needs no registration by its owner. A paid or hosted offering needs OpenAI's approval first. The granted permission is read from the token answer, and a sign-in without plan use is refused and revoked. Requests send only fields on an allow-list. A withdrawn sign-in stops the turn and never falls back to the installation's key or credits. Disconnecting deletes the sign-in here in any case, then revokes it at OpenAI outside the transaction, and tells the person when OpenAI did not confirm or the saved sign-in could not be read. It first takes the refresh's lock, before any row, so the newest token is the one revoked. The button stays busy meanwhile. After 25 seconds it disconnects without the lock and says the access may still be open; the phone waits up to a minute for the answer.
+
+**Limits.** OpenAI returns the browser to `127.0.0.1` on the computer that opened it. The desktop app receives that by itself. In a browser or on a phone the person pastes the last page's address into the connection screen, which OpenAI does not document for servers and which still has to be proven with a real account. Older desktop apps do not pass `client_id` on and must update to connect an account for the first time. No image generation, hosted file search, code interpreter or hosted MCP. Secondfire does not read the plan's remaining usage. Deleting an account, or replacing a sign-in, does not revoke the old one at OpenAI. Exact (the Rust app) is unchanged.
+
+### Secondfire files
+
+- `apps/api/src/models/secondfire-model-sign-in.postgres.test.ts`
+- `apps/api/src/models/secondfire-model-sign-in.test.ts`
+- `apps/api/src/models/secondfire-model-sign-in.ts`
+- `apps/desktop/src/main/auth/secondfire-client-id.test.ts`
+- `apps/mobile/lib/models/secondfire-sign-in-left-open.ts`
+- `apps/web/src/lib/platform/secondfire-desktop-client-id.test.ts`
+- `packages/adapters/src/models/secondfire-sign-in-again.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/account-models.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/definition.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/fake-service.test-support.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/installation.test.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/model-provider.test.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/model-provider.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/provider-id.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/request.test.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/request.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/secondfire-sign-in.postgres.test.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/sign-in.test.ts`
+- `packages/adapters/src/providers/model/openai-chatgpt/sign-in.ts`
+- `packages/contracts/src/models/secondfire-model-sign-in.ts`
+- `packages/i18n/src/secondfire/model-sign-in.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/models/model-provider-registry.ts`, `packages/adapters/src/runtime/pi/models/pi-builtin-models.ts`, `packages/core/src/models/model-providers.ts` and `packages/adapters/src/models/ai-consent.ts` — Add the provider, its place in the list and its privacy link.
+- `packages/adapters/src/models/model-provider-allowlist.ts` and `packages/adapters/src/runtime/pi/models/pi-models.ts` — Keep it off, and out of the catalog, until the install is configured.
+- `packages/adapters/src/runtime/pi/models/pi-oauth.ts` and `packages/adapters/src/runtime/pi/models/model-auth-resolution.ts` — Start and refresh its sign-in through the existing sessions and lock.
+- `packages/adapters/src/models/model-secret.ts` — Keeps the registration for the next sign-in.
+- `packages/adapters/src/models/model-credential-refresh.ts` — Exports the refresh's lock for the disconnect.
+- `packages/adapters/src/runtime/pi/models/pi-codex-catalog.ts` — Reads each ChatGPT account's models with that account's own sign-in.
+- `packages/adapters/src/models/model-connect.ts`, `packages/adapters/src/models/model-selection.ts`, `packages/adapters/src/models/model-vision.ts`, `packages/adapters/src/runtime/pi/pi-runtime-models.ts`, `packages/adapters/src/runs/turn/run-model.ts`, `apps/api/src/models/model-credentials.ts`, `apps/api/src/routes/context.ts` and `apps/api/src/threads/thread-image-admission.ts` — Treat both ChatGPT sign-ins alike.
+- `packages/adapters/src/runs/turn/secondfire-subscription-model.ts` (`auto-models`) — Refuses the installation's funding.
+- `apps/api/src/routes/models.ts` and `packages/contracts/src/models/models-rpc.ts` — Reuse the registration, revoke on disconnect and report an unconfirmed one.
+- `apps/desktop/src/main/auth/browser-auth.ts`, `apps/desktop/src/main/auth/oauth-callback.ts`, `packages/contracts/src/clients/desktop.ts` and `apps/web/src/lib/platform/desktop.ts` — Carry the registration's client id back to the server, and refuse a repeated one.
+- `apps/web/src/components/models/SubscriptionSignInSteps.tsx`, `apps/web/src/pages/model-settings/use-model-settings.ts`, `apps/mobile/app/(settings)/model-connection.tsx`, `apps/mobile/app/(settings)/models.tsx` and `apps/mobile/lib/auth/use-subscription-sign-in.ts` — Ask for the last page's address, warn about an unconfirmed disconnect and give it time to finish.
+- `packages/i18n/src/user-error.ts` and `packages/i18n/package.json` — Show the sign-in errors in the person's language.
+- `apps/web/src/components/models/SubscriptionSignInSteps.test.tsx` — Covers the address step.
+- `apps/web/src/pages/model-settings/ModelSettingsOverlay.test.tsx` — Covers the unconfirmed disconnect.
+- `apps/mobile/lib/models/chat-model-picker.test.tsx` — Covers the time a disconnect may take.
+- `packages/adapters/src/runtime/context/history-compaction.test.ts` — Covers chat summaries on a ChatGPT plan.
+- `packages/adapters/src/models/model-provider-conformance.test.ts` and `packages/adapters/src/runtime/pi/models/pi-codex-catalog.test.ts` — Turn the provider on for the shared checks, and name the provider to refresh.
+- `packages/adapters/src/index.ts`, `packages/adapters/package.json` and `packages/contracts/src/index.ts` — Exports, and `jose` for the ID token check.
+- `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.images.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.standalone.yml`, `infra/compose/.env.images.example` and `.env.example` — Pass the setting to the API and the worker.
 
 ## `claude-5-6` — Claude Opus 5.6 and Sonnet 5.6 defaults
 

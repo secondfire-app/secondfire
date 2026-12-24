@@ -5,13 +5,14 @@ import {
   CLAUDE_CODE_PROVIDER_ID,
   claudeCodeModel,
 } from "../providers/cli-model/claude-code/provider.js";
+import { isChatGptSignInProvider } from "../providers/model/openai-chatgpt/provider-id.js"; // SECONDFIRE: chatgpt-app-access
 import type { AcpAgentDescriptor } from "../runtime/acp/acp-agent.js";
 import { piBuiltinModels } from "../runtime/pi/models/pi-builtin-models.js";
 import { liveModelSibling, withLiveImageInput } from "../runtime/pi/models/pi-live-model.js";
 import { registerLocalProvider } from "../runtime/pi/models/pi-local-provider.js";
 import { applyPiModelCompatibility } from "../runtime/pi/models/pi-model-compat.js";
-import { CHATGPT_OAUTH_PROVIDER } from "../runtime/pi/models/pi-oauth.js";
 import {
+  // SECONDFIRE: chatgpt-app-access
   OPENAI_COMPATIBLE_PROVIDER_ID,
   registerOpenAiCompatibleCatalog,
 } from "../runtime/pi/models/pi-openai-compatible-provider.js";
@@ -158,10 +159,9 @@ export function modelAcceptsImageInput(
   const known = visionModel(resolved.provider, resolved.id);
   if (known)
     return (
-      resolved.provider === CHATGPT_OAUTH_PROVIDER
-        ? withLiveImageInput(known, acceptsImages)
-        : known
-    ).input.includes("image");
+      isChatGptSignInProvider(resolved.provider) ? withLiveImageInput(known, acceptsImages) : known
+    ).input // SECONDFIRE: chatgpt-app-access
+      .includes("image");
   if (acceptsImages !== undefined) return acceptsImages;
   const model =
     (resolved.provider !== "openrouter" ? models.getModel("openrouter", resolved.id) : undefined) ??

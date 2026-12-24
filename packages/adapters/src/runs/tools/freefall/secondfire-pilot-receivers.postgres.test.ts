@@ -301,6 +301,36 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
     expect(calls).toEqual([{ provider: "openrouter", backups: [] }]);
   });
 
+  it("asks again when the same ChatGPT account moves to its app access", async () => {
+    vi.stubEnv("SECONDFIRE_MODEL_SIGN_IN_HOST_ID", "11111111-2222-4333-8444-555555555555");
+    const signedIn = {
+      type: "oauth",
+      access: "access-fake",
+      refresh: "refresh-fake",
+      expires: Date.now() + 3_600_000,
+      accountId: "account-fake",
+    };
+    const saved = (credential: object) => JSON.stringify({ kind: "oauth", credential });
+    const current = await connect("openai-codex", saved(signedIn));
+    const scopes = ["chatgpt.tokens.use.direct"];
+    const plan = await connect(
+      "openai-chatgpt",
+      saved({ ...signedIn, clientId: "app-fake", scopes }),
+    );
+    const modelId = "gpt-6.2-sol";
+    await choose("main", [{ provider: "openai-codex", modelId, credentialId: current }]);
+    await accept();
+    expect(await reply()).toMatchObject({ status: "completed" });
+    calls.length = 0;
+    await choose("main", [{ provider: "openai-chatgpt", modelId, credentialId: plan }]);
+    expect(names((await setting()).receivers)).toEqual(["ChatGPT subscription (app access)"]);
+    expect(await reply()).toMatchObject({ status: "failed", error: PILOT_HELD_RUN_ERROR });
+    expect(calls).toEqual([]);
+    await accept();
+    expect(await reply()).toMatchObject({ status: "completed" });
+    expect(calls).toEqual([{ provider: "openai-chatgpt", backups: [] }]);
+  });
+
   it("leaves out a new backup until the person accepts it", async () => {
     const main = anthropic(await connect("anthropic", "fake-key"));
     await choose("main", [main]);

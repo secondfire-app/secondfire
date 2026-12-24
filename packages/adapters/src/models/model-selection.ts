@@ -25,6 +25,7 @@ import {
 } from "../cli-models/personal-cli-connections.js";
 import { approvedModelCreditOffering, modelCreditOfferings } from "../model-credits/offerings.js";
 import { availableModelCreditOfferings } from "../model-credits/routing.js";
+import { isChatGptSignInProvider } from "../providers/model/openai-chatgpt/provider-id.js"; // SECONDFIRE: chatgpt-app-access
 import type { ModelCredentialAuthKind } from "../runtime/pi/models/pi-catalog-availability.js";
 import {
   catalogModelAvailableForAuth,
@@ -50,7 +51,6 @@ import {
   offeredCatalog,
   scriptedCatalogEntry,
 } from "../runtime/pi/models/pi-models.js";
-import { CHATGPT_OAUTH_PROVIDER } from "../runtime/pi/models/pi-oauth.js";
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "../runtime/pi/models/pi-openai-compatible-provider.js";
 // SECONDFIRE: auto-models
 import {
@@ -108,7 +108,9 @@ async function credentialLiveListsModel(
     )
   )
     return true;
-  if (provider !== "openai-codex" || !codex || !liveCatalogEntry(provider, modelId)) return false;
+  if (!isChatGptSignInProvider(provider) || !codex || !liveCatalogEntry(provider, modelId))
+    // SECONDFIRE: chatgpt-app-access
+    return false;
   const secret = await loadModelSecret(prisma, secrets, userId, secretId, reads);
   return secret ? codexLiveListsModel(codex, userId, secret, modelId) : false;
 }
@@ -134,7 +136,8 @@ export async function connectionServesModel(
   if (bundled && !modelAuthIsRestricted(provider, modelId)) return true;
   // Models no live catalog lists, such as decision models, are not tied to an account.
   if (!bundled && !liveCatalogEntry(provider, modelId)) return true;
-  if (deps.mode === "display" && provider === CHATGPT_OAUTH_PROVIDER) {
+  if (deps.mode === "display" && isChatGptSignInProvider(provider)) {
+    // SECONDFIRE: chatgpt-app-access
     const { secretId } = credential;
     const details = await readOnce(
       deps.reads,
@@ -563,7 +566,7 @@ export function withLiveModelSettings(
   catalog: PiCatalogEntry[],
 ): PiCatalogEntry[] {
   return catalog.map((entry) => {
-    if (!entry.live || entry.provider === CHATGPT_OAUTH_PROVIDER) return entry;
+    if (!entry.live || isChatGptSignInProvider(entry.provider)) return entry; // SECONDFIRE: chatgpt-app-access
     const secretId =
       auth.secretIdByModel[entry.provider]?.[entry.id] ?? auth.secretIdByProvider[entry.provider];
     const settings = secretId ? auth.modelSettingsBySecretId?.[secretId]?.[entry.id] : undefined;

@@ -1,5 +1,5 @@
 import { ConnectionSetupError } from "@rakazo/contracts";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest"; // SECONDFIRE: chatgpt-app-access
 import { ANTIGRAVITY_CLI_PROVIDER_ID } from "../providers/agent-cli/antigravity/provider-id.js";
 import { KIMI_CODE_CLI_PROVIDER_ID } from "../providers/agent-cli/kimi-code/provider-id.js";
 import { OPENCODE_CLI_PROVIDER_ID } from "../providers/agent-cli/opencode/provider-id.js";
@@ -41,6 +41,12 @@ const rejections = {
       status: 400,
     }),
 } satisfies Record<KeyCheckedProvider, () => Response>;
+
+// SECONDFIRE: chatgpt-app-access
+const configure = () =>
+  vi.stubEnv("SECONDFIRE_MODEL_SIGN_IN_HOST_ID", "11111111-2222-4333-8444-555555555555");
+configure();
+beforeEach(configure);
 
 const entries = Object.entries(modelProviders) as [ProviderId, ModelProviderDefinition][];
 const catalog = listPiCatalog();
