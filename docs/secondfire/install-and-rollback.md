@@ -12,12 +12,27 @@ Rules that always apply:
 - `scripts/secondfire/cutover-*.mjs` only check until you add `--apply`. They print which Docker they reach and stop when it is not the one named in `DOCKER_NAME`. They remember their progress in the Docker volume `secondfire-cutover`, so they refuse a step that comes too early or too late.
 - A script that was interrupted can be repeated, and says which command to repeat. Until that command ends well, the site does not open.
 
+## Rehearsals, never on the server
+
+The programs that try things on invented data never run on a server that runs the real site: they start, stop and remove containers there. Run them on GitHub, which starts them on every pull request that needs them, or on a separate machine. On the server, before the day, run only `cutover-preflight.mjs`, which changes nothing.
+
+On a separate machine, put the name that `docker info --format '{{.Name}}'` prints in `EXPECT_DOCKER`. The images must already be there. All need Docker Engine 28 and Compose 2.24.4 or later.
+
+| Rehearsal, in `scripts/secondfire/` | Local images | Free space |
+| --- | --- | --- |
+| `check-cutover.mjs` and `check-cutover-interruptions.mjs` (Linux) | `postgres:18`, `debian:trixie-slim`, `debian:bookworm-slim` | 10 GB |
+| `check-front-door.mjs` | the Caddy of `infra/secondfire-app/docker-compose.yml` | 1 GB |
+| `check-memory-labels.mjs` and `check-database.mjs` | `postgres:18` | 1 GB |
+| `rehearsal/run.mjs`, the full one | the app and the computer of both versions, and the ones that `secondfire-full-rehearsal.yml` pulls | 30 GB with the images |
+
+The full one uses the real names and ports, so it needs a machine for itself, and refuses to start where an install already exists.
+
 ## Checks on the server, before the day
 
-These facts are only on the host. Write the answers down.
+These facts are only on the host. Reading them changes nothing. Write the answers down.
 
 1. **Project, files, profiles.** `docker compose ls -a` gives the project name. For the API container, `docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' <container>` gives the Compose files and their order. Note every file, including those outside the checkout, and any `COMPOSE_PROFILES`. Order matters: a later file wins.
-2. **Versions.** Docker Engine must support the bridge mode `isolated` and Compose must support `!reset` and `!override`. Rehearse on this host with `EXPECT_DOCKER=<name of this Docker> node scripts/secondfire/check-cutover.mjs`: it uses only invented data and its own names, and takes a few minutes. `docker info --format '{{.Name}}'` prints the name.
+2. **Versions and name.** `docker version --format '{{.Server.Version}}'` must print 28 or later, for the bridge mode `isolated`. `docker compose version --short` must print 2.24.4 or later, for `!reset` and `!override`. `docker info --format '{{.Name}}'` prints the name for `DOCKER_NAME`.
 3. **What stands in front.** Find what sends visitors to the front door and to ports 80 and 443: host proxy, tunnel, firewall or DNS. If the front door is the only way in, closing it closes the site, and the tunnel or proxy needs no change: from outside you then see its error page. Find out how the front door was started. `docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' secondfire-app` prints nothing when it was started by hand with `docker run`: Compose can then neither stop it nor make it again. The scripts set such a container aside and put it back, and never remove it.
 4. **Scheduled jobs.** List the timers and cron jobs that name the project, its volumes, its network or its images: backups, monitoring (`RAKAZO_MONITOR_COMPOSE_PROJECT`), image cleanup, restarts. Write the new line for each. A backup that keeps the old name would save the old volume and look healthy.
 5. **Space.** Every volume is copied once. The preflight measures it.
@@ -110,6 +125,8 @@ old() { docker compose -p "$PREVIOUS" --env-file "$OLD_ENV" "${OLD_FILES[@]}" "$
 writers() { docker ps -q --filter volume=secondfire_appdata "$@"; }
 SQL=(exec -T postgres psql -X -v ON_ERROR_STOP=1 -U "$DB_OWNER" -d "$DB_NAME")
 cd "$NEW"
+# From here on, a switch of the Docker context in another terminal does not reach this one.
+[ -n "${DOCKER_HOST:-}" ] || export DOCKER_CONTEXT="$(docker context show)"
 # This must print OK. Anything else means that this shell reaches another Docker: go no further.
 [ "$(docker info --format '{{.Name}}')" = "$DOCKER_NAME" ] && echo OK
 ```

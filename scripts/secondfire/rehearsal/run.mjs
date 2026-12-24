@@ -9,7 +9,7 @@
 import { spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { expectDocker } from "../cutover-lib.mjs";
+import { expectDocker, PROJECT_LABEL } from "../cutover-lib.mjs";
 import { differences, docker, snapshot } from "./client.mjs";
 import {
   check,
@@ -31,6 +31,22 @@ const setting = (name) => {
 };
 const dockerName = setting("EXPECT_DOCKER");
 expectDocker(dockerName);
+// A second lock: with CI and EXPECT_DOCKER set by hand, this would take over a real install.
+const taken = new RegExp(`^(${PREVIOUS.project}|secondfire)([-_]|$)`);
+const present = Object.entries({ ps: "Names", volume: "Name", network: "Name" }).flatMap(
+  ([kind, name]) =>
+    docker([
+      ...(kind === "ps" ? ["ps", "-a"] : [kind, "ls"]),
+      ...["--format", `{{.${name}}} {{.Label "${PROJECT_LABEL}"}}`],
+    ])
+      .split("\n")
+      .filter((line) => line.split(" ").some((word) => taken.test(word)))
+      .map((line) => `${kind === "ps" ? "container" : kind} ${line.split(" ")[0]}`),
+);
+if (present.length)
+  throw new Error(
+    `An install is already on this Docker: ${present.join(", ")}. Nothing was changed.`,
+  );
 const dir = setting("REHEARSAL_DIR");
 const checkout = path.resolve(import.meta.dirname, "../../..");
 

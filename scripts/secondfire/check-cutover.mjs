@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, renameSync } from "node:fs";
 import path from "node:path";
-import { fingerprint } from "./cutover-lib.mjs";
+import { fingerprint, forgetComputers } from "./cutover-lib.mjs";
 import {
   after,
   afterReopen,
@@ -344,6 +344,23 @@ try {
   step("Steps 13 to 15: migrate, then start closed");
   migrate();
   sql(after, `UPDATE computers SET state = 'running', "providerRef" = 'c1' WHERE id = 'stopped'`);
+  // A role that row security applies to must stop the script, not leave the computers as they are.
+  sql(after, "CREATE ROLE plain LOGIN");
+  sql(after, "CREATE DATABASE plain OWNER plain");
+  const plain = (script) =>
+    compose(...[after, next, "exec", "-T", "postgres", "bash", "-euo", "pipefail", "-c", script]);
+  plain(`pg_dump -U postgres --no-owner -t computers -t secondfire_pilot_burned_starts postgres |
+    psql -Xq -v ON_ERROR_STOP=1 -U plain plain
+    psql -Xq -v ON_ERROR_STOP=1 -U plain plain -c "ALTER TABLE secondfire_pilot_burned_starts
+      ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY"`);
+  const base = ["compose", "-p", after, "--env-file", env, ...files(next)];
+  const environment = { POSTGRES_USER: "plain", POSTGRES_DB: "plain" };
+  assert.throws(
+    () => forgetComputers({ base, services: { postgres: { environment } } }),
+    /affected by row-level security/,
+  );
+  sql(after, "DROP DATABASE plain");
+  sql(after, "DROP ROLE plain");
   run("switch", [...forward, "--env-file", envEmptySite, apply], /missing or empty/);
   assert.equal(exists(`${id}-door`), false);
   run("switch", [...forward, apply]);

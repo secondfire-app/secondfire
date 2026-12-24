@@ -124,7 +124,7 @@ export function expectDocker(expected, required = true) {
   if (!process.env.DOCKER_HOST) process.env.DOCKER_CONTEXT = context;
   const name = runDocker(["info", "--format", "{{.Name}}"]);
   const endpoint = runDocker(["context", "inspect", "-f", "{{.Endpoints.docker.Host}}"]);
-  console.log(`Docker host: ${name} (context ${context}, ${process.env.DOCKER_HOST ?? endpoint})`);
+  console.log(`Docker host: ${name} (context ${context}, ${process.env.DOCKER_HOST || endpoint})`);
   if (expected ? expected === name : !required) return;
   throw new Error(
     expected
@@ -400,7 +400,9 @@ export function removeComputers(computers) {
 
 // What the app writes when it loses a container. Without it, a computer that Pilot's Stop ever
 // turned off could never start again: the app waits for that same container, even after Restart.
+// Row security is off so that a role it applies to gets an error, not an update that skips rows.
 const FORGET = `DO $$ BEGIN
+  SET LOCAL row_security = off;
   IF to_regclass('public.secondfire_pilot_burned_starts') IS NOT NULL THEN
     UPDATE public.computers c SET
       state = CASE WHEN c.state = 'quarantined' THEN c.state ELSE 'stopped' END,
