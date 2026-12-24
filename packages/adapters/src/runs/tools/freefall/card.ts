@@ -11,7 +11,7 @@ export async function approvalBlock(ctx: RunContext, call: ToolCall, card: Appro
   const { name, args, applied } = call;
   await freefallAccess.rememberPilotConfirmation(ctx.deps.prisma, ctx.run, applied!.effect.id);
   const allowPermanentApprovals =
-    (!card.onceOnly || card.freefallAllowAlways || Boolean(card.freefallCard?.temporaryTarget)) &&
+    (!card.onceOnly || card.freefallAllowAlways) &&
     (await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId)).allowPermanentApprovals;
   return buildApprovalAskBlock(
     applied!.effect.id,
@@ -21,9 +21,6 @@ export async function approvalBlock(ctx: RunContext, call: ToolCall, card: Appro
     {
       ...card,
       freefallAllowAlways: card.freefallAllowAlways && allowPermanentApprovals,
-      ...(!allowPermanentApprovals && {
-        freefallCard: { ...card.freefallCard, temporaryTarget: undefined },
-      }),
       onceOnly: card.onceOnly || !allowPermanentApprovals,
     },
   );

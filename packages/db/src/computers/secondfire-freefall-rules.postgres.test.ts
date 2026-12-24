@@ -154,7 +154,6 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     verdict: "allow" | "confirm",
     variant: "current" | "legacy" | "mismatch" | "fetch" = "current",
     label = "Apri scheda D14",
-    offersAlways = verdict === "allow",
   ) {
     const scope = { spaceId: space1, userId: userA, botId: randomUUID() };
     const site = "https://records.example.test";
@@ -254,7 +253,9 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
               status: "pending",
               actions: [
                 { id: "allow", label: "Confirm" },
-                ...(offersAlways ? [{ id: "always", label: "Always allow on this site" }] : []),
+                ...(verdict === "allow"
+                  ? [{ id: "always", label: "Always allow on this site" }]
+                  : []),
                 { id: "deny", label: "Stop" },
               ],
             },
@@ -332,28 +333,23 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     expect(await answer("allow")).toBe(true);
   });
 
-  it("saves ten minutes but never a permanent rule for a button that sends", async () => {
+  it("saves no reusable permission from an old card for a button that sends", async () => {
     const { answer, scope, card, site, readKey } = await proposal(
       "allow",
       "current",
       "Invia fattura",
-      false,
     );
     expect(await answer("always")).toBe(false);
-    expect(await answer("ten_minutes")).toBe(true);
-    // A card written before this check still shows Always.
-    const old = await proposal("allow", "current", "Invia fattura", true);
-    expect(await old.answer("always")).toBe(false);
+    expect(await answer("ten_minutes")).toBe(false);
     await runAsTenant(scope, async () => {
       const run = { ...scope, runId: card.runId };
-      expect(await temporaryGrantApplies(db.prisma, run, await readKey())).toBe(true);
-    });
-    await runAsTenant(old.scope, async () => {
-      const rule = { ...old.scope, site, company: "Officina Luna" };
+      expect(await temporaryGrantApplies(db.prisma, run, await readKey())).toBe(false);
+      const rule = { ...scope, site, company: "Officina Luna" };
       expect(await hasFreefallAllowRule(db.prisma, { ...rule, actionKind: "browser_act" })).toBe(
         false,
       );
     });
+    expect(await answer("allow")).toBe(true);
   });
 
   it("does not grant a computer permission for another person's run", async () => {

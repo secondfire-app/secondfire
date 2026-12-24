@@ -27,13 +27,15 @@ export async function saveTemporaryGrant(
     site?: string;
     temporaryTarget?: string;
     computerProposal?: boolean;
+    actions?: { id: string }[];
   },
 ) {
   if (
     !isFreefallEnabled() ||
     !ask.computerProposal ||
     !ask.temporaryTarget ||
-    run.userId !== input.answeredByUserId
+    run.userId !== input.answeredByUserId ||
+    !ask.actions?.some((a) => a.id === "always")
   )
     return false;
   const kind = await answerKind(tx, run, effect, ask.site);

@@ -7,7 +7,6 @@ import {
   describeFreefallAction,
   freefallBrowserAction,
   freefallCompany,
-  freefallDelicateClick,
   freefallOrigin,
   freefallSingleUseInput,
   freefallStandingActionKind,
@@ -153,9 +152,8 @@ export async function resolveFreefallGate(
 ): Promise<FreefallGateResolution> {
   const result = await permanentGate(ctx, toolName, args, onceOnly, env);
   if ("refusal" in result || !result.active || !result.allowAlways) return result;
-  const allowAlways = !freefallDelicateClick(args);
   const target = temporaryTarget(toolName, args, result.site);
-  if (!target) return { ...result, allowAlways };
+  if (!target) return result;
   const { spaceId, userId, botId } = ctx.run;
   const deadline = await temporaryGrantDeadline(
     ctx.deps.prisma,
@@ -169,7 +167,7 @@ export async function resolveFreefallGate(
       site: result.site,
       deadline,
     };
-  return { ...result, allowAlways, temporaryTarget: result.site };
+  return { ...result, temporaryTarget: result.site };
 }
 
 async function permanentGate(
@@ -233,7 +231,7 @@ async function permanentGate(
     company: freefallCompany(args),
   });
   if (decision === "disabled") return once;
-  return decision === "allow" && !freefallDelicateClick(args)
+  return decision === "allow"
     ? { active: false, matched: true, site }
     : { active: true, allowAlways: true, site };
 }
@@ -345,7 +343,7 @@ export function buildFreefallProposalAskBlock(
     approvalEffectId: effectId,
     computerProposal: true,
     ...(card?.engine ? { engineExpiresAt: card.engine.expiresAt } : {}),
-    ...(card?.temporaryTarget ? { temporaryTarget: card.temporaryTarget } : {}),
+    ...(allowAlways && card?.temporaryTarget ? { temporaryTarget: card.temporaryTarget } : {}),
     ...(card?.site ? { site: card.site } : {}),
     text: described.title,
     ...(described.detail

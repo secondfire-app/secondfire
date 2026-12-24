@@ -82,14 +82,15 @@ export function freefallOnceOnly(name: string): boolean {
 }
 
 // A button label or a key cannot prove that the gesture only reads data.
-// Only the server's managed document or section plan can make a click reusable.
+// Only the server's managed document or section plan can make a click reusable, because only
+// there the visible text is compared with the accessible name, and only for a harmless name.
 export function freefallSingleUseInput(name: string, request: unknown) {
   if (name !== "browser_act" && name !== "computer_act") return false;
   if (!isRecord(request)) return true;
   if (request.purchaseApproval || request.cardApproval) return true;
   if (name === "browser_act") {
     const plan = request.freefallEngine;
-    return !isRecord(plan) || plan.verdict !== "allow";
+    return !isRecord(plan) || plan.verdict !== "allow" || isDelicateName(plan.label, plan.record);
   }
   const actions = request.actions;
   return (
@@ -97,13 +98,6 @@ export function freefallSingleUseInput(name: string, request: unknown) {
     !actions.length ||
     actions.some((action) => action?.kind !== "scroll")
   );
-}
-
-// Freefall's own words miss most Italian ones. A standing rule never presses such a button,
-// even one saved before this check. The ten-minute permission for one document still can.
-export function freefallDelicateClick(request: unknown): boolean {
-  const plan = isRecord(request) && request.freefallEngine;
-  return isRecord(plan) && isDelicateName(typeof plan.label === "string" ? plan.label : "");
 }
 
 function parseWatchInput(value: unknown): RoutineWatch | undefined {

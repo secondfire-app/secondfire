@@ -43,7 +43,7 @@ export function temporaryActions(
 ) {
   if (!target || !actions) return actions;
   return actions.flatMap((a) =>
-    a.id === "allow" ? [a, { id: "ten_minutes", label: temporaryLabel(target) }] : [a],
+    a.id === "always" ? [{ id: "ten_minutes", label: temporaryLabel(target) }, a] : [a],
   );
 }
 

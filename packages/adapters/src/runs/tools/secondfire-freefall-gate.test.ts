@@ -1338,7 +1338,7 @@ describe("Managed Freefall browser sessions", () => {
   it.each(["once", "grant"])("binds the navigation session to each %s effect", async (mode) => {
     const h = managed();
     if (mode === "grant") h.freefallRules.add(rule);
-    const section = { id: "D14", label: "Alpha" };
+    const section = { id: "D14", label: "Fatture" };
     process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
       { ...target, navigation: { continuous: true, sections: [section] } },
     ]);
@@ -1346,7 +1346,7 @@ describe("Managed Freefall browser sessions", () => {
       url: `${target.site}/`,
       title: "Example",
       tree: "",
-      elements: [{ ref: "e12", role: "link", name: "Alpha", topLevel: true }],
+      elements: [{ ref: "e12", role: "link", name: "Fatture", topLevel: true }],
     });
     await applyTool(h.ctx, "browser_snapshot", {}, "look");
     const request = await resolveToolRequest(h.ctx, "browser_act", click, "open");
@@ -1903,48 +1903,33 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.mocks.browserAct).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "Invia",
-    "Firma D14",
-    "Approva",
-    "Autorizza",
-    "Bonifico",
-    "Conferma e paga",
-    "Ordina",
-    "Elimina",
-    "Accedi",
-    "Send invoice",
-  ])("asks every time before «%s», even with a rule already saved", async (name) => {
-    const h = managed();
-    h.button.name = name;
-    h.freefallRules.add(rule);
-    expect(isApprovalPausedResult(await h.open())).toBe(true);
-    expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
-    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
-      site: target.site,
-      temporaryTarget: target.site,
-      actions: [{ id: "allow" }, { id: "deny" }],
-    });
-    expect(await h.resume()).toMatchObject({ verified: true });
-    expect(h.actions.map((a) => a.permission)).toEqual(["preview", "once"]);
-  });
+  // Any word outside the closed list, a code the server did not verify, a known danger.
+  it.each(["Invia", "Firma D14", "Conferma e paga", "Salva", "Enviar", "Apri scheda D15"])(
+    "asks every time before «%s», even with permissions already saved",
+    async (name) => {
+      const h = managed();
+      h.button.name = name;
+      h.freefallRules.add(rule);
+      h.temporary.add("*");
+      expect(isApprovalPausedResult(await h.open())).toBe(true);
+      expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
+      const card = h.pausedMessages[0]?.blocks[0];
+      expect(card).toMatchObject({
+        site: target.site,
+        actions: [{ id: "allow" }, { id: "deny" }],
+      });
+      expect(card).not.toHaveProperty("temporaryTarget");
+      expect(await h.resume()).toMatchObject({ verified: true });
+      expect(h.actions.map((a) => a.permission)).toEqual(["preview", "once"]);
+    },
+  );
 
-  it("offers no reusable permission for a delicate button once the organization forbids them", async () => {
+  it("presses a harmless button on the verified record with a saved rule", async () => {
     const h = managed();
-    h.button.name = "Invia";
-    const remember = h.prisma.$executeRaw.getMockImplementation()!;
-    // The policy changes after the server decided what to ask and before it writes the card.
-    h.prisma.$executeRaw.mockImplementation(async (strings, ...values) => {
-      if (strings.join("").includes("secondfire_pilot_confirmations"))
-        h.setAllowPermanentApprovals(false);
-      return remember(strings, ...values);
-    });
-    await h.open();
-    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
-      site: target.site,
-      actions: [{ id: "allow" }, { id: "deny" }],
-    });
-    expect(h.pausedMessages[0]?.blocks[0]).not.toHaveProperty("temporaryTarget");
+    h.button.name = "Apri scheda D14";
+    h.freefallRules.add(rule);
+    expect(await h.open()).toMatchObject({ verified: true });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview", "grant"]);
   });
 
   it("does not press a button renamed after a saved rule let it through", async () => {
@@ -3327,24 +3312,33 @@ describe("Freefall real-bot computer action proposals", () => {
     expect(result).not.toHaveProperty("temporaryTarget");
   });
 
-  it.each(["standing", "temporary"])(
-    "ignores an old %s rule for an unverified send button",
-    async (kind) => {
-      const h = createHarness();
-      const ctx = h.makeCtx();
-      await applyTool(ctx, "browser_snapshot", {}, "look");
-      if (kind === "standing")
-        h.freefallRules.add("space-1:user-1:bot-1:browser_act:https://example.com");
-      else h.temporary.add("space-1|user-1|bot-1|run-1|https://example.com");
-      await applyTool(ctx, "browser_act", { actions: [{ kind: "click", ref: "e12" }] }, "send");
-      expect(h.mocks.browserAct).not.toHaveBeenCalled();
-      expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
-        text: "Clicca su “Invia”",
-        actions: [{ id: "allow" }, { id: "deny" }],
-      });
-      expect(h.pausedMessages[0]?.blocks[0]).not.toHaveProperty("temporaryTarget");
-    },
-  );
+  // Nothing compares the visible text here, so even a harmless name proves nothing.
+  it.each([
+    ["standing", "Invia"],
+    ["temporary", "Invia"],
+    ["standing", "Apri scheda"],
+    ["temporary", "Apri scheda"],
+  ])("ignores an old %s rule for the unverified button «%s»", async (kind, name) => {
+    const h = createHarness();
+    const ctx = h.makeCtx();
+    h.mocks.browserSnapshot.mockResolvedValueOnce({
+      url: "https://example.com",
+      title: "Records",
+      tree: "",
+      elements: [{ ref: "e12", role: "button", name, topLevel: true }],
+    });
+    await applyTool(ctx, "browser_snapshot", {}, "look");
+    if (kind === "standing")
+      h.freefallRules.add("space-1:user-1:bot-1:browser_act:https://example.com");
+    else h.temporary.add("space-1|user-1|bot-1|run-1|https://example.com");
+    await applyTool(ctx, "browser_act", { actions: [{ kind: "click", ref: "e12" }] }, "send");
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      text: `Clicca su “${name}”`,
+      actions: [{ id: "allow" }, { id: "deny" }],
+    });
+    expect(h.pausedMessages[0]?.blocks[0]).not.toHaveProperty("temporaryTarget");
+  });
 
   it("uses the browser origin, never an argument, a subdomain or an uncertain page", async () => {
     const h = createHarness();

@@ -4,9 +4,9 @@ import type { ActionApprovalRule } from "@rakazo/core";
 import {
   ClientError,
   freefallBrowserAction,
-  freefallDelicateClick,
   freefallOrigin,
   freefallRuleSite,
+  freefallSingleUseInput,
   freefallStandingActionKind,
   freefallUserRun,
   isRecord,
@@ -229,7 +229,6 @@ export function validEngineAnswer(
   now = Date.now(),
 ) {
   if (!isRecord(request) || !("freefallEngine" in request) || answer === "deny") return true;
-  if (answer === "always" && freefallDelicateClick(request)) return false;
   const plan = request.freefallEngine;
   return (
     owner &&
@@ -237,8 +236,9 @@ export function validEngineAnswer(
     typeof plan.expiresAt === "number" &&
     plan.expiresAt > now &&
     plan.site === request.freefallSite &&
-    ((plan.verdict === "allow" && ["allow", "always", "ten_minutes"].includes(answer)) ||
-      (plan.verdict === "confirm" && answer === "allow"))
+    (answer === "allow" ||
+      (["always", "ten_minutes"].includes(answer) &&
+        !freefallSingleUseInput("browser_act", request)))
   );
 }
 
