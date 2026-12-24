@@ -1,4 +1,5 @@
-import { isMacRead, MAC_DEVICE_PREFIX, MAC_READ_ACTIONS } from "@rakazo/contracts";
+import type { SpaceSetting } from "@rakazo/contracts";
+import { isMacRead, isMacReadRule, MAC_DEVICE_PREFIX, MAC_READ_ACTIONS } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { currentDbContext, runAsSystemInTransaction } from "../database/row-security.js";
 
@@ -99,18 +100,35 @@ export async function endMacReadsForRule(
   account: boolean,
   rule: { effect: string; matchKind: string; matchValue: string },
 ) {
-  if (rule.effect === "always_allow" || rule.matchKind !== "tool") return;
-  if (!isMacRead(rule.matchValue.toLowerCase())) return;
+  if (rule.effect === "always_allow" || !isMacReadRule(rule)) return;
   await endMacReads(tx, account ? { userId: scope.userId } : scope);
 }
 
-/** Turning one of these tools off for a bot takes back every yes given to that bot. */
+/** Moving a Space between its own rules and the account's changes what applies, so it asks again. */
+export async function endMacReadsForSpace(
+  tx: Sql,
+  scope: { userId: string; spaceId: string },
+  setting: SpaceSetting,
+) {
+  if (setting === "confirmations") await endMacReads(tx, scope);
+}
+
+/**
+ * Turning one of these tools off for a bot takes back every yes given to that bot. Call it in the
+ * transaction that saves the bot, before the save and after the checks that may refuse it.
+ */
 export async function endMacReadsForBot(
-  prisma: PrismaClient,
+  tx: Sql & Pick<Prisma.TransactionClient, "bot">,
   botId: string,
   disabled: Prisma.BotUncheckedUpdateInput["disabledBuiltinTools"],
 ) {
   const list = Array.isArray(disabled) ? disabled : (disabled?.push ?? disabled?.set);
-  if (![list ?? []].flat().some(isMacRead)) return;
-  await prisma.$transaction((tx) => endMacReads(tx, { botId }));
+  const off = [list ?? []].flat().filter(isMacRead);
+  if (!off.length) return;
+  const bot = await tx.bot.findUnique({
+    where: { id: botId },
+    select: { disabledBuiltinTools: true },
+  });
+  if (off.some((tool) => !bot?.disabledBuiltinTools.includes(tool)))
+    await endMacReads(tx, { botId });
 }

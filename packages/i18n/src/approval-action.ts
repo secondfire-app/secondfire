@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import type { ActionApprovalRule, ToolApprovalValue } from "@rakazo/contracts";
-import { ALWAYS_ALLOW_BATCH_LABEL, ANY_SITE_RULE_VALUE } from "@rakazo/contracts";
+import { ALWAYS_ALLOW_BATCH_LABEL, ANY_SITE_RULE_VALUE, isMacReadRule } from "@rakazo/contracts";
 import type { AppPermissionTool } from "@rakazo/core";
 import {
   approvalRuleLabel,
@@ -9,6 +9,7 @@ import {
   appToolPermissionChoices,
   groupAppPermissionTools,
 } from "@rakazo/core";
+import { macReadName } from "./secondfire/mac-reads"; // SECONDFIRE: mac-reads
 
 export function alwaysAllowActionLabel(label: string, site?: string): string {
   // The card's title names the site, and the short label keeps the buttons on one line.
@@ -26,6 +27,7 @@ export function allowEverySiteLabel(): string {
 /** A saved rule's name in the approval settings. */
 export function approvalRuleTitle(rule: ActionApprovalRule): string {
   if (rule.matchKind === "site" && rule.matchValue === ANY_SITE_RULE_VALUE) return t`Every site`;
+  if (isMacReadRule(rule)) return macReadName(rule.matchValue) ?? approvalRuleLabel(rule); // SECONDFIRE: mac-reads
   return approvalRuleLabel(rule);
 }
 

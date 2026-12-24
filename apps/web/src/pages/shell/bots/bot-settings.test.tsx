@@ -543,6 +543,7 @@ describe("BotSettings disabled tools", () => {
     const offered = await labels();
     expect(offered).toContain("Web search");
     expect(offered).not.toContain("Remember");
+    expect(offered).toContain("Read Mac messages"); // SECONDFIRE: mac-reads
     await act(async () => picker.click());
     await submitToolName(picker, "Web search");
     const remaining = await labels();

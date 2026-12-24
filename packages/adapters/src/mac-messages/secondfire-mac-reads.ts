@@ -1,15 +1,49 @@
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MacReadAction, MessageBlock } from "@rakazo/contracts";
 import { isMacRead, MAC_READ_ACTIONS } from "@rakazo/contracts";
 import type { ActionApprovalResolved } from "@rakazo/core";
-import { isRecord } from "@rakazo/core";
+import { isRecord, redactSecrets } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { MAC_READ_ANSWER, macReadAllowed, macReadConsent } from "@rakazo/db";
+import { truncate } from "../approvals/approval-ask.js";
 import { messagesFor } from "../mcp/secondfire-gmail.js";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { MAC_READ_NOT_ALLOWED } from "./secondfire-mac-reads.prompt.js";
 
 type Args = Record<string, unknown>;
 type Ask = Extract<MessageBlock, { kind: "ask" }>;
+
+const ONCE_TITLES = {
+  read_mac_messages: "7LyI4P",
+  search_mac_mail: "oWJZEU",
+  read_mac_mail: "uIMhTr",
+} as const;
+
+/** The longest mail search a bot can write, so a search always shows whole. */
+const REQUESTED_LENGTH = 200;
+
+/**
+ * What the bot asked to read. Its own words stay on one line between quotes that only we write, so
+ * they cannot pass for ours.
+ */
+function requested(
+  name: MacReadAction,
+  args: Args,
+  secrets: string[],
+  words: (id: "7fxuac" | "KvReG0" | "5liQVL" | "oVPLYy") => string,
+) {
+  const [label, value] =
+    name === "read_mac_messages"
+      ? (["KvReG0", args.chat] as const)
+      : name === "search_mac_mail"
+        ? (["5liQVL", args.query] as const)
+        : (["oVPLYy", args.messageId] as const);
+  if (value === undefined && name === "read_mac_messages") return words("7fxuac");
+  const text = redactSecrets(String(value ?? ""), secrets)
+    .replace(/["“”„‟«»]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+  return `${words(label)}: “${truncate(text, REQUESTED_LENGTH)}”`;
+}
 
 /**
  * Before a bot reads the owner's texts or email, the owner says yes once in this chat. No saved
@@ -31,9 +65,18 @@ export async function macReadGate(
   const once = rules.source === "require_approval";
   if (consent === "unavailable" || (consent === "given" && !once)) return unasked;
   const m = await messagesFor({ prisma: ctx.deps.prisma, userId: ctx.run.userId });
+  const words = (id: keyof typeof m) => m[id].translation;
   const text = once
-    ? { title: m["1ACNsD"], detail: m.PEQINA, allow: m["4cK4Hk"] }
-    : { title: m.nylBEf, detail: m.Tv1rxF, allow: m.lU1QOo };
+    ? {
+        title: words(ONCE_TITLES[name]),
+        detail: [requested(name, args, ctx.secrets, words), words("lP1Mbb"), words("wiPf6S")],
+        allow: words("4cK4Hk"),
+      }
+    : {
+        title: words("nylBEf"),
+        detail: [words("-7dpHg"), words("wiPf6S"), words("VpBrK5")],
+        allow: words("lU1QOo"),
+      };
   return {
     args,
     effectRequest: { ...args, [MAC_READ_ANSWER]: once ? "once" : "chat" },
@@ -42,11 +85,11 @@ export async function macReadGate(
       approvalEffectId,
       status: "pending",
       detailFormat: "text",
-      text: text.title.translation,
-      detail: text.detail.translation,
+      text: text.title,
+      detail: text.detail.join("\n\n"),
       actions: [
-        { id: "allow", label: text.allow.translation, ...(once ? {} : { lasts: true as const }) },
-        { id: "deny", label: m["6K9o3s"].translation },
+        { id: "allow", label: text.allow, ...(once ? {} : { lasts: true as const }) },
+        { id: "deny", label: words("6K9o3s") },
       ],
     }),
   };

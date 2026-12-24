@@ -3,6 +3,7 @@ import {
   APPROVAL_RULES_CHANGED,
   BUILTIN_TOOL_NAMES,
   EffectiveApprovalTargetSchema,
+  isMacReadRule, // SECONDFIRE: mac-reads
 } from "@rakazo/contracts";
 import {
   approvalModeFromPreference,
@@ -250,7 +251,11 @@ export async function prepareApprovalRuleSuggestion(
   const now = currentEffect(shown);
   const mode = preference ? approvalModeFromPreference(preference) : undefined;
   // Never ask honours only blocks, so any other rule, or removing one, would change nothing.
-  if (mode === "never" && (effect ? !approvalRuleApplies(mode, effect) : now !== "deny"))
+  if (
+    mode === "never" &&
+    !isMacReadRule({ matchKind, matchValue }) && // SECONDFIRE: mac-reads
+    (effect ? !approvalRuleApplies(mode, effect) : now !== "deny")
+  )
     return {
       code: "approval_rule_never_ask",
       error:
@@ -321,6 +326,7 @@ async function suggestApprovalRule(ctx: RunContext, call: ToolCall) {
       if (
         preference &&
         approvalModeFromPreference(preference) === "never" &&
+        !isMacReadRule({ matchKind, matchValue }) && // SECONDFIRE: mac-reads
         (effect ? !approvalRuleApplies("never", effect) : currentEffect(current) !== "deny")
       )
         throw new ApprovalRulesChangedError();

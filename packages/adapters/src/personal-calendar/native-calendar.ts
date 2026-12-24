@@ -248,6 +248,7 @@ export async function claimNativeCalendar(
     where: { ...requestWhere(session, request), status: "claimed" },
   });
   if (!existing || !sameAttempt(existing, attemptId)) return null;
+  if (!(await deliverableMacReads(store, [existing])).length) return null; // SECONDFIRE: mac-reads
   const remainingMs = existing.expiresAt.getTime() - Date.now() - COMPLETION_MS;
   return remainingMs > 0 ? { ...requestDto(existing, request.threadId), remainingMs } : null;
 }

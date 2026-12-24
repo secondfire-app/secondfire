@@ -27,6 +27,7 @@
     "./identity-display": "./src/identity-display.ts",
     "./secondfire-catalog": "./secondfire/messages.json",
     "./secondfire-compile-catalog": "./secondfire/compile-catalog.ts",
+    "./secondfire-mac-reads": "./src/secondfire/mac-reads.ts",
     "./secondfire-memory-errors": "./src/secondfire/memory-errors.ts",
     "./secondfire-memory-fields": "./src/secondfire/memory-fields.ts",
     "./secondfire-computer-defaults": "./src/secondfire/computer-defaults.ts",

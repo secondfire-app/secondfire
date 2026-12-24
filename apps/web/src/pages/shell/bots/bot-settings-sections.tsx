@@ -6,6 +6,7 @@ import {
   BUILTIN_TOOL_NAMES,
 } from "@rakazo/contracts";
 import type { ChatModelChoice, ConnectableCliProvider } from "@rakazo/core";
+import { macReadName } from "@rakazo/i18n/secondfire-mac-reads"; // SECONDFIRE: mac-reads
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import {
   Button,
@@ -99,6 +100,8 @@ export function SwitchRow({
 }
 
 function humanizeTool(name: string) {
+  const macRead = macReadName(name); // SECONDFIRE: mac-reads
+  if (macRead) return macRead;
   const words = name.replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

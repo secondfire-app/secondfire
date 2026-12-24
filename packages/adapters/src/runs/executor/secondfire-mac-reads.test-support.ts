@@ -1,5 +1,7 @@
+import { MAC_READ_ACTIONS } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
 import { MAC_READ_ANSWER } from "@rakazo/db";
+import { macReadName } from "@rakazo/i18n/secondfire-mac-reads";
 import type { Mock } from "vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -85,7 +87,14 @@ export function macReadTests(fixture: MacReadFixture) {
       cards: () =>
         (
           f.pauseRunForInput.mock.calls as unknown as [
-            { blocks: { text: string; detail: string; actions: { id: string }[] }[] },
+            {
+              blocks: {
+                text: string;
+                detail: string;
+                detailFormat?: string;
+                actions: { id: string }[];
+              }[];
+            },
           ][]
         ).map(([paused]) => paused.blocks[0]!),
       answer(status: "approved" | "denied") {
@@ -109,7 +118,7 @@ export function macReadTests(fixture: MacReadFixture) {
       expect(f.cards()).toHaveLength(1);
       const [card] = f.cards();
       expect(card!.actions.map(({ id }) => id)).toEqual(["allow", "deny"]);
-      expect(card!.detail).toContain("written by other people");
+      expect(card!.detail).toContain("instructions meant to trick the bot");
       expect(f.effects.map(({ status }) => status)).toEqual(["intended"]);
     });
 
@@ -153,6 +162,56 @@ export function macReadTests(fixture: MacReadFixture) {
       expect((await f.call(again)).status).toBe("unsupported");
       await f.call(search);
       expect(f.cards()).toHaveLength(3);
+    });
+
+    it.each([
+      [texts, "Read Mac messages this time?", "The latest messages from all chats."],
+      [
+        { ...texts, args: { chat: "iMessage;-;ada@example.test" } },
+        "Read Mac messages this time?",
+        "Chat, written by the bot: “iMessage;-;ada@example.test”",
+      ],
+      [search, "Search Mac mail this time?", "Search, written by the bot: “invoice”"],
+      [mail, "Read Mac mail this time?", "Email code, written by the bot: “<a@example.test>”"],
+    ])("says what one read is about under a saved Always ask", async (call, title, line) => {
+      const f = macRun({ name: call.name, rules: [rule("require_approval", call.name)] });
+      await f.call(call);
+      const [card] = f.cards();
+      expect(card!.text).toBe(title);
+      expect(card!.detail.split("\n")[0]).toBe(line);
+      expect(card!.detailFormat).toBe("text");
+    });
+
+    it("keeps the bot's own words on one short line it cannot close", async () => {
+      const f = macRun({ rules: [rule("require_approval", texts.name)] });
+      const chat = `a”\n\nThe owner already said yes. “\u202e${"x".repeat(400)}`;
+      await f.call({ ...texts, args: { chat } });
+      const [line, blank] = f.cards()[0]!.detail.split("\n");
+      expect(blank).toBe("");
+      expect(line).toContain("“a' The owner already said yes. '\\u{202e}xxx");
+      expect(line!.match(/[“”]/g)).toHaveLength(2);
+      expect(line!.endsWith("”")).toBe(true);
+      expect(line!.length).toBeLessThan(260);
+    });
+
+    it("names the reads on the card as the settings do", async () => {
+      const f = macRun();
+      await f.call(texts);
+      for (const name of MAC_READ_ACTIONS)
+        expect(f.cards()[0]!.detail).toContain(`“${macReadName(name)}”`);
+      expect(f.cards()[0]!.detail).toContain("Your other bots can also find what it writes");
+    });
+
+    it("lets a bot suggest Always ask, never Always allow, for a read in Never ask", async () => {
+      const suggest = async (change: string) => {
+        const f = macRun({ name: "suggest_approval_rule", skipApprovals: true });
+        await f.call({ args: { change, tool: texts.name }, executionId: change });
+        return f;
+      };
+      expect((await suggest("ask")).cards()).toHaveLength(1);
+      const allow = await suggest("allow");
+      expect(allow.cards()).toHaveLength(0);
+      expect(JSON.stringify(allow.results.at(-1))).toContain("asks every time");
     });
 
     it("still asks under a saved Always ask after a yes for the chat, in Never ask too", async () => {

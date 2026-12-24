@@ -1486,6 +1486,18 @@ describe("approvalRuleApplies", () => {
   });
 });
 
+// SECONDFIRE: mac-reads
+it("keeps Always ask on a Mac read in Never ask and never offers Allow for one", () => {
+  const rule = {
+    effect: "require_approval",
+    matchKind: "tool",
+    matchValue: "Read_Mac_Mail",
+  } as const;
+  expect(approvalRuleApplies("never", "require_approval", rule)).toBe(true);
+  expect(approvalRuleApplies("never", "always_allow", rule)).toBe(false);
+  expect(approvalRuleEffectChoices(rule)).toEqual(["require_approval", "deny"]);
+});
+
 describe("approvalRuleEffectChoices", () => {
   it("never offers Allow for a tool a person approves every time", () => {
     const rule = (matchKind: "tool" | "category", matchValue: string) => ({

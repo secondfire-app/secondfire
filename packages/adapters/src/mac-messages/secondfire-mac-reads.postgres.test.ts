@@ -13,6 +13,7 @@ import {
   provisionMessagingIdentity,
   runAsTenant,
   saveApprovalRule,
+  setSpaceSettingOverride,
 } from "@rakazo/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
@@ -21,6 +22,11 @@ import {
   nativeCalendarDeviceDigest,
   pendingNativeCalendar,
 } from "../personal-calendar/native-calendar.js";
+
+type Refused = {
+  actor?: () => { userId: string; spaceId: string };
+  expectedDisabledBuiltinTools?: string[];
+};
 
 const url = process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL;
 
@@ -150,26 +156,82 @@ describe.skipIf(!url)("the owner's yes to Mac reads", () => {
     },
   );
 
-  it.each([["set"], ["push"], ["list"]])(
-    "ends when one of the reads is turned off for the bot (%s)",
-    async (shape) => {
+  it("ends when the Space moves between its own approval rules and the account's", async () => {
+    for (const own of [true, false]) {
       await sayYes();
-      const off = ["read_mac_mail"];
+      expect(await consent()).toBe("given");
       await runAsTenant(me, () =>
-        commitBotUpdate({
-          prisma: db.prisma,
-          notify: async () => undefined,
-          ...me,
-          data: { disabledBuiltinTools: shape === "list" ? off : { [shape]: off } },
-          emitBotUpdated: false,
-        }),
+        setSpaceSettingOverride(db.prisma, me, "confirmations", own).then(() => undefined),
       );
-      await system.bot.update({ where: { id: me.botId }, data: { disabledBuiltinTools: [] } });
       expect(await consent()).toBe("needed");
-    },
-  );
+    }
+  });
 
-  it.each(MAC_READ_ACTIONS)("keeps %s on the server until the owner says yes", async (action) => {
+  it("never saves an Always allow for one of the reads", async () => {
+    for (const matchValue of MAC_READ_ACTIONS)
+      await expect(
+        runAsTenant(me, () =>
+          db.prisma.$transaction((tx) =>
+            saveApprovalRule(tx, me, { effect: "always_allow", matchKind: "tool", matchValue }),
+          ),
+        ),
+      ).rejects.toThrow("cannot be always allowed");
+  });
+
+  /** Saves the bot's turned-off tools the way its settings and the bot itself do. */
+  const turnOff = (
+    disabledBuiltinTools: Parameters<typeof commitBotUpdate>[0]["data"]["disabledBuiltinTools"],
+    more: Partial<Parameters<typeof commitBotUpdate>[0]> = {},
+  ) =>
+    runAsTenant(me, () =>
+      commitBotUpdate({
+        prisma: db.prisma,
+        notify: async () => undefined,
+        ...me,
+        data: { disabledBuiltinTools },
+        emitBotUpdated: false,
+        ...more,
+      }),
+    );
+  const tools = (disabledBuiltinTools: string[]) =>
+    system.bot.update({ where: { id: me.botId }, data: { disabledBuiltinTools } });
+
+  it.each([
+    ["set", false],
+    ["push", false],
+    ["list", false],
+    ["list", true],
+  ])("ends when one of the reads is turned off for the bot (%s, %s)", async (shape, event) => {
+    await tools([]);
+    await sayYes();
+    const off = ["read_mac_mail"];
+    await turnOff(shape === "list" ? off : { [shape]: off }, { emitBotUpdated: event });
+    await tools([]);
+    expect(await consent()).toBe("needed");
+  });
+
+  it("holds when another tool is turned off while one of the reads already is", async () => {
+    await tools(["read_mac_mail"]);
+    await sayYes();
+    await turnOff(["read_mac_mail", "web_search"]);
+    await tools([]);
+    expect(await consent()).toBe("given");
+  });
+
+  it.each([
+    ["a person who may not change the bot", { actor: () => other }],
+    ["a stale list", { expectedDisabledBuiltinTools: ["shell"] }],
+  ])("holds when the save is refused for %s", async (_name, { actor, ...more }: Refused) => {
+    await tools([]);
+    await sayYes();
+    for (const emitBotUpdated of [false, true])
+      await expect(
+        turnOff(["read_mac_mail"], { ...more, actor: actor?.(), emitBotUpdated }),
+      ).rejects.toThrow();
+    expect(await consent()).toBe("given");
+  });
+
+  it.each(MAC_READ_ACTIONS)("keeps %s on the server without the owner's yes", async (action) => {
     const record = await run();
     const { userId, spaceId, botId, threadId } = me;
     const device = { userId, spaceId, sessionId: signIn, deviceDigest };
@@ -194,7 +256,7 @@ describe.skipIf(!url)("the owner's yes to Mac reads", () => {
     const { id } = await system.nativeCalendarRequest.findFirstOrThrow({
       where: { runId: record.id },
     });
-    const target = { id, runId: record.id, threadId };
+    const target = { id, runId: record.id, threadId, attemptId: randomUUID() };
     const pending = () =>
       runAsTenant(device, () => pendingNativeCalendar(db.prisma, device, botId));
     const claim = () => runAsTenant(device, () => claimNativeCalendar(db.prisma, device, target));
@@ -203,5 +265,13 @@ describe.skipIf(!url)("the owner's yes to Mac reads", () => {
     await sayYes();
     expect(await pending()).toMatchObject([{ id, ownerAsked: true }]);
     expect(await claim()).toMatchObject({ id, ownerAsked: true });
+    // The app checks its claim once more right before it reads.
+    expect(await claim()).toMatchObject({ id, ownerAsked: true });
+    await runAsTenant(me, () =>
+      db.prisma.$transaction((tx) =>
+        saveApprovalRule(tx, me, { effect: "deny", matchKind: "tool", matchValue: action }),
+      ),
+    );
+    expect(await claim()).toBeNull();
   });
 });
