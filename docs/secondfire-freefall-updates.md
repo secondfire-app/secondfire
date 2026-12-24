@@ -10,7 +10,7 @@ Freefall uses the model that is driving the bot's turn, for planning and for its
 
 ### Model bridge
 
-For each session the worker opens an OpenAI-compatible address on its own loopback interface and gives Freefall that address and a random token. Both end with the session. Freefall never receives a key, a login or the provider's address. Every call goes through the bot's normal model path, so the grant, the chat rule, the data level and the Pilot choice are checked again each time and its usage is recorded once under the same run. Cropped screen images therefore go to the provider of the chosen model. Choose a provider whose retention terms suit that content.
+Freefall has no other way to reach a model, and `continuous.py` refuses to start without the bridge's token. For each session the worker opens an OpenAI-compatible address on its own loopback interface and gives Freefall that address and a random token. Both end with the session. Freefall never receives a key, a login or the provider's address. Every call goes through the bot's normal model path, so the grant, the chat rule, the data level and the Pilot choice are checked again each time and its usage is recorded once under the same run. Cropped screen images therefore go to the provider of the chosen model. Choose a provider whose retention terms suit that content.
 
 - Requests without the token are refused before their body is read. They do not count toward the session's limits and cannot hold its connections.
 - A session allows 128 calls, 16 at a time, 8 MiB per call and 30 seconds per answer. Only inline images are accepted.
@@ -18,7 +18,9 @@ For each session the worker opens an OpenAI-compatible address on its own loopba
 - Logs hold only the outcome and duration of a call. Prompts, images, answers and the token stay out of logs and telemetry.
 - When a backup or computer model takes over, the running session ends. The next one uses the new model.
 
-A keyless local model served to the worker over loopback is still called directly, without the bridge, and keeps Freefall's own limit of 2.5 seconds per safety check. Use a dedicated endpoint without prompt logging or cross-user history.
+A local model goes through the bridge too, and the images stay on the machine that serves it: the bridge runs inside the worker and calls only the bot's own endpoint. A local model that needs more than 30 seconds for one answer stops the route. Use a dedicated endpoint without prompt logging or cross-user history.
+
+The saved login does not start Freefall. The single-button card and the desktop window start it without any model. Freefall then rates the button's label from its own word list. That rating never clicks. It decides whether the card may offer a lasting permission, and the list misses common Italian words such as “Invia” or “Firma”. Do not grant a permanent permission on a site whose document buttons can send, sign or approve.
 
 Add this field to one bot's entry in `SECONDFIRE_FREEFALL_TARGETS` on the API and worker.
 
@@ -106,7 +108,7 @@ Every title has one distinct, exact full-canvas digest. The planner's frame revi
 
 ### Image handling
 
-Full native pixels stay in the managed browser. An isolated script takes temporary copies per call. Only a JPEG crop crosses the authenticated supervisor route to the worker. Freefall holds frames in process memory and sends them to the bot's model for planning and safety, through the [model bridge](#model-bridge) or directly to a keyless local model. No session telemetry, image files, screenshots in logs or images in approval records. The configured titles, bounds and digests are part of the approval metadata. Treat them as private.
+Full native pixels stay in the managed browser. An isolated script takes temporary copies per call. Only a JPEG crop crosses the authenticated supervisor route to the worker. Freefall holds frames in process memory and sends them to the bot's model for planning and safety through the [model bridge](#model-bridge). No session telemetry, image files, screenshots in logs or images in approval records. The configured titles, bounds and digests are part of the approval metadata. Treat them as private.
 
 Stop, completion or timeout (90 seconds maximum) terminates the planner. Temporary browser and worker buffers become eligible for reclamation. This does not securely erase memory or clear the source application. Sign out and discard the dedicated browser profile after testing. Disable model request logging, persistent caches, traces, crash dumps, proxy body logging and external forwarding before use. Verify retention settings independently. Clear the model service's caches or restart its isolated instance after use. Secondfire cannot erase data held by a separately administered provider.
 

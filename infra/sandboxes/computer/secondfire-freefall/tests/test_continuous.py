@@ -13,7 +13,7 @@ from PIL import Image
 
 
 class SessionTest(unittest.IsolatedAsyncioTestCase):
-    token = None
+    token = "fixture-token"
     check_delay = risk = 0
 
     async def session(self, lines, verify=True, screen=False):
@@ -42,8 +42,7 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
             except asyncio.IncompleteReadError:
                 writer.close()
                 return
-            sent = f"authorization: bearer {self.token}\r\n" if self.token else "authorization:"
-            self.assertEqual(sent in headers, bool(self.token))
+            self.assertIn(f"authorization: bearer {self.token}\r\n", headers)
             prompt = body["messages"][-1]["content"]
             self.assertTrue(any(part["type"] == "image_url" for part in prompt))
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n")
@@ -64,7 +63,8 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
 
         async with await asyncio.start_server(respond, "localhost", 0, family=socket.AF_INET) as server:
             port = server.sockets[0].getsockname()[1]
-            with tempfile.TemporaryDirectory() as home, patch.object(continuous.Controls, "request", staticmethod(request)):
+            with (tempfile.TemporaryDirectory() as home, patch.dict(continuous.os.environ),
+                  patch.object(continuous.Controls, "request", staticmethod(request))):
                 config = dict(endpoint=f"http://localhost:{port}/v1", model="fixture",
                               labels=["Alpha", "Beta"], order=[1, 2], task="Visit Alpha then Beta")
                 config["screen"] = screen
@@ -76,16 +76,15 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         await self.session(["click 40 20\npress down\n"], screen=True)
         self.assertEqual(self.presses, [(dict(kind="click", x=40, y=20), 7), (dict(kind="press", key="down"), 7)])
 
-    async def test_bridge_token_reaches_only_the_endpoint(self):
-        self.token = "fixture-token"
-        with patch.dict(continuous.os.environ):
-            await self.session(["press #1\npress #2\n"])
-        self.assertEqual(self.presses, [0, 1])
+    async def test_never_calls_a_model_without_the_bridge(self):
+        self.token = None
+        with self.assertRaises(KeyError):
+            await self.session(["press #1\n"])
+        self.assertEqual((self.presses, self.plans, self.decisions), ([], 0, 0))
 
-    async def test_a_slow_check_through_the_bridge_still_decides(self):
-        self.token = "fixture-token"
+    async def test_a_slow_check_still_decides(self):
         self.check_delay, self.risk = 2.7, 4
-        with patch.dict(continuous.os.environ), self.assertRaises(ValueError):
+        with self.assertRaises(ValueError):
             await self.session(["press #1\n"])
         self.assertEqual(self.presses, [])
 

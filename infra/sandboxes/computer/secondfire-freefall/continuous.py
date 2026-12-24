@@ -171,11 +171,12 @@ async def run(request, home):
     cfg = Config(provider=provider, decider="structured:" + provider, stt="off", pointer="",
                  data_dir=home, runs_dir=home, app_notes=False, log_sessions=False, confirmations=True)
     cfg.base_urls["openai-compatible"] = request["endpoint"]
-    if request.get("token"):
-        os.environ["PILOT_BRIDGE_TOKEN"] = request["token"]
-        cfg.set_key_env("openai-compatible", "PILOT_BRIDGE_TOKEN")
-        # Past this limit Freefall guesses a safety answer. The bridge ends the session sooner.
-        cfg.risk_timeout_s = 40
+    # Only the worker's bridge has a token. It ends the session before this limit, past which
+    # Freefall would guess a safety answer.
+    require(isinstance(request["token"], str) and request["token"])
+    os.environ["PILOT_BRIDGE_TOKEN"] = request["token"]
+    cfg.set_key_env("openai-compatible", "PILOT_BRIDGE_TOKEN")
+    cfg.risk_timeout_s = 40
     screen = request.get("screen") is True
     controls = Controls(None if screen else request["labels"])
     order = None if screen else request["order"]

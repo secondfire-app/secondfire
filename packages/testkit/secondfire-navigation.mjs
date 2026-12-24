@@ -141,6 +141,7 @@ test("isolated page rejects changes and dispatches only verified section scrolls
       send({
         endpoint: `http://localhost:${server.address().port}/v1`,
         model: "fixture",
+        token: "fixture-token",
         labels: sections.map((row) => row.label),
         order,
         task: "Visit the requested sections",

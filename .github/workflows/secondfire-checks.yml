@@ -74,6 +74,11 @@ jobs:
           pnpm --dir packages/testkit exec playwright install chromium
           node packages/testkit/secondfire-navigation.mjs "$worker"
           node packages/testkit/secondfire-login.mjs "$worker"
+      - run: pnpm db:generate
+        env:
+          DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
+      - name: Run the packaged planner on a local model through the bridge
+        run: SECONDFIRE_FREEFALL_WORKER="$RUNNER_TEMP/freefall" pnpm exec vitest run packages/adapters/src/runs/tools/freefall/planner.test.ts
 
   unit-tests:
     name: Unit tests (${{ matrix.shard }}/4)
