@@ -55,6 +55,7 @@ export interface RakazoDesktopUpdate {
 export interface RakazoDesktopOAuthCallback {
   code: string;
   state?: string;
+  clientId?: string; // SECONDFIRE: chatgpt-app-access
 }
 
 /** A single sign-on attempt the desktop app started: the nonce names it, the challenge rides on its return link. */

@@ -376,6 +376,8 @@ x-app-environment: &app-environment # Runtime
   # SECONDFIRE: gmail-screen
   SECONDFIRE_GMAIL_MODEL_ARMOR_TEMPLATE:
   SECONDFIRE_GMAIL_MODEL_ARMOR_CREDENTIALS_FILE:
+  # SECONDFIRE: chatgpt-app-access
+  SECONDFIRE_MODEL_SIGN_IN_HOST_ID:
   # Messaging (outbound delivery runs in the worker)
   # SECONDFIRE: install
   MESSAGING_ENABLED:

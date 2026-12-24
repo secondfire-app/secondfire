@@ -9,6 +9,7 @@ const PRIVACY_URLS: Record<string, string> = {
   openrouter: "https://openrouter.ai/privacy",
   openai: "https://openai.com/policies/privacy-policy/",
   "openai-codex": "https://openai.com/policies/privacy-policy/",
+  "openai-chatgpt": "https://openai.com/policies/privacy-policy/", // SECONDFIRE: chatgpt-app-access
   anthropic: "https://www.anthropic.com/legal/privacy",
   google: "https://policies.google.com/privacy",
   "vercel-ai-gateway": "https://vercel.com/legal/privacy-policy",

@@ -1049,7 +1049,7 @@ describe("codexLiveCatalogsForSpace", () => {
 
     // Only the expired credential's hook fires; the valid one fetched normally.
     expect(onExpiredToken).toHaveBeenCalledTimes(1);
-    expect(onExpiredToken).toHaveBeenCalledWith("secret-a");
+    expect(onExpiredToken).toHaveBeenCalledWith("secret-a", CHATGPT_OAUTH_PROVIDER); // SECONDFIRE: chatgpt-app-access
     expect(live.get("secret-b")?.[0]?.slug).toBe(SPARK);
     expect(live.has("secret-a")).toBe(false);
     expect(fetchImpl).toHaveBeenCalledTimes(1);

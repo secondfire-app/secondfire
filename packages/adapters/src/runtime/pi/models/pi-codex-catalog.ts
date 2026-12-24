@@ -7,6 +7,13 @@ import type { PrismaClient } from "@rakazo/db";
 import { readModelCredential } from "../../../models/model-credential-read.js";
 import type { StoredModelSecret } from "../../../models/model-secret.js";
 import { parseModelSecret } from "../../../models/model-secret.js";
+// SECONDFIRE: chatgpt-app-access
+import { fetchChatGptPlanModels } from "../../../providers/model/openai-chatgpt/account-models.js";
+import {
+  CHATGPT_SIGN_IN_PROVIDERS,
+  OPENAI_CHATGPT_PROVIDER_ID,
+} from "../../../providers/model/openai-chatgpt/provider-id.js";
+import { isChatGptPlanCredential } from "../../../providers/model/openai-chatgpt/sign-in.js";
 import { listAvailablePiCatalog } from "./pi-catalog-availability.js";
 import { LiveCatalogCache, liveModelCatalogEnabled } from "./pi-live-cache.js";
 import type { CatalogSpaceAuth } from "./pi-live-catalog.js";
@@ -63,6 +70,7 @@ export type CodexCatalogResult =
 export type CodexCatalogAccount = {
   accountId: string;
   accessToken: () => Promise<string | null>;
+  fetchModels?: typeof fetchChatGptPlanModels; // SECONDFIRE: chatgpt-app-access
 };
 
 export interface CodexLiveCatalog {
@@ -265,7 +273,9 @@ export class CodexCatalogCache implements CodexLiveCatalog {
           return { attempted: false };
         }
         if (!accessToken) return { attempted: false };
-        const result = await fetchCodexCatalog(accessToken, account.accountId, this.fetchImpl);
+        const result = account.fetchModels // SECONDFIRE: chatgpt-app-access
+          ? await account.fetchModels(accessToken, this.fetchImpl)
+          : await fetchCodexCatalog(accessToken, account.accountId, this.fetchImpl);
         return { attempted: true, models: result.status === "ok" ? result.models : undefined };
       },
       opts?.waitMs,
@@ -283,7 +293,10 @@ function codexAccountHandle(
   const accountId = oauthCredentialAccountId(credential);
   if (!accountId) return null;
   return {
-    accountId,
+    // SECONDFIRE: chatgpt-app-access
+    ...(isChatGptPlanCredential(credential)
+      ? { accountId: `${credential.clientId}:${accountId}`, fetchModels: fetchChatGptPlanModels }
+      : { accountId }),
     accessToken: async () => {
       if (credential.expires > Date.now()) return credential.access;
       onExpiredToken?.();
@@ -322,10 +335,11 @@ export async function codexLiveListsModel(
   return Boolean(await codexLiveModel(catalog, userId, secret, modelId, opts));
 }
 
-function knownCodexSlugs(): Set<string> {
+function knownCodexSlugs(provider: string = CHATGPT_OAUTH_PROVIDER): Set<string> {
+  // SECONDFIRE: chatgpt-app-access
   return new Set(
     listPiCatalog()
-      .filter((entry) => entry.provider === CHATGPT_OAUTH_PROVIDER)
+      .filter((entry) => entry.provider === provider)
       .map((entry) => entry.id),
   );
 }
@@ -347,21 +361,23 @@ export async function resolveCodexOAuthDefaultModel(
   if (!catalog || secret.kind !== "oauth" || secret.reconnectRequired) return requested;
   const account = codexAccountHandle(secret.credential, opts?.onExpiredToken);
   if (!account) return requested;
+  // SECONDFIRE: chatgpt-app-access
+  const provider = account.fetchModels ? OPENAI_CHATGPT_PROVIDER_ID : CHATGPT_OAUTH_PROVIDER;
   const models = await catalog.read(userId, account, opts).catch(() => undefined);
-  if (!models?.length || !models.some((model) => knownCodexSlugs().has(model.slug)))
+  if (!models?.length || !models.some((model) => knownCodexSlugs(provider).has(model.slug)))
     return requested;
 
   const secretId = "new-oauth-connection";
   const auth: CodexCatalogSpaceAuth = {
-    byProvider: { [CHATGPT_OAUTH_PROVIDER]: "oauth" },
+    byProvider: { [provider]: "oauth" }, // SECONDFIRE: chatgpt-app-access
     byModel: {},
-    secretIdByProvider: { [CHATGPT_OAUTH_PROVIDER]: secretId },
+    secretIdByProvider: { [provider]: secretId },
   };
   const base = listAvailablePiCatalog(auth.byProvider, auth.byModel).filter(
-    (entry) => entry.provider === CHATGPT_OAUTH_PROVIDER,
+    (entry) => entry.provider === provider, // SECONDFIRE: chatgpt-app-access
   );
   const available = applyCodexLiveCatalog(base, auth, new Map([[secretId, models]])).filter(
-    (entry) => entry.provider === CHATGPT_OAUTH_PROVIDER,
+    (entry) => entry.provider === provider,
   );
   if (requested && available.some((entry) => entry.id === requested)) return requested;
   return available.find((entry) => entry.recommended)?.id ?? available[0]?.id ?? requested;
@@ -378,10 +394,11 @@ export async function codexLiveCatalogsForSpace(
   scope: { userId: string; spaceId: string },
   auth: CodexCatalogSpaceAuth,
   catalog: CodexLiveCatalog,
-  opts?: { onExpiredToken?: (secretId: string) => void },
+  opts?: { onExpiredToken?: (secretId: string, provider: string) => void },
 ): Promise<Map<string, CodexCatalogModel[]>> {
   const live = new Map<string, CodexCatalogModel[]>();
-  const secretIds = oauthCodexSecretIds(auth);
+  // SECONDFIRE: chatgpt-app-access
+  const secretIds = CHATGPT_SIGN_IN_PROVIDERS.flatMap((id) => oauthCodexSecretIds(auth, id));
   if (secretIds.length === 0) return live;
   const secrets = await prisma.secret.findMany({
     where: { id: { in: secretIds }, userId: scope.userId, spaceId: null },
@@ -400,7 +417,15 @@ export async function codexLiveCatalogsForSpace(
       // Unreadable secrets keep static behavior.
     }
     const account = credential
-      ? codexAccountHandle(credential, () => opts?.onExpiredToken?.(secret.id))
+      ? codexAccountHandle(credential, () =>
+          opts?.onExpiredToken?.(
+            secret.id,
+            // SECONDFIRE: chatgpt-app-access
+            isChatGptPlanCredential(credential)
+              ? OPENAI_CHATGPT_PROVIDER_ID
+              : CHATGPT_OAUTH_PROVIDER,
+          ),
+        )
       : null;
     if (account) accounts.set(secret.id, account);
   }
@@ -413,16 +438,17 @@ export async function codexLiveCatalogsForSpace(
   return live;
 }
 
-function oauthCodexSecretIds(auth: CodexCatalogSpaceAuth): string[] {
+function oauthCodexSecretIds(auth: CodexCatalogSpaceAuth, provider: string): string[] {
+  // SECONDFIRE: chatgpt-app-access
   const ids = new Set<string>();
-  if (auth.byProvider[CHATGPT_OAUTH_PROVIDER] === "oauth") {
-    const id = auth.secretIdByProvider?.[CHATGPT_OAUTH_PROVIDER];
+  if (auth.byProvider[provider] === "oauth") {
+    const id = auth.secretIdByProvider?.[provider];
     if (id) ids.add(id);
   }
-  const byModel = auth.byModel[CHATGPT_OAUTH_PROVIDER] ?? {};
+  const byModel = auth.byModel[provider] ?? {}; // SECONDFIRE: chatgpt-app-access
   for (const modelId of Object.keys(byModel)) {
     if (byModel[modelId] !== "oauth") continue;
-    const id = auth.secretIdByModel?.[CHATGPT_OAUTH_PROVIDER]?.[modelId];
+    const id = auth.secretIdByModel?.[provider]?.[modelId];
     if (id) ids.add(id);
   }
   return [...ids];
@@ -439,7 +465,20 @@ export function applyCodexLiveCatalog(
   auth: CodexCatalogSpaceAuth,
   liveBySecretId: ReadonlyMap<string, readonly CodexCatalogModel[]>,
 ): PiCatalogEntry[] {
-  const knownSlugs = knownCodexSlugs();
+  // SECONDFIRE: chatgpt-app-access
+  return CHATGPT_SIGN_IN_PROVIDERS.reduce(
+    (entries, provider) => applyAccountCatalog(entries, auth, liveBySecretId, provider),
+    [...base],
+  );
+}
+
+function applyAccountCatalog(
+  base: readonly PiCatalogEntry[],
+  auth: CodexCatalogSpaceAuth,
+  liveBySecretId: ReadonlyMap<string, readonly CodexCatalogModel[]>,
+  provider: string,
+): PiCatalogEntry[] {
+  const knownSlugs = knownCodexSlugs(provider);
   const trusted = new Map<string, Map<string, CodexCatalogModel>>();
   for (const [secretId, models] of liveBySecretId) {
     if (!models.some((model) => knownSlugs.has(model.slug))) continue;
@@ -447,7 +486,7 @@ export function applyCodexLiveCatalog(
   }
   if (trusted.size === 0) return [...base];
   const resolve = (entry: PiCatalogEntry) => {
-    if (entry.provider !== CHATGPT_OAUTH_PROVIDER) return undefined;
+    if (entry.provider !== provider) return undefined; // SECONDFIRE: chatgpt-app-access
     const modelKind = auth.byModel[entry.provider]?.[entry.id];
     const kind = modelKind ?? auth.byProvider[entry.provider] ?? "disconnected";
     const secretId =
@@ -463,11 +502,14 @@ export function applyCodexLiveCatalog(
   });
   const additions: PiCatalogEntry[] = [];
   const candidateIds = new Set(
-    oauthCodexSecretIds(auth).flatMap((secretId) => [...(trusted.get(secretId)?.keys() ?? [])]),
+    oauthCodexSecretIds(auth, provider).flatMap((secretId) => [
+      // SECONDFIRE: chatgpt-app-access
+      ...(trusted.get(secretId)?.keys() ?? []),
+    ]),
   );
   for (const id of candidateIds) {
     if (knownSlugs.has(id)) continue;
-    const entry = liveCatalogEntry(CHATGPT_OAUTH_PROVIDER, id);
+    const entry = liveCatalogEntry(provider, id); // SECONDFIRE: chatgpt-app-access
     const model = entry && resolve(entry)?.get(id);
     if (entry && model) additions.push(withLiveFields(entry, model));
   }

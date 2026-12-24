@@ -47,6 +47,7 @@ import {
 } from "../../lib/models/model-connection-request";
 import type { ModelPickerRequest } from "../../lib/models/model-picker-selection";
 import { closeModelPicker, openModelPicker } from "../../lib/models/model-picker-selection";
+import { alertSignInLeftOpen } from "../../lib/models/secondfire-sign-in-left-open"; // SECONDFIRE: chatgpt-app-access
 import { native, useThemedStyles } from "../../lib/native/native";
 import type { SaveSend } from "../../lib/query/query";
 import { queryClient, rpcQuery, useSave } from "../../lib/query/query";
@@ -503,7 +504,7 @@ export default function Models() {
                       send("models/disconnect", {
                         provider: credential.provider,
                         credentialId: credential.id,
-                      }),
+                      }).then(alertSignInLeftOpen), // SECONDFIRE: chatgpt-app-access
                     t`Could not disconnect this provider`,
                   )
                 }

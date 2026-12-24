@@ -3,6 +3,7 @@ import type { AuthInteraction, Credential, OAuthCredential } from "@earendil-wor
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { ModelOAuthBegin, ModelSignInCancelReason, SettingsScope } from "@rakazo/contracts";
+import { signInErrorText } from "@rakazo/contracts"; // SECONDFIRE: chatgpt-app-access
 import { retry } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystem, runAsTenant } from "@rakazo/db";
@@ -10,6 +11,10 @@ import { getLogger } from "@rakazo/logging";
 import { ModelProviderNotAllowedError } from "../../../models/model-provider-allowlist.js";
 import type { ModelProviderDefinition } from "../../../models/model-provider-registry.js";
 import { modelProviders } from "../../../models/model-provider-registry.js";
+// SECONDFIRE: chatgpt-app-access
+import { OPENAI_CHATGPT_PROVIDER_ID } from "../../../providers/model/openai-chatgpt/provider-id.js";
+import type { KnownChatGptSignIn } from "../../../providers/model/openai-chatgpt/sign-in.js";
+import { createChatGptPlanLogin } from "../../../providers/model/openai-chatgpt/sign-in.js";
 import { logModelSignIn } from "./model-sign-in-log.js";
 import { createManualAnthropicOAuthLogin } from "./pi-anthropic-oauth.js";
 import { createChatGptDeviceCodeLogin } from "./pi-chatgpt-device-code.js";
@@ -119,7 +124,7 @@ type LoginFn = (
   providerId: string,
   type: "oauth",
   interaction: AuthInteraction,
-  options?: { codePage?: boolean; verifier?: string },
+  options?: { codePage?: boolean; verifier?: string; signInAgain?: KnownChatGptSignIn }, // SECONDFIRE: chatgpt-app-access
 ) => Promise<Credential>;
 
 /** A pasted-code sign-in the user has to correct or start again. */
@@ -143,6 +148,7 @@ type BeginInput<T> = SignInActor & {
   label?: string;
   /** The client has no loopback listener, so the provider shows the code to paste. */
   codePage?: boolean;
+  signInAgain?: KnownChatGptSignIn; // SECONDFIRE: chatgpt-app-access
   measure?: PiOAuthMeasure;
   signal?: AbortSignal;
 };
@@ -357,7 +363,7 @@ export class PiOAuthLogins<T = unknown> {
             }
           },
         },
-        { codePage: input.codePage, verifier },
+        { codePage: input.codePage, verifier, signInAgain: input.signInAgain }, // SECONDFIRE: chatgpt-app-access
       ).then(
         (credential) => {
           if (!isOAuthCredential(credential)) {
@@ -463,6 +469,7 @@ export class PiOAuthLogins<T = unknown> {
         settingsScope: input.settingsScope,
         label: input.label,
         codePage: input.codePage,
+        signInAgain: input.signInAgain, // SECONDFIRE: chatgpt-app-access
         verifier,
       };
       ciphertext = (
@@ -716,7 +723,7 @@ export class PiOAuthLogins<T = unknown> {
     if (session.state !== "pending") return;
     const end = signInFailure(message);
     session.state = "failed";
-    session.error = signInFailureText(end);
+    session.error = signInErrorText(message) ?? signInFailureText(end); // SECONDFIRE: chatgpt-app-access
     this.releaseLease(session);
     await session.setup.promise;
     if (
@@ -1195,8 +1202,13 @@ function defaultLogin(
   providerId: string,
   type: "oauth",
   interaction: AuthInteraction,
-  options: { codePage?: boolean; verifier?: string } = {},
+  options: { codePage?: boolean; verifier?: string; signInAgain?: KnownChatGptSignIn } = {},
 ): Promise<Credential> {
+  // SECONDFIRE: chatgpt-app-access
+  if (providerId === OPENAI_CHATGPT_PROVIDER_ID)
+    return createChatGptPlanLogin({ verifier: options.verifier, known: options.signInAgain })(
+      interaction,
+    );
   if (providerId === ANTHROPIC_OAUTH_PROVIDER) {
     const { verifier } = options;
     return createManualAnthropicOAuthLogin({

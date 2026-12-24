@@ -1,0 +1,67 @@
+import { isTimeoutError, readResponseWithin } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging";
+
+const MODELS_URL = "https://api.openai.com/v1/models";
+const TIMEOUT_MS = 12_000;
+const MAX_BYTES = 1024 * 1024;
+const MAX_MODELS = 512;
+const SLUG = /^[\x21-\x7e]{1,256}$/;
+
+type AccountModel = {
+  slug: string;
+  reasoningEfforts: string[];
+  supportsFastTier: boolean;
+};
+
+type AccountModels =
+  | { status: "ok"; models: AccountModel[] }
+  | {
+      status: "error";
+      reason: "transport" | "timeout" | "http" | "malformed";
+      httpStatus?: number;
+    };
+
+/** The models this account can call, read with the same access its requests use. */
+export async function fetchChatGptPlanModels(
+  accessToken: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AccountModels> {
+  let response: Response;
+  try {
+    response = await fetchImpl(MODELS_URL, {
+      headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    return { status: "error", reason: isTimeoutError(error) ? "timeout" : "transport" };
+  }
+  if (!response.ok) {
+    await bestEffort("cancel ChatGPT model list", response.body?.cancel());
+    return { status: "error", reason: "http", httpStatus: response.status };
+  }
+  try {
+    const bytes = await readResponseWithin(response, {
+      maxBytes: MAX_BYTES,
+      tooLargeMessage: "ChatGPT model list is too large",
+    });
+    const models = listedModels(JSON.parse(new TextDecoder().decode(bytes)));
+    if (models) return { status: "ok", models };
+  } catch {
+    // Reported as malformed below.
+  }
+  return { status: "error", reason: "malformed" };
+}
+
+function listedModels(payload: unknown): AccountModel[] | undefined {
+  const entries = (payload as { models?: unknown } | null)?.models;
+  if (!Array.isArray(entries) || entries.length > MAX_MODELS) return undefined;
+  const models: AccountModel[] = [];
+  for (const entry of entries as ({ slug?: unknown; visibility?: unknown } | null)[]) {
+    if (typeof entry?.slug !== "string" || !SLUG.test(entry.slug)) return undefined;
+    // Only the documented fields are read; each model's card supplies the rest.
+    if (entry.visibility === "list")
+      models.push({ slug: entry.slug, reasoningEfforts: [], supportsFastTier: false });
+  }
+  return models;
+}

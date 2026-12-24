@@ -1,0 +1,32 @@
+import { t } from "@lingui/core/macro";
+import {
+  SIGN_IN_ADDRESS_ERROR,
+  SIGN_IN_OTHER_ACCOUNT_ERROR,
+  SIGN_IN_PLAN_REFUSED_ERROR,
+  signInReturnsToBrowserHost,
+} from "@rakazo/contracts";
+
+/** What to paste when the provider's last page cannot open and its address finishes the sign-in. */
+export function pasteAddressCopy(verificationUri: string) {
+  if (!signInReturnsToBrowserHost(verificationUri)) return undefined;
+  return {
+    title: t`The browser ends on a page that does not open. Copy its full address and paste it here.`,
+    label: t`Paste address`,
+  };
+}
+
+export function modelSignInErrorText(message: unknown): string | undefined {
+  switch (message) {
+    case SIGN_IN_ADDRESS_ERROR:
+      return t`Copy the full address of the page that did not open, then start again.`;
+    case SIGN_IN_PLAN_REFUSED_ERROR:
+      return t`ChatGPT did not let Secondfire use this plan. Start again and allow it.`;
+    case SIGN_IN_OTHER_ACCOUNT_ERROR:
+      return t`This is a different ChatGPT account. Use the connected one, or add this one as a new connection.`;
+  }
+}
+
+/** Shown after a disconnect the provider did not confirm. */
+export function signInLeftOpenText(): string {
+  return t`Disconnected here, but the provider did not confirm. Remove Secondfire in your account’s settings there too.`;
+}

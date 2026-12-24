@@ -119,6 +119,15 @@ it("opens a paste-back sign-in page from the click and submits only a pasted cod
   expect(onSubmitCode).toHaveBeenCalledOnce();
 });
 
+// SECONDFIRE: chatgpt-app-access
+it("asks for the last page's address when the sign-in returns to the browser's own computer", () => {
+  const callback = encodeURIComponent("http://127.0.0.1:1455/auth/callback");
+  const verificationUri = `https://example.test/oauth/authorize?redirect_uri=${callback}`;
+  render({ ...pasteBack, verificationUri });
+  expect(host.querySelector("input")?.placeholder).toBe("Paste address");
+  expect(steps()[1]?.textContent).toContain("Copy its full address and paste it here.");
+});
+
 it("starts a new sign-in from either kind once one is under way", () => {
   render(deviceCode);
   act(() =>

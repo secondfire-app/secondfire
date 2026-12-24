@@ -18,6 +18,7 @@ import { DEFAULT_OPENROUTER_MODEL_ID } from "../../models/deployment-model.js";
 import { withDataRetention } from "../../models/endpoints/data-retention.js";
 import { withVertexRouting } from "../../models/endpoints/google-vertex-routing.js";
 import type { turnMedia } from "../../models/endpoints/turn-media.js";
+import { isChatGptSignInProvider } from "../../providers/model/openai-chatgpt/provider-id.js"; // SECONDFIRE: chatgpt-app-access
 import { piBuiltinModels } from "./models/pi-builtin-models.js";
 import { PiRuntimeCredentialStore, toOAuthCredential } from "./models/pi-credentials.js";
 import {
@@ -27,8 +28,8 @@ import {
 } from "./models/pi-live-model.js";
 import { registerLocalProvider } from "./models/pi-local-provider.js";
 import { applyPiModelCompatibility } from "./models/pi-model-compat.js";
-import { CHATGPT_OAUTH_PROVIDER } from "./models/pi-oauth.js";
 import {
+  // SECONDFIRE: chatgpt-app-access
   OPENAI_COMPATIBLE_PROVIDER_ID,
   registerOpenAiCompatibleCatalog,
   registerOpenAiCompatibleRuntime,
@@ -146,7 +147,8 @@ export function resolveRuntimeModel(modelConfig: AgentRunRequest["model"]): {
       ...(modelConfig.maxTokens !== undefined ? { maxTokens: modelConfig.maxTokens } : {}),
     };
   }
-  if (model && provider === CHATGPT_OAUTH_PROVIDER) {
+  if (model && isChatGptSignInProvider(provider)) {
+    // SECONDFIRE: chatgpt-app-access
     model = withLiveImageInput(model, modelConfig.acceptsImages);
   }
   if (model && !listed && provider !== OPENAI_COMPATIBLE_PROVIDER_ID) {

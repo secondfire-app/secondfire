@@ -87,6 +87,8 @@ import {
   saveConnectionModelSettings,
   throwIfAborted,
 } from "../models/model-credentials.js";
+// SECONDFIRE: chatgpt-app-access
+import { endSignIns, savedSignIns, signInAgain } from "../models/secondfire-model-sign-in.js";
 import type { RouterContext } from "./context.js";
 import { organizationModelConnectionRoutes } from "./organization-model-connections.js";
 
@@ -507,6 +509,7 @@ export function modelsRoutes(ctx: RouterContext) {
             settingsScope: input.scope,
             label: input.label,
             codePage: input.codePage,
+            signInAgain: await signInAgain(deps, context.actor, target), // SECONDFIRE: chatgpt-app-access
             measure,
             signal: context.signal,
             persist: saveSignIn(context.actor),
@@ -806,6 +809,7 @@ export function modelsRoutes(ctx: RouterContext) {
           provider: input.provider,
           credentialId: input.credentialId,
         });
+        let ended: Awaited<ReturnType<typeof savedSignIns>> = []; // SECONDFIRE: chatgpt-app-access
         await withTransactionRetry(() =>
           deps.prisma.$transaction(
             async (tx) => {
@@ -838,6 +842,7 @@ export function modelsRoutes(ctx: RouterContext) {
                 },
               );
               if (existing.length === 0) return;
+              ended = await savedSignIns(tx, context.actor.userId, existing); // SECONDFIRE: chatgpt-app-access
               await tx.userModelCredential.deleteMany({
                 where: { userId: context.actor.userId, id: { in: ids } },
               });
@@ -859,6 +864,8 @@ export function modelsRoutes(ctx: RouterContext) {
           accountPreferencesChangesScope(context.actor.userId),
           "preferences",
         );
+        if (await endSignIns(deps, ended))
+          return { ok: true as const, signInLeftOpen: true as const }; // SECONDFIRE: chatgpt-app-access
         return { ok: true as const };
       }),
       deployment: {

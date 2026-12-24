@@ -19,6 +19,8 @@ import type { ListedModelDetails } from "./endpoints/listed-model-details.js";
 import { ListedModelDetailsSchema, listedDetails } from "./endpoints/listed-model-details.js";
 import type { ModelLocation } from "./secondfire-model-location.js"; // SECONDFIRE: memory
 import { modelLocationField } from "./secondfire-model-location.js"; // SECONDFIRE: memory
+import type { SignInAgain } from "./secondfire-sign-in-again.js"; // SECONDFIRE: chatgpt-app-access
+import { parsedSignInAgain, signInAgainOf } from "./secondfire-sign-in-again.js"; // SECONDFIRE: chatgpt-app-access
 
 const CORRUPT_MODEL_SECRET_MESSAGE =
   "Stored model credential is corrupt. Connect the provider again.";
@@ -54,13 +56,14 @@ function serializedModelSettings(secret: StoredModelSettings): StoredModelSettin
 }
 
 /** Model settings a connection keeps when its sign-in is refreshed, retired or replaced. */
-export type KeptModelSettings = StoredModelSettings & { maxTokens?: number };
+export type KeptModelSettings = StoredModelSettings & { maxTokens?: number } & SignInAgain; // SECONDFIRE: chatgpt-app-access
 
 export function keptModelSettings(secret: StoredModelSecret | undefined): KeptModelSettings {
   if (!secret) return {};
   return {
     ...(secret.maxTokens !== undefined ? { maxTokens: secret.maxTokens } : {}),
     ...serializedModelSettings(secret),
+    ...signInAgainOf(secret), // SECONDFIRE: chatgpt-app-access
   };
 }
 
@@ -88,7 +91,8 @@ export type StoredModelSecret =
       zeroDataRetention?: true;
     } & StoredModelLimits &
       StoredModelSettings)
-  | ({ kind: "oauth"; reconnectRequired: true; maxTokens?: number } & StoredModelSettings)
+  | ({ kind: "oauth"; reconnectRequired: true; maxTokens?: number } & StoredModelSettings &
+      SignInAgain) // SECONDFIRE: chatgpt-app-access
   | ({
       kind: "oauth";
       reconnectRequired?: false;
@@ -280,6 +284,7 @@ export function parseModelSecret(plaintext: string): StoredModelSecret {
         reconnectRequired: true,
         ...(maxTokens !== undefined ? { maxTokens } : {}),
         ...models,
+        ...parsedSignInAgain(parsed.signInAgain), // SECONDFIRE: chatgpt-app-access
       };
     }
     const credential = readOAuthCredential(parsed.credential);
@@ -317,6 +322,7 @@ export function serializeModelSecret(secret: StoredModelSecret): string {
         reconnectRequired: true,
         ...(secret.maxTokens !== undefined ? { maxTokens: secret.maxTokens } : {}),
         ...models,
+        ...parsedSignInAgain(secret.signInAgain), // SECONDFIRE: chatgpt-app-access
       });
     const signInExpiresAt = parsedSignInExpiresAt(secret.signInExpiresAt);
     if (secret.maxTokens === undefined && !models.models && signInExpiresAt === undefined) {

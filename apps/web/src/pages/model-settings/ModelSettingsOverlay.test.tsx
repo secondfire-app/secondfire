@@ -368,7 +368,7 @@ beforeEach(() => {
     checkerAvailable: true,
   });
   models.connect.mockResolvedValue({});
-  models.disconnect.mockResolvedValue(undefined);
+  models.disconnect.mockResolvedValue({ ok: true }); // SECONDFIRE: chatgpt-app-access
   models.disconnectPreview.mockResolvedValue({
     mainModel: false,
     otherChoice: false,
@@ -1907,6 +1907,21 @@ it("replaces one connection's key and disconnects only that connection", async (
       provider: "deepseek",
       credentialId: "cred-deepseek-work",
     });
+  } finally {
+    await view.unmount();
+  }
+});
+
+// SECONDFIRE: chatgpt-app-access
+it("warns when the provider did not confirm the disconnect", async () => {
+  models.credentials.mockResolvedValue([deepseekCredential]);
+  models.disconnect.mockResolvedValue({ ok: true, signInLeftOpen: true });
+  const warning = vi.spyOn(toast, "warning").mockReturnValue("");
+  const view = await renderSettings();
+  try {
+    await openProvider("DeepSeek");
+    await confirmDisconnect(view.container);
+    expect(warning).toHaveBeenCalledWith(expect.stringContaining("the provider did not confirm"));
   } finally {
     await view.unmount();
   }

@@ -83,6 +83,7 @@ export function clampCatalogThinkingLevel(
 
 export const POPULAR_MODEL_PROVIDER_IDS = [
   "openai-codex",
+  "openai-chatgpt", // SECONDFIRE: chatgpt-app-access
   "anthropic",
   "openai",
   "openrouter",

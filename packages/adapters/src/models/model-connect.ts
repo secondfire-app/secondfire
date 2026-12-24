@@ -13,7 +13,7 @@ import {
   MAX_ENABLED_MODEL_IDS,
   modelOutputLeavesInputRoom,
 } from "@rakazo/contracts";
-import { CHATGPT_OAUTH_PROVIDER } from "../runtime/pi/models/pi-oauth.js";
+import { isChatGptSignInProvider } from "../providers/model/openai-chatgpt/provider-id.js"; // SECONDFIRE: chatgpt-app-access
 import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
   openAiCompatibleModel,
@@ -246,7 +246,8 @@ export function buildModelConnectPlaintext(
   // which carries the chatgpt account id it requires. A plain API key can never
   // work there, so reject it instead of persisting a credential that only fails
   // at request time.
-  if (input.provider === CHATGPT_OAUTH_PROVIDER && apiKey) {
+  if (isChatGptSignInProvider(input.provider) && apiKey) {
+    // SECONDFIRE: chatgpt-app-access
     throw new Error(CHATGPT_SUBSCRIPTION_REQUIRED_MESSAGE);
   }
   const maxTokens = connectMaxTokens(input.maxTokens, previous?.maxTokens);
@@ -270,7 +271,8 @@ export function buildModelConnectPlaintext(
     });
   }
   if (previous?.kind === "api_key" && previous.key.trim().length >= 8) {
-    if (input.provider === CHATGPT_OAUTH_PROVIDER) {
+    if (isChatGptSignInProvider(input.provider)) {
+      // SECONDFIRE: chatgpt-app-access
       throw new Error(CHATGPT_SUBSCRIPTION_REQUIRED_MESSAGE);
     }
     return serializeModelSecret({
@@ -312,7 +314,8 @@ export function buildModelConnectPlaintext(
           },
     );
   }
-  if (input.provider === CHATGPT_OAUTH_PROVIDER) {
+  if (isChatGptSignInProvider(input.provider)) {
+    // SECONDFIRE: chatgpt-app-access
     throw new Error(CHATGPT_SUBSCRIPTION_REQUIRED_MESSAGE);
   }
   throw new Error("API key must contain at least 8 characters");
