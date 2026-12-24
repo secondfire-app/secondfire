@@ -20,6 +20,10 @@ export const SAVED_MODEL_UNAVAILABLE = "This model is unavailable. Choose anothe
 export const PILOT_HELD_RUN_ERROR = // SECONDFIRE: freefall-engine
   "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.";
 
+/** Nothing could show the model what its turn did before a restart, so it may not act again. */
+export const EARLIER_ACTIONS_UNDELIVERED_ERROR = // SECONDFIRE: interrupted-actions
+  "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again.";
+
 export const MISSING_TOOL_FINAL_RESPONSE_ERROR =
   "The tools finished, but the model did not write a final answer. Rephrase the request and try again.";
 
@@ -397,6 +401,9 @@ export function normalizeRunError(
     };
   }
   if (trimmed === PILOT_HELD_RUN_ERROR) return { summary: translate(trimmed), details }; // SECONDFIRE: freefall-engine
+  // SECONDFIRE: interrupted-actions
+  if (trimmed === EARLIER_ACTIONS_UNDELIVERED_ERROR)
+    return { summary: translate(trimmed), details };
   const imageLimit = MODEL_IMAGE_LIMIT.exec(trimmed)?.[1];
   if (imageLimit !== undefined) {
     return {

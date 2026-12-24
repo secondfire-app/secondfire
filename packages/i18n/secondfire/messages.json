@@ -1059,6 +1059,10 @@
       "message": "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.",
       "translation": "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot."
     },
+    "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again.": {
+      "message": "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again.",
+      "translation": "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again."
+    },
     "dWn7sp": {
       "message": "Pilot sends images of the bot's screen to {names}. If you use a subscription, its rules apply.",
       "translation": "Pilot sends images of the bot's screen to {names}. If you use a subscription, its rules apply."
@@ -3767,6 +3771,10 @@
     "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.": {
       "message": "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.",
       "translation": "Non è stato inviato niente: le immagini dello schermo di questo bot andrebbero a un fornitore nuovo e nessuno lo ha ancora accettato. Può farlo chi gestisce il bot, nelle impostazioni del bot, alla voce Pilot."
+    },
+    "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again.": {
+      "message": "This work was stopped to be safe: it had restarted, and the model could not be told what was already done. Check what went out, then ask again.",
+      "translation": "Il lavoro si è fermato per sicurezza: era ripartito e non è stato possibile dire al modello che cosa era già stato fatto. Controlla che cosa è già partito, poi chiedi di nuovo."
     },
     "dWn7sp": {
       "message": "Pilot sends images of the bot's screen to {names}. If you use a subscription, its rules apply.",

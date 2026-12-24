@@ -596,6 +596,7 @@ export async function gateToolCall(
   // SECONDFIRE: interrupted-actions
   const unread = await refuseUnreadCall(ctx, {
     kind: replayEffectToolName,
+    tool: connectorTool,
     effectKey,
     executionId,
   });

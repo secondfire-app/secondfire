@@ -11,6 +11,15 @@ import {
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { passCancelledChatTurn } from "./chat-wait.js";
 
+/** Asked again under the thread's lock: the person may have returned since the first look. */
+export async function isBackInSpace(
+  db: Pick<ExecutorDeps["prisma"], "spaceMember">,
+  { spaceId, userId }: Pick<Run, "spaceId" | "userId">,
+): Promise<boolean> {
+  const where = { spaceId_userId: { spaceId, userId } };
+  return Boolean(await db.spaceMember.findUnique({ where, select: { id: true } }));
+}
+
 /**
  * Our row policy hides a run from its own owner once the Space is paused or the person is
  * deactivated or removed, so the job that should stop it finds nothing. This looks again as the
@@ -20,7 +29,7 @@ import { passCancelledChatTurn } from "./chat-wait.js";
 export async function recheckHiddenRun(
   deps: ExecutorDeps,
   runId: string,
-  cancelRunOfFormerMember: (deps: ExecutorDeps, run: Run) => Promise<void>,
+  cancelRunOfFormerMember: (deps: ExecutorDeps, run: Run) => Promise<boolean>,
 ): Promise<Run | null> {
   await runAsSystem("cancel a run its owner may no longer start", async () => {
     const run = await deps.prisma.run.findUnique({ where: { id: runId } });
@@ -33,12 +42,8 @@ export async function recheckHiddenRun(
       await cancelPausedSpaceRuns(deps.prisma, deps.events, run.spaceId, runId);
       return;
     } else {
-      const member = await deps.prisma.spaceMember.findUnique({
-        where: { spaceId_userId: { spaceId: run.spaceId, userId: run.userId } },
-        select: { id: true },
-      });
-      if (member) return;
-      await cancelRunOfFormerMember(deps, run);
+      if (await isBackInSpace(deps.prisma, run)) return;
+      if (!(await cancelRunOfFormerMember(deps, run))) return;
     }
     await passCancelledChatTurn(deps, { ...run, routine: null });
   });

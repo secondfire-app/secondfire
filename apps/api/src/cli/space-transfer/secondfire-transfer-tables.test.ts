@@ -20,7 +20,7 @@ function tablesLeftBy(scripts: string[]) {
   const tables = new Set<string>();
   for (const sql of scripts) {
     for (const match of sql.matchAll(
-      /^\s*(?:(CREATE|DROP) TABLE (?:IF (?:NOT )?EXISTS )?|(ALTER) TABLE (?:IF EXISTS )?(?:ONLY )?)(?:"?public"?\.)?"?(\w+)\b(?!"?\.)"?(?:\s+RENAME TO "?(\w+)"?)?/gim,
+      /^\s*(?:(CREATE|DROP) (?:UNLOGGED )?TABLE (?:IF (?:NOT )?EXISTS )?|(ALTER) TABLE (?:IF EXISTS )?(?:ONLY )?)(?:"?public"?\.)?"?(\w+)\b(?!"?\.)"?(?:\s+RENAME TO "?(\w+)"?)?/gim,
     )) {
       const [, action, alter, table, renamed] = match;
       if (action?.toUpperCase() === "CREATE") tables.add(table!);
@@ -44,7 +44,13 @@ describe("tables made by a migration, in a Space transfer", () => {
     expect(tables).toContain("secondfire_organization_memory_archives");
     expect(unplannedTables(tables)).toEqual([]);
     expect(
-      unplannedTables(tablesLeftBy([...migrations(), "CREATE TABLE ours (id text);"])),
-    ).toEqual(["ours"]);
+      unplannedTables(
+        tablesLeftBy([
+          ...migrations(),
+          "CREATE TABLE ours (id text);",
+          "CREATE UNLOGGED TABLE ours_too (id text);",
+        ]),
+      ),
+    ).toEqual(["ours", "ours_too"]);
   });
 });

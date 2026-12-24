@@ -1,7 +1,7 @@
 import { automated } from "../../../messaging/automated-messages.prompt.js";
 
 export type ActionOutcome = "completed" | "failed" | "unknown";
-export type EarlierAction = { tool: string; outcome: ActionOutcome; arguments: unknown };
+type EarlierAction = { tool: string; outcome: ActionOutcome; arguments: unknown };
 
 /** The model's only record of what the turn did before it restarted. */
 export function earlierActionsNote(

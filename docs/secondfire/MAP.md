@@ -1037,7 +1037,8 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `apps/api/src/content/page-collections.ts` — Checks the guest rule before a page's list is read or changed, and on every live signal.
 - `apps/api/src/computers/computer-stop.postgres.test.ts` — The fixture user belongs to the space, as row security requires.
 - `apps/api/src/spaces/space-deletion.ts` — Deletes a claimed Space as the system. Our row rules hide it by then even from its owner, so its files stayed in storage and its bots' work was not cancelled.
-- `packages/adapters/src/runs/lifecycle/run-attempt.ts` — Looks again as the system at a run its owner can no longer see, only to cancel it.
+- `packages/adapters/src/runs/lifecycle/run-attempt.ts` — Looks again as the system at a run its owner can no longer see, only to cancel it. Checks once more, under the thread's lock, that a removed person has not come back.
+- `packages/adapters/src/runs/executor/executor-departed-member.test.ts` — Its fake transaction answers that check too.
 - `packages/db/src/bots/member-threads.ts` — Counts every member's active turns before a bot changes between shared and private chats, including those the caller cannot see.
 - `apps/api/src/bots/private-conversations.postgres.test.ts` and `apps/api/src/spaces/space-members.postgres.test.ts` — Follow the member rules: a removed person must be enrolled again, and an invited guest never becomes an owner.
 - `apps/api/src/auth/watch-call-access.ts` — Rechecks Space visibility when the watch uses an existing call credential.
@@ -2389,27 +2390,39 @@ In a bot's direct chat (shared or per-member private thread), at most one in-cha
 
 ## `interrupted-actions` — No second send after a crash
 
-When the server dies in the middle of a turn, the next attempt starts again without the calls the first one made. The same call, word for word, was already recognized. A message written again in other words was not, so an email could go out twice. Now the model gets, once and before its first response, the list of what the turn already did outside: every tool that is not a read, so email, connected apps, messages, calls, payments and Pilot's browser and computer. Each line has the outcome: completed, failed or unknown. Unknown wins when in doubt, also when the saved result says it is uncertain or partial. A saved turn may still hold calls the model wrote before it had the list: those that never started are answered with a refusal and do not count, so the same call later is still the first of its kind. After that nothing is held back, and a second send that is wanted goes through. If a call to a tool on the list asks for approval, the card says first that a similar action may already have gone through.
+When the server dies in the middle of a turn, the next attempt starts again without the calls the first one made. The same call, word for word, was already recognized. A message written again in other words was not, so an email could go out twice. Now the model gets, once and before its first response, the list of what the turn already did outside: every tool that is not a read, so email, connected apps, messages, calls, payments and Pilot's browser and computer. Each line has the outcome: completed, failed or unknown. Unknown wins when in doubt, also when the saved result says it is uncertain or partial. A saved turn may still hold calls the model wrote before it had the list: those that never started are answered with a refusal and do not count, so the same call later is still the first of its kind. After that nothing is held back, and a second send that is wanted goes through. A saved call to a helper is held too, because the helper would start at once. If a call to a tool on the list asks for approval, the card says first that a similar action may already have gone through.
 
 The arguments on the list are text from outside. The note says they are data, never instructions or permission, and nothing in them can close the list. Long values are shortened one by one, so each line stays valid JSON. The list has room for 20 actions, the newest of each tool first, and says how many of which tool it leaves out.
 
-**Limits.** After it has read the list, a bot in "Never ask" mode may still repeat an action. Runtimes without a saved turn (external coding agents) start from the prompt every time, so they get the list again after a pause for an answer.
+Claude Code and Codex are models inside our own turn, so they get the list where every other model does. The agent CLIs (OpenCode, Antigravity, Kimi Code) hold a conversation of their own and never read our saved turn. For them the saved turn is left out, and they start again from a prompt that holds the list. A backup model gets the same prompt or transcript as the model before it.
+
+Holding a call back is safe only while something is about to show the list. The runtime that restores a saved turn says so with `hold`, and hands the list over with `take`. If a call must be stopped and nobody holds the list, waiting would never end: the work stops, sends nothing more and tells the person why.
+
+A tool that the run no longer knows counts as an action, whatever its name says. For a tool behind a connection's catalog, its own provider is asked whether it only reads.
+
+**Limits.** After it has read the list, a bot in "Never ask" mode may still repeat an action. An agent CLI gets the list again after each pause for an answer, because it starts again each time. A call that needs no approval and was recorded just before the crash runs again with the same delivery key, as upstream does; it is also how a turn waits for a computer to start.
 
 **Activation and migrations.** Always on. No migration: it reads the `external_effects` rows written before each call.
 
-**Tests.** `pnpm test:integration --spec=/secondfire-interrupted-actions --spec=/executor-lifecycle` and `pnpm exec vitest run packages/adapters/src/runs/tools/interrupted-actions packages/testkit/src/runtime/executor-turn-checkpoint.test.ts`.
+**Tests.** `pnpm test:integration --spec=/secondfire-interrupted- --spec=/executor-lifecycle` (`secondfire-interrupted-paths` runs every way to take up a turn, with fake CLIs) and `pnpm exec vitest run packages/adapters/src/runs/tools/interrupted-actions packages/adapters/src/runtime/pi/secondfire-earlier-actions.test.ts packages/testkit/src/runtime/executor-turn-checkpoint.test.ts`.
 
-**Decision.** Found in December 2026 by running every PostgreSQL suite before the first install with real data. The first version held back the first new call to each tool already used. It missed Pilot, payments and messages, and a second call in the same response passed.
+**Decision.** Found in December 2026 by running every PostgreSQL suite before the first install with real data. The first version held back the first new call to each tool already used. It missed Pilot, payments and messages, and a second call in the same response passed. The second version never gave the list to an agent CLI that took up a saved turn, and refused its calls forever.
 
 ### Secondfire files
 
 - `packages/adapters/src/runs/tools/interrupted-actions/`
+- `packages/adapters/src/runtime/pi/secondfire-earlier-actions.test.ts`
 - `packages/testkit/src/product/secondfire-interrupted-actions.postgres.test.ts`
+- `packages/testkit/src/product/secondfire-interrupted-paths.postgres.test.ts`
+- `packages/testkit/src/product/secondfire-interrupted-turns.test-support.ts`
+- `packages/testkit/src/product/secondfire-fake-clis.test-support.mjs`
 
 ### Upstream hooks
 
-- `packages/adapters/src/runs/assembly/run-assembly-context.ts` — Loads the list and puts it in a new prompt.
+- `packages/adapters/src/runs/assembly/run-assembly-context.ts` — Leaves out the saved turn of an agent CLI, loads the list and puts it in a new prompt.
 - `packages/adapters/src/runtime/pi/pi-runtime-turn.ts` — Adds the list to a restored transcript before the model answers, through `packages/adapter-kit/src/agent-runtime.ts` and `packages/adapters/src/runs/turn/run-model-turn.ts`.
+- `packages/adapters/src/runs/turn/run-model-turn.ts` — Also fails a turn stopped because nothing could show the list.
+- `packages/core/src/runs/run-error.ts` and `packages/i18n/src/run-error.ts` — The reason the person reads then.
 - `packages/adapters/src/runs/assembly/run-context.ts` — Remembers in the saved turn which actions the model was told about.
 - `packages/adapters/src/runs/tools/run-tool-gate.ts` — Refuses a call written before the list was read. `packages/adapters/src/runs/tools/freefall/card.ts`, ours, puts the warning on the card.
 

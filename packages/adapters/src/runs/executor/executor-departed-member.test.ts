@@ -32,6 +32,7 @@ describe("a run whose sender has left the space", () => {
         updateMany: vi.fn(async () => ({ count: 1 })),
         updateManyAndReturn: vi.fn(async () => [{ id: run.id }]),
       },
+      spaceMember: { findUnique: vi.fn(async () => null) }, // SECONDFIRE: guests
       message: { findMany: vi.fn(async () => []) },
       secret: { deleteMany: vi.fn(async () => ({ count: 0 })) },
       externalEffect: { deleteMany: vi.fn(async () => ({ count: 0 })) },

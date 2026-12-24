@@ -153,6 +153,32 @@ describe.skipIf(!databaseUrl || process.env.VERIFY_DATABASE !== "1")(
       );
     });
 
+    it("starts it when the person is back before it could be cancelled", async () => {
+      const { runId, spaceId, userId, threadId } = await queuedRun();
+      const where = { spaceId_userId: { spaceId, userId } };
+      const membership = await system.spaceMember.findUniqueOrThrow({ where });
+      await system.spaceMember.delete({ where });
+      const job = await system.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM threads WHERE id = ${threadId} FOR UPDATE`;
+        const waiting = continueRun(runId);
+        // The job saw the person gone, and now waits for this thread to cancel the run.
+        await expect
+          .poll(async () => {
+            const [row] = await system.$queryRaw<{ blocked: number }[]>`
+              SELECT count(*)::int AS blocked FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock'
+                AND query LIKE 'SELECT id FROM threads%'`;
+            return row?.blocked;
+          })
+          .toBe(1);
+        await system.spaceMember.create({ data: membership });
+        return { waiting };
+      });
+      await job.waiting;
+      expect(handles.runtime.run).toHaveBeenCalledOnce();
+      expect(await statusOf(runId)).toBe("completed");
+    });
+
     it("cancels it when the person is removed, and the bot's chats can change mode", async () => {
       const { runId, botId, spaceId, userId } = await queuedRun(true);
       const where = { spaceId_userId: { spaceId, userId } };
