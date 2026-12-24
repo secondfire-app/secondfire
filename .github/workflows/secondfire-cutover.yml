@@ -1,12 +1,15 @@
 name: Secondfire cutover
 
-# About two minutes of Docker work, so it runs only when the cutover itself changes.
+# A few minutes of Docker work, so it runs only when the cutover or the front door changes.
 on:
   pull_request:
     paths:
       - .github/workflows/secondfire-cutover.yml
-      - scripts/secondfire/check-cutover.mjs
+      - scripts/secondfire/check-cutover*.mjs
+      - scripts/secondfire/rehearsal/small-install.mjs
+      - scripts/secondfire/check-front-door.mjs
       - scripts/secondfire/cutover-*.mjs
+      - infra/secondfire-app/**
 
 permissions:
   contents: read
@@ -17,9 +20,24 @@ concurrency:
 
 jobs:
   rehearsal:
-    name: Cutover rehearsal
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Cutover rehearsal
+            script: check-cutover.mjs
+          - name: Interruptions before opening
+            script: check-cutover-interruptions.mjs
+            part: before-opening
+          - name: Way back after an interruption
+            script: check-cutover-interruptions.mjs
+            part: way-back
+          - name: Interruptions after opening
+            script: check-cutover-interruptions.mjs
+            part: after-opening
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -28,6 +46,25 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: docker pull postgres:18 && docker pull debian:trixie-slim
-      - name: Rehearse the copy, the switch, both rollbacks and the mistakes
-        run: node scripts/secondfire/check-cutover.mjs
+      - run: for image in postgres:18 debian:trixie-slim debian:bookworm-slim; do docker pull --quiet "$image"; done
+      - name: Run it on the Docker of this machine
+        env:
+          SCRIPT: ${{ matrix.script }}
+          PART: ${{ matrix.part }}
+        run: EXPECT_DOCKER=$(hostname) node "scripts/secondfire/$SCRIPT" "$PART"
+
+  front-door:
+    name: Front door paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: docker compose -f infra/secondfire-app/docker-compose.yml pull --quiet
+      - name: Ask the real front door for every public path
+        run: EXPECT_DOCKER=$(hostname) node scripts/secondfire/check-front-door.mjs

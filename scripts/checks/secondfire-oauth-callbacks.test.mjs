@@ -4,7 +4,16 @@ import test from "node:test";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
-test("the public app proxy admits OAuth returns", () => {
+// The owner approves each return address before the public front door opens it.
+const APPROVED = ["/mcp/oauth/callback"];
+const WAITING = [
+  "/integrations/callback",
+  "/computers/sign-in/callback",
+  "/messaging/slack/callback",
+  "/sso/callback",
+];
+
+test("the public front door opens only the approved OAuth returns", () => {
   const paths = read("infra/secondfire-app/Caddyfile")
     .match(/^\s*@app path (.+)$/m)[1]
     .split(/\s+/);
@@ -24,9 +33,15 @@ test("the public app proxy admits OAuth returns", () => {
       callbacks.add(path);
     }
   }
-  assert.ok(callbacks.has("/mcp/oauth/callback"));
-  const missing = [...callbacks].filter(
-    (path) => !paths.includes(path) && !(path.startsWith("/api/") && paths.includes("/api/*")),
+  const known = [...APPROVED, ...WAITING].sort();
+  assert.deepEqual(
+    [...callbacks].filter((path) => !path.startsWith("/api/")).sort(),
+    known,
+    "Ask the owner about a new OAuth return, then list it here as approved or waiting",
   );
-  assert.deepEqual(missing, [], "Add missing OAuth returns to @app in the public Caddyfile");
+  assert.deepEqual(
+    known.filter((path) => paths.includes(path)),
+    APPROVED,
+    "The public Caddyfile must open every approved OAuth return and no other",
+  );
 });

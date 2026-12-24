@@ -3,16 +3,19 @@
 import {
   assertStopped,
   assertUnused,
+  closedState,
   fingerprint,
+  forgetComputers,
   listVolumes,
-  loadFrontDoor,
   loadStack,
   readRecord,
   requireCopied,
   runScript,
+  servicesToStart,
   startClosed,
   writeRecord,
 } from "./cutover-lib.mjs";
+import { checkAddresses, loadFrontDoor } from "./cutover-lib-door.mjs";
 
 runScript({
   about: `Starts the new project on the copied volumes. The site stays closed: every published
@@ -22,15 +25,17 @@ Without --apply it only checks.`,
   extraHelp: "\n  --apply                     Do it",
   main(opts) {
     const target = loadStack(opts.composeFiles, opts.envFile, opts.targetProject);
-    const door = loadFrontDoor(opts, opts.targetProject);
+    const door = loadFrontDoor(opts, target);
     const record = requireCopied(opts, readRecord(opts));
     if (record.opened)
       throw new Error("The site was already opened on this project. The copy is no longer valid.");
+    const services = servicesToStart(opts, target, record);
     assertStopped(opts.sourceProject);
+    checkAddresses(target);
     assertUnused(record.volumes.map((volume) => volume.source));
     if (!opts.apply) {
       console.log("Would check that the previous volumes did not change since the copy.");
-      console.log(`Would start "${opts.targetProject}", closed: ${target.active.join(", ")}`);
+      console.log(`Would start "${opts.targetProject}", closed: ${services.join(", ")}`);
       console.log("Nothing was changed. Repeat with --apply.");
       return;
     }
@@ -40,9 +45,12 @@ Without --apply it only checks.`,
         throw new Error(
           `${source} changed after the copy. Run cutover-copy-volumes.mjs --apply again.`,
         );
-    writeRecord(opts, { ...record, phase: "started" });
-    startClosed(target);
+    writeRecord(opts, { ...record, phase: "starting" });
+    startClosed(target, services);
+    forgetComputers(target);
     if (door) startClosed(door);
+    const tested = closedState(target, services, door);
+    writeRecord(opts, { ...record, phase: "started", tested });
     console.log(`"${opts.targetProject}" is running. The site is still closed.`);
   },
 });
