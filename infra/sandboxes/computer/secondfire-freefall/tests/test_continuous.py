@@ -13,6 +13,8 @@ from PIL import Image
 
 
 class SessionTest(unittest.IsolatedAsyncioTestCase):
+    token = None
+
     async def session(self, lines, verify=True, screen=False):
         self.presses = []
         self.captures = 0
@@ -39,6 +41,8 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
             except asyncio.IncompleteReadError:
                 writer.close()
                 return
+            sent = f"authorization: bearer {self.token}\r\n" if self.token else "authorization:"
+            self.assertEqual(sent in headers, bool(self.token))
             prompt = body["messages"][-1]["content"]
             self.assertTrue(any(part["type"] == "image_url" for part in prompt))
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n")
@@ -62,11 +66,19 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
                 config = dict(endpoint=f"http://localhost:{port}/v1", model="fixture",
                               labels=["Alpha", "Beta"], order=[1, 2], task="Visit Alpha then Beta")
                 config["screen"] = screen
+                if self.token:
+                    config["token"] = self.token
                 await asyncio.wait_for(continuous.run(config, home), 8)
 
     async def test_screen_commands(self):
         await self.session(["click 40 20\npress down\n"], screen=True)
         self.assertEqual(self.presses, [(dict(kind="click", x=40, y=20), 7), (dict(kind="press", key="down"), 7)])
+
+    async def test_bridge_token_reaches_only_the_endpoint(self):
+        self.token = "fixture-token"
+        with patch.dict(continuous.os.environ):
+            await self.session(["press #1\npress #2\n"])
+        self.assertEqual(self.presses, [0, 1])
 
     async def test_real_planner_and_structured_safety(self):
         await self.session(["press #", "1\npress #2\n"])

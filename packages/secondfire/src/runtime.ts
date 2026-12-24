@@ -4,6 +4,7 @@ import type {
   AgentRunModel,
   AgentRunRequest,
   AgentRuntime,
+  AgentRuntimeEvent,
 } from "@rakazo/adapter-kit";
 import {
   ClientError,
@@ -21,10 +22,25 @@ type ModelUse = { userId: string; spaceId: string; botId: string; modelId: strin
 type Authorize = (use: ModelUse) => Promise<boolean>;
 type Settings = { enabled: false } | { enabled: true; endpoint?: string };
 type RecordModelResponse = (status: number | null) => Promise<void>;
+/** The guarded turn a tool runs in, for extra calls to the model that drives it. */
+export type PilotTurn = {
+  /** The model of the turn's latest call: the chosen one, its computer model or a backup. */
+  model: () => AgentRunModel;
+  /** Runs one extra call under the turn's own grants, chat rule, data level and accounting. */
+  run: (
+    call: AgentRuntime["run"],
+    model: AgentRunModel,
+    signal: AbortSignal,
+  ) => AsyncIterable<AgentRuntimeEvent>;
+};
 const modelScope = new AsyncLocalStorage<{
   endpoint: string | undefined;
   authorize: (id: string) => Promise<RecordModelResponse | undefined>;
+  turn: PilotTurn;
 }>();
+
+/** Undefined outside a guarded turn, so nothing can call a model without its checks. */
+export const pilotTurn = () => modelScope.getStore()?.turn;
 
 export const pilotEnabled = () => isSecondfirePilot();
 
@@ -224,6 +240,32 @@ export function guardedPilotRuntime(
             selectedModel,
             context.modelLocation,
           );
+        },
+        turn: {
+          model: () => selectedModel,
+          run: (call: AgentRuntime["run"], model: AgentRunModel, signal: AbortSignal) =>
+            guardedPilotRuntime(
+              { describe: () => runtime.describe(), abort: async () => {}, run: call },
+              canUse,
+              settings,
+              authorizeCall,
+            ).run(
+              {
+                botId: request.botId,
+                threadId: request.threadId,
+                runId: request.runId,
+                sourceMessageId: request.sourceMessageId,
+                usageOperationKind: request.usageOperationKind,
+                onUsage: request.onUsage,
+                beforeModelCall: request.beforeModelCall,
+                history: currentRequest().history,
+                prompt: "",
+                instructions: "",
+                tools: [],
+                model,
+              },
+              { ...context, signal },
+            ),
         },
       };
       const backup = company(originalModel) ? pilotBackupModel(originalModel.id) : undefined;

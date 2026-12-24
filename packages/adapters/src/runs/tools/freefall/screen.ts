@@ -8,7 +8,7 @@ import { savedLogin } from "./login.js";
 import { screenTask } from "./navigation.prompt.js";
 import { pilotSession } from "./pilot-choice.js";
 import type { Planner } from "./planner.js";
-import { planner, visionConnection } from "./planner.js";
+import { freefallModel, planner } from "./planner.js";
 import { SCREEN_CHANGED } from "./secondfire-engine.prompt.js";
 
 type Policy = NonNullable<FreefallPlan["screen"]>;
@@ -46,7 +46,11 @@ export async function runScreen(
 ) {
   const start = performance.now();
   const expiresAt = Math.min(plan.expiresAt, Date.now() + screen.maxSeconds * 1000);
-  const signal = deadlineSignal(Math.max(0, expiresAt - Date.now()), ctx.context.signal);
+  const done = new AbortController();
+  const signal = AbortSignal.any([
+    deadlineSignal(Math.max(0, expiresAt - Date.now()), ctx.context.signal),
+    done.signal,
+  ]);
   const times: number[] = [];
   let previous = start;
   let session: Planner | undefined;
@@ -57,7 +61,7 @@ export async function runScreen(
   try {
     const { site, company, ref, label, record, verdict, fingerprint } = plan;
     const pilot = await pilotSession(ctx);
-    session = await connect(ctx, signal, label);
+    session = await connect(ctx, signal, label, () => done.abort());
     signal.throwIfAborted();
     signal.addEventListener("abort", stop, { once: true });
     for await (const line of session.lines) {
@@ -138,14 +142,15 @@ export async function runScreen(
   } finally {
     signal.removeEventListener("abort", stop);
     stop();
+    done.abort();
     process.stderr.write(
       `${JSON.stringify({ category: "freefall.navigation", mode: "screen", firstMs: times[0] ?? null, actionMs: times, totalMs: Math.round(performance.now() - start), completed: times.length })}\n`,
     );
   }
 }
 
-async function openScreen(ctx: RunContext, signal: AbortSignal, title: string) {
-  const model = await visionConnection(ctx);
+async function openScreen(ctx: RunContext, signal: AbortSignal, title: string, fail: () => void) {
+  const model = await freefallModel(ctx, signal, fail);
   if (!model) throw new Error("Screen unavailable");
   return planner(signal, { ...model, screen: true, task: screenTask(title) });
 }

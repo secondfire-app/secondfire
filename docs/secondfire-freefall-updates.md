@@ -6,7 +6,19 @@ The [upstream release](https://github.com/walidboulanouar/freefall/releases/late
 
 Use the [dedicated computer enrollment](secondfire-freefall.md) with a test operator, an isolated worker and a test site. Build the computer, supervisor and Secondfire server image together. The computer image includes the navigation client and its dependencies. The generated server Dockerfile also stages the [worker bundle](../infra/sandboxes/computer/secondfire-freefall/worker.Dockerfile) under `/opt/secondfire-freefall` for Linux x64 and Arm64. It contains the private interpreter, verified dependencies and notices. Only the server worker starts the planner. The browser has no connection to the model.
 
-Select a locally served vision model in the shared model settings. The run must actually use that model. The pilot supports only a keyless, loopback, OpenAI-compatible chat completions endpoint in the worker's network namespace. Use a dedicated endpoint without prompt logging, cross-user history or outbound routing. Freefall uses that same model for planning and structured safety checks. Missing support stops the route.
+Freefall uses the model that is driving the bot's turn, for planning and for its structured safety checks: the one the person chose, subscriptions included, or the backup or computer model that took over. The model must read images. A text-only model gets a clear refusal before anyone is asked to approve. Bots that run on an external command-line program have no model to lend, so the route stops.
+
+### Model bridge
+
+For each session the worker opens an OpenAI-compatible address on its own loopback interface and gives Freefall that address and a random token. Both end with the session. Freefall never receives a key, a login or the provider's address. Every call goes through the bot's normal model path, so the grant, the chat rule, the data level and the Pilot choice are checked again each time and its usage is recorded once under the same run. Cropped screen images therefore go to the provider of the chosen model. Choose a provider whose retention terms suit that content.
+
+- Requests without the token are refused before their body is read. They do not count toward the session's limits and cannot hold its connections.
+- A session allows 128 calls, 16 at a time, 8 MiB per call and 30 seconds per answer. Only inline images are accepted.
+- Freefall replaces a safety check that failed, timed out or cannot be read with its own keyword guess, which may allow the click. The bridge therefore ends the session on any call without a complete, valid answer, before Freefall can act. `continuous.py` raises Freefall's own check limit to 40 seconds so that the bridge always decides first.
+- Logs hold only the outcome and duration of a call. Prompts, images, answers and the token stay out of logs and telemetry.
+- When a backup or computer model takes over, the running session ends. The next one uses the new model.
+
+A keyless local model served to the worker over loopback is still called directly, without the bridge, and keeps Freefall's own limit of 2.5 seconds per safety check. Use a dedicated endpoint without prompt logging or cross-user history.
 
 Add this field to one bot's entry in `SECONDFIRE_FREEFALL_TARGETS` on the API and worker.
 
@@ -38,7 +50,7 @@ This is a test of a controlled document. An arbitrary application can run its ow
 
 Keep this mode disabled until the application owner has verified a dedicated read-only account. A click on a painted control can have side effects. Only the application can enforce account permissions. Use a clean, dedicated browser profile without existing sessions. Never put usernames, passwords or customer information in configuration or titles.
 
-Start an interactive owner run. Scheduled routines cannot use this mode. Use the same isolated worker and local vision model described above. Set the exact HTTPS origin in `site` and add the following field to one operator, space and bot assignment on both API and worker. Omit `navigation` and `deviceId`.
+Start an interactive owner run. Scheduled routines cannot use this mode. Use the same isolated worker and a vision model as described above. Set the exact HTTPS origin in `site` and add the following field to one operator, space and bot assignment on both API and worker. Omit `navigation` and `deviceId`.
 
 ```json
 {
@@ -94,7 +106,7 @@ Every title has one distinct, exact full-canvas digest. The planner's frame revi
 
 ### Image handling
 
-Full native pixels stay in the managed browser. An isolated script takes temporary copies per call. Only a JPEG crop crosses the authenticated supervisor route to the worker. Freefall holds frames in process memory and uses the same dedicated loopback vision endpoint for planning and safety. No session telemetry, image files, screenshots in logs or images in approval records. The configured titles, bounds and digests are part of the approval metadata. Treat them as private.
+Full native pixels stay in the managed browser. An isolated script takes temporary copies per call. Only a JPEG crop crosses the authenticated supervisor route to the worker. Freefall holds frames in process memory and sends them to the bot's model for planning and safety, through the [model bridge](#model-bridge) or directly to a keyless local model. No session telemetry, image files, screenshots in logs or images in approval records. The configured titles, bounds and digests are part of the approval metadata. Treat them as private.
 
 Stop, completion or timeout (90 seconds maximum) terminates the planner. Temporary browser and worker buffers become eligible for reclamation. This does not securely erase memory or clear the source application. Sign out and discard the dedicated browser profile after testing. Disable model request logging, persistent caches, traces, crash dumps, proxy body logging and external forwarding before use. Verify retention settings independently. Clear the model service's caches or restart its isolated instance after use. Secondfire cannot erase data held by a separately administered provider.
 
@@ -116,5 +128,5 @@ The GitHub **Freefall navigation** check builds the server's runtime stage and r
 
 1. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/check_release.py` from a disposable checkout with Python 3.13 and the current locked dependencies available. It compares the latest stable GitHub tag and commit to the single `VERSION, REVISION, DIGEST` line in [stage.py](../infra/sandboxes/computer/secondfire-freefall/stage.py). It verifies the archive and runs the session tests against that release in a temporary directory.
 2. On a new release, review the upstream changes and independently verify the commit and archive SHA-256. Run the same command with `--reviewed-sha256 <digest>` in an isolated environment without credentials. A different pin stays red even when the candidate tests pass. A changed archive for the current pin also fails. Never disable verification. Check the dependency locks, licenses, protocol, owner proof, capture bounds, model destination, logging, command ordering, confirmation and cancellation semantics. Submit engine changes upstream. Adapt only the external client.
-3. Update the single pin, refresh the notice references, rebuild every affected package and re-run the check. Run `node --test packages/testkit/secondfire-navigation.mjs` with that Freefall on the Python path and Playwright Chromium available. Run the existing approval, host, supervisor, packaged notice and desktop checks in the isolated test guide. Verify a real local vision model and Stop in a dedicated test deployment before enabling it.
+3. Update the single pin, refresh the notice references, rebuild every affected package and re-run the check. Run `node --test packages/testkit/secondfire-navigation.mjs` with that Freefall on the Python path and Playwright Chromium available. Run the existing approval, host, supervisor, packaged notice and desktop checks in the isolated test guide. Verify a real vision model and Stop in a dedicated test deployment before enabling it.
 4. The local browser comparison replays streamed model responses over loopback. It measures the official engine and browser boundary, including session startup, without inference, Docker transport, database checks or human wait time. Compare the same route with both settings in the deployment. Worker log entries named `freefall.navigation` contain mode, verified count and elapsed milliseconds only. The first interval begins at route start. Later intervals begin at the preceding verified action. Compare only completed routes with the same count.

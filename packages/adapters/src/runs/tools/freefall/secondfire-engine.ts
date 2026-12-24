@@ -20,6 +20,7 @@ import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
 import { freefallAccess, freefallChannelThread, freefallStandingRun } from "@rakazo/db";
 import type { z } from "zod";
 import { getActiveTeachingSession } from "../../../bots/teaching-session.js";
+import { MODEL_CANNOT_SEE_MESSAGE } from "../../../models/model-vision.prompt.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
@@ -254,6 +255,9 @@ export async function prepareEngine(ctx: RunContext, request: EngineRequest) {
     containsSecret(args, ctx.secrets)
   )
     return refused();
+  // Say so before asking anyone to approve work this model cannot do.
+  if (enrolled.screen && !fill && !ctx.computer.modelSeesImages)
+    return { refusal: refusal("model_cannot_see_images", MODEL_CANNOT_SEE_MESSAGE) };
   const parsed = FreefallTargetSchema.safeParse({
     site: enrolled.site,
     company: enrolled.company,

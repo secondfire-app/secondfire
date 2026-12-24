@@ -20,6 +20,7 @@ import {
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
 import { APPROVAL_EXPIRED_RESULT, freefallAccess, installAuditEventStore } from "@rakazo/db";
+import { guardedPilotRuntime } from "@rakazo/secondfire/runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createApprovedEffectReplayQueue,
@@ -27,6 +28,7 @@ import {
 } from "../../approvals/approval-effect.js";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
 import type { HostComputerRequest } from "../../computers/host/host-computer-protocol.js";
+import { MODEL_CANNOT_SEE_MESSAGE } from "../../models/model-vision.prompt.js";
 import { checkRoutineWatch } from "../../routines/routine-watch.js";
 import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
 import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
@@ -35,6 +37,7 @@ import { markReadOutsideContent } from "../assembly/run-context.js";
 import { gateToolCall } from "./freefall/approval.js";
 import { navigationRoute } from "./freefall/navigation.js";
 import { pairedScreen, pairings } from "./freefall/personal.js";
+import { freefallModel } from "./freefall/planner.js";
 import { runScreen } from "./freefall/screen.js";
 import type { EngineRequest } from "./freefall/secondfire-engine.js";
 import { navigationStep } from "./freefall/secondfire-engine.js";
@@ -1273,13 +1276,20 @@ describe("Managed Freefall browser sessions", () => {
         }
         yield JSON.stringify({ status: "finished" });
       }
+      let session: AbortSignal | undefined;
       const paused = await navigationRoute(
         ctx,
         request,
         (args, next) => dispatchTool(ctx, "browser_act", args, "route", undefined, next),
-        async () => () => ({ lines: lines(), send, close }),
+        async (_ctx, _labels, signal) => {
+          session = signal;
+          return () => ({ lines: lines(), send, close });
+        },
       );
       expect(close).toHaveBeenCalledOnce();
+      // The model lent to the planner ends with the route, not with the whole run.
+      expect(session?.aborted).toBe(true);
+      expect(ctx.context.signal.aborted).toBe(false);
       expect(send.mock.calls.map(([packet]) => Object.keys(packet))).toEqual([
         ["frames"],
         ["verified"],
@@ -1493,6 +1503,77 @@ describe("Managed Freefall browser sessions", () => {
     expect(h.actions).toHaveLength(0);
   });
 
+  it("says that a text-only model cannot see before it asks for approval", async () => {
+    const h = desktop();
+    await h.propose();
+    await h.respond();
+    const ctx = h.context();
+    await applyTool(ctx, "browser_snapshot", {}, "look");
+    ctx.computer.modelSeesImages = false;
+    const asked = h.pausedMessages.length;
+    const args = { actions: [{ kind: "click", ref: "e2" }] };
+    expect(await applyTool(ctx, "browser_act", args, "screen")).toEqual({
+      error: MODEL_CANNOT_SEE_MESSAGE,
+    });
+    process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([{ ...target, navigation }]);
+    h.mocks.browserSnapshot.mockResolvedValue(page);
+    const route = h.context();
+    route.computer.modelSeesImages = false;
+    await applyTool(route, "browser_snapshot", {}, "look");
+    expect(await applyTool(route, "browser_act", args, "route")).toEqual({
+      error: MODEL_CANNOT_SEE_MESSAGE,
+    });
+    expect(h.pausedMessages).toHaveLength(asked);
+  });
+
+  it("lends Freefall the model driving the turn and redacts its token", async () => {
+    const h = managed();
+    const { signal } = new AbortController();
+    expect(await freefallModel(h.ctx, signal, () => {})).toBeUndefined();
+    const done = new AbortController();
+    const model = {
+      provider: "openai-compatible",
+      id: "vision-fixture",
+      apiKey: "sk-example-only-key",
+      baseUrl: "https://models.invalid/v1",
+      acceptsImages: true,
+    };
+    let lent: Awaited<ReturnType<typeof freefallModel>>;
+    const runtime = guardedPilotRuntime(
+      {
+        describe: () => {
+          throw new Error("unexpected describe");
+        },
+        abort: async () => {},
+        async *run() {
+          lent = await freefallModel(h.ctx, done.signal, () => {});
+          yield { type: "done", text: "" };
+        },
+      },
+      async () => false,
+      { enabled: true },
+    );
+    const { botId, spaceId, userId } = h.ctx.run;
+    const request = {
+      botId,
+      threadId: "thread-1",
+      runId: "run-1",
+      prompt: "",
+      instructions: "",
+      history: [],
+      tools: [],
+      model,
+    };
+    for await (const _ of runtime.run(request, { spaceId, userId }));
+    done.abort();
+    expect(lent).toEqual({
+      endpoint: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/v1$/),
+      model: "vision-fixture",
+      token: expect.stringMatching(/^[\w-]{43}$/),
+    });
+    expect(h.ctx.secrets).toContain(lent?.token);
+  });
+
   it("keeps screen destinations out of scheduled runs even for the owner", async () => {
     const h = desktop();
     Object.assign(h.ctx.run, { trigger: "routine", routineId: "routine-1" });
@@ -1610,13 +1691,17 @@ describe("Managed Freefall browser sessions", () => {
           gesture: { kind: "press", key: change === "forbidden" ? "home" : "down" },
         });
       }
+      let session: AbortSignal | undefined;
       const run = runScreen(
         ctx,
         await ctx.computer.get("tool", "browser_act"),
         plan,
         plan.screen!,
         async () => true,
-        async () => ({ lines: lines(), send, close }),
+        async (_ctx, signal) => {
+          session = signal;
+          return { lines: lines(), send, close };
+        },
       );
       if (change === "complete")
         await expect(run).resolves.toMatchObject({
@@ -1635,6 +1720,7 @@ describe("Managed Freefall browser sessions", () => {
       vi.restoreAllMocks();
       expect(posted).toHaveLength(change === "complete" ? 2 : 1);
       expect(close).toHaveBeenCalled();
+      expect(session?.aborted).toBe(true);
       expect(h.pausedMessages).toHaveLength(2);
     },
   );
