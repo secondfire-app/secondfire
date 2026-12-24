@@ -1616,6 +1616,7 @@ describe("Managed Freefall browser sessions", () => {
       model: "vision-fixture",
       token: expect.stringMatching(/^[\w-]{43}$/),
       approved: expect.any(Function),
+      calls: expect.any(Function),
     });
     expect(h.ctx.secrets).toContain(lent?.token);
   });

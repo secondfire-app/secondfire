@@ -72,6 +72,11 @@ jobs:
             'import sys,unittest; sys.path[:0]=[sys.argv.pop(1),"infra/sandboxes/computer/secondfire-freefall/tests"]; unittest.main(module=None)' \
             "$worker" test_bridge test_continuous
           pnpm --dir packages/testkit exec playwright install chromium
+          # The bot's computer has a real screen: which window is in front is read from it.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb fluxbox python3-xlib
+          SECONDFIRE_PILOT_CHROMIUM="$(cd packages/testkit && node -p 'require("@playwright/test").chromium.executablePath()')" \
+            xargs -P 4 -n 1 /usr/bin/python3 -B < <(ls infra/sandboxes/computer/secondfire-freefall/tests/test_pilot*.py)
           node packages/testkit/secondfire-navigation.mjs "$worker"
           node packages/testkit/secondfire-login.mjs "$worker"
       - run: pnpm db:generate

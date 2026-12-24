@@ -12,7 +12,7 @@ apt-get install -y --no-install-recommends at-spi2-core gir1.2-atspi-2.0 python3
 rm -rf /var/lib/apt/lists/*
 destination=/opt/secondfire-freefall
 python3 -I -B stage.py "$destination" "$target"
-cp bridge.py continuous.py input_guard.py page_host.py screen.js navigation.js login.js target.js "$destination/"
+cp bridge.py continuous.py pilot_work.py input_guard.py page_host.py pilot_gate.py pilot_page.py pilot.js screen.js navigation.js login.js target.js "$destination/"
 chmod -R a+rX "$destination"
 # The desktop installer names the helper before this step and links its former name to it. Pin
 # the one root-owned executable during the build so the supervisor needs no image-specific alias.

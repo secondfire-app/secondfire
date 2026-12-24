@@ -13,6 +13,7 @@ import { personalLocationTools } from "../personal-location/personal-location.to
 import { personalMailTools } from "../personal-mail/personal-mail.tool-definition.js";
 import { personalNotesTools } from "../personal-notes/personal-notes.tool-definition.js";
 import { routineItemsTool } from "../routines/items/routine-items.tool-definition.js";
+import { pilotWorkTool } from "../runs/tools/freefall/pilot-work.tool-definition.js"; // SECONDFIRE: freefall-engine
 import { FIND_TOOL, USE_TOOL } from "./bridge-tool-names.js";
 import { collectionToolDefinitions } from "./builtin-collections.tool-definition.js";
 import { computerTools } from "./builtin-computer.tool-definition.js";
@@ -42,6 +43,7 @@ export const macAppTools = [
 
 export const builtinAgentTools: ConnectorTool[] = [
   ...computerTools,
+  pilotWorkTool, // SECONDFIRE: freefall-engine
   devSandboxToolDefinition,
   ...conversationTools,
   meetingTranscriptTool,

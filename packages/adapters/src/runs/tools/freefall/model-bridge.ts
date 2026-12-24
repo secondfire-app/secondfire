@@ -98,13 +98,14 @@ const chunk = (content: string, finish: "stop" | null = null) =>
  * Any call that ends without a whole answer, and any connection turned away unheard, runs `fail`
  * first, which must stop the session: Freefall answers a safety check that failed by itself and may
  * still click. `approved` is the last word on a click: each needs a yes the model gave to it here,
- * so a check that never arrived allows nothing.
+ * so a check that never arrived allows nothing. `budget` is how many calls the session may make.
  */
 export async function openModelBridge(
   turn: PilotTurn,
   allowed: () => Promise<boolean>,
   signal: AbortSignal,
   fail: () => void,
+  budget = MAX_REQUESTS,
 ) {
   const config = turn.model();
   const target = visionTarget(config);
@@ -172,7 +173,7 @@ export async function openModelBridge(
     active++;
     try {
       if (request.method !== "POST" || request.url !== "/v1/chat/completions") return;
-      if (++requests > MAX_REQUESTS || active > MAX_PARALLEL) return;
+      if (++requests > budget || active > MAX_PARALLEL) return;
       await withAbort(work(), until);
     } catch (error) {
       // The reason can quote the provider or the screen, so it goes nowhere.
@@ -228,6 +229,8 @@ export async function openModelBridge(
     endpoint: `http://127.0.0.1:${port}/v1`,
     model,
     token,
+    /** Calls so far. One more than the budget when the session ended for going over it. */
+    calls: () => requests,
     /** Whether the model said yes to this command, once for each yes. */
     approved(action: string) {
       const at = approvals.indexOf(action);

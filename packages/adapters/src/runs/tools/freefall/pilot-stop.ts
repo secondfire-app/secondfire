@@ -13,6 +13,7 @@ import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
+  endPilotWork,
   freefallAccess,
   Prisma,
 } from "@rakazo/db";
@@ -268,6 +269,7 @@ export async function revokePilotWork(
   const pilotIds = pilot.map((run) => run.id);
   if (!stopId || !pilotIds.length) return retried;
   await tx.$executeRaw`DELETE FROM secondfire_freefall_temporary WHERE run_id = ANY(${pilotIds})`;
+  await endPilotWork(tx, pilotIds);
   await tx.externalEffect.updateMany({
     where: { runId: { in: pilotIds }, kind: commands, status: "approved" },
     data: {

@@ -6,9 +6,10 @@ export {
   FreefallBrowserCommandSchema,
   FreefallStopCommandSchema,
   FreefallStopReplySchema,
+  PilotPageCommandSchema,
 } from "@rakazo/contracts"; // SECONDFIRE: freefall-engine
 
-import { RoutineWatchSchema } from "@rakazo/contracts";
+import { PilotPlanSchema, PilotWorkSchema, pilotCard, RoutineWatchSchema } from "@rakazo/contracts";
 import { isSecondfirePilot, readSecondfireEnv } from "../deployment/secondfire-env.js";
 import { redactSecrets } from "../messages/events.js";
 import { isRecord } from "../primitives/records.js";
@@ -35,6 +36,7 @@ export const SECONDFIRE_FREEFALL_PROPOSED_TOOLS: ReadonlySet<string> = new Set([
   "browser_navigate",
   "browser_act",
   "write_file",
+  "pilot_work",
 ]);
 
 /** Read-only computer tools that stay free even when Freefall is enabled. */
@@ -193,6 +195,8 @@ export function freefallStandingActionKind(
   args?: Record<string, unknown>,
 ): SecondfireFreefallActionKind | null {
   if (args?.purchaseApproval || args?.cardApproval || args?.loginApproval) return null;
+  // A job of Pilot has its own permission, which lasts ten minutes and is never saved.
+  if (toolName === "pilot_work") return null;
   if (toolName === "browser_act") {
     // A click can navigate away. A later step would no longer be bound to the approved origin.
     const steps = args?.actions;
@@ -646,6 +650,14 @@ function describeFreefallActionUnbounded(
       const actions = Array.isArray(args.actions) ? args.actions : [];
       const steps = actions.map((step) => describeDesktopStep(step, secrets));
       return summarizeSteps(steps, "Esegui un'azione sullo schermo");
+    }
+    case "pilot_work": {
+      const { pilot, ...given } = args;
+      const work = PilotWorkSchema.safeParse(given);
+      const plan = PilotPlanSchema.safeParse(pilot);
+      if (!work.success || !plan.success) return { title: "Pilot", unshowable: true };
+      const { title, detail } = pilotCard(work.data, plan.data);
+      return { title, detail: redactAndShowInvisible(detail, secrets), detailFormat: "text" };
     }
     case "open_path": {
       const raw = typeof args.path === "string" ? args.path.trim() : "";

@@ -3,7 +3,7 @@ import os
 import re
 from contextlib import contextmanager
 
-from Xlib import display
+from Xlib import X, display, error
 from Xlib.ext import xinput
 
 
@@ -38,5 +38,24 @@ def input_guard():
 
         check(0)
         yield check
+    finally:
+        connection.close()
+
+
+def front_window(browser):
+    """Whether the window in front is the one of this process, and no dialog over it."""
+    connection = display.Display(os.environ["DISPLAY"])
+    try:
+        def read(window, name):
+            found = window.get_full_property(connection.intern_atom(name), X.AnyPropertyType)
+            return found.value[0] if found and len(found.value) else 0
+
+        active = read(connection.screen().root, "_NET_ACTIVE_WINDOW")
+        if not active:
+            return False
+        window = connection.create_resource_object("window", active)
+        return not window.get_wm_transient_for() and read(window, "_NET_WM_PID") == browser
+    except error.XError:
+        return False
     finally:
         connection.close()

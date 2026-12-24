@@ -76,7 +76,7 @@ export async function pilotRefusal(
     : null;
   if (
     key &&
-    (sensitive || (ruled && (name === "browser_act" || name === "computer_act"))) &&
+    (sensitive || (ruled && ["browser_act", "computer_act", "pilot_work"].includes(name))) &&
     (approved?.status !== "approved" || approved.kind !== name || approved.runId !== ctx.runId)
   )
     return refusal("freefall_stopped", ENGINE_STOPPED);

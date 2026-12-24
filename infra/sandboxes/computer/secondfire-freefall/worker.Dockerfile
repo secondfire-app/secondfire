@@ -5,6 +5,7 @@ WORKDIR /build
 COPY --chmod=644 apps/desktop/freefall/desktop.py apps/desktop/freefall/
 COPY --chmod=644 infra/sandboxes/computer/secondfire-freefall/bridge.py \
     infra/sandboxes/computer/secondfire-freefall/continuous.py \
+    infra/sandboxes/computer/secondfire-freefall/pilot_work.py \
     infra/sandboxes/computer/secondfire-freefall/stage.py infra/sandboxes/computer/secondfire-freefall/
 ARG TARGETARCH
 RUN case "$TARGETARCH" in amd64) arch=x64 ;; arm64) arch=arm64 ;; *) exit 1 ;; esac && \

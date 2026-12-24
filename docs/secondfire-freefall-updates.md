@@ -13,7 +13,7 @@ Freefall uses the model that is driving the bot's turn, for planning and for its
 Freefall has no other way to reach a model, and `continuous.py` refuses to start without the bridge's token. For each session the worker opens an OpenAI-compatible address on its own loopback interface and gives Freefall that address and a random token. Both end with the session. Freefall never receives a key, a login or the provider's address. Every call goes through the bot's normal model path, so the grant, the chat rule, the data level and the Pilot choice are checked again each time and its usage is recorded once under the same run. Cropped screen images therefore go to the provider of the chosen model. Choose a provider whose retention terms suit that content.
 
 - Requests without the token are refused before their body is read and do not count toward the session's limits. The bridge never drops a connection that has not yet shown whose it is, because it could carry one of Freefall's checks. Past 32 of them at once the session ends. Another program on the same machine can therefore stop Freefall, but never make it click.
-- A session allows 128 calls, 16 at a time, 8 MiB per call and 30 seconds per answer. The time runs from the arrival of the request and includes reading it and checking the permissions. Only inline images are accepted.
+- A session allows 128 calls (a [Pilot job](#pilot-work) 200 in all its sessions), 16 at a time, 8 MiB per call and 30 seconds per answer. The time runs from the arrival of the request and includes reading it and checking the permissions. Only inline images are accepted.
 - Freefall replaces a safety check that failed, timed out or cannot be read with its own keyword guess, which may allow the click. The bridge therefore ends the session on any call without a complete, valid answer, before Freefall can act. The same goes for a check that Freefall itself gives up on. Only a plan it no longer needs may be dropped. `continuous.py` raises Freefall's own check limit to 40 seconds so that the bridge always decides first.
 - The worker has the last word on a click. It passes on only a click for which the bridge saw the model's own yes to that exact command, and each yes counts once. A check that never reached the bridge therefore allows nothing.
 - A subscription whose sign-in was withdrawn fails every later call. It never falls back to a key of the installation.
@@ -51,6 +51,64 @@ The document’s only `main[data-secondfire-company]` and visible `h1` identify 
 Ask for up to eight distinct visible sections in order. A snapshot provides top-level references. Freefall receives only crops of the requested controls and their enrolled labels. Each complete, safety-cleared element press must match the next requested reference. Secondfire rechecks the run, assignment, lease, grant, page and action before it scrolls the heading into view. It never clicks through to a site's handler. Arbitrary URLs, buttons, forms, keyboard input, downloads, coordinate clicks and unrelated computer tools are outside this mode. Stop, changes to the document, loss of focus, human input, expiry or an uncertain result end the route. A Secondfire approval pause closes the planner and drops the remaining commands. Only the displayed action can resume once. Check that the second of three sections needs approval after a grant is withdrawn. Confirm just that section, then repeat with Stop, expiry, a changed list and a same-origin redirect. No third section should open. A Freefall confirmation summary alone cannot prove the full command, so the client stops. Since 0.3.1 Freefall always asks before opening an entry whose name means signing in, signing or paying, such as “Acquisti”. The route stops there with or without `continuous`. Leave such entries out of `sections`.
 
 This is a test of a controlled document. An arbitrary application can run its own code even on scroll. Do not infer read-only access from a label or use this as a write barrier for live business data. A real application requires an independently enforced read-only account, review of its navigation and an isolated trial. The document mode does not support generic scripted menus, frames or canvas controls.
+
+## Pilot work
+
+In a private chat, a bot with Pilot on can do a whole job by itself in the browser of its own computer. The person says yes once to the job, then once more to each delicate action.
+
+One yes covers normal gestures for ten minutes, on the one site the card names: clicking harmless controls, writing in ordinary fields, scrolling, moving. It covers that job only. Time spent waiting for an answer counts, and a card nobody answered in ten minutes gives nothing. It also ends with Stop, when Pilot is turned off, when an accepted receiver changes or when the computer restarts. It does not loosen the approvals of any other tool. A job makes at most 200 model calls. At the end the bot reads the page again and says what was done and what was not. Freefall may end a job on its own check of the screen, before its closing sentence, so the bot answers from the gestures that ran and from the page, never from that sentence alone.
+
+Freefall proposes each gesture and rates it. Secondfire then judges it from what is really under it, read from the browser and not from the model:
+
+- **Goes on alone.** Names made only of words in the closed list of harmless ones, links to another page of the same site when their name is in that list or is a usual part of a site (Contacts, Cart, Reports) and their address names no action, ordinary fields.
+- **Asks for that one gesture.** Everything else. Names that send, publish, pay, order, sign, delete or sign in; anything that submits a form, Enter in a field included; names with an unknown word, on a link or a tick box too, letters that only look like others, or no readable name; icons, drawn areas, frames of other sites, frames drawn turned or scaled; a control inside another one that does something; links that run a script, download or leave the site.
+- **Leaves it to the person.** Password, card and file fields, dialogs of the browser. There is no card for these. Pilot also stops when the front window is not the managed browser, or when a person touches the screen.
+
+No attribute a page can choose, such as `aria-expanded`, `role` or `contenteditable`, makes a control ask less. When Freefall itself asks, for example because it reads «Acquisti» as a payment, the question goes to the person.
+
+**One site.** The site is the exact address: scheme, name and port, where only `www.` and the step from http to https are the same site. When a redirect, a new tab, a script or a link brings another site to the front, Pilot stops and asks again with its name. Before that yes no picture, name or text of it leaves the computer. The yes adds the site and no time.
+
+**What a gesture sends.** One rule for every tab, new or already open, however its page got there: from just before a gesture until the pages have been quiet for a moment, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. A form that travels in an address counts as a form: an address with a question mark goes on only when it is the one of the pressed link or the page asked for it in another way than with a form. Requests that only read go on. What is held never leaves the computer: tabs the gesture opened are closed, and Pilot asks about that same gesture and says that the page tried to send something. What the page wanted to tell another company, a visit counter, or a page that came only after the gesture is stopped without a question and named in the final report.
+
+Before the gesture every tab, frame and worker of the bot's browser must confirm that it is watched. If one does not within four seconds, nothing is pressed, the job ends and the bot says why. Then the browser's cache is emptied: a page kept whole for the Back button would wake up unwatched and send. Sites load their pictures and scripts again after a gesture, and nobody is signed out.
+
+**One gesture, one yes.** A yes to one gesture that leads to another site lets that gesture reach it and nothing more: to go on working there Pilot asks for the site. A job can have ten sites.
+
+**After a yes.** Window, address, element, names, picture, the form with its address, method and hidden fields, and the frames of other sites are compared again. If anything changed, nothing is pressed and Pilot asks again. When the outcome of a gesture is unknown, when only half of it reached the page, or when something left that could not be held, the job stops, nothing is repeated and the bot says so.
+
+Freefall receives a picture of the page and the names of its visible controls. Fields for passwords and cards, editable frames and closed parts of the page are covered before the picture is taken. A field stays covered once it was a password or held a card number, also when the page shows it afterwards. Their contents are never read, nor told at the end.
+
+### What Pilot does not recognize
+
+- A site that gives a payment or a deletion a harmless name, such as «Apri», when it needs no form and no request that changes something: for example a plain link to a page that acts just by being opened.
+- A site that calls a payment «Avanti»: Pilot asks, but the card cannot say that it is a payment.
+- What a page sends while no gesture is in progress: a save that waits for a pause in the typing, a timer, a page that sends by itself as the job's first address opens, or that tries again by itself something that was stopped.
+- Messages on a connection of another kind (WebSocket, WebRTC, WebTransport).
+- A request of a shared worker, or one the page leaves for when it closes (`fetchLater`), cannot always be held. Pilot sees that it left, stops the job and says so.
+- What a request that only reads tells a site, also another one.
+- A download that a script starts by opening an address.
+- Card numbers written in the text of a page: they are left out of the final text, but they can be seen in the picture.
+
+And where it asks more than needed:
+
+- Links with a name of their own, such as a customer or a product. On 58 invented links of three sites Pilot asks for 18, and asked for 5 before this rule.
+- A new tab opened by a script, or a step back, to an address with a question mark.
+- Many sites search in the background with a request that looks like a change. Pilot asks the first time, and again for each search.
+- A page that sends something by itself all the time makes Pilot ask at any gesture, because nobody can tell whose request it is. A tab of the same site in the background counts too.
+- Pages that load their content with a request that looks like a change, right after a link, stay without it.
+- Pages that change all the time around a control: Pilot asks again, then gives up.
+
+### Compare Pilot with the ordinary tools
+
+`pnpm secondfire:measure-pilot` runs three invented jobs, three times each, with Pilot and with the bot's ordinary tools: 18 jobs, one at a time, on the same bot, computer and local pages, with the first of the two changing each time. It checks each result against what the site saw and publishes every job. Work time leaves out the time a question waited.
+
+Alone, it starts a local installation whose model plays a part, to weigh Pilot's own pieces. The numbers do not compare the two ways, because that model never hesitates and the ordinary page tools are played too. Set `SECONDFIRE_FREEFALL_WORKER` and `SECONDFIRE_PILOT_CHROMIUM`.
+
+With `--server`, `--bot` and `--exec "docker exec -i <computer>"` it uses a real installation and the bot's saved model, and spends its usage. Turn Pilot on for that bot first and accept who receives the screen: the command never accepts anyone new. It says yes only to cards of its own invented pages, at most eight for each job, and puts Pilot's switch back as it was. Put the session cookie in `SECONDFIRE_MEASURE_COOKIE`; it is never printed. Use a test bot with nothing else to do: the jobs stay in its chat.
+
+### Try whole jobs on the real computer
+
+`RUN_PILOT_COMPUTER_DOCKER=1 pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts` runs whole jobs with the product, PostgreSQL, the supervisor, the built computer image (`pnpm sandbox:build`) and the packaged Freefall (`SECONDFIRE_FREEFALL_WORKER`). Only the model and the site are invented. One job sends a form after its card, one has a hidden send held and refused, one is stopped half way. GitHub runs it in **Docker computer replay**.
 
 ## Remote desktop on a canvas
 

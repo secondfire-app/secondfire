@@ -46,6 +46,7 @@ export function freefallReadKind(
     case "browser_navigate":
     case "browser_snapshot":
     case "browser_act":
+    case "pilot_work":
     case "web_fetch":
     case "web_search":
       return "web";

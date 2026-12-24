@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bridge
+import pilot_work
 from bridge import APP, MODE, require, send
 from PIL import Image
 
@@ -31,6 +32,9 @@ class Controls:
         self.lock = threading.Lock()
         self.labels = labels
         self.revisions = {}
+        # A Pilot job sees a whole page and may last as long as its permission.
+        self.pilot = False
+        self.last = None
         self.elements = []
         self.failed = False
 
@@ -46,7 +50,15 @@ class Controls:
 
     def grab(self, display, max_edge):
         try:
-            crops = self.request(status="capture")["frames"]
+            after = self.last
+            reply = self.request(status="capture")
+            if self.pilot:
+                view = reply["view"]
+                image = pilot_work.picture(view["frame"], max_edge)
+                self.revision = dict(revision=view["revision"], size=image.size, after=after,
+                                     elements=view["elements"], focus=view.get("focus"))
+                return image
+            crops = reply["frames"]
             if self.labels is None:
                 crop, revision = crops
                 image = Image.open(BytesIO(base64.b64decode(crop, validate=True)), formats=["JPEG"])
@@ -77,7 +89,9 @@ async def publish(ws, frame, controls):
     await ws.send(struct.pack(">BdI", 1, time.monotonic(), frame.seq) + frame.jpeg)
     await send(ws, "media.frame.meta", seq=frame.seq, width=frame.width, height=frame.height,
                display=1, scale=1)
-    if controls.labels is not None:
+    if controls.pilot:
+        await pilot_work.publish(ws, frame, controls)
+    elif controls.labels is not None:
         await send(ws, "ax.elements", table="navigation", frame_seq=frame.seq,
                    frame=[frame.width, frame.height], elements=controls.elements)
 
@@ -177,8 +191,15 @@ async def run(request, home):
     os.environ["PILOT_BRIDGE_TOKEN"] = request["token"]
     cfg.set_key_env("openai-compatible", "PILOT_BRIDGE_TOKEN")
     cfg.risk_timeout_s = 40
-    screen = request.get("screen") is True
+    pilot = request.get("pilot") is True
+    screen = pilot or request.get("screen") is True
+    if pilot:
+        # The worker ends the job at its own limits: these only have to come after them.
+        cfg.max_turns, cfg.max_seconds, cfg.fps = 60, request["seconds"], 2
+        # Freefall would type into a named field without asking the model. Here every line needs its yes.
+        cfg.risk_fast_path = False
     controls = Controls(None if screen else request["labels"])
+    controls.pilot = pilot
     order = None if screen else request["order"]
     if not screen:
         require(0 < len(order) <= 8 and all(1 <= n <= len(controls.labels) for n in order))
@@ -187,7 +208,7 @@ async def run(request, home):
         first = await asyncio.to_thread(capture.capture_once)
         nonce = secrets.token_hex(32)
         await send(ws, "session.create", client=APP, capture="app", platform="linux", target_app=APP,
-                   modes=[MODE], mode=MODE, capabilities=[] if screen else ["ax.elements"], confirmations=True,
+                   modes=[MODE], mode=MODE, capabilities=[] if screen and not pilot else ["ax.elements"], confirmations=True,
                    app_notes=False, owner_nonce=nonce, owner_proof=owner_proof(token, OWNER_APP_ROLE, nonce),
                    displays=[dict(id=1, width_pt=first.width, height_pt=first.height, scale=1, origin=[0,0])])
         event = json.loads(await ws.recv())
@@ -197,6 +218,7 @@ async def run(request, home):
         require(hmac.compare_digest(data["owner_proof"], owner_proof(token, OWNER_BRAIN_ROLE, nonce)))
         if screen:
             controls.revisions[first.seq] = controls.revision
+            controls.latest = first.seq
         await publish(ws, first, controls)
         await send(ws, "client.state", held=[], pointer=dict(x=0, y=0), frontmost_app=APP)
         await send(ws, "input.text.append", text=request["task"])
@@ -206,6 +228,7 @@ async def run(request, home):
         def received(frame):
             if screen:
                 controls.revisions[frame.seq] = controls.revision
+                controls.latest = frame.seq
             loop.call_soon_threadsafe(frames.put_nowait, frame)
         capture.on_frame = received
         capture.on_capture_lost = lambda: loop.call_soon_threadsafe(lost.set)
@@ -215,12 +238,13 @@ async def run(request, home):
                 await publish(ws, await frames.get(), controls)
 
         capture.start()
-        driver = asyncio.create_task(drive(ws, session, controls, capture, order))
+        driver = asyncio.create_task(pilot_work.drive(ws, session, controls) if pilot
+                                     else drive(ws, session, controls, capture, order))
         tasks = [driver, asyncio.create_task(feed()), asyncio.create_task(lost.wait())]
         try:
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             require(done == {driver})
-            await driver
+            return await driver
         finally:
             for task in tasks:
                 task.cancel()
@@ -232,14 +256,14 @@ async def main():
     logging.disable(logging.CRITICAL)
     with tempfile.TemporaryDirectory(prefix="secondfire-") as home:
         os.environ.update(HOME=home, USERPROFILE=home)
-        async with asyncio.timeout(90):
-            await run(bridge.read_message(16384), home)
+        request = bridge.read_message(16384)
+        async with asyncio.timeout(request["seconds"] + 5 if request.get("pilot") is True else 90):
+            return await run(request, home)
 
 
 if __name__ == "__main__":
     try:
-        asyncio.run(main())
-        bridge.report(status="finished")
+        bridge.report(status="finished", **(asyncio.run(main()) or {}))
     except Exception:
         bridge.report(status="stopped")
         sys.exit(1)

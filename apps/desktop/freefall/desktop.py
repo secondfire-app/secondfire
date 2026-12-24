@@ -127,7 +127,7 @@ def prepare(root, target, worker=False):
         stage(root, target, str(build_tool(temp)))
         exe = runtime(temp, root, target)
         runtime_notices(temp, root, target)
-        for file in (("continuous.py", "bridge.py") if worker else ("target.js", "bridge.py")):
+        for file in (("continuous.py", "pilot_work.py", "bridge.py") if worker else ("target.js", "bridge.py")):
             shutil.copyfile(ENGINE / file, root / file)
         if not worker:
             for file in ("record.html", "panel.js"):

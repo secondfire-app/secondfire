@@ -67,6 +67,7 @@ export type {
   SecondfireChatPilot,
   SecondfirePilot,
 } from "./computers/secondfire-pilot.js"; // SECONDFIRE: freefall-engine
+export * from "./computers/secondfire-pilot-page.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-teaching-input.js"; // SECONDFIRE: teach-fast-input
 export * from "./computers/secondfire-window-watch.js"; // SECONDFIRE: own-window-watch
 export * from "./computers/terminal.js";

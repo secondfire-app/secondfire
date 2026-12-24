@@ -541,10 +541,42 @@ def run_session(browser, port, args):
         ))
 
 
+def browser_process(port):
+    """The managed browser's own process, as it says itself. Its command line reads differently
+    from one build of Chromium to the next, and another program can have a similar one."""
+    import page_secrets
+
+    with contextlib.closing(page_secrets.connect(port)) as client:
+        found = client.call("SystemInfo.getProcessInfo")["processInfo"]
+    return next(one["id"] for one in found if one["type"] == "browser")
+
+
+def pilot_session(browser, args):
+    import pilot_page
+    from input_guard import front_window, input_guard
+
+    try:
+        port = browser.cdp_port()
+        process = browser_process(port)
+        with input_guard() as idle:
+            def check_input(age_ms):
+                idle(age_ms)
+                if not front_window(process):
+                    raise pilot_page.OtherWindow()
+
+            return pilot_page.step(browser, port, args, check_input)
+    except Exception:
+        # Before the first event reached the page nothing happened, and that can be said.
+        return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_stopped")
+
+
 def run(browser, raw):
     preview = False
     try:
         args = json.loads(raw)
+        if args.get("command") == "freefall_pilot":
+            print(json.dumps(pilot_session(browser, args)))
+            return 0
         preview = args["permission"] == "preview"
         result = run_session(browser, browser.cdp_port(), args)
     except LoginChanged:

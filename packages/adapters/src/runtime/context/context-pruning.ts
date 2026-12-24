@@ -24,6 +24,7 @@ const PAGE_STATE_TOOL_NAMES = new Set([
   "browser_navigate",
   "browser_snapshot",
   "browser_act",
+  "pilot_work", // SECONDFIRE: freefall-engine
   "computer_observe",
   "computer_act",
 ]);

@@ -70,22 +70,15 @@ function previousStop(ctx: RunContext, currentEffect?: string) {
   });
 }
 
-export async function binding(
-  ctx: RunContext,
-  computer: ComputerRef,
-  target: Target,
-  login?: FreefallLogin,
-  currentEffect?: string,
-) {
+/**
+ * The bot's own screen as this run holds it now: private, running, with no person, lesson or
+ * other work on it. Undefined when any of that no longer holds.
+ */
+export async function ownScreen(ctx: RunContext, computer: ComputerRef, routineId: string | null) {
   const { spaceId, userId, botId } = ctx.run;
   const { stored } = ctx.computer;
-  const enrolled = enrollment(ctx.run);
   if (
-    !enrolled ||
-    enrolled.deviceId ||
     !isFreefallEnabled() ||
-    enrolled.site !== target.site ||
-    enrolled.company !== target.company ||
     computer.botId !== stored.homeKey ||
     computer.kind !== "docker" ||
     ctx.context.spaceId !== spaceId ||
@@ -100,20 +93,14 @@ export async function binding(
     ctx.computer.mode !== "dedicated" ||
     !ctx.source.ownerStartedRun ||
     ctx.source.messagingChannelRun ||
-    !freefallUserRun(
-      ctx.run.trigger,
-      true,
-      ctx.thread,
-      ctx.source.channelId,
-      login || enrolled.screen ? null : ctx.run.routineId,
-    )
+    !freefallUserRun(ctx.run.trigger, true, ctx.thread, ctx.source.channelId, routineId)
   )
     return;
   const lease = parseScreenLeaseId(ctx.context.screenLeaseId);
   if (lease.ownerId !== ctx.runId || lease.fence < 1) return;
   const db = ctx.deps.prisma;
   if (ctx.run.trigger === "routine" && !(await freefallStandingRun(db, ctx.run))) return;
-  const [machine, run, teaching, channel, stopped] = await Promise.all([
+  const [machine, run, teaching, channel] = await Promise.all([
     db.computer.findUnique({
       where: {
         ...privateComputer(ctx.run, stored.id),
@@ -150,7 +137,6 @@ export async function binding(
     }),
     getActiveTeachingSession(db, spaceId, botId, null),
     freefallChannelThread(db, ctx.thread.id),
-    previousStop(ctx, currentEffect),
   ]);
   if (
     !machine ||
@@ -159,7 +145,6 @@ export async function binding(
     !run ||
     teaching ||
     channel ||
-    stopped ||
     !machine.providerRef ||
     machine.homeKey !== computer.botId ||
     machine.providerRef !== computer.providerRef ||
@@ -167,20 +152,45 @@ export async function binding(
       machine.controlFence !== ctx.state.screen.turn.controlFence)
   )
     return;
+  return [
+    spaceId,
+    userId,
+    botId,
+    ctx.runId,
+    ctx.thread.id,
+    stored.id,
+    machine.homeKey,
+    computer.id,
+    computer.providerRef,
+    machine.controlFence,
+    machine.screenGeneration,
+  ];
+}
+
+export async function binding(
+  ctx: RunContext,
+  computer: ComputerRef,
+  target: Target,
+  login?: FreefallLogin,
+  currentEffect?: string,
+) {
+  const enrolled = enrollment(ctx.run);
+  if (
+    !enrolled ||
+    enrolled.deviceId ||
+    enrolled.site !== target.site ||
+    enrolled.company !== target.company
+  )
+    return;
+  const [screen, stopped] = await Promise.all([
+    ownScreen(ctx, computer, login || enrolled.screen ? null : ctx.run.routineId),
+    previousStop(ctx, currentEffect),
+  ]);
+  if (!screen || stopped) return;
   return createHash("sha256")
     .update(
       JSON.stringify([
-        spaceId,
-        userId,
-        botId,
-        ctx.runId,
-        ctx.thread.id,
-        stored.id,
-        machine.homeKey,
-        computer.id,
-        computer.providerRef,
-        machine.controlFence,
-        machine.screenGeneration,
+        ...screen,
         target.site,
         target.company,
         ...(enrolled.navigation ? [enrolled.navigation] : []),

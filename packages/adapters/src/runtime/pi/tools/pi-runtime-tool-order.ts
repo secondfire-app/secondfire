@@ -10,6 +10,7 @@ const PAGE_CHANGING_TOOL_NAMES = new Set([
   "launch_app",
   "browser_navigate",
   "browser_act",
+  "pilot_work", // SECONDFIRE: freefall-engine
 ]);
 
 /**

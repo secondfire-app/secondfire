@@ -1,0 +1,188 @@
+"""A real Chromium and invented pages on this machine, for the tests and the measure. No network."""
+import contextlib
+import functools
+import http.server
+import importlib.machinery
+import importlib.util
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+COMPUTER = HERE.parent.parent
+sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
+
+import page_secrets  # noqa: E402
+import pilot_page  # noqa: E402
+
+
+def load_browser():
+    (path,) = COMPUTER.glob("*-page-browser")
+    loader = importlib.machinery.SourceFileLoader("page_browser", str(path))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("page_browser", loader))
+    # A launch profile of its own: the module may read the system's while it loads.
+    sys.modules["page_browser"] = module
+    loader.exec_module(module)
+    return module
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    pages = {}
+    posts = []
+    gets = []
+
+    def reply(self, body, status=200):
+        data = body.encode()
+        self.send_response(status)
+        kind = "javascript" if self.path.endswith(".js") else "html"
+        self.send_header("Content-Type", f"text/{kind}; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        self.gets.append(self.path)
+        if path == "/away":
+            # The same site sends the browser to another one.
+            port = self.server.server_address[1]
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{port}/other")
+            return self.end_headers()
+        self.reply(self.pages.get(path, "Missing"), 200 if path in self.pages else 404)
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
+        self.posts.append((self.path, body))
+        if self.path in ("/moved", "/abroad"):
+            port = self.server.server_address[1]
+            self.send_response(307)
+            self.send_header("Location", "/landed" if self.path == "/moved" else f"http://127.0.0.1:{port}/landed")
+            return self.end_headers()
+        self.reply("<!doctype html><title>Sent</title><p>Received")
+
+    do_DELETE = do_PUT = do_PATCH = do_POST
+
+    def log_message(self, *_):
+        pass
+
+
+def free_port():
+    with contextlib.closing(socket.create_server(("127.0.0.1", 0))) as sock:
+        return sock.getsockname()[1]
+
+
+class Lab:
+    """One browser and one site. `step` is what the supervisor would run on the computer."""
+
+    def __init__(self, pages, headless=True):
+        self.pages, self.posts, self.gets = dict(pages), [], []
+        handler = type("Site", (Handler,), dict(pages=self.pages, posts=self.posts, gets=self.gets))
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.site = f"http://localhost:{self.server.server_address[1]}"
+        # The same server under another name is another site, for Chromium too.
+        self.other = self.site.replace("localhost", "127.0.0.1")
+        self.sites = [self.site]
+        self.port = free_port()
+        self.profile = tempfile.TemporaryDirectory()
+        self.process = subprocess.Popen(
+            [os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
+             f"--user-data-dir={self.profile.name}", *["--headless"] * headless, "--no-sandbox", "--no-first-run",
+             "--window-size=1000,700", "--force-device-scale-factor=1", "--lang=it", "about:blank"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.browser = load_browser()
+        self.interrupted = False
+        self.touched = None
+        end = time.monotonic() + 20
+        while True:
+            try:
+                with urllib.request.urlopen(f"http://localhost:{self.port}/json/list", timeout=1) as tabs:
+                    if json.load(tabs):
+                        break
+            except OSError:
+                pass
+            if time.monotonic() > end:
+                raise RuntimeError("Browser not ready")
+            time.sleep(0.05)
+        self.client = page_secrets.connect(self.port)
+
+    def close(self):
+        self.client.close()
+        self.process.kill()
+        self.process.wait()
+        self.server.shutdown()
+        self.server.server_close()
+        with contextlib.suppress(OSError):
+            self.profile.cleanup()
+
+    def check_input(self, age):
+        touched = self.touched is not None and (time.time() - self.touched) * 1000 <= age
+        if self.interrupted or touched:
+            raise ValueError("Screen interrupted")
+
+    def show(self, path):
+        self.join()
+        self.client.call("Page.navigate", {"url": self.site + path}, session_id=self.session)
+        self.shown(path)
+
+    def join(self):
+        target, _ = self.browser.front_tab(self.port)
+        self.session = self.client.call("Target.attachToTarget", {"targetId": target, "flatten": True})["sessionId"]
+
+    def shown(self, path):
+        end = time.monotonic() + 10
+        while self.js("document.readyState") != "complete" or self.js("location.href") != self.site + path:
+            assert time.monotonic() < end
+            time.sleep(0.02)
+
+    def show_in_front(self, path, known=True):
+        """In a tab of its own: the page shown before stays open behind it. They may know each other."""
+        tabs = len(self.browser.page_tabs(self.port))
+        self.client.call("Runtime.evaluate", {
+            "expression": f"void open({json.dumps(path)}, '_blank', '{'' if known else 'noopener'}')", "userGesture": True}, session_id=self.session)
+        end = time.monotonic() + 10
+        while len(self.browser.page_tabs(self.port)) == tabs:
+            assert time.monotonic() < end
+            time.sleep(0.02)
+        self.join()
+        self.shown(path)
+
+    def close_other_tabs(self):
+        """Back to one tab, whatever a page opened."""
+        for tab in self.browser.page_tabs(self.port)[:-1]:
+            self.client.call("Target.closeTarget", {"targetId": tab["id"]})
+        time.sleep(0.1)
+
+    def answer_dialog(self):
+        self.client.call("Page.enable", session_id=self.session)
+        with contextlib.suppress(RuntimeError):
+            self.client.call("Page.handleJavaScriptDialog", {"accept": True}, session_id=self.session)
+        time.sleep(0.4)
+
+    def js(self, expression):
+        """The page's own world: what its own scripts would see."""
+        return page_secrets.page_value(self.client.call(
+            "Runtime.evaluate", {"expression": expression, "returnByValue": True, "awaitPromise": True},
+            session_id=self.session))
+
+    def point(self, selector):
+        return self.js("(() => { const r = document.querySelector(" + json.dumps(selector)
+                       + ").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(Math.round) })()")
+
+    def step(self, op, **args):
+        # What the server sends with every look: the sites a person said yes to.
+        sites = {} if op in ("open", "where") else dict(sites=self.sites)
+        args = {**dict(op=op, **sites), **args}
+        try:
+            return pilot_page.step(self.browser, self.port, args, self.check_input)
+        except Exception as error:
+            # What page_host.py answers for anything unexpected.
+            return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), why=repr(error))

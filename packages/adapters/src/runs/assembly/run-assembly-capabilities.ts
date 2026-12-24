@@ -80,6 +80,7 @@ import { APPROVED_EFFECT_REPLAY_ORDER } from "../lifecycle/run-effects.js";
 import { createRunWorkspaceCheckpoint, failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
 import { openForRun } from "../tools/freefall/pilot-choice.js"; // SECONDFIRE: freefall-engine
 import { pilotComputer } from "../tools/freefall/pilot-stop.js"; // SECONDFIRE: freefall-engine
+import { pilotWorkOffered } from "../tools/freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
 import {
   BUILTIN_AGENT_TOOL_NAMES,
   devSandboxAvailability,
@@ -715,6 +716,7 @@ export async function selectRunTools(
     phoneAccess,
     teamChatCapabilities,
     createBotsAllowed,
+    pilotWork, // SECONDFIRE: freefall-engine
   ] = await Promise.all([
     // Groups use their own roster. Owner-computer routines cannot read or message other bots.
     conversationThread.groupId || ownerComputerRoutine
@@ -749,6 +751,14 @@ export async function selectRunTools(
     phoneCallToolAccess(deps, run, parts),
     teamChatRunCapabilities(deps, run, conversationThread),
     mayCreateBots(deps.prisma, run, parts.records.policy),
+    // SECONDFIRE: freefall-engine
+    pilotWorkOffered(deps.prisma, {
+      run,
+      thread: conversationThread,
+      source: { ownerStartedRun, messagingChannelRun: nonOwnerChatRun, channelId },
+      computer: { kind: parts.capabilities.computerKind, pageBrowserAllowed },
+      tools: { disabled: disabledBuiltinTools },
+    }),
   ]);
   const builtins = [
     ...selectBuiltinToolsForRun({
@@ -774,6 +784,7 @@ export async function selectRunTools(
         !channelId &&
         !conversationThread.externalConversationId,
       pageBrowserAllowed,
+      pilotWork, // SECONDFIRE: freefall-engine
       groupId: conversationThread.groupId,
       trigger: run.trigger,
       semanticMemoryEnabled,

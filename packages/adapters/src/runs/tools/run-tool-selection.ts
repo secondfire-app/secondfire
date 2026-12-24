@@ -261,6 +261,8 @@ export function selectBuiltinToolsForRun(options: {
   routineItemsEnabled?: boolean;
   /** False when the bot's computer provider is unavailable (e.g. SANDBOX_PROVIDER=none). */
   computerAvailable?: boolean;
+  /** This run may let Pilot work by itself on the bot's screen. */
+  pilotWork?: boolean; // SECONDFIRE: freefall-engine
   /** True when the active computer provider supports ephemeral dev sandboxes. */
   devSandboxesAvailable?: boolean;
   graphicalToolsAllowed: boolean;
@@ -374,6 +376,7 @@ export function selectBuiltinToolsForRun(options: {
     (tool) =>
       !disabled.has(tool.name) &&
       (options.computerAvailable !== false || !COMPUTER_TOOL_NAMES.has(tool.name)) &&
+      (options.pilotWork || tool.name !== "pilot_work") && // SECONDFIRE: freefall-engine
       ((ownerStartedRun && options.devSandboxesAvailable === true) ||
         tool.name !== DEV_SANDBOX_TOOL) &&
       (options.trigger !== "created" || CREATED_RUN_TOOL_NAMES.has(tool.name)) &&
@@ -550,6 +553,7 @@ export const PAGE_BROWSER_TOOL_NAMES = new Set([
 
 /** Built-in tools that run on, read from, or write to the bot's own computer. */
 export const COMPUTER_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "pilot_work", // SECONDFIRE: freefall-engine
   "computer_observe",
   "computer_act",
   ...PAGE_BROWSER_TOOL_NAMES,

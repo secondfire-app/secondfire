@@ -18,6 +18,7 @@
     "lint": "biome check . && node scripts/checks/client-duplicates.mjs",
     "duplicates": "node scripts/checks/client-duplicates.mjs",
     "checks": "node --test scripts/checks/*.test.mjs",
+    "secondfire:measure-pilot": "tsx packages/testkit/src/cli/measure-pilot.ts",
     "secondfire:check-map": "node scripts/secondfire/check-map.mjs",
     "format": "biome check --write .",
     "db:generate": "pnpm --filter @rakazo/db generate",
