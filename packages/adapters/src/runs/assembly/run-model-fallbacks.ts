@@ -7,6 +7,7 @@ import { usableMcpServerIn } from "@rakazo/db";
 import { pilotBackupModel, pilotEnabled } from "@rakazo/secondfire/runtime";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
+import { toldBackups } from "../tools/freefall/pilot-receivers.js"; // SECONDFIRE: freefall-engine
 import type { StartedTurnModel } from "./run-assembly-capabilities.js"; // SECONDFIRE: memory
 import type { RunRecords } from "./run-assembly-records.js";
 
@@ -53,7 +54,7 @@ export async function loadModelFallbacks(
     pilotEnabled() && runModelProvider === "local" && !mainRunModel.connectionId
       ? pilotBackupModel(runModelId)
       : undefined;
-  const choices = await backups.load();
+  const choices = await toldBackups(hold, await backups.load()); // SECONDFIRE: freefall-engine
   const companyChoices: ModelRoleChoice[] = companyBackup
     ? [{ provider: "local", modelId: companyBackup }]
     : [];

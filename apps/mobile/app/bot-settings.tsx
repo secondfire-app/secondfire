@@ -56,6 +56,7 @@ import { Chevron } from "../components/ui/row-accessories";
 import type { MobileModel, MobileModelCredential } from "../lib/api/mobile-types";
 import { errorText } from "../lib/api/user-error";
 import { botReadsIn, useBotSetting, useNotifyOnFinish } from "../lib/bots/bot-setting";
+import { pendingModel } from "../lib/bots/secondfire-pending-model"; // SECONDFIRE: freefall-engine
 import { CallKeyboardContext } from "../lib/calls/call-keyboard-context";
 import { loadSpeechRate, speechRate } from "../lib/calls/speech-rate-preference";
 import { COMPUTER_LIFECYCLE_TIMEOUT_MS } from "../lib/computers/computer";
@@ -716,7 +717,16 @@ function BotSettings() {
               {computerHomeVersionRows}
             </SettingsGroup>
             {/* SECONDFIRE: freefall-engine */}
-            {bot?.canManageAccess ? <SecondfirePilotSetting bot={bot} /> : null}
+            {bot?.canManageAccess ? (
+              <SecondfirePilotSetting
+                bot={bot}
+                model={pendingModel(bot, {
+                  selected: selectedModel,
+                  thinkingLevel: thinkingOptions.length ? thinkingLevel : "",
+                  editable: modelMetaReady && !lockedModel,
+                })}
+              />
+            ) : null}
             {/* Only someone who can switch it sees a shared bot's choice; a private bot always says so. */}
             {bot?.canChangeConversationMode || conversationMode.value === "private" ? (
               <SettingsGroup>

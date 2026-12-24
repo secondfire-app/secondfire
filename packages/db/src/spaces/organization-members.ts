@@ -14,6 +14,7 @@ import {
 } from "../account/bootstrap-user.js";
 import { GUEST_ROLE, isOwnerRole, LIVE_ORGANIZATION } from "../billing/billing.js";
 import { MemberBudgetPermissionError, monthlyMemberUsage } from "../billing/member-budget.js";
+import { removeGuestPilot } from "../computers/secondfire-pilot-guest.js"; // SECONDFIRE: freefall-engine
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { IsolationError } from "../database/scope.js";
@@ -923,6 +924,7 @@ export async function revokeOrganizationMember(
           },
           data: { role: GUEST_ROLE },
         });
+      await removeGuestPilot(tx, input); // SECONDFIRE: freefall-engine
       await cancelInvitationsBy(tx, input);
       // Nor can an invitation sent to them before bring them back.
       const removed = await tx.user.findUnique({

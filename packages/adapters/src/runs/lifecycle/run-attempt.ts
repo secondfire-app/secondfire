@@ -9,6 +9,7 @@ import {
   cancelRunsInTransaction,
   createPendingSteeringRun,
   databaseOutage,
+  freefallAccess, // SECONDFIRE: freefall-engine
   RunHistoryWriteError,
   readRunTimingFields,
   retryWhileDatabaseUnavailable,
@@ -167,6 +168,7 @@ async function startClaimedAttempt(
   { run, runId, workerId, fence, current, takeover }: ClaimedRun,
 ) {
   const { resumeCheckpoint, heldForTakeover, takeoverResume } = takeover;
+  if (!current.startedAt) await freefallAccess.beginPilotRun(deps.prisma, run); // SECONDFIRE: freefall-engine
   await deps.events.publishSpaceChange?.(run.spaceId, "runs");
   const leaseTarget = await runComputerTarget(deps.prisma, run);
   // Only takeover resumes need the computer before model work starts.

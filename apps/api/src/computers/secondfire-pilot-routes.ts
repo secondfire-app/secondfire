@@ -1,27 +1,36 @@
-import { switchPilot } from "@rakazo/adapters";
-import { readChatPilot, readPilot } from "@rakazo/db";
+import { findPilotStop, readPilotChat, readPilotSetting, switchPilot } from "@rakazo/adapters";
 import type { RouterContext } from "../routes/context.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import { secondfireFreefallRuleRoutes } from "./secondfire-freefall-rules.js";
 
 export function secondfireComputerRoutes(ctx: RouterContext) {
   const { authed, deps } = ctx;
+  const receiverDeps = {
+    prisma: deps.prisma,
+    secretStore: deps.secrets,
+    billingEnabled: deps.billing?.modelCreditsEnabled,
+    deploymentModelConfigured: deps.env.deploymentModelConfigured,
+    scripted: deps.env.agentRuntime === "scripted",
+  };
   return {
     freefallRules: secondfireFreefallRuleRoutes(ctx),
     pilot: {
       get: authed.pilot.get.handler(({ context, input }) =>
-        readPilot(deps.prisma, context.actor, input.botId),
+        readPilotSetting(receiverDeps, context.actor, input.botId),
       ),
       chat: authed.pilot.chat.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
-        return readChatPilot(deps.prisma, {
-          spaceId: context.actor.spaceId,
+        return readPilotChat(receiverDeps, context.actor, {
           threadId: target.threadId,
           botIds: target.kind === "bot" ? [target.botId] : target.memberBotIds,
         });
       }),
+      stopped: authed.pilot.stopped.handler(async ({ context, input }) => {
+        const { threadId } = await resolveThreadTarget(deps.prisma, context.actor, input);
+        return findPilotStop(deps, context.actor, threadId, input.stopId);
+      }),
       set: authed.pilot.set.handler(({ context, input }) =>
-        switchPilot(deps, context.actor, input.botId, input.on),
+        switchPilot({ ...deps, ...receiverDeps }, context.actor, input),
       ),
     },
   };

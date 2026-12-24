@@ -245,7 +245,7 @@ beforeEach(async () => {
     ({ matches: true, addEventListener() {}, removeEventListener() {} }) as never;
   server = { view: queueView([]), requests: [] };
   rpc = {
-    pilot: { chat: vi.fn(async () => ({ working: false, unconfirmed: [] })) },
+    pilot: { chat: vi.fn(async () => ({ working: false, unconfirmed: [], untold: [] })) },
     threads: {
       get: vi.fn(async () => snapshot),
       send: vi.fn(async () => ({ seq: 2 })),

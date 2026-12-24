@@ -1,6 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ComputerStatus } from "@rakazo/contracts";
-import { computerRestartedText } from "@rakazo/i18n/secondfire-pilot"; // SECONDFIRE: freefall-engine
 import {
   Button,
   DropdownMenu,
@@ -14,6 +13,7 @@ import { useEffect, useState } from "react";
 import { useSave } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { showComputerRestarted } from "./secondfire-pilot"; // SECONDFIRE: freefall-engine
 
 type RestartRequest = { botId: string; expectedComputerId: string };
 
@@ -59,7 +59,7 @@ export function ComputerRestartButton({
   const restart = useSave<RestartRequest>({
     save: async (request, rpc) => {
       const restarted = await rpc.computer.restart(request);
-      if (restarted.temporaryFilesLost) toast.warning(computerRestartedText(restarted)); // SECONDFIRE: freefall-engine
+      if (restarted.temporaryFilesLost) showComputerRestarted(restarted); // SECONDFIRE: freefall-engine
       setTarget((current) => (current === request ? null : current));
       try {
         await onChanged();

@@ -76,8 +76,8 @@ async function turnOffStart(deps: StopDeps, start: BurnedStart, force?: true) {
   };
   try {
     // Checked again right before turning it off.
-    const owner = { spaceId, userId, botId };
-    const own = await freefallAccess.isPrivateComputer(deps.prisma, owner, computerId, "docker");
+    const bot = { spaceId, botId };
+    const own = await freefallAccess.isBotOwnComputer(deps.prisma, bot, computerId, "docker");
     const request = own
       ? ({ command: "freefall_stop", boot, ...(force && { force }) } as const)
       : ({ command: "freefall_stop", boot, check: true } as const);

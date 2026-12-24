@@ -5,10 +5,24 @@ import { chatTarget } from "../threads/thread-send.js";
 import { PilotStopSchema } from "./secondfire-engine.js";
 
 /**
+ * Who receives the bot's screen: the service behind a model the bot can run on. `nameId` is the
+ * catalog id of a name the app translates. `backup`: only when the first choice is unavailable.
+ * `told`: someone who manages the bot accepted it when they turned Pilot on.
+ */
+const PilotReceiverSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  nameId: z.string().optional(),
+  backup: z.boolean(),
+  told: z.boolean(),
+});
+export type PilotReceiver = z.infer<typeof PilotReceiverSchema>;
+
+/**
  * A bot's Pilot, for whoever manages the bot. `admitted`: this installation offers Pilot.
  * `ownComputer`: the bot has the private computer Pilot needs. `on`: the saved choice.
  * `working`: a Pilot task is in progress. `unconfirmedComputerId`: the computer never proved a
- * Stop, so only a restart settles it.
+ * Stop, so only a restart settles it. `receivers`: from the saved models.
  */
 const SecondfirePilotSchema = z.object({
   botId: Id,
@@ -17,20 +31,46 @@ const SecondfirePilotSchema = z.object({
   on: z.boolean(),
   working: z.boolean(),
   unconfirmedComputerId: Id.nullable(),
+  receivers: z.array(PilotReceiverSchema),
 });
 export type SecondfirePilot = z.infer<typeof SecondfirePilotSchema>;
 
-/** Pilot in one chat, for whoever can stop its work. `unconfirmed`: its bots to restart. */
+/**
+ * Pilot in one chat, for whoever can stop its work. `unconfirmed`: its bots to restart.
+ * `untold`: its bots whose next Pilot task waits until someone who manages the bot accepts who
+ * receives the screen; `manager` is whether the caller can.
+ */
 const SecondfireChatPilotSchema = z.object({
   working: z.boolean(),
   unconfirmed: z.array(z.object({ botId: Id, name: z.string(), computerId: Id })),
+  untold: z.array(
+    z.object({
+      botId: Id,
+      name: z.string(),
+      manager: z.boolean(),
+      receivers: z.array(PilotReceiverSchema),
+    }),
+  ),
 });
+export type SecondfireChatPilot = z.infer<typeof SecondfireChatPilotSchema>;
 
 export const secondfirePilotRpc = {
   get: oc.input(z.object({ botId: Id })).output(SecondfirePilotSchema),
   chat: oc.input(chatTarget).output(SecondfireChatPilotSchema),
-  /** Turning Pilot off stops its work; `stop` is what the computer answered. */
+  /** How a Stop whose answer was lost ended, by its `stopId`; null when it never arrived. */
+  stopped: oc.input(chatTarget.safeExtend({ stopId: z.uuid() })).output(PilotStopSchema.nullable()),
+  /**
+   * `receivers`: the keys the person was shown and accepted; refused when the saved models reach
+   * anyone else nobody accepted before. Turning Pilot off stops its work; `stop` is what
+   * the computer answered.
+   */
   set: oc
-    .input(z.object({ botId: Id, on: z.boolean() }))
+    .input(
+      z.object({
+        botId: Id,
+        on: z.boolean(),
+        receivers: z.array(z.string().max(100)).max(50).optional(),
+      }),
+    )
     .output(SecondfirePilotSchema.extend({ stop: PilotStopSchema.optional() })),
 };

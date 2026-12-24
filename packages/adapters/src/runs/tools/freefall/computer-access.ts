@@ -18,7 +18,7 @@ import {
   PRIVATE_REQUIRED,
 } from "./secondfire-engine.prompt.js";
 
-const { assignments, enrollment, isPrivateComputer } = freefallAccess;
+const { assignments, enrollment, isBotOwnComputer } = freefallAccess;
 
 export function privateRun(ctx: RunContext) {
   const { stored, mode, kind } = ctx.computer;
@@ -27,7 +27,7 @@ export function privateRun(ctx: RunContext) {
     stored?.scope === "dedicated" &&
     stored.homeKey === ctx.run.botId &&
     !sandboxKindCapabilities(kind).runsOnUserMachine &&
-    isPrivateComputer(ctx.deps.prisma, ctx.run, stored.id, kind)
+    isBotOwnComputer(ctx.deps.prisma, ctx.run, stored.id, kind)
   );
 }
 

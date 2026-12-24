@@ -44,7 +44,7 @@ async function setPilot(
   botId: string,
   on: boolean,
 ) {
-  if (on) await turnPilotOn(db, actor, botId);
+  if (on) await turnPilotOn(db, actor, botId, async () => [], []);
   else await turnPilotOff(db, actor, botId, async () => undefined);
   return readPilot(db, actor, botId);
 }

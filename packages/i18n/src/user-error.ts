@@ -20,7 +20,7 @@ import { chatQueueErrorText } from "./secondfire/chat-send-queue.js";
 // SECONDFIRE: bot-computer-defaults
 import { computerChoiceErrorText } from "./secondfire/computer-defaults.js";
 import { dataLevelErrorText } from "./secondfire/data-levels.js"; // SECONDFIRE: data-levels
-import { pilotErrorText } from "./secondfire/pilot.js"; // SECONDFIRE: freefall-engine
+import { pilotErrorText } from "./secondfire/pilot-error.js"; // SECONDFIRE: freefall-engine
 
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
 export function errorText(error: unknown, fallback = t`Something went wrong. Try again.`): string {

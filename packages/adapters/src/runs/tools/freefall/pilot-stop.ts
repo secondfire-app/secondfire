@@ -20,6 +20,7 @@ import { USER_COMPUTER_ACT_TOOL } from "../../../computers/host/user-computer-to
 import { advisoryLock } from "../../../locks/advisory-lock.js";
 import type { BurnedStart, StopDeps } from "./pilot-admission.js";
 import { BOOT_LOCK, burnedColumns, STARTS, turnOffStarts } from "./pilot-admission.js";
+import { pilotStopNote } from "./pilot-stop-note.js";
 
 type Run = { id: string; spaceId: string; botId: string };
 /** One computer a stopped Pilot run must confirm on: the one it started on. */
@@ -40,20 +41,6 @@ type Deps = StopDeps & { events: Pick<ThreadEvents, "notify" | "publishSpaceChan
 
 const commands = { in: [...SECONDFIRE_FREEFALL_PROPOSED_TOOLS, USER_COMPUTER_ACT_TOOL] };
 const NOTHING: PilotStop = { state: "nothing", commandStarted: false };
-
-const PILOT_STOPPED_NOTE = "Stopped. The computer was turned off, so nothing else will run.";
-const PILOT_STOPPED_STARTED_NOTE =
-  "Stopped. A command had already started on the computer: check its result.";
-export const PILOT_UNCONFIRMED_NOTE =
-  "Stop sent, but the computer has not confirmed it. Check the computer before going on.";
-const PILOT_NOTHING_NOTE = "Nothing was running on a computer.";
-
-/** What Stop tells the person, in the chat or by message, once the computers answered. */
-export function pilotStopNote(outcome: PilotStop) {
-  if (outcome.state === "nothing") return PILOT_NOTHING_NOTE;
-  if (outcome.state === "unconfirmed") return PILOT_UNCONFIRMED_NOTE;
-  return outcome.commandStarted ? PILOT_STOPPED_STARTED_NOTE : PILOT_STOPPED_NOTE;
-}
 
 /** The supervisor's answer to a Pilot request on a start that ended. */
 const PILOT_COMPUTER_STOPPED = "pilot_computer_stopped";
@@ -112,7 +99,9 @@ async function recordStart(
       INSERT INTO secondfire_pilot_runs (run_id, space_id, user_id, bot_id, computer_id, computer, boot)
       VALUES (${id}, ${spaceId}, ${userId}, ${botId}, ${computerId},
         ${JSON.stringify(computer)}::jsonb, ${boot})
-      ON CONFLICT (run_id) DO NOTHING`;
+      ON CONFLICT (run_id) DO UPDATE SET computer_id = EXCLUDED.computer_id,
+        computer = EXCLUDED.computer, boot = EXCLUDED.boot
+      WHERE secondfire_pilot_runs.boot = ''`;
     return "recorded" as const;
   });
 }
@@ -131,9 +120,9 @@ export async function pilotComputer(
   context: AdapterContext,
   provision: () => Promise<ComputerRef>,
 ): Promise<ComputerRef> {
-  const { id, spaceId, userId, botId } = run;
+  const { id, spaceId, userId } = run;
   const [kept] = await deps.prisma.$queryRaw<Array<{ boot: string }>>`
-    SELECT boot FROM secondfire_pilot_runs WHERE run_id = ${id}`;
+    SELECT boot FROM secondfire_pilot_runs WHERE run_id = ${id} AND boot <> ''`;
   if (kept) {
     context.pilotBoot = kept.boot;
     return provision().catch((error: unknown) => {
@@ -143,8 +132,7 @@ export async function pilotComputer(
     });
   }
   if (!userId || !(await freefallAccess.underPilot(deps.prisma, run))) return provision();
-  const owner = { spaceId, userId, botId };
-  if (!(await freefallAccess.isPrivateComputer(deps.prisma, owner, computerId, "docker")))
+  if (!(await freefallAccess.isBotOwnComputer(deps.prisma, run, computerId, "docker")))
     return provision();
   for (let start = 1; start <= STARTS; start += 1) {
     const computer = await provision();
@@ -165,6 +153,9 @@ export async function pilotComputer(
   throw new Error("The computer did not report when it started.");
 }
 
+/** The bot's work in one chat that ends as Pilot is turned off, helpers included. */
+export type PilotStopScope = { botId: string; runIds: string[] };
+
 /** What a Stop may reach: its chat, the bots it stops now, and its helper or routine run. */
 type PilotStopRequest = {
   spaceId: string;
@@ -174,7 +165,7 @@ type PilotStopRequest = {
   group: boolean;
   botIds: string[];
   onlyUserId?: string;
-  scope?: string | { runId: string };
+  scope?: string | { runId: string } | PilotStopScope;
 };
 
 /** A Stop's reach, from what it stops. */
@@ -183,7 +174,7 @@ export function pilotStopRequest(
   target:
     | { kind: "bot"; botId: string; threadId: string; onlyUserId?: string }
     | { kind: "group"; memberBotIds: string[]; threadId: string },
-  scope: string | { runId: string } | undefined,
+  scope: PilotStopRequest["scope"],
   stopId: string | undefined,
 ): PilotStopRequest {
   const bot = target.kind === "bot";
@@ -208,7 +199,8 @@ export function pilotStopRequest(
 async function unconfirmedTargets(tx: Prisma.TransactionClient, request: PilotStopRequest) {
   const { spaceId, threadId, group, botIds, onlyUserId, scope } = request;
   const helper = typeof scope === "string" ? scope : null;
-  const routineRun = typeof scope === "object" ? scope.runId : null;
+  const only =
+    typeof scope === "object" ? ("runIds" in scope ? scope.runIds : [scope.runId]) : null;
   return tx.$queryRaw<PilotTarget[]>`
     SELECT s.thread_id AS "threadId", s.stop_id AS "stopId", s.run_id AS "runId",
       s.bot_id AS "botId", s.user_id AS "userId", s.computer_id AS "computerId", s.computer,
@@ -223,7 +215,7 @@ async function unconfirmedTargets(tx: Prisma.TransactionClient, request: PilotSt
       AND (${onlyUserId ?? null}::text IS NULL OR r."userId" = ${onlyUserId ?? null})
       AND (${helper}::text IS NULL
         OR (r."sourceMessageId" = ${helper} AND r.trigger = ${BACKGROUND_HELPER_TRIGGER}))
-      AND (${routineRun}::text IS NULL OR s.run_id = ${routineRun})`;
+      AND (${only}::text[] IS NULL OR s.run_id = ANY(${only}::text[]))`;
 }
 
 /**
@@ -240,7 +232,8 @@ export async function revokePilotWork(
 ) {
   const { spaceId, threadId } = request;
   const ids = runs.map((run) => run.id);
-  const registered = ids.length
+  // An empty boot: the run began as a Pilot run and has used no computer yet.
+  const began = ids.length
     ? await tx.$queryRaw<
         Array<{
           runId: string;
@@ -255,6 +248,7 @@ export async function revokePilotWork(
           computer_id AS "computerId", computer, boot
         FROM secondfire_pilot_runs WHERE run_id = ANY(${ids})`
     : [];
+  const registered = began.filter((row) => row.boot);
   const on =
     ids.length && isFreefallEnabled()
       ? await tx.$queryRaw<Array<{ botId: string }>>`
@@ -264,7 +258,7 @@ export async function revokePilotWork(
   // A run that started as a Pilot run stays one, even after the list or the switch changed.
   const pilot = runs.filter(
     (run) =>
-      registered.some((row) => row.runId === run.id) ||
+      began.some((row) => row.runId === run.id) ||
       on.some((row) => row.botId === run.botId) ||
       freefallAccess.enabledForBot(run),
   );
@@ -481,14 +475,28 @@ export async function repeatedPilotStop(
   );
 }
 
+/** How a Stop whose answer was lost ended; null when it never arrived. It stops nothing new. */
+export async function findPilotStop(
+  deps: Deps,
+  actor: Pick<Actor, "spaceId" | "userId">,
+  threadId: string,
+  stopId: string,
+) {
+  const [seen] = await deps.prisma.$queryRaw<unknown[]>`
+    SELECT 1 FROM secondfire_pilot_stops
+    WHERE space_id = ${actor.spaceId} AND thread_id = ${threadId} AND stop_id = ${stopId}`;
+  return seen ? repeatedPilotStop(deps, actor, threadId, stopId) : null;
+}
+
 async function postNote(
   deps: Deps,
-  actor: Pick<Actor, "spaceId">,
+  actor: Pick<Actor, "spaceId" | "userId">,
   threadId: string,
   botId: string,
   outcome: PilotStop,
 ) {
-  const blocks: MessageBlock[] = [{ kind: "meta", text: pilotStopNote(outcome) }];
+  const text = await pilotStopNote(deps.prisma, actor.userId, outcome);
+  const blocks: MessageBlock[] = [{ kind: "meta", text }];
   const seq = await deps.prisma.$transaction(async (tx) => {
     const message = await createThreadMessageInTransaction(tx, {
       threadId,

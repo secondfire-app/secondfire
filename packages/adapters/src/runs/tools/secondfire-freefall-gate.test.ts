@@ -19,7 +19,12 @@ import {
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
-import { APPROVAL_EXPIRED_RESULT, freefallAccess, installAuditEventStore } from "@rakazo/db";
+import {
+  APPROVAL_EXPIRED_RESULT,
+  freefallAccess,
+  installAuditEventStore,
+  Prisma,
+} from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createApprovedEffectReplayQueue,
@@ -207,8 +212,10 @@ function createHarness(
       },
     ),
     $queryRaw: vi.fn(
-      async (strings: TemplateStringsArray | { sql: string }, ...values: unknown[]) => {
-        const sql = "sql" in strings ? strings.sql : strings.join("?");
+      async (strings: TemplateStringsArray | { sql: string }, ...parts: unknown[]) => {
+        // With the fragments a query is built from.
+        const { sql, values } =
+          "sql" in strings ? { sql: strings.sql, values: parts } : Prisma.sql(strings, ...parts);
         if (sql.includes("secondfire_freefall_temporary"))
           return temporary.has(values.join("|")) || temporary.has("*")
             ? [{ expires_at: new Date(Date.now() + 45_000) }]
@@ -219,7 +226,7 @@ function createHarness(
           return activation ? [{ activation }] : [];
         }
         if (sql.includes("secondfire_pilot_bots"))
-          return pilot.off.includes(String(values[1]))
+          return values.some((value) => value === false || pilot.off.includes(String(value)))
             ? []
             : [{ activation: pilot.activation, created_at: pilot.since }];
         if (sql.includes("secondfire_redirect_pending")) return [{ redirect }];
@@ -237,6 +244,7 @@ function createHarness(
       },
     ),
     organization: { findFirst: vi.fn(async () => null) },
+    bot: { findFirst: vi.fn(async () => ({ userId: "user-1" })) },
     space: {
       findUnique: vi.fn(async () => ({ organizationId: null })),
       findUniqueOrThrow: vi.fn(async () => ({

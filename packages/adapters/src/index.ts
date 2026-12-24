@@ -356,8 +356,10 @@ export {
   pilotStopTouched,
   turnOffBurnedStarts,
 } from "./runs/tools/freefall/pilot-admission.js";
-export { PILOT_UNCONFIRMED_NOTE, pilotStopNote } from "./runs/tools/freefall/pilot-stop.js"; // SECONDFIRE: freefall-engine
-export { switchPilot } from "./runs/tools/freefall/pilot-switch.js"; // SECONDFIRE: freefall-engine
+export { readPilotChat, readPilotSetting } from "./runs/tools/freefall/pilot-receivers.js"; // SECONDFIRE: freefall-engine
+export { findPilotStop } from "./runs/tools/freefall/pilot-stop.js"; // SECONDFIRE: freefall-engine
+export { pilotStopNote } from "./runs/tools/freefall/pilot-stop-note.js"; // SECONDFIRE: freefall-engine
+export { stopGuestPilot, switchPilot } from "./runs/tools/freefall/pilot-switch.js"; // SECONDFIRE: freefall-engine
 export { freefallSnapshot, readFreefallStatus } from "./runs/tools/freefall/status.js"; // SECONDFIRE: freefall-engine
 export * from "./runs/wakeups/background-job-handlers.js";
 export * from "./runs/wakeups/job-reconciler.js";

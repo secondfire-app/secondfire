@@ -1002,10 +1002,6 @@
       "message": "Pilot is working",
       "translation": "Pilot is working"
     },
-    "B8Nz3C": {
-      "message": "Pilot sends images of the bot's screen to {provider}. If you use a subscription, its rules apply.",
-      "translation": "Pilot sends images of the bot's screen to {provider}. If you use a subscription, its rules apply."
-    },
     "l-XdX2": {
       "message": "Pilot sends images of the bot's screen to the provider of its model. If you use a subscription, its rules apply.",
       "translation": "Pilot sends images of the bot's screen to the provider of its model. If you use a subscription, its rules apply."
@@ -1026,26 +1022,6 @@
       "message": "Turn on “Own computer” first.",
       "translation": "Turn on “Own computer” first."
     },
-    "Nbj18z": {
-      "message": "Stop sent, but not confirmed yet. Check the computer before going on.",
-      "translation": "Stop sent, but not confirmed yet. Check the computer before going on."
-    },
-    "cYsZvE": {
-      "message": "Pilot stopped. One action had already started: check its result.",
-      "translation": "Pilot stopped. One action had already started: check its result."
-    },
-    "gX6Jx2": {
-      "message": "Pilot stopped. Its computer is off.",
-      "translation": "Pilot stopped. Its computer is off."
-    },
-    "uaNYGV": {
-      "message": "The computer of {name} did not confirm the Stop. Restart it to make sure Pilot has stopped. Open programs close without saving.",
-      "translation": "The computer of {name} did not confirm the Stop. Restart it to make sure Pilot has stopped. Open programs close without saving."
-    },
-    "HgyTG_": {
-      "message": "A new computer started. The previous one no longer exists, so its temporary files are gone. The personal folder is still there.",
-      "translation": "A new computer started. The previous one no longer exists, so its temporary files are gone. The personal folder is still there."
-    },
     "l0vIEU": {
       "message": "Computer restarted.",
       "translation": "Computer restarted."
@@ -1062,6 +1038,94 @@
       "message": "Pilot",
       "context": "computer automation",
       "translation": "Pilot"
+    },
+    "K-K8-J": {
+      "message": "Nothing was running on a computer.",
+      "translation": "Nothing was running on a computer."
+    },
+    "lRP01t": {
+      "message": "Stopped. The computer was turned off, so nothing else will run.",
+      "translation": "Stopped. The computer was turned off, so nothing else will run."
+    },
+    "OyzIIK": {
+      "message": "Stopped. A command had already started on the computer: check its result.",
+      "translation": "Stopped. A command had already started on the computer: check its result."
+    },
+    "gS9Ilb": {
+      "message": "Stop sent, but the computer has not confirmed it. Check the computer before going on.",
+      "translation": "Stop sent, but the computer has not confirmed it. Check the computer before going on."
+    },
+    "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.": {
+      "message": "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.",
+      "translation": "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot."
+    },
+    "dWn7sp": {
+      "message": "Pilot sends images of the bot's screen to {names}. If you use a subscription, its rules apply.",
+      "translation": "Pilot sends images of the bot's screen to {names}. If you use a subscription, its rules apply."
+    },
+    "BJMuxO": {
+      "message": "Pilot sends images of the bot's screen to {names} and, as backup, to {backups}. If you use a subscription, its rules apply.",
+      "translation": "Pilot sends images of the bot's screen to {names} and, as backup, to {backups}. If you use a subscription, its rules apply."
+    },
+    "kfYWYA": {
+      "message": "New provider for {name}",
+      "translation": "New provider for {name}"
+    },
+    "1KhzfW": {
+      "message": "Pilot could send images of its screen to {names}. Nothing goes there until you allow it.",
+      "translation": "Pilot could send images of its screen to {names}. Nothing goes there until you allow it."
+    },
+    "4DWz8J": {
+      "message": "Pilot could send images of its screen to {names}. Nothing goes there until whoever manages the bot allows it.",
+      "translation": "Pilot could send images of its screen to {names}. Nothing goes there until whoever manages the bot allows it."
+    },
+    "14g9wp": {
+      "message": "Stop not confirmed yet",
+      "translation": "Stop not confirmed yet"
+    },
+    "Bcu5CJ": {
+      "message": "Check the computer before going on.",
+      "translation": "Check the computer before going on."
+    },
+    "GPHcvD": {
+      "message": "Pilot stopped",
+      "translation": "Pilot stopped"
+    },
+    "I4iVSr": {
+      "message": "Its computer is off.",
+      "translation": "Its computer is off."
+    },
+    "hWZS-Z": {
+      "message": "One action had already started",
+      "translation": "One action had already started"
+    },
+    "x6TdpT": {
+      "message": "Check its result.",
+      "translation": "Check its result."
+    },
+    "t5LS0I": {
+      "message": "The computer of {name} did not confirm the Stop",
+      "translation": "The computer of {name} did not confirm the Stop"
+    },
+    "y6pvvC": {
+      "message": "Restart it to make sure Pilot has stopped. Open programs close without saving.",
+      "translation": "Restart it to make sure Pilot has stopped. Open programs close without saving."
+    },
+    "Cahudz": {
+      "message": "A new computer started",
+      "translation": "A new computer started"
+    },
+    "CJznzL": {
+      "message": "The previous one no longer exists, so its temporary files are gone. The personal folder is still there.",
+      "translation": "The previous one no longer exists, so its temporary files are gone. The personal folder is still there."
+    },
+    "T3ztDc": {
+      "message": "Pilot is not available for guests or for their bots.",
+      "translation": "Pilot is not available for guests or for their bots."
+    },
+    "XsMasO": {
+      "message": "Who receives the images has changed. Read the notice again.",
+      "translation": "Who receives the images has changed. Read the notice again."
     }
   },
   "es": {
@@ -3513,10 +3577,6 @@
       "message": "Pilot is working",
       "translation": "Pilot sta lavorando"
     },
-    "B8Nz3C": {
-      "message": "Pilot sends images of the bot's screen to {provider}. If you use a subscription, its rules apply.",
-      "translation": "Pilot invia le immagini dello schermo del bot a {provider}. Se usi un abbonamento, valgono le sue regole."
-    },
     "l-XdX2": {
       "message": "Pilot sends images of the bot's screen to the provider of its model. If you use a subscription, its rules apply.",
       "translation": "Pilot invia le immagini dello schermo del bot al fornitore del suo modello. Se usi un abbonamento, valgono le sue regole."
@@ -3537,26 +3597,6 @@
       "message": "Turn on “Own computer” first.",
       "translation": "Prima attiva «Proprio computer»."
     },
-    "Nbj18z": {
-      "message": "Stop sent, but not confirmed yet. Check the computer before going on.",
-      "translation": "Stop inviato, ma non ancora confermato. Controlla il computer prima di continuare."
-    },
-    "cYsZvE": {
-      "message": "Pilot stopped. One action had already started: check its result.",
-      "translation": "Pilot si è fermato. Un’azione era già partita: controlla il risultato."
-    },
-    "gX6Jx2": {
-      "message": "Pilot stopped. Its computer is off.",
-      "translation": "Pilot si è fermato. Il suo computer è spento."
-    },
-    "uaNYGV": {
-      "message": "The computer of {name} did not confirm the Stop. Restart it to make sure Pilot has stopped. Open programs close without saving.",
-      "translation": "Il computer di {name} non ha confermato lo Stop. Riavvialo per avere la certezza che Pilot sia fermo. I programmi aperti si chiudono senza salvare."
-    },
-    "HgyTG_": {
-      "message": "A new computer started. The previous one no longer exists, so its temporary files are gone. The personal folder is still there.",
-      "translation": "È partito un computer nuovo. Quello di prima non esiste più, quindi i file temporanei non ci sono più. La cartella personale c’è ancora."
-    },
     "l0vIEU": {
       "message": "Computer restarted.",
       "translation": "Computer riavviato."
@@ -3573,6 +3613,94 @@
       "message": "Pilot",
       "context": "computer automation",
       "translation": "Pilot"
+    },
+    "K-K8-J": {
+      "message": "Nothing was running on a computer.",
+      "translation": "Nessun computer era al lavoro."
+    },
+    "lRP01t": {
+      "message": "Stopped. The computer was turned off, so nothing else will run.",
+      "translation": "Fermato. Il computer è spento: non parte più niente."
+    },
+    "OyzIIK": {
+      "message": "Stopped. A command had already started on the computer: check its result.",
+      "translation": "Fermato. Un comando era già partito sul computer: controlla il risultato."
+    },
+    "gS9Ilb": {
+      "message": "Stop sent, but the computer has not confirmed it. Check the computer before going on.",
+      "translation": "Stop inviato, ma il computer non lo ha confermato. Controlla il computer prima di continuare."
+    },
+    "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.": {
+      "message": "Nothing was sent: images of this bot's screen would go to a new provider, and nobody has accepted that yet. Whoever manages the bot can do it in the bot's settings, under Pilot.",
+      "translation": "Non è stato inviato niente: le immagini dello schermo di questo bot andrebbero a un fornitore nuovo e nessuno lo ha ancora accettato. Può farlo chi gestisce il bot, nelle impostazioni del bot, alla voce Pilot."
+    },
+    "dWn7sp": {
+      "message": "Pilot sends images of the bot's screen to {names}. If you use a subscription, its rules apply.",
+      "translation": "Pilot invia le immagini dello schermo del bot a {names}. Se usi un abbonamento, valgono le sue regole."
+    },
+    "BJMuxO": {
+      "message": "Pilot sends images of the bot's screen to {names} and, as backup, to {backups}. If you use a subscription, its rules apply.",
+      "translation": "Pilot invia le immagini dello schermo del bot a {names} e, come riserva, a {backups}. Se usi un abbonamento, valgono le sue regole."
+    },
+    "kfYWYA": {
+      "message": "New provider for {name}",
+      "translation": "Nuovo fornitore per {name}"
+    },
+    "1KhzfW": {
+      "message": "Pilot could send images of its screen to {names}. Nothing goes there until you allow it.",
+      "translation": "Pilot potrebbe inviare le immagini del suo schermo a {names}. Finché non lo consenti, lì non arriva niente."
+    },
+    "4DWz8J": {
+      "message": "Pilot could send images of its screen to {names}. Nothing goes there until whoever manages the bot allows it.",
+      "translation": "Pilot potrebbe inviare le immagini del suo schermo a {names}. Finché chi gestisce il bot non lo consente, lì non arriva niente."
+    },
+    "14g9wp": {
+      "message": "Stop not confirmed yet",
+      "translation": "Stop non ancora confermato"
+    },
+    "Bcu5CJ": {
+      "message": "Check the computer before going on.",
+      "translation": "Controlla il computer prima di continuare."
+    },
+    "GPHcvD": {
+      "message": "Pilot stopped",
+      "translation": "Pilot si è fermato"
+    },
+    "I4iVSr": {
+      "message": "Its computer is off.",
+      "translation": "Il suo computer è spento."
+    },
+    "hWZS-Z": {
+      "message": "One action had already started",
+      "translation": "Un’azione era già partita"
+    },
+    "x6TdpT": {
+      "message": "Check its result.",
+      "translation": "Controlla il risultato."
+    },
+    "t5LS0I": {
+      "message": "The computer of {name} did not confirm the Stop",
+      "translation": "Il computer di {name} non ha confermato lo Stop"
+    },
+    "y6pvvC": {
+      "message": "Restart it to make sure Pilot has stopped. Open programs close without saving.",
+      "translation": "Riavvialo per avere la certezza che Pilot sia fermo. I programmi aperti si chiudono senza salvare."
+    },
+    "Cahudz": {
+      "message": "A new computer started",
+      "translation": "È partito un computer nuovo"
+    },
+    "CJznzL": {
+      "message": "The previous one no longer exists, so its temporary files are gone. The personal folder is still there.",
+      "translation": "Quello di prima non esiste più, quindi i suoi file temporanei sono andati persi. La cartella personale c’è ancora."
+    },
+    "T3ztDc": {
+      "message": "Pilot is not available for guests or for their bots.",
+      "translation": "Pilot non è disponibile per chi è ospite, né per i suoi bot."
+    },
+    "XsMasO": {
+      "message": "Who receives the images has changed. Read the notice again.",
+      "translation": "È cambiato chi riceve le immagini. Rileggi l’avviso."
     }
   },
   "ja": {

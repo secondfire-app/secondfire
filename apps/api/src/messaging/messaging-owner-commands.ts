@@ -4,7 +4,6 @@ import {
   finishThreadStop,
   linkedChatThread,
   ownerStopKey,
-  PILOT_UNCONFIRMED_NOTE, // SECONDFIRE: freefall-engine
   STOPPED_BY_MESSAGE_NOTE,
 } from "@rakazo/adapters";
 import type { MessagingCommand } from "@rakazo/core";
@@ -19,7 +18,7 @@ import {
 } from "@rakazo/db";
 import type { IdentityRow, MessagingInboundDeps } from "./messaging-inbound.js";
 import { senderName } from "./messaging-routine-wakes.js";
-import { replyAfterPilotStop } from "./secondfire-pilot-stop-reply.js"; // SECONDFIRE: freefall-engine
+import { replyAfterPilotStop, unconfirmedPilotStop } from "./secondfire-pilot-stop-reply.js"; // SECONDFIRE: freefall-engine
 
 /**
  * Returns true when the message was exactly a link code that redeemed:
@@ -91,6 +90,7 @@ export async function stopOwnerWork(
   if (!thread) throw new Error(`messaging identity ${identity.id} has no thread`);
   const key = ownerStopKey(identity.id, event.handle);
   const target = { kind: "bot", botId: identity.botId, threadId: thread.id } as const;
+  const unconfirmed = await unconfirmedPilotStop(deps, identity); // SECONDFIRE: freefall-engine
   const stop = await deps.prisma.$transaction(async (tx) => {
     const receipt = await deps.delivery.recordIn(tx, { identityId: identity.id }, [
       { idempotencyKey: key, kind: "dm", identityId: identity.id, body: "Nothing is running." },
@@ -100,7 +100,7 @@ export async function stopOwnerWork(
     if (stop.runIds.length) {
       await tx.messagingOutbound.update({
         where: { id: receipt[0]! },
-        data: { body: stop.pilot.length ? PILOT_UNCONFIRMED_NOTE : STOPPED_BY_MESSAGE_NOTE }, // SECONDFIRE: freefall-engine
+        data: { body: stop.pilot.length ? unconfirmed : STOPPED_BY_MESSAGE_NOTE }, // SECONDFIRE: freefall-engine
       });
     }
     return Object.assign(stop, { replyId: receipt[0]! }); // SECONDFIRE: freefall-engine

@@ -783,7 +783,9 @@ export function BotSettings({
                 onChange={(checked) => setComputerMode(checked ? "dedicated" : "team")}
               />
               {/* SECONDFIRE: freefall-engine */}
-              {settingsOpen && canManageAccess ? <SecondfirePilotSetting bot={bot} /> : null}
+              {settingsOpen && canManageAccess ? (
+                <SecondfirePilotSetting bot={bot} saved={() => saveQueueRef.current} />
+              ) : null}
               {/* Read only once the settings are open: listing versions reads object storage. */}
               {settingsOpen && canEdit ? <ComputerAwake botId={bot.id} /> : null}
               {settingsOpen ? <ComputerHomeVersions botId={bot.id} /> : null}

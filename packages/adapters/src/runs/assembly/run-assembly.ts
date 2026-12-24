@@ -6,6 +6,7 @@ import { recentMeetingContext } from "../../meetings/meeting-chat.prompt.js";
 import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-definition.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { mayOpenModelStream, requeueComputerRun } from "../lifecycle/run-lifecycle.js";
+import { holdForReceivers } from "../tools/freefall/pilot-receivers.js"; // SECONDFIRE: freefall-engine
 import { takeoverCheckpointOf } from "../turn/takeover-resume.js";
 import {
   prepareRunComputer,
@@ -48,6 +49,7 @@ export async function assembleRunTurn(services: RunExecutorServices, hold: RunHo
     computer,
     memoryUnavailable: turnContext.memoryUnavailable, // SECONDFIRE: memory
   });
+  if (await holdForReceivers(hold, { records, capabilities })) return; // SECONDFIRE: freefall-engine
   const meetingChat = isMeetingChat(hold.run, records.thread, capabilities.sourceMessage);
   const [meetings, media] = await Promise.all([
     meetingChat

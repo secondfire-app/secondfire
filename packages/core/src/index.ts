@@ -110,6 +110,7 @@ export * from "./computers/private-surface.js";
 export * from "./computers/screen-reconnect.js";
 export * from "./computers/secondfire-command-lease.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-freefall.js"; // SECONDFIRE: command-lab
+export * from "./computers/secondfire-lost-stop.js"; // SECONDFIRE: freefall-engine
 export * from "./deployment/compose-update.js";
 export * from "./deployment/env-flag.js";
 export * from "./deployment/secondfire-env.js"; // SECONDFIRE: install
