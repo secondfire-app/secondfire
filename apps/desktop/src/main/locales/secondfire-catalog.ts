@@ -1,6 +1,6 @@
 import type { DesktopMessages } from "../locale-catalogs.js";
 import { freefallMessages } from "./secondfire-freefall.js"; // SECONDFIRE: freefall-engine
-import { unaskedReadItalian } from "./secondfire-unasked-read.js"; // SECONDFIRE: mac-reads
+import { unaskedReadMessages } from "./secondfire-unasked-read.js"; // SECONDFIRE: mac-reads
 import { windowWatchMessages } from "./secondfire-window-watch.js";
 
 const unavailable = "This computer is unavailable because no local images are configured.";
@@ -61,6 +61,7 @@ export function withSecondfireDesktopMessages(catalogs: Catalogs): Catalogs {
       ...freefallMessages(locale), // SECONDFIRE: freefall-engine
       ...catalogs[locale],
       ...windowWatchMessages[locale],
+      ...unaskedReadMessages[locale], // SECONDFIRE: mac-reads
       [unavailable]: translations[locale],
     };
     for (const [key, value] of Object.entries(messages)) {
@@ -72,7 +73,6 @@ export function withSecondfireDesktopMessages(catalogs: Catalogs): Catalogs {
   }
   merged.it = {
     ...merged.it,
-    ...unaskedReadItalian, // SECONDFIRE: mac-reads
     "Checking for and downloading updates…": "Verifica e download degli aggiornamenti…",
     "{name} {version} is ready to install.": "{name} {version} è pronto per l’installazione.",
     "{name} is up to date.": "{name} è aggiornato",
