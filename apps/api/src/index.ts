@@ -1,5 +1,10 @@
 import type { Server } from "node:http";
-import { createIngressProvider, ingressPort, unwrapEnvFromKeyManager } from "@rakazo/adapters";
+import {
+  createIngressProvider,
+  ingressPort,
+  startSecondfireDynamicCatalogRefresh, // SECONDFIRE: auto-models
+  unwrapEnvFromKeyManager,
+} from "@rakazo/adapters";
 import { deadlineSignal } from "@rakazo/core";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import { stopOnShutdownSignals } from "@rakazo/core/node/shutdown-signals";
@@ -28,6 +33,7 @@ try {
     },
   );
   void bestEffort("warm plugin marketplace", warmPluginMarketplace());
+  startSecondfireDynamicCatalogRefresh(); // SECONDFIRE: auto-models
   const server = serve({ fetch: app.fetch, port: env.port, hostname: env.apiHost }, () => {
     logger.info("api listening", { "http.host": env.apiHost, "http.port": env.port });
   });

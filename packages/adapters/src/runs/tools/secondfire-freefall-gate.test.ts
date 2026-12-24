@@ -1004,12 +1004,21 @@ describe("Managed Freefall browser sessions", () => {
   function managed(verdict: "confirm" | "allow" = "allow", verified = true) {
     process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([target]);
     const h = createHarness({ freefall: true, approvalMode: "never", dedicated: true });
+    // `next`: the name the page gives the button once the card has been prepared.
+    const button: { name: string; next?: string } = { name: "Apri scheda" };
+    h.mocks.browserSnapshot.mockImplementation(async () => ({
+      url: `${target.site}/`,
+      title: "Example Domain",
+      tree: "",
+      elements: [{ ref: "e12", role: "button", name: button.name, topLevel: true }],
+    }));
     const actions: FreefallBrowserCommand[] = [];
     const context = (effects: StoredEffect[] = []) => {
       const ctx = h.makeCtx(effects);
       ctx.deps.sandbox.pageBrowser = async (_computer, command) => {
         if (command.command !== "freefall") throw new Error("Unmanaged command");
         actions.push(command);
+        if (button.next) button.name = button.next;
         if (command.permission === "preview")
           return { ok: true, proposal: { verdict, record: "D14", fingerprint: "a".repeat(64) } };
         return { ok: true, completed: 1, verified };
@@ -1026,7 +1035,7 @@ describe("Managed Freefall browser sessions", () => {
       await h.events.answerRunInput({ messageId: h.pausedMessages[0]!.id, answer: "allow" });
       return applyTool(context([effect]), "browser_act", click, "open");
     };
-    return { ...h, ctx, context, open, resume, actions };
+    return { ...h, ctx, context, open, resume, actions, button };
   }
 
   it.each(["bot-1", "bot-2"])(
@@ -1342,7 +1351,7 @@ describe("Managed Freefall browser sessions", () => {
   it.each(["once", "grant"])("binds the navigation session to each %s effect", async (mode) => {
     const h = managed();
     if (mode === "grant") h.freefallRules.add(rule);
-    const section = { id: "D14", label: "Alpha" };
+    const section = { id: "D14", label: "Fatture" };
     process.env.SECONDFIRE_FREEFALL_TARGETS = JSON.stringify([
       { ...target, navigation: { continuous: true, sections: [section] } },
     ]);
@@ -1350,7 +1359,7 @@ describe("Managed Freefall browser sessions", () => {
       url: `${target.site}/`,
       title: "Example",
       tree: "",
-      elements: [{ ref: "e12", role: "link", name: "Alpha", topLevel: true }],
+      elements: [{ ref: "e12", role: "link", name: "Fatture", topLevel: true }],
     });
     await applyTool(h.ctx, "browser_snapshot", {}, "look");
     const request = await resolveToolRequest(h.ctx, "browser_act", click, "open");
@@ -2018,13 +2027,62 @@ describe("Managed Freefall browser sessions", () => {
       computerProposal: true,
       site: target.site,
       temporaryTarget: target.site,
-      detail: expect.stringContaining("Officina Luna\nD14\nhttps://example.com\nInvia"),
+      detail: expect.stringContaining("Officina Luna\nD14\nhttps://example.com\nApri scheda"),
       actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
     });
     expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
     expect(await h.resume()).toMatchObject({ ok: true, verified: true, completed: 1 });
     expect(h.actions.map((a) => a.permission)).toEqual(["preview", "once"]);
     expect(h.mocks.browserAct).not.toHaveBeenCalled();
+  });
+
+  // Any word outside the closed list, a code the server did not verify, a known danger.
+  it.each(["Invia", "Firma D14", "Conferma e paga", "Salva", "Enviar", "Apri scheda D15"])(
+    "asks every time before «%s», even with permissions already saved",
+    async (name) => {
+      const h = managed();
+      h.button.name = name;
+      h.freefallRules.add(rule);
+      h.temporary.add("*");
+      expect(isApprovalPausedResult(await h.open())).toBe(true);
+      expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
+      const card = h.pausedMessages[0]?.blocks[0];
+      expect(card).toMatchObject({
+        site: target.site,
+        actions: [{ id: "allow" }, { id: "deny" }],
+      });
+      expect(card).not.toHaveProperty("temporaryTarget");
+      expect(await h.resume()).toMatchObject({ verified: true });
+      expect(h.actions.map((a) => a.permission)).toEqual(["preview", "once"]);
+    },
+  );
+
+  it("presses a harmless button on the verified record with a saved rule", async () => {
+    const h = managed();
+    h.button.name = "Apri scheda D14";
+    h.freefallRules.add(rule);
+    expect(await h.open()).toMatchObject({ verified: true });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview", "grant"]);
+  });
+
+  it("does not press a button renamed after a saved rule let it through", async () => {
+    const h = managed();
+    h.freefallRules.add(rule);
+    h.button.next = "Paga";
+    expect(await h.open()).toMatchObject({ stopped: true, uncertain: false });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
+    expect(h.pausedMessages).toEqual([]);
+  });
+
+  it("does not press a button renamed between the card and the click", async () => {
+    const h = managed();
+    h.button.next = "Paga";
+    await h.open();
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
+    });
+    expect(await h.resume()).toMatchObject({ stopped: true, uncertain: false });
+    expect(h.actions.map((a) => a.permission)).toEqual(["preview"]);
   });
 
   it("cuts the deadline and asks once when Freefall requires confirmation despite a grant", async () => {
@@ -2241,7 +2299,7 @@ describe("Managed Freefall browser sessions", () => {
         url: target.site,
         title: "Example",
         tree: "",
-        elements: [{ ref: "e12", name: "Invia", topLevel: true, role: "button" }],
+        elements: [{ ref: "e12", name: "Apri scheda", topLevel: true, role: "button" }],
       };
     });
     expect(await h.open()).toMatchObject({ stopped: true });
@@ -3387,24 +3445,33 @@ describe("Freefall real-bot computer action proposals", () => {
     expect(result).not.toHaveProperty("temporaryTarget");
   });
 
-  it.each(["standing", "temporary"])(
-    "ignores an old %s rule for an unverified send button",
-    async (kind) => {
-      const h = createHarness();
-      const ctx = h.makeCtx();
-      await applyTool(ctx, "browser_snapshot", {}, "look");
-      if (kind === "standing")
-        h.freefallRules.add("space-1:user-1:bot-1:browser_act:https://example.com");
-      else h.temporary.add("space-1|user-1|bot-1|run-1|https://example.com");
-      await applyTool(ctx, "browser_act", { actions: [{ kind: "click", ref: "e12" }] }, "send");
-      expect(h.mocks.browserAct).not.toHaveBeenCalled();
-      expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
-        text: "Clicca su “Invia”",
-        actions: [{ id: "allow" }, { id: "deny" }],
-      });
-      expect(h.pausedMessages[0]?.blocks[0]).not.toHaveProperty("temporaryTarget");
-    },
-  );
+  // Nothing compares the visible text here, so even a harmless name proves nothing.
+  it.each([
+    ["standing", "Invia"],
+    ["temporary", "Invia"],
+    ["standing", "Apri scheda"],
+    ["temporary", "Apri scheda"],
+  ])("ignores an old %s rule for the unverified button «%s»", async (kind, name) => {
+    const h = createHarness();
+    const ctx = h.makeCtx();
+    h.mocks.browserSnapshot.mockResolvedValueOnce({
+      url: "https://example.com",
+      title: "Records",
+      tree: "",
+      elements: [{ ref: "e12", role: "button", name, topLevel: true }],
+    });
+    await applyTool(ctx, "browser_snapshot", {}, "look");
+    if (kind === "standing")
+      h.freefallRules.add("space-1:user-1:bot-1:browser_act:https://example.com");
+    else h.temporary.add("space-1|user-1|bot-1|run-1|https://example.com");
+    await applyTool(ctx, "browser_act", { actions: [{ kind: "click", ref: "e12" }] }, "send");
+    expect(h.mocks.browserAct).not.toHaveBeenCalled();
+    expect(h.pausedMessages[0]?.blocks[0]).toMatchObject({
+      text: `Clicca su “${name}”`,
+      actions: [{ id: "allow" }, { id: "deny" }],
+    });
+    expect(h.pausedMessages[0]?.blocks[0]).not.toHaveProperty("temporaryTarget");
+  });
 
   it("uses the browser origin, never an argument, a subdomain or an uncertain page", async () => {
     const h = createHarness();

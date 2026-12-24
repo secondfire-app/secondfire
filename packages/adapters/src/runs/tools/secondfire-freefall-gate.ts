@@ -273,7 +273,13 @@ export async function freefallClickRefusal(ctx: RunContext, call: ToolCall, comp
       !page.error &&
       !page.loading &&
       freefallOrigin(page.url) === request.freefallSite &&
-      page.elements.some((node) => node.ref === ref && node.topLevel === true)
+      page.elements.some(
+        (node) =>
+          node.ref === ref &&
+          node.topLevel === true &&
+          // The name on the page now must be the one the server judged.
+          (!isRecord(request.freefallEngine) || node.name.trim() === request.freefallEngine.label),
+      )
     )
       return;
   } catch {

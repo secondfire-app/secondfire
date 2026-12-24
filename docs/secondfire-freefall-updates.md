@@ -23,7 +23,7 @@ Freefall has no other way to reach a model, and `continuous.py` refuses to start
 
 A local model goes through the bridge too, and the images stay on the machine that serves it: the bridge runs inside the worker and calls only the bot's own endpoint. A local model that needs more than 30 seconds for one answer stops the route. Use a dedicated endpoint without prompt logging or cross-user history.
 
-The saved login does not start Freefall. The single-button card and the desktop window start it without any model. Freefall then rates the button's label from its own word list. That rating never clicks. It decides whether the card may offer a lasting permission, and the list misses common Italian words such as “Invia” or “Firma”. Do not grant a permanent permission on a site whose document buttons can send, sign or approve.
+The saved login does not start Freefall. The single-button card and the desktop window start it without any model. Freefall then rates the button's label from its own word list, which misses common Italian words such as “Invia” or “Firma”. That rating never clicks and is not enough for a lasting permission. A card offers one only when the name is also harmless by Secondfire's own [closed list](secondfire/MAP.md#freefall-engine--official-freefall-sessions). Any other button asks again each time.
 
 Add this field to one bot's entry in `SECONDFIRE_FREEFALL_TARGETS` on the API and worker.
 

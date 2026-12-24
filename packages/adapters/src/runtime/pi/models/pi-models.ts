@@ -40,6 +40,11 @@ import {
   registerOpenAiCompatibleCatalog,
 } from "./pi-openai-compatible-provider.js";
 import { savedModelOnly } from "./secondfire-catalog.js"; // SECONDFIRE: model-catalog
+// SECONDFIRE: auto-models
+import {
+  dynamicCatalogGeneration,
+  isDynamicSubscriptionModel,
+} from "./secondfire-dynamic-catalog.js";
 
 export type PiCatalogAuth = "api-key" | "oauth" | "both";
 
@@ -120,6 +125,7 @@ const pricedCatalogKeys = new Set<string>();
 
 /** Rakazo credits reserve a call's price before sending it, so they only run a model with one. */
 export function creditsCanPriceModel(entry: { provider: string; id: string }): boolean {
+  if (isDynamicSubscriptionModel(entry.provider, entry.id)) return false; // SECONDFIRE: auto-models
   if (modelCreditOfferings()) return Boolean(approvedModelCreditOffering(entry.provider, entry.id));
   listPiCatalog();
   return pricedCatalogKeys.has(`${canonicalPiProviderId(entry.provider)}:${entry.id}`);
@@ -228,6 +234,14 @@ function pinnedCatalogProbeBaseUrl(
 }
 
 export function listPiCatalog(): PiCatalogEntry[] {
+  // SECONDFIRE: auto-models
+  const generation = dynamicCatalogGeneration();
+  if (cachedCatalogGeneration !== generation) {
+    cachedCatalog = undefined;
+    filteredCatalogKey = undefined;
+    filteredCatalogEntries = undefined;
+    cachedCatalogGeneration = generation;
+  }
   cachedCatalog ??= buildPiCatalog();
   const allowlist = modelProviderAllowlist();
   if (allowlist === null) return cachedCatalog;
@@ -249,6 +263,7 @@ let filteredCatalogKey: string | undefined;
 let filteredCatalogEntries: PiCatalogEntry[] | undefined;
 
 let cachedCatalog: PiCatalogEntry[] | undefined;
+let cachedCatalogGeneration: number | undefined; // SECONDFIRE: auto-models
 
 function buildPiCatalog(): PiCatalogEntry[] {
   catalogProbeBaseUrls.clear();

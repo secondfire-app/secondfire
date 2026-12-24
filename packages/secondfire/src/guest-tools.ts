@@ -14,8 +14,7 @@ const GUEST_DISABLED_TOOLS: readonly (BuiltinToolName | "read_memory_archive")[]
   "scratchpad_add",
   "scratchpad_update",
   "scratchpad_remove",
-  "skill_create",
-  "skill_update",
+  "skill_manage",
   "skill_delete",
   "task_catalog",
   "board_tickets",
@@ -26,6 +25,8 @@ const GUEST_DISABLED_TOOLS: readonly (BuiltinToolName | "read_memory_archive")[]
   "sandbox",
   "update_bot",
   "set_child_instructions",
+  // It starts routines of the other bots of the same owner.
+  "emit_event",
 ];
 
 export function guestRestrictedTools(

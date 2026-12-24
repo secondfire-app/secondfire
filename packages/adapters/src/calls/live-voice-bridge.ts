@@ -9,10 +9,11 @@ import type {
 import type { Actor } from "@rakazo/contracts";
 import type {
   LiveVoiceClientMessage,
+  LiveVoicePlayer,
   LiveVoiceResume,
   LiveVoiceServerMessage,
 } from "@rakazo/contracts/voice-live";
-import { VOICE_LIVE_WS_PATH } from "@rakazo/contracts/voice-live";
+import { LIVE_VOICE_PLAYERS, VOICE_LIVE_WS_PATH } from "@rakazo/contracts/voice-live";
 import { ClientError, callClientNonce, newClientId } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
@@ -43,6 +44,7 @@ import type { OpenedLiveVoice } from "./live-voice-model.js";
 import { LiveVoiceModel } from "./live-voice-model.js";
 import { liveVoiceNewsText, repliesToCaller } from "./live-voice-news.js"; // SECONDFIRE: call-answer
 import { loadLiveVoiceOpening, loadRecentVoiceChat } from "./live-voice-opening.js";
+import { LiveVoicePlayback } from "./live-voice-playback.js";
 import { LiveVoiceRuns } from "./live-voice-run.js";
 import { callAnswer, deviceKind, endsQuestion } from "./secondfire-call-answer.js"; // SECONDFIRE: call-answer
 import { LostCall } from "./secondfire-call-close.js"; // SECONDFIRE: call-answer
@@ -197,6 +199,9 @@ export class LiveVoiceBridge {
     const rawResume = parsed.searchParams.get("resume");
     const resume = rawResume === "offer" || rawResume === "return" ? rawResume : undefined;
 
+    const rawPlayer = parsed.searchParams.get("player");
+    const player = LIVE_VOICE_PLAYERS.find((name) => name === rawPlayer);
+
     let fetchReq: Request;
     try {
       fetchReq = toFetchRequest(request, spaceId);
@@ -251,6 +256,7 @@ export class LiveVoiceBridge {
             callId,
             language,
             resume,
+            player,
             screen,
             device: deviceKind(request.headers["user-agent"]), // SECONDFIRE: call-answer
           });
@@ -313,6 +319,7 @@ export class LiveVoiceBridge {
       callId: string;
       language?: string;
       resume?: LiveVoiceResume;
+      player?: LiveVoicePlayer;
       screen: boolean;
       device?: string; // SECONDFIRE: call-answer
     },
@@ -346,6 +353,8 @@ export class LiveVoiceBridge {
     };
     const floor = new LiveVoiceFloor();
     const reply = callAnswer(floor, params.device, () => ({ model, delegations })); // SECONDFIRE: call-answer
+    const playback = new LiveVoicePlayback();
+    let provider: string | undefined;
     /** Chat writes of the call, one after another so they keep the order of the conversation. */
     let transcriptChain = Promise.resolve();
 
@@ -364,6 +373,7 @@ export class LiveVoiceBridge {
       },
       other: (message) => {
         if (message.type === "playback_ready") playbackReady();
+        else if (message.type === "gap") playback.callerHeardGap(message.ms, message.lateMs);
         else takeScreenMessage?.(message);
       },
       away: () => {
@@ -409,6 +419,9 @@ export class LiveVoiceBridge {
       const providerClosed = closing && bestEffort("live-voice.close-provider", closing);
       closed = true;
       const unsent = reply.lastWords?.take(!!stop?.failure, delegations); // SECONDFIRE: call-answer
+      // Only a player that reports gaps tells a smooth call from one nobody measured.
+      const played = params.player && playback.summary();
+      if (played) log.info("live voice playback", { player: params.player, provider, ...played });
       delegations?.end();
       floor.end();
       if (durationTimer) {
@@ -708,12 +721,25 @@ export class LiveVoiceBridge {
         await handOver(toolCallId, requestText);
       };
 
+      const cutOffSpeech = () => {
+        playback.cutOff();
+        device.send({ type: "speech_started" });
+      };
+
       const onProviderEvent = (event: RealtimeVoiceEvent) => {
         if (closed) return;
         switch (event.type) {
           case "audio":
             floor.modelSpoke(event.payload);
-            device.send({ type: "audio", payload: event.payload }, model?.owesWords);
+            playback.modelSpoke(event.payload, event.pauseMs);
+            device.send(
+              {
+                type: "audio",
+                payload: event.payload,
+                ...(event.pauseMs === undefined ? {} : { pauseMs: event.pauseMs }),
+              },
+              model?.owesWords,
+            );
             return;
           case "speech_partial":
             screen?.preview(event.delta);
@@ -722,12 +748,12 @@ export class LiveVoiceBridge {
             screen?.begin();
             hasUserSpoken = true;
             floor.callerStarted();
-            device.send({ type: "speech_started" });
+            cutOffSpeech();
             return;
           case "party_speaking":
             wordsAt = Date.now();
             floor.callerSpoke();
-            if (floor.stopReplay()) device.send({ type: "speech_started" });
+            if (floor.stopReplay()) cutOffSpeech();
             delegations?.speaking();
             return;
           case "transcript": {
@@ -805,6 +831,7 @@ export class LiveVoiceBridge {
       });
       const opened = await model.open();
       reply.provider = opened.provider; // SECONDFIRE: call-answer
+      provider = opened.provider;
       if (closed) return;
       stop = voiceStop(this.deps.stopWork, model.session, actor, setup?.bot.id, () => {
         device.send({ type: "speech_started" });
@@ -886,6 +913,7 @@ export class LiveVoiceBridge {
                 devices,
                 actor,
                 botId: setup?.bot.id ?? newClientId(),
+                botName: setup?.bot.name,
                 onApp: setup ? undefined : (name) => device.send({ type: "active_app", name }),
                 onDirect: !setup && session.interrupt ? () => session.interrupt?.() : undefined,
                 onResult: (text) => device.send({ type: "transcript", speaker: "bot", text }),

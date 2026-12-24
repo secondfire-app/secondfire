@@ -5,6 +5,7 @@ import {
   CHATGPT_OAUTH_PROVIDER,
   codexLiveModel,
   connectionModelSettings,
+  ensureDynamicCatalogModel, // SECONDFIRE: auto-models
   findConnectedModelCredential,
   knownModelImageInput,
   memberOrganizationMainModel,
@@ -116,6 +117,7 @@ export async function assertThreadImageInput(
   if (!provider || !id) return;
   // A refused provider's run fails with the allowlist's own refusal, so it is not probed here.
   if (!modelProviderAllowed(modelProviderAllowlist(), provider)) return;
+  await ensureDynamicCatalogModel(provider, id); // SECONDFIRE: auto-models
   let supportsImages = knownModelImageInput(provider, id);
   const organizationConnection =
     selected.provider === provider &&

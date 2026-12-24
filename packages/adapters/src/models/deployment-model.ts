@@ -11,6 +11,7 @@ import { LOCAL_PROVIDER_ID, localModelIds } from "../runtime/pi/models/pi-local-
 import type { PiCatalogEntry } from "../runtime/pi/models/pi-models.js";
 import { hiddenCatalogModel, listPiCatalog } from "../runtime/pi/models/pi-models.js";
 import { prepareOpenAiCompatibleConnect } from "../runtime/pi/models/pi-openai-compatible-provider.js";
+import { isDynamicSubscriptionModel } from "../runtime/pi/models/secondfire-dynamic-catalog.js"; // SECONDFIRE: auto-models
 import { readModelCredential } from "./model-credential-read.js";
 
 import { modelProviderDefinition, modelProviders } from "./model-provider-registry.js";
@@ -201,6 +202,7 @@ function eligibleDeploymentModel(entry: PiCatalogEntry): boolean {
     !entry.routingFields?.length &&
     (entry.auth === "api-key" || entry.auth === "both") &&
     !modelProviderDefinition(entry.provider)?.requiresHostConfiguration &&
-    !hiddenCatalogModel(entry)
+    !hiddenCatalogModel(entry) &&
+    !isDynamicSubscriptionModel(entry.provider, entry.id) // SECONDFIRE: auto-models
   );
 }

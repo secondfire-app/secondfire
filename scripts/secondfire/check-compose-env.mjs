@@ -74,6 +74,11 @@ const MOBILE_UPDATES_STACK = [
   );
   assert.equal(unset.services.api.environment.SECONDFIRE_JOHNNY_ENABLED, "");
   assert.equal(unset.services.api.environment.KOALA_JOHNNY_ENABLED, "");
+  for (const name of ["RELEASE_CHECK_ENABLED", "PLUGIN_REGISTRIES_ENABLED"]) {
+    assert.equal(unset.services.api.environment[name], "false");
+    const on = render(PILOT_STACK, { [name]: "true" });
+    assert.equal(on.services.api.environment[name], "true");
+  }
 
   const oldEmpty = render(PILOT_STACK, {
     KOALA_DISABLED_WORKSPACE_APPS: "",

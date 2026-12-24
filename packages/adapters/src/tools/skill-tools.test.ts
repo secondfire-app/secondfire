@@ -7,6 +7,7 @@ import {
   renameSkillInRoutines, // SECONDFIRE: guests
   skillCreateFromTool,
   skillDeleteFromTool,
+  skillManageFromTool,
   skillReadFromTool,
   skillUpdateFromTool,
 } from "./skill-tools.js";
@@ -208,10 +209,9 @@ describe("skill tools", () => {
   it("describes the skill tools without naming a vendor, runtime or how skills are stored", () => {
     const skillTools = builtinAgentTools.filter((tool) => tool.name.startsWith("skill_"));
     expect(skillTools.map((tool) => tool.name).sort()).toEqual([
-      "skill_create",
       "skill_delete",
+      "skill_manage",
       "skill_read",
-      "skill_update",
     ]);
     for (const tool of skillTools) {
       expect(tool.description).not.toMatch(
@@ -776,5 +776,99 @@ describe("skill tools", () => {
         newName: longName,
       }),
     ).toEqual({ error: "Skill name must be at most 80 characters." });
+  });
+
+  it("patches SKILL.md and manages supporting files through skillManageFromTool", async () => {
+    const created = await skillManageFromTool(prisma as never, owner, {
+      action: "create",
+      name: "triage",
+      description: "Triage issues",
+      body: "1. Check logs.\n2. Check logs again.",
+    });
+    expect(created).toMatchObject({ ok: true, name: "triage" });
+
+    // Ambiguous match fails unless replace_all is set.
+    expect(
+      await skillManageFromTool(prisma as never, owner, {
+        action: "patch",
+        name: "triage",
+        old_string: "Check logs",
+        new_string: "Inspect traces",
+      }),
+    ).toMatchObject({ error: expect.stringContaining("matched 2 times") });
+
+    expect(
+      await skillManageFromTool(prisma as never, owner, {
+        action: "patch",
+        name: "triage",
+        old_string: "1. Check logs.",
+        new_string: "1. Inspect traces.",
+      }),
+    ).toMatchObject({ ok: true, replacements: 1 });
+
+    // Supporting file write, patch, read, and remove.
+    expect(
+      await skillManageFromTool(prisma as never, owner, {
+        action: "write_file",
+        name: "triage",
+        file: "../escape.md",
+        file_content: "nope",
+      }),
+    ).toMatchObject({ error: expect.stringContaining("Invalid") });
+
+    expect(
+      await skillManageFromTool(prisma as never, owner, {
+        action: "write_file",
+        name: "triage",
+        file: "templates/report.md",
+        file_content: "# Report\nStatus: TBD",
+      }),
+    ).toMatchObject({ ok: true, file: "templates/report.md" });
+
+    expect(
+      await skillManageFromTool(prisma as never, owner, {
+        action: "patch",
+        name: "triage",
+        file: "templates/report.md",
+        old_string: "Status: TBD",
+        new_string: "Status: Open",
+      }),
+    ).toMatchObject({ ok: true, file: "templates/report.md", replacements: 1 });
+
+    expect(
+      await skillReadFromTool(prisma as never, owner, {
+        name: "triage",
+        file: "templates/report.md",
+      }),
+    ).toMatchObject({ content: "# Report\nStatus: Open" });
+
+    expect(
+      await skillManageFromTool(prisma as never, owner, {
+        action: "remove_file",
+        name: "triage",
+        file: "templates/report.md",
+      }),
+    ).toMatchObject({ ok: true, removed: "templates/report.md" });
+  });
+
+  // SECONDFIRE: guests
+  it.each([
+    { action: "patch", name: "triage", old_string: "Check", new_string: "Skip" },
+    { action: "patch", name: "triage", file: "a.md", old_string: "Draft", new_string: "Final" },
+    { action: "write_file", name: "triage", file: "b.md", file_content: "text" },
+    { action: "remove_file", name: "triage", file: "a.md" },
+  ])("refuses a guest before $action reads or changes a skill", async (input) => {
+    const files = { "a.md": "Draft" };
+    const db = makePrisma([
+      { id: "s1", name: "triage", ...owner, organizationId: null, source: "user", files },
+    ]);
+    db.$queryRaw.mockResolvedValue([{ allowed: false }] as never);
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    try {
+      await expect(skillManageFromTool(db as never, owner, input)).rejects.toThrow("skills");
+      expect(db.agentSkill.findMany).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

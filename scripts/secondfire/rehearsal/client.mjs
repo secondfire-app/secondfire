@@ -36,9 +36,13 @@ export const quote = (value) =>
     ? String(value)
     : `E'${value.replaceAll("\\", "\\\\").replaceAll("'", "''")}'`;
 
+/** Choices that migrations of the original product turn on for everybody. Any other change is a loss. */
+const TURNED_ON = { "public.user": ["botEmailOwnerApprovals", "notificationSounds"] };
+
 /**
  * Rows and content of every table of the app and of the job queue. With an earlier snapshot, only
- * the columns that it has are read, so a new column does not hide a lost value.
+ * the columns that it has are read, so a new column does not hide a lost value. The first snapshot
+ * holds the value that TURNED_ON columns must have later.
  */
 export function snapshot(project, earlier) {
   const columns = sql(
@@ -57,7 +61,11 @@ export function snapshot(project, earlier) {
     tables[key] = { columns: read.map(newSpelling).sort() };
     const row = read
       .sort((a, b) => (newSpelling(a) < newSpelling(b) ? -1 : 1))
-      .map((name) => `coalesce(${NEW_SPELLING(`"${name}"::text`)}, '<null>')`);
+      .map((name) =>
+        !earlier && TURNED_ON[key]?.includes(name)
+          ? "'true'"
+          : `coalesce(${NEW_SPELLING(`"${name}"::text`)}, '<null>')`,
+      );
     return `SELECT ${quote(key)}, count(*), coalesce(md5(string_agg(d, '' ORDER BY d)), '')
       FROM (SELECT md5(concat_ws('|', ${row.join(", ") || "''"})) AS d
         FROM "${schema}"."${table}") AS rows`;

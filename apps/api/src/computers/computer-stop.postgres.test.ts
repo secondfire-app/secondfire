@@ -3,8 +3,18 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import type { AdapterContext, ComputerRef, JobPublisher, PortableFile } from "@rakazo/adapter-kit";
-import { SandboxDamagedError, SandboxRateLimitError } from "@rakazo/adapter-kit";
+import type {
+  AdapterContext,
+  ComputerRef,
+  JobPublisher,
+  PortableFile,
+  SandboxStopOptions,
+} from "@rakazo/adapter-kit";
+import {
+  SandboxDamagedError,
+  SandboxRateLimitError,
+  WorkspaceTooLargeError,
+} from "@rakazo/adapter-kit";
 import {
   ComputerRecoveryRequiredError,
   createIdleComputerSweeper,
@@ -52,7 +62,7 @@ class FailingSandbox extends FakeSandboxProvider {
   override async stop(
     computer: ComputerRef,
     context: AdapterContext,
-    options?: { discardUnsaved?: boolean },
+    options?: SandboxStopOptions,
   ): Promise<void> {
     this.stopped(options);
     if (this.stopError) throw this.stopError;
@@ -261,6 +271,13 @@ describePostgres("computer stop (PostgreSQL)", () => {
             context: { actor },
           })
         ).response?.status,
+      screenUrl: async () =>
+        (
+          await restartHandler.handle(computerRequest("screenUrl", { botId: bot.id }), {
+            prefix: "/rpc",
+            context: { actor },
+          })
+        ).response?.status,
       boot,
       staleRead,
       afterStopped,
@@ -353,7 +370,7 @@ describePostgres("computer stop (PostgreSQL)", () => {
     expect(await stop()).toBe(outcome.status);
 
     expect(sandbox.exported).not.toHaveBeenCalled();
-    expect(sandbox.stopped).toHaveBeenCalledOnce();
+    expect(sandbox.stopped).toHaveBeenCalledExactlyOnceWith({ keepUnsaved: true });
     expect(await system.computer.findUniqueOrThrow({ where: { id: computer.id } })).toMatchObject({
       state: outcome.state,
     });
@@ -427,6 +444,32 @@ describePostgres("computer stop (PostgreSQL)", () => {
     });
     if (recovers) await expect(boot()).rejects.toThrow(ComputerRecoveryRequiredError);
     else await boot();
+  });
+
+  it("needs recovery when a backup is refused while a screen waits on a lost computer", async () => {
+    const { computer, sandbox, stop, boot, screenUrl } = await runningComputer();
+    const stored = () => system.computer.findUniqueOrThrow({ where: { id: computer.id } });
+    expect(await stop()).toBe(200);
+    await boot();
+    const { providerRef } = await stored();
+    const connecting = deferred();
+    const answer = deferred();
+    vi.spyOn(sandbox, "connectScreen").mockImplementation(async () => {
+      connecting.resolve();
+      await answer.promise;
+      throw Object.assign(new Error("gone"), { name: "SandboxNotFoundError" });
+    });
+    const opened = screenUrl();
+    await connecting.promise;
+    sandbox.saveError = new WorkspaceTooLargeError("bytes");
+    expect(await stop()).toBe(500);
+    expect((await stored()).state).toBe("running");
+    sandbox.boxes.delete(providerRef!);
+    answer.resolve();
+    expect(await opened).toBe(200);
+
+    expect(await stored()).toMatchObject({ state: "stopped", providerRef });
+    await expect(boot()).rejects.toThrow(ComputerRecoveryRequiredError);
   });
 
   it.each([

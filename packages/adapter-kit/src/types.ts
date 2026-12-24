@@ -14,6 +14,8 @@ export interface AdapterContext {
   modelLocation?: "external" | "enclave" | "local"; // SECONDFIRE: memory
   /** A stored route selects by identity, so discovery may include colliding display names. */
   pinnedWatch?: boolean;
+  /** Offer MCP catalogs without connecting to remote servers during chat setup. */
+  mcpDiscovery?: "deferred" | "resume";
   /** Opaque fence for releasing a graphical screen without tearing down its replacement. */
   screenLeaseId?: string;
   /** Retain a completed run's screen for reuse by this bot. */

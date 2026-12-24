@@ -109,6 +109,7 @@ export * from "./computers/page-source-feed.js";
 export * from "./computers/private-surface.js";
 export * from "./computers/screen-reconnect.js";
 export * from "./computers/secondfire-command-lease.js"; // SECONDFIRE: command-lab
+export * from "./computers/secondfire-delicate-names.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-freefall.js"; // SECONDFIRE: command-lab
 export * from "./deployment/compose-update.js";
 export * from "./deployment/env-flag.js";

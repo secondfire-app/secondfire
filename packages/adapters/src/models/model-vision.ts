@@ -15,6 +15,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
   registerOpenAiCompatibleCatalog,
 } from "../runtime/pi/models/pi-openai-compatible-provider.js";
+import { dynamicCatalogGeneration } from "../runtime/pi/models/secondfire-dynamic-catalog.js"; // SECONDFIRE: auto-models
 import { resolveRuntimeModel } from "../runtime/pi/pi-runtime-models.js";
 import { DEFAULT_OPENROUTER_MODEL_ID } from "./deployment-model.js";
 
@@ -72,8 +73,15 @@ export function updateModelImageCapabilities(
 }
 
 let catalogModelsCache: Models | undefined;
+let catalogModelsGeneration: number | undefined; // SECONDFIRE: auto-models
 
 function catalogModels(): Models {
+  // SECONDFIRE: auto-models
+  const generation = dynamicCatalogGeneration();
+  if (catalogModelsGeneration !== generation) {
+    catalogModelsCache = undefined;
+    catalogModelsGeneration = generation;
+  }
   // Same catalog the runtime calls, including configured compatible providers.
   catalogModelsCache ??= registerOpenAiCompatibleCatalog(
     registerLocalProvider(applyPiModelCompatibility(piBuiltinModels())),
