@@ -119,7 +119,7 @@ function SwitchRow({
   onChange,
 }: {
   label: string;
-  description?: string;
+  description?: string; // SECONDFIRE: memory
   checked: boolean;
   busy: boolean;
   onChange: (checked: boolean) => void;

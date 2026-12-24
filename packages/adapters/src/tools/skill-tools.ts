@@ -19,7 +19,7 @@ import {
   availableInSpace,
   availableSkillsIn,
   lockOwner,
-  Prisma,
+  Prisma, // SECONDFIRE: guests
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";

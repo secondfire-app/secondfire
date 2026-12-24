@@ -97,18 +97,17 @@ describe("server menu", () => {
 });
 
 it("only adds email to inbox headings for accounts sharing a server", () => {
-  // SECONDFIRE: brand
   const cloud = { apiBase: defaultApiBase(), email: "one@example.org" };
   const self = { apiBase: "https://chat.example.org:8443", email: cloud.email };
   const accounts = [cloud, self];
   expect(accounts.map((account) => inboxAccountTitle(account, accounts))).toEqual([
-    { server: "Secondfire" },
+    { server: "Secondfire" }, // SECONDFIRE: brand
     { server: "chat.example.org:8443" },
   ]);
   accounts.push({ ...cloud, email: "two@example.org" });
   expect(accounts.map((account) => inboxAccountTitle(account, accounts))).toEqual([
-    { server: "Secondfire", email: cloud.email },
+    { server: "Secondfire", email: cloud.email }, // SECONDFIRE: brand
     { server: "chat.example.org:8443" },
-    { server: "Secondfire", email: "two@example.org" },
+    { server: "Secondfire", email: "two@example.org" }, // SECONDFIRE: brand
   ]);
 });
