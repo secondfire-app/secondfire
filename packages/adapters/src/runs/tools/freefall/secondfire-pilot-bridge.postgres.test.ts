@@ -10,11 +10,12 @@ import type {
   AdapterContext,
   AgentRunModel,
   AgentRunRequest,
+  AgentRuntime,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
-import { createStreamingRedactor } from "@rakazo/core";
+import { createStreamingRedactor, PILOT_HELD_RUN_ERROR } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   asSystem,
   createDb,
@@ -26,12 +27,13 @@ import { guardedPilotRuntime } from "@rakazo/secondfire/runtime";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../../../notifications/realtime.js";
 import { FakeSandboxProvider } from "../../../providers/computer/fake/fake-sandbox.js";
+import { PiAgentRuntime } from "../../../runtime/pi/pi-runtime.js";
 import { ScriptedAgentRuntime } from "../../../runtime/scripted-runtime.js";
 import { LocalAgentHomeStore } from "../../../storage/home.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import { createRunExecutor } from "../../executor/executor.js";
 import { stopThreadRuns } from "../../lifecycle/thread-stop.js";
-import { readPilotSetting } from "./pilot-receivers.js";
+import { readPilotChat, readPilotSetting } from "./pilot-receivers.js";
 import { switchPilot } from "./pilot-switch.js";
 import { freefallModel } from "./planner.js";
 import { runScreen } from "./screen.js";
@@ -104,7 +106,7 @@ const check = async (lent: Lent) => {
   return response.text();
 };
 
-describePostgres("Freefall's model bridge in a Pilot run, on PostgreSQL", () => {
+describePostgres("The models of a Pilot run and Freefall's bridge to them, on PostgreSQL", () => {
   let db: ReturnType<typeof createDb>;
   let system: PrismaClient;
   let dataDir: string;
@@ -118,7 +120,8 @@ describePostgres("Freefall's model bridge in a Pilot run, on PostgreSQL", () => 
   /** What the bot's model does in its turn. */
   let turn: (request: AgentRunRequest, context: AdapterContext) => Promise<void>;
   let turnError: unknown;
-  const runtime = {
+  const notifications: unknown[] = [];
+  const runtime: AgentRuntime = {
     describe: () => ({
       ...new ScriptedAgentRuntime().describe(),
       capabilities: { streaming: true, compaction: false, tools: true, scripted: false },
@@ -178,32 +181,57 @@ describePostgres("Freefall's model bridge in a Pilot run, on PostgreSQL", () => 
       }
       return connections;
     });
+  /** The person points the same connection at another server. */
+  const move = ({ secretId }: { secretId: string }, { url }: { url: string }) =>
+    runAsSystem("move a connection", () =>
+      system.secret.update({ where: { id: secretId }, data: { ciphertext: secretFor(url) } }),
+    );
+  /** The real conversation, in a chat that already holds a picture of the screen. */
+  const conversation = (): AgentRuntime => {
+    const pi = new PiAgentRuntime();
+    const currentTurnImages: AgentRunRequest["currentTurnImages"] = [
+      { name: "screen.jpg", mimeType: "image/jpeg", data: Buffer.from(PIXELS, "base64") },
+    ];
+    return {
+      describe: () => pi.describe(),
+      abort: (runId) => pi.abort(runId),
+      run: (request, context) => pi.run({ ...request, currentTurnImages }, context),
+    };
+  };
+  /** A model whose service turns the request down, once `before` is done. */
+  const refusing = (before?: () => Promise<unknown>) =>
+    serve(async (response) => {
+      await before?.();
+      response.writeHead(401, { "content-type": "application/json" });
+      response.end(JSON.stringify({ error: { message: "Invalid API key" } }));
+    });
   /** The bot works on a request while `during` happens; the run as it ended. */
   const reply = async (
-    work: typeof turn,
+    work: typeof turn | AgentRuntime,
     userId = identity.userId,
     during?: () => Promise<void>,
+    fields: Partial<Prisma.RunUncheckedCreateInput> = {},
   ) => {
-    turn = work;
+    if (typeof work === "function") turn = work;
     const { spaceId, botId, threadId } = identity;
     const scope = { spaceId, userId, botId, threadId };
     const task = await system.task.create({
       data: { ...scope, prompt: "Apri il sito", status: "queued" },
     });
     const run = await system.run.create({
-      data: { ...scope, taskId: task.id, trigger: "user", status: "queued" },
+      data: { ...scope, taskId: task.id, trigger: "user", status: "queued", ...fields },
     });
     const executor = createRunExecutor({
       ...deps(),
       realtime,
       jobs: { enqueue: vi.fn(), enqueueIn: vi.fn(), cancel: vi.fn(), cancelIn: vi.fn() },
-      runtime,
+      runtime: typeof work === "function" ? runtime : work,
       home: new LocalAgentHomeStore(dataDir),
       memory: { read: async () => ({ documents: [] }) },
       memoryProviders: { resolve: async () => null },
       secrets: [],
       dataDir,
-      notifications: { send: async () => undefined },
+      notifications: { send: async (message: unknown) => void notifications.push(message) },
     } as unknown as Parameters<typeof createRunExecutor>[0]);
     const running = runAsSystem("run the reply", () => executor.continueRun(run.id, "worker"));
     await Promise.all([running, during?.()]);
@@ -334,6 +362,7 @@ describePostgres("Freefall's model bridge in a Pilot run, on PostgreSQL", () => 
     vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
     vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
     turnError = undefined;
+    notifications.length = 0;
   });
   afterEach(async () => {
     for (const server of servers.splice(0)) server.close();
@@ -341,6 +370,7 @@ describePostgres("Freefall's model bridge in a Pilot run, on PostgreSQL", () => 
     await runAsSystem("end what is left and disconnect the models", async () => {
       const userId = { in: [identity.userId, guest] };
       await system.run.deleteMany({ where: { botId: identity.botId } });
+      await system.routine.deleteMany({ where: { botId: identity.botId } });
       await system.userModelRoleChoice.deleteMany({ where: { userId } });
       await system.userModelCredential.deleteMany({ where: { userId } });
     });
@@ -359,31 +389,23 @@ describePostgres("Freefall's model bridge in a Pilot run, on PostgreSQL", () => 
     await rm(dataDir, { recursive: true, force: true });
   });
 
-  it("sends no picture to a backup that moved to a service nobody accepted", async () => {
+  it("opens no bridge, by itself too, to a model that sends to a service nobody accepted", async () => {
     const [main, backup, elsewhere] = [await serve(), await serve(), await serve()];
     const [, saved] = await choose([main.url, backup.url]);
     await on();
     const clicks: unknown[][] = [];
     await reply(async (request, context) => {
-      const takeOver = async () => {
-        const model = await request.resolveFallbackModel!(
-          "openai-compatible",
-          MODEL,
-          saved!.credentialId,
-        );
-        await drivenBy(model, request, context, async (ctx) => {
+      const model = await request.resolveFallbackModel!(
+        "openai-compatible",
+        MODEL,
+        saved!.credentialId,
+      );
+      // Without the check of the conversation, only the bridge's own is left.
+      const unchecked = { ...request, beforeModelCall: undefined };
+      for (const driving of [model, { ...model, baseUrl: elsewhere.url }])
+        await drivenBy(driving, unchecked, context, async (ctx) => {
           clicks.push(await session(ctx).catch(() => []));
         });
-      };
-      await takeOver();
-      // The person points the same connection at another server while the task works.
-      await runAsSystem("move the backup", () =>
-        system.secret.update({
-          where: { id: saved!.secretId },
-          data: { ciphertext: secretFor(elsewhere.url) },
-        }),
-      );
-      await takeOver();
     });
     expect(clicks.map(({ length }) => length)).toEqual([2, 0]);
     // The accepted backup got both checks, each with its picture.
@@ -465,5 +487,112 @@ describePostgres("Freefall's model bridge in a Pilot run, on PostgreSQL", () => 
     await reply(attempt("guest"), guest);
     await reply(attempt("pilot"));
     expect(opened).toEqual({ off: false, "turned on later": false, guest: false, pilot: true });
+  });
+
+  it("sends the chat's screens to no backup that moved while the task worked, and asks", async () => {
+    const [backup, elsewhere] = [await serve(), await serve()];
+    let saved: Awaited<ReturnType<typeof choose>> = [];
+    const main = await refusing(() => move(saved[1]!, elsewhere));
+    saved = await choose([main.url, backup.url]);
+    await on();
+    const run = await reply(conversation());
+    expect(main.received).toHaveLength(1);
+    expect(main.received[0]).toContain(PIXELS);
+    expect(elsewhere.received).toEqual([]);
+    expect(backup.received).toEqual([]);
+    expect(run).toMatchObject({ status: "failed", error: PILOT_HELD_RUN_ERROR });
+    const { threadId, botId } = identity;
+    const { untold } = await readPilotChat(deps(), actor(), { threadId, botIds: [botId] });
+    expect(untold).toMatchObject([
+      { receivers: [{ told: true }, { name: new URL(elsewhere.url).host, told: false }] },
+    ]);
+  });
+
+  it("goes on with the next accepted backup when one has moved", async () => {
+    const [first, second, elsewhere] = [await serve(), await serve(), await serve()];
+    let saved: Awaited<ReturnType<typeof choose>> = [];
+    const main = await refusing(() => move(saved[1]!, elsewhere));
+    saved = await choose([main.url, first.url, second.url]);
+    await on();
+    expect(await reply(conversation())).toMatchObject({ status: "completed" });
+    expect(elsewhere.received).toEqual([]);
+    expect(first.received).toEqual([]);
+    expect(second.received).toHaveLength(1);
+    expect(second.received[0]).toContain(PIXELS);
+  });
+
+  it("still moves to an accepted backup that stayed where it was", async () => {
+    const [main, backup] = [await refusing(), await serve()];
+    await choose([main.url, backup.url]);
+    await on();
+    expect(await reply(conversation())).toMatchObject({ status: "completed" });
+    expect(backup.received).toHaveLength(1);
+    expect(backup.received[0]).toContain(PIXELS);
+  });
+
+  it("changes nothing for a run that is not Pilot's", async () => {
+    const [backup, elsewhere] = [await serve(), await serve()];
+    let saved: Awaited<ReturnType<typeof choose>> = [];
+    const main = await refusing(() => move(saved[1]!, elsewhere));
+    saved = await choose([main.url, backup.url]);
+    let check: AgentRunRequest["beforeModelCall"];
+    const { run: talk, ...rest } = conversation();
+    const run = await reply({
+      ...rest,
+      run: (request, context) => {
+        check = request.beforeModelCall;
+        return talk(request, context);
+      },
+    });
+    expect(run).toMatchObject({ status: "completed" });
+    expect(check).toBeUndefined();
+    expect(elsewhere.received).toHaveLength(1);
+  });
+
+  it("checks where each call really goes, not where the connection points now", async () => {
+    const [main, elsewhere] = [await serve(), await serve()];
+    const [saved] = await choose([main.url]);
+    await on();
+    const run = await reply({
+      ...runtime,
+      async *run(request) {
+        // The run keeps the accepted address it started with.
+        await move(saved!, elsewhere);
+        await request.beforeModelCall!(request.model);
+        // And the other way round: the saved address is accepted, the one in use is not.
+        await move(saved!, main);
+        await request.beforeModelCall!({ ...request.model, baseUrl: elsewhere.url });
+        yield { type: "done", text: "Fatto." };
+      },
+    });
+    expect(run).toMatchObject({ status: "failed", error: PILOT_HELD_RUN_ERROR });
+    const untouched = await reply({
+      ...runtime,
+      async *run(request) {
+        await move(saved!, elsewhere);
+        await request.beforeModelCall!(request.model);
+        yield { type: "done", text: "Fatto." };
+      },
+    });
+    expect(untouched).toMatchObject({ status: "completed" });
+  });
+
+  it("tells a routine's person once, however often it stops for a moved backup", async () => {
+    const [backup, elsewhere] = [await serve(), await serve()];
+    let saved: Awaited<ReturnType<typeof choose>> = [];
+    const main = await refusing(() => move(saved[1]!, elsewhere));
+    saved = await choose([main.url, backup.url]);
+    await on();
+    const { id: routineId } = await system.routine.create({
+      data: { ...identity, name: "Controllo", prompt: "Guarda", crons: ["0 9 * * *"] },
+    });
+    for (let time = 0; time < 2; time += 1) {
+      await move(saved[1]!, backup);
+      const fields = { trigger: "routine", routineId };
+      expect(await reply(conversation(), undefined, undefined, fields)).toMatchObject({
+        error: PILOT_HELD_RUN_ERROR,
+      });
+    }
+    expect(notifications).toHaveLength(1);
   });
 });

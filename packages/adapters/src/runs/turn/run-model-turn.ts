@@ -49,6 +49,7 @@ import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { bindRunShutdown } from "../lifecycle/run-attempt.js";
 import { completeRun } from "../lifecycle/run-complete.js";
 import { failRun, handoffEndedTurn, requeueRunAfterDatabaseOutage } from "../lifecycle/run-fail.js";
+import { onlyAcceptedModels } from "../tools/freefall/pilot-models.js"; // SECONDFIRE: freefall-engine
 import { searchRunTools } from "../tools/run-tool-search.js";
 import {
   COMPUTER_TOOL_NAMES,
@@ -123,6 +124,7 @@ export async function runModelTurn(
     return true;
   };
   let versionWrite: Promise<unknown> | undefined;
+  let pilotEnd: Awaited<ReturnType<typeof onlyAcceptedModels>>; // SECONDFIRE: freefall-engine
   try {
     if (checkpointLoadError) throw checkpointLoadError;
     // Recorded only once setup is done, so a setup failure is not charged to the prompt.
@@ -138,6 +140,7 @@ export async function runModelTurn(
       .finally(() => timing.mark("prompt_version_ready"));
     const workReserved = await workThreadIsReserved(deps.prisma, turn.records.thread.id); // SECONDFIRE: work-continuity
     const request = modelTurnRequest(services, hold, turn, workReserved);
+    pilotEnd = await onlyAcceptedModels(ctx, request); // SECONDFIRE: freefall-engine
     request.routineScript = await prepareRoutineScript(ctx, request, turn.prompt.basePrompt);
     request.recordCodeMode = codeModeRecorder(deps.prisma, ctx.run, workerId, fence);
     request.onResponseStage = timing.mark;
@@ -172,9 +175,11 @@ export async function runModelTurn(
       await requeueRunAfterDatabaseOutage(ctx);
       return;
     }
-    await failRun(ctx, caughtError, {
+    const held = await pilotEnd?.(caughtError); // SECONDFIRE: freefall-engine
+    await failRun(ctx, held?.error ?? caughtError, {
       ownCredential: resolved.ownCredential,
       active: activeModel,
+      silent: held?.silent, // SECONDFIRE: freefall-engine
     });
   } finally {
     await versionWrite;

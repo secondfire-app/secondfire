@@ -1605,7 +1605,7 @@ describe("Managed Freefall browser sessions", () => {
       baseUrl: "https://models.invalid/v1",
       acceptsImages: true,
     };
-    h.pilot.activation += ` ${aiRecipient({ provider: model.provider, use: "model" })?.key}`;
+    h.pilot.activation += ` ${aiRecipient({ ...model, use: "model" })?.key}`;
     let lent: Awaited<ReturnType<typeof freefallModel>>;
     await drivenBy(model, h.ctx.run, async () => {
       lent = await freefallModel(h.ctx, done.signal, () => {});

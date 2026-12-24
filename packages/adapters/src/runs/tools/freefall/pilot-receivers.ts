@@ -21,8 +21,14 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { pilotRunChoiceForTurn } from "@rakazo/secondfire/turn-choice";
+import { approvedModelCreditOffering } from "../../../model-credits/offerings.js";
+import { loadCreditConnection } from "../../../model-credits/routing.js";
 import { aiRecipient } from "../../../models/ai-consent.js";
-import { resolveDeploymentModel } from "../../../models/deployment-model.js";
+import {
+  loadAdminDeploymentConnection,
+  matchingAdminDeploymentModel,
+  resolveDeploymentModel,
+} from "../../../models/deployment-model.js";
 import { compatibleEndpointPreset } from "../../../models/endpoints/openai-compatible-url.js";
 import { withoutDeclinedModels } from "../../../models/model-ai-recipient.js";
 import { readModelCredential } from "../../../models/model-credential-read.js";
@@ -39,9 +45,11 @@ import { parseModelSecret } from "../../../models/model-secret.js";
 import type { ModelChoice } from "../../../models/model-selection.js";
 import { findConnectedModelCredential } from "../../../models/model-selection.js";
 import { listPiCatalog } from "../../../runtime/pi/models/pi-models.js";
+import type { RunContext } from "../../assembly/run-context.js";
 import type { RunHold } from "../../lifecycle/run-attempt.js";
 import { failRunBeforeTurn } from "../../lifecycle/run-lifecycle.js";
 import { modelCreditBillingEnabled } from "../../turn/run-model.js";
+import { pilotSession } from "./pilot-choice.js";
 
 export type ReceiverDeps = {
   prisma: PrismaClient;
@@ -52,26 +60,29 @@ export type ReceiverDeps = {
   scripted?: boolean;
 };
 type Scope = { userId: string; spaceId: string };
-type RunModel = { provider: string; id: string; connectionId?: string };
-type Model = { provider: string; modelId: string; connectionId?: string };
+/** With `baseUrl`, a model ready to be called: it sends there, whatever is saved now. */
+type RunModel = { provider: string; id: string; connectionId?: string; baseUrl?: string };
+type Model = Omit<RunModel, "id"> & { modelId: string };
 
 /** The service that receives what a model is sent, and the name people know it by. */
 async function receiverOf(
   deps: ReceiverDeps,
   scope: Scope,
-  { provider, modelId, connectionId }: Model,
+  model: Model,
 ): Promise<Omit<FoundReceiver, "backup"> | null> {
-  const secret = await connectionSecret(deps, scope, { provider, modelId, connectionId }).catch(
-    (error: unknown) => {
-      // Without its connection a model is still disclosed by provider.
-      getLogger().warn("pilot.receiver_connection_unreadable", { error });
-      return undefined;
-    },
-  );
-  const baseUrl =
-    secret?.kind === "openai_compatible" && URL.canParse(secret.baseUrl)
-      ? secret.baseUrl
-      : undefined;
+  const { provider } = model;
+  const unreadable = (error: unknown) => {
+    // Without its connection a model is still disclosed by provider.
+    getLogger().warn("pilot.receiver_connection_unreadable", { error });
+    return undefined;
+  };
+  const secret = model.baseUrl
+    ? undefined
+    : await connectionSecret(deps, scope, model).catch(unreadable);
+  const saved = secret?.kind === "openai_compatible" ? secret.baseUrl : undefined;
+  const address =
+    model.baseUrl ?? (secret ? saved : await installationAddress(deps, model).catch(unreadable));
+  const baseUrl = address && URL.canParse(address) ? address : undefined;
   const recipient = aiRecipient({ provider, baseUrl, use: "model" });
   if (!recipient) return null;
   const { key } = recipient;
@@ -84,9 +95,27 @@ async function receiverOf(
   return { key, name, ...(nameId && { nameId }) };
 }
 
-/** The key of the service that receives what this model is sent. */
-export const receiverKey = async (deps: ReceiverDeps, scope: Scope, model: RunModel) =>
-  (await receiverOf(deps, scope, { ...model, modelId: model.id }))?.key;
+/**
+ * Whether a run may send to this model: true only while Pilot lasts as it is now, with a yes to
+ * the service that receives what the model is sent.
+ */
+export const modelSession = async (ctx: Pick<RunContext, "deps" | "run">, model: RunModel) =>
+  pilotSession(ctx, (await receiverOf(ctx.deps, ctx.run, { ...model, modelId: model.id }))?.key);
+
+/** The installation's own server, for a model that runs without a connection of the person's. */
+async function installationAddress(deps: ReceiverDeps, { provider, modelId, connectionId }: Model) {
+  if (connectionId && !creditOfferingFromConnectionId(connectionId)) return undefined;
+  const offering = approvedModelCreditOffering(provider, modelId);
+  if (offering) {
+    const { secret } = await loadCreditConnection(deps.prisma, deps.secretStore, offering);
+    return secret.kind === "openai_compatible" ? secret.baseUrl : undefined;
+  }
+  const settings = await deps.prisma.deploymentSettings.findUnique({ where: { id: "default" } });
+  const admin = matchingAdminDeploymentModel(settings, provider, modelId);
+  return admin
+    ? (await loadAdminDeploymentConnection(deps.secretStore, admin.cipher)).baseUrl
+    : undefined;
+}
 
 async function connectionSecret(deps: ReceiverDeps, scope: Scope, model: Model) {
   const { provider, modelId, connectionId } = model;

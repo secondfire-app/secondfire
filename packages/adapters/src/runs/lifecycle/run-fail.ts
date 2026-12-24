@@ -91,6 +91,7 @@ export async function failRun(
     /** The run used the deployment's own model key. */
     ownCredential: boolean | undefined;
     active: Record<"model.provider" | "model.id", string>;
+    silent?: boolean; // SECONDFIRE: freefall-engine
   },
 ) {
   const { deps, run, runId, bot, thread } = ctx;
@@ -261,7 +262,7 @@ export async function failRun(
   }
   // A chat continuation answers steering; it does not rerun the scheduled task.
   const retrying = await scheduleRoutineRetry(deps, run, error);
-  if (!failed.continuationRunId && !retrying) await finishFailedRun(ctx, message);
+  if (!failed.continuationRunId && !retrying) await finishFailedRun(ctx, message, model.silent); // SECONDFIRE: freefall-engine
   // The user's own model connection failing, or a spent allowance, is theirs to fix; a retry
   // still due gets its chance first.
   if (
@@ -285,10 +286,11 @@ export async function failRun(
   }
 }
 
-export async function finishFailedRun(ctx: RunContext, message: string) {
+export async function finishFailedRun(ctx: RunContext, message: string, silent = false) {
   const { deps, run, bot, thread } = ctx;
   // Nobody asked for a check-in, so its failure is not news to the user.
-  if (runSendsFinishNotification(run.trigger) && !isStrategicInitiativeRun(run)) {
+  // SECONDFIRE: freefall-engine
+  if (!silent && runSendsFinishNotification(run.trigger) && !isStrategicInitiativeRun(run)) {
     await notifyRun(deps, run, {
       kind: "failure",
       title: `${displayName(bot.name, "Bot")} failed`,

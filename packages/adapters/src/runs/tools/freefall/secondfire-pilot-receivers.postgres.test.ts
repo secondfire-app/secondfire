@@ -100,6 +100,7 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
   const reply = async (
     userId = identity.userId,
     { threadId = identity.threadId, ...fields }: Partial<Prisma.RunUncheckedCreateInput> = {},
+    prisma = system,
   ) => {
     const { spaceId, botId } = identity;
     const scope = { spaceId, userId, botId, threadId };
@@ -111,6 +112,7 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
     });
     const executor = createRunExecutor({
       ...deps(),
+      prisma,
       realtime: new InMemoryRealtimeFanout(),
       jobs: { enqueue: vi.fn(), enqueueIn: vi.fn(), cancel: vi.fn(), cancelIn: vi.fn() },
       runtime,
@@ -460,5 +462,37 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
     expect(await system.run.count({ where: { routineId: id } })).toBe(before);
     expect(await routine()).toMatchObject({ active: true, nextRunAt });
     expect(await tick()).toMatchObject({ status: "completed" });
+  });
+
+  it("asks again when the installation's own server moves", async () => {
+    let address = "installation.example";
+    const settings = async () => ({
+      id: "default",
+      deploymentModelProvider: "openai-compatible",
+      deploymentModelId: "studio-1",
+      deploymentModelCredentialCipher: server(address),
+    });
+    // The settings row belongs to the whole installation, so only this test sees these.
+    const prisma = new Proxy(system, {
+      get: (target, key) =>
+        key === "deploymentSettings"
+          ? { findUnique: settings, findFirst: settings }
+          : Reflect.get(target, key),
+    });
+    const shown = async () =>
+      (await readPilotSetting({ ...deps(), prisma }, actor(), identity.botId)).receivers;
+    const before = await shown();
+    expect(names(before)).toEqual(["installation.example"]);
+    const receivers = before.map(({ key }) => key);
+    await switchPilot({ ...deps(), prisma }, actor(), {
+      botId: identity.botId,
+      on: true,
+      receivers,
+    });
+    expect(await reply(undefined, {}, prisma)).toMatchObject({ status: "completed" });
+    address = "elsewhere.example";
+    expect(await reply(undefined, {}, prisma)).toMatchObject({ error: PILOT_HELD_RUN_ERROR });
+    expect(await shown()).toMatchObject([{ name: "elsewhere.example", told: false }]);
+    expect(calls).toHaveLength(1);
   });
 });

@@ -2,7 +2,6 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { pilotTurn } from "@rakazo/secondfire/runtime";
 import type { RunContext } from "../../assembly/run-context.js";
-import { pilotSession } from "./pilot-choice.js";
 
 export type Planner = {
   lines: AsyncIterable<string>;
@@ -31,13 +30,12 @@ export async function freefallModel(
   const turn = pilotTurn();
   if (!turn) return;
   // Imported here: the run context reaches this file through the approval gate.
-  const [{ openModelBridge }, { addRunSecrets }, { receiverKey }] = await Promise.all([
+  const [{ openModelBridge }, { addRunSecrets }, { modelSession }] = await Promise.all([
     import("./model-bridge.js"),
     import("../../assembly/run-context.js"),
     import("./pilot-receivers.js"),
   ]);
-  const receiver = await receiverKey(ctx.deps, ctx.run, turn.model());
-  const allowed = await pilotSession(ctx, receiver);
+  const allowed = await modelSession(ctx, turn.model());
   if (!(await allowed())) return;
   const bridge = await openModelBridge(turn, allowed, signal, fail);
   if (bridge) addRunSecrets(ctx, [bridge.token]);
