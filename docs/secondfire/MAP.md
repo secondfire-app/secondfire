@@ -396,6 +396,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `packages/adapters/src/runs/lifecycle/secondfire-proposal-notice.test.ts`
 - `apps/web/src/lib/platform/secondfire-proposal-notice.ts` — Target the same message in an active thread and a browser alert.
 - `apps/web/src/lib/platform/secondfire-proposal-notice.test.ts`
+- `packages/adapters/src/runs/tools/secondfire-freefall-card.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.ts`
 - `packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts` — Exercise approval replay and reject scoped clicks on changed, loading or unreadable pages.
 - `apps/api/src/computers/secondfire-command-preview.ts`

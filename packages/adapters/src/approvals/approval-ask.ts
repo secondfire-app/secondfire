@@ -26,7 +26,7 @@ import {
   userComputerAppName,
 } from "../computers/host/user-computer-tools.js";
 import { unscopedConnectorToolName } from "../integrations/connector-tool-name.js";
-import { buildFreefallProposalAskBlock } from "../runs/tools/secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
+import { buildFreefallProposalAskBlock } from "../runs/tools/secondfire-freefall-card.js"; // SECONDFIRE: command-lab
 
 export const MAX_APPROVAL_SUMMARY_LENGTH = 500;
 export const MAX_APPROVAL_DETAIL_LENGTH = 4_000;
@@ -82,7 +82,7 @@ export type ApprovalCardOptions = {
   // SECONDFIRE: command-lab
   freefallProposal?: boolean | { expiresAt: number }; // SECONDFIRE: freefall-engine
   freefallAllowAlways?: boolean;
-  freefallCard?: import("../runs/tools/secondfire-freefall-gate.js").FreefallCard; // SECONDFIRE: freefall-engine
+  freefallCard?: import("../runs/tools/secondfire-freefall-card.js").FreefallCard; // SECONDFIRE: freefall-engine
   elementLabels?: ReadonlyMap<string, string>;
 };
 
