@@ -7,7 +7,7 @@ import {
   selectCompatibleModelCredential,
   usableModelId,
 } from "@rakazo/contracts";
-import { MODEL_UNPRICED_FOR_CREDITS_ERROR } from "@rakazo/core";
+import { MODEL_UNPRICED_FOR_CREDITS_ERROR, SAVED_MODEL_UNAVAILABLE } from "@rakazo/core"; // SECONDFIRE: auto-models
 import type { PrismaClient } from "@rakazo/db";
 import {
   chooseModelCredential,
@@ -52,6 +52,11 @@ import {
 } from "../runtime/pi/models/pi-models.js";
 import { CHATGPT_OAUTH_PROVIDER } from "../runtime/pi/models/pi-oauth.js";
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "../runtime/pi/models/pi-openai-compatible-provider.js";
+// SECONDFIRE: auto-models
+import {
+  ensureDynamicCatalogModel,
+  isDynamicSubscriptionModel,
+} from "../runtime/pi/models/secondfire-dynamic-catalog.js";
 import { resolveDeploymentModel } from "./deployment-model.js";
 import {
   assertAllowedOpenAiCompatibleUrl,
@@ -500,6 +505,7 @@ export async function connectedModelSeesImages(
   credential: ModelCredential,
   catalogImages?: boolean,
 ): Promise<boolean> {
+  if (catalogImages === undefined) await ensureDynamicCatalogModel(provider, modelId); // SECONDFIRE: auto-models
   if (catalogImages !== undefined || catalogKnowsModel(provider, modelId))
     return modelAcceptsImageInput(provider, modelId, catalogImages);
   const settings = credential
@@ -893,6 +899,7 @@ export async function validateBotModelChange(
     if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
       return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_ERROR };
     }
+    await ensureDynamicCatalogModel(provider, model); // SECONDFIRE: auto-models
     const hosted =
       !credentialId &&
       Boolean(deps.hostedProvider) &&
@@ -1020,6 +1027,7 @@ export async function prepareAllowedThinkingLevels(
 }> {
   const isPersonalCli = connectablePersonalCli(provider) !== undefined;
   if (provider !== OPENAI_COMPATIBLE_PROVIDER_ID && !isPersonalCli) {
+    await ensureDynamicCatalogModel(provider, modelId); // SECONDFIRE: auto-models
     return {
       allowed: listPiCatalog().find(
         (item) => item.provider === canonicalPiProviderId(provider) && item.id === modelId,
@@ -1128,7 +1136,10 @@ export async function validateConnectedModelChoice(
   modelId: string,
   resolution: ConnectedModelResolution = {},
 ) {
+  await ensureDynamicCatalogModel(provider, modelId); // SECONDFIRE: auto-models
   if (resolution.hostedProvider && (await hasHostedModelCredits(prisma, actor, provider))) {
+    // SECONDFIRE: auto-models
+    if (isDynamicSubscriptionModel(provider, modelId)) return UNKNOWN_PROVIDER_MODEL;
     return (
       modelCreditOfferings()
         ? approvedModelCreditOffering(provider, modelId)
@@ -1314,6 +1325,7 @@ export function pinnedModelCredentialError(
     !liveCatalogEntry(choice.modelProvider, modelId) &&
     credential.defaultModel !== modelId
   ) {
+    if (choice.modelProvider === "anthropic") return SAVED_MODEL_UNAVAILABLE; // SECONDFIRE: auto-models
     return UNKNOWN_PROVIDER_MODEL;
   }
   return undefined;

@@ -80,8 +80,14 @@ import {
   isRetiredModelCredentialError,
   RetiredModelCredentialError,
 } from "../../runtime/pi/models/pi-oauth.js";
+import { ensureDynamicCatalogModel } from "../../runtime/pi/models/secondfire-dynamic-catalog.js"; // SECONDFIRE: auto-models
 import type { FleetPrepareDeps } from "../../tools/fleet-tools.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
+// SECONDFIRE: auto-models
+import {
+  refuseInstallationFunding,
+  requireSubscriptionModelCard,
+} from "./secondfire-subscription-model.js";
 
 export function runtimeFallbackModel(runtime: AgentRuntime) {
   return runtime.describe().capabilities.scripted ? { provider: "scripted", id: "scripted" } : null;
@@ -210,6 +216,8 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     !args[7]?.creditOfferingId
   )
     throw new UnavailableModelForAuthError("Selected personal connection is unavailable");
+  await ensureDynamicCatalogModel(provider, args[5]); // SECONDFIRE: auto-models
+  if (!args[3]) refuseInstallationFunding(provider, args[5]); // SECONDFIRE: auto-models
   if (!args[3] && billingEnabled && (await hasHostedModelCredits(deps.prisma, scope, provider))) {
     args[3] = null;
     // Funded managed backups use deployment credentials just like the primary.
@@ -452,6 +460,7 @@ async function resolveModelKeyMaterial(
           throw new UnavailableModelForAuthError(UNKNOWN_PROVIDER_MODEL);
         }
         cloudflareProviderEnv({ provider });
+        refuseInstallationFunding(provider, modelId); // SECONDFIRE: auto-models
         return { apiKey: operatorModelKey(deps, provider), redact: [] };
       }
       const plaintext = await readModelCredential(deps.secretStore, row.ciphertext, row.id, "run");
@@ -501,6 +510,7 @@ async function resolveModelKeyMaterial(
         });
       }
       assertCompatibleModelEnabled(credential, resolved.secret, modelId);
+      requireSubscriptionModelCard(resolved.secret.kind, provider, modelId); // SECONDFIRE: auto-models
       const oauth = resolved.secret.kind === "oauth" ? resolved.secret.credential : undefined;
       const fields = storedModelRunFields(deps, resolved.secret, provider, modelId, credential);
       // The live catalog can describe models absent from the bundled catalog.

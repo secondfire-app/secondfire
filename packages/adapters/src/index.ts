@@ -379,6 +379,11 @@ export type {
   PiOAuthPending,
 } from "./runtime/pi/models/pi-oauth-ended.js";
 export * from "./runtime/pi/models/pi-openai-compatible-provider.js";
+// SECONDFIRE: auto-models
+export {
+  ensureDynamicCatalogModel,
+  startSecondfireDynamicCatalogRefresh,
+} from "./runtime/pi/models/secondfire-dynamic-catalog.js";
 export * from "./runtime/pi/pi-runtime.js";
 export { TOOL_RESULT_TEXT_LIMIT } from "./runtime/pi/pi-runtime-limits.js";
 export * from "./runtime/pi/pi-session.js";

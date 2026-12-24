@@ -20,6 +20,7 @@ import {
   decisionModelCatalog,
   deploymentModelRole,
   deploymentPaysForReview,
+  ensureDynamicCatalogModel, // SECONDFIRE: auto-models
   findConnectedModelCredential,
   hasHostedModelCredits,
   hasReadyModelCredential,
@@ -593,7 +594,7 @@ export function createRouterContext(deps: RouterDeps) {
     options: { allowCli?: boolean } = {},
   ): Promise<void> => {
     if (choices.length === 0) return;
-    const catalog = await modelRoleCatalog(actor, role, "runnable", reads);
+    let catalog = await modelRoleCatalog(actor, role, "runnable", reads); // SECONDFIRE: auto-models
     for (const choice of choices) {
       assertModelProviderAllowed(choice.provider);
       const isPersonalCli = connectablePersonalCli(choice.provider) !== undefined;
@@ -612,10 +613,19 @@ export function createRouterContext(deps: RouterDeps) {
           ...deps.personalCli,
         });
       }
-      const entry = catalog.find(
+      let entry = catalog.find(
+        // SECONDFIRE: auto-models
         (entry) =>
           entry.provider === canonicalPiProviderId(choice.provider) && entry.id === choice.modelId,
       );
+      // SECONDFIRE: auto-models
+      if (!entry && (await ensureDynamicCatalogModel(choice.provider, choice.modelId))) {
+        catalog = await modelRoleCatalog(actor, role, "runnable", reads);
+        entry = catalog.find(
+          (item) =>
+            item.provider === canonicalPiProviderId(choice.provider) && item.id === choice.modelId,
+        );
+      }
       if (choice.creditOfferingId) {
         if (
           !deps.billing?.modelCreditsEnabled ||

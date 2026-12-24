@@ -3,6 +3,7 @@ import { clampThinkingLevel } from "@earendil-works/pi-ai";
 import { canonicalPiProviderId } from "@rakazo/contracts";
 
 import { applyCatalogCorrections } from "./secondfire-catalog.js"; // SECONDFIRE: model-catalog
+import { applyDynamicCatalogModels } from "./secondfire-dynamic-catalog.js"; // SECONDFIRE: auto-models
 
 /** Apply provider protocol capabilities before catalog and runtime selection. */
 export function applyPiModelCompatibility(models: MutableModels): MutableModels {
@@ -191,6 +192,7 @@ export function applyPiModelCompatibility(models: MutableModels): MutableModels 
     );
     models.setProvider({ ...compatible, getModels: () => systemModels });
   }
+  applyDynamicCatalogModels(models); // SECONDFIRE: auto-models
   const getModel = models.getModel.bind(models);
   models.getModel = (provider, id) => getModel(canonicalPiProviderId(provider), id);
   const getProvider = models.getProvider?.bind(models);
