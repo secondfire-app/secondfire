@@ -2817,7 +2817,8 @@ def exit_when_stdin_closes() -> None:
     try:
         while os.read(0, 1024):
             pass
-        if before_exit:  # SECONDFIRE: freefall-engine
+        # SECONDFIRE: freefall-engine
+        if before_exit:
             before_exit()
     finally:
         os._exit(130)
