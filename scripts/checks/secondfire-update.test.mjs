@@ -102,6 +102,9 @@ test("only what the version in use needs closes the way back", () => {
 });
 
 test("a changed file from before is found, and a new one is not taken for it", () => {
-  const found = ["d 10.5 .", "f 30.5 ./new", "f 10.5 ./old", "f - ./unknown", "d 10.5 ./emptied"];
+  const found = [
+    ...["directory\t10.5\t.", "regular file\t30.5\t./new", "regular file\t10.5\t./old"],
+    ...["regular empty file\t0.0\t./unknown", "directory\t10.5\t./emptied"],
+  ];
   assert.deepEqual(judgeFilesTouched(found, 20), ["./old", "./unknown", "./emptied"]);
 });

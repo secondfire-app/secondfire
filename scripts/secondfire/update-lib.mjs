@@ -494,7 +494,9 @@ export function changedFiles(opts, stack, since) {
         `cd /files
 skip=()
 while IFS= read -r folder; do skip+=(-path "./$folder" -prune -o); done
-find . "\${skip[@]}" -newerct "@${since}" -printf '%y %B@ %p\\0' > /tmp/found
+find . -ignore_readdir_race "\${skip[@]}" -newerct "@${since}" -print0 |
+  # 123: a file that was there a moment ago is gone.
+  { xargs -0r stat --printf '%F\\t%.W\\t%n\\0' 2> /dev/null || [ $? = 123 ]; } > /tmp/found
 tr '\\0\\n' '\\n?' < /tmp/found | awk 'NR <= 50000'`,
         busy.map((folder) => `${folder}\n`).join(""),
       );
@@ -502,15 +504,16 @@ tr '\\0\\n' '\\n?' < /tmp/found | awk 'NR <= 50000'`,
     });
 }
 
-/** Tells the files from before that changed from the new ones. Lines of "type birth path". */
+/** Tells the files from before that changed from the new ones. Lines of type, birth and path. */
 export function judgeFilesTouched(found, since) {
   const all = found.map((line) => {
-    const [, type, birth, name] = /^(\S) (\S*) (.*)$/.exec(line);
-    // Without a time of birth, it counts as from before.
+    const [type, birth, ...rest] = line.split("\t");
+    const name = rest.join("\t");
+    // Without a time of birth, which is then 0, it counts as from before.
     return { type, name, isNew: Number(birth) > since };
   });
   const filled = new Set(all.filter(({ isNew }) => isNew).map(({ name }) => path.dirname(name)));
   return all
-    .filter(({ type, name, isNew }) => !isNew && !(type === "d" && filled.has(name)))
+    .filter(({ type, name, isNew }) => !isNew && !(type === "directory" && filled.has(name)))
     .map(({ name }) => name);
 }
