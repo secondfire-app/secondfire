@@ -169,7 +169,7 @@ const parts = {
     step("Refusals that change nothing");
     const there = between("first", "second");
     const wrong = (name, deployed, more) =>
-      between("first", "second", { to: envFile(name, deployed, more) });
+      between("first", "second", { to: envFile(`env-${name}`, deployed, more) });
     const known = "20260101000000_first";
     update("check", wrong("no-list"), /RAKAZO_DEPLOYED_MIGRATIONS in .* is not the list/);
     // A list that is only in the shell would be missing at the next start.

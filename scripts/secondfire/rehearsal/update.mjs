@@ -199,7 +199,7 @@ const compareDatabase = (text, before) =>
 async function rehearse() {
   await guide("list");
   await guide("list");
-  need(readFileSync(values.NEW_ENV, "utf8"), /^RAKAZO_DEPLOYED_MIGRATIONS=\d{14}_/m);
+  need(readFileSync(values.NEW_ENV, "utf8"), /^RAKAZO_DEPLOYED_MIGRATIONS=\w+,\w+,/m);
   need(await guide("check"), /^Way back: open\./m);
   await verify("The version in use after the check", from, { open: true });
   const before = snapshot(PROJECT);
