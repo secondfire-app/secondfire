@@ -317,12 +317,20 @@ function start(stack, services, extra = []) {
 /** Starts the services with their real ports. This is what makes the site reachable. */
 export const startOpen = (stack, services = stack.active) => start(stack, services);
 
+/** Runs what waits in the queue: routines, notes for other services, computers to turn on. */
+const WORKER = "worker";
+
 /**
  * Starts the services with every published port moved to a random port on 127.0.0.1, and without
- * optional profiles, which can hold a tunnel. The site can be tested but not reached.
+ * optional profiles, which can hold a tunnel. The site can be tested but not reached. The worker
+ * is made but stays off until startOpen: what it does outside this install, no way back undoes.
  */
 export function startClosed(stack, chosen = stack.active) {
-  const services = chosen.filter((name) => !stack.services[name].profiles?.length);
+  const services = chosen.filter(
+    (name) => name !== WORKER && !stack.services[name].profiles?.length,
+  );
+  const waiting = chosen.includes(WORKER);
+  if (waiting) runDocker([...stack.base, "stop", WORKER]);
   const published = services.filter((name) => stack.services[name].ports?.length);
   const dir = mkdtempSync(path.join(tmpdir(), "secondfire-cutover-"));
   try {
@@ -335,6 +343,12 @@ export function startClosed(stack, chosen = stack.active) {
     });
     if (published.length) writeFileSync(file, `services:\n${blocks.join("")}`);
     start(stack, services, published.length ? ["-f", file] : []);
+    if (waiting) {
+      // Without its container nobody could read which database it uses.
+      const make = ["up", "--no-start", "--no-deps", "--no-build", "--pull", "never"];
+      runDocker([...stack.base, ...make, WORKER]);
+      console.log("The worker starts only when the site opens: it would run real jobs.");
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

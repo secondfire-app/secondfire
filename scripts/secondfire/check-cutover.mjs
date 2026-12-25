@@ -49,6 +49,8 @@ import {
   leftover,
   makeBadTar,
   migrate,
+  mustRun,
+  mustWait,
   names,
   newData,
   newDatabase,
@@ -61,6 +63,7 @@ import {
   oldDoorState,
   previous,
   projects,
+  queueJob,
   record,
   removeVolumes,
   run,
@@ -334,7 +337,8 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   run("rollback", [...beforeReopen, apply]);
   // Its settings changed, so Compose makes PostgreSQL again: only with api and worker stopped.
   assert.notEqual(postgresId(), firstPostgres);
-  assert.ok(started("api") > started("postgres") && started("worker") > started("postgres"));
+  assert.ok(started("api") > started("postgres"));
+  assert.equal(running(`name=^${before}-worker-1$`), "");
   assert.equal(names(before, "before"), "ada,nora");
   assert.equal(isOpen(), false);
   assert.deepEqual(oldDoorState(), handMade);
@@ -507,7 +511,9 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   run("switch", [...forward, "--env-file", envEmptySite, apply], /missing or empty/);
   run("switch", [...forward, ...envOldArgs, apply], elsewhere);
   assert.equal(exists(`${id}-door`), false);
+  queueJob("routine");
   run("switch", [...forward, apply]);
+  await mustWait("routine");
   checkDoor();
   assert.equal(isOpen(), false);
   assert.equal(names(after, "after"), "ada,nora");
@@ -529,8 +535,10 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   assert.equal(names(before, "before"), "ada,nora");
   assert.equal(expected(before), "other running c2,stopped stopped none");
   assert.ok(!running(`label=com.docker.compose.project=${before}`).includes("model"));
+  await mustWait("routine");
   run("open", [...backward, apply]);
   assert.equal(isOpen(), true);
+  await mustRun("routine");
   assert.deepEqual(oldDoorState(), handMade);
   sql(before, "INSERT INTO before_notes (name) VALUES ('ivo')");
 
@@ -586,8 +594,11 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   docker(["start", api]);
   assert.equal(isOpen(), false);
   assert.equal(record().opened, false);
+  queueJob("note");
+  await mustWait("note");
   run("open", [...forward, apply]);
   assert.equal(isOpen(), true);
+  await mustRun("note");
   checkDoor();
   assert.ok(running(`label=com.docker.compose.project=${after}`).includes("tunnel"));
   sql(after, "INSERT INTO after_notes (name) VALUES ('elena')");
@@ -609,9 +620,11 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
     run("open", [...files, apply], /[Rr]un cutover-rollback\.mjs --mode after-reopen/);
   assert.equal(isOpen(), false);
   run("rollback", [...afterReopen, ...envOldArgs, apply], elsewhere);
+  queueJob("late-note");
   run("rollback", [...afterReopen, apply]);
   assert.ok(!exists(`${id}-bot-new`) && exists(`${id}-bot-other`));
   assert.equal(isOpen(), false);
+  await mustWait("late-note");
   assert.equal(names(after, "before"), "ada,nora,ivo,elena");
   assert.equal(inVolume(newData, "cat after-reopen"), "new");
   run("open", [...backward, apply]);

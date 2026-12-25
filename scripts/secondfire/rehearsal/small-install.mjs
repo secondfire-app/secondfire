@@ -4,9 +4,10 @@
 // starts with one unique name, and cleanUp() removes them.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { expectDocker, readRecord } from "../cutover-lib.mjs";
 
 // The rehearsal starts and removes containers, so it too says where. On a computer with more than
@@ -32,6 +33,25 @@ export function docker(args, input) {
   const result = spawnSync("docker", args, { encoding: "utf8", input });
   assert.equal(result.status, 0, `docker ${args.join(" ")}\n${result.stderr}`);
   return result.stdout.trim();
+}
+
+/** A service outside the install, with the jobs that wait to write there. Only the worker does. */
+const outside = path.join(dir, "outside");
+for (const folder of ["queue", "done"]) mkdirSync(path.join(outside, folder), { recursive: true });
+export const workerDoesJobs = `command: [bash, -c, "while sleep 0.2; do mv /outside/queue/* /outside/done/ 2>/dev/null; done"]`;
+export const workerReaches = `${outside}:/outside`;
+export const queueJob = (name) => file(`outside/queue/${name}`, "");
+/** With the site closed, a job that waits must go on waiting. */
+export async function mustWait(name) {
+  await sleep(1500);
+  assert.ok(!existsSync(path.join(outside, "done", name)), `${name} ran with the site closed`);
+}
+export async function mustRun(name) {
+  for (let i = 0; i < 50; i += 1) {
+    if (existsSync(path.join(outside, "done", name))) return;
+    await sleep(200);
+  }
+  assert.fail(`${name} did not run with the site open`);
 }
 
 for (const tag of ["previous", "next"]) docker(["tag", helperImage, `${id}-app:${tag}`]);
@@ -70,7 +90,9 @@ services:
     depends_on: { migrate: { condition: service_completed_successfully } }
   worker:
     <<: *sleep
+    ${workerDoesJobs}
     environment: { DATABASE_URL: *url }
+    volumes: ["${workerReaches}"]
     depends_on: { api: { condition: service_started } }
   caddy:
     <<: *sleep

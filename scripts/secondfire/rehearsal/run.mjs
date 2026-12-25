@@ -90,8 +90,10 @@ let handMade;
 async function verify(text, project, version, { open }) {
   await stage(text, async () => {
     const running = services(project);
-    if (running.join() !== expected.join())
-      throw new Error(`Running: ${running.join(", ")}. Before: ${expected.join(", ")}`);
+    // Closed, no job may run, so everything but the worker.
+    const wanted = open ? expected : expected.filter((name) => name !== "worker");
+    if (running.join() !== wanted.join())
+      throw new Error(`Running: ${running.join(", ")}. Expected: ${wanted.join(", ")}`);
     if (!open) await checkClosed();
     const now = install(project, version, open);
     await check(now, data);

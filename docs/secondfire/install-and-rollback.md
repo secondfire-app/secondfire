@@ -325,7 +325,7 @@ In the window:
     with_migrate node "$TOOLS/scripts/secondfire/cutover-switch.mjs" "${FORWARD[@]}" --apply
     ```
 
-    First it looks for changes in the previous volumes since the copy, by the change time of every name, and reads no file. Every published port is now a random port on `127.0.0.1`, printed as `For tests only`. Optional profiles are off, because one of them could be a tunnel.
+    First it looks for changes in the previous volumes since the copy, by the change time of every name, and reads no file. Every published port is now a random port on `127.0.0.1`, printed as `For tests only`. Optional profiles are off, because one of them could be a tunnel. The worker is off too, until step 18: it would run the real jobs that wait, and no way back undoes what they do in other services.
 16. The app must answer through the front door. The command prints nothing when it does; any error means stop here.
 
     ```bash door-check
@@ -337,7 +337,11 @@ In the window:
     - an existing bot computer and a new one: saved logins, files, screen, control, terminal. Open the screen of a computer that was on at the closing: it says that the computer is no longer there, and **Restart** creates it again with its files. One that Pilot's Stop had turned off starts again at once, with its files;
     - the checks of step 14 and `GET /v1/admin/imports` again, all zero.
 
-    The worker already runs scheduled routines here. What they write is not kept if you go back before reopening.
+    Use only the invented accounts, in a space of their own without real connections. A message to a bot is answered here, because the API runs what a person starts, and it uses the model and the tools of that bot for real.
+
+    **What needs the worker is not tested here**: scheduled routines, retries, and everything that starts by itself. Never start the worker by hand while the site is closed. The rehearsal on GitHub (`.github/workflows/secondfire-full-rehearsal.yml`) starts the workers of both versions on invented data, but runs no routine. Test one right after step 18: with an invented account, make a routine that is due in two minutes and only writes in its own chat.
+
+    The API is on, and does three things by itself when it starts: it sends Arkbrain the memory changes that wait, which the zeros of step 14 exclude, it finishes deletions of organizations that were left halfway, and it warns people whose model sign-in is about to expire.
 18. **Open the site.** This is the only step that publishes the real ports. After it, only [the second way back](#roll-back-after-reopening) is allowed.
 
     ```bash open
@@ -361,7 +365,7 @@ Use this when step 18 has not run, at whatever step you stopped. The previous vo
    ```
 
    This works also when you stopped before step 11: it then stops every service of the previous project first, because PostgreSQL may have to be made again. It stops when `BACK` names another database than the one in use before. It takes the new project and its front door away first, which frees the addresses. Then it starts the services that ran before, without those of `KEEP_OFF`, and puts the previous front door back on its network under its own name, still stopped.
-4. Start Arkbrain. Test as in step 17, on the port of the stack's Caddy. The previous front door is still stopped, so the public pages can be tested only after step 5.
+4. Start Arkbrain. Test as in step 17, on the port of the stack's Caddy. The worker is off here too, until step 5. The previous front door is still stopped, so the public pages can be tested only after step 5.
 5. Open the site. This starts the previous front door. Start the jobs of check 4 with their previous names.
 
    ```bash open-before
