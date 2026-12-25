@@ -6,6 +6,7 @@ import { pipeline } from "node:stream/promises";
 import type { createApp } from "@rakazo/api/app";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import type { runAsSystem as RunAsSystem } from "@rakazo/db";
+import { stageSecondfireMigrations } from "../../../../apps/api/src/cli/secondfire-migrations.js"; // SECONDFIRE: install
 import { createModelConnectionFixtureFetch } from "../model-connection-fixture.js";
 import { pinLocalSecretStore } from "../pin-secret-store.js";
 import { PluginMarketplaceFixture } from "../plugin-marketplace-fixture.js";
@@ -464,10 +465,17 @@ async function migrateOrRestoreSchema(
     return;
   }
 
-  await db.deployMigrations({
-    migrationUrl,
-    dbPackageDir: path.resolve("packages/db"),
-  });
+  const dbPackageDir = path.resolve("packages/db");
+  const staged = stageSecondfireMigrations(dbPackageDir); // SECONDFIRE: install
+  try {
+    await db.deployMigrations({
+      migrationUrl,
+      dbPackageDir,
+      migrationsDir: staged?.migrationsDir, // SECONDFIRE: install
+    });
+  } finally {
+    staged?.cleanup(); // SECONDFIRE: install
+  }
   await adapters.migrateJobQueue(migrationUrl);
 
   if (schemaCachePath && containerName) {

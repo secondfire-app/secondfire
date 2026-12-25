@@ -22,7 +22,8 @@ runs:
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: ${{ runner.temp }}/postgres-schema-cache
-        key: postgres-schema-v1-${{ inputs.image }}-${{ hashFiles('packages/db/prisma/migrations/**', 'pnpm-lock.yaml') }}
+        # SECONDFIRE: install
+        key: postgres-schema-v1-${{ inputs.image }}-${{ hashFiles('packages/*/migrations/**', 'packages/db/prisma/migrations/**', 'pnpm-lock.yaml') }}
 
     - name: Load or pull Postgres image
       shell: bash
