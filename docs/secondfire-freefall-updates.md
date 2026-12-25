@@ -115,7 +115,8 @@ What a page can send with as it goes away, and what happens to it:
 | `fetchLater` | Cannot happen: switched off |
 | A timer or a promise of the page that is gone | Never runs |
 | A worker of the page | Waited for, then held |
-| A shared or a service worker | Waited for, then held, or uncertain when it could not be held |
+| A shared worker | Waited for, then held, or uncertain when it could not be held |
+| A service worker | Waited for, then ended together with its request. It starts again when the site needs it |
 | A frame, also of another site, sandboxed, or taken out of the page | As a page of its own |
 | A tab behind or one the gesture closes | As a page of its own |
 | WebSocket, WebRTC, WebTransport, reports of Chromium itself | Not held |
