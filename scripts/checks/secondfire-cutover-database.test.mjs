@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -11,7 +19,15 @@ import {
   requireDatabase,
 } from "../secondfire/cutover-lib-database.mjs";
 import { judgeFiles, requireStore } from "../secondfire/cutover-lib-files.mjs";
-import { guide, inventedInstall, root, shell, writeCheckout } from "./secondfire-guide-shell.mjs";
+import {
+  block,
+  guide,
+  IMAGE,
+  inventedInstall,
+  root,
+  shell,
+  writeCheckout,
+} from "./secondfire-guide-shell.mjs";
 
 const PASSWORD = "invented-password";
 const address = (name, login = "rakazo_app") =>
@@ -122,8 +138,11 @@ const inFolder = (use) => {
   }
 };
 
-/** Runs the shell of the guide on an invented install, and then `script`. */
-function runShell({ install, ...values }, script, cwd = root) {
+/**
+ * Runs the shell of the guide on an invented install, and then `script`. An interactive shell goes
+ * on with the next line after an error, as when a person pastes the block.
+ */
+function runShell({ install, ...values }, script, { cwd = root, interactive = false } = {}) {
   const all = {
     DOCKER_NAME: "invented",
     PREVIOUS: "project",
@@ -134,12 +153,15 @@ function runShell({ install, ...values }, script, cwd = root) {
   const assignments = Object.entries({ ...all, ...values }).map(
     ([key, value]) => `${key}='${value}'`,
   );
-  return spawnSync("bash", ["-c", `${assignments.join("\n")}\n${shell}\n${script}`], {
+  const text = `${assignments.join("\n")}\n${shell}\n${script}\n`;
+  return spawnSync("bash", interactive ? ["--norc", "--noprofile", "-i"] : ["-c", text], {
+    input: text,
     cwd,
     encoding: "utf8",
     env: {
       ...process.env,
       PATH: `${install.bin}:${process.env.PATH}`,
+      HISTFILE: "",
       // What an earlier attempt left must not outlive a refusal.
       RAKAZO_DEPLOYED_MIGRATIONS: "earlier",
     },
@@ -165,7 +187,7 @@ function prepare(values, cwd) {
   const { status, stdout, stderr } = runShell(
     values,
     `sh -c 'echo "applied: \${RAKAZO_DEPLOYED_MIGRATIONS-none}"'`,
-    cwd,
+    { cwd },
   );
   assert.equal(status, 0, stderr);
   return { stdout, stderr };
@@ -173,7 +195,7 @@ function prepare(values, cwd) {
 const APPLIED = /^OK\napplied: 0001_first,20260102000000_two,20260103000000_shared$/m;
 function refused(values, message) {
   const { stdout, stderr } = prepare(values);
-  assert.equal(stdout, "applied: none\n");
+  assert.equal(stdout, "applied: \n");
   assert.match(stderr, message);
 }
 
@@ -191,6 +213,9 @@ test("a relative folder is the one the person means", () =>
     symlinkSync(root, path.join(folder, "new"));
     assert.match(prepare({ install, NEW: "new", OLD: "old" }, folder).stdout, APPLIED);
   }));
+
+const head = () =>
+  spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout.trim();
 
 test("OLD and NEW cannot be the same folder", () =>
   inFolder((folder) => {
@@ -211,8 +236,7 @@ test("a second copy of the new version does not pass for the one in use", () =>
     // The environment file can be of the new version too: what runs says so, or its commit.
     const running = inventedInstall(path.join(folder, "a"), { running: "sha256:other" });
     refused({ install: running }, /project-api-1 does not run "invented\/app:previous"/);
-    const commit = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout;
-    const closed = inventedInstall(path.join(folder, "b"), { running: "", commit: commit.trim() });
+    const closed = inventedInstall(path.join(folder, "b"), { running: "", commit: head() });
     refused({ install: closed }, /the image of the new version in NEW/);
   }));
 
@@ -241,7 +265,66 @@ test("the shell can be prepared again when the site is closed and the containers
     const { stdout, stderr } = prepare({ install });
     assert.match(stdout, APPLIED);
     assert.match(stderr, /has no containers any more, so .* "invented\/app:previous"/);
+    // The new version, already on the new project, changes nothing.
+    const target = { running: "", target: "sha256:new", targetCommit: head() };
+    const later = prepare({ install: inventedInstall(path.join(folder, "later"), target) });
+    assert.match(later.stdout, APPLIED);
+    assert.match(later.stderr, /has no containers any more/);
   }));
+
+test("going forward again, the previous version is checked where it runs", () =>
+  inFolder((folder) => {
+    const install = (name, target) =>
+      inventedInstall(path.join(folder, name), { running: "", target });
+    const { stdout, stderr } = prepare({ install: install("same", IMAGE) });
+    assert.match(stdout, APPLIED);
+    assert.doesNotMatch(stderr, /has no containers any more/);
+    refused({ install: install("other", "sha256:other") }, /secondfire-api-1 does not run "/);
+  }));
+
+test("an install that already has the new name is told that this guide is not for it", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder, { running: "", target: IMAGE });
+    refused(
+      { install, PREVIOUS: "secondfire" },
+      /already called "secondfire"\. .* do not update one that already has it/,
+    );
+  }));
+
+test("an answer without a list is not OK", () =>
+  inFolder((folder) => {
+    const install = inventedInstall(folder);
+    const scripts = path.join(folder, "silent/scripts/secondfire");
+    mkdirSync(scripts, { recursive: true });
+    writeFileSync(path.join(scripts, "cutover-previous-version.mjs"), "");
+    assert.equal(prepare({ install, NEW: path.join(folder, "silent") }).stdout, "applied: \n");
+  }));
+
+// The api needs migrate, so these all start it, some through a script.
+for (const name of [
+  "migrate",
+  "switch",
+  "open",
+  "forward-migrate",
+  "forward-start",
+  "forward-open",
+])
+  test(`"${name}" starts nothing while the version in use is not known`, () =>
+    inFolder((folder) => {
+      const started = (values, before = "") => {
+        const install = inventedInstall(path.join(folder, `${values.OLD ?? "right"}${before}`));
+        const { stdout } = runShell(
+          { install, ...values },
+          `${before}\nDB_OWNER=o DB_NAME=in_use\n${block(name)}\necho alive`,
+          { interactive: true },
+        );
+        assert.match(stdout, /^alive$/m);
+        return readFileSync(path.join(install.env, "../started"), "utf8");
+      };
+      assert.match(started({}), /^0001_first,\S+ (docker .* up .* migrate|node .*cutover-)/m);
+      assert.equal(started({ OLD: "/nowhere" }), "");
+      assert.equal(started({}, "unset RAKAZO_DEPLOYED_MIGRATIONS"), "");
+    }));
 
 test("the commands of the guide stop until the database was found", () => {
   const [functions] = /^find_database\(\)[\s\S]*?^dump\(\).*$/m.exec(guide);

@@ -93,19 +93,27 @@ nothing.`,
         `The image of the previous version, "${name}", is not on this Docker. Check OLD_ENV, and never remove that image before the return window ends.`,
       );
     const image = runDocker(["image", "inspect", "-f", "{{.Id}}", name]);
-    const app = containers(
-      [`label=${PROJECT_LABEL}=${opts.sourceProject}`, "label=com.docker.compose.oneoff=False"],
-      true,
-    ).filter(({ service }) => ["api", "worker"].includes(service));
-    for (const { id, name: container } of app)
-      if (runDocker(["inspect", "-f", "{{.Image}}", id]) !== image)
-        throw new Error(
-          `${container} does not run "${name}", the image that OLD_ENV names. OLD_ENV and OLD must be those of the version in use today.`,
-        );
-
+    const next = commitOf(NEW);
+    const isNew = (commit) => Boolean(commit && next?.startsWith(commit));
     const built = commitOfImage(image);
-    if (built && commitOf(NEW)?.startsWith(built))
+    if (isNew(built))
       throw new Error(`OLD_ENV names "${name}", which is the image of the new version in NEW.`);
+
+    // After a return the previous version runs on the new project, which otherwise has the new one.
+    const app = [opts.sourceProject, opts.targetProject].flatMap((project) =>
+      containers(
+        [`label=${PROJECT_LABEL}=${project}`, "label=com.docker.compose.oneoff=False"],
+        true,
+      ).filter(({ service }) => ["api", "worker"].includes(service)),
+    );
+    const previous = app.filter(({ id, name: container, project }) => {
+      const running = runDocker(["inspect", "-f", "{{.Image}}", id]);
+      if (running === image) return true;
+      if (project === opts.targetProject && isNew(commitOfImage(running))) return false;
+      throw new Error(
+        `${container} does not run "${name}", the image that OLD_ENV names. OLD_ENV and OLD must be those of the version in use today.`,
+      );
+    });
 
     const inImage = migrationsOfImage(image);
     const inFolder = migrationsOfCheckout(old);
@@ -127,9 +135,9 @@ nothing.`,
         `OLD is at the commit ${commit}, but the version in use today, "${name}", was built from ${built}.`,
       );
 
-    if (!app.length)
+    if (!previous.length)
       console.error(
-        `Note: "${opts.sourceProject}" has no containers any more, so the version in use before is the one that OLD_ENV names: "${name}".`,
+        `Note: the previous version has no containers any more, so it is the one that OLD_ENV names: "${name}".`,
       );
     if (!built || !commit)
       console.error(
