@@ -42,7 +42,13 @@ export const PAGES = [
   "/en/download/",
 ].concat(["/guida/", "/en/guide/"]);
 
-const override = (project) => `name: ${project}
+/** Services that are off on purpose, each in the network of another one. */
+export const SLEEPING = [
+  ["model-api", "api"],
+  ["model-worker", "worker"],
+];
+
+const override = (project, sleeping) => `name: ${project}
 services:
   caddy:
     ports: !override ["127.0.0.1:${STACK_PORT}:5173"]
@@ -54,16 +60,16 @@ services:
     environment: { RAKAZO_MODEL_PROVIDER_ALLOWLIST: "" }
   supervisor: { build: !reset null, pull_policy: never }
   computer: { build: !reset null, pull_policy: never }
-${["api", "worker"]
+${sleeping
   .map(
-    (name) => `  model-${name}:
+    ([name, beside]) => `  ${name}:
     image: \${RAKAZO_IMAGE}:\${RAKAZO_IMAGE_TAG}
     pull_policy: never
-    network_mode: "service:${name}"
+    network_mode: "service:${beside}"
     command: ["sleep", "infinity"]
     init: true
     restart: unless-stopped
-    depends_on: { ${name}: { condition: service_started } }
+    depends_on: { ${beside}: { condition: service_started } }
 `,
   )
   .join("")}networks:
@@ -136,7 +142,7 @@ const stackCaddyfile = `{
 
 const secret = () => randomBytes(32).toString("hex");
 
-function settings(dir, image, tag, computerTag) {
+function settings(dir, image, tag, computerTag, socket) {
   const origin = `https://${HOST}`;
   return {
     ...{ NODE_ENV: "production", GIT_SHA: tag, API_URL: origin, WEB_ORIGIN: origin },
@@ -160,9 +166,9 @@ function settings(dir, image, tag, computerTag) {
     ...{ RAKAZO_LIVE_MODEL_CATALOG: "off", PHONE_CALLS_ENABLED: "false" },
     SECONDFIRE_COMPUTER_LAB: "",
     SECONDFIRE_SITE_DIR: `${dir}/site`,
-    KOALA_ARKBRAIN_SOCKET_DIR: `${dir}/memory-socket`,
-    KOALA_ARKBRAIN_SOCKET_GID: String(process.getgid()),
-    KOALA_ARKBRAIN_ALLOWED_SOCKETS: `${dir}/memory-socket/memory.sock`,
+    KOALA_ARKBRAIN_SOCKET_DIR: socket.dir,
+    KOALA_ARKBRAIN_SOCKET_GID: String(socket.gid),
+    KOALA_ARKBRAIN_ALLOWED_SOCKETS: `${socket.dir}/memory.sock`,
     KOALA_DESKTOP_DOWNLOADS_DIR: `${dir}/downloads`,
     KOALA_MOBILE_UPDATES_DIR: `${dir}/mobile-updates`,
     KOALA_EMAIL_CHANGE_ENABLED: "true",
@@ -180,7 +186,17 @@ const newSettings = (previous, image, tag) => ({
 });
 
 /** Writes every file of the host, today's and the new copies. Returns the values of the guide. */
-export function writeHost({ dir, checkout, tools, previousCheckout, image, tags, dockerName }) {
+export function writeHost({
+  dir,
+  checkout,
+  tools,
+  previousCheckout,
+  image,
+  tags,
+  dockerName,
+  sleeping = SLEEPING,
+  socket = { dir: `${dir}/memory-socket`, gid: process.getgid() },
+}) {
   const write = (name, text, mode = 0o644) => {
     mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     writeFileSync(path.join(dir, name), text, { mode });
@@ -194,7 +210,7 @@ export function writeHost({ dir, checkout, tools, previousCheckout, image, tags,
   write("site/_astro/invented.css", "style");
   write(`downloads/${INSTALLER}`, "invented installer");
   write("mobile-updates/bundles/invented.js", "invented bundle");
-  mkdirSync(`${dir}/memory-socket`);
+  mkdirSync(socket.dir, { recursive: true });
   write("mail-key.env", "EMAIL_API_KEY=invented\n");
   write("mail-filter.json", "{}\n");
   write("stack.Caddyfile", stackCaddyfile);
@@ -206,12 +222,12 @@ export function writeHost({ dir, checkout, tools, previousCheckout, image, tags,
       `${PREVIOUS.project}-caddy-1:`,
     ),
   );
-  write("host-old/compose.override.yml", override(PREVIOUS.project));
+  write("host-old/compose.override.yml", override(PREVIOUS.project, sleeping));
   write("host-old/mail-key.compose.yml", mailKey(dir));
   write("host-old/mail-filter.compose.yml", mailFilter(dir));
   cpSync(`${dir}/host-old`, `${dir}/host-new`, { recursive: true });
-  write("host-new/compose.override.yml", override("secondfire"));
-  const previous = settings(dir, image, tags.previous, tags.previous);
+  write("host-new/compose.override.yml", override("secondfire", sleeping));
+  const previous = settings(dir, image, tags.previous, tags.previous, socket);
   write("old.env", envText(previous), 0o600);
   write("new.env", envText(newSettings(previous, image, tags.next)), 0o600);
   mkdirSync(`${dir}/backup`, { mode: 0o700 });

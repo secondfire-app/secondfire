@@ -15,13 +15,17 @@ const COMPUTER_TIMEOUT = 240_000;
 
 /**
  * Ada owns Studio with a shared and a private space, Ivo is a member of it, Gaia owns another
- * organization and is the guest of one chat of Studio.
+ * organization and is the guest of one chat of Studio. `emails` gives them other names before the @,
+ * and with `guestComputer` the second computer is of Gaia's only bot instead of a bot of Ada.
  */
-export async function seed(install) {
+export async function seed(install, { emails = {}, guestComputer = false } = {}) {
   const accounts = Object.fromEntries(
     ["ada", "ivo", "gaia"].map((name) => [
       name,
-      { email: `${name}@example.com`, password: randomBytes(24).toString("base64url") },
+      {
+        email: `${emails[name] ?? name}@example.com`,
+        password: randomBytes(24).toString("base64url"),
+      },
     ]),
   );
   for (const { email, password } of Object.values(accounts))
@@ -114,14 +118,15 @@ export async function seed(install) {
   );
   data.routine = routine.id;
   data.computer = await useComputer(ada, space, data.bot.id);
+  const second = guestComputer ? [gaia, data.other] : [ada, space];
   data.stopped = await useComputer(
-    ...[ada, space, (await createBot(ada, space, "Birch", "dedicated")).id],
+    ...[...second, (await createBot(...second, "Birch", "dedicated")).id],
   );
   tablesWithoutAnApi(install, data);
   return data;
 }
 
-async function signIn(install, accounts) {
+export async function signIn(install, accounts) {
   const people = {};
   for (const [name, account] of Object.entries(accounts)) {
     people[name] = new Person(install, account);
@@ -130,7 +135,7 @@ async function signIn(install, accounts) {
   return people;
 }
 
-async function createBot(who, space, name, computerMode) {
+export async function createBot(who, space, name, computerMode) {
   const bot = await who.rpc(
     "bots/create",
     {
@@ -270,14 +275,9 @@ export async function stopLikePilot(install, data) {
   );
 }
 
-/** Makes the computer that is on write, rename and delete files without a pause. */
-export async function keepWriting(install, data) {
-  const { ada } = await signIn(install, data.accounts);
-  const { botId } = data.computer;
-  const [container] = ref(
-    install,
-    await ada.rpc("computer/status", { botId }, { space: data.space }),
-  );
+/** The container of a bot's computer, and the folder that stays when the container goes. */
+export async function findComputer(install, who, space, botId) {
+  const [container] = ref(install, await who.rpc("computer/status", { botId }, { space }));
   const [home] = docker([
     ...[
       "inspect",
@@ -286,6 +286,13 @@ export async function keepWriting(install, data) {
     ],
     container,
   ]).split("\n");
+  return { container, home };
+}
+
+/** Makes the computer that is on write, rename and delete files without a pause. */
+export async function keepWriting(install, data) {
+  const { ada } = await signIn(install, data.accounts);
+  const { container, home } = await findComputer(install, ada, data.space, data.computer.botId);
   const busy = `mkdir -p busy && cd busy
     for ((i = 0; ; i += 1)); do
       head -c 300000 /dev/urandom > new && mv new "file $((i % 40))" && rm -f "file $((i * 7 % 40))"

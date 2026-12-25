@@ -1,0 +1,106 @@
+name: Secondfire trial install
+
+# The two commands of docs/secondfire/trial-install.md, with the real images of 0.40.0 and few
+# files. Remove it with scripts/secondfire/trial when nobody needs an install of 0.40.0 any more.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/secondfire-trial-install.yml
+      - scripts/secondfire/trial/**
+      - scripts/secondfire/rehearsal/client.mjs
+      - scripts/secondfire/rehearsal/data.mjs
+      - scripts/secondfire/rehearsal/fill-volume.pl
+      - scripts/secondfire/rehearsal/previous-install.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-trial-install-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  images:
+    name: Image ${{ matrix.image }} of 0.40.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        image: [app, computer]
+    steps:
+      - &checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - &node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - &previous
+        name: Check out 0.40.0
+        run: |
+          revision=$(git rev-parse "$(sed -n 's/^export const REVISION = "\(.*\)";$/\1/p' scripts/secondfire/rehearsal/previous-install.mjs)")
+          git worktree add --detach "$RUNNER_TEMP/previous" "$revision"
+          echo "PREVIOUS_CHECKOUT=$RUNNER_TEMP/previous" >> "$GITHUB_ENV"
+      - name: Build
+        env:
+          PART: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          cd "$PREVIOUS_CHECKOUT"
+          revision=$(git rev-parse HEAD)
+          if [ "$PART" = app ]; then
+            node "$(ls -d apps/*/server-dockerfile.mjs)" |
+              docker buildx build --load --file - --build-arg "GIT_SHA=$revision" --tag "secondfire/app:$revision" .
+          else
+            docker buildx build --load --tag "secondfire/computer:$revision" infra/sandboxes/computer
+          fi
+          docker save --output "$RUNNER_TEMP/image.tar" "secondfire/$PART:$revision"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: trial-${{ matrix.image }}
+          path: ${{ runner.temp }}/image.tar
+          compression-level: 0
+          retention-days: 1
+
+  trial:
+    name: Prepare and photograph (${{ matrix.settings }})
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { settings: usual settings, options: "0", files: "416000", gigabytes: "9" }
+          - { settings: other settings, options: "1", files: "4000", gigabytes: "0.1" }
+    steps:
+      - *checkout
+      - *node
+      - *previous
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: trial-*
+          path: ${{ runner.temp }}/images
+      - name: Load the images
+        run: |
+          set -euo pipefail
+          for file in "$RUNNER_TEMP"/images/*/image.tar; do
+            docker load --input "$file"
+            rm "$file"
+          done
+          cd "$PREVIOUS_CHECKOUT/infra/compose"
+          grep -hoE '(postgres|caddy|busybox):[^}]+' docker-compose.prod.yml docker-compose.prod.docker.yml |
+            grep -E '@sha256|^busybox' | sort -u | xargs -n1 docker pull --quiet
+          docker pull --quiet caddy:2.11.9
+          docker pull --quiet debian:trixie-slim
+          df -h /
+      - name: Try both commands
+        env:
+          TRIAL_DIR: ${{ runner.temp }}/trial
+          FILES: ${{ matrix.files }}
+          GIGABYTES: ${{ matrix.gigabytes }}
+          WITH_OPTIONS: ${{ matrix.options }}
+        run: EXPECT_DOCKER=$(hostname) node scripts/secondfire/trial/check-trial.mjs
