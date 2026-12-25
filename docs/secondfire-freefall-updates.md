@@ -143,6 +143,7 @@ Under the last message of a job, one line opens the list of what Pilot did: time
 - A site that gives a payment or a deletion a harmless name, such as «Apri», when it needs no form and no request that changes something: for example a plain link to a page that acts just by being opened.
 - A site that calls a payment «Avanti»: Pilot asks, but the card cannot say that it is a payment.
 - What a page sends while no gesture is in progress: a save that waits for a pause in the typing, a timer, a page that sends by itself as the job's first address opens.
+- Something stopped without a question, such as a visit counter, what a scroll sets off, or what a page that came after the gesture wants to send. That page stays open, and may try again when no gesture is in progress.
 - A site that saves the unsent message in the browser and sends it the next time it is opened, and another tab of the same site that was open already. Pilot closes the page it worked on, and nothing else.
 - What the site made of a request let out after a second yes. Its page is gone, so Pilot says that the request left once and that the site answered, never that the message was sent. A site that needs a second request to finish does not get it.
 - Messages on a connection of another kind (WebSocket, WebRTC, WebTransport).

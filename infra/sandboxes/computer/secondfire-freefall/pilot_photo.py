@@ -82,13 +82,16 @@ class Photo:
 
     # ------------------------------------------------------------------------------ between two yeses
     def keep(self, expires_at, **more):
-        """Put it away until then. What the server needs to have it back."""
+        """Put it away until then. What the server needs to have it back. None when there is no room for it."""
         key, name = secrets.token_bytes(32), secrets.token_hex(16)
         data = scrambled(json.dumps(dict(self.all, expiresAt=expires_at, **more)).encode(), key)
-        FOLDER.mkdir(mode=0o700, exist_ok=True)
-        forget()
-        with open(os.open(FOLDER / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:
-            file.write(data)
+        try:
+            FOLDER.mkdir(mode=0o700, exist_ok=True)
+            forget()
+            with open(os.open(FOLDER / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:
+                file.write(data)
+        except OSError:
+            return forget()
         # Also when nobody ever asks for it again.
         left = str(max(1, int(expires_at / 1000 - time.time()) + 1))
         subprocess.run(["/bin/sh", "-c", '(sleep "$1"; rm -f "$2") &', "sh", left, str(FOLDER / name)], start_new_session=True,

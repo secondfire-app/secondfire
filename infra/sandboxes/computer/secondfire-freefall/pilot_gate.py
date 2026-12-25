@@ -22,6 +22,8 @@ from pilot_send import Calls, FreshConnections, Login
 
 READS = ("GET", "HEAD", "OPTIONS")
 CALLS_S = 0.6
+# How long what a page asked for may take to be on hold.
+ASKED_S = 1
 # How long the page must send nothing new, and how long to wait for that at most.
 QUIET_S, MOST_S = 0.3, 1.5
 # How long a page that is going away may take to say that it is done with that.
@@ -659,6 +661,11 @@ class Gate:
                 self.client.call("Emulation.setScriptExecutionDisabled", {"value": True}, session_id=session, timeout_s=2)
                 # Nor will it say that it is gone.
                 self.gone.update(page for page, at in self.pages.items() if at == session)
+            # What the page asked for last may not be on hold yet. Closed now, nobody would know that it stayed.
+            end = time.monotonic() + ASKED_S
+            while not self.paused.issuperset(self.seen) and time.monotonic() < end:
+                self.client.call("Browser.getVersion")
+                time.sleep(0.02)
             self.client.call("Page.navigate", {"url": BLANK}, session_id=self.main, timeout_s=5)
             self.settle()
             self.client.call("Network.clearBrowserCache", session_id=self.main)

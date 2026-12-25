@@ -131,6 +131,19 @@ class PhotoTest(SendTest):
         time.sleep(2.5)
         self.assertEqual(list(pilot_photo.FOLDER.iterdir()), [])
 
+    def test_without_room_for_a_photo_nobody_is_asked(self):
+        """The bot itself can be in the way there."""
+        self.look("/timer")
+        place = pilot_photo.FOLDER
+        if place.exists():
+            place.rename(place.with_name("before"))
+        place.write_text("")
+        try:
+            found, left = self.press("/timer")
+        finally:
+            place.unlink()
+        self.assertEqual((found.get("done"), found.get("closed"), found.get("photo"), left), ("held", True, None, []), found)
+
     def test_a_site_that_passes_the_photo_on_gets_it_once(self):
         self.lab.says["/to/307"] = dict(Location="/landed")
         found, _ = self.press("/passed")

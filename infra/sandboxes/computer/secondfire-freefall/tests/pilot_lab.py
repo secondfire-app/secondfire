@@ -119,8 +119,6 @@ class Lab:
         self.sites = [self.site]
         self.port = free_port()
         self.profile = tempfile.mkdtemp(prefix="pilot-lab-")
-        # One browser on a computer has one photo. Here several run side by side.
-        pilot_photo.FOLDER = Path(self.profile) / "photo"
         self.process = subprocess.Popen(
             [sys.executable, "-B", str(Path(__file__).with_name("browser_guard.py")), self.profile,
              os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
@@ -214,6 +212,8 @@ class Lab:
         # What the server sends with every look: the sites a person said yes to.
         sites = {} if op in ("open", "where") else dict(sites=self.sites)
         args = {**dict(op=op, **sites), **args}
+        # One browser on a computer has one photo. Here several run side by side.
+        pilot_photo.FOLDER = Path(self.profile) / "photo"
         try:
             return pilot_page.step(self.browser, self.port, args, self.check_input)
         except Exception as error:

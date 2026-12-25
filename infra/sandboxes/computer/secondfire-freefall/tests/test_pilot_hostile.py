@@ -215,7 +215,8 @@ class HostileTest(PageTest):
         quiet = "void [...Array(99).keys()].forEach(clearInterval)"
         self.look("/busy")
         # Nobody can tell whose request it is: a page that sends all the time makes Pilot ask.
-        self.assertEqual(self.press("#stay")["done"], "held")
+        found = self.press("#stay")
+        self.assertEqual(found["done"], "held", found)
         self.look("/busy")
         self.lab.js(quiet)
         self.sent()

@@ -396,11 +396,11 @@ def act(page, args, check_input):
             if not gate.shut() or gate.sent or gate.slipped():
                 return dict(ok=True, done="part", **aside)
             to = origin(gate.photo.all["url"]) if gate.photo else gate.held[0]
-            kept = gate.photo and dict(photo=dict(gate.photo.keep(
+            kept = gate.photo and gate.photo.keep(
                 args["expiresAt"], here=page.url, target=page.target, leads=to,
-                salt=(salt := secrets.token_hex(16)), cookies=cookies(page.client, page.session, gate.photo.all["url"], salt)),
-                draft=wire.card, adds=gate.adds))
-            return dict(ok=True, done="held", closed=True, site=to[:200], **aside, **(kept or {}))
+                salt=(salt := secrets.token_hex(16)), cookies=cookies(page.client, page.session, gate.photo.all["url"], salt))
+            shown = dict(photo=dict(kept, draft=wire.card, adds=gate.adds)) if kept else {}
+            return dict(ok=True, done="held", closed=True, site=to[:200], **aside, **shown)
         undone = page.undo(gate.before)
         # Taking it back is one more change the page may want to save.
         gate.settle()
