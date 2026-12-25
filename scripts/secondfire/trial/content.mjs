@@ -22,6 +22,9 @@ export const ROLES = {
   gaia: { name: "elena", access: "limited" },
 };
 
+/** With limits an account enters only a space of its own membership: Elena's is not the Studio. */
+const spaceOf = (who, data) => (who === "gaia" ? data.other : data.space);
+
 /** The settings that limit the accounts. Both versions read these names. */
 export function limitAccounts(install, data, files) {
   const [[organization]] = sql(
@@ -44,10 +47,10 @@ export async function checkLimits(install, data) {
   const people = await signIn(install, data.accounts);
   const url = `${install.api}/chats`;
   for (const [who, { name, access }] of Object.entries(ROLES)) {
-    const read = await people[who].call("GET", url, { space: data.space });
+    const read = await people[who].call("GET", url, { space: spaceOf(who, data) });
     if (read.status !== 200) throw new Error(`${name} cannot read the chats: ${read.status}`);
     const made = await people[who].call("POST", url, {
-      ...{ space: data.space, json: { name: "Made with the limits on" } },
+      ...{ space: spaceOf(who, data), json: { name: "Made with the limits on" } },
     });
     const right =
       access === "limited"
@@ -66,7 +69,9 @@ export async function checkAddresses(install, data, addresses) {
     ]),
   );
   for (const [who, person] of Object.entries(await signIn(install, accounts))) {
-    const { status } = await person.call("GET", `${install.api}/chats`, { space: data.space });
+    const { status } = await person.call("GET", `${install.api}/chats`, {
+      space: spaceOf(who, data),
+    });
     if (status !== 200) throw new Error(`${ROLES[who].name} cannot enter from its address`);
   }
 }

@@ -24,17 +24,17 @@ It makes:
 
 Passwords are in `$TRIAL_DIR/accounts.json`, which only its owner can read. They are never printed. `$TRIAL_DIR/guide-values.sh` has the values for [the guide](install-and-rollback.md), with the names of the services that are off and of the Compose files.
 
-| Setting | Usual value | What it changes |
-| --- | --- | --- |
-| `FILES`, `GIGABYTES` | `416000`, `9` | number and size of the files |
-| `CHECK_EVERY_MINUTES` | `5` | how often the check starts, from 5 |
-| `CHECK_DUE_MINUTES` | the same | minutes from the end of the preparation to the next start |
-| `ACCOUNT_ADDRESSES` | the site | where an account enters: `ada=https://one.example,elena=https://two.example` |
-| `RAKAZO_EXTRA_AUTH_ORIGINS`, `SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS` | none | additional addresses, with commas. The address of an account must be in both |
-| `OFF_SERVICES` | `model-api:api,model-worker:worker` | services that stay off. `name:api` makes one that sleeps beside `api`; a name alone is a service of your Compose files. The first was started and stopped, the others never started |
-| `HOST_COMPOSE_FILES` | `compose.override.yml,mail-key.compose.yml,mail-filter.compose.yml` | names of the host's own Compose files, in order. `mine.yml=compose.override.yml` gives another name, `more.yml=/full/path.yml` adds a file |
-| `ARKBRAIN_SOCKET_DIR`, `ARKBRAIN_SOCKET_GID` | `$TRIAL_DIR/memory-socket`, your group | folder of `memory.sock`, and the group that may open it |
-| `IMAGE`, `PREVIOUS_TAG`, `NEXT_TAG`, `NEXT_CHECKOUT` | `secondfire/app`, 0.40.0, the version to install, this checkout | names for the images and for the guide |
+| Setting                                                                | Usual value                                                         | What it changes                                                                                                                                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FILES`, `GIGABYTES`                                                   | `416000`, `9`                                                       | number and size of the files                                                                                                                                                        |
+| `CHECK_EVERY_MINUTES`                                                  | `5`                                                                 | how often the check starts, from 5                                                                                                                                                  |
+| `CHECK_DUE_MINUTES`                                                    | the same                                                            | minutes from the end of the preparation to the next start                                                                                                                           |
+| `ACCOUNT_ADDRESSES`                                                    | the site                                                            | where an account enters: `ada=https://one.example,elena=https://two.example`                                                                                                        |
+| `RAKAZO_EXTRA_AUTH_ORIGINS`, `SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS` | none                                                                | additional addresses, with commas. The address of an account must be in both                                                                                                        |
+| `OFF_SERVICES`                                                         | `model-api:api,model-worker:worker`                                 | services that stay off. `name:api` makes one that sleeps beside `api`; a name alone is a service of your Compose files. The first was started and stopped, the others never started |
+| `HOST_COMPOSE_FILES`                                                   | `compose.override.yml,mail-key.compose.yml,mail-filter.compose.yml` | names of the host's own Compose files, in order. `mine.yml=compose.override.yml` gives another name, `more.yml=/full/path.yml` adds a file                                          |
+| `ARKBRAIN_SOCKET_DIR`, `ARKBRAIN_SOCKET_GID`                           | `$TRIAL_DIR/memory-socket`, your group                              | folder of `memory.sock`, and the group that may open it                                                                                                                             |
+| `IMAGE`, `PREVIOUS_TAG`, `NEXT_TAG`, `NEXT_CHECKOUT`                   | `secondfire/app`, 0.40.0, the version to install, this checkout     | names for the images and for the guide                                                                                                                                              |
 
 Keep the values of a real host in a file outside the repository, and load it in the shell before the command.
 

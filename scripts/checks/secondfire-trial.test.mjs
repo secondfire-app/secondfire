@@ -142,12 +142,15 @@ test("an account enters only from an address that the app admits", () => {
     SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS: address,
     ACCOUNT_ADDRESSES: `elena=${address}`,
   };
-  const { accounts, hosts } = readAddresses(both, ["ada", "elena"]);
+  const shell = { ...both };
+  const { accounts, hosts } = readAddresses(shell, ["ada", "elena"]);
+  // Docker Compose would take them from the shell before the environment file has the limits.
+  assert.deepEqual(Object.keys(shell), ["ACCOUNT_ADDRESSES"]);
   assert.deepEqual(accounts, { ada: "https://secondfire.app", elena: address });
   assert.deepEqual(hosts, ["entry.example", "second.example"]);
   for (const name of ["RAKAZO_EXTRA_AUTH_ORIGINS", "SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS"])
     assert.throws(() => readAddresses({ ...both, [name]: "" }, ["elena"]), /Add the address/);
-  assert.throws(() => readAddresses(both, ["ada"]), /knows only/);
+  assert.throws(() => readAddresses({ ...both }, ["ada"]), /knows only/);
   assert.throws(
     () => readAddresses({ RAKAZO_EXTRA_AUTH_ORIGINS: `${address}/path` }, []),
     /takes addresses/,

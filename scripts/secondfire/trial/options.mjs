@@ -36,6 +36,10 @@ export function readAddresses(env, names) {
     env.SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS,
   );
   if (transition.includes(SITE)) throw wrong(`${SITE} is the site, not an additional address.`);
+  // Compose reads the shell before the environment file, and 0.40.0 does not start with additional
+  // addresses and no limits yet: from here on only the environment file has them.
+  delete env.RAKAZO_EXTRA_AUTH_ORIGINS;
+  delete env.SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS;
   const accounts = Object.fromEntries(names.map((name) => [name, SITE]));
   for (const entry of list(env.ACCOUNT_ADDRESSES)) {
     const [name, address] = entry.split("=");
