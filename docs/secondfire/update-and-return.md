@@ -130,7 +130,9 @@ When it lists files, `update-open.mjs` refuses. Go back, find out what changes t
    docker exec secondfire-app wget -q -O /dev/null --header "Host: secondfire.app" http://127.0.0.1:8080/app
    ```
 
-   Sign in through an SSH tunnel to the port of the front door, open a chat, an attached file and a computer.
+   Through an SSH tunnel to the port of the front door, sign in with an invented account that has its own space without real connections. Open a chat, an attached file and a computer. A message to a bot is answered here, because the API runs what a person starts, and it uses the model and the tools of that bot for real.
+
+   **The worker is off until the site opens**, because it would run the real jobs that wait, and no way back undoes what they do in other services. Never start it by hand while the site is closed. So routines, retries and everything that starts by itself are not tested here. The rehearsal on GitHub (`.github/workflows/secondfire-update.yml`) starts the workers of both versions on invented data, but runs no routine. Test one right after step 3: with the invented account, make a routine that is due in two minutes and only writes in its own chat.
 3. When the test is good, open. When it is not, [go back](#go-back).
 
    ```bash open
@@ -173,4 +175,6 @@ After the site opened on an update without a way back, it refuses and leaves the
 ## What the check does not see
 
 - It compares tables, columns, types, values, rules and functions, and the contents. It does not compare triggers, row access rules and views' meaning: the rehearsal on GitHub, which goes back with real images and people, covers those for the version in the pull request.
+- The worker of the new version starts only when the site opens. If it does not start, or changes files from before, you see it only then.
+- The API is on also with the site closed. When it starts, it sends Arkbrain the memory changes that wait, finishes deletions of organizations that were left halfway, and warns people whose model sign-in is about to expire.
 - It cannot know that the version from before misreads a value that only the new one writes. Read the changelog.

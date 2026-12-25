@@ -17,6 +17,9 @@ import {
   file,
   id,
   inVolume,
+  mustRun,
+  mustWait,
+  queueJob,
   running,
   secret,
   step,
@@ -46,7 +49,7 @@ const onlyOwn = () => assert.deepEqual(databases(), [database, "postgres"]);
 const asides = () => databases().filter((name) => name.startsWith(`${database}_aside_`));
 
 const parts = {
-  forward() {
+  async forward() {
     const there = between("first", "second");
     step("Everything is checked with the site open, and nothing changes");
     assert.match(update("check", there), /Way back: open\./);
@@ -61,6 +64,8 @@ const parts = {
     step("Closed, then back, then forward again");
     assert.match(update("apply", [...there, apply]), /changed no file from before/);
     mustBe("second", false);
+    queueJob("routine");
+    await mustWait("routine");
     assert.equal(hasColumn("colour"), true);
     assert.equal(hasColumn("old_choice"), true);
     update("apply", [...there, apply], /waiting for its test/);
@@ -77,8 +82,11 @@ const parts = {
     update("apply", [...there, apply]);
     update("open", there);
     mustBe("second", false);
+    queueJob("note");
+    await mustWait("note");
     update("open", [...there, apply]);
     mustBe("second", true);
+    await mustRun("note");
 
     step("Back after the site opened: what people wrote stays");
     write("on the second");

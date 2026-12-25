@@ -90,8 +90,10 @@ function install(open) {
 const verify = (text, tag, { open }) =>
   stage(text, async () => {
     const running = services(PROJECT);
-    if (running.join() !== expected.join())
-      throw new Error(`Running: ${running.join(", ")}. Before: ${expected.join(", ")}`);
+    // Closed, no job may run, so everything but the worker.
+    const wanted = open ? expected : expected.filter((name) => name !== "worker");
+    if (running.join() !== wanted.join())
+      throw new Error(`Running: ${running.join(", ")}. Expected: ${wanted.join(", ")}`);
     const used = docker(["inspect", "-f", "{{.Config.Image}}", `${PROJECT}-api-1`]);
     if (used !== `${image}:${tag}`) throw new Error(`The api runs ${used}`);
     if (!open) await checkClosed();

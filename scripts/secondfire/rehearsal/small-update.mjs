@@ -19,6 +19,8 @@ import {
   site,
   start,
   subnet,
+  workerDoesJobs,
+  workerReaches,
 } from "./small-install.mjs";
 
 export const project = `${id}-site`;
@@ -160,8 +162,9 @@ services:
     depends_on: { migrate: { condition: service_completed_successfully } }
   worker:
     <<: *app
+    ${workerDoesJobs}
     environment: { DATABASE_URL: *url }
-    volumes: [appdata:/data]
+    volumes: [appdata:/data, "${workerReaches}"]
     depends_on: { api: { condition: service_healthy } }
   caddy:
     <<: *app
@@ -262,7 +265,7 @@ export function now() {
   );
   return { versions, open: open.length, services: running.length };
 }
-/** The site is open, with every service of one version, or closed. */
+/** The site is open, with every service of one version, or closed, and then without the worker. */
 export function mustBe(version, open) {
-  assert.deepEqual(now(), { versions: [version], open: open ? 2 : 0, services: open ? 4 : 3 });
+  assert.deepEqual(now(), { versions: [version], open: open ? 2 : 0, services: open ? 4 : 2 });
 }
