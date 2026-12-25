@@ -105,6 +105,24 @@ const currentPath = current && sections[current].path;
     </noscript>
   </nav>
 </header>
+<script is:inline>
+  // The menus are visible from the first paint, so they answer before the page's scripts arrive.
+  document.querySelector(".mast").addEventListener("click", (event) => {
+    const header = event.currentTarget;
+    const pressed = event.target.closest("[data-menu]");
+    if (!pressed) return;
+    const opening = pressed.getAttribute("aria-expanded") === "false";
+    for (const trigger of header.querySelectorAll("[data-menu]")) {
+      const open = opening && trigger === pressed;
+      trigger.setAttribute("aria-expanded", String(open));
+      document.getElementById(trigger.dataset.menu).hidden = !open;
+    }
+    document.body.classList.toggle("menu-on", opening);
+    document.body.classList.toggle("mobile-on", opening && pressed.dataset.menu === "mobile-menu");
+    if (opening) header.classList.remove("lost");
+    if (event.isTrusted) pressed.focus({ preventScroll: true });
+  });
+</script>
 <script>
   import "./navigation";
 </script>

@@ -1,28 +1,13 @@
 const header = document.querySelector<HTMLElement>(".mast")!;
 const compact = matchMedia("(max-width: 920px)");
-let activeMenu: HTMLButtonElement | undefined;
+
+/** The open menu. Header.astro opens and closes them, also before this script arrives. */
+const openMenu = () => header.querySelector<HTMLButtonElement>('[data-menu][aria-expanded="true"]');
 
 function closeMenu(returnFocus = false) {
-  if (!activeMenu) return;
-  document.getElementById(activeMenu.dataset.menu!)!.hidden = true;
-  activeMenu.setAttribute("aria-expanded", "false");
-  if (returnFocus) activeMenu.focus({ preventScroll: true });
-  activeMenu = undefined;
-  document.body.classList.remove("menu-on", "mobile-on");
-}
-
-for (const trigger of header.querySelectorAll<HTMLButtonElement>("[data-menu]")) {
-  trigger.addEventListener("click", () => {
-    if (trigger === activeMenu) return closeMenu(true);
-    closeMenu();
-    activeMenu = trigger;
-    const id = trigger.dataset.menu!;
-    document.getElementById(id)!.hidden = false;
-    trigger.setAttribute("aria-expanded", "true");
-    document.body.classList.add("menu-on");
-    document.body.classList.toggle("mobile-on", id === "mobile-menu");
-    header.classList.remove("lost");
-  });
+  const trigger = openMenu();
+  trigger?.click();
+  if (returnFocus) trigger?.focus({ preventScroll: true });
 }
 
 document.addEventListener("click", (event) => {
@@ -32,6 +17,7 @@ document.addEventListener("focusin", (event) => {
   if (event.target instanceof Element && !header.contains(event.target)) closeMenu();
 });
 document.addEventListener("keydown", (event) => {
+  const activeMenu = openMenu();
   if (!activeMenu) return;
   if (event.key === "Escape") {
     event.preventDefault();
@@ -57,7 +43,7 @@ window.addEventListener(
   "scroll",
   () => {
     const y = Math.max(0, window.scrollY);
-    if (!activeMenu && !document.querySelector("dialog[open]")) {
+    if (!openMenu() && !document.querySelector("dialog[open]")) {
       header.classList.toggle("scrolled", y > 86);
       if (y < 52 || y < last - 6) header.classList.remove("lost");
       else if (y >= 84 && y > last + 4 && !header.matches(":has(:focus-visible)"))

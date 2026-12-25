@@ -32,7 +32,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
-- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
+- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `mcp-refusal` — MCP refusals
@@ -119,6 +119,8 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/secondfire-mail-screen-html.ts`
 - `packages/adapters/src/mcp/secondfire-mail-screen-text.ts`
 - `packages/adapters/src/mcp/secondfire-mail-screen.test.ts`
+- `packages/adapters/src/mcp/secondfire-linear-growth.test-support.ts`
+- `packages/adapters/src/mcp/secondfire-linear-growth.test.ts`
 - `packages/adapters/src/mcp/secondfire-model-armor.ts`
 - `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts`
 
@@ -457,6 +459,8 @@ The homepages at `/` and `/en/` show six fictional decisions for a distributor. 
 **Downloads.** The navigation links to `/download/` and `/en/download/`. All five platforms and their status are visible without JavaScript. Keep internal packages and update feeds out of `downloads.ts`. Once public distribution is verified and approved, add the exact host to `approvedHosts` and set the entry to `public` with its HTTPS link, matching file type, architecture and version. The build rejects unapproved hosts, internal addresses, missing metadata and links on unpublished entries. Check keyboard navigation in both languages on the local server and in the offline preview.
 
 **Decision.** Separate Astro source and public directories keep both builds independent. All eight routes render static HTML. The shared layout loads local Inter (SIL OFL 1.1) and the existing brand artwork. The homepage reuses static flame avatars, native dialogs, disclosure controls and motion that respects reduced-motion preferences. Only the guide hydrates the interactive React walkthrough. Its trial preview clears entries when closed. No account, model or backend is needed.
+
+**Menus.** A small inline script in `Header.astro` opens and closes the header menus, so a press counts from the first paint. `navigation.ts` adds Escape, Tab and closing on outside focus when it arrives.
 
 **Hooks.** `apps/www/astro.config.mjs` selects the build and runs Pagefind only for the guide. `apps/www/playwright.config.ts` selects the screenshot directory and runs the new gallery in the foreground. `apps/www/package.json` and the matching importer in `pnpm-lock.yaml` link the existing workspace components, tokens, hooks and brand. The shared UI exports the static flame and the build publishes only the four selected artwork files.
 
@@ -2544,6 +2548,23 @@ On web and Electron desktop, question card details, settled approval details, an
 ### Upstream hooks
 
 - `apps/web/src/components/messages/AskCard.tsx` — Renders question details, settled approval details, and collapsible site request details via `SecondfireAskDetail`.
+
+## `routine-menu` — Steady trigger menu
+
+The Add trigger menu of a routine keeps the entries it opened with until it closes. Email and app events depend on answers from the server. When one arrived with the menu open, the menu grew upwards, the row under the pointer moved away and the list of schedules closed. A late entry now appears the next time the menu opens.
+
+**Activation and migrations.** None. It applies to web and Electron. The phone uses the native menu.
+
+**Test.** `pnpm exec vitest run apps/web/src/lib/routines/secondfire-steady-entries.test.tsx`
+
+### Secondfire files
+
+- `apps/web/src/lib/routines/secondfire-steady-entries.ts`
+- `apps/web/src/lib/routines/secondfire-steady-entries.test.tsx`
+
+### Upstream hooks
+
+- `apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx` — Reads the entries through the hook and reports when the menu opens or closes.
 
 ## `tests` — Product tests
 
