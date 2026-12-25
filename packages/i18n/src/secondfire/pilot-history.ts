@@ -39,7 +39,12 @@ function ended({ action, result }: PilotHistoryEntry) {
       return t({ message: "Outcome uncertain", context: "Pilot history" });
     case "halfway":
       return t({
-        message: "Sent once. What the page sent next was stopped: outcome uncertain",
+        message: "A first request left, the next one was stopped: outcome uncertain",
+        context: "Pilot history",
+      });
+    case "answered":
+      return t({
+        message: "The request on the card left once, and the site answered",
         context: "Pilot history",
       });
     case "refused":

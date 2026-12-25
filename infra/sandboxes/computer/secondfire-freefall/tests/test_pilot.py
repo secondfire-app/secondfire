@@ -81,7 +81,7 @@ class PageTest(unittest.TestCase):
         draft = target.get("draft", {}).get("seal")
         return self.lab.step("act", gesture=gesture, seal=target["seal"], submits=submits, **(dict(draft=draft) if draft else {}),
                              revision=view and view["revision"], pin=target.get("pin"),
-                             expiresAt=time.time() * 1000 + 5000, **extra)
+                             **{"expiresAt": time.time() * 1000 + 60_000, **extra})
 
     def facts(self, selector):
         return self.check(self.click(selector))["facts"]
@@ -92,6 +92,12 @@ class PageTest(unittest.TestCase):
         gesture = self.click(selector)
         target = self.check(gesture, view, **(dict(pin=True) if yes else {}))
         return self.act(gesture, target, view, submits=submits, **more)
+
+    def say_yes_to(self, photo, **more):
+        """The second card, with all that the page tried to send."""
+        kept = {name: photo[name] for name in ("name", "key", "hash")}
+        found = self.lab.step("send", **{"photo": kept, "expiresAt": time.time() * 1000 + 60_000, **more})
+        return found, self.sent()
 
     def sent(self):
         """What reached the site, also a moment after the last gesture ended."""

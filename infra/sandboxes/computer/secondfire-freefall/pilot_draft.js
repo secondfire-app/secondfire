@@ -19,7 +19,6 @@ async function _pilotDraft(spec, page) {
     beside,
     tidy,
     formOf,
-    state,
   } = page;
   /** What the browser itself would send of this form: where, how, and each value under its name. */
   const sealed = (form, by) => {
@@ -70,8 +69,15 @@ async function _pilotDraft(spec, page) {
     }
     return { url: sends[0].split("#")[0], method: sends[1], enctype: sends[2], entries };
   };
+  const here = {
+    title: tidy(document.title).slice(0, 200),
+    here: location.href.split("#")[0],
+    agent: navigator.userAgent,
+  };
+  // Nothing to read beforehand: all that such a press sends is told once it tries to.
+  const bare = { ...here, bare: true, fields: [], hidden: [], secrets: [], form: null };
   const { node } = read(spec.gesture);
-  if (!node) return null;
+  if (!node || spec.bare) return bare;
   const all = everything().map((entry) => entry.node);
   const writes = (field) => editable(field) && (host(field) || field.matches(FIELD));
   const filled = (field) => writes(field) && !secret(field) && held(field).trim();
@@ -89,7 +95,7 @@ async function _pilotDraft(spec, page) {
       if (!mine.length) continue;
       // Far from the button, a search box somewhere on the page is no message.
       if (!is(at, "body", "html", "main") || mine.some(long)) around = at;
-      else return null;
+      else return bare;
     }
     // The recipient can be a little further up than the message.
     const WHOLE = "dialog,[role=dialog],[role=form],form,article,section,main,[role=main]";
@@ -100,7 +106,7 @@ async function _pilotDraft(spec, page) {
       }
     if (around && is(around, "form")) form = around;
   }
-  if (!around) return null;
+  if (!around) return bare;
   const own = form ? new Set(inputsOf.call(form)) : null;
   const mine = all.filter(
     (field) =>
@@ -163,20 +169,11 @@ async function _pilotDraft(spec, page) {
   }
   // A form that is sent says something also when nobody can write in it.
   if (!(form && by) && !fields.some(({ kind }) => ["text", "file", "secret"].includes(kind)))
-    return null;
+    return bare;
   const size = fields.reduce(
     (sum, { label, value, said }) => sum + label.length + value.length + (said?.length ?? 0),
     0,
   );
   if (fields.length > 40 || size > 20_000) return { long: true };
-  return {
-    title: tidy(document.title).slice(0, 200),
-    fields,
-    hidden,
-    secrets,
-    form: form && sealed(form, by),
-    here: location.href.split("#")[0],
-    agent: navigator.userAgent,
-    salt: state.salt,
-  };
+  return { ...here, fields, hidden, secrets, form: form && sealed(form, by) };
 }

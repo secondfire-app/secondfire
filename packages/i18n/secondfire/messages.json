@@ -1557,10 +1557,35 @@
       "context": "computer command preview",
       "translation": "On the bot's computer that is:"
     },
-    "tNXgcm": {
-      "message": "Sent once. What the page sent next was stopped: outcome uncertain",
+    "tBewYy": {
+      "message": "Read inside a signed code",
+      "context": "computer command preview",
+      "translation": "Read inside a signed code"
+    },
+    "hjnDO6": {
+      "message": "Read inside a longer technical value",
+      "context": "computer command preview",
+      "translation": "Read inside a longer technical value"
+    },
+    "hSM3_K": {
+      "message": "An access key: it is never shown",
+      "context": "computer command preview",
+      "translation": "An access key: it is never shown"
+    },
+    "3nzZkN": {
+      "message": "A first request left, the next one was stopped: outcome uncertain",
       "context": "Pilot history",
-      "translation": "Sent once. What the page sent next was stopped: outcome uncertain"
+      "translation": "A first request left, the next one was stopped: outcome uncertain"
+    },
+    "w0r99v": {
+      "message": "The request on the card left once, and the site answered",
+      "context": "Pilot history",
+      "translation": "The request on the card left once, and the site answered"
+    },
+    "58whG2": {
+      "message": "The page tried to send something. It was stopped, and the page was closed.",
+      "context": "computer command preview",
+      "translation": "The page tried to send something. It was stopped, and the page was closed."
     }
   },
   "es": {
@@ -4723,10 +4748,35 @@
       "context": "computer command preview",
       "translation": "Sul computer del bot corrisponde a:"
     },
-    "tNXgcm": {
-      "message": "Sent once. What the page sent next was stopped: outcome uncertain",
+    "tBewYy": {
+      "message": "Read inside a signed code",
+      "context": "computer command preview",
+      "translation": "Letto dentro un codice firmato"
+    },
+    "hjnDO6": {
+      "message": "Read inside a longer technical value",
+      "context": "computer command preview",
+      "translation": "Letto dentro un valore tecnico più lungo"
+    },
+    "hSM3_K": {
+      "message": "An access key: it is never shown",
+      "context": "computer command preview",
+      "translation": "Una chiave di accesso: non viene mai mostrata"
+    },
+    "3nzZkN": {
+      "message": "A first request left, the next one was stopped: outcome uncertain",
       "context": "Pilot history",
-      "translation": "Inviato una volta. Quello che la pagina voleva inviare dopo è stato fermato: esito incerto"
+      "translation": "Una prima richiesta è partita, quella dopo è stata fermata: esito incerto"
+    },
+    "w0r99v": {
+      "message": "The request on the card left once, and the site answered",
+      "context": "Pilot history",
+      "translation": "La richiesta mostrata sulla scheda è partita una volta, e il sito ha risposto"
+    },
+    "58whG2": {
+      "message": "The page tried to send something. It was stopped, and the page was closed.",
+      "context": "computer command preview",
+      "translation": "La pagina ha provato a inviare qualcosa. È stato fermato, e la pagina è stata chiusa."
     }
   },
   "ja": {

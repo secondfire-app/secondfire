@@ -34,6 +34,9 @@ export async function answerPilotWork(
   if (plan) await recordPilotAnswer(tx, run, { id, plan, by, allowed });
   if (!allowed) {
     await tx.$executeRaw`DELETE FROM pilot_work WHERE run_id = ${run.id}`;
+    // Without its key nobody can read, or send, what the computer still keeps for this card.
+    await tx.$executeRaw`
+      UPDATE external_effects SET request = request #- '{pilot,step,photo}' WHERE id = ${id}`;
     return;
   }
   if (!plan) throw new ClientError("CONFLICT", "This permission for Pilot is no longer available.");

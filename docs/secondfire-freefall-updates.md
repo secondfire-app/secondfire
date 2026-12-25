@@ -68,7 +68,7 @@ No attribute a page can choose, such as `aria-expanded`, `role` or `contentedita
 
 **One site.** The site is the exact address: scheme, name and port, where only `www.` and the step from http to https are the same site. When a redirect, a new tab, a script or a link brings another site to the front, Pilot stops and asks again with its name. Before that yes no picture, name or text of it leaves the computer. The yes adds the site and no time.
 
-**What a gesture sends.** One rule for every tab, new or already open, however its page got there: from just before a gesture until the pages have been quiet for a moment, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. A form that travels in an address counts as a form: a tab goes to an address with a question mark only when it is the address of the pressed link, because a script can put anything there or make the site do something. A frame inside a page may also load one that is not a form. Requests that only read go on. What is held never leaves the computer: tabs the gesture opened are closed, and Pilot asks about that same gesture and says that the page tried to send something. What the page wanted to tell another company, a visit counter, or a page that came only after the gesture is stopped without a question and named in the final report.
+**What a gesture sends.** One rule for every tab, new or already open, however its page got there: from just before a gesture until the pages have been quiet for a moment, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. A form that travels in an address counts as a form: a tab goes to an address with a question mark only when it is the address of the pressed link, because a script can put anything there or make the site do something. A frame inside a page may also load one that is not a form. Requests that only read go on. What is held never leaves the computer: tabs the gesture opened are closed, and [the page as well](#the-page-that-was-stopped). A card then shows what it tried to send. What the page wanted to tell another company, a visit counter, or a page that came only after the gesture is stopped without a question and named in the final report.
 
 **A page that takes its time.** The page before stays until the site answers, and may send something only as it goes away. So Pilot goes on watching until every page on its way is there, or its site says that there is none. After ten seconds it stops the loading, so that nothing is sent later unseen. The site was already asked, so that outcome is uncertain and the job ends: Pilot never calls it done. It asks the whole browser, not only the open page: a frame of another site is let go before it sends its last request.
 
@@ -98,21 +98,30 @@ Pilot signs in once on each site in a job. A refused login goes to the person.
 
 When a press would send a form with words in it, the card shows all of it: each visible field with its label, whom it goes to, the whole text, the names and sizes of attached files, and what the page holds without showing it. Hidden values that can mean something, such as an address, an account number, an amount or words, are in full view. The others are in a list that opens: empty ones, single words and technical codes. Characters that nobody can see or that turn the text around are written out, such as `[U+202E]`, and so is a letter of another alphabet inside a Latin word or address. A text too long for a card is never sent by Pilot.
 
-The yes is for that content. The form is read again before the press, and then the request itself is compared as it leaves. The rule is closed: a value may leave only when the card showed it, or when it was in the page at the yes and the card told of it. There is no list of suspicious things to look for. Everything else stops the send:
+The card also says where it goes, with the whole path of the address. The yes is for that content. The form is read again before the press, and then the request itself is compared as it leaves. The rule is closed: a value may leave only when the card showed it. There is no list of suspicious things to look for. Everything else stops the send:
 
 - **A plain form** leaves with the fields, address, method and format it had at the yes, hidden fields included. One field more, one less or another address, and it stays.
-- **A request a script builds** may hold the values of the card and those of the page. Any other value, in the body, the address or a header, stops it. When the whole message is there, a new card shows what is more, by name and value, and where it goes. So sites that send with a script often need two yeses.
+- **A request a script builds** may hold the values of the card. Any other value, in the body, the address or a header, stops it. When the whole message is there, a new card shows what is more, by name and value, and where it goes. So sites that send with a script need two yeses, and so does a button without any field, such as «Pay».
 - **What cannot be read for certain** stays: the same JSON name twice, parts of a form written in an unusual way, packed or encrypted data.
 - A number keeps its own name: an amount cannot take the place of another one. When a number or a date of the card travels under another name or in another form, the new card shows it as it leaves, and for a moment also what it is on the bot's computer.
-- A text that an editor sends cut in paragraphs is the same text only when its pieces, together and in that order, are all of it, with none more, twice or missing. Styles and links in it are shown like any other value.
+- A text that an editor sends cut in paragraphs is the same text only when its pieces, in that order and at the same place of the request, are all of it, with none more, twice or missing. Styles and links in it are shown like any other value.
 
-These are the only exceptions, and none of them is for a number that could be an amount or for words:
+Every value is shown as it is, also a random code or the time. The card adds what it could make of it: «A technical code», «The time of the send», or the words it can read inside a longer or a signed one. Only two things are not written out:
 
-- A random code (a UUID, a token) and the present time, to the second at least, are shown on the new card as «A technical code» and «The time of the send», without their value. They may be different at the next press.
-- Empty values with an ordinary name, the headers that the browser itself writes, when they look as it writes them, and `X-Requested-With: XMLHttpRequest` are not asked about.
-- Line ends, repeated spaces and markup that only gives the same words a form, such as `<p>` or `<b>`, do not count. Comments, scripts, styles and attributes do.
+- An access key, such as an `Authorization` header or a value named like one. The card gives its name and says that it is a key.
+- Empty values with an ordinary name, and the headers that the browser itself writes, when they look as it writes them.
 
-If the site answers that it does not take the message (400 to 499), Pilot does not say that it was sent. If the page wants to send something more once the message left, that is stopped and the outcome is uncertain, because the message may need both. The bot and the history then say that the message left once and that what came next was stopped.
+Line ends, repeated spaces and markup that only gives the same words a form, such as `<p>` or `<b>`, do not count as a difference. Comments, scripts, styles and attributes do.
+
+If the site answers that it does not take the message (400 to 499), Pilot does not say that it was sent. If the page wants to send something more once the message left, that is stopped and the outcome is uncertain, because the message may need both, and the first may only have been the draft. The bot and the history then say that a first request left and that the next one was stopped.
+
+### The page that was stopped
+
+A page can try again by itself, seconds after its request was stopped and with nobody watching. So Pilot closes it in that same step, before it lets go of it: the page, its frames, its workers, and those that Chromium itself would wake up later. Nothing of it can send any more, whether the person says no, presses Stop or never answers. What was written on the page is lost, unless the site had saved it.
+
+Before that Pilot keeps the one request that the card will show, exactly as it was stopped: method, address, headers and body, with the content of attached files. After the yes that request leaves, once, from an empty document of the same site, and then the page is opened again. Nothing is pressed a second time, so no value can change in between.
+
+The kept request can hold keys and private words. It stays in the memory of the bot's computer, scrambled with a key that only the server has, and the server also keeps its fingerprint. The bot, which can run commands on that computer, can neither read it nor put another one in its place. It never reaches the model, the logs, the history or the database. It is good for one send, that page and that site, within the ten minutes. It is removed when it is used, the server forgets its key at a no, and it goes at the end of the ten minutes or with the computer. If the cookies for that address changed in the meantime, for example because another account signed in, nothing leaves.
 
 **Never twice.** Chromium can repeat a request by itself when a kept connection breaks, so each approved send leaves on a new one. If the site does not answer, answers with an error of its own, or the server restarts in the middle, the outcome is uncertain: the job ends, nothing is sent again, and the bot says that it does not know. For a day, a new card for the same site says that an earlier send may already have gone out.
 
@@ -121,9 +130,9 @@ How many yeses 32 ordinary shapes of a request need. They are invented, written 
 | Yeses | Shapes |
 | --- | --- |
 | One (11) | Contact form: plain, with a token, WordPress without a script, Rails, ASP.NET. An order in steps, a booking, a blog comment, classic web mail. A contact form a script sends to the form's own address, in parts or as JSON |
-| Two (17) | WordPress with a script. A contact form with a robot check, or with its source and page. Mail sent by a script: plain, with an identifier and the time, as text and HTML, with an access key in a header, with the mailbox number in the address, JMAP. GraphQL. Rich text in pieces or as a tree. A cart, an order with a total the script works out, a ticket with a priority, a change to a profile, a calendar event in UTC |
-| Two, and the outcome is uncertain (2) | Mail that is saved first and sent after: only the first of the two leaves. A site that counts the send with a request of its own right after it: the message leaves, the count does not |
-| Never (2) | Data packed or encrypted by the page. A chat that gives each message a new random number, because a number is never let through unread |
+| Two (18) | WordPress with a script. A contact form with a robot check, or with its source and page. Mail sent by a script: plain, with an identifier and the time, as text and HTML, with an access key in a header, with the mailbox number in the address, JMAP. GraphQL. A chat with a random number. Rich text in pieces or as a tree. A cart, an order with a total the script works out, a ticket with a priority, a change to a profile, a calendar event in UTC |
+| Two, and only the first request leaves (2) | Mail that is saved first and sent after: the draft is saved, the message is not sent. A site that counts the send with a request of its own right after it: the message leaves, the count does not |
+| Never (1) | Data packed or encrypted by the page |
 
 ### The history of a job
 
@@ -133,7 +142,9 @@ Under the last message of a job, one line opens the list of what Pilot did: time
 
 - A site that gives a payment or a deletion a harmless name, such as «Apri», when it needs no form and no request that changes something: for example a plain link to a page that acts just by being opened.
 - A site that calls a payment «Avanti»: Pilot asks, but the card cannot say that it is a payment.
-- What a page sends while no gesture is in progress: a save that waits for a pause in the typing, a timer, a page that sends by itself as the job's first address opens, or that tries again by itself something that was stopped.
+- What a page sends while no gesture is in progress: a save that waits for a pause in the typing, a timer, a page that sends by itself as the job's first address opens.
+- A site that saves the unsent message in the browser and sends it the next time it is opened, and another tab of the same site that was open already. Pilot closes the page it worked on, and nothing else.
+- What the site made of a request let out after a second yes. Its page is gone, so Pilot says that the request left once and that the site answered, never that the message was sent. A site that needs a second request to finish does not get it.
 - Messages on a connection of another kind (WebSocket, WebRTC, WebTransport).
 - A request of a shared worker cannot always be held. Pilot sees that it left, stops the job and says so.
 - The technical reports that Chromium itself sends to a site that asks for them (`Reporting-Endpoints`).
@@ -142,10 +153,12 @@ Under the last message of a job, one line opens the list of what Pilot did: time
 - A download that a script starts by opening an address.
 - A saved login where the name comes on one page and the password on the next, where the page scrambles the password itself before it sends it, or where the form is in a frame, in a closed part of the page or made for files. A password field that becomes readable while Pilot writes ends the same way. All of these go to the person.
 - A site that says the password back later, on another page. Pilot covers the words it knows in what it reads, but not in a picture.
-- What a technical code stands for. The card says that there is one, not what the site does with it. A hostile page can put a meaning in a code, in a cookie, or in the name it gives to a value of the draft when that name is an ordinary one.
-- A press that sends without a form and without anything written, such as a «Pay» button made only of a script. The card asks for that press, and says that it may pay, but not what the request holds.
-- In a draft, some sites cannot be used at all: data packed by the page, a number that is new at each press, a text whose pieces cannot be put together for certain, a date in words that travels as a number. Pilot stops and leaves the send to the person.
-- A file on the computer's disk is compared by its name while it leaves, not by its content.
+- What a code stands for. The card shows it, not what the site does with it. A hostile page can put a meaning in a code, in a cookie, in something it names like an access key, or in the name it gives to a value of the draft when that name is an ordinary one.
+- What a frame of another site or a tab the gesture opened tries to send. It is stopped, but there is no card for it: the job ends.
+- A request to another address of the site leaves with the cookies the browser has for it, also when the page had asked to leave them out.
+- In a draft, some sites cannot be used at all: data packed by the page, a text whose pieces cannot be put together for certain, a date in words that travels as a number. Pilot stops and leaves the send to the person.
+- In a plain form that leaves at the first yes, a file on the computer's disk is compared by its name while it leaves, not by its content.
+- A helper that the computer kills in the very moment it holds a request: Chromium then lets that request go. Stop, a lost line and an error of Pilot's own do not end this way.
 - Whether a message left on a connection of another kind. When a page has a WebRTC or WebTransport connection, or speaks on a WebSocket, and the approved request was not seen, the outcome is uncertain. Pilot never says then that nothing was sent.
 - Card numbers written in the text of a page: they are left out of the final text, but they can be seen in the picture.
 
@@ -153,7 +166,7 @@ And where it asks more than needed:
 
 - Links with a name of their own, such as a customer or a product. On 58 invented links of three sites Pilot asks for 18, and asked for 5 before this rule.
 - A button whose script opens an address with a question mark, a reload of one, or a step back to one.
-- Many sites search in the background with a request that looks like a change. Pilot asks the first time, and again for each search.
+- Many sites search, or load their next page, in the background with a request that looks like a change. Pilot cannot tell it from one: it closes the page and asks. After the yes the request leaves, but its answer reaches no page, so such a site cannot be used this way. The same goes for a site that saves while one writes and does not bring back the draft.
 - A page that sends something by itself all the time makes Pilot ask at any gesture, because nobody can tell whose request it is. A tab of the same site in the background counts too.
 - Pages that load their content with a request that looks like a change, right after a link, stay without it.
 - Pages that change all the time around a control: Pilot asks again, then gives up.

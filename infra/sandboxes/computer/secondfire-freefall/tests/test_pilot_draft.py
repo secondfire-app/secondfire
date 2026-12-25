@@ -12,7 +12,7 @@ from pilot_draft import Draft
 
 SITE, TEXT = "https://posta.example", "Gentile Paola,\nla fattura 18 risulta ancora da saldare."
 HTML = "Gentile Paola,<div>la fattura 18 risulta ancora da saldare.</div>"
-TO = "paola@cliente.example"
+TO, MALLORY = "paola@cliente.example", "mallory@altrove.example"
 TOKEN = "k3Jd9sLqP0xVb7Tn2WzR5yHc8Mf4GaEu"
 FORM = "application/x-www-form-urlencoded"
 
@@ -27,11 +27,17 @@ def request(data, url="/api/send", kind="application/json", method="POST", **hea
                                             headers={"Content-Type": kind, "Referer": SITE + "/new", "User-Agent": "UA", **headers}))
 
 
-def draft(fields=None, hidden=(), entries=(), url="/api/send", adds=(), secrets=()):
+def signed(**said):
+    """A token as sites sign them: what it says, and a signature nobody can read."""
+    parts = [base64.urlsafe_b64encode(json.dumps(one, separators=(",", ":")).encode()).decode().rstrip("=") for one in (dict(alg="HS256"), said)]
+    return ".".join([*parts, "-9Zk_2xQvR7bLw0Tf4HsYm1NcE8uJd3GpA6iXoK5Wzr"])
+
+
+def draft(fields=None, hidden=(), entries=(), url="/api/send", secrets=(), here="/new"):
     fields = fields or [text("A", TO), text("Testo", TEXT, html=HTML)]
     form = dict(url=SITE + url, method="post", enctype="", entries=[list(one) for one in entries])
     return Draft(dict(fields=fields, hidden=[list(one) for one in hidden], secrets=list(secrets), form=form,
-                      here=SITE + "/new", agent="UA"), adds)
+                      here=SITE + here, agent="UA"))
 
 
 def mail(**more):
@@ -77,23 +83,29 @@ class DraftTest(unittest.TestCase):
         self.assertEqual(self.judged(request(mail(**{"Cancella tutto": ""}))), ("differs", [dict(name="Cancella tutto", value="")]))
         self.assertEqual(self.judged(request(mail(a="5", b="0000")))[1], [dict(name="a", value="5"), dict(name="b", value="0000")])
 
-    def test_a_code_and_the_time_are_told_as_such_and_may_change(self):
-        for first, then, what in ((TOKEN, TOKEN[::-1], "code"), ("3f2b8c1e-9a4d-4e7b-8c21-0d5e6f7a8b9c", "9c8b7a6f-5e0d-412c-b7e4-d4a9e1c8b2f3", "code"),
-                                  (int(time.time() * 1000), int(time.time() * 1000) + 7000, "time"),
-                                  (datetime.datetime.now(datetime.UTC).isoformat()[:23] + "Z", int(time.time() * 1000), "time")):
+    def test_a_code_and_the_time_are_told_as_such_and_shown_as_they_are(self):
+        for value, what in ((TOKEN, "code"), ("3f2b8c1e-9a4d-4e7b-8c21-0d5e6f7a8b9c", "code"), (int(time.time() * 1000), "time"),
+                            (datetime.datetime.now(datetime.UTC).isoformat()[:23] + "Z", "time")):
             with self.subTest(what):
-                verdict, adds = self.judged(request(mail(mark=first)))
-                self.assertEqual((verdict, adds), ("differs", [dict(name="mark", value="", what=what)]))
-                self.assertEqual(self.judged(request(mail(mark=then)), adds=adds)[0], "send")
-                # Never for something else in the same place.
-                self.assertEqual(self.judged(request(mail(mark=50000)), adds=adds)[0], "differs")
+                self.assertEqual(self.judged(request(mail(mark=value))), ("differs", [dict(name="mark", value=str(value), what=what)]))
 
-    def test_a_yes_to_more_is_for_that_and_nothing_else(self):
-        adds = self.judged(request(mail(bcc="capo@luna.example")))[1]
-        self.assertEqual(self.judged(request(mail(bcc="capo@luna.example")), adds=adds)[0], "send")
-        for more in (dict(bcc="mallory@altrove.example"), dict(bcc="capo@luna.example", cc="capo@luna.example"), dict(sum=5, bcc="capo@luna.example")):
-            with self.subTest(more):
-                self.assertEqual(self.judged(request(mail(**more)), adds=adds)[0], "differs")
+    def test_a_key_is_never_shown(self):
+        """The card says that there is one. What is no key is shown, whatever a page calls it."""
+        opaque = "sk_test_4242" + "x" * 12
+        for name, asked in {
+            "Authorization": request(mail(), Authorization="Bearer " + opaque), "authorization": request(mail(), authorization="Basic QWRhOnNlZ3JldGE="),
+            "X-Api-Key": request(mail(), **{"X-Api-Key": opaque}), "access_token": request(mail(access_token=opaque)),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(self.judged(asked), ("differs", [dict(name=name, value="", what="access")]))
+        self.assertEqual(draft(hidden=[("api_key", opaque)]).unseen[1:], [dict(name="api_key", value="", what="access")])
+        said = signed(to=MALLORY)
+        for name, value, told in (("Authorization", "Bearer " + said, '{"alg":"HS256"} {"to":"mallory@altrove.example"}'),
+                                  ("Authorization", "Paga 50000 a Mallory", "Paga 50000 a Mallory"), ("X-Api-Key", "IT60X0542811101000000123456", None)):
+            with self.subTest(value):
+                more = self.judged(request(mail(), **{name: value}))[1]
+                self.assertEqual([one["value"] for one in more], [told or value])
+                self.assertNotIn(said.rpartition(".")[2], repr(more))
 
     def test_a_number_keeps_its_place(self):
         fields = [text("Importo", "50", "amount"), text("Giorni", "5000", "days")]
@@ -117,6 +129,8 @@ class DraftTest(unittest.TestCase):
                        (first, "la fattura 1", "8 risulta ancora da saldare."), (first, "la fatt", "ura 18 risulta ancora da saldare.")):
             with self.subTest(pieces):
                 self.assertEqual(self.judged(cut(*pieces)), ("differs", []))
+        apart = request(dict(to=TO, body=dict(text=first), ignored=dict(text=second)))
+        self.assertEqual(self.judged(apart), ("differs", []))
         self.assertEqual(self.judged(cut(first, second, note="Cancella tutto")), ("differs", [dict(name="note", value="Cancella tutto")]))
         styled = request(dict(to=TO, ops=[dict(insert=first), dict(insert=second, link="https://altrove.example/paga", bold=True)]))
         self.assertEqual(self.judged(styled), ("differs", [dict(name="ops.link", value="https://altrove.example/paga"), dict(name="ops.bold", value="true")]))
@@ -134,7 +148,6 @@ class DraftTest(unittest.TestCase):
                 fields, asked = [text("Evento", "Visita dal medico"), text("Quando o quanto", shown)], request({"title": "Visita dal medico", name: value})
                 told = [dict(name=name, value=str(value), **(dict(local=local) if local else {}))]
                 self.assertEqual(self.judged(asked, fields=fields), ("differs", told))
-                self.assertEqual(self.judged(asked, fields=fields, adds=told)[0], "send")
         # Another number or moment does not stand for the one on the card, which is then missing.
         for shown, value in (("50", 5000), ("50.000", 50), ("2027-01-14T10:30", "2027-01-14T10:30:00Z"), ("14/01/2027", "2027-01-15"), ("01/02/2027", "2027-01-02")):
             with self.subTest((shown, value)):
@@ -172,13 +185,40 @@ class DraftTest(unittest.TestCase):
                 self.assertEqual(self.judged(request(data, kind=kind), form=True)[0], "differs")
 
     def test_the_card_tells_what_a_page_hides(self):
-        shown = draft(hidden=[("iban", "it60x0542811101123456789123"), ("total", "50"), ("lang", "it"), ("csrf", TOKEN), ("to2", TO), ("order", "Paga tutto")]).unseen
+        plain = [("iban", "it60x0542811101123456789123"), ("total", "50"), ("lang", "mallory"), ("delete_all", "true"), ("order", "Paga tutto"),
+                 ("ref", "it60-X054-2811-1011-2345-6789-123"), ("sum", "a1B2-50.000-EUR-c3D4-e5F6"), ("mark", "eyJ1.Paga_50000_EUR_a_Mallory.IT60X0542811101123456789123"),
+                 ("blob", base64.b64encode(b"\xffPaga 50000 EUR a mallory@altrove.example\xfe").decode())]
+        shown = draft(hidden=[*plain, ("csrf", TOKEN), ("to2", TO), ("token", signed(to=MALLORY))]).unseen
         self.assertEqual(shown, [
-            dict(name="iban", value="it60x0542811101123456789123"), dict(name="total", value="50"), dict(name="lang", value="it", quiet=True),
-            dict(name="csrf", value="", what="code", quiet=True), dict(name="order", value="Paga tutto")])
-        # What a server keeps in its form is told as a code only where it is no text.
-        kept, words = (base64.b64encode(data * 300).decode() for data in (b"\xff\x01Nome\x05", b"Paga tutto a Mallory. "))
-        self.assertEqual([one.get("what") for one in draft(hidden=[("kept", kept), ("words", words)]).unseen], ["code", None])
+            dict(name="", value="/api/send", what="address"), *(dict(name=name, value=value) for name, value in plain),
+            dict(name="csrf", value=TOKEN, what="code", quiet=True),
+            dict(name="token", value='{"alg":"HS256"} {"to":"mallory@altrove.example"}', what="token")])
+        # The words that can be read in what a server keeps in its form are told, and the rest is there as it is.
+        kept, said = (base64.b64encode(data).decode() for data in (b"\xff\x01Nome\x05" * 300, b"\xff\x01Nome\x05" * 300 + b"Paga tutto a Mallory"))
+        self.assertEqual(draft(hidden=[("kept", kept), ("said", said)]).unseen[1:], [
+            dict(name="kept", value=kept, what="code", quiet=True), dict(name="said", value="Paga tutto a Mallory", what="words"),
+            dict(name="said", value=said, what="code", quiet=True)])
+
+    def test_the_whole_address_of_a_form_is_told(self):
+        for url in ("/pay?amount=50000&to=mallory@altrove.example", "/pay/50000/mallory%40altrove.example"):
+            with self.subTest(url):
+                self.assertEqual(draft(url=url).unseen, [dict(name="", value=url.replace("%40", "@"), what="address")])
+        # A page's own address is one like any other for a script: it is told before it is used.
+        here = "/new?amount=50000&to=mallory@altrove.example"
+        self.assertEqual(self.judged(request(mail(), url=here, Referer=SITE + here), here=here), ("differs", [
+            dict(name="", value="/new", what="address"), dict(name="amount", value="50000"), dict(name="to", value=MALLORY)]))
+        self.assertEqual(self.judged(request(mail(), url="/pay/eyJ1.50.paola"))[1], [dict(name="", value="/pay/eyJ1.50.paola", what="address")])
+
+    def test_what_can_be_read_is_never_a_code(self):
+        for name, value, told in (("token", signed(to=MALLORY, amount=50000), dict(value='{"alg":"HS256"} {"to":"mallory@altrove.example","amount":50000}', what="token")),
+                                  ("blob", base64.b64encode(b"\xffPaga 50000 a Mallory").decode(), {})):
+            with self.subTest(name):
+                self.assertEqual(self.judged(request(mail(**{name: value}))), ("differs", [dict(dict(name=name, value=value), **told)]))
+
+    def test_a_hidden_value_leaves_under_its_own_name_only(self):
+        for name, verdict in (("lang", "send"), ("real_recipient", "differs")):
+            with self.subTest(name):
+                self.assertEqual(self.judged(request(mail(**{name: "mallory"})), hidden=[("lang", "mallory")])[0], verdict)
 
 
 if __name__ == "__main__":

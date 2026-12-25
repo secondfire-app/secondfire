@@ -44,6 +44,10 @@ const says = (): Record<string, string> => ({
     message: "The page tried to send something. It was stopped.",
     context: "computer command preview",
   }),
+  [wire.closed]: t({
+    message: "The page tried to send something. It was stopped, and the page was closed.",
+    context: "computer command preview",
+  }),
   [wire.leads]: t({ message: "It leads to this site:", context: "computer command preview" }),
   [wire.hidden]: t({
     message: "The page hides which site it leads to.",
@@ -64,6 +68,15 @@ const says = (): Record<string, string> => ({
     context: "computer command preview",
   }),
   [wire.time]: t({ message: "The time of the send", context: "computer command preview" }),
+  [wire.token]: t({ message: "Read inside a signed code", context: "computer command preview" }),
+  [wire.words]: t({
+    message: "Read inside a longer technical value",
+    context: "computer command preview",
+  }),
+  [wire.access]: t({
+    message: "An access key: it is never shown",
+    context: "computer command preview",
+  }),
   [wire.local]: t({
     message: "On the bot's computer that is:",
     context: "computer command preview",

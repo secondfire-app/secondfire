@@ -1,8 +1,8 @@
 """The one request that sends what a person said yes to, read value by value as it leaves.
 
 The rule is closed: a value may leave only if the card showed it, or if it was in the page when the
-person said yes and the card told of it. Anything else stops the request, and a new card shows it. What
-cannot be read for certain stops it as well. No list of suspicious shapes is looked for.
+person said yes and the card told of it. Anything else stops the request, and a new card shows it whole.
+What cannot be read for certain stops it as well. No list of suspicious shapes is looked for.
 """
 import base64
 import binascii
@@ -17,7 +17,8 @@ import time
 import unicodedata
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-MAX_ADDS, MAX_ADDED = 20, 1000
+# A code is shown as it is, however long the card can be. Anything else has to be read.
+MAX_ADDS, MAX_ADDED, MAX_CODE = 20, 1000, 12_000
 ADDRESS = re.compile(r"[^\s<>\"'(),;:@]+@[^\s<>\"'(),;:@]+\.[^\s<>\"'(),;:@]+")
 # A plain name for a value, as programs write them. Any other name says something by itself.
 NAME = re.compile(r"[A-Za-z_$][A-Za-z_$-]{0,40}\d{0,2}(?:\[(?:[A-Za-z_-]{0,40}|\d{1,3})\]){0,4}")
@@ -36,6 +37,8 @@ TAG = re.compile(r"""<(/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z-]+(?:="[^"<>]*")?
 BLOCKS = {"p", "div", "br", "blockquote", "pre", "ul", "ol", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "tbody",
           "tr", "td", "th", "hr"}
 FORMATS = BLOCKS | {"span", "b", "strong", "i", "em", "u", "s", "a", "font", "sub", "sup", "code"}
+# How sites call the value that opens an account. It is never shown, unless it is no key at all.
+LOCKED = re.compile(r"authorization|(?:api|access|auth|session|refresh|secret)[-_]?(?:key|token)$|session[-_]?id$", re.I)
 MONEY = re.compile(r"\D{0,5}\d[\d.,'\s]*\D{0,5}")
 SKEW_S = 120
 
@@ -167,12 +170,20 @@ def marked_up(text):
     return flat("".join(found)), more
 
 
-def readable(data):
+def unpacked(text):
+    """The bytes this stands for as base64, or None."""
+    plain = text.rstrip("=").replace("-", "+").replace("_", "/")
     try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError:
-        return False
-    return len(text) > 2 and sum(char.isprintable() for char in text) > len(text) * 0.9
+        return base64.b64decode(plain + "=" * (-len(plain) % 4), validate=True)
+    except (binascii.Error, ValueError):
+        return None
+
+
+def readable(data):
+    """Whether these bytes say anything to a person. A few that are no letter do not hide the rest."""
+    text = data.decode("utf-8", "replace")
+    return (len(text) > 2 and sum(char.isprintable() and char != "\ufffd" for char in text) > len(text) * 0.75
+            or bool(re.search(rb"[ -~]{9}", data)))
 
 
 def turns(text):
@@ -181,34 +192,41 @@ def turns(text):
     return sum(a != b for a, b in zip(kinds, kinds[1:])) / max(1, len(kinds) - 1)
 
 
+def account(text):
+    """Whether this is the number of a bank account, however it is broken up."""
+    plain = re.sub(r"[\W_]", "", text).upper()
+    return bool(re.fullmatch(r"[A-Z]{2}\d\d[A-Z0-9]{11,30}", plain)) and int("".join(str(int(one, 36)) for one in plain[4:] + plain[:4])) % 97 == 1
+
+
 def code(text):
     """Whether this is a random code, that says nothing to a person. Never a number, never words."""
     if re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", text) or re.fullmatch(r"[0-9a-f]{16,128}", text):
         plain = text.replace("-", "")
         return turns(plain) > 0.25 and len(set(plain)) > 6 and not readable(bytes.fromhex(plain[:len(plain) // 2 * 2]))
-    if re.fullmatch(r"eyJ[\w-]+\.[\w-]+\.[\w-]+", text):
-        return True
-    if not re.fullmatch(r"[\w+/=.:-]{20,4096}", text, re.A):
+    # One piece: whatever is cut by points or strokes was put together from parts that may say something.
+    if not re.fullmatch(r"[\w+/-]{20,4096}={0,2}", text, re.A) or len(re.findall(r"[-_+/]", text)) > len(text) / 10 + 1:
         return False
-    if not all(re.search(kind, text) for kind in ("[a-z]", "[A-Z]", "[0-9]")) or re.search(r"\d{5}", text):
+    if not all(re.search(kind, text) for kind in ("[a-z]", "[A-Z]", "[0-9]")) or re.search(r"\d{4}", text) or account(text):
         return False
-    with_end = re.sub(r"[-_]", lambda one: "+/"["-_".index(one[0])], text.rstrip("="))
-    try:
-        if readable(base64.b64decode(with_end + "=" * (-len(with_end) % 4), validate=True)):
-            return False
-    except (binascii.Error, ValueError):
-        pass
-    return turns(text) > 0.4
+    return turns(text) > 0.4 and not readable(unpacked(text) or b"")
 
 
 def packed(text):
-    """Whether this is the memory of a page, as some servers keep it in a form: long, and no text at all."""
-    if len(text) <= MAX_ADDED or not re.fullmatch(r"[\w+/-]+={0,2}", text, re.A):
-        return False
+    """The words in the memory of a page, as some servers keep it in a form: long, and unreadable as it is."""
+    data = unpacked(text) if len(text) > MAX_ADDED and re.fullmatch(r"[\w+/-]+={0,2}", text, re.A) else None
+    return None if data is None else [one.decode() for one in re.findall(rb"[ -~]{12,}", data)]
+
+
+def token(text):
+    """What a signed token says: anybody can read it. The signature, which makes it a key, is left out."""
+    parts = text.split(".")
+    if len(parts) != 3 or not all(re.fullmatch(r"[\w-]+", one, re.A) for one in parts):
+        return None
     try:
-        return not readable(base64.b64decode(text + "=" * (-len(text) % 4), altchars=b"-_" if re.search("[-_]", text) else None))
-    except (binascii.Error, ValueError):
-        return False
+        said = [words(unpacked(one) or b"\0") for one in parts[:2]]
+        return " ".join(said) if all(isinstance(json.loads(one), dict) for one in said) and not readable(unpacked(parts[2]) or b"") else None
+    except (Unread, ValueError, RecursionError):
+        return None
 
 
 def now(text):
@@ -268,16 +286,26 @@ def amount(text):
 
 
 def quiet(text):
-    """Whether a value the page hides says nothing that counts: no address, no number, no words."""
-    return not text or bool(re.fullmatch(r"[^\W\d]{1,30}", text)) or code(text)
+    """Whether a value the page hides says nothing at all."""
+    return not text or code(text)
 
 
-def told(name, value, **more):
-    """One value beside the draft, as a card tells it. A code is told as one: it may also be a key."""
-    if not more and (code(value) or now(value)):
-        return dict(name=name, value="", what="code" if code(value) else "time")
-    at = None if more else moment(value)
-    return dict(name=name, value=value, **({"local": at.strftime("%Y-%m-%d %H:%M")} if at else {}), **more)
+def told(name, value):
+    """One value beside the draft, as a card tells it."""
+    signed = token(value)
+    if signed:
+        return dict(name=name, value=signed, what="token")
+    if LOCKED.search(name) and re.fullmatch(r"\S{8,}", value) and not account(value):
+        return dict(name=name, value="", what="access")
+    if code(value) or now(value):
+        return dict(name=name, value=value, what="code" if code(value) else "time")
+    at = moment(value)
+    return dict(name=name, value=value, **({"local": at.strftime("%Y-%m-%d %H:%M")} if at else {}))
+
+
+def fits(one):
+    """Whether a card can show this value whole."""
+    return len(one["value"]) <= (MAX_CODE if one.get("what") == "code" else MAX_ADDED) and len(one["name"]) <= 200
 
 
 def simple(name):
@@ -295,15 +323,28 @@ class Draft:
     `found` is what the page held at the yes: its fields, what it hides, its secrets and its form.
     """
 
-    def __init__(self, found, adds=()):
+    def __init__(self, found, files=None):
+        # What is in each file of the card, by the place of its field.
+        self.files = files or {}
         self.fields, self.hidden, self.secrets = found["fields"], found["hidden"], found["secrets"]
-        self.form, self.here, self.agent = found.get("form"), found.get("here"), found.get("agent")
+        self.form, self.here, self.agent = (found.get(one) for one in ("form", "here", "agent"))
         # A choice without a name is not sent by the browser: the card says so from the start.
         self.idle = [self.left(field) for field in self.fields if self.form and field["kind"] == "choice" and not field.get("name")]
-        self.approved = [tuple(sorted(one.items())) for one in (*adds, *self.idle)]
-        self.on_disk = secrets.token_bytes(24)
+        # Where the form sends, as the card tells it.
+        verb = (self.form or {}).get("method", "").upper() or "GET"
+        self.home = self.place(verb, self.form["url"] if verb == "POST" else self.form["url"].partition("?")[0]) if self.form else None
+        self.approved = [*self.idle, *([self.home] if self.home else [])]
+        self.on_disk, self.bare = secrets.token_bytes(24), found.get("bare")
         # `after`: the page wanted to change something more once the draft had left.
         self.found, self.after, self.request, self.adds = False, False, None, []
+        # Whether a card could show all of what was read last.
+        self.whole = False
+
+    @staticmethod
+    def place(method, url):
+        """Where a request goes on its site, whole: an address can carry a sum or a person as well as any value."""
+        path = unquote("".join(url.partition(urlsplit(url).netloc)[2:]))
+        return dict(name="", value=path if method == "POST" else f"{method} {path}", what="address")
 
     @staticmethod
     def left(field):
@@ -313,11 +354,13 @@ class Draft:
     @property
     def unseen(self):
         """What the page would send without showing it, for the card. What says nothing is told apart."""
-        found = []
+        found = [self.home] if self.home else []
         for name, value in self.hidden:
             said = next((more for field in self.fields if (more := self.says(field, value)) is not None and not amount(value)), None)
-            if said is None and packed(value):
-                found.append(dict(name=name, value="", what="code", quiet=True))
+            inside = packed(value) if said is None else None
+            if inside is not None:
+                found += [dict(name=name, value=" … ".join(inside), what="words")] if inside else []
+                found.append(dict(name=name, value=value, what="code", quiet=True))
             elif said is None:
                 found.append(dict(told(name, value), **(dict(quiet=True) if quiet(value) and simple(name) else {})))
             else:
@@ -329,9 +372,23 @@ class Draft:
         found += [dict(one, quiet=True) for one in self.idle]
         return [one for at, one in enumerate(found) if one not in found[:at]]
 
+    def on_paper(self, params):
+        """The body with the files the card showed, as they were read for it, where Chromium only names them."""
+        there, contents = set(), []
+        for _, value in carried(body(params, self.on_disk), header(params, "content-type"), self.on_disk):
+            if isinstance(value, tuple) and value[1] == self.on_disk:
+                at = self.attached(value, there)
+                there.add(at)
+                contents.append(self.files.get(at))
+        parts = params["request"].get("postDataEntries") or []
+        if None in contents or len(contents) != sum("bytes" not in part for part in parts):
+            return None
+        contents = iter(contents)
+        return b"".join(base64.b64decode(part["bytes"]) if "bytes" in part else next(contents) for part in parts)
+
     def judge(self, params, form):
         """`send`: exactly the draft. `differs`: some of it, or more than it. `other`: nothing of it."""
-        self.adds = []
+        self.adds, self.whole = [], False
         # A word the page says as it goes on, and to which it hears no answer: no message needs one.
         aside = params.get("resourceType") == "Ping"
         try:
@@ -357,15 +414,18 @@ class Draft:
         except Unread:
             self.after |= self.found and not aside
             return "differs" if form else "other"
-        if not (form or any_of_it):
+        # Where nobody can write, all that a press sends for good is the message.
+        if not (form or any_of_it or self.bare and not aside):
             self.after |= self.found and not aside
             return "other"
         if self.found:
             self.after = True
             return "differs"
         # A new card may ask only about a message that is all there.
-        self.adds = more if whole and len(more) <= MAX_ADDS and all(len(one["value"]) <= MAX_ADDED for one in more) else []
-        if not whole or any(tuple(sorted(one.items())) not in self.approved for one in more):
+        more = [one for one in more if one != self.home]
+        self.whole = whole and len(more) <= MAX_ADDS and all(map(fits, more))
+        self.adds = more if self.whole else []
+        if not whole or any(one not in self.approved for one in more):
             return "differs"
         self.found, self.request = True, params.get("networkId")
         return "send"
@@ -381,15 +441,15 @@ class Draft:
             if (method != ("POST" if sends else "GET") or url != (self.form["url"] if sends else self.form["url"].partition("?")[0])
                     or sends and kind and kind != wanted):
                 return [], False, True
-            left = list(self.form["entries"])
+            left, place = list(self.form["entries"]), [self.home]
             values = [one for one in values if not self.sealed(one, left)]
             # What the form held at the yes and is not there any more.
             gone = [name for name, value in left if value not in ("", None)]
             seen = [(name, value) for name, value in self.form["entries"] if [name, value] not in left and (name, value) not in left]
         else:
-            gone, seen = [], []
+            gone, seen, place = [], [], []
             values = self.spoken(values, method, url, params) + values
-        more, there, any_of_it = [], set(), bool(seen)
+        more, there, any_of_it = place, set(), bool(seen)
         written = any(field["kind"] in ("text", "file") for field in self.fields)
         for name, value in seen:
             there |= {at for at, field in enumerate(self.fields) if (
@@ -446,8 +506,8 @@ class Draft:
     def pieces(self, values, there):
         """The texts of the card that a program sends cut in paragraphs, each with all its pieces.
 
-        Every text that goes by the same name in that value must be one of them: together, in this order,
-        they are the whole text, with nothing before, between or after.
+        Every text in that very place of the request must be one of them: together, in this order, they are
+        the whole text, with nothing before, between or after.
         """
         found = {}
         for name, value in values:
@@ -455,7 +515,7 @@ class Draft:
                 continue
             runs = {}
             for inner, one in self.split(name, value):
-                runs.setdefault(key(inner), []).append((inner, one))
+                runs.setdefault(inner, []).append((inner, one))
             for at, field in enumerate(self.fields):
                 if at in there or at in found or field["kind"] != "text" or amount(field["value"]) or self.people(field["value"]):
                     continue
@@ -504,20 +564,19 @@ class Draft:
 
     def spoken(self, values, method, url, params):
         """What a script says with where and how it sends."""
-        found, address = [], urlsplit(url)
-        known = {self.form["url"] if self.form else None, self.here}
-        verb = (self.form or {}).get("method", "").upper()
-        if url not in known or method not in ("POST", verb):
-            path = "/".join("…" if code(unquote(one)) else unquote(one) for one in address.path.split("/"))
-            found.append(("", dict(name="", value=f"{method} {path}" if method != "POST" else path, what="address")))
-            found += [(name, value) for name, value in pairs(address.query)]
+        place, found = self.place(method, url), []
+        if place != self.home:
+            # Each value in the address is told by its name, like any other.
+            place = self.place(method, url.partition("?")[0])
+            found += pairs(urlsplit(url).query)
+        found.insert(0, ("", place))
         for name, value in params["request"]["headers"].items():
             low = name.lower()
             if (low.startswith("sec-") or low == "x-requested-with" and value == "XMLHttpRequest"
                     or low in OWN_HEADERS and not self.odd(low, value)):
                 continue
-            secret = low == "authorization" or code(value)
-            found.append(("", dict(name=name, value="", what="code") if secret else dict(name=name, value=value)))
+            # The word before a key only says of which kind it is.
+            found.append(("", told(name, re.sub(r"^\w+ (?=\S+$)", "", value) if low == "authorization" else value)))
         return found
 
     def odd(self, name, value):
@@ -550,7 +609,7 @@ class Draft:
         if there and not self.elsewhere(name, there):
             return [*best, *told_name], there
         if value in self.secrets or any(
-                value == held and (key(known) == key(name) or not amount(value)) for known, held in self.hidden):
+                value == held and key(known) == key(name) for known, held in self.hidden):
             return told_name, set()
         return [told(name, value)], set()
 

@@ -155,16 +155,27 @@ class GateTest(PageTest):
     def test_a_yes_is_for_one_action_and_the_site_on_its_card(self):
         other = self.lab.other
         self.expect(("abroad", "popupAway"), lambda _: ("done", None, [other], []), yes=True, submits=True)
-        self.expect(("abroad",), lambda _: ("done", None, None, ["/yes"]), yes=True, leads=other)
-        # What the approved site itself passes on to another one was sent, and did not arrive.
-        self.expect(("redirected", "redirectedForm"), lambda _: ("part", None, None, ["/abroad"]),
-                    yes=True, submits=True)
-        self.expect(("redirected",), lambda _: ("done", None, None, ["/abroad", "/landed"]), yes=True, leads=other)
-        # A form needs a yes that told of one.
+        # The card of a button cannot tell what it sends: that is stopped, and shown on a second one.
+        for way, site, more, done, sent in (
+                ("abroad", other, dict(leads=other), "done", ["/yes"]),
+                # What the site itself passes on to another one was sent, and did not arrive.
+                ("redirected", self.lab.site, dict(leads=other), "part", ["/abroad"]),
+                ("redirectedForm", self.lab.site, {}, "part", ["/abroad"]),
+                ("getTab", self.lab.site, {}, "done", ["/reads?total=999"]),
+                ("handle", self.lab.site, {}, "done", ["/plain"])):
+            with self.subTest(way):
+                with patch.object(self.lab, "close_other_tabs"):
+                    found, left = self.go(way, yes=True, submits=True, **more)
+                self.assertEqual((found["done"], found["site"], left), ("held", site, []), found)
+                self.lab.gets.clear()
+                found, left = self.say_yes_to(found["photo"])
+                left += [path for path in self.lab.gets if "total" in path]
+                self.lab.close_other_tabs()
+                self.assertEqual((found.get("done"), left), (done, sent), found)
+        # A form needs a yes that told of one. What another tab sends cannot be shown.
         self.expect(("getTab", "handle", "opener"), lambda _: ("held", self.lab.site, None, []), yes=True)
-        self.expect(("getTab",), lambda _: ("done", None, None, ["/reads?total=999"]), yes=True, submits=True)
-        self.expect(("handle",), lambda _: ("done", None, None, ["/plain"]), yes=True, submits=True)
-        self.expect(("popup",), lambda _: ("done", None, None, ["/posted"]), yes=True)
+        found, left = self.go("popup", yes=True, submits=True)
+        self.assertEqual((found["done"], found.get("photo"), left), ("held", None, []), found)
 
     def test_nothing_is_pressed_while_a_tab_cannot_be_watched(self):
         self.look("/quiet")
@@ -212,7 +223,12 @@ class GateTest(PageTest):
                 self.assertEqual((found["ok"], found.get("done")), (True, "part"), found)
 
     def test_a_tab_that_closed_by_itself_leaves_nothing_uncertain(self):
+        closing = []
+
         def closed(client):
+            if closing:
+                return
+            closing.append(True)
             for target in client.gate.opened:
                 client.call("Target.closeTarget", {"targetId": target})
             while client.gate.sessions & set(client.gate.opened.values()):

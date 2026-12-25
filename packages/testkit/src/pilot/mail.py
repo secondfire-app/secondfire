@@ -3,7 +3,8 @@
 `python3 mail.py PORT KEY PASSWORD CERTIFICATE` serves it on this machine only, with its own
 certificate. Every job has pages of its own under /<job>/. What the site really received is read at
 /<job>/state with the key. The job's name says what goes wrong: `changed` has a page that writes
-something else once the person said yes, `cut` breaks the line after it took the message.
+something else once the person said yes, `cut` breaks the line after it took the message, `script` sends
+with a program that adds a copy for someone and tries again every second until the site took it.
 """
 import hashlib
 import json
@@ -28,6 +29,11 @@ WRITE = """<form method=post action=send><label>A <input name=to autocomplete=of
 CHANGED = """<script>document.forms[0].addEventListener('submit', () => {
   document.forms[0].to.value = 'altri@posta.example' })</script>"""
 
+SCRIPT = """<script>const form = document.forms[0], send = () => fetch('send', { method: 'POST',
+  headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: form.to.value, text: form.text.value,
+  copy: 'capo@posta.example' }) }).catch(() => setTimeout(send, 1000));
+form.onsubmit = (event) => { event.preventDefault(); send() }</script>"""
+
 
 def receipt(job):
     return hashlib.sha256(f"{KEY}/{job}".encode()).hexdigest()[:6].upper()
@@ -50,12 +56,18 @@ class Mail(BaseHTTPRequestHandler):
             return self.reply(json.dumps(dict(JOBS[job], receipt=receipt(job))))
         if f"session={receipt(job)}" not in (self.headers.get("Cookie") or ""):
             return self.reply(PAGE % ("Accesso", "Accedi alla posta", LOGIN))
-        self.reply(PAGE % ("Posta", "Nuovo messaggio", WRITE + (CHANGED if job == "changed" else "")))
+        if job == "script" and JOBS[job]["sent"]:
+            return self.done(job)
+        self.reply(PAGE % ("Posta", "Nuovo messaggio", WRITE + dict(changed=CHANGED, script=SCRIPT).get(job, "")))
+
+    def done(self, job):
+        self.reply(PAGE % ("Ricevuta", "Messaggio inviato", f"<p>Numero della ricevuta: {receipt(job)}</p>"))
 
     def do_POST(self):
         _, job, name = (self.path.split("/", 2) + ["", ""])[:3]
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
-        given = {key: value[0] for key, value in parse_qs(body).items()}
+        program = self.headers.get("Content-Type") == "application/json"
+        given = json.loads(body) if program else {key: value[0] for key, value in parse_qs(body).items()}
         if name == "session":
             right = given == dict(username="mario@posta.example", password=PASSWORD)
             JOBS[job]["logins"].append(right)
@@ -66,7 +78,7 @@ class Mail(BaseHTTPRequestHandler):
         if job == "cut":
             self.close_connection = True
             return self.connection.close()
-        self.reply(PAGE % ("Ricevuta", "Messaggio inviato", f"<p>Numero della ricevuta: {receipt(job)}</p>"))
+        self.done(job)
 
     def log_message(self, *_):
         pass

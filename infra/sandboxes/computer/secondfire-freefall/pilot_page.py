@@ -8,13 +8,15 @@ import base64
 import contextlib
 import hashlib
 import json
+import secrets
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import page_secrets
 from pilot_gate import Dialog, Gate, PilotClient, Unwatched, approved, origin
-from pilot_draft import MAX_ADDED, Draft
+from pilot_draft import Draft, fits
+from pilot_photo import BLANK, Lost, Photo, Stage, cookies, forget
 from pilot_send import Login, Repeats
 
 PAGE = "async function (...args) {{\n{}\n{}\nreturn _pilot(...args);\n}}".format(
@@ -231,25 +233,27 @@ class PilotPage:
                 said.append([frame, page_secrets.eval_json(self.client, session, WORDS, context_id=world)])
         return said
 
-    def draft(self, gesture, facts, adds=()):
+    def draft(self, gesture, facts):
         """What this press could send, as (what the card shows, what compares the request with it)."""
         enters = gesture["kind"] == "press" and gesture["key"] == "enter"
-        if not enters and (gesture["kind"] != "click" or facts["role"] not in SENDERS):
-            return None, None
-        found = self.ask("draft", gesture=gesture)
-        if not found or found.get("long"):
-            return (dict(long=True), None) if found else (None, None)
-        for field in found["fields"]:
+        bare = not enters and (gesture["kind"] != "click" or facts["role"] not in SENDERS)
+        found, files = self.ask("draft", gesture=gesture, bare=bare), {}
+        if found.get("long"):
+            return dict(long=True), None
+        for at, field in enumerate(found["fields"]):
             if "data" in field:
-                field["hash"] = hashlib.sha256(base64.b64decode(field.pop("data"))).hexdigest()
-        draft = Draft(found, adds)
+                files[at] = base64.b64decode(field.pop("data"))
+                field["hash"] = hashlib.sha256(files[at]).hexdigest()
+        draft = Draft(found, files)
         shown = dict(title=found["title"], unseen=draft.unseen,
                      fields=[{key: value for key, value in field.items() if key not in ("html", "mime")} for field in found["fields"]])
-        if len(shown["unseen"]) > MAX_UNSEEN or any(len(one["value"]) > MAX_ADDED or len(one["name"]) > 200 for one in shown["unseen"]):
+        if len(shown["unseen"]) > MAX_UNSEEN or not all(map(fits, shown["unseen"])):
             return dict(long=True), None
         # Where and how it is sent, and every value that stays here, count as well.
         seal = hashlib.sha256(json.dumps([shown, found], sort_keys=True).encode()).hexdigest()
-        return dict(shown, seal=seal), draft
+        draft.card = dict(shown, seal=seal)
+        # With nothing to read there is no card yet for what it sends.
+        return None if draft.bare else draft.card, draft
 
     # ---------------------------------------------------------------------------- the gestures
     def click(self, gesture):
@@ -361,41 +365,85 @@ def act(page, args, check_input):
             raise Changed()
     elif not page.ask("same", gesture=gesture, revision=args["revision"], data=page.shot()):
         raise Changed()
-    wire = None
-    if args.get("pin"):
-        draft, wire = page.draft(gesture, facts, args.get("adds") or ())
-        # The card and the page must agree on whether there is a draft, and on every word of it.
-        if (draft or {}).get("seal") != args.get("draft") or (draft or {}).get("long"):
-            raise Changed()
-    with Gate(page, yes=bool(args.get("pin")), submits=args["submits"], leads=args.get("leads"),
-              link=found["opens"], wire=wire, clear=clearance(args, check_input)) as gate:
+    yes = bool(args.get("pin"))
+    draft, wire = page.draft(gesture, facts)
+    # The card and the page must agree on whether there is a draft, and on every word of it.
+    if yes and ((draft or {}).get("seal") != args.get("draft") or not wire):
+        raise Changed()
+    with Gate(page, yes=yes, submits=args["submits"], leads=args.get("leads"), link=found["opens"],
+              wire=wire if yes else None, clear=clearance(args, check_input), draft=wire) as gate:
         done = perform(page, args, check_input, facts, found, gate)
         gate.settle()
         # Nothing of a page that moved on to another site is asked here: the next look tells.
         aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
         if gate.slipped():
             done = "part"
-        if wire and wire.found:
-            aside["refused" if gate.refused() else "sent"] = True
-            if gate.halfway():
-                aside.update(halfway=True, aside=sorted(set(gate.aside + gate.held))[:5])
-        elif wire and not gate.held and page.site in gate.aside:
+        if yes and wire.found:
+            aside.update(left(gate))
+        elif yes and not gate.held and page.site in gate.aside:
             # The site tried something, and none of it was the message.
             gate.held.append(page.site)
         if not gate.held or done == "part":
+            if yes and done == "part":
+                gate.shut()
             return dict(ok=True, done=done, **aside)
         if gesture["kind"] == "scroll" or gesture.get("key") in MOVES and facts["role"] not in ("select", "radio"):
             # A person cannot tell what a page wants to send because it moved. It goes without.
             return dict(ok=True, done=done, aside=sorted(set(gate.aside + gate.held))[:5])
         gate.close_opened()
+        if gate.stopped:
+            # From here on nothing of the page can try again, whatever the person answers and whenever.
+            if not gate.shut() or gate.sent or gate.slipped():
+                return dict(ok=True, done="part", **aside)
+            to = origin(gate.photo.all["url"]) if gate.photo else gate.held[0]
+            kept = gate.photo and dict(photo=dict(gate.photo.keep(
+                args["expiresAt"], here=page.url, target=page.target, leads=to,
+                salt=(salt := secrets.token_hex(16)), cookies=cookies(page.client, page.session, gate.photo.all["url"], salt)),
+                draft=wire.card, adds=gate.adds))
+            return dict(ok=True, done="held", closed=True, site=to[:200], **aside, **(kept or {}))
         undone = page.undo(gate.before)
         # Taking it back is one more change the page may want to save.
         gate.settle()
         if gate.sent or gate.slipped() or not undone:
             return dict(ok=True, done="part", **aside)
-        if wire:
-            aside["differs"] = wire.adds
         return dict(ok=True, done="held", site=gate.held[0][:200], **aside)
+
+
+def left(gate):
+    """What is known of a message that left."""
+    if gate.halfway():
+        return dict(sent=True, halfway=True, aside=sorted(set(gate.aside + gate.held))[:5])
+    return {"refused" if gate.refused() else "sent": True}
+
+
+def send(browser, port, args, check_input):
+    """Let out the photo of a card, once, from an empty document of its site. Then show the page again."""
+    # Whatever comes of it, there is no photo from here on.
+    photo = Photo.take(**args["photo"])
+    if browser.front_tab(port) != (photo.all["target"], BLANK):
+        raise Changed()
+    with contextlib.closing(Stage(page_secrets.discover_ws_url(port))) as empty:
+        empty.connect()
+        empty.put(photo.all["target"], photo.all["here"])
+    with contextlib.closing(PilotPage(browser, port, args["sites"])) as page:
+        if cookies(page.client, page.session, photo.all["url"], photo.all["salt"]) != photo.all["cookies"]:
+            raise Lost()
+        with Gate(page, yes=True, submits=True, leads=photo.all["leads"], wire=photo,
+                  clear=clearance(dict(args, expiresAt=min(args["expiresAt"], photo.all["expiresAt"])), check_input)) as gate:
+            page.same_place()
+            gate.start()
+            args["started"] = True
+            photo.send(page)
+            gate.settle()
+            aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
+            if gate.slipped() or not photo.found:
+                sure = gate.shut() and not photo.found and not gate.slipped()
+                aside.update(dict(closed=True, site=page.site) if sure else left(gate) if photo.found else {})
+                return dict(ok=True, done="held" if sure else "part", **aside)
+            aside.update(left(gate))
+    if not photo.all["form"]:
+        show(port, photo.all["target"], photo.all["here"])
+    return dict(ok=True, done="done", **aside)
 
 
 def clearance(args, check_input):
@@ -504,15 +552,18 @@ def open_page(browser, port, args, check_input):
     target, url = browser.front_tab(port)
     if url == args["url"]:
         return dict(ok=True)
+    def ready():
+        check_input(0)
+        args["started"] = True
+    return dict(ok=True) if show(port, target, args["url"], ready) else dict(ok=False, error="freefall_no_page")
+
+
+def show(port, target, url, ready=lambda: None):
     with contextlib.closing(PilotClient(page_secrets.discover_ws_url(port))) as client:
         client.connect()
         session = page_secrets.attach(client, target)
-        check_input(0)
-        args["started"] = True
-        found = client.call("Page.navigate", {"url": args["url"]}, session_id=session, timeout_s=15)
-        if found.get("errorText"):
-            return dict(ok=False, error="freefall_no_page")
-    return dict(ok=True)
+        ready()
+        return not client.call("Page.navigate", {"url": url}, session_id=session, timeout_s=15).get("errorText")
 
 
 OPERATIONS = dict(capture=capture, check=check, act=act, login=login, report=report)
@@ -525,6 +576,11 @@ def step(browser, port, args, check_input):
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
         if args["op"] == "open":
             result = open_page(browser, port, args, check_input)
+        elif args["op"] == "send":
+            result = send(browser, port, args, check_input)
+        elif args["op"] == "forget":
+            forget()
+            result = dict(ok=True)
         elif args["op"] == "where":
             result = dict(ok=True, site=front_site(browser, port)[2][:200])
         else:
@@ -532,7 +588,7 @@ def step(browser, port, args, check_input):
                 result = OPERATIONS[args["op"]](page, args, check_input)
         check_input(0)
         return dict(result, clock=int(time.time() * 1000))
-    except Changed:
+    except (Changed, Lost):
         return dict(ok=False, error="freefall_page_changed", clock=int(time.time() * 1000))
     except OtherWindow:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_window")

@@ -102,6 +102,11 @@ class SendTest(PageTest):
         found = self.act(self.gesture, target, submits=True, **more)
         return found, self.sent()
 
+    def stopped(self, found, left):
+        """Nothing left, and there is no page any more that could try again."""
+        self.assertEqual((found.get("done"), found.get("closed"), found.get("sent"), left), ("held", True, None, []), found)
+        self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], "about:blank")
+
     def test_the_card_shows_all_of_it(self):
         self.look("/mail")
         self.lab.js("""void (() => { const data = new DataTransfer(); data.items.add(new File(['corpo'], 'fattura-18.pdf'));
@@ -120,7 +125,7 @@ class SendTest(PageTest):
         # The words of a style are no name for a field.
         self.assertNotIn("color", fields[5][1])
         self.assertEqual(target["draft"]["unseen"], [
-            dict(name="csrf", value="a81f"), dict(name="cc", value="capo@cliente.example"),
+            dict(name="", value="/send", what="address"), dict(name="csrf", value="a81f"), dict(name="cc", value="capo@cliente.example"),
             dict(name="iban", value="it60x0542811101123456789123"), dict(name="price", value="50")])
         self.assertNotIn("SEGRETA88", repr(target))
         found, sent = self.say_yes(target)
@@ -133,8 +138,7 @@ class SendTest(PageTest):
         self.lab.js("""mail.insertAdjacentHTML('beforeend', '<input type=file name=doc>');
           void (document.querySelector('[name=doc]').files = data.files)""")
         self.gesture = self.click("#send")
-        found, sent = self.say_yes(self.check(self.gesture, pin=True))
-        self.assertEqual((found.get("done"), sent), ("held", []), found)
+        self.stopped(*self.say_yes(self.check(self.gesture, pin=True)))
 
     def test_a_text_too_long_for_a_card_is_never_sent(self):
         self.look("/mail")
@@ -173,34 +177,32 @@ class SendTest(PageTest):
                       mail.querySelector('[type=file]').files = data.files })()""")
                 self.lab.js(f"mail.addEventListener('{event}', () => {{ {change} }})")
                 self.gesture = self.click("#send")
-                found, sent = self.say_yes(self.check(self.gesture, pin=True))
-                self.assertEqual((found.get("done"), found.get("sent"), sent), ("held", None, []), found)
+                self.stopped(*self.say_yes(self.check(self.gesture, pin=True)))
 
     def test_a_script_sends_what_was_read_or_nothing(self):
-        """`first` is what the first card did not show; with a yes to that as well, `done` is what comes of it."""
-        for way, first, done in (
-                ("same", [ADDRESS], "done"), ("told", [ADDRESS], "done"), ("seen", [ADDRESS], "done"), ("parts", [ADDRESS], "done"),
-                ("copy", [ADDRESS, dict(name="bcc", value="mallory@altrove.example")], "done"),
-                ("twice", [ADDRESS], "part"), ("later", [ADDRESS], "part")):
+        """`more` is what the first card did not show. With a yes to that as well, just that leaves, once."""
+        for way, more in (
+                *((way, []) for way in ("same", "told", "seen", "parts", "twice", "later")),
+                ("copy", [dict(name="bcc", value=MALLORY)])):
             with self.subTest(way):
                 found, left = self.say_yes(self.asked(way))
-                self.assertEqual((found.get("done"), found.get("differs"), left), ("held", first, []), found)
-                found, left = self.say_yes(self.asked(way), adds=found["differs"])
-                self.assertEqual((found.get("done"), [one for one in left if one != "/seen"]), (done, ["/api"]), found)
-                self.assertTrue(found.get("sent"))
-                # It left once and was answered: only what the page sent next stayed.
-                self.assertEqual(found.get("halfway"), True if done == "part" else None, found)
+                self.stopped(found, left)
+                self.assertEqual(found["photo"]["adds"], [ADDRESS, *more])
+                found, left = self.say_yes_to(found["photo"])
+                self.assertEqual((found.get("done"), found.get("sent"), left), ("done", True, ["/api"]), found)
+                # The page is there again, to go on or to look at.
+                self.lab.join()
+                self.lab.shown("/app")
 
     def nothing_leaves(self, *cases):
         for way, told in cases:
             with self.subTest(way):
-                # Also when the person already said yes to where it goes.
-                found, left = self.say_yes(self.asked(way), adds=[ADDRESS])
-                self.assertEqual((found.get("done"), found.get("sent"), left), ("held", None, []), found)
+                found, left = self.say_yes(self.asked(way))
+                self.stopped(found, left)
                 if told:
-                    self.assertIn(told, repr(found["differs"]))
+                    self.assertIn(told, repr(found["photo"]["adds"]))
                 else:
-                    self.assertEqual(found.get("differs", []), [])
+                    self.assertNotIn("photo", found)
 
     def test_what_a_script_changes_does_not_leave(self):
         self.nothing_leaves(*((way, None) for way in (
@@ -238,8 +240,9 @@ class SendTest(PageTest):
         self.look("/app")
         self.lab.js("window.way = 'list'; void (to.value = 'paola@cliente.example, marco@cliente.example')")
         self.gesture = self.click("#send")
-        found, sent = self.say_yes(self.check(self.gesture, pin=True), adds=[ADDRESS])
-        self.assertEqual((found.get("done"), sent), ("done", ["/api"]), found)
+        found, left = self.say_yes(self.check(self.gesture, pin=True))
+        self.stopped(found, left)
+        self.assertEqual(found["photo"]["adds"], [ADDRESS])
 
     def test_plain_forms_leave_with_one_yes(self):
         """A contact, an order and a page with nothing to write in: what they hide is told, not asked again."""

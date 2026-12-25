@@ -67,6 +67,7 @@ const PilotHistoryEntrySchema = z.object({
    * left the computer. `skipped`: nothing was pressed, or the site did not
    * accept it. `uncertain`: nobody knows whether it left. `halfway`: the
    * message left, and what the page wanted to send next was stopped, so nobody knows what the site made of it.
+   * `answered`: the one request of the card left and the site answered, with its page closed.
    */
   result: z.enum([
     "allowed",
@@ -77,6 +78,7 @@ const PilotHistoryEntrySchema = z.object({
     "skipped",
     "uncertain",
     "halfway",
+    "answered",
   ]),
   /** The yes it had: the one that started the work, one of its own, or a standing one. */
   consent: z.enum(["job", "step", "always"]),

@@ -13,15 +13,14 @@ export const PILOT_ENDINGS = {
   signed:
     "The saved login was already used once here, and the site asks again. It is never sent twice. Tell the person: the login may be wrong, or the site may want something more.",
   long: "The message is too long, or too large, to be shown whole before a yes. Nothing was sent. Tell the person where the draft is, and let them send it.",
-  differs:
-    "The page tried to send something other than the message the person had read. It was stopped before it left. Tell the person, and let them check the page and send it.",
   repeats:
     "Pilot could not make sure that the browser would send the message only once, so nothing was sent. Tell the person where the draft is, and let them send it.",
   site_asks:
     "The site opened a dialog of its own. Pilot never answers one. Ask the person to do it.",
   changing:
     "The page kept changing between the look and the action, so nothing was pressed. Tell the person.",
-  held: "The last action made the page try to send something. It was stopped before it left the computer, but the page changed, so the person cannot be asked about the same action. Tell them what was stopped, and let them do it.",
+  held: "The last action made the page try to send something. It was stopped before it left the computer, and could not be shown whole for a yes. The page may have been closed, and what was written on it lost. Tell the person what was stopped, and let them do it.",
+  lost: "What the person allowed could not be sent any more: it had expired, or something about the browser or the signed-in account had changed. Nothing was sent, and the page was closed. Tell the person. Starting over needs a new pilot_work call.",
   sites:
     "The page keeps leading to other sites, more than one job may open. Tell the person where it stands.",
   window:

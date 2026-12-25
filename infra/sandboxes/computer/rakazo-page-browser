@@ -2808,11 +2808,17 @@ def validate_actions(actions: Any) -> None:
             raise RuntimeError("A saved login fill needs its field")
 
 
+# SECONDFIRE: freefall-engine
+before_exit = None
+
+
 def exit_when_stdin_closes() -> None:
     """The supervisor owns this pipe; losing it cancels this helper, not Chromium."""
     try:
         while os.read(0, 1024):
             pass
+        if before_exit:  # SECONDFIRE: freefall-engine
+            before_exit()
     finally:
         os._exit(130)
 

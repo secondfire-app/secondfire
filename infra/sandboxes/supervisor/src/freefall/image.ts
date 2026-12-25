@@ -8,6 +8,7 @@ export const browserImageFiles = [
   "secondfire-freefall/pilot_draft.py",
   "secondfire-freefall/pilot_gate.py",
   "secondfire-freefall/pilot_page.py",
+  "secondfire-freefall/pilot_photo.py",
   "secondfire-freefall/pilot_send.py",
   "secondfire-freefall/pilot.js",
   "secondfire-freefall/pilot_draft.js",

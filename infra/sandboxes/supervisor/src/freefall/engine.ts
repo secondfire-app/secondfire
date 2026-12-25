@@ -40,7 +40,7 @@ export function registerFreefall(app: typeof supervisorApp) {
       stopped: true,
       uncertain:
         body.command === "freefall_pilot"
-          ? ["act", "open", "login"].includes(body.op)
+          ? ["act", "open", "login", "send"].includes(body.op)
           : body.permission !== "preview",
       error: "freefall_stopped",
     };

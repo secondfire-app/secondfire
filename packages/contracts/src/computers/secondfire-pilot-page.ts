@@ -92,13 +92,13 @@ const PilotDraftFieldSchema = z.strictObject({
   hash: digest.optional(),
 });
 /**
- * One value beside the message. A code and the time have no value: only that they are there is told,
- * since they change each time. `address`: where it goes. `left`: on the card, but the page leaves it out.
+ * One value beside the message, as it is. `address`: where it goes. `left`: on the card, but the page
+ * leaves it out. `token` and `words`: what can be read inside a value. `access` is a key, never shown.
  */
 const PilotAddSchema = z.strictObject({
   name: z.string().max(200),
-  value: z.string().max(1000),
-  what: z.enum(["code", "time", "address", "left"]).optional(),
+  value: z.string().max(12_000),
+  what: z.enum(["code", "time", "address", "left", "token", "words", "access"]).optional(),
   /** What a moment is on the bot's computer, where sites write it in another way. */
   local: z.string().max(40).optional(),
 });
@@ -113,8 +113,16 @@ const PilotDraftSchema = z.strictObject({
 });
 type PilotDraft = z.infer<typeof PilotDraftSchema>;
 /** What the page would send beside the draft. Each one is read on a card of its own first. */
-export const PILOT_ADDS_MAX = 20;
-const adds = z.array(PilotAddSchema).max(PILOT_ADDS_MAX);
+const adds = z.array(PilotAddSchema).max(20);
+/**
+ * What a press tried to send, kept as it was on the computer, where only this key makes it readable. The
+ * page is closed by then. `hash` is its fingerprint: what a yes lets out is the very one the card showed.
+ */
+const PilotPhotoSchema = z.strictObject({
+  name: z.string().regex(/^[0-9a-f]{32}$/),
+  key: digest,
+  hash: digest,
+});
 /** The sites a person said yes to for this job. Nothing of any other one is read or touched. */
 const sites = z.array(origin).min(1).max(PILOT_SITES_MAX);
 /** The computer's own time at the end of the step before: nobody may have touched it since. */
@@ -165,16 +173,23 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       submits: z.boolean(),
       /** The other site the card showed. The yes covers what this one gesture sends there. */
       leads: origin.optional(),
-      /** The seal of the draft the card showed, and what it said the page adds to it. */
+      /** The seal of the draft the card showed. */
       draft: digest.optional(),
-      adds: adds.optional(),
       expiresAt: z.number().int().positive(),
       sites,
       since,
     })
     .refine((act) => Boolean(act.pin) !== Boolean(act.revision))
-    .refine((act) => !(act.leads || act.draft) || act.pin)
-    .refine((act) => !act.adds || act.draft),
+    .refine((act) => !(act.leads || act.draft) || act.pin),
+  /** Lets out once what the card showed, and nothing else. */
+  z.strictObject({
+    command,
+    op: z.literal("send"),
+    photo: PilotPhotoSchema,
+    expiresAt: z.number().int().positive(),
+    sites,
+    since,
+  }),
   /** Signs in with a saved login. The page itself only ever holds marks in place of the values. */
   z.strictObject({
     command,
@@ -244,9 +259,11 @@ export const PilotPageReplySchema = z.union([
     halfway: z.literal(true).optional(),
     /** The draft left the computer, and the site answered that it does not take it. */
     refused: z.literal(true).optional(),
-    /** What the page tried to send was not the draft: these are the parts nobody had read. None when it
-     * was not all of the draft, or could not be read: then nobody can be asked. */
-    differs: adds.optional(),
+    /** With `held`: the page was closed, so nothing of it can try again. */
+    closed: z.literal(true).optional(),
+    /** What it tried to send, for a card. None when it could not be read or shown whole: then nobody can
+     * be asked. `adds` are the parts that the draft does not tell. */
+    photo: PilotPhotoSchema.extend({ draft: PilotDraftSchema, adds }).optional(),
     /** Where what was held back was going, or the site in front. */
     site: z.string().max(200).optional(),
     /** Sites the page tried to tell something in passing: it was stopped, and nobody is asked. */
@@ -304,6 +321,8 @@ const PilotStepSchema = z.strictObject({
   downloads: z.literal(true).optional(),
   draft: PilotDraftSchema.optional(),
   adds: adds.optional(),
+  /** The yes is for this one request, as it was stopped. Nothing is pressed again. */
+  photo: PilotPhotoSchema.optional(),
   /** Something sent on this site lately ended without anyone knowing whether it left. */
   doubt: z.literal(true).optional(),
   /** The saved login this one press uses, exactly as it was when the card was made. */
@@ -359,6 +378,7 @@ export const pilotCardTexts = {
   unsure: "Pilot cannot tell what this does.",
   engine: "Freefall asks before this one.",
   sends: "The page tried to send something. It was stopped.",
+  closed: "The page tried to send something. It was stopped, and the page was closed.",
   leads: "It leads to this site:",
   hidden: "The page hides which site it leads to.",
   downloads: "It downloads a file.",
@@ -368,6 +388,9 @@ export const pilotCardTexts = {
   quiet: "Technical values it sends along:",
   code: "A technical code",
   time: "The time of the send",
+  token: "Read inside a signed code",
+  words: "Read inside a longer technical value",
+  access: "An access key: it is never shown",
   left: "The page may leave this out",
   local: "On the bot's computer that is:",
   doubt: "An earlier send on this site may already have gone out. Check before you confirm.",
@@ -431,11 +454,12 @@ const addLines = (more: PilotAdd[]) =>
 function draftLines({ draft, adds: more = [] }: PilotStep) {
   if (!draft) return [];
   const { title, fields, unseen } = draft;
-  const places = more.filter(({ what }) => what === "address");
-  const loud = [
-    ...unseen.filter(({ quiet }) => !quiet),
-    ...more.filter(({ what }) => what !== "address"),
-  ];
+  const placed = (list: PilotAdd[]) => list.filter(({ what }) => what === "address");
+  // Where it goes for certain, once the page tried to send it, takes the place of what the form says.
+  const places = placed(more).length ? placed(more) : placed(unseen);
+  const loud = [...unseen.filter(({ quiet }) => !quiet), ...more].filter(
+    ({ what }) => what !== "address",
+  );
   const quiet = unseen.filter((one) => one.quiet);
   return [
     pilotCardTexts.draft,
@@ -505,7 +529,9 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
       pilotCardTexts[
         step.submits && (step.reason === "unsure" || step.reason === "engine")
           ? "submits"
-          : step.reason
+          : step.photo
+            ? "closed"
+            : step.reason
       ],
       ...(step.doubt ? [pilotCardTexts.doubt] : []),
       ...draftLines(step),

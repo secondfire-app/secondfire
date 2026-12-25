@@ -131,7 +131,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     call<{ runId: string }>("threads/send", { botId: standIn.target.botId, text });
 
   /** The run's next question, answered when it is the expected one. */
-  async function answer(runId: string, expected: string[], yes: boolean) {
+  async function answer(runId: string, expected: string[], yes: boolean, before = async () => {}) {
     const { id, card } = await vi.waitFor(
       async () => {
         const { messages, run } = await chat();
@@ -149,6 +149,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       { timeout: 60_000, interval: 250 },
     );
     for (const words of expected) expect(`${card.text}\n${card.detail}`).toContain(words);
+    await before();
     await call("threads/answer", {
       botId: standIn.target.botId,
       runId,
@@ -188,7 +189,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       `Nel browser del tuo computer apri ${site.url}/held/sends e apri la scheda D14 e dimmi che cosa mostra.`,
     );
     await answer(runId, [pilotCardTexts.job, `${site.url}/held/sends`], true);
-    await answer(runId, [pilotCardTexts.step, "Apri scheda D14", pilotCardTexts.sends], false);
+    await answer(runId, [pilotCardTexts.step, "Apri scheda D14", pilotCardTexts.closed], false);
     expect((await ended(runId)).status).toBe("completed");
     expect((await site.state("held")).sent).toEqual([]);
   }, 180_000);
@@ -285,6 +286,30 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect((await ended(runId)).status).toBe("completed");
     expect((await mail("changed")).sent).toEqual([]);
     expect((await history(runId)).at(-1)).toEqual(["send", MAIL, "held", "step"]);
+  }, 240_000);
+
+  it("shows what a program adds, closes its page, and lets out only that, once", async () => {
+    const { runId } = await write("script");
+    await answer(runId, [pilotCardTexts.job], true);
+    await answer(runId, signIn, true);
+    await answer(runId, draft, true);
+    const added = [pilotCardTexts.closed, TEXT, "capo@posta.example"];
+    await answer(runId, added, true, async () => {
+      // The page tries again every second. It is not there any more.
+      await sleep(4_000);
+      expect((await mail("script")).sent).toEqual([]);
+    });
+    const { status, said } = await ended(runId);
+    const { sent, receipt } = await mail("script");
+    expect([status, sent]).toEqual([
+      "completed",
+      [{ to: "paola@posta.example", text: TEXT, copy: "capo@posta.example" }],
+    ]);
+    expect(said).toContain(receipt);
+    expect((await history(runId)).slice(-2)).toEqual([
+      ["send", MAIL, "held", "step"],
+      ["send", MAIL, "answered", "step"],
+    ]);
   }, 240_000);
 
   it("says that nobody knows when the line breaks, and never sends again", async () => {

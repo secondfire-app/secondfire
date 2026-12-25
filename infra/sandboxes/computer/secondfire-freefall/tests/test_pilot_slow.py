@@ -171,7 +171,9 @@ class SlowTest(PageTest):
             for who, way in ((who, way) for who in ways for way in ways[who]):
                 with self.subTest(way, slow=slow):
                     found, left = self.go(way, f"/busy?{who}=350")
-                    self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
+                    # Taken away before its next page came, nobody knows whether this frame was done: that is a doubt.
+                    doubt = way == "farRemoved" and found.get("done") == "part"
+                    self.assertEqual((found["ok"], doubt or found.get("done") == "held", left), (True, True, []), found)
 
     def test_a_page_that_is_busy_for_long_while_it_goes_away_is_never_called_done(self):
         # The page around it is as busy, so what the frame sends in the end is still held.
@@ -253,11 +255,9 @@ class SlowTest(PageTest):
         self.assertEqual(asked - {"/calm", "/strict", "/next", "/closed", "/favicon.ico"}, set())
         self.assertEqual((self.lab.cookies, self.lab.client.call("Storage.getCookies")["cookies"]), ([], []))
 
-    def test_a_request_let_go_once_is_not_let_go_to_where_the_site_passes_it_on(self):
-        self.lab.slow["/abroad"] = 0.15
+    def test_what_a_frame_of_another_site_sends_does_not_leave_even_when_it_goes_away(self):
         found, left = self.go(None, "/passes", yes=True, submits=True)
-        self.assertEqual((found["ok"], left), (True, ["/abroad"]), found)
-        self.assertNotEqual(found["done"], "done", found)
+        self.assertEqual((found.get("done"), found.get("photo"), left), ("held", None, []), found)
 
     def test_a_page_that_never_comes_is_given_up_and_told_as_uncertain(self):
         self.lab.slow["/next"] = 2.5
@@ -276,12 +276,17 @@ class SlowTest(PageTest):
                 self.assertLess(time.monotonic() - start, pilot_gate.ARRIVE_S)
 
     def test_a_form_the_person_allowed_is_done_when_its_answer_is_there(self):
-        found, left = self.go("order", yes=True, submits=True, wait=0)
+        found, _ = self.go("order", yes=True, submits=True, wait=0)
+        found, left = self.say_yes_to(found["photo"])
         self.assertEqual((found["ok"], found.get("done"), left.count("/order")), (True, "done", 1), found)
         self.assertEqual(self.lab.js("document.title"), "Sent")
         self.lab.slow["/order"] = 2.5
+        found, _ = self.go("order", yes=True, submits=True, wait=0)
+        self.lab.posts.clear()
         with patch.object(pilot_gate, "ARRIVE_S", 0.5):
-            found, left = self.go("order", yes=True, submits=True, wait=2.5)
+            found, _ = self.say_yes_to(found["photo"])
+        time.sleep(2.5)
+        left = self.sent()
         self.assertEqual((found["ok"], found.get("done"), left.count("/order")), (True, "part", 1), found)
 
 
