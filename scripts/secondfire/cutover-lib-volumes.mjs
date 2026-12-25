@@ -34,9 +34,11 @@ const GENTLE = ["--cpus", "1", "--cpu-shares", "128", "--memory", "1g"];
 /** With the site closed nobody else needs the processors. */
 const JOBS = 4;
 
-/** Runs cutover-volume-sync.pl on one volume, or from one volume to another. */
-function sync(opts, mode, from, to, settings = {}) {
-  const gentle = ["ahead", "plan"].includes(mode);
+/**
+ * Runs cutover-volume-sync.pl on one volume, or from one volume to another. What runs while the
+ * site is open is gentle.
+ */
+function sync(opts, mode, from, to, settings = {}, gentle = ["ahead", "plan"].includes(mode)) {
   const readOnly = mode === "plan" ? ":ro" : "";
   const state = recordVolume(opts.targetProject);
   // Docker would make a volume that does not exist.
@@ -45,13 +47,13 @@ function sync(opts, mode, from, to, settings = {}) {
   const out = helper(
     opts,
     [
-      `${from}:/src:ro`,
+      ...(from ? [`${from}:/src:ro`] : []),
       ...(mounted(to) ? [`${to}:/dst${readOnly}`] : []),
       ...(settings.list && mounted(state) ? [`${state}:/state${readOnly}`] : []),
     ],
     `exec ${gentle ? "nice -n 19 ionice -c 3 " : ""}perl - ${[mode, ...values].join(" ")}`,
     SYNC,
-    { limits: gentle ? GENTLE : [], show: mode === "ahead" },
+    { limits: gentle ? GENTLE : [], show: gentle && mode !== "plan" },
   );
   return JSON.parse(out);
 }
@@ -65,6 +67,9 @@ const settingsOf = (opts, pair) => ({
   list: `${pair.target}.list`,
   trust: opts.readAll ? 0 : 1,
 });
+
+/** What the operator chose for the work with the site open. */
+const calm = (opts) => ({ rest: Number(opts.rest), keep: Number(opts.minFreeGb) * GB });
 
 // What the copy ahead did: { source, volumes: { <target>: { createdAt, kept, finishedAt, slowness } } }
 // "kept" is only there while a database that is already set aside is being emptied.
@@ -122,24 +127,28 @@ export function planCopy(opts, source, target, record, ahead) {
   for (const pair of pairs)
     pair.whole = held.get(pair.source).database || Boolean(held.get(pair.target)?.database);
 
-  // An unfinished copy is ours to overwrite: what was there before is already set aside.
-  const filled = record?.unfinished ? [] : pairs.filter((pair) => held.get(pair.target)?.data);
-  // A rollback before any copy leaves a record without volumes, which explains no data. The copy
-  // ahead explains what is in the volumes it filled, and it never fills one with a database.
+  const filled = pairs.filter((pair) => held.get(pair.target)?.data);
+  // Data is ours only in the very volume that a copy filled, not in another one with its name. The
+  // copy ahead never fills one with a database.
   const begun = ({ target: name }) => {
     const state = ahead?.volumes[name];
     return state?.createdAt === createdAt(name) ? state : undefined;
   };
-  const unknown = record?.volumes?.length
-    ? []
-    : filled.filter((pair) => pair.whole || !begun(pair));
+  const copied = [...(record?.volumes ?? []), ...(record?.targets ?? [])];
+  const ours = (pair) =>
+    copied.some(
+      (copy) => copy.target === pair.target && copy.createdAt === createdAt(pair.target),
+    ) ||
+    (!pair.whole && begun(pair));
+  const unknown = filled.filter((pair) => !ours(pair));
   if (unknown.length)
     throw new Error(
       `These volumes already hold data that no cutover put there: ${unknown.map((pair) => pair.target).join(", ")}. Find out what they are first.`,
     );
   // The site never opened on the other volumes, so they hold a copy and what the tests wrote:
-  // they serve as a base, and every file that is not equal to the original is replaced.
-  const aside = filled.filter((pair) => pair.whole && !begun(pair)?.kept);
+  // they serve as a base, and every file that is not equal to the original is replaced. After an
+  // unfinished copy, what was there before is already set aside.
+  const aside = record?.unfinished ? [] : filled.filter((pair) => pair.whole && !begun(pair)?.kept);
   return { pairs, aside, computers: botComputers(known) };
 }
 
@@ -159,7 +168,10 @@ const effort = ({ copyFiles, checkFiles, workBytes }) =>
 export function measure(opts, { pairs, aside }, ahead, minFreeGb = 3) {
   const plans = pairs.map((pair) => ({
     ...pair,
-    ...sync(opts, "plan", pair.source, pair.target, settingsOf(opts, pair)),
+    ...sync(opts, "plan", pair.source, pair.target, {
+      ...settingsOf(opts, pair),
+      rest: Number(opts.rest ?? 0),
+    }),
   }));
   let need = 0;
   let closed = 0;
@@ -199,21 +211,25 @@ const size = (bytes) =>
 
 // Copy
 
-/** Copies a volume with nothing writing to it, and stops unless the copy is identical. */
-function copyClosed(opts, from, to, settings) {
+/**
+ * Copies a volume with nothing writing to it, and stops unless the copy is identical. It works at
+ * full speed, unless the site is open.
+ */
+function copyClosed(opts, from, to, settings, open = false) {
   console.log(`Copying ${from} to ${to}...`);
   const started = Date.now();
-  const done = sync(opts, "close", from, to, { jobs: JOBS, keep: 0.5 * GB, ...settings });
+  const pace = open ? calm(opts) : { jobs: JOBS, keep: 0.5 * GB };
+  const done = sync(opts, "close", from, to, { ...pace, ...settings }, open);
   const { files, bytes, copyFiles, checkFiles, removeFiles, state } = done;
   console.log(`Identical: ${files} files, ${bytes} bytes.`);
   console.log(
-    `  Copied ${copyFiles}, compared ${checkFiles} more, removed ${removeFiles}, in ${duration((Date.now() - started) / 1000)}: names ${duration(done.scanSeconds)}, comparison ${duration(done.compareSeconds)}, copy ${duration(done.copySeconds)}, check ${duration(done.checkSeconds)}, disk ${duration(done.syncSeconds)}.`,
+    `  Copied ${copyFiles}, compared ${checkFiles} more, removed ${removeFiles}, in ${duration((Date.now() - started) / 1000)}: names ${duration(done.scanSeconds)}, comparison ${duration(done.compareSeconds)}, copy ${duration(done.copySeconds)}, check ${duration(done.checkSeconds)}, disk ${duration(done.syncSeconds)}${open ? `, ${duration(done.restSeconds)} of it at rest` : ""}.`,
   );
   return { files, bytes, state };
 }
 
 /** Copies the databases of an earlier attempt to volumes of their own. */
-function setAside(opts, aside, record) {
+function setAside(opts, aside, record, open) {
   const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
   const kept = [...(record.setAside ?? [])];
   for (const { key, target } of aside) {
@@ -222,7 +238,7 @@ function setAside(opts, aside, record) {
     if (listVolumes().includes(volume))
       throw new Error(`Volume ${volume} already exists and was left alone. Repeat the command.`);
     createVolume(volume, []);
-    const { files, bytes } = copyClosed(opts, target, volume, { whole: 1 });
+    const { files, bytes } = copyClosed(opts, target, volume, { whole: 1 }, open);
     kept.push({ volume, of: target, files, bytes });
     console.log(`Set aside: ${volume} (from ${target})`);
   }
@@ -233,23 +249,25 @@ const createTarget = (opts, { key, target }) =>
   createVolume(target, [`${PROJECT_LABEL}=${opts.targetProject}`, `${VOLUME_LABEL}=${key}`]);
 
 /** The long part, while the site is open. It never touches the phase of the record. */
-export function copyAhead(opts, { pairs, aside }, record, rest) {
+export function copyAhead(opts, { pairs, aside }, record, previous) {
   const command = "cutover-copy-ahead.mjs --apply";
   for (const pair of pairs) createTarget(opts, pair);
   // Written before any file: it says whose data is in these volumes.
   const ahead = { source: opts.sourceProject, volumes: {} };
   for (const { target, whole } of pairs) {
     const kept = whole && !aside.some((pair) => pair.target === target);
-    ahead.volumes[target] = { createdAt: createdAt(target), kept };
+    // A run that copies only a few files says nothing about the speed of the disk.
+    const slowness = previous?.volumes[target]?.slowness;
+    ahead.volumes[target] = { createdAt: createdAt(target), kept, slowness };
   }
   writeState(opts, "ahead", ahead, command);
   if (aside.length) {
-    writeRecord(opts, { ...record, setAside: setAside(opts, aside, record) }, command);
+    writeRecord(opts, { ...record, setAside: setAside(opts, aside, record, true) }, command);
     for (const { target } of aside) ahead.volumes[target].kept = true;
     writeState(opts, "ahead", ahead, command);
   }
   for (const { target, whole } of pairs)
-    if (whole) helper(opts, [`${target}:/dst`], "find /dst -mindepth 1 -delete");
+    if (whole) sync(opts, "empty", undefined, target, calm(opts), true);
   for (const pair of pairs) {
     const state = ahead.volumes[pair.target];
     if (!pair.whole) {
@@ -257,7 +275,7 @@ export function copyAhead(opts, { pairs, aside }, record, rest) {
       const started = Date.now();
       const done = sync(opts, "ahead", pair.source, pair.target, {
         ...settingsOf(opts, pair),
-        rest,
+        ...calm(opts),
       });
       const worked = done.copySeconds + done.checkSeconds + done.syncSeconds;
       if (done.copyFiles + done.checkFiles >= 1000) state.slowness = worked / effort(done);
@@ -276,12 +294,17 @@ export function copyAhead(opts, { pairs, aside }, record, rest) {
 export function copyAll(opts, { pairs, aside }, record) {
   writeRecord(opts, { ...record, phase: "copying" });
   const next = { ...record, setAside: setAside(opts, aside, record) };
-  writeRecord(opts, { ...next, phase: "copying", unfinished: true, volumes: [] });
+  for (const pair of pairs) createTarget(opts, pair);
+  // When this copy is interrupted, the next one knows which volumes it may overwrite.
+  const targets = pairs.map(({ target }) => ({ target, createdAt: createdAt(target) }));
+  writeRecord(opts, { ...next, phase: "copying", unfinished: true, volumes: [], targets });
   const volumes = pairs.map((pair) => {
-    createTarget(opts, pair);
     const copy = copyClosed(opts, pair.source, pair.target, settingsOf(opts, pair));
     const { key, source, target } = pair;
     return { key, source, target, createdAt: createdAt(target), ...copy };
   });
-  writeRecord(opts, { ...next, phase: "copied", unfinished: false, volumes });
+  writeRecord(opts, {
+    ...next,
+    ...{ phase: "copied", unfinished: false, volumes, targets: undefined },
+  });
 }

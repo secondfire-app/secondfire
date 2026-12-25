@@ -5,15 +5,16 @@
 // The parts do not depend on each other and can run together:
 //
 //   node scripts/secondfire/check-volume-sync.mjs <files|differences|writers|
-//     interrupted-ahead|interrupted-last|failures>
+//     interrupted-ahead|interrupted-last|failures|open-site|leftovers>
 //
 // Needs Docker and the local images debian:trixie-slim, debian:bookworm-slim and python:3.14-slim,
 // and removes what it makes.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { duration, newRecord, readRecord } from "./cutover-lib.mjs";
-import { copyAhead, copyAll, volumeState } from "./cutover-lib-volumes.mjs";
+import { copyAhead, copyAll, planCopy, readAhead, volumeState } from "./cutover-lib-volumes.mjs";
 import {
   badImage,
   cleanUp,
@@ -24,17 +25,20 @@ import {
   id,
   inVolume,
   makeBadTar,
+  makeWatchedPerl,
   removeVolumes,
   step,
 } from "./rehearsal/small-install.mjs";
 
 const PYTHON = process.env.PYTHON_IMAGE ?? "python:3.14-slim";
-const opts = { sourceProject: `${id}-from`, targetProject: `${id}-to`, helperImage };
+const projects = { sourceProject: `${id}-from`, targetProject: `${id}-to` };
+const opts = { ...projects, helperImage, rest: 0, minFreeGb: 0.1 };
 const from = `${id}-from_files`;
 const to = `${id}-to_files`;
 const helperName = `${opts.targetProject}-cutover-helper`;
 const plan = { pairs: [{ key: "files", source: from, target: to, whole: false }], aside: [] };
 const whole = { pairs: [{ ...plan.pairs[0], whole: true }], aside: [] };
+const database = { key: "db", source: `${id}-from_db`, target: `${id}-to_db`, whole: true };
 
 /** Runs a part of the copy and returns what it says: numbers of files, by their label. */
 function told(work) {
@@ -56,7 +60,7 @@ function told(work) {
     later: number("meantime:"),
   };
 }
-const ahead = () => told(() => copyAhead(opts, plan, undefined, 0));
+const ahead = () => told(() => copyAhead(opts, plan, undefined, readAhead(opts)));
 const close = (what = plan, options = opts) =>
   told(() => copyAll(options, what, readRecord(opts) ?? newRecord(opts)));
 
@@ -116,18 +120,50 @@ m = mmap.mmap(f.fileno(), 4096); m[0:1] = b"b"; open("/tmp/ready", "w")
 while not os.path.exists("/tmp/again"): time.sleep(0.1)
 m[1:2] = b"c"; open("/tmp/done", "w"); time.sleep(1000)`;
 
+// The copy changes at nine tenths of a second, and is listed about 1.5 seconds later. "later" is the
+// same file after more than two. A run that a slow disk delayed says nothing, and is repeated.
+const LATE = `cat > /tmp/engine
+micros() { echo "\${EPOCHREALTIME/./}"; }
+list() { rm -rf /tmp/sync /state/late.list; perl /tmp/engine ahead list=late.list > /dev/null; grep -c '^\\./late ' /state/late.list || true; }
+for try in $(seq 1 20); do
+  sync -f /src
+  while (( $(micros) % 1000000 < 900000 )); do sleep 0.005; done
+  second=$(( $(micros) / 1000000 * 1000000 ))
+  chmod 600 /dst/late; chmod 644 /dst/late
+  changed=$(micros)
+  while (( $(micros) < second + 2200000 )); do sleep 0.005; done
+  early=$(list)
+  (( changed < second + 1000000 && $(micros) < second + 2850000 )) || continue
+  sleep 2
+  echo "early $early"; echo "later $(list)"
+  exit
+done
+exit 1`;
+
 /** What changed in the last seconds before a copy ahead is always looked at again. */
 const settle = () => sleep(3000);
 const quiet = (file, text) =>
   `touch -r ${file} /tmp/t; printf '${text}' > ${file}; touch -r /tmp/t ${file}`;
 
-const start = (part) => {
+/** Starts a copy in a process of its own, to kill it or to read what it says. */
+const start = (part, stdio = "ignore", options = opts, what = plan) => {
   const code = `import { copyAhead, copyAll } from ${JSON.stringify(new URL("./cutover-lib-volumes.mjs", import.meta.url).href)};
 import { newRecord, readRecord } from ${JSON.stringify(new URL("./cutover-lib.mjs", import.meta.url).href)};
-const opts = ${JSON.stringify(opts)}; const plan = ${JSON.stringify(plan)};
-${part === "ahead" ? "copyAhead(opts, plan, undefined, 0)" : "copyAll(opts, plan, readRecord(opts) ?? newRecord(opts))"};`;
-  return spawn(process.execPath, ["--input-type=module", "-e", code], { stdio: "ignore" });
+const opts = ${JSON.stringify(options)}; const plan = ${JSON.stringify(what)};
+${part === "ahead" ? "copyAhead(opts, plan, readRecord(opts) ?? newRecord(opts))" : "copyAll(opts, plan, readRecord(opts) ?? newRecord(opts))"};`;
+  return spawn(process.execPath, ["--input-type=module", "-e", code], { stdio });
 };
+/** Runs a copy ahead and returns how it ended and all that it wrote. */
+async function heard(options, what) {
+  const child = start("ahead", ["ignore", "pipe", "pipe"], options, what);
+  let text = "";
+  for (const stream of [child.stdout, child.stderr])
+    stream.on("data", (piece) => {
+      text += piece;
+    });
+  const status = await new Promise((resolve) => child.on("close", resolve));
+  return { status, text };
+}
 
 /** Kills a copy after a while. False when it was already over. */
 async function interrupt(part, after) {
@@ -238,6 +274,15 @@ const parts = {
     close();
     equal("attributes that were removed");
 
+    step("A folder that moves with one name of a file does not separate the names");
+    inVolume(from, "mkdir here there; echo linked > here/one; ln here/one there/two");
+    await settle();
+    ahead();
+    // The file itself does not change, so its other name still looks as before.
+    inVolume(from, "mv there elsewhere");
+    assert.equal(close().copied, 2);
+    equal("a moved name");
+
     step("Files left by an earlier attempt are a base only after they were read");
     removeVolumes(`${opts.targetProject}-cutover`);
     inVolume(to, `${quiet("moved/file8", "7\\n")}; echo mine > extra; chown 9 moved/file9`);
@@ -298,17 +343,52 @@ const parts = {
     inVolume(from, FILES);
     step("A full disk stops both copies and changes nothing in the original");
     const before = volumeState(opts, from);
-    for (const size of ["size=8m", "size=1g,nr_inodes=300"]) {
+    inVolume(from, "head -c 9M /dev/urandom > large");
+    const refused = /No space left for the copy: not enough free space on the Docker disk/;
+    // Docker forgets what is in such a volume when nobody uses it, so a container holds it.
+    const holder = `${id}-holder`;
+    const small = (size, script = "sleep infinity") => {
       docker([
         ...["volume", "create", "-o", "type=tmpfs", "-o", "device=tmpfs", "-o", `o=${size}`, to],
       ]);
-      inVolume(from, "[ -e large ] || head -c 9M /dev/urandom > large");
-      assert.throws(() => ahead(), /helper container failed/);
-      assert.throws(() => close(), /No space left/);
-      assert.equal(readRecord(opts).phase, "copying");
+      docker([
+        ...["run", "-d", "--init", "--name", holder, "-v", `${to}:/v`, "-w", "/v", helperImage],
+        ...["bash", "-c", script],
+      ]);
+    };
+    const drop = () => {
+      docker(["rm", "-f", holder]);
       removeVolumes(to);
+    };
+    for (const [size, minFreeGb] of [
+      ["size=8m", 0],
+      ["size=1g,nr_inodes=300", 0],
+      ["size=100m", 0.09],
+    ]) {
+      small(size);
+      const { status, text } = await heard({ ...opts, minFreeGb });
+      assert.equal(status, 1);
+      assert.match(text, refused);
+      assert.equal(inVolume(to, "find . -mindepth 1"), "", `${size}: the copy ahead began`);
+      assert.throws(() => close(), refused);
+      assert.equal(inVolume(to, "find . -mindepth 1"), "", `${size}: the last copy began`);
+      assert.equal(readRecord(opts).phase, "copying");
+      drop();
     }
-    inVolume(from, "rm large");
+
+    step("A copy ahead stops when others fill the disk in the meantime");
+    inVolume(from, "mkdir many; for i in $(seq 1 6000); do echo $i > many/$i; done");
+    small(
+      "size=300m",
+      "until [ -e many/1 ]; do sleep 0.02; done; head -c 200M /dev/zero > filler; sleep infinity",
+    );
+    const { status, text } = await heard({ ...opts, rest: 3 });
+    assert.equal(status, 1, text);
+    assert.match(text, /No space left for the copy: the disk filled up in the meantime/);
+    const arrived = Number(inVolume(to, "ls many | wc -l"));
+    assert.ok(arrived > 0 && arrived < 6000, `${arrived} files were copied`);
+    drop();
+    inVolume(from, "rm -r large many");
     assert.notEqual(volumeState(opts, from), before);
     ahead();
     close();
@@ -322,6 +402,101 @@ const parts = {
     assert.ok(!inVolume(from, "ls").includes("written"));
     close();
     equal("after a wrong copy");
+  },
+
+  async "open-site"() {
+    step("With the site open, every part of the copy ahead leaves the machine to the site");
+    inVolume(from, `${FILES}\nmkdir many; for i in $(seq 1 1500); do echo $i > many/$i; done`);
+    const cluster = "mkdir global base; for i in $(seq 1 900); do echo $i > base/$i; done";
+    inVolume(database.source, `${cluster}; echo new > global/pg_control`);
+    inVolume(database.target, `${cluster}; echo migrated > global/pg_control`);
+    const migrated = fingerprint(database.target);
+    makeWatchedPerl();
+    const { status, text } = await heard(
+      { ...opts, helperImage: badImage, rest: 3 },
+      { pairs: [database, ...plan.pairs], aside: [database] },
+    );
+    assert.equal(status, 0, text);
+    const seen = text.split("\n").filter((line) => line.startsWith("perl "));
+    const limits = "perl nice=19 disk=idle cpu=100000 100000 memory=1073741824";
+    assert.deepEqual(
+      seen.map((line) => line.replace(/ - (\w+) .*/, " $1")),
+      ["close", "empty", "ahead"].map((mode) => `${limits} ${mode}`),
+    );
+    for (const line of seen) assert.ok(/ rest=3\b/.test(line) && !/ jobs=/.test(line), line);
+    const rests = [...text.matchAll(/([\d.]+) s of it at rest/g)].map(([, time]) => Number(time));
+    assert.ok(rests.length === 2 && rests.every((time) => time > 0.3), text);
+    const [{ volume }] = readRecord(opts).setAside;
+    assert.equal(fingerprint(volume), migrated);
+    assert.equal(inVolume(database.target, "find . -mindepth 1"), "");
+
+    step("A copy ahead of a few files keeps what an earlier one learned about the disk");
+    const slowness = () => readAhead(opts).volumes[to].slowness;
+    const learned = slowness();
+    assert.ok(learned > 0);
+    inVolume(from, "echo more > more");
+    ahead();
+    assert.equal(slowness(), learned);
+  },
+
+  async leftovers() {
+    step("Only the very volumes of an earlier attempt are used again");
+    const cluster = "mkdir global; echo 1 > global/pg_control";
+    const stacks = [
+      { volumes: { files: { name: from }, db: { name: database.source } } },
+      { volumes: { files: { name: to }, db: { name: database.target } } },
+    ];
+    const look = ([source, target] = stacks) =>
+      planCopy(opts, source, target, readRecord(opts), readAhead(opts));
+    const unknown = (name) =>
+      new RegExp(`already hold data that no cutover put there: ${name}\\. Find out`);
+    /** Somebody makes the volume again, with the same name, and puts something in it. */
+    const replace = async () => {
+      // Docker writes the time of a volume in seconds.
+      await sleep(1100);
+      removeVolumes(to);
+      inVolume(to, "echo mine > file");
+    };
+    inVolume(from, "echo one > file; echo hello > hard");
+    inVolume(database.source, cluster);
+    copyAll(opts, look(), newRecord(opts));
+    assert.deepEqual(
+      look().aside.map(({ target }) => target),
+      [database.target],
+    );
+    const more = `${id}-to_more`;
+    inVolume(`${id}-from_more`, "echo 1 > file");
+    inVolume(more, "echo mine > file");
+    const named = (stack, name) => ({ volumes: { ...stack.volumes, more: { name } } });
+    const added = [named(stacks[0], `${id}-from_more`), named(stacks[1], more)];
+    assert.throws(() => look(added), unknown(more));
+    await replace();
+    assert.throws(() => look(), unknown(to));
+    removeVolumes(to);
+
+    step("The same after a copy that was interrupted");
+    makeBadTar();
+    const broken = { ...opts, helperImage: badImage };
+    assert.throws(() => copyAll(broken, look(), readRecord(opts)), /is not identical/);
+    assert.equal(readRecord(opts).unfinished, true);
+    assert.deepEqual(look().aside, []);
+    await replace();
+    assert.throws(() => look(), unknown(to));
+
+    step("A change in the last two seconds before the list is never trusted, to the hundredth");
+    const state = `${opts.targetProject}-cutover`;
+    const same = "echo same > late; touch -d 2020-01-01 late";
+    removeVolumes(to);
+    for (const volume of [from, to]) inVolume(volume, `find . -mindepth 1 -delete; ${same}`);
+    await settle();
+    const listed = docker(
+      [
+        ...["run", "--rm", "-i", "-v", `${from}:/src:ro`, "-v", `${to}:/dst`],
+        ...["-v", `${state}:/state`, helperImage, "bash", "-euc", LATE],
+      ],
+      readFileSync(new URL("./cutover-volume-sync.pl", import.meta.url), "utf8"),
+    );
+    assert.equal(listed, "early 0\nlater 1");
   },
 };
 

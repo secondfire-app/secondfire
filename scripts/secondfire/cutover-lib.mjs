@@ -482,7 +482,8 @@ export function createVolume(name, labels) {
   runDocker(["volume", "create", ...labels.flatMap((label) => ["--label", label]), name]);
 }
 
-// Record: { source, database, phase, unfinished, opened, volumes, setAside, door, keepOff, tested }
+// Record: { source, database, phase, unfinished, opened, volumes, targets, setAside, door, keepOff, tested }
+// "targets" are the volumes that an unfinished copy is filling.
 
 /** Phases of a script that began and did not finish, with the command that finishes the work. */
 const UNFINISHED = {

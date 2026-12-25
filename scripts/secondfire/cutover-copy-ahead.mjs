@@ -19,7 +19,7 @@ to cutover-copy-volumes.mjs. Without --apply it counts the files and estimates t
   options: { apply: false, readAll: false, minFreeGb: 3, rest: 1 },
   extraHelp: `
   --apply                     Do it
-  --min-free-gb <n>           Space to keep free after the copy (default: 3)
+  --min-free-gb <n>           Space to keep free, also while it copies (default: 3)
   --read-all                  Read every file again on both sides, also those that did not change
   --rest <n>                  Pause after each piece of work, as a multiple of the time it took
                               (default: 1). More is gentler on the site and slower. 0 never pauses`,
@@ -43,7 +43,7 @@ to cutover-copy-volumes.mjs. Without --apply it counts the files and estimates t
       console.log("Nothing was changed. Repeat with --apply.");
       return;
     }
-    const next = copyAhead(opts, plan, record, Number(opts.rest));
+    const next = copyAhead(opts, plan, record, ahead);
     measure({ ...opts, readAll: false }, { ...plan, aside: [] }, next, opts.minFreeGb);
     console.log(
       "The copy ahead is done. It is not a finished copy: cutover-copy-volumes.mjs finishes it with the site closed.",

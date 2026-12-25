@@ -63,6 +63,12 @@ jobs:
           - name: Full disk and wrong copies
             script: check-volume-sync.mjs
             part: failures
+          - name: Load of the copy ahead
+            script: check-volume-sync.mjs
+            part: open-site
+          - name: Volumes of an earlier attempt
+            script: check-volume-sync.mjs
+            part: leftovers
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

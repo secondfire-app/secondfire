@@ -248,14 +248,27 @@ export const fingerprint = (volume) =>
   find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum -z --
 } | sha256sum | cut -d' ' -f1`,
   );
-/** An image whose tar says that all is well and leaves another content in the file "hard". */
-export function makeBadTar() {
+/** Puts a program before the one with the same name, in an image of its own. */
+function makeImage(program, script) {
   docker(["create", "--name", badImage, helperImage]);
-  const tar = `#!/bin/bash\n: 2>/dev/null > /src/written\n/usr/bin/tar "$@" || exit\n[[ $* != *-x* ]] || { [ ! -e /dst/hard ] || echo HELLO > /dst/hard; }\n`;
-  chmodSync(file("tar", tar), 0o755);
-  docker(["cp", path.join(dir, "tar"), `${badImage}:/usr/local/bin/tar`]);
+  chmodSync(file(program, script), 0o755);
+  docker(["cp", path.join(dir, program), `${badImage}:/usr/local/bin/${program}`]);
   docker(["commit", badImage, badImage]);
 }
+/** An image whose tar says that all is well and leaves another content in the file "hard". */
+export function makeBadTar() {
+  const tar = `#!/bin/bash\n: 2>/dev/null > /src/written\n/usr/bin/tar "$@" || exit\n[[ $* != *-x* ]] || { [ ! -e /dst/hard ] || echo HELLO > /dst/hard; }\n`;
+  makeImage("tar", tar);
+}
+/** An image whose perl says first how much of the machine it may use. */
+export const makeWatchedPerl = () =>
+  makeImage(
+    "perl",
+    `#!/bin/bash
+echo "perl nice=$(nice) disk=$(ionice) cpu=$(cat /sys/fs/cgroup/cpu.max) memory=$(cat /sys/fs/cgroup/memory.max) $*" >&2
+exec /usr/bin/perl "$@"
+`,
+  );
 export const createVolume = (project, key, ...options) =>
   docker([
     ...["volume", "create", "--label", `com.docker.compose.project=${project}`],

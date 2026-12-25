@@ -8,6 +8,7 @@
 #   plan    counts what a copy would do now, and changes nothing
 #   ahead   copies while programs still write to /src. The result is never a finished copy
 #   close   copies what is left while nothing writes, and stops unless /dst is equal to /src
+#   empty   removes everything from /dst
 #
 # Reading every file takes minutes, so "ahead" does it early and writes a list in /state. The list
 # names each file whose content was read on both sides and found equal, with the inode and the
@@ -30,7 +31,7 @@ my %opt = (
     trust => 1,     # 0: read every file again, whatever the list says
     jobs  => 1,     # processes that work together
     rest  => 0,     # pause after each piece of work, as a multiple of the time it took
-    keep  => 0,     # bytes that must stay free
+    keep  => 0,     # bytes that must stay free, before and during the copy
     map { split /=/, $_, 2 } @settings
 );
 my $live = $mode eq 'ahead';
@@ -41,11 +42,11 @@ my $MARGIN = 2;
 my %numbers = (
     x86_64 => {
         statx => 332, llistxattr => 195, lgetxattr => 192, lsetxattr => 189,
-        lremovexattr => 198, utimensat => 280, clock_gettime => 228,
+        lremovexattr => 198, utimensat => 280, clock_gettime => 228, statfs => 137,
     },
     aarch64 => {
         statx => 291, llistxattr => 12, lgetxattr => 9, lsetxattr => 6,
-        lremovexattr => 15, utimensat => 88, clock_gettime => 113,
+        lremovexattr => 15, utimensat => 88, clock_gettime => 113, statfs => 43,
     },
 );
 my $call = $numbers{ (POSIX::uname())[4] } or stop('this kind of processor is not supported');
@@ -81,6 +82,17 @@ sub breathe {
     select undef, undef, undef, $worked * $opt{rest};
     $took{rest} += $worked * $opt{rest};
     $awake = now();
+}
+
+# Whether the disk of the copy has room for this, with what must stay free. A hundredth of the
+# inodes stays free too, because the site makes files on the same disk.
+sub fits {
+    my ($bytes, $files) = @_;
+    my ($path, $disk) = ('/dst', "\0" x 256);
+    syscall($call->{statfs}, $path, $disk) == 0 or stop("cannot look at the disk of /dst: $!");
+    my (undef, $size, undef, undef, $free, $inodes, $free_inodes, undef, undef, $block) = unpack 'q10', $disk;
+    return $free * ($block || $size) >= $bytes + $opt{keep}
+        && (!$inodes || $free_inodes >= $files + $inodes / 100);
 }
 
 my $told = now();
@@ -255,8 +267,14 @@ sub reader {
         return { name => $name, same => $same, own => $own, copy => $copy, room => $room ? scalar <$room> : 0 };
     };
     my $here = $next->();
+    my $read = 0;
     return {
-        next => sub { my $entry = $here; $here = $next->() if $here; return $entry },
+        next => sub {
+            breathe() unless ++$read % 1000;
+            my $entry = $here;
+            $here = $next->() if $here;
+            return $entry;
+        },
         # The entry of the same name. The ones before it are passed to $skipped.
         find => sub {
             my ($wanted, $skipped) = @_;
@@ -280,7 +298,7 @@ sub type  { return substr $_[0]{same}, 0, 1 }
 sub size  { return (split /:/, $_[0]{same}, 6)[4] }
 sub inode { return (split /:/, $_[0]{own}, 2)[0] }
 sub links { return (split /:/, $_[0]{own}, 3)[1] }
-sub changed { return (split /[:.]/, $_[0]{own})[2] }
+sub changed { return (split /:/, $_[0]{own})[2] }
 sub parent { my ($path) = @_; $path =~ s{/[^/]*\z}{}; return $path }
 
 # Whether the ctime says what the head of this file needs. Others are read in full.
@@ -380,9 +398,10 @@ sub pieces {
     return @pieces;
 }
 
-# Runs a script on every piece, with its paths in the file $1. $done looks at each result.
+# Runs a script on every piece, with its paths in the file $1. $begin sees each piece before, with the
+# ones that still run, and $done looks at each result.
 sub run {
-    my ($what, $script, $done, @files) = @_;
+    my ($what, $script, $begin, $done, @files) = @_;
     my (%running, $count, $finished);
     my @pieces = pieces(@files);
     my $total = @files;
@@ -401,6 +420,7 @@ sub run {
         open my $out, '>', $file or stop("cannot write $file: $!");
         print {$out} "$_->[0]\0" for @$piece;
         close $out or stop("cannot write $file: $!");
+        $begin->($piece, map { $_->[1] } values %running);
         $awake = now() unless %running;
         my $child = fork // stop("cannot start a process: $!");
         if (!$child) {
@@ -422,8 +442,19 @@ status=("\${PIPESTATUS[\@]}")
 [ "\${status[1]}" = 0 ] || exit 2
 [ "\${status[0]}" = 0 ] || exit 3
 SCRIPT
+# Other programs use the same disk, and files grow after they were listed.
+sub still_fits {
+    my ($bytes, $files, %seen) = (0, 0);
+    for my $file (map { @$_ } @_) {
+        my ($inode, $blocks) = (lstat "/src/$file->[0]")[1, 12];
+        next if !defined $inode || $seen{$inode}++;
+        $bytes += $blocks * 512;
+        $files += 1;
+    }
+    fits($bytes, $files) or stop('No space left for the copy: the disk filled up in the meantime');
+}
 sub copy_files {
-    run('copied', $COPY, sub {
+    run('copied', $COPY, \&still_fits, sub {
         my ($file, undef, $status) = @_;
         return if $status == 0;
         # While the site runs, files change and go away: the check finds out which.
@@ -440,7 +471,7 @@ cd /dst; xargs -0r sha256sum -z -- <"$1" >"$1.dst" 2>>"$1.read"
 SCRIPT
 sub check_files {
     my @different;
-    run('checked', $CHECK, sub {
+    run('checked', $CHECK, sub { }, sub {
         my ($file, $piece) = @_;
         my @sums = map {
             open my $in, '<', "$file.$_" or stop("cannot read $file.$_: $!");
@@ -486,9 +517,10 @@ sub dress {
 sub apply {
     my ($needs, $work) = @_;
     chdir '/dst' or stop("cannot open /dst: $!");
-    my %touched;
+    my (%touched, $removed);
     # Backwards, so that a folder is empty when its turn comes.
     for my $path (reverse @{ $work->{remove} }) {
+        breathe() unless ++$removed % 100;
         next if $path eq '.';
         $touched{ parent($path) } = 1;
         unlink $path or rmdir $path or stop("cannot remove $path: $!");
@@ -554,6 +586,21 @@ sub prove {
     return ($later, $listed);
 }
 
+# Removes what is in a folder.
+my $emptied = 0;
+sub clear {
+    my ($path) = @_;
+    opendir my $folder, $path or stop("cannot open $path: $!");
+    my @names = grep { $_ ne '.' && $_ ne '..' } readdir $folder;
+    closedir $folder;
+    for my $entry (map { "$path/$_" } @names) {
+        my $inside = !-l $entry && -d _;
+        clear($entry) if $inside;
+        ($inside ? rmdir $entry : unlink $entry) or stop("cannot remove $entry: $!");
+        breathe() unless ++$emptied % 100;
+    }
+}
+
 sub flush { system('sync', '-f', $_[0]) == 0 or stop("cannot write $_[0] to the disk") }
 
 sub report {
@@ -566,8 +613,9 @@ sub report {
 sub digest { my ($sum) = split / /, `sha256sum $tmp/src`; $sum && $? == 0 or stop('cannot read the list'); return $sum }
 
 mkdir $tmp or stop("cannot make $tmp: $!");
-stop("unknown mode: $mode") unless $mode =~ /^(?:state|plan|ahead|close)$/;
-my $before = int clock(0);
+stop("unknown mode: $mode") unless $mode =~ /^(?:state|plan|ahead|close|empty)$/;
+if ($mode eq 'empty') { clear('/dst'); report(entries => $emptied) }
+my $before = clock(0);
 flush('/src') if $mode ne 'plan';
 my ($total) = timed(scan => sub { scan('/src', "$tmp/src") });
 report(state => digest(), %$total) if $mode eq 'state';
@@ -592,10 +640,8 @@ my %counts = (
 );
 report(%counts) if $mode eq 'plan';
 
-my ($free, $block, $inodes, $free_inodes) = split ' ', `stat -f -c '%a %S %c %d' /dst`;
-stop('No space left for the copy: not enough free space on the Docker disk')
-    if $free * $block + $work->{freed} < $work->{room} + $opt{keep}
-    || $inodes && $free_inodes + @{ $work->{remove} } < @{ $work->{copy} } + @{ $work->{make} };
+fits($work->{room} - $work->{freed}, @{ $work->{copy} } + @{ $work->{make} } - @{ $work->{remove} })
+    or stop('No space left for the copy: not enough free space on the Docker disk');
 
 # First what may be equal already: a file that is not is copied like the others.
 my %checked = map { $_->[0] => $_->[4] } @{ $work->{check} };

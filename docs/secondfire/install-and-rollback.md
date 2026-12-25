@@ -27,8 +27,8 @@ The long part of the copy runs with the site open, and the last part with the si
 
 - **Names and properties** of every file are compared with the site closed.
 - **Content.** Files that are new or changed are read on both sides with the site closed. The others were read on both sides during a copy ahead, and are not read again. They count as unchanged only when inode and change time (ctime) are still the same on both sides. Linux moves the ctime at every change, and no program can set it back, so a file with another content but the same size and date is copied again.
-- **Not covered.** A disk that damages by itself, after a copy ahead, a file that nobody wrote. Somebody who writes on the disk under the filesystem, or sets the clock of the host back to give a change the exact time of an earlier one. To cover these too, add `--read-all`: to step 12, and the last part reads every file on both sides, with the site closed for minutes more; or to the last copy ahead, and only the time between the two parts is left uncovered.
-- **Not copied,** as before: sockets, the time of the last reading, SELinux labels, and the flags of `chattr`. Attributes that only the host can see (`trusted.*`) are not copied and not noticed.
+- **Not covered.** A disk that damages by itself, after a copy ahead, a file that nobody wrote. Somebody who writes on the disk under the filesystem, or a clock of the host that goes back, by hand or by a jump of the time service, and gives a change the exact time of an earlier one. To cover these too, add `--read-all`: to step 12, and the last part reads every file on both sides, with the site closed for minutes more; or to the last copy ahead, and only the time between the two parts is left uncovered.
+- **Not copied,** as before: sockets, the time of the last reading, the labels that the host sets itself (`security.selinux`, `security.ima`, `security.evm`), and the flags of `chattr`. Attributes that only the host can see (`trusted.*`) are not copied and not noticed. A path longer than 4096 bytes stops the copy.
 - **Databases** are never copied ahead. A volume with a PostgreSQL cluster is copied whole and read whole on both sides, with the site closed.
 - The ctime is trusted on ext4, xfs, btrfs, zfs and f2fs. On other filesystems the last part reads every file.
 
@@ -92,7 +92,7 @@ networks:
 
 ## Prepare the shell
 
-Use one `bash` session for the whole day. First the values of this host:
+Use one `bash` session for the whole day. First the values of this host. Write every folder and file as a full path, from `/`, because the commands below run from another folder:
 
 ```bash
 DOCKER_NAME=<name of the Docker of this host, from check 2>
@@ -217,7 +217,9 @@ Before the window, with the site open:
 
 ### Copy ahead, with the site open
 
-It copies the files while people and bots work, so that the closed site waits only for the differences. It only reads the volumes in use, uses at most one processor, and rests as long as it works. It leaves databases alone. With 420,000 files the first run took 8 minutes on a test machine. A slower disk needs longer.
+It copies the files while people and bots work, so that the closed site waits only for the differences. It only reads the volumes in use, uses at most one processor, and rests as long as it works. The same holds when it sets aside the database of an earlier attempt. It leaves the databases in use alone. With 420,000 files the first run took between 4 and 14 minutes on test machines. A slower disk needs longer.
+
+Before it looks at the files, and after it copied them, it asks Linux to write to the disk all that still waits in memory, also of PostgreSQL when it is on the same disk. The site does not stop, but for a moment it can answer more slowly.
 
 The first command counts the files and estimates the time with the site closed. The second one copies.
 
@@ -229,6 +231,7 @@ node "$TOOLS/scripts/secondfire/cutover-copy-ahead.mjs" "${FORWARD[@]}" --apply
 It must end with `The copy ahead is done. It is not a finished copy`. Just before, it prints the new estimate. Run the second command again the day before, some hours before, and right before step 6: each run copies only what changed, so the last one leaves little. Close the site only when the estimate fits the window, with the times of the other steps.
 
 - When the site becomes slow, stop it with Ctrl+C and run it with `--rest 3`: it rests three times as long as it works. `--rest 0` never rests.
+- It never uses the last 3 GB of the Docker disk, or what `--min-free-gb` says. It stops when others fill the disk in the meantime.
 - An interrupted run loses nothing: repeat it.
 - After a first attempt that went back before reopening, the volumes that it left are the base. The files are not taken as good: the first run reads them on both sides and replaces what differs, also what the tests of that attempt wrote. The database of that attempt was already migrated, so it is copied to a `secondfire-aside-*` volume, and its place is left empty until step 12.
 
@@ -492,7 +495,7 @@ From here on there is no way back, so a person removes what was kept for it. No 
 - **`Run cutover-stop.mjs`**: step 11 is missing, or a bot computer was started after it. Repeat step 11.
 - **`started from`**: `PREVIOUS` is not the project this cutover began with. Correct it.
 - **`which is missing or empty`**: set `SECONDFIRE_SITE_DIR` in the environment file it names to the folder from check 7.
-- **`already hold data that no cutover put there`**: someone started a project called `secondfire` on this host. Find out what it is before anything else.
+- **`already hold data that no cutover put there`**: someone started a project called `secondfire` on this host, or made again a volume of an earlier attempt: the same name is not enough, it must be the very volume that a copy filled. Find out what it holds before anything else. Nothing was changed.
 - **`would lose what people wrote`** or **`already opened`**: you are on the wrong list. Use [Roll back after reopening](#roll-back-after-reopening).
 - **The migration fails** with `current transaction is aborted`: the tables still have their previous names.
   1. `new logs postgres` shows the real cause, such as an unknown table or a lock timeout.
