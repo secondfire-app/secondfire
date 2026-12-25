@@ -2651,6 +2651,7 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `apps/api/src/voice/deployment-speech.postgres.test.ts`                              | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
 | `packages/db/src/billing/sandbox-allowance.postgres.test.ts`                         | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
 | `packages/db/src/speech/costs.postgres.test.ts`                                      | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `apps/api/src/billing/billing.ts`                                                    | `tests`                 | Taken unchanged from upstream `6c0255a86a`, which fixes a plan test that is red at our merge point. Remove at the next upstream merge.                |
 
 ## `teach-fast-input` — Responsive computer teaching
 
