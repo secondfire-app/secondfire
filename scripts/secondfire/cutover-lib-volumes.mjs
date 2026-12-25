@@ -31,6 +31,8 @@ const SYNC = readFileSync(new URL("./cutover-volume-sync.pl", import.meta.url), 
 const GB = 1024 ** 3;
 /** While people work: one processor at most, last in line, and little memory for cached files. */
 const GENTLE = ["--cpus", "1", "--cpu-shares", "128", "--memory", "1g"];
+/** With the site closed nobody else needs the processors. */
+const JOBS = 4;
 
 /** Runs cutover-volume-sync.pl on one volume, or from one volume to another. */
 function sync(opts, mode, from, to, settings = {}) {
@@ -55,7 +57,8 @@ function sync(opts, mode, from, to, settings = {}) {
 }
 
 /** Changes when anything in the volume changes, even if it is put back as it was. */
-export const volumeState = (opts, volume) => sync(opts, "state", volume).state;
+export const volumeState = (opts, volume) =>
+  sync(opts, "state", volume, undefined, { jobs: JOBS }).state;
 
 const settingsOf = (opts, pair) => ({
   whole: pair.whole ? 1 : 0,
@@ -167,7 +170,7 @@ export function measure(opts, { pairs, aside }, ahead, minFreeGb = 3) {
     total = { files: total.files + files, bytes: total.bytes + bytes };
     const slowness = ahead?.volumes[plan.target]?.slowness ?? 1;
     // The last copy looks at every name twice on both sides, and the switch once more on one.
-    closed += effort(plan) * slowness + plan.scanSeconds * 2.5 + 3;
+    closed += effort(plan) * slowness + (plan.scanSeconds + plan.compareSeconds) * 2.5 + 3;
     need += Math.max(0, plan.roomBytes - plan.freedBytes);
     if (aside.some(({ target }) => target === plan.target)) need += plan.freedBytes;
     const left = whole
@@ -200,11 +203,11 @@ const size = (bytes) =>
 function copyClosed(opts, from, to, settings) {
   console.log(`Copying ${from} to ${to}...`);
   const started = Date.now();
-  const done = sync(opts, "close", from, to, { jobs: 4, keep: 0.5 * GB, ...settings });
+  const done = sync(opts, "close", from, to, { jobs: JOBS, keep: 0.5 * GB, ...settings });
   const { files, bytes, copyFiles, checkFiles, removeFiles, state } = done;
   console.log(`Identical: ${files} files, ${bytes} bytes.`);
   console.log(
-    `  Copied ${copyFiles}, compared ${checkFiles} more, removed ${removeFiles}, in ${duration((Date.now() - started) / 1000)}.`,
+    `  Copied ${copyFiles}, compared ${checkFiles} more, removed ${removeFiles}, in ${duration((Date.now() - started) / 1000)}: names ${duration(done.scanSeconds)}, comparison ${duration(done.compareSeconds)}, copy ${duration(done.copySeconds)}, check ${duration(done.checkSeconds)}, disk ${duration(done.syncSeconds)}.`,
   );
   return { files, bytes, state };
 }

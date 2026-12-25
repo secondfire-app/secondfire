@@ -28,7 +28,7 @@ my %opt = (
     whole => 0,     # 1: trust nothing and copy everything, as for a database
     list  => '',    # name of the list in /state
     trust => 1,     # 0: read every file again, whatever the list says
-    jobs  => 1,     # copies and checks that run together
+    jobs  => 1,     # processes that work together
     rest  => 0,     # pause after each piece of work, as a multiple of the time it took
     keep  => 0,     # bytes that must stay free
     map { split /=/, $_, 2 } @settings
@@ -63,7 +63,7 @@ sub clock {
 }
 sub now { return clock(1) }
 
-my %took = map { $_ => 0 } qw(scan copy check sync rest);
+my %took = map { $_ => 0 } qw(scan compare copy check sync rest);
 my $awake = now();
 sub timed {
     my ($what, $work) = @_;
@@ -136,46 +136,108 @@ sub attributes {
 
 my %TYPES = (0140 => 's', 0120 => 'l', 0100 => 'f', 0060 => 'b', 0040 => 'd', 0020 => 'c', 0010 => 'p');
 
-# Writes the list of a volume, folders before what they hold and names in byte order.
+# Looks at one entry and writes its line. Returns the names in it when it is a folder.
+sub look {
+    my ($path, $root, $out, $room, $sum) = @_;
+    # lstat() has no nanoseconds: AT_FDCWD, AT_SYMLINK_NOFOLLOW, STATX_BASIC_STATS.
+    return gone($path) if syscall($call->{statx}, -100, $path, 0x100, 0x7ff, $status) < 0;
+    my ($links, $uid, $gid, $mode, $inode, $size, $blocks, $changed, $changed_nano, $modified,
+        $modified_nano, $major, $minor) = unpack 'x16 L3 S x2 Q3 x40 q L x4 q L x4 L2', $status;
+    my $type = $TYPES{ $mode >> 9 & 0170 } or stop("unknown kind of file: $path");
+    # A socket only exists while a program runs.
+    return if $type eq 's' && $root eq '/src';
+    my $target = '';
+    if ($type eq 'l') {
+        $target = readlink $path;
+        return gone($path) unless defined $target;
+    }
+    my $same = join ':', $type, sprintf('%04o', $mode & 07777), $uid, $gid,
+        ($type eq 'f' ? $size : 0), sprintf('%d.%09d', $modified, $modified_nano),
+        "$major.$minor", attributes($path), escape($target);
+    print {$out} escape($path), " $same $inode:$links:",
+        sprintf("%d.%09d\n", $changed, $changed_nano);
+    print {$room} $blocks * 512, "\n";
+    $sum->{entries} += 1;
+    if ($type eq 'f') { $sum->{files} += 1; $sum->{bytes} += $size }
+    breathe() unless $sum->{entries} % 1000;
+    return if $type ne 'd';
+    opendir my $folder, $path or return gone($path);
+    my @names = sort grep { $_ ne '.' && $_ ne '..' } readdir $folder;
+    closedir $folder;
+    return map { "$path/$_" } @names;
+}
+
+# Writes the list of a volume, folders before what they hold and names in byte order. Several
+# processes share the folders, each part goes in a file of its own, and the files are joined in order.
 sub scan {
     my ($root, $file) = @_;
-    my %sum = (files => 0, bytes => 0, entries => 0);
     chdir $root or stop("cannot open $root: $!");
-    open my $out, '>', $file or stop("cannot write $file: $!");
-    # Apart, because the room that a file takes can change on its own after it was written.
-    open my $room, '>', "$file.room" or stop("cannot write $file.room: $!");
-    my $visit;
-    $visit = sub {
-        my ($path) = @_;
-        # lstat() has no nanoseconds: AT_FDCWD, AT_SYMLINK_NOFOLLOW, STATX_BASIC_STATS.
-        return gone($path) if syscall($call->{statx}, -100, $path, 0x100, 0x7ff, $status) < 0;
-        my ($links, $uid, $gid, $mode, $inode, $size, $blocks, $changed, $changed_nano, $modified,
-            $modified_nano, $major, $minor) = unpack 'x16 L3 S x2 Q3 x40 q L x4 q L x4 L2', $status;
-        my $type = $TYPES{ $mode >> 9 & 0170 } or stop("unknown kind of file: $path");
-        # A socket only exists while a program runs.
-        return if $type eq 's' && $root eq '/src';
-        my $target = '';
-        if ($type eq 'l') {
-            $target = readlink $path;
-            return gone($path) unless defined $target;
+    # Each part is a path and whether only the entry itself is meant, not what it holds.
+    my @parts = ([ '.', 0 ]);
+    for (1 .. 12) {
+        last if $opt{jobs} == 1 || @parts > 1000;
+        @parts = map {
+            my ($path, $alone) = @$_;
+            my $folder;
+            $alone || -l $path || !-d _ || !opendir($folder, $path)
+                ? $_
+                : ([ $path, 1 ], map { [ "$path/$_", 0 ] } sort grep { $_ ne '.' && $_ ne '..' } readdir $folder)
+        } @parts;
+        last unless grep { !$_->[1] } @parts;
+    }
+    # Whoever is free takes the next piece: a pipe gives each number to one process only.
+    my $piece = 1 + int @parts / 2000;
+    my $pieces = POSIX::ceil(@parts / $piece);
+    pipe my $take, my $give or stop("cannot make a pipe: $!");
+    syswrite $give, pack 'L*', 0 .. $pieces - 1;
+    close $give;
+    my @children;
+    for my $job (1 .. $opt{jobs}) {
+        my $child = fork // stop("cannot start a process: $!");
+        if ($child) { push @children, $child; next }
+        my %sum = (files => 0, bytes => 0, entries => 0);
+        while (sysread $take, my $number, 4) {
+            $number = unpack 'L', $number;
+            open my $out, '>', "$file.part$number" or stop("cannot write $file: $!");
+            # Apart, because the room that a file takes can change on its own after it was written.
+            open my $room, '>', "$file.room.part$number" or stop("cannot write $file: $!");
+            my $visit;
+            $visit = sub { $visit->($_) for look($_[0], $root, $out, $room, \%sum) };
+            for my $part (grep { $_ } @parts[ $number * $piece .. ($number + 1) * $piece - 1 ]) {
+                my ($path, $alone) = @$part;
+                $alone ? look($path, $root, $out, $room, \%sum) : $visit->($path);
+            }
+            close $out && close $room or stop("cannot write $file: $!");
         }
-        my $same = join ':', $type, sprintf('%04o', $mode & 07777), $uid, $gid,
-            ($type eq 'f' ? $size : 0), sprintf('%d.%09d', $modified, $modified_nano),
-            "$major.$minor", attributes($path), escape($target);
-        print {$out} escape($path), " $same $inode:$links:",
-            sprintf("%d.%09d\n", $changed, $changed_nano);
-        print {$room} $blocks * 512, "\n";
-        $sum{entries} += 1;
-        if ($type eq 'f') { $sum{files} += 1; $sum{bytes} += $size }
-        breathe() unless $sum{entries} % 1000;
-        return if $type ne 'd';
-        opendir my $folder, $path or return gone($path);
-        my @children = sort grep { $_ ne '.' && $_ ne '..' } readdir $folder;
-        closedir $folder;
-        $visit->("$path/$_") for @children;
-    };
-    $visit->('.');
-    close $out and close $room or stop("cannot write $file: $!");
+        open my $out, '>', "$file.sum$job" or stop("cannot write $file: $!");
+        print {$out} join(' ', @sum{qw(files bytes entries)}, $took{rest}), "\n";
+        close $out or stop("cannot write $file: $!");
+        # Not exit(): the output that waits in memory belongs to the parent.
+        POSIX::_exit(0);
+    }
+    close $take;
+    for (@children) { waitpid $_, 0; stop("cannot list $root") if $? }
+    my %sum = (files => 0, bytes => 0, entries => 0);
+    for my $job (1 .. $opt{jobs}) {
+        open my $in, '<', "$file.sum$job" or stop("cannot read $file: $!");
+        my ($files, $bytes, $entries, $rest) = split ' ', <$in>;
+        $sum{files} += $files;
+        $sum{bytes} += $bytes;
+        $sum{entries} += $entries;
+        $took{rest} = $rest if $opt{rest};
+        unlink "$file.sum$job";
+    }
+    for my $kind ($file, "$file.room") {
+        open my $out, '>', $kind or stop("cannot write $kind: $!");
+        for my $number (0 .. $pieces - 1) {
+            open my $in, '<', "$kind.part$number" or stop("cannot read $kind: $!");
+            local $/ = \(1 << 20);
+            print {$out} $_ while <$in>;
+            unlink "$kind.part$number";
+        }
+        close $out or stop("cannot write $kind: $!");
+    }
+    $awake = now();
     return \%sum;
 }
 
@@ -189,23 +251,22 @@ sub reader {
         my $line = $in && <$in>;
         return unless defined $line;
         chomp $line;
-        my ($path, @rest) = split / /, $line;
-        $path = unescape($path);
-        (my $key = $path) =~ tr{/}{\0};
-        my $bytes = $room ? <$room> : 0;
-        return { path => $path, key => $key, same => $rest[0], own => $rest[1], copy => $rest[2], room => $bytes };
+        my ($name, $same, $own, $copy) = split / /, $line;
+        return { name => $name, same => $same, own => $own, copy => $copy, room => $room ? scalar <$room> : 0 };
     };
     my $here = $next->();
     return {
         next => sub { my $entry = $here; $here = $next->() if $here; return $entry },
-        # The entry with this key. The ones before it are passed to $skipped.
+        # The entry of the same name. The ones before it are passed to $skipped.
         find => sub {
-            my ($key, $skipped) = @_;
-            while ($here && (!defined $key || $here->{key} lt $key)) {
+            my ($wanted, $skipped) = @_;
+            # Almost always both lists go on together, and no name has to be compared by its order.
+            while ($here && !($wanted && $here->{name} eq $wanted->{name})) {
+                last if $wanted && key($here) gt key($wanted);
                 $skipped->($here) if $skipped;
                 $here = $next->();
             }
-            return unless $here && $here->{key} eq $key;
+            return unless $here && $wanted && $here->{name} eq $wanted->{name};
             my $entry = $here;
             $here = $next->();
             return $entry;
@@ -213,6 +274,8 @@ sub reader {
     };
 }
 
+sub path { return $_[0]{path} //= unescape($_[0]{name}) }
+sub key  { return $_[0]{key} //= path($_[0]) =~ tr{/}{\0}r }
 sub type  { return substr $_[0]{same}, 0, 1 }
 sub size  { return (split /:/, $_[0]{same}, 6)[4] }
 sub inode { return (split /:/, $_[0]{own}, 2)[0] }
@@ -231,21 +294,22 @@ sub known_disk {
 #   others   "t" trusted by the list, "e" to be read on both sides, "c" to be copied
 sub decide {
     my ($trust) = @_;
-    my ($source, $copy, $trusted) = (reader("$tmp/src"), reader("$tmp/dst"), reader($trust));
+    my ($source, $copy, $list) = (reader("$tmp/src"), reader("$tmp/dst"), reader($trust));
     my ($needs, @linked, %source_inode, %copy_inode) = ('');
     my $extra = sub { $copy_inode{ inode($_[0]) } = 1 if type($_[0]) ne 'd' && links($_[0]) > 1 };
     while (my $entry = $source->{next}->()) {
-        my $there = $copy->{find}->($entry->{key}, $extra);
-        my $known = $trusted->{find}->($entry->{key});
+        my $there = $copy->{find}->($entry, $extra);
+        my $known = $list->{find}->($entry);
         my $equal = $there && !$opt{whole} && $there->{same} eq $entry->{same};
         my $need;
         if (type($entry) eq 'd') {
             $need = !$there || type($there) ne 'd' ? 'n' : $equal ? '=' : 'm';
         } else {
+            my $trusted = $equal && $known && $known->{same} eq $entry->{same}
+                && $known->{own} eq $entry->{own} && $known->{copy} eq $there->{own};
             my $linked = links($entry) > 1 || $there && type($there) ne 'd' && links($there) > 1;
             $need = !$equal ? 'c'
-                : $known && $known->{same} eq $entry->{same} && $known->{own} eq $entry->{own}
-                    && $known->{copy} eq $there->{own} ? 't'
+                : $trusted ? 't'
                 : $linked ? 'c' : 'e';
             push @linked, [ length $needs, inode($entry), $there ? inode($there) : '' ] if $linked;
         }
@@ -273,13 +337,14 @@ sub work {
     my ($needs) = @_;
     my %work = (copy => [], check => [], remove => [], make => [], room => 0, freed => 0, bytes => 0);
     my ($source, $copy, $at) = (reader("$tmp/src", 1), reader("$tmp/dst", 1), 0);
-    my $remove = sub { push @{ $work{remove} }, $_[0]{path}; $work{freed} += $_[0]{room} };
+    my $remove = sub { push @{ $work{remove} }, path($_[0]); $work{freed} += $_[0]{room} };
     while (my $entry = $source->{next}->()) {
-        my $there = $copy->{find}->($entry->{key}, $remove);
+        my $there = $copy->{find}->($entry, $remove);
         my $need = substr $needs, $at++, 1;
-        my $file = [ $entry->{path}, size($entry), links($entry) > 1 ? inode($entry) : '', type($entry) eq 'f' ];
+        next if $need eq '=' || $need eq 'm' || $need eq 't';
+        my $file = [ path($entry), size($entry), links($entry) > 1 ? inode($entry) : '', type($entry) eq 'f' ];
         $remove->($there) if $there && ($need eq 'c' || $need eq 'n');
-        push @{ $work{make} }, $entry->{path} if $need eq 'n';
+        push @{ $work{make} }, path($entry) if $need eq 'n';
         if ($need eq 'c') {
             push @{ $work{copy} }, $file;
             $work{room} += $entry->{room};
@@ -439,7 +504,7 @@ sub apply {
     while (my $entry = $source->{next}->()) {
         my $need = substr $needs, $at++, 1;
         next if type($entry) ne 'd';
-        dress($entry->{path}, $entry->{same}) if $need ne '=' || $touched{ $entry->{path} };
+        dress(path($entry), $entry->{same}) if $need ne '=' || $touched{ path($entry) };
     }
 }
 
@@ -448,22 +513,22 @@ sub prove {
     my ($needs, $trust, $different, $checked, $before) = @_;
     my ($source, $copy, $trusted) = (reader("$tmp/src"), reader("$tmp/dst"), reader($trust));
     my ($at, $later, $listed, @wrong, %to, %from) = (0, 0, 0);
-    my $wrong = sub { push @wrong, "$_[0]{path} $_[1]" if @wrong < 5; $later += 1 };
+    my $wrong = sub { push @wrong, path($_[0]) . " $_[1]" if @wrong < 5; $later += 1 };
     my $left = sub { $wrong->($_[0], 'is only in the copy') };
     my $settled = clock(0) - $MARGIN;
     my $out;
     if ($list) { open $out, '>', "$list.next" or stop("cannot write $list.next: $!") }
     while (my $entry = $source->{next}->()) {
-        my $there = $copy->{find}->($entry->{key}, $left);
-        my $known = $trusted->{find}->($entry->{key});
+        my $there = $copy->{find}->($entry, $left);
+        my $known = $trusted->{find}->($entry);
         my $need = substr $needs, $at++, 1;
-        my $path = $entry->{path};
         my $folder = type($entry) eq 'd';
         # The site changes folders all the time, and the last copy looks at every one again.
         next if $folder && $live;
         if (!$there) { $wrong->($entry, 'is missing in the copy'); next }
         if ($there->{same} ne $entry->{same}) { $wrong->($entry, 'has other properties in the copy'); next }
         next if $folder;
+        my $path = $need eq 't' ? '' : path($entry);
         if ($different->{$path}) { $wrong->($entry, 'has another content in the copy'); next }
         my $own = $need eq 't' ? $known->{copy} : $need eq 'e' ? $checked->{$path} // $there->{own} : $there->{own};
         if ($own ne $there->{own}) { $wrong->($entry, 'was changed in the copy'); next }
@@ -476,7 +541,7 @@ sub prove {
         }
         next if !$out;
         if (changed($entry) >= $before - $MARGIN || changed($there) >= $settled) { $later += 1 if $live; next }
-        print {$out} escape($path), " $entry->{same} $entry->{own} $there->{own}\n";
+        print {$out} "$entry->{name} $entry->{same} $entry->{own} $there->{own}\n";
         $listed += 1;
     }
     $copy->{find}->(undef, $left);
@@ -513,8 +578,8 @@ mkdir '/dst' if $new;
 timed(scan => sub { scan('/dst', "$tmp/dst") });
 my $disk = known_disk('/src', $new ? () : '/dst');
 my $trust = $list && $opt{trust} && -e $list && ($disk || $mode eq 'plan') ? $list : '';
-my $needs = decide($trust);
-my $work = work($needs);
+my ($needs) = timed(compare => sub { decide($trust) });
+my ($work) = timed(compare => sub { work($needs) });
 my %counts = (
     %$total,
     copyFiles   => scalar @{ $work->{copy} },
@@ -539,7 +604,7 @@ timed(check => sub { $again{ $_->[0] } = 1 for check_files(@{ $work->{check} }) 
 if (%again) {
     my $source = reader("$tmp/src");
     while (my $entry = $source->{next}->()) {
-        substr($needs, $at, 1) = 'c' if $again{ $entry->{path} };
+        substr($needs, $at, 1) = 'c' if $again{ path($entry) };
         $at += 1;
     }
     push @{ $work->{copy} }, grep { $again{ $_->[0] } } @{ $work->{check} };
@@ -558,7 +623,7 @@ if (!$live) {
     timed(scan => sub { scan('/src', "$tmp/again") });
     system('cmp', '-s', "$tmp/src", "$tmp/again") == 0 or stop('the original changed during the copy');
 }
-my ($later, $listed) = timed(scan => sub { prove($needs, $trust, \%different, \%checked, $before) });
+my ($later, $listed) = timed(compare => sub { prove($needs, $trust, \%different, \%checked, $before) });
 unlink "/state/$opt{list}" if $opt{whole} && $opt{list};
 report(
     %counts,

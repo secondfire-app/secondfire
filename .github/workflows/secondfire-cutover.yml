@@ -48,6 +48,9 @@ jobs:
           - name: Copy of strange files
             script: check-volume-sync.mjs
             part: files
+          - name: Differences between the two copies
+            script: check-volume-sync.mjs
+            part: differences
           - name: Copy while programs write
             script: check-volume-sync.mjs
             part: writers

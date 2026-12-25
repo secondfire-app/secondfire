@@ -217,7 +217,7 @@ Before the window, with the site open:
 
 ### Copy ahead, with the site open
 
-It copies the files while people and bots work, so that the closed site waits only for the differences. It only reads the volumes in use, uses at most one processor, and rests as long as it works. It leaves databases alone. With 416,000 files the first run can take half an hour.
+It copies the files while people and bots work, so that the closed site waits only for the differences. It only reads the volumes in use, uses at most one processor, and rests as long as it works. It leaves databases alone. With 420,000 files the first run took 8 minutes on a test machine. A slower disk needs longer.
 
 The first command counts the files and estimates the time with the site closed. The second one copies.
 

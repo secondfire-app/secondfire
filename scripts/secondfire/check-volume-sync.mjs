@@ -4,7 +4,8 @@
 // The judge is not the script itself but find, sha256sum and tar. Small invented files only.
 // The parts do not depend on each other and can run together:
 //
-//   node scripts/secondfire/check-volume-sync.mjs <files|writers|interrupted-ahead|interrupted-last|failures>
+//   node scripts/secondfire/check-volume-sync.mjs <files|differences|writers|
+//     interrupted-ahead|interrupted-last|failures>
 //
 // Needs Docker and the local images debian:trixie-slim, debian:bookworm-slim and python:3.14-slim,
 // and removes what it makes.
@@ -207,7 +208,10 @@ const parts = {
     inVolume(from, `${quiet("other", "0000000\\n")}; ${quiet("other", "7654321\\n")}`);
     assert.equal(fingerprint(from), same, "this test must leave what find and sha256sum can see");
     assert.notEqual(volumeState(opts, from), state);
+  },
 
+  async differences() {
+    inVolume(from, `${FILES}\necho 1234567 > quiet; echo 7654321 > other`);
     step("Between the two copies: removed, moved, replaced by another kind, linked, only modes");
     ahead();
     inVolume(

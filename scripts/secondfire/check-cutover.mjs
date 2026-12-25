@@ -179,7 +179,9 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   assert.match(plan, new RegExp(`today and with the new files: ${database}\n`));
   assert.match(
     run("database", owner(backward)),
-    new RegExp(`another database name, "${leftover}".*\nDB_OWNER=postgres\nDB_NAME=${database}\n$`),
+    new RegExp(
+      `another database name, "${leftover}".*\nDB_OWNER=postgres\nDB_NAME=${database}\nTime: .*\n$`,
+    ),
   );
   const envOld = file(
     "env-old-name",
