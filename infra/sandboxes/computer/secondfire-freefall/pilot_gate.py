@@ -642,6 +642,7 @@ class Gate:
     def shut(self):
         """Close the page and all that works for it, so that nothing of it tries again unseen."""
         try:
+            self.close_opened()
             sites = {self.site, *self.held}
             for one in self.client.call("Target.getTargets", {"filter": [{"type": "shared_worker"}]})["targetInfos"]:
                 if origin(one["url"]) in sites:
@@ -659,14 +660,15 @@ class Gate:
                     self.client.call("ServiceWorker.unregister", {"scopeURL": scope}, session_id=self.main)
             for session in self.own & self.talking & self.sessions:
                 self.client.call("Emulation.setScriptExecutionDisabled", {"value": True}, session_id=session, timeout_s=2)
-                # Nor will it say that it is gone.
-                self.gone.update(page for page, at in self.pages.items() if at == session)
             # What the page asked for last may not be on hold yet. Closed now, nobody would know that it stayed.
             end = time.monotonic() + ASKED_S
             while not self.paused.issuperset(self.seen) and time.monotonic() < end:
                 self.client.call("Browser.getVersion")
                 time.sleep(0.02)
+            self.tell("begin()")
             self.client.call("Page.navigate", {"url": BLANK}, session_id=self.main, timeout_s=5)
+            # What each part of it sends as it goes away is held, and waited for: that runs with the scripts
+            # turned off just the same.
             self.settle()
             self.client.call("Network.clearBrowserCache", session_id=self.main)
             return page_secrets.main_frame(self.client, self.main)["url"] == BLANK
@@ -773,19 +775,23 @@ class Gate:
 
     def close_opened(self):
         """What the gesture opened goes with it when it is held: asked again, it opens once."""
-        for target, session in self.opened.items():
-            # What a page sends while it is closed can no longer be held, so its scripts end first. A tab
-            # whose scripts cannot be ended is closed all the same: left open, it would go on sending.
-            # What it sends then nobody sees, so the outcome is not known.
+        if not self.opened:
+            return
+        # A page that was written anew by a script lost everything that listened, also what tells that it is gone.
+        self.tell("begin()")
+        for session in self.opened.values():
+            # What a page sends while its tab is closed can no longer be held, so the tab is emptied first.
+            # One that cannot be emptied is closed all the same: left open, it would go on sending. What it
+            # sends then nobody sees, so the outcome is not known.
             try:
-                self.client.call("Emulation.setScriptExecutionDisabled", {"value": True}, session_id=session,
-                                 timeout_s=WATCHED_S)
-                # Nor will it say that it is gone.
-                self.gone.update(page for page, at in self.pages.items() if at == session)
+                self.client.call("Page.navigate", {"url": BLANK}, session_id=session, timeout_s=WATCHED_S)
             except (RuntimeError, TimeoutError) as error:
                 self.sent = self.sent or CLOSED not in str(error)
+        self.settle()
+        for target in self.opened:
             with contextlib.suppress(RuntimeError):
                 self.client.call("Target.closeTarget", {"targetId": target})
+        self.opened = {}
 
     def __exit__(self, wrong=None, *_):
         # Leaving lets go of every request still held: hear them all first, also on the way out.

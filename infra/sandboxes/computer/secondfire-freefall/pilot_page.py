@@ -384,7 +384,7 @@ def act(page, args, check_input):
             # The site tried something, and none of it was the message.
             gate.held.append(page.site)
         if not gate.held or done == "part":
-            if yes and done == "part":
+            if done == "part" and (yes or gate.stopped):
                 gate.shut()
             return dict(ok=True, done=done, **aside)
         if gesture["kind"] == "scroll" or gesture.get("key") in MOVES and facts["role"] not in ("select", "radio"):

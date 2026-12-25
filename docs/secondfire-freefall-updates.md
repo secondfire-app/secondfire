@@ -117,7 +117,7 @@ If the site answers that it does not take the message (400 to 499), Pilot does n
 
 ### The page that was stopped
 
-A page can try again by itself, seconds after its request was stopped and with nobody watching. So Pilot closes it in that same step, before it lets go of it: the page, its frames, its workers, and those that Chromium itself would wake up later. Nothing of it can send any more, whether the person says no, presses Stop or never answers. What was written on the page is lost, unless the site had saved it.
+A page can try again by itself, seconds after its request was stopped and with nobody watching. So Pilot closes it in that same step, before it lets go of it: the page, its frames, its workers, the tabs it just opened, and those that Chromium itself would wake up later. What each of them sends as it goes away is stopped as well, and Pilot waits until every one said that it is gone. When one does not say so in time, such as a frame of another site that Chromium cuts off after half a second, the outcome is uncertain. Nothing of it can send any more, whether the person says no, presses Stop or never answers. What was written on the page is lost, unless the site had saved it.
 
 Before that Pilot keeps the one request that the card will show, exactly as it was stopped: method, address, headers and body, with the content of attached files. After the yes that request leaves, once, from an empty document of the same site, and then the page is opened again. Nothing is pressed a second time, so no value can change in between.
 

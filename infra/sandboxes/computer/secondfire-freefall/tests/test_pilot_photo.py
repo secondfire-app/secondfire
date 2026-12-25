@@ -3,6 +3,7 @@ import json
 import re
 import time
 import unittest
+from unittest.mock import patch
 
 from test_pilot import HEAD
 from test_pilot_send import SendTest
@@ -27,6 +28,8 @@ RETRIES = {
 }
 PAGES = {
     **{"/" + name: f"{GO}<script>{script}</script>" for name, script in RETRIES.items()},
+    "/tab": GO + "<script>go.onclick = () => open('/opened')</script>",
+    "/opened": HEAD + f"<script>{SEND} send().catch(again)</script>",
     "/worker.js": SEND + "onmessage = () => send().catch(again)",
     # What a shared worker sends cannot be held: this one waits until nobody looks any more.
     "/shared.js": SEND + "onconnect = ({ ports: [port] }) => { port.onmessage = () => setTimeout(again, 4000) }",
@@ -58,6 +61,13 @@ class PhotoTest(SendTest):
                 time.sleep(4)
                 self.assertEqual(self.lab.posts, [])
                 self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], "about:blank")
+        # The same when nobody knows what came of it, also without a yes.
+        self.lab.show("/timer")
+        view, self.gesture = self.capture(), self.click("#go")
+        with patch.object(pilot_gate.Gate, "slipped", lambda _: True):
+            found = self.act(self.gesture, self.check(self.gesture, view), view)
+        time.sleep(2)
+        self.assertEqual((found.get("done"), self.lab.posts), ("part", []), found)
         # Nor does the browser wake a service worker for it later.
         self.lab.show("/timer")
         self.assertEqual(self.lab.js("navigator.serviceWorker.getRegistrations().then((all) => all.length)"), 0)
@@ -152,25 +162,27 @@ class PhotoTest(SendTest):
 
     def test_a_stop_in_the_middle_refuses_what_is_on_hold(self):
         """Chromium lets a held request go as soon as nobody holds it any more."""
-        self.lab.show("/timer")
-        self.lab.posts.clear()
-        self.gesture = self.click("#go")
-        target = self.check(self.gesture, pin=True)
         heard = pilot_gate.Gate.hear
 
         def hear(gate, method, params, session):
             heard(gate, method, params, session)
             if method == "Fetch.requestPaused" and params["request"]["method"] == "POST":
                 pilot_gate.STOP.set()
-        pilot_gate.Gate.hear = hear
-        try:
-            found = self.act(self.gesture, target, submits=True)
-        finally:
-            pilot_gate.Gate.hear = heard
-            pilot_gate.STOP.clear()
-        time.sleep(3)
-        self.assertEqual((found["ok"], self.lab.posts), (False, []), found)
-        self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], "about:blank")
+        for name in ("timer", "tab"):
+            with self.subTest(name):
+                self.lab.show("/" + name)
+                self.lab.posts.clear()
+                self.gesture = self.click("#go")
+                target = self.check(self.gesture, pin=True)
+                pilot_gate.Gate.hear = hear
+                try:
+                    found = self.act(self.gesture, target, submits=True)
+                finally:
+                    pilot_gate.Gate.hear = heard
+                    pilot_gate.STOP.clear()
+                time.sleep(3)
+                self.assertEqual((found["ok"], self.lab.posts), (False, []), found)
+                self.assertEqual([tab["url"] for tab in self.lab.browser.page_tabs(self.lab.port)], ["about:blank"])
 
 
 for name in [name for name in dir(SendTest) if name.startswith("test_") and name not in vars(PhotoTest)]:

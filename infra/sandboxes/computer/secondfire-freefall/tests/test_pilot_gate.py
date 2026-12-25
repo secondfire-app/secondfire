@@ -194,11 +194,11 @@ class GateTest(PageTest):
         self.lab.close_other_tabs()
 
     def press_and_close(self, way, ending):
-        """Presses what opens a tab, with `ending` in place of the end of that tab's scripts."""
+        """Presses what opens a tab, with `ending` as that tab is about to be emptied."""
         call = PilotClient.call
 
         def changed(client, method, *args, **more):
-            if method == "Emulation.setScriptExecutionDisabled":
+            if method == "Page.navigate" and more["session_id"] in client.gate.opened.values():
                 ending(client)
             return call(client, method, *args, **more)
 
@@ -210,12 +210,12 @@ class GateTest(PageTest):
         self.assertEqual(len(self.lab.browser.page_tabs(self.lab.port)), tabs)
         return found
 
-    def test_a_tab_whose_scripts_cannot_be_ended_is_closed_and_told_as_uncertain(self):
+    def test_a_tab_that_cannot_be_emptied_is_closed_and_told_as_uncertain(self):
         def refused(_client):
-            raise RuntimeError("Emulation.setScriptExecutionDisabled failed: {'code': -32000}")
+            raise RuntimeError("Page.navigate failed: {'code': -32000}")
 
         def silent(_client):
-            raise TimeoutError("CDP call timed out: Emulation.setScriptExecutionDisabled")
+            raise TimeoutError("CDP call timed out: Page.navigate")
 
         for way, ending in (("closes", refused), ("popup", refused), ("closes", silent)):
             with self.subTest(way, ending=ending.__name__):

@@ -116,6 +116,13 @@ TRICKS = {
  '<form name=cookie></form><form name=visibilityState></form><form name=featurePolicy></form>')""",
     "late": f"addEventListener('visibilitychange', () => {{ {BUSY} }})",
 }
+# What was stopped is closed by Pilot: whatever it sends just then stays too. Chromium gives a frame of another
+# site half a second for it.
+SLOWLY = f"addEventListener('pagehide', () => {{ {LONG.replace('1200', '400')} {SENDS} }})"
+PAGES["/slowly"] = HEAD + f"<script>fetch(location.search, {{ method: 'POST', body: 'x' }}); {SLOWLY}</script>"
+for name, press in {"frame": "fetch('/first', { method: 'POST', body: 'x' })", "tab": "open('/slowly?tab')"}.items():
+    PAGES[f"/closed-{name}"] = HEAD + f"""<button id=go type=button>Apri scheda</button><iframe id=far></iframe><script>
+far.src = 'http://127.0.0.1:' + location.port + '/slowly'; go.onclick = () => {{ {press} }};</script>"""
 PRESS = "go.onclick = () => ways[window.way]()"
 for name, trick in TRICKS.items():
     PAGES[f"/{name}"] = PAGES["/ways" if name == "late" else "/busy"].replace(
@@ -176,9 +183,10 @@ class SlowTest(PageTest):
                     self.assertEqual((found["ok"], doubt or found.get("done") == "held", left), (True, True, []), found)
 
     def test_a_page_that_is_busy_for_long_while_it_goes_away_is_never_called_done(self):
-        # The page around it is as busy, so what the frame sends in the end is still held.
-        found, left = self.go("toFar", "/busy?frame=1500")
-        self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
+        # The page around it is as busy, so what the frame sends in the end is still held. The other frame may
+        # be cut off as the page is closed: that is a doubt.
+        found, left = self.go("toFar", "/busy?frame=1500", wait=2.5)
+        self.assertEqual((found["ok"], found.get("done") in ("held", "part"), left), (True, True, []), found)
         with patch.object(pilot_gate, "LEAVES_S", 0.5):
             for way, who in (("away", "top"), ("fromFar", "frame"), ("farToBlank", "frame")):
                 with self.subTest(way):
@@ -216,6 +224,12 @@ class SlowTest(PageTest):
             found, left = self.go(None, "/boxed", wait=2)
             self.assertEqual((found["ok"], left), (True, []), found)
             self.assertNotEqual(found["done"], "done", found)
+
+    def test_a_page_that_was_stopped_is_waited_for_as_it_is_closed(self):
+        for name in ("frame", "tab"):
+            with self.subTest(name):
+                found, left = self.go(None, f"/closed-{name}", wait=2)
+                self.assertEqual((found["ok"], found.get("done"), found.get("closed"), left), (True, "held", True, []), found)
 
     def test_a_worker_that_is_still_busy_is_waited_for(self):
         for name in STAYS:
