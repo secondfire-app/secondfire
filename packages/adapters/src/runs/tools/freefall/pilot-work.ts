@@ -20,6 +20,7 @@ import {
   finalPage,
   frontSite,
   openPilotPage,
+  pilotDoubt,
   pilotElsewhere,
   pilotEnding,
   pilotPage,
@@ -185,7 +186,7 @@ export async function pilotWork(
       if (plan.step) {
         const pressed = await pressApproved(
           page,
-          plan.step,
+          { card: id, step: plan.step },
           Math.min(plan.expiresAt, expiresAt),
           signal,
         );
@@ -205,7 +206,7 @@ export async function pilotWork(
       await endPilotWork(prisma, [ctx.runId]);
       throw error;
     }
-    outcome = site ? { site, expiresAt } : { ending: ending! };
+    outcome = site ? { site, expiresAt } : { ending: ending!, what: pilotDoubt(error) };
   } finally {
     ctx.state.pageUrlUncertain = true;
     ctx.state.freefallTopLevelRefs?.clear();
@@ -229,11 +230,12 @@ export async function pilotWork(
     if (!ctx.state.approval.pausePending) await endPilotWork(prisma, [ctx.runId]);
     return answer;
   }
-  const { ending, said } = outcome;
+  const { ending, said, what } = outcome;
   const seen = page && (await finalPage(page, ctx.context.signal));
   await endPilotWork(prisma, [ctx.runId]);
   return call.finish({
     ...report(ending, steps),
+    ...(what && { unknown: what }),
     ...(said && { said }),
     ...(seen && { page: seen }),
   });

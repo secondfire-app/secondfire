@@ -4,6 +4,7 @@ Nothing here decides whether a gesture is harmless. It reports what is really th
 one gesture only while the page still is what was reported. Pictures leave with secret fields
 already covered, and typed text is never logged or returned.
 """
+import base64
 import contextlib
 import hashlib
 import json
@@ -13,6 +14,7 @@ from urllib.parse import urlsplit
 
 import page_secrets
 from pilot_gate import Dialog, Gate, PilotClient, Unwatched, approved, origin
+from pilot_send import Draft, Login, Repeats
 
 PAGE = (Path(__file__).resolve().parent / "pilot.js").read_text(encoding="utf-8")
 
@@ -42,6 +44,8 @@ KEYS = {
     "shift+tab": ("Tab", 9, None),
     "control+a": ("a", 65, None),
 }
+# What a press can send a message with. Ticking a box or opening a list is not that.
+SENDERS = ("button", "link", "menuitem", "drawn", "none", "other")
 # Keys that only move over the page.
 MOVES = ("tab", "shift+tab", "escape", "up", "down", "left", "right", "home", "end", "pageup", "pagedown")
 
@@ -224,6 +228,23 @@ class PilotPage:
                 said.append([frame, page_secrets.eval_json(self.client, session, WORDS, context_id=world)])
         return said
 
+    def draft(self, gesture, facts):
+        """What this press could send, as (what the card shows, what stays on this computer)."""
+        enters = gesture["kind"] == "press" and gesture["key"] == "enter"
+        if not enters and (gesture["kind"] != "click" or facts["role"] not in SENDERS):
+            return None, []
+        found = self.ask("draft", gesture=gesture)
+        if not found or found.get("long"):
+            return (dict(long=True), []) if found else (None, [])
+        fields = []
+        for field in found["fields"]:
+            content = field.pop("data", None)
+            fields.append(field if content is None else dict(
+                field, hash=hashlib.sha256(base64.b64decode(content)).hexdigest()))
+        shown = dict(title=found["title"], fields=fields)
+        seal = hashlib.sha256(json.dumps(shown, sort_keys=True).encode()).hexdigest()
+        return dict(shown, seal=seal), found["hidden"]
+
     # ---------------------------------------------------------------------------- the gestures
     def click(self, gesture):
         point = dict(x=gesture["x"], y=gesture["y"])
@@ -304,9 +325,21 @@ def check(page, args, check_input):
             "same", gesture=gesture, revision=args["revision"], data=page.shot()):
         raise Changed()
     facts, found, seal = page.read(gesture)
-    return dict(ok=True, target=dict(
-        facts=facts, seal=seal, site=page.site[:200],
-        **(dict(pin=page.pin(facts, found)) if args.get("pin") else {})))
+    login = None
+    if args.get("login"):
+        # The button that signs in, as it is before anything is written. Nothing when there is none.
+        button = page.site.startswith("https://") and page.ask("login", gesture=gesture)
+        if not button:
+            return dict(ok=True)
+        gesture = login = dict(button, kind="click")
+        facts, found, seal = page.read(gesture)
+        if facts["role"] != "button" or facts.get("purchase") or facts.get("leads") or facts.get("secret"):
+            return dict(ok=True)
+    target = dict(facts=facts, seal=seal, site=page.site[:200])
+    if args.get("pin"):
+        draft, _ = (None, None) if login else page.draft(gesture, facts)
+        target.update(pin=page.pin(facts, found), **(dict(draft=draft) if draft else {}))
+    return dict(ok=True, target=target, **(dict(login=login) if login else {}))
 
 
 def act(page, args, check_input):
@@ -322,14 +355,27 @@ def act(page, args, check_input):
             raise Changed()
     elif not page.ask("same", gesture=gesture, revision=args["revision"], data=page.shot()):
         raise Changed()
+    wire = None
+    if args.get("pin"):
+        draft, hidden = page.draft(gesture, facts)
+        # The card and the page must agree on whether there is a draft, and on every word of it.
+        if (draft or {}).get("seal") != args.get("draft") or (draft or {}).get("long"):
+            raise Changed()
+        if draft:
+            wire = Draft(draft["fields"], hidden, args.get("adds") or [])
     with Gate(page, yes=bool(args.get("pin")), submits=args["submits"], leads=args.get("leads"),
-              link=found["opens"]) as gate:
+              link=found["opens"], wire=wire, clear=clearance(args, check_input)) as gate:
         done = perform(page, args, check_input, facts, found, gate)
         gate.settle()
         # Nothing of a page that moved on to another site is asked here: the next look tells.
         aside = dict(aside=sorted(set(gate.aside))[:5]) if gate.aside else {}
         if gate.slipped():
             done = "part"
+        if wire and wire.found:
+            aside["sent"] = True
+        elif wire and not gate.held and page.site in gate.aside:
+            # The site tried something, and none of it was the message.
+            gate.held.append(page.site)
         if not gate.held or done == "part":
             return dict(ok=True, done=done, **aside)
         if gesture["kind"] == "scroll" or gesture.get("key") in MOVES and facts["role"] not in ("select", "radio"):
@@ -341,7 +387,65 @@ def act(page, args, check_input):
         gate.settle()
         if gate.sent or gate.slipped() or not undone:
             return dict(ok=True, done="part", **aside)
+        if wire:
+            aside["differs"] = wire.adds
         return dict(ok=True, done="held", site=gate.held[0][:200], **aside)
+
+
+def clearance(args, check_input):
+    """What must still be true at the very moment something leaves."""
+    def clear():
+        check_input(0)
+        if time.time() * 1000 >= args["expiresAt"]:
+            raise ValueError("Too late")
+    return clear
+
+
+def login(page, args, check_input):
+    """Sign in with a saved login. The page only ever holds marks: see pilot_send.Login."""
+    gesture, clear = args["gesture"], clearance(args, check_input)
+    facts, found, seal = page.read(gesture)
+    if seal != args["seal"] or page.pin(facts, found) != args["pin"] or page.site != args["site"]:
+        raise Changed()
+    wire = Login(page.site, page.frame, page.session, args["values"])
+    # It would write down what a form sends.
+    page.browser.AgentBrowser(page.port).batch([["close"]], timeout=4)
+    with Gate(page, yes=True, submits=True, wire=wire, clear=clear) as gate:
+        try:
+            page.same_place()
+            clear()
+            gate.start()
+            for field in ("username", "password"):
+                if not page.ask("mark", field=field):
+                    raise Changed()
+                page.cdp("Input.insertText", {"text": wire.marks[field]})
+            if not all(page.ask("mark", field=field, mark=mark) for field, mark in wire.marks.items()):
+                raise Changed()
+            now, there, _ = page.read(gesture)
+            # Writing can wake the button up, or move the focus. What it says and does must be the same.
+            if ({**facts, "disabled": None} != {**now, "disabled": None}
+                    or now.get("disabled") or there["node"] != found["node"] or there["behind"] != found["behind"]):
+                raise Changed()
+            clear()
+            page.armed = True
+            if not page.ask("arm", gesture=gesture, submits=True, seen=[there["facts"], there["box"], there["behind"]]):
+                raise Changed()
+            args["started"] = True
+            page.click(gesture)
+            page.outcome("click", gate)
+            gate.settle()
+        except Changed:
+            gate.settle()
+            if not wire.sent:
+                return dict(ok=True, done="held", site=page.site)
+        finally:
+            with contextlib.suppress(Exception):
+                page.ask("unmark")
+        if not gate.sent and not gate.slipped():
+            # The page wanted the login in a way that is not understood, or not at all.
+            return dict(ok=True, done="held", site=page.site)
+        good = wire.sent and wire.answered and not wire.leaked and not gate.held and not gate.slipped()
+        return dict(ok=True, done="done" if good else "part")
 
 
 def perform(page, args, check_input, facts, found, gate):
@@ -404,7 +508,7 @@ def open_page(browser, port, args, check_input):
     return dict(ok=True)
 
 
-OPERATIONS = dict(capture=capture, check=check, act=act, report=report)
+OPERATIONS = dict(capture=capture, check=check, act=act, login=login, report=report)
 
 
 def step(browser, port, args, check_input):
@@ -431,5 +535,7 @@ def step(browser, port, args, check_input):
         return dict(ok=False, error="freefall_no_page", clock=int(time.time() * 1000))
     except Unwatched:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_unwatched")
+    except Repeats:
+        return dict(ok=False, stopped=True, uncertain=False, error="freefall_repeats")
     except Dialog:
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_page_asks")

@@ -4,8 +4,7 @@ import type { SecondfireFreefallAllowRule } from "@rakazo/contracts";
 import { displayName } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
 import {
-  freefallActionLabel,
-  launchBrowserLabel,
+  freefallRuleLabel,
   remainingTime,
   stopPermissionLabel,
 } from "@rakazo/i18n/secondfire-freefall-actions";
@@ -54,10 +53,7 @@ export function SecondfireFreefallRules() {
       data-testid="secondfire-freefall-rules"
     >
       {rules.map((rule) => {
-        const actionLabel =
-          rule.grantId && rule.actionKind === "launch_app"
-            ? launchBrowserLabel()
-            : freefallActionLabel(rule.actionKind);
+        const actionLabel = freefallRuleLabel(rule);
 
         const botLabel = displayName(rule.botName, t`Bot`);
         const removeLabel = `${actionLabel} (${botLabel}${rule.site ? `, ${rule.site}` : ""})`;

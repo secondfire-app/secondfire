@@ -1,0 +1,127 @@
+import type { PilotHistoryEntry, PilotPlan } from "@rakazo/contracts";
+import type { Prisma } from "../database/client.js";
+
+type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
+type Run = { id: string; spaceId: string; userId: string; botId: string; threadId: string };
+type Result = PilotHistoryEntry["result"] | "started";
+
+/** Longer names are cut: this is a list to look through, and the card had the whole. */
+const CONTROL_MAX = 240;
+const short = (name: string) =>
+  name.length > CONTROL_MAX ? `${name.slice(0, CONTROL_MAX - 1)}…` : name;
+
+/** What a card asked about, as one line of the history. */
+function asked({ step, job, site }: PilotPlan) {
+  if (!step) return { action: job ? "site" : "job", control: "", site: site! } as const;
+  const { gesture, name, login, draft } = step;
+  const action = login ? "login" : draft ? "send" : gesture.kind;
+  return { action, control: login ? "" : short(name), site: step.site } as const;
+}
+
+/**
+ * The answer to a card, in the transaction that wins it. Only the person who asked for the work
+ * can say yes; anyone who may answer in that chat can say no.
+ */
+export async function recordPilotAnswer(
+  tx: Tx,
+  run: Run,
+  { id, plan, by, allowed }: { id: string; plan: PilotPlan; by: string; allowed: boolean },
+) {
+  const { action, control, site } = asked(plan);
+  await tx.$executeRaw`
+    INSERT INTO pilot_history (id, space_id, thread_id, run_id, user_id, bot_id, site, action,
+      control, result, consent, confirmed_by, confirmed_at)
+    VALUES (${id}, ${run.spaceId}, ${run.threadId}, ${run.id}, ${run.userId}, ${run.botId}, ${site},
+      ${action}, ${control}, ${allowed ? "allowed" : "refused"}, ${plan.step ? "step" : "job"},
+      ${by}, clock_timestamp())
+    ON CONFLICT (id) DO NOTHING`;
+}
+
+/**
+ * A normal gesture, or a login with a standing yes, written down before it can reach the page. The
+ * yes is the one its job started with, or the standing one.
+ */
+export async function startPilotAction(
+  db: Tx,
+  {
+    id,
+    runId,
+    job,
+    action,
+    control,
+    site,
+    standing,
+  }: {
+    id: string;
+    runId: string;
+    job: string;
+    action: PilotHistoryEntry["action"];
+    control: string;
+    site: string;
+    standing?: Date;
+  },
+) {
+  return db.$executeRaw`
+    INSERT INTO pilot_history (id, space_id, thread_id, run_id, user_id, bot_id, site, action,
+      control, result, consent, confirmed_by, confirmed_at)
+    SELECT ${id}, space_id, thread_id, run_id, user_id, bot_id, ${site}, ${action},
+      ${short(control)}, 'started', ${standing ? "always" : "job"}, confirmed_by,
+      COALESCE(${standing ?? null}::timestamptz, confirmed_at)
+    FROM pilot_history WHERE id = ${job} AND run_id = ${runId} AND result <> 'refused'`;
+}
+
+/** How one line ended. `started` goes in before the press of a card, so a crash cannot hide it. */
+export async function markPilotAction(db: Tx, runId: string, id: string, result: Result) {
+  await db.$executeRaw`
+    UPDATE pilot_history SET result = ${result}, at = clock_timestamp()
+    WHERE id = ${id} AND run_id = ${runId} AND result IN ('allowed', 'started')`;
+}
+
+/** Whether this run already signed in on this site, or tried: a wrong password is never sent twice. */
+export async function pilotLoginTried(db: Tx, runId: string, site: string) {
+  const rows = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM pilot_history
+    WHERE run_id = ${runId} AND site = ${site} AND action = 'login'
+      AND result IN ('started', 'done', 'held', 'uncertain')
+    LIMIT 1`;
+  return rows.length > 0;
+}
+
+/** Whether something sent on this site in the last day may have left without anyone knowing. */
+export async function pilotSendInDoubt(db: Tx, run: Omit<Run, "threadId">, site: string) {
+  const rows = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM pilot_history
+    WHERE space_id = ${run.spaceId} AND user_id = ${run.userId} AND bot_id = ${run.botId}
+      AND site = ${site} AND run_id <> ${run.id} AND result IN ('started', 'uncertain')
+      AND at > clock_timestamp() - interval '1 day'
+    LIMIT 1`;
+  return rows.length > 0;
+}
+
+/**
+ * What Pilot did in one run, in order. The caller has already checked that this person can read
+ * the conversation, and a run of any other one has no line here.
+ */
+export async function pilotHistory(
+  db: Tx,
+  { spaceId, threadId, runId }: { spaceId: string; threadId: string; runId: string },
+): Promise<PilotHistoryEntry[]> {
+  const rows = await db.$queryRaw<
+    Array<Omit<PilotHistoryEntry, "at" | "confirmedAt"> & { at: Date; confirmedAt: Date }>
+  >`
+    SELECT h.id, h.run_id AS "runId", h.at, h.site, h.action, h.control, h.consent,
+      -- Work that is over and never said how this ended leaves an end nobody knows.
+      CASE WHEN h.result = 'started' AND r.status <> 'running' THEN 'uncertain'
+        ELSE h.result END AS result,
+      u.name AS "confirmedBy", h.confirmed_at AS "confirmedAt"
+    FROM pilot_history h
+    JOIN runs r ON r.id = h.run_id
+    LEFT JOIN "user" u ON u.id = h.confirmed_by
+    WHERE h.space_id = ${spaceId} AND h.thread_id = ${threadId} AND h.run_id = ${runId}
+    ORDER BY h.at, h.id LIMIT 500`;
+  return rows.map((row) => ({
+    ...row,
+    at: row.at.toISOString(),
+    confirmedAt: row.confirmedAt.toISOString(),
+  }));
+}

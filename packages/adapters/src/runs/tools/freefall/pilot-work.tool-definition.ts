@@ -5,7 +5,7 @@ import { PILOT_TASK_MAX } from "@rakazo/contracts";
 export const pilotWorkTool: ConnectorTool = {
   name: "pilot_work",
   description:
-    "Hand a whole job on the web page of this bot's screen to Pilot, which looks, clicks, writes and scrolls by itself. Prefer it to browser_act when the job takes several steps. The person approves the job once, then each delicate action. Pilot never signs in and never enters passwords or cards. It works only in the browser: use computer_act for other windows. Report only what the result lists as done.",
+    "Hand a whole job on the web page of this bot's screen to Pilot, which looks, clicks, writes and scrolls by itself. Prefer it to browser_act when the job takes several steps. The person approves the job once, then each delicate action. Pilot can sign in with a login the person saved for that site, and never sees the password. Codes, checks against robots and cards are for the person. It works only in the browser: use computer_act for other windows. Report only what the result lists as done.",
   inputSchema: {
     type: "object",
     properties: {

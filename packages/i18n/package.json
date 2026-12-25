@@ -33,6 +33,7 @@
     "./secondfire-computer-defaults": "./src/secondfire/computer-defaults.ts",
     "./secondfire-model-sign-in": "./src/secondfire/model-sign-in.ts",
     "./secondfire-pilot": "./src/secondfire/pilot.ts",
+    "./secondfire-pilot-history": "./src/secondfire/pilot-history.ts",
     "./secondfire-freefall-actions": "./src/secondfire-freefall-actions.ts",
     "./member-usage": "./src/account/member-usage.ts",
     "./meeting": "./src/meeting.ts",

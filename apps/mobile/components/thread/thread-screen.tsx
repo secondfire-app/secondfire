@@ -112,6 +112,7 @@ import { FailedSendBubble } from "./failed-send-bubble";
 import { createThreadHeaderStyles } from "./header/thread-header-styles";
 import { QuoteSheet } from "./quote-sheet";
 import { SecondfirePilotBar } from "./secondfire-pilot-bar"; // SECONDFIRE: freefall-engine
+import { usePilotHistories } from "./secondfire-pilot-history"; // SECONDFIRE: freefall-engine
 import { SelectionBar } from "./selection-bar";
 import { useSideChats } from "./side-chats";
 import { useThreadCart } from "./thread-cart";
@@ -491,6 +492,12 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     !inGroup && !sideThreadId && !readOnly ? botId : undefined,
     visibleMessages,
   );
+  // SECONDFIRE: freefall-engine
+  const underMessages = usePilotHistories(
+    inGroup ? { groupId } : { botId, sideThreadId },
+    snap,
+    sideChats.receipts,
+  );
   const composer = useThreadSend({
     startSideChat: sideChats.start,
     sideThreadId,
@@ -700,7 +707,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   });
 
   const { liveItems, renderMessageRow, renderItem, listExtraData } = useThreadRows({
-    receipts: sideChats.receipts,
+    receipts: underMessages, // SECONDFIRE: freefall-engine
     snap,
     userId,
     transcript,

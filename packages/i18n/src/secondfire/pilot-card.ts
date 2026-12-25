@@ -50,6 +50,20 @@ const says = (): Record<string, string> => ({
     context: "computer command preview",
   }),
   [wire.downloads]: t({ message: "It downloads a file.", context: "computer command preview" }),
+  [wire.draft]: t({ message: "Only this can leave, once:", context: "computer command preview" }),
+  [wire.adds]: t({
+    message: "The page also sends this without showing it:",
+    context: "computer command preview",
+  }),
+  [wire.doubt]: t({
+    message: "An earlier send on this site may already have gone out. Check before you confirm.",
+    context: "computer command preview",
+  }),
+  [wire.login]: t({ message: "Sign in with the saved login", context: "computer command preview" }),
+  [wire.password]: t({
+    message: "The password goes straight to the site. The bot does not see it.",
+    context: "computer command preview",
+  }),
 });
 
 const keys = (): Record<string, string> => ({
@@ -74,7 +88,8 @@ export function pilotCardView({ text, detail }: { text: string; detail?: string 
   };
   if (text === wire.step) {
     const [, what] = lines;
-    // The control comes after what is written or the key. All that follows it is the server's.
+    // The control comes after what is written or the key. All that follows it is the server's, and
+    // each line of a draft has a sign before it that no line of ours has.
     const name = what === wire.type || what === wire.key ? 3 : 2;
     if (what === wire.key) change(2, keys());
     change(1, said);

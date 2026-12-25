@@ -13,8 +13,8 @@ import {
   userMentionTargets,
 } from "@rakazo/core";
 import {
+  cardSummary,
   freefallPreview,
-  loginSummary,
   temporaryActions,
 } from "@rakazo/i18n/secondfire-freefall-actions"; // SECONDFIRE: freefall-engine
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
@@ -62,7 +62,7 @@ import {
 } from "../cards/SettledApprovalRow";
 import { SecondfireAskProposalBadge } from "../cards/secondfire-ask-proposal-badge"; // SECONDFIRE: command-lab
 import { ToolQuestionCard } from "../cards/ToolQuestionCard";
-import { SecondfireLoginSummary } from "../computers/secondfire-login-summary"; // SECONDFIRE: freefall-engine
+import { SecondfireCardSummary } from "../computers/secondfire-card-summary"; // SECONDFIRE: freefall-engine
 import { AttachmentFile } from "../media/attachment-file";
 import { AudioAttachment } from "../media/audio-attachment";
 import { ImageAttachmentDeck } from "../media/image-attachment-deck";
@@ -501,7 +501,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     const answeredQuestion = question && answered;
     const hideAnswerStatus =
       separateAnswers?.has(askBlock) || (answeredQuestion && Boolean(askBlock.answer?.trim()));
-    const login = loginSummary(askBlock); // SECONDFIRE: freefall-engine
+    const summary = cardSummary(askBlock); // SECONDFIRE: freefall-engine
     askBlock = freefallPreview(askBlock); // SECONDFIRE: freefall-engine
     return (
       <View style={{ gap: 8, width: "100%" }}>
@@ -541,12 +541,12 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
             ) : (
               <>
                 {/* SECONDFIRE: command-lab */}
-                {login ? (
-                  <SecondfireLoginSummary login={login} />
+                {summary ? (
+                  <SecondfireCardSummary summary={summary} />
                 ) : (
                   <SecondfireAskProposalBadge block={askBlock} />
                 )}
-                {!login && askBlock.text ? (
+                {!summary && askBlock.text ? (
                   <AskTitle
                     block={askBlock}
                     muted={answeredQuestion}
@@ -557,7 +557,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                   />
                 ) : null}
                 {/* SECONDFIRE: freefall-engine */}
-                {login ? null : askBlock.emailEnvelope ? (
+                {summary ? null : askBlock.emailEnvelope ? (
                   <EmailApprovalDetail block={askBlock} />
                 ) : askBlock.routineUpdate ? (
                   <RoutineApprovalDetail review={askBlock.routineUpdate} />
@@ -633,7 +633,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                 ) : question && canAnswer ? null : canAnswer && onAnswer ? (
                   <AskActions
                     actions={temporaryActions(askBlock.actions, askBlock.temporaryTarget) ?? []} // SECONDFIRE: command-lab
-                    loginConfirm={login?.confirm} // SECONDFIRE: freefall-engine
+                    loginConfirm={summary?.confirm} // SECONDFIRE: freefall-engine
                     site={askBlock.site}
                     approval={isApprovalAskBlock(askBlock)}
                     computerProposal={askBlock.computerProposal} // SECONDFIRE: command-lab

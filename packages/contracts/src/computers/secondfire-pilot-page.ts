@@ -77,6 +77,28 @@ export type PilotFacts = z.infer<typeof PilotFactsSchema>;
 
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
 const revision = z.string().regex(/^[a-z0-9]{1,16}-\d{1,9}$/);
+/** The longest draft a card shows, all its fields together. A longer one is left to the person. */
+const DRAFT_MAX = 20_000;
+/** Something one press would send with it, as the page holds it. A secret one never has its value. */
+const PilotDraftFieldSchema = z.strictObject({
+  kind: z.enum(["text", "file", "choice", "secret", "hidden", "link"]),
+  label: z.string().max(200),
+  name: z.string().max(200).optional(),
+  value: z.string().max(DRAFT_MAX),
+  /** What the person sees for a choice, whose value may be only a code. */
+  said: z.string().max(DRAFT_MAX).optional(),
+  size: z.number().int().min(0).optional(),
+  hash: digest.optional(),
+});
+/** The message of a press, whole. The yes is for exactly this, and `seal` holds every word of it. */
+const PilotDraftSchema = z.strictObject({
+  title: z.string().max(200),
+  fields: z.array(PilotDraftFieldSchema).min(1).max(40),
+  seal: digest,
+});
+type PilotDraft = z.infer<typeof PilotDraftSchema>;
+/** What the page would send beside the draft. Each one is read on a card of its own first. */
+const adds = z.array(z.string().min(1).max(300)).max(5);
 /** The sites a person said yes to for this job. Nothing of any other one is read or touched. */
 const sites = z.array(origin).min(1).max(PILOT_SITES_MAX);
 /** The computer's own time at the end of the step before: nobody may have touched it since. */
@@ -111,6 +133,8 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     revision: revision.optional(),
     /** Also seal how the whole page looks and reads, for a gesture a person will be asked about. */
     pin: z.literal(true).optional(),
+    /** The gesture is on a password field: find the button that signs in with it. */
+    login: z.literal(true).optional(),
     sites,
     since,
   }),
@@ -125,12 +149,32 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
       submits: z.boolean(),
       /** The other site the card showed. The yes covers what this one gesture sends there. */
       leads: origin.optional(),
+      /** The seal of the draft the card showed, and what it said the page adds to it. */
+      draft: digest.optional(),
+      adds: adds.optional(),
       expiresAt: z.number().int().positive(),
       sites,
       since,
     })
     .refine((act) => Boolean(act.pin) !== Boolean(act.revision))
-    .refine((act) => !act.leads || act.pin),
+    .refine((act) => !(act.leads || act.draft) || act.pin)
+    .refine((act) => !act.adds || act.draft),
+  /** Signs in with a saved login. The page itself only ever holds marks in place of the values. */
+  z.strictObject({
+    command,
+    op: z.literal("login"),
+    gesture: PilotGestureSchema,
+    seal: digest,
+    pin: digest,
+    site: origin,
+    values: z.strictObject({
+      username: z.string().min(1).max(256),
+      password: z.string().min(1).max(4096),
+    }),
+    expiresAt: z.number().int().positive(),
+    sites,
+    since,
+  }),
 ]);
 export type PilotPageCommand = z.infer<typeof PilotPageCommandSchema>;
 
@@ -152,6 +196,8 @@ const PilotTargetSchema = z.strictObject({
   seal: digest,
   site: origin,
   pin: digest.optional(),
+  /** `long`: more than a card can show, so nobody can say yes to it. */
+  draft: z.union([PilotDraftSchema, z.strictObject({ long: z.literal(true) })]).optional(),
 });
 export type PilotTarget = z.infer<typeof PilotTargetSchema>;
 const clock = z.number().int().positive();
@@ -172,8 +218,14 @@ export const PilotPageReplySchema = z.union([
       })
       .optional(),
     target: PilotTargetSchema.optional(),
+    /** The press that signs in. Missing when this is not a plain form to sign in with. */
+    login: PilotGestureSchema.optional(),
     /** `held`: it reached the page, and what it then tried to send did not leave the computer. */
     done: z.enum(["done", "part", "held"]).optional(),
+    /** The draft left the computer, once. */
+    sent: z.literal(true).optional(),
+    /** What the page tried to send was not the draft: these are the parts nobody had read. */
+    differs: z.array(z.string()).max(6).optional(),
     /** Where what was held back was going, or the site in front. */
     site: z.string().max(200).optional(),
     /** Sites the page tried to tell something in passing: it was stopped, and nobody is asked. */
@@ -208,6 +260,7 @@ export const PilotPageReplySchema = z.union([
       "freefall_page_asks",
       "freefall_window",
       "freefall_unwatched",
+      "freefall_repeats",
     ]),
   }),
 ]);
@@ -228,8 +281,23 @@ const PilotStepSchema = z.strictObject({
   /** Another site it leads to or sends to. "null" when the page hides which. */
   leads: z.union([origin, z.literal("null")]).optional(),
   downloads: z.literal(true).optional(),
+  draft: PilotDraftSchema.optional(),
+  adds: adds.optional(),
+  /** Something sent on this site lately ended without anyone knowing whether it left. */
+  doubt: z.literal(true).optional(),
+  /** The saved login this one press uses, exactly as it was when the card was made. */
+  login: z
+    .strictObject({
+      credentialId: z.string().min(1),
+      savedAt: z.iso.datetime(),
+      name: z.string().min(1).max(200),
+      title: z.string().min(1).max(200),
+      accountFingerprint: digest,
+    })
+    .optional(),
 });
 export type PilotStep = z.infer<typeof PilotStepSchema>;
+export type PilotLogin = NonNullable<PilotStep["login"]>;
 /** What a card of a Pilot job stands for: the job itself, one gesture of it, or one more site. */
 export const PilotPlanSchema = z
   .strictObject({
@@ -273,6 +341,11 @@ export const pilotCardTexts = {
   leads: "It leads to this site:",
   hidden: "The page hides which site it leads to.",
   downloads: "It downloads a file.",
+  draft: "Only this can leave, once:",
+  adds: "The page also sends this without showing it:",
+  doubt: "An earlier send on this site may already have gone out. Check before you confirm.",
+  login: "Sign in with the saved login",
+  password: "The password goes straight to the site. The bot does not see it.",
 } as const;
 
 /** The keys Pilot may have to ask about, other than Enter. */
@@ -298,12 +371,51 @@ const line = (value: string) =>
     .replace(/\r\n|[\r\n\u2028\u2029]/g, "↵")
     .replace(/\t/g, "⇥");
 
+/** Words of the page, whole. Every line has a sign before it, so none can pass for one of ours. */
+const quoted = (value: string, sign = "│") =>
+  value
+    .replace(/\r\n?|[\u2028\u2029\u0085\v\f]/g, "\n")
+    .replaceAll("\t", "⇥")
+    .split("\n")
+    .map((text) => `${sign} ${text}`);
+
+function draftField({ kind, value, said, size }: PilotDraft["fields"][number]) {
+  switch (kind) {
+    case "secret":
+      return "••••";
+    case "file":
+      return `${value} (${size ?? 0} B)`;
+    case "choice":
+      return said && said !== value && value !== "on" ? `${said} (${value})` : said || value;
+    default:
+      return value;
+  }
+}
+
+/** The whole message, field by field, then what the page would send without showing it. */
+function draftLines({ draft, adds: more = [] }: PilotStep) {
+  if (!draft) return [];
+  const { title, fields } = draft;
+  const unseen = [
+    ...fields.filter(({ kind }) => kind === "hidden").map(({ value }) => value),
+    ...more,
+  ];
+  return [
+    pilotCardTexts.draft,
+    ...(title ? quoted(title, "▪") : []),
+    ...fields
+      .filter(({ kind }) => kind !== "hidden")
+      .flatMap((field) => [...quoted(line(field.label) || "—", "▸"), ...quoted(draftField(field))]),
+    ...(unseen.length ? [pilotCardTexts.adds, ...unseen.flatMap((value) => quoted(value))] : []),
+  ];
+}
+
 /** A site as a person reads it. Only one without a lock shows how it is reached. */
 export const pilotSite = (site: string) => site.replace(/^https:\/\//, "");
 
 /**
  * What the person reads. For one gesture: the site, what it does, what it writes or the key, the
- * control, where it leads and why it is asked.
+ * control, where it leads, why it is asked and the whole of what it would send.
  */
 export function pilotCard(work: PilotWork, plan: PilotPlan) {
   const { step } = plan;
@@ -317,7 +429,17 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
       title: pilotCardTexts.job,
       detail: [work.task, work.url ?? pilotSite(plan.site!), pilotCardTexts.minutes].join("\n"),
     };
-  const { gesture } = step;
+  const { gesture, login } = step;
+  if (login)
+    return {
+      title: pilotCardTexts.step,
+      detail: [
+        line(pilotSite(step.site)),
+        pilotCardTexts.login,
+        line(login.title),
+        pilotCardTexts.password,
+      ].join("\n"),
+    };
   const what =
     gesture.kind === "type"
       ? [pilotCardTexts.type, line(gesture.text)]
@@ -343,6 +465,8 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
           ? "submits"
           : step.reason
       ],
+      ...(step.doubt ? [pilotCardTexts.doubt] : []),
+      ...draftLines(step),
     ].join("\n"),
   };
 }

@@ -54,11 +54,33 @@ const SecondfireChatPilotSchema = z.object({
 });
 export type SecondfireChatPilot = z.infer<typeof SecondfireChatPilotSchema>;
 
+/** One line of what Pilot did: never what was written, only the name of the control. */
+const PilotHistoryEntrySchema = z.object({
+  id: Id,
+  runId: Id,
+  at: z.string(),
+  site: z.string(),
+  action: z.enum(["job", "site", "open", "click", "press", "type", "scroll", "login", "send"]),
+  control: z.string(),
+  /**
+   * `allowed`: a yes nothing was done with yet. `started`: happening now. `held`: stopped before it
+   * left the computer. `skipped`: nothing was pressed. `uncertain`: nobody knows whether it left.
+   */
+  result: z.enum(["allowed", "refused", "started", "done", "held", "skipped", "uncertain"]),
+  /** The yes it had: the one that started the work, one of its own, or a standing one. */
+  consent: z.enum(["job", "step", "always"]),
+  confirmedBy: z.string().nullable(),
+  confirmedAt: z.string(),
+});
+export type PilotHistoryEntry = z.infer<typeof PilotHistoryEntrySchema>;
+
 export const secondfirePilotRpc = {
   get: oc.input(z.object({ botId: Id })).output(SecondfirePilotSchema),
   chat: oc.input(chatTarget).output(SecondfireChatPilotSchema),
   /** How a Stop whose answer was lost ended, by its `stopId`; null when it never arrived. */
   stopped: oc.input(chatTarget.safeExtend({ stopId: z.uuid() })).output(PilotStopSchema.nullable()),
+  /** What Pilot did in one run of this conversation, in order, for whoever can read it. */
+  history: oc.input(chatTarget.safeExtend({ runId: Id })).output(z.array(PilotHistoryEntrySchema)),
   /**
    * `receivers`: the keys the person was shown and accepted; refused when the saved models reach
    * anyone else nobody accepted before. Turning Pilot off stops its work; `stop` is what

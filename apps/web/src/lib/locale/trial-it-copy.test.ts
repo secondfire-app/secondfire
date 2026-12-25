@@ -7,10 +7,12 @@ import { t } from "@lingui/core/macro";
 import { pilotCard } from "@rakazo/contracts";
 import { compileSecondfireCatalog } from "@rakazo/i18n/secondfire-compile-catalog";
 import {
+  cardSummary,
   freefallMessages,
   freefallPreview,
   loginSummary,
 } from "@rakazo/i18n/secondfire-freefall-actions";
+import { pilotHistoryLine, pilotHistoryTitle } from "@rakazo/i18n/secondfire-pilot-history";
 import { afterEach, beforeAll, expect, it } from "vitest";
 
 let messages: Messages;
@@ -182,4 +184,112 @@ it("translates the saved login without changing the displayed destination or acc
   expect(summary?.confirm).toBe("Apri e accedi");
   expect(summary?.rows).toContainEqual(["Destinazione", "https://login.example.test/session"]);
   expect(summary?.rows).toContainEqual(["Utente", "test@example.test"]);
+});
+
+const SEND = {
+  text: "Allow this one action?",
+  detail: [
+    "posta.example",
+    "Press",
+    "Invia",
+    "It may send, pay, delete, sign or sign in.",
+    "An earlier send on this site may already have gone out. Check before you confirm.",
+    "Only this can leave, once:",
+    "▪ Nuovo messaggio",
+    "▸ A",
+    "│ paola@cliente.example",
+    "▸ Testo",
+    "│ Gentile Paola,",
+    "│ It sends the form.",
+    "│ Saluti",
+    "The page also sends this without showing it:",
+    "│ capo@cliente.example",
+  ].join("\n"),
+};
+
+it("lays a send out with every word of it, and only our own words translated", () => {
+  italian();
+  expect(cardSummary(SEND)).toMatchObject({
+    title: "Inviare questo messaggio?",
+    place: ["posta.example", "Nuovo messaggio", "Invia"],
+    doubt:
+      "Un invio di prima su questo sito potrebbe essere già partito. Controlla prima di confermare.",
+    notes: [],
+    rows: [{ label: "A", value: "paola@cliente.example" }],
+    texts: [{ label: "Testo", value: "Gentile Paola,\nIt sends the form.\nSaluti" }],
+    adds: {
+      title: "La pagina invia anche questo, senza mostrarlo:",
+      text: "capo@cliente.example",
+    },
+    confirm: "Invia una volta",
+  });
+});
+
+it("says what a send without a long text may do, and where it goes", () => {
+  italian();
+  const detail = [
+    "posta.example",
+    "Press the Enter key",
+    "Cerca",
+    "It leads to this site:",
+    "altrove.example",
+    "It may send, pay, delete, sign or sign in.",
+    "Only this can leave, once:",
+    "▸ Importo",
+    "│ 40",
+  ].join("\n");
+  expect(cardSummary({ text: SEND.text, detail })).toMatchObject({
+    title: "Inviare questo?",
+    place: ["posta.example", "Preme il tasto Invio: Cerca"],
+    notes: [
+      "Porta a questo sito: altrove.example",
+      "Può inviare, pagare, eliminare, firmare o entrare in un account.",
+    ],
+    rows: [{ label: "Importo", value: "40" }],
+    texts: [],
+  });
+});
+
+it.each([
+  ["a line nobody knows", `${SEND.detail}\nNew kind of line`],
+  ["a value before any field", SEND.detail.replace("▸ A\n", "")],
+  ["no message", SEND.detail.split("\n").slice(0, 5).join("\n")],
+])("keeps the plain card for a send with %s", (_name, detail) => {
+  italian();
+  expect(cardSummary({ text: SEND.text, detail })).toBeUndefined();
+});
+
+it("tells what Pilot did, how it ended and who said yes, in Italian", () => {
+  italian();
+  const line = (entry: object) =>
+    pilotHistoryLine({
+      id: "1",
+      runId: "1",
+      at: "2026-01-01T10:18:00Z",
+      site: "https://posta.example",
+      action: "send",
+      control: "Invia",
+      result: "uncertain",
+      consent: "step",
+      confirmedBy: "Marta",
+      confirmedAt: "2026-01-01T10:18:00Z",
+      ...entry,
+    });
+  const { time } = line({});
+  expect(line({})).toMatchObject({
+    action: "Premuto «Invia»",
+    site: "posta.example",
+    answer: `Sì di Marta, ${time}`,
+    result: "Esito incerto",
+    uncertain: true,
+  });
+  // The yes to the whole work is told once, on its own line.
+  expect(line({ action: "open", consent: "job", result: "done" }).answer).toBeUndefined();
+  expect(line({ action: "job", consent: "job", result: "refused" }).answer).toBe(
+    `No di Marta, ${time}`,
+  );
+  // A yes nothing was done with is no action.
+  expect(line({ result: "allowed" }).result).toBe("Non fatto");
+  expect(pilotHistoryTitle(1)).toBe("1 azione di Pilot");
+  expect(pilotHistoryTitle(4)).toBe("4 azioni di Pilot");
 });

@@ -6,6 +6,7 @@ its page got there: a form, or a request that can change something, leaves only 
 person read on the card of this very action. Requests that only read go on. What Chromium shows but
 cannot hold, such as a request of a shared worker, is told apart as sent.
 """
+import base64
 import contextlib
 import json
 import re
@@ -14,6 +15,7 @@ import time
 from urllib.parse import urlsplit
 
 import page_secrets
+from pilot_send import Draft, FreshConnections, Login
 
 READS = ("GET", "HEAD", "OPTIONS")
 # How long the page must send nothing new, and how long to wait for that at most.
@@ -147,13 +149,16 @@ class Gate:
     """One gesture's requests. `yes` is a person's own yes to it, `submits` one to sending a form.
 
     `leads` is the other site that the card of this action showed, if any. `link` is the whole address
-    of the link under the gesture.
+    of the link under the gesture. `wire` is what that card said would leave: a draft or a saved login.
+    `clear` raises when nothing may leave any more: a Stop, a person at the screen, the time that is over.
     """
 
-    def __init__(self, page, yes=False, submits=False, leads=None, link=None):
+    def __init__(self, page, yes=False, submits=False, leads=None, link=None, wire=None, clear=None):
         self.client, self.main, self.target = page.client, page.session, page.target
         self.site, self.sites, self.loader = origin(page.url), page.sites, page.loader
-        self.yes, self.submits = yes, submits
+        self.yes, self.submits, self.wire, self.clear = yes, submits, wire, clear or (lambda: None)
+        # What a yes lets go waits here for its own turn. Then the site must answer to it.
+        self.fresh_connections, self.leaving, self.releasing, self.answers = None, [], False, {}
         self.covered = [self.site, *([leads] if leads else [])]
         # Nothing is anybody's fault before the gesture: what the page was already doing goes on.
         self.started = self.settled = self.closing = self.left = False
@@ -179,9 +184,13 @@ class Gate:
         # Where what was held was going. `aside` is what the gesture can do without.
         self.held, self.aside, self.sent, self.lost = [], [], False, False
         # Everything Chromium says it sent that can change something, and what it asked about first.
-        self.seen, self.paused = {}, set()
+        self.seen, self.paused, self.frames = {}, set(), 0
+        # The next page is there, and the one before it says its last words.
+        self.going = False
 
     def __enter__(self):
+        if self.yes:
+            self.fresh_connections = FreshConnections(self.client).__enter__()
         self.client.gate = self
         # The browser asks as well, after the page: a frame of another site is not watched any more once the
         # page around it goes away, and sends just then. First, since pages take it on as they are watched.
@@ -268,7 +277,7 @@ class Gate:
                 self.gone.add(page)
             self.here.add((word, page))
         elif method == "Page.frameNavigated":
-            frame = params["frame"]
+            frame, self.going = params["frame"], False
             if self.ends(frame["loaderId"]):
                 self.last = self.arrived = time.monotonic()
                 self.called = None
@@ -286,11 +295,25 @@ class Gate:
             asked.add(params["url"].partition("#")[0])
             self.decide()
         elif method == "Network.requestWillBeSent":
+            if params.get("redirectResponse"):
+                self.answer(params["requestId"], params["redirectResponse"]["status"])
             if self.started and params["request"]["method"] not in READS:
                 self.last = time.monotonic()
                 self.seen[params["requestId"]] = origin(params["request"]["url"])
                 self.parts[params["requestId"]] = params["loaderId"]
+        elif method == "Network.responseReceived":
+            self.answer(params["requestId"], params["response"]["status"])
+            self.going |= any(number == params["requestId"] for number, _ in self.coming.values())
+        elif method == "Network.responseReceivedExtraInfo" and params["statusCode"] // 100 != 3:
+            # The site did answer, also where the page may not read what: Chromium then tells it failed.
+            if self.answers.get(params["requestId"]) == "failed":
+                self.answers[params["requestId"]] = None
+            self.answer(params["requestId"], params["statusCode"])
+        elif method == "Network.webSocketFrameSent":
+            # Chromium shows it once it left. A site could send a message, or anything, this way.
+            self.frames += self.started
         elif method == "Network.loadingFailed":
+            self.answer(params["requestId"], None)
             # Nothing arrives: the site had no page to give, it was a file, or another address took over.
             self.ends(params["requestId"])
             if params.get("blockedReason"):
@@ -324,6 +347,9 @@ class Gate:
     def decide(self, all_of_them=False):
         waiting, self.waiting = self.waiting, []
         for since, params, session in waiting:
+            if params.get("responseStatusCode") is not None or params.get("responseErrorReason"):
+                self.answered(params, session)
+                continue
             late = all_of_them or time.monotonic() - since >= TELL_S
             form = self.form(params, late)
             if form is None or not (late or self.known(params, session)):
@@ -341,9 +367,62 @@ class Gate:
                     self.cleared.add((params["networkId"], params["request"]["method"], params["request"]["url"]))
                 if page:
                     self.coming[params["frameId"]] = params["networkId"], session
-                self.client.post("Fetch.continueRequest", asked, session)
+                if self.started and self.yes and (form or params["request"]["method"] not in READS):
+                    self.leaving.append((params, session))
+                else:
+                    self.client.post("Fetch.continueRequest", asked, session)
             else:
                 self.client.post("Fetch.failRequest", dict(asked, errorReason="Aborted"), session)
+        self.release()
+
+    def release(self):
+        """Let go what a person said yes to, one at a time, each on a connection of its own."""
+        if self.releasing or self.closing:
+            return
+        self.releasing = True
+        try:
+            while self.leaving:
+                params, session = self.leaving[0]
+                self.clear()
+                self.fresh_connections.close_kept()
+                self.clear()
+                more = {}
+                if isinstance(self.wire, Login) and self.wire.sent and self.wire.request == params["requestId"]:
+                    more = dict(postData=self.wire.filled(params), interceptResponse=True)
+                self.leaving.pop(0)
+                self.sent = True
+                self.answers[params.get("networkId")] = None
+                self.until = max(self.until, time.monotonic() + ARRIVE_S)
+                self.limit = max(self.limit, self.until + LEAVES_S)
+                self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"], **more), session)
+        finally:
+            self.releasing = False
+
+    def answer(self, number, status):
+        """The site answered, or never will: None is a request that came to nothing."""
+        if number in self.answers and self.answers[number] is None:
+            self.answers[number] = status or "failed"
+
+    def answered(self, params, session):
+        """The answer to a login, before the page can read it: it must not say the password back."""
+        login, asked = self.wire, dict(requestId=params["requestId"])
+        status = params.get("responseStatusCode") or 0
+        told = json.dumps([[one["name"], one["value"]] for one in params.get("responseHeaders") or []])
+        # These two make Chromium send the same login again to another address.
+        good = 200 <= status < 500 and status not in (307, 308) and not login.told(told)
+        if good and not 300 <= status < 400:
+            try:
+                found = self.client.call("Fetch.getResponseBody", asked, session_id=session, timeout_s=8)
+                text = base64.b64decode(found["body"]).decode("utf-8", "replace") if found["base64Encoded"] else found["body"]
+                good = not login.told(text)
+            except (RuntimeError, TimeoutError):
+                good = False
+        login.answered = True
+        if good:
+            self.client.post("Fetch.continueRequest", asked, session)
+        else:
+            login.leaked = True
+            self.client.post("Fetch.failRequest", dict(asked, errorReason="Aborted"), session)
 
     def known(self, params, session):
         """Whether the page said which part of it sends this. Only one that went away leaves a doubt."""
@@ -371,17 +450,34 @@ class Gate:
 
     def allows(self, params, session, form):
         request, kind = params["request"], params["resourceType"]
-        if not self.started or request["method"] in READS and not form:
-            return True
         site = origin(request["url"])
-        if self.yes and approved(site, self.covered) and (self.submits or not form):
-            self.sent = True
+        writes = form or request["method"] not in READS
+        wire = None
+        if self.started and isinstance(self.wire, Login):
+            wire = self.wire.judge(params, session)
+            if self.wire.told(request["url"]):
+                wire = "differs"
+            if wire == "differs":
+                self.held.append(site)
+                return False
+        if not self.started or not writes:
             return True
+        # Of what a page that is gone sends, only the browser still tells, and not under any number.
+        gone = session is None and not params.get("networkId")
+        passing = kind in ("Ping", "CSPViolationReport") or (self.going or gone) and not form
+        if self.yes and approved(site, self.covered) and (self.submits or not form) and not passing:
+            if isinstance(self.wire, Draft):
+                wire = self.wire.judge(params, form)
+            # Once signed in, the site goes on as after any other yes.
+            if self.wire is None or wire == "send" or isinstance(self.wire, Login) and self.wire.answered:
+                return True
+            (self.held if wire == "differs" else self.aside).append(site)
+            return False
         # Counting visits, or telling another company about them, is no reason to ask a person. Nor
         # can they be asked for a page that came after the gesture: it goes without.
         known = approved(site, [*self.sites, *self.covered]) or family(site) == family(self.site)
         later = self.parts.get(params.get("networkId")) in self.fresh
-        aside = not known or kind in ("Ping", "CSPViolationReport") or later
+        aside = not known or passing and (self.yes or not self.going) or later
         # What was sent and then passed on to another site is not something of its own.
         whole = form or params.get("redirectedRequestId") in self.passed
         (self.aside if aside and not whole else self.held).append(site)
@@ -391,7 +487,10 @@ class Gate:
         """Whether nobody knows what came of it: a page never arrived, or something left that could not be
         held, for a site this yes does not cover.
         """
-        return self.lost or any(
+        unanswered = any(one is None or one == "failed" or one >= 500 for one in self.answers.values())
+        # What a page says on a line it keeps open cannot be held: a message may have left that way.
+        aloud = self.frames and isinstance(self.wire, Draft) and not self.wire.found
+        return self.lost or unanswered or aloud or any(
             number not in self.paused and not (self.yes and approved(site, self.covered))
             for number, site in self.seen.items())
 
@@ -425,7 +524,9 @@ class Gate:
         while True:
             now = time.monotonic()
             still = now >= min(self.last + QUIET_S, max(start, self.arrived) + MOST_S)
-            if still and (now >= until if self.coming else self.all_said(now)):
+            until = max(until, self.until) if not self.lost else until
+            waits = self.coming or None in self.answers.values()
+            if still and (now >= until if waits else self.all_said(now)):
                 return
             self.client.call("Browser.getVersion")
             self.decide()
@@ -505,6 +606,12 @@ class Gate:
             else:
                 self.settle()
             self.decide(all_of_them=True)
+            for params, session in self.leaving:
+                self.client.post("Fetch.failRequest", dict(requestId=params["requestId"], errorReason="Aborted"), session)
+            if self.leaving:
+                self.client.call("Browser.getVersion")
             self.tell("stop()")
         finally:
+            if self.fresh_connections:
+                self.fresh_connections.__exit__()
             self.client.gate = None

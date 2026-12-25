@@ -62,7 +62,7 @@ Freefall proposes each gesture and rates it. Secondfire then judges it from what
 
 - **Goes on alone.** Names made only of words in the closed list of harmless ones, links to another page of the same site when their name is in that list or is a usual part of a site (Contacts, Cart, Reports) and their address names no action, ordinary fields.
 - **Asks for that one gesture.** Everything else. Names that send, publish, pay, order, sign, delete or sign in; anything that submits a form, Enter in a field included; names with an unknown word, on a link or a tick box too, letters that only look like others, or no readable name; icons, drawn areas, frames of other sites, frames drawn turned or scaled; a control inside another one that does something; links that run a script, download or leave the site.
-- **Leaves it to the person.** Password, card and file fields, dialogs of the browser. There is no card for these. Pilot also stops when the front window is not the managed browser, or when a person touches the screen.
+- **Leaves it to the person.** Card, code and file fields, dialogs of the browser, and passwords other than [a saved login](#a-saved-login). There is no card for these. Pilot also stops when the front window is not the managed browser, or when a person touches the screen.
 
 No attribute a page can choose, such as `aria-expanded`, `role` or `contenteditable`, makes a control ask less. When Freefall itself asks, for example because it reads «Acquisti» as a payment, the question goes to the person.
 
@@ -82,6 +82,28 @@ Before the gesture every tab, frame and worker of the bot's browser must confirm
 
 Freefall receives a picture of the page and the names of its visible controls. Fields for passwords and cards, editable frames and closed parts of the page are covered before the picture is taken. A field stays covered once it was a password or held a card number, also when the page shows it afterwards. Their contents are never read, nor told at the end.
 
+### A saved login
+
+When Pilot meets a password field it looks for a login in the vault. It uses one only when the person chose it for this bot in this space, it is the only one, and it was saved for exactly this address: scheme, name and port, read from the browser at the moment of the press. A site that looks the same, another port, a page without a lock or a frame never gets it. The rules of the vault for spaces, guests, chosen bots and «Block» stay as they are. Everything else about signing in, such as a one-time code or a check against robots, is for the person.
+
+The card names the site and the login. «Always allow» exists here and nowhere else in Pilot: for that person, bot, site and login, in the person's own private chat. It ends when the login changes, when the person takes it back in the list of permissions, or when the login is set to ask each time.
+
+**The page never holds the password.** Pilot writes two random marks in the fields and presses. The browser stops the request as it leaves, and only there, outside the page, the marks become the real name and password. That happens once, for a plain form or JSON sent with POST to that same address by the page itself. A mark that goes anywhere else stops everything. The answer is read before the page gets it: one that says the password back, or passes the request on to another address, is not shown. No picture is taken between the first mark and the end, and the fields are emptied. So a page that copies, shows or stores what is written gets only a mark. The password never reaches the model, a picture, the text read from the page, logs, errors or the history.
+
+Pilot signs in once on each site in a job. A refused login goes to the person.
+
+### A draft, one yes, one send
+
+When a press would send a form with words in it, the card shows all of it: each visible field with its label, whom it goes to, the whole text, the names and sizes of attached files, and what the page would send without showing it. A text too long for a card is never sent by Pilot.
+
+The yes is for that content. The form is read again before the press, and then the request itself is compared as it leaves: same people, same words, same files, nothing missing, nothing more, once. A page that changes something in between, even inside the press, sends nothing. When it only adds something the card did not show, a new card shows that too.
+
+**Never twice.** Chromium can repeat a request by itself when a kept connection breaks, so each approved send leaves on a new one. If the site does not answer, answers with an error of its own, or the server restarts in the middle, the outcome is uncertain: the job ends, nothing is sent again, and the bot says that it does not know. For a day, a new card for the same site says that an earlier send may already have gone out.
+
+### The history of a job
+
+Under the last message of a job, one line opens the list of what Pilot did: time, site, action, result, and who said yes and when. It holds no password, picture, code or text written in a field, only the name of the control. It is read through the chat, so whoever may read the chat sees it and nobody else, also in Reserved chats and for guests, and it goes away with the chat.
+
 ### What Pilot does not recognize
 
 - A site that gives a payment or a deletion a harmless name, such as «Apri», when it needs no form and no request that changes something: for example a plain link to a page that acts just by being opened.
@@ -93,6 +115,11 @@ Freefall receives a picture of the page and the names of its visible controls. F
 - What a page sends as it goes away because Pilot opens the job's first address: no gesture is in progress yet.
 - What a page sends as it goes away from a listener that it added during the gesture itself, when it is in a tab behind the open one, or its site still allows the old `unload` event, and it keeps the browser busy first.
 - A download that a script starts by opening an address.
+- A saved login where the name comes on one page and the password on the next, where the page scrambles the password itself before it sends it, or where the form is in a frame, in a closed part of the page or made for files. A password field that becomes readable while Pilot writes ends the same way. All of these go to the person.
+- A site that says the password back later, on another page. Pilot covers the words it knows in what it reads, but not in a picture.
+- In a draft, what a request says with a number or a code the page does not show, such as a recipient's number, or with one or two hidden words that are no address, telephone or account number.
+- A file on the computer's disk is compared by its name while it leaves, not by its content.
+- Whether a message left on a connection of another kind. When Pilot sees one during a send that it could not match, the outcome is uncertain.
 - Card numbers written in the text of a page: they are left out of the final text, but they can be seen in the picture.
 
 And where it asks more than needed:
@@ -114,7 +141,7 @@ With `--server`, `--bot` and `--exec "docker exec -i <computer>"` it uses a real
 
 ### Try whole jobs on the real computer
 
-`RUN_PILOT_COMPUTER_DOCKER=1 pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts` runs whole jobs with the product, PostgreSQL, the supervisor, the built computer image (`pnpm sandbox:build`) and the packaged Freefall (`SECONDFIRE_FREEFALL_WORKER`). Only the model and the site are invented. One job sends a form after its card, one has a hidden send held and refused, one is stopped half way. GitHub runs it in **Docker computer replay**.
+`RUN_PILOT_COMPUTER_DOCKER=1 pnpm exec vitest run packages/testkit/src/computers/secondfire-pilot.docker.test.ts` runs whole jobs with the product, PostgreSQL, the supervisor, the built computer image (`pnpm sandbox:build`) and the packaged Freefall (`SECONDFIRE_FREEFALL_WORKER`). Only the model and the site are invented. One job sends a form after its card, one has a hidden send held and refused, one is stopped half way. Three write a message on an invented mail that needs a sign-in: one sends it once and then looks for the password in everything the model was sent, every table, the logs and the browser's files; one has its recipient changed by the page after the yes; one has the line cut after the message left. GitHub runs it in **Docker computer replay**.
 
 ## Remote desktop on a canvas
 

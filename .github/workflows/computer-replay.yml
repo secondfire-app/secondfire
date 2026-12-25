@@ -15,7 +15,7 @@ on:
       - packages/adapters/src/runs/tools/freefall/**
       - packages/core/src/computers/secondfire-pilot-*.ts
       - packages/contracts/src/computers/secondfire-pilot-page.ts
-      - packages/db/src/computers/secondfire-pilot-work.ts
+      - packages/db/src/computers/secondfire-pilot-*.ts
       - packages/testkit/src/computers/secondfire-*.ts
       - packages/testkit/src/pilot/**
       - pnpm-lock.yaml
@@ -32,7 +32,8 @@ jobs:
   replay:
     name: Docker computer replay
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # SECONDFIRE: freefall-engine
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

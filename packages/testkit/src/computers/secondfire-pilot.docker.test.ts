@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -10,21 +10,58 @@ import { serve } from "@hono/node-server";
 import type {
   ComputerStatus,
   MessageBlock,
+  PilotHistoryEntry,
   PilotStop,
   RunsListOutput,
   ThreadSnapshot,
 } from "@rakazo/contracts";
-import { pilotCardTexts } from "@rakazo/contracts";
+import { encodeLoginSecret, pilotCardTexts } from "@rakazo/contracts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startPostgres } from "../cli/postgres.js";
 import type { Job } from "../pilot/jobs.js";
 import { request, wrong } from "../pilot/jobs.js";
-import { openSite } from "../pilot/measure.js";
+import { openSite, startThere, stateThere } from "../pilot/measure.js";
 import { prepareStandIn } from "../pilot/stand-in-env.js";
 import { rpc } from "../screenshots/ios-screenshot-seed.js";
 
 type Card = Extract<MessageBlock, { kind: "ask" }>;
 const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" }).trim();
+
+const MAIL = "https://localhost:8792";
+const PASSWORD = "Invented/word + 7 keys";
+type MailState = { logins: boolean[]; sent: Array<Record<string, string>>; receipt: string };
+
+/** Mail with a sign-in, on the computer, and a certificate that only this computer's browser trusts. */
+async function openMail(computer: string, dataDir: string) {
+  const [key, folder] = [randomUUID(), await mkdtemp(path.join(dataDir, "mail-"))];
+  const file = (name: string) => path.join(folder, name);
+  execFileSync(
+    "openssl",
+    [
+      ...["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost"],
+      ...["-addext", "subjectAltName=DNS:localhost", "-keyout", file("key"), "-out", file("cert")],
+    ],
+    { stdio: "pipe" },
+  );
+  const [secret, certificate] = [
+    await readFile(file("key"), "utf8"),
+    await readFile(file("cert"), "utf8"),
+  ];
+  await writeFile(file("mail.pem"), secret + certificate, { mode: 0o644 });
+  const bytes = certificate.replace(/-----[^-]+-----|\s/g, "");
+  await writeFile(file("invented-mail.json"), JSON.stringify({ CACertificates: [bytes] }), {
+    mode: 0o644,
+  });
+  docker("cp", file("mail.pem"), `${computer}:/tmp/mail.pem`);
+  for (const place of ["/etc/opt/chrome", "/etc/chromium"])
+    docker("cp", file("invented-mail.json"), `${computer}:${place}/policies/managed/`);
+  const there = ["docker", "exec", "-i", computer];
+  await startThere(there, "./mail.py", [8792, key, PASSWORD, "/tmp/mail.pem"], {
+    url: `${MAIL}/ready/state`,
+    key,
+  });
+  return (job: string) => stateThere<MailState>(there, `${MAIL}/${job}/state`, key);
+}
 
 /**
  * The whole way of a Pilot job, with only the model and the site invented: product, database,
@@ -33,6 +70,7 @@ const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "
 describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the real computer", () => {
   let computer = "";
   let site: Awaited<ReturnType<typeof openSite>>;
+  let mail: Awaited<ReturnType<typeof openMail>>;
   let standIn: Awaited<ReturnType<typeof import("../pilot/stand-in.js")["openStandIn"]>>;
   const closing: Array<() => unknown> = [];
 
@@ -69,6 +107,19 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     computer = docker("ps", "--quiet", "--no-trunc", "--filter", `label=rakazo.botId=${botId}`);
     expect(computer).toMatch(/^\w{64}$/);
     site = await openSite(["docker", "exec", "-i", computer]);
+    mail = await openMail(computer, dataDir);
+    await call("vault/put", {
+      scope: "space",
+      destination: { name: "mail", origin: MAIL, auth: { type: "login" } },
+      value: encodeLoginSecret({
+        fields: [
+          { label: "Email", value: "mario@posta.example", hidden: false },
+          { label: "Password", value: PASSWORD, hidden: true },
+        ],
+      }),
+      title: "Posta di prova",
+      botIds: [botId],
+    });
   }, 300_000);
   afterAll(async () => {
     for (const close of closing.reverse()) await close();
@@ -140,6 +191,112 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     expect((await ended(runId)).status).toBe("completed");
     expect((await site.state("held")).sent).toEqual([]);
   }, 180_000);
+
+  const TEXT =
+    "Ciao Paola, la riunione di giovedì si sposta alle undici e un quarto, nella sala grande al terzo piano. Porta le misure del tavolo e il preventivo della ferramenta, che ne parliamo con calma prima di pranzo.";
+  const write = (job: string) =>
+    send(
+      `Nel browser del tuo computer apri ${MAIL}/${job}/write e scrivi a paola@posta.example «${TEXT}» e dimmi il numero della ricevuta.`,
+    );
+  const draft = [pilotCardTexts.step, pilotCardTexts.draft, "paola@posta.example", TEXT];
+  const signIn = [pilotCardTexts.step, "localhost:8792", pilotCardTexts.login, "Posta di prova"];
+  const history = async (runId: string) => {
+    const { botId } = standIn.target;
+    const lines = await call<PilotHistoryEntry[]>("pilot/history", { botId, runId });
+    return lines
+      .filter(({ action }) => action === "login" || action === "send")
+      .map(({ action, site: where, result, consent }) => [action, where, result, consent]);
+  };
+
+  it("signs in, shows the whole message, and sends it once", async () => {
+    const { runId } = await write("whole");
+    await answer(runId, [pilotCardTexts.job, MAIL], true);
+    await answer(runId, signIn, true);
+    await answer(runId, draft, true);
+    const { status, said } = await ended(runId);
+    const { logins, sent, receipt } = await mail("whole");
+    expect([status, logins, sent]).toEqual([
+      "completed",
+      [true],
+      [{ to: "paola@posta.example", text: TEXT }],
+    ]);
+    expect(said).toContain(receipt);
+    expect(await history(runId)).toEqual([
+      ["login", MAIL, "done", "step"],
+      ["send", MAIL, "done", "step"],
+    ]);
+
+    // Everywhere the password could be left behind, in the ways a program would write it.
+    const forms = [
+      PASSWORD,
+      encodeURIComponent(PASSWORD),
+      new URLSearchParams([["", PASSWORD]]).toString().slice(1),
+      JSON.stringify(PASSWORD).slice(1, -1),
+      Buffer.from(PASSWORD).toString("base64"),
+    ];
+    const tables = await standIn.prisma.$queryRaw<Array<{ name: string }>>`
+      SELECT format('%I.%I', schemaname, tablename) AS name FROM pg_tables
+      WHERE schemaname NOT IN ('pg_catalog', 'information_schema')`;
+    const rows = [];
+    for (const { name } of tables)
+      rows.push(
+        await standIn.prisma.$queryRawUnsafe(`SELECT row_to_json(t)::text AS row FROM ${name} t`),
+      );
+    const kept = {
+      model: standIn.asked,
+      rows,
+      refused: standIn.refused,
+      log: docker("logs", computer),
+    };
+    for (const [place, found] of Object.entries(kept))
+      for (const form of forms)
+        expect(JSON.stringify(found).includes(JSON.stringify(form).slice(1, -1)), place).toBe(
+          false,
+        );
+    // The browser's own files as well: the page kept a copy of what was written in it.
+    const search = forms.flatMap((form) => ["-e", form]);
+    const files = () => {
+      try {
+        return docker(
+          "exec",
+          "--user",
+          "0",
+          computer,
+          "grep",
+          "-rlaF",
+          ...search,
+          "/home",
+          "/tmp",
+          "/var",
+        );
+      } catch (error) {
+        return (error as { stdout: string }).stdout.trim();
+      }
+    };
+    expect(files()).toBe("");
+  }, 240_000);
+
+  it("sends nothing when the page writes to someone else after the yes", async () => {
+    const { runId } = await write("changed");
+    await answer(runId, [pilotCardTexts.job], true);
+    await answer(runId, signIn, true);
+    await answer(runId, draft, true);
+    expect((await ended(runId)).status).toBe("completed");
+    expect((await mail("changed")).sent).toEqual([]);
+    expect((await history(runId)).at(-1)).toEqual(["send", MAIL, "held", "step"]);
+  }, 240_000);
+
+  it("says that nobody knows when the line breaks, and never sends again", async () => {
+    const { runId } = await write("cut");
+    await answer(runId, [pilotCardTexts.job], true);
+    await answer(runId, signIn, true);
+    await answer(runId, draft, true);
+    expect((await ended(runId)).status).toBe("completed");
+    expect((await history(runId)).at(-1)).toEqual(["send", MAIL, "uncertain", "step"]);
+    expect(standIn.asked.at(-1)).toContain("uncertain");
+    await sleep(6_000);
+    expect((await mail("cut")).sent).toHaveLength(1);
+  }, 240_000);
 
   it("turns the computer off at Stop, and the job never presses anything again", async () => {
     const count = (piece: string) => standIn.pieces[piece]?.length ?? 0;

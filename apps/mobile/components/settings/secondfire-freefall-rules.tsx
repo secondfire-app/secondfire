@@ -4,8 +4,7 @@ import { useCurrentFreefallRules, withoutFreefallRule } from "@rakazo/chat-ui/co
 import type { SecondfireFreefallAllowRule } from "@rakazo/contracts";
 import { displayName } from "@rakazo/core";
 import {
-  freefallActionLabel,
-  launchBrowserLabel,
+  freefallRuleLabel,
   remainingTime,
   stopPermissionLabel,
 } from "@rakazo/i18n/secondfire-freefall-actions";
@@ -56,10 +55,7 @@ export function SecondfireFreefallRules() {
       label={t({ message: "Bot computer actions", context: "computer command preview" })}
     >
       {rules.map((rule) => {
-        const title =
-          rule.grantId && rule.actionKind === "launch_app"
-            ? launchBrowserLabel()
-            : freefallActionLabel(rule.actionKind);
+        const title = freefallRuleLabel(rule);
 
         const detail = [
           displayName(rule.botName, t`Bot`),

@@ -48,6 +48,8 @@ const SecondfireFreefallAllowRuleSchema = z.object({
   site: z.string().optional(),
   actionKind: SecondfireFreefallActionKindSchema,
   grantId: Id.optional(),
+  /** Signing in with a saved login, instead of the action `actionKind` names. */
+  login: z.literal(true).optional(),
   expiresAt: z.string().optional(),
   createdAt: z.string(),
 });

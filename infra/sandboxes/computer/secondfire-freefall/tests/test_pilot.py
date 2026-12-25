@@ -77,7 +77,9 @@ class PageTest(unittest.TestCase):
         return found["target"]
 
     def act(self, gesture, target, view=None, submits=False, before=None, **extra):
-        return self.lab.step("act", gesture=gesture, seal=target["seal"], submits=submits,
+        # What the server sends back with a yes: the draft that the card showed.
+        draft = target.get("draft", {}).get("seal")
+        return self.lab.step("act", gesture=gesture, seal=target["seal"], submits=submits, **(dict(draft=draft) if draft else {}),
                              revision=view and view["revision"], pin=target.get("pin"),
                              expiresAt=time.time() * 1000 + 5000, **extra)
 

@@ -18,6 +18,7 @@ import { useThreadState } from "../chat/use-thread-state";
 import { useTranscriptView } from "../chat/use-transcript-view";
 import { ChatComposerArea } from "../composer/chat-composer-area";
 import { useComposerActions } from "../composer/use-composer-actions";
+import { usePilotHistories } from "../computers/secondfire-pilot-history"; // SECONDFIRE: freefall-engine
 import { ChatPanelHeader } from "../panel-header";
 
 export type SideChatProps = {
@@ -88,6 +89,7 @@ export function SideChatPanel({
     archivedBots: [],
     meId: transcriptProps.meId,
   });
+  const pilotHistories = usePilotHistories(target, snapshot); // SECONDFIRE: freefall-engine
   const composer = useComposerActions({
     ...composerOptions,
     sideThreadId,
@@ -136,7 +138,7 @@ export function SideChatPanel({
               {...view.transcriptProps}
               {...composer.transcriptProps}
               artifactTarget={target}
-              sideChats={undefined}
+              sideChats={pilotHistories} // SECONDFIRE: freefall-engine
               scrollRef={thread.messageScroll}
               scrollRequest={jump}
               onScrollRequestHandled={() => setJump(null)}

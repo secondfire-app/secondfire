@@ -30,9 +30,9 @@ import { allowEverySiteLabel, alwaysAllowActionLabel } from "@rakazo/i18n/approv
 import { routineApprovalActionLabel } from "@rakazo/i18n/routine-approval";
 // SECONDFIRE: freefall-engine
 import {
+  cardSummary,
   freefallAlwaysLabel,
   freefallPreview,
-  loginSummary,
   temporaryActions,
 } from "@rakazo/i18n/secondfire-freefall-actions";
 import {
@@ -57,7 +57,7 @@ import { lazyComponent } from "../../lib/platform/preload-recovery";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc as selectedSpaceRpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
-import { SecondfireLoginSummary } from "../../pages/shell/computers/secondfire-login-summary"; // SECONDFIRE: freefall-engine
+import { SecondfireCardSummary } from "../../pages/shell/computers/secondfire-card-summary"; // SECONDFIRE: freefall-engine
 import { BuiCard } from "../ai/primitives";
 import { ErrorBoundary, SectionLoadFailed } from "../ErrorBoundary";
 import { ChatCard } from "./ChatCard";
@@ -233,7 +233,7 @@ function PromptAskCard({
   onOpenApprovalSettings,
 }: AskCardProps) {
   // SECONDFIRE: freefall-engine
-  const login = loginSummary(rawBlock);
+  const summary = cardSummary(rawBlock);
   const block = freefallPreview(rawBlock);
   const { t } = useLingui();
   const [expanded, setExpanded] = useState(false);
@@ -472,7 +472,7 @@ function PromptAskCard({
       className="@container"
     >
       {/* SECONDFIRE: command-lab */}
-      {block.computerProposal && !answered && !login ? (
+      {block.computerProposal && !answered && !summary ? (
         <div
           data-testid="computer-proposal-badge"
           className="mb-1 text-label font-medium text-warning"
@@ -489,8 +489,8 @@ function PromptAskCard({
           )}
         >
           {/* SECONDFIRE: freefall-engine */}
-          {login ? (
-            <SecondfireLoginSummary login={login} />
+          {summary ? (
+            <SecondfireCardSummary summary={summary} />
           ) : block.emailEnvelope ? (
             <span className="font-medium">
               <Trans>Send email?</Trans>
@@ -537,7 +537,7 @@ function PromptAskCard({
         ) : null}
       </div>
       {/* SECONDFIRE: freefall-engine */}
-      {login ? null : block.emailEnvelope ? (
+      {summary ? null : block.emailEnvelope ? (
         <div className="mt-2 space-y-2 text-body-lg">
           <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
             {(["to", "cc"] as const).map((field) =>
@@ -871,7 +871,7 @@ function PromptAskCard({
                   t`Dismiss`
                 )
               ) : (
-                (login && action.id === "allow" && login.confirm) || // SECONDFIRE: freefall-engine
+                (summary && action.id === "allow" && summary.confirm) || // SECONDFIRE: freefall-engine
                 (routineUpdate && routineApprovalActionLabel(action.id)) ||
                 (action.lasts && action.label) || // SECONDFIRE: mac-reads
                 approvalActionLabel(

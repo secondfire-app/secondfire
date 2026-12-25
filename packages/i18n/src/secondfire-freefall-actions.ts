@@ -2,6 +2,7 @@ import { ph, t } from "@lingui/core/macro";
 import type { SecondfireFreefallActionKind } from "@rakazo/contracts";
 import { freefallLoginTitles } from "@rakazo/contracts";
 import { pilotCardView } from "./secondfire/pilot-card.js";
+import { pilotSendSummary } from "./secondfire/pilot-send.js";
 
 /** Human-readable label for each Freefall standing-approval action kind. */
 export function freefallActionLabel(actionKind: SecondfireFreefallActionKind): string {
@@ -23,6 +24,19 @@ export function freefallActionLabel(actionKind: SecondfireFreefallActionKind): s
     case "render_plot":
       return t({ message: "Create charts", context: "computer command preview" });
   }
+}
+
+/** What one standing or temporary permission in the settings allows. */
+export function freefallRuleLabel(rule: {
+  actionKind: SecondfireFreefallActionKind;
+  grantId?: string;
+  login?: boolean;
+}): string {
+  if (rule.login)
+    return t({ message: "Sign in with the saved login", context: "computer command preview" });
+  return rule.grantId && rule.actionKind === "launch_app"
+    ? launchBrowserLabel()
+    : freefallActionLabel(rule.actionKind);
 }
 
 export function freefallAlwaysLabel(site?: string): string {
@@ -139,6 +153,10 @@ export function loginSummary(block?: Preview) {
 }
 
 export type LoginSummary = NonNullable<ReturnType<typeof loginSummary>>;
+export type { PilotSendSummary } from "./secondfire/pilot-send.js";
+
+/** The cards that have a layout of their own: a saved login, or what Pilot is about to send. */
+export const cardSummary = (block?: Preview) => loginSummary(block) ?? pilotSendSummary(block);
 
 // Localize the view only. Keep the approved wire data unchanged.
 export function freefallPreview<T extends Preview>(block: T): T {

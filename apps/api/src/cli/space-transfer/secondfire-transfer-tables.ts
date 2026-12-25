@@ -104,6 +104,8 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
   secondfire_pilot_burned_starts: { skip: ENDED, leaves: SPACE },
   // A yes of ten minutes, for a computer that does not move with the Space.
   pilot_work: { skip: ENDED, leaves: SPACE },
+  pilot_history: { skip: HISTORY, leaves: SPACE },
+  pilot_logins: { skip: AGAIN, ...leftWith(SPACE) },
   secondfire_johnny_review_receipts: { skip: HISTORY, leaves: SPACE },
   // Memory in use stops the export in `requireLocalSpaceMemory`. A connection turned on again after
   // it is not named here, so the organization it belongs to cannot be deleted.
