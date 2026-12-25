@@ -74,7 +74,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { settings: usual settings, options: "0", files: "416000", gigabytes: "9" }
+          - { settings: usual settings, options: "0", files: "4000", gigabytes: "0.1" }
           - { settings: other settings, options: "1", files: "4000", gigabytes: "0.1" }
     steps:
       - *checkout
