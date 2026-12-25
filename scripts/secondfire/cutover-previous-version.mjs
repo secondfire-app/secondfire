@@ -10,15 +10,14 @@ import path from "node:path";
 import { gitEnvironment } from "../git-environment.mjs";
 import {
   containers,
-  docker,
   imageExists,
-  lines,
   listed,
   loadStack,
   PROJECT_LABEL,
   runDocker,
   runScript,
 } from "./cutover-lib.mjs";
+import { commitOfImage, migrationsOfImage } from "./cutover-lib-version.mjs";
 
 /** The migrations of a checkout as its image holds them: ours are copied over the upstream ones. */
 function migrationsOfCheckout(checkout) {
@@ -37,20 +36,6 @@ function migrationsOfCheckout(checkout) {
   return found;
 }
 
-function migrationsOfImage(image) {
-  const { status, stdout } = docker([
-    ...["run", "--rm", "--pull", "never", "--network", "none", "--entrypoint", "sh", image],
-    ...["-c", "cd /app/packages/db/prisma/migrations && sha256sum */migration.sql"],
-  ]);
-  const found = lines(stdout ?? "").map((line) => {
-    const [, hash, name] = /^([0-9a-f]{64}) [ *](.+)\/migration\.sql$/.exec(line) ?? [];
-    return [name, hash];
-  });
-  if (status !== 0 || !found.length || found.some(([name]) => !name))
-    throw new Error("The migrations inside the image of the previous version cannot be read.");
-  return new Map(found);
-}
-
 function commitOf(checkout) {
   if (!existsSync(path.join(checkout, ".git"))) return undefined;
   const { status, stdout } = spawnSync("git", ["-C", checkout, "rev-parse", "HEAD"], {
@@ -58,15 +43,6 @@ function commitOf(checkout) {
     env: gitEnvironment(),
   });
   return status === 0 ? stdout.trim() : undefined;
-}
-
-/** The commit an image was built from. Whoever builds it may write a short one, or none. */
-function commitOfImage(image) {
-  const settings = JSON.parse(
-    runDocker(["image", "inspect", "-f", "{{json .Config.Env}}", image]) || "[]",
-  );
-  const commit = settings?.find((line) => line.startsWith("GIT_SHA="))?.slice("GIT_SHA=".length);
-  return /^[0-9a-f]{7,40}$/.test(commit ?? "") ? commit : undefined;
 }
 
 const some = (names) =>

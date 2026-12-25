@@ -26,17 +26,27 @@ const COMMON_OPTIONS = `
   --helper-image <image>      Local image with bash, tar, Perl and sha256sum (default: debian:trixie-slim)
   -h, --help                  Show this help`;
 
-/** Reads the options, runs the script, and turns an error into one line and exit code 1. */
-export function runScript({ about, options = {}, extraHelp = "", main }) {
+/**
+ * Reads the options, runs the script, and turns an error into one line and exit code 1. The
+ * scripts of an ordinary update bring their own `parse` and `help`, because one name is enough.
+ */
+export async function runScript({
+  about,
+  options = {},
+  extraHelp = "",
+  parse = parseArgs,
+  help = COMMON_OPTIONS,
+  main,
+}) {
   const started = Date.now();
   try {
-    const opts = parseArgs(process.argv.slice(2), options);
+    const opts = parse(process.argv.slice(2), options);
     if (opts.help) {
-      console.log(`${about}\n\nOptions:${extraHelp}${COMMON_OPTIONS}`);
+      console.log(`${about}\n\nOptions:${extraHelp}${help}`);
       return;
     }
     expectDocker(opts.expectDocker, Boolean(opts.apply));
-    main(opts);
+    await main(opts);
   } catch (error) {
     console.error(`STOPPED: ${error.message}`);
     if (begun) console.error(`It did not finish. Remove the cause, then repeat ${begun}.`);
@@ -108,7 +118,7 @@ function parseArgs(argv, options) {
     if (!PROJECT_NAME.test(project)) throw new Error(`Invalid Compose project name: "${project}"`);
   if (opts.sourceProject === opts.targetProject)
     throw new Error(
-      `The project is already called "${opts.targetProject}". These scripts and install-and-rollback.md only move an install from another name to it, and do not update one that already has it. To go forward again after a return, PREVIOUS stays the name from before the move.`,
+      `The project is already called "${opts.targetProject}". These scripts and install-and-rollback.md only move an install from another name to it, and do not update one that already has it: for that, follow update-and-return.md. To go forward again after a return, PREVIOUS stays the name from before the move.`,
     );
   if (!opts.envFile) throw new Error("Pass --env-file <path>.");
   if (!opts.composeFiles.length) throw new Error("Pass the Compose files with -f <path>.");
@@ -307,12 +317,23 @@ function start(stack, services, extra = []) {
 /** Starts the services with their real ports. This is what makes the site reachable. */
 export const startOpen = (stack, services = stack.active) => start(stack, services);
 
+/** Runs what waits in the queue: routines, notes for other services, computers to turn on. */
+const WORKER = "worker";
+
 /**
  * Starts the services with every published port moved to a random port on 127.0.0.1, and without
- * optional profiles, which can hold a tunnel. The site can be tested but not reached.
+ * optional profiles, which can hold a tunnel. The site can be tested but not reached. The worker
+ * is made but stays off until startOpen: what it does outside this install, no way back undoes.
  */
 export function startClosed(stack, chosen = stack.active) {
-  const services = chosen.filter((name) => !stack.services[name].profiles?.length);
+  // Compose starts the worker for whoever needs it, so they wait with it.
+  const waiting = chosen.filter(
+    (name) => name === WORKER || dependencies(stack, [name]).has(WORKER),
+  );
+  const services = chosen.filter(
+    (name) => !waiting.includes(name) && !stack.services[name].profiles?.length,
+  );
+  if (waiting.length) runDocker([...stack.base, "stop", ...waiting]);
   const published = services.filter((name) => stack.services[name].ports?.length);
   const dir = mkdtempSync(path.join(tmpdir(), "secondfire-cutover-"));
   try {
@@ -325,10 +346,26 @@ export function startClosed(stack, chosen = stack.active) {
     });
     if (published.length) writeFileSync(file, `services:\n${blocks.join("")}`);
     start(stack, services, published.length ? ["-f", file] : []);
+    if (waiting.includes(WORKER)) {
+      // Without its container nobody could read which database it uses.
+      const make = ["up", "--no-start", "--no-deps", "--no-build", "--pull", "never"];
+      runDocker([...stack.base, ...make, WORKER]);
+      console.log(
+        `Only when the site opens, because the worker would run real jobs: ${listed(waiting)}`,
+      );
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  for (const { name, service, ports } of containers([`label=${PROJECT_LABEL}=${stack.project}`]))
+  const running = containers([`label=${PROJECT_LABEL}=${stack.project}`]);
+  const early = running.filter(({ service }) => service === WORKER);
+  if (early.length) {
+    runDocker(["stop", ...early.map(({ id }) => id)]);
+    throw new Error(
+      "Something turned the worker on while the site is closed. It was stopped again.",
+    );
+  }
+  for (const { name, service, ports } of running)
     if (published.includes(service)) console.log(`For tests only: ${name} ${ports}`);
 }
 
@@ -429,12 +466,21 @@ export function botComputers(volumes) {
   return [...new Map(found.map((container) => [container.id, container])).values()];
 }
 
-/** Removes the containers only: files stay in the volume, and the app creates them again. */
-export function removeComputers(computers) {
-  for (const { id, name } of computers) {
-    runDocker(["rm", "-f", id]);
-    console.log(`Removed the container of bot computer ${name}. Its files stay in the volume.`);
+/**
+ * Removes the containers only: files stay in the volume, and the app creates them again. Call it
+ * once the services that turn computers on are stopped. It looks again until it finds none,
+ * because Docker can still finish what one of them asked for just before.
+ */
+export function removeComputers(volumes) {
+  for (let look = 0; look < 5; look += 1) {
+    const computers = botComputers(volumes);
+    if (!computers.length) return;
+    for (const { id, name } of computers) {
+      runDocker(["rm", "-f", id]);
+      console.log(`Removed the container of bot computer ${name}. Its files stay in the volume.`);
+    }
   }
+  throw new Error("Something keeps turning on bot computers of this installation. Stop it first.");
 }
 
 export function assertUnused(volumes, except = []) {

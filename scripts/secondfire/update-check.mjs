@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+// Everything to know before an update, with the site open.
+import { lines, listed, runDocker } from "./cutover-lib.mjs";
+import { attachedFiles } from "./cutover-lib-files.mjs";
+import { migrationsOfImage } from "./cutover-lib-version.mjs";
+import {
+  inspect,
+  readUpdate,
+  requireNoUpdate,
+  requireSpace,
+  runUpdate,
+  timed,
+  writeCheck,
+} from "./update-lib.mjs";
+import {
+  applied,
+  deferredOfImage,
+  describeTimes,
+  planMigrations,
+  tryMigrations,
+} from "./update-lib-database.mjs";
+
+runUpdate({
+  about: `Checks that an install can be updated, and that it can come back afterwards. It runs the
+migrations of the new version on a trial copy of the database, "update_trial", and removes it.
+Nothing else changes, and the site stays open. Run it again whenever one of the two versions, the
+settings or the migrations change.`,
+  flags: { acceptNoReturn: false },
+  extraHelp: `
+  --accept-no-return          The owner accepts an update without a way back`,
+  main(opts) {
+    console.log(`Docker ${runDocker(["version", "--format", "{{.Server.Version}}"])}`);
+    console.log(`Compose ${runDocker(["compose", "version", "--short"])}`);
+    requireNoUpdate(readUpdate(opts));
+    const found = timed("Look at both versions", () => inspect(opts));
+    const { database, services, stacks, from, to, images, known } = found;
+    console.log(`From ${images.from} to ${images.to}.`);
+    console.log(`Database of api and worker, today and with the new files: ${database.name}`);
+    console.log(attachedFiles(opts.next, opts.project, database).text);
+    requireSpace(opts, database, 2);
+    const off = Object.keys(stacks.next.services).filter((name) => !services.includes(name));
+    console.log(`Services that will run: ${listed(services)}`);
+    console.log(`Services that stay off: ${listed(off)}`);
+
+    const done = applied(database);
+    const plan = planMigrations({
+      ...{ done, inUse: known, next: [...migrationsOfImage(to).keys()].sort() },
+      deferred: deferredOfImage(to),
+    });
+    console.log(`Migrations that run: ${listed(plan.runs)}`);
+    console.log(
+      `Migrations that wait for a later update, because the version in use reads what they remove: ${listed(plan.waits)}`,
+    );
+    const result = timed("Try the migrations on a copy of the database", () =>
+      tryMigrations({ ...found, plan }),
+    );
+    console.log(describeTimes(result.seconds));
+    if (result.changes.length)
+      console.log(
+        `Note: the update changes what is already written in ${listed(result.changes)}. Going back keeps the new values.`,
+      );
+    const { needs, reasons } = result;
+    writeCheck(opts, { from, to, database: database.name, applied: done, needs, reasons });
+    if (!reasons.length) {
+      console.log(
+        "Way back: open. After the site opens, going back keeps what people wrote, until the next update.",
+      );
+    } else {
+      console.log(
+        `Way back: ONLY UNTIL THE SITE OPENS. After that the version in use cannot work with the new database, and only the backup is left, without what people wrote in the meantime:\n${lines(
+          reasons.join("\n"),
+        )
+          .map((reason) => `  - ${reason}`)
+          .join("\n")}`,
+      );
+      if (!opts.acceptNoReturn)
+        throw new Error(
+          "This update cannot be undone once the site is open. Tell the owner. When they accept, add --accept-no-return here and to update-apply.mjs.",
+        );
+    }
+    console.log("Checks passed.");
+  },
+});
