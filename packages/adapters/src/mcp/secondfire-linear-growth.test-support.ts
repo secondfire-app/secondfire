@@ -2,13 +2,15 @@ import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { expect } from "vitest";
 
 /** How much larger the second input is. */
-const GROWTH = 8;
+const GROWTH = 16;
 /**
  * Linear work takes as long on the large input as on GROWTH small ones, quadratic work GROWTH
- * times as long. The limit is equally far, as a factor, from both: 2.8 times either way.
+ * times as long. The limit is equally far, as a factor, from both: 4 times either way.
  */
 const LIMIT = GROWTH ** 0.5;
 const ROUNDS = 5;
+/** Quick work repeats for this long, so one busy spell cannot cover every round. */
+const MEASURE_MS = 200;
 
 /**
  * Fails when the work grows faster than its input. A pause of the runner or a garbage collection
@@ -27,7 +29,8 @@ export async function expectLinearGrowth(
   });
   const small = side(largest / GROWTH, GROWTH);
   const large = side(largest, 1);
-  for (let round = 0; round < ROUNDS; round += 1) {
+  const began = performance.now();
+  for (let round = 0; round < ROUNDS || performance.now() - began < MEASURE_MS; round += 1) {
     for (const input of [small, large]) {
       const started = performance.now();
       await expectLinearTime(async () => {
@@ -38,6 +41,6 @@ export async function expectLinearGrowth(
   }
   expect(
     large.fastest / small.fastest,
-    `${label}: time for one input over time for ${GROWTH} inputs of an eighth`,
+    `${label}: time for one input over time for ${GROWTH} inputs ${GROWTH} times smaller`,
   ).toBeLessThan(LIMIT);
 }
