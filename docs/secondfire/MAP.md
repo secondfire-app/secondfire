@@ -745,6 +745,8 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 **Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including the one OAuth return the owner approved, `/mcp/oauth/callback`, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. It joins `secondfire_edge` and reaches the stack's Caddy as `stack-caddy`, a network alias that `apps/secondfire/docker-compose.stack-caddy.yml` adds, so recreate the stack's Caddy with that overlay before the front door. On the server, recreate it from that folder with `docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate`, where the environment file sets `SECONDFIRE_SITE_DIR` to the public site folder. The cutover scripts read the folder from there too, and stop when it is missing or empty. `apps/secondfire/docker-compose.pilot.yml` sets the default Compose project name to `secondfire`; it does not change the optional `updater` sidecar.
 
+**Trial install.** `scripts/secondfire/trial/` makes a complete invented install of 0.40.0 on an empty Linux machine, with the invented people of the rehearsal, to try the scripts of a server. `prepare.mjs` starts it and refuses a machine that has anything of Secondfire, `queue-note.mjs` leaves a note for Arkbrain, and `photograph.mjs` counts and compares without changing anything. Everything that belongs to a certain host comes from options. See [trial-install.md](trial-install.md). `.github/workflows/secondfire-trial-install.yml` runs `check-trial.mjs` with the real images, and `node --test scripts/checks/secondfire-trial.test.mjs` checks the refusals, the options and the comparison.
+
 **Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Keep the upstream code and turn off from configuration what the pilot does not use.
 
 ### Secondfire files
@@ -784,6 +786,18 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/secondfire/rehearsal/previous-install.mjs`
 - `scripts/secondfire/rehearsal/run.mjs`
 - `scripts/secondfire/rehearsal/small-install.mjs`
+- `.github/workflows/secondfire-trial-install.yml`
+- `docs/secondfire/trial-install.md`
+- `scripts/checks/secondfire-trial.test.mjs`
+- `scripts/secondfire/trial/check-trial.mjs`
+- `scripts/secondfire/trial/compare.mjs`
+- `scripts/secondfire/trial/content.mjs`
+- `scripts/secondfire/trial/empty-machine.mjs`
+- `scripts/secondfire/trial/options.mjs`
+- `scripts/secondfire/trial/photograph.mjs`
+- `scripts/secondfire/trial/prepare.mjs`
+- `scripts/secondfire/trial/queue-note.mjs`
+- `scripts/secondfire/trial/start-previous.mjs`
 - `.github/workflows/secondfire-cutover.yml`
 - `scripts/secondfire/cutover-check-backup.mjs`
 - `scripts/secondfire/cutover-copy-ahead.mjs`
