@@ -37,6 +37,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     pages = {}
     posts = []
     gets = []
+    # How long the site takes to answer for a page.
+    slow = {}
 
     def reply(self, body, status=200):
         data = body.encode()
@@ -50,6 +52,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
         self.gets.append(self.path)
+        time.sleep(self.slow.get(path, 0))
+        if path in ("/nothing", "/file"):
+            # No page comes of either: the browser stays where it is.
+            self.send_response(200 if path == "/file" else 204)
+            self.send_header("Content-Disposition", "attachment; filename=prova.txt")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
         if path == "/away":
             # The same site sends the browser to another one.
             port = self.server.server_address[1]
@@ -61,6 +70,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
         self.posts.append((self.path, body))
+        time.sleep(self.slow.get(self.path, 0))
         if self.path in ("/moved", "/abroad"):
             port = self.server.server_address[1]
             self.send_response(307)
@@ -83,8 +93,8 @@ class Lab:
     """One browser and one site. `step` is what the supervisor would run on the computer."""
 
     def __init__(self, pages, headless=True):
-        self.pages, self.posts, self.gets = dict(pages), [], []
-        handler = type("Site", (Handler,), dict(pages=self.pages, posts=self.posts, gets=self.gets))
+        self.pages, self.posts, self.gets, self.slow = dict(pages), [], [], {}
+        handler = type("Site", (Handler,), dict(pages=self.pages, posts=self.posts, gets=self.gets, slow=self.slow))
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.site = f"http://localhost:{self.server.server_address[1]}"

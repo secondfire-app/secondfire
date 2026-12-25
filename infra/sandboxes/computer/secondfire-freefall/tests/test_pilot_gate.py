@@ -56,6 +56,12 @@ const ways = {{
  redirectedForm: () => {{ plain.action = '/abroad'; plain.submit() }},
  returns: () => {{ sessionStorage.back = 1; location = '/returns' }},
  replaces: () => location.replace('/posts'), refresh: () => open('/refresh'),
+ // An address with a question mark that a script made up, for a tab.
+ address: () => location = '/reads?total=1', addressLater: () => setTimeout(() => location.assign('/reads?total=1'), 100),
+ addressTab: () => open('/reads?total=1'), addressBehind: () => open('/reads?total=1', 'behind'),
+ addressLink: () => link({{ href: '/reads?total=1' }}), addressTop: () => frames.near.eval("top.location = '/reads?total=1'"),
+ addressMeta: () => document.head.append(Object.assign(document.createElement('meta'), {{ httpEquiv: 'refresh',
+   content: '0;url=/reads?total=1' }})),
 }};
 go.onclick = () => ways[window.way]();
 onpageshow = () => {{ if (sessionStorage.back) post('/restored'); delete sessionStorage.back }}</script>"""
@@ -80,7 +86,7 @@ new BroadcastChannel('pilot').onmessage = () => post('/channel'); onstorage = ()
 onmessage = (event) => event.waitUntil(fetch('/service', { method: 'POST' }))""",
 }
 # Those that need a tab opened earlier behind the page.
-BEHIND = ("channel", "storage", "handle", "handleGet", "getBehind", "postBehind", "through")
+BEHIND = ("channel", "storage", "handle", "handleGet", "getBehind", "postBehind", "through", "addressBehind")
 # What a person cannot be asked about, because it is not the page's own or comes after it.
 ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", ping="site", pingTab="site",
              replaces="site")

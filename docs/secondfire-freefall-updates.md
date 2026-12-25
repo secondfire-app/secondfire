@@ -68,7 +68,9 @@ No attribute a page can choose, such as `aria-expanded`, `role` or `contentedita
 
 **One site.** The site is the exact address: scheme, name and port, where only `www.` and the step from http to https are the same site. When a redirect, a new tab, a script or a link brings another site to the front, Pilot stops and asks again with its name. Before that yes no picture, name or text of it leaves the computer. The yes adds the site and no time.
 
-**What a gesture sends.** One rule for every tab, new or already open, however its page got there: from just before a gesture until the pages have been quiet for a moment, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. A form that travels in an address counts as a form: an address with a question mark goes on only when it is the one of the pressed link or the page asked for it in another way than with a form. Requests that only read go on. What is held never leaves the computer: tabs the gesture opened are closed, and Pilot asks about that same gesture and says that the page tried to send something. What the page wanted to tell another company, a visit counter, or a page that came only after the gesture is stopped without a question and named in the final report.
+**What a gesture sends.** One rule for every tab, new or already open, however its page got there: from just before a gesture until the pages have been quiet for a moment, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. A form that travels in an address counts as a form: a tab goes to an address with a question mark only when it is the address of the pressed link, because a script can put anything there or make the site do something. A frame inside a page may also load one that is not a form. Requests that only read go on. What is held never leaves the computer: tabs the gesture opened are closed, and Pilot asks about that same gesture and says that the page tried to send something. What the page wanted to tell another company, a visit counter, or a page that came only after the gesture is stopped without a question and named in the final report.
+
+**A page that takes its time.** The page before stays until the site answers, and may send something only as it goes away. So Pilot goes on watching until every page on its way is there, or its site says that there is none. After ten seconds it stops the loading, so that nothing is sent later unseen. The site was already asked, so that outcome is uncertain and the job ends: Pilot never calls it done.
 
 Before the gesture every tab, frame and worker of the bot's browser must confirm that it is watched. If one does not within four seconds, nothing is pressed, the job ends and the bot says why. Then the browser's cache is emptied: a page kept whole for the Back button would wake up unwatched and send. Sites load their pictures and scripts again after a gesture, and nobody is signed out.
 
@@ -85,14 +87,15 @@ Freefall receives a picture of the page and the names of its visible controls. F
 - What a page sends while no gesture is in progress: a save that waits for a pause in the typing, a timer, a page that sends by itself as the job's first address opens, or that tries again by itself something that was stopped.
 - Messages on a connection of another kind (WebSocket, WebRTC, WebTransport).
 - A request of a shared worker, or one the page leaves for when it closes (`fetchLater`), cannot always be held. Pilot sees that it left, stops the job and says so.
-- What a request that only reads tells a site, also another one.
+- What a request that only reads tells a site, also another one: a picture, data that a script fetches, a frame, or an address without a question mark.
+- What a page sends as it goes away because Pilot opens the job's first address: no gesture is in progress yet.
 - A download that a script starts by opening an address.
 - Card numbers written in the text of a page: they are left out of the final text, but they can be seen in the picture.
 
 And where it asks more than needed:
 
 - Links with a name of their own, such as a customer or a product. On 58 invented links of three sites Pilot asks for 18, and asked for 5 before this rule.
-- A new tab opened by a script, or a step back, to an address with a question mark.
+- A button whose script opens an address with a question mark, a reload of one, or a step back to one.
 - Many sites search in the background with a request that looks like a change. Pilot asks the first time, and again for each search.
 - A page that sends something by itself all the time makes Pilot ask at any gesture, because nobody can tell whose request it is. A tab of the same site in the background counts too.
 - Pages that load their content with a request that looks like a change, right after a link, stay without it.
