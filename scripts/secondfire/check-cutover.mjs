@@ -4,7 +4,15 @@
 // check-cutover-interruptions.mjs, and the copy of strange or changing files in
 // check-volume-sync.mjs. Needs what rehearsal/small-install.mjs needs.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+} from "node:fs";
 import path from "node:path";
 import { forgetComputers } from "./cutover-lib-database.mjs";
 import {
@@ -72,6 +80,7 @@ import {
   secret,
   site,
   sql,
+  start,
   startPrevious,
   step,
   supervisor,
@@ -352,10 +361,47 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   assert.equal(isOpen(), true);
   assert.ok(!running(`label=com.docker.compose.project=${before}`).includes("model"));
 
+  mkdirSync(path.join(dir, "late"));
+  // Stands in for docker. Just before the project stops somebody turns on a computer, and
+  // Docker finishes making another while the first ones are removed.
+  const lateDocker = file(
+    "late/docker",
+    `#!/bin/bash
+export PATH=${JSON.stringify(process.env.PATH)}
+turn_on() {
+  [ ! -e "$LATE.$1" ] || return 0
+  : >"$LATE.$1"
+  docker run -d --init --name "$LATE_NAME-$1" --label "rakazo.botId=$1" \\
+    --mount "type=volume,src=$LATE_VOLUME,dst=/home/bot,volume-subpath=homes/bot" \\
+    ${helperImage} sleep infinity >/dev/null
+}
+case " $* " in
+  *" --project-name \${LATE_VOLUME%_appdata} "*" stop "* | *" --project-name \${LATE_VOLUME%_appdata} "*" down "*) turn_on stop ;;
+  " rm -f "*) turn_on rm ;;
+esac
+exec docker "$@"
+`,
+  );
+  chmodSync(lateDocker, 0o755);
+  const runWithLateComputers = (script, args, volume) => {
+    const seen = path.join(dir, `late-${script}`);
+    const { status, output } = start(script, args, {
+      env: {
+        PATH: `${path.dirname(lateDocker)}:${process.env.PATH}`,
+        ...{ LATE: seen, LATE_NAME: `${id}-late-${script}`, LATE_VOLUME: volume },
+      },
+    });
+    assert.equal(status, 0, output);
+    for (const when of ["stop", "rm"]) {
+      assert.ok(existsSync(`${seen}.${when}`), `no computer was turned on at ${when}`);
+      assert.ok(!exists(`${id}-late-${script}-${when}`), `the computer of ${when} is still there`);
+    }
+  };
+
   step("Step 11: the previous project stops, and its front door is set aside");
   assert.match(run("stop", forward), /Nothing was changed/);
   assert.equal(isOpen(), true);
-  run("stop", [...forward, apply]);
+  runWithLateComputers("stop", [...forward, apply], oldData);
   const aside = oldDoorState(`${id}-door-before-${after}`);
   assert.deepEqual(aside, { id: handMade.id, networks: ["bridge"] });
   assert.ok(!exists(`${id}-door`) && !docker(["network", "ls"]).includes(`${before}_edge`));
@@ -621,7 +667,7 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   assert.equal(isOpen(), false);
   run("rollback", [...afterReopen, ...envOldArgs, apply], elsewhere);
   queueJob("late-note");
-  run("rollback", [...afterReopen, apply]);
+  runWithLateComputers("rollback", [...afterReopen, apply], newData);
   assert.ok(!exists(`${id}-bot-new`) && exists(`${id}-bot-other`));
   assert.equal(isOpen(), false);
   await mustWait("late-note");

@@ -106,9 +106,11 @@ The site stays closed; cutover-open.mjs opens it. Without --apply it only checks
     writeRecord(opts, { ...next, phase: after ? "restarting" : "returning" });
     if (oldDoor) runDocker(["stop", oldDoor.Id]);
     if (door) stopProject(door);
-    stopProject(target);
+    // First what can turn on a computer, then the computers, then the networks they are on.
+    pauseProject(target);
     assertStopped(opts.targetProject);
-    removeComputers(computers);
+    removeComputers(names(target));
+    stopProject(target);
     assertUnused(names(target));
     checkAddresses(stack);
     if (!after) pauseProject(stack);

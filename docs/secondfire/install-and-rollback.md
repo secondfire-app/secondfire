@@ -300,7 +300,7 @@ In the window:
     node "$TOOLS/scripts/secondfire/cutover-stop.mjs" "${FORWARD[@]}" --apply
     ```
 
-    It sets the previous front door aside as `secondfire-app-before-secondfire`: stopped, off the old network, and never removed. That frees its name and the network. Then it removes the containers of this installation's bot computers, running or stopped, and stops the project, which frees the addresses. Compose does not know those computers, and they would keep writing to the previous volume. Their files stay in the volume. It must end with `is stopped`. When it stops halfway, fix the cause and repeat it.
+    It sets the previous front door aside as `secondfire-app-before-secondfire`: stopped, off the old network, and never removed. That frees its name and the network. Then it stops the project, removes the containers of this installation's bot computers, running or stopped, and frees the addresses. Compose does not know those computers, and they would keep writing to the previous volume. Their files stay in the volume. It must end with `is stopped`. When it stops halfway, fix the cause and repeat it.
 12. Finish the copy: what changed since the last copy ahead, and the whole database.
 
     ```bash copy

@@ -453,12 +453,21 @@ export function botComputers(volumes) {
   return [...new Map(found.map((container) => [container.id, container])).values()];
 }
 
-/** Removes the containers only: files stay in the volume, and the app creates them again. */
-export function removeComputers(computers) {
-  for (const { id, name } of computers) {
-    runDocker(["rm", "-f", id]);
-    console.log(`Removed the container of bot computer ${name}. Its files stay in the volume.`);
+/**
+ * Removes the containers only: files stay in the volume, and the app creates them again. Call it
+ * once the services that turn computers on are stopped. It looks again until it finds none,
+ * because Docker can still finish what one of them asked for just before.
+ */
+export function removeComputers(volumes) {
+  for (let look = 0; look < 5; look += 1) {
+    const computers = botComputers(volumes);
+    if (!computers.length) return;
+    for (const { id, name } of computers) {
+      runDocker(["rm", "-f", id]);
+      console.log(`Removed the container of bot computer ${name}. Its files stay in the volume.`);
+    }
   }
+  throw new Error("Something keeps turning on bot computers of this installation. Stop it first.");
 }
 
 export function assertUnused(volumes, except = []) {
