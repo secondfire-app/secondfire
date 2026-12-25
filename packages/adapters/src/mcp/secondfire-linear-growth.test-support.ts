@@ -7,10 +7,16 @@ const GROWTH = 8;
 const LIMIT = GROWTH ** 1.5;
 const ROUNDS = 5;
 
+/** Processor time of this thread alone, so waiting for a busy runner does not count. */
+function processorTime() {
+  const { user, system } = process.threadCpuUsage();
+  return user + system;
+}
+
 /**
- * Fails when the work grows faster than its input. A pause of the runner or a garbage collection
- * only ever adds time, so each size counts its fastest round, and the two sizes take turns so a
- * busy spell slows both.
+ * Fails when the work grows faster than its input. A garbage collection or a cold start only ever
+ * adds time, so each size counts its fastest round, and the two sizes take turns so a busy spell
+ * slows both.
  */
 export async function expectLinearGrowth(
   label: string,
@@ -23,9 +29,9 @@ export async function expectLinearGrowth(
   }));
   for (let round = 0; round < ROUNDS; round += 1) {
     for (const input of inputs) {
-      const started = performance.now();
+      const started = processorTime();
       await expectLinearTime(async () => input.run());
-      input.fastest = Math.min(input.fastest, performance.now() - started);
+      input.fastest = Math.min(input.fastest, processorTime() - started);
     }
   }
   const [small, large] = inputs as [(typeof inputs)[0], (typeof inputs)[0]];
