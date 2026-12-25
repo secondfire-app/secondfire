@@ -11,10 +11,10 @@ function measure(cost: (size: number, run: number) => number) {
   });
 }
 
-it("accepts linear work when the runner pauses in all rounds but one", async () => {
-  // A round is 16 small runs and a large one. The third is quiet for the small, the last for the large.
-  const quiet = (run: number) => (run >= 34 && run < 50) || run === 84;
-  await measure((size, run) => size + (quiet(run) ? 0 : 1_000));
+it("accepts linear work when the runner is slow in all rounds but one", async () => {
+  // A round is 16 small runs and a large one. The third is quiet for the large, the last for the small.
+  const quiet = (run: number) => run === 50 || (run >= 68 && run < 84);
+  await measure((size, run) => size * (quiet(run) ? 1 : 12));
 });
 
 it("refuses work that grows with the square of its input", async () => {
