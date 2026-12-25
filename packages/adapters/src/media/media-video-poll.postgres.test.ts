@@ -377,6 +377,8 @@ describePostgres("background video delivery (PostgreSQL)", () => {
     vi.stubGlobal("fetch", fetch);
     try {
       const h = await setup();
+      // The job must be saved as made by the provider that will check it.
+      Object.assign(h.media, { id: "openrouter" });
       const connectionId = randomUUID();
       await runAsSystem("test fixture", async () => {
         const secret = await prisma.secret.create({

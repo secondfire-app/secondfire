@@ -34,4 +34,8 @@ jobs:
       - run: node apps/secondfire/renderer-build.mjs
       - run: pnpm --filter @rakazo/desktop build
       - name: Sign, fail and interrupt, and compare the keychain search list
+        env:
+          # electron-builder skips signing on pull requests. This job has no secret to protect: the
+          # certificate is made here and thrown away.
+          CSC_FOR_PULL_REQUEST: "true"
         run: bash scripts/secondfire/check-mac-signing.sh
