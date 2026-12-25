@@ -293,9 +293,13 @@ class Lines:
                      if (session, one) in self.stops), None)
         self.gate.last = time.monotonic()
         if was and was["why"] == "again":
-            # Back at its first line, before the call: here it ends.
-            self.post(session, "Runtime.terminateExecution")
-            self.go_on(session)
+            # Newer ones are back at the first line, older ones at the call once more, where it is too late to end.
+            # Told to end and then to begin again, the function ends as it begins.
+            was["why"] = "over"
+            self.post(session, "Runtime.terminateExecution", lambda _: self.ended(session, was))
+            self.restart(session, was, top["callFrameId"])
+        elif was and was["why"] == "over" and stop:
+            self.fail(session, was)
         elif stop:
             self.standing[session] = dict(why="call", name=stop[0], of=stop[1], world=world, since=time.monotonic(),
                                           frame=top["callFrameId"] if top.get("canBeRestarted") else None)
@@ -307,6 +311,11 @@ class Lines:
         else:
             # A stop of the page's own.
             self.go_on(session)
+
+    def ended(self, session, one):
+        if self.standing.get(session) is one and one["why"] == "over":
+            del self.standing[session]
+            self.turn()
 
     def turn(self):
         for session, one in list(self.standing.items()):
@@ -358,13 +367,15 @@ class Lines:
         if not one["frame"] or not one["world"]:
             return self.fail(session, one)
         one["why"] = "again"
+        # Ended right here, it would still make the call. So it begins again: see `paused`.
+        self.restart(session, one, one["frame"])
 
+    def restart(self, session, one, frame):
         def restarted(reply):
             if "error" in reply and self.standing.get(session) is one:
                 self.fail(session, one)
 
-        # Ended right here, it would still make the call. So it begins again, and ends at its first line.
-        self.post(session, "Debugger.restartFrame", restarted, callFrameId=one["frame"], mode="StepInto")
+        self.post(session, "Debugger.restartFrame", restarted, callFrameId=frame, mode="StepInto")
 
     def fail(self, session, one):
         """Chromium cannot begin every function again, and once it tried in vain, it stops at nothing any more.
