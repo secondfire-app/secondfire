@@ -6,6 +6,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -18,6 +19,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 COMPUTER = HERE.parent.parent
 sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
+
+# The managed browser starts with these: no page is kept for the Back button, and none leaves a request behind.
+BROWSER_FLAGS = re.search(r"--disable-features=\S+", (COMPUTER / "rakazo-browser").read_text())[0].strip('"')
 
 import page_secrets  # noqa: E402
 import pilot_page  # noqa: E402
@@ -38,8 +42,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
     posts = []
     gets = []
     cookies = []
-    # How long the site takes to answer for a page.
+    # How long the site takes to answer for a page, and what else it says along with one.
     slow = {}
+    says = {}
+
+    def end_headers(self):
+        for name, value in self.says.get(self.path.split("?")[0], {}).items():
+            self.send_header(name, value)
+        super().end_headers()
 
     def reply(self, body, status=200):
         data = body.encode()
@@ -94,10 +104,11 @@ def free_port():
 class Lab:
     """One browser and one site. `step` is what the supervisor would run on the computer."""
 
-    def __init__(self, pages, headless=True):
-        self.pages, self.posts, self.gets, self.cookies, self.slow = dict(pages), [], [], [], {}
+    def __init__(self, pages, headless=True, flags=BROWSER_FLAGS):
+        self.pages, self.posts, self.gets, self.cookies, self.slow, self.says = dict(pages), [], [], [], {}, {}
         handler = type("Site", (Handler,), dict(
-            pages=self.pages, posts=self.posts, gets=self.gets, cookies=self.cookies, slow=self.slow))
+            pages=self.pages, posts=self.posts, gets=self.gets, cookies=self.cookies, slow=self.slow,
+            says=self.says))
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.site = f"http://localhost:{self.server.server_address[1]}"
@@ -109,7 +120,7 @@ class Lab:
         self.process = subprocess.Popen(
             [os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
              f"--user-data-dir={self.profile.name}", *["--headless"] * headless, "--no-sandbox", "--no-first-run",
-             "--window-size=1000,700", "--force-device-scale-factor=1", "--lang=it", "about:blank"],
+             "--window-size=1000,700", flags, "--force-device-scale-factor=1", "--lang=it", "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.browser = load_browser()
         self.interrupted = False
@@ -160,7 +171,7 @@ class Lab:
         """In a tab of its own: the page shown before stays open behind it. They may know each other."""
         tabs = len(self.browser.page_tabs(self.port))
         self.client.call("Runtime.evaluate", {
-            "expression": f"void open({json.dumps(path)}, '_blank', '{'' if known else 'noopener'}')", "userGesture": True}, session_id=self.session)
+            "expression": f"void open({json.dumps(self.site + path)}, '_blank', '{'' if known else 'noopener'}')", "userGesture": True}, session_id=self.session)
         end = time.monotonic() + 10
         while len(self.browser.page_tabs(self.port)) == tabs:
             assert time.monotonic() < end

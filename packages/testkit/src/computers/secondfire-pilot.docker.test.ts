@@ -109,7 +109,6 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     site = await openSite(["docker", "exec", "-i", computer]);
     mail = await openMail(computer, dataDir);
     await call("vault/put", {
-      scope: "space",
       destination: { name: "mail", origin: MAIL, auth: { type: "login" } },
       value: encodeLoginSecret({
         fields: [

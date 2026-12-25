@@ -538,6 +538,8 @@ case "$PROXY_PAC_URL" in
   *[[:space:]]*) PROXY_PAC_URL="" ;;
 esac
 FLAGS="--no-sandbox --disable-dev-shm-usage $GPU_FLAGS $LANGUAGE_FLAGS --no-first-run --no-default-browser-check --disable-session-crashed-bubble --hide-crash-restore-bubble --password-store=basic --restore-last-session --start-maximized --remote-debugging-address=127.0.0.1 --remote-debugging-port=$DEBUG_PORT"
+# SECONDFIRE: freefall-engine. Nothing of a page outlives it, and nothing is sent for it later.
+FLAGS="$FLAGS --disable-features=BackForwardCache,FetchLaterAPI"
 # A Chromium profile records the last directory opened. Keep the original
 # browser on its own directory after switching back from an optional one.
 marker="$ACTUAL_PROFILE/.rakazo-return-profile"

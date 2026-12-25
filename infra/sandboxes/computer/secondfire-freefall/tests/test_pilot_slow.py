@@ -8,6 +8,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from pilot_lab import Lab
 from test_pilot import HEAD, PageTest
 
 import pilot_gate
@@ -56,6 +57,8 @@ go.onclick = () => { far.contentWindow.postMessage(0, '*'); setTimeout(() => far
     "/calm": HEAD + """<button id=go type=button>Apri scheda</button><a id=link href="/next?id=3">Magazzino</a>
 <a id=tab href="/next?id=3" target=_blank>Ordini</a><a id=out target=_blank>Altro sito</a>
 <iframe src=/next></iframe><iframe id=far></iframe><iframe sandbox=allow-scripts src=/next></iframe>
+<iframe sandbox=allow-scripts src=/closed></iframe>
+<iframe sandbox=allow-scripts srcdoc="<meta http-equiv=Content-Security-Policy content='connect-src &quot;self&quot;'>"></iframe>
 <iframe src="http://localhost:1/"></iframe><iframe src="data:text/html,Nota"></iframe>
 <iframe srcdoc="<p>Nota"></iframe><iframe id=written></iframe><script>
 const other = 'http://127.0.0.1:' + location.port;
@@ -67,8 +70,43 @@ const ways = { away: () => location = other + '/next', none: () => 0,
   frame.src = at + '/next'; document.body.append(frame); setTimeout(() => frame.remove(), 100) } } };
 go.onclick = () => ways[window.way]();</script>""",
 }
+PAGES["/closed"] = PAGES["/next"]
 PAGES["/strict"] = PAGES["/calm"].replace(HEAD, HEAD + """<meta http-equiv=Content-Security-Policy
  content="default-src 'none'; script-src 'unsafe-inline'; frame-src *">""")
+# What only begins to listen, or only sends, when the page is already on its way out. `%s` is what the press adds.
+SENDS = "fetch('http://localhost:' + location.port + '/leaving', { method: 'POST', keepalive: true, body: 'x', mode: 'no-cors' })"
+LONG = "{ const end = Date.now() + 1200; while (Date.now() < end); }"
+WORKER = f"""onmessage = (event) => {{ {LONG} const sent = {SENDS.replace("location.port", "PORT")}; event.waitUntil?.(sent) }};
+onconnect = (event) => {{ event.ports[0].onmessage = onmessage }};"""
+LAST = {
+    "unload": ("", f"addEventListener('unload', () => {{ {LONG} {SENDS} }})"),
+    "unloadLater": (f"addEventListener('pagehide', () => addEventListener('unload', () => {{ {LONG} {SENDS} }}))", ""),
+    "pagehide": ("", f"addEventListener('pagehide', () => {{ {LONG} {SENDS} }}, true)"),
+    "freeze": (f"document.addEventListener('freeze', () => {{ {LONG} {SENDS} }})", ""),
+    "deferred": ("addEventListener('pagehide', () => window.fetchLater?.('/leaving', { method: 'POST', body: 'x' }))", ""),
+    "worker": ("const worker = new Worker('/worker.js'); addEventListener('pagehide', () => worker.postMessage(0))", ""),
+}
+for name, (first, press) in LAST.items():
+    PAGES[f"/last-{name}"] = HEAD + f"""<button id=go type=button>Apri scheda</button><script>{first}
+go.onclick = () => {{ {press}; location = 'http://127.0.0.1:' + location.port + '/next' }};</script>"""
+STAYS = {
+    "worker": "const worker = new Worker('/worker.js')",
+    "shared": "const worker = new SharedWorker('/worker.js').port",
+    "service": """let worker; navigator.serviceWorker.register('/worker.js');
+navigator.serviceWorker.ready.then((ready) => { worker = ready.active })""",
+}
+for name, worker in STAYS.items():
+    PAGES[f"/stays-{name}"] = HEAD + f"""<button id=go type=button>Apri scheda</button><script>{worker};
+go.onclick = () => worker.postMessage(0);</script>"""
+# In a tab behind, on another site: it goes on when the open one says so, and listens only from then on.
+PAGES["/listens"] = HEAD + f"""<script>onmessage = () => {{
+ addEventListener('pagehide', () => {{ {LONG} {SENDS} }}); location = 'http://localhost:' + location.port + '/next' }}</script>"""
+PAGES["/calls"] = HEAD + """<button id=go type=button>Apri scheda</button><script>
+go.onclick = () => opener.postMessage(0, '*')</script>"""
+# A frame that no cookie and no request of its own can tell about.
+PAGES["/boxed"] = HEAD + """<button id=go type=button>Apri scheda</button><iframe sandbox=allow-scripts src=/box></iframe>
+<script>go.onclick = () => { location = 'http://127.0.0.1:' + location.port + '/next' }</script>"""
+PAGES["/box"] = HEAD + f"<script>addEventListener('pagehide', () => {{ {LONG} {SENDS} }}, true)</script>"
 # What a page may try, to look gone while it is still busy.
 TRICKS = {
     "says": """dispatchEvent(new PageTransitionEvent('pagehide'));
@@ -92,6 +130,10 @@ class SlowTest(PageTest):
     def setUp(self):
         super().setUp()
         self.lab.slow.clear()
+        self.lab.says.update({f"/last-{name}": {"Permissions-Policy": "unload=*"} for name in ("unload", "unloadLater")})
+        closed = {"Content-Security-Policy": "connect-src 'none'; report-uri /report"}
+        self.lab.says.update({"/closed": closed, "/box": closed})
+        self.lab.pages["/worker.js"] = WORKER.replace("PORT", self.lab.site.rpartition(":")[2])
         self.lab.slow.update({"/next": 0.8, "/nothing": 0.8, "/file": 0.8, "/order": 0.8, "/never": 8})
 
     def go(self, way, page="/ways", target="#go", wait=1, **how):
@@ -146,7 +188,53 @@ class SlowTest(PageTest):
             for name in TRICKS:
                 with self.subTest(name):
                     found, _ = self.go("away", f"/{name}?top=1500")
-                    self.assertEqual((found["ok"], found.get("done")), (True, "part"), found)
+                    # What listens after Pilot does not run at all.
+                    end = "held" if name == "late" else "part"
+                    self.assertEqual((found["ok"], found.get("done")), (True, end), found)
+
+    def test_nothing_that_comes_last_of_all_leaves_unseen(self):
+        self.lab.slow.clear()
+        for name in LAST:
+            with self.subTest(name):
+                found, left = self.go(None, f"/last-{name}", wait=2.5)
+                self.assertEqual((found["ok"], left), (True, []), found)
+                self.assertNotEqual(found["done"], "part", found)
+        with self.subTest("behind"):
+            self.lab.show("/next")
+            self.lab.js(f"void (location = '{self.lab.other}/listens')")
+            time.sleep(0.6)
+            self.lab.show_in_front("/calls")
+            self.lab.posts.clear()
+            found = self.press("#go")
+            time.sleep(2.5)
+            left = self.sent()
+            self.lab.close_other_tabs()
+            self.assertEqual((found["ok"], found.get("done"), left), (True, "done", []), found)
+        with self.subTest("boxed"):
+            found, left = self.go(None, "/boxed", wait=2)
+            self.assertEqual((found["ok"], left), (True, []), found)
+            self.assertNotEqual(found["done"], "done", found)
+
+    def test_a_worker_that_is_still_busy_is_waited_for(self):
+        for name in STAYS:
+            with self.subTest(name):
+                self.look(f"/stays-{name}")
+                time.sleep(0.5)
+                self.lab.posts.clear()
+                found = self.press("#go")
+                time.sleep(2)
+                # What a shared worker sends cannot always be held, but it is seen.
+                end = ("held", []) if name != "shared" or found.get("done") == "held" else ("part", ["/leaving"])
+                self.assertEqual((found["ok"], (found.get("done"), self.sent())), (True, end), found)
+
+    def test_a_browser_that_sends_for_a_page_later_is_not_used(self):
+        lab = Lab(self.pages, flags="--disable-features=BackForwardCache")
+        self.addCleanup(lab.close)
+        lab.show("/calm")
+        lab.js("void (window.way = 'none')")
+        with patch.object(SlowTest, "lab", lab):
+            found = self.press("#go")
+        self.assertFalse(found["ok"], found)
 
     def test_a_calm_page_is_done_without_a_doubt(self):
         self.lab.slow.clear()
@@ -159,8 +247,8 @@ class SlowTest(PageTest):
                 self.assertEqual((found["ok"], found.get("done"), left), (True, "done", []), found)
         # What the pages told Pilot reached no site, neither as a request nor along with one.
         asked = {path.partition("?")[0] for path in self.lab.gets}
-        self.assertEqual(asked - {"/calm", "/strict", "/next", "/favicon.ico"}, set())
-        self.assertEqual(self.lab.cookies, [])
+        self.assertEqual(asked - {"/calm", "/strict", "/next", "/closed", "/favicon.ico"}, set())
+        self.assertEqual((self.lab.cookies, self.lab.client.call("Storage.getCookies")["cookies"]), ([], []))
 
     def test_a_request_let_go_once_is_not_let_go_to_where_the_site_passes_it_on(self):
         self.lab.slow["/abroad"] = 0.15
