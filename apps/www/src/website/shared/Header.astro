@@ -122,6 +122,13 @@ const currentPath = current && sections[current].path;
     if (opening) header.classList.remove("lost");
     if (event.isTrusted) pressed.focus({ preventScroll: true });
   });
+  document.addEventListener("keydown", (event) => {
+    const open = document.querySelector('.mast [data-menu][aria-expanded="true"]');
+    if (event.key !== "Escape" || !open) return;
+    event.preventDefault();
+    open.click();
+    open.focus({ preventScroll: true });
+  });
 </script>
 <script>
   import "./navigation";

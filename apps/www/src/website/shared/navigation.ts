@@ -4,11 +4,7 @@ const compact = matchMedia("(max-width: 920px)");
 /** The open menu. Header.astro opens and closes them, also before this script arrives. */
 const openMenu = () => header.querySelector<HTMLButtonElement>('[data-menu][aria-expanded="true"]');
 
-function closeMenu(returnFocus = false) {
-  const trigger = openMenu();
-  trigger?.click();
-  if (returnFocus) trigger?.focus({ preventScroll: true });
-}
+const closeMenu = () => openMenu()?.click();
 
 document.addEventListener("click", (event) => {
   if (event.target instanceof Element && !event.target.closest("[data-menu]")) closeMenu();
@@ -18,13 +14,7 @@ document.addEventListener("focusin", (event) => {
 });
 document.addEventListener("keydown", (event) => {
   const activeMenu = openMenu();
-  if (!activeMenu) return;
-  if (event.key === "Escape") {
-    event.preventDefault();
-    closeMenu(true);
-    return;
-  }
-  if (event.key !== "Tab") return;
+  if (!activeMenu || event.key !== "Tab") return;
   const panel = document.getElementById(activeMenu.dataset.menu!)!;
   const links = Array.from(panel.querySelectorAll<HTMLElement>("button, a[href]"));
   if (document.activeElement === activeMenu) {

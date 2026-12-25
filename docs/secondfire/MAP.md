@@ -460,7 +460,7 @@ The homepages at `/` and `/en/` show six fictional decisions for a distributor. 
 
 **Decision.** Separate Astro source and public directories keep both builds independent. All eight routes render static HTML. The shared layout loads local Inter (SIL OFL 1.1) and the existing brand artwork. The homepage reuses static flame avatars, native dialogs, disclosure controls and motion that respects reduced-motion preferences. Only the guide hydrates the interactive React walkthrough. Its trial preview clears entries when closed. No account, model or backend is needed.
 
-**Menus.** A small inline script in `Header.astro` opens and closes the header menus, so a press counts from the first paint. `navigation.ts` adds Escape, Tab and closing on outside focus when it arrives.
+**Menus.** A small inline script in `Header.astro` opens and closes the header menus and answers Escape, so a key press counts from the first paint. `navigation.ts` adds Tab and closing on outside focus when it arrives.
 
 **Hooks.** `apps/www/astro.config.mjs` selects the build and runs Pagefind only for the guide. `apps/www/playwright.config.ts` selects the screenshot directory and runs the new gallery in the foreground. `apps/www/package.json` and the matching importer in `pnpm-lock.yaml` link the existing workspace components, tokens, hooks and brand. The shared UI exports the static flame and the build publishes only the four selected artwork files.
 
