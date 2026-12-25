@@ -1,0 +1,442 @@
+#!/usr/bin/env node
+// Updates an invented install and brings it back, in every way that can go wrong. Needs what
+// rehearsal/small-install.mjs needs, on Linux.
+//
+//   node scripts/secondfire/check-update.mjs <forward|no-return|failures|apply-1|apply-2|apply-3|return>
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { chmodSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import {
+  apply,
+  cleanUp,
+  computer,
+  database,
+  dir,
+  docker,
+  file,
+  id,
+  inVolume,
+  running,
+  secret,
+  step,
+} from "./rehearsal/small-install.mjs";
+import {
+  appdata,
+  backups,
+  between,
+  databases,
+  envFile,
+  hasColumn,
+  mustBe,
+  names,
+  now,
+  project,
+  siteMissing,
+  sql,
+  startFirst,
+  startUpdate,
+  update,
+} from "./rehearsal/small-update.mjs";
+
+const without = "--accept-no-return";
+const write = (name) => sql(`INSERT INTO notes (name) VALUES ('${name}')`);
+/** Nothing that the scripts make for themselves may stay. */
+const onlyOwn = () => assert.deepEqual(databases(), [database, "postgres"]);
+const asides = () => databases().filter((name) => name.startsWith(`${database}_aside_`));
+
+const parts = {
+  forward() {
+    const there = between("first", "second");
+    step("Everything is checked with the site open, and nothing changes");
+    assert.match(update("check", there), /Way back: open\./);
+    assert.match(update("check", there), /wait for a later update.*: 20260202000000_drop_old/);
+    update("apply", there);
+    update("open", there, /No update is waiting/);
+    update("return", there, /no update to go back from/);
+    mustBe("first", true);
+    assert.equal(hasColumn("colour"), false);
+    onlyOwn();
+
+    step("Closed, then back, then forward again");
+    assert.match(update("apply", [...there, apply]), /changed no file from before/);
+    mustBe("second", false);
+    assert.equal(hasColumn("colour"), true);
+    assert.equal(hasColumn("old_choice"), true);
+    update("apply", [...there, apply], /waiting for its test/);
+    update("check", there, /waiting for its test/);
+    update("return", there);
+    mustBe("second", false);
+    update("return", [...there, apply]);
+    mustBe("first", true);
+    assert.equal(names(), "ada,nora");
+    write("on the first");
+    // The same check does not count twice: the database has other migrations now.
+    update("apply", [...there, apply], /were not checked on this database/);
+    update("check", there);
+    update("apply", [...there, apply]);
+    update("open", there);
+    mustBe("second", false);
+    update("open", [...there, apply]);
+    mustBe("second", true);
+
+    step("Back after the site opened: what people wrote stays");
+    write("on the second");
+    update("return", [...there, apply]);
+    mustBe("first", true);
+    assert.equal(names(), "ada,nora,on the first,on the second");
+    write("back");
+    assert.equal(sql("SELECT old_choice FROM notes ORDER BY id DESC LIMIT 1"), "kept");
+    onlyOwn();
+
+    step("The next update removes what the version before this one read, and can go back too");
+    update("check", there);
+    for (const script of ["apply", "open"]) update(script, [...there, apply]);
+    const next = between("second", "third");
+    assert.match(update("check", next), /Way back: open\./);
+    for (const script of ["apply", "open"]) update(script, [...next, apply]);
+    assert.equal(hasColumn("old_choice"), false);
+    write("on the third");
+    update("return", [...next, apply]);
+    mustBe("second", true);
+    assert.equal(names(), "ada,nora,on the first,on the second,back,on the third");
+    onlyOwn();
+
+    step("The backup holds the settings, and nobody else can read it");
+    const folder = `${backups}/${readdirSync(backups).sort()[0]}`;
+    const saved = readFileSync(`${folder}/settings/list.txt`, "utf8");
+    for (const name of ["env-first", "first.yml", "door.yml", "Caddyfile"])
+      assert.ok(saved.includes(name), `${name} was not saved`);
+    assert.match(readFileSync(`${folder}/roles.sql`, "utf8"), /CREATE ROLE postgres/);
+    const shared = readdirSync(folder, { recursive: true }).filter(
+      (name) => statSync(`${folder}/${name}`).mode & 0o077,
+    );
+    assert.deepEqual(shared, []);
+  },
+
+  "no-return"() {
+    const reasons = {
+      gone: /notes\.old_choice is gone/,
+      type: /notes\.id changed from integer to bigint/,
+      required: /notes\.size is now required/,
+      unique: /notes has a new rule, UNIQUE/,
+      function: /function public\.shout\(text\) text is gone/,
+      value: /value loud of mood is gone/,
+    };
+    for (const [version, reason] of Object.entries(reasons)) {
+      step(`An update that cannot be undone says so before it starts: ${version}`);
+      const there = between("first", version);
+      update("check", there, reason);
+      update("apply", [...there, apply], /Only the owner can accept that/);
+      mustBe("first", true);
+      onlyOwn();
+    }
+    step("Values that the update changes are told, and do not close the way back");
+    const words = update("check", between("first", "words"));
+    assert.match(words, /changes what is already written in public\.notes/);
+    assert.match(words, /Way back: open\./);
+
+    const there = between("first", "gone");
+    step("Accepted by the owner, it goes back by itself until the site opens");
+    update("check", [...there, without]);
+    update("apply", [...there, without, apply]);
+    mustBe("gone", false);
+    update("return", [...there, apply]);
+    mustBe("first", true);
+    assert.equal(names(), "ada,nora");
+    assert.equal(hasColumn("old_choice"), true);
+    assert.equal(asides().length, 1);
+
+    step("After the site opened, only with the backup");
+    update("check", [...there, without]);
+    update("apply", [...there, without, apply]);
+    update("open", [...there, apply]);
+    write("on the new one");
+    update("return", [...there, apply], /cannot use this database any more/);
+    mustBe("gone", true);
+    update("return", [...there, "--from-backup", apply]);
+    mustBe("first", true);
+    assert.equal(names(), "ada,nora");
+    assert.equal(asides().length, 2);
+    // Nothing is thrown away: what people wrote is in the database that was set aside.
+    assert.equal(
+      sql("SELECT string_agg(name, ',' ORDER BY id) FROM notes", asides().at(-1)),
+      "ada,nora,on the new one",
+    );
+  },
+
+  async failures() {
+    step("Refusals that change nothing");
+    const there = between("first", "second");
+    const wrong = (name, deployed, more) =>
+      between("first", "second", { to: envFile(name, deployed, more) });
+    const known = "20260101000000_first";
+    update("check", wrong("no-list"), /RAKAZO_DEPLOYED_MIGRATIONS in .* is not the list/);
+    // A list that is only in the shell would be missing at the next start.
+    const shell = { env: { RAKAZO_DEPLOYED_MIGRATIONS: known } };
+    const { status, output } = startUpdate("check", wrong("no-list"), shell);
+    assert.equal(status, 1, output);
+    assert.match(output, /is not the list/);
+    update("check", wrong("more", `${known},20260202000000_drop_old_choice`), /is not the list/);
+    update("check", wrong("key", known, { ENCRYPTION_KEY: "other" }), /must keep their value/);
+    update("check", wrong("db", known, { POSTGRES_DB: "other" }), /would use "other"/);
+    update("check", wrong("site", known, siteMissing), /missing or empty/);
+    update("check", between("second", "third"), /are not those of the version in use/);
+    update("check", between("first", "broken"), /migrate of .* failed on a copy/);
+    update("apply", [...there, apply], /were not checked on this database/);
+    sql("CREATE DATABASE restore_trial", "postgres");
+    update("check", there, /"restore_trial" already exists/);
+    sql("DROP DATABASE restore_trial", "postgres");
+    sql("CREATE DATABASE update_trial", "postgres");
+    update("check", there, /"update_trial" exists already, and is not of an update/);
+    sql("DROP DATABASE update_trial", "postgres");
+    mustBe("first", true);
+    onlyOwn();
+
+    step("A migration that fails halfway on the real database");
+    const late = between("first", "late");
+    update("check", [...late, without]);
+    update("apply", [...late, without, apply], /only here[\s\S]*The site is open again/);
+    mustBe("first", true);
+    assert.equal(hasColumn("old_choice"), true);
+    assert.equal(names(), "ada,nora");
+    assert.equal(asides().length, 1);
+
+    step("A new version that does not start");
+    const sick = between("first", "sick");
+    update("check", sick);
+    update("apply", [...sick, apply], /The site is open again with the version from before/);
+    mustBe("first", true);
+    assert.equal(names(), "ada,nora");
+
+    step("Ctrl+C in the middle of a migration");
+    const slow = between("first", "slow");
+    update("check", [...slow, without]);
+    const text = await interruptByHand([...slow, without, apply]);
+    assert.match(text, /The site is open again with the version from before/);
+    assert.ok(!text.includes(secret));
+    mustBe("first", true);
+    assert.equal(names(), "ada,nora");
+    assert.equal(asides().length, 2);
+
+    step("A version that changes the files of people");
+    computer("bot", appdata, "--label", "rakazo.botId=bot");
+    const changing = between("first", "files");
+    update("check", changing);
+    // The computer of a bot goes on writing, and that is not the update.
+    const busy = "while sleep 0.2; do date > /home/bot/file; done";
+    docker(["exec", "-d", `${id}-bot`, "bash", "-c", busy]);
+    const told = update("apply", [...changing, apply]);
+    assert.match(told, /changed 1 files from before[\s\S]*_appdata: \.\/note\n/);
+    assert.doesNotMatch(told, /homes\/bot|later/);
+    update("open", [...changing, apply], /changed 1 files from before/);
+    mustBe("files", false);
+    update("open", [...changing, "--accept-changed-files", apply]);
+    mustBe("files", true);
+    update("return", [...changing, apply]);
+    mustBe("first", true);
+    assert.equal(inVolume(appdata, "cat artifacts/s1/f1"), "attached");
+  },
+
+  // Each part takes one point in three, and together they take every one.
+  "apply-1": () => killApply(1),
+  "apply-2": () => killApply(2),
+  "apply-3": () => killApply(3),
+
+  async return() {
+    const there = between("first", "second");
+    const back = async (text, prepare, args, check) => {
+      step(text);
+      for (let at = 1; ; at += 1) {
+        await prepare();
+        const killed = await kill("return", args, at);
+        if (killed) {
+          assertSafe();
+          // The first change is the note that it began: before it, the way back is as it was.
+          update("return", [...args, apply]);
+        }
+        mustBe("first", true);
+        check();
+        if (!killed) return;
+      }
+    };
+    const forward = (open, args = there) => {
+      update("check", args);
+      update("apply", [...args, apply]);
+      if (open) update("open", [...args, apply]);
+    };
+    step("An opening killed at every point can be repeated");
+    for (let at = 1, more = true; more; at += 1) {
+      forward(false);
+      more = await kill("open", there, at);
+      if (more) assertSafe();
+      if (at % 2 && more) update("open", [...there, apply]);
+      if (at % 2) mustBe("second", true);
+      update("return", [...there, apply]);
+      mustBe("first", true);
+      assert.equal(names(), "ada,nora");
+    }
+    let written = 0;
+    await back(
+      "Return after the site opened",
+      () => {
+        forward(true);
+        written += 1;
+        write(`n${written}`);
+      },
+      there,
+      () =>
+        assert.equal(
+          sql("SELECT count(*) FROM notes WHERE name LIKE 'n_%' AND id > 2"),
+          `${written}`,
+        ),
+    );
+    const gone = [...between("first", "gone"), without];
+    const before = names();
+    await back(
+      "Return with the backup",
+      () => {
+        forward(false, gone);
+      },
+      between("first", "gone"),
+      () => {
+        assert.equal(names(), before);
+        assert.equal(hasColumn("old_choice"), true);
+        assert.ok(!databases().includes(`${database}_restore`));
+      },
+    );
+  },
+};
+
+// Interruptions
+
+// Stands in for docker, as in check-cutover-interruptions.mjs: it kills the script that asked for
+// a change, before the change or half a second into a long one.
+const wrapper = file(
+  "docker",
+  `#!/bin/bash
+export PATH=${JSON.stringify(process.env.PATH)}
+long= input=
+case " $* " in
+  *" --project-name "*" up "*) long=yes ;;
+  " run "*"-cutover:/record:ro "*) exec docker "$@" ;;
+  " run "*"-cutover:/record "*) ;;
+  " exec "*" pg_dump "* | " exec "*" pg_restore "*) long=yes ;;
+  " exec "*" createdb "* | " exec "*" dropdb "* | " stop "*) ;;
+  " exec -i "*" psql "*)
+    input=$(mktemp)
+    cat >"$input"
+    exec <"$input"
+    grep -qE '^ *(CREATE|DROP|ALTER) DATABASE' "$input" || exec docker "$@"
+    ;;
+  *) exec docker "$@" ;;
+esac
+count() { echo $(($(cat "$POINTS") + 1)) >"$POINTS"; [ "$(cat "$POINTS")" = "$KILL_AT" ]; }
+# The scripts can start one another, and a lost connection ends them all.
+end() { kill -9 -- "-$(ps -o pgid= $$ | tr -d ' ')"; }
+if count; then
+  echo "before: $*" >"$POINTS.killed"
+  end
+fi
+if [ -n "$long" ] && count; then
+  echo "during: $*" >"$POINTS.killed"
+  docker "$@" <&0 &
+  sleep 0.5
+  end
+fi
+exec docker "$@"
+`,
+);
+chmodSync(wrapper, 0o755);
+
+let interrupted = 0;
+/** Kills a script at one point. False when it has no such point, and so finished. */
+async function kill(script, args, at) {
+  const points = file("points", "0");
+  rmSync(`${points}.killed`, { force: true });
+  const env = { PATH: `${dir}:${process.env.PATH}`, POINTS: points, KILL_AT: String(at) };
+  const { signal, code, text } = await inOwnGroup(script, args, env);
+  assert.ok(!text.includes(secret), `${script} printed a secret`);
+  if (signal !== "SIGKILL") {
+    assert.equal(code, 0, `${script}\n${text}`);
+    assert.ok(Number(readFileSync(points, "utf8")) < at, `${script} was not killed at ${at}`);
+    return false;
+  }
+  interrupted += 1;
+  const what = readFileSync(`${points}.killed`, "utf8").trim().slice(0, 160);
+  console.log(`  ${script} killed at ${at}, ${what}`);
+  for (let i = 0; running(`name=^${project}-cutover-helper$`); i += 1) {
+    assert.ok(i < 120, "the helper container is still running");
+    await sleep(500);
+  }
+  return true;
+}
+
+function inOwnGroup(script, args, env, during) {
+  const child = spawn(
+    process.execPath,
+    [`scripts/secondfire/update-${script}.mjs`, ...args, apply],
+    {
+      ...{ detached: true, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...env } },
+    },
+  );
+  let text = "";
+  for (const stream of [child.stdout, child.stderr])
+    stream.setEncoding("utf8").on("data", (part) => {
+      text += part;
+    });
+  during?.(child);
+  return new Promise((resolve) =>
+    child.on("close", (code, signal) => resolve({ code, signal, text })),
+  );
+}
+
+async function interruptByHand(args) {
+  const { code, text } = await inOwnGroup("apply", args, {}, async (child) => {
+    while (!running(`name=^${project}-migrate-1$`)) await sleep(200);
+    await sleep(1500);
+    process.kill(-child.pid, "SIGINT");
+  });
+  assert.equal(code, 1, text);
+  return text;
+}
+
+/** Whatever was killed, people never reach a version that is only halfway there. */
+function assertSafe() {
+  const { versions, open } = now();
+  if (open) assert.ok(versions.length < 2, `open with ${versions.join(" and ")}`);
+}
+
+async function killApply(first) {
+  const there = between("first", "second");
+  step(`An update killed at the points ${first}, ${first + 3}, ${first + 6} and so on`);
+  update("check", there);
+  for (let at = first; ; at += 3) {
+    const killed = await kill("apply", there, at);
+    assertSafe();
+    // The first change is the note that it began. Killed before it, there is nothing to undo.
+    if (!killed || at > 1) {
+      if (killed) {
+        update("apply", [...there, apply], /did not finish|waiting for its test/);
+        update("open", [...there, apply], /No update is waiting|waiting for its test/);
+      }
+      update("return", [...there, apply]);
+    }
+    mustBe("first", true);
+    assert.equal(names(), "ada,nora");
+    onlyOwn();
+    if (!killed) return;
+    // What was applied stays, so the check of before does not count any more.
+    update("check", there);
+  }
+}
+
+try {
+  const part = parts[process.argv[2]];
+  if (!part) throw new Error(`Choose one of: ${Object.keys(parts).join(", ")}`);
+  startFirst();
+  await part();
+  console.log(`Passed. The scripts recovered from ${interrupted} interruptions.`);
+} finally {
+  cleanUp();
+}

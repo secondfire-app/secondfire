@@ -2,7 +2,7 @@
 
 One ordered list to install stages 3, 4, 5 and 6 on a host, and two short lists to go back. Follow the steps in order. The commands with a name after `bash` are the ones `.github/workflows/secondfire-full-rehearsal.yml` runs, exactly as written, on an invented install. When a command prints `STOPPED`, or a check gives another result, stop there and read [If something stops](#if-something-stops).
 
-**Only for the move to the project name `secondfire`:** from 0.40.0, whose project has another name, to `1f5e0ea112` or a later version. An ordinary update of an install whose project is already called `secondfire` does not follow this guide, and its scripts refuse it. [Go forward again](#go-forward-again-after-that) is still part of the move.
+**Only for the move to the project name `secondfire`:** from 0.40.0, whose project has another name, to `1f5e0ea112` or a later version. An ordinary update of an install whose project is already called `secondfire` follows [update-and-return.md](update-and-return.md): the scripts of this guide refuse it. [Go forward again](#go-forward-again-after-that) is still part of the move.
 
 Rules that always apply:
 
@@ -481,7 +481,7 @@ No copy is needed: it is an ordinary update of the project `secondfire`. Do not 
 From here on there is no way back, so a person removes what was kept for it. No script does.
 
 1. Check that the site runs on the project `secondfire`, and that a backup of its database and of its files was restored on trial.
-2. In the repository, remove the full rehearsal: `.github/workflows/secondfire-full-rehearsal.yml`, and `run.mjs`, `client.mjs`, `data.mjs` and `previous-install.mjs` in `scripts/secondfire/rehearsal/`. It builds four images at every change of the production Compose files, and proves only a move that is over.
+2. In the repository, remove the full rehearsal: `.github/workflows/secondfire-full-rehearsal.yml`, and `scripts/secondfire/rehearsal/run.mjs`. The other files of that folder stay: the rehearsal of the ordinary updates uses them. It builds four images at every change of the production Compose files, and proves only a move that is over.
 3. On the host, remove one by one, by name: the container `secondfire-app-before-secondfire`, the volumes of the previous project, the `secondfire-aside-*` volumes, the previous images, the previous checkout and the previous files outside it. Look at each one before you remove it.
 4. Turn the image cleanup on again.
 

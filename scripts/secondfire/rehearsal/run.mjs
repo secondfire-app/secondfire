@@ -8,16 +8,7 @@
 // NEXT_CHECKOUT is the checkout of the images to install, when they are older than these scripts.
 // Needs EXPECT_DOCKER, PREVIOUS_CHECKOUT, REHEARSAL_DIR, IMAGE, PREVIOUS_TAG and NEXT_TAG, and the images.
 import { spawn } from "node:child_process";
-import {
-  appendFileSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import path from "node:path";
-import { expectDocker, PROJECT_LABEL } from "../cutover-lib.mjs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { differences, docker, snapshot } from "./client.mjs";
 import {
   check,
@@ -29,6 +20,16 @@ import {
   write,
 } from "./data.mjs";
 import {
+  assignments,
+  checkout,
+  logs,
+  portOf,
+  Rehearsal,
+  requireOwnMachine,
+  services,
+  setting,
+} from "./guide.mjs";
+import {
   DATABASE,
   DOOR_PORT,
   LEFTOVER,
@@ -38,92 +39,23 @@ import {
   writeHost,
 } from "./previous-install.mjs";
 
-const { env } = process;
-if (!env.CI) throw new Error("This takes over ports, names and volumes. Run it in CI.");
 const scenario = process.argv[2];
-const setting = (name) => {
-  if (!env[name]) throw new Error(`Set ${name}.`);
-  return env[name];
-};
-const dockerName = setting("EXPECT_DOCKER");
-expectDocker(dockerName);
-// A second lock: with CI and EXPECT_DOCKER set by hand, this would take over a real install.
-const taken = new RegExp(`^(${PREVIOUS.project}|secondfire)([-_]|$)`);
-const present = Object.entries({ ps: "Names", volume: "Name", network: "Name" }).flatMap(
-  ([kind, name]) =>
-    docker([
-      ...(kind === "ps" ? ["ps", "-a"] : [kind, "ls"]),
-      ...["--format", `{{.${name}}} {{.Label "${PROJECT_LABEL}"}}`],
-    ])
-      .split("\n")
-      .filter((line) => line.split(" ").some((word) => taken.test(word)))
-      .map((line) => `${kind === "ps" ? "container" : kind} ${line.split(" ")[0]}`),
-);
-if (present.length)
-  throw new Error(
-    `An install is already on this Docker: ${present.join(", ")}. Nothing was changed.`,
-  );
+const dockerName = requireOwnMachine(PREVIOUS.project, "secondfire");
 const dir = setting("REHEARSAL_DIR");
-const checkout = path.resolve(import.meta.dirname, "../../..");
 /** The checkout of the images, which can be older than the scripts and the guide. */
-const next = env.NEXT_CHECKOUT || checkout;
+const next = process.env.NEXT_CHECKOUT || checkout;
 
-// The guide
-
-const blocks = new Map(
-  [
-    ...readFileSync(`${checkout}/docs/secondfire/install-and-rollback.md`, "utf8").matchAll(
-      /^( *)```bash ([\w-]+)\n([\s\S]*?)^ *```$/gm,
-    ),
-  ].map(([, indent, name, text]) => [name, text.replaceAll(new RegExp(`^${indent}`, "gm"), "")]),
-);
-const used = new Set(["shell"]);
-const timings = [];
+const rehearsal = new Rehearsal("docs/secondfire/install-and-rollback.md", dir);
+const { blocks } = rehearsal;
+const stage = rehearsal.stage.bind(rehearsal);
 let values;
-/** What the person's shell remembers from one block to the next: the database that was found. */
-let found = "";
 
 /** Runs one named command block of the guide, in the shell that the guide prepares. */
 async function guide(name) {
-  const block = blocks.get(name);
-  if (!block) throw new Error(`The guide has no command block "${name}".`);
-  used.add(name);
-  const assignments = Object.entries(values).map(([key, value]) => `${key}='${value}'\n`);
-  const script = `set -euo pipefail\n${assignments.join("")}${blocks.get("shell")}\n${found}\n${block}
-echo "$(declare -p DB_OWNER DB_NAME 2>/dev/null)" > '${dir}/found'`;
-  console.log(`\n=== ${name}\n${block}`);
-  const started = Date.now();
-  const output = await new Promise((resolve, reject) => {
-    const shell = spawn("bash", ["-c", script], { stdio: ["ignore", "pipe", "pipe"] });
-    let text = "";
-    for (const stream of [shell.stdout, shell.stderr])
-      stream.setEncoding("utf8").on("data", (part) => {
-        text += part;
-        process.stdout.write(part);
-      });
-    shell.on("error", reject);
-    shell.on("close", (code) =>
-      code === 0 ? resolve(text) : reject(new Error(`"${name}" of the guide failed (${code})`)),
-    );
-  });
-  if (!/^OK$/m.test(output)) throw new Error("The shell of the guide did not print OK.");
-  found = readFileSync(`${dir}/found`, "utf8");
-  timings.push({ step: name, seconds: (Date.now() - started) / 1000, ...space() });
-  if (block.includes("memory-preflight.sql") && !/^\s*0(\s*\|\s*0){4}\s*$/m.test(output))
+  const output = await rehearsal.run(name, values);
+  if (blocks.get(name).includes("memory-preflight.sql") && !/^\s*0(\s*\|\s*0){4}\s*$/m.test(output))
     throw new Error("The memory check is not all zero.");
   return output;
-}
-
-// Measures
-
-function space() {
-  const free = docker(["run", "--rm", "debian:trixie-slim", "df", "-Pk", "/"]).split(/\s+/).at(-3);
-  const volumes = docker(["system", "df", "--format", "{{.Type}} {{.Size}}"])
-    .split("\n")
-    .find((line) => line.startsWith("Local Volumes"))
-    ?.split(" ")
-    .at(-1);
-  return { free: `${(Number(free) / 1024 ** 2).toFixed(1)} GB`, volumes };
 }
 
 const windows = [];
@@ -133,33 +65,7 @@ const closing = () => {
 };
 const opened = (text) => windows.push([text, (Date.now() - closedAt) / 1000]);
 
-const stage = async (text, work) => {
-  console.log(`\n##[group]${text}`);
-  const started = Date.now();
-  const result = await work();
-  timings.push({ step: `(rehearsal) ${text}`, seconds: (Date.now() - started) / 1000 });
-  console.log(`##[endgroup]\nPassed: ${text}`);
-  return result;
-};
-
 // The install
-
-const label = "com.docker.compose";
-const services = (project) =>
-  docker([
-    ...["ps", "--filter", `label=${label}.project=${project}`],
-    ...["--format", `{{.Label "${label}.service"}}`],
-  ])
-    .split("\n")
-    .filter(Boolean)
-    .sort();
-const port = (container, inside) =>
-  Number(
-    docker(["port", container, String(inside)])
-      .split("\n")[0]
-      .split(":")
-      .at(-1),
-  );
 
 const VERSIONS = {
   previous: { api: PREVIOUS.api, tables: PREVIOUS.tables },
@@ -169,9 +75,9 @@ const VERSIONS = {
 function install(project, version, open) {
   const ports = open
     ? { door: DOOR_PORT, stack: STACK_PORT }
-    : { stack: port(`${project}-caddy-1`, 5173) };
+    : { stack: portOf(`${project}-caddy-1`, 5173) };
   // The front door that was started by hand stays stopped while the site is closed.
-  if (!ports.door && project !== PREVIOUS.project) ports.door = port("secondfire-app", 8080);
+  if (!ports.door && project !== PREVIOUS.project) ports.door = portOf("secondfire-app", 8080);
   return { project, ...VERSIONS[version], ...ports };
 }
 
@@ -203,8 +109,7 @@ async function startPrevious() {
   const files = [...blocks.get("shell").matchAll(/^OLD_FILES=\(\n([\s\S]*?)^\)/gm)][0][1];
   // Nine files, as on the host: the tenth of the guide belongs to the new version.
   const nine = files.split("\n").filter((line) => !line.includes("stack-caddy"));
-  const assignments = Object.entries(values).map(([key, value]) => `${key}='${value}'\n`);
-  const script = `set -euo pipefail\n${assignments.join("")}OLD_FILES=(\n${nine.join("\n")})
+  const script = `set -euo pipefail\n${assignments(values)}OLD_FILES=(\n${nine.join("\n")})
 old() { docker compose -p "$PREVIOUS" --env-file "$OLD_ENV" "\${OLD_FILES[@]}" "$@"; }
 up() { old up --no-deps --no-build --pull never "$@"; }
 # The shell wins over the environment file: without a name, the container gets the default one.
@@ -232,7 +137,7 @@ const door = (name) => docker(["inspect", "-f", "{{.Id}}", name], { allowFailure
 
 /** The guide must find the database of the people, whatever the PostgreSQL container names. */
 async function findDatabase(block) {
-  found = "";
+  rehearsal.found = "";
   const output = await guide(block);
   if (!output.endsWith(`\nDB_OWNER=rakazo\nDB_NAME=${DATABASE}\n`))
     throw new Error(`"${block}" found another database.`);
@@ -396,38 +301,13 @@ const scenarios = {
   },
 };
 
-function summary(error) {
-  const number = (seconds) => `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
-  const rows = timings.map(
-    ({ step, seconds, free = "", volumes = "" }) =>
-      `| ${step} | ${number(seconds)} | ${volumes} | ${free} |`,
-  );
-  const text = [
-    `## ${scenario}: ${error ? `FAILED: ${error.message.split("\n")[0]}` : "passed"}`,
-    "",
+const summary = (error) =>
+  rehearsal.summary(
+    scenario,
     "**The data is small and invented, and the machine is not the server. These are not the times of a real install.** The time with the site closed also includes the checks of the rehearsal.",
-    "",
-    ...["| Site closed | Time |", "| --- | --- |"],
-    ...windows.map(([name, seconds]) => `| ${name} | ${number(seconds)} |`),
-    "",
-    ...["| Step | Time | Volumes | Free disk |", "| --- | --- | --- | --- |"],
-    ...rows,
-    "",
-  ].join("\n");
-  console.log(text);
-  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, text);
-}
-
-/** What the containers say, without the environment of any of them. */
-function logs() {
-  for (const name of docker(["ps", "-a", "--format", "{{.Names}}"]).split("\n")) {
-    console.log(`##[group]Log of ${name}`);
-    console.log(docker(["inspect", "-f", "{{.State.Status}} {{.State.ExitCode}}", name]));
-    const log = docker(["logs", "--tail", "60", name], { allowFailure: true, errors: true });
-    console.log(log);
-    console.log("##[endgroup]");
-  }
-}
+    windows,
+    error,
+  );
 
 try {
   if (!scenarios[scenario]) throw new Error(`Choose one of: ${Object.keys(scenarios).join(", ")}`);
@@ -454,8 +334,6 @@ try {
     open: true,
   });
   await scenarios[scenario]();
-  const forgotten = [...blocks.keys()].filter((name) => !used.has(name));
-  console.log(`Command blocks of the guide not used here: ${forgotten.join(", ") || "none"}`);
   summary();
 } catch (error) {
   console.error(error);

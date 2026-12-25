@@ -1,0 +1,516 @@
+// Shared helpers for an ordinary update of an install that keeps its project name and its volumes.
+//
+// Nothing is copied but the database and the settings, so three rules hold:
+// - The version in use can always start again on the same database. update-check.mjs proves it on
+//   a trial copy before the site closes, and nothing starts without that proof.
+// - One command gets out of every trouble: update-return.mjs --apply. Progress is written in the
+//   Docker volume "<project>-cutover", next to the record of the move, before every change.
+// - No database is ever deleted, except the trial ones that these scripts made themselves.
+import { copyFileSync, mkdirSync, statfsSync, statSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import {
+  checkServices,
+  containers,
+  duration,
+  helper,
+  imageExists,
+  lines,
+  listed,
+  listVolumes,
+  loadStack,
+  missingSources,
+  PROJECT_LABEL,
+  readState,
+  recordVolume,
+  runDocker,
+  runScript,
+  servicesToStart,
+  startOpen,
+  writeState,
+} from "./cutover-lib.mjs";
+import {
+  databaseInUse,
+  environmentsInUse,
+  query,
+  requireDatabase,
+  requireOwner,
+} from "./cutover-lib-database.mjs";
+import { loadFrontDoor, readFrontDoor } from "./cutover-lib-door.mjs";
+import { requireStore } from "./cutover-lib-files.mjs";
+import { migrationsOfImage } from "./cutover-lib-version.mjs";
+import { judge, restoreBackup, unfinished } from "./update-lib-database.mjs";
+
+const GB = 1024 ** 3;
+export const LIST = "RAKAZO_DEPLOYED_MIGRATIONS";
+export const RETURN = "update-return.mjs --apply";
+/** The database on which cutover-check-backup.mjs restores a backup. */
+const BACKUP_TRIAL = "restore_trial";
+
+const HELP = `
+  --expect-docker <name>      Name of the Docker host, as "docker info" prints it (required)
+  --project <name>            Compose project of the install (default: secondfire)
+  --backups <folder>          Folder for the backups, mode 0700 (required)
+  --keep-off <service>        Service that is off today and must stay off (repeatable)
+  --new-service <service>     Service that is off today and must start (repeatable)
+  --helper-image <image>      Local image with bash and find (default: debian:trixie-slim)
+  --min-free-gb <n>           Space to leave free (default: 3)
+  --in-use, --next            Before the settings of the version in use, and of the one to install:
+    --env-file <path>           Compose environment file (required)
+    -f <path>                   Compose file, repeated in the order the host uses (required)
+    --front-door-file <path>    Compose file of the front door (repeatable)
+  -h, --help                  Show this help`;
+const SHARED = {
+  "--expect-docker": "expectDocker",
+  "--project": "project",
+  "--backups": "backups",
+  "--keep-off": "keepOff",
+  "--new-service": "newServices",
+  "--helper-image": "helperImage",
+  "--min-free-gb": "minFreeGb",
+};
+const SIDE = {
+  "--env-file": "envFile",
+  "-f": "composeFiles",
+  "--front-door-file": "frontDoorFiles",
+};
+const FLAGS = {
+  "--apply": "apply",
+  "--accept-no-return": "acceptNoReturn",
+  "--accept-changed-files": "acceptChangedFiles",
+  "--from-backup": "fromBackup",
+};
+
+export function parseUpdate(argv, flags) {
+  const side = () => ({ envFile: "", composeFiles: [], frontDoorFiles: [] });
+  const sides = { "--in-use": side(), "--next": side() };
+  const opts = {
+    ...{ expectDocker: "", project: "secondfire", backups: "", keepOff: [], newServices: [] },
+    ...{ helperImage: "debian:trixie-slim", minFreeGb: "3", ...flags },
+  };
+  let current;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "-h" || arg === "--help") return { help: true };
+    if (sides[arg]) {
+      current = sides[arg];
+      continue;
+    }
+    if (FLAGS[arg] in flags) {
+      opts[FLAGS[arg]] = true;
+      continue;
+    }
+    const [target, name] = SIDE[arg] ? [current, SIDE[arg]] : [opts, SHARED[arg]];
+    if (!name) throw new Error(`Unknown option: ${arg}`);
+    if (!target) throw new Error(`Write --in-use or --next before ${arg}.`);
+    i += 1;
+    if (!argv[i] || argv[i].startsWith("--")) throw new Error(`Missing value for ${arg}`);
+    if (Array.isArray(target[name])) target[name].push(argv[i]);
+    else target[name] = argv[i];
+  }
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(opts.project))
+    throw new Error(`Invalid Compose project name: "${opts.project}"`);
+  if (!opts.expectDocker) throw new Error("Pass --expect-docker <name>. Nothing was changed.");
+  if (!(Number(opts.minFreeGb) >= 0)) throw new Error("--min-free-gb needs a number.");
+  for (const [name, { envFile, composeFiles }] of Object.entries(sides))
+    if (!envFile || !composeFiles.length)
+      throw new Error(
+        `After ${name}, pass --env-file <path> and the Compose files with -f <path>.`,
+      );
+  // The helpers of the move ask for two projects. Here both are the same one.
+  const shared = { sourceProject: opts.project, targetProject: opts.project, previousDoor: "" };
+  return {
+    ...opts,
+    inUse: { ...opts, ...shared, ...sides["--in-use"] },
+    next: { ...opts, ...shared, ...sides["--next"] },
+  };
+}
+
+/** Runs one of the scripts. Ctrl+C stops the command that is running, not the way back after it. */
+export const runUpdate = ({ about, flags = {}, extraHelp, main }) =>
+  runScript({
+    ...{ about, options: flags, extraHelp, parse: parseUpdate, help: HELP },
+    main(opts) {
+      for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => {});
+      // When the connection drops there is nobody to write to, and the work must still end.
+      for (const stream of [process.stdout, process.stderr]) stream.on("error", () => {});
+      // The list belongs in the environment file, where every later start finds it. One that is
+      // left in the shell would hide that it is missing there.
+      delete process.env[LIST];
+      main(opts);
+    },
+  });
+
+/** Runs a part of the work and says how long it took. */
+export function timed(text, work) {
+  const started = Date.now();
+  const result = work();
+  console.log(`- ${text}: ${duration((Date.now() - started) / 1000)}`);
+  return result;
+}
+
+// What was done, in "<project>-cutover": "update-check" is the last proof, "update" the last update.
+// update: { phase, opened, closedAt, savedAt, from, to, applied, needs, accepted, database, folder,
+//           backup, tested, touched, fromBackup, restored }
+
+const UNFINISHED = ["closing", "migrating", "starting", "opening", "returning"];
+
+const read = (opts, name) =>
+  listVolumes().includes(recordVolume(opts.project)) ? readState(opts.next, name) : undefined;
+export const readCheck = (opts) => read(opts, "update-check");
+export const readUpdate = (opts) => read(opts, "update");
+export const writeCheck = (opts, check) => writeState(opts.next, "update-check", check);
+export const writeUpdate = (opts, state) =>
+  writeState(opts.next, "update", state, UNFINISHED.includes(state.phase) ? RETURN : undefined);
+
+/** Refuses to begin over an update that was left halfway, or that waits closed for its test. */
+export function requireNoUpdate(update) {
+  if (UNFINISHED.includes(update?.phase))
+    throw new Error(`An earlier update did not finish. Run ${RETURN} first.`);
+  if (update?.phase === "started")
+    throw new Error(
+      `An update is waiting for its test, with the site closed. Run update-open.mjs --apply, or ${RETURN}.`,
+    );
+}
+
+// The two versions
+
+const idOf = (image) => runDocker(["image", "inspect", "-f", "{{.Id}}", image]);
+const only = (names, stack) => names.filter((name) => stack.services[name]);
+
+export function loadSides({ project, inUse, next }) {
+  const load = ({ composeFiles, envFile }) => loadStack(composeFiles, envFile, project);
+  return { inUse: load(inUse), next: load(next) };
+}
+
+/** The services of the version in use that must run again after a return. */
+export const servicesInUse = ({ inUse }, stack) =>
+  servicesToStart({ ...inUse, keepOff: only(inUse.keepOff, stack), newServices: [] }, stack);
+
+/** What a volume is for: a version that mounts it elsewhere would not find what is in it. */
+const mountsOf = (stack, services) =>
+  services.flatMap((service) =>
+    (stack.services[service]?.volumes ?? [])
+      .filter(({ type }) => type === "volume")
+      .map(({ source, target, volume }) =>
+        [service, stack.volumes[source]?.name ?? source, target, volume?.subpath ?? ""].join(" "),
+      ),
+  );
+
+const versionOf = (image) =>
+  runDocker([
+    ...["run", "--rm", "--pull", "never", "--network", "none", "--entrypoint", "postgres"],
+    ...[image, "--version"],
+  ]);
+
+/** Settings that open what is already saved. With another value nobody could read it again. */
+const KEYS = /^(ENCRYPTION_|MASTER_KEY|BETTER_AUTH_SECRET$|SECRET_STORE$|CONTENT_ENCRYPTION$)/;
+
+/**
+ * Checks everything that can be known while the site is open, without changing anything. Returns
+ * what the next steps need.
+ */
+export function inspect(opts) {
+  const { project, inUse: old, next } = opts;
+  if (!statSync(opts.backups, { throwIfNoEntry: false })?.isDirectory())
+    throw new Error("Pass --backups <folder>, a folder that exists.");
+  if (!imageExists(opts.helperImage))
+    throw new Error(`Image ${opts.helperImage} is missing. Run "docker pull ${opts.helperImage}".`);
+  const stacks = loadSides(opts);
+  const services = checkServices(next, stacks.next);
+  const before = checkServices(
+    { ...old, keepOff: only(old.keepOff, stacks.inUse), newServices: [] },
+    stacks.inUse,
+  );
+  const doors = {
+    inUse: loadFrontDoor(old, stacks.inUse),
+    next: loadFrontDoor(next, stacks.next),
+  };
+  if (Boolean(doors.inUse) !== Boolean(doors.next) || doors.inUse?.project !== doors.next?.project)
+    throw new Error("Pass --front-door-file for both versions, of the same front door.");
+  if (!doors.next)
+    console.log("Note: no front door was passed, so it is neither closed nor opened.");
+
+  const absent = [
+    ...before.map((name) => stacks.inUse.services[name].image),
+    ...services.map((name) => stacks.next.services[name].image),
+    ...Object.values(doors).flatMap((door) =>
+      Object.values(door?.services ?? {}).map(({ image }) => image),
+    ),
+  ].filter((image) => image && !imageExists(image));
+  if (absent.length)
+    throw new Error(`Images missing on this host: ${listed([...new Set(absent)])}`);
+  for (const [stack, names] of [
+    [stacks.inUse, before],
+    [stacks.next, services],
+  ]) {
+    const missing = missingSources(stack, names);
+    if (missing.length)
+      throw new Error(`Missing on this host, but the services mount them: ${listed(missing)}`);
+  }
+
+  // The way back starts the files of --in-use, so they must be those of what runs now.
+  const other = containers([
+    `label=${PROJECT_LABEL}=${project}`,
+    "label=com.docker.compose.oneoff=False",
+  ]).filter(
+    ({ id, service }) =>
+      runDocker(["inspect", "-f", "{{.Image}}", id]) !==
+      idOf(stacks.inUse.services[service]?.image),
+  );
+  if (other.length)
+    throw new Error(
+      `The files after --in-use are not those of the version in use: another image runs in ${listed(other.map(({ name }) => name))}.`,
+    );
+
+  const lost = mountsOf(stacks.inUse, before).filter(
+    (mount) => !mountsOf(stacks.next, services).includes(mount),
+  );
+  if (lost.length)
+    throw new Error(
+      `The new version mounts these volumes in another way (service, volume, folder): ${listed(lost)}. This procedure does not move files.`,
+    );
+  if (JSON.stringify(stacks.inUse.networks) !== JSON.stringify(stacks.next.networks))
+    throw new Error(
+      "The new version changes the networks, and Docker must make them again. This procedure does not do it.",
+    );
+  const postgres = [stacks.inUse, stacks.next].map(({ services: all }) => all.postgres.image);
+  if (postgres[0] !== postgres[1]) {
+    const [was, will] = postgres.map((image) => /\d+/.exec(versionOf(image))?.[0]);
+    if (was !== will)
+      throw new Error(
+        `The new version brings PostgreSQL ${will} in place of ${was}. There is no way back from that, and this procedure does not do it.`,
+      );
+  }
+
+  const database = databaseInUse(project);
+  for (const stack of [stacks.inUse, stacks.next]) requireDatabase(stack, database);
+  requireOwner(database);
+  const environments = environmentsInUse(project);
+  requireStore(stacks.next, environments);
+  const changed = new Set();
+  for (const environment of environments)
+    for (const service of ["api", "worker"]) {
+      const wanted = stacks.next.services[service].environment ?? {};
+      for (const key of ["DATABASE_URL", ...Object.keys(environment).filter((k) => KEYS.test(k))])
+        if (key in (stacks.inUse.services[service].environment ?? {}))
+          if ((wanted[key] ?? "") !== (environment[key] ?? "")) changed.add(key);
+    }
+  const address = "DATABASE_MIGRATION_URL";
+  const [ownerNow, ownerNext] = [stacks.inUse, stacks.next].map(
+    (stack) => stack.services.migrate.environment?.[address],
+  );
+  if (ownerNow !== ownerNext) changed.add(address);
+  if (changed.size)
+    throw new Error(
+      `These settings must keep their value, or the data cannot be read: ${listed([...changed])}.`,
+    );
+
+  const images = {
+    from: stacks.inUse.services.migrate.image,
+    to: stacks.next.services.migrate.image,
+  };
+  const [from, to] = [idOf(images.from), idOf(images.to)];
+  const known = [...migrationsOfImage(from).keys()].sort();
+  const list = stacks.next.services.migrate.environment?.[LIST] ?? "";
+  if (list.split(",").sort().join() !== known.join())
+    throw new Error(
+      `${LIST} in ${next.envFile} is not the list of the version in use, "${images.from}". Without it, migrate removes at its second start what that version still reads. Write the list again.`,
+    );
+  // The check of the backup would find it with the site closed. goBack removes only a later one.
+  if (query(database, `SELECT 1 FROM pg_database WHERE datname = '${BACKUP_TRIAL}'`).length)
+    throw new Error(
+      `A database "${BACKUP_TRIAL}" already exists, perhaps from a check that was interrupted. Remove it with dropdb.`,
+    );
+  const broken = unfinished(database);
+  if (broken.length)
+    throw new Error(`An earlier migration did not finish: ${listed(broken)}. Ask for help.`);
+  return { stacks, services, doors, database, from, to, images, known, before };
+}
+
+/** Free space for one more database of the same size on the Docker disk, and for the backup. */
+export function requireSpace(opts, database, copies) {
+  const [bytes] = query(database, "SELECT pg_database_size(current_database())").map(Number);
+  const keep = Number(opts.minFreeGb) * GB;
+  const docker = Number(helper(opts.next, [], "df -Pk / | awk 'NR==2 {print $4}'")) * 1024;
+  const { bavail, bsize } = statfsSync(opts.backups);
+  const size = (n) => `${(n / GB).toFixed(1)} GB`;
+  console.log(
+    `Database: ${size(bytes)}. Free: ${size(docker)} on the Docker disk, ${size(bavail * bsize)} for the backups.`,
+  );
+  if (docker < bytes * copies + keep || bavail * bsize < bytes + keep)
+    throw new Error("Not enough free space.");
+}
+
+// Settings
+
+/** Copies the settings of the version in use: without its keys, a backup cannot be read. */
+export function saveSettings({ inUse }, stacks, doors, folder) {
+  mkdirSync(folder, { mode: 0o700 });
+  const mounted = [stacks.inUse, doors.inUse]
+    .filter(Boolean)
+    .flatMap((stack) => [
+      ...Object.values(stack.services).flatMap(({ volumes = [] }) =>
+        volumes.filter(({ type }) => type === "bind").map(({ source }) => source),
+      ),
+      ...Object.values(stack.secrets).flatMap(({ file }) => file ?? []),
+    ]);
+  const files = [
+    ...new Set(
+      [inUse.envFile, ...inUse.composeFiles, ...inUse.frontDoorFiles, ...mounted].map((name) =>
+        path.resolve(name),
+      ),
+    ),
+  ].filter((name) => statSync(name, { throwIfNoEntry: false })?.isFile());
+  const saved = files.map((name, index) => {
+    const copy = `${String(index + 1).padStart(2, "0")}-${path.basename(name)}`;
+    copyFileSync(name, path.join(folder, copy));
+    return `${copy}  ${name}\n`;
+  });
+  writeFileSync(path.join(folder, "list.txt"), saved.join(""), { mode: 0o600 });
+  console.log(`Settings saved: ${files.length} files. They hold secrets.`);
+}
+
+// Closing and opening
+
+/**
+ * Stops the front door and every service but PostgreSQL. By container and not by file, so that it
+ * also stops what an interrupted start left. The computers of the bots go on.
+ */
+export function closeSite({ project }, door) {
+  const running = [
+    ...(door ? containers([`label=${PROJECT_LABEL}=${door.project}`]) : []),
+    ...containers([`label=${PROJECT_LABEL}=${project}`]).filter(
+      ({ service }) => service !== "postgres",
+    ),
+  ];
+  // The front door and the proxy first: from here on nobody comes in while the others finish.
+  const first = ({ project: owner, service }) => owner !== project || service === "caddy";
+  for (const group of [running.filter(first), running.filter((one) => !first(one))])
+    if (group.length) runDocker(["stop", ...group.map(({ id }) => id)]);
+}
+
+/** Starts one service of a version by itself, without what it depends on. */
+export function up(stack, service, ...more) {
+  const args = ["up", "--no-deps", "--no-build", "--pull", "never", ...more, service];
+  return runDocker([...stack.base, ...args]);
+}
+
+/** The database of an update, in the PostgreSQL container of now: a start can make a new one. */
+export function databaseNow({ project }, { name, owner }) {
+  const postgres = containers([`label=${PROJECT_LABEL}=${project}`]).find(
+    ({ service }) => service === "postgres",
+  )?.id;
+  return postgres && { name, owner, postgres };
+}
+
+/**
+ * Goes back to the version in use before the update, on the same database, and opens the site.
+ * Only a database that this version cannot use is replaced with the backup, and never deleted.
+ */
+export function goBack(opts, update, { fromBackup = false } = {}) {
+  const stacks = loadSides(opts);
+  const services = servicesInUse(opts, stacks.inUse);
+  const door = loadFrontDoor(opts.inUse, stacks.inUse);
+  requireDatabase(stacks.inUse, update.database);
+  const migrate = stacks.inUse.services.migrate.image;
+  if (idOf(migrate) !== update.from)
+    throw new Error(`The files after --in-use name "${migrate}", not the version from before.`);
+  const again = fromBackup || update.fromBackup;
+  let state = { ...update, phase: "returning", fromBackup: again };
+  writeUpdate(opts, state);
+  timed("Close", () => closeSite(opts, readFrontDoor(opts.next)));
+  // With its own settings, before the others need it.
+  up(stacks.inUse, "postgres", "-d", "--wait");
+  const database = databaseNow(opts, update.database);
+  if (update.phase === "closing")
+    query(
+      { ...database, name: "postgres" },
+      `DROP DATABASE IF EXISTS ${BACKUP_TRIAL} WITH (FORCE);`,
+    );
+  const reasons = judge(database, update.needs);
+  if (reasons.length || (again && !update.restored)) {
+    if (update.opened && !again) throw new Error(tooLate(reasons, update));
+    if (!update.backup)
+      throw new Error(`There is no backup, and ${listed(reasons)}. Ask for help.`);
+    const aside = timed("Restore the backup", () => restoreBackup(database, update.backup));
+    console.log(`The database of the new version was set aside as "${aside}".`);
+    state = { ...state, restored: true };
+    writeUpdate(opts, state);
+  }
+  // Holds back everything that was not applied before, so going back changes nothing either.
+  process.env[LIST] = update.applied.join(",");
+  timed("Start the version from before, open", () => {
+    startOpen(stacks.inUse, services);
+    if (door) startOpen(door);
+  });
+  const left = judge(database, update.needs);
+  if (left.length) throw new Error(`After the return ${listed(left)}.`);
+  writeUpdate(opts, { ...state, phase: "returned", returnedAt: new Date().toISOString() });
+}
+
+export const tooLate = (reasons, { savedAt }) =>
+  `The version from before cannot use this database any more: ${listed(reasons)}. Only the backup is left. It holds nothing of what people wrote after ${savedAt}. When the owner accepts that, add --from-backup: the database of today is set aside, not deleted.`;
+
+/** How long the site has been closed. */
+export const closedFor = ({ closedAt }) =>
+  duration((Date.now() - new Date(closedAt).getTime()) / 1000);
+
+// Files
+
+/** The time of the host, as the kernel writes it on a file. */
+export const hostTime = (opts) => helper(opts.next, [], "date +%s.%N; sleep 1").trim();
+
+/**
+ * The files from before that somebody changed after a moment, in the volumes of the app. It looks
+ * at every name and opens no file. Linux moves the change time at every change, and nothing can
+ * set it back. A file with a later birth is new. What the computers of the bots use is left out:
+ * they go on working. A name that was removed shows only as its folder, unless something new
+ * appeared in the same folder.
+ */
+export function changedFiles(opts, stack, since) {
+  const existing = listVolumes();
+  const names = ["api", "worker"].flatMap((service) =>
+    (stack.services[service].volumes ?? []).flatMap(
+      ({ source }) => stack.volumes[source]?.name ?? [],
+    ),
+  );
+  return [...new Set(names)]
+    .filter((name) => existing.includes(name))
+    .flatMap((volume) => {
+      const busy = containers(["label=rakazo.botId", `volume=${volume}`]).flatMap(({ id }) =>
+        JSON.parse(runDocker(["inspect", "-f", "{{json .HostConfig.Mounts}}", id]) || "[]")
+          .filter(({ Source }) => Source === volume)
+          .map(({ VolumeOptions }) => VolumeOptions?.Subpath ?? ""),
+      );
+      if (busy.includes("")) {
+        console.log(
+          `Note: a bot computer uses the whole volume ${volume}, so it was not looked at.`,
+        );
+        return [];
+      }
+      const out = helper(
+        opts.next,
+        [`${volume}:/files:ro`],
+        `cd /files
+skip=()
+while IFS= read -r folder; do skip+=(-path "./$folder" -prune -o); done
+find . "\${skip[@]}" -newerct "@${since}" -printf '%y %B@ %p\\0' > /tmp/found
+tr '\\0\\n' '\\n?' < /tmp/found | awk 'NR <= 50000'`,
+        busy.map((folder) => `${folder}\n`).join(""),
+      );
+      return judgeFilesTouched(lines(out), Number(since)).map((name) => `${volume}: ${name}`);
+    });
+}
+
+/** Tells the files from before that changed from the new ones. Lines of "type birth path". */
+export function judgeFilesTouched(found, since) {
+  const all = found.map((line) => {
+    const [, type, birth, name] = /^(\S) (\S*) (.*)$/.exec(line);
+    // Without a time of birth, it counts as from before.
+    return { type, name, isNew: Number(birth) > since };
+  });
+  const filled = new Set(all.filter(({ isNew }) => isNew).map(({ name }) => path.dirname(name)));
+  return all
+    .filter(({ type, name, isNew }) => !isNew && !(type === "d" && filled.has(name)))
+    .map(({ name }) => name);
+}

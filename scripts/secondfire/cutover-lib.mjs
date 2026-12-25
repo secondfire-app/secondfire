@@ -26,13 +26,23 @@ const COMMON_OPTIONS = `
   --helper-image <image>      Local image with bash, tar, Perl and sha256sum (default: debian:trixie-slim)
   -h, --help                  Show this help`;
 
-/** Reads the options, runs the script, and turns an error into one line and exit code 1. */
-export function runScript({ about, options = {}, extraHelp = "", main }) {
+/**
+ * Reads the options, runs the script, and turns an error into one line and exit code 1. The
+ * scripts of an ordinary update bring their own `parse` and `help`, because one name is enough.
+ */
+export function runScript({
+  about,
+  options = {},
+  extraHelp = "",
+  parse = parseArgs,
+  help = COMMON_OPTIONS,
+  main,
+}) {
   const started = Date.now();
   try {
-    const opts = parseArgs(process.argv.slice(2), options);
+    const opts = parse(process.argv.slice(2), options);
     if (opts.help) {
-      console.log(`${about}\n\nOptions:${extraHelp}${COMMON_OPTIONS}`);
+      console.log(`${about}\n\nOptions:${extraHelp}${help}`);
       return;
     }
     expectDocker(opts.expectDocker, Boolean(opts.apply));
@@ -108,7 +118,7 @@ function parseArgs(argv, options) {
     if (!PROJECT_NAME.test(project)) throw new Error(`Invalid Compose project name: "${project}"`);
   if (opts.sourceProject === opts.targetProject)
     throw new Error(
-      `The project is already called "${opts.targetProject}". These scripts and install-and-rollback.md only move an install from another name to it, and do not update one that already has it. To go forward again after a return, PREVIOUS stays the name from before the move.`,
+      `The project is already called "${opts.targetProject}". These scripts and install-and-rollback.md only move an install from another name to it, and do not update one that already has it: for that, follow update-and-return.md. To go forward again after a return, PREVIOUS stays the name from before the move.`,
     );
   if (!opts.envFile) throw new Error("Pass --env-file <path>.");
   if (!opts.composeFiles.length) throw new Error("Pass the Compose files with -f <path>.");

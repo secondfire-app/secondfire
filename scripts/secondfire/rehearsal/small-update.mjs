@@ -1,0 +1,267 @@
+// A small invented install that is already called by its last name, with several versions to update
+// it to. Each version is an image with real migration files, and a migrate that follows the rules
+// of the app: packages/db/src/database/deferred-migrations.ts. Used by check-update.mjs.
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import {
+  database,
+  dir,
+  docker,
+  dockerName,
+  emptySite,
+  file,
+  helperImage,
+  id,
+  port,
+  run,
+  secret,
+  site,
+  start,
+  subnet,
+} from "./small-install.mjs";
+
+export const project = `${id}-site`;
+export const appdata = `${project}_appdata`;
+export const backups = path.join(dir, "backups");
+mkdirSync(backups, { mode: 0o700 });
+
+const FIRST = {
+  "20260101000000_first": `CREATE TYPE mood AS ENUM ('calm', 'loud');
+CREATE TABLE notes (id serial PRIMARY KEY, name text NOT NULL, mood mood DEFAULT 'calm', old_choice text DEFAULT 'kept');
+CREATE TABLE artifacts ("spaceId" text, "storageKey" text);
+CREATE TABLE page_images (LIKE artifacts);
+CREATE FUNCTION shout(text) RETURNS text LANGUAGE sql AS 'SELECT upper($1)';`,
+};
+const SECOND = {
+  ...FIRST,
+  "20260201000000_colour": "ALTER TABLE notes ADD colour text;",
+  "20260202000000_drop_old_choice": "-- deferred\nALTER TABLE notes DROP old_choice;",
+  "20260203000000_triggers":
+    "CREATE TABLE triggers (id serial PRIMARY KEY, note_id int REFERENCES notes);",
+};
+const after = (name, sql) => ({ ...FIRST, [`20260301000000_${name}`]: sql });
+
+/** Every version: its migrations, and what its api does before it serves. */
+export const VERSIONS = {
+  first: { migrations: FIRST },
+  second: { migrations: SECOND },
+  third: {
+    migrations: { ...SECOND, "20260401000000_size": "ALTER TABLE notes ADD size int;" },
+  },
+  // Each of these leaves something that the first version cannot work with.
+  gone: { migrations: after("gone", "ALTER TABLE notes DROP old_choice;") },
+  type: { migrations: after("type", "ALTER TABLE notes ALTER id TYPE bigint;") },
+  required: {
+    migrations: after(
+      "required",
+      "ALTER TABLE notes ADD size int NOT NULL DEFAULT 1; ALTER TABLE notes ALTER size DROP DEFAULT;",
+    ),
+  },
+  unique: { migrations: after("unique", "CREATE UNIQUE INDEX one_name ON notes (name);") },
+  function: { migrations: after("function", "DROP FUNCTION shout(text);") },
+  value: {
+    migrations: after("value", `ALTER TYPE mood RENAME VALUE 'loud' TO 'noisy';`),
+  },
+  // Works for the first version, but what people wrote is not the same any more.
+  words: { migrations: after("words", "UPDATE notes SET name = name || '!';") },
+  broken: { migrations: after("broken", "SELECT 1 / 0;") },
+  // Goes well on the trial copy, and fails halfway on the real database.
+  late: {
+    migrations: after(
+      "late",
+      `ALTER TABLE notes DROP old_choice;
+DO $$ BEGIN IF current_database() = '${database}' THEN RAISE EXCEPTION 'only here'; END IF; END $$;`,
+    ),
+  },
+  slow: {
+    migrations: after(
+      "slow",
+      `ALTER TABLE notes DROP old_choice;
+SELECT pg_sleep(CASE WHEN current_database() = '${database}' THEN 60 ELSE 0 END);`,
+    ),
+  },
+  sick: { migrations: SECOND, api: "exit 7" },
+  files: { migrations: SECOND, api: "echo more >> /data/note; echo new > /data/later" },
+};
+
+const MIGRATE = `#!/bin/bash
+set -euo pipefail
+sql() { psql "$DATABASE_MIGRATION_URL" -Xqtv ON_ERROR_STOP=1 "$@" | tr -d ' '; }
+sql -c 'SET client_min_messages = error;
+CREATE TABLE IF NOT EXISTS _prisma_migrations (migration_name text, finished_at timestamptz, rolled_back_at timestamptz);
+CREATE TABLE IF NOT EXISTS _deferred_migrations (name text PRIMARY KEY)'
+if [ -n "$(sql -c 'SELECT 1 FROM _prisma_migrations WHERE finished_at IS NULL')" ]; then
+  echo "Error: P3009, a migration failed"
+  exit 1
+fi
+old=$(sql -c 'SELECT 1 FROM _prisma_migrations LIMIT 1')
+cd /app/packages/db/prisma/migrations
+for name in *; do
+  [ -z "$(sql -c "SELECT 1 FROM _prisma_migrations WHERE migration_name = '$name'")" ] || continue
+  if [ -n "$old" ] && [[ $(head -n 1 "$name/migration.sql") == "-- deferred"* ]]; then
+    first=$(sql -c "INSERT INTO _deferred_migrations VALUES ('$name') ON CONFLICT DO NOTHING RETURNING 1")
+    if [ -n "$first" ] || { [ -n "\${RAKAZO_DEPLOYED_MIGRATIONS+set}" ] && [[ ",$RAKAZO_DEPLOYED_MIGRATIONS," != *",$name,"* ]]; }; then
+      echo "Holding back $name"
+      continue
+    fi
+  fi
+  sql -c "INSERT INTO _prisma_migrations VALUES ('$name')"
+  sql -f "$name/migration.sql"
+  sql -c "UPDATE _prisma_migrations SET finished_at = now() WHERE migration_name = '$name'"
+done
+`;
+
+for (const [name, { migrations, api = "true" }] of Object.entries(VERSIONS)) {
+  const folder = path.join(dir, `image-${name}`);
+  for (const [migration, sql] of Object.entries(migrations)) {
+    mkdirSync(path.join(folder, "migrations", migration), { recursive: true });
+    writeFileSync(path.join(folder, "migrations", migration, "migration.sql"), `${sql}\n`);
+  }
+  writeFileSync(path.join(folder, "migrate"), MIGRATE);
+  writeFileSync(path.join(folder, "api"), `${api}\ntouch /ready\nexec sleep infinity\n`);
+  writeFileSync(
+    path.join(folder, "Dockerfile"),
+    `FROM postgres:18
+COPY migrations /app/packages/db/prisma/migrations
+COPY migrate api /
+ENTRYPOINT []
+`,
+  );
+  docker(["build", "--quiet", "--tag", `${id}-app:${name}`, folder]);
+}
+
+const compose = (name) => `
+x-app: &app
+  image: ${id}-app:${name}
+  init: true
+  command: [sleep, infinity]
+services:
+  postgres:
+    image: postgres:18
+    environment: { POSTGRES_PASSWORD: "\${POSTGRES_PASSWORD}", POSTGRES_DB: "\${POSTGRES_DB}" }
+    volumes: [postgres:/var/lib/postgresql]
+    healthcheck: { test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres], interval: 1s, retries: 60 }
+  migrate:
+    <<: *app
+    command: [bash, /migrate]
+    environment:
+      DATABASE_URL: &url postgres://rakazo_app:\${POSTGRES_APP_PASSWORD}@postgres:5432/\${POSTGRES_DB}
+      DATABASE_MIGRATION_URL: postgres://postgres:\${POSTGRES_PASSWORD}@postgres:5432/\${POSTGRES_DB}
+      # Written as in the Compose file of the app: the value comes from the environment file.
+      RAKAZO_DEPLOYED_MIGRATIONS:
+    depends_on: { postgres: { condition: service_healthy } }
+  api:
+    <<: *app
+    command: [bash, /api]
+    environment: { DATABASE_URL: *url, ENCRYPTION_KEY: "\${ENCRYPTION_KEY}" }
+    volumes: [appdata:/data]
+    healthcheck: { test: [CMD, test, -e, /ready], interval: 1s, retries: 20 }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  worker:
+    <<: *app
+    environment: { DATABASE_URL: *url }
+    volumes: [appdata:/data]
+    depends_on: { api: { condition: service_healthy } }
+  caddy:
+    <<: *app
+    ports: ["127.0.0.1:${port}:80"]
+    networks: { edge: { aliases: [stack-caddy] } }
+  model: { <<: *app }
+  tunnel: { <<: *app, profiles: [tunnel] }
+volumes: { postgres: , appdata: }
+networks: { edge: { ipam: { config: [{ subnet: ${subnet} }] } } }
+`;
+export const files = Object.fromEntries(
+  Object.keys(VERSIONS).map((name) => [name, file(`${name}.yml`, compose(name))]),
+);
+const door = file(
+  "door.yml",
+  `name: ${id}-door
+services:
+  door:
+    image: ${helperImage}
+    container_name: ${id}-door
+    command: [sleep, infinity]
+    init: true
+    ports: ["127.0.0.1:${port + 1}:8080"]
+    volumes: ["./Caddyfile:/Caddyfile:ro", "\${SECONDFIRE_SITE_DIR}:/srv/static:ro"]
+    networks: [edge]
+networks: { edge: { external: true, name: ${project}_edge } }
+`,
+);
+
+const list = (name) => Object.keys(VERSIONS[name].migrations).join(",");
+/** The environment file of a version. `deployed` is the list that it gives to migrate. */
+export function envFile(name, deployed, more = {}) {
+  const settings = {
+    ...{ POSTGRES_DB: database, POSTGRES_PASSWORD: secret, POSTGRES_APP_PASSWORD: secret },
+    ...{ ENCRYPTION_KEY: secret, SECONDFIRE_SITE_DIR: site, COMPOSE_PROFILES: "tunnel" },
+    ...(deployed === undefined ? {} : { RAKAZO_DEPLOYED_MIGRATIONS: deployed }),
+    ...more,
+  };
+  const text = Object.entries(settings).map(([key, value]) => `${key}=${value}\n`);
+  return file(name, text.join(""));
+}
+export const siteMissing = { SECONDFIRE_SITE_DIR: emptySite };
+
+const shared = ["--expect-docker", dockerName, "--project", project, "--backups", backups];
+const side = (env, version) => ["--env-file", env, "-f", files[version], "--front-door-file", door];
+/** The options that update one version to another. `env` replaces an environment file. */
+export const between = (from, to, env = {}) => [
+  ...[...shared, "--min-free-gb", "1", "--keep-off", "model"],
+  ...["--in-use", ...side(env.from ?? envFile(`env-${from}`), from)],
+  ...["--next", ...side(env.to ?? envFile(`env-${from}-${to}`, list(from)), to)],
+];
+export const update = (script, args, refusal) => run(`update-${script}`, args, refusal);
+export const startUpdate = (script, args, options) => start(`update-${script}`, args, options);
+
+const stack = (version, env, ...args) =>
+  docker(["compose", "-p", project, "--env-file", env, "-f", files[version], ...args]);
+export const startFirst = () => {
+  const env = envFile("env-first");
+  const services = ["api", "worker", "caddy", "tunnel"];
+  stack("first", env, "up", "-d", "--wait", ...services);
+  docker(["compose", "--env-file", env, "-f", door, "up", "-d", "--wait"]);
+  sql(`INSERT INTO notes (name) VALUES ('ada'), ('nora');
+    INSERT INTO artifacts VALUES ('s1', 'f1')`);
+  docker([
+    ...["run", "--rm", "--network", "none", "-v", `${appdata}:/v`, helperImage, "bash", "-euc"],
+    "mkdir -p /v/artifacts/s1 /v/homes/bot; echo attached > /v/artifacts/s1/f1; echo mine > /v/note; echo home > /v/homes/bot/file",
+  ]);
+};
+
+const postgres = () =>
+  docker([
+    ...["ps", "-q", "--filter", `label=com.docker.compose.project=${project}`],
+    ...["--filter", "label=com.docker.compose.service=postgres"],
+  ]);
+export const sql = (text, name = database) =>
+  docker(
+    ["exec", "-i", postgres(), "psql", "-XAtqv", "ON_ERROR_STOP=1", "-U", "postgres", "-d", name],
+    text,
+  );
+export const names = () => sql("SELECT string_agg(name, ',' ORDER BY id) FROM notes");
+export const hasColumn = (column) =>
+  sql(
+    `SELECT count(*) FROM information_schema.columns WHERE table_name = 'notes' AND column_name = '${column}'`,
+  ) === "1";
+export const databases = () =>
+  sql("SELECT datname FROM pg_database WHERE NOT datistemplate ORDER BY 1", "postgres").split("\n");
+
+/** The version whose containers run, and which real ports answer. */
+export function now() {
+  const rows = docker(["ps", "--format", "{{.Names}} {{.Image}} {{.Ports}}"])
+    .split("\n")
+    .filter((row) => row.startsWith(id));
+  const running = rows.filter((row) => row.includes(` ${id}-app:`));
+  const versions = [...new Set(running.map((row) => row.split(" ")[1].split(":")[1]))];
+  const open = [port, port + 1].filter((number) =>
+    rows.some((row) => row.includes(`127.0.0.1:${number}->`)),
+  );
+  return { versions, open: open.length, services: running.length };
+}
+/** The site is open, with every service of one version, or closed. */
+export function mustBe(version, open) {
+  assert.deepEqual(now(), { versions: [version], open: open ? 2 : 0, services: open ? 4 : 3 });
+}

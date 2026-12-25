@@ -138,7 +138,11 @@ export const envEmptySite = file(
 export function start(script, args, { nodeOptions = [], env: extra } = {}) {
   const result = spawnSync(
     process.execPath,
-    [...nodeOptions, `scripts/secondfire/cutover-${script}.mjs`, ...args],
+    [
+      ...nodeOptions,
+      `scripts/secondfire/${/^update-/.test(script) ? "" : "cutover-"}${script}.mjs`,
+      ...args,
+    ],
     { encoding: "utf8", env: { ...process.env, ...extra } },
   );
   const output = result.stdout + result.stderr;

@@ -1,0 +1,146 @@
+name: Secondfire update
+
+# Updates an invented install and brings it back. The small parts try what can go wrong. The large
+# ones use the real images of two versions, as many files as a real server, and measure how long
+# the site stays closed. It takes an hour of machine time, so it runs only when the update tools or
+# what they start change.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/secondfire-update.yml
+      - docs/secondfire/update-and-return.md
+      - scripts/secondfire/update-*
+      - scripts/secondfire/check-update.mjs
+      - scripts/secondfire/cutover-lib*.mjs
+      - scripts/secondfire/cutover-check-backup.mjs
+      - scripts/secondfire/cutover-previous-version.mjs
+      - scripts/secondfire/rehearsal/**
+      - infra/secondfire-app/**
+      - infra/compose/docker-compose.prod*.yml
+      - apps/secondfire/docker-compose.*.yml
+  # Before an update of the server: the commit in use, and the ref of the new version.
+  workflow_dispatch:
+    inputs:
+      in-use:
+        description: Commit of the version in use
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-update-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: secondfire/app
+  # The version on the server today. Change it after each update of the server.
+  OLD: ${{ inputs.in-use || '1f5e0ea1121fbfcbe66f5e66250a8d3adb55f538' }}
+
+jobs:
+  small:
+    name: Small install, ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [forward, no-return, failures, apply-1, apply-2, apply-3, return]
+    steps:
+      - &checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - &node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: for image in postgres:18 debian:trixie-slim; do docker pull --quiet "$image"; done
+      - name: Run it on the Docker of this machine
+        env:
+          PART: ${{ matrix.part }}
+        run: EXPECT_DOCKER=$(hostname) node scripts/secondfire/check-update.mjs "$PART"
+
+  images:
+    name: Image ${{ matrix.version }} ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        version: [old, new]
+        image: [app, computer]
+    steps:
+      - *checkout
+      - *node
+      - name: Build
+        env:
+          VERSION: ${{ matrix.version }}
+          PART: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          if [ "$VERSION" = old ]; then
+            git worktree add --detach "$RUNNER_TEMP/old" "$OLD"
+            cd "$RUNNER_TEMP/old"
+          fi
+          revision=$(git rev-parse HEAD)
+          if [ "$PART" = app ]; then
+            node apps/secondfire/server-dockerfile.mjs |
+              docker buildx build --load --file - --build-arg "GIT_SHA=$revision" --tag "secondfire/app:$revision" .
+          else
+            docker buildx build --load --tag "secondfire/computer:$revision" infra/sandboxes/computer
+          fi
+          docker save --output "$RUNNER_TEMP/image.tar" "secondfire/$PART:$revision"
+          ls -lh "$RUNNER_TEMP/image.tar"; df -h /
+      # The build cache of this repository is full, and these are needed for one hour.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: update-${{ matrix.version }}-${{ matrix.image }}
+          path: ${{ runner.temp }}/image.tar
+          compression-level: 0
+          retention-days: 1
+
+  # The same measure three times, on three machines. Each one also kills an update elsewhere.
+  large:
+    name: As large as a server, killed while ${{ matrix.killed }}
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        killed: [saving, migrating, starting]
+    steps:
+      - *checkout
+      - *node
+      - name: Make room on this machine
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -hT /; nproc; free -h
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: update-*
+          path: ${{ runner.temp }}/images
+      - name: Load the images
+        run: |
+          set -euo pipefail
+          for file in "$RUNNER_TEMP"/images/*/image.tar; do
+            docker load --input "$file"
+            rm "$file"
+          done
+          git worktree add --detach "$RUNNER_TEMP/old" "$OLD"
+          docker pull --quiet debian:trixie-slim
+          for folder in . "$RUNNER_TEMP/old"; do
+            docker compose -f "$folder/infra/secondfire-app/docker-compose.yml" pull --quiet
+            grep -hoE '(postgres|caddy|busybox):[^}]+' "$folder"/infra/compose/docker-compose.prod.yml "$folder"/infra/compose/docker-compose.prod.docker.yml
+          done | grep -E '@sha256|^busybox' | sort -u | xargs -n1 docker pull --quiet
+          df -h /
+      - name: Follow the guide
+        env:
+          KILLED: ${{ matrix.killed }}
+          REHEARSAL_DIR: ${{ runner.temp }}/host
+          OLD_CHECKOUT: ${{ runner.temp }}/old
+        run: |
+          export OLD_TAG="$OLD" NEW_TAG="$(git rev-parse HEAD)" EXPECT_DOCKER="$(hostname)"
+          node scripts/secondfire/rehearsal/update.mjs "$KILLED"
