@@ -211,11 +211,11 @@ async function visibleSkillListQuery(prisma: Pick<PrismaClient, "space">, owner:
 async function listVisibleSkillRecords(
   prisma: PrismaClient,
   owner: SkillOwner,
-  where?: Awaited<ReturnType<typeof availableSkillsIn>>,
+  filter?: Awaited<ReturnType<typeof availableSkillsIn>>, // SECONDFIRE: guests
 ): Promise<Array<SkillRecord & { id: string }>> {
   const [rows, hidden] = await Promise.all([
     prisma.agentSkill.findMany({
-      where: where ?? (await agentSkillListIn(prisma, owner)), // SECONDFIRE: guests
+      where: await agentSkillListIn(prisma, owner, filter), // SECONDFIRE: guests
       orderBy: VISIBLE_SKILL_ORDER,
       // Reference files are read one at a time through skill_read, never with the catalog.
       omit: { files: true },
@@ -275,7 +275,7 @@ export async function loadRunCatalog(prisma: PrismaClient, owner: SkillOwner) {
         updatedAt: true,
       },
     }),
-    listVisibleSkillRecords(prisma, owner), // SECONDFIRE: guests
+    listVisibleSkillRecords(prisma, owner, filters.skills),
   ]);
   return { storedConnections, agentSkills: uniqueSkills(records) };
 }

@@ -1128,7 +1128,7 @@ Run `pnpm exec vitest run apps/api/src/routes/secondfire-skill-access.test.ts` f
 - `packages/adapters/src/runs/tools/secondfire-history-grant.test.ts` — Checks that a guest cannot use my_chats.
 - `packages/db/src/history/history-retrieval.ts` — Requires an insider before my_chats search reads other chats.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; gives a guest turn no memory connection through `turnSemanticMemory`; filters apps that are off and loads secrets to redact.
-- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points, `skill_manage` included, before any action. `packages/adapters/src/tools/skill-tools.test.ts` covers it.
+- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. A turn hands over the filter it already read, so our rule adds no second read. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points, `skill_manage` included, before any action. `packages/adapters/src/tools/skill-tools.test.ts` covers it.
 - `packages/adapters/src/runs/tools/run-tool-selection.ts` and `packages/adapters/src/runs/tools/run-tools-messaging.ts` — Hide and refuse `emit_event` in a member's private chat.
 - `packages/adapters/src/memory/conversation-memory.ts` — Sends a guest's words to the memory service without their name.
 - `packages/contracts/src/account/me.ts` — Declares the optional capability in the account contract.
@@ -2604,6 +2604,7 @@ Until then the suites run only on pull requests that change the run itself. Loca
 - `packages/testkit/src/cli/harness.ts` — Adds the reporter to the PostgreSQL run and reads its verdict. Applies our migrations with the upstream ones.
 - `.github/actions/start-postgres/action.yml` — Makes the saved test schema again when one of our migrations changes.
 - `packages/db/src/database/row-security.postgres.test.ts` — Compares only the upstream tables, policies and functions with the upstream lists. Marked `tests`.
+- `apps/api/src/threads/thread-send-db-budget.postgres.test.ts` — Counts our own reads apart, with a limit of their own. Marked `tests`.
 
 These upstream suites were written before our rules and now follow them, with the feature in each marker:
 
@@ -2644,6 +2645,12 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `scripts/checks/no-unreferenced-exports.baseline.json`                               | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
 | `vitest.processes.json`                                                              | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
+| `apps/api/src/billing/byok-plan.postgres.test.ts`                                    | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `apps/api/src/billing/byok-trial-owner.postgres.test.ts`                             | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `apps/api/src/email/model-connection-email.postgres.test.ts`                         | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `apps/api/src/voice/deployment-speech.postgres.test.ts`                              | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `packages/db/src/billing/sandbox-allowance.postgres.test.ts`                         | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
+| `packages/db/src/speech/costs.postgres.test.ts`                                      | `tests`                 | Taken unchanged from upstream `19c81a9984`, which fits these tests to the 0.42 plan prices. Remove at the next upstream merge.                        |
 
 ## `teach-fast-input` — Responsive computer teaching
 
