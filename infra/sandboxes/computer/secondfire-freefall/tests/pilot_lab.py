@@ -37,6 +37,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     pages = {}
     posts = []
     gets = []
+    cookies = []
     # How long the site takes to answer for a page.
     slow = {}
 
@@ -52,6 +53,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
         self.gets.append(self.path)
+        self.cookies.extend(self.headers.get_all("Cookie", []))
         time.sleep(self.slow.get(path, 0))
         if path in ("/nothing", "/file"):
             # No page comes of either: the browser stays where it is.
@@ -93,8 +95,9 @@ class Lab:
     """One browser and one site. `step` is what the supervisor would run on the computer."""
 
     def __init__(self, pages, headless=True):
-        self.pages, self.posts, self.gets, self.slow = dict(pages), [], [], {}
-        handler = type("Site", (Handler,), dict(pages=self.pages, posts=self.posts, gets=self.gets, slow=self.slow))
+        self.pages, self.posts, self.gets, self.cookies, self.slow = dict(pages), [], [], [], {}
+        handler = type("Site", (Handler,), dict(
+            pages=self.pages, posts=self.posts, gets=self.gets, cookies=self.cookies, slow=self.slow))
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.site = f"http://localhost:{self.server.server_address[1]}"

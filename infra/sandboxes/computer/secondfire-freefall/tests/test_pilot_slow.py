@@ -12,7 +12,11 @@ from test_pilot import HEAD, PageTest
 
 import pilot_gate
 
-LEAVES = "addEventListener('pagehide', () => { %s; fetch('/leaving', { method: 'POST', keepalive: true, body: 'x' }) });"
+LEAVES = """addEventListener('pagehide', () => { %s; fetch('http://localhost:' + location.port + '/leaving',
+ { method: 'POST', keepalive: true, mode: 'no-cors', body: 'x' }) });"""
+# As long as the address says, for the page itself or for its frames.
+BUSY = """const end = Date.now() + Number(new URLSearchParams(location.search).get(self === top ? 'top' : 'frame'));
+ while (Date.now() < end);"""
 WAYS = HEAD + f"""<button id=go type=button>Apri scheda</button><a id=link href="/next?id=3">Magazzino</a>
 <a id=tab href="/next?id=3" target=_blank>Ordini</a>
 <form id=order method=post action=/order><input type=hidden name=total value=9></form>
@@ -21,11 +25,14 @@ WAYS = HEAD + f"""<button id=go type=button>Apri scheda</button><a id=link href=
 const other = 'http://127.0.0.1:' + location.port;
 far.src = other + '/inner';
 const ways = {{
- now: () => location = '/next', later: () => setTimeout(() => location = '/next', 10),
- away: () => setTimeout(() => location = other + '/next', 10),
+ now: () => location = '/next', later: () => setTimeout(() => location = '/next', 100),
+ away: () => setTimeout(() => location = other + '/next', 100),
  frame: () => near.contentWindow.location = '/next', farFrame: () => far.src = other + '/next',
  toFar: () => near.src = other + '/next', behind: () => opener.location = '/next',
- nothing: () => location = '/nothing', file: () => location = '/file', order: () => order.submit(),
+ fromFar: () => far.src = '/next', farToBlank: () => far.src = 'about:blank', farRemoveOnly: () => far.remove(),
+ farRemoved: () => {{ far.src = '/next'; setTimeout(() => far.remove(), 50) }},
+ nothing: () => location = '/nothing', file: () => location = '/file',
+ order: () => setTimeout(() => order.submit(), 100),
  removed: () => {{ near.src = '/next'; setTimeout(() => near.remove(), 50) }},
  twice: () => {{ location = '/never'; setTimeout(() => location = '/next', 50) }},
 }};
@@ -36,9 +43,47 @@ PAGES = {
     "/never": HEAD,
     "/first": HEAD + f"<script>{LEAVES % ''}</script>",
     "/inner": HEAD + f"<script>{LEAVES % ''}</script>",
-    "/busy": WAYS.replace(LEAVES % "", LEAVES % "const end = Date.now() + 400; while (Date.now() < end);"),
+    "/busy": WAYS.replace(LEAVES % "", LEAVES % BUSY).replace(" src=/inner", "").replace(
+        "far.src = other + '/inner'",
+        "near.src = '/busyInner' + location.search; far.src = other + '/busyInner' + location.search"),
+    "/passes": HEAD + """<button id=go type=button>Apri scheda</button><iframe id=far></iframe><script>
+far.src = 'http://127.0.0.1:' + location.port + '/passer';
+go.onclick = () => { far.contentWindow.postMessage(0, '*'); setTimeout(() => far.remove(), 50) };</script>""",
+    "/passer": HEAD + """<script>onmessage = () => fetch('http://localhost:' + location.port + '/abroad',
+ { method: 'POST', keepalive: true, mode: 'no-cors', body: 'x' });</script>""",
+    "/busyInner": HEAD + f"<script>{LEAVES % BUSY}</script>",
+    # Nothing to send, and frames of every kind.
+    "/calm": HEAD + """<button id=go type=button>Apri scheda</button><a id=link href="/next?id=3">Magazzino</a>
+<a id=tab href="/next?id=3" target=_blank>Ordini</a><a id=out target=_blank>Altro sito</a>
+<iframe src=/next></iframe><iframe id=far></iframe><iframe sandbox=allow-scripts src=/next></iframe>
+<iframe src="http://localhost:1/"></iframe><iframe src="data:text/html,Nota"></iframe>
+<iframe srcdoc="<p>Nota"></iframe><iframe id=written></iframe><script>
+const other = 'http://127.0.0.1:' + location.port;
+far.src = other + '/next';
+document.querySelector('#out').href = other + '/next';
+written.contentDocument.write('<p>Scritto'); written.contentDocument.close();
+const ways = { away: () => location = other + '/next', none: () => 0,
+ frames: () => { for (const at of ['', other]) { const frame = document.createElement('iframe');
+  frame.src = at + '/next'; document.body.append(frame); setTimeout(() => frame.remove(), 100) } } };
+go.onclick = () => ways[window.way]();</script>""",
 }
-LEAVE = ("now", "later", "away", "frame", "toFar", "behind", "twice")
+PAGES["/strict"] = PAGES["/calm"].replace(HEAD, HEAD + """<meta http-equiv=Content-Security-Policy
+ content="default-src 'none'; script-src 'unsafe-inline'; frame-src *">""")
+# What a page may try, to look gone while it is still busy.
+TRICKS = {
+    "says": """dispatchEvent(new PageTransitionEvent('pagehide'));
+ document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))""",
+    "stops": "addEventListener('pagehide', (event) => event.stopImmediatePropagation())",
+    "names": """document.body.insertAdjacentHTML('beforeend',
+ '<form name=cookie></form><form name=visibilityState></form><form name=featurePolicy></form>')""",
+    "late": f"addEventListener('visibilitychange', () => {{ {BUSY} }})",
+}
+PRESS = "go.onclick = () => ways[window.way]()"
+for name, trick in TRICKS.items():
+    PAGES[f"/{name}"] = PAGES["/ways" if name == "late" else "/busy"].replace(
+        PRESS, f"{trick}; {PRESS}" if name == "stops" else f"go.onclick = () => {{ {trick}; ways[window.way]() }}")
+LEAVE = ("now", "later", "away", "frame", "toFar", "farFrame", "fromFar", "farToBlank", "farRemoved", "farRemoveOnly",
+         "behind", "twice")
 
 
 class SlowTest(PageTest):
@@ -70,17 +115,63 @@ class SlowTest(PageTest):
             with self.subTest(way):
                 found, left = self.go(way)
                 self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
+        # Taken away before the next page came, this frame says nothing.
+        found, left = self.go("removed")
+        self.assertEqual((found["ok"], found.get("done"), left), (True, "done", []), found)
+        found, left = self.go(None, target="#link")
+        self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
 
     def test_a_page_that_takes_its_time_to_go_away_is_heard_as_well(self):
-        for way in ("later", "away", "toFar"):
-            with self.subTest(way):
-                found, left = self.go(way, "/busy")
-                self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
+        ways = {"top": ("later", "away"),
+                "frame": ("toFar", "fromFar", "farToBlank", "farRemoved", "farRemoveOnly")}
+        for slow in (0.8, 0):
+            self.lab.slow["/next"] = slow
+            for who, way in ((who, way) for who in ways for way in ways[who]):
+                with self.subTest(way, slow=slow):
+                    found, left = self.go(way, f"/busy?{who}=350")
+                    self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
+
+    def test_a_page_that_is_busy_for_long_while_it_goes_away_is_never_called_done(self):
+        # The page around it is as busy, so what the frame sends in the end is still held.
+        found, left = self.go("toFar", "/busy?frame=1500")
+        self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
+        with patch.object(pilot_gate, "LEAVES_S", 0.5):
+            for way, who in (("away", "top"), ("fromFar", "frame"), ("farToBlank", "frame")):
+                with self.subTest(way):
+                    found, _ = self.go(way, f"/busy?{who}=1500")
+                    self.assertEqual((found["ok"], found.get("done")), (True, "part"), found)
+
+    def test_a_page_cannot_make_itself_look_gone(self):
+        with patch.object(pilot_gate, "LEAVES_S", 0.5):
+            for name in TRICKS:
+                with self.subTest(name):
+                    found, _ = self.go("away", f"/{name}?top=1500")
+                    self.assertEqual((found["ok"], found.get("done")), (True, "part"), found)
+
+    def test_a_calm_page_is_done_without_a_doubt(self):
+        self.lab.slow.clear()
+        self.lab.gets.clear()
+        for page, way, target in (("/calm", None, "#link"), ("/calm", None, "#tab"), ("/calm", None, "#out"),
+                                  ("/calm", "away", "#go"), ("/calm", "frames", "#go"), ("/calm", "none", "#go"),
+                                  ("/strict", None, "#link"), ("/strict", "away", "#go")):
+            with self.subTest(page, way=way or target):
+                found, left = self.go(way, page, target, wait=0)
+                self.assertEqual((found["ok"], found.get("done"), left), (True, "done", []), found)
+        # What the pages told Pilot reached no site, neither as a request nor along with one.
+        asked = {path.partition("?")[0] for path in self.lab.gets}
+        self.assertEqual(asked - {"/calm", "/strict", "/next", "/favicon.ico"}, set())
+        self.assertEqual(self.lab.cookies, [])
+
+    def test_a_request_let_go_once_is_not_let_go_to_where_the_site_passes_it_on(self):
+        self.lab.slow["/abroad"] = 0.15
+        found, left = self.go(None, "/passes", yes=True, submits=True)
+        self.assertEqual((found["ok"], left), (True, ["/abroad"]), found)
+        self.assertNotEqual(found["done"], "done", found)
 
     def test_a_page_that_never_comes_is_given_up_and_told_as_uncertain(self):
         self.lab.slow["/next"] = 2.5
         with patch.object(pilot_gate, "ARRIVE_S", 0.5):
-            for way in ("later", "away", "frame", "toFar", "behind"):
+            for way in ("later", "away", "frame", "toFar", "farFrame", "behind"):
                 with self.subTest(way):
                     found, left = self.go(way, wait=2.5)
                     self.assertEqual((found["ok"], found.get("done"), left), (True, "part", []), found)
