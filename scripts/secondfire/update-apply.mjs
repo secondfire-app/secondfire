@@ -112,7 +112,7 @@ Without --apply it only checks.`,
         timed("Set the owner of the files, as every start does", () =>
           up(stacks.inUse, "data-init", "--exit-code-from", "data-init"),
         );
-      const files = filesBefore(opts, stacks.next);
+      const files = timed("List the names of the files", () => filesBefore(opts, stacks.next));
       next({ phase: "migrating", backup });
       timed("Migrate", () => migrate(stacks.next));
       next({ phase: "starting" });

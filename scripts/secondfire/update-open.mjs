@@ -3,7 +3,15 @@
 import { loadStack, requireTested, servicesToStart, startOpen } from "./cutover-lib.mjs";
 import { requireDatabase } from "./cutover-lib-database.mjs";
 import { loadFrontDoor } from "./cutover-lib-door.mjs";
-import { closedFor, RETURN, readUpdate, runUpdate, timed, writeUpdate } from "./update-lib.mjs";
+import {
+  closedFor,
+  RETURN,
+  readUpdate,
+  requireList,
+  runUpdate,
+  timed,
+  writeUpdate,
+} from "./update-lib.mjs";
 
 runUpdate({
   about: `Opens the site on the version that update-apply.mjs started closed.
@@ -24,6 +32,8 @@ Without --apply it only checks.`,
     const door = loadFrontDoor(opts.next, stack);
     requireTested(update, stack, door, `${RETURN}, then the update again`);
     requireDatabase(stack, update.database);
+    // Opening runs migrate once more, with the environment file as it is now.
+    requireList(opts.next, stack, update.from);
     const services = servicesToStart(opts.next, stack);
     if (!opts.apply) {
       console.log("Would open the site on the new version. Repeat with --apply.");

@@ -40,6 +40,7 @@ import { loadFrontDoor, readFrontDoor } from "./cutover-lib-door.mjs";
 import { requireStore } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
 import { judge, plain, restoreBackup, unfinished } from "./update-lib-database.mjs";
+import { lock } from "./update-lib-lock.mjs";
 
 const GB = 1024 ** 3;
 export const LIST = "RAKAZO_DEPLOYED_MIGRATIONS";
@@ -130,14 +131,19 @@ export function parseUpdate(argv, flags) {
 export const runUpdate = ({ about, flags = {}, extraHelp, main }) =>
   runScript({
     ...{ about, options: flags, extraHelp, parse: parseUpdate, help: HELP },
-    main(opts) {
+    async main(opts) {
       for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => {});
       // When the connection drops there is nobody to write to, and the work must still end.
       for (const stream of [process.stdout, process.stderr]) stream.on("error", () => {});
       // The list belongs in the environment file, where every later start finds it. One that is
       // left in the shell would hide that it is missing there.
       delete process.env[LIST];
-      main(opts);
+      const release = opts.apply ? await lock(opts) : undefined;
+      try {
+        main(opts);
+      } finally {
+        await release?.();
+      }
     },
   });
 
@@ -205,6 +211,20 @@ const versionOf = (image) =>
 
 /** Settings that open what is already saved. With another value nobody could read it again. */
 const KEYS = /^(ENCRYPTION_|MASTER_KEY|BETTER_AUTH_SECRET$|SECRET_STORE$|CONTENT_ENCRYPTION$)/;
+
+/**
+ * The migrations of the version in use, once the new environment file is known to hold them all.
+ * Without that list, the second start of the new version removes what the other one still reads.
+ */
+export function requireList({ envFile }, stack, image, name = image) {
+  const known = [...migrationsOfImage(image).keys()].sort();
+  const list = stack.services.migrate.environment?.[LIST] ?? "";
+  if (list.split(",").sort().join() !== known.join())
+    throw new Error(
+      `${LIST} in ${envFile} is not the list of the version in use, "${name}". Without it, migrate removes at its second start what that version still reads. Write the list again.`,
+    );
+  return known;
+}
 
 /**
  * Checks everything that can be known while the site is open, without changing anything. Returns
@@ -311,12 +331,7 @@ export function inspect(opts) {
     to: stacks.next.services.migrate.image,
   };
   const [from, to] = [idOf(images.from), idOf(images.to)];
-  const known = [...migrationsOfImage(from).keys()].sort();
-  const list = stacks.next.services.migrate.environment?.[LIST] ?? "";
-  if (list.split(",").sort().join() !== known.join())
-    throw new Error(
-      `${LIST} in ${next.envFile} is not the list of the version in use, "${images.from}". Without it, migrate removes at its second start what that version still reads. Write the list again.`,
-    );
+  const known = requireList(next, stacks.next, from, images.from);
   // The check of the backup would find it with the site closed. goBack removes only a later one.
   if (query(database, `SELECT 1 FROM pg_database WHERE datname = '${BACKUP_TRIAL}'`).length)
     throw new Error(
@@ -458,10 +473,20 @@ export const closedFor = ({ closedAt }) =>
 
 // Files
 
+/** Folders of a volume where the computers of the bots write, whatever the update does. */
+const busyFolders = (volume) =>
+  containers(["label=rakazo.botId", `volume=${volume}`]).flatMap(({ id }) =>
+    JSON.parse(runDocker(["inspect", "-f", "{{json .HostConfig.Mounts}}", id]) || "[]")
+      .filter(({ Source }) => Source === volume)
+      .map(({ VolumeOptions }) => VolumeOptions?.Subpath ?? ""),
+  );
+
 /**
- * What the new version finds: the volumes of the app that hold a file, and the time of the host,
- * as the kernel writes it on a file. In an empty one there is nothing to lose, and Docker gives
- * its root an owner again at every start.
+ * What the new version finds: the volumes of the app that hold a file, every name in them, and the
+ * time of the host, as the kernel writes it on a file. In an empty volume there is nothing to
+ * lose, and Docker gives its root an owner again at every start. The names stay in the record
+ * volume, because there can be hundreds of thousands. Call it with the site closed: a file that
+ * somebody adds after the list would be taken for one of the new version.
  */
 export function filesBefore(opts, stack) {
   const existing = listVolumes();
@@ -474,55 +499,88 @@ export function filesBefore(opts, stack) {
     opts.next,
     [...new Set(names)].filter((name) => existing.includes(name)),
   );
-  return {
-    volumes: [...found].filter(([, { data }]) => data).map(([name]) => name),
-    since: helper(opts.next, [], "date +%s.%N; sleep 1").trim(),
-  };
+  const volumes = [...found].filter(([, { data }]) => data).map(([name]) => name);
+  const since = helper(
+    opts.next,
+    [
+      `${recordVolume(opts.project)}:/record`,
+      ...volumes.map((volume) => `${volume}:/files/${volume}:ro`),
+    ],
+    `export LC_ALL=C
+for volume in ${volumes.join(" ")}; do
+  (cd "/files/$volume" && find . -ignore_readdir_race -print0) | sort -z > "/record/files-$volume"
+done
+date +%s.%N
+sleep 1`,
+  ).trim();
+  return { volumes, since, busy: Object.fromEntries(volumes.map((v) => [v, busyFolders(v)])) };
 }
 
 /**
- * The files from before that somebody changed since then. It looks at every name and opens no
- * file. Linux moves the change time at every change, and nothing can set it back. A file with a
- * later birth is new. What the computers of the bots use is left out: they go on working. A name
- * that was removed shows only as its folder, unless something new appeared in the same folder.
+ * The files from before that somebody changed, replaced or removed since then. It looks at every
+ * name and opens no file. Linux moves the change time at every change, and nothing can set it
+ * back. What the computers of the bots use is left out: they go on working.
  */
-export function changedFiles(opts, { volumes, since }) {
+export function changedFiles(opts, { volumes, since, busy }) {
   return volumes.flatMap((volume) => {
-    const busy = containers(["label=rakazo.botId", `volume=${volume}`]).flatMap(({ id }) =>
-      JSON.parse(runDocker(["inspect", "-f", "{{json .HostConfig.Mounts}}", id]) || "[]")
-        .filter(({ Source }) => Source === volume)
-        .map(({ VolumeOptions }) => VolumeOptions?.Subpath ?? ""),
-    );
-    if (busy.includes("")) {
+    // One that was turned off or on in the meantime wrote there too.
+    const own = [...new Set([...busy[volume], ...busyFolders(volume)])];
+    if (own.includes("")) {
       console.log(`Note: a bot computer uses the whole volume ${volume}, so it was not looked at.`);
       return [];
     }
     const out = helper(
       opts.next,
-      [`${volume}:/files:ro`],
-      `cd /files
-skip=()
-while IFS= read -r folder; do skip+=(-path "./$folder" -prune -o); done
-find . -ignore_readdir_race "\${skip[@]}" -newerct "@${since}" -print0 |
+      [`${recordVolume(opts.project)}:/record`, `${volume}:/files:ro`],
+      `export LC_ALL=C
+before=/record/files-${volume}
+own=() elsewhere=()
+while IFS= read -r folder; do
+  own+=("./$folder/")
+  elsewhere+=(! -path "./$folder" ! -path "./$folder/*")
+done
+cd /files
+find . -ignore_readdir_race -fprint0 /tmp/now "\${elsewhere[@]}" -newerct "@${since}" -print0 |
+  sort -z > /tmp/touched
+sort -z -o /tmp/now /tmp/now
+{
   # 123: a file that was there a moment ago is gone.
-  { xargs -0r stat --printf '%F\\t%.W\\t%n\\0' 2> /dev/null || [ $? = 123 ]; } > /tmp/found
+  comm -z -12 "$before" /tmp/touched |
+    { xargs -0r stat --printf 'changed\\t%F\\t%n\\0' 2> /dev/null || [ $? = 123 ]; }
+  comm -z -13 "$before" /tmp/touched | sed -z 's|/[^/]*$||; s|^|filled\\t\\t|' | sort -zu
+  comm -z -23 "$before" /tmp/now |
+    while IFS= read -r -d '' name; do
+      for folder in "\${own[@]}"; do [[ $name/ != "$folder"* ]] || continue 2; done
+      printf 'gone\\t\\t%s\\0' "$name"
+    done
+} > /tmp/found
+rm "$before"
 tr '\\0\\n' '\\n?' < /tmp/found | awk 'NR <= 50000'`,
-      busy.map((folder) => `${folder}\n`).join(""),
+      own.map((folder) => `${folder}\n`).join(""),
     );
-    return judgeFilesTouched(lines(out), Number(since)).map((name) => `${volume}: ${name}`);
+    return judgeFilesTouched(lines(out)).map((name) => `${volume}: ${name}`);
   });
 }
 
-/** Tells the files from before that changed from the new ones. Lines of type, birth and path. */
-export function judgeFilesTouched(found, since) {
+/** What the api of every version removes when it starts: the rests of copies that were interrupted. */
+const RESTS = /^\.\/(staging\/|homes\/\.([^/]*\.staging-|recovery-))/;
+
+/**
+ * The files from before that are not the same any more. Each line holds what happened, the type
+ * and the path. A folder changes with what is in it, so it counts only when nothing else tells why.
+ */
+export function judgeFilesTouched(found) {
   const all = found.map((line) => {
-    const [type, birth, ...rest] = line.split("\t");
-    const name = rest.join("\t");
-    // Without a time of birth, which is then 0, it counts as from before.
-    return { type, name, isNew: Number(birth) > since };
+    const [what, type, ...rest] = line.split("\t");
+    return { what, type, name: rest.join("\t") };
   });
-  const filled = new Set(all.filter(({ isNew }) => isNew).map(({ name }) => path.dirname(name)));
+  const explained = new Set(
+    all.map(({ what, name }) => (what === "filled" ? name : path.dirname(name))),
+  );
   return all
-    .filter(({ type, name, isNew }) => !isNew && !(type === "directory" && filled.has(name)))
-    .map(({ name }) => name);
+    .filter(
+      ({ what, type, name }) =>
+        what !== "filled" && !RESTS.test(name) && !(type === "directory" && explained.has(name)),
+    )
+    .map(({ what, name }) => (what === "gone" ? `${name} (gone)` : name));
 }
