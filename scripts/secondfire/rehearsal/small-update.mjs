@@ -185,7 +185,7 @@ services:
     command: [sleep, infinity]
     init: true
     ports: ["127.0.0.1:${port + 1}:8080"]
-    volumes: ["./Caddyfile:/Caddyfile:ro", "\${SECONDFIRE_SITE_DIR}:/srv/static:ro"]
+    volumes: ["./Caddyfile:/Caddyfile:ro", "\${SECONDFIRE_SITE_DIR:-./public}:/srv/static:ro"]
     networks: [edge]
 networks: { edge: { external: true, name: ${project}_edge } }
 `,
