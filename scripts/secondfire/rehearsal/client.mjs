@@ -42,6 +42,15 @@ const TURNED_ON = { "public.user": ["botEmailOwnerApprovals", "notificationSound
 /** Columns that every start of the api writes again. */
 const WRITTEN_AT_START = { "public.deployment_settings": ["updatedAt"] };
 
+const JOBS = ["graphile_worker._private_jobs", "graphile_worker._private_job_queues"];
+/** What the worker writes when nobody asks: it turns off a computer that was idle for ten minutes. */
+const WRITTEN_BY_WORKER = [
+  "public.computers",
+  "public.computer_runs",
+  "public.events",
+  "public.threads",
+];
+
 /**
  * Rows and content of every table of the app and of the job queue. With an earlier snapshot, only
  * the columns that it has are read, so a new column does not hide a lost value. The first snapshot
@@ -82,13 +91,18 @@ export function snapshot(project, earlier) {
   return tables;
 }
 
-/** Tables that lost or changed something between two snapshots. */
-export function differences(before, after) {
+/**
+ * Tables that lost or changed something between two snapshots. While the worker was on, its jobs
+ * can be done, and the tables that it writes only have to keep their rows.
+ */
+export function differences(before, after, { worker = false } = {}) {
   return Object.entries(before).flatMap(([table, old]) => {
     const now = after[table];
     if (!now) return [`${table} is gone`];
     const lost = old.columns.filter((name) => !now.columns.includes(name));
     if (lost.length) return [`${table} lost ${lost.join(", ")}`];
+    if (worker && JOBS.includes(table)) return [];
+    if (worker && WRITTEN_BY_WORKER.includes(table) && now.count >= old.count) return [];
     if (old.count !== now.count) return [`${table} had ${old.count} rows, now ${now.count}`];
     return old.digest === now.digest ? [] : [`${table} has other values`];
   });

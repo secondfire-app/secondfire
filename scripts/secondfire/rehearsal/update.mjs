@@ -192,9 +192,9 @@ const cold = () =>
     ...["bash", "-c", "sync; echo 3 > /proc/sys/vm/drop_caches"],
   ]);
 
-const compareDatabase = (text, before) =>
+const compareDatabase = (text, before, options) =>
   stage(text, () => {
-    const found = differences(before, snapshot(PROJECT, before));
+    const found = differences(before, snapshot(PROJECT, before), options);
     if (found.length) throw new Error(`The database changed:\n- ${found.join("\n- ")}`);
   });
 
@@ -246,7 +246,7 @@ async function rehearse() {
   await checkClosed();
   await guide("return");
   await closedTime(`Killed while ${point}, and return`);
-  await compareDatabase("The interruption kept every row and value", again);
+  await compareDatabase("The interruption kept every row and value", again, { worker: true });
   await verify("The version from before, after an interruption", from, { open: true });
 
   await guide("check");
