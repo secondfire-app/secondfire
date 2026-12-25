@@ -42,6 +42,7 @@ if (options) {
     OFF_SERVICES: "first-helper:api,second-helper:worker",
     HOST_COMPOSE_FILES: `host.yml=compose.override.yml,key.yml=mail-key.compose.yml,mail-filter.compose.yml,added.yml=${added}`,
     ARKBRAIN_SOCKET_DIR: socketDir,
+    ARKBRAIN_SOCKET_NAME: "another.sock",
     ARKBRAIN_SOCKET_GID: String(process.getgid()),
   });
 }
@@ -135,7 +136,7 @@ try {
   assert.match(compare(second, queued), /INCREASED {2}notes: 0 -> 1/);
 
   step("The queued note goes to Arkbrain with the key that was given");
-  const socket = `${socketDir}/memory.sock`;
+  const socket = `${socketDir}/${options ? "another.sock" : "memory.sock"}`;
   const asking = new Promise((resolve) => {
     const server = http.createServer((request, response) => {
       const right = request.headers.authorization === `Bearer ${key}`;

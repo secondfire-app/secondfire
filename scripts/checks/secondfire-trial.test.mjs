@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { Person } from "../secondfire/rehearsal/client.mjs";
 import { compare } from "../secondfire/trial/compare.mjs";
 import {
   openDoor,
   readAddresses,
   readComposeFiles,
   readOffServices,
+  readSocketName,
 } from "../secondfire/trial/options.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -187,4 +190,35 @@ test("the front door admits an additional address before it refuses the others",
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("an account reads and signs in from an additional address as a browser does", async () => {
+  const address = "https://entry.example";
+  const email = "elena@example.com";
+  // Like 0.40.0: a read that names another origin than the site's is refused.
+  const server = http.createServer(({ method, headers }, response) => {
+    const right =
+      headers.host === "entry.example" &&
+      (method === "GET" ? headers.origin === undefined : headers.origin === address);
+    response.writeHead(right ? 200 : 403, { "content-type": "application/json" });
+    response.end(JSON.stringify({ user: { email } }));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const install = { door: server.address().port };
+    const elena = new Person(install, { email, password: "invented", address });
+    assert.equal((await elena.signIn()).email, email);
+    // A page of another site does name itself, and the rehearsal checks that it is refused.
+    const other = { origin: "https://elsewhere.example" };
+    assert.equal((await elena.call("GET", "/", other)).status, 403);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+test("the socket of Arkbrain has the usual name, or another", () => {
+  assert.equal(readSocketName(), "memory.sock");
+  assert.equal(readSocketName("another.sock"), "another.sock");
+  assert.throws(() => readSocketName("../another.sock"), /no folder/);
 });

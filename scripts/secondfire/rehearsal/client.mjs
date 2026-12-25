@@ -133,7 +133,8 @@ export class Person {
       body: json === undefined ? body : JSON.stringify(json),
       headers: {
         host: new URL(address).host,
-        origin: origin ?? address,
+        // A browser names the origin when it writes, not when it reads its own site.
+        ...(origin || method !== "GET" ? { origin: origin ?? address } : {}),
         accept: "application/json",
         ...(json === undefined ? {} : { "content-type": "application/json" }),
         ...(space ? { "x-rakazo-space-id": space } : {}),

@@ -33,12 +33,12 @@ Passwords are in `$TRIAL_DIR/accounts.json`, which only its owner can read. They
 | `RAKAZO_EXTRA_AUTH_ORIGINS`, `SECONDFIRE_WEB_ALIAS_TRANSITION_ORIGINS` | none                                                                | additional addresses, with commas. The address of an account must be in both                                                                                                        |
 | `OFF_SERVICES`                                                         | `model-api:api,model-worker:worker`                                 | services that stay off. `name:api` makes one that sleeps beside `api`; a name alone is a service of your Compose files. The first was started and stopped, the others never started |
 | `HOST_COMPOSE_FILES`                                                   | `compose.override.yml,mail-key.compose.yml,mail-filter.compose.yml` | names of the host's own Compose files, in order. `mine.yml=compose.override.yml` gives another name, `more.yml=/full/path.yml` adds a file                                          |
-| `ARKBRAIN_SOCKET_DIR`, `ARKBRAIN_SOCKET_GID`                           | `$TRIAL_DIR/memory-socket`, your group                              | folder of `memory.sock`, and the group that may open it                                                                                                                             |
+| `ARKBRAIN_SOCKET_DIR`, `ARKBRAIN_SOCKET_NAME`, `ARKBRAIN_SOCKET_GID`   | `$TRIAL_DIR/memory-socket`, `memory.sock`, your group               | folder and name of the socket of Arkbrain, and the group that may open it                                                                                                           |
 | `IMAGE`, `PREVIOUS_TAG`, `NEXT_TAG`, `NEXT_CHECKOUT`                   | `secondfire/app`, 0.40.0, the version to install, this checkout     | names for the images and for the guide                                                                                                                                              |
 
 Keep the values of a real host in a file outside the repository, and load it in the shell before the command.
 
-The limits hold on the address of the site. In 0.40.0 an account that enters from an additional address has the full app there, as on a real server.
+The limits hold on the address of the site. In 0.40.0 they do not apply to an account that enters from an additional address.
 
 If the preparation fails after it started, start again on another empty machine.
 
@@ -50,7 +50,7 @@ Right before the site closes:
 node scripts/secondfire/trial/queue-note.mjs
 ```
 
-It works only in the install made in `$TRIAL_DIR`. The note waits until something answers on `memory.sock`. To let a real test Arkbrain accept it, give its key in a file with `ARKBRAIN_KEY_FILE`, and its tenant with `ARKBRAIN_TENANT`.
+It works only in the install made in `$TRIAL_DIR`. The note waits until something answers on the socket. To let a real test Arkbrain accept it, give its key in a file with `ARKBRAIN_KEY_FILE`, and its tenant with `ARKBRAIN_TENANT`.
 
 ## 3. Take photographs and compare them
 

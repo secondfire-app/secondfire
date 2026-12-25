@@ -68,6 +68,13 @@ export function readOffServices(text) {
   };
 }
 
+/** ARKBRAIN_SOCKET_NAME: only a name, because the folder is another option. */
+export function readSocketName(text) {
+  const name = text || "memory.sock";
+  if (!NAME.test(name)) throw wrong("ARKBRAIN_SOCKET_NAME takes the name of a file, no folder.");
+  return name;
+}
+
 /** HOST_COMPOSE_FILES="name,name=source": the source is one of MADE, or a file of this machine. */
 export function readComposeFiles(text) {
   const files = (text ? list(text) : MADE).map((entry) => {

@@ -168,7 +168,7 @@ function settings(dir, image, tag, computerTag, socket) {
     SECONDFIRE_SITE_DIR: `${dir}/site`,
     KOALA_ARKBRAIN_SOCKET_DIR: socket.dir,
     KOALA_ARKBRAIN_SOCKET_GID: String(socket.gid),
-    KOALA_ARKBRAIN_ALLOWED_SOCKETS: `${socket.dir}/memory.sock`,
+    KOALA_ARKBRAIN_ALLOWED_SOCKETS: `${socket.dir}/${socket.name}`,
     KOALA_DESKTOP_DOWNLOADS_DIR: `${dir}/downloads`,
     KOALA_MOBILE_UPDATES_DIR: `${dir}/mobile-updates`,
     KOALA_EMAIL_CHANGE_ENABLED: "true",
@@ -195,7 +195,7 @@ export function writeHost({
   tags,
   dockerName,
   sleeping = SLEEPING,
-  socket = { dir: `${dir}/memory-socket`, gid: process.getgid() },
+  socket = { dir: `${dir}/memory-socket`, name: "memory.sock", gid: process.getgid() },
 }) {
   const write = (name, text, mode = 0o644) => {
     mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });

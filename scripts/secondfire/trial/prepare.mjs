@@ -35,6 +35,7 @@ import {
   readAddresses,
   readComposeFiles,
   readOffServices,
+  readSocketName,
   setValues,
 } from "./options.mjs";
 import { composeOf, restartWithNewSettings, startPrevious } from "./start-previous.mjs";
@@ -72,6 +73,7 @@ async function readSettings() {
   const composeFiles = readComposeFiles(env.HOST_COMPOSE_FILES);
   const socket = {
     dir: path.resolve(env.ARKBRAIN_SOCKET_DIR || `${dir}/memory-socket`),
+    name: readSocketName(env.ARKBRAIN_SOCKET_NAME),
     gid: number("ARKBRAIN_SOCKET_GID", process.getgid(), 0, 2 ** 31),
   };
   if (env.ARKBRAIN_SOCKET_DIR && !statSync(socket.dir, { throwIfNoEntry: false })?.isDirectory())
@@ -191,7 +193,7 @@ try {
 Ready in ${Math.round((Date.now() - started) / 1000)} s. The site answers on 127.0.0.1:${DOOR_PORT}, for the host name ${HOST}.
 Accounts and passwords, for you only: ${dir}/accounts.json
 Values for the guide of the installation: ${dir}/guide-values.sh
-Arkbrain is expected on the socket ${s.socket.dir}/memory.sock. Queue its note with queue-note.mjs, right before the site closes.
+Arkbrain is expected on the socket ${s.socket.dir}/${s.socket.name}. Queue its note with queue-note.mjs, right before the site closes.
 The check starts next at ${due}, then every ${s.everyMinutes} minutes.`);
 } catch (error) {
   console.error(
