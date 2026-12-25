@@ -157,8 +157,10 @@ async function interruptions(part) {
   for (let after = 300; ; after += 400) {
     inVolume(from, `rm -f many/${after}*; echo ${after} > many/new${after}; echo x >> many/5000`);
     if (!(await interrupt(part, after))) break;
+    // Killed between the end of the copy and the end of the process: it counts as finished, so the
+    // volumes must be equal.
+    if (part === "last" && readRecord(opts)?.phase === "copied") break;
     interrupted += 1;
-    if (part === "last") assert.notEqual(readRecord(opts)?.phase, "copied");
   }
   if (part === "ahead") close();
   equal(`interrupted in the ${part} copy`);
