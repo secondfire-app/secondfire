@@ -649,6 +649,7 @@ describe("publish-update script", () => {
       android: { package: "app.secondfire.mobile", blockedPermissions: ["A", "B"] },
       web: { favicon: "b.png" },
       plugins: [
+        "./plugins/with-android-gradle-perf",
         "./plugins/with-android-no-gwp-asan",
         "./plugins/with-lan-cleartext",
         "./plugins/with-ios-text-cache",

@@ -816,7 +816,15 @@ it("refuses arbitrary browser code on a Pilot computer even with Never ask and a
   const h = createHarness({
     freefall: true,
     approvalMode: "never",
-    approvalRules: [{ effect: "always_allow", matchKind: "tool", matchValue: "browser_run" }],
+    approvalRules: [
+      {
+        id: "browser-rule",
+        createdAt: "2026-01-01T00:00:00Z",
+        effect: "always_allow",
+        matchKind: "tool",
+        matchValue: "browser_run",
+      },
+    ],
   });
   expect(
     await applyTool(h.makeCtx(), "browser_run", { code: "return document.title" }, "code"),

@@ -72,7 +72,15 @@ export function useInbox(
   const [me, setMe] = useState<
     | (Pick<MobileMe, "userId" | "spaceId" | "name"> &
         Partial<
-          Pick<MobileMe, "botAvatarSet" | "labs" | "accountCreatedAt" | "dismissedChangelogIds">
+          // SECONDFIRE: guests
+          Pick<
+            MobileMe,
+            | "collectionsEnabled"
+            | "botAvatarSet"
+            | "labs"
+            | "accountCreatedAt"
+            | "dismissedChangelogIds"
+          >
         >)
     | null
   >(null);
