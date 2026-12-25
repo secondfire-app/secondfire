@@ -57,7 +57,7 @@ import { remoteImagesPreference } from "./lib/preferences/remote-images-preferen
 import { WebSecondfirePreferences } from "./lib/preferences/secondfire-preferences";
 import { QueryUserProvider, setQueryUser, useSpaceQueries } from "./lib/query/query";
 import { rpc } from "./lib/query/rpc";
-import { useCollectionsEnabled, useWorkspaceApps } from "./lib/use-lab";
+import { useCollectionsEnabled, useWorkspaceApps } from "./lib/use-lab"; // SECONDFIRE: guests
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
 import { ShellPage } from "./pages/Shell";
 import { AppRailLayout } from "./pages/shell/app-rail";

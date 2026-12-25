@@ -1,7 +1,7 @@
 import type { LabFeature, WorkspaceAppDescriptor } from "@rakazo/contracts";
 import { enabledWorkspaceApps } from "@rakazo/contracts";
 import { useMemo, useSyncExternalStore } from "react";
-import { getCollectionsEnabled, getLabs, subscribeLabs } from "./bootstrap";
+import { getCollectionsEnabled, getLabs, subscribeLabs } from "./bootstrap"; // SECONDFIRE: guests
 
 const EMPTY_LABS: readonly LabFeature[] = [];
 

@@ -618,7 +618,7 @@ function Home({
     { ...rpcQuery("collections/list", {}), enabled: collectionsEnabled && hasSession && ready },
     queryClient,
   );
-  const hasCollections = collectionsEnabled && (collectionsQuery.data?.length ?? 0) > 0;
+  const hasCollections = collectionsEnabled && (collectionsQuery.data?.length ?? 0) > 0; // SECONDFIRE: guests
   const workspaceApps = useMemo(
     () => enabledWorkspaceApps(me?.labs, { showCollections: hasCollections }),
     [me?.labs, hasCollections],
