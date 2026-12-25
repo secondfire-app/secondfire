@@ -108,7 +108,7 @@ test("the shell of the guide keeps its Docker context", () => {
       .split(" ")
       .map((name) => `${name}=invented-host\n`)
       .join("");
-    const script = `set -euo pipefail\nDOCKER_NAME=invented-host\nNEW=.\nOLD='${old}'\nOLD_ENV='${env}'\n${values}${shell}\nsh -c 'echo "context: \${DOCKER_CONTEXT-none}"'`;
+    const script = `set -euo pipefail\nDOCKER_NAME=invented-host\nNEW=.\nTOOLS=.\nOLD='${old}'\nOLD_ENV='${env}'\n${values}${shell}\nsh -c 'echo "context: \${DOCKER_CONTEXT-none}"'`;
     const context = (extra) =>
       run("bash", ["-c", script], { FAKE_INSTALL: `${bin}/docker`, ...extra }).stdout;
     assert.match(context({}), /OK\ncontext: chosen\n/);

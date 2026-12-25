@@ -21,6 +21,7 @@ import {
   loadFrontDoor,
   setDoorAside,
 } from "./cutover-lib-door.mjs";
+import { describeAhead, readAhead } from "./cutover-lib-volumes.mjs";
 
 runScript({
   about: `Stops the previous project, sets its front door aside, and removes the containers of this
@@ -50,6 +51,7 @@ Without --apply it only checks and shows the plan.`,
     const database = databaseBefore(opts, record);
     requireDatabase(target, database);
 
+    console.log(describeAhead(readAhead(opts)));
     if (!opts.apply) {
       if (oldDoor) console.log(`Would set the front door ${opts.previousDoor} aside`);
       for (const { name } of computers) console.log(`Would remove bot computer ${name}`);

@@ -20,8 +20,6 @@ import {
   runScript,
 } from "./cutover-lib.mjs";
 
-const NEW = realpathSync(path.resolve(import.meta.dirname, "../.."));
-
 /** The migrations of a checkout as its image holds them: ours are copied over the upstream ones. */
 function migrationsOfCheckout(checkout) {
   const packages = path.join(checkout, "packages");
@@ -76,14 +74,20 @@ const some = (names) =>
 
 runScript({
   about: `Checks that the folder in PREVIOUS_CHECKOUT is a whole copy of the version in use before the
-move, and prints the migrations of that version. Pass the files of the previous version. Changes
+move, and prints the migrations of that version. NEXT_CHECKOUT is the folder of the version to
+install, which can be older than this script. Pass the files of the previous version. Changes
 nothing.`,
   main(opts) {
     const folder = process.env.PREVIOUS_CHECKOUT;
     if (!folder || !existsSync(folder))
       throw new Error(`OLD must name the checkout in use today. There is no folder "${folder}".`);
+    const nextFolder = process.env.NEXT_CHECKOUT;
+    if (!nextFolder || !existsSync(nextFolder))
+      throw new Error(
+        `NEW must name the checkout of the version to install. There is no folder "${nextFolder}".`,
+      );
     const old = realpathSync(folder);
-    if (old === NEW)
+    if (old === realpathSync(nextFolder))
       throw new Error("OLD and NEW are the same folder. OLD must be the checkout in use today.");
 
     const stack = loadStack(opts.composeFiles, opts.envFile, opts.sourceProject);
@@ -93,7 +97,7 @@ nothing.`,
         `The image of the previous version, "${name}", is not on this Docker. Check OLD_ENV, and never remove that image before the return window ends.`,
       );
     const image = runDocker(["image", "inspect", "-f", "{{.Id}}", name]);
-    const next = commitOf(NEW);
+    const next = commitOf(nextFolder);
     const isNew = (commit) => Boolean(commit && next?.startsWith(commit));
     const built = commitOfImage(image);
     if (isNew(built))

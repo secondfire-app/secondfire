@@ -8,7 +8,6 @@ import {
   listed,
   loadStack,
   missingSources,
-  planCopy,
   readRecord,
   runDocker,
   runScript,
@@ -21,6 +20,7 @@ import {
 } from "./cutover-lib-database.mjs";
 import { checkAddresses, findPreviousDoor, loadFrontDoor } from "./cutover-lib-door.mjs";
 import { attachedFiles, requireStore } from "./cutover-lib-files.mjs";
+import { describeAhead, measure, planCopy, readAhead } from "./cutover-lib-volumes.mjs";
 
 const REQUIRED_KEYS = [
   "RAKAZO_IMAGE",
@@ -92,7 +92,11 @@ runScript({
     const absent = [...new Set(images)].filter((image) => !imageExists(image));
     if (absent.length) throw new Error(`Images missing on this host: ${absent.join(", ")}`);
 
-    const { pairs, filled, computers } = planCopy(opts, source, target, record, opts.minFreeGb);
+    const ahead = readAhead(opts);
+    const plan = planCopy(opts, source, target, record, ahead);
+    const { pairs, aside, computers } = plan;
+    measure(opts, plan, ahead, opts.minFreeGb);
+    console.log(describeAhead(ahead));
     const leaving = [...computers.map(({ id }) => id), ...(oldDoor ? [oldDoor.Id] : [])];
     const freed = checkAddresses(target, { stopping: opts.sourceProject, leaving });
     const off = Object.keys(target.services).filter((name) => !services.includes(name));
@@ -101,8 +105,8 @@ runScript({
     console.log(`Networks to free before the new ones exist: ${listed(freed)}`);
     if (oldDoor) console.log(`Front door to set aside, not removed: ${opts.previousDoor}`);
     console.log(`Volumes to copy: ${pairs.map((pair) => pair.source).join(", ")}`);
-    if (filled.length)
-      console.log(`Volumes to set aside first: ${filled.map((pair) => pair.target).join(", ")}`);
+    if (aside.length)
+      console.log(`Volumes to set aside first: ${aside.map((pair) => pair.target).join(", ")}`);
     console.log(`Bot computers to remove, files kept: ${computers.length}`);
     if (!door) console.log("Note: no front door was passed, so it was not checked.");
     console.log("Pre-flight checks passed.");
