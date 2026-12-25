@@ -116,12 +116,14 @@ class Lab:
         self.other = self.site.replace("localhost", "127.0.0.1")
         self.sites = [self.site]
         self.port = free_port()
-        self.profile = tempfile.TemporaryDirectory()
+        self.profile = tempfile.mkdtemp(prefix="pilot-lab-")
         self.process = subprocess.Popen(
-            [os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
-             f"--user-data-dir={self.profile.name}", *["--headless"] * headless, "--no-sandbox", "--no-first-run",
+            [sys.executable, "-B", str(Path(__file__).with_name("browser_guard.py")), self.profile,
+             os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
+             *["--headless"] * headless, "--no-sandbox", "--no-first-run",
              "--window-size=1000,700", flags, "--force-device-scale-factor=1", "--lang=it", "about:blank"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
+        self.browser_pid = int(self.process.stdout.readline())
         self.browser = load_browser()
         self.interrupted = False
         self.touched = None
@@ -134,18 +136,21 @@ class Lab:
             except OSError:
                 pass
             if time.monotonic() > end:
+                self.end_browser()
                 raise RuntimeError("Browser not ready")
             time.sleep(0.05)
         self.client = page_secrets.connect(self.port)
 
     def close(self):
         self.client.close()
-        self.process.kill()
-        self.process.wait()
+        self.end_browser()
         self.server.shutdown()
         self.server.server_close()
-        with contextlib.suppress(OSError):
-            self.profile.cleanup()
+
+    def end_browser(self):
+        self.process.stdin.close()
+        self.process.wait()
+        self.process.stdout.close()
 
     def check_input(self, age):
         touched = self.touched is not None and (time.time() - self.touched) * 1000 <= age

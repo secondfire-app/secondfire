@@ -227,6 +227,8 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_page.py` — One look, check or gesture of Pilot on the managed page.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_work.py` — Drives the unchanged Freefall for one job.
 - `infra/sandboxes/computer/secondfire-freefall/tests/pilot_lab.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/browser_guard.py` — Ends a test's browser and its profile with whoever started it.
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_lab.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/pilot_facts.json` — What the reader must find under each hostile control, for the browser test and the core test alike.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_hostile.py`
