@@ -551,10 +551,8 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   assert.equal(record().phase, "reopened");
   assert.equal(inVolume(newDatabase, "find . -mindepth 1"), "");
   const setAside = record().setAside.map(({ volume }) => [volume, fingerprint(volume)]);
-  assert.deepEqual(
-    setAside.map(([, digest]) => digest),
-    [firstAttempt],
-  );
+  // The copies that were repeated above, after a finished one, set theirs aside too.
+  assert.equal(setAside.at(-1)[1], firstAttempt);
   // The site is open: a bot computer goes on after the copy ahead.
   inVolume(oldData, "echo later > homes/bot/later; rm run");
 
@@ -575,7 +573,7 @@ ${service === "migrate" ? `      DATABASE_MIGRATION_URL: ${address(name, "postgr
   const lastData = fingerprint(oldData);
   assert.equal(fingerprint(newData), lastData);
   assert.equal(fingerprint(newDatabase), fingerprint(oldDatabase));
-  assert.equal(record().setAside.length, 1);
+  assert.equal(record().setAside.length, setAside.length);
   migrate();
   run("switch", [...forward, apply]);
   for (const file of [envNoSite, envEmptySite])
