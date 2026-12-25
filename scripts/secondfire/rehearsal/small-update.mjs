@@ -196,7 +196,8 @@ const list = (name) => Object.keys(VERSIONS[name].migrations).join(",");
 export function envFile(name, deployed, more = {}) {
   const settings = {
     ...{ POSTGRES_DB: database, POSTGRES_PASSWORD: secret, POSTGRES_APP_PASSWORD: secret },
-    ...{ ENCRYPTION_KEY: secret, SECONDFIRE_SITE_DIR: site, COMPOSE_PROFILES: "tunnel" },
+    // Compose reads "$$" as one "$", and writes it twice again when it shows what it read.
+    ...{ ENCRYPTION_KEY: `a$$b${secret}`, SECONDFIRE_SITE_DIR: site, COMPOSE_PROFILES: "tunnel" },
     ...(deployed === undefined ? {} : { RAKAZO_DEPLOYED_MIGRATIONS: deployed }),
     ...more,
   };

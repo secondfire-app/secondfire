@@ -172,14 +172,15 @@ function make(database, name) {
 const drop = (database, name) =>
   query(inside(database, "postgres"), `DROP DATABASE ${quoted(name)} WITH (FORCE);`);
 
-const value = (text) => String(text ?? "").replaceAll("$$", () => "$");
+/** A value as the container gets it: Compose writes each "$" of its resolved files twice. */
+export const plain = (text) => String(text ?? "").replaceAll("$$", () => "$");
 
 /** Runs migrate of a version on another database than its own, without touching its project. */
 function migrateTrial(stack, database, list) {
   const { image, working_dir: folder, entrypoint, command, environment } = stack.services.migrate;
   const env = Object.fromEntries(
     Object.entries({ ...environment, RAKAZO_DEPLOYED_MIGRATIONS: list.join(",") }).map(
-      ([key, text]) => [key, value(text)],
+      ([key, text]) => [key, plain(text)],
     ),
   );
   for (const key of ["DATABASE_URL", "DATABASE_MIGRATION_URL"]) {
@@ -198,7 +199,7 @@ function migrateTrial(stack, database, list) {
       ...(folder ? ["--workdir", folder] : []),
       ...(first ? ["--entrypoint", first] : []),
       ...Object.keys(env).flatMap((key) => ["-e", key]),
-      ...[image, ...rest, ...(command ?? []).map(value)],
+      ...[image, ...rest, ...(command ?? []).map(plain)],
     ],
     { encoding: "utf8", env: { ...process.env, ...env } },
   );

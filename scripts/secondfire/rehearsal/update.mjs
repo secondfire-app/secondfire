@@ -71,7 +71,7 @@ function startInUse() {
   const script = `set -euo pipefail\n${assignments(values)}${rehearsal.blocks.get("shell")}
 old() { docker compose -p ${PROJECT} --env-file "$OLD_ENV" "\${OLD_FILES[@]}" "$@"; }
 old up -d --no-build --pull never --wait supervisor api worker web caddy
-docker compose --env-file "$OLD_ENV" -f "$OLD/infra/secondfire-app/docker-compose.yml" up -d --wait
+docker compose -p secondfire-app --env-file "$OLD_ENV" -f "$OLD/infra/secondfire-app/docker-compose.yml" up -d --wait
 # One service of the model was stopped by a person, the other was never started.
 old up -d --no-build --pull never --no-deps model-api
 old stop -t 1 model-api`;

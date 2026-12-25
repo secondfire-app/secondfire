@@ -38,7 +38,7 @@ import {
 import { loadFrontDoor, readFrontDoor } from "./cutover-lib-door.mjs";
 import { requireStore } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
-import { judge, restoreBackup, unfinished } from "./update-lib-database.mjs";
+import { judge, plain, restoreBackup, unfinished } from "./update-lib-database.mjs";
 
 const GB = 1024 ** 3;
 export const LIST = "RAKAZO_DEPLOYED_MIGRATIONS";
@@ -293,7 +293,7 @@ export function inspect(opts) {
       const wanted = stacks.next.services[service].environment ?? {};
       for (const key of ["DATABASE_URL", ...Object.keys(environment).filter((k) => KEYS.test(k))])
         if (key in (stacks.inUse.services[service].environment ?? {}))
-          if ((wanted[key] ?? "") !== (environment[key] ?? "")) changed.add(key);
+          if (plain(wanted[key]) !== (environment[key] ?? "")) changed.add(key);
     }
   const address = "DATABASE_MIGRATION_URL";
   const [ownerNow, ownerNext] = [stacks.inUse, stacks.next].map(
