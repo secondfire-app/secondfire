@@ -127,6 +127,7 @@ for (const [name, { migrations, api = "true" }] of Object.entries(VERSIONS)) {
     `FROM postgres:18
 COPY migrations /app/packages/db/prisma/migrations
 COPY migrate api /
+RUN install -d -o 1000 /empty
 ENTRYPOINT []
 `,
   );
@@ -157,7 +158,8 @@ services:
     <<: *app
     command: [bash, /api]
     environment: { DATABASE_URL: *url, ENCRYPTION_KEY: "\${ENCRYPTION_KEY}" }
-    volumes: [appdata:/data]
+    # Docker gives the root of an empty volume its owner again at every start.
+    volumes: [appdata:/data, empty:/empty]
     healthcheck: { test: [CMD, test, -e, /ready], interval: 1s, retries: 20 }
     depends_on: { migrate: { condition: service_completed_successfully } }
   worker:
@@ -172,7 +174,7 @@ services:
     networks: { edge: { aliases: [stack-caddy] } }
   model: { <<: *app }
   tunnel: { <<: *app, profiles: [tunnel] }
-volumes: { postgres: , appdata: }
+volumes: { postgres: , appdata: , empty: }
 networks: { edge: { ipam: { config: [{ subnet: ${subnet} }] } } }
 `;
 export const files = Object.fromEntries(

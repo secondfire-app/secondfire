@@ -11,6 +11,7 @@ import path from "node:path";
 import {
   checkServices,
   containers,
+  contents,
   duration,
   helper,
   imageExists,
@@ -457,51 +458,59 @@ export const closedFor = ({ closedAt }) =>
 
 // Files
 
-/** The time of the host, as the kernel writes it on a file. */
-export const hostTime = (opts) => helper(opts.next, [], "date +%s.%N; sleep 1").trim();
-
 /**
- * The files from before that somebody changed after a moment, in the volumes of the app. It looks
- * at every name and opens no file. Linux moves the change time at every change, and nothing can
- * set it back. A file with a later birth is new. What the computers of the bots use is left out:
- * they go on working. A name that was removed shows only as its folder, unless something new
- * appeared in the same folder.
+ * What the new version finds: the volumes of the app that hold a file, and the time of the host,
+ * as the kernel writes it on a file. In an empty one there is nothing to lose, and Docker gives
+ * its root an owner again at every start.
  */
-export function changedFiles(opts, stack, since) {
+export function filesBefore(opts, stack) {
   const existing = listVolumes();
   const names = ["api", "worker"].flatMap((service) =>
     (stack.services[service].volumes ?? []).flatMap(
       ({ source }) => stack.volumes[source]?.name ?? [],
     ),
   );
-  return [...new Set(names)]
-    .filter((name) => existing.includes(name))
-    .flatMap((volume) => {
-      const busy = containers(["label=rakazo.botId", `volume=${volume}`]).flatMap(({ id }) =>
-        JSON.parse(runDocker(["inspect", "-f", "{{json .HostConfig.Mounts}}", id]) || "[]")
-          .filter(({ Source }) => Source === volume)
-          .map(({ VolumeOptions }) => VolumeOptions?.Subpath ?? ""),
-      );
-      if (busy.includes("")) {
-        console.log(
-          `Note: a bot computer uses the whole volume ${volume}, so it was not looked at.`,
-        );
-        return [];
-      }
-      const out = helper(
-        opts.next,
-        [`${volume}:/files:ro`],
-        `cd /files
+  const found = contents(
+    opts.next,
+    [...new Set(names)].filter((name) => existing.includes(name)),
+  );
+  return {
+    volumes: [...found].filter(([, { data }]) => data).map(([name]) => name),
+    since: helper(opts.next, [], "date +%s.%N; sleep 1").trim(),
+  };
+}
+
+/**
+ * The files from before that somebody changed since then. It looks at every name and opens no
+ * file. Linux moves the change time at every change, and nothing can set it back. A file with a
+ * later birth is new. What the computers of the bots use is left out: they go on working. A name
+ * that was removed shows only as its folder, unless something new appeared in the same folder.
+ */
+export function changedFiles(opts, { volumes, since }) {
+  return volumes.flatMap((volume) => {
+    const busy = containers(["label=rakazo.botId", `volume=${volume}`]).flatMap(({ id }) =>
+      JSON.parse(runDocker(["inspect", "-f", "{{json .HostConfig.Mounts}}", id]) || "[]")
+        .filter(({ Source }) => Source === volume)
+        .map(({ VolumeOptions }) => VolumeOptions?.Subpath ?? ""),
+    );
+    if (busy.includes("")) {
+      console.log(`Note: a bot computer uses the whole volume ${volume}, so it was not looked at.`);
+      return [];
+    }
+    const out = helper(
+      opts.next,
+      [`${volume}:/files:ro`],
+      `cd /files
 skip=()
 while IFS= read -r folder; do skip+=(-path "./$folder" -prune -o); done
 find . -ignore_readdir_race "\${skip[@]}" -newerct "@${since}" -print0 |
   # 123: a file that was there a moment ago is gone.
   { xargs -0r stat --printf '%F\\t%.W\\t%n\\0' 2> /dev/null || [ $? = 123 ]; } > /tmp/found
 tr '\\0\\n' '\\n?' < /tmp/found | awk 'NR <= 50000'`,
-        busy.map((folder) => `${folder}\n`).join(""),
-      );
-      return judgeFilesTouched(lines(out), Number(since)).map((name) => `${volume}: ${name}`);
-    });
+      busy.map((folder) => `${folder}\n`).join(""),
+    );
+    return judgeFilesTouched(lines(out), Number(since)).map((name) => `${volume}: ${name}`);
+  });
 }
 
 /** Tells the files from before that changed from the new ones. Lines of type, birth and path. */

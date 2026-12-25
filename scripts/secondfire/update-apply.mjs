@@ -10,8 +10,8 @@ import {
   closedFor,
   closeSite,
   databaseNow,
+  filesBefore,
   goBack,
-  hostTime,
   inspect,
   LIST,
   RETURN,
@@ -112,7 +112,7 @@ Without --apply it only checks.`,
         timed("Set the owner of the files, as every start does", () =>
           up(stacks.inUse, "data-init", "--exit-code-from", "data-init"),
         );
-      const since = hostTime(opts);
+      const files = filesBefore(opts, stacks.next);
       next({ phase: "migrating", backup });
       timed("Migrate", () => migrate(stacks.next));
       next({ phase: "starting" });
@@ -125,7 +125,7 @@ Without --apply it only checks.`,
       );
       if (unexpected.length)
         throw new Error(`The database is not as in the check: ${listed(unexpected)}.`);
-      const touched = timed("Look for changed files", () => changedFiles(opts, stacks.next, since));
+      const touched = timed("Look for changed files", () => changedFiles(opts, files));
       const tested = closedState(stacks.next, services, doors.next);
       next({ phase: "started", tested, touched });
       if (touched.length)
