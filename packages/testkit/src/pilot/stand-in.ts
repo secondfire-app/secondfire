@@ -18,6 +18,12 @@ import { ensureUser, rpc } from "../screenshots/ios-screenshot-seed.js";
 
 const PACKAGED_ENGINE = "/opt/secondfire-freefall";
 const PAGE = fileURLToPath(new URL("./stand_in_page.py", import.meta.url));
+const GUARD = fileURLToPath(
+  new URL(
+    "../../../../infra/sandboxes/computer/secondfire-freefall/tests/browser_guard.py",
+    import.meta.url,
+  ),
+);
 
 /** How long each piece took, in the order it ran. */
 export type Pieces = Record<string, number[]>;
@@ -269,11 +275,12 @@ function useEngine(pieces: Pieces, folder: string) {
 
 async function openChromium(binary: string) {
   const profile = mkdtempSync(path.join(tmpdir(), "pilot-measure-"));
+  // Ends the browser with this program, however that ends.
   const child = childProcess.spawn(
-    binary,
+    "python3",
     [
+      ...["-B", GUARD, profile, binary],
       "--remote-debugging-port=0",
-      `--user-data-dir=${profile}`,
       "--headless",
       "--no-sandbox",
       "--no-first-run",
@@ -283,12 +290,8 @@ async function openChromium(binary: string) {
       "--force-device-scale-factor=1",
       "about:blank",
     ],
-    { stdio: ["ignore", "ignore", "pipe"] },
+    { stdio: ["pipe", "ignore", "pipe"], detached: true },
   );
-  process.once("exit", () => {
-    child.kill("SIGKILL");
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
-  });
   const port = await new Promise<number>((resolve, reject) => {
     let said = "";
     child.stderr!.on("data", (chunk) => {
@@ -303,9 +306,8 @@ async function openChromium(binary: string) {
     port,
     close: async () => {
       const closed = new Promise((resolve) => child.once("close", resolve));
-      child.kill("SIGKILL");
+      child.stdin!.end();
       await closed;
-      rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
     },
   };
 }
