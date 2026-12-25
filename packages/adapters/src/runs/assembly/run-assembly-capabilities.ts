@@ -2,7 +2,7 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { disabledBuiltinToolSet } from "@rakazo/contracts";
 import {
-  chatAppConnectNote,
+  chatAppConnectNote, // SECONDFIRE: command-lab — transcript checks live in seedFreefallReads.
   isAppConnectionFollowUp,
   isCallClientNonce,
   isConversationalRun,

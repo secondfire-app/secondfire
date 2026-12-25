@@ -1426,9 +1426,14 @@ class PageBrowser:
                     except Settled as err:
                         if "outside the viewport" not in str(err) or native_options(node):  # type: ignore[arg-type]
                             raise
-                        if self.downloads:  # SECONDFIRE: command-lab
+                        # SECONDFIRE: command-lab
+                        scroll = ["scrollintoview", f"@{ref}"]
+                        if self.downloads:
+                            self.step([scroll])
                             self.still_named(ref, step)
-                        self.step([["scrollintoview", f"@{ref}"], action])
+                            self.step([action])
+                        else:
+                            self.step([scroll, action])
                 elif kind == "upload":
                     self.upload(ref, step["files"])  # type: ignore[arg-type]
                 elif kind == "fill" and native_options(node):  # type: ignore[arg-type]

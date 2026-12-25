@@ -7,7 +7,6 @@ import {
   connectorKindFromToolName,
   connectorToolApprovalIdentity,
   decisiveActionApprovalRules,
-  displayName,
   freefallOnceOnly, // SECONDFIRE: command-lab
   lastingWriteKind,
   planActionGate,
@@ -238,6 +237,7 @@ export async function gateToolCall(
           vettedReadFor(toolName),
         ),
       ));
+  // SECONDFIRE: command-lab — combine ordinary and scoped decisions below.
   const resolvedRules = resolveActionApprovalForTools({
     tools: approvalToolNames.map((toolName) => ({
       name: toolName,
