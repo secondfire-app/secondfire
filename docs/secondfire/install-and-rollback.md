@@ -341,7 +341,7 @@ In the window:
 
     **What needs the worker is not tested here**: scheduled routines, retries, and everything that starts by itself. Never start the worker by hand while the site is closed. The rehearsal on GitHub (`.github/workflows/secondfire-full-rehearsal.yml`) starts the workers of both versions on invented data, but runs no routine. Test one right after step 18: with an invented account, make a routine that is due in two minutes and only writes in its own chat.
 
-    The API is on, and does three things by itself when it starts: it sends Arkbrain the memory changes that wait, which the zeros of step 14 exclude, it finishes deletions of organizations that were left halfway, and it warns people whose model sign-in is about to expire.
+    The API is on, and does three things by itself when it starts: it sends Arkbrain the memory changes that wait, which the zeros of step 14 exclude, it finishes deletions of organizations that were left halfway, and it warns people whose model sign-in is about to expire. With `MESSAGING_ENABLED=true` or a value in `INGRESS_PROVIDER`, it also talks with the chat apps and opens the address for webhooks: turn both off in `NEW_ENV` before you start it closed, and on again before step 18.
 18. **Open the site.** This is the only step that publishes the real ports. After it, only [the second way back](#roll-back-after-reopening) is allowed.
 
     ```bash open
