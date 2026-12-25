@@ -30,7 +30,7 @@ const COMMON_OPTIONS = `
  * Reads the options, runs the script, and turns an error into one line and exit code 1. The
  * scripts of an ordinary update bring their own `parse` and `help`, because one name is enough.
  */
-export function runScript({
+export async function runScript({
   about,
   options = {},
   extraHelp = "",
@@ -46,7 +46,7 @@ export function runScript({
       return;
     }
     expectDocker(opts.expectDocker, Boolean(opts.apply));
-    main(opts);
+    await main(opts);
   } catch (error) {
     console.error(`STOPPED: ${error.message}`);
     if (begun) console.error(`It did not finish. Remove the cause, then repeat ${begun}.`);
@@ -326,11 +326,14 @@ const WORKER = "worker";
  * is made but stays off until startOpen: what it does outside this install, no way back undoes.
  */
 export function startClosed(stack, chosen = stack.active) {
-  const services = chosen.filter(
-    (name) => name !== WORKER && !stack.services[name].profiles?.length,
+  // Compose starts the worker for whoever needs it, so they wait with it.
+  const waiting = chosen.filter(
+    (name) => name === WORKER || dependencies(stack, [name]).has(WORKER),
   );
-  const waiting = chosen.includes(WORKER);
-  if (waiting) runDocker([...stack.base, "stop", WORKER]);
+  const services = chosen.filter(
+    (name) => !waiting.includes(name) && !stack.services[name].profiles?.length,
+  );
+  if (waiting.length) runDocker([...stack.base, "stop", ...waiting]);
   const published = services.filter((name) => stack.services[name].ports?.length);
   const dir = mkdtempSync(path.join(tmpdir(), "secondfire-cutover-"));
   try {
@@ -343,16 +346,26 @@ export function startClosed(stack, chosen = stack.active) {
     });
     if (published.length) writeFileSync(file, `services:\n${blocks.join("")}`);
     start(stack, services, published.length ? ["-f", file] : []);
-    if (waiting) {
+    if (waiting.includes(WORKER)) {
       // Without its container nobody could read which database it uses.
       const make = ["up", "--no-start", "--no-deps", "--no-build", "--pull", "never"];
       runDocker([...stack.base, ...make, WORKER]);
-      console.log("The worker starts only when the site opens: it would run real jobs.");
+      console.log(
+        `Only when the site opens, because the worker would run real jobs: ${listed(waiting)}`,
+      );
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  for (const { name, service, ports } of containers([`label=${PROJECT_LABEL}=${stack.project}`]))
+  const running = containers([`label=${PROJECT_LABEL}=${stack.project}`]);
+  const early = running.filter(({ service }) => service === WORKER);
+  if (early.length) {
+    runDocker(["stop", ...early.map(({ id }) => id)]);
+    throw new Error(
+      "Something turned the worker on while the site is closed. It was stopped again.",
+    );
+  }
+  for (const { name, service, ports } of running)
     if (published.includes(service)) console.log(`For tests only: ${name} ${ports}`);
 }
 
