@@ -17,6 +17,7 @@
     "./program-keys": "./src/program-keys.ts",
     "./runtime": "./src/runtime.ts",
     "./gateway": "./src/models/gateway.ts",
+    "./stage-migrations": "./src/stage-migrations.ts",
     "./turn-choice": "./src/models/turn-choice.ts",
     "./web-alias-access": "./src/web-alias-access.ts",
     "./work-continuity": "./src/work-continuity.ts"

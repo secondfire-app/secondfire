@@ -31,7 +31,7 @@ export function stageSecondfireMigrations(dbPackageDir: string):
     .map((entry) => entry.name);
   if (toOverlay.length === 0) return undefined;
 
-  const staged = mkdtempSync(path.join(tmpdir(), "koala-migrations-"));
+  const staged = mkdtempSync(path.join(tmpdir(), "secondfire-migrations-"));
   try {
     cpSync(baseDir, staged, { recursive: true });
     for (const name of toOverlay) {

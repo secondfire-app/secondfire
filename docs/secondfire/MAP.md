@@ -720,8 +720,8 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 - `apps/api/src/auth/auth-capabilities.test.ts`
 - `apps/api/src/account/secondfire-onboarding.test-cases.ts`
-- `apps/api/src/cli/secondfire-migrations.test.ts`
-- `apps/api/src/cli/secondfire-migrations.ts`
+- `packages/secondfire/src/stage-migrations.test.ts`
+- `packages/secondfire/src/stage-migrations.ts`
 - `apps/secondfire/check-egress.mjs`
 - `apps/secondfire/deployment.sh`
 - `apps/secondfire/docker-compose.pilot.yml`

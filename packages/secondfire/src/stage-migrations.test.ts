@@ -10,12 +10,12 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { stageSecondfireMigrations } from "./secondfire-migrations.js";
+import { stageSecondfireMigrations } from "./stage-migrations.js";
 
 const roots: string[] = [];
 
 function createWorkspace() {
-  const root = mkdtempSync(path.join(tmpdir(), "koala-migrations-test-"));
+  const root = mkdtempSync(path.join(tmpdir(), "secondfire-migrations-test-"));
   roots.push(root);
   const dbDir = path.join(root, "packages", "db");
   const baseMigrations = path.join(dbDir, "prisma", "migrations");
@@ -33,7 +33,7 @@ afterEach(() => {
 
 describe("stageSecondfireMigrations", () => {
   it("finds the migrations of the secondfire package in this repository", () => {
-    const repoDb = path.resolve(import.meta.dirname, "../../../../packages/db");
+    const repoDb = path.resolve(import.meta.dirname, "../../db");
     const staged = stageSecondfireMigrations(repoDb);
     expect(staged).toBeDefined();
     const ours = readdirSync(path.resolve(repoDb, "../secondfire/migrations"));
@@ -48,11 +48,15 @@ describe("stageSecondfireMigrations", () => {
 
   it("merges missing secondfire migrations into a temporary directory and cleans up", () => {
     const { dbDir, secondfireMigrations } = createWorkspace();
-    mkdirSync(path.join(secondfireMigrations, "20270130180000_koala_bot_computer_defaults"), {
+    mkdirSync(path.join(secondfireMigrations, "20270130180000_secondfire_bot_computer_defaults"), {
       recursive: true,
     });
     writeFileSync(
-      path.join(secondfireMigrations, "20270130180000_koala_bot_computer_defaults", "migration.sql"),
+      path.join(
+        secondfireMigrations,
+        "20270130180000_secondfire_bot_computer_defaults",
+        "migration.sql",
+      ),
       "SELECT 2;\n",
     );
 
@@ -60,7 +64,7 @@ describe("stageSecondfireMigrations", () => {
     expect(staged).toBeDefined();
     expect(readdirSync(staged!.migrationsDir).sort()).toEqual([
       "20260101000000_base",
-      "20270130180000_koala_bot_computer_defaults",
+      "20270130180000_secondfire_bot_computer_defaults",
     ]);
 
     staged!.cleanup();
@@ -77,23 +81,28 @@ describe("stageSecondfireMigrations", () => {
     mkdirSync(path.join(secondfireMigrations, "20270130180000_shared"), { recursive: true });
     writeFileSync(
       path.join(secondfireMigrations, "20270130180000_shared", "migration.sql"),
-      "SELECT 'koala';\n",
+      "SELECT 'secondfire';\n",
     );
 
     const staged = stageSecondfireMigrations(dbDir);
     expect(staged).toBeDefined();
     expect(
-      readFileSync(path.join(staged!.migrationsDir, "20270130180000_shared", "migration.sql"), "utf8"),
-    ).toBe("SELECT 'koala';\n");
+      readFileSync(
+        path.join(staged!.migrationsDir, "20270130180000_shared", "migration.sql"),
+        "utf8",
+      ),
+    ).toBe("SELECT 'secondfire';\n");
     staged!.cleanup();
   });
 
   it("returns undefined when all secondfire migrations are already identical in prisma/migrations", () => {
     const { dbDir, baseMigrations, secondfireMigrations } = createWorkspace();
     for (const dir of [baseMigrations, secondfireMigrations]) {
-      mkdirSync(path.join(dir, "20270130180000_koala_bot_computer_defaults"), { recursive: true });
+      mkdirSync(path.join(dir, "20270130180000_secondfire_bot_computer_defaults"), {
+        recursive: true,
+      });
       writeFileSync(
-        path.join(dir, "20270130180000_koala_bot_computer_defaults", "migration.sql"),
+        path.join(dir, "20270130180000_secondfire_bot_computer_defaults", "migration.sql"),
         "SELECT 2;\n",
       );
     }

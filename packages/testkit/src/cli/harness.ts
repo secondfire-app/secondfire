@@ -6,7 +6,7 @@ import { pipeline } from "node:stream/promises";
 import type { createApp } from "@rakazo/api/app";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import type { runAsSystem as RunAsSystem } from "@rakazo/db";
-import { stageSecondfireMigrations } from "../../../../apps/api/src/cli/secondfire-migrations.js"; // SECONDFIRE: install
+import { stageSecondfireMigrations } from "@rakazo/secondfire/stage-migrations"; // SECONDFIRE: install
 import { createModelConnectionFixtureFetch } from "../model-connection-fixture.js";
 import { pinLocalSecretStore } from "../pin-secret-store.js";
 import { PluginMarketplaceFixture } from "../plugin-marketplace-fixture.js";
