@@ -260,6 +260,8 @@ class PilotPage:
         try:
             seen = self.ask("disarm")
         except (RuntimeError, TimeoutError):
+            # A page about to be replaced may not answer until the next one is there.
+            gate.settle()
             frame = page_secrets.main_frame(self.client, self.session)
             # The page left because of the gesture: only an accepted one can do that.
             if frame["loaderId"] != self.loader:
@@ -352,7 +354,8 @@ def perform(page, args, check_input, facts, found, gate):
         check_input(0)
         if time.time() * 1000 >= args["expiresAt"]:
             raise ValueError("Too late")
-        args["started"] = gate.started = True
+        gate.start()
+        args["started"] = True
 
     if kind == "click" and facts["role"] == "select":
         # The list itself would open in a window no picture shows: the arrows choose instead.

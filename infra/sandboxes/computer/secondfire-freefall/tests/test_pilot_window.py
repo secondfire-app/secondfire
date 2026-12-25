@@ -98,7 +98,7 @@ class WindowTest(unittest.TestCase):
             screen.intern_atom("_NET_ACTIVE_WINDOW"), X.AnyPropertyType).value[0]
         for title, what in (
             ("another program", ["0"]),
-            ("a dialog of the browser itself", [str(front), str(self.lab.process.pid)]),
+            ("a dialog of the browser itself", [str(front), str(self.lab.browser_pid)]),
         ):
             with self.subTest(title):
                 window = subprocess.Popen([sys.executable, "-c", WINDOW, *what])

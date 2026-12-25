@@ -1,5 +1,9 @@
 import type { DesktopMessages } from "../locale-catalogs.js";
 import { freefallMessages } from "./secondfire-freefall.js"; // SECONDFIRE: freefall-engine
+import {
+  profileMigrationEnglish,
+  profileMigrationItalian,
+} from "./secondfire-profile-migration.js";
 import { unaskedReadMessages } from "./secondfire-unasked-read.js"; // SECONDFIRE: mac-reads
 import { windowWatchMessages } from "./secondfire-window-watch.js";
 
@@ -58,6 +62,7 @@ export function withSecondfireDesktopMessages(catalogs: Catalogs): Catalogs {
     const messages: Record<string, string> = {
       ...updateMessages,
       ...(locale === "it" ? pairingItalian : pairingEnglish),
+      ...(locale === "it" ? profileMigrationItalian : profileMigrationEnglish),
       ...freefallMessages(locale), // SECONDFIRE: freefall-engine
       ...catalogs[locale],
       ...windowWatchMessages[locale],

@@ -39,6 +39,10 @@ function normalizeExpoConfigForIos(rawJson) {
   const next = { ...config };
   delete next.android;
   delete next.web;
+  if (next.extra && typeof next.extra === "object") {
+    const { secondfireVersion: _shownOnly, ...extra } = next.extra;
+    next.extra = extra;
+  }
   if (Array.isArray(next.plugins)) {
     next.plugins = next.plugins
       .filter((entry) => {

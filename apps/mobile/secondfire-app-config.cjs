@@ -74,6 +74,12 @@ function resolveSecondfireUpdates(existingUpdates, projectRoot) {
   };
 }
 
+/** The Mac app's version is the release number of the whole product. */
+function releaseVersion(projectRoot) {
+  return JSON.parse(readFileSync(path.join(projectRoot, "../desktop/package.json"), "utf8"))
+    .version;
+}
+
 function applySecondfireMobileConfig(result, projectRoot) {
   const assets = "../../packages/secondfire-brand/assets/mobile";
   const locales = Object.fromEntries(
@@ -123,6 +129,9 @@ function applySecondfireMobileConfig(result, projectRoot) {
     icon: `${assets}/icon.png`,
     web: { ...result.web, favicon: `${assets}/app-mark.png` },
     locales,
+    // Shown under Settings. fingerprint.config.cjs leaves it out, so a release alone never
+    // changes the native fingerprint.
+    extra: { ...result.extra, secondfireVersion: releaseVersion(projectRoot) },
     ...(otaEnabled ? { runtimeVersion: { policy: "fingerprint" } } : {}),
     ...(updates !== undefined ? { updates } : {}),
     ios: iosBase,

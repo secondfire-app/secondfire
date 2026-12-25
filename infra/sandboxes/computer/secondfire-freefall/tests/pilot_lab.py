@@ -6,6 +6,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -18,6 +19,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 COMPUTER = HERE.parent.parent
 sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
+
+# The managed browser starts with these: no page is kept for the Back button, and none leaves a request behind.
+BROWSER_FLAGS = re.search(r"--disable-features=\S+", (COMPUTER / "rakazo-browser").read_text())[0].strip('"')
 
 import page_secrets  # noqa: E402
 import pilot_page  # noqa: E402
@@ -37,6 +41,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
     pages = {}
     posts = []
     gets = []
+    cookies = []
+    # How long the site takes to answer for a page, and what else it says along with one.
+    slow = {}
+    says = {}
+
+    def end_headers(self):
+        for name, value in self.says.get(self.path.split("?")[0], {}).items():
+            self.send_header(name, value)
+        super().end_headers()
 
     def reply(self, body, status=200):
         data = body.encode()
@@ -50,6 +63,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
         self.gets.append(self.path)
+        self.cookies.extend(self.headers.get_all("Cookie", []))
+        time.sleep(self.slow.get(path, 0))
+        if path in ("/nothing", "/file"):
+            # No page comes of either: the browser stays where it is.
+            self.send_response(200 if path == "/file" else 204)
+            self.send_header("Content-Disposition", "attachment; filename=prova.txt")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
         if path == "/away":
             # The same site sends the browser to another one.
             port = self.server.server_address[1]
@@ -61,6 +82,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
         self.posts.append((self.path, body))
+        time.sleep(self.slow.get(self.path, 0))
         if self.path in ("/moved", "/abroad"):
             port = self.server.server_address[1]
             self.send_response(307)
@@ -82,9 +104,11 @@ def free_port():
 class Lab:
     """One browser and one site. `step` is what the supervisor would run on the computer."""
 
-    def __init__(self, pages, headless=True):
-        self.pages, self.posts, self.gets = dict(pages), [], []
-        handler = type("Site", (Handler,), dict(pages=self.pages, posts=self.posts, gets=self.gets))
+    def __init__(self, pages, headless=True, flags=BROWSER_FLAGS):
+        self.pages, self.posts, self.gets, self.cookies, self.slow, self.says = dict(pages), [], [], [], {}, {}
+        handler = type("Site", (Handler,), dict(
+            pages=self.pages, posts=self.posts, gets=self.gets, cookies=self.cookies, slow=self.slow,
+            says=self.says))
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.site = f"http://localhost:{self.server.server_address[1]}"
@@ -92,12 +116,14 @@ class Lab:
         self.other = self.site.replace("localhost", "127.0.0.1")
         self.sites = [self.site]
         self.port = free_port()
-        self.profile = tempfile.TemporaryDirectory()
+        self.profile = tempfile.mkdtemp(prefix="pilot-lab-")
         self.process = subprocess.Popen(
-            [os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
-             f"--user-data-dir={self.profile.name}", *["--headless"] * headless, "--no-sandbox", "--no-first-run",
-             "--window-size=1000,700", "--force-device-scale-factor=1", "--lang=it", "about:blank"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            [sys.executable, "-B", str(Path(__file__).with_name("browser_guard.py")), self.profile,
+             os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
+             *["--headless"] * headless, "--no-sandbox", "--no-first-run",
+             "--window-size=1000,700", flags, "--force-device-scale-factor=1", "--lang=it", "about:blank"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
+        self.browser_pid = int(self.process.stdout.readline())
         self.browser = load_browser()
         self.interrupted = False
         self.touched = None
@@ -110,18 +136,21 @@ class Lab:
             except OSError:
                 pass
             if time.monotonic() > end:
+                self.end_browser()
                 raise RuntimeError("Browser not ready")
             time.sleep(0.05)
         self.client = page_secrets.connect(self.port)
 
     def close(self):
         self.client.close()
-        self.process.kill()
-        self.process.wait()
+        self.end_browser()
         self.server.shutdown()
         self.server.server_close()
-        with contextlib.suppress(OSError):
-            self.profile.cleanup()
+
+    def end_browser(self):
+        self.process.stdin.close()
+        self.process.wait()
+        self.process.stdout.close()
 
     def check_input(self, age):
         touched = self.touched is not None and (time.time() - self.touched) * 1000 <= age
@@ -147,7 +176,7 @@ class Lab:
         """In a tab of its own: the page shown before stays open behind it. They may know each other."""
         tabs = len(self.browser.page_tabs(self.port))
         self.client.call("Runtime.evaluate", {
-            "expression": f"void open({json.dumps(path)}, '_blank', '{'' if known else 'noopener'}')", "userGesture": True}, session_id=self.session)
+            "expression": f"void open({json.dumps(self.site + path)}, '_blank', '{'' if known else 'noopener'}')", "userGesture": True}, session_id=self.session)
         end = time.monotonic() + 10
         while len(self.browser.page_tabs(self.port)) == tabs:
             assert time.monotonic() < end

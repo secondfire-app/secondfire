@@ -3,7 +3,8 @@
 # ones in node_modules and in the store of pnpm, browser profiles, and some large ones. Or changes
 # some of them, as programs do between two copies.
 #
-#   perl - fill <scale>            scale 1 makes about 424,000 files and 9.5 GB
+#   perl - fill <scale> [<weight>] scale 1 makes about 424,000 files and 9.5 GB, and the weight
+#                                  is the scale of the bytes, when it is another one
 #   perl - change <number> <word>  the word makes every round different
 use strict;
 use warnings;
@@ -57,7 +58,7 @@ if ($what eq 'fill') {
     for my $kind (@KINDS) {
         my ($root, $files, $bytes, $width, $large) = @$kind;
         $files = int $files * $amount;
-        $bytes *= $amount;
+        $bytes *= $word // $amount;
         folders($root);
         # Eight large files, then the rest with sizes from almost nothing to some times the average.
         if ($large) { put("$root/large$_", int $bytes * $large / 8) for 1 .. 8 }

@@ -16,15 +16,17 @@ import { Clock, Eye, GitBranch, Globe, Mail, MessageSquare, Plug, Plus, Radio } 
 import { cronFreqLabel } from "../../../lib/routines/cron";
 import type { RoutineDraftState } from "../../../lib/routines/routine-draft";
 import { emptyWatchDraft } from "../../../lib/routines/routine-draft";
+import { useSteadyEntries } from "../../../lib/routines/secondfire-steady-entries"; // SECONDFIRE: routine-menu
 
 /** The menu that adds a schedule, message, change, email, Git, or webhook trigger. */
 export function AddTriggerMenu({
   draft,
   onChange,
   fieldId,
-  messageProviders,
-  emailAvailable,
-  appTriggersAvailable,
+  // SECONDFIRE: routine-menu
+  messageProviders: latestProviders,
+  emailAvailable: latestEmail,
+  appTriggersAvailable: latestAppTriggers,
   onAddAppTrigger,
   webhookConfigured,
   onEnsureWebhook,
@@ -43,6 +45,14 @@ export function AddTriggerMenu({
   onEnsureWebhook: () => Promise<void>;
 }) {
   const { t } = useLingui();
+  // SECONDFIRE: routine-menu
+  const { messageProviders, emailAvailable, appTriggersAvailable, onOpenChange } = useSteadyEntries(
+    {
+      messageProviders: latestProviders,
+      emailAvailable: latestEmail,
+      appTriggersAvailable: latestAppTriggers,
+    },
+  );
   const noChatAppReasonId = `${fieldId}-no-chat-app-reason`;
 
   function addSchedule(freq: CronFreq) {
@@ -71,7 +81,8 @@ export function AddTriggerMenu({
   }
 
   return (
-    <DropdownMenu>
+    // SECONDFIRE: routine-menu
+    <DropdownMenu onOpenChange={onOpenChange}>
       <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="mt-2" />}>
         <Plus />
         <Trans>Add trigger</Trans>

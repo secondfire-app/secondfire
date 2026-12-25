@@ -32,7 +32,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
-- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text).
+- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `mcp-refusal` — MCP refusals
@@ -119,8 +119,11 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/secondfire-mail-screen-html.ts`
 - `packages/adapters/src/mcp/secondfire-mail-screen-text.ts`
 - `packages/adapters/src/mcp/secondfire-mail-screen.test.ts`
+- `packages/adapters/src/mcp/secondfire-linear-growth.test-support.ts`
+- `packages/adapters/src/mcp/secondfire-linear-growth.test.ts`
 - `packages/adapters/src/mcp/secondfire-model-armor.ts`
-- `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts`
+- `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts` screens an email that starts a routine. When the filter does not answer, the webhook answers 503 and the sender tries again.
+- `apps/api/src/triggers/secondfire-mail-screen-outage.test.ts`
 
 ### Upstream hooks
 
@@ -158,7 +161,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Model bridge.** [Rules and limits](../secondfire-freefall-updates.md#model-bridge). Freefall calls the model driving the bot's turn through a loopback address with a one-session token, so it never sees a key or a login. `guardedPilotRuntime` lends the turn as `pilotTurn()`: each extra call passes the same grant, chat rule, data level and `beforeModelCall` as the turn's own calls and reports to the same `onUsage`. The hook in `pi-telemetry.ts` keeps prompts and images out of traces. A call without a complete valid answer ends the session, because Freefall would otherwise answer its own safety check. So does a crowd of connections without the token, since dropping one could drop Freefall's. `planner.ts` passes on a click only after the model's own yes to it. `lent-model.ts` refuses external command-line programs and text-only models before any approval. `freefallModel` opens a session only for a run that began with Pilot, never for a guest, and only towards a service accepted as a receiver of the screen (`modelSession`, the same rule as the conversation's calls), read again as each session opens; every call, safety checks included, asks `pilotSession` again. Stop ends the call in progress and the session through the run's own signal and never waits for the model. Local models take the same road, and `continuous.py` refuses a session without the token. Models added by [auto-models](#auto-models--automatic-subscription-model-updates) do too, on the person's own connection only. No migration. Run `pnpm exec vitest run packages/adapters/src/runs/tools/freefall/model-bridge.test.ts packages/adapters/src/runs/tools/freefall/planner.test.ts packages/secondfire/src/runtime.test.ts` and, with the pinned Python dependencies, `tests/test_continuous.py`. With `SECONDFIRE_FREEFALL_WORKER` set to the packaged worker, `planner.test.ts` also runs the real engine, as the Freefall navigation job does.
 
-**Pilot work.** [What it does, limits and what it does not recognize](../secondfire-freefall-updates.md#pilot-work). `pilot_work` lets Pilot do a whole job by itself in the browser on the bot's own screen. It is offered (`pilotWorkOffered`) only in a run that began with Pilot, in the private chat of the person who asked, on a private Docker computer; bots listed for one site keep the steps set for them. The first call only proposes a card. The yes writes one row in `pilot_work`, in the transaction of the answer, tied to run, person, bot, computer, computer start and Pilot activation. It lasts ten minutes and one job, no other path reads it, and `pilotWorkGrant` reads it again before and after each gesture. Freefall proposes, `pilotVerdict` decides from what is really under the gesture: it goes on alone, asks for that one gesture, or leaves it to the person. Before each gesture `pilot.js` reads the element in Chromium's own tree, from a script world the page cannot reach, and seals window, address, element, names and position. The act carries that seal and is refused inside the page's own event when anything differs. After a yes the picture around the control must match too (`pin`). The permission lists the sites a person said yes to (`sites`): `PilotPage` refuses any other before a picture or a word of it is read, and only a card for that site adds one, up to `PILOT_SITES_MAX`; a yes to one gesture never does. `pilot_gate.py` has one rule for all tabs, those already open included: no form and no changing request leaves Chromium during a gesture without a yes to it and to the site it goes to (`covered`). What is held is asked again as `sends`; what left although nobody could hold it (`slipped`), or half a gesture, ends the job as uncertain; a tab that cannot be watched ends it before anything is pressed. It empties the browser's cache first, because Chromium restores a page kept for Back without asking about its requests. `front_window` (`input_guard.py`) checks that the window in front belongs to the managed browser's process, which the browser names itself, and has no dialog over it. A gesture whose answer is lost is uncertain: it is never repeated and closes the work of that run. `run-tool-gate.ts` has no hook: every card is an ordinary effect, used once. Migration `20270313000000_pilot_work` adds one table that the previous release never reads, without the brand in its names so that the database rename can still be rolled back. Run `VERIFY_DATABASE=1 pnpm exec vitest run packages/adapters/src/runs/tools/freefall/secondfire-pilot-work.postgres.test.ts packages/core/src/computers/secondfire-pilot-gesture.test.ts` on a disposable migrated database and, with `SECONDFIRE_PILOT_CHROMIUM` set to a Chromium (`test_pilot_gate.py` holds every way we know to send something), `python3 -B -m unittest discover -s infra/sandboxes/computer/secondfire-freefall/tests -p 'test_pilot*.py'` (`test_pilot_window.py` also needs Xvfb, fluxbox and python3-xlib). `pnpm secondfire:measure-pilot` compares Pilot with the ordinary tools on 18 invented jobs. `secondfire-pilot.docker.test.ts` (CI job «Docker computer replay») runs three whole jobs on the built computer image with the real supervisor and Freefall.
+**Pilot work.** [What it does, limits and what it does not recognize](../secondfire-freefall-updates.md#pilot-work). `pilot_work` lets Pilot do a whole job by itself in the browser on the bot's own screen. It is offered (`pilotWorkOffered`) only in a run that began with Pilot, in the private chat of the person who asked, on a private Docker computer; bots listed for one site keep the steps set for them. The first call only proposes a card. The yes writes one row in `pilot_work`, in the transaction of the answer, tied to run, person, bot, computer, computer start and Pilot activation. It lasts ten minutes and one job, no other path reads it, and `pilotWorkGrant` reads it again before and after each gesture. Freefall proposes, `pilotVerdict` decides from what is really under the gesture: it goes on alone, asks for that one gesture, or leaves it to the person. Before each gesture `pilot.js` reads the element in Chromium's own tree, from a script world the page cannot reach, and seals window, address, element, names and position. The act carries that seal and is refused inside the page's own event when anything differs. After a yes the picture around the control must match too (`pin`). The permission lists the sites a person said yes to (`sites`): `PilotPage` refuses any other before a picture or a word of it is read, and only a card for that site adds one, up to `PILOT_SITES_MAX`; a yes to one gesture never does. `pilot_gate.py` has one rule for all tabs, those already open included: no form and no changing request leaves Chromium during a gesture without a yes to it and to the site it goes to (`covered`). What is held is asked again as `sends`; what left although nobody could hold it (`slipped`), or half a gesture, ends the job as uncertain; a tab that cannot be watched ends it before anything is pressed. A tab goes to an address with a question mark only from the pressed link. The gate stays until every page on its way (`coming`) has arrived, because the one before it can send as it goes away; past `ARRIVE_S` it stops the loading and the outcome is uncertain (`lost`). Every document says by itself when it is over (`LEAVING`), with a request to an address inside the browser that only the gate sees, and whoever listens after it hears nothing; workers must be free again or over (`WORKER_S`). `rakazo-browser` starts Chromium without pages kept for Back and without `fetchLater`; a browser that has the second is `Unwatched`. It empties the browser's cache first, because Chromium restores a page kept for Back without asking about its requests. `front_window` (`input_guard.py`) checks that the window in front belongs to the managed browser's process, which the browser names itself, and has no dialog over it. A gesture whose answer is lost is uncertain: it is never repeated and closes the work of that run. `run-tool-gate.ts` has no hook: every card is an ordinary effect, used once. Migration `20270313000000_pilot_work` adds one table that the previous release never reads, without the brand in its names so that the database rename can still be rolled back. Run `VERIFY_DATABASE=1 pnpm exec vitest run packages/adapters/src/runs/tools/freefall/secondfire-pilot-work.postgres.test.ts packages/core/src/computers/secondfire-pilot-gesture.test.ts` on a disposable migrated database and, with `SECONDFIRE_PILOT_CHROMIUM` set to a Chromium (`test_pilot_gate.py` holds every way we know to send something), `python3 -B -m unittest discover -s infra/sandboxes/computer/secondfire-freefall/tests -p 'test_pilot*.py'` (`test_pilot_window.py` also needs Xvfb, fluxbox and python3-xlib). `pnpm secondfire:measure-pilot` compares Pilot with the ordinary tools on 18 invented jobs. `secondfire-pilot.docker.test.ts` (CI job «Docker computer replay») runs three whole jobs on the built computer image with the real supervisor and Freefall.
 
 **Screen navigation.** [Set up a read-only account and a list of tab titles](../secondfire-freefall-updates.md#remote-desktop-on-a-canvas). The optional `screen` enrollment requires an interactive run and the pinned vault login first. An isolated world ties the resulting canvas to this run. One separate approval starts the official planner for a single destination. Stop discards queued input. The browser checks the exact origin, title, screen revision, focus, deadline and allowed gestures before dispatch. Screen assignments also require a fixed application viewport and a reviewed native pixel digest per title. Only the cropped application reaches the worker. A mismatch ends the approval and requests a fresh step. Rebuild the worker, supervisor and browser together. Older title-only settings are rejected. Account permissions enforce read-only access. No migration. Run `node packages/testkit/secondfire-login.mjs local` with the pinned worker dependencies.
 
@@ -227,10 +230,13 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_page.py` — One look, check or gesture of Pilot on the managed page.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_work.py` — Drives the unchanged Freefall for one job.
 - `infra/sandboxes/computer/secondfire-freefall/tests/pilot_lab.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/browser_guard.py` — Ends a test's browser and its profile with whoever started it.
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_lab.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/pilot_facts.json` — What the reader must find under each hostile control, for the browser test and the core test alike.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_hostile.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_gate.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_slow.py` — Pages that answer late, or never.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_window.py`
 - `infra/sandboxes/computer/secondfire-freefall/input_guard.py`
 - `infra/sandboxes/computer/secondfire-freefall/install.sh`
@@ -458,6 +464,8 @@ The homepages at `/` and `/en/` show six fictional decisions for a distributor. 
 
 **Decision.** Separate Astro source and public directories keep both builds independent. All eight routes render static HTML. The shared layout loads local Inter (SIL OFL 1.1) and the existing brand artwork. The homepage reuses static flame avatars, native dialogs, disclosure controls and motion that respects reduced-motion preferences. Only the guide hydrates the interactive React walkthrough. Its trial preview clears entries when closed. No account, model or backend is needed.
 
+**Menus.** A small inline script in `Header.astro` opens and closes the header menus and answers Escape, so a key press counts from the first paint. `navigation.ts` adds Tab and closing on outside focus when it arrives.
+
 **Hooks.** `apps/www/astro.config.mjs` selects the build and runs Pagefind only for the guide. `apps/www/playwright.config.ts` selects the screenshot directory and runs the new gallery in the foreground. `apps/www/package.json` and the matching importer in `pnpm-lock.yaml` link the existing workspace components, tokens, hooks and brand. The shared UI exports the static flame and the build publishes only the four selected artwork files.
 
 **Migrations.** None.
@@ -622,7 +630,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 - `infra/sandboxes/computer/Dockerfile` — Installs the XFCE components and desktop assets.
 - `docs/self-host-docker-computers.md` — Documents the build argument and how to reuse existing homes.
 - `infra/sandboxes/computer/embed.html` and `infra/sandboxes/computer/fluxbox.menu` — Report framebuffer dimensions, set the noVNC image quality and give the viewer and fallback desktop neutral titles.
-- `infra/sandboxes/computer/rakazo-browser`, `infra/sandboxes/computer/rakazo-focus-or-launch` and `infra/sandboxes/computer/user-env.sh` — Use the desktop identity for browser profiles and numeric user lookup while accepting the existing workspace path. The browser disables GPU compositing only when no usable GPU is available.
+- `infra/sandboxes/computer/rakazo-browser`, `infra/sandboxes/computer/rakazo-focus-or-launch` and `infra/sandboxes/computer/user-env.sh` — Use the desktop identity for browser profiles and numeric user lookup while accepting the existing workspace path. The browser disables GPU compositing only when no usable GPU is available. It keeps no page for Back and has no `fetchLater`, which the Pilot gate relies on (hook `freefall-engine`).
 - `infra/sandboxes/computer/test_focus_or_launch.py` — Checks the start command name and the configured identity in the NSS fallback and matches browser profiles through aliases.
 - `infra/sandboxes/computer/rakazo-browser.desktop` — Opens the assigned browser from the Applications menu and desktop launchers.
 - `infra/sandboxes/computer/start.sh` — Uses the shared display launcher and reads the shared x11vnc capture options for the initial viewer.
@@ -718,6 +726,8 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 **Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including the one OAuth return the owner approved, `/mcp/oauth/callback`, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. It joins `secondfire_edge` and reaches the stack's Caddy as `stack-caddy`, a network alias that `apps/secondfire/docker-compose.stack-caddy.yml` adds, so recreate the stack's Caddy with that overlay before the front door. On the server, recreate it from that folder with `docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate`, where the environment file sets `SECONDFIRE_SITE_DIR` to the public site folder. The cutover scripts read the folder from there too, and stop when it is missing or empty. `apps/secondfire/docker-compose.pilot.yml` sets the default Compose project name to `secondfire`; it does not change the optional `updater` sidecar.
 
+**Trial install.** `scripts/secondfire/trial/` makes a complete invented install of 0.40.0 on an empty Linux machine, with the invented people of the rehearsal, to try the scripts of a server. `prepare.mjs` starts it and refuses a machine that has anything of Secondfire, `queue-note.mjs` leaves a note for Arkbrain, and `photograph.mjs` counts and compares without changing anything. Everything that belongs to a certain host comes from options. See [trial-install.md](trial-install.md). `.github/workflows/secondfire-trial-install.yml` runs `check-trial.mjs` with the real images, and `node --test scripts/checks/secondfire-trial.test.mjs` checks the refusals, the options and the comparison.
+
 **Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Keep the upstream code and turn off from configuration what the pilot does not use.
 
 ### Secondfire files
@@ -765,6 +775,18 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/secondfire/rehearsal/small-update.mjs`
 - `scripts/secondfire/rehearsal/update.mjs`
 - `scripts/secondfire/rehearsal/watch-site.mjs`
+- `.github/workflows/secondfire-trial-install.yml`
+- `docs/secondfire/trial-install.md`
+- `scripts/checks/secondfire-trial.test.mjs`
+- `scripts/secondfire/trial/check-trial.mjs`
+- `scripts/secondfire/trial/compare.mjs`
+- `scripts/secondfire/trial/content.mjs`
+- `scripts/secondfire/trial/empty-machine.mjs`
+- `scripts/secondfire/trial/options.mjs`
+- `scripts/secondfire/trial/photograph.mjs`
+- `scripts/secondfire/trial/prepare.mjs`
+- `scripts/secondfire/trial/queue-note.mjs`
+- `scripts/secondfire/trial/start-previous.mjs`
 - `.github/workflows/secondfire-cutover.yml`
 - `scripts/secondfire/cutover-check-backup.mjs`
 - `scripts/secondfire/cutover-copy-ahead.mjs`
@@ -1195,7 +1217,8 @@ The company grants models to people and to agents and can block personal connect
 
 - `apps/api/src/spaces/caller-scoping.postgres.test.ts` — Makes its people members of their Spaces, because only members see a Space's bots and chats. `.github/workflows/secondfire-checks.yml` runs it on every pull request.
 - `apps/api/src/calls/voice-model-connection.ts` and `apps/api/src/calls/voice-models.ts` — Apply the company switch to the voice catalog and to saving a call model.
-- `packages/adapters/src/media/media-sources.ts`, `packages/adapters/src/media/media-model-choices.ts` and `packages/adapters/src/media/media-sources.test.ts` — Leave personal connections out of image and video generation when the company turned them off.
+- `packages/adapters/src/media/media-sources.ts`, `packages/adapters/src/media/media-model-choices.ts` and `packages/adapters/src/media/media-sources.test.ts` — Leave personal connections out of image and video generation when the company turned them off, and stop checking a video already in progress on one.
+- `packages/adapters/src/media/media-video-poll.postgres.test.ts` — Closes such a video as failed, once, without calling its provider. `.github/workflows/secondfire-checks.yml` runs it on every pull request.
 - `packages/adapters/src/voice/voice-model-connection.ts` — Rechecks the switch before using a personal model connection for voice, including an existing subscription.
 - `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
 - `apps/api/src/bots/model-pins.ts` — Checks a routine model with the same grant, level and effort rules as an agent.
@@ -2066,7 +2089,7 @@ On Mac, Restart checks whether the downloaded ZIP still exists. If it disappeare
 
 To check normal startup, use the packaged app in a disposable OS account with synthetic profiles, no startup overrides and a local HTTPS fixture for the configured domain. Keep external traffic blocked. Start with no profile and verify the first document is `/app` while a browser at `/` sees the public site. Open setup, check the suggested origin, switch to a second test origin and relaunch. Check that the selected server and its test headers survive. Switch back, disconnect and reconnect the fixture and verify recovery at `/app`. In both themes check that the status below the composer wraps and clears without covering the last message. Leave updates off when no test feed exists.
 
-After building the desktop bundle, run `node apps/secondfire/package-mac.mjs` to package the arm64 DMG and ZIP. For local Apple Development builds set only `SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1` to the certificate's 40-digit hexadecimal fingerprint. The app and DMG use the login keychain. The wrapper leaves it unlocked or locked as the user configured it. For self-signed builds set `SECONDFIRE_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `SECONDFIRE_MAC_SIGNING_IDENTITY` to the signing identity. Only this mode reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Mixed settings or a blank Apple Development fingerprint fail the build. Without these settings and without a feed, the preset signs ad hoc. Run `node --test apps/secondfire/mac-signing.test.mjs`.
+After building the desktop bundle, run `node apps/secondfire/package-mac.mjs` to package the arm64 DMG and ZIP. For local Apple Development builds set only `SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1` to the certificate's 40-digit hexadecimal fingerprint. The app and DMG use the login keychain. The wrapper leaves it unlocked or locked as the user configured it. For self-signed builds set `SECONDFIRE_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `SECONDFIRE_MAC_SIGNING_IDENTITY` to the signing identity. Only this mode reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. codesign finds an identity only in a keychain on the search list, so the wrapper adds the keychain while it packages and takes it off afterwards, also after an error or an interruption. If the Mac loses power meanwhile, check with `security list-keychains -d user`. Mixed settings or a blank Apple Development fingerprint fail the build. Without these settings and without a feed, the preset signs ad hoc. Run `node --test apps/secondfire/mac-signing.test.mjs`.
 
 The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Secondfire`.
 
@@ -2084,13 +2107,18 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 
 ### Secondfire files
 
+- `.github/workflows/secondfire-mac-signing.yml`
 - `.github/workflows/secondfire-mobile-ota.yml`
+- `scripts/secondfire/check-mac-signing.sh` packages with a throwaway certificate, only on GitHub.
 - `apps/desktop/native/speech/secondfire-Info.plist`
 - `apps/desktop/native/mac-apps/secondfire-Info.plist`
 - `apps/desktop/scripts/secondfire-build.mjs`
 - `apps/desktop/scripts/secondfire-build.test.mjs`
 - `apps/desktop/scripts/secondfire-verify-mac-release.mjs`
 - `apps/desktop/src/main/secondfire-desktop.ts`
+- `apps/desktop/src/main/secondfire-mac-profile-problem.ts` asks what to do when the previous Mac profile was not copied. The previous profile always stays in place.
+- `apps/desktop/src/main/secondfire-mac-profile-problem.test.ts`
+- `apps/desktop/src/main/locales/secondfire-profile-migration.ts`
 - `apps/desktop/src/main/secondfire-document-url.ts`
 - `apps/desktop/src/main/secondfire-document-url.test.ts`
 - `apps/desktop/src/main/updates/secondfire-desktop-update.ts`
@@ -2110,6 +2138,8 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/secondfire/docker-compose.mobile-updates.yml`
 - `apps/secondfire/electron-builder.mjs`
 - `apps/secondfire/mac-display-names.mjs` localizes the Mac bundle and renames the Electron helpers before signing.
+- `apps/secondfire/mac-keychain-list.mjs` keeps the signing keychain on the search list only while packaging.
+- `apps/secondfire/mac-keychain-list.test.mjs`
 - `apps/secondfire/mac-signing.mjs`
 - `apps/secondfire/mac-signing.test.mjs`
 - `apps/secondfire/mobile-brand-transformer.cjs`
@@ -2123,6 +2153,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/mobile/lib/api/secondfire-mobile-update.ts`
 - `apps/mobile/lib/api/secondfire-mobile-update.test.ts`
 - `apps/mobile/lib/platform/secondfire-app-config.test.ts`
+- `apps/mobile/lib/platform/secondfire-version.ts` names the Secondfire release before the store version.
 - `apps/mobile/lib/platform/secondfire-publish-update.test.ts`
 - `apps/mobile/scripts/publish-update.mjs`
 - `docs/secondfire/PHONES.md`
@@ -2157,6 +2188,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `.gitignore` — Excludes local mobile OTA staging artifacts and stray private key files under `apps/mobile/certs/`.
 - `apps/api/src/http/sessionless-routes.ts` — Lists `GET /api/mobile-updates/manifest` as a public pre-signed OTA manifest route.
 - `apps/mobile/app/(settings)/account.tsx` — Mounts the iOS Settings manual update control below the version footer.
+- `apps/mobile/lib/platform/app-version.ts` and `apps/mobile/lib/platform/app-version.test.ts` — Put the Secondfire release first in the version line under Settings. The native fingerprint leaves it out.
 - `apps/mobile/app.config.ts` — Wraps Expo configuration with the mobile preset and accepts its iOS bundle identifier fallback.
 - `apps/mobile/lib/api/client-update.ts` — Uses the Koala distribution channel for the required update and exports the single-flight download and reload helpers for the Settings update control.
 - `apps/mobile/lib/billing/self-hosted-support.ts` — Uses the support link configured for the Koala package.
@@ -2208,6 +2240,8 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `packages/db/src/spaces/space-memory-copy.ts`
 - `packages/i18n/secondfire/`
 - `packages/i18n/src/secondfire/integration-copy.ts`
+- `packages/i18n/src/secondfire/password-error.ts` — Says a wrong password in the reader's language.
+- `apps/mobile/lib/api/secondfire-password-error.test.ts`
 - `packages/i18n/src/secondfire/computer-defaults.ts`
 - `packages/secondfire-brand/src/auth-copy.ts`
 - `scripts/checks/secondfire-translation-overrides.test.mjs`
@@ -2227,6 +2261,7 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `apps/web/src/pages/plugins/plugin-browse.tsx` — Localizes preset descriptions.
 - `apps/web/src/pages/plugins/source-form.tsx` — Localizes preset descriptions and connection hints.
 - `apps/web/src/pages/shell/chat/message-cards.tsx` — Localizes the connection hint.
+- `packages/i18n/src/user-error.ts` — Reads the wrong-password text from our catalog.
 - `packages/i18n/src/plugin-catalog.ts` — Exposes the shared translations for preset text.
 - `apps/web/src/pages/shell/bots/bot-settings-sections.tsx` — Separates chat visibility from the computer choice in the description.
 - `apps/web/vite.config.ts` — Compiles and watches the merged catalogs for web and the Electron renderer.
@@ -2562,6 +2597,23 @@ On web and Electron desktop, question card details, settled approval details, an
 ### Upstream hooks
 
 - `apps/web/src/components/messages/AskCard.tsx` — Renders question details, settled approval details, and collapsible site request details via `SecondfireAskDetail`.
+
+## `routine-menu` — Steady trigger menu
+
+The Add trigger menu of a routine keeps the entries it opened with until it closes. Email and app events depend on answers from the server. When one arrived with the menu open, the menu grew upwards, the row under the pointer moved away and the list of schedules closed. A late entry now appears the next time the menu opens.
+
+**Activation and migrations.** None. It applies to web and Electron. The phone uses the native menu.
+
+**Test.** `pnpm exec vitest run apps/web/src/lib/routines/secondfire-steady-entries.test.tsx`
+
+### Secondfire files
+
+- `apps/web/src/lib/routines/secondfire-steady-entries.ts`
+- `apps/web/src/lib/routines/secondfire-steady-entries.test.tsx`
+
+### Upstream hooks
+
+- `apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx` — Reads the entries through the hook and reports when the menu opens or closes.
 
 ## `tests` — Product tests
 

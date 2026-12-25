@@ -52,3 +52,20 @@ for (const javaScriptEnabled of [true, false]) {
     });
   });
 }
+
+test("the menu opens and closes before the page's scripts arrive", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.route("**/*", (route) =>
+    route.request().resourceType() === "script" ? route.abort() : route.continue(),
+  );
+  await page.goto("/download/");
+  const menu = page.locator(".mast .toggle");
+  await menu.press("Enter");
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(menu).toBeFocused();
+  await menu.press("Enter");
+  await page.locator('#mobile-menu a[lang="en"]').press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});

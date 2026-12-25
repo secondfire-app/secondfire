@@ -133,7 +133,10 @@ export function request(port, method, url, { headers = {}, body, timeout = 30_00
   });
 }
 
-/** One person's browser: cookies and nothing else. Without a sign-in it is a stranger. */
+/**
+ * One person's browser: cookies and nothing else. Without a sign-in it is a stranger. An account
+ * with an `address` enters from there, and every other one from the address of the site.
+ */
 export class Person {
   cookies = new Map();
 
@@ -145,11 +148,14 @@ export class Person {
   async call(method, url, { json, body, space, headers = {}, origin, timeout } = {}) {
     // With the front door stopped, the stack is asked directly, as a front door would.
     const { door, stack } = this.install;
+    const address = this.account?.address ?? `https://${HOST}`;
     const response = await request(door ?? stack, method, url, {
       timeout,
       body: json === undefined ? body : JSON.stringify(json),
       headers: {
-        origin: origin ?? `https://${HOST}`,
+        host: new URL(address).host,
+        // A browser names the origin when it writes, not when it reads its own site.
+        ...(origin || method !== "GET" ? { origin: origin ?? address } : {}),
         accept: "application/json",
         ...(json === undefined ? {} : { "content-type": "application/json" }),
         ...(space ? { "x-rakazo-space-id": space } : {}),

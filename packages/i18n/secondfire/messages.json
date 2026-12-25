@@ -415,7 +415,7 @@
       "message": "At work: {title}",
       "translation": "At work: {title}"
     },
-    "/PPnWL": {
+    "_PPnWL": {
       "message": "Paused at limit: {title}",
       "translation": "Paused at limit: {title}"
     },
@@ -820,7 +820,7 @@
       "message": "Replaced by your newer proposal.",
       "translation": "Replaced by your newer proposal."
     },
-    "JyLH/b": {
+    "JyLH_b": {
       "message": "Watching has stopped.",
       "translation": "Watching has stopped."
     },
@@ -889,7 +889,7 @@
       "context": "mobile update",
       "translation": "Checking…"
     },
-    "v1SY/l": {
+    "v1SY_l": {
       "message": "Update rejected: invalid signature.",
       "translation": "Update rejected: invalid signature."
     },
@@ -1379,6 +1379,14 @@
       "message": "It downloads a file.",
       "context": "computer command preview",
       "translation": "It downloads a file."
+    },
+    "aT4jc4": {
+      "message": "Invalid email or password",
+      "translation": "Invalid email or password"
+    },
+    "csWCFv": {
+      "message": "Invalid password",
+      "translation": "Invalid password"
     }
   },
   "es": {
@@ -1817,10 +1825,6 @@
     "3c4iBv": {
       "message": "At work: {title}",
       "translation": "Al lavoro: {title}"
-    },
-    "/PPnWL": {
-      "message": "Paused at limit: {title}",
-      "translation": "In pausa al limite: {title}"
     },
     "n8dSEI": {
       "message": "Waiting for {name}",
@@ -3644,10 +3648,6 @@
       "message": "Replaced by your newer proposal.",
       "translation": "Sostituita dalla tua proposta più recente."
     },
-    "JyLH/b": {
-      "message": "Watching has stopped.",
-      "translation": "Visione terminata."
-    },
     "ogar81": {
       "message": "Could not watch this window.",
       "translation": "Impossibile guardare questa finestra."
@@ -3712,10 +3712,6 @@
       "message": "Checking…",
       "context": "mobile update",
       "translation": "Cerco…"
-    },
-    "v1SY/l": {
-      "message": "Update rejected: invalid signature.",
-      "translation": "Aggiornamento rifiutato: firma non valida."
     },
     "48Vv5z": {
       "message": "Could not check for updates. Try again later.",
@@ -4375,6 +4371,14 @@
     "QS4_Ex": {
       "message": "Paste a read-only token scoped to a single vault. Bots can sign in with any login in that vault.",
       "translation": "Incolla un token di sola lettura limitato a una sola cassaforte. I bot possono usare qualsiasi accesso salvato in quella cassaforte."
+    },
+    "aT4jc4": {
+      "message": "Invalid email or password",
+      "translation": "Email o password non corretta."
+    },
+    "csWCFv": {
+      "message": "Invalid password",
+      "translation": "Password non corretta."
     }
   },
   "ja": {
