@@ -70,7 +70,8 @@ export function snapshot(project, earlier) {
       FROM (SELECT md5(concat_ws('|', ${row.join(", ") || "''"})) AS d
         FROM "${schema}"."${table}") AS rows`;
   });
-  for (const [key, count, digest] of sql(project, `${queries.join("\nUNION ALL ")};`))
+  // The last line loses its final tab, and with it the empty digest of a table without rows.
+  for (const [key, count, digest = ""] of sql(project, `${queries.join("\nUNION ALL ")};`))
     Object.assign(tables[key], { count: Number(count), digest });
   return tables;
 }
