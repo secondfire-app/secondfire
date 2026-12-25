@@ -116,3 +116,14 @@ test("merged English and Italian catalogs contain no visible Rakazo brand text",
   }
   assert.deepEqual(leaks, [], leaks.join("\n"));
 });
+
+test("generated override ids use the characters Lingui looks up", async () => {
+  // Lingui writes "_" and "-" where plain base64 has "/" and "+": those ids never match a text.
+  const overrides = await readJson(overridesPath);
+  const unreachable = Object.entries(overrides).flatMap(([locale, messages]) =>
+    Object.keys(messages)
+      .filter((id) => /^[A-Za-z0-9+/_-]{6}$/.test(id) && /[+/]/.test(id))
+      .map((id) => `[${locale}] ${id}`),
+  );
+  assert.deepEqual(unreachable, []);
+});

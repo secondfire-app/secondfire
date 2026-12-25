@@ -2,6 +2,7 @@ import { execFile, spawn, spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { withKeychainInSearchList } from "./mac-keychain-list.mjs";
 import { signingIdentity } from "./mac-signing.mjs";
 
 const exec = promisify(execFile);
@@ -51,6 +52,7 @@ async function pack() {
   const terminate = () => child.kill("SIGTERM");
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", terminate);
+  process.on("SIGHUP", terminate);
   try {
     await new Promise((resolve, reject) => {
       child.once("error", reject);
@@ -61,6 +63,7 @@ async function pack() {
   } finally {
     process.off("SIGINT", interrupt);
     process.off("SIGTERM", terminate);
+    process.off("SIGHUP", terminate);
   }
 }
 
@@ -69,7 +72,7 @@ if (signing?.mode === "dedicated") {
   const password = await readFile(path.join(path.dirname(keychain), "keychain-password"), "utf8");
   try {
     unlockKeychain(password.trimEnd(), keychain);
-    await pack();
+    await withKeychainInSearchList(keychain, pack);
   } finally {
     await security("lock-keychain", keychain);
   }

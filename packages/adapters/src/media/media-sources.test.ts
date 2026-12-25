@@ -71,6 +71,21 @@ describe("run media sources", () => {
     vi.unstubAllEnvs();
   });
 
+  // SECONDFIRE: model-grants
+  it("stops checking a video on a personal connection once the company turned those off", async () => {
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    const own = deps({ id: "connection", provider: "openrouter" });
+    const source = { kind: "connection" as const, connectionId: "connection", model: "m" };
+    const answer = (enabled: boolean) =>
+      Object.assign(own.prisma, { $queryRaw: vi.fn().mockResolvedValue([{ enabled }]) });
+    answer(true);
+    expect((await mediaVideoProviderForSource(own, scope, source))?.id).toBe("openrouter");
+    answer(false);
+    expect(await mediaVideoProviderForSource(own, scope, source)).toBeUndefined();
+    expect((await mediaVideoProviderForSource(own, scope, { kind: "hosted" }))?.id).toBe("fake");
+    vi.unstubAllEnvs();
+  });
+
   it("only sends pictures to a compatible server when its image model was chosen", async () => {
     const server = { id: "server", provider: "openai-compatible" };
     const keys = [server, { id: "older", provider: "openai" }];

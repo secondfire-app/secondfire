@@ -1,14 +1,18 @@
 name: Secondfire cutover
 
-# A few minutes of Docker work, so it runs only when the cutover or the front door changes.
+# Some of it takes half an hour of Docker work, so it runs only when the cutover or the front door
+# changes. The parts do not depend on each other and run together.
 on:
   pull_request:
     paths:
       - .github/workflows/secondfire-cutover.yml
       - scripts/secondfire/check-cutover*.mjs
+      - scripts/secondfire/check-copy-ahead.mjs
+      - scripts/secondfire/check-volume-sync.mjs
+      - scripts/secondfire/rehearsal/fill-volume.pl
       - scripts/secondfire/rehearsal/small-install.mjs
       - scripts/secondfire/check-front-door.mjs
-      - scripts/secondfire/cutover-*.mjs
+      - scripts/secondfire/cutover-*
       - infra/secondfire-app/**
 
 permissions:
@@ -29,6 +33,9 @@ jobs:
         include:
           - name: Cutover rehearsal
             script: check-cutover.mjs
+          - name: Interruptions of the copy ahead
+            script: check-cutover-interruptions.mjs
+            part: copy-ahead
           - name: Interruptions before opening
             script: check-cutover-interruptions.mjs
             part: before-opening
@@ -38,6 +45,30 @@ jobs:
           - name: Interruptions after opening
             script: check-cutover-interruptions.mjs
             part: after-opening
+          - name: Copy of strange files
+            script: check-volume-sync.mjs
+            part: files
+          - name: Differences between the two copies
+            script: check-volume-sync.mjs
+            part: differences
+          - name: Copy while programs write
+            script: check-volume-sync.mjs
+            part: writers
+          - name: Copy ahead killed at many moments
+            script: check-volume-sync.mjs
+            part: interrupted-ahead
+          - name: Last copy killed at many moments
+            script: check-volume-sync.mjs
+            part: interrupted-last
+          - name: Full disk and wrong copies
+            script: check-volume-sync.mjs
+            part: failures
+          - name: Load of the copy ahead
+            script: check-volume-sync.mjs
+            part: open-site
+          - name: Volumes of an earlier attempt
+            script: check-volume-sync.mjs
+            part: leftovers
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -46,12 +77,43 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: for image in postgres:18 debian:trixie-slim debian:bookworm-slim; do docker pull --quiet "$image"; done
+      - run: for image in postgres:18 debian:trixie-slim debian:bookworm-slim python:3.14-slim; do docker pull --quiet "$image"; done
       - name: Run it on the Docker of this machine
         env:
           SCRIPT: ${{ matrix.script }}
           PART: ${{ matrix.part }}
         run: EXPECT_DOCKER=$(hostname) node "scripts/secondfire/$SCRIPT" "$PART"
+
+  large:
+    name: Large volumes, ${{ matrix.scenario }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ["3000", "20000", "80000", twice, first-attempt]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Make room on this machine
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          for image in postgres:18 debian:trixie-slim; do docker pull --quiet "$image"; done
+          df -hT /var/lib/docker; nproc; free -h
+      - name: Measure
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+        run: |
+          # The scripts of the attempt that did not fit in the window.
+          git worktree add --detach "$RUNNER_TEMP/old" 1f5e0ea1121fbfcbe66f5e66250a8d3adb55f538
+          export OLD_SCRIPTS="$RUNNER_TEMP/old/scripts/secondfire"
+          EXPECT_DOCKER=$(hostname) node scripts/secondfire/check-copy-ahead.mjs "$SCENARIO"
 
   front-door:
     name: Front door paths

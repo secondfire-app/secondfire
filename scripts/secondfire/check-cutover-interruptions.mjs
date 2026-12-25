@@ -3,7 +3,7 @@
 // one the site must refuse to open, and the command that the refusal names must finish the work.
 // Needs what rehearsal/small-install.mjs needs, on Linux.
 //
-//   node scripts/secondfire/check-cutover-interruptions.mjs <before-opening|way-back|after-opening>
+//   node scripts/secondfire/check-cutover-interruptions.mjs <copy-ahead|before-opening|way-back|after-opening>
 import assert from "node:assert/strict";
 import { chmodSync, readFileSync, rmSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -21,14 +21,20 @@ import {
   down,
   file,
   fillPrevious,
+  fingerprint,
   forward,
   id,
+  inVolume,
   isOpen,
   migrate,
   names,
+  newData,
+  newDatabase,
   next,
+  oldData,
   oldDoorState,
   port,
+  record,
   run,
   running,
   sql,
@@ -133,6 +139,30 @@ function checkReturn(handMade, open) {
 }
 
 const parts = {
+  async "copy-ahead"(handMade) {
+    step("The copy ahead, with the site open");
+    // The rounds start from the volumes of a first attempt, whose database was already migrated.
+    for (const script of ["stop", "copy-volumes"]) run(script, [...forward, apply]);
+    migrate();
+    run("rollback", [...beforeReopen, apply]);
+    run("open", [...backward, apply]);
+    const migrated = fingerprint(newDatabase);
+    for (let at = 1; await kill("copy-ahead", forward, at); at += 1) {
+      checkReturn(handMade, true);
+      run("switch", [...forward, apply], /started again after the copy/);
+      inVolume(oldData, `echo ${at} > homes/bot/round; echo ${at} > homes/bot/new${at}`);
+      // Without the repetition, the next round finds what this one left.
+      if (at % 2) run("copy-ahead", [...forward, apply]);
+    }
+    // Killed just before it noted that one was made, it makes another: never a partial one.
+    const setAside = record().setAside.map(({ volume }) => fingerprint(volume));
+    assert.ok(setAside.length && setAside.length < 3, `${setAside.length} set aside`);
+    assert.ok(setAside.every((digest) => digest === migrated));
+    for (const script of ["stop", "copy-volumes", "switch"]) run(script, [...forward, apply]);
+    assert.equal(fingerprint(newData), fingerprint(oldData));
+    assert.equal(names(after, "after"), "ada,nora");
+  },
+
   async "before-opening"(handMade) {
     step("Before the site opens on the new project");
     for (let at = 1, more = true; more; at += 1) {

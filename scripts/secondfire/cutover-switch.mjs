@@ -4,7 +4,7 @@ import {
   assertStopped,
   assertUnused,
   closedState,
-  fingerprint,
+  duration,
   listVolumes,
   loadStack,
   readRecord,
@@ -16,6 +16,7 @@ import {
 } from "./cutover-lib.mjs";
 import { databaseInUse, forgetComputers, requireDatabase } from "./cutover-lib-database.mjs";
 import { checkAddresses, loadFrontDoor } from "./cutover-lib-door.mjs";
+import { volumeState } from "./cutover-lib-volumes.mjs";
 
 runScript({
   about: `Starts the new project on the copied volumes. The site stays closed: every published
@@ -41,11 +42,15 @@ Without --apply it only checks.`,
       return;
     }
     const existing = listVolumes();
-    for (const { source, digest } of record.volumes)
-      if (!existing.includes(source) || fingerprint(opts, source).digest !== digest)
+    const looked = Date.now();
+    for (const { source, state } of record.volumes)
+      if (!existing.includes(source) || volumeState(opts, source) !== state)
         throw new Error(
           `${source} changed after the copy. Run cutover-copy-volumes.mjs --apply again.`,
         );
+    console.log(
+      `The previous volumes did not change since the copy. Looked in ${duration((Date.now() - looked) / 1000)}.`,
+    );
     writeRecord(opts, { ...record, phase: "starting" });
     startClosed(target, services);
     forgetComputers(databaseInUse(opts.targetProject));

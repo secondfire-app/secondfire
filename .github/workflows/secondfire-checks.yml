@@ -193,4 +193,4 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: Wait for Postgres
         run: bash .github/actions/start-postgres/wait.sh
-      - run: pnpm test:integration --spec=secondfire- --spec=/caller-scoping.postgres.test.ts
+      - run: pnpm test:integration --spec=secondfire- --spec=/caller-scoping.postgres.test.ts --spec=/media-video-poll.postgres.test.ts

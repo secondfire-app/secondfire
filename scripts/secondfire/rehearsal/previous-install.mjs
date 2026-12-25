@@ -7,6 +7,8 @@ import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:
 import path from "node:path";
 
 export const REVISION = "7697c1408c";
+/** The commit of the images that are ready to be installed. The scripts here are newer. */
+export const READY = "1f5e0ea1121fbfcbe66f5e66250a8d3adb55f538";
 export const PREVIOUS = {
   project: "koala-team",
   preset: "apps/koala-pilot",
@@ -178,7 +180,7 @@ const newSettings = (previous, image, tag) => ({
 });
 
 /** Writes every file of the host, today's and the new copies. Returns the values of the guide. */
-export function writeHost({ dir, checkout, previousCheckout, image, tags, dockerName }) {
+export function writeHost({ dir, checkout, tools, previousCheckout, image, tags, dockerName }) {
   const write = (name, text, mode = 0o644) => {
     mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     writeFileSync(path.join(dir, name), text, { mode });
@@ -218,6 +220,7 @@ export function writeHost({ dir, checkout, previousCheckout, image, tags, docker
     DOCKER_NAME: dockerName,
     PREVIOUS: PREVIOUS.project,
     NEW: checkout,
+    TOOLS: tools,
     OLD: previousCheckout,
     OLD_PRESET: `${previousCheckout}/${PREVIOUS.preset}`,
     NEW_HOST: `${dir}/host-new`,

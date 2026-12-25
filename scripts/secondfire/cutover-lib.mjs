@@ -1,8 +1,8 @@
 // Shared helpers for the scripts that move an installation to the Secondfire Compose project.
 //
 // Two rules hold everywhere:
-// - The previous volumes are only ever mounted read-only. Before a volume that holds data is
-//   overwritten, it is copied to a set-aside volume, and no script deletes a set-aside volume.
+// - The previous volumes are only ever mounted read-only. Before a database is overwritten, it is
+//   copied to a set-aside volume, and no script deletes a set-aside volume.
 // - Progress lives in one record, in the Docker volume "<target>-cutover". Each script writes that
 //   it began before it changes anything, and that it finished only at its end. A step that does
 //   not find the record it needs stops, so an interrupted or misordered command never goes live.
@@ -23,11 +23,12 @@ const COMMON_OPTIONS = `
   --previous-door <name>      Container of the front door in use before the cutover
   --keep-off <service>        Service that is off today and must stay off (repeatable)
   --new-service <service>     Service that is off today and must start (repeatable)
-  --helper-image <image>      Local image with bash, tar and sha256sum (default: debian:trixie-slim)
+  --helper-image <image>      Local image with bash, tar, Perl and sha256sum (default: debian:trixie-slim)
   -h, --help                  Show this help`;
 
 /** Reads the options, runs the script, and turns an error into one line and exit code 1. */
 export function runScript({ about, options = {}, extraHelp = "", main }) {
+  const started = Date.now();
   try {
     const opts = parseArgs(process.argv.slice(2), options);
     if (opts.help) {
@@ -41,6 +42,14 @@ export function runScript({ about, options = {}, extraHelp = "", main }) {
     if (begun) console.error(`It did not finish. Remove the cause, then repeat ${begun}.`);
     process.exitCode = 1;
   }
+  // On the error output, because the guide reads what cutover-database.mjs prints.
+  console.error(`Time: ${duration((Date.now() - started) / 1000)}`);
+}
+
+export function duration(seconds) {
+  if (seconds < 60) return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`;
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)} min ${whole % 60} s`;
 }
 
 function parseArgs(argv, options) {
@@ -74,11 +83,16 @@ function parseArgs(argv, options) {
     "--of": "of",
     "--backup": "backup",
     "--min-free-gb": "minFreeGb",
+    "--rest": "rest",
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "-h" || arg === "--help") return { ...opts, help: true };
-    const flag = { "--apply": "apply", "--external-store-saved": "externalStoreSaved" }[arg];
+    const flag = {
+      "--apply": "apply",
+      "--external-store-saved": "externalStoreSaved",
+      "--read-all": "readAll",
+    }[arg];
     if (flag && flag in opts) {
       opts[flag] = true;
       continue;
@@ -110,12 +124,13 @@ export function projectOf({ of, sourceProject, targetProject }) {
 
 // Docker
 
-export function docker(args, input) {
+export function docker(args, input, stderr = "pipe") {
   // COMPOSE_* from the shell would silently override the project and files passed here.
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !key.startsWith("COMPOSE_")),
   );
-  return spawnSync("docker", args, { encoding: "utf8", maxBuffer: 64 << 20, env, input });
+  const stdio = ["pipe", "pipe", stderr];
+  return spawnSync("docker", args, { encoding: "utf8", maxBuffer: 64 << 20, env, input, stdio });
 }
 
 export function runDocker(args) {
@@ -153,23 +168,26 @@ export const volumeExists = (volume) => docker(["volume", "inspect", volume]).st
 
 /**
  * Runs a bash script with volumes mounted. The fixed name allows one helper at a time: a copy
- * whose script was killed keeps running, and must not overlap a second one.
+ * whose script was killed keeps running, and must not overlap a second one. With `show`, what it
+ * writes on the error output appears at once.
  */
-export function helper(opts, mounts, script, input) {
+export function helper(opts, mounts, script, input, { limits = [], show = false } = {}) {
   const name = `${opts.targetProject}-cutover-helper`;
+  const busy = `An earlier helper is still running. Wait for it to end, or remove it with "docker rm -f ${name}", then repeat the command.`;
+  if (show && docker(["container", "inspect", name]).status === 0) throw new Error(busy);
   const result = docker(
     [
       ...["run", "--rm", "-i", "--name", name, "--pull", "never", "--network", "none"],
+      ...limits,
       ...mounts.flatMap((mount) => ["-v", mount]),
       ...[opts.helperImage, "bash", "-euo", "pipefail", "-c", script],
     ],
     input,
+    show ? "inherit" : "pipe",
   );
   if (result.status === 0) return result.stdout;
-  if (/is already in use/.test(result.stderr))
-    throw new Error(
-      `An earlier helper is still running. Wait for it to end, or remove it with "docker rm -f ${name}", then repeat the command.`,
-    );
+  if (show) throw new Error("The helper container failed: see the message above.");
+  if (/is already in use/.test(result.stderr)) throw new Error(busy);
   throw new Error(`The helper container failed: ${result.stderr.trim()}`);
 }
 
@@ -376,7 +394,7 @@ export function stopProject(stack) {
 
 export const PROJECT_LABEL = "com.docker.compose.project";
 const SERVICE_LABEL = "com.docker.compose.service";
-const VOLUME_LABEL = "com.docker.compose.volume";
+export const VOLUME_LABEL = "com.docker.compose.volume";
 
 export function containers(filters, all = false) {
   const format = `{{.ID}}\t{{.Names}}\t{{.Label "${PROJECT_LABEL}"}}\t{{.Label "${SERVICE_LABEL}"}}\t{{.Ports}}`;
@@ -437,75 +455,37 @@ export const listVolumes = (...filters) =>
     ]),
   );
 
-const createdAt = (volume) => runDocker(["volume", "inspect", "-f", "{{.CreatedAt}}", volume]);
+export const createdAt = (volume) =>
+  runDocker(["volume", "inspect", "-f", "{{.CreatedAt}}", volume]);
 
-/** Size, whether it holds any file, and whether it holds a PostgreSQL cluster. */
-function probe(opts, volumes) {
+/** Whether each volume holds any file, and whether it holds a PostgreSQL cluster. */
+export function contents(opts, volumes) {
   if (!volumes.length) return new Map();
   const out = helper(
     opts,
     volumes.map((volume) => `${volume}:/v/${volume}:ro`),
     `cd /v
 for v in *; do
-  # Files can vanish while the site is still running; the size is an estimate then.
-  kb=$( (du -sk -- "$v" 2>/dev/null || true) | cut -f1)
+  # Files can vanish while the site is still running.
   data=$(find "$v" -mindepth 1 ! -type d -print -quit 2>/dev/null || true)
   db=$(find "$v" -maxdepth 5 -path '*/global/pg_control' -print -quit 2>/dev/null || true)
-  echo "$v $kb \${data:+data}. \${db:+db}."
+  echo "$v \${data:+data}. \${db:+db}."
 done`,
   );
   return new Map(
     lines(out).map((line) => {
-      const [volume, kb, data, db] = line.split(" ");
-      return [volume, { kb: Number(kb), data: data === "data.", database: db === "db." }];
+      const [volume, data, database] = line.split(" ");
+      return [volume, { data: data === "data.", database: database === "db." }];
     }),
   );
 }
 
-/**
- * Fingerprint of a volume: type, mode, owner, time, name and link target of every entry, root
- * included, and the SHA-256 of every file. Entries end with NUL, so no name can hide another.
- * Sockets are left out: they only exist while a program runs. The sum is printed with %.0f,
- * because %d stops at 2 GiB in the awk of Debian 12 and older, which --helper-image can name.
- */
-export function fingerprint(opts, volume) {
-  const out = helper(
-    opts,
-    [`${volume}:/vol:ro`],
-    `cd /vol
-digest=$({
-  find . ! -type s -printf '%y %m %U %G %T@ %p -> %l\\0' | LC_ALL=C sort -z
-  find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum -z --
-} | sha256sum | cut -d' ' -f1)
-echo "$(find . -type f -printf x | wc -c) $(find . -type f -printf '%s\\n' | awk '{s+=$1} END {printf "%.0f", s}') $digest"`,
-  );
-  const match = /^(\d+) (\d+) ([0-9a-f]{64})\n$/.exec(out);
-  if (!match) throw new Error(`Cannot read volume ${volume}.`);
-  return { files: Number(match[1]), bytes: Number(match[2]), digest: match[3] };
-}
-
-/** Replaces the contents of a volume with those of another, mounted read-only, and compares. */
-function copyVolume(opts, from, to) {
-  console.log(`Copying ${from} to ${to}...`);
-  helper(
-    opts,
-    [`${from}:/src:ro`, `${to}:/dst`],
-    `find /dst -mindepth 1 -delete
-tar -C /src --format=posix --sparse --numeric-owner -cf - . | tar -C /dst --numeric-owner -xpf -`,
-  );
-  const source = fingerprint(opts, from);
-  const copy = fingerprint(opts, to);
-  if (source.digest !== copy.digest)
-    throw new Error(`The copy of ${from} in ${to} is not identical. ${from} was not changed.`);
-  console.log(`Identical: ${copy.files} files, ${copy.bytes} bytes.`);
-  return copy;
-}
-
-function createVolume(name, labels) {
+export function createVolume(name, labels) {
   runDocker(["volume", "create", ...labels.flatMap((label) => ["--label", label]), name]);
 }
 
-// Record: { source, database, phase, unfinished, opened, volumes, setAside, door, keepOff, tested }
+// Record: { source, database, phase, unfinished, opened, volumes, targets, setAside, door, keepOff, tested }
+// "targets" are the volumes that an unfinished copy is filling.
 
 /** Phases of a script that began and did not finish, with the command that finishes the work. */
 const UNFINISHED = {
@@ -534,15 +514,20 @@ export function requireFinished(record, ...own) {
 /** What the record says began and is not finished, for the last line of a script that fails. */
 let begun;
 
-const recordVolume = (project) => `${project}-cutover`;
+export const recordVolume = (project) => `${project}-cutover`;
+
+/** A file of the record volume, or nothing. The volume must exist. */
+export function readState(opts, name, project = opts.targetProject) {
+  const mount = `${recordVolume(project)}:/record:ro`;
+  const text = helper(opts, [mount], `cat /record/${name}.json 2>/dev/null || true`);
+  return text ? JSON.parse(text) : undefined;
+}
 
 /** The record of a project. The one of the target must be about the source passed here. */
 export function readRecord(opts, project = opts.targetProject) {
   if (!listVolumes().includes(recordVolume(project))) return undefined;
-  const mount = `${recordVolume(project)}:/record:ro`;
-  const text = helper(opts, [mount], "cat /record/record.json 2>/dev/null || true");
-  if (!text) return undefined;
-  const record = JSON.parse(text);
+  const record = readState(opts, "record", project);
+  if (!record) return undefined;
   if (project === opts.targetProject && record.source !== opts.sourceProject)
     throw new Error(
       `The cutover to "${project}" started from "${record.source}", not from "${opts.sourceProject}".`,
@@ -558,17 +543,20 @@ export const newRecord = (opts) => ({
 });
 
 /** `command` is the one to repeat when the script that writes this does not reach its end. */
-export function writeRecord(opts, record, command = UNFINISHED[record.phase]) {
+export function writeState(opts, file, value, command) {
   const name = recordVolume(opts.targetProject);
   createVolume(name, []);
   helper(
     opts,
     [`${name}:/record`],
-    "cat > /record/next.json && sync /record/next.json && mv /record/next.json /record/record.json",
-    `${JSON.stringify(record, null, 2)}\n`,
+    `cat > /record/next.json && sync /record/next.json && mv /record/next.json /record/${file}.json`,
+    `${JSON.stringify(value, null, 2)}\n`,
   );
   begun = command;
 }
+
+export const writeRecord = (opts, record, command = UNFINISHED[record.phase]) =>
+  writeState(opts, "record", record, command);
 
 /** The record of a finished copy of every volume, or a refusal. */
 export function requireCopied(opts, record) {
@@ -597,86 +585,8 @@ export function requireCopied(opts, record) {
   return record;
 }
 
-// Copy
-
-/** Checks everything a copy needs, without changing anything. The preflight runs it too. */
-export function planCopy(opts, source, target, record, minFreeGb = 3) {
-  if (record?.opened)
-    throw new Error(
-      `The site was already opened on "${opts.targetProject}", so its volumes hold the newest data. Copying again would hide it.`,
-    );
-  if (readRecord(opts, opts.sourceProject))
-    throw new Error(`"${opts.sourceProject}" is the target of a cutover. Are the names swapped?`);
-
-  const existing = listVolumes();
-  const pairs = [];
-  for (const [key, { name }] of Object.entries(source.volumes)) {
-    const to = target.volumes[key]?.name;
-    if (!to || to === name) throw new Error(`Volume "${key}" does not belong to one project only.`);
-    if (existing.includes(name)) pairs.push({ key, source: name, target: to });
-    else console.log(`Note: ${name} does not exist, so there is nothing to copy for "${key}".`);
-  }
-  const known = pairs.map((pair) => pair.source);
-  const labelled = listVolumes(`label=${PROJECT_LABEL}=${opts.sourceProject}`);
-  const forgotten = labelled.filter((name) => !known.includes(name));
-  if (forgotten.length)
-    throw new Error(
-      `These volumes of "${opts.sourceProject}" are not in the Compose files you passed: ${forgotten.join(", ")}. Pass the same files the host uses.`,
-    );
-  for (const name of existing)
-    if (name.startsWith(`${opts.sourceProject}_`) && !known.includes(name))
-      console.log(`Note: ${name} is not a Compose volume and is left alone.`);
-
-  const sizes = probe(opts, [
-    ...known,
-    ...pairs.map((pair) => pair.target).filter((name) => existing.includes(name)),
-  ]);
-  if (!known.some((name) => sizes.get(name).database))
-    throw new Error(`No volume of "${opts.sourceProject}" holds a PostgreSQL database.`);
-  // An unfinished copy is ours to overwrite: what was there before is already set aside.
-  const filled = record?.unfinished ? [] : pairs.filter((pair) => sizes.get(pair.target)?.data);
-  // A rollback before any copy leaves a record without volumes, which explains no data.
-  if (filled.length && !record?.volumes?.length)
-    throw new Error(
-      `These volumes already hold data that no cutover put there: ${filled.map((pair) => pair.target).join(", ")}. Find out what they are first.`,
-    );
-
-  const sum = (names) => names.reduce((total, name) => total + (sizes.get(name)?.kb ?? 0), 0);
-  const aside = sum(filled.map((pair) => pair.target));
-  const growth = sum(known) - sum(pairs.map((pair) => pair.target));
-  const needGb = (aside + Math.max(0, growth)) / 1024 ** 2 + Number(minFreeGb);
-  // Read inside a container, so it is the disk Docker uses.
-  const freeGb = Number(helper(opts, [], "df -Pk / | awk 'NR==2 {print $4}'")) / 1024 ** 2;
-  console.log(`Docker disk: ${freeGb.toFixed(1)} GB free, ${needGb.toFixed(1)} GB needed.`);
-  if (!(freeGb >= needGb)) throw new Error("Not enough free space on the Docker disk.");
-  return { pairs, filled, computers: botComputers(known) };
-}
-
-export function copyAll(opts, { pairs, filled }, record) {
-  const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
-  const setAside = [...(record?.setAside ?? [])];
-  writeRecord(opts, { ...record, phase: "copying" });
-  for (const { key, target } of filled) {
-    const volume = `${opts.targetProject}-aside-${key}-${stamp}`;
-    // Docker would reuse it without a word, and the copy would replace what it holds.
-    if (listVolumes().includes(volume))
-      throw new Error(`Volume ${volume} already exists and was left alone. Repeat the command.`);
-    createVolume(volume, []);
-    setAside.push({ volume, of: target, ...copyVolume(opts, target, volume) });
-  }
-  const next = { ...record, setAside };
-  writeRecord(opts, { ...next, phase: "copying", unfinished: true, volumes: [] });
-  const volumes = pairs.map(({ key, source, target }) => {
-    createVolume(target, [`${PROJECT_LABEL}=${opts.targetProject}`, `${VOLUME_LABEL}=${key}`]);
-    const copy = copyVolume(opts, source, target);
-    return { key, source, target, createdAt: createdAt(target), ...copy };
-  });
-  writeRecord(opts, { ...next, phase: "copied", unfinished: false, volumes });
-  return setAside;
-}
-
 export const hasDatabase = (opts, volumes) =>
-  [...probe(opts, volumes).values()].some(({ database }) => database);
+  [...contents(opts, volumes).values()].some(({ database }) => database);
 
 // Environment file
 

@@ -670,4 +670,12 @@ describe("publish-update script", () => {
       fingerprintConfig.normalizeExpoConfigForIos(JSON.stringify(baseExpoConfig)),
     );
   });
+
+  it("keeps the iOS fingerprint when only the shown Secondfire version changes", () => {
+    const fingerprint = (extra: Record<string, unknown>) =>
+      fingerprintConfig.normalizeExpoConfigForIos(JSON.stringify({ name: "Secondfire", extra }));
+    expect(fingerprint({ iosAppGroup: "group.example", secondfireVersion: "9.9.9" })).toBe(
+      fingerprint({ iosAppGroup: "group.example" }),
+    );
+  });
 });

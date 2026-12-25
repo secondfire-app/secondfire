@@ -120,7 +120,8 @@ Outgoing arguments, incoming results and thrown Gmail server errors for the offi
 - `packages/adapters/src/mcp/secondfire-mail-screen-text.ts`
 - `packages/adapters/src/mcp/secondfire-mail-screen.test.ts`
 - `packages/adapters/src/mcp/secondfire-model-armor.ts`
-- `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts`
+- `packages/adapters/src/triggers/secondfire-app-trigger-screen.ts` screens an email that starts a routine. When the filter does not answer, the webhook answers 503 and the sender tries again.
+- `apps/api/src/triggers/secondfire-mail-screen-outage.test.ts`
 
 ### Upstream hooks
 
@@ -724,11 +725,13 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 **Migrations.** The pilot package includes the migrations listed under the other features. The install places them beside the upstream migrations through `RAKAZO_DB_PACKAGE_DIR`. See [CUTOVER.md](CUTOVER.md), [install-and-rollback.md](install-and-rollback.md), and [LOCAL-DATABASE.md](LOCAL-DATABASE.md).
 
-**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/secondfire/src/runtime.test.ts`, `node scripts/secondfire/check-compose-env.mjs`, and `node scripts/secondfire/check-cutover.mjs`, which `.github/workflows/secondfire-cutover.yml` runs when the cutover scripts change, together with `check-cutover-interruptions.mjs` (kills each script at every change it makes to Docker) and `check-front-door.mjs`. They start containers, so name the Docker they may use in `EXPECT_DOCKER`, and never run them on a server that runs the real site: `install-and-rollback.md` says what each one needs. `.github/workflows/secondfire-full-rehearsal.yml` follows the guide on an invented install with the real images of both versions: `scripts/secondfire/rehearsal/run.mjs` runs the named command blocks of `install-and-rollback.md` as they are written, so rename a block only together with it. Its comparison of rows fails on any changed value: a migration of the original product that turns a choice on for everybody is named in `TURNED_ON` of `scripts/secondfire/rehearsal/client.mjs`. It refuses to start where an install already exists. `node --test scripts/checks/secondfire-docker-host.test.mjs` checks these refusals without Docker.
+**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/secondfire/src/runtime.test.ts`, `node scripts/secondfire/check-compose-env.mjs`, and `node scripts/secondfire/check-cutover.mjs`, which `.github/workflows/secondfire-cutover.yml` runs when the cutover scripts change, together with `check-cutover-interruptions.mjs` (kills each script at every change it makes to Docker), `check-volume-sync.mjs` (tries to make the copy miss a difference), `check-copy-ahead.mjs` (measures the closed time on 424,000 invented files) and `check-front-door.mjs`. They start containers, so name the Docker they may use in `EXPECT_DOCKER`, and never run them on a server that runs the real site: `install-and-rollback.md` says what each one needs. `.github/workflows/secondfire-full-rehearsal.yml` follows the guide on an invented install with the real images of both versions: It does so twice, with images built from the pull request and with the ones that are ready for the server (`READY` in `previous-install.mjs`), whose commit is older than the scripts. `scripts/secondfire/rehearsal/run.mjs` runs the named command blocks of `install-and-rollback.md` as they are written, so rename a block only together with it. Its comparison of rows fails on any changed value: a migration of the original product that turns a choice on for everybody is named in `TURNED_ON` of `scripts/secondfire/rehearsal/client.mjs`. It refuses to start where an install already exists. `node --test scripts/checks/secondfire-docker-host.test.mjs` checks these refusals without Docker.
 
 **Moving to the new project name.** `cutover-stop.mjs` stops the previous project, sets a front door that was started by hand aside without removing it, and frees the fixed network addresses. `cutover-copy-volumes.mjs`, `cutover-switch.mjs` and `cutover-open.mjs` copy the volumes, start the new project closed, and open the site. `cutover-rollback.mjs` goes back without copying: before reopening on the previous volumes, after reopening on the new ones. Progress is recorded in the Docker volume `<project>-cutover`: each script writes that it began before its first change and that it finished only at its end, and the site opens only on what was started closed and finished. Every script prints which Docker it reaches; with `--apply` it needs `--expect-docker <name>` and stops on another one. After a closed start the scripts clear the container of every computer that Pilot's Stop turned off, because the app waits for that same container and the move removed it. Services that are off before the move stay off (`--keep-off`), and the preflight lists them. No script deletes a volume.
 
-**The database in use.** `cutover-lib-database.mjs` takes the name from the `DATABASE_URL` of the api and worker containers, never from the `POSTGRES_DB` inside the PostgreSQL container, which keeps the value it was made with. `cutover-database.mjs` prints owner and name for the guide. `cutover-previous-version.mjs` gives migrate the migrations of the version in use, and only when `$OLD` matches its image: same migrations, same commit when both are known, and the image that api and worker run while their containers are there, also under the new project name after a return. Until it does, every command of the guide that starts migrate, directly or through the api, refuses. The guide and its scripts are only for the move to the project name `secondfire`, not for ordinary updates. The preflight and every script that starts the app or comes before the migration stop when the files would use another database for migrate, api or worker. `cutover-check-backup.mjs` restores a backup on trial and compares the rows of every table with the database in use. `cutover-lib-files.mjs` compares the attached files the database knows with those in the volume: the preflight stops while the site is open when they are missing, and says when some are in an external object store. `cutover-save-files.mjs` copies the volume and never calls that copy identical when the store holds attachments. `forgetComputers` stops when the table of Pilot's Stop is missing, unless its migration never ran there. Before going back without a stopped project, `cutover-rollback.mjs` stops every service first, so PostgreSQL is made again only with nobody on it. Tests: `node --test scripts/checks/secondfire-cutover-database.test.mjs`, `check-cutover.mjs`, and the full rehearsal, whose PostgreSQL container names an old database that is still there.
+**The copy in two parts.** `cutover-copy-ahead.mjs` copies the files while the site is open, as often as wanted, and never touches the phase of the record, so its result is never taken for a finished copy. `cutover-copy-volumes.mjs` then copies only the differences, with the site closed. `cutover-lib-volumes.mjs` plans both, and `cutover-volume-sync.pl` does the work in the helper container, in Perl because the image has no rsync. It lists in the volume `<project>-cutover` the files that it read and found equal on both sides, with inode and change time (ctime), and trusts a file later only when both are still the same. Volumes with a PostgreSQL cluster are always copied whole with the site closed; the copy ahead sets the database of an earlier attempt aside and empties its volume. All that runs with the site open has the same limits: one processor, low priority, one process, `--rest` and `--min-free-gb`. A volume with data is used again only when its name and the time it was made are in the record of the copy. `cutover-switch.mjs` compares a digest of names and ctimes instead of reading the previous volumes. The section “What the copy guarantees” of `install-and-rollback.md` says what this covers. Tests: `check-volume-sync.mjs` and `check-copy-ahead.mjs`.
+
+**The database in use.** `cutover-lib-database.mjs` takes the name from the `DATABASE_URL` of the api and worker containers, never from the `POSTGRES_DB` inside the PostgreSQL container, which keeps the value it was made with. `cutover-database.mjs` prints owner and name for the guide. `cutover-previous-version.mjs` gives migrate the migrations of the version in use, compared with the version to install in `$NEW` and not with the folder of the scripts, and only when `$OLD` matches its image: same migrations, same commit when both are known, and the image that api and worker run while their containers are there, also under the new project name after a return. Until it does, every command of the guide that starts migrate, directly or through the api, refuses. The guide and its scripts are only for the move to the project name `secondfire`, not for ordinary updates. The preflight and every script that starts the app or comes before the migration stop when the files would use another database for migrate, api or worker. `cutover-check-backup.mjs` restores a backup on trial and compares the rows of every table with the database in use. `cutover-lib-files.mjs` compares the attached files the database knows with those in the volume: the preflight stops while the site is open when they are missing, and says when some are in an external object store. `cutover-save-files.mjs` copies the volume and never calls that copy identical when the store holds attachments. `forgetComputers` stops when the table of Pilot's Stop is missing, unless its migration never ran there. Before going back without a stopped project, `cutover-rollback.mjs` stops every service first, so PostgreSQL is made again only with nobody on it. Tests: `node --test scripts/checks/secondfire-cutover-database.test.mjs`, `check-cutover.mjs`, and the full rehearsal, whose PostgreSQL container names an old database that is still there.
 
 **Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including the one OAuth return the owner approved, `/mcp/oauth/callback`, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. It joins `secondfire_edge` and reaches the stack's Caddy as `stack-caddy`, a network alias that `apps/secondfire/docker-compose.stack-caddy.yml` adds, so recreate the stack's Caddy with that overlay before the front door. On the server, recreate it from that folder with `docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate`, where the environment file sets `SECONDFIRE_SITE_DIR` to the public site folder. The cutover scripts read the folder from there too, and stop when it is missing or empty. `apps/secondfire/docker-compose.pilot.yml` sets the default Compose project name to `secondfire`; it does not change the optional `updater` sidecar.
 
@@ -760,22 +763,27 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/checks/secondfire-oauth-callbacks.test.mjs` — Run `node --test scripts/checks/secondfire-oauth-callbacks.test.mjs` to check public OAuth routing.
 - `scripts/secondfire/check-cutover.mjs`
 - `scripts/secondfire/check-cutover-interruptions.mjs`
+- `scripts/secondfire/check-copy-ahead.mjs`
 - `scripts/secondfire/check-front-door.mjs`
 - `scripts/secondfire/check-memory-labels.mjs`
+- `scripts/secondfire/check-volume-sync.mjs`
 - `.github/workflows/secondfire-full-rehearsal.yml`
 - `scripts/secondfire/rehearsal/client.mjs`
 - `scripts/secondfire/rehearsal/data.mjs`
+- `scripts/secondfire/rehearsal/fill-volume.pl`
 - `scripts/secondfire/rehearsal/previous-install.mjs`
 - `scripts/secondfire/rehearsal/run.mjs`
 - `scripts/secondfire/rehearsal/small-install.mjs`
 - `.github/workflows/secondfire-cutover.yml`
 - `scripts/secondfire/cutover-check-backup.mjs`
+- `scripts/secondfire/cutover-copy-ahead.mjs`
 - `scripts/secondfire/cutover-copy-volumes.mjs`
 - `scripts/secondfire/cutover-database.mjs`
 - `scripts/secondfire/cutover-lib.mjs`
 - `scripts/secondfire/cutover-lib-database.mjs`
 - `scripts/secondfire/cutover-lib-door.mjs`
 - `scripts/secondfire/cutover-lib-files.mjs`
+- `scripts/secondfire/cutover-lib-volumes.mjs`
 - `scripts/secondfire/cutover-open.mjs`
 - `scripts/secondfire/cutover-preflight.mjs`
 - `scripts/secondfire/cutover-previous-version.mjs`
@@ -783,6 +791,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/secondfire/cutover-save-files.mjs`
 - `scripts/secondfire/cutover-stop.mjs`
 - `scripts/secondfire/cutover-switch.mjs`
+- `scripts/secondfire/cutover-volume-sync.pl`
 - `packages/adapters/src/server/messaging-startup.test.ts`
 - `packages/core/src/deployment/secondfire-env.test.ts`
 - `packages/core/src/deployment/secondfire-env.ts`
@@ -1187,7 +1196,8 @@ The company grants models to people and to agents and can block personal connect
 
 - `apps/api/src/spaces/caller-scoping.postgres.test.ts` — Makes its people members of their Spaces, because only members see a Space's bots and chats. `.github/workflows/secondfire-checks.yml` runs it on every pull request.
 - `apps/api/src/calls/voice-model-connection.ts` and `apps/api/src/calls/voice-models.ts` — Apply the company switch to the voice catalog and to saving a call model.
-- `packages/adapters/src/media/media-sources.ts`, `packages/adapters/src/media/media-model-choices.ts` and `packages/adapters/src/media/media-sources.test.ts` — Leave personal connections out of image and video generation when the company turned them off.
+- `packages/adapters/src/media/media-sources.ts`, `packages/adapters/src/media/media-model-choices.ts` and `packages/adapters/src/media/media-sources.test.ts` — Leave personal connections out of image and video generation when the company turned them off, and stop checking a video already in progress on one.
+- `packages/adapters/src/media/media-video-poll.postgres.test.ts` — Closes such a video as failed, once, without calling its provider. `.github/workflows/secondfire-checks.yml` runs it on every pull request.
 - `packages/adapters/src/voice/voice-model-connection.ts` — Rechecks the switch before using a personal model connection for voice, including an existing subscription.
 - `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
 - `apps/api/src/bots/model-pins.ts` — Checks a routine model with the same grant, level and effort rules as an agent.
@@ -2058,7 +2068,7 @@ On Mac, Restart checks whether the downloaded ZIP still exists. If it disappeare
 
 To check normal startup, use the packaged app in a disposable OS account with synthetic profiles, no startup overrides and a local HTTPS fixture for the configured domain. Keep external traffic blocked. Start with no profile and verify the first document is `/app` while a browser at `/` sees the public site. Open setup, check the suggested origin, switch to a second test origin and relaunch. Check that the selected server and its test headers survive. Switch back, disconnect and reconnect the fixture and verify recovery at `/app`. In both themes check that the status below the composer wraps and clears without covering the last message. Leave updates off when no test feed exists.
 
-After building the desktop bundle, run `node apps/secondfire/package-mac.mjs` to package the arm64 DMG and ZIP. For local Apple Development builds set only `SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1` to the certificate's 40-digit hexadecimal fingerprint. The app and DMG use the login keychain. The wrapper leaves it unlocked or locked as the user configured it. For self-signed builds set `SECONDFIRE_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `SECONDFIRE_MAC_SIGNING_IDENTITY` to the signing identity. Only this mode reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Mixed settings or a blank Apple Development fingerprint fail the build. Without these settings and without a feed, the preset signs ad hoc. Run `node --test apps/secondfire/mac-signing.test.mjs`.
+After building the desktop bundle, run `node apps/secondfire/package-mac.mjs` to package the arm64 DMG and ZIP. For local Apple Development builds set only `SECONDFIRE_MAC_APPLE_DEVELOPMENT_SHA1` to the certificate's 40-digit hexadecimal fingerprint. The app and DMG use the login keychain. The wrapper leaves it unlocked or locked as the user configured it. For self-signed builds set `SECONDFIRE_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `SECONDFIRE_MAC_SIGNING_IDENTITY` to the signing identity. Only this mode reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. codesign finds an identity only in a keychain on the search list, so the wrapper adds the keychain while it packages and takes it off afterwards, also after an error or an interruption. If the Mac loses power meanwhile, check with `security list-keychains -d user`. Mixed settings or a blank Apple Development fingerprint fail the build. Without these settings and without a feed, the preset signs ad hoc. Run `node --test apps/secondfire/mac-signing.test.mjs`.
 
 The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Secondfire`.
 
@@ -2076,13 +2086,18 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 
 ### Secondfire files
 
+- `.github/workflows/secondfire-mac-signing.yml`
 - `.github/workflows/secondfire-mobile-ota.yml`
+- `scripts/secondfire/check-mac-signing.sh` packages with a throwaway certificate, only on GitHub.
 - `apps/desktop/native/speech/secondfire-Info.plist`
 - `apps/desktop/native/mac-apps/secondfire-Info.plist`
 - `apps/desktop/scripts/secondfire-build.mjs`
 - `apps/desktop/scripts/secondfire-build.test.mjs`
 - `apps/desktop/scripts/secondfire-verify-mac-release.mjs`
 - `apps/desktop/src/main/secondfire-desktop.ts`
+- `apps/desktop/src/main/secondfire-mac-profile-problem.ts` asks what to do when the previous Mac profile was not copied. The previous profile always stays in place.
+- `apps/desktop/src/main/secondfire-mac-profile-problem.test.ts`
+- `apps/desktop/src/main/locales/secondfire-profile-migration.ts`
 - `apps/desktop/src/main/secondfire-document-url.ts`
 - `apps/desktop/src/main/secondfire-document-url.test.ts`
 - `apps/desktop/src/main/updates/secondfire-desktop-update.ts`
@@ -2102,6 +2117,8 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/secondfire/docker-compose.mobile-updates.yml`
 - `apps/secondfire/electron-builder.mjs`
 - `apps/secondfire/mac-display-names.mjs` localizes the Mac bundle and renames the Electron helpers before signing.
+- `apps/secondfire/mac-keychain-list.mjs` keeps the signing keychain on the search list only while packaging.
+- `apps/secondfire/mac-keychain-list.test.mjs`
 - `apps/secondfire/mac-signing.mjs`
 - `apps/secondfire/mac-signing.test.mjs`
 - `apps/secondfire/mobile-brand-transformer.cjs`
@@ -2115,6 +2132,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/mobile/lib/api/secondfire-mobile-update.ts`
 - `apps/mobile/lib/api/secondfire-mobile-update.test.ts`
 - `apps/mobile/lib/platform/secondfire-app-config.test.ts`
+- `apps/mobile/lib/platform/secondfire-version.ts` names the Secondfire release before the store version.
 - `apps/mobile/lib/platform/secondfire-publish-update.test.ts`
 - `apps/mobile/scripts/publish-update.mjs`
 - `docs/secondfire/PHONES.md`
@@ -2149,6 +2167,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `.gitignore` — Excludes local mobile OTA staging artifacts and stray private key files under `apps/mobile/certs/`.
 - `apps/api/src/http/sessionless-routes.ts` — Lists `GET /api/mobile-updates/manifest` as a public pre-signed OTA manifest route.
 - `apps/mobile/app/(settings)/account.tsx` — Mounts the iOS Settings manual update control below the version footer.
+- `apps/mobile/lib/platform/app-version.ts` and `apps/mobile/lib/platform/app-version.test.ts` — Put the Secondfire release first in the version line under Settings. The native fingerprint leaves it out.
 - `apps/mobile/app.config.ts` — Wraps Expo configuration with the mobile preset and accepts its iOS bundle identifier fallback.
 - `apps/mobile/lib/api/client-update.ts` — Uses the Koala distribution channel for the required update and exports the single-flight download and reload helpers for the Settings update control.
 - `apps/mobile/lib/billing/self-hosted-support.ts` — Uses the support link configured for the Koala package.
@@ -2200,6 +2219,8 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `packages/db/src/spaces/space-memory-copy.ts`
 - `packages/i18n/secondfire/`
 - `packages/i18n/src/secondfire/integration-copy.ts`
+- `packages/i18n/src/secondfire/password-error.ts` — Says a wrong password in the reader's language.
+- `apps/mobile/lib/api/secondfire-password-error.test.ts`
 - `packages/i18n/src/secondfire/computer-defaults.ts`
 - `packages/secondfire-brand/src/auth-copy.ts`
 - `scripts/checks/secondfire-translation-overrides.test.mjs`
@@ -2219,6 +2240,7 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `apps/web/src/pages/plugins/plugin-browse.tsx` — Localizes preset descriptions.
 - `apps/web/src/pages/plugins/source-form.tsx` — Localizes preset descriptions and connection hints.
 - `apps/web/src/pages/shell/chat/message-cards.tsx` — Localizes the connection hint.
+- `packages/i18n/src/user-error.ts` — Reads the wrong-password text from our catalog.
 - `packages/i18n/src/plugin-catalog.ts` — Exposes the shared translations for preset text.
 - `apps/web/src/pages/shell/bots/bot-settings-sections.tsx` — Separates chat visibility from the computer choice in the description.
 - `apps/web/vite.config.ts` — Compiles and watches the merged catalogs for web and the Electron renderer.

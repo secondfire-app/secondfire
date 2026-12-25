@@ -8,7 +8,7 @@ Rules that always apply:
 
 - Never print the environment files or the output of `docker compose config`: they hold secrets.
 - Never use `docker compose down -v`, `docker volume rm`, `docker volume prune` or `docker rm -v`, and never remove the previous front door, until the owner ends the return window. The previous volumes and the `secondfire-aside-*` volumes are the safety copies.
-- Between steps 11 and 18, start and stop the new project only with the commands written here.
+- Between steps 11 and 18, start and stop the new project only with the commands written here. From the first [copy ahead](#copy-ahead-with-the-site-open) on, never start the project `secondfire` in another way: its volumes are there, but they are not a copy that can be used.
 - Keep the database name, roles and passwords as they are.
 - The database is the one that api and worker use now. Take its name only from step [Find the database](#find-the-database), never from `POSTGRES_DB` inside the PostgreSQL container: that value stays as it was when the container was made, and can name an old database that is still there. When api, worker and the files do not all name the same database, the scripts stop.
 - An `up` that includes PostgreSQL, even only as something that another service needs, makes its container again when its settings changed, and stops the database for everybody. The data stays in the volume. Pass `--no-deps` and name the services, except where a step here starts PostgreSQL on purpose with the site closed.
@@ -23,6 +23,19 @@ Rules that always apply:
 - `scripts/secondfire/cutover-*.mjs` only check until you add `--apply`. They print which Docker they reach and stop when it is not the one named in `DOCKER_NAME`. They remember their progress in the Docker volume `secondfire-cutover`, so they refuse a step that comes too early or too late.
 - A script that was interrupted can be repeated, and says which command to repeat. Until that command ends well, the site does not open.
 
+### What the copy guarantees
+
+The long part of the copy runs with the site open, and the last part with the site closed. The last part ends well only when both volumes hold the same names, with the same content, kind, mode, owner, time, extended attributes, symbolic links and names linked to one file.
+
+- **Names and properties** of every file are compared with the site closed.
+- **Content.** Files that are new or changed are read on both sides with the site closed. The others were read on both sides during a copy ahead, and are not read again. They count as unchanged only when inode and change time (ctime) are still the same on both sides. Linux moves the ctime at every change, and no program can set it back, so a file with another content but the same size and date is copied again.
+- **Not covered.** A disk that damages by itself, after a copy ahead, a file that nobody wrote. Somebody who writes on the disk under the filesystem, or a clock of the host that goes back, by hand or by a jump of the time service, and gives a change the exact time of an earlier one. To cover these too, add `--read-all`: to step 12, and the last part reads every file on both sides, with the site closed for minutes more; or to the last copy ahead, and only the time between the two parts is left uncovered.
+- **Not copied,** as before: sockets, the time of the last reading, the labels that the host sets itself (`security.selinux`, `security.ima`, `security.evm`), and the flags of `chattr`. Attributes that only the host can see (`trusted.*`) are not copied and not noticed. A path longer than 4096 bytes stops the copy.
+- **Databases** are never copied ahead. A volume with a PostgreSQL cluster is copied whole and read whole on both sides, with the site closed.
+- The ctime is trusted on ext4, xfs, btrfs, zfs and f2fs. On other filesystems the last part reads every file.
+
+`cutover-switch.mjs` looks at every name of the previous volumes, with its ctime, and stops when anything changed after the copy, even if it was put back.
+
 ## Rehearsals, never on the server
 
 The programs that try things on invented data never run on a server that runs the real site: they start, stop and remove containers there. Run them on GitHub, which starts them on every pull request that needs them, or on a separate machine. On the server, before the day, run only `cutover-preflight.mjs`, which changes nothing.
@@ -31,7 +44,9 @@ On a separate machine, put the name that `docker info --format '{{.Name}}'` prin
 
 | Rehearsal, in `scripts/secondfire/` | Local images | Free space |
 | --- | --- | --- |
-| `check-cutover.mjs` and `check-cutover-interruptions.mjs` (Linux) | `postgres:18`, `debian:trixie-slim`, `debian:bookworm-slim` | 10 GB |
+| `check-cutover.mjs` and `check-cutover-interruptions.mjs` (Linux) | `postgres:18`, `debian:trixie-slim` | 10 GB |
+| `check-volume-sync.mjs`, strange files and files that change during the copy | `debian:trixie-slim`, `debian:bookworm-slim`, `python:3.14-slim` | 2 GB |
+| `check-copy-ahead.mjs`, the times with 424,000 files (Linux) | `postgres:18`, `debian:trixie-slim` | 30 GB |
 | `check-front-door.mjs` | the Caddy of `infra/secondfire-app/docker-compose.yml` | 1 GB |
 | `check-memory-labels.mjs` and `check-database.mjs` | `postgres:18` | 1 GB |
 | `rehearsal/run.mjs`, the full one | the app and the computer of both versions, and the ones that `secondfire-full-rehearsal.yml` pulls | 30 GB with the images |
@@ -46,7 +61,7 @@ These facts are only on the host. Reading them changes nothing. Write the answer
 2. **Versions and name.** `docker version --format '{{.Server.Version}}'` must print 28 or later, for the bridge mode `isolated`. `docker compose version --short` must print 2.24.4 or later, for `!reset` and `!override`. `docker info --format '{{.Name}}'` prints the name for `DOCKER_NAME`.
 3. **What stands in front.** Find what sends visitors to the front door and to ports 80 and 443: host proxy, tunnel, firewall or DNS. If the front door is the only way in, closing it closes the site, and the tunnel or proxy needs no change: from outside you then see its error page. Find out how the front door was started. `docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' secondfire-app` prints nothing when it was started by hand with `docker run`: Compose can then neither stop it nor make it again. The scripts set such a container aside and put it back, and never remove it.
 4. **Scheduled jobs.** List the timers and cron jobs that name the project, its volumes, its network or its images: backups, monitoring (`RAKAZO_MONITOR_COMPOSE_PROJECT`), image cleanup, restarts. Write the new line for each. A backup that keeps the old name would save the old volume and look healthy. Check which database each backup holds, too: `infra/compose/backup-prod.sh` saves the one that `POSTGRES_DB` names inside the PostgreSQL container. When [Find the database](#find-the-database) prints a note about another name, that is the wrong one until the container is made again. `pitr.sh` saves the whole cluster, so every database, but its commands `enable` and `disable` connect to that same name and fail when it no longer exists.
-5. **Space.** Every volume is copied once. The preflight measures it.
+5. **Space.** Every volume is copied once. The preflight counts files and bytes, measures the space, and estimates how long the files keep the site closed. It opens no file, but looks at every name.
 6. **Installed stages.** Note the running commit, the image tags, and which of stages 4 and 5 are already installed. Stage 4 decides step 10, stage 5 decides step 6. Keep the checkout of the running commit in its own folder.
 7. **Host folders.** Every folder named in the environment file (downloads, phone updates, Arkbrain socket) must exist. Find the folder of the public site: `docker inspect -f '{{range .Mounts}}{{.Source}} {{.Destination}}{{println}}{{end}}' secondfire-app` prints it next to `/srv/static`. Add `SECONDFIRE_SITE_DIR=<that folder>` to the environment file in use today, because the scripts read it only from there. They stop before they open the site when the folder is missing or empty.
 8. **Services that are off.** Compare `docker compose -p <project> ps --services --status running` with the services in the files. A service that is off on purpose must stay off: the scripts start one only when you name it. Note each one for `KEEP_OFF`.
@@ -79,12 +94,13 @@ networks:
 
 ## Prepare the shell
 
-Use one `bash` session for the whole day. First the values of this host:
+Use one `bash` session for the whole day. First the values of this host. Write every folder and file as a full path, from `/`:
 
 ```bash
 DOCKER_NAME=<name of the Docker of this host, from check 2>
 PREVIOUS=<project name from check 1>
-NEW=<folder of the new checkout>
+NEW=<folder of the new checkout, at the commit of the images to install>
+TOOLS=<folder of the checkout with the cutover scripts; the same as NEW unless the images are older>
 OLD=<folder of the checkout that runs today>
 OLD_PRESET=<folder of the preset in "$OLD">
 NEW_HOST=<folder with the new copies of the files outside the checkout>
@@ -96,12 +112,21 @@ BACKUP=<empty folder for the backups, mode 0700>
 
 Then the names built from them. List **every** file from check 1, in the same order: this is the list of a host with nine files. `docker-compose.stack-caddy.yml` is the tenth, in both lists. The front door needs it, and it changes nothing else.
 
+**When the images are already built from an older commit,** do not build them again. `NEW` is a checkout of the commit in their tag: the Compose files, the front door, `database-rollback.mjs` and the `.sql` files must match the images. `TOOLS` is a second checkout, of the commit with this guide, and only its `cutover-*` scripts are used. For the images of commit `1f5e0ea1121fbfcbe66f5e66250a8d3adb55f538`:
+
+```bash
+git worktree add --detach "$NEW" 1f5e0ea1121fbfcbe66f5e66250a8d3adb55f538
+docker image inspect -f '{{.Id}}' secondfire/app:1f5e0ea1121fbfcbe66f5e66250a8d3adb55f538 secondfire/computer:1f5e0ea1121fbfcbe66f5e66250a8d3adb55f538
+```
+
+The second command must print two lines. In the environment file both tags stay equal to that commit. Skip the first two builds of step 3 of [Install](#install).
+
 ```bash shell
 # A command that fails inside a pipe counts as failed, and only you can read the files made here.
 set -o pipefail
 umask 077
 # Full paths: the commands below run from another folder.
-for name in NEW OLD OLD_PRESET NEW_HOST OLD_HOST NEW_ENV OLD_ENV BACKUP; do
+for name in NEW TOOLS OLD OLD_PRESET NEW_HOST OLD_HOST NEW_ENV OLD_ENV BACKUP; do
   case "${!name:-/}" in /*) ;; *) printf -v "$name" '%s/%s' "$PWD" "${!name}" ;; esac
 done
 NEW_FILES=(
@@ -143,7 +168,7 @@ writers() { docker ps -q --filter volume=secondfire_appdata "$@"; }
 find_database() {
   local found
   unset DB_OWNER DB_NAME
-  found=$(node "$NEW/scripts/secondfire/cutover-database.mjs" "$@") || return 1
+  found=$(node "$TOOLS/scripts/secondfire/cutover-database.mjs" "$@") || return 1
   printf '%s\n' "$found"
   DB_OWNER=$(sed -n 's/^DB_OWNER=//p' <<< "$found")
   DB_NAME=$(sed -n 's/^DB_NAME=//p' <<< "$found")
@@ -159,7 +184,7 @@ dump() { "$1" exec -T postgres pg_dump -U "${DB_OWNER:?run find_database}" -d "$
 find_previous_version() {
   local found
   export RAKAZO_DEPLOYED_MIGRATIONS=
-  found=$(PREVIOUS_CHECKOUT="$OLD" node "$NEW/scripts/secondfire/cutover-previous-version.mjs" "${BACK[@]}") || return 1
+  found=$(PREVIOUS_CHECKOUT="$OLD" NEXT_CHECKOUT="$NEW" node "$TOOLS/scripts/secondfire/cutover-previous-version.mjs" "${BACK[@]}") || return 1
   RAKAZO_DEPLOYED_MIGRATIONS=$(sed -n 's/^DEPLOYED_MIGRATIONS=//p' <<< "$found")
   [ -n "$RAKAZO_DEPLOYED_MIGRATIONS" ]
 }
@@ -207,10 +232,30 @@ Before the window, with the site open:
 5. Write the new environment file, mode `0600`, outside the checkout: the current values, `SECONDFIRE_*` names, `RAKAZO_IMAGE=secondfire/app`, `RAKAZO_COMPUTER_IMAGE=secondfire/computer`, both tags equal to the commit, the same `SECONDFIRE_SITE_DIR`, `COMPOSE_PROJECT_NAME=secondfire`, and `POSTGRES_DB` equal to `DB_NAME`. When a Compose file of this host writes `DATABASE_URL` instead, it must write it for `api`, `worker` and `migrate`, with `DATABASE_MIGRATION_URL` for `migrate`. When a setting already had both spellings, keep one line: the preflight refuses a name written twice. Make the copies of the files outside the checkout. Then run the preflight while the site is up:
 
    ```bash preflight
-   node scripts/secondfire/cutover-preflight.mjs "${FORWARD[@]}"
+   node "$TOOLS/scripts/secondfire/cutover-preflight.mjs" "${FORWARD[@]}"
    ```
 
    It must end with `Pre-flight checks passed`. It stops when migrate, api and worker of the new project would not use the database in use today, and prints its name. It also looks for the attached files. When it says that some are in an external object store, plan now how to save that store: no script here does it. When it says that they are missing, find them first. Read every list: the services that will run and those that stay off, the networks to free, the front door to set aside, the volumes. Fix the names it calls old.
+
+### Copy ahead, with the site open
+
+It copies the files while people and bots work, so that the closed site waits only for the differences. It only reads the volumes in use, uses at most one processor, and rests as long as it works. The same holds when it sets aside the database of an earlier attempt. It leaves the databases in use alone. With 420,000 files the first run took up to 18 minutes on test machines. A slower disk needs longer.
+
+Before it looks at the files, and after it copied them, it asks Linux to write to the disk all that still waits in memory, also of PostgreSQL when it is on the same disk. The site does not stop, but for a moment it can answer more slowly.
+
+The first command counts the files and estimates the time with the site closed. The second one copies.
+
+```bash copy-ahead
+node "$TOOLS/scripts/secondfire/cutover-copy-ahead.mjs" "${FORWARD[@]}"
+node "$TOOLS/scripts/secondfire/cutover-copy-ahead.mjs" "${FORWARD[@]}" --apply
+```
+
+It must end with `The copy ahead is done. It is not a finished copy`. Just before, it prints the new estimate. Run the second command again the day before, some hours before, and right before step 6: each run copies only what changed, so the last one leaves little. Close the site only when the estimate fits the window, with the times of the other steps.
+
+- When the site becomes slow, stop it with Ctrl+C and run it with `--rest 3`: it rests three times as long as it works. `--rest 0` never rests.
+- It never uses the last 3 GB of the Docker disk, or what `--min-free-gb` says. It stops when others fill the disk in the meantime.
+- An interrupted run loses nothing: repeat it.
+- After a first attempt that went back before reopening, the volumes that it left are the base. The files are not taken as good: the first run reads them on both sides and replaces what differs, also what the tests of that attempt wrote. The database of that attempt was already migrated, so it is copied to a `secondfire-aside-*` volume, and its place is left empty until step 12.
 
 In the window:
 
@@ -235,8 +280,8 @@ In the window:
 
    ```bash backup
    dump old > "$BACKUP/before.dump"
-   node scripts/secondfire/cutover-check-backup.mjs --of previous "${BACK[@]}" --backup "$BACKUP/before.dump"
-   node scripts/secondfire/cutover-save-files.mjs --of previous "${BACK[@]}" --backup "$BACKUP"
+   node "$TOOLS/scripts/secondfire/cutover-check-backup.mjs" --of previous "${BACK[@]}" --backup "$BACKUP/before.dump"
+   node "$TOOLS/scripts/secondfire/cutover-save-files.mjs" --of previous "${BACK[@]}" --backup "$BACKUP"
    ```
 
    The second command restores the backup into `restore_trial`, counts the rows of every table there and in the database that api and worker use, and removes `restore_trial`. It must end with `The backup holds the database in use`. The third must end with `The copy of the attached files is identical`, or with `nothing to copy` when the database knows no attached file. When it stops because of the external object store, save that store, then repeat only the third command with `--external-store-saved` at its end: it copies what the volume holds and says what is not in the copy. Go on only with all of this, and when the restore of the Arkbrain backup works. The other files, such as those of the bot computers, stay in the previous volumes, which are never changed.
@@ -251,19 +296,18 @@ In the window:
 11. Stop the previous project. The first command shows the plan, the second does it.
 
     ```bash stop
-    node scripts/secondfire/cutover-stop.mjs "${FORWARD[@]}"
-    node scripts/secondfire/cutover-stop.mjs "${FORWARD[@]}" --apply
+    node "$TOOLS/scripts/secondfire/cutover-stop.mjs" "${FORWARD[@]}"
+    node "$TOOLS/scripts/secondfire/cutover-stop.mjs" "${FORWARD[@]}" --apply
     ```
 
     It sets the previous front door aside as `secondfire-app-before-secondfire`: stopped, off the old network, and never removed. That frees its name and the network. Then it removes the containers of this installation's bot computers, running or stopped, and stops the project, which frees the addresses. Compose does not know those computers, and they would keep writing to the previous volume. Their files stay in the volume. It must end with `is stopped`. When it stops halfway, fix the cause and repeat it.
-12. Copy the volumes. The first command shows the plan, the second does it.
+12. Finish the copy: what changed since the last copy ahead, and the whole database.
 
     ```bash copy
-    node scripts/secondfire/cutover-copy-volumes.mjs "${FORWARD[@]}"
-    node scripts/secondfire/cutover-copy-volumes.mjs "${FORWARD[@]}" --apply
+    node "$TOOLS/scripts/secondfire/cutover-copy-volumes.mjs" "${FORWARD[@]}" --apply
     ```
 
-    It must end with `All volumes copied and verified`. When it stops halfway, fix the cause and repeat it.
+    It must end with `All volumes copied and verified`. When it stops halfway, fix the cause and repeat it. Without any copy ahead it works too, but then the site stays closed for the whole copy.
 13. Start PostgreSQL, on purpose and with the site closed, and migrate.
 
     ```bash migrate
@@ -278,10 +322,10 @@ In the window:
 15. **Arkbrain.** Start the service. Then start the new project, still closed:
 
     ```bash switch
-    with_migrate node scripts/secondfire/cutover-switch.mjs "${FORWARD[@]}" --apply
+    with_migrate node "$TOOLS/scripts/secondfire/cutover-switch.mjs" "${FORWARD[@]}" --apply
     ```
 
-    Every published port is now a random port on `127.0.0.1`, printed as `For tests only`. Optional profiles are off, because one of them could be a tunnel.
+    First it looks for changes in the previous volumes since the copy, by the change time of every name, and reads no file. Every published port is now a random port on `127.0.0.1`, printed as `For tests only`. Optional profiles are off, because one of them could be a tunnel.
 16. The app must answer through the front door. The command prints nothing when it does; any error means stop here.
 
     ```bash door-check
@@ -297,7 +341,7 @@ In the window:
 18. **Open the site.** This is the only step that publishes the real ports. After it, only [the second way back](#roll-back-after-reopening) is allowed.
 
     ```bash open
-    with_migrate node scripts/secondfire/cutover-open.mjs "${FORWARD[@]}" --apply
+    with_migrate node "$TOOLS/scripts/secondfire/cutover-open.mjs" "${FORWARD[@]}" --apply
     ```
 
     Check from outside, and start the jobs of check 4 with their new names. Run each backup once and check that it holds today's data. Then update the Johnny bridge scripts.
@@ -313,7 +357,7 @@ Use this when step 18 has not run, at whatever step you stopped. The previous vo
 3. Start the previous version on its own volumes. It must end with `is running with the version you passed`.
 
    ```bash rollback-before
-   node scripts/secondfire/cutover-rollback.mjs --mode before-reopen "${BACK[@]}" --apply
+   node "$TOOLS/scripts/secondfire/cutover-rollback.mjs" --mode before-reopen "${BACK[@]}" --apply
    ```
 
    This works also when you stopped before step 11: it then stops every service of the previous project first, because PostgreSQL may have to be made again. It stops when `BACK` names another database than the one in use before. It takes the new project and its front door away first, which frees the addresses. Then it starts the services that ran before, without those of `KEEP_OFF`, and puts the previous front door back on its network under its own name, still stopped.
@@ -321,10 +365,10 @@ Use this when step 18 has not run, at whatever step you stopped. The previous vo
 5. Open the site. This starts the previous front door. Start the jobs of check 4 with their previous names.
 
    ```bash open-before
-   node scripts/secondfire/cutover-open.mjs "${BACK[@]}" --apply
+   node "$TOOLS/scripts/secondfire/cutover-open.mjs" "${BACK[@]}" --apply
    ```
 
-To try again later, start from step 5. The copy of the first attempt is set aside, not overwritten.
+To try again later, start from step 5 and make a new [copy ahead](#copy-ahead-with-the-site-open). It uses the volumes of the first attempt as a base, and sets its database aside.
 
 ## Roll back after reopening
 
@@ -348,8 +392,8 @@ Use this when step 18 has run. People have written on the new project, so the pr
 
    ```bash backup-new
    dump new > "$BACKUP/after.dump"
-   node scripts/secondfire/cutover-check-backup.mjs --of new "${FORWARD[@]}" --backup "$BACKUP/after.dump"
-   node scripts/secondfire/cutover-save-files.mjs --of new "${FORWARD[@]}" --backup "$BACKUP"
+   node "$TOOLS/scripts/secondfire/cutover-check-backup.mjs" --of new "${FORWARD[@]}" --backup "$BACKUP/after.dump"
+   node "$TOOLS/scripts/secondfire/cutover-save-files.mjs" --of new "${FORWARD[@]}" --backup "$BACKUP"
    ```
 
    It must print `The backup holds the database in use`, and end with `The copy of the files is identical`. For an external object store, do as in step 9. When it says that a container still uses the volume, repeat step 2.
@@ -369,12 +413,12 @@ Use this when step 18 has run. People have written on the new project, so the pr
 6. Start the previous version. The front door is the new one, because it joins the network of the project `secondfire`. The previous one stays set aside.
 
    ```bash rollback-after
-   node scripts/secondfire/cutover-rollback.mjs --mode after-reopen "${BACK[@]}" --apply
+   node "$TOOLS/scripts/secondfire/cutover-rollback.mjs" --mode after-reopen "${BACK[@]}" --apply
    ```
 7. Start Arkbrain. Test as in step 17. Then open:
 
    ```bash open-after
-   node scripts/secondfire/cutover-open.mjs "${BACK[@]}" --apply
+   node "$TOOLS/scripts/secondfire/cutover-open.mjs" "${BACK[@]}" --apply
    ```
 
    Start the jobs with the **new** names: project and volumes did not change.
@@ -422,12 +466,12 @@ No copy is needed: it is an ordinary update of the project `secondfire`. Do not 
 6. Start Arkbrain. Start the new version, still closed. The mode is `after-reopen` here too: it starts the version you pass on the `secondfire` volumes.
 
    ```bash forward-start
-   with_migrate node scripts/secondfire/cutover-rollback.mjs --mode after-reopen "${FORWARD[@]}" --apply
+   with_migrate node "$TOOLS/scripts/secondfire/cutover-rollback.mjs" --mode after-reopen "${FORWARD[@]}" --apply
    ```
 7. Test as in step 17 of Install, then open.
 
    ```bash forward-open
-   with_migrate node scripts/secondfire/cutover-open.mjs "${FORWARD[@]}" --apply
+   with_migrate node "$TOOLS/scripts/secondfire/cutover-open.mjs" "${FORWARD[@]}" --apply
    ```
 
    Start the jobs. The environment file in use is `$NEW_ENV` again.
@@ -459,7 +503,11 @@ From here on there is no way back, so a person removes what was kept for it. No 
 - **`Attached files are in the external object store`**: save that store, then repeat the command with `--external-store-saved`.
 - **`did not forget the removed computers`**: the database is not the one of the app, or a table is missing. Do not open the site. Read the message, and ask for help.
 - **`Written twice in the environment file`**: delete one of the two lines.
-- **`An earlier helper is still running`**: a script was killed, but its copy goes on. Wait, or run the `docker rm -f` it prints, then repeat.
+- **`An earlier helper is still running`**: a script was killed, but its copy goes on, or a copy ahead is still running. Wait, or run the `docker rm -f` it prints, then repeat.
+- **`the copy is not identical`** or **`the original changed during the copy`**: the message names some of the files. Something still writes, or the disk has a problem. Find the container that uses the volume with `docker ps --filter volume=<volume>`, then repeat the command. The previous volumes were not changed.
+- **`No space left`** or **`Not enough free space`**: free space on the Docker disk, never by removing a volume of this guide, then repeat the command.
+- **`there is no finished copy ahead`**: only a note, but the site would stay closed for the whole copy. Before step 7, run the copy ahead.
+- **`The site is closed for the cutover`**: a copy ahead comes too late. Go on with step 12, or go back.
 - **`changed after the copy`**, **`is not the one that was copied`** or **`record of the copy is incomplete`**: before step 18, repeat step 12, then 13 and 14. When PostgreSQL of the new project already runs, first take it down with `new --profile '*' down`, never with `-v`. After step 18, change nothing and ask for help.
 - **`already exists and was left alone`**: a safety copy with that name exists. Repeat the command; it uses a new name.
 - **`holds the addresses`**: a container that no script knows is still on an old network, running or stopped, often a bot computer of another install or a tool started by hand. The message names it. Take it off that network with `docker network disconnect <network> <container>`, then repeat. If it names no container, the network belongs to another project: do not remove it before you know whose it is.
@@ -470,7 +518,7 @@ From here on there is no way back, so a person removes what was kept for it. No 
 - **`Run cutover-stop.mjs`**: step 11 is missing, or a bot computer was started after it. Repeat step 11.
 - **`started from`**: `PREVIOUS` is not the project this cutover began with. Correct it.
 - **`which is missing or empty`**: set `SECONDFIRE_SITE_DIR` in the environment file it names to the folder from check 7.
-- **`already hold data that no cutover put there`**: someone started a project called `secondfire` on this host. Find out what it is before anything else.
+- **`already hold data that no cutover put there`**: someone started a project called `secondfire` on this host, or made again a volume of an earlier attempt: the same name is not enough, it must be the very volume that a copy filled. Find out what it holds before anything else. Nothing was changed.
 - **`would lose what people wrote`** or **`already opened`**: you are on the wrong list. Use [Roll back after reopening](#roll-back-after-reopening).
 - **The migration fails** with `current transaction is aborted`: the tables still have their previous names.
   1. `new logs postgres` shows the real cause, such as an unknown table or a lock timeout.

@@ -66,6 +66,19 @@ describe("withSecondfireMobileConfig", () => {
     expect(result.android.scheme).toEqual(["secondfire", "koalateam"]);
   });
 
+  it("carries the Secondfire release, which the store version does not tell", () => {
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
+    const configure = withSecondfireMobileConfig(mobileRoot, () => ({
+      ...detachedBaseConfig(),
+      extra: { iosAppGroup: "group.example" },
+    }));
+    const release = require(path.resolve(mobileRoot, "../desktop/package.json")).version;
+    expect(configure({ config: {} }).extra).toEqual({
+      iosAppGroup: "group.example",
+      secondfireVersion: release,
+    });
+  });
+
   it("enables signed updates targeting secondfire.app with fingerprint runtimeVersion", () => {
     process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
     process.env.RAKAZO_UPDATES_URL = "https://secondfire.app/api/mobile-updates/manifest";

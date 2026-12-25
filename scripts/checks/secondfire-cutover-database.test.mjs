@@ -147,6 +147,7 @@ function runShell({ install, ...values }, script, { cwd = root, interactive = fa
     DOCKER_NAME: "invented",
     PREVIOUS: "project",
     NEW: root,
+    TOOLS: root,
     OLD: install.old,
     OLD_ENV: install.env,
   };
@@ -211,7 +212,10 @@ test("a relative folder is the one the person means", () =>
   inFolder((folder) => {
     const install = inventedInstall(folder);
     symlinkSync(root, path.join(folder, "new"));
-    assert.match(prepare({ install, NEW: "new", OLD: "old" }, folder).stdout, APPLIED);
+    assert.match(
+      prepare({ install, NEW: "new", TOOLS: "new", OLD: "old" }, folder).stdout,
+      APPLIED,
+    );
   }));
 
 const head = () =>
@@ -272,6 +276,28 @@ test("the shell can be prepared again when the site is closed and the containers
     assert.match(later.stderr, /has no containers any more/);
   }));
 
+test("images that are older than the scripts still count as the new version", () =>
+  inFolder((folder) => {
+    const next = path.join(folder, "next");
+    mkdirSync(next);
+    const git = (...args) =>
+      spawnSync(
+        "git",
+        ["-C", next, "-c", "user.name=x", "-c", "user.email=x@example.com", ...args],
+        { env: gitEnvironment(), encoding: "utf8" },
+      ).stdout.trim();
+    git("init", "-q");
+    git("commit", "-q", "--allow-empty", "--no-gpg-sign", "--no-verify", "-m", "x");
+    const commit = git("rev-parse", "HEAD");
+    // Closed, with the new version already on the new project, or named by mistake in OLD_ENV.
+    const target = { running: "", target: "sha256:new", targetCommit: commit };
+    const closed = inventedInstall(path.join(folder, "closed"), target);
+    assert.match(prepare({ install: closed, NEW: next }).stdout, APPLIED);
+    const wrong = inventedInstall(path.join(folder, "wrong"), { running: "", commit });
+    refused({ install: wrong, NEW: next }, /the image of the new version in NEW/);
+    refused({ install: closed, NEW: "/nowhere" }, /no folder "\/nowhere"/);
+  }));
+
 test("going forward again, the previous version is checked where it runs", () =>
   inFolder((folder) => {
     const install = (name, target) =>
@@ -297,7 +323,7 @@ test("an answer without a list is not OK", () =>
     const scripts = path.join(folder, "silent/scripts/secondfire");
     mkdirSync(scripts, { recursive: true });
     writeFileSync(path.join(scripts, "cutover-previous-version.mjs"), "");
-    assert.equal(prepare({ install, NEW: path.join(folder, "silent") }).stdout, "applied: \n");
+    assert.equal(prepare({ install, TOOLS: path.join(folder, "silent") }).stdout, "applied: \n");
   }));
 
 // The api needs migrate, so these all start it, some through a script.
