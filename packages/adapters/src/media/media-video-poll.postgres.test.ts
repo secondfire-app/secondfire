@@ -12,7 +12,9 @@ import { MediaGenerationError } from "@rakazo/adapter-kit";
 import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, chargeMedia, clearThread, createDb, runAsSystem, runAsTenant } from "@rakazo/db";
+import { setPersonalModelsEnabled } from "@rakazo/secondfire/model-grants"; // SECONDFIRE: model-grants
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { serializeModelSecret } from "../models/model-secret.js"; // SECONDFIRE: model-grants
 import { createArtifactStore } from "../storage/artifact-store-factory.js";
 import { FakeMediaGenerationProvider } from "./media-generation-provider.js";
 import { generateMediaFromTool } from "./media-generation-tools.js";
@@ -122,6 +124,7 @@ describePostgres("background video delivery (PostgreSQL)", () => {
     const queue = { down: false };
     // Each "process" gets fresh dependencies; nothing but the database survives a restart.
     const storage = { down: false };
+    const key = { current: "" }; // SECONDFIRE: model-grants
     const process = () => {
       const artifacts = createArtifactStore(dataDir, prisma, {});
       if (storage.down)
@@ -143,7 +146,7 @@ describePostgres("background video delivery (PostgreSQL)", () => {
         events: { notify: vi.fn(async () => undefined) },
         artifacts,
         mediaGeneration: media,
-        secretStore: { load: async () => "" },
+        secretStore: { load: async () => key.current }, // SECONDFIRE: model-grants
       };
     };
     const tenant = { spaceId: user.id, userId: user.id };
@@ -244,6 +247,7 @@ describePostgres("background video delivery (PostgreSQL)", () => {
       age,
       stall,
       storage,
+      key, // SECONDFIRE: model-grants
       recovered,
       submit,
       check,
@@ -364,6 +368,47 @@ describePostgres("background video delivery (PostgreSQL)", () => {
     expect((await h.job(jobId)).status).toBe("media_failed");
     expect(await h.messages()).toHaveLength(0);
     expect(await h.wakes()).toHaveLength(1);
+  });
+
+  // SECONDFIRE: model-grants
+  it("closes a video on a personal connection once the company turned those off", async () => {
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    const fetch = vi.fn<typeof globalThis.fetch>().mockRejectedValue(new TypeError("fetch failed"));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const h = await setup();
+      const connectionId = randomUUID();
+      await runAsSystem("test fixture", async () => {
+        const secret = await prisma.secret.create({
+          data: { userId: h.user.id, kind: "model", ciphertext: "sealed" },
+        });
+        await prisma.userModelCredential.create({
+          data: {
+            id: connectionId,
+            userId: h.user.id,
+            provider: "openrouter",
+            label: "Personal",
+            secretId: secret.id,
+          },
+        });
+      });
+      const jobId = await h.submit("completed", { kind: "connection", connectionId, model: "m" });
+      h.key.current = serializeModelSecret({ kind: "api_key", key: "fake-key" });
+      await h.poll(jobId);
+      expect(fetch).toHaveBeenCalled();
+      expect((await h.job(jobId)).status).toBe("media_pending");
+
+      fetch.mockClear();
+      await runAsTenant(h.tenant, () => setPersonalModelsEnabled(prisma, h.tenant, false));
+      await h.poll(jobId);
+      expect(fetch).not.toHaveBeenCalled();
+      expect((await h.job(jobId)).status).toBe("media_failed");
+      expect(await h.messages()).toHaveLength(0);
+      expect(await h.wakes()).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 
   it("keeps checking through provider errors without resubmitting", async () => {

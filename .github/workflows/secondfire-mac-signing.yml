@@ -1,0 +1,37 @@
+name: Secondfire Mac signing
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/secondfire-mac-signing.yml"
+      - "apps/secondfire/electron-builder.mjs"
+      - "apps/secondfire/mac-*.mjs"
+      - "apps/secondfire/package-mac.mjs"
+      - "scripts/secondfire/check-mac-signing.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-mac-signing-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  signing:
+    name: Package with a throwaway certificate
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      SECONDFIRE_PILOT: "1"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          electron: "true"
+      - run: node --test apps/secondfire/mac-*.test.mjs
+      - run: node apps/secondfire/renderer-build.mjs
+      - run: pnpm --filter @rakazo/desktop build
+      - name: Sign, fail and interrupt, and compare the keychain search list
+        run: bash scripts/secondfire/check-mac-signing.sh

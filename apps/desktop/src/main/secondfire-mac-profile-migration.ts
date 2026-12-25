@@ -254,6 +254,20 @@ function writePendingMarker(targetDir: string) {
   }
 }
 
+/** Drops the marks that make the next launch copy the previous profile over the current one. */
+export function forgetPendingMigration(appDataDir: string) {
+  for (const name of [TARGET_APP_NAME, TARGET_PAGE_APPS_FOLDER]) {
+    const targetDir = path.join(appDataDir, name);
+    rmSync(path.join(targetDir, PENDING_MARKER), { force: true });
+    try {
+      // An empty folder would read as one already in use, and stop a later copy.
+      rmdirSync(targetDir);
+    } catch {
+      // It is missing or holds something.
+    }
+  }
+}
+
 function atomicCopyDirectory(
   parentDir: string,
   legacyName: string,

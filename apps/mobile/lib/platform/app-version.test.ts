@@ -14,7 +14,7 @@ const updates = vi.hoisted(() => ({
 }));
 
 const constants = vi.hoisted(() => ({
-  expoConfig: { version: "1.0.3" } as { version?: string } | null,
+  expoConfig: { version: "1.0.3" } as { version?: string; extra?: Record<string, unknown> } | null,
   platform: {
     ios: { buildNumber: "1" },
     android: { versionCode: 10 },
@@ -72,6 +72,13 @@ describe("app version footer helpers", () => {
   it("falls back to Constants when Application is empty", async () => {
     const { getAppVersionInfo } = await import("./app-version");
     expect(getAppVersionInfo().nativeLabel).toBe("1.0.3 (1)");
+  });
+
+  // SECONDFIRE: distribution
+  it("names the Secondfire release before a store version that does not change", async () => {
+    constants.expoConfig = { version: "1.0.33", extra: { secondfireVersion: "0.42.0" } };
+    const { getAppVersionInfo } = await import("./app-version");
+    expect(getAppVersionInfo().nativeLabel).toBe("Secondfire 0.42.0 · 1.0.33 (1)");
   });
 
   it("summarizes an OTA update with channel and date", async () => {

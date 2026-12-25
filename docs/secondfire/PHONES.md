@@ -19,7 +19,7 @@ The estimates include temporary space and vary with the cache. In Android Studio
 
 Use these steps for the first install, when native iOS code or plugins change, or every 7 days when the free Apple Personal Team profile expires. Always keep the same personal `RAKAZO_IOS_BUNDLE_ID` already in use on the iPhone and never write it into the repository.
 
-1. Check free disk space (`df -h .`, at least 15 GB), select Node `24.24.0`, prepare a clean disposable working copy of the branch, and run `pnpm install --frozen-lockfile`. Confirm your Apple ID is signed in under **Xcode → Settings → Apple Accounts** (**Personal Team**, 7-day profile). [Personal profile limits](https://developer.apple.com/help/account/basics/about-your-developer-account/)
+1. Check free disk space (`df -h .`, at least 15 GB), select Node `24.24.0`, prepare a clean disposable working copy of the branch with `git clone` or `git worktree` (never a copied or unzipped folder: without git, the native fingerprint also counts the generated `ios/` project, and the installed app would refuse every later over-the-air update), and run `pnpm install --frozen-lockfile`. Confirm your Apple ID is signed in under **Xcode → Settings → Apple Accounts** (**Personal Team**, 7-day profile). [Personal profile limits](https://developer.apple.com/help/account/basics/about-your-developer-account/)
 2. From the repository root, export your existing personal `RAKAZO_IOS_BUNDLE_ID` (replacing the placeholder below) and `SECONDFIRE_IOS_PERSONAL_TEAM=1` (which automatically omits paid-only capabilities without editing `app.json`), generate `ios/Secondfire`, write `.xcode.env.local`, install Pods, and open the workspace:
 
    ```sh
@@ -52,7 +52,14 @@ Use these steps for the first install, when native iOS code or plugins change, o
    `EXTRA_PACKAGER_ARGS="--minify true"` is not needed: Metro's brand check ignores JavaScript comments. Keeping `SECONDFIRE_IOS_PERSONAL_TEAM=1` in `.xcode.env.local` guarantees Xcode and future clean-checkout OTA scripts compute the exact same native fingerprint.
 3. Connect the unlocked iPhone with a USB data cable, confirm **Trust**, and enable **Settings → Privacy & Security → Developer Mode** if not already on. [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
 4. In Xcode, select the **Secondfire** target → **Signing & Capabilities** → check **Automatically manage signing**, choose your **Personal Team**, and verify **Bundle Identifier** matches your personal identifier. Select the physical iPhone, set **Product → Scheme → Edit Scheme → Run → Info → Build Configuration** to **Release**, and press **Run** (`⌘R`). If iOS asks you to trust the developer, confirm in **Settings → General → VPN & Device Management**. [Run on a physical device](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
-5. Record the native fingerprint embedded inside the built `Secondfire.app` (reads `EXUpdates.bundle/fingerprint` and saves it under `~/.secondfire/mobile-installed-runtime/ios/pilot/<bundle-id>.json`, outside the repository, so every future clean working copy checks against what is actually on the iPhone):
+5. Find the build folder Xcode used. This picks the newest one, and must print the path of `Secondfire.app`. If it does not, choose **Product → Show Build Folder in Finder** in Xcode and set `DERIVED_DATA` to the folder that contains `Build`:
+
+   ```sh
+   DERIVED_DATA="$(ls -td "$HOME"/Library/Developer/Xcode/DerivedData/Secondfire-* | head -1)"
+   ls -d "$DERIVED_DATA/Build/Products/Release-iphoneos/Secondfire.app"
+   ```
+
+   Then record the native fingerprint embedded inside the built `Secondfire.app` (reads `EXUpdates.bundle/fingerprint` and saves it under `~/.secondfire/mobile-installed-runtime/ios/pilot/<bundle-id>.json`, outside the repository, so every future clean working copy checks against what is actually on the iPhone):
 
    ```sh
    node apps/mobile/scripts/publish-update.mjs \
@@ -60,7 +67,7 @@ Use these steps for the first install, when native iOS code or plugins change, o
      --channel pilot --bundle-id "$RAKAZO_IOS_BUNDLE_ID" --personal-team
    ```
 
-6. Open Secondfire, sign in with email and password on `https://secondfire.app` (use **Usa un server personalizzato** if an older install points elsewhere), and confirm **Impostazioni → Account** shows the **Aggiorna** button.
+6. Open Secondfire, sign in with email and password on `https://secondfire.app` (use **Usa un server personalizzato** if an older install points elsewhere), and confirm **Impostazioni → Account** shows the **Aggiorna** button. The line above it starts with the Secondfire version, such as `Secondfire 0.42.0 · 1.0.33 (1)`. Apps up to 0.41.0 show only the second number, which does not change between versions.
 
 ### After cable day: over-the-air updates with «Aggiorna»
 
@@ -144,7 +151,11 @@ Use optional prebuilt artifacts provided by the operator if they match the candi
 
 Metro uses Python 3 to check the pilot Release bundles. Before you hand over the APK or try the iOS app, run the same check on the full package. Pass the APK path or the compiled `Secondfire.app` folder to `python3 apps/secondfire/check-mobile-package.py` from the repository root. The check rejects upstream destinations and flags previous product names in visible mobile text. It checks Metro JavaScript before Hermes compiles it, iOS display names and permission descriptions, localized strings, and Android resources including UTF-16. Keep the Metro check enabled. Packed bytecode alone cannot reliably separate labels from internal ids.
 
-After a clean build, use the Release product path Xcode shows. This command assumes you assigned the build’s derived data directory to `DERIVED_DATA`.
+After a clean build, set `DERIVED_DATA` as in step 5 of [cable day](#cable-day-install-or-renew-with-xcode), then run:
+
+```sh
+python3 apps/secondfire/check-mobile-package.py "$DERIVED_DATA/Build/Products/Release-iphoneos/Secondfire.app"
+```
 
 ## Release-cycle dependencies for signed packages on `secondfire.app`
 
@@ -154,10 +165,6 @@ Personal Team iOS builds omit Associated Domains and passkeys. For signed releas
 2. **Android App Links & passkeys**: requires the release signing keystore's SHA-256 certificate fingerprint in `PASSKEY_ANDROID_CERT_SHA256` on the server and Caddy serving `/.well-known/assetlinks.json` on `https://secondfire.app`.
 3. **Passkey RP ID migration**: existing passkeys bound to an older RP ID cannot authenticate on `secondfire.app`; users must sign in with email/password on `https://secondfire.app` and register new passkeys once native passkey endpoints are enabled.
 4. **Profile migration on physical devices**: test both a clean install (defaults to `https://secondfire.app`) and an upgrade over an existing profile pointing to another origin (confirming server switch clears the old Bearer token, requires fresh sign-in on `https://secondfire.app`, and leaves saved profiles for other organizations untouched).
-
-```sh
-python3 apps/secondfire/check-mobile-package.py "$DERIVED_DATA/Build/Products/Release-iphoneos/Secondfire.app"
-```
 
 Open the avatar picker and change Reduce Motion while it stays open. Motion should stop and resume without a relaunch.
 
