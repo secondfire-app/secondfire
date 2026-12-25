@@ -5,7 +5,7 @@
 //   node scripts/secondfire/check-update.mjs <part>, where the parts are the names in "parts"
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   apply,
@@ -15,6 +15,7 @@ import {
   dir,
   docker,
   file,
+  helperImage,
   id,
   inVolume,
   mustRun,
@@ -81,6 +82,10 @@ const parts = {
     update("check", there);
     update("apply", [...there, apply]);
     update("open", there);
+    // Every start runs migrate, so the list must still be there.
+    envFile("env-first-second", undefined);
+    update("open", [...there, apply], /RAKAZO_DEPLOYED_MIGRATIONS in .* is not the list/);
+    envFile("env-first-second", "20260101000000_first");
     mustBe("second", false);
     queueJob("note");
     await mustWait("note");
@@ -127,7 +132,10 @@ const parts = {
       gone: /notes\.old_choice is gone/,
       type: /notes\.id changed from integer to bigint/,
       required: /notes\.size is now required/,
-      unique: /notes has a new rule, UNIQUE/,
+      unique: /notes has a new rule.*UNIQUE/,
+      empty: /notes has a new rule.*CHECK \(\(extra IS NOT NULL\)\)/,
+      pair: /notes has a new rule.*UNIQUE \(name, extra\)/,
+      right: /rakazo_app may not INSERT in public\.notes any more/,
       function: /function public\.shout\(text\) text is gone/,
       value: /value loud of mood is gone/,
     };
@@ -139,6 +147,17 @@ const parts = {
       mustBe("first", true);
       onlyOwn();
     }
+    step("New columns that the version in use can leave empty do not close the way back");
+    assert.match(update("check", between("first", "harmless")), /Way back: open\./);
+    step("A new version that removes at its second start what must wait is refused");
+    for (const version of ["forgets", "forgets-one"])
+      update(
+        "check",
+        between("first", version),
+        /did not hold back 20260202000000_drop_old_choice/,
+      );
+    mustBe("first", true);
+
     step("Values that the update changes are told, and do not close the way back");
     const words = update("check", between("first", "words"));
     assert.match(words, /changes what is already written in public\.notes/);
@@ -216,10 +235,32 @@ const parts = {
     mustBe("first", true);
     assert.equal(names(), "ada,nora");
 
-    step("Ctrl+C in the middle of a migration");
+    step("Something that turns the worker on while the site is closed");
+    update("check", there);
+    mkdirSync(`${dir}/eager`);
+    file(
+      "eager/docker",
+      `#!/bin/bash
+export PATH=${JSON.stringify(process.env.PATH)}
+docker "$@" || exit
+case " $* " in *" --no-start "*) docker start ${project}-worker-1 >&2 ;; esac
+`,
+    );
+    chmodSync(`${dir}/eager/docker`, 0o755);
+    const eager = { env: { PATH: `${dir}/eager:${process.env.PATH}` } };
+    const early = startUpdate("apply", [...there, apply], eager);
+    assert.equal(early.status, 1, early.output);
+    assert.match(early.output, /turned the worker on[\s\S]*The site is open again/);
+    mustBe("first", true);
+
+    step("Ctrl+C in the middle of a migration, and a second script that comes too early");
+    // What a crash of the machine can leave does not count as a script that works.
+    docker(["create", "--name", `${project}-update-lock`, helperImage, "true"]);
     const slow = between("first", "slow");
     update("check", [...slow, without]);
-    const text = await interruptByHand([...slow, without, apply]);
+    const text = await interruptByHand([...slow, without, apply], () =>
+      update("return", [...slow, apply], /update-apply\.mjs is still working/),
+    );
     assert.match(text, /The site is open again with the version from before/);
     assert.ok(!text.includes(secret));
     mustBe("first", true);
@@ -243,6 +284,14 @@ const parts = {
     update("return", [...changing, apply]);
     mustBe("first", true);
     assert.equal(inVolume(appdata, "cat artifacts/s1/f1"), "attached");
+
+    const swapping = between("first", "swap");
+    update("check", swapping);
+    const found = update("apply", [...swapping, apply]);
+    assert.match(found, /changed 2 files from before/);
+    assert.match(found, /_appdata: \.\/note\n[\s\S]*_appdata: \.\/artifacts\/s1\/f1 \(gone\)\n/);
+    update("open", [...swapping, apply], /changed 2 files from before/);
+    update("return", [...swapping, apply]);
   },
 
   // Each part takes one point in three, and together they take every one.
@@ -401,9 +450,10 @@ function inOwnGroup(script, args, env, during) {
   );
 }
 
-async function interruptByHand(args) {
+async function interruptByHand(args, before) {
   const { code, text } = await inOwnGroup("apply", args, {}, async (child) => {
     while (!running(`name=^${project}-migrate-1$`)) await sleep(200);
+    before();
     await sleep(1500);
     process.kill(-child.pid, "SIGINT");
   });

@@ -33,7 +33,9 @@ const FIRST = {
 CREATE TABLE notes (id serial PRIMARY KEY, name text NOT NULL, mood mood DEFAULT 'calm', old_choice text DEFAULT 'kept');
 CREATE TABLE artifacts ("spaceId" text, "storageKey" text);
 CREATE TABLE page_images (LIKE artifacts);
-CREATE FUNCTION shout(text) RETURNS text LANGUAGE sql AS 'SELECT upper($1)';`,
+CREATE FUNCTION shout(text) RETURNS text LANGUAGE sql AS 'SELECT upper($1)';
+CREATE ROLE rakazo_app LOGIN;
+GRANT SELECT, INSERT, UPDATE ON notes TO rakazo_app;`,
 };
 const SECOND = {
   ...FIRST,
@@ -42,6 +44,7 @@ const SECOND = {
   "20260203000000_triggers":
     "CREATE TABLE triggers (id serial PRIMARY KEY, note_id int REFERENCES notes);",
 };
+const DROP = "20260202000000_drop_old_choice";
 const after = (name, sql) => ({ ...FIRST, [`20260301000000_${name}`]: sql });
 
 /** Every version: its migrations, and what its api does before it serves. */
@@ -61,6 +64,31 @@ export const VERSIONS = {
     ),
   },
   unique: { migrations: after("unique", "CREATE UNIQUE INDEX one_name ON notes (name);") },
+  // Rules on a new column too: the first version leaves it empty, or cannot know that it matters.
+  empty: {
+    migrations: after(
+      "empty",
+      `ALTER TABLE notes ADD extra text DEFAULT 'x' CHECK (extra IS NOT NULL);
+ALTER TABLE notes ALTER extra DROP DEFAULT;`,
+    ),
+  },
+  pair: {
+    migrations: after("pair", "ALTER TABLE notes ADD extra text, ADD UNIQUE (name, extra);"),
+  },
+  right: { migrations: after("right", "REVOKE INSERT ON notes FROM rakazo_app;") },
+  harmless: {
+    migrations: after(
+      "harmless",
+      `ALTER TABLE notes ADD extra text UNIQUE, ADD above int REFERENCES notes ON DELETE CASCADE,
+  ADD kind text NOT NULL DEFAULT 'a' CHECK (kind IN ('a', 'b'));`,
+    ),
+  },
+  // Its migrate forgets the list at the second start, with other migrations and without.
+  forgets: { migrations: SECOND, forgets: true },
+  "forgets-one": {
+    migrations: { ...FIRST, [DROP]: SECOND[DROP] },
+    forgets: true,
+  },
   function: { migrations: after("function", "DROP FUNCTION shout(text);") },
   value: {
     migrations: after("value", `ALTER TYPE mood RENAME VALUE 'loud' TO 'noisy';`),
@@ -85,6 +113,11 @@ SELECT pg_sleep(CASE WHEN current_database() = '${database}' THEN 60 ELSE 0 END)
   },
   sick: { migrations: SECOND, api: "exit 7" },
   files: { migrations: SECOND, api: "echo more >> /data/note; echo new > /data/later" },
+  // A file replaced as most programs do it, and one removed from a folder that gets a new one.
+  swap: {
+    migrations: SECOND,
+    api: "echo two > /data/new; mv /data/new /data/note; cd /data/artifacts/s1; rm f1; echo new > f2",
+  },
 };
 
 const MIGRATE = `#!/bin/bash
@@ -114,13 +147,16 @@ for name in *; do
 done
 `;
 
-for (const [name, { migrations, api = "true" }] of Object.entries(VERSIONS)) {
+for (const [name, { migrations, forgets, api = "true" }] of Object.entries(VERSIONS)) {
   const folder = path.join(dir, `image-${name}`);
   for (const [migration, sql] of Object.entries(migrations)) {
     mkdirSync(path.join(folder, "migrations", migration), { recursive: true });
     writeFileSync(path.join(folder, "migrations", migration, "migration.sql"), `${sql}\n`);
   }
-  writeFileSync(path.join(folder, "migrate"), MIGRATE);
+  const migrate = forgets
+    ? MIGRATE.replace("{RAKAZO_DEPLOYED_MIGRATIONS+set}", "{NOTHING:-}")
+    : MIGRATE;
+  writeFileSync(path.join(folder, "migrate"), migrate);
   writeFileSync(path.join(folder, "api"), `${api}\ntouch /ready\nexec sleep infinity\n`);
   writeFileSync(
     path.join(folder, "Dockerfile"),
@@ -174,6 +210,8 @@ services:
     networks: { edge: { aliases: [stack-caddy] } }
   model: { <<: *app }
   tunnel: { <<: *app, profiles: [tunnel] }
+  # Compose starts the worker for it, also when nobody asks for the worker.
+  relay: { <<: *app, network_mode: "service:worker" }
 volumes: { postgres: , appdata: , empty: }
 networks: { edge: { ipam: { config: [{ subnet: ${subnet} }] } } }
 `;
@@ -226,7 +264,7 @@ const stack = (version, env, ...args) =>
   docker(["compose", "-p", project, "--env-file", env, "-f", files[version], ...args]);
 export const startFirst = () => {
   const env = envFile("env-first");
-  const services = ["api", "worker", "caddy", "tunnel"];
+  const services = ["api", "worker", "relay", "caddy", "tunnel"];
   stack("first", env, "up", "-d", "--wait", ...services);
   docker(["compose", "--env-file", env, "-f", door, "up", "-d", "--wait"]);
   sql(`INSERT INTO notes (name) VALUES ('ada'), ('nora');
@@ -275,6 +313,6 @@ export function now() {
 }
 /** The site is open, with every service of one version, or closed, and then without the worker. */
 export function mustBe(version, open) {
-  const services = open ? ["api", "caddy", "tunnel", "worker"] : ["api", "caddy"];
+  const services = open ? ["api", "caddy", "relay", "tunnel", "worker"] : ["api", "caddy"];
   assert.deepEqual(now(), { versions: [version], open: open ? 2 : 0, services });
 }
