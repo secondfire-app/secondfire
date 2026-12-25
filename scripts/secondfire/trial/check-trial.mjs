@@ -119,6 +119,8 @@ try {
   await wait(100_000);
   const second = photograph("second");
   const starts = (photo) => photo.database.automations[0].starts;
+  assert.equal(second.services.worker.state, "on");
+  assert.equal(second.services["front door"].state, "on");
   assert.equal(starts(second), starts(first) + 1, "one start, at the time that was asked");
   assert.equal(second.database.automations[0].modelRuns, 0);
   assert.ok(second.volumes.appdata.newest > first.volumes.appdata.newest, "a program writes");
@@ -126,6 +128,8 @@ try {
   assert.match(text, /started 1 times between the two photographs/);
   assert.match(text, /INCREASED {2}public\.messages/);
   assert.match(text, /THE SAME {3}notes 0/);
+  assert.match(text, /THE SAME {3}api on, caddy on, front door on,/);
+  assert.match(text, new RegExp(`OFF IN BOTH .*${stopped}`));
 
   step("The note is queued only when asked, and only in this install");
   const elsewhere = run("queue-note", [], { ...arkbrain, TRIAL_DIR: `${dir}-2` });
@@ -156,6 +160,14 @@ try {
   reached.server.close();
   assert.ok(reached.right, "the app used another key");
   assert.equal(photograph("third").database.notesWaiting, 1, "not written, so still waiting");
+
+  step("A service that is off and a front door that is gone are seen");
+  const third = photograph("services on");
+  docker(["stop", `${PREVIOUS.project}-worker-1`]);
+  docker(["rm", "-f", "secondfire-app"]);
+  const less = compare(third, photograph("services off"));
+  assert.match(less, /CHANGED {4}worker: on -> off/);
+  assert.match(less, /GONE {7}front door: it was on/);
 
   step("With the database off, the photograph says so");
   docker(["stop", `${PREVIOUS.project}-postgres-1`]);

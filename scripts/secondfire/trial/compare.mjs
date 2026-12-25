@@ -52,6 +52,35 @@ function computers(before, after) {
   });
 }
 
+/**
+ * A service without a container is off, like one whose container is stopped: a service that is kept
+ * off may have one or not. A new project makes every container again, so there a new start says
+ * nothing.
+ */
+function services(before, after) {
+  const missing = [!before.services && "first", !after.services && "second"].filter(Boolean);
+  if (missing.length)
+    return [
+      `NOT COMPARED: the ${missing.join(" and the ")} photograph is of an earlier version, without the services`,
+    ];
+  const [alarms, still, off] = [[], [], []];
+  const names = new Set([...Object.keys(before.services), ...Object.keys(after.services)]);
+  for (const name of [...names].sort()) {
+    const [old, now] = [before.services[name], after.services[name]];
+    const [was, is] = [old?.state ?? "off", now?.state ?? "off"];
+    if (was === "off" && is === "off") off.push(name);
+    else if (!old) alarms.push(`NEW        ${name}: ${is}`);
+    else if (!now) alarms.push(`GONE       ${name}: it was ${was}`);
+    else if (was !== is) alarms.push(`CHANGED    ${name}: ${was} -> ${is}`);
+    else if (before.project === after.project && old.startedAt !== now.startedAt)
+      alarms.push(`RESTARTED  ${name}: ${is}, last start ${now.startedAt}`);
+    else still.push(`${name} ${is}`);
+  }
+  if (still.length) alarms.push(`THE SAME   ${still.join(", ")}`);
+  if (off.length) alarms.push(`OFF IN BOTH ${off.join(", ")}`);
+  return alarms.length ? alarms : ["None in either photograph"];
+}
+
 const on = (all) => Object.values(all).filter(({ running }) => running).length;
 
 export function compare(before, after) {
@@ -60,6 +89,7 @@ export function compare(before, after) {
     `Before: ${before.takenAt}, project ${before.project}`,
     `After:  ${after.takenAt}, project ${after.project}`,
   ];
+  text.push(...section("Services and front door", services(before, after)));
   if (before.database && after.database) {
     const [old, now] = [before.database, after.database];
     const ids = new Set([...now.automations, ...old.automations].map(({ id }) => id));

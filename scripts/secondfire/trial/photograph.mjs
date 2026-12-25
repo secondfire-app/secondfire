@@ -15,6 +15,8 @@ import { compare } from "./compare.mjs";
 import { HELPER } from "./content.mjs";
 
 const { env } = process;
+/** The container of the front door, with the same name before and after the move. */
+const FRONT_DOOR = "secondfire-app";
 const lines = (text) => text.split("\n").filter(Boolean);
 
 /** The install whose database is on, or the only one that is here. */
@@ -116,6 +118,34 @@ function readVolumes(project) {
   );
 }
 
+/**
+ * The services of the project and the front door, which has a container of its own. The key is the
+ * name of the service, because the name of the container changes with the one of the project.
+ */
+function readServices(project) {
+  const label = (name) => `{{.Label "com.docker.compose.${name}"}}`;
+  const format = ["{{.ID}}", "{{.Names}}", label("project"), label("service"), label("oneoff")]
+    .concat(label("container-number"))
+    .join("|");
+  const services = {};
+  for (const line of lines(docker(["ps", "-a", "--no-trunc", "--format", format]))) {
+    const [id, name, owner, service, once, copy] = line.split("|");
+    const door = name === FRONT_DOOR;
+    if (!door && (owner !== project || !service || once === "True")) continue;
+    const [status, startedAt, health] = docker([
+      ...["inspect", "-f"],
+      "{{.State.Status}} {{.State.StartedAt}} {{if .State.Health}}{{.State.Health.Status}}{{end}}",
+      id,
+    ]).split(" ");
+    const key = door ? "front door" : Number(copy) > 1 ? `${service} (${copy})` : service;
+    const words = { running: health === "unhealthy" ? "on, but unhealthy" : "on" };
+    // "created", "exited" and "dead" are all off. A paused or restarting one is neither.
+    for (const word of ["paused", "restarting"]) words[word] = word;
+    services[key] = { state: words[status] ?? "off", startedAt };
+  }
+  return services;
+}
+
 function readComputers() {
   const names = lines(
     docker([
@@ -140,16 +170,17 @@ function take(file) {
   const photograph = {
     ...{ version: 1, takenAt: new Date().toISOString(), project },
     ...{ database: readDatabase(project), volumes: readVolumes(project) },
-    computers: readComputers(),
+    ...{ services: readServices(project), computers: readComputers() },
   };
   writeFileSync(file, `${JSON.stringify(photograph, null, 2)}\n`, { mode: 0o600, flag: "wx" });
-  const { database, volumes, computers } = photograph;
+  const { database, volumes, services, computers } = photograph;
   const sum = (list) => list.reduce((total, value) => total + value, 0);
   const starts = database?.automations.map((one) => one.starts).join(", ") || "none";
   console.log(
     `Written: ${file}
 Project ${project}, database ${database ? "on" : "OFF, not read"}
 ${database ? `Rows: ${sum(Object.values(database.tables))} in ${Object.keys(database.tables).length} tables. Starts of the automation: ${starts}. Notes that wait for Arkbrain: ${database.notesWaiting}\n` : ""}Volumes: ${Object.keys(volumes).length}, with ${sum(Object.values(volumes).map((one) => one.files))} files and ${(sum(Object.values(volumes).map((one) => one.bytes)) / 1e9).toFixed(2)} GB
+Services that are on, with the front door: ${Object.values(services).filter(({ state }) => state.startsWith("on")).length} of ${Object.keys(services).length}
 Computers of the bots that are on: ${Object.values(computers).filter((one) => one.running).length} of ${Object.keys(computers).length}`,
   );
 }

@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { Person } from "../secondfire/rehearsal/client.mjs";
 import { compare } from "../secondfire/trial/compare.mjs";
+import { makeFolder } from "../secondfire/trial/empty-machine.mjs";
 import {
   openDoor,
   readAddresses,
@@ -23,15 +32,20 @@ case "$*" in
   "context show") echo chosen ;;
   "context inspect"*) echo unix:///invented.sock ;;
   info*) echo invented-host ;;
+  "ps -a --no-trunc"*) echo "$FAKE_SERVICES" ;;
+  "ps -a --filter label=com.docker.compose.service=postgres"*) echo "$FAKE_POSTGRES" ;;
   "ps -a"*) echo "$FAKE_PS" ;;
   "volume ls"*) echo "$FAKE_VOLUME" ;;
   "network ls"*) echo "$FAKE_NETWORK" ;;
+  "inspect "*sleeping) echo "exited 2026-01-01T09:00:00Z " ;;
+  "inspect "*sick) echo "running 2026-01-01T09:00:00Z unhealthy" ;;
+  "inspect "*working) echo "running 2026-01-01T09:00:00Z healthy" ;;
   "inspect "*) echo "$FAKE_API" ;;
   *) echo "unexpected: docker $*" >&2; exit 1 ;;
 esac
 `;
 
-function runTrial(script, extra) {
+function runTrial(script, extra, { args = () => [], before = () => ({}), after = () => {} } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "trial-"));
   try {
     writeFileSync(path.join(dir, "docker"), DOCKER);
@@ -43,14 +57,19 @@ function runTrial(script, extra) {
       ...env
     } = process.env;
     const trial = path.join(dir, "trial");
-    const result = spawnSync(process.execPath, [`scripts/secondfire/trial/${script}.mjs`], {
-      ...{ cwd: root, encoding: "utf8" },
-      env: {
-        ...{ ...env, PATH: `${dir}:${env.PATH}`, FAKE_DIR: dir, TRIAL_DIR: trial },
-        ...{ EXPECT_DOCKER: "invented-host", PREVIOUS_CHECKOUT: dir, ...extra },
+    const result = spawnSync(
+      process.execPath,
+      [`scripts/secondfire/trial/${script}.mjs`, ...args(trial)],
+      {
+        ...{ cwd: root, encoding: "utf8" },
+        env: {
+          ...{ ...env, PATH: `${dir}:${env.PATH}`, FAKE_DIR: dir, TRIAL_DIR: trial },
+          ...{ EXPECT_DOCKER: "invented-host", PREVIOUS_CHECKOUT: dir, ...extra, ...before(trial) },
+        },
       },
-    });
+    );
     const calls = readFileSync(path.join(dir, "log"), "utf8").trim().split("\n");
+    after(trial);
     return { ...result, calls, made: existsSync(trial) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -65,6 +84,12 @@ test("the trial install refuses a machine that has anything of Secondfire", () =
     [{ FAKE_PS: "web acme secondfire/app:1 managed=" }, "container web"],
     [{ FAKE_PS: "web acme registry.example/rakazo/app:1 managed=" }, "container web"],
     [{ FAKE_PS: "box  other:1 managed=true" }, "container box"],
+    [{ FAKE_PS: "web acme ghcr.io/secondfire-app/app:0.40.0 managed=" }, "container web"],
+    [{ FAKE_PS: "web acme registry.example/org/secondfire:0.40.0 managed=" }, "container web"],
+    [{ FAKE_PS: "web acme registry.example/secondfire@sha256:12 managed=" }, "container web"],
+    [{ FAKE_VOLUME: "acme-cutover " }, "volume acme-cutover"],
+    [{ FAKE_VOLUME: "acme-aside-postgres-1766650000 " }, "volume acme-aside-postgres-1766650000"],
+    [{ FAKE_VOLUME: "acme_pgdata\nacme_postgres" }, "volume acme_postgres"],
     [{ FAKE_VOLUME: "secondfire_postgres secondfire" }, "volume secondfire_postgres"],
     [{ FAKE_VOLUME: "other_data other\nacme_appdata acme" }, "volume acme_appdata"],
     [{ FAKE_NETWORK: "bridge \nsecondfire_edge secondfire" }, "network secondfire_edge"],
@@ -80,6 +105,26 @@ test("the trial install refuses a machine that has anything of Secondfire", () =
   // Something else on the machine does not stop it: it goes on to its next question.
   const clean = prepare({ FAKE_PS: "secondfires other nginx:1 managed=", FAKE_VOLUME: "db other" });
   assert.match(clean.stderr, /PREVIOUS_CHECKOUT must be at commit|This needs Linux/);
+  // Volumes of other programs, and two that are an install only when they are of one project.
+  for (const names of ["pgdata", "shop_pgdata\nshop_caddydata\nshop_caddyconfig"].concat([
+    "blog_postgres\nshop_pgdata\nshop_ingress",
+    "shop_postgres",
+  ]))
+    assert.match(prepare({ FAKE_VOLUME: names }).stderr, /must be at commit|This needs Linux/);
+});
+
+test("the folder of the trial is made only when nothing refuses the machine", () => {
+  const parent = mkdtempSync(path.join(tmpdir(), "trial-"));
+  try {
+    const dir = path.join(parent, "new");
+    assert.throws(() => makeFolder(dir, { free: 2, needed: 12 }), /2\.0 GB free.*Nothing was/);
+    assert.equal(existsSync(dir), false);
+    makeFolder(dir, { free: 20, needed: 12 });
+    assert.equal(existsSync(dir), true);
+    assert.throws(() => makeFolder(parent, { free: 20, needed: 12 }), /must be empty/);
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
 });
 
 const photo = (more = {}) => ({
@@ -136,6 +181,104 @@ test("the note is queued only in the install of prepare.mjs", () => {
   assert.equal(status, 1);
   assert.match(stderr, /was not made by prepare\.mjs.*Nothing was changed/);
   assert.ok(calls.every((call) => /^(context|info|inspect)/.test(call)));
+});
+
+test("the note is not queued in an install whose preparation stopped halfway", () => {
+  const before = (trial) => {
+    mkdirSync(trial);
+    writeFileSync(path.join(trial, "accounts.json"), "[]");
+    return { FAKE_API: `true ${trial}/old.env` };
+  };
+  const { status, stderr } = runTrial("queue-note", {}, { before });
+  assert.equal(status, 1);
+  assert.match(stderr, /did not finish\. Nothing was changed/);
+});
+
+const service = (state, startedAt = "1") => ({ state, startedAt });
+const usual = {
+  ...{ api: service("on"), worker: service("on"), "front door": service("on") },
+  ...{ migrate: service("off"), "model-api": service("off") },
+};
+
+test("a service that is off, gone or new never looks like no change", () => {
+  const text = compare(
+    photo({ services: { ...usual, web: service("on"), caddy: service("on") } }),
+    photo({
+      services: {
+        ...{ ...usual, worker: service("off"), "front door": undefined },
+        ...{ "model-api": service("on"), added: service("on") },
+        ...{ api: service("on, but unhealthy"), caddy: service("on", "2") },
+      },
+    }),
+  );
+  for (const line of [
+    "CHANGED    worker: on -> off",
+    "GONE       front door: it was on",
+    "GONE       web: it was on",
+    "CHANGED    model-api: off -> on",
+    "NEW        added: on",
+    "CHANGED    api: on -> on, but unhealthy",
+    "RESTARTED  caddy: on, last start 2",
+  ])
+    assert.ok(text.includes(line), `${line}\nis not in\n${text}`);
+});
+
+test("another name of the project and services kept off are no alarm", () => {
+  // The new project has other containers, and none for a service that was kept off.
+  const services = { api: service("on", "2"), worker: service("on", "2") };
+  services["front door"] = service("on", "2");
+  services["model-worker"] = service("off", "2");
+  const text = compare(photo({ services: usual }), photo({ project: "two", services }));
+  const part = text.split("Services and front door\n")[1].split("\n\n")[0];
+  assert.equal(
+    part,
+    `  THE SAME   api on, front door on, worker on
+  OFF IN BOTH migrate, model-api, model-worker`,
+  );
+});
+
+test("a photograph of the earlier version is compared, without the services", () => {
+  const now = photo({ services: usual });
+  assert.match(
+    compare(photo(), now),
+    /NOT COMPARED: the first photograph is of an earlier version/,
+  );
+  assert.match(compare(photo(), now), /THE SAME {3}public\.bots 3/);
+  assert.match(compare(now, photo()), /NOT COMPARED: the second photograph/);
+});
+
+test("the photograph has the services of the project and the front door, and changes nothing", () => {
+  let taken;
+  const file = (trial) => `${trial}.json`;
+  const { status, stderr, calls } = runTrial(
+    "photograph",
+    {
+      FAKE_POSTGRES: "secondfire exited",
+      FAKE_SERVICES: [
+        "1-sleeping|secondfire-worker-1|secondfire|worker|False|1",
+        "2-working|secondfire-api-1|secondfire|api|False|1",
+        "3-sick|secondfire-web-1|secondfire|web|False|1",
+        "4-working|secondfire-app|secondfire-app|secondfire-app|False|1",
+        "5-working|secondfire-migrate-run-1|secondfire|migrate|True|1",
+        "6-working|other-api-1|other|api|False|1",
+      ].join("\n"),
+    },
+    {
+      args: (trial) => ["take", file(trial)],
+      after: (trial) => {
+        taken = JSON.parse(readFileSync(file(trial), "utf8"));
+      },
+    },
+  );
+  assert.equal(status, 0, stderr);
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(taken.services).map(([name, { state }]) => [name, state])),
+    { worker: "off", api: "on", web: "on, but unhealthy", "front door": "on" },
+  );
+  assert.ok(
+    calls.every((call) => /^(context|info|ps -a|inspect|volume ls)/.test(call)),
+    calls,
+  );
 });
 
 test("an account enters only from an address that the app admits", () => {

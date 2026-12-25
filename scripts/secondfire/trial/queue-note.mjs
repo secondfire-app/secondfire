@@ -29,6 +29,10 @@ function openTrial() {
     throw new Error(
       `The site that is on was not made by prepare.mjs in ${dir}. Nothing was changed.`,
     );
+  if (!existsSync(`${dir}/guide-values.sh`))
+    throw new Error(
+      `The preparation in ${dir} did not finish. Nothing was changed. Use another empty machine.`,
+    );
   return dir;
 }
 

@@ -1,6 +1,6 @@
 # A complete trial install, away from the real site
 
-`scripts/secondfire/trial/` turns an empty Linux machine into an invented install of 0.40.0, so the scripts of a server can be tried with real programs and invented data. Never run it on a machine with a real site: it refuses to start when Docker has any container, volume or network of Secondfire, on or off. No model, mail or messaging service is reached. When you finish, throw the machine away.
+`scripts/secondfire/trial/` turns an empty Linux machine into an invented install of 0.40.0, so the scripts of a server can be tried with real programs and invented data. Never run it on a machine with a real site: it refuses to start when Docker has any container, volume or network of Secondfire, on or off, whatever the name of its project. Images that are only loaded are fine. No model, mail or messaging service is reached. When you finish, throw the machine away.
 
 ## What the machine needs
 
@@ -60,7 +60,7 @@ node scripts/secondfire/trial/photograph.mjs take after.json
 node scripts/secondfire/trial/photograph.mjs compare before.json after.json
 ```
 
-A photograph has only counts and times: rows of each table, files and bytes of each volume, jobs that wait and that started, computers that are on. It changes nothing, and it never replaces a file. The comparison says what increased, decreased or stayed the same, and how many times the check started. With the database off, that part is marked as not compared. When both the previous and the new project have a database that is on, choose one with `PROJECT`.
+A photograph has only counts and times: rows of each table, files and bytes of each volume, jobs that wait and that started, services of the site and front door, computers of the bots. It changes nothing, and it never replaces a file. The comparison says what increased, decreased or stayed the same, and how many times the check started. A service that turned off, disappeared or is new has a line of its own; one that is off in both photographs is listed as such, and another name of the project is no difference. With the database off, that part is marked as not compared. So are the services when one photograph comes from the first version of this command, which did not count them. When both the previous and the new project have a database that is on, choose one with `PROJECT`.
 
 ## Remove it
 

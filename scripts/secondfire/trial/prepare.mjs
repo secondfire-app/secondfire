@@ -3,7 +3,7 @@
 // server far from the real site. Never builds or downloads an image. How to use it, and every
 // setting: docs/secondfire/trial-install.md.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expectDocker, imageExists } from "../cutover-lib.mjs";
 import { docker } from "../rehearsal/client.mjs";
@@ -28,7 +28,7 @@ import {
   startCheck,
   writeHistory,
 } from "./content.mjs";
-import { refuseBusyPorts, refuseInstalledMachine } from "./empty-machine.mjs";
+import { makeFolder, refuseBusyPorts, refuseInstalledMachine } from "./empty-machine.mjs";
 import {
   openDoor,
   placeComposeFiles,
@@ -97,16 +97,11 @@ async function readSettings() {
     throw new Error(`Load these images first: ${missing.join(", ")}. Nothing was changed.`);
 
   await refuseBusyPorts();
-  mkdirSync(dir, { recursive: true });
-  if (readdirSync(dir).length) throw new Error(`${dir} must be empty. Nothing was changed.`);
   const free = docker([
     ...["run", "--rm", "--pull", "never", "--network", "none", HELPER, "df", "-Pk", "/"],
   ]);
   const freeGigabytes = (Number(free.split(/\s+/).at(-3)) * 1024) / 1e9;
-  if (freeGigabytes < gigabytes + 3)
-    throw new Error(
-      `Docker has ${freeGigabytes.toFixed(1)} GB free, and this needs ${gigabytes + 3}. Nothing was changed.`,
-    );
+  makeFolder(dir, { free: freeGigabytes, needed: gigabytes + 3 });
   return {
     ...{ dockerName, dir, previousCheckout, files, gigabytes, everyMinutes, dueMinutes },
     ...{ addresses, off, composeFiles, socket, image, tags },
@@ -182,6 +177,7 @@ try {
   await step("Files", () => fillFiles(install, s.files, s.gigabytes));
   await step("A program writes without a pause", () => keepWriting(install, data));
   const due = moveCheck(install, check, s.dueMinutes);
+  // The last file: queue-note.mjs takes it as the sign that the preparation finished.
   writeFileSync(
     `${dir}/guide-values.sh`,
     Object.entries({
