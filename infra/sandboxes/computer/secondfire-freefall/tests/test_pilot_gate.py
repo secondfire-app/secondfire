@@ -93,7 +93,7 @@ ASIDE = dict(popupAway="other", back="site", abroad="other", frame="other", ping
 # Chromium does not always hold these: then Pilot can only see that they left, and stop.
 SLIPS = ("shared", "last")
 # A browser without a screen only fetches the page, which then sends nothing.
-HELD = [way for way in re.findall(r"(\w+): \(\) =>", WAYS) if way not in (*ASIDE, *SLIPS, "prerender", "returns")]
+HELD = [way for way in re.findall(r"(\w+): \(\) =>", WAYS) if way not in (*ASIDE, *SLIPS, "prerender", "returns", "leaves")]
 
 
 class GateTest(PageTest):
@@ -134,6 +134,8 @@ class GateTest(PageTest):
     def test_nothing_leaves_any_tab_without_a_yes(self):
         self.assertGreater(len(HELD), 25)
         self.expect(HELD, lambda _: ("held", self.lab.site, None, []))
+        # A page that only begins to listen for its own end with the press is not told of it.
+        self.expect(["leaves"], lambda _: ("done", None, None, []))
 
     def test_what_nobody_can_be_asked_about_does_not_leave_either(self):
         self.expect(ASIDE, lambda way: ("done", None, [getattr(self.lab, ASIDE[way])], []))

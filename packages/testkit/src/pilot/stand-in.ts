@@ -263,6 +263,8 @@ async function openChromium(binary: string) {
       "--headless",
       "--no-sandbox",
       "--no-first-run",
+      // As `rakazo-browser` starts it: Pilot presses nothing in a browser that sends for a page later.
+      "--disable-features=BackForwardCache,FetchLaterAPI",
       "--window-size=1000,700",
       "--force-device-scale-factor=1",
       "about:blank",

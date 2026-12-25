@@ -31,11 +31,13 @@ CLOSED = "'code': -32001"
 PAGES, SHARED = ("page", "iframe"), ("service_worker", "shared_worker")
 HOLD = [("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}), ("Network.enable", {"maxPostDataSize": 0})]
 HOLD_PAGE = [("Page.enable", {}), ("Network.setBypassServiceWorker", {"bypass": True}), *HOLD]
-# Every page and frame says that it is there, and as the very last thing that it is gone. Nothing but a cookie
-# outlives a page: the browser stops listening to one that goes away. Its path is one that nobody knows or asks
-# for, so no site ever gets it. Where cookies are refused a request says it instead, to a port that Chromium
-# never calls. All this happens in a world of its own, under a name that the page's scripts cannot guess: one
-# that keeps it from working is only taken for a page that is not done.
+# Chromium ends a worker two seconds after its page is gone or let go of it, also in the middle of its work.
+WORKER_S = 2.5
+# Every page and frame says that it is there, and as the very last thing that it is gone. The browser stops
+# listening to a page that goes away, but still asks about its requests. So it says it with a request that never
+# leaves the browser: to an extension that nobody has, where the rules of the site do not reach. All this happens
+# in a world of its own, under a name that the page's scripts cannot guess: one that keeps it from working is
+# only taken for a page that is not done.
 LEAVING = """((token) => {
   const mine = `${token}-`;
   // The empty page that a tab or a frame begins with hands its window on to the first real one.
@@ -44,44 +46,41 @@ LEAVING = """((token) => {
   if (location.protocol.startsWith('chrome')) return;
   // The one a new tab begins with, when nobody else can put a script in it.
   if (location.href === 'about:blank' && self.origin === 'null' && self === top && !opener) return;
-  let id, leaving, kept, order;
+  let id, leaving, order;
   const say = (word) => id && self[token](JSON.stringify([word, id]));
   const gone = () => {
+    if (!id) return;
     say('gone');
-    const name = mine + id;
-    const apart = isSecureContext ? '; secure; samesite=none; partitioned' : '';
-    try { document.cookie = `${name}=1; path=/${token}; max-age=60${apart}` } catch {}
-    if (self.origin === 'null' || !isSecureContext && self !== top)
-      fetch(`http://localhost:1/${name}`, { mode: 'no-cors', keepalive: true }).catch(() => {});
+    fetch(`chrome-extension://${'a'.repeat(32)}/`,
+      { method: 'POST', body: mine + id, mode: 'no-cors', keepalive: true }).catch(() => {});
     id = undefined;
   };
-  // A page hears `pagehide`, then `visibilitychange` if it was in view, then `unload` where that is still allowed.
-  const over = () => document.visibilityState === 'hidden'
-    && (kept || document.featurePolicy?.allowsFeature('unload') === false);
   const stop = () => order?.abort();
-  // Whoever listens last hears last.
-  const last = () => {
+  const listen = () => {
     stop();
     order = new AbortController();
     const on = (type, heard) => addEventListener(type, (event) => event.isTrusted && heard(event),
-      { capture: true, signal: order.signal });
-    on('pagehide', (event) => { leaving = true; kept = event.persisted; if (over()) gone() });
-    on('unload', gone);
-    // Added while the event is on its way, it comes after all that the page itself listens with.
-    on('visibilitychange', () => leaving && addEventListener('visibilitychange', (event) => {
+      { signal: order.signal });
+    // A page hears `pagehide`, then `visibilitychange` if it was in view, then `unload` where that is still
+    // allowed. Whoever began to listen after this hears none of them, so nothing of the page comes after `gone`.
+    const last = (type, over) => on(type, (event) => {
+      if (type === 'pagehide') leaving = !event.persisted;
+      if (!leaving) return;
       event.stopImmediatePropagation();
       if (over()) gone();
-    }, { once: true }));
-    // Once more when the page is there, and when the Back button brings it to life again.
+    });
+    const unloads = () => document.featurePolicy?.allowsFeature('unload') !== false;
+    last('pagehide', () => document.visibilityState === 'hidden' && !unloads());
+    last('visibilitychange', () => !unloads());
+    last('unload', () => true);
+    // Once more when the page is there: what it listens with from the start is its own business.
     on('pageshow', begin);
   };
   const begin = () => {
     id ??= crypto.getRandomValues(new Uint32Array(3)).join('-');
     leaving = false;
-    // Asked for the first time as the page goes away, the browser may be too late to answer.
-    try { document.cookie } catch {}
-    last();
-    say('');
+    listen();
+    say('fetchLater' in self ? 'later' : '');
   };
   self[mine] = { begin, say, stop };
   begin();
@@ -155,6 +154,7 @@ class Gate:
         self.site, self.sites, self.loader = origin(page.url), page.sites, page.loader
         self.yes, self.submits = yes, submits
         self.covered = [self.site, *([leads] if leads else [])]
+        self.unwatched = False
         # Nothing is anybody's fault before the gesture: what the page was already doing goes on.
         self.started = self.settled = self.closing = self.left = False
         self.sessions, self.asked, self.opened = {self.main}, {}, {}
@@ -174,6 +174,8 @@ class Gate:
         # The pages and frames there are, those that said they are gone, and those that answered the last call.
         self.token = "p" + secrets.token_hex(12)
         self.pages, self.gone, self.here, self.calls = {}, set(), set(), {}
+        # Workers do not go with their page at once, and may still send what they are busy with.
+        self.workers, self.working = set(), 0
         self.talking, self.word, self.called, self.limit = set(), "", None, 0
         self.last = time.monotonic()
         # Where what was held was going. `aside` is what the gesture can do without.
@@ -208,6 +210,8 @@ class Gate:
 
     def watch(self, session, kind):
         self.sessions.add(session)
+        if kind == "worker":
+            self.workers.add(session)
         # The requests of a page's own workers are asked about as the page's.
         needs = HOLD_PAGE if kind in PAGES else HOLD if kind in SHARED else []
         if kind in PAGES:
@@ -231,6 +235,8 @@ class Gate:
 
     def watched(self):
         """Whether the browser confirmed that each tab is watched. One that closed needs nothing."""
+        if self.unwatched and not self.started:
+            raise Unwatched()
         for number, (session, method) in list(self.asked.items()):
             answer = self.client._pending[number]
             if answer is None and session in self.sessions:
@@ -258,12 +264,18 @@ class Gate:
         elif method == "Target.detachedFromTarget":
             self.sessions.discard(params["sessionId"])
             self.last = self.arrived = time.monotonic()
+            if params["sessionId"] in self.workers:
+                self.working = self.last + WORKER_S
             self.called = None
             for frame in [frame for frame, (_, at) in self.coming.items() if at == params["sessionId"]]:
                 del self.coming[frame]
         elif method == "Runtime.bindingCalled" and params["name"] == self.token:
             word, page = json.loads(params["payload"])
             self.pages.setdefault(page, session)
+            if word == "later":
+                # This browser sends for a page after it is gone, and asks nobody.
+                self.unwatched = True
+                self.lost = self.sent = self.lost or self.started
             if word == "gone":
                 self.gone.add(page)
             self.here.add((word, page))
@@ -286,7 +298,9 @@ class Gate:
             asked.add(params["url"].partition("#")[0])
             self.decide()
         elif method == "Network.requestWillBeSent":
-            if self.started and params["request"]["method"] not in READS:
+            # Only what goes to a site: not what a page says to Pilot as it goes.
+            sends = params["request"]["method"] not in READS and params["request"]["url"].startswith("http")
+            if self.started and sends:
                 self.last = time.monotonic()
                 self.seen[params["requestId"]] = origin(params["request"]["url"])
                 self.parts[params["requestId"]] = params["loaderId"]
@@ -297,8 +311,11 @@ class Gate:
                 self.seen.pop(params["requestId"], None)
         elif method == "Fetch.requestPaused":
             request = params["request"]
-            if self.token in request["url"]:
-                self.gone.add(request["url"].rpartition("/")[2].partition("-")[2])
+            token, _, page = (request.get("postData") or "").partition("-")
+            if token == self.token:
+                self.gone.add(page)
+                # What it sent just before may still be on its way here.
+                self.last = self.arrived = time.monotonic()
                 refused = dict(requestId=params["requestId"], errorReason="Aborted")
                 self.client.post("Fetch.failRequest", refused, session)
                 return
@@ -441,25 +458,27 @@ class Gate:
         if self.called is None:
             self.word, self.called = secrets.token_hex(4), now
             self.calls = self.tell(f"say('{self.word}')")
+            # A worker only has to be free again: what it was given to do, it did.
+            for session in self.sessions - self.talking:
+                self.calls[self.client.post("Runtime.evaluate", {"expression": "0"}, session)] = session
             for number in self.calls:
                 self.client._pending[number] = None
+            return False
+        if now < self.working:
             return False
         for number, session in list(self.calls.items()):
             # One that is busy answers late: it may well be one of its frames that is going away.
             if self.client._pending[number] is not None or session not in self.sessions:
                 del self.calls[number], self.client._pending[number]
                 self.called = now
-        left = self.unheard()
-        if not left:
+                if session not in self.talking:
+                    # What it sent just before may still be on its way here.
+                    self.last = self.arrived = now
+        if not self.unheard() and self.talking.issuperset(self.calls.values()):
             return True
-        if not self.calls:
-            self.read_cookies()
-            if len(self.unheard()) < len(left):
-                # What it sent just before may still be on its way here.
-                self.last = self.arrived = now
-            elif now >= self.called + LEAVES_S:
-                self.sent = self.lost = True
-                return True
+        if not self.calls and now >= self.called + LEAVES_S:
+            self.sent = self.lost = True
+            return True
         return False
 
     def unheard(self):
@@ -472,13 +491,6 @@ class Gate:
             elif page not in self.gone and session not in free:
                 left.add(page)
         return left
-
-    def read_cookies(self):
-        # An answer too long to read tells nothing, which leaves the doubt.
-        with contextlib.suppress(RuntimeError, TimeoutError):
-            for cookie in self.client.call("Storage.getCookies", timeout_s=LEAVES_S)["cookies"]:
-                if cookie["path"] == f"/{self.token}":
-                    self.gone.add(cookie["name"].partition("-")[2])
 
     def close_opened(self):
         """What the gesture opened goes with it when it is held: asked again, it opens once."""
