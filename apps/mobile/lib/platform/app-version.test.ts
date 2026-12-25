@@ -14,6 +14,7 @@ const updates = vi.hoisted(() => ({
 }));
 
 const constants = vi.hoisted(() => ({
+  // SECONDFIRE: distribution
   expoConfig: { version: "1.0.3" } as { version?: string; extra?: Record<string, unknown> } | null,
   platform: {
     ios: { buildNumber: "1" },
