@@ -18,7 +18,7 @@ import path from "node:path";
 // compat-shim(after v0.40.0): derive legacy names from the single allowed technical string so
 // the package scanner continues to block any accidental "Koala Team" copy elsewhere.
 const LEGACY_KEYCHAIN_SERVICE = "Koala Team Safe Storage";
-const LEGACY_APP_NAME = LEGACY_KEYCHAIN_SERVICE.replace(/ Safe Storage$/, "");
+export const LEGACY_APP_NAME = LEGACY_KEYCHAIN_SERVICE.replace(/ Safe Storage$/, "");
 const LEGACY_KEYCHAIN_ACCOUNT = `${LEGACY_APP_NAME} Key`;
 const LEGACY_PAGE_APPS_FOLDER = `${LEGACY_APP_NAME} Apps`;
 // compat-shim(after v0.40.0): previous macOS bundle identifier before app.secondfire.desktop.

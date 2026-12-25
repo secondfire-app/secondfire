@@ -7,6 +7,7 @@ import { profileMigrationItalian } from "./locales/secondfire-profile-migration.
 import type { DirectoryCopyOptions } from "./secondfire-mac-profile-migration.js";
 import {
   forgetPendingMigration,
+  LEGACY_APP_NAME,
   migrateLegacyMacProfile,
 } from "./secondfire-mac-profile-migration.js";
 import type { ProfileAnswer } from "./secondfire-mac-profile-problem.js";
@@ -16,7 +17,7 @@ describe("a previous Mac profile that could not be copied", () => {
   let home: string;
   let appData: string;
   let diskFull: boolean;
-  const legacyFile = () => path.join(appData, "Koala Team", "setup.json");
+  const legacyFile = () => path.join(appData, LEGACY_APP_NAME, "setup.json");
   const currentFile = () => path.join(appData, "Secondfire", "setup.json");
 
   beforeEach(() => {
