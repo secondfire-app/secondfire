@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { readBlocks } from "../secondfire/rehearsal/guide.mjs";
+import { judgeFilesTouched, parseUpdate } from "../secondfire/update-lib.mjs";
+import { losses, planMigrations } from "../secondfire/update-lib-database.mjs";
+import { inventedInstall, root, writeCheckout } from "./secondfire-guide-shell.mjs";
+
+const blocks = readBlocks("docs/secondfire/update-and-return.md");
+
+test("no page starts the migrations of an install that exists without the list", () => {
+  const page = readFileSync(`${root}docs/secondfire/CUTOVER.md`, "utf8");
+  for (const section of page.split(/^## /m)) {
+    // A new install has no earlier version to go back to.
+    if (section.startsWith("Install\n")) continue;
+    if (/\bup\b[^\n`]*\b(migrate|api|worker)\b/.test(section) || section.startsWith("Update"))
+      assert.match(section, /RAKAZO_DEPLOYED_MIGRATIONS/, section.split("\n")[0]);
+  }
+});
+
+test("the guide writes the list once, and passes every file of both versions", () => {
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "update-guide-")));
+  try {
+    const { bin, old, env } = inventedInstall(dir);
+    const next = writeCheckout(path.join(dir, "new"));
+    symlinkSync(`${root}scripts`, path.join(next, "scripts"));
+    const nextEnv = path.join(dir, "next.env");
+    writeFileSync(nextEnv, "KEPT=yes\nRAKAZO_DEPLOYED_MIGRATIONS=of_another_update", {
+      mode: 0o600,
+    });
+    // A folder whose name begins like the checkout must not move with it.
+    const host = `${old}-host`;
+    const values = {
+      ...{ DOCKER_NAME: "invented", NEW: next, OLD: old, HOST: host, NEW_ENV: nextEnv },
+      ...{ OLD_ENV: env, BACKUPS: dir, PATH: `${bin}:${process.env.PATH}`, HOME: dir },
+    };
+    const script = `set -e\n${blocks.get("shell")}\n${blocks.get("list")}\n${blocks.get("list")}
+printf 'FILE %s\\n' "\${UPDATE[@]}"`;
+    const { status, stdout, stderr } = spawnSync("bash", ["-c", script], {
+      ...{ encoding: "utf8", env: values },
+    });
+    assert.equal(status, 0, stderr);
+    assert.equal(
+      readFileSync(nextEnv, "utf8").replaceAll(/\n+/g, "\n"),
+      "KEPT=yes\nRAKAZO_DEPLOYED_MIGRATIONS=0001_first,20260102000000_two,20260103000000_shared\n",
+    );
+    assert.equal(statSync(nextEnv).mode & 0o077, 0);
+    // A person's shell goes on after an error, and must not spoil the file.
+    const kept = readFileSync(nextEnv, "utf8");
+    const byHand = `${blocks.get("shell")}\nOLD=${dir}/nothing\n${blocks.get("list")}`;
+    const failed = spawnSync("bash", ["-c", byHand], { encoding: "utf8", env: values });
+    assert.equal(failed.status, 1);
+    assert.match(failed.stderr, /was not changed/);
+    assert.equal(readFileSync(nextEnv, "utf8"), kept);
+    // The shell of the guide moves to another folder, so it makes every path full first.
+    const near = { ...values, NEW: "new", BACKUPS: "copies" };
+    const moved = spawnSync("bash", ["-c", `${blocks.get("shell")}\necho "$NEW $BACKUPS"`], {
+      ...{ encoding: "utf8", env: near, cwd: dir },
+    });
+    assert.match(moved.stdout, new RegExp(`^${next} ${path.join(dir, "copies")}$`, "m"));
+    const files = stdout.split("\n").filter((line) => line.startsWith("FILE /"));
+    const [before, after] = [old, next].map((folder) =>
+      files
+        .filter((line) => line.startsWith(`FILE ${folder}/`))
+        .map((line) => line.split(folder)[1]),
+    );
+    assert.ok(before.length > 5);
+    assert.deepEqual(after, before);
+    assert.equal(files.filter((line) => line.startsWith(`FILE ${host}/`)).length, 6);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("each version keeps its own files, and an option of the wrong script is refused", () => {
+  const args = [
+    ...["--expect-docker", "host", "--in-use", "--env-file", "old", "-f", "a", "-f", "b"],
+    ...["--next", "--env-file", "new", "-f", "c", "--apply"],
+  ];
+  const opts = parseUpdate(args, { apply: false });
+  assert.deepEqual([opts.inUse.envFile, opts.inUse.composeFiles], ["old", ["a", "b"]]);
+  assert.deepEqual([opts.next.envFile, opts.next.composeFiles], ["new", ["c"]]);
+  assert.equal(opts.apply, true);
+  assert.throws(() => parseUpdate([...args, "--from-backup"], { apply: false }), /Unknown option/);
+  assert.throws(() => parseUpdate(["-f", "a", ...args], { apply: false }), /--in-use or --next/);
+  assert.throws(() => parseUpdate(args.slice(0, 9), { apply: false }), /After --next/);
+});
+
+test("a migration that removes something waits until the version in use has it too", () => {
+  const plan = (inUse) =>
+    planMigrations({ done: ["1"], inUse, next: ["1", "2-drop", "3"], deferred: ["2-drop"] });
+  assert.deepEqual(plan(["1"]), { runs: ["3"], waits: ["2-drop"] });
+  assert.deepEqual(plan(["1", "2-drop"]), { runs: ["2-drop", "3"], waits: [] });
+});
+
+test("only what the version in use needs closes the way back", () => {
+  const shape = (more) => ({
+    ...{ columns: { "public.notes.id": "integer", "public.notes.name": "text" }, names: [] },
+    ...{ required: ["public.notes.id"], rules: [], queue: [], tables: [], empty: [], rights: [] },
+    ...more,
+  });
+  const rule = (columns, more) => ({
+    columns: { ...shape().columns, "public.notes.size": "integer", "public.notes.kind": "text" },
+    empty: ["public.notes.size"],
+    rules: [{ table: "public.notes", text: "UNIQUE (x)", type: "u", columns, ...more }],
+  });
+  const { columns } = shape();
+  const reasons = (more, accepts) => losses(shape(), shape(more), accepts);
+  // New tables, new columns with a default and rules on them do not concern it.
+  assert.deepEqual(reasons({ columns: { ...columns, "public.notes.size": "integer" } }), []);
+  assert.deepEqual(reasons({ required: ["public.notes.id", "public.other.id"] }), []);
+  assert.deepEqual(reasons(rule(["size"])), []);
+  assert.match(reasons({ columns: { "public.notes.id": "integer" } })[0], /name is gone/);
+  assert.match(reasons({ required: ["public.notes.id", "public.notes.size"] })[0], /now required/);
+  const refused = [
+    ...[rule(["name"]), rule(["name", "size"]), rule(["size", "kind"]), rule([])],
+    ...[rule(["size"], { type: "expression" }), rule(["name", "size"], { type: "c" })],
+    rule(["size"], { text: "UNIQUE NULLS NOT DISTINCT (size)" }),
+    rule(["size"], { type: "c", text: "CHECK (size > 0) NOT VALID" }),
+  ];
+  for (const more of refused) assert.match(reasons(more, () => true)[0], /new rule/);
+  // A CHECK on new columns only: their defaults say whether an unaware writer passes it.
+  assert.deepEqual(
+    reasons(rule(["kind"], { type: "c", trial: "asked" }), (trial) => trial === "asked"),
+    [],
+  );
+  assert.match(reasons(rule(["size"], { type: "c" }), () => false)[0], /new rule/);
+  assert.deepEqual(reasons(rule(["size"], { type: "f" })), []);
+  const rights = [{ table: "public.notes", text: "the app may not INSERT" }];
+  assert.deepEqual(losses(shape({ rights }), shape()), ["the app may not INSERT"]);
+  assert.deepEqual(losses(shape({ rights }), shape({ rights })), []);
+  assert.match(reasons({ queue: ["20"] })[0], /job queue/);
+});
+
+test("a folder that changed is told only when nothing in it explains why", () => {
+  const found = [
+    ...["changed\tdirectory\t.", "changed\tregular file\t./replaced", "filled\t\t./pages"],
+    ...["changed\tdirectory\t./pages", "changed\tdirectory\t./owner", "gone\t\t./old/f"],
+    "changed\tdirectory\t./old",
+    // The api removes these at every start, whatever the version.
+    ...["gone\t\t./staging/x", "gone\t\t./homes/.bot.staging-1/f", "changed\tdirectory\t./homes"],
+    ...["gone\t\t./homes/.recovery-1", "changed\tdirectory\t./staging"],
+  ];
+  assert.deepEqual(judgeFilesTouched(found), ["./replaced", "./owner", "./old/f (gone)"]);
+});

@@ -53,7 +53,8 @@ Without --apply it only checks.`,
     );
     writeRecord(opts, { ...record, phase: "starting" });
     startClosed(target, services);
-    forgetComputers(databaseInUse(opts.targetProject));
+    // The worker is there, but off.
+    forgetComputers(databaseInUse(opts.targetProject, { stopped: true }));
     if (door) startClosed(door);
     const tested = closedState(target, services, door);
     writeRecord(opts, { ...record, phase: "started", tested });

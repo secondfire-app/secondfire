@@ -1,0 +1,224 @@
+# Update a server and go back
+
+For an ordinary update of an install whose Compose project is already called `secondfire`: from 0.41.0 (`1f5e0ea112`) to 0.42.0, and the ones after it. The move from another project name is in [install-and-rollback.md](install-and-rollback.md).
+
+The commands with a name after `bash` are the ones that `.github/workflows/secondfire-update.yml` runs, exactly as written, on an invented install as large as a real one.
+
+The update works in place, on the same project, volumes and database. It copies the database and the settings, not the files. With the site closed it saves the database, proves the backup, migrates, and starts the new version for a test that only you can reach.
+
+- Never print the environment files or the output of `docker compose config`: they hold secrets.
+- Between `apply` and `open` or `return`, start and stop nothing by hand.
+- The scripts only check until you add `--apply`. They print how long each part takes.
+- When something goes wrong before the test, `update-apply.mjs` goes back by itself and opens the site on the version from before. If it was killed, one command does it: [Go back](#go-back).
+
+In the rehearsals the site was closed for about two minutes, without your test and the wait for running work, and for less than one minute to go back.
+
+## Until when you can go back
+
+| When | What going back does to the data |
+| --- | --- |
+| While the new version waits for its test | Nobody could write, so nothing that people wrote is lost |
+| After the site opened, until the next update | What people wrote on the new version stays, in the database and in the files |
+| After the next update | You can go back only to the version just before it. For an older one only its backup is left, and everything written after that backup is lost |
+
+Going back does not undo everything. These stay as the new version left them:
+
+- **Files that the new version changed, replaced or removed.** No copy of them exists. `update-apply.mjs` lists those of the start, and then the site does not open. What it changes after the site opened is not looked at.
+- **Rows that its migrations wrote again or removed.** `update-check.mjs` names their tables.
+- **Arkbrain, and an external object store.** They are outside the backup. When the backup takes the place of the database, they hold also what came after it.
+- **What was already sent out,** such as messages, mail and jobs of the worker.
+
+The table holds when `update-check.mjs` prints `Way back: open`. When it prints `Way back: ONLY UNTIL THE SITE OPENS`, the version of today cannot work with the new database. It lists why, and stops. After the site opens on such an update, only the backup is left: everything written after it is lost. Only the owner can accept that, with `--accept-no-return`.
+
+**The list of migrations.** A migration that removes something marks itself with `-- deferred` and waits for a later update, so that the version before it still works. Without `RAKAZO_DEPLOYED_MIGRATIONS` it waits only once, and every start of the api runs the migrations: the second start removes the data. In 0.42.0 it is `20270313000000_drop_trial_model_picker`, and 0.41.0 cannot sign anybody in without that column. So the list of the version in use goes in the new environment file, where every later start finds it. The scripts refuse an environment file without it.
+
+**From 0.42.0 back to 0.41.0** the data stays, but 0.41.0 does not know some of it. Until you go forward again:
+
+- Routines that start from an event of a connected app stay still.
+- Credentials that are limited to some bots, and connections shared through a collection, are not shown.
+- The choice to turn off voice transcription is not followed.
+
+## Why the files are not copied
+
+An update changes files only if its code does. This is checked twice:
+
+1. **On GitHub,** before the update reaches a server: the rehearsal compares the name, owner, mode, time and content of every file before and after, on about 424,000 files.
+2. **On the server:** `update-apply.mjs` writes down every name with the site closed. After the new version started it lists each file from before that is gone, that another file replaced, or whose change time (ctime) moved. Linux moves it at every change, and no program can set it back. What the computers of the bots use is left out, because they go on working. So are the temporary folders that every version empties when it starts.
+
+When it lists files, `update-open.mjs` refuses. Go back, find out what changes them, and plan a copy of those volumes with the site closed: `cutover-save-files.mjs` makes one. No script here puts files back.
+
+## Prepare, with the site open
+
+1. Read the changelog between the two versions. Get the owner's approval for the window, and pause the image cleanup until the owner no longer needs the way back.
+2. Get the new version in its own checkout, and keep the one in use. Build the images from it, and pull the helper image:
+
+   ```bash
+   revision=$(git rev-parse HEAD)
+   node apps/secondfire/server-dockerfile.mjs |
+     docker buildx build --load --file - --build-arg "GIT_SHA=$revision" --tag "secondfire/app:$revision" .
+   docker buildx build --load --tag "secondfire/computer:$revision" infra/sandboxes/computer
+   docker pull debian:trixie-slim
+   ```
+
+3. Copy the environment file in use to a new one, mode `0600`, outside the checkout. Set `GIT_SHA`, `RAKAZO_IMAGE_TAG` and `RAKAZO_COMPUTER_IMAGE_TAG` to the new commit. Keep every other value: without the same keys nobody can read the data.
+4. Open one `bash` session inside `tmux` or `screen`, so that a lost connection does not end it. Write the values of this host, from `/`:
+
+   ```bash
+   DOCKER_NAME=<what docker info --format '{{.Name}}' prints>
+   NEW=<checkout of the new version>
+   OLD=<checkout of the version in use>
+   HOST=<folder of the Compose files outside the checkout>
+   NEW_ENV=<new environment file>
+   OLD_ENV=<environment file in use>
+   BACKUPS=<folder for the backups, mode 0700>
+   ```
+
+   Then the names built from them. List every Compose file that the host uses, in the same order: `docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' secondfire-api-1` prints them. In `KEEP_OFF` goes each service that is off today and must stay off.
+
+   ```bash shell
+   set -o pipefail
+   umask 077
+   # Full paths: the commands below run from another folder.
+   for name in NEW OLD HOST NEW_ENV OLD_ENV BACKUPS; do
+     case "${!name:-/}" in /*) ;; *) printf -v "$name" '%s/%s' "$PWD" "${!name}" ;; esac
+   done
+   OLD_FILES=(
+     -f "$OLD/infra/compose/docker-compose.prod.yml"
+     -f "$OLD/apps/secondfire/docker-compose.pilot.yml"
+     -f "$OLD/infra/compose/docker-compose.prod.docker.yml"
+     -f "$HOST/compose.override.yml"
+     -f "$OLD/apps/secondfire/docker-compose.desktop-downloads.yml"
+     -f "$OLD/apps/secondfire/docker-compose.arkbrain-socket.yml"
+     -f "$HOST/mail-key.compose.yml"
+     -f "$HOST/mail-filter.compose.yml"
+     -f "$OLD/apps/secondfire/docker-compose.mobile-updates.yml"
+     -f "$OLD/apps/secondfire/docker-compose.stack-caddy.yml"
+   )
+   # The same files, from the new checkout. Add here what the changelog asks for.
+   NEW_FILES=("${OLD_FILES[@]/#$OLD\//$NEW/}")
+   KEEP_OFF=(--keep-off model-api --keep-off model-worker)
+   UPDATE=(--expect-docker "$DOCKER_NAME" --backups "$BACKUPS" "${KEEP_OFF[@]}"
+     --in-use --env-file "$OLD_ENV" "${OLD_FILES[@]}"
+     --front-door-file "$OLD/infra/secondfire-app/docker-compose.yml"
+     --next --env-file "$NEW_ENV" "${NEW_FILES[@]}"
+     --front-door-file "$NEW/infra/secondfire-app/docker-compose.yml")
+   cd "$NEW"
+   # From here on, a switch of the Docker context in another terminal does not reach this one.
+   [ -n "${DOCKER_HOST:-}" ] || export DOCKER_CONTEXT="$(docker context show)"
+   echo OK
+   ```
+
+5. Write the list of the migrations of the version in use in the new environment file. The script also checks that `OLD` is really what runs. Without a list it changes nothing:
+
+   ```bash list
+   found=$(PREVIOUS_CHECKOUT="$OLD" NEXT_CHECKOUT="$NEW" node scripts/secondfire/cutover-previous-version.mjs \
+     --expect-docker "$DOCKER_NAME" --source-project secondfire --target-project secondfire-candidate \
+     --env-file "$OLD_ENV" "${OLD_FILES[@]}") &&
+     migrations=$(sed -n 's/^DEPLOYED_MIGRATIONS=//p' <<< "$found") &&
+     [ -n "$migrations" ] &&
+     { sed '/^RAKAZO_DEPLOYED_MIGRATIONS=/d' "$NEW_ENV" && printf '\nRAKAZO_DEPLOYED_MIGRATIONS=%s\n' "$migrations"; } > "$NEW_ENV.next" &&
+     mv "$NEW_ENV.next" "$NEW_ENV" ||
+     { echo "STOPPED: $NEW_ENV was not changed" >&2; false; }
+   ```
+
+6. Check everything. It changes nothing that people use. It runs the new migrations on a trial copy of the database and compares what the version in use needs with what is left. It needs twice the size of the database free on the Docker disk, and does more work on the disk for some minutes.
+
+   ```bash check
+   node scripts/secondfire/update-check.mjs "${UPDATE[@]}"
+   ```
+
+   It must end with `Checks passed`. Read the services that will run, the migrations, and the line `Way back`. Repeat it when a version or a setting changes. An external object store is not part of the backup: save it yourself.
+
+7. If `NEW_ENV` has `MESSAGING_ENABLED=true` or a value in `INGRESS_PROVIDER`, the API talks with the outside also while the site is closed: it takes messages from the chat apps and lets the bots answer them, and it opens the public address for webhooks. Before you update, set `MESSAGING_ENABLED=false` and empty `INGRESS_PROVIDER`, and write both values again before step 3 of [Update](#update). What people send in the meantime can be lost: that depends on the chat app.
+
+## Update
+
+1. Close the site, save, migrate, and start the new version closed. The worker first ends the work that it began, for up to 50 minutes: choose a quiet hour.
+
+   ```bash apply
+   node scripts/secondfire/update-apply.mjs "${UPDATE[@]}" --apply
+   ```
+
+   The backup is in a new folder in `BACKUPS`, with the settings of the version in use. Both hold secrets.
+2. Test, while nobody else can enter. The command printed the ports for tests on this machine. The front door must reach the stack:
+
+   ```bash door-check
+   docker exec secondfire-app wget -q -O /dev/null --header "Host: secondfire.app" http://127.0.0.1:8080/app
+   ```
+
+   Through an SSH tunnel to the port of the front door, sign in with an invented account that has its own space without real connections. Open a chat, an attached file and a computer. A message to a bot is answered here, because the API runs what a person starts, and it uses the model and the tools of that bot for real.
+
+   **The worker is off until the site opens**, because it would run the real jobs that wait, and no way back undoes what they do in other services. Never start it by hand while the site is closed. So routines, retries and everything that starts by itself are not tested here. The rehearsal on GitHub (`.github/workflows/secondfire-update.yml`) starts the workers of both versions on invented data, but runs no routine. Test one right after step 3: with the invented account, make a routine that is due in two minutes and only writes in its own chat.
+3. When the test is good, open. When it is not, [go back](#go-back).
+
+   ```bash open
+   node scripts/secondfire/update-open.mjs "${UPDATE[@]}" --apply
+   ```
+
+4. Turn the image cleanup on again only when the owner no longer needs the way back. The images, the checkout and the environment file of the version before are needed until then.
+
+At the next update, what is `NEW` now becomes `OLD`.
+
+## Go back
+
+The same command from every point: after an interruption, during the test, and after the site opened. Prepare the shell with the same values first.
+
+```bash return
+node scripts/secondfire/update-return.mjs "${UPDATE[@]}" --apply
+```
+
+It closes the site, starts the version from before on the same database, and opens. When that version cannot use the database, it puts the backup back by itself, but only if the site was never open on the new version. The other database gets another name and is not deleted.
+
+After the site opened on an update without a way back, it refuses and leaves the site open. When the owner accepts to lose what people wrote after the backup, add `--from-backup`.
+
+## If the connection drops
+
+The command goes on without you, and no second one can start: `apply`, `open` and `return` hold the install for as long as they run. Do not repeat it at once.
+
+1. See if it still works. While this prints a line, wait. It ends by itself, also after a crash of the machine. Never remove this container:
+
+   ```bash
+   docker ps -q --filter name=secondfire-update-lock
+   ```
+
+2. Prepare the shell again, and ask where the update is. Without `--apply` this changes nothing:
+
+   ```bash
+   node scripts/secondfire/update-return.mjs "${UPDATE[@]}"
+   ```
+
+   | It says | What it means |
+   | --- | --- |
+   | `Would go back from "started"` | The new version waits for its test, with the site closed. Go on from step 2 of [Update](#update) |
+   | `Would go back from "open"` | The site is open on the new version |
+   | `There is no update to go back from` | The site is open on the version from before |
+   | Another word after `from` | It did not finish. [Go back](#go-back) |
+
+## If something stops
+
+- **`is still working on`**: another script holds this install. See [If the connection drops](#if-the-connection-drops).
+- **`turned the worker on while the site is closed`**: something outside these scripts starts containers on this host. Find it and stop it, then start again.
+- **`Going back to the version in use`**: the update failed and the site is open again. The reason is after `STOPPED`. Remove it, then start again from `update-check.mjs`.
+- **`It did not finish`** or **`An earlier update did not finish`**: run [Go back](#go-back). If it stops too, remove the cause that it prints and repeat it.
+- **`did not hold back`**: `migrate` of the new version would remove at its second start what the version in use still reads. Do not go on. Ask for help.
+- **`is not the list of the version in use`**: run step 5 of [Prepare](#prepare-with-the-site-open) again, with the right `OLD`.
+- **`are not those of the version in use`**: `OLD` or `OLD_ENV` is not what runs today. The way back would start something else.
+- **`were not checked on this database`**: run `update-check.mjs` again.
+- **`cannot be undone once the site is open`**: tell the owner what `update-check.mjs` listed. Do not add `--accept-no-return` by yourself.
+- **`must keep their value`**: the new environment file has another key, secret or database address. Copy it from the one in use.
+- **`mounts these volumes in another way`**, **`changes the networks`** or **`brings PostgreSQL`**: this update needs a procedure of its own. Do not go on.
+- **`failed on a copy of your database`**: the new version has a problem with your data. Nothing was changed. Ask for help with the message.
+- **`changed ... files from before`**: see [Why the files are not copied](#why-the-files-are-not-copied).
+- **`Not enough free space`**: free space on the disk that it names, never by removing a volume.
+- **`restore_trial" already exists`**: a check of a backup was interrupted. Remove it: `docker exec secondfire-postgres-1 dropdb -U <owner> restore_trial`.
+- **`No such container: secondfire-api-1`**, or another service: after an interruption Docker can leave letters before a name, as in `e3db5e1ffe99_secondfire-api-1`. The service works all the same. `docker ps` shows the name to use.
+- **`An earlier helper is still running`**: wait, or run the `docker rm -f` that it prints, then repeat.
+- **`do not all use the same store`**, **`Different databases`**, **`they would use`**, **`are off today`**, **`Missing on this host`**: as in [install-and-rollback.md](install-and-rollback.md#if-something-stops).
+
+## What the check does not see
+
+- It compares tables, columns, types, values, rules and functions, what the role of the app may do with each table, and the contents. A new rule closes the way back when it could refuse what the version in use writes, and also when that cannot be told. It does not compare rights on single columns, sequences and functions, triggers, row access rules and views' meaning: the rehearsal on GitHub, which goes back with real images and people, covers those for the version in the pull request.
+- The worker of the new version starts only when the site opens. If it does not start, or changes files from before, you see it only then.
+- When somebody uses a new function, a row that it wrote can keep the version from before from deleting the one that it points to.
+- The API is on also with the site closed. When it starts, it sends Arkbrain the memory changes that wait, finishes deletions of organizations that were left halfway, warns people whose model sign-in is about to expire, and removes from its temporary folders what interrupted copies left. Messaging and webhooks are in step 7 of [Prepare](#prepare-with-the-site-open). With billing or mail turned on, it also does their work.
+- It cannot know that the version from before misreads a value that only the new one writes. Read the changelog.

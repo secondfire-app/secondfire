@@ -6,6 +6,7 @@ import {
   listVolumes,
   loadStack,
   newRecord,
+  pauseProject,
   readRecord,
   removeComputers,
   runScript,
@@ -44,7 +45,8 @@ Without --apply it only checks and shows the plan.`,
     const oldDoor = findPreviousDoor(opts, record, newDoor);
     const existing = listVolumes();
     const volumes = Object.values(source.volumes).map(({ name }) => name);
-    const computers = botComputers(volumes.filter((name) => existing.includes(name)));
+    const used = volumes.filter((name) => existing.includes(name));
+    const computers = botComputers(used);
     const leaving = [...computers.map(({ id }) => id), ...(oldDoor ? [oldDoor.Id] : [])];
     const freed = checkAddresses(target, { stopping: opts.sourceProject, leaving });
     // The settings may have changed since the preflight, and the migration comes next.
@@ -68,9 +70,11 @@ Without --apply it only checks and shows the plan.`,
     const phase = copied ? record.phase : "stopping";
     writeRecord(opts, { ...next, phase }, "cutover-stop.mjs --apply");
     if (door) setDoorAside(opts, door);
-    removeComputers(computers);
-    stopProject(source);
+    // First what can turn on a computer, then the computers, then the networks they are on.
+    pauseProject(source);
     assertStopped(opts.sourceProject);
+    removeComputers(used);
+    stopProject(source);
     checkAddresses(target);
     if (!copied) writeRecord(opts, { ...next, phase: "stopped" });
     console.log(`"${opts.sourceProject}" is stopped. Its volumes were not changed.`);

@@ -2,7 +2,7 @@
 
 One ordered list to install stages 3, 4, 5 and 6 on a host, and two short lists to go back. Follow the steps in order. The commands with a name after `bash` are the ones `.github/workflows/secondfire-full-rehearsal.yml` runs, exactly as written, on an invented install. When a command prints `STOPPED`, or a check gives another result, stop there and read [If something stops](#if-something-stops).
 
-**Only for the move to the project name `secondfire`:** from 0.40.0, whose project has another name, to `1f5e0ea112` or a later version. An ordinary update of an install whose project is already called `secondfire` does not follow this guide, and its scripts refuse it. [Go forward again](#go-forward-again-after-that) is still part of the move.
+**Only for the move to the project name `secondfire`:** from 0.40.0, whose project has another name, to `1f5e0ea112` or a later version. An ordinary update of an install whose project is already called `secondfire` follows [update-and-return.md](update-and-return.md): the scripts of this guide refuse it. [Go forward again](#go-forward-again-after-that) is still part of the move.
 
 Rules that always apply:
 
@@ -300,7 +300,7 @@ In the window:
     node "$TOOLS/scripts/secondfire/cutover-stop.mjs" "${FORWARD[@]}" --apply
     ```
 
-    It sets the previous front door aside as `secondfire-app-before-secondfire`: stopped, off the old network, and never removed. That frees its name and the network. Then it removes the containers of this installation's bot computers, running or stopped, and stops the project, which frees the addresses. Compose does not know those computers, and they would keep writing to the previous volume. Their files stay in the volume. It must end with `is stopped`. When it stops halfway, fix the cause and repeat it.
+    It sets the previous front door aside as `secondfire-app-before-secondfire`: stopped, off the old network, and never removed. That frees its name and the network. Then it stops the project, removes the containers of this installation's bot computers, running or stopped, and frees the addresses. Compose does not know those computers, and they would keep writing to the previous volume. Their files stay in the volume. It must end with `is stopped`. When it stops halfway, fix the cause and repeat it.
 12. Finish the copy: what changed since the last copy ahead, and the whole database.
 
     ```bash copy
@@ -325,7 +325,7 @@ In the window:
     with_migrate node "$TOOLS/scripts/secondfire/cutover-switch.mjs" "${FORWARD[@]}" --apply
     ```
 
-    First it looks for changes in the previous volumes since the copy, by the change time of every name, and reads no file. Every published port is now a random port on `127.0.0.1`, printed as `For tests only`. Optional profiles are off, because one of them could be a tunnel.
+    First it looks for changes in the previous volumes since the copy, by the change time of every name, and reads no file. Every published port is now a random port on `127.0.0.1`, printed as `For tests only`. Optional profiles are off, because one of them could be a tunnel. The worker is off too, until step 18: it would run the real jobs that wait, and no way back undoes what they do in other services.
 16. The app must answer through the front door. The command prints nothing when it does; any error means stop here.
 
     ```bash door-check
@@ -337,7 +337,11 @@ In the window:
     - an existing bot computer and a new one: saved logins, files, screen, control, terminal. Open the screen of a computer that was on at the closing: it says that the computer is no longer there, and **Restart** creates it again with its files. One that Pilot's Stop had turned off starts again at once, with its files;
     - the checks of step 14 and `GET /v1/admin/imports` again, all zero.
 
-    The worker already runs scheduled routines here. What they write is not kept if you go back before reopening.
+    Use only the invented accounts, in a space of their own without real connections. A message to a bot is answered here, because the API runs what a person starts, and it uses the model and the tools of that bot for real.
+
+    **What needs the worker is not tested here**: scheduled routines, retries, and everything that starts by itself. Never start the worker by hand while the site is closed. The rehearsal on GitHub (`.github/workflows/secondfire-full-rehearsal.yml`) starts the workers of both versions on invented data, but runs no routine. Test one right after step 18: with an invented account, make a routine that is due in two minutes and only writes in its own chat.
+
+    The API is on, and does three things by itself when it starts: it sends Arkbrain the memory changes that wait, which the zeros of step 14 exclude, it finishes deletions of organizations that were left halfway, and it warns people whose model sign-in is about to expire. With `MESSAGING_ENABLED=true` or a value in `INGRESS_PROVIDER`, it also talks with the chat apps and opens the address for webhooks: turn both off in `NEW_ENV` before you start it closed, and on again before step 18.
 18. **Open the site.** This is the only step that publishes the real ports. After it, only [the second way back](#roll-back-after-reopening) is allowed.
 
     ```bash open
@@ -361,7 +365,7 @@ Use this when step 18 has not run, at whatever step you stopped. The previous vo
    ```
 
    This works also when you stopped before step 11: it then stops every service of the previous project first, because PostgreSQL may have to be made again. It stops when `BACK` names another database than the one in use before. It takes the new project and its front door away first, which frees the addresses. Then it starts the services that ran before, without those of `KEEP_OFF`, and puts the previous front door back on its network under its own name, still stopped.
-4. Start Arkbrain. Test as in step 17, on the port of the stack's Caddy. The previous front door is still stopped, so the public pages can be tested only after step 5.
+4. Start Arkbrain. Test as in step 17, on the port of the stack's Caddy. The worker is off here too, until step 5. The previous front door is still stopped, so the public pages can be tested only after step 5.
 5. Open the site. This starts the previous front door. Start the jobs of check 4 with their previous names.
 
    ```bash open-before
@@ -481,7 +485,7 @@ No copy is needed: it is an ordinary update of the project `secondfire`. Do not 
 From here on there is no way back, so a person removes what was kept for it. No script does.
 
 1. Check that the site runs on the project `secondfire`, and that a backup of its database and of its files was restored on trial.
-2. In the repository, remove the full rehearsal: `.github/workflows/secondfire-full-rehearsal.yml`, and `run.mjs`, `client.mjs`, `data.mjs` and `previous-install.mjs` in `scripts/secondfire/rehearsal/`. It builds four images at every change of the production Compose files, and proves only a move that is over.
+2. In the repository, remove the full rehearsal: `.github/workflows/secondfire-full-rehearsal.yml`, and `scripts/secondfire/rehearsal/run.mjs`. The other files of that folder stay: the rehearsal of the ordinary updates uses them. It builds four images at every change of the production Compose files, and proves only a move that is over.
 3. On the host, remove one by one, by name: the container `secondfire-app-before-secondfire`, the volumes of the previous project, the `secondfire-aside-*` volumes, the previous images, the previous checkout and the previous files outside it. Look at each one before you remove it.
 4. Turn the image cleanup on again.
 
