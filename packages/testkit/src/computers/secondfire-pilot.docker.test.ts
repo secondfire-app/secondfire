@@ -136,7 +136,7 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
       async () => {
         const { messages, run } = await chat();
         // What the model was told last says why a job ended before its question.
-        const told = standIn.asked.at(-1)?.slice(-2_000);
+        const told = JSON.parse(standIn.asked.at(-1) ?? "{}").messages?.at(-1);
         const why = JSON.stringify([standIn.refused, messages.at(-1)?.blocks, told]);
         expect(run?.status, why).toBe("waiting_input");
         const found = messages
