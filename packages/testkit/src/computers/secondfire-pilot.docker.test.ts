@@ -135,7 +135,9 @@ describe.skipIf(process.env.RUN_PILOT_COMPUTER_DOCKER !== "1")("Pilot on the rea
     const { id, card } = await vi.waitFor(
       async () => {
         const { messages, run } = await chat();
-        const why = JSON.stringify([standIn.refused, messages.at(-1)?.blocks]);
+        // What the model was told last says why a job ended before its question.
+        const told = standIn.asked.at(-1)?.slice(-2_000);
+        const why = JSON.stringify([standIn.refused, messages.at(-1)?.blocks, told]);
         expect(run?.status, why).toBe("waiting_input");
         const found = messages
           .filter((message) => message.runId === runId)
