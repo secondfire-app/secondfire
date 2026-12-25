@@ -70,7 +70,7 @@ No attribute a page can choose, such as `aria-expanded`, `role` or `contentedita
 
 **What a gesture sends.** One rule for every tab, new or already open, however its page got there: from just before a gesture until the pages have been quiet for a moment, no form and no request that can change something (POST, PUT, PATCH, DELETE) leaves the browser unless a person said yes to that very action and it goes to a site shown on its card. A form that travels in an address counts as a form: a tab goes to an address with a question mark only when it is the address of the pressed link, because a script can put anything there or make the site do something. A frame inside a page may also load one that is not a form. Requests that only read go on. What is held never leaves the computer: tabs the gesture opened are closed, and Pilot asks about that same gesture and says that the page tried to send something. What the page wanted to tell another company, a visit counter, or a page that came only after the gesture is stopped without a question and named in the final report.
 
-**A page that takes its time.** The page before stays until the site answers, and may send something only as it goes away. So Pilot goes on watching until every page on its way is there, or its site says that there is none. After ten seconds it stops the loading, so that nothing is sent later unseen. The site was already asked, so that outcome is uncertain and the job ends: Pilot never calls it done.
+**A page that takes its time.** The page before stays until the site answers, and may send something only as it goes away. So Pilot goes on watching until every page on its way is there, or its site says that there is none. After ten seconds it stops the loading, so that nothing is sent later unseen. The site was already asked, so that outcome is uncertain and the job ends: Pilot never calls it done. Once the next page is there, Pilot listens for one more second, and it asks the whole browser, not only the open page: a frame of another site is let go before it sends its last request.
 
 Before the gesture every tab, frame and worker of the bot's browser must confirm that it is watched. If one does not within four seconds, nothing is pressed, the job ends and the bot says why. Then the browser's cache is emptied: a page kept whole for the Back button would wake up unwatched and send. Sites load their pictures and scripts again after a gesture, and nobody is signed out.
 
@@ -89,6 +89,7 @@ Freefall receives a picture of the page and the names of its visible controls. F
 - A request of a shared worker, or one the page leaves for when it closes (`fetchLater`), cannot always be held. Pilot sees that it left, stops the job and says so.
 - What a request that only reads tells a site, also another one: a picture, data that a script fetches, a frame, or an address without a question mark.
 - What a page sends as it goes away because Pilot opens the job's first address: no gesture is in progress yet.
+- What a page sends as it goes away when it keeps the browser busy for more than one second first.
 - A download that a script starts by opening an address.
 - Card numbers written in the text of a page: they are left out of the final text, but they can be seen in the picture.
 

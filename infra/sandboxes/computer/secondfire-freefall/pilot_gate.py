@@ -17,6 +17,8 @@ import page_secrets
 READS = ("GET", "HEAD", "OPTIONS")
 # How long the page must send nothing new, and how long to wait for that at most.
 QUIET_S, MOST_S = 0.3, 1.5
+# A page that was just replaced may still be busy with going away, and send only after that.
+LEAVES_S = 1
 # How long after the gesture a page may still be on its way, and how long its loading may take to end once
 # it was told to stop. The supervisor gives the whole step 25 seconds.
 ARRIVE_S, STOP_S = 10, 2
@@ -67,7 +69,8 @@ class PilotClient(page_secrets.CdpClient):
         """A command nobody waits the answer of, sent while another one is still running."""
         number = self._next_id
         self._next_id += 1
-        self._send(1, json.dumps(dict(id=number, method=method, params=params, sessionId=session)).encode())
+        to = dict(sessionId=session) if session else {}
+        self._send(1, json.dumps(dict(id=number, method=method, params=params, **to)).encode())
         return number
 
     def _handle_event(self, message):
@@ -110,6 +113,8 @@ class Gate:
         # How each address of a frame inside a page was asked for.
         self.forms, self.plain = set(), set()
         self.waiting, self.passed = [], set()
+        # What a tab let go, as the whole browser knows it.
+        self.cleared = set()
         self.last = time.monotonic()
         # Where what was held was going. `aside` is what the gesture can do without.
         self.held, self.aside, self.sent, self.lost = [], [], False, False
@@ -118,6 +123,9 @@ class Gate:
 
     def __enter__(self):
         self.client.gate = self
+        # The browser asks as well, after the page: a frame of another site is not watched any more once the
+        # page around it goes away, and sends just then. First, since pages take it on as they are watched.
+        self.client.call(*HOLD[0])
         # Frames of other sites that an earlier look already joined are not announced again.
         for session in (self.main, *self.client._frame_sessions):
             self.watch(session, "page")
@@ -205,6 +213,9 @@ class Gate:
             if params.get("blockedReason"):
                 self.seen.pop(params["requestId"], None)
         elif method == "Fetch.requestPaused":
+            if session is None and params.get("networkId") in self.cleared - {None}:
+                self.client.post("Fetch.continueRequest", dict(requestId=params["requestId"]), None)
+                return
             self.last = time.monotonic()
             self.paused.add(params.get("networkId"))
             self.waiting.append((self.last, params, session))
@@ -226,12 +237,14 @@ class Gate:
                 self.waiting.append((since, params, session))
                 continue
             asked = dict(requestId=params["requestId"])
-            page = params["resourceType"] == "Document"
+            # Nobody would tell when a page that no tab asked about arrives.
+            page = params["resourceType"] == "Document" and session is not None
             if page:
                 # A frame waits for one page at a time: this one takes over, also when it is refused.
                 self.coming.pop(params["frameId"], None)
             if self.allows(params, session, form):
                 self.passed.add(params["requestId"])
+                self.cleared.add(params.get("networkId"))
                 if page:
                     self.coming[params["frameId"]] = params["networkId"], session
                 self.client.post("Fetch.continueRequest", asked, session)
@@ -290,7 +303,7 @@ class Gate:
 
     def refuse_unread(self, request):
         """Too large to read whose it is, so every tab is told to stop it."""
-        for session in self.sessions:
+        for session in (None, *self.sessions):
             self.client.post("Fetch.failRequest", dict(requestId=request, errorReason="Aborted"), session)
         self.held.append(self.site)
         # A second yes would end the same way, so there is nothing left to ask.
@@ -316,7 +329,7 @@ class Gate:
         while True:
             now = time.monotonic()
             # A page that just arrived gets a moment of its own.
-            still = now >= min(self.last + QUIET_S, max(start, self.arrived) + MOST_S)
+            still = now >= max(min(self.last + QUIET_S, max(start, self.arrived) + MOST_S), self.arrived + LEAVES_S)
             if still and (not self.coming or now >= until):
                 return
             self.client.call("Browser.getVersion")
