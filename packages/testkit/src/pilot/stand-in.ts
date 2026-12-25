@@ -56,7 +56,9 @@ const numbered = (list: string, name: string) =>
 function planned(prompt: string) {
   if (prompt.includes("@posta.example")) {
     const [, to, text] = prompt.match(/scrivi a (\S+@posta\.example) «([^»]+)»/) ?? [];
-    const [password, send] = ["Password", "Invia messaggio"].map((name) => numbered(prompt, name));
+    // Freefall tells of a password field only that it is one.
+    const password = prompt.match(/^(#\d+) securetextfield/m)?.[1];
+    const send = numbered(prompt, "Invia messaggio");
     if (password) return `press ${password}\n`;
     if (!send) return 'done "Non c\'è altro da fare"\n';
     if (prompt.includes('wrote in \\"Testo')) return `press ${send}\n`;
