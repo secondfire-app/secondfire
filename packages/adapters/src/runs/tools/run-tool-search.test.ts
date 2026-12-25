@@ -31,12 +31,9 @@ function makeCtx(
       offered: [{ name: "connect_app" }, { name: "add_mcp_server" }, { name: "sandbox" }],
     },
     state: {
-      readOutsideContent: false,
-      outsideContentSources: [],
+      outsideText: "",
     },
-    trust: {
-      markReadOutsideContent: vi.fn(async () => undefined),
-    },
+    trust: {},
   } as unknown as RunContext;
 }
 

@@ -16,6 +16,7 @@ import { MessagePinsProvider } from "./message-pins";
 export function ChatColumn({
   drawerOpen,
   covered,
+  besideComputer,
   findOpen,
   findInputRef,
   onCloseFind,
@@ -33,6 +34,8 @@ export function ChatColumn({
   drawerOpen: boolean;
   /** A side panel covers the chat. */
   covered: boolean;
+  /** Raised over the fullscreen computer, in the room its overlay leaves. */
+  besideComputer: boolean;
   findOpen: boolean;
   findInputRef: RefObject<HTMLInputElement | null>;
   onCloseFind: () => void;
@@ -65,9 +68,14 @@ export function ChatColumn({
     <main
       ref={setDropZone}
       data-space-switch="main"
+      data-beside-computer={besideComputer || undefined}
       aria-hidden={drawerOpen || undefined}
       inert={drawerOpen || covered}
-      className="relative isolate flex min-w-0 flex-1 flex-col bg-background"
+      className={`isolate flex min-w-0 flex-col bg-background ${
+        besideComputer
+          ? "absolute inset-y-0 start-0 z-40 w-80 border-e border-sidebar-border lg:w-96"
+          : "relative flex-1"
+      }`}
     >
       {/* Inside main so the composer and its menus stay above it. */}
       {!drawerOpen ? (

@@ -53,6 +53,8 @@ export async function pilotRefusal(
   const owner = ctx.run;
   const db = ctx.deps.prisma;
   const ruled = await freefallAccess.underPilot(db, owner);
+  // A script can make many changes to a page. No Pilot proposal can bind those actions.
+  if (ruled && name === "browser_run") return refusal("freefall_stopped", ENGINE_STOPPED);
   const stored = ctx.computer?.stored;
   const home = stored?.scope === "dedicated" && stored.homeKey;
   // A Pilot bot's private computer stays closed to other bots, and a Pilot bot

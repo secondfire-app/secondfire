@@ -1,4 +1,5 @@
 import { guestRestrictedTools } from "@rakazo/secondfire/guest-tools";
+import { pilotWorkspaceAppEnabled } from "@rakazo/secondfire/runtime";
 import { pilotRunChoiceForTurn } from "@rakazo/secondfire/turn-choice";
 import { ensureDynamicCatalogModel } from "../../runtime/pi/models/secondfire-dynamic-catalog.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
@@ -30,8 +31,11 @@ export function turnDisabledTools({
   connected: ConnectedRun;
   memoryUnavailable?: boolean;
 }) {
+  const disabled = guestRestrictedTools(records.bot.disabledBuiltinTools, records.spaceInsider);
   return organizationMemoryDisabledTools(
-    guestRestrictedTools(records.bot.disabledBuiltinTools, records.spaceInsider),
+    records.nonOwnerChatRun || !pilotWorkspaceAppEnabled("collections")
+      ? [...(disabled ?? []), "collections", "save_collection"]
+      : disabled,
     connected,
     memoryUnavailable,
   );

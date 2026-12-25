@@ -51,6 +51,10 @@ settings or the migrations change.`,
     console.log(
       `Migrations that wait for a later update, because the version in use reads what they remove: ${listed(plan.waits)}`,
     );
+    if (plan.waits.includes("20270316010000_drop_legacy_boards"))
+      console.log(
+        "The worker copies legacy boards after opening. Check its startup and the copied lists before the next update. Returning does not sync later edits between boards and lists.",
+      );
     const result = timed("Try the migrations on a copy of the database", () =>
       tryMigrations({ ...found, plan }),
     );

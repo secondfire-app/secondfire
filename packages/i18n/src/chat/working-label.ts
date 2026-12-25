@@ -23,6 +23,7 @@ export function workingFallback(
     case "browser_snapshot":
     case "browser_act":
     case "pilot_work": // SECONDFIRE: freefall-engine
+    case "browser_run":
       return t`Last step · Web browsing`;
     case "read_file":
     case "write_file":

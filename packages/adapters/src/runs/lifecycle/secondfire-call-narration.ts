@@ -18,7 +18,7 @@ const CHECKS_NOTHING = new Set([
  * the chat, not even while the bot types. It comes back only when nothing follows the check.
  */
 export function holdsCallNarration(ctx: Pick<RunContext, "source">) {
-  return ctx.source.voiceCall && !ctx.source.callEndRun;
+  return ctx.source.voiceCall;
 }
 
 export function keepsCallAnswer(ctx: Pick<RunContext, "source">, step?: string) {

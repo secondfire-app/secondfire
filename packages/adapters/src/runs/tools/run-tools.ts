@@ -1,5 +1,5 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
-import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
+import { BACKGROUND_HELPER_TRIGGER } from "@rakazo/core";
 // SECONDFIRE: data-levels
 import { finishQueryTiming, withQueryTiming } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -15,10 +15,7 @@ import {
   readUsageArgs,
 } from "../../billing/read-usage.tool-definition.js";
 import { argumentGiven } from "../../bots/update-bot-patch.js";
-import {
-  credentialProxySignUpHeld,
-  credentialProxyTools,
-} from "../../credential-proxy/credential-proxy-tools.js";
+import { credentialProxyTools } from "../../credential-proxy/credential-proxy-tools.js";
 import { phoneAppUsage } from "../../devices/tools/phone-app-usage.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { listChatTranscripts, readChatMeeting } from "../../meetings/meeting-chat.js";
@@ -33,16 +30,11 @@ import { MODEL_CANNOT_SEE_MESSAGE } from "../../models/model-vision.prompt.js";
 import { personalCalendarTools } from "../../personal-calendar/personal-calendar.tool-definition.js";
 import { calendarTool } from "../../personal-calendar/run-calendar-tool.js";
 import { macAppTool } from "../../personal-calendar/run-mac-app-tool.js";
-import {
-  replayRoutineItemResult,
-  runRoutineItemsTool,
-} from "../../routines/items/routine-items.js";
-import { ROUTINE_ITEMS_TOOL } from "../../routines/items/routine-items.tool-definition.js";
 import { strategicInitiativeToolAllowed } from "../../routines/strategic-initiative.js";
 import { macAppTools } from "../../tools/builtin.tool-definition.js";
 import { EMAIL_ADDRESS_SETUP } from "../../tools/builtin-memory.tool-definition.js";
 import type { RunContext } from "../assembly/run-context.js";
-import { markReadOutsideContent } from "../assembly/run-context.js";
+import { recordOutsideText } from "../assembly/run-context.js";
 import { noteComputerTaskStep } from "../lifecycle/run-progress.js";
 import { logToolRefusal } from "../turn/tool-completion-audit.js";
 import { locationInputRefusal, refusal, refusalCode } from "../turn/tool-refusal.js";
@@ -84,17 +76,13 @@ import {
   USER_COMPUTER_ACT_TOOL,
   USER_COMPUTER_OBSERVE_TOOL,
   USER_COMPUTER_SHELL_TOOL,
-  USER_COMPUTER_TOOLS,
   userComputerAct,
   userComputerList,
   userComputerObserve,
   userComputerShell,
 } from "./run-tools-user-computer.js";
+import { recordPilotResult } from "./secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 import { timedFreefall } from "./secondfire-freefall-speed.js"; // SECONDFIRE: command-lab
-
-/** The owner's own computer: its shell, screen and computer list. */
-const ownComputerResult = (tool: string) =>
-  USER_COMPUTER_TOOLS.has(tool) || tool === "user_computer_list";
 
 const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(computerTools),
@@ -102,7 +90,6 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(fileTools),
   ...Object.entries(pageTools),
   ...Object.entries(memoryTools),
-  [ROUTINE_ITEMS_TOOL, runRoutineItemsTool],
   [
     READ_MEETING_TRANSCRIPT,
     async (ctx, call) => {
@@ -428,11 +415,6 @@ async function dispatchTimedTool(
       refusal("private_chat_tool_unavailable", `${name} is not available in a private chat.`),
     );
   }
-  if (name === ROUTINE_ITEMS_TOOL && !ctx.tools.routineItems) {
-    return refuse(
-      refusal("routine_items_unavailable", "Item tracking is unavailable in this run."),
-    );
-  }
   if (Object.hasOwn(memoryTools, name) && !ctx.tools.offered.some((tool) => tool.name === name)) {
     return refuse(
       refusal("memory_tool_unavailable", "This memory tool is unavailable in this run."),
@@ -494,10 +476,6 @@ async function dispatchTimedTool(
     );
     if (route) return route;
   }
-  if (await credentialProxySignUpHeld(ctx, request)) {
-    request.heldForApproval = true;
-    request.ignoresAllowRules = true;
-  }
   noteComputerTaskStep(ctx.state.reply, request.name);
   advance("gate");
   // SECONDFIRE: command-lab
@@ -506,14 +484,8 @@ async function dispatchTimedTool(
   );
   if ("result" in gate) {
     advance("short_circuit");
-    const ownProfile = name === "update_bot" && !argumentGiven(args.bot_id);
-    if (gate.replayed && toolResultTaintsRun(request.name) && !ownProfile) {
-      await markReadOutsideContent(ctx, gate.result, {
-        ownComputer: ownComputerResult(request.name),
-        tool: request.name,
-        args: request.args, // SECONDFIRE: command-lab
-      });
-    }
+    if (gate.replayed) recordOutsideText(ctx, gate.result);
+    if (gate.replayed) await recordPilotResult(ctx, request, gate.result); // SECONDFIRE: command-lab
     // A replayed broadcast already answered in the channel, as a fresh one does.
     if (
       gate.replayed &&
@@ -521,14 +493,9 @@ async function dispatchTimedTool(
       (gate.result as { ok?: unknown } | null)?.ok === true
     )
       ctx.state.teamChatBroadcastSent = true;
-    if (gate.replayed && request.name === ROUTINE_ITEMS_TOOL) {
-      return replayRoutineItemResult(ctx, request.args, executionId, gate.result);
-    }
     // A held call may still run and a replayed one already did, so neither read nothing.
     return logRefusal(gate.result, request.name);
   }
-  // Only a call that ran can have taken in outside content; one refused above, or whose approval
-  // was denied, never did. A call that failed partway still counts.
   const runHandler = async () => {
     advance("handler");
     let result: unknown;
@@ -539,16 +506,8 @@ async function dispatchTimedTool(
       );
       return result;
     } finally {
-      advance("taint");
-      // Editing its own profile returns only what this run wrote; a child's profile is another
-      // bot's.
-      const ownProfile = name === "update_bot" && !argumentGiven(args.bot_id);
-      if (toolResultTaintsRun(name) && !ownProfile)
-        await markReadOutsideContent(ctx, result, {
-          ownComputer: ownComputerResult(name),
-          tool: gate.call.name,
-          args: gate.call.args, // SECONDFIRE: command-lab
-        });
+      recordOutsideText(ctx, result);
+      await recordPilotResult(ctx, gate.call, result); // SECONDFIRE: command-lab
     }
   };
   if (!gate.call.applied) return runHandler();

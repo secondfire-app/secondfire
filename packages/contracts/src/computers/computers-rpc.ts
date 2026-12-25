@@ -79,6 +79,8 @@ export const computersRpc = {
     restart: oc
       .input(restartTarget)
       .output(ComputerStatusSchema.extend({ temporaryFilesLost: z.literal(true).optional() })),
+    /** Deletes the computer's files and sign-ins for good, then starts it empty. */
+    erase: oc.input(restartTarget).output(ComputerStatusSchema),
     update: oc.input(botId).output(ComputerUpdateSchema),
     updates: oc.output(z.array(ComputerUpdateSchema)),
     releaseInterrupted: oc

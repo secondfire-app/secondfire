@@ -1,5 +1,6 @@
 import { FREEFALL_BROWSER_PATTERN, isRecord } from "@rakazo/core";
 import { freefallAccess } from "@rakazo/db";
+import { argumentGiven } from "../../bots/update-bot-patch.js";
 import type { RunContext } from "../assembly/run-context.js";
 import type { ReadKind } from "./secondfire-freefall-source.js";
 import { captureFreefallRead, standardTool } from "./secondfire-freefall-source.js";
@@ -20,6 +21,66 @@ function browserApplication(name: unknown): boolean {
 
 function opensUrl(uri: unknown): boolean {
   return typeof uri === "string" && URL.canParse(uri);
+}
+
+const OWN_STATE_RESULT_TOOLS = new Set([
+  "ask_user",
+  "get_current_location",
+  // Only confirms what the bot itself sent.
+  "send_email",
+  "connect_app",
+  // Only confirms the bot's own address.
+  "claim_email_address",
+  "delete_email",
+  "diagnose",
+  "end_call",
+  "feedback",
+  "generate_secret",
+  // Only confirms the call was placed; what the other side said comes from read_phone_call.
+  "place_call",
+  "list_fleet",
+  "list_secrets",
+  "message_user",
+  "read_history",
+  "recall_memory",
+  "reflect_memory",
+  "remember",
+  "render_plot",
+  "show_products",
+  "request_secret",
+  "save_memory",
+  "save_page",
+  "delete_shared_memory",
+  "suggest_team_learning",
+  "schedule_cancel",
+  "schedule_create",
+  "schedule_list",
+  "schedule_update",
+  "scratchpad_add",
+  "scratchpad_list",
+  "scratchpad_remove",
+  "scratchpad_update",
+  "search_history",
+  "skill_delete",
+  "skill_manage",
+  "skill_read",
+  "task_catalog",
+  "update_preferences",
+  "write_file",
+]);
+
+export function pilotOutsideResult(toolName: string): boolean {
+  return !OWN_STATE_RESULT_TOOLS.has(toolName);
+}
+
+export async function recordPilotResult(
+  ctx: RunContext,
+  call: { name: string; args: Record<string, unknown> },
+  result: unknown,
+) {
+  if (call.name === "update_bot" && !argumentGiven(call.args.bot_id)) return;
+  if (pilotOutsideResult(call.name))
+    await recordFreefallRead(ctx, freefallReadKind(call.name, result, call.args), call.name);
 }
 
 // Called for every outside read, including ones without a tool name. Unknown sources
@@ -45,6 +106,7 @@ export function freefallReadKind(
       return browserWindow(result) ? "web" : "local";
     case "browser_navigate":
     case "browser_snapshot":
+    case "browser_run":
     case "browser_act":
     case "pilot_work":
     case "web_fetch":

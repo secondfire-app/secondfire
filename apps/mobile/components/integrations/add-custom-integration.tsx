@@ -246,7 +246,7 @@ export function AddCustomForm({
               onChange={(key) => setSourceAuth(key as SourceAuth)}
             />
           ) : null}
-          {sourceAuth === "header" ? (
+          {!sourcePreset && sourceAuth === "header" ? (
             <TextInput
               value={authHeader}
               onChangeText={setAuthHeader}
@@ -266,11 +266,13 @@ export function AddCustomForm({
               autoCapitalize="none"
               autoCorrect={false}
               placeholder={
-                sourcePreset?.credentialHelpUrl
-                  ? t`Personal access token`
-                  : sourceAuth === "header"
-                    ? t`API key`
-                    : t`Bearer token`
+                sourcePreset?.kind === "api"
+                  ? t`API key`
+                  : sourcePreset?.credentialHelpUrl
+                    ? t`Personal access token`
+                    : sourceAuth === "header"
+                      ? t`API key`
+                      : t`Bearer token`
               }
               placeholderTextColor={native.tertiaryLabel}
               style={styles.input}
@@ -279,7 +281,11 @@ export function AddCustomForm({
           {sourcePreset?.credentialHelpUrl ? (
             <NativeActionButton
               fill={false}
-              label={t`Create a personal access token`}
+              label={
+                sourcePreset.kind === "api"
+                  ? t`Get your API key`
+                  : t`Create a personal access token`
+              }
               prominence="secondary"
               onPress={() => {
                 const helpUrl = sourcePreset.credentialHelpUrl;

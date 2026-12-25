@@ -4,9 +4,11 @@ import type { ToolStepCall } from "@rakazo/contracts";
 import { meetingTranscriptMessage, TOOL_STEP_CALLS_KEPT } from "@rakazo/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RunContext } from "../../runs/assembly/run-context.js";
-import { markReadOutsideContent } from "../../runs/assembly/run-context.js";
 import { searchRunTools } from "../../runs/tools/run-tool-search.js";
-import { recordFreefallRead } from "../../runs/tools/secondfire-freefall-content.js";
+import {
+  freefallReadKind,
+  recordFreefallRead,
+} from "../../runs/tools/secondfire-freefall-content.js";
 import {
   historyReadRecorder,
   seedFreefallReads,
@@ -47,6 +49,7 @@ function harness() {
   const ctx = {
     runId: "run",
     thread: { id: "thread" },
+    source: { nonOwnerMessagingRun: false },
     run: { trigger: "user", spaceId: "space", botId: "bot" },
     context: { spaceId: "space", userId: "user", signal: new AbortController().signal },
     deps: {
@@ -127,7 +130,7 @@ async function search(names: string[], catalog = false, run = harness()) {
   };
   host.request.searchTools = (request) => searchRunTools(ctx, request);
   host.request.onSecondfireToolRead = (tool) =>
-    markReadOutsideContent(ctx, undefined, { tool, ownComputer: false });
+    recordFreefallRead(ctx, freefallReadKind(tool), tool);
   const unavailable = {
     ...remote,
     name: "unavailable",
@@ -264,7 +267,7 @@ it.each([
 it("keeps parallel bridge calls apart even if they reuse an id or imitate server metadata", async () => {
   const run = harness();
   const host = hostFor(async (name) => {
-    await markReadOutsideContent(run.ctx, undefined, { ownComputer: name === "shell", tool: name });
+    await recordFreefallRead(run.ctx, freefallReadKind(name), name);
     return { secondfireRead: origin("local", "shell") };
   });
   const bridge = toAgentTools([builtin, remote], host).find((tool) => tool.name === "use_tool")!;
@@ -283,7 +286,7 @@ it("saves parallel shell and MCP steps by execution even after their dispatch sc
   const run = harness();
   const completed: AgentToolCompletion[] = [];
   const host = hostFor(async (name) => {
-    await markReadOutsideContent(run.ctx, undefined, { ownComputer: name === "shell", tool: name });
+    await recordFreefallRead(run.ctx, freefallReadKind(name), name);
     return { value: name };
   });
   host.request.onToolCompleted = (completion) => {

@@ -43,7 +43,6 @@ async function navigate(
     request.loginUse ||
     request.cardUse ||
     request.heldForApproval ||
-    request.ignoresAllowRules ||
     ctx.state.pageUrlUncertain ||
     ctx.state.pageUrl !== site + settings.path ||
     !ctx.deps.sandbox.pageBrowser ||

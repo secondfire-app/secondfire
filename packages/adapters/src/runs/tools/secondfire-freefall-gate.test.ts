@@ -41,7 +41,6 @@ import { checkRoutineWatch } from "../../routines/routine-watch.js";
 import { acpAgentRuntime } from "../../runtime/acp/acp-runtime.js";
 import { ScriptedAgentRuntime } from "../../runtime/scripted-runtime.js";
 import type { RunContext } from "../assembly/run-context.js";
-import { markReadOutsideContent } from "../assembly/run-context.js";
 import { gateToolCall } from "./freefall/approval.js";
 import { modelRefusal } from "./freefall/lent-model.js";
 import { navigationRoute } from "./freefall/navigation.js";
@@ -63,6 +62,7 @@ import { freefallSnapshot, readFreefallStatus } from "./freefall/status.js";
 import { resolveToolRequest } from "./run-tool-request.js";
 import { applyTool, dispatchTool } from "./run-tools.js";
 import { pageBrowserTool } from "./run-tools-computer.js";
+import { freefallReadKind, recordFreefallRead } from "./secondfire-freefall-content.js";
 import { resolveFreefallGate } from "./secondfire-freefall-gate.js";
 import { historyReadRecorder, seedFreefallReads } from "./secondfire-freefall-history.js";
 import { freefallSettleMs } from "./secondfire-freefall-speed.js";
@@ -591,6 +591,7 @@ function createHarness(
           { name: "browser_navigate" },
           { name: "browser_snapshot" },
           { name: "browser_act" },
+          { name: "browser_run" },
           { name: "open_path" },
           { name: "launch_app" },
           { name: "shell" },
@@ -610,6 +611,7 @@ function createHarness(
           { name: "browser_navigate" },
           { name: "browser_snapshot" },
           { name: "browser_act" },
+          { name: "browser_run" },
           { name: "open_path" },
           { name: "launch_app" },
           { name: "shell" },
@@ -763,13 +765,10 @@ it.each(["local", "web", "other"] as const)(
           );
           const previous = h.reads();
           if (turn === "first")
-            await markReadOutsideContent(
+            await recordFreefallRead(
               ctx,
-              {},
-              {
-                ownComputer: kind === "local",
-                tool: kind === "web" ? "web_fetch" : kind === "other" ? "read_email" : "shell",
-              },
+              kind,
+              kind === "web" ? "web_fetch" : kind === "other" ? "read_email" : "shell",
             );
           return { shell, browser, previous };
         });
@@ -812,6 +811,17 @@ it.each(["local", "web", "other"] as const)(
     }
   },
 );
+
+it("refuses arbitrary browser code on a Pilot computer even with Never ask and an allow rule", async () => {
+  const h = createHarness({
+    freefall: true,
+    approvalMode: "never",
+    approvalRules: [{ effect: "always_allow", matchKind: "tool", matchValue: "browser_run" }],
+  });
+  expect(
+    await applyTool(h.makeCtx(), "browser_run", { code: "return document.title" }, "code"),
+  ).toEqual({ error: ENGINE_STOPPED });
+});
 
 describe("Managed Freefall on the user's own computer", () => {
   const owner = { spaceId: "space-1", userId: "user-1", botId: "bot-1" };
@@ -1973,10 +1983,17 @@ describe("Managed Freefall browser sessions", () => {
     });
     expect(h.prisma.vaultCredential.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
-          limits: { some: { userId, spaceId } },
-          bots: { some: { userId, spaceId, botId } },
-        }),
+        where: {
+          AND: [
+            expect.objectContaining({
+              limits: { some: { userId, spaceId } },
+              bots: { some: { userId, spaceId, botId } },
+              origin: target.site,
+            }),
+            { name: "demo" },
+            {},
+          ],
+        },
       }),
     );
     expect(h.actions).toEqual([]);
@@ -2441,7 +2458,7 @@ describe("Freefall real-bot computer action proposals", () => {
     const h = createHarness();
     const ctx = h.makeCtx();
     for (const tool of ["web_fetch", "web_fetch", "read_email", "web_fetch", "read_email"])
-      await markReadOutsideContent(ctx, {}, { tool, ownComputer: false });
+      await recordFreefallRead(ctx, freefallReadKind(tool), tool);
     expect(h.prisma.$executeRaw).toHaveBeenCalledTimes(2);
     h.freefallRules.add("space-1:user-1:bot-1:shell:");
     expect(await resolveFreefallGate(ctx, "shell", {}, false)).toMatchObject({ matched: true });
@@ -2632,7 +2649,7 @@ describe("Freefall real-bot computer action proposals", () => {
     expect(h.mocks.sandboxReadFile).toHaveBeenCalledOnce();
   });
 
-  it("runs all computer tools immediately when Freefall is off and skips capturing element labels", async () => {
+  it("asks for URLs under ordinary rules when Freefall is off and skips capturing element labels", async () => {
     const h = createHarness({ freefall: false, computerKind: "docker" });
     const ctx = h.makeCtx();
 
@@ -2640,8 +2657,15 @@ describe("Freefall real-bot computer action proposals", () => {
       isApprovalPausedResult(
         await applyTool(ctx, "browser_navigate", { url: "https://example.com" }, "off-1"),
       ),
-    ).toBe(false);
+    ).toBe(true);
+    expect(h.pausedMessages).toHaveLength(1);
+    expect(h.mocks.browserNavigate).not.toHaveBeenCalled();
     expect(ctx.state.pageElementLabels).toBeUndefined();
+  });
+
+  it("runs local computer tools immediately when Freefall is off", async () => {
+    const h = createHarness({ freefall: false, computerKind: "docker" });
+    const ctx = h.makeCtx();
     expect(
       isApprovalPausedResult(
         await applyTool(
@@ -3157,7 +3181,7 @@ describe("Freefall real-bot computer action proposals", () => {
     const h = createHarness({ freefall: true, approvalMode: "auto", autoReview });
     const ctx = h.makeCtx();
     if (name === "browser_snapshot") await applyTool(ctx, name, {}, name);
-    else await markReadOutsideContent(ctx, {}, { tool: name, ownComputer: false });
+    else await recordFreefallRead(ctx, freefallReadKind(name), name);
     expect(h.reads().external).toBe(true);
     for (const action of ["write_file", "open_path", "launch_app"]) {
       expect(await resolveFreefallGate(ctx, action, {}, false)).toMatchObject({
@@ -3184,10 +3208,7 @@ describe("Freefall real-bot computer action proposals", () => {
       const h = createHarness();
       h.freefallRules.add("space-1:user-1:bot-1:browser_navigate:https://example.com");
       const ctx = h.makeCtx();
-      await markReadOutsideContent(ctx, "external", {
-        tool,
-        ownComputer: tool === "user_computer_shell",
-      });
+      await recordFreefallRead(ctx, freefallReadKind(tool), tool);
       await applyTool(ctx, "browser_snapshot", {}, "read");
       const resumed = h.makeCtx();
       await applyTool(resumed, "browser_navigate", { url: "https://example.com" }, "open");
@@ -3207,7 +3228,7 @@ describe("Freefall real-bot computer action proposals", () => {
   it("keeps a catalog read after the owner confirms the first shell action", async () => {
     const h = createHarness();
     const ctx = h.makeCtx();
-    await markReadOutsideContent(ctx, undefined, { tool: "find_tool", ownComputer: false });
+    await recordFreefallRead(ctx, freefallReadKind("find_tool"), "find_tool");
     const args = { command: "echo first" };
     await applyTool(ctx, "shell", args, "first");
     const effect = [...h.effects.values()].find((e) => e.kind === "shell")!;
@@ -3510,7 +3531,7 @@ describe("Freefall real-bot computer action proposals", () => {
   it("uses the browser origin, never an argument, a subdomain or an uncertain page", async () => {
     const h = createHarness();
     const ctx = h.makeCtx();
-    await markReadOutsideContent(ctx, {}, { tool: "read_email", ownComputer: false });
+    await recordFreefallRead(ctx, freefallReadKind("read_email"), "read_email");
     const click = { actions: [{ kind: "click", ref: "e12" }], url: "https://spoof.test" };
     for (const kind of ["browser_act", "browser_navigate"])
       h.freefallRules.add(`space-1:user-1:bot-1:${kind}:https://example.com`);

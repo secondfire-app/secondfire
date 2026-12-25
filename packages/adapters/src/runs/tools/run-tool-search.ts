@@ -12,9 +12,10 @@ import { searchPublicMcpDirectoryHits } from "../../tools/tool-search/public-mcp
 import type { ToolSearchSource } from "../../tools/tool-search/tool-search.js";
 import { searchToolSources } from "../../tools/tool-search/tool-search.js";
 import type { RunContext } from "../assembly/run-context.js";
-import { markReadOutsideContent } from "../assembly/run-context.js";
+import { recordOutsideText } from "../assembly/run-context.js";
 import { modelCreditBillingEnabled } from "../turn/run-model.js";
 import { locationInputRefusal } from "../turn/tool-refusal.js";
+import { recordFreefallRead } from "./secondfire-freefall-content.js"; // SECONDFIRE: command-lab
 
 /**
  * find_tool's search beyond the listed tools, over what this run was offered: a connector's held
@@ -69,9 +70,8 @@ export async function searchRunTools(
   // Held-back tool, service, and public MCP directory results come from outside. The app catalog
   // is the deployment's own, and hits the runtime passed alongside were already in front of the model.
   const outside = result.hits.filter((hit) => hit.next !== "connect_app" && !alongside.has(hit));
-  // SECONDFIRE: command-lab
-  if (outside.length)
-    await markReadOutsideContent(ctx, outside, { ownComputer: false, tool: "find_tool" });
+  if (outside.length) recordOutsideText(ctx, outside);
+  if (outside.length) await recordFreefallRead(ctx, "other", "find_tool"); // SECONDFIRE: command-lab
   // Directory results stay outside content even when presented as app connections.
   if (ctx.tools.offered.some((tool) => tool.name === "connect_app")) {
     for (const hit of result.hits) if (hit.next === "add_mcp_server") hit.next = "connect_app";
@@ -94,7 +94,7 @@ async function runSearchSources(
   if (source === "paid_services") return paidSource ? [paidSource] : [];
 
   const sources: ToolSearchSource[] = [];
-  if (deps.connector)
+  if (deps.connector && !ctx.source.nonOwnerMessagingRun)
     sources.push(
       connectorCatalogSource(deps.connector, context, ctx.tools.offered, `find-tool:${runId}`),
     );

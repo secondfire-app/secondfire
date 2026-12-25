@@ -43,6 +43,19 @@ done`,
 /** What migrate of the new version does with each migration that is not applied yet. */
 export function planMigrations({ done, inUse, next, deferred }) {
   const pending = next.filter((name) => !done.includes(name));
+  // These releases can be skipped. A packaging mistake must not turn a delayed
+  // deletion into an immediate one, even when the owner accepts a restore-only update.
+  for (const name of [
+    "20270313000000_drop_trial_model_picker",
+    "20270316000000_drop_routine_items",
+    "20270316000001_external_trigger_old_key_drop",
+    "20270316010000_drop_legacy_boards",
+  ]) {
+    if (pending.includes(name) && !deferred.includes(name))
+      throw new Error(
+        `The image lost the deferred marker for ${name}. Rebuild it before updating.`,
+      );
+  }
   const waits = pending.filter((name) => deferred.includes(name) && !inUse.includes(name));
   return { runs: pending.filter((name) => !waits.includes(name)), waits };
 }

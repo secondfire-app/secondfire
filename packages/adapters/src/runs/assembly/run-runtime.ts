@@ -15,6 +15,7 @@ import type { LabFeature } from "@rakazo/contracts";
 import {
   attachmentCountFromEnv,
   availableChatApps,
+  filterCatalogResultsForOrigin,
   mcpSourcePresetsFor,
   messagingProviderName,
   PUBLIC_INTEGRATION_CATALOG_URL,
@@ -29,7 +30,6 @@ import {
   createChatHistoryPruner,
   createRetentionPruner,
   createSecurityEventPruner,
-  pruneRoutineItems,
   securityEventRetentionDays,
 } from "@rakazo/db";
 import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/secondfire/data-levels"; // SECONDFIRE: data-levels
@@ -411,13 +411,16 @@ export function createRunRuntime(
       defaultListsServer(await connectors.mcpOAuthDefaults.load(), endpoint),
     searchPublicMcpCatalog:
       executorDeps.searchPublicMcpCatalog ??
-      ((query, signal) =>
-        searchIntegrationCatalog({
-          baseUrl: env.integrationsCatalogUrl ?? PUBLIC_INTEGRATION_CATALOG_URL,
-          query,
-          signal,
-          fetch: connectors.networkFetch,
-        })),
+      (async (query, signal) =>
+        filterCatalogResultsForOrigin(
+          await searchIntegrationCatalog({
+            baseUrl: env.integrationsCatalogUrl ?? PUBLIC_INTEGRATION_CATALOG_URL,
+            query,
+            signal,
+            fetch: connectors.networkFetch,
+          }),
+          env.webOrigin,
+        )),
     mcpEvents: connectors.mcpEvents,
     userCloudAgents: connectors.userCloudAgents,
     listConnectedPlugins: (userId) => connectors.integrationSettings.listConnectedPlugins(userId),
@@ -523,6 +526,7 @@ export function createRunReconciler(
     | "reconcileHomeCache"
     | "reconcileHomeStorage"
     | "reconcileDeadJobs"
+    | "reconcileAbandonedWorkers"
     | "reconcileAppTriggers"
   > = {},
   chat: { messagingDelivery?: MessagingDelivery; teamChat?: TeamChat } = {},
@@ -575,12 +579,7 @@ export function createRunReconciler(
       (now) => pruneExpiredNativeCalendarRequests(prisma, now),
       { intervalMs: 60_000 },
     ),
-    reconcileRoutineItemRetention: createRetentionPruner(
-      "routine_items",
-      (now) => pruneRoutineItems(prisma, now),
-      { intervalMs: 60_000 },
-    ),
-    reconcileIdleComputers: createIdleComputerSweeper({ prisma, jobs }),
+    reconcileIdleComputers: createIdleComputerSweeper({ prisma, jobs, events: deps.events }),
     reconcileEndedRoutines: () => deleteStrandedEndedRoutines({ prisma, events: deps.events }),
   });
 }

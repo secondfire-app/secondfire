@@ -21,7 +21,9 @@ const deferred = [];
 for (const root of ["packages/db/prisma/migrations", "packages/secondfire/migrations"]) {
   for (const dir of readdirSync(root, { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
+    const overlay = folders.has(dir.name);
     folders.set(dir.name, `${root}/${dir.name}/migration.sql`);
+    if (overlay) continue;
     if (dir.name < migration.slice(0, 14) || dir.name === migration) continue;
     const held = readFileSync(folders.get(dir.name), "utf8").startsWith("-- deferred");
     (held ? deferred : windowed).push(dir.name);
