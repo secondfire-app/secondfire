@@ -181,6 +181,8 @@ class Gate:
         self.pages, self.gone, self.here, self.calls = {}, set(), set(), {}
         # Workers do not go with their page at once, and may still send what they are busy with.
         self.workers, self.working = set(), 0
+        # The site's service workers, and what those that had to be ended were about to send.
+        self.serving, self.ended = {}, {}
         self.talking, self.word, self.called, self.limit = set(), "", None, 0
         self.last = time.monotonic()
         # Where what was held was going. `aside` is what the gesture can do without.
@@ -267,6 +269,8 @@ class Gate:
                 self.tabs.add(info["targetId"])
                 if self.started:
                     self.opened[info["targetId"]] = child
+            if info["type"] == "service_worker":
+                self.serving[child] = info["targetId"]
             self.watch(child, info["type"])
             if params["waitingForDebugger"]:
                 self.client.post("Runtime.runIfWaitingForDebugger", {}, child)
@@ -389,8 +393,38 @@ class Gate:
                 else:
                     self.client.post("Fetch.continueRequest", asked, session)
             else:
-                self.client.post("Fetch.failRequest", dict(asked, errorReason="Aborted"), session)
+                self.refuse(asked, session)
         self.release()
+
+    def refuse(self, asked, session):
+        worker = self.serving.get(session)
+        if not worker:
+            self.client.post("Fetch.failRequest", dict(asked, errorReason="Aborted"), session)
+            return
+        # After a refusal Chromium would load this worker anew before every page of its site, which takes five
+        # seconds or never ends. Ended, it takes along what it was about to send, and starts again when needed.
+        if worker not in self.ended:
+            self.client.post("Target.closeTarget", {"targetId": worker}, None)
+        self.ended.setdefault(worker, []).append((asked, session))
+
+    def ending(self):
+        """The workers that were ended and are still there. Chromium does not say when one is not."""
+        ending = self.ended.keys() & {self.serving[session] for session in self.serving.keys() & self.sessions}
+        if ending:
+            there = {one["targetId"] for one in self.client.call("Target.getTargets")["targetInfos"]}
+            if ending - there:
+                self.sessions -= {session for session, worker in self.serving.items() if worker in ending - there}
+                self.called = None
+        return ending
+
+    def end_workers(self):
+        """Its request is gone only once the worker is. One that does not end is refused like any other."""
+        end = time.monotonic() + LEAVES_S
+        while self.ending() and time.monotonic() < end:
+            time.sleep(0.02)
+        for worker in self.ending():
+            for asked, session in self.ended[worker]:
+                self.client.post("Fetch.failRequest", dict(asked, errorReason="Aborted"), session)
 
     def release(self):
         """Let go what a person said yes to, one at a time, each on a connection of its own."""
@@ -566,7 +600,7 @@ class Gate:
             for number in self.calls:
                 self.client._pending[number] = None
             return False
-        if now < self.working:
+        if now < self.working or self.ending():
             return False
         for number, session in list(self.calls.items()):
             # One that is busy answers late: it may well be one of its frames that is going away.
@@ -620,9 +654,10 @@ class Gate:
                 self.settle()
             self.decide(all_of_them=True)
             for params, session in self.leaving:
-                self.client.post("Fetch.failRequest", dict(requestId=params["requestId"], errorReason="Aborted"), session)
+                self.refuse(dict(requestId=params["requestId"]), session)
             if self.leaving:
                 self.client.call("Browser.getVersion")
+            self.end_workers()
             self.tell("stop()")
         finally:
             if self.fresh_connections:
