@@ -22,6 +22,7 @@ import { chatQueueErrorText } from "./secondfire/chat-send-queue.js";
 import { computerChoiceErrorText } from "./secondfire/computer-defaults.js";
 import { dataLevelErrorText } from "./secondfire/data-levels.js"; // SECONDFIRE: data-levels
 import { modelSignInErrorText } from "./secondfire/model-sign-in.js"; // SECONDFIRE: chatgpt-app-access
+import { passwordErrorText } from "./secondfire/password-error.js"; // SECONDFIRE: translations
 import { pilotErrorText } from "./secondfire/pilot-error.js"; // SECONDFIRE: freefall-engine
 
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
@@ -94,6 +95,8 @@ export function authErrorText(body: unknown, fallback: string): string {
   if (code === "EMAIL_DELETION_UNAVAILABLE") return t`Could not continue`;
   if (code === "INVALID_OTP") return t`Invalid code`;
   if (code === "OTP_EXPIRED" || code === "TOO_MANY_ATTEMPTS") return t`Request a new code`;
+  const passwordError = passwordErrorText(body); // SECONDFIRE: translations
+  if (passwordError) return passwordError; // SECONDFIRE: translations
   return authErrorMessage(body, {
     fallback,
     email: credentialIssueText("email"),

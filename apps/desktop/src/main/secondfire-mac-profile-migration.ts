@@ -18,7 +18,7 @@ import path from "node:path";
 // compat-shim(after v0.40.0): derive legacy names from the single allowed technical string so
 // the package scanner continues to block any accidental "Koala Team" copy elsewhere.
 const LEGACY_KEYCHAIN_SERVICE = "Koala Team Safe Storage";
-const LEGACY_APP_NAME = LEGACY_KEYCHAIN_SERVICE.replace(/ Safe Storage$/, "");
+export const LEGACY_APP_NAME = LEGACY_KEYCHAIN_SERVICE.replace(/ Safe Storage$/, "");
 const LEGACY_KEYCHAIN_ACCOUNT = `${LEGACY_APP_NAME} Key`;
 const LEGACY_PAGE_APPS_FOLDER = `${LEGACY_APP_NAME} Apps`;
 // compat-shim(after v0.40.0): previous macOS bundle identifier before app.secondfire.desktop.
@@ -251,6 +251,20 @@ function writePendingMarker(targetDir: string) {
     writeFileSync(path.join(targetDir, PENDING_MARKER), "1\n", "utf8");
   } catch {
     // Best-effort pending marker.
+  }
+}
+
+/** Drops the marks that make the next launch copy the previous profile over the current one. */
+export function forgetPendingMigration(appDataDir: string) {
+  for (const name of [TARGET_APP_NAME, TARGET_PAGE_APPS_FOLDER]) {
+    const targetDir = path.join(appDataDir, name);
+    rmSync(path.join(targetDir, PENDING_MARKER), { force: true });
+    try {
+      // An empty folder would read as one already in use, and stop a later copy.
+      rmdirSync(targetDir);
+    } catch {
+      // It is missing or holds something.
+    }
   }
 }
 

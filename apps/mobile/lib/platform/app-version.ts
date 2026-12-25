@@ -4,6 +4,7 @@ import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 import { Platform } from "react-native";
+import { withSecondfireVersion } from "./secondfire-version"; // SECONDFIRE: distribution
 
 export type AppUpdateIdentity =
   | { kind: "embedded" }
@@ -103,7 +104,7 @@ function storeVersion(): { version: string | null; build: string | null } {
 export function getAppVersionInfo(): AppVersionInfo {
   const { version, build } = storeVersion();
   return {
-    nativeLabel: formatNativeVersionLabel(version, build),
+    nativeLabel: withSecondfireVersion(formatNativeVersionLabel(version, build)), // SECONDFIRE: distribution
     update: resolveUpdateIdentity(),
   };
 }

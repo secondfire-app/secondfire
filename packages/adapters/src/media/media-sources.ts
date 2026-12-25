@@ -217,6 +217,7 @@ async function connectionProvider(
   models: { imageModel?: string; videoModel?: string },
   signal?: AbortSignal,
 ): Promise<MediaGenerationProvider | undefined> {
+  if (!(await personalConnectionsEnabled(deps.prisma, scope))) return undefined; // SECONDFIRE: model-grants
   const connection = await deps.prisma.userModelCredential.findFirst({
     where: { id: connectionId, ...personalModelIn(scope) },
     select: { provider: true, secretId: true },
