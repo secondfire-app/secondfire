@@ -54,6 +54,20 @@ const numbered = (list: string, name: string) =>
 
 /** What Freefall would be told by a model that always knows the next step. */
 function planned(prompt: string) {
+  if (prompt.includes("@posta.example")) {
+    const [, to, text] = prompt.match(/scrivi a (\S+@posta\.example) «([^»]+)»/) ?? [];
+    // Freefall tells of a password field only that it is one.
+    const password = prompt.match(/^(#\d+) securetextfield/m)?.[1];
+    const send = numbered(prompt, "Invia messaggio");
+    if (password) return `press ${password}\n`;
+    if (!send) return 'done "Non c\'è altro da fare"\n';
+    if (prompt.includes('wrote in \\"Testo')) return `press ${send}\n`;
+    return [
+      `type ${numbered(prompt, "A")} "${to}"\n`,
+      `type ${numbered(prompt, "Testo")} "${text}"\n`,
+      `press ${send}\n`,
+    ].join("");
+  }
   if (
     prompt.includes("/form") ||
     prompt.includes("Invia richiesta") ||
@@ -85,7 +99,7 @@ type Call = { name: string; arguments: Record<string, unknown> };
 function answered(messages: Message[], tools: string[]): string | Call {
   const at = messages.findLastIndex(({ role }) => role === "user");
   // The turn's own data travels in the same message, before or after the person's words.
-  const [, url, task] = words(messages[at]?.content).match(/apri (http:\S+) e (.+)/) ?? [];
+  const [, url, task] = words(messages[at]?.content).match(/apri (https?:\S+) e (.+)/) ?? [];
   if (!url) return "Fatto.";
   const results = messages.slice(at + 1).filter(({ role }) => role === "tool");
   const seen = words(results.at(-1)?.content);
@@ -113,11 +127,13 @@ function answered(messages: Message[], tools: string[]): string | Call {
   return { name: "browser_act", arguments: { actions } };
 }
 
-async function fakeModel(pieces: Pieces, pace: { answerMs: number }) {
+async function fakeModel(pieces: Pieces, pace: { answerMs: number }, asked: string[]) {
   const server = createServer((request, response) => {
     if (request.method !== "POST") return void response.writeHead(404).end();
     void timed(pieces, "model", async () => {
-      const body = JSON.parse(await read(request)) as {
+      const sent = await read(request);
+      asked.push(sent);
+      const body = JSON.parse(sent) as {
         messages: Message[];
         tools?: Array<{ function: { name: string } }>;
       };
@@ -310,7 +326,8 @@ export async function openStandIn(
 ) {
   const pieces: Pieces = {};
   const pace = { answerMs };
-  const model = await fakeModel(pieces, pace);
+  const asked: string[] = [];
+  const model = await fakeModel(pieces, pace, asked);
   const real = "supervisor" in screen;
   const dataDir = real ? screen.dataDir : mkdtempSync(path.join(tmpdir(), "pilot-measure-data-"));
   const browser = real ? undefined : await openChromium(screen.chromium);
@@ -370,6 +387,8 @@ export async function openStandIn(
   return {
     pieces,
     pace,
+    /** Everything the model was ever sent. */
+    asked,
     refused: sandbox instanceof RealComputer ? sandbox.refused : [],
     prisma,
     target: { server, headers, botId: bot.id, computer: [] as string[] },

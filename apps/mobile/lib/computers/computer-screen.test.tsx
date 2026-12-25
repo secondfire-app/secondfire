@@ -180,6 +180,7 @@ vi.mock("expo-router", () => ({
 
 vi.mock("../layout/fold-regions", () => ({ useFoldRegions: () => folds.regions }));
 
+vi.mock("../../components/native/native-symbol", () => ({ NativeSymbol: () => null })); // SECONDFIRE: freefall-engine
 vi.mock("../../components/native/native-action-button", () => {
   return {
     NativeActionButton: (props: {

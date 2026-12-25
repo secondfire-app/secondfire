@@ -1380,6 +1380,145 @@
       "context": "computer command preview",
       "translation": "It downloads a file."
     },
+    "bB-ajx": {
+      "message": "Only this can leave, once:",
+      "context": "computer command preview",
+      "translation": "Only this can leave, once:"
+    },
+    "FwK8kG": {
+      "message": "The page also sends this without showing it:",
+      "context": "computer command preview",
+      "translation": "The page also sends this without showing it:"
+    },
+    "Al98cP": {
+      "message": "An earlier send on this site may already have gone out. Check before you confirm.",
+      "context": "computer command preview",
+      "translation": "An earlier send on this site may already have gone out. Check before you confirm."
+    },
+    "6rUO13": {
+      "message": "Sign in with the saved login",
+      "context": "computer command preview",
+      "translation": "Sign in with the saved login"
+    },
+    "bj_aiy": {
+      "message": "The password goes straight to the site. The bot does not see it.",
+      "context": "computer command preview",
+      "translation": "The password goes straight to the site. The bot does not see it."
+    },
+    "vnpacu": {
+      "message": "Send this message?",
+      "context": "computer command preview",
+      "translation": "Send this message?"
+    },
+    "V-YrNx": {
+      "message": "Send this?",
+      "context": "computer command preview",
+      "translation": "Send this?"
+    },
+    "BkmcHm": {
+      "message": "Send once",
+      "context": "computer command preview",
+      "translation": "Send once"
+    },
+    "tKg9oO": {
+      "message": "{count, plural, one {# Pilot action} other {# Pilot actions}}",
+      "translation": "{count, plural, one {# Pilot action} other {# Pilot actions}}"
+    },
+    "ltD8bp": {
+      "message": "Work started",
+      "context": "Pilot history",
+      "translation": "Work started"
+    },
+    "MdCev3": {
+      "message": "Went on to another site",
+      "context": "Pilot history",
+      "translation": "Went on to another site"
+    },
+    "phtjcM": {
+      "message": "Page opened",
+      "context": "Pilot history",
+      "translation": "Page opened"
+    },
+    "0LavrK": {
+      "message": "Page scrolled",
+      "context": "Pilot history",
+      "translation": "Page scrolled"
+    },
+    "HWrT10": {
+      "message": "Wrote in “{name}”",
+      "context": "Pilot history",
+      "translation": "Wrote in “{name}”"
+    },
+    "I1lnUu": {
+      "message": "Key pressed in “{name}”",
+      "context": "Pilot history",
+      "translation": "Key pressed in “{name}”"
+    },
+    "dYe-F-": {
+      "message": "Pressed “{name}”",
+      "context": "Pilot history",
+      "translation": "Pressed “{name}”"
+    },
+    "Kp1Pn9": {
+      "message": "Done",
+      "context": "Pilot history",
+      "translation": "Done"
+    },
+    "gj9MwG": {
+      "message": "Outcome uncertain",
+      "context": "Pilot history",
+      "translation": "Outcome uncertain"
+    },
+    "dJN5tc": {
+      "message": "Refused",
+      "context": "Pilot history",
+      "translation": "Refused"
+    },
+    "Ii2U-5": {
+      "message": "Stopped before leaving",
+      "context": "Pilot history",
+      "translation": "Stopped before leaving"
+    },
+    "1Zqqmc": {
+      "message": "In progress",
+      "context": "Pilot history",
+      "translation": "In progress"
+    },
+    "UCXCVf": {
+      "message": "Allowed",
+      "context": "Pilot history",
+      "translation": "Allowed"
+    },
+    "A372A6": {
+      "message": "Not done",
+      "context": "Pilot history",
+      "translation": "Not done"
+    },
+    "ZP6zlK": {
+      "message": "Always allowed by {name}",
+      "context": "Pilot history",
+      "translation": "Always allowed by {name}"
+    },
+    "lkWELa": {
+      "message": "No from {name}, {time}",
+      "context": "Pilot history",
+      "translation": "No from {name}, {time}"
+    },
+    "w2XKtE": {
+      "message": "No at {time}",
+      "context": "Pilot history",
+      "translation": "No at {time}"
+    },
+    "zvLyK6": {
+      "message": "Yes from {name}, {time}",
+      "context": "Pilot history",
+      "translation": "Yes from {name}, {time}"
+    },
+    "rADDuU": {
+      "message": "Yes at {time}",
+      "context": "Pilot history",
+      "translation": "Yes at {time}"
+    },
     "aT4jc4": {
       "message": "Invalid email or password",
       "translation": "Invalid email or password"
@@ -1387,6 +1526,66 @@
     "csWCFv": {
       "message": "Invalid password",
       "translation": "Invalid password"
+    },
+    "m6ih9b": {
+      "message": "It goes to this address of the site:",
+      "context": "computer command preview",
+      "translation": "It goes to this address of the site:"
+    },
+    "xQCETh": {
+      "message": "Technical values it sends along:",
+      "context": "computer command preview",
+      "translation": "Technical values it sends along:"
+    },
+    "xI5orv": {
+      "message": "The time of the send",
+      "context": "computer command preview",
+      "translation": "The time of the send"
+    },
+    "mdCKZg": {
+      "message": "The page may leave this out",
+      "context": "computer command preview",
+      "translation": "The page may leave this out"
+    },
+    "M02jDF": {
+      "message": "A technical code",
+      "context": "computer command preview",
+      "translation": "A technical code"
+    },
+    "Ynj-bz": {
+      "message": "On the bot's computer that is:",
+      "context": "computer command preview",
+      "translation": "On the bot's computer that is:"
+    },
+    "tBewYy": {
+      "message": "Read inside a signed code",
+      "context": "computer command preview",
+      "translation": "Read inside a signed code"
+    },
+    "hjnDO6": {
+      "message": "Read inside a longer technical value",
+      "context": "computer command preview",
+      "translation": "Read inside a longer technical value"
+    },
+    "hSM3_K": {
+      "message": "An access key: it is never shown",
+      "context": "computer command preview",
+      "translation": "An access key: it is never shown"
+    },
+    "3nzZkN": {
+      "message": "A first request left, the next one was stopped: outcome uncertain",
+      "context": "Pilot history",
+      "translation": "A first request left, the next one was stopped: outcome uncertain"
+    },
+    "w0r99v": {
+      "message": "The request on the card left once, and the site answered",
+      "context": "Pilot history",
+      "translation": "The request on the card left once, and the site answered"
+    },
+    "58whG2": {
+      "message": "The page tried to send something. It was stopped, and the page was closed.",
+      "context": "computer command preview",
+      "translation": "The page tried to send something. It was stopped, and the page was closed."
     }
   },
   "es": {
@@ -4372,6 +4571,145 @@
       "message": "Paste a read-only token scoped to a single vault. Bots can sign in with any login in that vault.",
       "translation": "Incolla un token di sola lettura limitato a una sola cassaforte. I bot possono usare qualsiasi accesso salvato in quella cassaforte."
     },
+    "bB-ajx": {
+      "message": "Only this can leave, once:",
+      "context": "computer command preview",
+      "translation": "Può partire solo questo, una volta:"
+    },
+    "FwK8kG": {
+      "message": "The page also sends this without showing it:",
+      "context": "computer command preview",
+      "translation": "La pagina invia anche questo, senza mostrarlo:"
+    },
+    "Al98cP": {
+      "message": "An earlier send on this site may already have gone out. Check before you confirm.",
+      "context": "computer command preview",
+      "translation": "Un invio di prima su questo sito potrebbe essere già partito. Controlla prima di confermare."
+    },
+    "6rUO13": {
+      "message": "Sign in with the saved login",
+      "context": "computer command preview",
+      "translation": "Accedi con l'accesso salvato"
+    },
+    "bj_aiy": {
+      "message": "The password goes straight to the site. The bot does not see it.",
+      "context": "computer command preview",
+      "translation": "La password va direttamente al sito. Il bot non la vede."
+    },
+    "vnpacu": {
+      "message": "Send this message?",
+      "context": "computer command preview",
+      "translation": "Inviare questo messaggio?"
+    },
+    "V-YrNx": {
+      "message": "Send this?",
+      "context": "computer command preview",
+      "translation": "Inviare questo?"
+    },
+    "BkmcHm": {
+      "message": "Send once",
+      "context": "computer command preview",
+      "translation": "Invia una volta"
+    },
+    "tKg9oO": {
+      "message": "{count, plural, one {# Pilot action} other {# Pilot actions}}",
+      "translation": "{count, plural, one {# azione di Pilot} other {# azioni di Pilot}}"
+    },
+    "ltD8bp": {
+      "message": "Work started",
+      "context": "Pilot history",
+      "translation": "Lavoro iniziato"
+    },
+    "MdCev3": {
+      "message": "Went on to another site",
+      "context": "Pilot history",
+      "translation": "Passato a un altro sito"
+    },
+    "phtjcM": {
+      "message": "Page opened",
+      "context": "Pilot history",
+      "translation": "Aperta la pagina"
+    },
+    "0LavrK": {
+      "message": "Page scrolled",
+      "context": "Pilot history",
+      "translation": "Scorsa la pagina"
+    },
+    "HWrT10": {
+      "message": "Wrote in “{name}”",
+      "context": "Pilot history",
+      "translation": "Scritto in «{name}»"
+    },
+    "I1lnUu": {
+      "message": "Key pressed in “{name}”",
+      "context": "Pilot history",
+      "translation": "Premuto un tasto in «{name}»"
+    },
+    "dYe-F-": {
+      "message": "Pressed “{name}”",
+      "context": "Pilot history",
+      "translation": "Premuto «{name}»"
+    },
+    "Kp1Pn9": {
+      "message": "Done",
+      "context": "Pilot history",
+      "translation": "Fatto"
+    },
+    "gj9MwG": {
+      "message": "Outcome uncertain",
+      "context": "Pilot history",
+      "translation": "Esito incerto"
+    },
+    "dJN5tc": {
+      "message": "Refused",
+      "context": "Pilot history",
+      "translation": "Rifiutato"
+    },
+    "Ii2U-5": {
+      "message": "Stopped before leaving",
+      "context": "Pilot history",
+      "translation": "Fermato prima di partire"
+    },
+    "1Zqqmc": {
+      "message": "In progress",
+      "context": "Pilot history",
+      "translation": "In corso"
+    },
+    "UCXCVf": {
+      "message": "Allowed",
+      "context": "Pilot history",
+      "translation": "Consentito"
+    },
+    "A372A6": {
+      "message": "Not done",
+      "context": "Pilot history",
+      "translation": "Non fatto"
+    },
+    "ZP6zlK": {
+      "message": "Always allowed by {name}",
+      "context": "Pilot history",
+      "translation": "Sempre consentito da {name}"
+    },
+    "lkWELa": {
+      "message": "No from {name}, {time}",
+      "context": "Pilot history",
+      "translation": "No di {name}, {time}"
+    },
+    "w2XKtE": {
+      "message": "No at {time}",
+      "context": "Pilot history",
+      "translation": "No alle {time}"
+    },
+    "zvLyK6": {
+      "message": "Yes from {name}, {time}",
+      "context": "Pilot history",
+      "translation": "Sì di {name}, {time}"
+    },
+    "rADDuU": {
+      "message": "Yes at {time}",
+      "context": "Pilot history",
+      "translation": "Sì alle {time}"
+    },
     "aT4jc4": {
       "message": "Invalid email or password",
       "translation": "Email o password non corretta."
@@ -4379,6 +4717,66 @@
     "csWCFv": {
       "message": "Invalid password",
       "translation": "Password non corretta."
+    },
+    "m6ih9b": {
+      "message": "It goes to this address of the site:",
+      "context": "computer command preview",
+      "translation": "Va a questo indirizzo del sito:"
+    },
+    "xQCETh": {
+      "message": "Technical values it sends along:",
+      "context": "computer command preview",
+      "translation": "Valori tecnici inviati insieme:"
+    },
+    "xI5orv": {
+      "message": "The time of the send",
+      "context": "computer command preview",
+      "translation": "L'ora dell'invio"
+    },
+    "mdCKZg": {
+      "message": "The page may leave this out",
+      "context": "computer command preview",
+      "translation": "La pagina può non inviarlo"
+    },
+    "M02jDF": {
+      "message": "A technical code",
+      "context": "computer command preview",
+      "translation": "Un codice tecnico"
+    },
+    "Ynj-bz": {
+      "message": "On the bot's computer that is:",
+      "context": "computer command preview",
+      "translation": "Sul computer del bot corrisponde a:"
+    },
+    "tBewYy": {
+      "message": "Read inside a signed code",
+      "context": "computer command preview",
+      "translation": "Letto dentro un codice firmato"
+    },
+    "hjnDO6": {
+      "message": "Read inside a longer technical value",
+      "context": "computer command preview",
+      "translation": "Letto dentro un valore tecnico più lungo"
+    },
+    "hSM3_K": {
+      "message": "An access key: it is never shown",
+      "context": "computer command preview",
+      "translation": "Una chiave di accesso: non viene mai mostrata"
+    },
+    "3nzZkN": {
+      "message": "A first request left, the next one was stopped: outcome uncertain",
+      "context": "Pilot history",
+      "translation": "Una prima richiesta è partita, quella dopo è stata fermata: esito incerto"
+    },
+    "w0r99v": {
+      "message": "The request on the card left once, and the site answered",
+      "context": "Pilot history",
+      "translation": "La richiesta mostrata sulla scheda è partita una volta, e il sito ha risposto"
+    },
+    "58whG2": {
+      "message": "The page tried to send something. It was stopped, and the page was closed.",
+      "context": "computer command preview",
+      "translation": "La pagina ha provato a inviare qualcosa. È stato fermato, e la pagina è stata chiusa."
     }
   },
   "ja": {

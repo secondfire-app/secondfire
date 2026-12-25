@@ -23,6 +23,11 @@ import {
   validEngineAnswer,
 } from "../../computers/secondfire-freefall-rules.js";
 import { saveTemporaryGrant } from "../../computers/secondfire-freefall-temporary.js";
+import {
+  pilotCardLogin,
+  pilotLoginMayStand,
+  savePilotLogin,
+} from "../../computers/secondfire-pilot-logins.js";
 import { answerPilotWork, pilotCardOpen } from "../../computers/secondfire-pilot-work.js";
 import type { Prisma } from "../../database/client.js";
 import { accountPreferencesChangesScope, publishSpaceChange } from "../../spaces/space-changes.js";
@@ -54,13 +59,14 @@ export function forAnswer(
   const always = computer && answer === "always";
   const owner = { spaceId, userId, botId: run.botId };
   let actionKind: SecondfireFreefallActionKind | null = null;
+  let login: ReturnType<typeof pilotCardLogin>;
   const grant = {
     always,
     get standingAnswer() {
       return actionKind ? "always" : "allow";
     },
     get saved() {
-      return Boolean(temporary || actionKind);
+      return Boolean(temporary || actionKind || login);
     },
     async valid(effect: Effect & { createdAt?: Date }) {
       if (answer === "deny") return true;
@@ -77,11 +83,14 @@ export function forAnswer(
       if (sensitive && answer !== "allow") return false;
       // Pilot works for the person who asked, so nobody else gives it the bot's screen.
       const { request } = effect;
-      if (
-        effect.kind === "pilot_work" &&
-        (answer !== "allow" || run.userId !== userId || !pilotCardOpen(request))
-      )
-        return false;
+      if (effect.kind === "pilot_work") {
+        if (run.userId !== userId || !pilotCardOpen(request)) return false;
+        // A yes for good exists only for a saved login, and only where the card offered it.
+        if (always && card.actions?.some(({ id }) => id === "always"))
+          login = pilotCardLogin(request);
+        if (answer !== "allow" && !(login && (await pilotLoginMayStand(tx, run, login))))
+          return false;
+      }
       if (temporary && (!isRecord(request) || !("freefallEngine" in request))) return false;
       if (
         (answer === "always" || answer === ALLOW_ANY_SITE_ANSWER) &&
@@ -125,7 +134,11 @@ export function forAnswer(
     // Only the transaction that won the answer and effect claims can grant access.
     async save(effect: Effect) {
       if (effect.kind === "pilot_work")
-        await answerPilotWork(tx, { ...run, spaceId }, effect, answer === "allow");
+        await answerPilotWork(tx, { ...run, spaceId }, effect, {
+          allowed: answer !== "deny",
+          by: userId,
+        });
+      if (login) await savePilotLogin(tx, run, login);
       if (temporary && !(await saveTemporaryGrant(tx, input, run, effect, card)))
         throw new ClientError("CONFLICT", "This temporary permission is no longer available.");
       if (actionKind)

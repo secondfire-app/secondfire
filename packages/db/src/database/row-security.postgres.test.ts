@@ -1012,7 +1012,7 @@ describePostgres("row-level security (PostgreSQL)", () => {
         -- SECONDFIRE: tests
         -- secondfire-row-security.postgres.test.ts checks ours.
         AND tablename NOT LIKE 'secondfire\\_%' AND policyname NOT LIKE 'secondfire\\_%'
-        AND tablename <> 'pilot_work'
+        AND tablename NOT LIKE 'pilot\\_%'
         AND (policyname LIKE '%\\_system' OR qual LIKE '%rls\\_%' OR with_check LIKE '%rls\\_%')`;
     expect(policies.length).toBeGreaterThan(50);
     expect(
@@ -1358,7 +1358,7 @@ describePostgres("row-level security (PostgreSQL)", () => {
       WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relrowsecurity
         -- SECONDFIRE: tests
         -- secondfire-row-security.postgres.test.ts checks ours.
-        AND relname NOT LIKE 'secondfire\\_%' AND relname <> 'pilot_work'`;
+        AND relname NOT LIKE 'secondfire\\_%' AND relname NOT LIKE 'pilot\\_%'`;
     const tables = rows.map((row) => row.relname).sort();
     const { models } = (
       db as unknown as { _runtimeDataModel: { models: Record<string, { dbName: string | null }> } }

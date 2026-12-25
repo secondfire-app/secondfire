@@ -44,12 +44,60 @@ const says = (): Record<string, string> => ({
     message: "The page tried to send something. It was stopped.",
     context: "computer command preview",
   }),
+  [wire.closed]: t({
+    message: "The page tried to send something. It was stopped, and the page was closed.",
+    context: "computer command preview",
+  }),
   [wire.leads]: t({ message: "It leads to this site:", context: "computer command preview" }),
   [wire.hidden]: t({
     message: "The page hides which site it leads to.",
     context: "computer command preview",
   }),
   [wire.downloads]: t({ message: "It downloads a file.", context: "computer command preview" }),
+  [wire.draft]: t({ message: "Only this can leave, once:", context: "computer command preview" }),
+  [wire.address]: t({
+    message: "It goes to this address of the site:",
+    context: "computer command preview",
+  }),
+  [wire.quiet]: t({
+    message: "Technical values it sends along:",
+    context: "computer command preview",
+  }),
+  [wire.code]: t({
+    message: "A technical code",
+    context: "computer command preview",
+  }),
+  [wire.time]: t({ message: "The time of the send", context: "computer command preview" }),
+  [wire.token]: t({ message: "Read inside a signed code", context: "computer command preview" }),
+  [wire.words]: t({
+    message: "Read inside a longer technical value",
+    context: "computer command preview",
+  }),
+  [wire.access]: t({
+    message: "An access key: it is never shown",
+    context: "computer command preview",
+  }),
+  [wire.local]: t({
+    message: "On the bot's computer that is:",
+    context: "computer command preview",
+  }),
+  [wire.left]: t({
+    message: "The page may leave this out",
+    context: "computer command preview",
+  }),
+  [wire.adds]: t({
+    message: "The page also sends this without showing it:",
+    context: "computer command preview",
+  }),
+  [wire.doubt]: t({
+    message: "An earlier send on this site may already have gone out. Check before you confirm.",
+    context: "computer command preview",
+  }),
+  [wire.login]: t({ message: "Sign in with the saved login", context: "computer command preview" }),
+  [wire.password]: t({
+    message: "The password goes straight to the site. The bot does not see it.",
+    context: "computer command preview",
+  }),
 });
 
 const keys = (): Record<string, string> => ({
@@ -69,12 +117,14 @@ export function pilotCardView({ text, detail }: { text: string; detail?: string 
   const said = says();
   const lines = detail.split("\n");
   const change = (at: number, words: Record<string, string>) => {
-    const line = lines[at];
-    if (line !== undefined && Object.hasOwn(words, line)) lines[at] = words[line]!;
+    // What the server says of one value has a sign that no line of a page has.
+    const [, sign = "", line = ""] = lines[at]?.match(/^(◦ )?(.*)$/s) ?? [];
+    if (Object.hasOwn(words, line)) lines[at] = sign + words[line]!;
   };
   if (text === wire.step) {
     const [, what] = lines;
-    // The control comes after what is written or the key. All that follows it is the server's.
+    // The control comes after what is written or the key. All that follows it is the server's, and
+    // each line of a draft has a sign before it that no line of ours has.
     const name = what === wire.type || what === wire.key ? 3 : 2;
     if (what === wire.key) change(2, keys());
     change(1, said);

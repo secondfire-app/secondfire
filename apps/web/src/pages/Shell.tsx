@@ -48,6 +48,7 @@ import { useComposerActions } from "./shell/composer/use-composer-actions";
 import { useComposerMentions } from "./shell/composer/use-composer-mentions";
 import { useComposerModelShortcuts } from "./shell/composer/use-composer-model-shortcuts";
 import { ComputerPanel } from "./shell/computers/computer-panel";
+import { usePilotHistories } from "./shell/computers/secondfire-pilot-history"; // SECONDFIRE: freefall-engine
 import { answerWebComputerProposal } from "./shell/computers/secondfire-proposal-panel"; // SECONDFIRE: command-lab
 import { useComputerControls, useComputerState } from "./shell/computers/use-computer";
 import { HostComputerPrompt } from "./shell/host-computer-prompt";
@@ -429,6 +430,8 @@ function SpaceShell({
   });
   const { activeSnapshot, transcript, composerRunning } = view;
   const sideChats = useSideChats(rpc, userId, view, setPanel);
+  // SECONDFIRE: freefall-engine
+  const underMessages = usePilotHistories(view.artifactTarget, activeSnapshot, sideChats.receipts);
   const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
     activeBot: active ?? undefined,
     spaceId: openSpaceId,
@@ -701,7 +704,7 @@ function SpaceShell({
     setModelFocusRequest,
   };
   const transcriptProps: React.ComponentProps<typeof Transcript> = {
-    sideChats: sideChats.receipts,
+    sideChats: underMessages, // SECONDFIRE: freefall-engine
     scrollRef: thread.messageScroll,
     scrollRequest,
     onScrollRequestHandled: clearScrollRequest,

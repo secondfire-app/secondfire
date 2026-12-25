@@ -63,6 +63,7 @@ export * from "./computers/secondfire-computer-defaults.js"; // SECONDFIRE: bot-
 export * from "./computers/secondfire-computer-proposal.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 export type {
+  PilotHistoryEntry,
   PilotReceiver,
   SecondfireChatPilot,
   SecondfirePilot,

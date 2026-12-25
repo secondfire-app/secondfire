@@ -21,10 +21,12 @@ COMPUTER = HERE.parent.parent
 sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
 
 # The managed browser starts with these: no page is kept for the Back button, and none leaves a request behind.
-BROWSER_FLAGS = re.search(r"--disable-features=\S+", (COMPUTER / "rakazo-browser").read_text())[0].strip('"')
+# An invented site of this machine may also talk to another one, as two sites on the internet do.
+BROWSER_FLAGS = re.search(r"--disable-features=\S+", (COMPUTER / "rakazo-browser").read_text())[0].strip('"') + ",LocalNetworkAccessChecks"
 
 import page_secrets  # noqa: E402
 import pilot_page  # noqa: E402
+import pilot_photo  # noqa: E402
 
 
 def load_browser():
@@ -210,6 +212,8 @@ class Lab:
         # What the server sends with every look: the sites a person said yes to.
         sites = {} if op in ("open", "where") else dict(sites=self.sites)
         args = {**dict(op=op, **sites), **args}
+        # One browser on a computer has one photo. Here several run side by side.
+        pilot_photo.FOLDER = Path(self.profile) / "photo"
         try:
             return pilot_page.step(self.browser, self.port, args, self.check_input)
         except Exception as error:

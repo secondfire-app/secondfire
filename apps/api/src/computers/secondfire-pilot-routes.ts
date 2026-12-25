@@ -1,4 +1,5 @@
 import { findPilotStop, readPilotChat, readPilotSetting, switchPilot } from "@rakazo/adapters";
+import { pilotHistory } from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import { secondfireFreefallRuleRoutes } from "./secondfire-freefall-rules.js";
@@ -28,6 +29,11 @@ export function secondfireComputerRoutes(ctx: RouterContext) {
       stopped: authed.pilot.stopped.handler(async ({ context, input }) => {
         const { threadId } = await resolveThreadTarget(deps.prisma, context.actor, input);
         return findPilotStop(deps, context.actor, threadId, input.stopId);
+      }),
+      history: authed.pilot.history.handler(async ({ context, input }) => {
+        const { threadId } = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const { spaceId } = context.actor;
+        return pilotHistory(deps.prisma, { spaceId, threadId, runId: input.runId });
       }),
       set: authed.pilot.set.handler(({ context, input }) =>
         switchPilot({ ...deps, ...receiverDeps() }, context.actor, input),

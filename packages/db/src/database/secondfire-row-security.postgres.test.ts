@@ -41,8 +41,8 @@ const KEY_OR_PERSON: Readonly<Record<string, RegExp>> = {
 /**
  * The upstream row-level security suite compares the database with the upstream lists. These are
  * the same promises for the tables, policies and functions Secondfire adds, stated as rules so a
- * new one is covered without editing a list. `pilot_work` is ours without our prefix: its migration
- * says why.
+ * new one is covered without editing a list. The `pilot_` tables are ours without our prefix: the
+ * migration of `pilot_work` says why.
  */
 describePostgres("Secondfire row-level security (PostgreSQL)", () => {
   let owner: ReturnType<typeof createDb>;
@@ -59,11 +59,11 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
     const tables = await owner.prisma.$queryRaw<Array<{ name: string; protected: boolean }>>`
       SELECT relname AS name, relrowsecurity AS protected FROM pg_class c
       WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')
-        AND (relname LIKE 'secondfire\\_%' OR relname = 'pilot_work' OR EXISTS (
+        AND (relname LIKE 'secondfire\\_%' OR relname LIKE 'pilot\\_%' OR EXISTS (
           SELECT 1 FROM pg_policy WHERE polrelid = c.oid AND polname ~ '^(secondfire|johnny)_'))`;
     expect(tables.length).toBeGreaterThan(30);
     expect(tables.map(({ name }) => name)).toEqual(
-      expect.arrayContaining(["attempts", "pilot_work"]),
+      expect.arrayContaining(["attempts", "pilot_work", "pilot_history", "pilot_logins"]),
     );
     expect(tables.filter((table) => !table.protected)).toEqual([]);
   });
@@ -76,7 +76,7 @@ describePostgres("Secondfire row-level security (PostgreSQL)", () => {
       SELECT tablename || '.' || policyname AS name, qual, with_check AS "withCheck"
       FROM pg_policies
       WHERE schemaname = 'public' AND permissive = 'PERMISSIVE'
-        AND (tablename = 'pilot_work' OR tablename LIKE 'secondfire\\_%'
+        AND (tablename LIKE 'pilot\\_%' OR tablename LIKE 'secondfire\\_%'
           OR policyname LIKE 'secondfire\\_%')`;
     expect(policies.length).toBeGreaterThan(100);
     const opens = ({ name, qual, withCheck }: (typeof policies)[number]) => {

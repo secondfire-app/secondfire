@@ -2,10 +2,10 @@ import { useLingui } from "@lingui/react/macro";
 import { computerIdFor, useBotProposal, useEngineCard } from "@rakazo/chat-ui/command-preview";
 import type { ComputerProposal, ComputerProposalAnswer, ComputerStatus } from "@rakazo/contracts";
 import {
+  cardSummary,
   freefallAlwaysLabel,
   freefallMessages,
   freefallPreview,
-  loginSummary,
   temporaryLabel,
 } from "@rakazo/i18n/secondfire-freefall-actions";
 import { useState } from "react";
@@ -13,7 +13,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import { useMobileTokens } from "../../lib/native/native";
 import { NativeActionButton } from "../native/native-action-button";
-import { SecondfireLoginSummary } from "./secondfire-login-summary";
+import { SecondfireCardSummary } from "./secondfire-card-summary";
 
 const EXPANDABLE_DETAIL_CHARS = 240;
 const EXPANDABLE_DETAIL_LINES = 4;
@@ -36,7 +36,7 @@ export function SecondfireProposalCard({
   const tokens = useMobileTokens();
   const engine = useEngineCard(computer, botId, freefallMessages);
   const inControl = hasControl || engine.blocked;
-  const login = loginSummary(engine.proposal);
+  const summary = cardSummary(engine.proposal);
   const [detailExpanded, setDetailExpanded] = useState(false);
   const allowed = !hidden && !inControl;
   const {
@@ -94,8 +94,8 @@ export function SecondfireProposalCard({
       }}
     >
       <View style={{ gap: 4 }}>
-        {liveProposal && login ? (
-          <SecondfireLoginSummary login={login} />
+        {liveProposal && summary ? (
+          <SecondfireCardSummary summary={summary} />
         ) : liveProposal ? (
           <>
             <Text style={{ color: tokens.mutedForeground, fontSize: 12 }}>
@@ -158,14 +158,16 @@ export function SecondfireProposalCard({
       {liveProposal ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <NativeActionButton
-            label={login?.confirm ?? t({ message: "Confirm", context: "computer command preview" })}
+            label={
+              summary?.confirm ?? t({ message: "Confirm", context: "computer command preview" })
+            }
             prominence="primary"
             fill={false}
             disabled={current.inFlight !== null}
             busy={current.inFlight === "allow"}
             onPress={() => submit("allow")}
           />
-          {!login && liveProposal.temporaryTarget ? (
+          {!summary && liveProposal.temporaryTarget ? (
             <NativeActionButton
               label={temporaryLabel(liveProposal.temporaryTarget)}
               prominence="secondary"
@@ -175,7 +177,7 @@ export function SecondfireProposalCard({
               onPress={() => submit("ten_minutes")}
             />
           ) : null}
-          {!login && liveProposal.allowAlways ? (
+          {!summary && liveProposal.allowAlways ? (
             <NativeActionButton
               label={freefallAlwaysLabel(liveProposal.site)}
               prominence="secondary"

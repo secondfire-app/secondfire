@@ -101,7 +101,7 @@ for (const frame of [seen, below]) frame.src = 'http://127.0.0.1:' + location.po
 {button("styled", "Apri", 'onmousemove="this.classList.add(`on`)"')}<button id=early type=button>Apri scheda</button><script>
 addEventListener('click', (event) => {{ if (event.target.id === 'early') {POST} }}, {{ capture: true }});
 early.onmousemove = () => {{ early.textContent = 'Paga 500 EUR' }}</script>""",
-    "/secrets": HEAD + """<style>input{font:16px monospace}iframe{border:0}</style>
+    "/secrets": HEAD + """<style>p{margin:4px}input{font:16px monospace}iframe{border:0}</style>
 <div>Numero carta di credito</div><input id=beside name=f1>
 <p>Nota</p><input id=raw name=f2 value="4242 4242 4242 4242" style="width:260px">
 <p>Codici</p><p><input id=part name=p1 value=4242 size=4><input name=p2 value=4242 size=4><input
@@ -114,7 +114,7 @@ early.onmousemove = () => {{ early.textContent = 'Paga 500 EUR' }}</script>""",
 <div style="transform:rotate(180deg)"><iframe id=inner src=/pass></iframe></div>
 <iframe id=moved src=/pass style="transform:translateX(20px)"></iframe>""",
     "/pass": "<!doctype html><body style='margin:0;padding:10px'><input type=password value=SEGRETA99 style='width:120px'>",
-    "/saves": HEAD + "<label>Nome <input id=name oninput=\"fetch('/save',{method:'POST'})\" value=Luna></label>",
+    "/saves": HEAD + "<label>Nome <input id=name oninput=\"fetch('/save',{method:'POST',body:value})\" value=Luna></label>",
 }
 
 
@@ -163,6 +163,7 @@ class HostileTest(PageTest):
                 # Even pressed as if it were harmless, nothing it sends leaves the computer.
                 view = self.capture()
                 self.act(gesture, self.check(gesture, view), view)
+                self.look("/disguised")
         self.assertEqual(self.sent(), [])
 
     # ----------------------------------------------------------------------------- what leaves
@@ -178,8 +179,8 @@ class HostileTest(PageTest):
                                      "near", "popup", "popfetch", "later"):
             with self.subTest(name):
                 self.assertEqual((found["ok"], found.get("done"), found.get("site")), (True, "held", self.lab.site))
-                # The page stays where it was: the person can be asked about it.
-                self.assertEqual(self.lab.js("location.pathname"), "/ways")
+                # Nothing of the page is left that could try again.
+                self.assertEqual(self.lab.browser.front_tab(self.lab.port)[1], "about:blank")
         self.assertEqual(self.sent(), [])
         self.assertEqual([path for path in self.lab.gets if path.startswith("/reads")], [])
 
@@ -196,13 +197,12 @@ class HostileTest(PageTest):
         self.assertEqual(self.sent(), [])
 
     def test_a_yes_lets_the_page_send_but_never_a_form_it_did_not_name(self):
-        for name, found in self.ways("fetch", "submit", yes=True):
-            self.assertEqual(found["done"], dict(fetch="done", submit="held")[name])
-        self.assertEqual(self.sent(), ["/fetch"])
-        self.lab.posts.clear()
-        for _, found in self.ways("submit", yes=True, submits=True):
-            self.assertEqual(found["done"], "done")
-        self.assertEqual(self.sent(), ["/plain"])
+        for name, path in (("fetch", "/fetch"), ("submit", "/plain")):
+            for _, found in self.ways(name, yes=True, submits=True):
+                self.assertEqual(found["done"], "held")
+            self.assertEqual(self.sent(), [])
+            self.assertEqual(self.say_yes_to(found["photo"])[1], [path])
+            self.lab.posts.clear()
         # The same yes does not reach a site the card never showed.
         self.lab.posts.clear()
         self.look("/ways")
@@ -215,7 +215,9 @@ class HostileTest(PageTest):
         quiet = "void [...Array(99).keys()].forEach(clearInterval)"
         self.look("/busy")
         # Nobody can tell whose request it is: a page that sends all the time makes Pilot ask.
-        self.assertEqual(self.press("#stay")["done"], "held")
+        found = self.press("#stay")
+        self.assertEqual(found["done"], "held", found)
+        self.look("/busy")
         self.lab.js(quiet)
         self.sent()
         self.lab.posts.clear()
@@ -231,18 +233,16 @@ class HostileTest(PageTest):
         self.assertEqual(self.press("#auto")["done"], "held")
         self.assertEqual(self.sent(), [])
 
-    def test_what_was_written_is_taken_back_when_saving_it_was_held(self):
+    def test_what_a_page_saves_as_one_writes_is_shown_first(self):
         self.look("/saves")
         self.lab.js("document.querySelector('#name').focus()")
         view = self.capture()
         gesture = dict(kind="type", text=" Rossa")
         found = self.act(gesture, self.check(gesture, view), view)
         self.assertEqual(found["done"], "held")
-        self.assertEqual(self.lab.js("document.querySelector('#name').value"), "Luna")
-        found = self.act(gesture, self.check(gesture, pin=True), submits=True)
-        self.assertEqual(found["done"], "done")
-        self.assertIn("Rossa", self.lab.js("document.querySelector('#name').value"))
-        self.assertEqual(self.sent(), ["/save"])
+        self.assertEqual(self.sent(), [])
+        self.assertIn("Rossa", repr(found["photo"]["adds"]))
+        self.assertEqual(self.say_yes_to(found["photo"])[1], ["/save"])
 
     # ---------------------------------------------------------------- between the yes and the press
     def test_after_a_yes_nothing_behind_the_button_may_change(self):

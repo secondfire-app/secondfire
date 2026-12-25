@@ -2,9 +2,11 @@ import { PILOT_SITES_MAX, PilotPlanSchema } from "@rakazo/contracts";
 import { ClientError, isRecord } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
+import { recordPilotAnswer } from "./secondfire-pilot-history.js";
 
 type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
 type Run = { id: string; spaceId: string; userId: string; botId: string };
+type Answer = { allowed: boolean; by: string };
 
 /** Something the job did, for the person to read. Never what was typed. */
 export type PilotWorkStep = { what: string; changed?: true };
@@ -24,16 +26,20 @@ export function pilotCardOpen(request: Prisma.JsonValue) {
  */
 export async function answerPilotWork(
   tx: Tx,
-  run: Run,
-  effect: { id: string; request: Prisma.JsonValue },
-  allowed: boolean,
+  run: Run & { threadId: string },
+  { id, request }: { id: string; request: Prisma.JsonValue },
+  { allowed, by }: Answer,
 ) {
+  const { data: plan } = PilotPlanSchema.safeParse(isRecord(request) ? request.pilot : undefined);
+  if (plan) await recordPilotAnswer(tx, run, { id, plan, by, allowed });
   if (!allowed) {
     await tx.$executeRaw`DELETE FROM pilot_work WHERE run_id = ${run.id}`;
+    // Without its key nobody can read, or send, what the computer still keeps for this card.
+    await tx.$executeRaw`
+      UPDATE external_effects SET request = request #- '{pilot,step,photo}' WHERE id = ${id}`;
     return;
   }
-  const { request } = effect;
-  const plan = PilotPlanSchema.parse(isRecord(request) ? request.pilot : undefined);
+  if (!plan) throw new ClientError("CONFLICT", "This permission for Pilot is no longer available.");
   if (plan.job) {
     if (plan.site)
       await tx.$executeRaw`
@@ -49,7 +55,7 @@ export async function answerPilotWork(
     SELECT r.run_id, c.effect_id, r.space_id, r.user_id, r.bot_id, r.computer_id, r.boot,
       p.activation, ARRAY[${plan.site}], clock_timestamp() + interval '10 minutes'
     FROM secondfire_pilot_runs r
-    JOIN secondfire_pilot_confirmations c ON c.effect_id = ${effect.id}
+    JOIN secondfire_pilot_confirmations c ON c.effect_id = ${id}
     JOIN secondfire_pilot_bots p ON p.space_id = r.space_id AND p.bot_id = r.bot_id
       AND p.activation = c.activation
     WHERE r.run_id = ${run.id} AND r.space_id = ${run.spaceId} AND r.user_id = ${run.userId}

@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from urllib.parse import quote_plus, unquote, unquote_plus, urlsplit
@@ -13,6 +14,8 @@ from urllib.parse import quote_plus, unquote, unquote_plus, urlsplit
 import page_secrets
 
 HERE = Path(__file__).resolve().parent
+# How long a step may take to put away what it held once a person pressed Stop.
+STOP_S = 8
 NAVIGATION_TARGET = (HERE / "navigation.js").read_text(encoding="utf-8")
 SCREEN_TARGET = (HERE / "screen.js").read_text(encoding="utf-8")
 LOGIN_TARGET = (HERE / "login.js").read_text(encoding="utf-8")
@@ -552,9 +555,18 @@ def browser_process(port):
 
 
 def pilot_session(browser, args):
+    import pilot_gate
     import pilot_page
     from input_guard import front_window, input_guard
 
+    over = threading.Event()
+
+    def stop():
+        # Chromium lets go of what is on hold as soon as nobody holds it, so that is refused first.
+        pilot_gate.STOP.set()
+        over.wait(STOP_S)
+
+    browser.before_exit = stop
     try:
         port = browser.cdp_port()
         process = browser_process(port)
@@ -568,6 +580,8 @@ def pilot_session(browser, args):
     except Exception:
         # Before the first event reached the page nothing happened, and that can be said.
         return dict(ok=False, stopped=True, uncertain=bool(args.get("started")), error="freefall_stopped")
+    finally:
+        over.set()
 
 
 def run(browser, raw):

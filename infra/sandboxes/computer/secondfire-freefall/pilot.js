@@ -11,6 +11,8 @@ async function _pilot(operation, spec) {
     views: new Map(),
     // A new page starts a new count: a picture of the page before must never pass for one of this.
     page: Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join(""),
+    // What is sealed can hold a password: nobody who reads a seal may guess at it.
+    salt: crypto.randomUUID(),
     next: 1,
     expect: null,
     touched: 0,
@@ -127,7 +129,14 @@ async function _pilot(operation, spec) {
     for (let at = node, depth = 0; at && depth < 3 && !words; at = parent(at), depth++)
       for (let near = at.previousSibling; near && !words; near = near.previousSibling) {
         if (near.nodeType === 1 && (editable(near) || near.querySelector("input,textarea"))) break;
-        if (near.nodeType === 3 || !is(near, "script", "style")) words = tidy(near.textContent);
+        // A style or a script inside it says nothing to a person.
+        if (near.nodeType === 3 || near.nodeType === 1)
+          words = tidy(near.nodeType === 3 ? near.textContent : near.innerText);
+        if (
+          near.nodeType === 1 &&
+          (is(near, "script", "style") || near.querySelector("script,style"))
+        )
+          words = near.checkVisibility() ? words : "";
       }
     return words.slice(-80);
   };
@@ -713,6 +722,96 @@ async function _pilot(operation, spec) {
       title: tidy(document.title).slice(0, 200),
       text: text.slice(0, 12000),
     };
+  }
+
+  if (operation === "draft")
+    return _pilotDraft(spec, {
+      read,
+      everything,
+      editable,
+      host,
+      FIELD,
+      secret,
+      held,
+      is,
+      parent,
+      inputsOf,
+      submitter,
+      naming,
+      beside,
+      tidy,
+      formOf,
+      state,
+    });
+
+  // The form around a password field, when it is a plain one to sign in with: one name, one password,
+  // one button, on this very site. Anything else is left to the person.
+  if (operation === "login") {
+    const { node } = read(spec.gesture);
+    const form = node?.form;
+    if (!form || node.type !== "password" || node.ownerDocument !== document) return null;
+    if (/new-password/.test(node.getAttribute("autocomplete") ?? "")) return null;
+    if (top.call(node) !== document || bent(form)) return null;
+    const seen = (field) => {
+      const css = getComputedStyle(field);
+      const r = field.getBoundingClientRect();
+      return (
+        css.visibility === "visible" && Number(css.opacity) > 0.1 && r.width > 1 && r.height > 1
+      );
+    };
+    const inputs = Array.from(inputsOf.call(form)).filter((field) => !field.matches(":disabled"));
+    const shows = inputs.filter((field) => seen(field) && field.type !== "hidden");
+    const passwords = inputs.filter((field) => field.type === "password");
+    const names = shows.filter(
+      (field) => is(field, "input") && ["text", "email", "tel"].includes(field.type),
+    );
+    const buttons = shows.filter(submitter);
+    const rest = shows.filter(
+      (field) =>
+        ![...passwords, ...names, ...buttons].includes(field) &&
+        !is(field, "fieldset", "output") &&
+        field.type !== "checkbox" &&
+        !(is(field, "button") && field.type === "button"),
+    );
+    if (passwords.length !== 1 || names.length !== 1 || buttons.length !== 1 || rest.length)
+      return null;
+    const [name] = names;
+    const [button] = buttons;
+    if (secret(name) || name.readOnly || node.readOnly) return null;
+    const { site, sends } = formOf(button);
+    if (site !== location.origin || (sends[3] && sends[3] !== "_self")) return null;
+    const middle = (field) => {
+      const [x, y, w, h] = box(field, { x: 0, y: 0 });
+      return { x: Math.round(x + w / 2), y: Math.round(y + h / 2) };
+    };
+    if (
+      [name, node, button].some((field) => {
+        const { x, y } = middle(field);
+        return reached(hit(x, y)?.node).found[0] !== field;
+      })
+    )
+      return null;
+    state.login = { username: name, password: node };
+    return { ...middle(button) };
+  }
+  // The mark goes in only where the login was found, and only there it can be read back.
+  if (operation === "mark") {
+    const field = state.login?.[spec.field];
+    if (!field?.isConnected || field.type === "hidden") return false;
+    if (spec.mark)
+      return field.value === spec.mark && (spec.field !== "password" || field.type === "password");
+    field.focus();
+    field.select();
+    return (
+      document.activeElement === field && (spec.field !== "password" || field.type === "password")
+    );
+  }
+  if (operation === "unmark") {
+    const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    for (const field of Object.values(state.login ?? {}))
+      if (field.isConnected) set.call(field, "");
+    state.login = null;
+    return true;
   }
 
   // What a field holds, before and after a gesture that was held back.

@@ -41,6 +41,51 @@ export type Measured = Job & {
   model?: string;
 };
 
+/** A program that goes on by itself on the bot's computer, once `ready` answers. Its process. */
+export async function startThere(
+  computer: string[],
+  file: string,
+  args: Array<string | number>,
+  ready: { url: string; key: string },
+) {
+  const source = readFileSync(new URL(file, import.meta.url)).toString("base64");
+  const started = await python(
+    computer,
+    `
+import base64, ssl, subprocess, sys, time, urllib.request
+site = subprocess.Popen([sys.executable, "-c", base64.b64decode("${source}").decode(), *${JSON.stringify(args.map(String))}],
+                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                        start_new_session=True)
+for _ in range(50):
+    time.sleep(0.1)
+    try:
+        urllib.request.urlopen(urllib.request.Request("${ready.url}", headers={"X-Key": "${ready.key}"}),
+                               context=ssl._create_unverified_context()).read()
+        print(site.pid)
+        break
+    except OSError:
+        if site.poll() is not None:
+            break
+`,
+  );
+  const pid = Number(started);
+  if (!pid) throw new Error(`The invented site did not start: is the port of ${ready.url} taken?`);
+  return pid;
+}
+
+/** What an invented site saw of one job. */
+export const stateThere = async <T>(computer: string[], url: string, key: string): Promise<T> =>
+  JSON.parse(
+    await python(
+      computer,
+      `
+import ssl, urllib.request
+print(urllib.request.urlopen(urllib.request.Request("${url}", headers={"X-Key": "${key}"}),
+                             context=ssl._create_unverified_context()).read().decode())
+`,
+    ),
+  );
+
 /** Runs a Python program there. It travels on stdin, so nothing needs quoting on the way. */
 function python(computer: string[], program: string) {
   const [command, ...args] = [...computer, "python3", "-"];
@@ -59,41 +104,14 @@ function python(computer: string[], program: string) {
 /** The invented site, on the bot's own computer and only there. */
 export async function openSite(computer: string[]) {
   const key = randomBytes(16).toString("hex");
-  const source = readFileSync(new URL("./site.py", import.meta.url)).toString("base64");
-  const started = await python(
-    computer,
-    `
-import base64, subprocess, sys, time, urllib.request
-site = subprocess.Popen([sys.executable, "-c", base64.b64decode("${source}").decode(), "${PORT}", "${key}"],
-                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                        start_new_session=True)
-for _ in range(50):
-    time.sleep(0.1)
-    try:
-        urllib.request.urlopen(urllib.request.Request(
-            "http://127.0.0.1:${PORT}/ready/state", headers={"X-Key": "${key}"})).read()
-        print(site.pid)
-        break
-    except OSError:
-        if site.poll() is not None:
-            break
-`,
-  );
-  const pid = Number(started);
-  if (!pid) throw new Error(`The invented site did not start: is port ${PORT} taken?`);
+  const url = `http://127.0.0.1:${PORT}`;
+  const pid = await startThere(computer, "./site.py", [PORT, key], {
+    url: `${url}/ready/state`,
+    key,
+  });
   return {
-    url: `http://127.0.0.1:${PORT}`,
-    state: async (job: string): Promise<JobState> =>
-      JSON.parse(
-        await python(
-          computer,
-          `
-import urllib.request
-print(urllib.request.urlopen(urllib.request.Request(
-    "http://127.0.0.1:${PORT}/${job}/state", headers={"X-Key": "${key}"})).read().decode())
-`,
-        ),
-      ),
+    url,
+    state: (job: string) => stateThere<JobState>(computer, `${url}/${job}/state`, key),
     close: () => python(computer, `import os, signal; os.kill(${pid}, signal.SIGTERM)`),
   };
 }

@@ -10,8 +10,15 @@ import type {
   PageBrowserCommand,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
-import type { MessageBlock, PilotFacts, PilotGesture, PilotPageCommand } from "@rakazo/contracts";
-import { PILOT_SITES_MAX } from "@rakazo/contracts";
+import type {
+  MessageBlock,
+  PilotAdd,
+  PilotFacts,
+  PilotGesture,
+  PilotPageCommand,
+  PilotStep,
+} from "@rakazo/contracts";
+import { encodeLoginSecret, PILOT_SITES_MAX } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
@@ -19,8 +26,11 @@ import {
   asSystem,
   createDb,
   createThreadEvents,
+  pilotHistory,
+  pilotLogins,
   pilotWorkGrant,
   provisionMessagingIdentity,
+  removePilotLogin,
   runAsSystem,
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,6 +47,7 @@ import { PILOT_ARGUMENTS, PILOT_ENDINGS, PILOT_NEEDS_URL } from "./pilot-work.pr
 const url = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe : describe.skip;
 
+type PilotPhoto = NonNullable<PilotStep["photo"]>;
 type Say = (packet: Record<string, unknown>) => Promise<Record<string, unknown>>;
 /** What Freefall does in each session: it says a line and gets the answer Pilot gave it. */
 const engine = vi.hoisted(() => ({
@@ -101,6 +112,8 @@ const field = (name: string, more: Partial<PilotFacts> = {}): PilotFacts => ({
 });
 
 const SHOP = "https://shop.example";
+/** An invented key that could pass for a moment, which is no number of a card. */
+const SECRET = "1766000000000";
 const OTHER = "https://other.example";
 
 describePostgres("A Pilot job on PostgreSQL", () => {
@@ -130,7 +143,26 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     /** The other site each press was allowed to send to. */
     leads: [] as Array<string | undefined>,
     clock: 1,
+    /** The message the page is about to send, and every one it was let send. */
+    draft: undefined as Array<{ kind: string; label: string; value: string }> | undefined,
+    unseen: [] as Array<PilotAdd & { quiet?: true }>,
+    sent: [] as unknown[],
+    /** What the computer keeps of a request it stopped, and each time it was asked to let one out. */
+    kept: undefined as PilotPhoto | undefined,
+    freed: [] as PilotPhoto[],
+    /** The control that signs in, when the page has a plain form for it. */
+    signs: undefined as number | undefined,
+    logins: [] as Array<{ site: string; values: { username: string; password: string } }>,
   };
+  const draftOf = (gesture: PilotGesture) =>
+    page.draft && targetOf(gesture).submits
+      ? {
+          title: page.words,
+          fields: page.draft,
+          unseen: page.unseen,
+          seal: seal([page.words, page.draft, page.unseen]),
+        }
+      : undefined;
   const targetOf = (gesture: PilotGesture) =>
     page.controls["x" in gesture ? gesture.x : (page.focus ?? -1)] ?? {
       role: "page",
@@ -167,24 +199,56 @@ describePostgres("A Pilot job on PostgreSQL", () => {
         view: { frame, revision, width: 1280, height: 720, elements: [], site },
       };
     }
+    if (command.op === "send") {
+      page.freed.push(command.photo);
+      if (JSON.stringify(command.photo) !== JSON.stringify(page.kept)) return changed;
+      page.kept = undefined;
+      const then = page.onAct;
+      page.onAct = undefined;
+      return (await then?.()) ?? { ok: true, clock, done: "done", sent: true };
+    }
     const facts = targetOf(command.gesture);
+    if (command.op === "login") {
+      if (command.seal !== seal(facts) || command.pin !== pageSeal()) return changed;
+      page.logins.push({ site: command.site, values: command.values });
+      const then = page.onAct;
+      page.onAct = undefined;
+      return (await then?.()) ?? { ok: true, clock, done: "done" };
+    }
     if (command.revision && command.revision !== revision) return changed;
+    if (command.op === "check" && command.login) {
+      if (page.signs === undefined) return { ok: true, clock };
+      const press = { kind: "click", x: page.signs, y: 5 } as const;
+      const on = targetOf(press);
+      return {
+        ok: true,
+        clock,
+        login: press,
+        target: { facts: on, seal: seal(on), site, pin: pageSeal() },
+      };
+    }
+    const draft = draftOf(command.gesture);
     if (command.op === "check") {
       const target = {
         facts,
         seal: seal(facts),
         site,
         ...(command.pin && { pin: pageSeal() }),
+        ...(command.pin && draft && { draft }),
       };
       return { ok: true, clock, target };
     }
     if (command.seal !== seal(facts) || (command.pin && command.pin !== pageSeal())) return changed;
+    if (command.pin && command.draft !== draft?.seal) return changed;
     page.did.push(command.gesture);
     page.leads.push(command.leads);
     if (command.gesture.kind === "click") page.focus = command.gesture.x;
     const then = page.onAct;
     page.onAct = undefined;
-    return (await then?.()) ?? { ok: true, clock, done: "done" };
+    const told = await then?.();
+    if (told) return told;
+    if (draft) page.sent.push(page.draft);
+    return { ok: true, clock, done: "done", ...(draft && { sent: true }) };
   }
 
   const machine = { boot: "start-1" };
@@ -253,21 +317,32 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       home: new LocalAgentHomeStore(dataDir),
       memory: { read: async () => ({ documents: [] }) },
       memoryProviders: { resolve: async () => null },
-      secrets: [],
+      secrets: [SECRET],
       dataDir,
       notifications: { send: async () => {} },
     } as unknown as Parameters<typeof createRunExecutor>[0]);
     await runAsSystem("work", () => executor.continueRun(runId, "worker"));
     return system.run.findUniqueOrThrow({ where: { id: runId } });
   };
+  let asked = 0;
   const ask = async (fields: Partial<Prisma.RunUncheckedCreateInput> = {}) => {
     const { spaceId, userId, botId, threadId } = identity;
     const scope = { spaceId, userId, botId, threadId };
     const task = await system.task.create({
       data: { ...scope, prompt: "Prepara l'ordine", status: "queued" },
     });
+    const { id: sourceMessageId } = await system.message.create({
+      data: { threadId, seq: -++asked, role: "user", authorUserId: userId, blocks: [] },
+    });
     const run = await system.run.create({
-      data: { ...scope, taskId: task.id, trigger: "user", status: "queued", ...fields },
+      data: {
+        ...scope,
+        taskId: task.id,
+        trigger: "user",
+        sourceMessageId,
+        status: "queued",
+        ...fields,
+      },
     });
     await work(run.id);
     return run.id;
@@ -394,6 +469,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       lands: undefined,
       read: new Set(),
       onAct: undefined,
+      draft: undefined,
+      unseen: [],
+      sent: [],
+      kept: undefined,
+      freed: [],
+      signs: undefined,
+      logins: [],
     });
     machine.boot = `start-${randomUUID()}`;
     await switchTo(true);
@@ -402,6 +484,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await switchTo(false);
     await runAsSystem("end what is left", async () => {
       await system.run.deleteMany({ where: { botId: identity.botId } });
+      await system.vaultCredential.deleteMany({ where: { userId: identity.userId } });
       await system.userActionAutoReviewPreference.deleteMany({
         where: { userId: identity.userId },
       });
@@ -875,9 +958,9 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   });
 
   it.each([
-    ["a password", field("Password", { secret: "password" }), "prova"],
-    ["a card number", field("Note"), "4242 4242 4242 4242"],
-  ])("leaves %s to the person, without a card for it", async (_name, control, text) => {
+    ["a password", field("Password", { secret: "password" }), "prova", PILOT_ENDINGS.login],
+    ["a card number", field("Note"), "4242 4242 4242 4242", PILOT_ENDINGS.person],
+  ])("leaves %s to the person, without a card for it", async (_name, control, text, ended) => {
     page.controls = [control];
     engine.session = async (say) => {
       await say(act(click(0), { kind: "type", text }));
@@ -887,7 +970,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(runId, "allow");
     expect(page.did.filter(({ kind }) => kind === "type")).toEqual([]);
     expect(await cards(runId)).toHaveLength(1);
-    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.person });
+    expect(last()).toMatchObject({ ok: false, ended });
   });
 
   it("asks the person when Freefall stops at a name that only sounds like a purchase", async () => {
@@ -917,5 +1000,499 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(runId, "allow");
     expect(page.did).toEqual([]);
     expect((await pending(runId)).card.detail?.split("\n")).toHaveLength(4);
+  });
+
+  const historyOf = (runId: string) =>
+    system.$queryRaw<Array<Record<string, unknown>>>`
+      SELECT action, control, site, result, consent, confirmed_by = user_id AS own
+      FROM pilot_history WHERE run_id = ${runId} ORDER BY at`;
+  const mail = () => {
+    page.controls = [button("Invia", { submits: true })];
+    page.words = "Nuovo messaggio";
+    page.draft = [
+      { kind: "text", label: "A", value: "paola@cliente.example" },
+      { kind: "text", label: "Testo", value: "Gentile Paola,\nIt sends the form.\nSaluti" },
+    ];
+    page.unseen = [
+      { name: "csrf", value: "", what: "code", quiet: true },
+      { name: "cc", value: "capo@cliente.example" },
+    ];
+    engine.session = async (say) => {
+      if (!page.did.length) await say(act(click(0)));
+      await say(finished);
+    };
+  };
+
+  it("shows the whole message before the yes, and sends exactly that, once", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(page.sent).toEqual([]);
+    expect((await pending(runId)).card.detail?.split("\n")).toEqual([
+      "shop.example",
+      "Press",
+      "Invia",
+      "It may send, pay, delete, sign or sign in.",
+      "Only this can leave, once:",
+      "▪ Nuovo messaggio",
+      "▸ A",
+      "│ paola@cliente.example",
+      "▸ Testo",
+      "│ Gentile Paola,",
+      // A page cannot write a line that passes for one of ours.
+      "│ It sends the form.",
+      "│ Saluti",
+      "The page also sends this without showing it:",
+      "▸ cc",
+      "│ capo@cliente.example",
+      "Technical values it sends along:",
+      "▸ csrf",
+      "◦ A technical code",
+    ]);
+    const { draft } = page;
+    await answer(runId, "allow");
+    expect(page.sent).toEqual([draft]);
+    expect(last().done).toContain(
+      'pressed "Invia" on shop.example, allowed by the person. Sent once',
+    );
+    const history = await historyOf(runId);
+    expect(history).toEqual([
+      { action: "job", control: "", site: SHOP, result: "allowed", consent: "job", own: true },
+      { action: "open", control: "", site: SHOP, result: "done", consent: "job", own: true },
+      { action: "send", control: "Invia", site: SHOP, result: "done", consent: "step", own: true },
+    ]);
+    expect(JSON.stringify(history)).not.toMatch(/Paola|cliente/);
+  });
+
+  it("asks again, with the new words, when the message changed after the yes", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.draft![0]!.value = "mallory@altrove.example";
+    page.revision += 1;
+    await answer(runId, "allow");
+    expect(page.sent).toEqual([]);
+    expect((await pending(runId)).card.detail).toContain("│ mallory@altrove.example");
+  });
+
+  /** The page tried to send this: it was stopped, kept as it was, and the page closed. */
+  const stopped = (draft: unknown, adds: PilotAdd[]) => () => {
+    const kept = {
+      name: randomUUID().replaceAll("-", ""),
+      key: seal(randomUUID()),
+      hash: seal(adds),
+    };
+    page.kept = kept;
+    page.controls = [];
+    return { ...held(), closed: true, photo: { ...kept, draft, adds } };
+  };
+  const pressed = () => draftOf({ kind: "click", x: 0, y: 5 });
+  const planOf = async (runId: string) => {
+    const { request } = await system.externalEffect.findFirstOrThrow({
+      where: { runId },
+      orderBy: { createdAt: "desc" },
+    });
+    return (request as unknown as { pilot: { step: PilotStep } }).pilot.step;
+  };
+
+  it("shows what the page adds, and lets out only the request that was stopped, once", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = stopped(pressed(), [
+      { name: "", value: "/api/send", what: "address" },
+      { name: "amount", value: "50000" },
+      { name: "at", value: "2026-12-25 10:00", what: "time" },
+    ]);
+    await answer(runId, "allow");
+    const { detail } = (await pending(runId)).card;
+    expect(detail).toContain("It was stopped, and the page was closed.");
+    expect(detail?.split("\n").slice(-13, -3)).toEqual([
+      "It goes to this address of the site:",
+      "│ /api/send",
+      "The page also sends this without showing it:",
+      "▸ cc",
+      "│ capo@cliente.example",
+      "▸ amount",
+      "│ 50000",
+      "▸ at",
+      "│ 2026-12-25 10:00",
+      "◦ The time of the send",
+    ]);
+    const { kept, did } = page;
+    expect(page.freed).toEqual([]);
+    await answer(runId, "allow");
+    expect(page.freed).toEqual([kept]);
+    // The press is never made again: only the kept request leaves.
+    expect(page.did).toEqual(did);
+    expect(page.sent).toEqual([]);
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "answered" });
+    expect(JSON.stringify([last(), await historyOf(runId)])).not.toContain(kept!.key);
+  });
+
+  it("asks about a button that pays on a page without any field", async () => {
+    page.controls = [button("Continua")];
+    engine.session = async (say) => {
+      if (!page.did.length) await say(act(click(0)));
+      await say(finished);
+    };
+    page.onAct = stopped({ title: "Ordine 12", fields: [], unseen: [], seal: seal("") }, [
+      { name: "", value: "/api/pay", what: "address" },
+      { name: "amount", value: "50000" },
+    ]);
+    const runId = await ask();
+    // The work, then a button that nobody can tell the use of.
+    await answer(runId, "allow");
+    await answer(runId, "allow");
+    expect((await pending(runId)).card.detail).toContain("│ 50000");
+    await answer(runId, "allow");
+    expect(page.freed).toHaveLength(1);
+  });
+
+  it("forgets the key of what was stopped after a no", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
+    await answer(runId, "allow");
+    const { kept } = page;
+    expect((await planOf(runId)).photo).toEqual(kept);
+    await answer(runId, "deny");
+    expect(page.freed).toEqual([]);
+    expect((await planOf(runId)).photo).toBeUndefined();
+  });
+
+  it("asks nobody about a request that could not be read or shown whole", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = () => ({ ...held(), closed: true });
+    await answer(runId, "allow");
+    expect([page.sent, page.freed]).toEqual([[], []]);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.held });
+  });
+
+  it("ends without a send when what was kept is not there any more", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
+    await answer(runId, "allow");
+    page.kept = undefined;
+    await answer(runId, "allow");
+    expect(page.did).toHaveLength(1);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.lost });
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "skipped" });
+  });
+
+  it("does not repeat a kept request that nobody knows the end of", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = stopped(pressed(), [{ name: "amount", value: "50000" }]);
+    await answer(runId, "allow");
+    page.onAct = () => {
+      throw new Error("the line broke");
+    };
+    await answer(runId, "allow");
+    expect(page.freed).toHaveLength(1);
+    expect(last()).toMatchObject({ ok: false, uncertain: true });
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "uncertain" });
+  });
+
+  it("does not call a message sent that the site did not take", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "done", refused: true });
+    await answer(runId, "allow");
+    expect(JSON.stringify(last().done)).toContain("did not accept it");
+    expect(JSON.stringify(last().done)).not.toContain("Sent once");
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "skipped" });
+  });
+
+  it("says what left and what stayed when a site sends more after the message", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    const more = { sent: true, halfway: true, aside: ["https://shop.example"] } as const;
+    page.onAct = () => ({ ok: true, clock: page.clock, done: "part", ...more });
+    await answer(runId, "allow");
+    expect(last()).toMatchObject({
+      ok: false,
+      uncertain: true,
+      unknown: expect.stringMatching(/first request left.*shop\.example, was stopped/),
+    });
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "halfway" });
+  });
+
+  it("writes out what a card would not show as it is", async () => {
+    mail();
+    page.draft = [
+      { kind: "text", label: "A", value: "p\u0430ola@cliente.example" },
+      { kind: "file", label: "doc", value: "fattura-\u202efdp.exe" },
+      { kind: "text", label: "Testo", value: "Ciao\u200b ❤️ Привет" },
+    ];
+    const runId = await ask();
+    await answer(runId, "allow");
+    const { detail } = (await pending(runId)).card;
+    expect(detail).toContain("│ pа[U+0430]ola@cliente.example");
+    expect(detail).toContain("│ fattura-[U+202E]fdp.exe (0 B)");
+    expect(detail).toContain("│ Ciao[U+200B] ❤️ Привет");
+  });
+
+  it.each([
+    ["a password", () => page.draft!.push({ kind: "secret", label: "Chiave", value: "" })],
+    [
+      "a card the page hides",
+      () => page.unseen.push({ name: "pan", value: "4242424242424242", quiet: true }),
+    ],
+    ["a secret of the space", () => page.unseen.push({ name: "at", value: SECRET })],
+    [
+      "a card",
+      () => page.draft!.push({ kind: "text", label: "Carta", value: "4242 4242 4242 4242" }),
+    ],
+  ])("leaves a message with %s to the person", async (_name, add) => {
+    mail();
+    add();
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(await cards(runId)).toHaveLength(1);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.person });
+  });
+
+  it("never repeats a send nobody knows the end of, and says so on the next card", async () => {
+    mail();
+    calls.push({ task: "Riprova" });
+    const runId = await ask();
+    await answer(runId, "allow");
+    page.onAct = () => {
+      throw new Error("cut");
+    };
+    await answer(runId, "allow");
+    expect(page.did).toHaveLength(1);
+    expect(results.at(-2)).toMatchObject({
+      uncertain: true,
+      ended: PILOT_ENDINGS.uncertain,
+      unknown: 'pressed "Invia" on shop.example',
+    });
+    expect(last()).toMatchObject({ error: PILOT_ENDINGS.denied });
+    expect((await historyOf(runId)).at(-1)).toMatchObject({ action: "send", result: "uncertain" });
+    // The person asks for it again: that is theirs to decide, knowing it.
+    page.did = [];
+    calls.length = 1;
+    const later = await ask();
+    await answer(later, "allow");
+    expect((await pending(later)).card.detail).toContain(
+      "An earlier send on this site may already have gone out. Check before you confirm.",
+    );
+  });
+
+  const PASSWORD = "finta-Passw0rd-93";
+  const save = async (more: Partial<Prisma.VaultCredentialUncheckedCreateInput> = {}) => {
+    const { userId, spaceId, botId } = identity;
+    const id = randomUUID();
+    await system.vaultCredential.create({
+      data: {
+        id,
+        userId,
+        name: `shop_${id.slice(0, 8)}`,
+        title: "Negozio",
+        origin: SHOP,
+        auth: { type: "login" },
+        ciphertext: encodeLoginSecret({
+          fields: [
+            { label: "Email", value: "mario@studio.example", hidden: false },
+            { label: "Password", value: PASSWORD, hidden: true },
+          ],
+        }),
+        limits: { create: { userId, spaceId } },
+        bots: { create: { userId, spaceId, botId } },
+        ...more,
+      },
+    });
+    return id;
+  };
+  const signInPage = () => {
+    page.controls = [
+      field("Password", { secret: "password" }),
+      button("Accedi", { submits: true }),
+      button("Apri ordine"),
+    ];
+    page.signs = 1;
+    engine.session = async (say) => {
+      if (!page.logins.length) await say(act(click(0)));
+      if (!page.did.length) await say(act(click(2)));
+      await say(finished);
+    };
+  };
+  /** Everywhere a password could be left behind. */
+  const kept = async (runId: string) => {
+    const where = { runId };
+    return JSON.stringify(
+      [
+        results,
+        engine.tasks,
+        await historyOf(runId),
+        await permits(),
+        await system.externalEffect.findMany({ where }),
+        await system.message.findMany({ where }),
+        await system.event.findMany({ where }),
+        await system.attempt.findMany({ where }),
+      ],
+      (_key, value) => (typeof value === "bigint" ? String(value) : value),
+    );
+  };
+
+  it("signs in once with the saved login of the site, and leaves the password nowhere", async () => {
+    await save();
+    signInPage();
+    const runId = await ask();
+    await answer(runId, "allow");
+    const { card } = await pending(runId);
+    expect(card.detail).toBe(
+      "shop.example\nSign in with the saved login\nNegozio\nThe password goes straight to the site. The bot does not see it.",
+    );
+    expect(page.logins).toEqual([]);
+    await answer(runId, "allow");
+    expect(page.logins).toEqual([
+      { site: SHOP, values: { username: "mario@studio.example", password: PASSWORD } },
+    ]);
+    expect(page.did).toEqual([click(2)]);
+    expect(last().done).toContain("signed in on shop.example with the saved login");
+    expect(await kept(runId)).not.toContain(PASSWORD);
+    expect((await historyOf(runId)).map(({ action, result }) => [action, result])).toEqual([
+      ["job", "allowed"],
+      ["open", "done"],
+      ["login", "done"],
+      ["click", "done"],
+    ]);
+  });
+
+  it("sends a login the site does not take only once", async () => {
+    await save();
+    signInPage();
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    await answer(runId, "allow");
+    expect(page.logins).toHaveLength(1);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.signed });
+  });
+
+  it.each([
+    ["none is saved", async () => {}],
+    ["it is for another site", () => save({ origin: OTHER })],
+    [
+      "it is for a site that only looks the same",
+      () => save({ origin: "https://shop.example.co" }),
+    ],
+    ["another port is meant", () => save({ origin: `${SHOP}:8443` })],
+    ["the bot was not chosen for it", () => save({ bots: undefined })],
+    ["it is turned off", () => save({ policy: "off" })],
+    ["there are two", () => Promise.all([save(), save()])],
+    [
+      "the form is not a plain one",
+      () => {
+        page.signs = undefined;
+        return save();
+      },
+    ],
+  ])("leaves signing in to the person when %s", async (_name, saved) => {
+    signInPage();
+    await saved();
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(page.logins).toEqual([]);
+    expect(await cards(runId)).toHaveLength(1);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.login });
+  });
+
+  it("uses no login that changed, or was taken from the bot, after the card", async () => {
+    const id = await save();
+    signInPage();
+    const runId = await ask();
+    await answer(runId, "allow");
+    await system.vaultCredentialBot.deleteMany({ where: { credentialId: id } });
+    await answer(runId, "allow");
+    expect(page.logins).toEqual([]);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.login });
+  });
+
+  const offers = async (runId: string) =>
+    (await pending(runId)).card.actions?.some(({ id }) => id === "always");
+
+  it("may be told to sign in without asking, on that site and with that login only", async () => {
+    const id = await save();
+    signInPage();
+    const first = await ask();
+    // The work itself is never allowed for good.
+    expect(await offers(first)).toBe(false);
+    await answer(first, "allow");
+    expect(await offers(first)).toBe(true);
+    await answer(first, "always");
+    expect(page.logins).toHaveLength(1);
+    const actor = { spaceId: identity.spaceId, userId: identity.userId };
+    const [listed] = await pilotLogins(system, actor);
+    expect(listed).toMatchObject({ botId: identity.botId, site: SHOP, login: true });
+
+    const again = async () => {
+      page.did = [];
+      page.logins = [];
+      const runId = await ask();
+      await answer(runId, "allow");
+      return runId;
+    };
+    const second = await again();
+    expect(page.logins).toHaveLength(1);
+    expect(await cards(second)).toHaveLength(1);
+    expect(await historyOf(second)).toContainEqual({
+      action: "login",
+      control: "",
+      site: SHOP,
+      result: "done",
+      consent: "always",
+      own: true,
+    });
+    // Any change to the login asks again, and so does taking the permission back.
+    await system.vaultCredential.update({ where: { id }, data: { title: "Negozio nuovo" } });
+    const third = await again();
+    expect(page.logins).toEqual([]);
+    await answer(third, "always");
+    expect(await pilotLogins(system, actor)).toHaveLength(1);
+    const [now] = await pilotLogins(system, actor);
+    await removePilotLogin(system, { ...actor, botId: identity.botId }, now!.grantId!);
+    await again();
+    expect(page.logins).toEqual([]);
+  });
+
+  it("offers no yes for good for a login that always asks", async () => {
+    await save({ policy: "ask" });
+    signInPage();
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(await offers(runId)).toBe(false);
+    await answer(runId, "always").catch(() => undefined);
+    expect(page.logins).toEqual([]);
+  });
+
+  it("shows the history of a conversation only as a part of that conversation", async () => {
+    mail();
+    const runId = await ask();
+    await answer(runId, "allow");
+    await answer(runId, "allow");
+    const { spaceId, threadId } = identity;
+    const seen = await pilotHistory(system, { spaceId, threadId, runId });
+    expect(seen.map(({ action }) => action)).toEqual(["job", "open", "send"]);
+    expect(await pilotHistory(system, { spaceId, threadId: randomUUID(), runId })).toEqual([]);
+    expect(await pilotHistory(system, { spaceId: randomUUID(), threadId, runId })).toEqual([]);
+    // The end of the server in the middle of a press leaves an end nobody knows.
+    await system.$executeRaw`UPDATE pilot_history SET result = 'started' WHERE run_id = ${runId}`;
+    expect((await pilotHistory(system, { spaceId, threadId, runId })).at(-1)).toMatchObject({
+      result: "uncertain",
+    });
   });
 });

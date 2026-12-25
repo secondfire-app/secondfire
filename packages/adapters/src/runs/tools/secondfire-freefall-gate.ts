@@ -19,12 +19,15 @@ import {
   SECONDFIRE_FREEFALL_STOPPED_ERROR,
   SECONDFIRE_FREEFALL_UNSHOWABLE_ERROR,
 } from "@rakazo/core";
+import type { Prisma } from "@rakazo/db";
 import {
   freefallAccess,
   freefallAccountRuleApplies,
   freefallChannelThread,
   freefallRuleDecision,
   freefallStandingRun,
+  pilotCardLogin,
+  pilotLoginMayStand,
   temporaryGrantDeadline,
   temporaryTarget,
 } from "@rakazo/db";
@@ -110,8 +113,15 @@ export async function forRequest(
     mandatory || heldForApproval || ignoresAllowRules || engine?.verdict === "confirm",
   );
   if ("refusal" in result) return result;
-  if (result.active && name === "pilot_work" && isRecord(args.pilot))
-    return { ...result, expiresAt: Number(args.pilot.expiresAt) };
+  if (result.active && name === "pilot_work" && isRecord(args.pilot)) {
+    const expiresAt = Number(args.pilot.expiresAt);
+    // Of all that Pilot asks, only a saved login may be allowed for good, and only on its site.
+    const login = pilotCardLogin(args as Prisma.JsonObject);
+    const run = { ...ctx.run, id: ctx.runId };
+    if (login && (await pilotLoginMayStand(ctx.deps.prisma, run, login)))
+      return { ...result, expiresAt, allowAlways: true, site: login.site };
+    return { ...result, expiresAt };
+  }
   // A tool-wide rule cannot express the exact site or company on a browser card.
   if (
     !engine &&

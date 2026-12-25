@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { SecretStore } from "@rakazo/adapter-kit";
-import type { FreefallLogin, FreefallPlan } from "@rakazo/contracts";
+import type { FreefallLogin, FreefallPlan, PilotLogin } from "@rakazo/contracts";
 import { BotSecretAuth, BotSecretName, decodeLoginSecret } from "@rakazo/contracts";
 import { containsSecret, isRecord } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
@@ -64,6 +64,34 @@ export async function loginRefusal(ctx: RunContext, site: string, name: string) 
       };
 }
 
+// Freefall needs an explicit choice in this space, even for an account-wide item.
+async function chosenHere({ deps: { prisma }, run }: LoginSource, site: string) {
+  const { botId, spaceId, userId } = run;
+  return {
+    ...(await usableVaultFields(prisma, run)),
+    limits: { some: { spaceId, userId } },
+    bots: { some: { spaceId, userId, botId } },
+    origin: site,
+  };
+}
+
+/** The one login this bot may use on exactly this site. With more than one, nobody chose. */
+export async function siteLogin(ctx: RunContext, site: string) {
+  if (!site.startsWith("https://")) return;
+  const rows = await ctx.deps.prisma.vaultCredential.findMany({
+    where: await chosenHere(ctx, site),
+    select: { name: true, auth: true },
+  });
+  const [only, ...others] = rows.filter(
+    ({ auth }) => BotSecretAuth.safeParse(auth).data?.type === "login",
+  );
+  if (!only || others.length) return;
+  const plan = await planLogin(ctx, site, only.name, "");
+  if (!plan) return;
+  const { entry: _, ...login } = plan;
+  return login;
+}
+
 // A saved login is always read from the current vault. Neither a run-only login
 // of the same name nor a secondary origin can take the approved item's place.
 export async function savedLogin(
@@ -73,17 +101,14 @@ export async function savedLogin(
   pinned?: Pick<FreefallLogin, "credentialId" | "savedAt">,
 ) {
   if (!site.startsWith("https://")) return;
-  const { prisma } = ctx.deps;
-  // Freefall needs an explicit choice in this space, even for an account-wide item.
-  const { botId, spaceId, userId } = ctx.run;
-  const row = await prisma.vaultCredential.findFirst({
+  const row = await ctx.deps.prisma.vaultCredential.findFirst({
     where: {
-      ...(await usableVaultFields(prisma, ctx.run)),
-      limits: { some: { spaceId, userId } },
-      bots: { some: { spaceId, userId, botId } },
-      name,
-      origin: site,
-      ...(pinned && { AND: { id: pinned.credentialId, updatedAt: new Date(pinned.savedAt) } }),
+      // Apart from the rules above, which have an AND of their own: a second one would replace it.
+      AND: [
+        await chosenHere(ctx, site),
+        { name },
+        pinned ? { id: pinned.credentialId, updatedAt: new Date(pinned.savedAt) } : {},
+      ],
     },
   });
   if (
@@ -178,31 +203,41 @@ function rowPin(row: { id: string; updatedAt: Date }) {
 }
 
 export async function loginExecution(ctx: RunContext, plan: FreefallPlan, login: FreefallLogin) {
-  const row = await savedLogin(ctx, plan.site, login.name, login);
+  const opened = await openLogin(ctx, "browser_act", plan.site, login);
+  return (
+    opened && {
+      command: { entry: login.entry, session: plan.binding, values: opened.values },
+      recordUse: opened.recordUse,
+    }
+  );
+}
+
+/** The values of the very login a person said yes to. Nothing once anything of it changed. */
+export async function openLogin(ctx: RunContext, tool: string, site: string, login: PilotLogin) {
+  const row = await savedLogin(ctx, site, login.name, login);
   if (!row) return;
   const values = await readLogin(ctx, row);
   if (!values || accountFingerprint(row.id, values.username) !== login.accountFingerprint) return;
   const { fields, username, password } = values;
-  const command = { entry: login.entry, session: plan.binding };
   // The approval gate also builds cards before run assembly has loaded.
   const { addRunSecrets, recordVaultUse } = await import("../../assembly/run-context.js");
   addRunSecrets(ctx, passwordRedactionForms(password));
-  if (!(await savedLogin(ctx, plan.site, login.name, login))) return;
+  if (!(await savedLogin(ctx, site, login.name, login))) return;
   return {
-    command: { ...command, values: { username, password } },
+    values: { username, password },
     recordUse: () => {
       // Only a dispatched form can echo the visible account in a later snapshot.
       addRunSecrets(ctx, loginFillRedactions(fields));
       return recordVaultUse(
         ctx,
-        "browser_act",
+        tool,
         {
           id: row.id,
           name: row.name,
           spaceId: row.spaceId,
           kind: "login",
         },
-        plan.site,
+        site,
       );
     },
   };

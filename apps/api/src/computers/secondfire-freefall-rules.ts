@@ -2,7 +2,9 @@ import { isFreefallEnabled } from "@rakazo/core";
 import {
   accountPreferencesChangesScope,
   listFreefallAllowRules,
+  pilotLogins,
   removeFreefallAllowRule,
+  removePilotLogin,
   stopTemporaryGrant,
   temporaryGrants,
 } from "@rakazo/db";
@@ -19,18 +21,21 @@ export function secondfireFreefallRuleRoutes({ authed, deps }: RouterContext) {
       };
       const saved = await listFreefallAllowRules(deps.prisma, scope);
       return input?.includeTemporary
-        ? [...(await temporaryGrants(deps.prisma, scope)), ...saved]
+        ? [
+            ...(await temporaryGrants(deps.prisma, scope)),
+            ...(await pilotLogins(deps.prisma, scope)),
+            ...saved,
+          ]
         : saved;
     }),
     remove: authed.freefallRules.remove.handler(async ({ context, input }) => {
       if (isFreefallEnabled()) {
-        if (input.grantId)
-          await stopTemporaryGrant(
-            deps.prisma,
-            { spaceId: context.actor.spaceId, userId: context.actor.userId, botId: input.botId },
-            input.grantId,
-          );
-        else
+        const { spaceId, userId } = context.actor;
+        const scope = { spaceId, userId, botId: input.botId };
+        if (input.grantId) {
+          await stopTemporaryGrant(deps.prisma, scope, input.grantId);
+          await removePilotLogin(deps.prisma, scope, input.grantId);
+        } else
           await removeFreefallAllowRule(deps.prisma, {
             spaceId: context.actor.spaceId,
             userId: context.actor.userId,
