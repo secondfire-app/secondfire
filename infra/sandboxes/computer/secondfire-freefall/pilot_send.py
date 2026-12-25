@@ -71,15 +71,6 @@ class FreshConnections(Hidden):
         self.ask("chrome.send('closeIdleSockets')")
 
 
-class Calls(Hidden):
-    """Chromium's own list of the WebRTC connections of every page."""
-    url = "chrome://webrtc-internals"
-    ready = "typeof peerConnectionDataStore === 'object'"
-
-    def any(self):
-        return self.ask("Object.keys(peerConnectionDataStore).length > 0")
-
-
 # ------------------------------------------------------------------------------------ a saved login
 def forms(value):
     """The ways a server could write a value back."""
