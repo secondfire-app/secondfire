@@ -22,6 +22,7 @@ import type { Bot, Prisma, PrismaClient } from "@rakazo/db";
 import {
   appendEventInTransaction,
   databaseOutage,
+  freefallAccess, // SECONDFIRE: freefall-engine
   retryWhileDatabaseUnavailable,
   spaceTakesWork,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -553,6 +554,7 @@ export async function claimRun(
     botId: string;
     threadId: string;
     userId?: string; // SECONDFIRE: single-turn-chat
+    delegatedFromRunId?: string | null; // SECONDFIRE: freefall-engine
     trigger: string;
     clientNonce: string | null;
     status: string;
@@ -573,7 +575,8 @@ export async function claimRun(
     run.trigger === "user" &&
     run.leaseFence === 0 &&
     run.checkpoint === null &&
-    run.startedAt === null;
+    run.startedAt === null &&
+    !(await freefallAccess.wouldBeginWithPilot(deps.prisma, run)); // SECONDFIRE: freefall-engine
   const waitsForChat = isWaitingForFirstChatTurn(run);
   const locksThread = waitsForChat || participatesInSingleTurnChat(run); // SECONDFIRE: single-turn-chat
   const leaseRun = () =>

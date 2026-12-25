@@ -316,6 +316,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Stops a bot's Pilot work in one chat, for turning Pilot off.
 - `packages/adapters/src/runs/lifecycle/run-attempt.ts` — Marks a Pilot run as it starts.
+- `packages/adapters/src/runs/lifecycle/run-lifecycle.ts` — Leaves the start of a run that would begin with Pilot unwritten when it is claimed, until its mark is.
 - `packages/adapters/src/routines/routine-failure-pause.ts` and `packages/adapters/src/runs/lifecycle/run-lifecycle.ts` — A routine waiting for consent is not failing: it is never paused for it and notifies once.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Opens the computer only to a run that may use it, and offers `pilot_work`.
 - `packages/adapters/src/runs/tools/run-tools.ts` and `packages/adapters/src/runs/tools/run-tool-selection.ts` — Route `pilot_work` and offer it only where Pilot may work alone.
