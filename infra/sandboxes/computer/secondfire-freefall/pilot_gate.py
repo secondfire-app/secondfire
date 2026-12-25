@@ -339,7 +339,7 @@ class Gate:
         elif method == "Fetch.requestPaused":
             request = params["request"]
             token, _, page = (request.get("postData") or "").partition("-")
-            if token == self.token:
+            if token == self.token and request["url"].startswith("chrome-extension:"):
                 self.gone.add(page)
                 # What it sent just before may still be on its way here.
                 self.last = self.arrived = time.monotonic()

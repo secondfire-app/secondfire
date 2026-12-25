@@ -228,6 +228,7 @@ class SlowTest(PageTest):
                 self.assertEqual((found["ok"], (found.get("done"), self.sent())), (True, end), found)
         # Chromium loads a service worker that was refused something anew before each page, and may never end.
         self.lab.show("/calm")
+        self.lab.js("navigator.serviceWorker.getRegistrations().then((all) => Promise.all(all.map((w) => w.unregister())))")
 
     def test_a_browser_that_sends_for_a_page_later_is_not_used(self):
         lab = Lab(self.pages, flags="--disable-features=BackForwardCache")
